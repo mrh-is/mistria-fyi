@@ -97,8 +97,9 @@ function mockChecklist() {
     checklistRow("Bass", false, [{ type: "store", storeId: "balor" as StoreId }]),
   ];
   vi.spyOn(sourceChecklist, "buildSourceChecklist").mockImplementation(() => {
-    // The real checklist reads progress, which is what rebuilds it after a toggle.
-    void userState.state.progress.almanac.size;
+    // The real checklist reads progress, which is what rebuilds it after a toggle. Each row's
+    // toggle flips the acorn, so reading that entry tracks every toggle.
+    void userState.state.progress.almanac.has("acorn" as ItemId);
     return rows.map((entry) => ({ ...entry }));
   });
 }
