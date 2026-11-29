@@ -20,6 +20,10 @@ allowBuilds:
   esbuild: true
   workerd: true
 
+overrides:
+  # Vitest's optional jsdom peer gets installed anyway, but the tests run on happy-dom.
+  "vitest>jsdom": "-"
+
 # Some packages' type declarations import packages they don't declare, which resolved only through
 # hoisting, which the global virtual store doesn't do. Declare them so the types resolve:
 # Miniflare's for the relay tests' Durable Objects, & svelte-eslint-parser's for the lint rules.
