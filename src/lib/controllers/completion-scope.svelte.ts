@@ -80,7 +80,8 @@ export function registerCompletionSection(
     wasVisible = visible;
   });
   $effect(() => {
-    void visible;
+    // Focus moves only after the row hides; reading `visible` also reruns this after each change.
+    if (visible) return;
     const restore = restoreFocus;
     restoreFocus = undefined;
     if (restore) void restore();
