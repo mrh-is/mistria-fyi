@@ -37,7 +37,9 @@ packageExtensions:
 
 peerDependencyRules:
   allowedVersions:
-    # bits-ui 2.20.2 pins runed ^0.35.1, whose optional SvelteKit peer stops at ^2. runed only uses
-    # SvelteKit in `useSearchParams`, which bits-ui & svelte-toolbelt never call. Drop it once bits-ui
-    # depends on runed 0.38 or later, which allows SvelteKit 3.
+    # bits-ui 2.22.0 pins runed ^0.35.1, whose optional SvelteKit peer stops at ^2. runed only uses
+    # SvelteKit in `useSearchParams`, which bits-ui & svelte-toolbelt never call. bits-ui's own
+    # workspace carries the same rule, which doesn't reach consumers. bits-ui holds runed at 0.35 to
+    # match svelte-toolbelt, so drop this once svelte-toolbelt moves to runed 0.38 or later, which
+    # allows SvelteKit 3, and bits-ui follows.
     "runed@0.35>@sveltejs/kit": "^3.0.0"
