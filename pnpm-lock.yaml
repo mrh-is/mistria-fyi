@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  undici@8: ^8.12.2
-
 packageExtensionsChecksum: sha256-t2I16vZnvl7FNTmVtMXxE92GisK/G99LnDV2hbR9oqM=
 
 importers:

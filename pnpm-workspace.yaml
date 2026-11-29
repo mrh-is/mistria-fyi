@@ -20,12 +20,6 @@ allowBuilds:
   esbuild: true
   workerd: true
 
-overrides:
-  # Vitest's jsdom 30.1.0 allows undici ^8.10.2, which admits releases `pnpm audit` flags
-  # (GHSA-xjj6-f33q-929c and others, patched in 8.12.2). Drop it once jsdom's own range excludes
-  # the vulnerable releases.
-  "undici@8": "^8.12.2"
-
 # Some packages' type declarations import packages they don't declare, which resolved only through
 # hoisting, which the global virtual store doesn't do. Declare them so the types resolve:
 # Miniflare's for the relay tests' Durable Objects, & svelte-eslint-parser's for the lint rules.
