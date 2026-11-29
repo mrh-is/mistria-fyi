@@ -25,10 +25,6 @@ overrides:
   # (GHSA-xjj6-f33q-929c and others, patched in 8.12.2). Drop it once jsdom's own range excludes
   # the vulnerable releases.
   "undici@8": "^8.12.2"
-  # ESLint, @eslint/config-array, & typescript-estree allow minimatch ^10.2, which `pnpm audit`
-  # flags (GHSA-g3hv-75wg-m249, patched in 11.0.1). They call only `minimatch()`, `new Minimatch`,
-  # `.match()`, & `.pattern`, which 11 keeps. Drop it once their own ranges allow 11.0.1 or later.
-  "minimatch@10": "^11.0.3"
 
 # Some packages' type declarations import packages they don't declare, which resolved only through
 # hoisting, which the global virtual store doesn't do. Declare them so the types resolve:
@@ -45,25 +41,9 @@ packageExtensions:
       "@cloudflare/workers-types":
         optional: true
 
-auditConfig:
-  ignoreGhsas:
-    # deepmerge has no patched release (4.3.1 is the last), and vite-plugin-svelte 7.3.1 still
-    # depends on it. It only merges this project's own Svelte & Vite config at dev & build time,
-    # so no untrusted object reaches it. https://github.com/advisories/GHSA-gcqx-w48m-w2h4
-    # Drop it once vite-plugin-svelte replaces deepmerge or a patched release ships.
-    - GHSA-gcqx-w48m-w2h4
-
 peerDependencyRules:
   allowedVersions:
     # bits-ui 2.20.2 pins runed ^0.35.1, whose optional SvelteKit peer stops at ^2. runed only uses
     # SvelteKit in `useSearchParams`, which bits-ui & svelte-toolbelt never call. Drop it once bits-ui
     # depends on runed 0.38 or later, which allows SvelteKit 3.
     "runed@0.35>@sveltejs/kit": "^3.0.0"
-
-# `svelte-kit sync` truncates `$types.d.ts`, the `proxy*` files, & `route_meta_data.json` before
-# rewriting them, so typed lint reading them beside a Vitest startup sees empty files (#560,
-# sveltejs/kit#17694). The patch writes each through a temporary file & a rename. It applies only to
-# this exact version, so a SvelteKit bump fails the install; then check whether the release includes
-# the upstream fix, & drop the patch & its `patches/` file if it does.
-patchedDependencies:
-  "@sveltejs/kit@3.4.0": patches/@sveltejs__kit@3.4.0.patch
