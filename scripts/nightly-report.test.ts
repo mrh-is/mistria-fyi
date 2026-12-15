@@ -616,6 +616,26 @@ describe("accessibility issue sync", () => {
     expect(calls[1]).not.toContain("687");
   });
 
+  it("leaves GitHub alone when CI skipped the suites on a quiet night", async () => {
+    const run = vi.fn();
+    await synchronizeAccessibilityIssue({
+      quiet: true,
+      result: "skipped",
+      run,
+      workflowUrl: "run",
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { quiet: false, result: "skipped" },
+    { quiet: true, result: "failure" },
+  ])("still fails without a report when quiet is $quiet & the result is $result", async (night) => {
+    await expect(
+      synchronizeAccessibilityIssue({ ...night, run: rejectMutations, workflowUrl: "run" }),
+    ).rejects.toThrow("setup failed");
+  });
+
   it("rejects setup failures without mutating GitHub", async () => {
     await expect(
       synchronizeAccessibilityIssue({

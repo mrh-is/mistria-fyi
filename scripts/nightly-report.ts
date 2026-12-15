@@ -329,11 +329,15 @@ function collectErrors(value: unknown, errors: string[]): void {
 }
 
 export async function synchronizeAccessibilityIssue(options: {
+  /** CI skipped the suites on purpose, because main's latest commit already ran them. */
+  quiet?: boolean;
   report?: unknown;
   result: string;
   run?: CommandRunner;
   workflowUrl: string;
 }): Promise<void> {
+  // With nothing new to report, an open issue stays as it is.
+  if (options.quiet && options.result === "skipped") return;
   const run = options.run ?? defaultCommandRunner;
   const issue = await findMarkedIssue(run, {
     type: "Bug",
@@ -399,7 +403,8 @@ async function reportAccessibility(workflowUrl: string): Promise<void> {
     }
     report = reports;
   }
-  await synchronizeAccessibilityIssue({ report, result, workflowUrl });
+  const quiet = process.env.QUIET_NIGHT === "true";
+  await synchronizeAccessibilityIssue({ quiet, report, result, workflowUrl });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
