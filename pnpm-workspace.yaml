@@ -23,6 +23,16 @@ allowBuilds:
 overrides:
   # Vitest's optional jsdom peer gets installed anyway, but the tests run on happy-dom.
   "vitest>jsdom": "-"
+  # Security fixes that the locked parent packages don't allow. Drop each one once all its parents
+  # ask for a patched version themselves.
+  # Miniflare & @cloudflare/vite-plugin pin older ws releases exactly:
+  # https://github.com/advisories/GHSA-37g9-w4hg-h9qr
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"
+  # SVGO 4.1.0 & css-select 6 ask for css-what 7:
+  # https://github.com/advisories/GHSA-4x64-245j-54h4
+  # https://github.com/advisories/GHSA-2xp8-p559-r942
+  # https://github.com/advisories/GHSA-9j36-46c5-8qff
+  "css-what@<8.1.0": "^8.1.0"
 
 # Some packages' type declarations import packages they don't declare, which resolved only through
 # hoisting, which the global virtual store doesn't do. Declare them so the types resolve:

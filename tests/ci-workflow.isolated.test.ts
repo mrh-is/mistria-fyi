@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 
-import { TIMING_ARTIFACT } from "../scripts/nightly-report.js";
+import { TIMING_ARTIFACT, TIMING_RETENTION_DAYS } from "../scripts/nightly-report.js";
 import { STEPS } from "../scripts/verify.js";
 
 /**
@@ -54,6 +54,7 @@ const browserJobs = ["accessibility", "pwa"] as const;
 const playwrightCli = join(import.meta.dirname, "../node_modules/@playwright/test/cli.js");
 // Scheduled housekeeping: it reports on the repository rather than deciding whether code can merge.
 const unrequiredJobs = ["nightly-report"];
+const HOUR_SECONDS = 60 * 60;
 
 describe("browser selection", () => {
   it.each(["true", "false", undefined])("selects pinned Chromium when CI is %s", async (ci) => {
@@ -119,6 +120,15 @@ function verifySteps(job: undefined | WorkflowJob): string[] {
 
 /** Runs the workflow's real change detector over `files`, returning its outputs. */
 function detectChanges(event: string, ...files: string[]): Record<string, string> {
+  return runDetector(event, files, HOUR_SECONDS);
+}
+
+/** Runs the change detector for a nightly run whose commit is `ageSeconds` old. */
+function detectNight(ageSeconds: number): Record<string, string> {
+  return runDetector("schedule", [], ageSeconds);
+}
+
+function runDetector(event: string, files: string[], ageSeconds: number): Record<string, string> {
   const directory = mkdtempSync(join(tmpdir(), "ci-filter-"));
   const output = join(directory, "output");
   try {
@@ -131,7 +141,9 @@ function detectChanges(event: string, ...files: string[]): Record<string, string
         "pipefail",
         "-c",
         `
-        gh() { printf '%s\\n' "$CHANGED_FILES"; }
+        gh() {
+          if [[ $2 == */commits/* ]]; then printf '%s\\n' "$COMMITTED"; else printf '%s\\n' "$CHANGED_FILES"; fi
+        }
         git() { if [[ $1 == diff ]]; then printf '%s\\n' "$CHANGED_FILES"; fi; }
         ${filter}
       `,
@@ -142,8 +154,12 @@ function detectChanges(event: string, ...files: string[]): Record<string, string
           ...process.env,
           BASE_SHA: "base",
           CHANGED_FILES: files.join("\n"),
+          COMMITTED: Number.isNaN(ageSeconds)
+            ? ""
+            : String(Math.floor(Date.now() / 1000) - ageSeconds),
           EVENT_NAME: event,
           GITHUB_OUTPUT: output,
+          GITHUB_SHA: "head",
           PR_NUMBER: "689",
           REPOSITORY: "owner/repo",
         },
@@ -323,10 +339,12 @@ describe("CI workflow jobs", () => {
     expect(testStep?.["continue-on-error"]).toBeUndefined();
   });
 
-  // A renamed artifact would leave the nightly report with nothing to read.
-  it("uploads the timing artifact under the name the nightly report downloads", () => {
+  // A renamed artifact would leave the nightly report with nothing to read, and a shorter retention
+  // would make it fail on artifacts that have expired.
+  it("uploads the timing artifact with the name & retention the nightly report expects", () => {
     const upload = jobs.test.steps?.find((step) => step.with?.name === TIMING_ARTIFACT);
     expect(upload?.uses).toMatch(/^actions\/upload-artifact@/u);
+    expect(upload?.with?.["retention-days"]).toBe(TIMING_RETENTION_DAYS);
   });
 
   it("avoids commands that edit the checkout or require game assets", () => {
@@ -365,6 +383,39 @@ describe("CI workflow jobs", () => {
       onFail: "download",
       version: readFileSync(".node-version", "utf8").trim(),
     });
+  });
+});
+
+describe("CI workflow quiet nights", () => {
+  it("runs everything until main's latest commit is over two days old", () => {
+    expect(detectNight(47 * HOUR_SECONDS)).toMatchObject({ browser: "true", quiet: "false" });
+    expect(detectNight(49 * HOUR_SECONDS)).toMatchObject({ browser: "false", quiet: "true" });
+  });
+
+  it("fails instead of skipping when GitHub returns no commit date", () => {
+    expect(() => detectNight(Number.NaN)).toThrow("No commit date");
+  });
+
+  it.each(["pull_request", "push", "workflow_dispatch"])("never skips %s runs", (event) => {
+    expect(runDetector(event, ["package.json"], 1000 * HOUR_SECONDS).quiet).toBe("false");
+  });
+
+  // Advisories appear without a push, so the report is the one job a quiet night still needs.
+  it("skips every suite but still runs the nightly report", () => {
+    expect(jobs.changes.outputs?.quiet).toBe("${{ steps.filter.outputs.quiet }}");
+    for (const jobName of ["lint", "check", "test", "saves", "build"]) {
+      expect(jobs[jobName].needs, jobName).toBe("changes");
+      expect(jobs[jobName].if, jobName).toContain("needs.changes.outputs.quiet != 'true'");
+    }
+    // Forks & Dependabot can't read the saves' secrets, so that rule stays grouped on its own.
+    expect(jobs.saves.if).toBe(
+      "needs.changes.outputs.quiet != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))",
+    );
+    const report = jobs["nightly-report"];
+    expect(report.needs).toEqual(["changes", "accessibility"]);
+    expect(report.if).toBe("${{ !cancelled() && github.event_name == 'schedule' }}");
+    const step = report.steps?.find(({ run }) => run === "node scripts/nightly-report.ts");
+    expect(step?.env?.QUIET_NIGHT).toBe("${{ needs.changes.outputs.quiet }}");
   });
 });
 

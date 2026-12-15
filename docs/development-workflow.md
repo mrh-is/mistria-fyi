@@ -322,11 +322,11 @@ project. Pull requests skip two groups of tests that they can’t affect:
 The shared inputs are `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`,
 `vite.config.*`, `tsconfig*`, & `.github/workflows/ci.yml`. Pipeline tests always run, since
 pipeline code imports from `scripts/`. The `playwright-satoshi` & `sprites/sprite-manifest` tests
-load browser fixtures or app modules, so they always run too. Main pushes, scheduled runs, & manual
-dispatches run both groups. The change detector sets `VITEST_RELAY_CHANGED` &
-`VITEST_SCRIPTS_CHANGED`, and `vite.config.ts` drops a group only when its variable is `false`. A
-new `scripts/` test that reads app or test files needs those paths in the filter or a place in the
-always-run list.
+load browser fixtures or app modules, so they always run too. Main pushes, scheduled runs (except on
+[quiet nights](#nightly-report)), & manual dispatches run both groups. The change detector sets
+`VITEST_RELAY_CHANGED` & `VITEST_SCRIPTS_CHANGED`, and `vite.config.ts` drops a group only when its
+variable is `false`. A new `scripts/` test that reads app or test files needs those paths in the
+filter or a place in the always-run list.
 
 Direct local runs include every gated test, so test-only edits can be verified with the focused
 command. The `test:budgets` step publishes all per-file test & hook durations, slowest first, in the
@@ -375,6 +375,11 @@ shared cause.
 
 ### Nightly report
 
+The scheduled CI run repeats the full suite only while `main`’s latest commit is at most two days
+old. After that, the night is quiet: the suites have already passed or failed on that commit, so CI
+skips them & runs only the report below, because new dependency advisories don’t need a push. To run
+everything anyway, dispatch the workflow manually; coverage runs only on the schedule.
+
 The scheduled CI run’s `nightly-report` job (`scripts/nightly-report.ts`) reads the `vitest-timings`
 artifacts from up to 10 recent pushes to `main`, which run without coverage, & compares medians, so
 one slow runner can’t raise a finding. It reports a file with at least 3 samples over its warning
@@ -396,17 +401,20 @@ findings but still reports advisories & retries, retaining earlier findings with
 haven’t been rechecked. Repeated incomplete updates replace old advisories & status notes without
 duplicating the retained warnings. A complete timing check replaces the earlier warnings with fresh
 findings. Without advisories or retries & with too few timing samples, it leaves the issue alone.
-With no readable timing samples, it publishes any advisories & then fails, because the timing report
-can’t read its data. A failure to list timing runs also publishes any advisories before failing.
-This job doesn’t count toward “CI passed”.
+Artifacts expire after 14 days, so after two weeks without a push to `main` there are no timing
+samples, and the job passes. If a passing push from the last 14 days should have a timing artifact
+but the job can’t read any samples, it publishes any advisories & then fails, because the timing
+report can’t read its data. A failure to list pushes to `main`, or an empty list, also publishes any
+advisories before failing. This job doesn’t count toward “CI passed”.
 
 The same job also keeps the “Automated accessibility regression detected” issue, so it waits for the
 scheduled `accessibility` job & runs whatever that job’s result, unless the run was cancelled. An
 accessibility regression is a product bug, so it gets its own Bug issue instead of a line in the
 nightly report. On failure, the job opens that issue, or comments on it if it’s already open, with
 up to 10 violations from the shard reports. After a passing run, it comments & closes the issue. If
-the accessibility job failed without a usable report, or was skipped, the job fails without changing
-that issue. Each report still runs when the other fails.
+the accessibility job failed without a usable report, or was skipped on a night that wasn’t quiet,
+the job fails without changing that issue. A quiet night leaves the issue alone. Each report still
+runs when the other fails.
 
 ### Test projects
 
@@ -530,8 +538,9 @@ step, `pnpm run verify -- --step=audit`, stays available.
 `.github/workflows/ci.yml` also runs the accessibility and PWA Playwright suites against the build
 job's output when `src/`, `static/`, `tests/`, or their configs change; see
 [accessibility testing](accessibility-testing.md) and [PWA verification](pwa-verification.md). Its
-“CI passed” job aggregates the merge checks & accepts skipped audits & browser jobs. Scheduled
-reporting jobs stay outside that gate, so it is the one check to require for merging.
+“CI passed” job aggregates the merge checks & accepts skipped audits, browser jobs, & suites on a
+quiet night. Scheduled reporting jobs stay outside that gate, so it is the one check to require for
+merging.
 
 ### Linting & formatting
 
