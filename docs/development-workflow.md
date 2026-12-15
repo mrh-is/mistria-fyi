@@ -322,11 +322,11 @@ project. Pull requests skip two groups of tests that they can’t affect:
 The shared inputs are `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`,
 `vite.config.*`, `tsconfig*`, & `.github/workflows/ci.yml`. Pipeline tests always run, since
 pipeline code imports from `scripts/`. The `playwright-satoshi` & `sprites/sprite-manifest` tests
-load browser fixtures or app modules, so they always run too. Main pushes, scheduled runs, & manual
-dispatches run both groups. The change detector sets `VITEST_RELAY_CHANGED` &
-`VITEST_SCRIPTS_CHANGED`, and `vite.config.ts` drops a group only when its variable is `false`. A
-new `scripts/` test that reads app or test files needs those paths in the filter or a place in the
-always-run list.
+load browser fixtures or app modules, so they always run too. Main pushes, scheduled runs (except on
+[quiet nights](#nightly-report)), & manual dispatches run both groups. The change detector sets
+`VITEST_RELAY_CHANGED` & `VITEST_SCRIPTS_CHANGED`, and `vite.config.ts` drops a group only when its
+variable is `false`. A new `scripts/` test that reads app or test files needs those paths in the
+filter or a place in the always-run list.
 
 Direct local runs include every gated test, so test-only edits can be verified with the focused
 command. The `test:budgets` step publishes all per-file test & hook durations, slowest first, in the

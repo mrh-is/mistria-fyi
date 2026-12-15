@@ -154,7 +154,9 @@ function runDetector(event: string, files: string[], ageSeconds: number): Record
           ...process.env,
           BASE_SHA: "base",
           CHANGED_FILES: files.join("\n"),
-          COMMITTED: String(Math.floor(Date.now() / 1000) - ageSeconds),
+          COMMITTED: Number.isNaN(ageSeconds)
+            ? ""
+            : String(Math.floor(Date.now() / 1000) - ageSeconds),
           EVENT_NAME: event,
           GITHUB_OUTPUT: output,
           GITHUB_SHA: "head",
@@ -390,6 +392,10 @@ describe("CI workflow quiet nights", () => {
     expect(detectNight(49 * HOUR_SECONDS)).toMatchObject({ browser: "false", quiet: "true" });
   });
 
+  it("fails instead of skipping when GitHub returns no commit date", () => {
+    expect(() => detectNight(Number.NaN)).toThrow("No commit date");
+  });
+
   it.each(["pull_request", "push", "workflow_dispatch"])("never skips %s runs", (event) => {
     expect(runDetector(event, ["package.json"], 1000 * HOUR_SECONDS).quiet).toBe("false");
   });
@@ -401,6 +407,10 @@ describe("CI workflow quiet nights", () => {
       expect(jobs[jobName].needs, jobName).toBe("changes");
       expect(jobs[jobName].if, jobName).toContain("needs.changes.outputs.quiet != 'true'");
     }
+    // Forks & Dependabot can't read the saves' secrets, so that rule stays grouped on its own.
+    expect(jobs.saves.if).toBe(
+      "needs.changes.outputs.quiet != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))",
+    );
     const report = jobs["nightly-report"];
     expect(report.needs).toEqual(["changes", "accessibility"]);
     expect(report.if).toBe("${{ !cancelled() && github.event_name == 'schedule' }}");
