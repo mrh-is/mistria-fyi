@@ -218,9 +218,14 @@ export async function recentSamples(
     "--json=databaseId,conclusion,createdAt",
   ]);
   const oldestMs = Date.now() - TIMING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
-  const retained = (
-    JSON.parse(listing) as { conclusion: string; createdAt: string; databaseId: number }[]
-  ).filter(({ createdAt }) => Date.parse(createdAt) > oldestMs);
+  const runs = JSON.parse(listing) as {
+    conclusion: string;
+    createdAt: string;
+    databaseId: number;
+  }[];
+  // Main always has past pushes, even when it's quiet, so an empty list means the query is wrong.
+  if (runs.length === 0) throw new Error("No pushes to main were listed for the timing report.");
+  const retained = runs.filter(({ createdAt }) => Date.parse(createdAt) > oldestMs);
   const samples: TimingSample[] = [];
   let unreadableRuns = 0;
   for (const { conclusion, databaseId } of retained) {

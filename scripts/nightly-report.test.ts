@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,6 @@ import {
   summarizePlaywrightReport,
   synchronizeAccessibilityIssue,
   synchronizeNightlyIssue,
-  TIMING_ARTIFACT,
   TIMING_RETENTION_DAYS,
   timingFindings,
 } from "./nightly-report.js";
@@ -314,12 +313,9 @@ describe("recentSamples", () => {
     expect(downloaded).toEqual([]);
   });
 
-  it("uses the retention that CI gives the timing artifact", () => {
-    const workflow = readFileSync(join(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
-    const upload = workflow
-      .split(/^ {6}- /mu)
-      .find((step) => step.includes(`name: ${TIMING_ARTIFACT}\n`));
-    expect(upload).toContain(`retention-days: ${TIMING_RETENTION_DAYS}\n`);
+  it("fails when no pushes are listed, since a quiet main still lists its old ones", async () => {
+    const { run } = artifactRunner([]);
+    await expect(recentSamples(run)).rejects.toThrow("No pushes to main");
   });
 });
 

@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 
-import { TIMING_ARTIFACT } from "../scripts/nightly-report.js";
+import { TIMING_ARTIFACT, TIMING_RETENTION_DAYS } from "../scripts/nightly-report.js";
 import { STEPS } from "../scripts/verify.js";
 
 /**
@@ -323,10 +323,12 @@ describe("CI workflow jobs", () => {
     expect(testStep?.["continue-on-error"]).toBeUndefined();
   });
 
-  // A renamed artifact would leave the nightly report with nothing to read.
-  it("uploads the timing artifact under the name the nightly report downloads", () => {
+  // A renamed artifact would leave the nightly report with nothing to read, and a shorter retention
+  // would make it fail on artifacts that have expired.
+  it("uploads the timing artifact with the name & retention the nightly report expects", () => {
     const upload = jobs.test.steps?.find((step) => step.with?.name === TIMING_ARTIFACT);
     expect(upload?.uses).toMatch(/^actions\/upload-artifact@/u);
+    expect(upload?.with?.["retention-days"]).toBe(TIMING_RETENTION_DAYS);
   });
 
   it("avoids commands that edit the checkout or require game assets", () => {

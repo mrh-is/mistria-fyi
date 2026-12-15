@@ -399,8 +399,8 @@ findings. Without advisories or retries & with too few timing samples, it leaves
 Artifacts expire after 14 days, so after two weeks without a push to `main` there are no timing
 samples, and the job passes. If a passing push from the last 14 days should have a timing artifact
 but the job can’t read any samples, it publishes any advisories & then fails, because the timing
-report can’t read its data. A failure to list timing runs also publishes any advisories before
-failing. This job doesn’t count toward “CI passed”.
+report can’t read its data. A failure to list pushes to `main`, or an empty list, also publishes any
+advisories before failing. This job doesn’t count toward “CI passed”.
 
 The same job also keeps the “Automated accessibility regression detected” issue, so it waits for the
 scheduled `accessibility` job & runs whatever that job’s result, unless the run was cancelled. An
