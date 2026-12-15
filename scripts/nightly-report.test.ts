@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,8 @@ import {
   summarizePlaywrightReport,
   synchronizeAccessibilityIssue,
   synchronizeNightlyIssue,
+  TIMING_ARTIFACT,
+  TIMING_RETENTION_DAYS,
   timingFindings,
 } from "./nightly-report.js";
 
@@ -211,17 +213,30 @@ describe("timingFindings", () => {
   });
 });
 
-function artifactRunner(runIds: number[], cancelled: number[] = []) {
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+interface RunOverrides {
+  conclusion?: string;
+  createdAt?: string;
+}
+
+function artifactRunner(
+  runIds: number[],
+  unreadable: number[] = [],
+  { conclusion = "success", createdAt = daysAgo(1) }: RunOverrides = {},
+) {
   const downloaded: string[] = [];
   const listings: string[][] = [];
   const run = (_command: string, args: string[]) => {
     if (args[1] === "list") {
       listings.push(args);
-      return Promise.resolve(JSON.stringify(runIds.map((databaseId) => ({ databaseId }))));
+      return Promise.resolve(
+        JSON.stringify(runIds.map((databaseId) => ({ conclusion, createdAt, databaseId }))),
+      );
     }
     const id = args[2];
     downloaded.push(id);
-    if (cancelled.includes(Number(id))) return Promise.reject(new Error("no artifact"));
+    if (unreadable.includes(Number(id))) return Promise.reject(new Error("no artifact"));
     const directory = args.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "";
     writeFileSync(
       join(directory, "timings.json"),
@@ -245,11 +260,12 @@ function recorder(issues: { body: string; number: number }[]) {
 /** Answers listings for the issue search & for `runIds`, recording anything that writes. */
 function nightlyRunner(
   runIds: number[],
-  cancelled: number[],
+  unreadable: number[],
   audit: Error | string = clearAudit,
   issues: { body: string; number: number }[] = [],
+  overrides: RunOverrides = {},
 ) {
-  const artifacts = artifactRunner(runIds, cancelled);
+  const artifacts = artifactRunner(runIds, unreadable, overrides);
   const writes: string[][] = [];
   const bodies: string[] = [];
   const run = (command: string, args: string[], input?: string) => {
@@ -268,22 +284,42 @@ function nightlyRunner(
 describe("recentSamples", () => {
   it("reads the timing artifacts from pushes to main, which don't collect coverage", async () => {
     const { listings, run } = artifactRunner([1, 2]);
-    expect(await recentSamples(run)).toEqual([sample(1), sample(2)]);
+    expect(await recentSamples(run)).toEqual({
+      samples: [sample(1), sample(2)],
+      unreadableRuns: 0,
+    });
     expect(listings[0]).toEqual(expect.arrayContaining(["--branch=main", "--event=push"]));
   });
 
   it("skips a run with no artifact, such as a cancelled one", async () => {
     const { run } = artifactRunner([1, 2, 3], [2]);
     vi.spyOn(console, "warn").mockReturnValue();
-    const samples = await recentSamples(run);
+    const { samples } = await recentSamples(run);
     expect(samples.map(({ elapsedMs }) => elapsedMs)).toEqual([1, 3]);
     vi.restoreAllMocks();
   });
 
   it("stops downloading once it has enough samples", async () => {
     const { downloaded, run } = artifactRunner(Array.from({ length: 20 }, (_, index) => index));
-    expect(await recentSamples(run)).toHaveLength(10);
+    const { samples } = await recentSamples(run);
+    expect(samples).toHaveLength(10);
     expect(downloaded).toHaveLength(10);
+  });
+
+  it("ignores runs whose artifacts have expired", async () => {
+    const { downloaded, run } = artifactRunner([1, 2], [1, 2], {
+      createdAt: daysAgo(TIMING_RETENTION_DAYS + 1),
+    });
+    expect(await recentSamples(run)).toEqual({ samples: [], unreadableRuns: 0 });
+    expect(downloaded).toEqual([]);
+  });
+
+  it("uses the retention that CI gives the timing artifact", () => {
+    const workflow = readFileSync(join(import.meta.dirname, "../.github/workflows/ci.yml"), "utf8");
+    const upload = workflow
+      .split(/^ {6}- /mu)
+      .find((step) => step.includes(`name: ${TIMING_ARTIFACT}\n`));
+    expect(upload).toContain(`retention-days: ${TIMING_RETENTION_DAYS}\n`);
   });
 });
 
@@ -312,6 +348,17 @@ describe("reportNightly", () => {
     const { run, writes } = nightlyRunner([1, 2, 3], [1, 2, 3]);
     vi.spyOn(console, "warn").mockReturnValue();
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("No timing samples");
+    expect(writes).toEqual([]);
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    { name: "every artifact has expired", overrides: { createdAt: daysAgo(15) } },
+    { name: "the only recent runs were cancelled", overrides: { conclusion: "cancelled" } },
+  ])("passes without touching the issue when $name", async ({ overrides }) => {
+    const { run, writes } = nightlyRunner([1, 2], [1, 2], clearAudit, [previousReport], overrides);
+    vi.spyOn(console, "warn").mockReturnValue();
+    await reportNightly({ run, workflowUrl });
     expect(writes).toEqual([]);
     vi.restoreAllMocks();
   });
@@ -385,8 +432,10 @@ describe("reportNightly", () => {
   });
 
   it("updates the existing issue with advisories before failing on zero timing samples", async () => {
-    const { bodies, run, writes } = nightlyRunner([], [], advisoryAudit(), [previousReport]);
+    const { bodies, run, writes } = nightlyRunner([1], [1], advisoryAudit(), [previousReport]);
+    vi.spyOn(console, "warn").mockReturnValue();
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("No timing samples");
+    vi.restoreAllMocks();
     expect(writes.map((args) => args.slice(0, 3))).toEqual([["issue", "edit", "42"]]);
     expect(bodies[0]).toContain("`deepmerge`");
     expect(bodies[0]).toContain("Timing report incomplete");

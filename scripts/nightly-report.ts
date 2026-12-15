@@ -28,6 +28,9 @@ const WALL_LINE_MS = 120_000;
 const SAMPLE_RUNS = 10;
 const MINIMUM_SAMPLES = 3;
 export const TIMING_ARTIFACT = "vitest-timings";
+// Matches the artifact's retention-days in ci.yml. GitHub deletes artifacts after that, so an older
+// run has nothing to read.
+export const TIMING_RETENTION_DAYS = 14;
 
 export interface TimingSample {
   elapsedMs: number;
@@ -199,7 +202,10 @@ export async function synchronizeNightlyIssue(options: {
   await run("gh", args, body);
 }
 
-export async function recentSamples(run: CommandRunner): Promise<TimingSample[]> {
+/** `unreadableRuns` counts passing runs whose artifact should still exist but couldn't be read. */
+export async function recentSamples(
+  run: CommandRunner,
+): Promise<{ samples: TimingSample[]; unreadableRuns: number }> {
   // Only pushes to main: they run the same suite, without the coverage that slows nightly runs.
   // Twice the runs wanted, since a cancelled run has no artifact.
   const listing = await run("gh", [
@@ -209,10 +215,15 @@ export async function recentSamples(run: CommandRunner): Promise<TimingSample[]>
     "--branch=main",
     "--event=push",
     `--limit=${SAMPLE_RUNS * 2}`,
-    "--json=databaseId",
+    "--json=databaseId,conclusion,createdAt",
   ]);
+  const oldestMs = Date.now() - TIMING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  const retained = (
+    JSON.parse(listing) as { conclusion: string; createdAt: string; databaseId: number }[]
+  ).filter(({ createdAt }) => Date.parse(createdAt) > oldestMs);
   const samples: TimingSample[] = [];
-  for (const { databaseId } of JSON.parse(listing) as { databaseId: number }[]) {
+  let unreadableRuns = 0;
+  for (const { conclusion, databaseId } of retained) {
     if (samples.length === SAMPLE_RUNS) break;
     const directory = mkdtempSync(join(tmpdir(), "vitest-timings-"));
     try {
@@ -228,12 +239,13 @@ export async function recentSamples(run: CommandRunner): Promise<TimingSample[]>
         JSON.parse(readFileSync(join(directory, "timings.json"), "utf8")) as TimingSample,
       );
     } catch (error) {
+      if (conclusion === "success") unreadableRuns += 1;
       console.warn(`Skipping run ${databaseId}: ${String(error)}`);
     } finally {
       rmSync(directory, { force: true, recursive: true });
     }
   }
-  return samples;
+  return { samples, unreadableRuns };
 }
 
 export async function reportNightly(options: {
@@ -244,8 +256,9 @@ export async function reportNightly(options: {
   const run = options.run ?? defaultCommandRunner;
   const advisories = await auditFindings(run);
   let samples: TimingSample[];
+  let unreadableRuns: number;
   try {
-    samples = await recentSamples(run);
+    ({ samples, unreadableRuns } = await recentSamples(run));
   } catch (error) {
     if (advisories.length > 0) {
       await synchronizeNightlyIssue({
@@ -274,9 +287,9 @@ export async function reportNightly(options: {
       workflowUrl,
     });
   }
-  // Every download failing looks the same as a quiet week otherwise, such as with a missing
-  // permission or a renamed artifact, and the report would stop working with a green job.
-  if (samples.length === 0) {
+  // Every download failing means the report is broken, such as by a missing permission or a renamed
+  // artifact, so it fails instead of going dark. With no recent pushes, there's nothing to read.
+  if (samples.length === 0 && unreadableRuns > 0) {
     throw new Error("No timing samples: main's recent runs had no readable timing artifact.");
   }
   // Too few runs to trust a median; any report above keeps timing explicitly incomplete.
