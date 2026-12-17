@@ -145,6 +145,40 @@ describe("ordinal English localization guard", () => {
   );
 });
 
+describe("a release without source caches", () => {
+  const hairInput: LocalizeFieldInput = {
+    category: "ui/character_customization/hair",
+    classification: "localizable",
+    englishValue: "Short Hair",
+    expectedEnglishValue: "Short Hair",
+    field: "name",
+    id: "0",
+    logMissing: false,
+    requireEnglishSource: true,
+  };
+  const hairKey = "ui/character_customization/hair/0/name";
+  const localizer = createLocalizer(
+    (language, directory) => {
+      if (directory === "source_caches") throw new Error("source caches must not be read");
+      return new Map(language === "fra" ? [[hairKey, "Cheveux courts"]] : []);
+    },
+    { sourceCaches: false },
+  );
+
+  it("uses the game's translation without an English baseline", () => {
+    const result = localizer.localizeField(hairInput);
+
+    expect(result.values.fr).toBe("Cheveux courts");
+    expect(result.fallbackLocales).not.toContain("fr");
+  });
+
+  it("still rejects fiddle English that differs from the expected ordinal", () => {
+    expect(() => localizer.localizeField({ ...hairInput, englishValue: "Medium Hair" })).toThrow(
+      /English localization mismatch for ordinal key/,
+    );
+  });
+});
+
 describe("createAssetsLocalizer", () => {
   it("reads string entries from localization/<directory>/<language>.meta.toml", () => {
     const files = Object.fromEntries(

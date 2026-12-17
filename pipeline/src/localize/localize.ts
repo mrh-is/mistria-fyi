@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "smol-toml";
 
@@ -67,15 +67,34 @@ type TableLoader = (
   directory?: TranslationDirectory,
 ) => ReadonlyMap<string, string>;
 
+export interface LocalizerOptions {
+  /**
+   * Whether the release ships `localization/source_caches/`, the English each translation was made
+   * from. Without them (from 1.0.9), translations are used as the game ships them, and only the
+   * expected English of ordinal keys is checked, against the fiddle data.
+   */
+  sourceCaches?: boolean;
+}
+
 /** A {@link Localizer} reading `<assetsDir>/localization/<directory>/<language>.meta.toml`. */
 export function createAssetsLocalizer(assetsDir: string): Localizer {
-  return createLocalizer((gameLanguage, directory) =>
-    readTranslationTable(assetsDir, gameLanguage, directory),
+  const sourceCaches = existsSync(join(assetsDir, "localization", "source_caches"));
+  if (!sourceCaches) {
+    console.log(
+      "  Localization: no source_caches/ in this release; translations aren't checked against their English baseline",
+    );
+  }
+  return createLocalizer(
+    (gameLanguage, directory) => readTranslationTable(assetsDir, gameLanguage, directory),
+    { sourceCaches },
   );
 }
 
 /** A {@link Localizer} over any table source, memoizing each table it loads. */
-export function createLocalizer(source: TranslationTableSource): Localizer {
+export function createLocalizer(
+  source: TranslationTableSource,
+  { sourceCaches = true }: LocalizerOptions = {},
+): Localizer {
   const cache = new Map<string, ReadonlyMap<string, string>>();
   const loadTable: TableLoader = (gameLanguage, directory = "translations") => {
     const cacheKey = `${directory} ${gameLanguage}`;
@@ -85,7 +104,7 @@ export function createLocalizer(source: TranslationTableSource): Localizer {
     cache.set(cacheKey, table);
     return table;
   };
-  return { localizeField: (input) => localizeField(loadTable, input) };
+  return { localizeField: (input) => localizeField(loadTable, input, sourceCaches) };
 }
 
 /** Generates the `locales.json` manifest from `l10n.meta.toml`'s per-language fields. */
@@ -108,12 +127,16 @@ export function generateLocaleManifest(assetsDir: string): LocaleManifest {
  * Resolves a single text field to its localized value in every {@link LocaleCode}, deriving the
  * l10n key and translating game language codes to BCP 47 tags along the way.
  *
- * Throws for ordinal English baselines that differ from the source cache.
+ * Throws for ordinal English baselines that differ from the source cache, when the release has one.
  * A classified field whose key is simply absent from a beta locale’s
  * translation table is the normal, expected case — this logs and falls back to English rather
  * than throwing.
  */
-function localizeField(loadTable: TableLoader, input: LocalizeFieldInput): LocalizeFieldResult {
+function localizeField(
+  loadTable: TableLoader,
+  input: LocalizeFieldInput,
+  sourceCaches: boolean,
+): LocalizeFieldResult {
   const values = { en: input.englishValue } as Record<LocaleCode, string>;
   const fallbackLocales: LocaleCode[] = [];
 
@@ -142,7 +165,7 @@ function localizeField(loadTable: TableLoader, input: LocalizeFieldInput): Local
     if (locale === "en") continue;
 
     const table = loadTable(gameLanguage as GameLanguageCode);
-    if (input.expectedEnglishValue !== undefined) {
+    if (sourceCaches && input.expectedEnglishValue !== undefined) {
       const sourceEnglish = loadTable(gameLanguage as GameLanguageCode, "source_caches").get(key);
       if (sourceEnglish !== undefined) hasEnglishSource = true;
       // A wholly absent beta entry can still fall back to English. A translation requires its
@@ -172,7 +195,7 @@ function localizeField(loadTable: TableLoader, input: LocalizeFieldInput): Local
     }
   }
 
-  if (input.requireEnglishSource && !hasEnglishSource) {
+  if (sourceCaches && input.requireEnglishSource && !hasEnglishSource) {
     throw new Error(`Missing English source cache for "${key}"`);
   }
 

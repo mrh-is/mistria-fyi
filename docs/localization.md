@@ -214,11 +214,12 @@ with its text in all eight locales. Compare entries by context: for example,
 `misc_local/select_cosmetic` is the customization menu label.
 
 The command reads the extracted tables in `pipeline/input/vX.Y.Z/assets/localization/` for
-`CURRENT_GAME_VERSION`. It prints “(missing)” for absent or blank translations. The English is the
-text cached for translation, so it can differ from the latest English in `fiddle/`. If a locale used
-different English from the displayed match, the command prints that source beneath its translation.
-The command writes no files. If the tables are missing, see
-[Pipeline setup](../pipeline/README.md#setup--commands).
+`CURRENT_GAME_VERSION`. From 1.0.9 the game ships no English source caches, so the command searches
+the newest shared release that has them and says which one. It prints “(missing)” for absent or
+blank translations. The English is the text cached for translation, so it can differ from the latest
+English in `fiddle/`. If a locale used different English from the displayed match, the command
+prints that source beneath its translation. The command writes no files. If the tables are missing,
+see [Pipeline setup](../pipeline/README.md#setup--commands).
 
 1. Write the English where it appears. Svelte components and routes are scanned by default. Name new
    TypeScript helpers that format copy in the current UI locale `*-messages.ts` under `src/lib` or
