@@ -46,9 +46,9 @@ function setup(overrides: Partial<ShareOptions> = {}) {
   const driveDir = temporaryDirectory();
   const savesDir = temporaryDirectory();
   const archivePath = writeStoredZipFixture({
-    "assets/animations/huge.png": "skip me",
-    "assets/fiddle/items.toml": "[turnip]",
-    "assets/localization/l10n.meta.toml": "",
+    "animations/huge.png": "skip me",
+    "fiddle/items.toml": "[turnip]",
+    "localization/l10n.meta.toml": "",
   });
   const messages: string[] = [];
   const options: ShareOptions = {

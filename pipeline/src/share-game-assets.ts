@@ -37,12 +37,12 @@ export const DEFAULT_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
  * small and useful for research. Animations, audio, and other bulk trees stay in the archive.
  */
 export const SHARED_ARCHIVE_PREFIXES = [
-  "assets/data_files/",
-  "assets/etc/",
-  "assets/fiddle/",
-  "assets/gml/",
-  "assets/localization/",
-  "assets/tiled/",
+  "data_files/",
+  "etc/",
+  "fiddle/",
+  "gml/",
+  "localization/",
+  "tiled/",
 ] as const;
 
 export interface ShareOptions {
@@ -121,9 +121,8 @@ async function replaceWithExtraction(
     throw new Error(`No ${SHARED_ARCHIVE_PREFIXES.join(", ")} files in ${archivePath}`);
   }
   rmSync(destination, { force: true, recursive: true });
-  // The archive's entries are all under `assets/`, so the staged tree's `assets/` is the root.
-  renameSync(join(staging, "assets"), destination);
-  rmSync(staging, { force: true, recursive: true });
+  // Since 1.0.9, the archive's entries sit at its root, so the staged tree is the assets root.
+  renameSync(staging, destination);
   log(`  Extracted ${String(count)} files`);
 }
 

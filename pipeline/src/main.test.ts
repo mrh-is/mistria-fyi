@@ -19,7 +19,7 @@ describe("pipeline CLI", () => {
   });
 
   it("rejects a zip-only full run before parsing its contents", () => {
-    const zipPath = writeStoredZipFixture({ "assets/fiddle/broken.toml": "invalid = [" });
+    const zipPath = writeStoredZipFixture({ "fiddle/broken.toml": "invalid = [" });
     const result = runPipeline([dirname(zipPath)]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Full pipeline extraction requires an on-disk fiddle/");
@@ -27,7 +27,7 @@ describe("pipeline CLI", () => {
   });
 
   it("runs a version-independent parse smoke test directly against a zip", () => {
-    const zipPath = writeStoredZipFixture({ "assets/fiddle/future/new.toml": "enabled = true" });
+    const zipPath = writeStoredZipFixture({ "fiddle/future/new.toml": "enabled = true" });
     const result = runPipeline([dirname(zipPath), "--parse-only"]);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Parse-only structural smoke test passed");

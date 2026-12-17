@@ -60,7 +60,7 @@ describe("parseFiddleFromZip", () => {
   it("terminates ancestor traversal for a repeated separator after the fiddle prefix", async () => {
     const parsed = await parseFiddleFromZip(
       writeStoredZipFixture({
-        "assets/fiddle//items/crops.toml": "value = 1",
+        "fiddle//items/crops.toml": "value = 1",
       }),
     );
     expect(parsed.data).toHaveProperty("items.crops.value", 1);
@@ -76,9 +76,7 @@ describe("parseFiddleFromZip", () => {
     const disk = parseFiddle(createAssetsFixture(files));
     const zip = await parseFiddleFromZip(
       writeStoredZipFixture(
-        Object.fromEntries(
-          Object.entries(files).map(([path, text]) => [`assets/fiddle/${path}`, text]),
-        ),
+        Object.fromEntries(Object.entries(files).map(([path, text]) => [`fiddle/${path}`, text])),
       ),
     );
     expect([...zip.sourceFileByRootPath.keys()]).toEqual(["alpha.ant", "alpha.zebra", "zebra"]);
@@ -87,12 +85,12 @@ describe("parseFiddleFromZip", () => {
 
   it("reads fiddle/ TOML entries straight out of the zip, producing the same shape as parseFiddle", async () => {
     const zipPath = writeStoredZipFixture({
-      "assets/animations/UI NEW/Generic/Icons/NPC/spr_ui_generic_icon_npc_adeline.png": "binary",
-      "assets/fiddle/": "",
-      "assets/fiddle/items/other/cooked_dishes.meta.toml": "ignored = true",
-      "assets/fiddle/items/other/cooked_dishes.toml":
+      "animations/UI NEW/Generic/Icons/NPC/spr_ui_generic_icon_npc_adeline.png": "binary",
+      "fiddle/": "",
+      "fiddle/items/other/cooked_dishes.meta.toml": "ignored = true",
+      "fiddle/items/other/cooked_dishes.toml":
         'turnip_soup = { name = "Turnip Soup", value = { bin = 100 } }',
-      "assets/fiddle/villagers/holt.toml": 'name = "Holt"',
+      "fiddle/villagers/holt.toml": 'name = "Holt"',
     });
 
     const parsed = await parseFiddleFromZip(zipPath);
@@ -110,10 +108,10 @@ describe("parseFiddleFromZip", () => {
 
   it("accepts a paths filter to parse only matching TOML entries", async () => {
     const zipPath = writeStoredZipFixture({
-      "assets/fiddle/items/other/cooked_dishes.toml":
+      "fiddle/items/other/cooked_dishes.toml":
         'turnip_soup = { name = "Turnip Soup", value = { bin = 100 } }',
-      "assets/fiddle/npcs/holt.toml": 'name = "Holt"',
-      "assets/fiddle/npcskins/holt.toml": "invalid = [",
+      "fiddle/npcs/holt.toml": 'name = "Holt"',
+      "fiddle/npcskins/holt.toml": "invalid = [",
     });
 
     const parsed = await parseFiddleFromZip(zipPath, ["npcs"]);
@@ -126,8 +124,8 @@ describe("parseFiddleFromZip", () => {
 
   it("reports both destinations for duplicate destinations", async () => {
     const zipPath = writeStoredZipFixture({
-      "assets/fiddle/items.toml": "enabled = true",
-      "assets/fiddle/items/crops.toml": "enabled = true",
+      "fiddle/items.toml": "enabled = true",
+      "fiddle/items/crops.toml": "enabled = true",
     });
 
     // Object key order (and so zip entry order) isn't guaranteed to survive formatting, so assert
@@ -146,7 +144,7 @@ describe("parseFiddleFromZip", () => {
   });
 
   it("reports the relative filename and dotted destination for malformed TOML", async () => {
-    const zipPath = writeStoredZipFixture({ "assets/fiddle/items/broken.toml": "invalid = [" });
+    const zipPath = writeStoredZipFixture({ "fiddle/items/broken.toml": "invalid = [" });
 
     await expect(parseFiddleFromZip(zipPath)).rejects.toThrow(
       /items\/broken\.toml[\s\S]*items\.broken|items\.broken[\s\S]*items\/broken\.toml/,

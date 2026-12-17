@@ -16,6 +16,11 @@ const ITEM_SPRITE_SEARCH_DIRS = [
 
 const VILLAGER_SPRITE_SEARCH_DIRS = [join("animations", "UI NEW", "Generic", "Icons", "NPC")];
 
+/** Archive prefixes for a kind's search directories. Since 1.0.9, entries sit at the archive root. */
+function zipSearchPrefixes(kind: { searchDirs: readonly string[] }): string[] {
+  return kind.searchDirs.map((dir) => `${dir.replaceAll("\\", "/")}/`);
+}
+
 // Sprites that are known to be unavailable as standard item icons.
 // Each entry must have an explicit reason — the pipeline errors on any unlisted missing sprite.
 const MISSING_SPRITE_OVERRIDES: Record<string, string> = {
@@ -343,7 +348,7 @@ async function extractSpritesFromZip(
   entityIdsBySprite: Map<string, string[]>,
   entityOutputDir: string,
 ): Promise<SpriteExtractionResult> {
-  const zipPrefixes = kind.searchDirs.map((d) => `assets/${d.replaceAll("\\", "/")}/`);
+  const zipPrefixes = zipSearchPrefixes(kind);
   // Each kind opens its own handle: a fully iterated yauzl-promise ZipFile yields no entries again.
   const zipFile = await open(zipPath);
   console.log(`  Reading ${kind.outputSubdir} sprites from ${zipPath}`);
@@ -462,7 +467,7 @@ async function readZipSprites(
   zipPath: string,
   wanted: ReadonlySet<string>,
 ): Promise<Map<string, Buffer>> {
-  const zipPrefixes = kind.searchDirs.map((d) => `assets/${d.replaceAll("\\", "/")}/`);
+  const zipPrefixes = zipSearchPrefixes(kind);
   const zipFile = await open(zipPath);
   console.log(`  Reading entity sprites from ${zipPath}`);
   const selected = new Map<string, { path: string; priority: number }>();
