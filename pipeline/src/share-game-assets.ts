@@ -21,28 +21,61 @@ import {
   rmSync,
   statSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join, posix, win32 } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { inflateSync } from "node:zlib";
 
-import { DEFAULT_WINDOWS_GAME_ARCHIVE, extractArchiveSubtrees } from "./parse/asset-input.js";
-import { readInstalledGameVersion } from "./parse/assets-zip.js";
+import { extractArchiveSubtrees, INPUT_ROOT } from "./parse/asset-input.js";
+import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
 
-/** The Google Drive for desktop folder every development machine reads shared game files from. */
-export const DEFAULT_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
+/** The gaming PC's Google Drive for desktop folder that every development machine reads. */
+export const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
+
+export interface ShareDefaults {
+  archivePath: string | undefined;
+  driveDir: string;
+  savesDir: string | undefined;
+}
+
+/**
+ * Where the installed game, its saves, & the shared Drive folder live by default. A Mac shares into
+ * `pipeline/input`, which development Macs link to the synced Drive folder.
+ */
+export function defaultShareLocations(
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env,
+  home = homedir(),
+): ShareDefaults {
+  const assetsDir = defaultSteamAssetsDir(platform, home);
+  const archivePath =
+    assetsDir && (platform === "win32" ? win32 : posix).join(assetsDir, "assets.zip");
+  if (platform === "darwin") {
+    return {
+      archivePath,
+      driveDir: INPUT_ROOT,
+      savesDir: posix.join(home, "Library/Application Support/FieldsOfMistria/saves"),
+    };
+  }
+  return {
+    archivePath,
+    driveDir: DEFAULT_WINDOWS_DRIVE_DIR,
+    savesDir: env.LOCALAPPDATA && win32.join(env.LOCALAPPDATA, "FieldsOfMistria", "saves"),
+  };
+}
 
 /**
  * The archive subtrees worth sharing: the pipeline reads `fiddle/` & `localization/`; the rest are
  * small and useful for research. Animations, audio, and other bulk trees stay in the archive.
  */
 export const SHARED_ARCHIVE_PREFIXES = [
-  "assets/data_files/",
-  "assets/etc/",
-  "assets/fiddle/",
-  "assets/gml/",
-  "assets/localization/",
-  "assets/tiled/",
+  "data_files/",
+  "etc/",
+  "fiddle/",
+  "gml/",
+  "localization/",
+  "tiled/",
 ] as const;
 
 export interface ShareOptions {
@@ -121,9 +154,8 @@ async function replaceWithExtraction(
     throw new Error(`No ${SHARED_ARCHIVE_PREFIXES.join(", ")} files in ${archivePath}`);
   }
   rmSync(destination, { force: true, recursive: true });
-  // The archive's entries are all under `assets/`, so the staged tree's `assets/` is the root.
-  renameSync(join(staging, "assets"), destination);
-  rmSync(staging, { force: true, recursive: true });
+  // Since 1.0.9, the archive's entries sit at its root, so the staged tree is the assets root.
+  renameSync(staging, destination);
   log(`  Extracted ${String(count)} files`);
 }
 
@@ -172,26 +204,26 @@ async function main() {
     },
     strict: true,
   });
-  const archivePath = values.archive ?? DEFAULT_WINDOWS_GAME_ARCHIVE;
-  if (!existsSync(archivePath)) {
-    throw new Error(`assets.zip not found at ${archivePath}. Pass --archive=<path>.`);
+  const defaults = defaultShareLocations();
+  const archivePath = values.archive ?? defaults.archivePath;
+  if (!archivePath || !existsSync(archivePath)) {
+    throw new Error(
+      `assets.zip not found at ${archivePath ?? "(no default)"}. Pass --archive=<path>.`,
+    );
   }
   const version = values.version ?? readInstalledGameVersion(archivePath);
   if (!version) {
-    throw new Error(
-      "Couldn't read the game version from FieldsOfMistria.exe. Pass --version=X.Y.Z.",
-    );
+    throw new Error("Couldn't read the installed game's version. Pass --version=X.Y.Z.");
   }
-  const localAppData = process.env.LOCALAPPDATA;
   await shareGameAssets({
     archivePath,
-    driveDir: values.drive ?? process.env.MISTRIA_DRIVE_DIR ?? DEFAULT_DRIVE_DIR,
+    driveDir: values.drive ?? process.env.MISTRIA_DRIVE_DIR ?? defaults.driveDir,
     dryRun: values["dry-run"] ?? false,
     force: values.force ?? false,
     log: (message) => {
       console.log(message);
     },
-    savesDir: values.saves ?? (localAppData && join(localAppData, "FieldsOfMistria", "saves")),
+    savesDir: values.saves ?? defaults.savesDir,
     version,
   });
 }

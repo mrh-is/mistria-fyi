@@ -71,7 +71,8 @@ export function resolveVersionedAssetsDir(dir: string, version: string | undefin
   return versioned;
 }
 
-const REQUIRED_PREFIXES = ["assets/fiddle/", "assets/localization/"];
+/** Since 1.0.9, `assets.zip` entries sit at the archive root, such as `fiddle/items/crops.toml`. */
+const REQUIRED_PREFIXES = ["fiddle/", "localization/"];
 
 export interface GameAssetsInput {
   archivePath?: string;
@@ -99,7 +100,7 @@ export async function prepareGameAssets(input?: string): Promise<GameAssetsInput
   process.once("exit", () => {
     rmSync(root, { force: true, recursive: true });
   });
-  return { archivePath, assetsDir: join(root, "assets") };
+  return { archivePath, assetsDir: root };
 }
 
 /**

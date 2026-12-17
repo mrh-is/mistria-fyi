@@ -61,19 +61,22 @@ The committed tracker data at the starting commit is the rollback baseline. Do n
 
 ## Share the extracted assets
 
-The game is installed only on the gaming PC. Once Steam has installed the new release there, run:
+Run this on a machine with the game installed: the Windows gaming PC or a Mac (from 1.0.9). Once
+Steam has installed the new release there, run:
 
 ```sh
 pnpm run game-assets:share -- --dry-run   # review the plan
 pnpm run game-assets:share
 ```
 
-It reads the version from `FieldsOfMistria.exe` and extracts `fiddle/`, `localization/`,
-`data_files/`, `etc/`, `gml/`, and `tiled/` from the Steam install’s `assets.zip`. It never extracts
-or uploads the multi-gigabyte animation and audio trees. It also copies each autosave from
-`%LOCALAPPDATA%\FieldsOfMistria\saves`, filed by the game version that last wrote it (read from the
-save’s `info` entry), and keeps the newer copy when one already exists. Existing assets are left
-alone unless you pass `--force`. Google Drive for desktop syncs the result to this layout:
+It reads the version from `FieldsOfMistria.exe` or the Mac app bundle's `Info.plist` and extracts
+`fiddle/`, `localization/`, `data_files/`, `etc/`, `gml/`, and `tiled/` from the Steam install’s
+`assets.zip`. It never extracts or uploads the multi-gigabyte animation and audio trees. It also
+copies each autosave from `%LOCALAPPDATA%\FieldsOfMistria\saves` or
+`~/Library/Application Support/FieldsOfMistria/saves`, filed by the game version that last wrote it
+(read from the save’s `info` entry), and keeps the newer copy when one already exists. Existing
+assets are left alone unless you pass `--force`. Google Drive for desktop syncs the result to this
+layout:
 
 ```text
 G:\My Drive\Mistria\
@@ -84,7 +87,8 @@ G:\My Drive\Mistria\
 ```
 
 A version folder can have `save\` without `assets\` when the only save from that release predates
-the update. Pass `--drive=<dir>` or set `MISTRIA_DRIVE_DIR` if the Drive folder lives elsewhere.
+the update. Pass `--drive=<dir>` or set `MISTRIA_DRIVE_DIR` if the Drive folder lives elsewhere. A
+Mac shares into `pipeline/input` by default, which links to the synced Drive folder.
 
 ## Refresh the real-save fixtures
 
@@ -93,8 +97,8 @@ The saves live in the private R2 bucket `mistria-fyi-private` under `saves/vX.Y.
 git. The suite reads `pipeline/input/v<trackerData.version>/save/`, so the first CI run after the
 version bump fails until a save written by the new game exists there; that failure is the reminder.
 
-1. Run `pnpm run game-assets:share` on the gaming PC, then confirm `vX.Y.Z\save\` on the Drive has a
-   late-game autosave written by the new version.
+1. Run `pnpm run game-assets:share` where the game is installed, then confirm `vX.Y.Z\save\` on the
+   Drive has a late-game autosave written by the new version.
 2. Add an entry for each such save to `SAVE_OBSERVATIONS` in
    `src/lib/engine/import-save.observations.ts` with its `gameVersion` & SHA-256 (`pending`
    observations are fine), then run `pnpm exec vitest run --project=saves` locally.
@@ -121,7 +125,7 @@ Run the pipeline against the shared copy in the isolated worktree. Set `CURRENT_
 (`pipeline/src/game-version.ts`) to the new version first; it is the one place the supported version
 lives. `pipeline:assets` & the canonical parse profile read it, and the real-asset suite follows the
 regenerated tracker data's version. Update the canonical parser profile and real-asset expectations
-deliberately when the new asset layout requires it. On the gaming PC:
+deliberately when the new asset layout requires it. Where the game is installed:
 
 ```sh
 MISTRIA_ASSETS="G:\My Drive\Mistria\vX.Y.Z\assets" pnpm run test:pipeline:assets
@@ -129,9 +133,11 @@ pnpm run pipeline -- "G:\My Drive\Mistria\vX.Y.Z\assets" --version=X.Y.Z --sprit
 pnpm run sprites:manifest
 ```
 
+On a Mac, pass `pipeline/input/vX.Y.Z/assets` instead of the Drive path.
+
 `--sprites` reads icons from the installed Steam `assets.zip` when it is the same version, so sprite
-staging only works on the gaming PC. `sprites:manifest` refreshes the browser suites’ sprite fixture
-from the staged files.
+staging only works where the game is installed. `sprites:manifest` refreshes the browser suites’
+sprite fixture from the staged files.
 
 Treat the regenerated data as a candidate until the semantic review is complete. Run
 `pnpm run data:diff HEAD` for a path-level listing of what changed; the committed file is

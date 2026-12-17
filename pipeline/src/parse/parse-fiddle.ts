@@ -47,7 +47,8 @@ export function parseFiddle(assetsDir: string): ParsedGameDataResult {
   return { data, fileCount: sourceFileByRootPath.size, sourceFileByRootPath };
 }
 
-const FIDDLE_ZIP_PREFIX = "assets/fiddle/";
+/** Since 1.0.9, `assets.zip` entries sit at the archive root, such as `fiddle/items/crops.toml`. */
+const FIDDLE_ZIP_PREFIX = "fiddle/";
 
 /**
  * Parses `fiddle/` directly out of the game's `assets.zip`, without extracting it to disk. Reads

@@ -3,14 +3,14 @@
   "mushroom": "蘑菇怪",
   "rockclod": "岩石怪",
   "oreclod": "矿石怪",
-  "stalagmite": "Stalagmite",
-  "lava_cat": "Lava Cat",
+  "stalagmite": "石笋怪",
+  "lava_cat": "熔岩猫",
   "void_cat": "虚空猫",
-  "flame_spirit": "Flame Spirit",
-  "rock_stack": "Rock Stack",
-  "griffin_statue": "Gryphon Statue",
-  "flying_tome": "Flying Tome",
-  "essence_bat": "Essence Bat",
-  "enchantern": "Enchantern",
-  "mimic": "Mimic"
+  "flame_spirit": "烈焰精魂",
+  "rock_stack": "岩石堆",
+  "griffin_statue": "狮鹫雕像",
+  "flying_tome": "飞行之书",
+  "essence_bat": "精华蝙蝠",
+  "enchantern": "附魔怪",
+  "mimic": "拟态怪"
 }

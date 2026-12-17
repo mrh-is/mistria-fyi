@@ -1,8 +1,9 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { writeStoredZipFixture } from "../test-helpers.js";
 import {
   DEFAULT_WINDOWS_GAME_ARCHIVE,
   defaultAssetsDir,
@@ -89,5 +90,18 @@ describe("prepareGameAssets", () => {
     await expect(prepareGameAssets(directory)).rejects.toThrow(
       `Game assets not found at ${join(directory, "fiddle")}`,
     );
+  });
+
+  it("materializes fiddle/ & localization/ from an archive rooted at its asset folders", async () => {
+    const archive = writeStoredZipFixture({
+      "animations/huge.png": "skip me",
+      "fiddle/items.toml": "[turnip]",
+      "localization/l10n.meta.toml": "",
+    });
+    const { archivePath, assetsDir } = await prepareGameAssets(archive);
+    expect(archivePath).toBe(archive);
+    expect(readFileSync(join(assetsDir, "fiddle", "items.toml"), "utf8")).toBe("[turnip]");
+    expect(existsSync(join(assetsDir, "localization", "l10n.meta.toml"))).toBe(true);
+    expect(existsSync(join(assetsDir, "animations"))).toBe(false);
   });
 });
