@@ -36,7 +36,6 @@ export const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCo
 export interface GameLanguageMeta {
   displayName: string;
   infusion: InfusionFormat;
-  ship: boolean;
 }
 
 /**
@@ -72,7 +71,7 @@ export function assertGameLanguageMapExhaustive(assetsDir: string): void {
 }
 
 /**
- * Reads `l10n.meta.toml`'s `display_name`, `ship`, `infusion_order`, and `infusion_space` fields,
+ * Reads `l10n.meta.toml`'s `display_name`, `infusion_order`, and `infusion_space` fields,
  * keyed by game language code.
  */
 export function readGameLanguages(assetsDir: string): Record<GameLanguageCode, GameLanguageMeta> {
@@ -85,7 +84,6 @@ export function readGameLanguages(assetsDir: string): Record<GameLanguageCode, G
           display_name: string;
           infusion_order: InfusionFormat["order"];
           infusion_space: string;
-          ship: boolean;
         }
       >;
     };
@@ -97,7 +95,6 @@ export function readGameLanguages(assetsDir: string): Record<GameLanguageCode, G
     result[code as GameLanguageCode] = {
       displayName: meta.display_name,
       infusion: { order: meta.infusion_order, space: meta.infusion_space },
-      ship: meta.ship,
     };
   }
   return result;

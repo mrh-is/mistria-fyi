@@ -113,7 +113,9 @@ export function generateLocaleManifest(assetsDir: string): LocaleManifest {
 
   return Object.entries(languages).map(([gameLanguage, meta]) => {
     const tag = GAME_LANGUAGE_TO_LOCALE[gameLanguage as GameLanguageCode];
-    const status: LocaleStatus = meta.ship ? "stable" : "beta";
+    // The game tags every language but English as beta in its settings menu (`key != "eng"` in
+    // SettingsMenu.gml). 1.0.9 dropped the `ship` flag that used to say the same thing.
+    const status: LocaleStatus = gameLanguage === "eng" ? "stable" : "beta";
     return {
       displayName: meta.displayName,
       infusion: meta.infusion,
