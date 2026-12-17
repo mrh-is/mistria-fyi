@@ -192,7 +192,7 @@ async function main(): Promise<void> {
     iconSpritesByVillagerId,
     localeChunks,
     trackerData,
-  } = assembleTrackerData(fiddle, createAssetsLocalizer(assetsDir), { version });
+  } = assembleTrackerData(fiddle, createAssetsLocalizer(assetsDir, version), { version });
 
   // Pretty-printed so a regeneration's Git diff is reviewable; Vite re-emits imported JSON, so the
   // whitespace never reaches the bundle.

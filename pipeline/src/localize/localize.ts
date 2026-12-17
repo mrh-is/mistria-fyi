@@ -76,9 +76,33 @@ export interface LocalizerOptions {
   sourceCaches?: boolean;
 }
 
-/** A {@link Localizer} reading `<assetsDir>/localization/<directory>/<language>.meta.toml`. */
-export function createAssetsLocalizer(assetsDir: string): Localizer {
-  const sourceCaches = existsSync(join(assetsDir, "localization", "source_caches"));
+/** The first release that shipped no `localization/source_caches/`. */
+export const FIRST_RELEASE_WITHOUT_SOURCE_CACHES = "1.0.9";
+
+/** Whether `version` (X.Y.Z) predates 1.0.9, so its assets must include English source caches. */
+export function releaseShipsSourceCaches(version: string): boolean {
+  const parts = version.split(".").map(Number);
+  const first = FIRST_RELEASE_WITHOUT_SOURCE_CACHES.split(".").map(Number);
+  for (let index = 0; index < first.length; index++) {
+    const difference = (parts[index] ?? 0) - (first[index] ?? 0);
+    if (difference !== 0) return difference < 0;
+  }
+  return false;
+}
+
+/**
+ * A {@link Localizer} reading `<assetsDir>/localization/<directory>/<language>.meta.toml`. Given the
+ * game version, it fails when a release that shipped source caches is missing them, so an
+ * incomplete copy never skips the English baseline check.
+ */
+export function createAssetsLocalizer(assetsDir: string, gameVersion?: string): Localizer {
+  const sourceCachesDir = join(assetsDir, "localization", "source_caches");
+  const sourceCaches = existsSync(sourceCachesDir);
+  if (!sourceCaches && gameVersion !== undefined && releaseShipsSourceCaches(gameVersion)) {
+    throw new Error(
+      `Missing ${sourceCachesDir}: game ${gameVersion} shipped English source caches, so this copy is incomplete.`,
+    );
+  }
   if (!sourceCaches) {
     console.log(
       "  Localization: no source_caches/ in this release; translations aren't checked against their English baseline",

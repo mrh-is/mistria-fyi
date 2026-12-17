@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAssetsFixture, createMemoryLocalizer } from "../test-helpers.js";
 import { GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
-import { createAssetsLocalizer, createLocalizer } from "./localize.js";
+import { createAssetsLocalizer, createLocalizer, releaseShipsSourceCaches } from "./localize.js";
 
 import type { GameLanguageCode } from "./locale-codes.js";
 import type { LocalizeFieldInput } from "./localize.js";
@@ -195,5 +195,25 @@ describe("createAssetsLocalizer", () => {
 
     expect(result.values.ja).toBe("バロル");
     expect(result.fallbackLocales).not.toContain("ja");
+  });
+});
+
+describe("source caches by release", () => {
+  it.each([
+    ["1.0.8", true],
+    ["0.14.2", true],
+    ["1.0.9", false],
+    ["1.1.0", false],
+  ])("game %s ships source caches: %s", (version, expected) => {
+    expect(releaseShipsSourceCaches(version)).toBe(expected);
+  });
+
+  it("rejects a pre-1.0.9 copy that lost its source caches", () => {
+    const assetsDir = createAssetsFixture({ "../localization/translations/fra.meta.toml": "" });
+
+    expect(() => createAssetsLocalizer(assetsDir, "1.0.8")).toThrow(
+      /game 1\.0\.8 shipped English source caches/,
+    );
+    expect(() => createAssetsLocalizer(assetsDir, "1.0.9")).not.toThrow();
   });
 });
