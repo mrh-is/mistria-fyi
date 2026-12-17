@@ -1,17 +1,58 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, posix, resolve } from "node:path";
 
 /**
- * Fields of Mistria's default Steam install location on Windows, the only platform the game ships
- * on. Used as a last-resort fallback so `pnpm run pipeline` works with no arguments and no
- * `MISTRIA_ASSETS` on a stock Windows dev machine.
+ * Fields of Mistria's default Steam install location on Windows. Used as a last-resort fallback so
+ * `pnpm run pipeline` works with no arguments and no `MISTRIA_ASSETS` on a stock Windows dev machine.
  */
 export const DEFAULT_WINDOWS_STEAM_ASSETS_DIR = String.raw`C:\Program Files (x86)\Steam\steamapps\common\Fields of Mistria`;
 
-/** Reads the installed Windows game's Product Version without opening or extracting assets.zip. */
-export function readInstalledGameVersion(assetsZipPath: string | undefined): string | undefined {
-  if (process.platform !== "win32" || !assetsZipPath) return undefined;
+/** The folder inside the default Steam install's app bundle that holds `assets.zip` on macOS. */
+export function defaultMacSteamAssetsDir(home = homedir()): string {
+  return posix.join(
+    home,
+    "Library/Application Support/Steam/steamapps/common/Fields of Mistria",
+    "Fields of Mistria.app/Contents/Resources",
+  );
+}
+
+/** The default Steam install's `assets.zip` folder on Windows & macOS, the platforms the game ships on. */
+export function defaultSteamAssetsDir(
+  platform: NodeJS.Platform = process.platform,
+  home = homedir(),
+): string | undefined {
+  if (platform === "win32") return DEFAULT_WINDOWS_STEAM_ASSETS_DIR;
+  if (platform === "darwin") return defaultMacSteamAssetsDir(home);
+  return undefined;
+}
+
+const SEMVER = /^\d+\.\d+\.\d+$/;
+
+/** Reads `CFBundleShortVersionString` from an XML property list, the Mac build's game version. */
+export function readBundleVersion(plist: string): string | undefined {
+  const version = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)<\/string>/.exec(
+    plist,
+  )?.[1];
+  return version !== undefined && SEMVER.test(version) ? version : undefined;
+}
+
+/**
+ * Reads the installed game's version without opening or extracting `assets.zip`: the Windows
+ * executable's Product Version, or the Mac app bundle's `Info.plist`.
+ */
+export function readInstalledGameVersion(
+  assetsZipPath: string | undefined,
+  platform: NodeJS.Platform = process.platform,
+): string | undefined {
+  if (!assetsZipPath) return undefined;
+  if (platform === "darwin") {
+    // `assets.zip` sits in `<app>/Contents/Resources`, beside `<app>/Contents/Info.plist`.
+    const plistPath = join(dirname(assetsZipPath), "..", "Info.plist");
+    return existsSync(plistPath) ? readBundleVersion(readFileSync(plistPath, "utf8")) : undefined;
+  }
+  if (platform !== "win32") return undefined;
   const executablePath = join(dirname(assetsZipPath), "FieldsOfMistria.exe");
   if (!existsSync(executablePath)) return undefined;
   // PowerShell single-quoted strings escape a quote by doubling it.
@@ -27,7 +68,7 @@ export function readInstalledGameVersion(assetsZipPath: string | undefined): str
     ],
     { encoding: "utf8" },
   ).trim();
-  return /^\d+\.\d+\.\d+$/.test(version) ? version : undefined;
+  return SEMVER.test(version) ? version : undefined;
 }
 
 /**
@@ -44,12 +85,14 @@ export function resolveAssetsZipPath(assetsDir: string): string | undefined {
 /**
  * The archive to read sprite PNGs from: one beside `assetsDir`, else the default Steam install's
  * when it is the same game version, so an extracted copy (such as the shared Drive folder) can still
- * emit sprites on the gaming PC. A different installed version is never mixed in.
+ * emit sprites on a machine with the game installed. A different installed version is never mixed in.
  */
 export function resolveSpriteArchivePath(assetsDir: string, version: string): string | undefined {
   const beside = resolveAssetsZipPath(assetsDir);
   if (beside) return beside;
-  const installed = resolve(DEFAULT_WINDOWS_STEAM_ASSETS_DIR, "assets.zip");
+  const installDir = defaultSteamAssetsDir();
+  if (!installDir) return undefined;
+  const installed = resolve(installDir, "assets.zip");
   return existsSync(installed) && readInstalledGameVersion(installed) === version
     ? installed
     : undefined;

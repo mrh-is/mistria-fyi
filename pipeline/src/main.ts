@@ -28,6 +28,8 @@ import { validateReviewedGameFacts } from "./overrides/validate.js";
 import { readCommittedGameVersion, resolveVersionedAssetsDir } from "./parse/asset-input.js";
 import {
   DEFAULT_WINDOWS_STEAM_ASSETS_DIR,
+  defaultMacSteamAssetsDir,
+  defaultSteamAssetsDir,
   readInstalledGameVersion,
   resolveAssetsZipPath,
   resolveSpriteArchivePath,
@@ -62,6 +64,12 @@ function logSpriteExtraction(label: string, result: SpriteExtractionResult): voi
   );
 }
 
+/** The default Steam install's `assets.zip` folder, when the game is installed there. */
+function installedAssetsDir(): string | undefined {
+  const dir = defaultSteamAssetsDir();
+  return dir !== undefined && existsSync(dir) ? dir : undefined;
+}
+
 async function main(): Promise<void> {
   console.log("📚 Mistria Field Guide data pipeline\n");
 
@@ -75,13 +83,14 @@ async function main(): Promise<void> {
   const callerAssetsDir = options.assetsDir ?? process.env.MISTRIA_ASSETS;
   const inputDir =
     (callerAssetsDir === undefined ? undefined : resolveCallerPath(callerAssetsDir)) ??
-    (existsSync(DEFAULT_WINDOWS_STEAM_ASSETS_DIR) ? DEFAULT_WINDOWS_STEAM_ASSETS_DIR : undefined);
+    installedAssetsDir();
   if (!inputDir) {
     fail(
       "Usage: pnpm run pipeline -- <assets-dir | game-files-root> [--version=X.Y.Z|current]",
       "  Or set the MISTRIA_ASSETS environment variable",
-      "  Or install the game at its default Steam location on Windows:",
+      "  Or install the game at its default Steam location on Windows or macOS:",
       `    ${DEFAULT_WINDOWS_STEAM_ASSETS_DIR}`,
+      `    ${defaultMacSteamAssetsDir()}`,
     );
     return;
   }

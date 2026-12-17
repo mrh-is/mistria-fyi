@@ -12,7 +12,13 @@ import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import { readSaveGameVersion, shareGameAssets } from "./share-game-assets.js";
+import { INPUT_ROOT } from "./parse/asset-input.js";
+import {
+  DEFAULT_WINDOWS_DRIVE_DIR,
+  defaultShareLocations,
+  readSaveGameVersion,
+  shareGameAssets,
+} from "./share-game-assets.js";
 import { writeStoredZipFixture } from "./test-helpers.js";
 
 import type { ShareOptions } from "./share-game-assets.js";
@@ -144,5 +150,26 @@ describe("shareGameAssets", () => {
     await expect(
       shareGameAssets({ ...options, driveDir: join(options.driveDir, "nope") }),
     ).rejects.toThrow(/Drive folder not found/);
+  });
+});
+
+describe("defaultShareLocations", () => {
+  it("shares a Mac install into pipeline/input, with its native saves", () => {
+    expect(defaultShareLocations("darwin", {}, "/Users/ari")).toEqual({
+      archivePath:
+        "/Users/ari/Library/Application Support/Steam/steamapps/common/Fields of Mistria/Fields of Mistria.app/Contents/Resources/assets.zip",
+      driveDir: INPUT_ROOT,
+      savesDir: "/Users/ari/Library/Application Support/FieldsOfMistria/saves",
+    });
+  });
+
+  it("shares a Windows install into the Drive, with saves under LOCALAPPDATA", () => {
+    expect(
+      defaultShareLocations("win32", { LOCALAPPDATA: String.raw`C:\Users\ari\AppData\Local` }),
+    ).toEqual({
+      archivePath: String.raw`C:\Program Files (x86)\Steam\steamapps\common\Fields of Mistria\assets.zip`,
+      driveDir: DEFAULT_WINDOWS_DRIVE_DIR,
+      savesDir: String.raw`C:\Users\ari\AppData\Local\FieldsOfMistria\saves`,
+    });
   });
 });
