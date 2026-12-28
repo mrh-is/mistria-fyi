@@ -53,8 +53,8 @@ describe("extractAlmanac — real assets", () => {
     expect(localeNames.en).not.toHaveProperty("gold_chest");
     expect(localeNames.en).not.toHaveProperty("harvest_day_pie");
     expect(localeNames.ja["turnip" as ItemId]).not.toBe(localeNames.en["turnip" as ItemId]);
-    // 1.0.7's twelve new named items ship untranslated.
-    expect(log).toHaveBeenCalledWith(expect.stringContaining("ja: 314"));
+    // 1.0.9 translated 126 more Japanese item names, so 188 still fall back to English.
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("ja: 188"));
     expect(log).toHaveBeenCalledWith("  Nameless items skipped (6):");
     expect(log).toHaveBeenCalledWith("    - other/misc/animal_cosmetic (missing name)");
     expect(log).toHaveBeenCalledWith("    - other/misc/stinky_stamina_potion (missing name)");

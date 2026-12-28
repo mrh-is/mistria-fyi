@@ -1,23 +1,57 @@
 import "../../scripts/lib/require-pinned-node.js";
 
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
 import { CURRENT_GAME_VERSION } from "./game-version.js";
 import { searchGameTerms } from "./localize/game-term-search.js";
 import { readTranslationTable } from "./localize/localize.js";
 import { INPUT_ROOT, versionedAssetsDir } from "./parse/asset-input.js";
+
+/**
+ * The newest shared release, no newer than the supported one, that ships the English source caches
+ * this search reads. From 1.0.9 the game ships none, so the search uses the last release that did.
+ */
+function newestVersionWithSourceCaches(): string {
+  const candidates = readdirSync(INPUT_ROOT)
+    .map((name) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(name))
+    .filter((match) => match !== null)
+    .map((match) => ({ parts: match.slice(1).map(Number), version: match[0].slice(1) }))
+    .filter(({ version }) =>
+      existsSync(join(versionedAssetsDir(INPUT_ROOT, version), "localization", "source_caches")),
+    )
+    .filter(({ parts }) => compareParts(parts, CURRENT_GAME_VERSION.split(".").map(Number)) <= 0)
+    .toSorted((a, b) => compareParts(b.parts, a.parts));
+  const newest = candidates[0];
+  if (!newest) throw new Error(`No release in ${INPUT_ROOT} has localization/source_caches/.`);
+  return newest.version;
+}
+
+function compareParts(a: readonly number[], b: readonly number[]): number {
+  for (let index = 0; index < 3; index++) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
 
 try {
   const query = process.argv
     .slice(2)
     .filter((arg, index) => index !== 0 || arg !== "--")
     .join(" ");
-  const assetsDir = versionedAssetsDir(INPUT_ROOT, CURRENT_GAME_VERSION);
+  const version = newestVersionWithSourceCaches();
+  if (version !== CURRENT_GAME_VERSION) {
+    console.log(
+      `Game ${CURRENT_GAME_VERSION} ships no English source caches; searching game ${version}.\n`,
+    );
+  }
+  const assetsDir = versionedAssetsDir(INPUT_ROOT, version);
   const matches = searchGameTerms(query, (language, directory) =>
     readTranslationTable(assetsDir, language, directory),
   );
   if (matches.length === 0) {
-    console.log(
-      `No English matches in game ${CURRENT_GAME_VERSION} for ${JSON.stringify(query.trim())}.`,
-    );
+    console.log(`No English matches in game ${version} for ${JSON.stringify(query.trim())}.`);
   }
   for (const { key, sourceDifferences, text } of matches) {
     console.log(key);

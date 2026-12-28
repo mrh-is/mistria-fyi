@@ -37,32 +37,39 @@ folders and no `fiddle/` of its own, the pipeline reads `vX.Y.Z/assets` for the 
 and fails naming the expected path when that folder is missing. A directory that already holds
 `fiddle/` or `assets.zip` is used as is.
 
-On the gaming PC, `pnpm run game-assets:share` extracts the installed release’s structured assets
-and copies the current autosaves to the shared Google Drive `Mistria/vX.Y.Z/` folders. Other
-machines symlink `pipeline/input` to that synced Drive folder (see
+On a machine with the game installed (the Windows gaming PC or a Mac), `pnpm run game-assets:share`
+extracts the installed release’s structured assets and copies the current autosaves to the shared
+Google Drive `vX.Y.Z/` folders. Other machines symlink `pipeline/input` to that synced Drive folder
+(see
 [Share the extracted assets](../docs/game-version-update-protocol.md#share-the-extracted-assets)).
 
 A relative assets path (argument or `MISTRIA_ASSETS`) resolves against the directory you ran `pnpm`
 from, even though the script itself runs inside `pipeline/`.
 
-The game version comes from `--version`, the fiddle's `misc.version`, or (on Windows) the installed
-executable. The extracted assets in `pipeline/input` carry none of these, so pass `--version`; use
-the `version` of the committed `src/lib/data/tracker-data.json` unless you're importing a new game
-release. The pipeline names the committed version when it can't find one.
+The game version comes from `--version`, the fiddle's `misc.version`, or the installed game: the
+Windows executable or the Mac app bundle's `Info.plist`. The extracted assets in `pipeline/input`
+carry none of these, so pass `--version`; use the `version` of the committed
+`src/lib/data/tracker-data.json` unless you're importing a new game release. The pipeline names the
+committed version when it can't find one.
 
 With no path argument and no `MISTRIA_ASSETS`, the pipeline falls back to Fields of Mistria's
-default Steam install location (Steam is the only platform the game ships on):
+default Steam install location, the folder that holds `assets.zip`:
 
 ```text
 C:\Program Files (x86)\Steam\steamapps\common\Fields of Mistria
+~/Library/Application Support/Steam/steamapps/common/Fields of Mistria/Fields of Mistria.app/Contents/Resources
 ```
 
-so the integration suite and `pnpm run pipeline -- --villager-sprites-only` work with no
-configuration on a stock Windows dev machine that owns the game. Full tracker-data regeneration
-still requires an extracted structured-assets root.
+so `pnpm run pipeline -- --villager-sprites-only` works with no configuration on a Windows PC or Mac
+that owns the game. Full tracker-data regeneration still requires an extracted structured-assets
+root.
 
-The pipeline reads `FieldsOfMistria.exe`'s Product Version beside the archive automatically. On
-macOS and Linux, pass `--version=X.Y.Z` when the assets omit a native version value.
+The pipeline reads the installed game's version beside the archive automatically. Elsewhere, pass
+`--version=X.Y.Z` when the assets omit a native version value.
+
+From 1.0.9, the archive's entries sit at its root (`fiddle/items/crops.toml`, not
+`assets/fiddle/items/crops.toml`), and it no longer ships `localization/source_caches/`. Without
+those English baselines, translations are used as the game ships them.
 
 That directory contains `assets.zip` rather than an extracted `fiddle/`. The real-asset integration
 suite temporarily materializes only `fiddle/` and `localization/`; it never expands the archive's

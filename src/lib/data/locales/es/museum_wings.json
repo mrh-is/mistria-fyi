@@ -43,7 +43,7 @@
   "fish/sets/deep_earth": "Peces del estrato profundo",
   "fish/sets/lava_caves": "Peces de las cavernas de lava",
   "fish/sets/ruins": "Conjunto de peces de las ruinas",
-  "fish/sets/legendary": "Peces legendarios",
+  "fish/sets/legendary": "Peces de leyenda",
   "fish": "Peces",
   "flora/sets/spring_crops": "Cultivos de primavera",
   "flora/sets/spring_flowers": "Flores de primavera",
@@ -70,7 +70,7 @@
   "insect/sets/summer": "Estivales",
   "insect/sets/fall": "Otoñales",
   "insect/sets/winter": "Invernales",
-  "insect/sets/rare": "Excepcionales",
+  "insect/sets/rare": "Singulares",
   "insect/sets/bee": "Abejas",
   "insect/sets/honey": "Mieles",
   "insect/sets/bug_pheromone": "Feromonas",
@@ -83,6 +83,6 @@
   "insect/sets/deep_earth": "Insectos del estrato profundo",
   "insect/sets/lava_caves": "Insectos de las cavernas de lava",
   "insect/sets/ruins": "Conjunto de insectos de las ruinas",
-  "insect/sets/legendary": "Insectos legendarios",
+  "insect/sets/legendary": "Insectos de leyenda",
   "insect": "Insectos"
 }

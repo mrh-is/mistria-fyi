@@ -49,9 +49,9 @@ describe("extractSprites", () => {
     writeFileSync(join(fallbackDir, "spr_ui_item_turnip.png"), "not a PNG");
     const disk = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, makeTempDir());
     const entries: [string, Buffer | string][] = [
-      ["assets/animations/Placeables/spr_ui_item_turnip.png", "not a PNG"],
-      ["assets/animations/Item Icons/Crops/spr_ui_item_turnip/spr_ui_item_turnip.png", "not a PNG"],
-      ["assets/animations/Item Icons/Crops/spr_ui_item_turnip.png", TINY_PNG],
+      ["animations/Placeables/spr_ui_item_turnip.png", "not a PNG"],
+      ["animations/Item Icons/Crops/spr_ui_item_turnip/spr_ui_item_turnip.png", "not a PNG"],
+      ["animations/Item Icons/Crops/spr_ui_item_turnip.png", TINY_PNG],
     ];
     await Promise.all(
       [entries, entries.toReversed()].map(async (files) => {
@@ -429,9 +429,9 @@ describe("extractEntitySprites", () => {
   it("reads the same icons from assets.zip, preferring item icons over menu art", async () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const zip = writeStoredZipFixture({
-      "assets/animations/Item Icons/Pet Unlock/spr_ui_item_pet_unlock_sapling.png": TINY_PNG,
-      "assets/animations/Player/spr_ui_item_pet_cosmetic_halo.png": TINY_PNG,
-      "assets/animations/UI NEW/Pets/spr_ui_item_pet_unlock_sapling.png": "not a PNG",
+      "animations/Item Icons/Pet Unlock/spr_ui_item_pet_unlock_sapling.png": TINY_PNG,
+      "animations/Player/spr_ui_item_pet_cosmetic_halo.png": TINY_PNG,
+      "animations/UI NEW/Pets/spr_ui_item_pet_unlock_sapling.png": "not a PNG",
     });
     const result = await extractEntitySprites(
       makeTempDir(),
