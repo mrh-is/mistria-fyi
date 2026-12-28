@@ -23,6 +23,12 @@ export const HEADERS_LINE_LIMIT = 2000;
 /** Rules `@sveltejs/adapter-cloudflare` appends after ours (`/_app/*` & `/_app/immutable/*`). */
 const ADAPTER_HEADER_RULES = 2;
 
+/**
+ * Workers serves text files with no charset, unlike `vite preview`, so browsers would garble the
+ * accented names & curly quotes in the license notices. HTML pages declare theirs in a `<meta>`.
+ */
+const CHARSET_RULES = ["", "/licenses.txt", "  Content-Type: text/plain; charset=utf-8"];
+
 const LOCALE_SET: ReadonlySet<string> = new Set(LOCALE_CODES);
 const LOCALIZED_PATH = /^\/([^/]+)(\/.+)$/;
 
@@ -103,6 +109,7 @@ export function renderHeadersFile(
       directives,
       prerenderedPages.filter((page) => page.path !== "/"),
     ),
+    ...CHARSET_RULES,
     "",
   ];
   const tooLong = lines.find((line) => line.length > HEADERS_LINE_LIMIT);

@@ -30,6 +30,9 @@ describe("renderHeadersFile", () => {
       "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
       "  X-Content-Type-Options: nosniff",
       "",
+      "/licenses.txt",
+      "  Content-Type: text/plain; charset=utf-8",
+      "",
     ]);
   });
 
@@ -87,6 +90,14 @@ describe("renderHeadersFile", () => {
       "/*",
     );
     expect(lines[lines.indexOf("/en") + 2]).not.toContain(START_EN);
+  });
+
+  it("declares the license notices' charset, which Workers leaves out", () => {
+    const lines = renderHeadersFile(CSP_DIRECTIVES).split("\n");
+
+    expect(lines[lines.indexOf("/licenses.txt") + 1]).toBe(
+      "  Content-Type: text/plain; charset=utf-8",
+    );
   });
 
   it("refuses a line Cloudflare would reject", () => {
