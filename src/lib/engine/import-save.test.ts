@@ -61,10 +61,10 @@ function forecast(entries: Record<number, string>): string[] {
 
 describe("the save's day", () => {
   it("reads the current season past the first year & today's forecast entry", () => {
-    // The example from a real v1.0.8 save: day 169 is the second day of the seventh season.
+    // The example from a real v1.0.8 save: 507 days in is the fourth day of the 19th season.
     const { season, weather } = day({
       date: 43_804_800,
-      weather: { forecast: forecast({ 1: "special" }) },
+      weather: { forecast: forecast({ 3: "special" }) },
     });
     expect(season.value).toBe("fall");
     expect(weather.value).toBe("special");
@@ -598,7 +598,7 @@ describe("extractSaveProgress", () => {
     });
 
     it("derives reachedSeason from gamedata.date timestamp", () => {
-      const GAME_SEASON = 28 * 259_200;
+      const GAME_SEASON = 28 * 86_400;
       const bundle: SaveBundle = {
         gamedata: { date: 2 * GAME_SEASON + 100 },
       };
@@ -607,7 +607,7 @@ describe("extractSaveProgress", () => {
     });
 
     it("returns winter for saves past year 1", () => {
-      const GAME_SEASON = 28 * 259_200;
+      const GAME_SEASON = 28 * 86_400;
       const bundle: SaveBundle = {
         gamedata: { date: 5 * GAME_SEASON },
       };

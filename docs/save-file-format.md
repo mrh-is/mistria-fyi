@@ -306,7 +306,7 @@ world state. Keys follow naming conventions:
 | Field                     | Type      | Description                                   |
 | ------------------------- | --------- | --------------------------------------------- |
 | `clock`                   | `number`  | Current time of day                           |
-| `date`                    | `number`  | Game seconds, at 259,200 per day              |
+| `date`                    | `number`  | Game seconds, at 86,400 per day; day 1 is 0   |
 | `weather`                 | `object`  | `forecast`: one weather per day of the season |
 | `daycare`                 | `array`   | Animals in the daycare                        |
 | `seals`                   | `object`  | Seal room puzzle state                        |
