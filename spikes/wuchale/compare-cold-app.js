@@ -37,9 +37,9 @@ try {
  * Counts production app JS requested through hydration in a fresh browser context.
  * Compressed size is calculated from the emitted files so the preview server's compression is
  * independent of the result.
- * @param {string} origin
- * @param {string} clientDir
- * @param {string} route
+ * @param {string} origin - The preview server's origin.
+ * @param {string} clientDir - The emitted client files.
+ * @param {string} route - The path to open.
  */
 async function measure(origin, clientDir, route) {
   const url = new URL(route, origin);

@@ -2,10 +2,9 @@
 // script, including `.svelte` `<script>` blocks; ESLint runs eslint-plugin-svelte, the template-aware
 // `no-unused-vars` on `.svelte` & `.svelte.{js,ts}` files,
 // without type information. See docs/development-workflow.md#linting--formatting.
-import { includeIgnoreFile } from "@eslint/compat";
 import { loadConfig } from "@sveltejs/load-config";
 import svelte from "eslint-plugin-svelte";
-import { defineConfig, globalIgnores } from "eslint/config";
+import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
 import globals from "globals";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-eslint";

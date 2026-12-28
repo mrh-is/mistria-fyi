@@ -1,40 +1,26 @@
 import { AlertDialog as AlertDialogPrimitive } from "bits-ui";
 
-import Action from "./alert-dialog-action.svelte";
-import Cancel from "./alert-dialog-cancel.svelte";
-import Content from "./alert-dialog-content.svelte";
-import Description from "./alert-dialog-description.svelte";
-import Footer from "./alert-dialog-footer.svelte";
-import Header from "./alert-dialog-header.svelte";
-import Overlay from "./alert-dialog-overlay.svelte";
-import Title from "./alert-dialog-title.svelte";
-
 const Root = AlertDialogPrimitive.Root;
 const Trigger = AlertDialogPrimitive.Trigger;
 const Portal = AlertDialogPrimitive.Portal;
 
+export { default as Action, default as AlertDialogAction } from "./alert-dialog-action.svelte";
+export { default as AlertDialogCancel, default as Cancel } from "./alert-dialog-cancel.svelte";
+export { default as AlertDialogContent, default as Content } from "./alert-dialog-content.svelte";
 export {
-  Action,
-  //
+  default as AlertDialogDescription,
+  default as Description,
+} from "./alert-dialog-description.svelte";
+export { default as AlertDialogFooter, default as Footer } from "./alert-dialog-footer.svelte";
+export { default as AlertDialogHeader, default as Header } from "./alert-dialog-header.svelte";
+export { default as AlertDialogOverlay, default as Overlay } from "./alert-dialog-overlay.svelte";
+export { default as AlertDialogTitle, default as Title } from "./alert-dialog-title.svelte";
+
+export {
   Root as AlertDialog,
-  Action as AlertDialogAction,
-  Cancel as AlertDialogCancel,
-  Content as AlertDialogContent,
-  Description as AlertDialogDescription,
-  Footer as AlertDialogFooter,
-  Header as AlertDialogHeader,
-  Overlay as AlertDialogOverlay,
   Portal as AlertDialogPortal,
-  Title as AlertDialogTitle,
   Trigger as AlertDialogTrigger,
-  Cancel,
-  Content,
-  Description,
-  Footer,
-  Header,
-  Overlay,
   Portal,
   Root,
-  Title,
   Trigger,
 };
