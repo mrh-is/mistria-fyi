@@ -11,8 +11,7 @@
     "suspicious": "error",
     "perf": "error",
     "pedantic": "error",
-    "style": "error",
-    "restriction": "error"
+    "style": "error"
   },
   "options": { "typeAware": true },
   "env": { "builtin": true, "browser": true, "node": true },
@@ -26,50 +25,36 @@
     "scripts/locale-fonts/**"
   ],
   "rules": {
-    // Every category except `nursery` is on, so every rule is on unless it's listed here, and an
-    // oxlint upgrade surfaces its new rules for triage. A rule may be `off` for one of three reasons,
-    // each with its own section. See docs/development-workflow.md#oxlint-rule-decisions.
+    // Every category except `nursery` & `restriction` is on, so an oxlint upgrade surfaces its new rules
+    // for triage. A rule from those categories may be `off` for one of three reasons, each with its own
+    // section. See docs/development-workflow.md#oxlint-rule-decisions.
 
     // 1. Conflicts: another enabled rule, oxfmt, TypeScript, or SvelteKit requires what it forbids.
-    "eslint/default-case": "off", // typescript/switch-exhaustiveness-check rejects a `default` that no value reaches. It skips .svelte scripts, so use `satisfies never` there.
     "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
     "eslint/no-ternary": "off", // unicorn/prefer-ternary.
-    "eslint/no-undefined": "off", // unicorn/no-typeof-undefined compares with `undefined`.
     "eslint/no-underscore-dangle": "off", // SvelteKit requires `_` on extra route exports; eslint/no-unused-vars, on unused bindings.
     "eslint/require-await": "off", // typescript/require-await also knows when a function returns a promise.
     "eslint/sort-imports": "off", // oxfmt sorts import statements; perfectionist sorts the names in them.
     "eslint/sort-keys": "off", // perfectionist/sort-objects, which allows domain groups.
-    "import/no-named-export": "off", // import/no-default-export: a module has to export somehow.
-    "import/prefer-default-export": "off", // import/no-default-export.
-    "node/no-top-level-await": "off", // unicorn/prefer-top-level-await.
-    "oxc/no-async-await": "off", // promise/prefer-await-to-then.
-    "oxc/no-optional-chaining": "off", // typescript/prefer-optional-chain.
-    "oxc/no-rest-spread-properties": "off", // eslint/prefer-object-spread.
-    "typescript/promise-function-async": "off", // Its `async` fix makes typescript/require-await flag pass-through returns.
-    "unicorn/import-style": "off", // eslint/no-shadow: a default `path` import collides with variables named `path`.
+    "import/no-named-export": "off", // SvelteKit reads `load`, `actions`, & other route exports by name.
     "unicorn/number-literal-case": "off", // oxfmt writes hex digits in lowercase.
 
     // 2. Backlog: wanted, but today's code breaks it. Remove each line as its findings are fixed.
     // The doc has the counts & what each one waits for.
     "eslint/capitalized-comments": "off",
-    "eslint/complexity": "off",
     "eslint/max-depth": "off",
     "eslint/max-lines": "off",
     "eslint/max-lines-per-function": "off",
     "eslint/max-params": "off",
     "eslint/max-statements": "off",
     "eslint/no-inline-comments": "off",
-    "eslint/no-plusplus": "off",
-    "eslint/no-void": "off",
     "eslint/prefer-destructuring": "off",
     "eslint/prefer-named-capture-group": "off",
     "eslint/require-unicode-regexp": "off",
     "import/max-dependencies": "off",
-    "import/no-relative-parent-imports": "off",
     "jsdoc/require-param-type": "off",
     "promise/avoid-new": "off",
     "typescript/consistent-return": "off",
-    "typescript/explicit-function-return-type": "off",
     "typescript/no-unsafe-type-assertion": "off",
     "typescript/strict-boolean-expressions": "off",
     "typescript/strict-void-return": "off",
@@ -84,6 +69,7 @@
     "eslint/no-magic-numbers": "off", // Game data and layout constants are self-describing in place.
     "import/exports-last": "off", // Exports sit beside their implementation.
     "import/group-exports": "off", // Same.
+    "import/prefer-default-export": "off", // A named export keeps one name in every file that imports it.
     "jsdoc/require-param": "off", // TypeScript signatures document parameters; JSDoc is prose.
     "jsdoc/require-returns": "off", // Same.
     "oxc/no-map-spread": "off", // Immutable updates are deliberate; its fix mutates shared objects.
@@ -111,11 +97,7 @@
     ],
     "eslint/func-style": ["error", "declaration", { "allowArrowFunctions": true }], // Arrow functions are for callbacks & short helpers.
     "eslint/max-classes-per-file": ["error", { "max": 7 }], // Error classes & test fakes live beside their users.
-    "eslint/no-bitwise": ["error", { "allow": ["&"] }], // DOM bitmasks such as `compareDocumentPosition` need `&`.
     "eslint/no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }], // import/consistent-type-specifier-style splits `import type` out.
-    // Functions may sit below their caller, and a function may read a variable declared after it. A read
-    // in the same scope is still an error.
-    "eslint/no-use-before-define": ["error", { "functions": false, "variables": false }],
     "eslint/one-var": ["error", "never"], // One declaration per statement.
     "import/no-namespace": ["error", { "ignore": ["#lib/components/ui/**", "valibot"] }], // Component families, such as `Dialog.Root`; Valibot documents `* as v`.
     "import/no-unassigned-import": [
@@ -137,8 +119,6 @@
       "error",
       { "allowDefaultCaseForExhaustiveSwitch": false }
     ],
-    "typescript/explicit-member-accessibility": ["error", { "accessibility": "no-public" }], // Members are public by default.
-    "import/extensions": ["error", "always", { "ignorePackages": true }], // Node's ESM loader needs file extensions; package imports don't take them.
     "unicorn/switch-case-braces": ["error", "avoid"], // The default adds braces to 345 cases that declare nothing.
     "curly": ["error", "multi-line", "consistent"], // One-line guards (`if (!x) return;`) stay on one line; the default rewrites 2,065.
     // A suppression has to say why; the default accepts three characters.
@@ -154,6 +134,15 @@
         "allowRegExp": false
       }
     ],
+    // `restriction` rules, which no category turns on. Oxlint says not to enable that category as a
+    // whole, so each rule here needs its own strong case.
+    "eslint/no-console": "error",
+    "eslint/no-param-reassign": "error",
+    "import/extensions": ["error", "always", { "ignorePackages": true }], // Node's ESM loader needs file extensions; package imports don't take them.
+    "import/no-cycle": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "unicorn/no-abusive-eslint-disable": "error",
     // The icon package's root re-exports thousands of modules, so import one icon's file.
     "no-restricted-imports": [
       "error",
@@ -240,7 +229,6 @@
         "vitest/no-hooks": "off", // `beforeEach` resets shared fakes.
         "vitest/prefer-describe-function-title": "off", // Describe titles name behaviors, not only functions.
         "vitest/prefer-expect-assertions": "off", // Typed, synchronous assertions can't silently skip.
-        "vitest/require-test-timeout": "off", // The global Vitest timeout applies.
         "vitest/require-top-level-describe": "off" // Small test files don't need a wrapper.
       }
     },
@@ -304,41 +292,13 @@
       ],
       "rules": {
         "import/no-nodejs-modules": "off",
-        "node/no-process-env": "off",
         "node/no-sync": "off"
       }
-    },
-    {
-      // Each tool & the Workers runtime load these modules by their default export.
-      "files": [
-        "*.config.{js,ts}",
-        "eslint-rules/*.ts",
-        "relay/worker.ts",
-        "scripts/vitest-client-sequencer.ts",
-        "scripts/vitest-timings.ts"
-      ],
-      "rules": { "import/no-default-export": "off" }
-    },
-    {
-      // Ambient declarations & the Turnstile stand-in are scripts, and the rule misreads a component
-      // that has a module script.
-      "files": ["**/*.d.ts", "**/*.svelte", "tests/browser/fixtures/turnstile.js"],
-      "rules": { "import/unambiguous": "off" }
     },
     {
       // Tests spy on a module's exports & type its mock through a namespace import.
       "files": ["**/*.test.ts"],
       "rules": { "import/no-namespace": "off" }
-    },
-    {
-      // These pack bits: base64url & hashes in the relay, flags in the progress marks, & seeded random numbers in tests.
-      "files": [
-        "relay/worker.ts",
-        "src/lib/engine/provenance-marks.ts",
-        "src/lib/engine/tracking-reminders.ts",
-        "**/*.test.ts"
-      ],
-      "rules": { "eslint/no-bitwise": "off" }
     },
     {
       // The engine is pure domain logic: it must not reach up into stores, progress facades, components, or messages, even

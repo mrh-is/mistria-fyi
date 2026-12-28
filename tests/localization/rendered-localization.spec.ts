@@ -53,7 +53,6 @@ async function expectLocalizedCopy(page: Page, state: string): Promise<void> {
 }
 
 function panelTrigger(page: Page, id: string) {
-  // oxlint-disable-next-line playwright/no-raw-locators -- the ID relationship identifies a panel independently of its translated label
   return page.getByRole("button").and(page.locator(`[aria-controls="${id}"]`));
 }
 

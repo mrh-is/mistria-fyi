@@ -8,7 +8,6 @@
       "rules": {
         "import/no-nodejs-modules": "off",
         "no-console": "off",
-        "node/no-process-env": "off",
         "node/no-sync": "off",
         "typescript/no-unnecessary-condition": "off"
       }
