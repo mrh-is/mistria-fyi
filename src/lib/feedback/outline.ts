@@ -53,7 +53,7 @@ function scalarText(value: unknown): string {
   if (isEmpty(value)) return EMPTY;
   if (value === null) return "null";
   // A newline would break the hanging indent, so a line break shows as a mark instead.
-  if (typeof value === "string") return value.replaceAll(/\r?\n/g, " ↵ ");
+  if (typeof value === "string") return value.replaceAll(/\r?\n/gu, " ↵ ");
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   return JSON.stringify(value);
 }

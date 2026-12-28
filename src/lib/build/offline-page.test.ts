@@ -135,12 +135,12 @@ describe("renderOfflinePage", () => {
   it("gives each locale its lang, dir & messages, escaped, falling back to English", () => {
     const en = render();
 
-    expect(en).toMatch(/^<html lang="en" dir="ltr">/);
+    expect(en).toMatch(/^<html lang="en" dir="ltr">/u);
     expect(en).toContain("<h1>You’re offline</h1><a>Try &lt;again&gt;</a>");
 
     const ja = render(APP_CSS, APP_HTML, "ja");
 
-    expect(ja).toMatch(/^<html lang="ja" dir="ltr">/);
+    expect(ja).toMatch(/^<html lang="ja" dir="ltr">/u);
     // ja has no retry message of its own, so it takes English's.
     expect(ja).toContain("<h1>オフラインです</h1><a>Try &lt;again&gt;</a>");
   });
@@ -164,34 +164,34 @@ describe("renderOfflinePage", () => {
   });
 
   it("throws when the template has no slot", () => {
-    expect(() => renderOfflinePage("<html></html>", APP_CSS, APP_HTML, MESSAGES)).toThrow(/slot/);
+    expect(() => renderOfflinePage("<html></html>", APP_CSS, APP_HTML, MESSAGES)).toThrow(/slot/u);
   });
 
   it("throws when app.css has no font faces, theme blocks or locale font stacks", () => {
     expect(() =>
       renderOfflinePage(TEMPLATE, ":root {\n}\n.dark {\n}\n", APP_HTML, MESSAGES),
-    ).toThrow(/@font-face/);
+    ).toThrow(/@font-face/u);
     expect(() =>
       renderOfflinePage(TEMPLATE, APP_CSS.replace(".dark", ".night"), APP_HTML, MESSAGES),
-    ).toThrow(/\.dark/);
+    ).toThrow(/\.dark/u);
     expect(() =>
       renderOfflinePage(TEMPLATE, APP_CSS.replaceAll("html:lang", "body:lang"), APP_HTML, MESSAGES),
-    ).toThrow(/html:lang/);
+    ).toThrow(/html:lang/u);
   });
 
   it("throws when app.html has no theme bootstrap", () => {
     expect(() =>
       renderOfflinePage(TEMPLATE, APP_CSS, '<meta name="theme-color" content="#fff" />', MESSAGES),
-    ).toThrow(/script/);
+    ).toThrow(/script/u);
     expect(() =>
       renderOfflinePage(TEMPLATE, APP_CSS, "<script>document.title = 'x';</script>", MESSAGES),
-    ).toThrow(/theme-color/);
+    ).toThrow(/theme-color/u);
   });
 
   it("throws for a missing English message or one with placeholders", () => {
     expect(() =>
       renderOfflinePage(TEMPLATE, APP_CSS, APP_HTML, messagesFor({ heading: "Offline" })),
-    ).toThrow(/offline\.json has no en plain-text "retry"/);
+    ).toThrow(/offline\.json has no en plain-text "retry"/u);
     expect(() =>
       renderOfflinePage(
         TEMPLATE,
@@ -199,7 +199,7 @@ describe("renderOfflinePage", () => {
         APP_HTML,
         messagesFor({ heading: "Offline", retry: "Retry" }, { fr: { retry: "Réessayer {count}" } }),
       ),
-    ).toThrow(/offline\.json's fr "retry" has placeholders/);
+    ).toThrow(/offline\.json's fr "retry" has placeholders/u);
   });
 
   it("renders the real offline page from the real app files", () => {
@@ -209,8 +209,8 @@ describe("renderOfflinePage", () => {
     expect(html).toContain("--color-paper:");
     expect(html).toContain('font-family: "Petrona"');
     expect(html).toContain("html:lang(ja)");
-    expect(html).not.toMatch(/\son[a-z]+=/i);
-    expect(html).not.toMatch(/%(copy|offline)\.[\w-]+%/);
+    expect(html).not.toMatch(/\son[a-z]+=/iu);
+    expect(html).not.toMatch(/%(copy|offline)\.[\w-]+%/u);
     expect(inlineScriptHashes(html)).toEqual(inlineScriptHashes(read("src/app.html")));
   });
 

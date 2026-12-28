@@ -24,7 +24,7 @@ test.describe("keyboard and focus accessibility", () => {
     await page.keyboard.press("Tab");
     await expect(tools.getByRole("button", { name: "Search" })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(tools.getByRole("button", { name: /^Season & weather/ })).toBeFocused();
+    await expect(tools.getByRole("button", { name: /^Season & weather/u })).toBeFocused();
   });
 
   test("feedback dialog contains focus and restores it on Escape", critical, async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe("keyboard and focus accessibility", () => {
     const search = page.getByRole("textbox", { name: "Search items" });
     await expect(search).toBeFocused();
     await search.fill("turnip");
-    await expect(page.getByRole("status").filter({ hasText: /\d+ results?/ })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /\d+ results?/u })).toBeVisible();
     await page.getByRole("button", { name: "Clear search" }).press("Enter");
     await expect(search).toHaveValue("");
     await page.getByRole("button", { name: "Cancel" }).press("Enter");
@@ -112,17 +112,17 @@ test.describe("keyboard and focus accessibility", () => {
     await gotoApplication(page, "/museum");
     await page.getByRole("button", { name: "Quick settings" }).click();
     await page.getByRole("link", { name: "Data" }).click();
-    await expect(page).toHaveURL(/\/data$/);
+    await expect(page).toHaveURL(/\/data$/u);
 
     await page.getByRole("link", { name: "Back to home" }).press("Enter");
 
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
   });
 
   test("row removal moves focus and Undo is keyboard operable", critical, async ({ page }) => {
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
-    const rows = page.getByRole("button", { name: /^Check (?!spoilered item)/ });
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
+    const rows = page.getByRole("button", { name: /^Check (?!spoilered item)/u });
     const nextName = await rows.nth(1).getAttribute("aria-label");
     await rows.first().focus();
     await page.keyboard.press("Space");
@@ -130,14 +130,14 @@ test.describe("keyboard and focus accessibility", () => {
     const undo = page.getByRole("button", { exact: true, name: "Undo" });
     await undo.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: /^Check / }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Check /u }).first()).toBeVisible();
   });
 
   test("the first check and the starter checks have separate Undo actions", async ({ page }) => {
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
     await page
-      .getByRole("button", { name: /^Check (?!spoilered item)/ })
+      .getByRole("button", { name: /^Check (?!spoilered item)/u })
       .first()
       .click();
 
@@ -149,11 +149,11 @@ test.describe("keyboard and focus accessibility", () => {
 
     await expect(starterUndo).toBeHidden();
     await expect(
-      page.getByRole("button", { name: /^Artifacts, 1 of \d+ completed/ }),
+      page.getByRole("button", { name: /^Artifacts, 1 of \d+ completed/u }),
     ).toBeVisible();
     await itemUndo.click();
     await expect(
-      page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }),
+      page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }),
     ).toBeVisible();
   });
 
@@ -221,7 +221,7 @@ test.describe("keyboard and focus accessibility", () => {
   test("specialized numeric records support direct keyboard editing", async ({ page }) => {
     await gotoApplication(page, "/skills");
     await page
-      .getByRole("button", { name: /Edit .+ level, currently 0 of 60/ })
+      .getByRole("button", { name: /Edit .+ level, currently 0 of 60/u })
       .first()
       .press("Enter");
     const skillInput = page.getByRole("spinbutton").first();
@@ -233,18 +233,18 @@ test.describe("keyboard and focus accessibility", () => {
     const floorInput = page.getByRole("spinbutton", { name: "Mine floor" });
     await floorInput.fill("19");
     await floorInput.press("Tab");
-    await expect(page.getByRole("group", { name: /Mine floor, 19 of/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: /Mine floor, 19 of/u })).toBeVisible();
 
     // Floor 21 is past the first seal, so the dialog must work from the keyboard too.
     await floorInput.fill("21");
     await floorInput.press("Tab");
     await page.getByRole("button", { name: "Yes, just this one" }).press("Enter");
-    await expect(page.getByRole("group", { name: /Mine floor, 21 of/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: /Mine floor, 21 of/u })).toBeVisible();
 
     await gotoApplication(page, "/renown");
     const renownInput = page.getByRole("spinbutton", { name: "Renown level" });
     await renownInput.fill("10");
     await renownInput.press("Tab");
-    await expect(page.getByRole("group", { name: /Renown level, 10 of/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: /Renown level, 10 of/u })).toBeVisible();
   });
 });

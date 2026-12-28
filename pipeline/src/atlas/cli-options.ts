@@ -9,7 +9,7 @@ export interface AtlasCliOptions {
   version: string;
 }
 
-const VERSION = /^\d+\.\d+\.\d+$/;
+const VERSION = /^\d+\.\d+\.\d+$/u;
 
 /** Parses `pipeline:atlas` arguments before any game files are read. */
 export function parseAtlasCliOptions(args: readonly string[]): AtlasCliOptions {
@@ -52,7 +52,7 @@ export function assertInsideOutputRoot(outDir: string, outputRoot: string): stri
 
 function parseVersion(value: string | undefined, name: string): string | undefined {
   if (value === undefined) return undefined;
-  const version = value === "current" ? CURRENT_GAME_VERSION : value.replace(/^v/, "");
+  const version = value === "current" ? CURRENT_GAME_VERSION : value.replace(/^v/u, "");
   if (!VERSION.test(version)) throw new Error(`${name} must be X.Y.Z or current, not ${value}.`);
   return version;
 }

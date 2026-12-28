@@ -163,7 +163,7 @@ describe("assembleTrackerData", () => {
     const npcs = fiddle.npcs as Record<string, { birthday: { season: string } }>;
     npcs.adeline.birthday.season = "autumn";
 
-    expect(() => assembleTrackerData(fiddle, localizer, options)).toThrow(/season/);
+    expect(() => assembleTrackerData(fiddle, localizer, options)).toThrow(/season/u);
   });
 
   it("assembles a synthetic fiddle into validated tracker data", () => {
@@ -285,7 +285,7 @@ describe("assembleTrackerData", () => {
           items: { ["missing_item" as ItemId]: [{ type: "default" }] },
         },
       }),
-    ).toThrow(/missing-target at items\.missing_item/);
+    ).toThrow(/missing-target at items\.missing_item/u);
   });
 
   it("fails instead of emitting an item with no acquisition sources", () => {
@@ -307,7 +307,7 @@ describe("assembleTrackerData", () => {
 
     // The synthetic fiddle defines none of the reviewed targets, so the real lists fail loudly.
     expect(() => assembleTrackerData(syntheticFiddle(), localizer, defaults)).toThrow(
-      /Pipeline diagnostics failed:[\s\S]*missing-target[\s\S]*Obsolete reviewed diagnostic/,
+      /Pipeline diagnostics failed:[\s\S]*missing-target[\s\S]*Obsolete reviewed diagnostic/u,
     );
   });
 });

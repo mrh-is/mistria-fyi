@@ -57,7 +57,7 @@ describe("item variants — real assets", () => {
         expect(
           translations[locale],
           `${locale} variant label for ${String(translations.en)}`,
-        ).toMatch(/\S/);
+        ).toMatch(/\S/u);
       }
     }
 

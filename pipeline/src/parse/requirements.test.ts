@@ -121,7 +121,7 @@ describe("parseRequirements", () => {
         primitivePredicates,
         testSourceLocation,
       ),
-    ).toThrow(/cycle_a -> cycle_b -> cycle_a/);
+    ).toThrow(/cycle_a -> cycle_b -> cycle_a/u);
   });
 
   it("does not resolve inherited names as requirement definitions", () => {

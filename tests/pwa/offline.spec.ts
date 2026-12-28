@@ -87,7 +87,7 @@ test("serves cached routes and assets offline, then falls back for an uncached n
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page).toHaveURL(/\/animals$/);
+  await expect(page).toHaveURL(/\/animals$/u);
   await expect(page.getByRole("main")).toBeVisible();
   const faviconOk = await page.evaluate(async () => {
     const response = await fetch("/favicon.png");
@@ -96,7 +96,7 @@ test("serves cached routes and assets offline, then falls back for an uncached n
   expect(faviconOk).toBe(true);
 
   await page.goto("/pwa-uncached-offline-probe");
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeVisible();
 
   // The site CSP blocks inline handlers, so retrying must work without script.
   const retry = page.getByRole("link", { name: "Try again" });
@@ -111,7 +111,7 @@ test("serves cached routes and assets offline, then falls back for an uncached n
 
   await context.setOffline(false);
   await retry.click();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
 });
 
 test("styles the offline page with the app's fonts & the player's saved theme", async ({
@@ -128,7 +128,7 @@ test("styles the offline page with the app's fonts & the player's saved theme", 
 
   await goOffline(context);
   await page.goto("/pwa-uncached-offline-probe");
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeVisible();
 
   const style = await page.evaluate(() => {
     const body = getComputedStyle(document.body);
@@ -142,7 +142,7 @@ test("styles the offline page with the app's fonts & the player's saved theme", 
   expect(style).toEqual({
     background: "rgb(34, 34, 38)",
     dark: true,
-    font: expect.stringMatching(/^"?Petrona"?,/) as unknown,
+    font: expect.stringMatching(/^"?Petrona"?,/u) as unknown,
     themeColor: "#222226",
   });
   // Petrona is a precached static font, so it renders offline on first sight.
@@ -163,25 +163,25 @@ test("reloads a page reached only by tapping while offline, then goes back", asy
   await waitForControl(page);
   await expect.poll(() => isCached(page, "/en/museum")).toBe(true);
   await page
-    .getByRole("link", { name: /^Museum/ })
+    .getByRole("link", { name: /^Museum/u })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/en\/museum$/);
+  await expect(page).toHaveURL(/\/en\/museum$/u);
 
   await goOffline(context);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Museum" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
 
   // Back to the entry the first document's client-side navigation left behind.
   await page.goBack();
-  await expect(page).toHaveURL(/\/en$/);
+  await expect(page).toHaveURL(/\/en$/u);
   await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
 
   // The welcome card links the data page with a query, which a reload keeps.
   await page.goto("/en/data?section=import");
-  await expect(page).toHaveURL(/\/en\/data\?section=import$/);
+  await expect(page).toHaveURL(/\/en\/data\?section=import$/u);
   await expect(page.getByRole("heading", { level: 1, name: "Data management" })).toBeVisible();
 });
 
@@ -204,9 +204,9 @@ test("speaks the uncached URL's locale on the offline page", async ({ context, p
   expect(document_).toEqual({
     dir: "ltr",
     // app.css's `html:lang(ja)` stack: Petrona for Latin, then the Japanese face.
-    font: expect.stringMatching(/^"?Petrona"?, "?BIZ UDPMincho"?,/) as unknown,
+    font: expect.stringMatching(/^"?Petrona"?, "?BIZ UDPMincho"?,/u) as unknown,
     // Its faces, which apply once the stylesheet is cached from an online visit in Japanese.
-    fontStylesheet: expect.stringMatching(/\/locale-fonts-ja\.[^/.]+\.css$/) as unknown,
+    fontStylesheet: expect.stringMatching(/\/locale-fonts-ja\.[^/.]+\.css$/u) as unknown,
     lang: "ja",
     title: "Mistria Field Guide · オフライン",
   });
@@ -235,7 +235,7 @@ async function launchOffline(context: BrowserContext, page: Page, url: string): 
   await goOffline(context);
   await page.goto(url);
   await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /offline/i })).toBeHidden();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
 }
 
 test.describe("offline launch from start_url", () => {
@@ -250,14 +250,14 @@ test.describe("offline launch from start_url", () => {
     await page.goto(url);
     await waitForControl(page);
     await page
-      .getByRole("link", { name: /^Animals/ })
+      .getByRole("link", { name: /^Animals/u })
       .first()
       .click();
-    await expect(page).toHaveURL(/\/en\/animals$/);
+    await expect(page).toHaveURL(/\/en\/animals$/u);
     await expect.poll(() => readyOffline(page, "/en", "en")).toBe(true);
 
     await launchOffline(context, page, url);
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
   });
 
   test("opens the language last chosen in the picker", async ({ context, page }) => {
@@ -266,12 +266,12 @@ test.describe("offline launch from start_url", () => {
     await waitForControl(page);
     await page.getByRole("button", { name: "Quick settings" }).click();
     await page.getByRole("button", { name: "Choose language" }).click();
-    await page.getByRole("button", { name: /^Français/ }).click();
-    await expect(page).toHaveURL(/\/fr$/);
+    await page.getByRole("button", { name: /^Français/u }).click();
+    await expect(page).toHaveURL(/\/fr$/u);
     await expect.poll(() => readyOffline(page, "/fr", "fr")).toBe(true);
 
     await launchOffline(context, page, url);
-    await expect(page).toHaveURL(/\/fr$/);
+    await expect(page).toHaveURL(/\/fr$/u);
   });
 });
 

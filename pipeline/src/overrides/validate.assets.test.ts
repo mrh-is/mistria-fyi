@@ -45,7 +45,7 @@ describe("reviewed game facts against installed assets", () => {
 
     // `extractMount` names the Mistmare as each perk's prerequisite on the strength of this gate.
     expect(gml).toMatch(
-      /ShrineMenuVariant\.Horse\);\s*\},\s*function\(\) \{\s*return ARI\.mount != undefined;/,
+      /ShrineMenuVariant\.Horse\);\s*\},\s*function\(\) \{\s*return ARI\.mount != undefined;/u,
     );
   });
 

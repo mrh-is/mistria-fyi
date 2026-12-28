@@ -39,7 +39,7 @@ describe("extractTownRankQuestLevels", () => {
     });
 
     expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(
-      /reach_unknown_town_rank.*no matching town rank/,
+      /reach_unknown_town_rank.*no matching town rank/u,
     );
   });
 
@@ -55,7 +55,7 @@ describe("extractTownRankQuestLevels", () => {
       });
 
       expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(
-        /renown requirement|reached_renown_level/,
+        /renown requirement|reached_renown_level/u,
       );
     },
   );
@@ -72,7 +72,7 @@ describe("extractTownRankQuestLevels", () => {
       },
     });
 
-    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/additional requirements/);
+    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/additional requirements/u);
   });
 
   it.each([
@@ -88,6 +88,6 @@ describe("extractTownRankQuestLevels", () => {
       quests: { story_quests: { reach_example_town_rank: { stages } } },
     });
 
-    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/reach_example_town_rank/);
+    expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/reach_example_town_rank/u);
   });
 });

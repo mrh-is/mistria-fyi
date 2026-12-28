@@ -401,7 +401,7 @@ describe("TrackerRow sprite preview", () => {
       onToggle: vi.fn(),
     });
 
-    expect(screen.queryByRole("button", { name: /in color/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /in color/u })).toBeNull();
   });
 
   it("keeps a spoilered row's sprite behind the spoiler guard until it is revealed", async () => {
@@ -411,7 +411,7 @@ describe("TrackerRow sprite preview", () => {
       onToggle: vi.fn(),
     });
 
-    expect(screen.queryByRole("button", { name: /in color/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /in color/u })).toBeNull();
     expect(previewLayer(view.container)).toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Reveal spoiler" }));

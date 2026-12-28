@@ -27,7 +27,7 @@
 
   const TURNSTILE_SITE_KEY = "0x4AAAAAAEjKeNTnEDdgRcXX";
 
-  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
 
   const feedbackContext = getFeedbackContext();
 

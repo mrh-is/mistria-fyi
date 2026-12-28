@@ -28,11 +28,11 @@ export function defaultSteamAssetsDir(
   return undefined;
 }
 
-const SEMVER = /^\d+\.\d+\.\d+$/;
+const SEMVER = /^\d+\.\d+\.\d+$/u;
 
 /** Reads `CFBundleShortVersionString` from an XML property list, the Mac build's game version. */
 export function readBundleVersion(plist: string): string | undefined {
-  const version = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)<\/string>/.exec(
+  const version = /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]*)<\/string>/u.exec(
     plist,
   )?.[1];
   return version !== undefined && SEMVER.test(version) ? version : undefined;

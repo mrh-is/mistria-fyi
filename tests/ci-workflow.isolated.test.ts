@@ -363,7 +363,7 @@ describe("CI workflow jobs", () => {
       .flatMap((job) => runCommands(job))
       .join("\n");
 
-    expect(allCommands).not.toMatch(/lint:fix|pipeline --|test:pipeline:assets/);
+    expect(allCommands).not.toMatch(/lint:fix|pipeline --|test:pipeline:assets/u);
   });
 
   it("takes the pnpm and Node versions from the repository, not the workflow", () => {
@@ -371,8 +371,8 @@ describe("CI workflow jobs", () => {
       packageManager?: string;
     };
 
-    expect(packageJson.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/);
-    expect(readFileSync(".node-version", "utf8").trim()).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(packageJson.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/u);
+    expect(readFileSync(".node-version", "utf8").trim()).toMatch(/^\d+\.\d+\.\d+$/u);
 
     for (const job of Object.values(jobs)) {
       const steps = job.steps ?? [];
@@ -537,7 +537,7 @@ describe("CI workflow browser suites", () => {
         options: "--ipc=host",
       });
       expect(runCommands(jobs[jobName]).join("\n")).not.toMatch(
-        /playwright install|install-deps|--with-deps|apt-get/,
+        /playwright install|install-deps|--with-deps|apt-get/u,
       );
     }
   });

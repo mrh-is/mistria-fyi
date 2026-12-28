@@ -20,7 +20,7 @@ describe("game language map guard", () => {
       assertGameLanguageMapExhaustive(
         languageAssets([...Object.keys(GAME_LANGUAGE_TO_LOCALE), "deu"]),
       );
-    }).toThrow(/not in GAME_LANGUAGE_TO_LOCALE: deu/);
+    }).toThrow(/not in GAME_LANGUAGE_TO_LOCALE: deu/u);
   });
 
   it("rejects stale mappings when a language is removed", () => {
@@ -28,7 +28,7 @@ describe("game language map guard", () => {
       assertGameLanguageMapExhaustive(
         languageAssets(Object.keys(GAME_LANGUAGE_TO_LOCALE).filter((code) => code !== "jpn")),
       );
-    }).toThrow(/stale entries.*jpn/);
+    }).toThrow(/stale entries.*jpn/u);
   });
 
   it("accepts the complete supported language set", () => {

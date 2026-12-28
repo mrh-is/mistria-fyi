@@ -88,7 +88,7 @@ describe("dropping", () => {
 
   it("also advances the guidance when the path is copied by hand", async () => {
     render(FindSaveStep, { onread: vi.fn() });
-    const path = screen.getByText(/%LOCALAPPDATA%/);
+    const path = screen.getByText(/%LOCALAPPDATA%/u);
     const selection = document.getSelection();
     const range = document.createRange();
     range.selectNodeContents(path);
@@ -110,14 +110,14 @@ describe("dropping", () => {
     ],
   ])("shows the save folder & Finder steps for “%s”", async (name, folder) => {
     render(FindSaveStep, { onread: vi.fn() });
-    await fireEvent.click(screen.getByRole("button", { name: /On Linux, Steam Deck, or a Mac/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /On Linux, Steam Deck, or a Mac/u }));
     await fireEvent.click(screen.getByRole("radio", { name }));
 
     expect(screen.getAllByRole("radio", { checked: true })).toEqual([
       screen.getByRole("radio", { name }),
     ]);
     expect(screen.getByText(folder)).toBeVisible();
-    expect(screen.getByText(/Now open Finder, press Shift-Command-G/)).toBeVisible();
+    expect(screen.getByText(/Now open Finder, press Shift-Command-G/u)).toBeVisible();
   });
 
   it("reads a file dropped before copying the path", async () => {
@@ -249,9 +249,9 @@ describe("pasting", () => {
 
 describe("“Can’t drag?”", () => {
   it.each([
-    ["windows", /in File Explorer and press Ctrl\+C/],
-    ["linux", /in your file manager and press Ctrl\+C/],
-    ["mac", /in Finder and press Command-C/],
+    ["windows", /in File Explorer and press Ctrl\+C/u],
+    ["linux", /in your file manager and press Ctrl\+C/u],
+    ["mac", /in Finder and press Command-C/u],
   ] as const)("explains pasting on %s where the browser gives handles", async (platform, body) => {
     givesHandles(true);
     renderDrop({ platform });
@@ -266,9 +266,9 @@ describe("“Can’t drag?”", () => {
   });
 
   it.each([
-    ["windows", /into the File name box/],
-    ["linux", /press Ctrl\+L/],
-    ["mac", /press Shift-Command-G/],
+    ["windows", /into the File name box/u],
+    ["linux", /press Ctrl\+L/u],
+    ["mac", /press Shift-Command-G/u],
   ] as const)("offers the picker on %s where it doesn't", async (platform, body) => {
     givesHandles(false);
     const onsource = renderDrop({ platform });
@@ -288,6 +288,6 @@ describe("“Can’t drag?”", () => {
     renderDrop();
     await fireEvent.click(screen.getByRole("button", { name: "Can’t drag?" }));
 
-    expect(screen.queryByText(/Desktop|copy/i)).toBeNull();
+    expect(screen.queryByText(/Desktop|copy/iu)).toBeNull();
   });
 });

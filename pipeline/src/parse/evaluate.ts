@@ -163,7 +163,7 @@ function resolveExpression(
   // Supported inline forms are `self.recipe * N`, which resolves recipe cost, and
   // `<item_id>.store * N`, which multiplies a referenced store value. No other forms are
   // accepted.
-  const selfRecipeMatch = /^self\.recipe\s*\*\s*(\d+(?:\.\d+)?)$/.exec(expression);
+  const selfRecipeMatch = /^self\.recipe\s*\*\s*(\d+(?:\.\d+)?)$/u.exec(expression);
   if (selfRecipeMatch) {
     const multiplier = Number(selfRecipeMatch[1]);
     if (!Number.isFinite(multiplier) || multiplier <= 0) {
@@ -177,7 +177,7 @@ function resolveExpression(
     return Math.round(recipeCost * multiplier);
   }
 
-  const refStoreMatch = /^(\w+)\.store\s*\*\s*(\d+)$/.exec(expression);
+  const refStoreMatch = /^(\w+)\.store\s*\*\s*(\d+)$/u.exec(expression);
   if (refStoreMatch) {
     const referencedItemId = refStoreMatch[1];
     const count = Math.trunc(Number(refStoreMatch[2]));

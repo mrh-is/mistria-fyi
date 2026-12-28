@@ -13,7 +13,7 @@ describe("formatAppVersion", () => {
     ["October 4, 2026", "abcdef1234567890abcdef1234567890abcdef12"],
     ["2026-10-04", "not-a-commit"],
   ])("rejects invalid Git metadata", (commitDate, commit) => {
-    expect(() => formatAppVersion(commitDate, commit)).toThrow(/invalid git/i);
+    expect(() => formatAppVersion(commitDate, commit)).toThrow(/invalid git/iu);
   });
 });
 

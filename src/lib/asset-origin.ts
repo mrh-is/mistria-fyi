@@ -29,5 +29,5 @@ export function resolveSpriteAssetBase(override: string | undefined): string {
   if (url.search !== "" || url.hash !== "") {
     throw new Error(`PUBLIC_ASSET_ORIGIN must not include a query or fragment; got "${trimmed}".`);
   }
-  return `${url.origin}${url.pathname}`.replace(/\/+$/, "");
+  return `${url.origin}${url.pathname}`.replace(/\/+$/u, "");
 }

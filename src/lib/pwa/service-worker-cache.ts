@@ -15,7 +15,7 @@ const EXTERNAL_FONT_PREFIX = `${PRODUCTION_ASSET_ORIGIN}/fonts/`;
 const EXTERNAL_SPRITE_PREFIX = `${PRODUCTION_ASSET_ORIGIN}/sprites/`;
 
 /** Per-locale @font-face stylesheets; large and locale-specific, so cached on demand, not on install. */
-const LAZY_ASSET_PATTERN = /\/locale-fonts-[^/]+\.css$/;
+const LAZY_ASSET_PATTERN = /\/locale-fonts-[^/]+\.css$/u;
 
 /** Persists across versions: which locales the player has asked to keep available offline. */
 export const OFFLINE_LOCALES_CACHE = "offline-locales-v1";

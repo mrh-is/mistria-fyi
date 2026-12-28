@@ -137,7 +137,7 @@ describe("TrackerRow", () => {
 
     const control = queries.getByRole("button", { name: "Cherry Cobbler sources" });
 
-    expect(control.getAttribute("aria-controls")).toMatch(/^sources-cherry-cobbler-/);
+    expect(control.getAttribute("aria-controls")).toMatch(/^sources-cherry-cobbler-/u);
     expect(container.querySelector<HTMLElement>("[data-tracker-row]")?.dataset.sourceState).toBe(
       "closed",
     );

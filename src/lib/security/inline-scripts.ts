@@ -20,9 +20,9 @@ const EXECUTABLE_SCRIPT_TYPES = new Set([
 // script's text, `</script` (any case) ends the element only when whitespace, `/`, or `>` follows
 // it, whatever else that end tag holds (`</script foo>`); `</scripts>` & `</script-x>` don't.
 const SCRIPT_ELEMENT =
-  /<script(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi;
+  /<script(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/giu;
 // One attribute: a name, then an optional double-quoted, single-quoted, or bare value.
-const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g;
+const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/gu;
 
 function sha256Source(content: string): CspScriptHash {
   return `sha256-${createHash("sha256").update(content, "utf8").digest("base64")}`;

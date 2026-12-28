@@ -22,7 +22,7 @@ export function pnpmCommand(
   if (!execPath) {
     return { args, command: "pnpm", shell: platform === "win32" };
   }
-  if (/\.[cm]?js$/.test(execPath)) {
+  if (/\.[cm]?js$/u.test(execPath)) {
     return { args: [execPath, ...args], command: process.execPath, shell: false };
   }
   return { args, command: execPath, shell: false };

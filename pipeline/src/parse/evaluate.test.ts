@@ -51,7 +51,7 @@ describe("evaluateExpressions", () => {
     expect(() => {
       evaluateExpressions(parsed.data);
     }).toThrow(
-      /Value cycle: .*first\.value\.store.*second\.value\.store.*items\/other\/cycle\.toml/,
+      /Value cycle: .*first\.value\.store.*second\.value\.store.*items\/other\/cycle\.toml/u,
     );
   });
 
@@ -128,7 +128,7 @@ describe("evaluateExpressions", () => {
 
     expect(() => {
       evaluateExpressions(parsed.data);
-    }).toThrow(/items\/other\/values\.toml/);
+    }).toThrow(/items\/other\/values\.toml/u);
   });
 
   it("rejects duplicate item IDs with both source files", () => {

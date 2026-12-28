@@ -79,7 +79,7 @@ describe("start work", () => {
 
     expect(exec).toHaveBeenCalledExactlyOnceWith(
       process.execPath,
-      [expect.stringMatching(/new-worktree\.ts$/), "fix-navigation"],
+      [expect.stringMatching(/new-worktree\.ts$/u), "fix-navigation"],
       { stdio: "inherit" },
     );
   });
@@ -192,7 +192,7 @@ describe("start work", () => {
 
     expect(exec).toHaveBeenCalledWith(
       process.execPath,
-      [expect.stringMatching(/new-worktree\.ts$/), "123-fix-navigation"],
+      [expect.stringMatching(/new-worktree\.ts$/u), "123-fix-navigation"],
       { stdio: "inherit" },
     );
     expect(issueEdits()).toEqual([
@@ -228,7 +228,7 @@ describe("start work", () => {
 
     expect(exec).toHaveBeenCalledWith(
       process.execPath,
-      [expect.stringMatching(/setup-worktree\.ts$/)],
+      [expect.stringMatching(/setup-worktree\.ts$/u)],
       { stdio: "inherit" },
     );
     expect(exec.mock.calls.every(([command]) => command !== "gh")).toBe(true);
@@ -252,7 +252,7 @@ describe("start work", () => {
 
     expect(exec).toHaveBeenCalledWith(
       process.execPath,
-      [expect.stringMatching(/setup-worktree\.ts$/)],
+      [expect.stringMatching(/setup-worktree\.ts$/u)],
       { stdio: "inherit" },
     );
     expect(issueEdits()).toEqual([

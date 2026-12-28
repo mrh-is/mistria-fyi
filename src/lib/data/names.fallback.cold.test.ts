@@ -22,7 +22,7 @@ describe("getName — no runtime English fallback", () => {
     expect(getName("villagers", balor, "ja")).toBe("バロル");
     expect(getName("villagers", adeline, "en")).toBe("Adeline");
     expect(() => getName("villagers", adeline, "ja")).toThrow(
-      /No "villagers" name for id "adeline"/,
+      /No "villagers" name for id "adeline"/u,
     );
 
     expect(hasNames("ja", ["villagers"])).toBe(true);

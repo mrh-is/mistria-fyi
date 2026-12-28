@@ -39,7 +39,7 @@ afterEach(() => {
 it("confirms a spoilered quest and undoes its completion and recipe reward", async () => {
   await userState.startTrackingByHand();
   renderWithFeedback(QuestsContent, { locale: "en" });
-  await fireEvent.click(await screen.findByRole("button", { name: /^Story Quests,/i }));
+  await fireEvent.click(await screen.findByRole("button", { name: /^Story Quests,/iu }));
   const toggle = await screen.findByRole("button", { name: "Check spoilered item" });
 
   expect(userState.state.progress.almanacRecipes.has(recipeId)).toBe(false);

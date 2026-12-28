@@ -32,6 +32,6 @@ describe("extractLocationNames", () => {
   });
 
   it("throws when the fiddle has no locations table", () => {
-    expect(() => extractLocationNames(makeFiddle({}), localizer)).toThrow(/locations table/);
+    expect(() => extractLocationNames(makeFiddle({}), localizer)).toThrow(/locations table/u);
   });
 });

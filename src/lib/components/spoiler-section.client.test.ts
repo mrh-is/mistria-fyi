@@ -46,7 +46,7 @@ describe("SpoilerSection", () => {
     const view = render(SpoilerSection, { children, name: "Town Quests", spoilered: true });
 
     expect(view.queryByTestId("section-progress")).not.toBeInTheDocument();
-    expect(view.queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument();
+    expect(view.queryByText(/\d+ \/ \d+/u)).not.toBeInTheDocument();
   });
 
   it("renders the section itself once the spoiler is revealed", async () => {

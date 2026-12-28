@@ -68,6 +68,6 @@ describe("searchGameTerms", () => {
       searchGameTerms(" ", () => {
         throw new Error("Unexpected table read");
       }),
-    ).toThrow(/English word or phrase/);
+    ).toThrow(/English word or phrase/u);
   });
 });

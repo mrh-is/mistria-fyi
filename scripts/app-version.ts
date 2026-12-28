@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 
-const COMMIT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const COMMIT_PATTERN = /^[0-9a-f]{40}$/i;
+const COMMIT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
+const COMMIT_PATTERN = /^[0-9a-f]{40}$/iu;
 const SHORT_COMMIT_LENGTH = 8;
 
 export function formatAppVersion(commitDate: string, commit: string): string {

@@ -51,7 +51,6 @@
     "eslint/no-inline-comments": "off",
     "eslint/prefer-destructuring": "off",
     "eslint/prefer-named-capture-group": "off",
-    "eslint/require-unicode-regexp": "off",
     "import/max-dependencies": "off",
     "jsdoc/require-param-type": "off",
     "promise/avoid-new": "off",

@@ -34,7 +34,7 @@ export function cosmeticExclusions(fiddle: ParsedGameData): ReviewedEntry<boolea
   }
   return [
     ...Object.keys(assets ?? {})
-      .filter((id) => /^baby_back_.+_(?:darker|lighter)$/.test(id))
+      .filter((id) => /^baby_back_.+_(?:darker|lighter)$/u.test(id))
       .map((id) => ({
         evidence:
           "player_assets.toml carried-baby LUT with empty name and no player acquisition path",

@@ -19,7 +19,7 @@ describe("AlmanacContent", () => {
   });
 
   it("reveals the Song Crystals section after Meet the New Vendors", async () => {
-    const section = { name: /^Song Crystals?,/ };
+    const section = { name: /^Song Crystals?,/u };
     const questId = "meet_the_new_vendors" as QuestId;
     const view = renderWithFeedback(AlmanacContent, { locale: "en" });
 
@@ -50,8 +50,8 @@ describe("AlmanacContent", () => {
     const view = renderWithFeedback(AlmanacContent, { locale: "en" });
     await tick();
 
-    expect(view.getByRole("button", { name: /^Date Inspiration,/ })).toBeInTheDocument();
-    expect(view.queryByRole("button", { name: /^Dates,/ })).toBeNull();
+    expect(view.getByRole("button", { name: /^Date Inspiration,/u })).toBeInTheDocument();
+    expect(view.queryByRole("button", { name: /^Dates,/u })).toBeNull();
   });
 
   it("renders every row of a long section without a show-more button", async () => {
@@ -69,9 +69,9 @@ describe("AlmanacContent", () => {
     await tick();
 
     const trigger = view.getByRole("button", {
-      name: new RegExp(`^${escapeRegExp(categoryName)}, 0 of [\\d,]+ completed$`),
+      name: new RegExp(`^${escapeRegExp(categoryName)}, 0 of [\\d,]+ completed$`, "u"),
     });
-    const totalLabel = /of ([\d,]+) completed/.exec(trigger.getAttribute("aria-label") ?? "")?.[1];
+    const totalLabel = /of ([\d,]+) completed/u.exec(trigger.getAttribute("aria-label") ?? "")?.[1];
     const total = Number(totalLabel?.replaceAll(",", ""));
 
     expect(total).toBeGreaterThan(INITIAL_ROW_BUDGET);
@@ -96,7 +96,7 @@ describe("AlmanacContent", () => {
       { timeout: 5000 },
     );
 
-    expect(view.queryByRole("button", { name: /^Show \d+ more/ })).toBeNull();
+    expect(view.queryByRole("button", { name: /^Show \d+ more/u })).toBeNull();
   });
 
   it("renders an item name from the Japanese locale chunk", async () => {
@@ -133,8 +133,8 @@ describe("AlmanacContent", () => {
 
     expect(subtitles.map((subtitle) => subtitle.parentElement?.textContent.trim())).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^Animated Clouds Window\s*Oak$/),
-        expect.stringMatching(/^Animated Clouds Window Seat\s*Oak$/),
+        expect.stringMatching(/^Animated Clouds Window\s*Oak$/u),
+        expect.stringMatching(/^Animated Clouds Window Seat\s*Oak$/u),
       ]),
     );
 
@@ -159,5 +159,5 @@ describe("AlmanacContent", () => {
 });
 
 function escapeRegExp(value: string): string {
-  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 }

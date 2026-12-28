@@ -65,7 +65,7 @@
   } = $props();
 
   const rawInstanceId = $props.id();
-  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/g, "-");
+  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/gu, "-");
 
   let expanded = $state(false);
   let spoilerDismissed = $state(false);
@@ -89,8 +89,8 @@
   let sourceContentId = $derived(
     `sources-${reportEntityId
       .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "")}-${instanceId}`,
+      .replaceAll(/[^a-z0-9]+/gu, "-")
+      .replaceAll(/^-|-$/gu, "")}-${instanceId}`,
   );
   let sourceState = $derived.by(() => {
     if (!hasSources) return "none";

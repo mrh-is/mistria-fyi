@@ -40,10 +40,10 @@ test("home stripe counts fit before their ribbons", async ({ page }) => {
     }
     expect(Math.max(...slashPositions) - Math.min(...slashPositions)).toBeLessThan(1);
   }
-  await expect(page.getByRole("link", { name: /^Renown,/ })).toHaveClass(
-    /category-stripe--complete/,
+  await expect(page.getByRole("link", { name: /^Renown,/u })).toHaveClass(
+    /category-stripe--complete/u,
   );
   await expect(
-    page.getByRole("link", { name: /^Almanac,/ }).locator(".category-count"),
-  ).toContainText(/\d,\d{3}/);
+    page.getByRole("link", { name: /^Almanac,/u }).locator(".category-count"),
+  ).toContainText(/\d,\d{3}/u);
 });

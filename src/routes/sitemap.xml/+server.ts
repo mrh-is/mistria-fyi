@@ -31,7 +31,7 @@ export function _pageEntries(): Promise<
 > {
   return Promise.all(
     Object.keys(pageComponents).map(async (componentPath) => {
-      const modulePath = componentPath.replace(/\.svelte$/, ".ts");
+      const modulePath = componentPath.replace(/\.svelte$/u, ".ts");
       const importPageModule = pageModules[modulePath];
 
       if (!importPageModule) {
@@ -91,8 +91,8 @@ function localizedUrlEntries(path: Path): string[] {
 
 function routePathForModule(modulePath: string): Path {
   const routeSegments = modulePath
-    .replace(/^\/src\/routes\/?/, "")
-    .replace(/(^|\/)\+page\.ts$/, "")
+    .replace(/^\/src\/routes\/?/u, "")
+    .replace(/(^|\/)\+page\.ts$/u, "")
     .split("/")
     .filter((segment) => segment && !(segment.startsWith("(") && segment.endsWith(")")));
 

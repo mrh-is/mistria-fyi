@@ -13,7 +13,7 @@ import type { SkillId } from "#lib/types/tracker-data.js";
 const skillId = "mining" as SkillId;
 
 function miningRecord() {
-  return screen.queryByRole("button", { name: /^Edit Mining level/ });
+  return screen.queryByRole("button", { name: /^Edit Mining level/u });
 }
 
 describe("SkillsContent", () => {

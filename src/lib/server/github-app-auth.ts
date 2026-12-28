@@ -78,7 +78,7 @@ function base64UrlEncode(bytes: Uint8Array): string {
   for (const byte of bytes) {
     binary += String.fromCodePoint(byte);
   }
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/[=]+$/, "");
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/[=]+$/u, "");
 }
 
 function base64UrlEncodeJson(value: unknown): string {
@@ -97,8 +97,8 @@ function decodePkcs8Pem(pem: string): Uint8Array<ArrayBuffer> {
     throw new GitHubAppAuthError("GitHub App private key is not a PKCS#8 PEM (BEGIN PRIVATE KEY)");
   }
   const body = normalized
-    .replaceAll(/-----(?:BEGIN|END) PRIVATE KEY-----/g, "")
-    .replaceAll(/\s/g, "");
+    .replaceAll(/-----(?:BEGIN|END) PRIVATE KEY-----/gu, "")
+    .replaceAll(/\s/gu, "");
   let binary: string;
   try {
     binary = atob(body);

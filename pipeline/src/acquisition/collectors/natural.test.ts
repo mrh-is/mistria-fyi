@@ -36,7 +36,7 @@ describe("collectNaturalSources", () => {
 
     expect(() => {
       collectNaturalSources(fiddle, new ItemSourceAccumulator());
-    }).toThrow(/biome-less-forageable.*mystery_herb/);
+    }).toThrow(/biome-less-forageable.*mystery_herb/u);
   });
 
   describe("fish", () => {
@@ -243,7 +243,7 @@ describe("collectNaturalSources", () => {
 
       expect(() => {
         collectNaturalSources(fiddle, acc);
-      }).toThrow(/bait_only fish "bad_fish" has unexpected retrieval/);
+      }).toThrow(/bait_only fish "bad_fish" has unexpected retrieval/u);
     });
 
     it("adds a mine_fish source without biome when fish is not in any dungeon biome", () => {
@@ -286,7 +286,7 @@ describe("collectNaturalSources", () => {
 
       expect(() => {
         collectNaturalSources(fiddle, acc);
-      }).toThrow(/fish_trap fish "odd_crab" has unexpected extra retrieval/);
+      }).toThrow(/fish_trap fish "odd_crab" has unexpected extra retrieval/u);
     });
 
     it("throws for unknown retrieval methods", () => {
@@ -302,7 +302,7 @@ describe("collectNaturalSources", () => {
 
       expect(() => {
         collectNaturalSources(fiddle, acc);
-      }).toThrow(/fish "weird_fish" has unknown retrieval methods: \[teleportation\]/);
+      }).toThrow(/fish "weird_fish" has unknown retrieval methods: \[teleportation\]/u);
     });
 
     it("skips chest fish entries", () => {
@@ -473,7 +473,7 @@ describe("collectNaturalSources", () => {
       (prototype) => {
         expect(() => {
           collectNaturalSources(cropFixture(prototype), new ItemSourceAccumulator());
-        }).toThrow(/seed_carrot.*carrot.*prototype/);
+        }).toThrow(/seed_carrot.*carrot.*prototype/u);
       },
     );
 
@@ -490,7 +490,7 @@ describe("collectNaturalSources", () => {
     ])("rejects missing, sentinel, or malformed prototype seasons: %j", (seasons) => {
       expect(() => {
         collectNaturalSources(cropFixture({ seasons }), new ItemSourceAccumulator());
-      }).toThrow(/seed_carrot.*carrot.*seasons/);
+      }).toThrow(/seed_carrot.*carrot.*seasons/u);
     });
 
     it("rejects a seed without a crop_object", () => {
@@ -500,7 +500,7 @@ describe("collectNaturalSources", () => {
 
       expect(() => {
         collectNaturalSources(fiddle, new ItemSourceAccumulator());
-      }).toThrow(/seed_carrot.*crop_object/);
+      }).toThrow(/seed_carrot.*crop_object/u);
     });
 
     it("does not treat seed-tagged native saplings as crops", () => {

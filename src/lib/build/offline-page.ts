@@ -23,7 +23,7 @@ const RESOLVED_OFFLINE_PAGE_MODULE = `\0${OFFLINE_PAGE_MODULE}`;
  * `%offline.lang%` & `%offline.dir%` for `<html>`, and the font stylesheet's link. Captured, so
  * splitting the template on it alternates parts & slots.
  */
-const LOCALE_SLOT = /%(copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))%/;
+const LOCALE_SLOT = /%(copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))%/u;
 
 /** Localized copy for the offline template slots. */
 export type LocaleMessages = Readonly<Record<LocaleCode, Readonly<Record<string, unknown>>>>;
@@ -48,11 +48,11 @@ export function offlineCatalogMessages(catalog: string): LocaleMessages {
 const BASE_LOCALE: LocaleCode = "en";
 
 // Top-level rules in app.css: the selector at the start of a line, the closing brace alone on one.
-const FONT_FACE_RULE = /^@font-face \{\n[\s\S]*?^\}$/gm;
-const ROOT_RULE = /^:root \{\n[\s\S]*?^\}$/m;
-const DARK_RULE = /^\.dark \{\n[\s\S]*?^\}$/m;
+const FONT_FACE_RULE = /^@font-face \{\n[\s\S]*?^\}$/gmu;
+const ROOT_RULE = /^:root \{\n[\s\S]*?^\}$/mu;
+const DARK_RULE = /^\.dark \{\n[\s\S]*?^\}$/mu;
 // Each locale's font stacks, keyed off `<html lang>`; a rule may list several `html:lang()` selectors.
-const LANG_RULE = /^html:lang\([\s\S]*?^\}$/gm;
+const LANG_RULE = /^html:lang\([\s\S]*?^\}$/gmu;
 // app.html's theme bootstrap: its inline scripts & the `theme-color` tag one of them rewrites.
 const THEME_SELECTOR = 'script:not([src]), meta[name="theme-color"]';
 
@@ -98,7 +98,7 @@ function messageText(messages: LocaleMessages, locale: LocaleCode, key: string):
   if (typeof text !== "string") {
     throw new TypeError(`offline.json has no ${source} plain-text "${key}" message.`);
   }
-  if (/[{}]/.test(text)) {
+  if (/[{}]/u.test(text)) {
     throw new Error(
       `offline.json's ${source} "${key}" has placeholders the offline page can't fill.`,
     );

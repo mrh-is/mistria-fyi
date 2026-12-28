@@ -88,9 +88,9 @@ describe("key derivation", () => {
   it("makes 43-character keys & write tokens from 32 random bytes", () => {
     const key = generateFollowKey();
 
-    expect(key).toMatch(/^[\w-]{43}$/);
+    expect(key).toMatch(/^[\w-]{43}$/u);
     expect(isFollowKey(key)).toBe(true);
-    expect(generateWriteToken()).toMatch(/^[\w-]{43}$/);
+    expect(generateWriteToken()).toMatch(/^[\w-]{43}$/u);
     expect(generateFollowKey()).not.toBe(key);
   });
 });

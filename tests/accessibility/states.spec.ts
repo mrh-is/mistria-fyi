@@ -46,7 +46,7 @@ test.describe("stateful accessibility", () => {
   test("populated and empty search results pass axe", async ({ page }, testInfo) => {
     await gotoApplication(page, "/");
     await openSearch(page, "turnip");
-    await expect(page.getByRole("status").filter({ hasText: /\d+ results?/ })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /\d+ results?/u })).toBeVisible();
     await analyzeAccessibility(
       page,
       { route: "/", state: "populated-search", theme: "light" },
@@ -65,7 +65,7 @@ test.describe("stateful accessibility", () => {
   test("a lone villager search result keeps its rounded paper", async ({ page }) => {
     await gotoApplication(page, "/");
     await openSearch(page, "Adeline");
-    const link = page.getByRole("link", { name: /Adeline/ }).first();
+    const link = page.getByRole("link", { name: /Adeline/u }).first();
     await expect(link).toBeVisible();
 
     const paper = await link.evaluate((element) => {
@@ -105,7 +105,7 @@ test.describe("stateful accessibility", () => {
 
   test("spoiler-hidden and revealed rows pass axe", critical, async ({ page }, testInfo) => {
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
     await openShelf(page, "Not now");
     const spoiler = page.getByRole("button", { name: "Reveal spoiler" }).first();
     await expect(spoiler).toBeVisible();
@@ -121,7 +121,7 @@ test.describe("stateful accessibility", () => {
     );
 
     await page.getByRole("button", { name: "Cancel" }).click();
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
     await openShelf(page, "Not now");
     await expect(spoiler).toBeVisible();
     await spoiler.click();
@@ -134,8 +134,8 @@ test.describe("stateful accessibility", () => {
 
   test("completed rows and Undo pass axe", async ({ page }, testInfo) => {
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
-    const completion = page.getByRole("button", { name: /^Check (?!spoilered item)/ }).first();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
+    const completion = page.getByRole("button", { name: /^Check (?!spoilered item)/u }).first();
     await completion.click();
     await expect(page.getByRole("button", { exact: true, name: "Undo" })).toBeVisible();
 
@@ -146,7 +146,7 @@ test.describe("stateful accessibility", () => {
     );
 
     await page.getByRole("button", { expanded: false, name: "Completed" }).first().click();
-    await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Uncheck /u }).first()).toBeVisible();
     await analyzeAccessibility(
       page,
       { route: "/almanac", state: "completed-row-shown", theme: "light" },
@@ -174,7 +174,7 @@ test.describe("stateful accessibility", () => {
       mimeType: "application/octet-stream",
       name: "game-123-autosave.sav",
     });
-    await expect(page.getByText(/Your field guide is .* complete/)).toBeVisible();
+    await expect(page.getByText(/Your field guide is .* complete/u)).toBeVisible();
     await expect(page.getByText("Imported from game-123-autosave.sav")).toBeHidden();
     await page.getByText("What we added", { exact: true }).click();
     await expect(page.getByText("Imported from game-123-autosave.sav")).toBeVisible();
@@ -203,7 +203,7 @@ test.describe("stateful accessibility", () => {
       mimeType: "application/octet-stream",
       name: "game-123-autosave.sav",
     });
-    await expect(page.getByText(/Your field guide is .* complete/)).toBeVisible();
+    await expect(page.getByText(/Your field guide is .* complete/u)).toBeVisible();
     await page.getByText("What we added", { exact: true }).click();
     await expect(page.getByText("Imported from game-123-autosave.sav")).toBeVisible();
     await expect(page.getByText("1 warnings", { exact: true })).toBeVisible();

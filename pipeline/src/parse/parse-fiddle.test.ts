@@ -29,7 +29,7 @@ describe("parseFiddle", () => {
     const assetsDir = createAssetsFixture({ "items/broken.toml": "invalid = [" });
 
     expect(() => parseFiddle(assetsDir)).toThrow(
-      /items\/broken\.toml[\s\S]*items\.broken|items\.broken[\s\S]*items\/broken\.toml/,
+      /items\/broken\.toml[\s\S]*items\.broken|items\.broken[\s\S]*items\/broken\.toml/u,
     );
   });
 
@@ -40,7 +40,7 @@ describe("parseFiddle", () => {
     });
 
     expect(() => parseFiddle(assetsDir)).toThrow(
-      /"items"[\s\S]*"items\.crops"[\s\S]*items\.toml[\s\S]*items\/crops\.toml/,
+      /"items"[\s\S]*"items\.crops"[\s\S]*items\.toml[\s\S]*items\/crops\.toml/u,
     );
   });
 
@@ -51,7 +51,7 @@ describe("parseFiddle", () => {
     });
 
     expect(() => parseFiddle(assetsDir)).toThrow(
-      /villagers\/holt(?:\/profile)?\.toml[\s\S]*villagers\.holt(?:\.profile)?|villagers\.holt(?:\.profile)?[\s\S]*villagers\/holt(?:\/profile)?\.toml/,
+      /villagers\/holt(?:\/profile)?\.toml[\s\S]*villagers\.holt(?:\.profile)?|villagers\.holt(?:\.profile)?[\s\S]*villagers\/holt(?:\/profile)?\.toml/u,
     );
   });
 });
@@ -152,7 +152,7 @@ describe("parseFiddleFromZip", () => {
     const zipPath = writeStoredZipFixture({ "fiddle/items/broken.toml": "invalid = [" });
 
     await expect(parseFiddleFromZip(zipPath)).rejects.toThrow(
-      /items\/broken\.toml[\s\S]*items\.broken|items\.broken[\s\S]*items\/broken\.toml/,
+      /items\/broken\.toml[\s\S]*items\.broken|items\.broken[\s\S]*items\/broken\.toml/u,
     );
   });
 });

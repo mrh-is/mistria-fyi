@@ -304,7 +304,7 @@ async function uploadOne(
     }
   }
   io.logError(`FAILED ${key}`);
-  for (const line of result.output.trimEnd().split(/\r?\n/)) {
+  for (const line of result.output.trimEnd().split(/\r?\n/u)) {
     io.logError(`  wrangler: ${line}`);
   }
   return false;

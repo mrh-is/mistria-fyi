@@ -36,11 +36,11 @@ it("holds a sub-section finished by a row toggle, then moves it under Completed"
   if (!lastId) throw new Error("Expected mount appearances");
   for (const id of appearanceIds.slice(0, -1)) userState.toggleMountAppearance(id);
   for (const id of recordKeys(trackerData.mount.perks)) userState.togglePerk(id);
-  const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`);
+  const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`, "u");
 
   renderWithFeedback(AnimalsContent, { locale: "en" });
   await fireEvent.click(await screen.findByRole("button", { name: mountName }));
-  await fireEvent.click(screen.getByRole("button", { name: /^Appearances,/ }));
+  await fireEvent.click(screen.getByRole("button", { name: /^Appearances,/u }));
   const toggle = await screen.findByRole("button", {
     name: `Check ${getName("mount", lastId, "en")}`,
   });
@@ -58,7 +58,7 @@ it("holds a sub-section finished by a row toggle, then moves it under Completed"
   });
   await fireEvent.click(within(completedHeading).getByRole("button"));
   const mountTrigger = screen.getByRole("button", { name: mountName });
-  const petSkinsTrigger = screen.getByRole("button", { name: /^Pet skins,/ });
+  const petSkinsTrigger = screen.getByRole("button", { name: /^Pet skins,/u });
 
   expect(
     petSkinsTrigger.compareDocumentPosition(completedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,

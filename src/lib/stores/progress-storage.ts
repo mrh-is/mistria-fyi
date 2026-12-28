@@ -213,7 +213,7 @@ const LastImportSchema = v.nullable(
           pre: v.nullable(v.string()),
         }),
       ),
-      saveNumber: v.nullable(v.pipe(v.string(), v.regex(/^\d+$/))),
+      saveNumber: v.nullable(v.pipe(v.string(), v.regex(/^\d+$/u))),
     }),
     importedAt: v.pipe(FiniteNumberSchema, v.minValue(0), v.maxValue(8_640_000_000_000_000)),
     playerName: v.nullable(v.string()),

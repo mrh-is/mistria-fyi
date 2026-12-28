@@ -32,7 +32,7 @@ const QUOTED_KEYWORDS = new Set([
 ]);
 
 function serializeSource(source: string): string {
-  return QUOTED_KEYWORDS.has(source) || /^(?:nonce|sha256|sha384|sha512)-/.test(source)
+  return QUOTED_KEYWORDS.has(source) || /^(?:nonce|sha256|sha384|sha512)-/u.test(source)
     ? `'${source}'`
     : source;
 }

@@ -35,7 +35,7 @@ describe("offlinePageHtml", () => {
   it("throws for a slot the locale has no value for", () => {
     expect(() =>
       offlinePageHtml({ ...PAGE, slots: ["offline.dir", "", ""] }, "en", undefined),
-    ).toThrow(/en offline\.dir/);
+    ).toThrow(/en offline\.dir/u);
   });
 });
 

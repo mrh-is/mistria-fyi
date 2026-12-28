@@ -7,9 +7,9 @@ import type { Manifest, Plugin } from "vite";
 export const LOCALE_NAME_CHUNKS_DEFINE = "__LOCALE_NAME_CHUNKS__";
 
 /** Source modules `names.ts` code-splits into one chunk per locale & category. */
-const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/([^/]+)\/.+\.json$/;
+const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/([^/]+)\/.+\.json$/u;
 const WUCHALE_CATALOG_SOURCE =
-  /^src\/lib\/i18n\/catalogs\/\.wuchale\/[\w-]+\.\d+\.([^.]+)\.compiled\.js$/;
+  /^src\/lib\/i18n\/catalogs\/\.wuchale\/[\w-]+\.\d+\.([^.]+)\.compiled\.js$/u;
 
 /**
  * Groups the client build's game-name and Wuchale catalog chunks by locale, as paths matching the
@@ -83,7 +83,7 @@ export function localeNameChunksPlugin(): Plugin {
       inlined = true;
       return {
         code: code.replaceAll(
-          new RegExp(`\\b${LOCALE_NAME_CHUNKS_DEFINE}\\b`, "g"),
+          new RegExp(`\\b${LOCALE_NAME_CHUNKS_DEFINE}\\b`, "gu"),
           `(${JSON.stringify(chunks)})`,
         ),
         map: null,

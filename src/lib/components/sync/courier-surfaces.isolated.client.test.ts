@@ -215,7 +215,7 @@ describe("the notes", () => {
     report({ trouble: "reallow" });
     await tick();
 
-    expect(screen.getByText(/FieldsOfMistria/)).toBeVisible();
+    expect(screen.getByText(/FieldsOfMistria/u)).toBeVisible();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
 
     await dropSave(saveFile(), "Drop your autosave here");
@@ -230,7 +230,7 @@ describe("the notes", () => {
     await tick();
 
     expect(screen.getByText("We lost track of your save file")).toBeVisible();
-    expect(screen.getByText(/FieldsOfMistria/)).toBeVisible();
+    expect(screen.getByText(/FieldsOfMistria/u)).toBeVisible();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
 
     await dropSave(saveFile(), "Drop your autosave here");
@@ -321,7 +321,7 @@ describe("the notes", () => {
       report({ upload });
       await tick();
 
-      expect(screen.getByRole("button", { name: /^Save file sync:/ })).toHaveAccessibleName(
+      expect(screen.getByRole("button", { name: /^Save file sync:/u })).toHaveAccessibleName(
         "Save file sync: needs a look",
       );
     },
@@ -391,8 +391,8 @@ describe("Data's sync card", () => {
     report({ source: "file" });
     await tick();
 
-    expect(screen.getByText(/drop your save file in again/)).toBeVisible();
-    expect(screen.queryByText(/Keep this tab open/)).toBeNull();
+    expect(screen.getByText(/drop your save file in again/u)).toBeVisible();
+    expect(screen.queryByText(/Keep this tab open/u)).toBeNull();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
 
     await dropSave(saveFile(), "Drop in your latest save file");
@@ -409,7 +409,7 @@ describe("Data's sync card", () => {
     await tick();
 
     expect(screen.queryByRole("group", { name: "Drop in your latest save file" })).toBeNull();
-    expect(screen.getByText(/Keep this tab open/)).toBeVisible();
+    expect(screen.getByText(/Keep this tab open/u)).toBeVisible();
     expect(screen.getByText("game-1315159680-autosave.sav")).toBeVisible();
   });
 
@@ -444,7 +444,7 @@ describe("the status panel", () => {
     await tick();
 
     expect(screen.getByRole("link", { name: "Drop in your latest save file" })).toBeVisible();
-    expect(screen.queryByText(/Keep this tab open/)).toBeNull();
+    expect(screen.queryByText(/Keep this tab open/u)).toBeNull();
   });
 });
 
@@ -528,7 +528,7 @@ describe("computer setup", () => {
     );
 
     expect(relay.create).not.toHaveBeenCalled();
-    expect(screen.getByText(/drop your save file in again/)).toBeVisible();
+    expect(screen.getByText(/drop your save file in again/u)).toBeVisible();
   });
 
   it("creates nothing, & starts nothing, for a wrong file", async () => {
@@ -564,7 +564,7 @@ describe("computer setup", () => {
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
 
-    expect(screen.getByText(/we’ll sync your save file every time you sleep/)).toBeVisible();
+    expect(screen.getByText(/we’ll sync your save file every time you sleep/u)).toBeVisible();
   });
 });
 
@@ -580,6 +580,6 @@ describe("the done screen", () => {
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
 
-    expect(screen.getByText(/we’ll sync your save file every time you sleep/)).toBeVisible();
+    expect(screen.getByText(/we’ll sync your save file every time you sleep/u)).toBeVisible();
   });
 });

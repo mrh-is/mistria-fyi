@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 const TRACKER_DATA = "src/lib/data/tracker-data.json";
 
 /** `data:diff`'s summary line (`formatSummary`) or its no-change line. */
-const DATA_DIFF_OUTPUT = /^\d+ added, \d+ removed, \d+ changed$|^No tracker data changes from /m;
+const DATA_DIFF_OUTPUT = /^\d+ added, \d+ removed, \d+ changed$|^No tracker data changes from /mu;
 
 export const GUARDS: { label: string; matches: (path: string) => boolean }[] = [
   { label: "generated-data", matches: (path) => path === TRACKER_DATA },

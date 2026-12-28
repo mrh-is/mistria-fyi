@@ -209,7 +209,7 @@ describe("quest requirements", () => {
 
     expect(() => {
       assignQuestRequirements(fiddle, quests, {});
-    }).toThrow(/Unrecognized quest requirement "future_predicate".*quests/);
+    }).toThrow(/Unrecognized quest requirement "future_predicate".*quests/u);
   });
 
   it("rejects a stage-only predicate used as a start gate", () => {
@@ -222,7 +222,7 @@ describe("quest requirements", () => {
 
     expect(() => {
       assignQuestRequirements(fiddle, questRegistry(), {});
-    }).toThrow(/Unrecognized quest requirement "has_item"/);
+    }).toThrow(/Unrecognized quest requirement "has_item"/u);
   });
 
   it("drops a start route that can never fire", () => {

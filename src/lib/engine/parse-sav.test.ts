@@ -64,14 +64,17 @@ async function compressToFile(raw: Uint8Array, name = "test.sav"): Promise<File>
 // ─── parseSavArchive ──────────────────────────────────────────────────
 
 describe("parseSavArchive", () => {
-  it.each(["game-123456-autosave.sav", "game-123456-1.sav", "GAME-123456-12.SAV"])(
-    "retains the save number from %s without treating the slot as identity",
-    async (name) => {
-      const file = await compressToFile(buildRawSav({ player: { items_acquired: [] } }), name);
+  it.each([
+    "game-123456-autosave.sav",
+    "game-123456-1.sav",
+    "GAME-123456-12.SAV",
+    // Case-insensitive Unicode patterns also match ſ (the long s) as an “s”.
+    "game-123456-1.\u017Fav",
+  ])("retains the save number from %s without treating the slot as identity", async (name) => {
+    const file = await compressToFile(buildRawSav({ player: { items_acquired: [] } }), name);
 
-      expect(await parseSavArchive(file)).toHaveProperty("saveNumber", "123456");
-    },
-  );
+    expect(await parseSavArchive(file)).toHaveProperty("saveNumber", "123456");
+  });
 
   it("imports a renamed save without inventing its number", async () => {
     const file = await compressToFile(buildRawSav({ player: { items_acquired: [] } }), "farm.sav");

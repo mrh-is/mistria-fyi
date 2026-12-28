@@ -39,7 +39,7 @@ describe("BackupCard export", () => {
 
     const anchor = click.mock.instances[0] as HTMLAnchorElement;
 
-    expect(anchor.download).toMatch(/^mistria-field-guide-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(anchor.download).toMatch(/^mistria-field-guide-backup-\d{4}-\d{2}-\d{2}\.json$/u);
     expect(anchor.href).toBe("blob:mistria/backup");
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:mistria/backup");
   });
@@ -158,6 +158,6 @@ describe("BackupCard unreadable data", () => {
 
     const anchor = click.mock.instances[0] as HTMLAnchorElement;
 
-    expect(anchor.download).toMatch(/^mistria-field-guide-unreadable-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(anchor.download).toMatch(/^mistria-field-guide-unreadable-\d{4}-\d{2}-\d{2}\.json$/u);
   });
 });

@@ -562,7 +562,7 @@ describe("parseSections", () => {
 
   it("rejects unknown sections, naming them & the valid ones", () => {
     expect(() => parseSections(["--for", "browser,ui"])).toThrow(
-      /unknown section: ui\n.*core, browser, pipeline, release/,
+      /unknown section: ui\n.*core, browser, pipeline, release/u,
     );
     expect(() => parseSections(["--for="])).toThrow("no section named");
   });
@@ -676,7 +676,7 @@ describe("repository configuration", () => {
   it("refuses to install dependencies implicitly before pnpm run or exec", () => {
     const workspace = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
 
-    expect(workspace).toMatch(/^verifyDepsBeforeRun: error$/m);
+    expect(workspace).toMatch(/^verifyDepsBeforeRun: error$/mu);
   });
 
   it("offers no pnpm script for commands that must run before dependencies exist", () => {

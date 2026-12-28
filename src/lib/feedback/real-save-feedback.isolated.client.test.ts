@@ -66,7 +66,7 @@ function leakedLabels(value: unknown, privateValues: Record<string, unknown>): s
       return [];
     }
     const text = String(secret);
-    const escaped = text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+    const escaped = text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
     const token = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escaped}(?:$|[^\\p{L}\\p{N}])`, "iu");
     return leaves.some((leaf) => {
       if (

@@ -235,8 +235,8 @@ describe("noticeBlock", () => {
   });
 
   it("throws when the heading or its block is missing", () => {
-    expect(() => noticeBlock(markdown, "## Three")).toThrow(/No fenced license text/);
-    expect(() => noticeBlock("## Empty\n\nprose only\n", "## Empty")).toThrow(/No fenced/);
+    expect(() => noticeBlock(markdown, "## Three")).toThrow(/No fenced license text/u);
+    expect(() => noticeBlock("## Empty\n\nprose only\n", "## Empty")).toThrow(/No fenced/u);
   });
 });
 
@@ -289,7 +289,7 @@ describe("licensesPlugin", () => {
 
     expect(() =>
       run(configured({ allowlist: {} }), "client", [toPosixPath(path.join(root, "i.js"))]),
-    ).toThrow(/bare@1\.2\.3/);
+    ).toThrow(/bare@1\.2\.3/u);
   });
 
   it("passes an allowlisted package without text", () => {

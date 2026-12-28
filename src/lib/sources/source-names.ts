@@ -138,7 +138,7 @@ export function buildLocationNames(locale: LocaleCode): Record<NamedLocationId, 
   const gameNames = Object.fromEntries(
     GAME_NAMED_LOCATIONS.map((id) => {
       const name = getName("locations", id as LocationId, locale);
-      return [id, locale === "en" ? name.replace(/^The /, "the ") : name];
+      return [id, locale === "en" ? name.replace(/^The /u, "the ") : name];
     }),
   ) as Record<(typeof GAME_NAMED_LOCATIONS)[number], string>;
   return {

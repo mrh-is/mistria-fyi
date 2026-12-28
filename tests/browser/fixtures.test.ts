@@ -52,7 +52,7 @@ describe("browser network fixtures", () => {
 
         expect(source, `${directory}/${file}`).toContain('from "../browser/test.js"');
         expect(source, `${directory}/${file}`).not.toMatch(
-          /import\s*\{[^}]*\btest\b[^}]*\}\s*from\s*"@playwright\/test"/,
+          /import\s*\{[^}]*\btest\b[^}]*\}\s*from\s*"@playwright\/test"/u,
         );
       }
     }

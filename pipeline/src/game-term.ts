@@ -14,7 +14,7 @@ import { INPUT_ROOT, versionedAssetsDir } from "./parse/asset-input.js";
  */
 function newestVersionWithSourceCaches(): string {
   const candidates = readdirSync(INPUT_ROOT)
-    .map((name) => /^v(\d+)\.(\d+)\.(\d+)$/.exec(name))
+    .map((name) => /^v(\d+)\.(\d+)\.(\d+)$/u.exec(name))
     .filter((match) => match !== null)
     .map((match) => ({ parts: match.slice(1).map(Number), version: match[0].slice(1) }))
     .filter(({ version }) =>

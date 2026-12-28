@@ -74,14 +74,14 @@ describe("extractUiStrings", () => {
 
     expect(() =>
       extractUiStrings(fiddle, localizer, ["fish", { id: "fish", miscLocalKey: "other" }]),
-    ).toThrow(/conflicting misc_local keys/);
+    ).toThrow(/conflicting misc_local keys/u);
   });
 
   it("throws when misc_local lacks the English string", () => {
     const fiddle = makeFiddle({ misc_local: { crops: "Crops" } });
 
     expect(() => extractUiStrings(fiddle, localizer, ["song_crystal"])).toThrow(
-      /no English string for UI key "song_crystal"/,
+      /no English string for UI key "song_crystal"/u,
     );
   });
 
@@ -102,7 +102,7 @@ describe("extractUiStrings", () => {
     const fiddle = makeFiddle({ misc_local: { confirm: "Confirm" } });
 
     expect(() => extractUiStrings(fiddle, localizer, ["confirm"])).toThrow(
-      /misc_local\/confirm in fr has inline markup/,
+      /misc_local\/confirm in fr has inline markup/u,
     );
   });
 

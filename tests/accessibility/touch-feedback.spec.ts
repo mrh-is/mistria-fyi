@@ -80,9 +80,9 @@ test.describe("touch feedback", () => {
     test(`${theme} scroll gestures clear row, section, & stripe feedback`, async ({ page }) => {
       await initializeApplication(page, theme);
       await gotoRenderedApplication(page, "/");
-      await scrollFromControl(page, page.getByRole("link", { name: /^Almanac,/ }));
+      await scrollFromControl(page, page.getByRole("link", { name: /^Almanac,/u }));
       await gotoRenderedApplication(page, "/almanac");
-      const section = page.getByRole("button", { name: /^Artifacts,/ });
+      const section = page.getByRole("button", { name: /^Artifacts,/u });
       await section.tap();
       await waitForRendering(page);
       await scrollFromControl(page, section);
@@ -98,7 +98,7 @@ test.describe("touch feedback", () => {
       await expect(section).toHaveAttribute("aria-expanded", "true");
       await expect.poll(() => feedback(section)).toBe(original);
       await waitForRendering(page);
-      await scrollFromControl(page, page.getByRole("button", { name: /^Check / }).first());
+      await scrollFromControl(page, page.getByRole("button", { name: /^Check /u }).first());
       await page.setViewportSize({ height: 500, width: 390 });
       await gotoRenderedApplication(page, "/mines");
       await page.getByRole("button", { expanded: false, name: "Not now" }).first().tap();
@@ -122,7 +122,7 @@ test.describe("touch feedback", () => {
 test("mouse hover & keyboard focus retain row feedback", async ({ page }) => {
   await initializeApplication(page, "light");
   await gotoRenderedApplication(page, "/almanac");
-  const section = page.getByRole("button", { name: /^Artifacts,/ });
+  const section = page.getByRole("button", { name: /^Artifacts,/u });
   const original = await feedback(section);
   await section.hover();
   await expect.poll(() => feedback(section)).not.toBe(original);

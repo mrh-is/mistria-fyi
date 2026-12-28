@@ -50,7 +50,7 @@ export function editPaths(input: HookInput): string[] {
   if (typeof tool === "string" || input.tool_name === "apply_patch") {
     const patch = typeof tool === "string" ? tool : tool?.command;
     return typeof patch === "string"
-      ? [...patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gm)].map(
+      ? [...patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gmu)].map(
           (match) => match[1].trim(),
         )
       : [];
@@ -112,7 +112,7 @@ export function hookRepositoryRoot(cwd: string): string | undefined {
     encoding: "utf8",
     env: { ...process.env, LC_ALL: "C" },
   });
-  if (result.status === 128 && /^fatal: not a git repository/m.test(result.stderr)) {
+  if (result.status === 128 && /^fatal: not a git repository/mu.test(result.stderr)) {
     return undefined;
   }
   if (result.status !== 0) {

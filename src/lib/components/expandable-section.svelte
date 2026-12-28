@@ -88,8 +88,8 @@
   let contentId = $derived(
     `expandable-${instanceId}-${name
       .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "")}`,
+      .replaceAll(/[^a-z0-9]+/gu, "-")
+      .replaceAll(/^-|-$/gu, "")}`,
   );
 
   onMount(() => {

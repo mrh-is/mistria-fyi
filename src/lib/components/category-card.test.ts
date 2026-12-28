@@ -25,7 +25,7 @@ describe("CategoryCard", () => {
       "true",
     );
     expect(
-      stripe.querySelector(".category-count")?.textContent.replaceAll(/\s+/g, " ").trim(),
+      stripe.querySelector(".category-count")?.textContent.replaceAll(/\s+/gu, " ").trim(),
     ).toBe("7 / 20");
   });
 
@@ -67,7 +67,7 @@ describe("CategoryCard", () => {
     });
 
     expect(
-      container.querySelector(".category-count")?.textContent.replaceAll(/\s+/g, " ").trim(),
+      container.querySelector(".category-count")?.textContent.replaceAll(/\s+/gu, " ").trim(),
     ).toBe("1,686 / 1,800");
   });
 

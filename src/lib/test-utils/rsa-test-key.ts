@@ -21,7 +21,7 @@ export async function generateTestRsaKey(): Promise<TestRsaKey> {
   for (const byte of pkcs8) {
     binary += String.fromCodePoint(byte);
   }
-  const lines = btoa(binary).match(/.{1,64}/g) ?? [];
+  const lines = btoa(binary).match(/.{1,64}/gu) ?? [];
   const privateKeyPem = [
     "-----BEGIN PRIVATE KEY-----",
     ...lines,

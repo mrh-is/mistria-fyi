@@ -106,14 +106,14 @@ describe("renderHeadersFile", () => {
     );
 
     expect(() => renderHeadersFile(CSP_DIRECTIVES, pages)).toThrow(
-      new RegExp(`caps lines at ${HEADERS_LINE_LIMIT}`),
+      new RegExp(`caps lines at ${HEADERS_LINE_LIMIT}`, "u"),
     );
   });
 
   it("refuses more rules than Cloudflare allows", () => {
     const pages = Array.from({ length: 100 }, (_, index) => page(`/en/route${index}`, ""));
 
-    expect(() => renderHeadersFile(CSP_DIRECTIVES, pages)).toThrow(/caps it at 100/);
+    expect(() => renderHeadersFile(CSP_DIRECTIVES, pages)).toThrow(/caps it at 100/u);
   });
 });
 

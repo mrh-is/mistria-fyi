@@ -16,8 +16,8 @@ const turnip = "turnip" as ItemId;
 describe("name chunk loading", () => {
   it("throws on a chunk that exists but was never awaited, rather than degrading to English", () => {
     expect(hasNames("ja", ["villagers"])).toBe(false);
-    expect(() => getName("villagers", balor, "ja")).toThrow(/"ja\/villagers" is not loaded/);
-    expect(() => getName("villagers", balor, "en")).toThrow(/"en\/villagers" is not loaded/);
+    expect(() => getName("villagers", balor, "ja")).toThrow(/"ja\/villagers" is not loaded/u);
+    expect(() => getName("villagers", balor, "en")).toThrow(/"en\/villagers" is not loaded/u);
   });
 
   it("loads only the requested categories in the requested locale, with no English chunk", async () => {
@@ -26,17 +26,17 @@ describe("name chunk loading", () => {
     expect(hasNames("ja", ["villagers"])).toBe(true);
     expect(hasNames("en", ["villagers"])).toBe(false);
     expect(getName("villagers", balor, "ja")).toBe("バロル");
-    expect(() => getName("villagers", balor, "en")).toThrow(/"en\/villagers" is not loaded/);
+    expect(() => getName("villagers", balor, "en")).toThrow(/"en\/villagers" is not loaded/u);
 
     expect(hasNames("ja", ["items"])).toBe(false);
-    expect(() => getName("items", turnip, "ja")).toThrow(/not loaded/);
+    expect(() => getName("items", turnip, "ja")).toThrow(/not loaded/u);
   });
 
   it("keeps other locales cold when one locale loads", async () => {
     await loadNames("ja", ["villagers"]);
 
     expect(hasNames("fr", ["villagers"])).toBe(false);
-    expect(() => getName("villagers", balor, "fr")).toThrow(/"fr\/villagers" is not loaded/);
+    expect(() => getName("villagers", balor, "fr")).toThrow(/"fr\/villagers" is not loaded/u);
   });
 
   it("shares one load per chunk across concurrent callers", async () => {

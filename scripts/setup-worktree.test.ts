@@ -177,7 +177,7 @@ describe("setup-worktree", () => {
       const result = run({ CODEX_THREAD_ID: "fixture", pnpm_config_store_dir: "" });
 
       expect(result.status).toBe(1);
-      expect(result.stderr).toMatch(/^error: pnpm_config_store_dir is unset\./);
+      expect(result.stderr).toMatch(/^error: pnpm_config_store_dir is unset\./u);
       expect(result.stderr.trim().split("\n")).toHaveLength(1);
       expect(result.stderr).toContain("docs/machine-setup.md");
       expect(existsSync(log)).toBe(false);

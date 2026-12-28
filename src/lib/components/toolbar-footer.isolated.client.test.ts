@@ -398,7 +398,7 @@ describe("ToolbarFooter filters", () => {
 });
 
 function clockButton() {
-  return screen.getByRole("button", { name: /^Season & weather/ });
+  return screen.getByRole("button", { name: /^Season & weather/u });
 }
 
 describe("ToolbarFooter clock", () => {
@@ -434,18 +434,18 @@ describe("ToolbarFooter clock", () => {
     await tick();
 
     expect(clockButton().querySelector("[data-clock-dot]")).toBeInTheDocument();
-    expect(clockButton()).toHaveAccessibleName(/This sorts your lists/);
+    expect(clockButton()).toHaveAccessibleName(/This sorts your lists/u);
 
     await fireEvent.click(clockButton());
 
     expect(clockButton().querySelector("[data-clock-dot]")).toBeNull();
-    expect(clockButton()).not.toHaveAccessibleName(/This sorts your lists/);
+    expect(clockButton()).not.toHaveAccessibleName(/This sorts your lists/u);
   });
 
   it("leaves the clock & filter to each page's config", () => {
     renderToolbar({ search: true });
 
-    expect(screen.queryByRole("button", { name: /^Season & weather/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Season & weather/u })).toBeNull();
     expect(screen.queryByRole("button", { name: "Visibility filters" })).toBeNull();
   });
 });

@@ -202,7 +202,7 @@ test.describe("interactive target geometry", () => {
 
   test("fine-pointer tracker controls retain compact accessible targets", async ({ page }) => {
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
     expect(
       await page.evaluate(() => matchMedia("(pointer: fine) and (hover: hover)").matches),
     ).toBe(true);
@@ -217,7 +217,7 @@ test.describe("interactive target geometry", () => {
     });
     expect(responsiveSizes).toEqual({ row: "40px", sprite: "36px", target: "32px" });
 
-    const control = row.getByRole("button", { name: /^Check / });
+    const control = row.getByRole("button", { name: /^Check /u });
     const box = await control.boundingBox();
     expect(box).not.toBeNull();
     expect(box?.width).toBe(32);
@@ -230,7 +230,7 @@ test.describe("tracker paper geometry", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await initializeApplication(page, "light");
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
   });
 
   test(
@@ -329,7 +329,7 @@ test.describe("tracker paper touch geometry", () => {
   test("coarse-pointer targets and expanded sources fit at 320 pixels", async ({ page }) => {
     await initializeApplication(page, "light");
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
 
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     expect(await page.evaluate(() => matchMedia("(any-pointer: coarse)").matches)).toBe(true);
@@ -339,7 +339,7 @@ test.describe("tracker paper touch geometry", () => {
       .locator("[data-tracker-row]")
       .filter({ has: page.locator('button[aria-controls^="sources-"]') })
       .first();
-    const checkbox = row.getByRole("button", { name: /^Check / });
+    const checkbox = row.getByRole("button", { name: /^Check /u });
     const sourceButton = row.locator("button[aria-controls]");
     for (const control of [checkbox, sourceButton]) {
       const box = await control.boundingBox();
@@ -356,7 +356,7 @@ test.describe("tracker paper touch geometry", () => {
   test("spoiler covers stay text-height while their targets reach 44 pixels", async ({ page }) => {
     await initializeApplication(page, "light", createStoredState());
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
     await openShelf(page, "Not now");
 
     await expect(page.getByRole("button", { name: "Reveal spoiler" }).first()).toBeVisible();
@@ -426,7 +426,7 @@ test.describe("tracker paper touch geometry", () => {
       };
     });
     expect(indexGeometry.position).toBe("fixed");
-    expect(indexGeometry.overflowY).not.toMatch(/auto|scroll/);
+    expect(indexGeometry.overflowY).not.toMatch(/auto|scroll/u);
     expect(indexGeometry.scrollHeight).toBe(indexGeometry.clientHeight);
     expect(Math.max(...indexGeometry.buttonHeights)).toBeLessThanOrEqual(24);
 

@@ -15,7 +15,7 @@ const check = (files: Record<string, string>) =>
 // assembled at runtime so this file doesn't trip the check it tests.
 const body = (magic: string, length: number) => magic + "Ab0+".repeat(Math.ceil(length / 4));
 const dataUri = (type: string) => ["data", `${type};base64,`].join(":");
-const wrap = (text: string) => (text.match(/.{1,76}/g) ?? []).join("\n");
+const wrap = (text: string) => (text.match(/.{1,76}/gu) ?? []).join("\n");
 
 describe("vendored asset check", () => {
   it("allows the open-licensed app fonts & rejects any other font file", () => {
@@ -43,7 +43,7 @@ describe("vendored asset check", () => {
       expect.objectContaining({
         file: "mockup.html",
         line: 2,
-        problem: expect.stringMatching(/font/) as unknown,
+        problem: expect.stringMatching(/font/u) as unknown,
       }),
     ]);
     expect(
@@ -66,7 +66,7 @@ describe("vendored asset check", () => {
     const sprites = `const SPRS = ${JSON.stringify({ a: { c: body("UklGRoAAAABXRUJQ", 400) } })};`;
 
     expect(check({ "round-ten.html": sprites })).toEqual([
-      expect.objectContaining({ line: 1, problem: expect.stringMatching(/image/) as unknown }),
+      expect.objectContaining({ line: 1, problem: expect.stringMatching(/image/u) as unknown }),
     ]);
   });
 

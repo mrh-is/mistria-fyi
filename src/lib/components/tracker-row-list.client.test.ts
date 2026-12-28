@@ -101,7 +101,7 @@ describe("TrackerRowList", () => {
     // The last rendered row isn't the stack's last child, so it keeps square bottom corners.
     expect(reserve?.matches("[data-tracker-row-reserve]")).toBe(true);
     expect(reserve?.getAttribute("aria-hidden")).toBe("true");
-    expect(reserve?.style.blockSize).toMatch(/^[1-9][\d.]*px$/);
+    expect(reserve?.style.blockSize).toMatch(/^[1-9][\d.]*px$/u);
 
     await runFrames();
 

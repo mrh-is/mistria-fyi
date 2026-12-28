@@ -27,7 +27,7 @@ for (const route of ["about", "data", "sync"]) {
       }
     }
     await back.click();
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
     expect(errors).toEqual([]);
   });
 
@@ -42,8 +42,8 @@ for (const route of ["about", "data", "sync"]) {
       document.body.append(link);
     }, `/en/${route}`);
     await page.getByRole("link", { name: "Utility navigation test" }).click();
-    await expect(page).toHaveURL(new RegExp(`/en/${route}$`));
+    await expect(page).toHaveURL(new RegExp(`/en/${route}$`, "u"));
     await page.getByRole("link", { exact: true, name: "Back to home" }).click();
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
   });
 }

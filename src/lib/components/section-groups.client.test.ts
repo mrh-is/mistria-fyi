@@ -58,12 +58,12 @@ describe("SectionGroups", () => {
     await tick();
 
     expect(headingOrder()).toEqual(["To do", "Artifacts", "Not now", "Bugs", "Completed", "Crops"]);
-    expect(screen.queryByRole("button", { name: /^Bugs,/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Bugs,/u })).toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Not now" }));
 
-    expect(screen.getByRole("button", { name: /^Bugs,/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Crops,/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Bugs,/u })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Crops,/u })).toBeNull();
   });
 
   it("moves focus to a visible trigger when a section leaves for a closed fold", async () => {
@@ -72,7 +72,7 @@ describe("SectionGroups", () => {
       { count: 0, id: "Bugs", total: 2 },
     ]);
     await tick();
-    const trigger = screen.getByRole("button", { name: /^Artifacts,/ });
+    const trigger = screen.getByRole("button", { name: /^Artifacts,/u });
     trigger.focus();
 
     await view.rerender({
@@ -84,7 +84,7 @@ describe("SectionGroups", () => {
     await tick();
     await tick();
 
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Bugs,/ }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Bugs,/u }));
   });
 
   it("leaves a lone finished section ungrouped", async () => {
@@ -143,7 +143,7 @@ describe("SectionGroups", () => {
       { count: 0, id: "Bugs", total: 2 },
     ]);
     await tick();
-    await fireEvent.click(screen.getByRole("button", { name: /^Artifacts,/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Artifacts,/u }));
     const row = screen.getByRole("button", { name: "Row in Artifacts" });
     row.focus();
 
@@ -164,7 +164,7 @@ describe("SectionGroups", () => {
 
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Completed" }));
 
-    expect(screen.getByRole("button", { name: /^Artifacts,/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Artifacts,/u })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -240,7 +240,7 @@ function headingOrder(): string[] {
   // Sections in a closed fold stay mounted, so `hidden` includes them.
   return screen
     .getAllByRole("heading", { hidden: true, level: 2 })
-    .map((heading) => heading.textContent.trim().replace(/\d.*$/, "").trim());
+    .map((heading) => heading.textContent.trim().replace(/\d.*$/u, "").trim());
 }
 
 function renderGroups(sections: Section[]): {

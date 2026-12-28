@@ -19,13 +19,13 @@ describe("parseCliOptions", () => {
   it.each(["--sprite", "--version", "--parse-profile=other"])(
     "rejects unknown or incomplete option %s",
     (option) => {
-      expect(() => parseCliOptions([option])).toThrow(/option|profile|version/i);
+      expect(() => parseCliOptions([option])).toThrow(/option|profile|version/iu);
     },
   );
 
   it("rejects extra positional paths and duplicate flags", () => {
-    expect(() => parseCliOptions(["one", "two"])).toThrow(/one assets directory/);
-    expect(() => parseCliOptions(["--sprites", "--sprites"])).toThrow(/Duplicate/);
+    expect(() => parseCliOptions(["one", "two"])).toThrow(/one assets directory/u);
+    expect(() => parseCliOptions(["--sprites", "--sprites"])).toThrow(/Duplicate/u);
   });
 
   it("resolves --version=current to the canonical game version", () => {
@@ -33,7 +33,7 @@ describe("parseCliOptions", () => {
   });
 
   it("requires parse-only for the canonical profile", () => {
-    expect(() => parseCliOptions(["--parse-profile=canonical"])).toThrow(/--parse-only/);
+    expect(() => parseCliOptions(["--parse-profile=canonical"])).toThrow(/--parse-only/u);
     expect(parseCliOptions(["--parse-only", "--parse-profile=canonical"]).parseProfile).toBe(
       "canonical",
     );

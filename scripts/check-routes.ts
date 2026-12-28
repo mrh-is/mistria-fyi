@@ -68,11 +68,11 @@ export function matchesRoute(pattern: string, urlPath: string): boolean {
     .split("*")
     .map((part) => escapeRegExp(part))
     .join(".*");
-  return new RegExp(`^${source}$`).test(urlPath);
+  return new RegExp(`^${source}$`, "u").test(urlPath);
 }
 
 function escapeRegExp(value: string): string {
-  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 }
 
 async function listStaticAssets(assetsDir: string): Promise<string[]> {

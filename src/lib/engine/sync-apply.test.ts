@@ -1118,7 +1118,7 @@ function randomBundle(): SyncBundle {
 }
 
 const SAMPLES = 200;
-const LEVEL_KEY = /^(heartLevels|mineFloor)/;
+const LEVEL_KEY = /^(heartLevels|mineFloor)/u;
 const fitting = (question: SyncQuestion): SyncAnswer =>
   question.kind === "farm" ? pick(["same-farm", "new-farm"]) : pick(["accept", "keep"]);
 const QUEST_RANK: Record<string, number> = { completed: 2, obtained: 1 };

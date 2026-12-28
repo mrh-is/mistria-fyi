@@ -37,9 +37,9 @@ export function lintCommands(files: string[] | undefined, fix: boolean): string[
   if (files.length === 0) {
     return [];
   }
-  const scriptFiles = files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/.test(file));
-  const svelteFiles = files.filter((file) => /\.svelte(?:\.[jt]s)?$/.test(file));
-  const styleFiles = files.filter((file) => /^src[/\\].*\.(?:css|svelte)$/.test(file));
+  const scriptFiles = files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
+  const svelteFiles = files.filter((file) => /\.svelte(?:\.[jt]s)?$/u.test(file));
+  const styleFiles = files.filter((file) => /^src[/\\].*\.(?:css|svelte)$/u.test(file));
   return [
     [...format, "--no-error-on-unmatched-pattern", "--", ...files],
     // A changed file that oxlint ignores (a lint probe, a design generator) selects nothing.

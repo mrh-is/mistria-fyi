@@ -51,7 +51,7 @@ describe("SEO head", () => {
     const { head } = render(SeoHead, { props: { metadata, pathname: "/ja/museum" } });
 
     const alternates =
-      head.match(/<link rel="alternate" hreflang="[a-zA-Z]{2}[^"]*" href="[^"]+"\/>/g) ?? [];
+      head.match(/<link rel="alternate" hreflang="[a-zA-Z]{2}[^"]*" href="[^"]+"\/>/gu) ?? [];
 
     expect(alternates).toHaveLength(LOCALE_CODES.length);
 

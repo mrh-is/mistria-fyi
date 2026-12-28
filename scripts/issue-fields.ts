@@ -255,7 +255,7 @@ export function updateIssue(number: string, assignments: string[]): void {
 
 export function issueFields(args: string[]): void {
   const [command, number = "", ...rest] = args;
-  if (!/^[1-9]\d*$/.test(number) || !["claim", "get", "release", "set"].includes(command ?? "")) {
+  if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command ?? "")) {
     throw new Error(USAGE);
   }
   if (command === "get") {

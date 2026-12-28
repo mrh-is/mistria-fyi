@@ -61,7 +61,7 @@ describe("QuestsContent empty sections", () => {
 
     expect(view.container.querySelector("[data-tracker-empty]")).toBeNull();
 
-    const storyButton = view.getByRole("button", { name: /^Story Quests,/i });
+    const storyButton = view.getByRole("button", { name: /^Story Quests,/iu });
     await fireEvent.click(storyButton);
     const story = storyButton.closest("section, .section");
     if (!story) throw new Error("Expected the Story section");
@@ -74,7 +74,7 @@ describe("QuestsContent empty sections", () => {
 
     const pageFold = view.getByRole("heading", { level: 2, name: "Completed" });
     await fireEvent.click(within(pageFold).getByRole("button"));
-    const crownButton = view.getByRole("button", { name: /^Crown Requests,/i });
+    const crownButton = view.getByRole("button", { name: /^Crown Requests,/iu });
     await fireEvent.click(crownButton);
     const crown = crownButton.closest(".section");
     if (!crown) throw new Error("Expected the Crown section");

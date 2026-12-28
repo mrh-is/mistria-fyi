@@ -9,12 +9,12 @@ const quote = (files: readonly string[]): string =>
 // `pnpm run lint` runs Stylelint over src/**/*.{css,svelte} only; mirror that scope.
 const inStylelintScope = (file: string): boolean => {
   const rel = relative(process.cwd(), file);
-  return rel.startsWith("src/") && /\.(css|svelte)$/.test(rel);
+  return rel.startsWith("src/") && /\.(css|svelte)$/u.test(rel);
 };
 
 export default {
   "*.{js,ts,svelte}": (files) => {
-    const svelteFiles = files.filter((f) => /\.svelte(\.[jt]s)?$/.test(f));
+    const svelteFiles = files.filter((f) => /\.svelte(\.[jt]s)?$/u.test(f));
     const styleFiles = files.filter((f) => f.endsWith(".svelte") && inStylelintScope(f));
     return [
       `oxfmt --no-error-on-unmatched-pattern ${quote(files)}`,

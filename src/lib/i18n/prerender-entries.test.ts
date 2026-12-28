@@ -9,9 +9,9 @@ import { PRERENDER_ENTRIES, PRERENDERED_ROUTES } from "./prerender-entries.js";
 function pageRoutes(): string[] {
   return Object.keys(import.meta.glob("/src/routes/**/+page.svelte")).map((file) =>
     file
-      .replace(/^\/src\/routes/, "")
-      .replace(/\/\+page\.svelte$/, "")
-      .replaceAll(/\/\([^)]+\)/g, ""),
+      .replace(/^\/src\/routes/u, "")
+      .replace(/\/\+page\.svelte$/u, "")
+      .replaceAll(/\/\([^)]+\)/gu, ""),
   );
 }
 

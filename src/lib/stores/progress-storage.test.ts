@@ -187,7 +187,7 @@ describe("migration table", () => {
 
   it("keeps a fixture for every version", () => {
     const fixtureVersions = Object.keys(FIXTURES)
-      .map((path) => Number(/v(\d+)\.json$/.exec(path)?.[1]))
+      .map((path) => Number(/v(\d+)\.json$/u.exec(path)?.[1]))
       .toSorted((a, b) => a - b);
 
     expect(fixtureVersions).toEqual(Object.keys(MIGRATIONS).map(Number));

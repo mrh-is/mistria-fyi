@@ -10,7 +10,7 @@ export function isIosDevice(
   if (!nav) {
     return false;
   }
-  if (/iP(?:hone|ad|od)/.test(nav.userAgent)) {
+  if (/iP(?:hone|ad|od)/u.test(nav.userAgent)) {
     return true;
   }
   return nav.platform === "MacIntel" && nav.maxTouchPoints > 1;

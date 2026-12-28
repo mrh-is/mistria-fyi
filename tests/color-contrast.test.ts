@@ -27,12 +27,12 @@ function luminance(rgb: Rgb): number {
 }
 
 function parseBlock(selector: string): Record<string, string> {
-  const block = new RegExp(`${selector}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1];
+  const block = new RegExp(`${selector}\\s*\\{([\\s\\S]*?)\\n\\}`, "u").exec(css)?.[1];
   if (!block) throw new Error(`Theme not found: ${selector}`);
 
   const tokens: Record<string, string> = {};
   for (const [, name, value] of block.matchAll(
-    /--([\w-]+):\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))/g,
+    /--([\w-]+):\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))/gu,
   )) {
     tokens[name] = value;
   }

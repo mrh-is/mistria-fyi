@@ -9,7 +9,7 @@ import { LOCALE_CODES } from "../../src/lib/types/locale.js";
 
 import type { PreviewServer } from "vite";
 
-const HOME_PATH_PATTERN = new RegExp(`^/(?:${LOCALE_CODES.join("|")})$`);
+const HOME_PATH_PATTERN = new RegExp(`^/(?:${LOCALE_CODES.join("|")})$`, "u");
 
 function sitemapLocale(path: string): string | undefined {
   return LOCALE_CODES.find((locale) => path === `/${locale}` || path.startsWith(`/${locale}/`));
@@ -36,7 +36,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
       });
       assert.ok(response.ok);
       const sitemap = await response.text();
-      paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(
+      paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/gu)].map(
         ([, location]) => new URL(location).pathname,
       );
       process.stderr.write(
@@ -79,7 +79,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
       signal: AbortSignal.timeout(10_000),
     });
     assert.equal(response.status, 404);
-    assert.match(new URL(response.url).pathname, /\/characters$/);
+    assert.match(new URL(response.url).pathname, /\/characters$/u);
   });
 
   void test("every sitemap page is locale-prefixed", () => {
@@ -100,8 +100,8 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
           const { document } = window;
           const title = document.title;
           if (HOME_PATH_PATTERN.test(path)) assert.equal(title, SITE_NAME, path);
-          else assert.match(title, new RegExp(` — ${SITE_NAME}$`), path);
-          assert.doesNotMatch(title, /tracker/i, path);
+          else assert.match(title, new RegExp(` — ${SITE_NAME}$`, "u"), path);
+          assert.doesNotMatch(title, /tracker/iu, path);
           const metadata = (selector: string, attribute = "content"): string => {
             const elements = document.head.querySelectorAll(selector);
             assert.equal(elements.length, 1, `${path}: ${selector}`);
@@ -110,7 +110,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
             return value ?? "";
           };
           const canonicalUrl = new URL(path, SITE_ORIGIN).href;
-          assert.match(metadata('meta[name="description"]'), /Fields of Mistria/, path);
+          assert.match(metadata('meta[name="description"]'), /Fields of Mistria/u, path);
           assert.equal(metadata('link[rel="canonical"]', "href"), canonicalUrl, path);
           const expected = {
             "og:image": `${SITE_ORIGIN}/og-image.png`,

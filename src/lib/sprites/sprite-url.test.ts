@@ -20,10 +20,10 @@ describe("sprite URL resolver", () => {
     // The generation only ever changes the `?g=` query string, never the path itself — a bump
     // busts the edge/service-worker cache without moving the object or re-uploading it.
     expect(itemSpriteUrl("axe")).toMatch(
-      /^https:\/\/assets\.mistria\.fyi\/sprites\/items\/axe\.webp\?g=\d+$/,
+      /^https:\/\/assets\.mistria\.fyi\/sprites\/items\/axe\.webp\?g=\d+$/u,
     );
     expect(villagerSpriteUrl("adeline")).toMatch(
-      /^https:\/\/assets\.mistria\.fyi\/sprites\/villagers\/adeline\.webp\?g=\d+$/,
+      /^https:\/\/assets\.mistria\.fyi\/sprites\/villagers\/adeline\.webp\?g=\d+$/u,
     );
   });
 });
