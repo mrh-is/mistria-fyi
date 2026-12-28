@@ -28,13 +28,17 @@ describe("BackupCard export", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Export backup" }));
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
+
     const [blob] = createObjectURL.mock.calls[0];
     if (!(blob instanceof Blob)) throw new TypeError("Expected the backup download to use a Blob");
+
     expect(blob.type).toBe("application/json");
     expect(await blob.text()).toBe(userState.exportBackup());
 
     expect(click).toHaveBeenCalledTimes(1);
+
     const anchor = click.mock.instances[0] as HTMLAnchorElement;
+
     expect(anchor.download).toMatch(/^mistria-field-guide-backup-\d{4}-\d{2}-\d{2}\.json$/);
     expect(anchor.href).toBe("blob:mistria/backup");
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:mistria/backup");
@@ -46,7 +50,9 @@ describe("BackupCard restore", () => {
     userState.setRenown(7);
     const backup = userState.exportBackup();
     userState.resetAll();
+
     expect(userState.state.progress.renown).toBe(0);
+
     render(BackupCard, { open: true });
 
     await restoreFromFile(new File([backup], "backup.json", { type: "application/json" }));
@@ -54,6 +60,7 @@ describe("BackupCard restore", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("All set, your backup is restored!");
     });
+
     expect(screen.queryByRole("alert")).toBeNull();
     expect(userState.state.progress.renown).toBe(7);
     expect(screen.getByRole("button", { name: "Restore from backup" })).toBeEnabled();
@@ -117,6 +124,7 @@ describe("BackupCard restore", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("All set, your backup is restored!");
     });
+
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
@@ -145,8 +153,11 @@ describe("BackupCard unreadable data", () => {
     if (!(blob instanceof Blob)) {
       throw new TypeError("Expected the unreadable download to use a Blob");
     }
+
     expect(await blob.text()).toBe(invalid);
+
     const anchor = click.mock.instances[0] as HTMLAnchorElement;
+
     expect(anchor.download).toMatch(/^mistria-field-guide-unreadable-\d{4}-\d{2}-\d{2}\.json$/);
   });
 });

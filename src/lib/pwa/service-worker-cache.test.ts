@@ -190,6 +190,7 @@ describe("service-worker fetch strategy", () => {
 
   it("bypasses version metadata under the registration scope, even if listed as an asset", () => {
     const versionPath = "/guide/_app/version.json";
+
     expect(
       fetchStrategy(
         { method: "GET", url: `${ORIGIN}${versionPath}?v=1` },
@@ -212,7 +213,9 @@ describe("service-worker runtime request path", () => {
     const response = await fetchRuntimeRequest(request, deps);
 
     expect(await response.text()).toBe("new build");
+
     await deps.settled();
+
     expect(await cachedText(cache, request)).toBe("new build");
   });
 
@@ -229,7 +232,9 @@ describe("service-worker runtime request path", () => {
     await deps.settled();
 
     expect(await response.text()).toBe("fresh");
+
     const stored = await cache.match(request);
+
     expect(await stored?.text()).toBe("fresh");
   });
 
@@ -242,7 +247,9 @@ describe("service-worker runtime request path", () => {
     );
 
     const response = await fetchRuntimeRequest(request, deps);
+
     expect(await response.text()).toBe("fresh");
+
     await deps.settled();
 
     expect(await cachedText(cache, request)).toBe("fresh");
@@ -288,6 +295,7 @@ describe("service-worker runtime request path", () => {
     );
 
     const stored = await cache.match(request);
+
     expect(await stored?.text()).toBe("healthy");
   });
 
@@ -324,6 +332,7 @@ describe("service-worker runtime request path", () => {
     const deps = dependencies(cache, offline());
 
     const page = await fetchRuntimeRequest(navigation("/en/data?section=import"), deps);
+
     expect(await page.text()).toBe("data page");
 
     // Only a navigation to a precached page: any other request needs its own response.
@@ -331,9 +340,12 @@ describe("service-worker runtime request path", () => {
       new Request(`${ORIGIN}/en/data?section=import`),
       deps,
     );
+
     expect(subresource.type).toBe("error");
+
     await cache.put(`${ORIGIN}/missing`, new Response("other page"));
     const other = await fetchRuntimeRequest(navigation("/missing?q=1"), deps);
+
     expect(await other.text()).toBe("offline page");
   });
 
@@ -540,9 +552,11 @@ describe("service-worker last-used locale", () => {
   it("ignores a corrupt or unknown remembered locale", async () => {
     const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/__last-locale`, new Response("{not json"));
+
     expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBeUndefined();
 
     await cache.put(`${ORIGIN}/__last-locale`, Response.json("xx"));
+
     expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBeUndefined();
   });
 
@@ -571,12 +585,16 @@ describe("service-worker last-used locale", () => {
 
     await installing.remember("en");
     await active.remember("ja");
+
     expect(await installing.read()).toBe("ja");
 
     await active.remember("en");
     await installing.remember("ja");
+
     expect(await active.read()).toBe("ja");
+
     await active.remember("en");
+
     expect(await installing.read()).toBe("en");
   });
 
@@ -586,7 +604,9 @@ describe("service-worker last-used locale", () => {
     const store = lastLocaleStore(() => Promise.resolve(cache));
 
     await store.remember("ja");
+
     expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBeUndefined();
+
     await store.remember("ja");
 
     expect(await lastLocaleStore(() => Promise.resolve(cache)).read()).toBe("ja");
@@ -755,12 +775,15 @@ describe("service-worker obsolete caches", () => {
 
   it("persists the caches an activation kept, reading a corrupt record as none", async () => {
     const cache = new MemoryCache();
+
     expect(await readRetainedCaches(cache)).toEqual([]);
 
     await rememberRetainedCaches(cache, ["cache-old"]);
+
     expect(await readRetainedCaches(cache)).toEqual(["cache-old"]);
 
     await cache.put(`${ORIGIN}/__retained-caches`, new Response("{not json"));
+
     expect(await readRetainedCaches(cache)).toEqual([]);
   });
 
@@ -773,6 +796,7 @@ describe("service-worker obsolete caches", () => {
     ["with a version waiting", "activated", { waiting: {} }, false],
   ])("deletes kept caches only when %s", (_, state, others, expected) => {
     const registration = { installing: null, waiting: null, ...others };
+
     expect(mayDeleteRetainedCaches(state, registration)).toBe(expected);
   });
 });
@@ -798,7 +822,9 @@ describe("service-worker eviction path", () => {
     );
 
     expect(await cache.match(`${ORIGIN}/page-0`)).toBeUndefined();
+
     const stored = await cache.match(`${ORIGIN}/newest`);
+
     expect(await stored?.text()).toBe("new");
     expect(cache.entries.size).toBe(51);
   });
@@ -837,6 +863,7 @@ describe("service-worker font asset handling", () => {
     const chunk = new URL(
       "https://assets.mistria.fyi/fonts/shippori-mincho-5.3.0/shippori-mincho-12-400-normal.woff2",
     );
+
     expect(isExternalFontAsset(chunk)).toBe(true);
     expect(isEligibleForRuntimeCaching(chunk, ORIGIN)).toBe(true);
     expect(isExternalFontAsset(new URL("https://assets.mistria.fyi/images/x.png"))).toBe(false);
@@ -870,6 +897,7 @@ describe("service-worker font asset handling", () => {
 
   it("marks per-locale font stylesheets as lazy build assets", () => {
     const noChunks = new Set<string>();
+
     expect(isLazyAsset("/_app/immutable/assets/locale-fonts-ja.C1a2b3.css", noChunks)).toBe(true);
     expect(isLazyAsset("/_app/immutable/assets/locale-fonts-zh-Hans.C1a2b3.css", noChunks)).toBe(
       true,
@@ -898,6 +926,7 @@ describe("service-worker sprite asset handling", () => {
   it("treats item and villager sprites as external sprite assets", () => {
     const item = new URL("https://assets.mistria.fyi/sprites/items/spr_ui_item_apple.webp");
     const villager = new URL("https://assets.mistria.fyi/sprites/villagers/adeline.webp?g=1");
+
     expect(isExternalSpriteAsset(item)).toBe(true);
     expect(isExternalSpriteAsset(villager)).toBe(true);
     expect(isExternalSpriteAsset(new URL("https://assets.mistria.fyi/fonts/satoshi.woff2"))).toBe(
@@ -931,6 +960,7 @@ describe("service-worker sprite asset handling", () => {
     await deps.settled();
 
     const revalidation = fetcher.mock.calls[0]?.[0] as Request;
+
     expect(revalidation.url).toBe(sprite.url);
     expect(revalidation.cache).toBe("no-cache");
   });
@@ -1020,6 +1050,7 @@ describe("service-worker sprite asset handling", () => {
     const first = spriteDependencies(cache, fetcher);
     await fetchSpriteRequest(sprite, first);
     await first.settled();
+
     expect(fetcher).toHaveBeenCalledTimes(1);
 
     const second = spriteDependencies(cache, fetcher);
@@ -1061,7 +1092,9 @@ describe("service-worker sprite asset handling", () => {
     await deps.settled();
 
     expect(await response.text()).toBe("sprite");
+
     const stored = await cache.match(sprite);
+
     expect(await stored?.text()).toBe("sprite");
   });
 
@@ -1227,6 +1260,7 @@ describe("service-worker locale name chunks", () => {
 
   it("marks only the build's locale name chunks as lazy", () => {
     const chunkPaths = new Set(Object.values(CHUNKS).flat());
+
     expect(isLazyAsset("/_app/immutable/chunks/ja-a.js", chunkPaths)).toBe(true);
     expect(isLazyAsset("/_app/immutable/chunks/shared.js", chunkPaths)).toBe(false);
   });
@@ -1278,6 +1312,7 @@ describe("service-worker locale name chunks", () => {
 
   it("remembers offline locales as a growing set", async () => {
     const cache = new MemoryCache();
+
     expect(await readOfflineLocales(cache)).toEqual([]);
 
     await rememberOfflineLocales(cache, ["ja", "en"]);

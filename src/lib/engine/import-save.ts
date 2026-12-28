@@ -109,9 +109,9 @@ export type FieldCompleteness = "complete" | "unknown";
  * - Every {@link SaveImportWarning} code, which the import also shows the player.
  */
 export type SaveDiagnostic =
-  | SaveImportWarning
   | { code: "absent"; path: string }
-  | { code: "invalid-value"; path: string };
+  | { code: "invalid-value"; path: string }
+  | SaveImportWarning;
 
 /** One fact extracted from a save. */
 export interface ExtractedField<T> {

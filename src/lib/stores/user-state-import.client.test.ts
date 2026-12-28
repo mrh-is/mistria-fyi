@@ -18,8 +18,11 @@ beforeEach(async () => {
 describe("restoreBackup validation", () => {
   it("succeeds with a valid backup", () => {
     const json = userState.exportBackup();
+
     expect(JSON.parse(json)).toMatchObject({ version: CURRENT_SERIALIZATION_VERSION });
+
     const result = userState.restoreBackup(json);
+
     expect(result.ok).toBe(true);
   });
 
@@ -37,21 +40,25 @@ describe("restoreBackup validation", () => {
 
   it("rejects malformed JSON", () => {
     const result = userState.restoreBackup("not json {{{");
+
     expect(result).toEqual({ error: "malformed-json", ok: false });
   });
 
   it("rejects non-object JSON", () => {
     const result = userState.restoreBackup('"just a string"');
+
     expect(result).toEqual({ error: "malformed-json", ok: false });
   });
 
   it("rejects null JSON", () => {
     const result = userState.restoreBackup("null");
+
     expect(result).toEqual({ error: "malformed-json", ok: false });
   });
 
   it("rejects JSON without a version field", () => {
     const result = userState.restoreBackup(JSON.stringify({ progress: {} }));
+
     expect(result).toEqual({ error: "invalid-fields", ok: false });
   });
 
@@ -63,6 +70,7 @@ describe("restoreBackup validation", () => {
     (data.progress as Record<string, unknown>).renown = 9;
 
     const result = userState.restoreBackup(JSON.stringify(data));
+
     expect(result).toEqual({ error: "newer-version", ok: false });
     expect(userState.exportBackup()).toBe(json);
   });
@@ -70,6 +78,7 @@ describe("restoreBackup validation", () => {
   it.each([0, -1, 1.5, "1"])("rejects the unreadable version %j", (version) => {
     const data = JSON.parse(userState.exportBackup()) as Record<string, unknown>;
     data.version = version;
+
     expect(userState.restoreBackup(JSON.stringify(data))).toEqual({
       error: "invalid-fields",
       ok: false,
@@ -78,6 +87,7 @@ describe("restoreBackup validation", () => {
 
   it("rejects a backup missing the progress object", () => {
     const result = userState.restoreBackup(JSON.stringify({ version: 1 }));
+
     expect(result).toEqual({ error: "invalid-fields", ok: false });
   });
 
@@ -85,6 +95,7 @@ describe("restoreBackup validation", () => {
     const result = userState.restoreBackup(
       JSON.stringify({ progress: "not an object", version: 1 }),
     );
+
     expect(result).toEqual({ error: "invalid-fields", ok: false });
   });
 
@@ -93,9 +104,11 @@ describe("restoreBackup validation", () => {
     const original = JSON.parse(json) as Record<string, unknown>;
 
     const badResult = userState.restoreBackup("not json");
+
     expect(badResult.ok).toBe(false);
 
     const afterFail = JSON.parse(userState.exportBackup()) as Record<string, unknown>;
+
     expect(afterFail).toEqual(original);
   });
 
@@ -221,6 +234,7 @@ describe("restoreBackup validation", () => {
     progress.renown = 15;
 
     const result = userState.restoreBackup(JSON.stringify(data));
+
     expect(result.ok).toBe(true);
     expect(userState.state.progress.renown).toBe(15);
   });
@@ -242,6 +256,7 @@ describe("restoreBackup validation", () => {
     progress.skillLevels = { farming: MAX_SKILL_LEVEL };
 
     const result = userState.restoreBackup(JSON.stringify(data));
+
     expect(result.ok).toBe(true);
     expect(userState.state.progress.mineFloor).toBe(MAX_MINE_FLOOR);
     expect(userState.state.progress.heartLevels["adeline" as VillagerId]).toBe(MAX_HEART_LEVEL);
@@ -252,8 +267,11 @@ describe("restoreBackup validation", () => {
 describe("mergeFromSave day", () => {
   it("sets the date & weather from the save, and clears the day when the season changes", async () => {
     await userState.mergeFromSave({}, { day: { day: 10, season: "fall", weather: "special" } });
+
     expect(userState.state.worldState).toEqual({ day: 10, season: "fall", weather: "special" });
+
     const backup = JSON.parse(userState.exportBackup()) as Record<string, unknown>;
+
     expect(backup.worldState).toEqual({
       day: 10,
       season: "fall",
@@ -261,18 +279,21 @@ describe("mergeFromSave day", () => {
     });
 
     userState.setSeason("winter");
+
     expect(userState.state.worldState).toEqual({ season: "winter", weather: "calm" });
   });
 
   it("keeps the current weather when the save's is unreadable", async () => {
     userState.setWeather("inclement");
     await userState.mergeFromSave({}, { day: { season: "summer", weather: undefined } });
+
     expect(userState.state.worldState).toEqual({ season: "summer", weather: "inclement" });
   });
 
   it("leaves the day alone when the import carries none", async () => {
     userState.setSeason("summer");
     await userState.mergeFromSave({});
+
     expect(userState.state.worldState.season).toBe("summer");
   });
 });

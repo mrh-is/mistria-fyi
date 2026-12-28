@@ -65,6 +65,7 @@ describe("workflow hardening", () => {
   describe.each(workflows)("$name", ({ name, source, workflow }) => {
     it("avoids triggers that give fork-controlled events a write token or secrets", () => {
       const forbidden = triggers(workflow).filter((trigger) => unsafeTriggers.has(trigger));
+
       expect(forbidden).toEqual([]);
     });
 
@@ -79,6 +80,7 @@ describe("workflow hardening", () => {
         .filter(([, job]) => Object.values(job.permissions ?? {}).includes("write"))
         .filter(([, job]) => !(job.if ?? "").includes("github.event_name == 'schedule'"))
         .map(([jobName]) => jobName);
+
       expect(onPullRequest ? unguarded : []).toEqual([]);
     });
 
@@ -87,12 +89,14 @@ describe("workflow hardening", () => {
         .flatMap((job) => job.steps ?? [])
         .map((step) => step.uses)
         .filter((uses) => uses !== undefined && !/^[^@]+@[a-f0-9]{40}$/u.test(uses));
+
       expect(unpinnedSteps).toEqual([]);
 
       const missingPinOrComment = source
         .split("\n")
         .filter((line) => /^\s*-?\s*uses:/.test(line))
         .filter((line) => !/@[a-f0-9]{40} # v\d+(\.\d+)*$/.test(line));
+
       expect(missingPinOrComment).toEqual([]);
     });
 
@@ -104,6 +108,7 @@ describe("workflow hardening", () => {
               .filter((line) => !ALLOWED_CI_SECRET_LINES.has(line.trim()))
               .join("\n")
           : source;
+
       expect(checked).not.toMatch(secretReferences);
     });
   });
@@ -112,10 +117,13 @@ describe("workflow hardening", () => {
     const ci = workflows.find(({ name }) => name === "ci.yml")?.workflow;
     const jobs = (ci?.jobs ?? {}) as Record<string, { steps?: { env?: object; name?: string }[] }>;
     const others = Object.entries(jobs).filter(([jobName]) => jobName !== "saves");
+
     expect(others.filter(([, job]) => JSON.stringify(job).includes("secrets."))).toEqual([]);
+
     const withSecrets = (jobs.saves.steps ?? []).filter((step) =>
       JSON.stringify(step).includes("secrets."),
     );
+
     expect(withSecrets.map((step) => step.name)).toEqual(["Fetch real saves"]);
     expect(Object.keys(withSecrets[0]?.env ?? {}).toSorted()).toEqual([
       "CLOUDFLARE_ACCOUNT_ID",
@@ -130,9 +138,12 @@ describe("workflow hardening", () => {
       "ci-passed": { actions: "read", contents: "read" },
       "nightly-report": { actions: "read", contents: "read", issues: "write" },
     };
+
     expect(ci?.permissions).toEqual({ contents: "read" });
+
     for (const [jobName, job] of Object.entries(ci?.jobs ?? {})) {
       expect(job.permissions, jobName).toEqual(elevated[jobName]);
+
       const checkoutSteps = job.steps?.filter((step) => step.uses?.startsWith("actions/checkout@"));
       for (const step of checkoutSteps ?? []) {
         expect(step.with?.["persist-credentials"], jobName).toBe(false);
@@ -142,6 +153,7 @@ describe("workflow hardening", () => {
 
   it("reads Guarded paths approvals from the live PR", () => {
     const source = workflows.find(({ name }) => name === "guarded-paths.yml")?.source;
+
     expect(source).toContain('gh api "repos/$REPOSITORY/pulls/$PR_NUMBER"');
     expect(source).not.toContain("github.event.pull_request.labels");
     expect(source).not.toContain("github.event.pull_request.body");

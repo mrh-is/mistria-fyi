@@ -30,12 +30,15 @@ describe("installGitHooks", () => {
     installGitHooks(root, undefined);
 
     expect(readFileSync(config, "utf8")).toBe(before);
+
     git("hook", "run", "pre-commit");
+
     expect(readFileSync(join(root, "hook-result"), "utf8").trim()).toBe("ran");
   });
 
   it("honors HUSKY=0", () => {
     installGitHooks(root, "0");
+
     expect(() => readFileSync(join(root, ".husky", "_", "h"))).toThrow("ENOENT");
   });
 });

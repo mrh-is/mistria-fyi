@@ -32,13 +32,17 @@ function pinned(element: HTMLElement): [string, string] {
 describe("trackVisualViewport", () => {
   it("mirrors the visible viewport as it shrinks for the keyboard and scrolls", () => {
     const { dispose, element, viewport } = attach();
+
     expect(pinned(element)).toEqual(["0px", "800px"]);
 
     viewport.move(0, 420, "resize");
+
     expect(pinned(element)).toEqual(["0px", "420px"]);
 
     viewport.move(260, 420, "scroll");
+
     expect(pinned(element)).toEqual(["260px", "420px"]);
+
     dispose();
   });
 
@@ -47,6 +51,7 @@ describe("trackVisualViewport", () => {
     dispose();
 
     viewport.move(260, 420, "scroll");
+
     expect(pinned(element)).toEqual(["", ""]);
   });
 

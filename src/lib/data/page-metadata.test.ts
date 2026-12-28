@@ -83,6 +83,7 @@ describe("page metadata", () => {
 
     for (const { metadata, path } of entries) {
       const categoryKey = categoryKeyForPathname(`/${path}`);
+
       expect(metadata.accent).toBe(
         categoryKey ? `var(--color-category-${categoryKey})` : "var(--color-home-accent)",
       );
@@ -95,6 +96,7 @@ describe("page metadata", () => {
 
     for (const path of trackerPaths) {
       const toolbar = entries.find((entry) => entry.path === path)?.metadata.toolbar;
+
       expect(toolbar, path).toMatchObject({ search: true });
     }
   });

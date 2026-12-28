@@ -232,7 +232,7 @@ sw.addEventListener("message", (event) => {
   }
   // A reply is this version's cache speaking for itself, which a page can't infer: the modules it
   // already imported may come from a cache an update has since deleted.
-  const [reply] = event.ports;
+  const reply = event.ports.at(0);
   event.waitUntil(
     (async () => {
       // Answer even if caching throws, so a waiting page never stalls until its timeout.

@@ -27,6 +27,7 @@ describe("SkillRecord", () => {
       expect(feedbackContext.registrations.size).toBe(1);
     });
     const registration = [...feedbackContext.registrations.values()][0];
+
     expect(registration).toMatchObject({
       category: "skill",
       displayName: "Mining",
@@ -37,12 +38,15 @@ describe("SkillRecord", () => {
     expect(
       screen.getByRole("button", { name: "Edit Mining level, currently 0 of 60" }),
     ).toBeInTheDocument();
+
     await fireEvent.click(
       screen.getByRole("button", { name: "Edit Mining level, currently 0 of 60" }),
     );
+
     expect(screen.getByRole("spinbutton", { name: "Mining level" })).toHaveValue(0);
 
     view.unmount();
+
     expect(feedbackContext.registrations.size).toBe(0);
   });
 
@@ -55,6 +59,7 @@ describe("SkillRecord", () => {
     });
 
     const segments = view.container.querySelectorAll("[data-skill-segment]");
+
     expect(segments).toHaveLength(4);
     expect(view.getByTestId("skill-segments")).toHaveAttribute("aria-hidden", "true");
     expect(segments[0].querySelector("i")).toHaveStyle("width: 100%");
@@ -78,18 +83,21 @@ describe("SkillRecord", () => {
     let input = view.getByRole("spinbutton", { name: "Mining level" });
     await fireEvent.input(input, { target: { value: "31" } });
     await fireEvent.keyDown(input, { key: "Enter" });
+
     expect(editButton()).toHaveTextContent("Level 31 / 60");
 
     await fireEvent.click(editButton());
     input = view.getByRole("spinbutton", { name: "Mining level" });
     await fireEvent.input(input, { target: { value: "not-a-number" } });
     await fireEvent.blur(input);
+
     expect(editButton()).toHaveTextContent("Level 31 / 60");
 
     await fireEvent.click(editButton());
     input = view.getByRole("spinbutton", { name: "Mining level" });
     await fireEvent.input(input, { target: { value: "55" } });
     await fireEvent.keyDown(input, { key: "Escape" });
+
     expect(editButton()).toHaveTextContent("Level 31 / 60");
   });
 
@@ -101,6 +109,7 @@ describe("SkillRecord", () => {
     });
 
     const record = view.container.querySelector("[data-skill-record]");
+
     expect(record?.querySelector("[data-skill-perks]")).not.toBeNull();
     expect(view.getByRole("button", { name: /^Mining perks, \d+ locked$/ })).toHaveAttribute(
       "aria-expanded",
@@ -115,6 +124,7 @@ describe("SkillRecord", () => {
       id: skillId,
       name: "Mining",
     });
+
     expect(view.getByRole("button", { name: "Decrease Mining level" })).toBeDisabled();
     expect(view.container.querySelector("[data-skill-record]")).toHaveAttribute(
       "data-compact",
@@ -127,6 +137,7 @@ describe("SkillRecord", () => {
     });
     // Level 60 alone leaves the skill incomplete while it has perks to buy.
     const record = view.container.querySelector("[data-skill-record]");
+
     expect(record).toHaveAttribute("data-complete", "false");
     expect(view.queryByTestId("skill-completion-mark")).toBeNull();
 
@@ -134,6 +145,7 @@ describe("SkillRecord", () => {
     await waitFor(() => {
       expect(record).toHaveAttribute("data-complete", "true");
     });
+
     expect(view.getByTestId("skill-completion-mark")).toBeInTheDocument();
   });
 });

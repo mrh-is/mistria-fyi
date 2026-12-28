@@ -51,6 +51,7 @@ if (call === process.env.VERIFY_TEST_FAIL_STEP) process.exitCode = 7;
 describe("verify browser build reuse", () => {
   it.each(["--browser", "--all"])("builds once before both suites with %s", (flag) => {
     const { calls, status } = runVerify([flag]);
+
     expect(status).toBe(0);
     expect(calls.filter((call) => call.startsWith("run build|"))).toEqual(["run build|false"]);
     expect(calls.slice(-2)).toEqual(["run test:accessibility|true", "run test:pwa|true"]);
@@ -62,6 +63,7 @@ describe("verify browser build reuse", () => {
 
   it("keeps the default matrix free of browser suites", () => {
     const { calls, status } = runVerify([]);
+
     expect(status).toBe(0);
     expect(
       calls.some((call) => call.includes("test:accessibility") || call.includes("test:pwa")),
@@ -71,18 +73,21 @@ describe("verify browser build reuse", () => {
 
   it("does not run browser suites after a failed build", () => {
     const { calls, status } = runVerify(["--browser"], "run build");
+
     expect(status).toBe(7);
     expect(calls.at(-1)).toBe("run build|false");
   });
 
   it("stops before PWA when accessibility fails", () => {
     const { calls, status } = runVerify(["--browser"], "run test:accessibility");
+
     expect(status).toBe(7);
     expect(calls.at(-1)).toBe("run test:accessibility|true");
   });
 
   it("returns the failing step’s exit status", () => {
     const { stdout } = runVerify([], "run check");
+
     expect(stdout).toContain("✗ check (exit 7)");
     expect(stdout).not.toContain("--- check:i18n ---");
   });
@@ -131,7 +136,8 @@ if (process.argv.at(-1) === "lint") {
         errors += chunk.toString();
         unlock();
       });
-      const [status] = await once(child, "close");
+      const [status] = (await once(child, "close")) as [null | number];
+
       expect(status).toBe(0);
       expect(output.match(/stdout progress/gu)).toHaveLength(1);
       expect(errors.match(/stderr progress/gu)).toHaveLength(1);
@@ -143,19 +149,23 @@ if (process.argv.at(-1) === "lint") {
 
   it("runs exactly one step with --step, passing the rest to the script", () => {
     const { calls, status } = runVerify(["--step=check:i18n"]);
+
     expect(status).toBe(0);
     expect(calls).toEqual(["run check:i18n|false"]);
 
     const forwarded = runVerify(["--step=test:accessibility", "--shard=1/2"]);
+
     expect(forwarded.status).toBe(0);
     expect(forwarded.calls).toEqual(["run test:accessibility --shard=1/2|true"]);
 
     const audit = runVerify(["--step=audit"]);
+
     expect(audit.calls).toEqual(["audit --audit-level=moderate|false"]);
   });
 
   it("returns the failing step's status when a single step fails", () => {
     const { status, stdout } = runVerify(["--step=check"], "run check");
+
     expect(status).toBe(7);
     expect(stdout).toContain("✗ check (exit 7)");
   });
@@ -163,6 +173,7 @@ if (process.argv.at(-1) === "lint") {
   it("rejects an unknown step, & matrix flags combined with --step", () => {
     for (const args of [["--step=nope"], ["--assets", "--step=lint"]]) {
       const result = spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+
       expect(result.status, args.join(" ")).toBe(2);
       expect(result.stderr).toContain("--step=<name>");
     }
@@ -170,6 +181,7 @@ if (process.argv.at(-1) === "lint") {
 
   it("rejects an unknown flag", () => {
     const result = spawnSync(process.execPath, [script, "--nope"], { encoding: "utf8" });
+
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("Usage: pnpm run verify");
   });
@@ -188,6 +200,7 @@ describe("stepProcess", () => {
 
   it("passes forwarded arguments when pnpm launches directly, or on a platform with no shell", () => {
     const direct = stepProcess(lint, ["--base", "HEAD^1"], { npm_execpath: "/pnpm.cjs" }, "win32");
+
     expect(direct.shell).toBe(false);
     expect(direct.args).toEqual(["/pnpm.cjs", "run", "lint", "--base", "HEAD^1"]);
     expect(stepProcess(lint, ["--x"], {}, "linux").shell).toBe(false);
@@ -195,6 +208,7 @@ describe("stepProcess", () => {
 
   it("starts a Node step under the running Node, even where pnpm would need a shell", () => {
     const spec = stepProcess(budgets, ["--x"], {}, "win32");
+
     expect(spec).toEqual({
       args: ["scripts/vitest-timings.ts", "--x"],
       command: process.execPath,
@@ -214,12 +228,14 @@ describe("the step catalog", () => {
 
   it("has unique step names", () => {
     const names = STEPS.map(({ name }) => name);
+
     expect(new Set(names).size).toBe(names.length);
   });
 
   it("runs only package scripts that exist", () => {
     for (const { command, name } of STEPS) {
       if (command.kind !== "pnpm" || command.args[0] !== "run") continue;
+
       expect(packageScripts, name).toHaveProperty([command.args[1] ?? ""]);
     }
   });
@@ -227,6 +243,7 @@ describe("the step catalog", () => {
   it("runs only Node scripts that exist", () => {
     for (const { command, name } of STEPS) {
       if (command.kind !== "node") continue;
+
       expect(existsSync(command.args[0] ?? ""), name).toBe(true);
     }
   });

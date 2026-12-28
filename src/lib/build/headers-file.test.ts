@@ -40,9 +40,12 @@ describe("renderHeadersFile", () => {
     ]).split("\n");
 
     const rule = lines.indexOf("/:locale/data");
+
     expect(rule).toBeGreaterThan(0);
     expect(lines[rule + 1]).toBe("  ! Content-Security-Policy");
+
     const policy = lines[rule + 2]?.replace("  Content-Security-Policy: ", "") ?? "";
+
     expect(policy).toBe(
       PRODUCTION_CSP.replace(
         "https://challenges.cloudflare.com; style-src",
@@ -57,12 +60,14 @@ describe("renderHeadersFile", () => {
 
   it("keeps a locale home's literal path, since `/:locale` would match top-level files", () => {
     const lines = renderHeadersFile(CSP_DIRECTIVES, [page("/en", 'start("en")')]).split("\n");
+
     expect(lines).toContain("/en");
     expect(lines).not.toContain("/:locale");
   });
 
   it("keeps unlocalized prerendered paths literal", () => {
     const lines = renderHeadersFile(CSP_DIRECTIVES, [page("/sitemap.xml", "")]).split("\n");
+
     expect(lines).toContain("/sitemap.xml");
   });
 
@@ -70,6 +75,7 @@ describe("renderHeadersFile", () => {
     const pages = Array.from({ length: 80 }, (_, index) =>
       page(`/en/route${index % 2}`, `start(${index})`),
     );
+
     expect(() => renderHeadersFile(CSP_DIRECTIVES, pages)).toThrow(
       new RegExp(`caps lines at ${HEADERS_LINE_LIMIT}`),
     );
@@ -77,6 +83,7 @@ describe("renderHeadersFile", () => {
 
   it("refuses more rules than Pages allows", () => {
     const pages = Array.from({ length: 100 }, (_, index) => page(`/en/route${index}`, ""));
+
     expect(() => renderHeadersFile(CSP_DIRECTIVES, pages)).toThrow(/caps it at 100/);
   });
 });
@@ -108,7 +115,9 @@ describe("withHeadersFile", () => {
     } as unknown as Builder;
 
     const adapter = withHeadersFile(inner, CSP_DIRECTIVES, outputDirectory);
+
     expect(adapter.name).toBe("inner");
+
     await adapter.adapt(builder);
 
     expect(inner.adapt).toHaveBeenCalledWith(builder);

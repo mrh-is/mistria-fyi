@@ -14,7 +14,7 @@ const SAVED_ITEM = "apple" as ItemId;
 const HAND_ITEM = "pear" as ItemId;
 
 interface StoredBlob {
-  lastImport: null | { farmName: null | string };
+  lastImport: { farmName: null | string } | null;
   local?: Record<string, unknown>;
   progress: { almanac: string[]; renown: number };
   worldState: { season: string; weather: string };
@@ -97,7 +97,9 @@ describe("starting a syncing lane", () => {
     await userState.startSyncLane({ key: KEY, kind: "following" }, SAVE);
 
     expect(writes).toBe(1);
+
     const after = stored();
+
     expect(after.progress.almanac).toEqual([SAVED_ITEM]);
     expect(after.progress.renown).toBe(0);
     expect(after.worldState).toEqual({ season: "fall", weather: "special" });
@@ -117,6 +119,7 @@ describe("starting a syncing lane", () => {
 
   it("stores nothing until the first save applies", async () => {
     const userState = await openStore(blob());
+
     expect(userState.syncLane).toBeUndefined();
     expect(stored().local).toBeUndefined();
   });
@@ -128,6 +131,7 @@ describe("starting a syncing lane", () => {
 
     const day = { season: "fall", weather: undefined } as const;
     await userState.startSyncLane({ kind: "computer" }, { ...SAVE, day });
+
     expect(stored().worldState).toEqual({ season: "fall", weather: "inclement" });
 
     await userState.stopSyncing();
@@ -135,12 +139,14 @@ describe("starting a syncing lane", () => {
       { kind: "computer" },
       { ...SAVE, day: { season: undefined, weather: undefined } },
     );
+
     expect(stored().worldState).toEqual({ season: "fall", weather: "inclement" });
   });
 
   it("leaves the lane & key out of a backup", async () => {
     const userState = await openStore(blob());
     await userState.startSyncLane({ kind: "computer" }, SAVE);
+
     expect(JSON.parse(userState.exportBackup())).not.toHaveProperty("local");
   });
 });
@@ -155,6 +161,7 @@ describe("leaving a lane", () => {
     );
     await userState.stopSyncing();
     const after = stored();
+
     expect(after.progress.almanac).toEqual([HAND_ITEM]);
     expect(after.progress.renown).toBe(7);
     expect(after.local).toEqual({ trackingLane: "manual" });
@@ -166,10 +173,12 @@ describe("leaving a lane", () => {
       blob({ syncLane: { code: { key: KEY, token: TOKEN }, kind: "computer" } }),
     );
     await userState.stopSyncing({ code: { key: KEY, token: TOKEN }, retire: RETIRE });
+
     expect(stored().local).toEqual({ syncPendingRetires: [RETIRE], trackingLane: "manual" });
     expect(userState.syncPendingRetires).toEqual([RETIRE]);
 
     await userState.confirmRetired([RETIRE]);
+
     expect(stored().local).toEqual({ trackingLane: "manual" });
   });
 });
@@ -181,6 +190,7 @@ describe("Data's reset in a syncing lane", () => {
     );
     userState.resetProgress();
     const after = stored();
+
     expect(after.progress.renown).toBe(0);
     expect(after.local).toEqual({ syncLane: { kind: "computer" }, trackingLane: "sync" });
     expect(userState.syncLane).toEqual({ kind: "computer" });
@@ -196,6 +206,7 @@ describe("codes", () => {
       { key: OTHER_KEY, token: TOKEN },
       { code: { key: KEY, token: TOKEN }, retire: RETIRE },
     );
+
     expect(stored().local).toEqual({
       syncLane: { code: { key: OTHER_KEY, token: TOKEN }, kind: "computer" },
       syncPendingRetires: [RETIRE],
@@ -211,6 +222,7 @@ describe("codes", () => {
       }),
     );
     await userState.switchFollowKey(OTHER_KEY);
+
     expect(stored().local).toEqual({
       syncLane: { key: OTHER_KEY, kind: "following" },
       trackingLane: "sync",
@@ -220,6 +232,7 @@ describe("codes", () => {
 
   it("drops a malformed lane without quarantining progress", async () => {
     const userState = await openStore(blob({ syncLane: { key: "short", kind: "following" } }));
+
     expect(userState.syncLane).toBeUndefined();
     expect(userState.syncBlocked).toBe(false);
     expect(userState.state.progress.renown).toBe(7);
@@ -233,12 +246,14 @@ describe("writes that don't land, & other tabs", () => {
     storage.setItem = () => {
       throw new Error("quota");
     };
+
     expect(await userState.startSyncLane({ key: KEY, kind: "following" }, SAVE)).toBe(false);
     expect(userState.state.progress.renown).toBe(7);
     expect(userState.syncLane).toBeUndefined();
 
     // A later write that does land stores the player's progress, not the erase.
     storage.setItem = setItem;
+
     expect(await userState.stopSyncing()).toBe(true);
     expect(stored().progress.renown).toBe(7);
     expect(stored().progress.almanac).toEqual([HAND_ITEM]);
@@ -247,6 +262,7 @@ describe("writes that don't land, & other tabs", () => {
   it("starts no lane once the player has left, checked as the write runs", async () => {
     const userState = await openStore(blob());
     const before = storage.getItem(PROGRESS_KEY);
+
     expect(await userState.startSyncLane({ kind: "computer" }, SAVE, () => false)).toBe(false);
     expect(storage.getItem(PROGRESS_KEY)).toBe(before);
     expect(userState.state.progress.renown).toBe(7);
@@ -261,6 +277,7 @@ describe("writes that don't land, & other tabs", () => {
       PROGRESS_KEY,
       blob({ syncLane: { code: { key: KEY, token: TOKEN }, kind: "computer" } }, 9),
     );
+
     expect(
       await userState.setSharedCode(
         { key: OTHER_KEY, token: TOKEN },
@@ -279,6 +296,7 @@ describe("writes that don't land, & other tabs", () => {
     const theirs = blob({ syncLane: { code: { key: OTHER_KEY, token: TOKEN }, kind: "computer" } });
     storage.setItem(PROGRESS_KEY, theirs);
     const mine = "CCECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+
     expect(
       await userState.setSharedCode(
         { key: mine, token: TOKEN },
@@ -308,6 +326,7 @@ describe("cancelled lane changes", () => {
     // While the write waits for the lock, the player leaves & edits progress by hand.
     expect(userState.state.progress.renown).toBe(7);
     expect(userState.syncLane).toBeUndefined();
+
     userState.setRenown(8);
     wanted = false;
     gate.resolve(undefined);
@@ -326,6 +345,7 @@ describe("cancelled lane changes", () => {
         syncReceipt: { counter: 3, hash: "h".repeat(43) },
       }),
     );
+
     expect(await userState.switchFollowKey(OTHER_KEY, () => false)).toBe(false);
     expect(stored().local).toEqual({
       syncLane: { key: KEY, kind: "following" },

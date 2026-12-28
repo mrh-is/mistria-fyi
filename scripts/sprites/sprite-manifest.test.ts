@@ -36,6 +36,7 @@ describe("sprite manifest", () => {
 
   it("records native dimensions & a null for each unstaged sprite", async () => {
     const root = stagedSprites({ "items/acorn": "18x18", "villagers/adeline": "24x20" });
+
     await expect(
       buildSpriteManifest(root, ["items/acorn", "items/mob_coin", "villagers/adeline"]),
     ).resolves.toEqual({
@@ -57,6 +58,7 @@ describe("sprite manifest", () => {
 
   it("refuses a sprite tree missing a kind its keys name", async () => {
     const root = stagedSprites({ "items/acorn": "18x18", "villagers/adeline": "24x20" });
+
     await expect(buildSpriteManifest(root, ["items/acorn", "cosmetics/hat"])).rejects.toThrow(
       "No staged cosmetics sprites",
     );
@@ -64,6 +66,7 @@ describe("sprite manifest", () => {
 
   it("refuses a sprite tree missing a kind", async () => {
     const root = stagedSprites({ "villagers/adeline": "24x20" });
+
     await expect(buildSpriteManifest(root, ["villagers/adeline"])).rejects.toThrow(
       "No staged items sprites",
     );

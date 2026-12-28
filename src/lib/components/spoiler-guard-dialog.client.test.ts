@@ -23,7 +23,9 @@ describe("SpoilerGuardDialog", () => {
 
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(action).not.toHaveBeenCalled();
+
     await fireEvent.click(screen.getByRole("button", { name: "YOLO (just this one thing)" }));
+
     expect(action).toHaveBeenCalledTimes(1);
   });
 });

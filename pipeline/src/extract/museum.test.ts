@@ -16,6 +16,7 @@ describe("extractMuseum", () => {
 
   it("returns empty record when museum_wings is absent", () => {
     const fiddle = makeFiddleBase({ ui: {} });
+
     expect(extractMuseum(fiddle, localizer).museum).toEqual({});
   });
 
@@ -35,6 +36,7 @@ describe("extractMuseum", () => {
     });
 
     const { localeNames, museum } = extractMuseum(fiddle, localizer);
+
     expect(museum).toEqual({
       archaeology: {
         sets: {
@@ -163,6 +165,7 @@ describe("extractMuseum", () => {
 
     const { museum: result } = extractMuseum(fiddle, localizer);
     const sets = result[Object.keys(result)[0] as keyof typeof result];
+
     expect(Object.keys((sets as { sets: Record<string, unknown> }).sets)).toEqual([
       "relics",
       "aldarian",

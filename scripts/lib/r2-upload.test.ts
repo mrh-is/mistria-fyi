@@ -174,6 +174,7 @@ describe("r2UploadOptionsFromEnv", () => {
 describe("listFiles", () => {
   it("lists nested files as sorted, `/`-separated relative paths", async () => {
     const dir = tree({ "b.webp": "", "items/a.webp": "", "items/deep/c.webp": "" });
+
     await expect(listFiles(dir)).resolves.toEqual(["b.webp", "items/a.webp", "items/deep/c.webp"]);
   });
 });
@@ -244,6 +245,7 @@ describe("findPendingUploads", () => {
     };
 
     await findPendingUploads(sprites(dir), options, io);
+
     expect(signals).toHaveLength(1);
     expect(signals[0]).toBeInstanceOf(AbortSignal);
   });
@@ -301,6 +303,7 @@ describe("r2UploadTree", () => {
       }),
     });
     await r2UploadTree(sprites(dir), options, io);
+
     expect(io.puts).toHaveLength(1);
   });
 
@@ -350,10 +353,12 @@ describe("r2UploadTree", () => {
 
     const forced = fakeIo(remote);
     await r2UploadTree(sprites(dir), { ...options, force: true }, forced);
+
     expect(forced.puts).toHaveLength(1);
 
     const dryRun = fakeIo();
     await r2UploadTree(sprites(dir), { ...options, dryRun: true }, dryRun);
+
     expect(dryRun.puts).toEqual([]);
     expect(dryRun.lines).toContain("would put sprites/a.webp");
   });
@@ -389,6 +394,7 @@ describe("r2UploadTree", () => {
     const io = fakeIo();
     io.fetch = () => Promise.reject(new TypeError("fetch failed"));
     await r2UploadTree(sprites(dir), options, io);
+
     expect(io.puts).toHaveLength(1);
   });
 

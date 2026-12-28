@@ -26,6 +26,7 @@ afterEach(() => {
 describe("browser-suite Satoshi", () => {
   it("fails a download that doesn't match the pinned hash without writing it", async () => {
     const path = fontPath();
+
     await expect(
       ensureSatoshi(path, () => Promise.resolve(new Response("not the font"))),
     ).rejects.toThrow("expected 5aa97d93");
@@ -42,6 +43,7 @@ describe("browser-suite Satoshi", () => {
     const path = fontPath();
     mkdirSync(dirname(path));
     writeFileSync(path, "tampered");
+
     await expect(ensureSatoshi(path, rejectFetch)).rejects.toThrow(`Satoshi from ${path}`);
   });
 });

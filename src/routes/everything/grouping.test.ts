@@ -67,6 +67,7 @@ beforeEach(() => {
 it("offers both grouping lenses and renders source anchors from the device preference", () => {
   userState.setEverythingGrouping("source");
   const view = renderToFragmentWithFeedback(AllPage, { props });
+
   expect(view.queries.getByLabelText("Group by")).toBeTruthy();
   expect(view.container.querySelector("#sources-stores")).not.toBeNull();
   expect(view.container.querySelector("#store-balor")).not.toBeNull();
@@ -78,6 +79,7 @@ it("offers both grouping lenses and renders source anchors from the device prefe
 it("lets the URL override the device preference without replacing it", () => {
   pageStub.navigate("/en/everything?group=source#store-balor");
   const sourceView = renderToFragmentWithFeedback(AllPage, { props });
+
   expect(sourceView.container.querySelector("#store-balor [data-tracker-row-list]")).not.toBeNull();
   expect(userState.state.everythingGrouping).toBe("category");
 });

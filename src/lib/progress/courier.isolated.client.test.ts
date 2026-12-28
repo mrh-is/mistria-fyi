@@ -129,7 +129,7 @@ function fakeRelay() {
   };
 }
 
-function memoryHandles(initial?: SaveFileHandle): SaveHandleStore & { current: unknown } {
+function memoryHandles(initial?: SaveFileHandle): { current: unknown } & SaveHandleStore {
   const store = {
     clear: vi.fn(() => {
       store.current = undefined;
@@ -148,7 +148,7 @@ function memoryHandles(initial?: SaveFileHandle): SaveHandleStore & { current: u
 /** One lock per name, with `ifAvailable` & `steal`; a steal rejects the holder's request. */
 function fakeLocks() {
   const queue: { grant: () => void; signal?: AbortSignal }[] = [];
-  let holder: undefined | { end: () => void; steal: (error: Error) => void };
+  let holder: { end: () => void; steal: (error: Error) => void } | undefined;
   const pump = (): void => {
     if (!holder) queue.shift()?.grant();
   };
@@ -297,6 +297,7 @@ describe("watching", () => {
     const courier = make({ pollMs: 60_000 });
     courier.start();
     await courier.take({ handle: file.handle, kind: "handle" });
+
     expect(applyLocal).toHaveBeenCalledTimes(1);
 
     file.replace(saveBytes(200));
@@ -307,6 +308,7 @@ describe("watching", () => {
     observer.emit("modified", "appeared");
     await until(() => applyLocal.mock.calls.length === 2);
     await settle();
+
     expect(file.spy.getFile).toHaveBeenCalledTimes(1);
     expect(applyLocal).toHaveBeenCalledTimes(2);
   });
@@ -320,6 +322,7 @@ describe("watching", () => {
     file.replace(saveBytes(200));
     observers.made[0]?.emit(type);
     await until(() => applyLocal.mock.calls.length === 2);
+
     expect(applyLocal).toHaveBeenCalledTimes(2);
   });
 
@@ -331,6 +334,7 @@ describe("watching", () => {
     await courier.take({ handle: file.handle, kind: "handle" });
     observers.made[0]?.emit("disappeared");
     await settle();
+
     expect(observers.made).toHaveLength(1);
     expect(observers.made[0]?.disconnect).not.toHaveBeenCalled();
     expect(applyLocal).toHaveBeenCalledTimes(1);
@@ -347,12 +351,16 @@ describe("watching", () => {
     file.fail("gone");
     await settle(POLL_MS * 2);
     observers.made[0]?.emit("disappeared", "errored");
+
     expect(observers.made[0]?.disconnect).toHaveBeenCalledWith();
+
     await settle(POLL_MS * 2);
+
     expect(observers.made).toHaveLength(1);
 
     file.fail(undefined);
     await until(() => observers.made.length === 2);
+
     expect(observers.made[1]?.observe).toHaveBeenCalledWith(file.handle);
   });
 
@@ -367,6 +375,7 @@ describe("watching", () => {
     file.replace(saveBytes(200));
     await until(() => applyLocal.mock.calls.length === 2);
     await until(() => relay.upload.mock.calls.length === 1);
+
     expect(applyLocal).toHaveBeenCalledTimes(2);
   });
 
@@ -381,6 +390,7 @@ describe("watching", () => {
 
     file.replace(bytes);
     await settle(POLL_MS * 3);
+
     expect(applyLocal).toHaveBeenCalledTimes(1);
     expect(relay.upload).not.toHaveBeenCalled();
   });
@@ -394,7 +404,9 @@ describe("watching", () => {
 
     file.fail("gone");
     await until(() => file.spy.getFile.mock.calls.length >= 2);
+
     expect(statuses.some(({ trouble }) => trouble === "moved")).toBe(false);
+
     await until(() => last()?.trouble === "moved");
 
     observers.made[0]?.emit("errored");
@@ -414,6 +426,7 @@ describe("watching", () => {
     file.fail("locked");
     await until(() => last()?.trouble === "reallow");
     await courier.reallow();
+
     expect(file.spy.requestPermission).toHaveBeenCalledWith({ mode: "read" });
     expect(last()?.trouble).toBeUndefined();
     expect(applyLocal).toHaveBeenCalledTimes(2);
@@ -427,6 +440,7 @@ describe("watching", () => {
     const courier = make();
     courier.start();
     await until(() => last()?.trouble === "reallow");
+
     expect(last()?.source).toBe("watched");
   });
 
@@ -436,6 +450,7 @@ describe("watching", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await settle(POLL_MS * 3);
+
     expect(last()?.source).toBe("file");
     expect(applyLocal).toHaveBeenCalledTimes(1);
     expect(observers.made).toHaveLength(0);
@@ -447,8 +462,11 @@ describe("watching", () => {
     const courier = make();
     courier.start();
     await courier.take({ handle: file.handle, kind: "handle" });
+
     expect(handles.current).toBe(file.handle);
+
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
+
     expect(handles.current).toBeUndefined();
   });
 });
@@ -459,6 +477,7 @@ describe("applying here", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(applyLocal).toHaveBeenCalledTimes(1);
     expect(relay.create).not.toHaveBeenCalled();
     expect(relay.read).not.toHaveBeenCalled();
@@ -479,13 +498,16 @@ describe("applying here", () => {
     courier.start();
     courier.update();
     await courier.take({ handle: file.handle, kind: "handle" });
+
     expect(applyLocal).toHaveBeenCalledTimes(1);
+
     relay.upload.mockClear();
 
     userState.resetProgress();
     await until(() => userState.syncReceipt === undefined);
     courier.update();
     await until(() => applyLocal.mock.calls.length === 2);
+
     expect(relay.upload).not.toHaveBeenCalled();
   });
 
@@ -498,6 +520,7 @@ describe("applying here", () => {
     await userState.stopSyncing();
     courier.update();
     await settle();
+
     expect(handles.current).toBeUndefined();
     expect(last()?.source).toBe("unknown");
     expect(observers.made[0]?.disconnect).toHaveBeenCalledWith();
@@ -513,15 +536,21 @@ describe("uploading", () => {
       file: new File([saveBytes(4321)], FILE_NAME, { lastModified: 5000 }),
       kind: "file",
     });
+
     expect(relay.upload).toHaveBeenCalledTimes(1);
+
     const [mailboxId, token, sealed] = relay.upload.mock.calls[0] ?? [];
+
     expect(mailboxId).toBe(await mailboxIdFor(KEY));
     expect(token).toBe(TOKEN);
     expect(sealed).toMatchObject({ counter: 1, version: 1 });
 
     const payload = await opened(sealed);
+
     expect(payload.header).toEqual({ fileName: FILE_NAME, modified: 5000, playtime: 4321 });
+
     const text = inflateSync(payload.save).toString("utf8");
+
     expect(text).toContain("gamedata");
     expect(text).not.toContain("game_stats");
     expect(text).not.toContain("date_photos");
@@ -536,6 +565,7 @@ describe("uploading", () => {
       const courier = make();
       courier.start();
       await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
       expect(relay.upload).toHaveBeenCalledTimes(1);
     },
   );
@@ -548,7 +578,9 @@ describe("uploading", () => {
     courier.start();
     const taking = courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => relay.upload.mock.calls.length === 1);
+
     expect(applyLocal).toHaveBeenCalledTimes(1);
+
     applying.resolve("applied");
     await taking;
   });
@@ -559,6 +591,7 @@ describe("uploading", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(relay.upload).toHaveBeenCalledTimes(1);
     expect(last()?.trouble).toBe("unreadable");
   });
@@ -568,6 +601,7 @@ describe("uploading", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File(["not a save"], FILE_NAME), kind: "file" });
+
     expect(relay.upload).not.toHaveBeenCalled();
     expect(last()?.trouble).toBe("unreadable");
   });
@@ -579,7 +613,9 @@ describe("uploading", () => {
     const courier = make();
     courier.start();
     await courier.take({ handle: file.handle, kind: "handle" });
+
     expect(last()?.trouble).toBe("unreadable");
+
     file.replace(saveBytes(200));
     await until(() => last()?.trouble === undefined);
   });
@@ -602,15 +638,18 @@ describe("uploading", () => {
         },
       ),
     ).toBe(true);
+
     courier.update();
     await until(() => relay.upload.mock.calls.length === 3);
     const counters = relay.upload.mock.calls.map((call) => call[2].counter);
+
     expect(counters).toEqual([1, 2, 3]);
     expect(relay.upload.mock.calls[2]?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
     expect(await opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).toBeTruthy();
 
     // A new visit carries on from where it was, even with the progress key gone.
     storage.removeItem(PROGRESS_KEY);
+
     expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).toMatchObject({ counter: 3 });
   });
 
@@ -618,11 +657,13 @@ describe("uploading", () => {
     const { make, relay, storage } = await load();
     relay.upload.mockImplementation(() => {
       expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).toMatchObject({ counter: 1 });
+
       return Promise.resolve({ kind: "stored" });
     });
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(relay.upload).toHaveBeenCalledTimes(1);
   });
 
@@ -632,10 +673,13 @@ describe("uploading", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.upload).toBe("unreachable");
+
     await until(() => relay.upload.mock.calls.length === 2);
     await until(() => last()?.upload === "idle");
     const [first, second] = relay.upload.mock.calls.map((call) => call[2]);
+
     expect(second.counter).toBe(first.counter);
     expect(second.envelope).toBe(first.envelope);
     expect(statuses.some(({ upload }) => upload === "unreachable")).toBe(true);
@@ -647,7 +691,9 @@ describe("uploading", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.upload).toBe("paused");
+
     await until(() => relay.upload.mock.calls.length === 2 && last()?.upload === "idle");
   });
 
@@ -658,6 +704,7 @@ describe("uploading", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => relay.upload.mock.calls.length === 2);
+
     expect(last()?.upload).toBe("idle");
     expect(statuses.every(({ upload }) => upload === "idle")).toBe(true);
   });
@@ -668,8 +715,11 @@ describe("uploading", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(relay.upload).toHaveBeenCalledTimes(2);
+
     const [first, second] = relay.upload.mock.calls.map((call) => call[2]);
+
     expect(second.counter).toBeGreaterThan(first.counter);
   });
 
@@ -687,6 +737,7 @@ describe("uploading", () => {
     const courier = make({ renewCode });
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(renewCode).toHaveBeenCalledTimes(1);
     expect(relay.upload.mock.calls[1]?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
     expect(last()?.codeRenewed).toBe(true);
@@ -703,9 +754,12 @@ describe("uploading", () => {
     courier.start();
     const taking = courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => relay.upload.mock.calls.length === 1);
+
     expect(holds.held).toBe(true);
+
     landing.resolve({ kind: "stored" });
     await taking;
+
     expect(holds.held).toBe(false);
     expect(released).toHaveBeenCalledWith();
   });
@@ -717,6 +771,7 @@ describe("uploading", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(holds.held).toBe(false);
   });
 });
@@ -741,6 +796,7 @@ describe("at start & when showing the code", () => {
     file.replace(saveBytes(200));
     make().start();
     await until(() => relay.upload.mock.calls.length === 1);
+
     expect(relay.read).not.toHaveBeenCalled();
     expect(relay.upload.mock.calls[0]?.[2].counter).toBe(2);
   });
@@ -756,6 +812,7 @@ describe("at start & when showing the code", () => {
     make().start();
     await until(() => relay.read.mock.calls.length === 1);
     await settle();
+
     expect(relay.upload).not.toHaveBeenCalled();
   });
 
@@ -764,6 +821,7 @@ describe("at start & when showing the code", () => {
     relay.read.mockResolvedValue({ kind: "empty" });
     make().start();
     await until(() => relay.upload.mock.calls.length === 1);
+
     expect(relay.upload.mock.calls[0]?.[2].counter).toBe(2);
   });
 
@@ -782,6 +840,7 @@ describe("at start & when showing the code", () => {
 
     relay.read.mockResolvedValue({ kind: "empty" });
     await courier.check();
+
     expect(relay.read).toHaveBeenCalledTimes(2);
     expect(relay.upload).toHaveBeenCalledTimes(1);
   });
@@ -792,6 +851,7 @@ describe("at start & when showing the code", () => {
     relay.read.mockResolvedValue({ kind: "empty" });
     make().start();
     await until(() => relay.upload.mock.calls.length === 1);
+
     expect(relay.read).toHaveBeenCalledTimes(2);
   });
 
@@ -800,7 +860,9 @@ describe("at start & when showing the code", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(relay.upload).not.toHaveBeenCalled();
+
     await userState.setSharedCode({ key: KEY, token: TOKEN });
     courier.update();
     await until(() => relay.upload.mock.calls.length === 1);
@@ -821,11 +883,13 @@ describe("one courier per profile", () => {
     second.start();
     await until(() => second.status.trouble === "other-window");
     await settle();
+
     expect(file.spy.getFile).not.toHaveBeenCalled();
     expect(first.status.trouble).toBeUndefined();
 
     first.stop();
     await until(() => second.status.trouble === undefined && second.status.source === "watched");
+
     expect(statuses.length).toBeGreaterThan(0);
   });
 
@@ -841,8 +905,11 @@ describe("one courier per profile", () => {
     second.start();
     await until(() => second.status.trouble === "other-window");
     await second.take({ handle: fakeHandle(saveBytes(200)).handle, kind: "handle" });
+
     expect(second.status.trouble).toBeUndefined();
+
     await until(() => first.status.trouble === "other-window");
+
     expect(observers.made[0]?.disconnect).toHaveBeenCalledWith();
   });
 });
@@ -854,6 +921,7 @@ describe("the sync switch", () => {
     });
     make().start();
     await settle();
+
     expect(handles.load).not.toHaveBeenCalled();
     expect(relay.read).not.toHaveBeenCalled();
   });
@@ -869,6 +937,7 @@ describe("a step that never settles", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.upload).toBe("unreachable");
     expect(holds.held).toBe(false);
   });
@@ -887,6 +956,7 @@ describe("a step that never settles", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.upload).toBe("unreachable");
     expect(holds.held).toBe(false);
   });
@@ -897,9 +967,12 @@ describe("a step that never settles", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(relay.upload).toHaveBeenCalledTimes(1);
+
     await settle(30);
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
+
     expect(relay.upload).toHaveBeenCalledTimes(2);
   });
 });
@@ -914,6 +987,7 @@ async function visitBlocked(blocked: string) {
   await until(() => first.relay.upload.mock.calls.length === 1);
   await settle();
   courier.stop();
+
   expect(JSON.parse(first.storage.getItem(UPLOADS_KEY) ?? "{}")).toMatchObject({
     code: { key: KEY, token: TOKEN },
   });
@@ -922,8 +996,10 @@ async function visitBlocked(blocked: string) {
   vi.resetModules();
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
+
   expect(userState.syncLane).toBeUndefined();
   expect(userState.syncBlocked).toBe(true);
+
   const { createCourier } = await import("#lib/sync/courier.js");
   first.applyLocal.mockClear();
   first.relay.upload.mockClear();
@@ -948,8 +1024,11 @@ describe("a store that loads blocked", () => {
     again.start();
     await until(() => first.relay.upload.mock.calls.length === 1);
     const sealed = first.relay.upload.mock.calls[0]?.[2];
+
     expect(sealed.counter).toBe(2);
+
     const { header } = await opened(sealed);
+
     expect(header.playtime).toBe(200);
     expect(first.applyLocal).not.toHaveBeenCalled();
     // Nothing a blocked page does forgets the handle or the code.
@@ -962,12 +1041,15 @@ describe("a store that loads blocked", () => {
     const courier = make();
     courier.start();
     await courier.check();
+
     expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).toHaveProperty("code");
+
     await userState.stopSyncing({
       code: { key: KEY, token: TOKEN },
       retire: { mailboxId: await mailboxIdFor(KEY), token: TOKEN },
     });
     courier.update();
+
     expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).not.toHaveProperty("code");
   });
 });
@@ -991,6 +1073,7 @@ describe("races", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => relay.upload.mock.calls.length === 2);
+
     expect(relay.upload.mock.calls[1]?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
     expect(last()?.codeRenewed).toBe(true);
   });
@@ -1004,17 +1087,22 @@ describe("races", () => {
     const courier = make();
     courier.start();
     await settle(0);
+
     expect(handles.load).toHaveBeenCalledTimes(1);
+
     const fresh = fakeHandle(saveBytes(200));
     const taking = courier.take({ handle: fresh.handle, kind: "handle" });
     await settle(0);
     loading.resolve(stale.handle);
     await taking;
     await settle();
+
     expect(stale.spy.getFile).not.toHaveBeenCalled();
     expect(fresh.spy.getFile).toHaveBeenCalledWith();
+
     const sealed = relay.upload.mock.calls[0]?.[2];
     const { header } = await opened(sealed);
+
     expect(header.playtime).toBe(200);
   });
 
@@ -1035,6 +1123,7 @@ describe("races", () => {
     courier.update();
     saving.resolve(undefined);
     await taking;
+
     expect(handles.current).toBeUndefined();
     expect(file.spy.getFile).not.toHaveBeenCalled();
     expect(relay.upload).not.toHaveBeenCalled();
@@ -1057,11 +1146,13 @@ describe("races", () => {
     });
     file.replace(saveBytes(200));
     await courier.check();
+
     expect(relay.upload).toHaveBeenCalledTimes(2);
 
     file.replace(bytes);
     await courier.check();
     await settle(80);
+
     // The newer save's retry never went, so the mailbox & the ledger stay with what's in the file.
     expect(relay.upload).toHaveBeenCalledTimes(2);
   });
@@ -1072,10 +1163,13 @@ describe("races", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.upload).toBe("unreachable");
+
     courier.retry();
     await until(() => relay.upload.mock.calls.length === 2);
     await until(() => last()?.upload === "idle");
+
     expect(relay.upload).toHaveBeenCalledTimes(2);
   });
 
@@ -1088,9 +1182,12 @@ describe("races", () => {
     const courier = make({ renewCode: () => renewal.promise });
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.codeRenewed).toBe(false);
+
     renewal.resolve({ code: { key: OTHER_KEY, token: TOKEN }, kind: "shared" });
     await until(() => last()?.codeRenewed === true);
+
     expect(last()?.codeRenewed).toBe(true);
   });
 
@@ -1105,6 +1202,7 @@ describe("races", () => {
     relay.upload.mockResolvedValueOnce({ kind: "paused" });
     file.replace(saveBytes(200));
     await courier.check();
+
     expect(last()?.upload).toBe("paused");
 
     relay.read.mockResolvedValue({
@@ -1115,6 +1213,7 @@ describe("races", () => {
     });
     file.replace(bytes);
     await courier.check();
+
     expect(last()?.upload).toBe("idle");
     expect(relay.upload).toHaveBeenCalledTimes(2);
   });
@@ -1134,9 +1233,13 @@ describe("races", () => {
     await courier.check();
 
     expect(relay.upload).toHaveBeenCalledTimes(3);
+
     const sealed = relay.upload.mock.calls[2]?.[2];
+
     expect(sealed.counter).toBe(3);
+
     const { header } = await opened(sealed);
+
     expect(header.playtime).toBe(100);
   });
 
@@ -1167,7 +1270,9 @@ describe("races", () => {
     const sealed = relay.upload.mock.lastCall?.[2];
     if (!sealed) throw new Error("Expected an upload");
     const { header } = await opened(sealed);
+
     expect(header.playtime).toBe(300);
+
     await until(() => first.status.trouble === "other-window");
   });
 
@@ -1182,6 +1287,7 @@ describe("races", () => {
       courier.take({ handle: older.handle, kind: "handle" }),
       courier.take({ handle: newer.handle, kind: "handle" }),
     ]);
+
     expect(handles.current).toBe(newer.handle);
     expect(older.spy.getFile).not.toHaveBeenCalled();
   });
@@ -1246,12 +1352,15 @@ describe("upload recovery across leadership & reloads", () => {
         const second = make();
         second.start();
         await second.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
+
         expect(relay.upload).toHaveBeenCalledTimes(1);
         expect(storedPlaytime).toBe(200);
+
         const confirmedCounter = highWater;
         now += 61_000;
         gate.resolve(undefined);
         await oldTake;
+
         expect(relay.upload).toHaveBeenCalledTimes(1);
         expect(highWater).toBe(confirmedCounter);
         expect(storedPlaytime).toBe(200);
@@ -1280,7 +1389,9 @@ describe("upload recovery across leadership & reloads", () => {
       const file = fakeHandle(bytes);
       first.start();
       await first.take({ handle: file.handle, kind: "handle" });
+
       expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).toHaveProperty("hash");
+
       file.replace(saveBytes(200));
       const answer = Promise.withResolvers<UploadResult>();
       relay.upload.mockReturnValueOnce(answer.promise);
@@ -1290,30 +1401,45 @@ describe("upload recovery across leadership & reloads", () => {
         answer.resolve({ kind: "unreachable" });
         await sending;
       }
+
       expect(relay.upload).toHaveBeenCalledTimes(2);
+
       const remote = relay.upload.mock.calls[1]?.[2];
+
       expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).not.toHaveProperty("hash");
+
       relay.read.mockResolvedValue({ kind: "envelope", ...remote });
       first.stop();
       file.replace(bytes);
+
       expect(handles.current).toBe(file.handle);
+
       const second = make();
       second.start();
       await second.check();
+
       expect(relay.upload).toHaveBeenCalledTimes(3);
+
       const repaired = relay.upload.mock.calls[2]?.[2];
+
       expect(repaired.counter).toBeGreaterThan(remote.counter);
+
       const payload = await opened(repaired);
+
       expect(payload.header.playtime).toBe(100);
       expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).toHaveProperty("hash");
+
       // A late answer from the old page can't undo the fresh courier's confirmation.
       answer.resolve({ kind: "stored" });
       await sending;
+
       expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).toHaveProperty(
         "counter",
         repaired.counter,
       );
+
       await second.check();
+
       expect(relay.upload).toHaveBeenCalledTimes(3);
     },
   );
@@ -1330,22 +1456,27 @@ describe("upload recovery across leadership & reloads", () => {
       first.start();
       await first.take({ handle: file.handle, kind: "handle" });
       const confirmed = JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}") as Record<string, unknown>;
+
       expect(confirmed).toHaveProperty("hash");
+
       const remote = relay.upload.mock.calls[0]?.[2];
       relay.read.mockResolvedValue({ kind: "envelope", ...remote });
       relay.upload.mockResolvedValueOnce({ kind });
       file.replace(saveBytes(200));
       await first.check();
+
       expect(relay.upload).toHaveBeenCalledTimes(2);
       expect(JSON.parse(storage.getItem(UPLOADS_KEY) ?? "{}")).toMatchObject({
         hash: confirmed.hash,
         mailboxId: confirmed.mailboxId,
       });
+
       first.stop();
       file.replace(bytes);
       const second = make();
       second.start();
       await second.check();
+
       expect(relay.read).toHaveBeenCalledWith(await mailboxIdFor(KEY));
       expect(relay.upload).toHaveBeenCalledTimes(2);
     },
@@ -1364,6 +1495,7 @@ describe("a store blocked while the page is open", () => {
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(relay.upload).toHaveBeenCalledTimes(1);
     expect(renewCode).not.toHaveBeenCalled();
   });
@@ -1372,6 +1504,7 @@ describe("a store blocked while the page is open", () => {
     const { again, first } = await visitBlocked("{not json");
     again.start();
     await until(() => first.relay.upload.mock.calls.length === 1);
+
     expect(first.applyLocal).not.toHaveBeenCalled();
 
     const { progressSync } = await import("#lib/progress/index.js");
@@ -1382,6 +1515,7 @@ describe("a store blocked while the page is open", () => {
     });
     again.update();
     await until(() => first.applyLocal.mock.calls.length === 1);
+
     expect(first.applyLocal).toHaveBeenCalledTimes(1);
     expect(first.relay.upload).toHaveBeenCalledTimes(1);
   });
@@ -1399,6 +1533,7 @@ describe("the sync log", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => log.mock.calls.length === 3);
+
     expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
       "upload-unreachable",
       "upload-rate-limited",
@@ -1420,6 +1555,7 @@ describe("the sync log", () => {
     await until(() => log.mock.calls.length === 2);
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
     await until(() => log.mock.calls.length >= 3);
+
     expect(log.mock.calls.slice(0, 3).map(([outcome]) => outcome)).toEqual([
       "upload-unreachable",
       "uploaded",
@@ -1434,10 +1570,13 @@ describe("the sync log", () => {
     const courier = make({ log });
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(log).toHaveBeenCalledTimes(1);
+
     courier.stop();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
       "upload-unreachable",
       "upload-unreachable",
@@ -1454,8 +1593,10 @@ describe("the sync log", () => {
     const courier = make({ log });
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.upload).toBe(upload);
     expect(log).toHaveBeenLastCalledWith(outcome);
+
     await new Promise((resolve) => {
       setTimeout(resolve, 50);
     });
@@ -1463,6 +1604,7 @@ describe("the sync log", () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 50);
     });
+
     expect(relay.upload).toHaveBeenCalledTimes(1);
 
     courier.retry();
@@ -1483,16 +1625,19 @@ describe("the sync log", () => {
       const file = fakeHandle(saveBytes(100));
       courier.start();
       await courier.take({ handle: file.handle, kind: "handle" });
+
       expect(last()?.upload).toBe("idle");
 
       relay.upload.mockResolvedValueOnce({ kind });
       file.replace(saveBytes(200));
       await courier.take({ handle: file.handle, kind: "handle" });
+
       expect(last()?.upload).toBe(upload);
 
       file.replace(saveBytes(100));
       relay.read.mockResolvedValue({ kind: "envelope", ...relay.upload.mock.calls[0]?.[2] });
       await courier.take({ handle: file.handle, kind: "handle" });
+
       expect(last()?.upload).toBe("idle");
       expect(relay.upload).toHaveBeenCalledTimes(2);
     },
@@ -1508,13 +1653,17 @@ describe("the sync log", () => {
       courier.start();
       await courier.take({ file: new File([saveBytes(100)], FILE_NAME), kind: "file" });
       await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
+
       expect(relay.upload).toHaveBeenCalledTimes(2);
+
       await new Promise((resolve) => {
         setTimeout(resolve, 100);
       });
+
       expect(relay.upload).toHaveBeenCalledTimes(2);
 
       await courier.take({ file: new File([saveBytes(300)], FILE_NAME), kind: "file" });
+
       expect(relay.upload).toHaveBeenCalledTimes(3);
       expect(last()?.upload).toBe("idle");
     },
@@ -1528,6 +1677,7 @@ describe("the sync log", () => {
     const courier = make({ renewCode });
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(last()?.upload).toBe("refused");
   });
 
@@ -1539,6 +1689,7 @@ describe("the sync log", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes(100)], FILE_NAME), kind: "file" });
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
+
     expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
       "upload-too-large",
       "upload-too-large",
@@ -1554,6 +1705,7 @@ describe("the sync log", () => {
     });
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(relay.upload).toHaveBeenCalledTimes(1);
     expect(last()?.upload).toBe("idle");
   });
@@ -1565,6 +1717,7 @@ describe("the sync log", () => {
     const courier = make({ log });
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
+
     expect(log).toHaveBeenLastCalledWith("upload-too-large");
   });
 
@@ -1588,12 +1741,14 @@ describe("the sync log", () => {
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => syncDiagnostics.snapshot("build", "computer").events.length === 3);
     const events = syncDiagnostics.snapshot("build", "computer").events;
+
     // The renewal & the resend under the new code both land after the retire, in either order.
     expect(events.map((event) => event.outcome).toSorted()).toEqual([
       "code-renewed",
       "upload-paused",
       "uploaded",
     ]);
+
     for (const event of events) {
       expect(event).toEqual({
         farmHash: null,
@@ -1614,6 +1769,7 @@ describe("the sync log", () => {
     ]) {
       expect(text).not.toContain(secret);
     }
+
     expect(v.safeParse(SyncLogSchema, syncDiagnostics.snapshot("build", "computer")).success).toBe(
       true,
     );

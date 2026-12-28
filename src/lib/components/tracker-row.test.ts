@@ -27,6 +27,7 @@ describe("TrackerRow", () => {
       },
     });
     const cover = queries.getByRole("button", { name: "Reveal spoiler" });
+
     expect(cover.querySelector("[aria-hidden='true']")?.textContent).toContain("Cherry Cobbler");
     expect(queries.getByRole("button", { name: "Check spoilered item" })).toBeTruthy();
     expect(container.querySelector<HTMLElement>("[data-sprite-slot]")?.dataset.spriteSlot).toBe(
@@ -86,6 +87,7 @@ describe("TrackerRow", () => {
     });
 
     const slot = container.querySelector<HTMLElement>("[data-sprite-slot]");
+
     expect(slot?.dataset.spriteSlot).toBe("complete");
     expect(slot?.dataset.spritePlaceholder).toBe("quests");
     expect(slot?.querySelector("svg")).toBeTruthy();
@@ -134,13 +136,18 @@ describe("TrackerRow", () => {
     });
 
     const control = queries.getByRole("button", { name: "Cherry Cobbler sources" });
+
     expect(control.getAttribute("aria-controls")).toMatch(/^sources-cherry-cobbler-/);
     expect(container.querySelector<HTMLElement>("[data-tracker-row]")?.dataset.sourceState).toBe(
       "closed",
     );
+
     const paper = container.querySelector("[data-tracker-paper]");
+
     expect(paper?.querySelector(".tracker-paper__surface--cutout")).not.toBeNull();
+
     const diagonal = paper?.querySelector("[data-tracker-paper-diagonal] path");
+
     expect(diagonal?.getAttribute("d")).toBe("M 26.5 0.5 L 0.5 26.5");
     expect(diagonal?.getAttribute("stroke-width")).toBe("1");
     expect(diagonal?.getAttribute("vector-effect")).toBe("non-scaling-stroke");

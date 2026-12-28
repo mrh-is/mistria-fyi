@@ -56,6 +56,7 @@ describe("extractVillagers — real assets", () => {
     expect(Object.keys(localeNames).toSorted()).toStrictEqual(
       ["en", "es", "fr", "ja", "ko", "ru", "zh-Hans", "zh-Hant"].toSorted(),
     );
+
     for (const chunk of Object.values(localeNames)) {
       expect(Object.keys(chunk).toSorted()).toStrictEqual(
         [adeline, balor, untranslated].toSorted(),

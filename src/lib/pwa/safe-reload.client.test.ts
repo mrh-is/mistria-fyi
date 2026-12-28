@@ -59,20 +59,27 @@ describe("busy detection", () => {
 
   it("finds open dialogs & panels, but not hidden or closed ones", () => {
     expect(hasOpenDialog(document)).toBe(false);
+
     const closed = append('<div role="dialog" data-state="closed"></div>');
     append('<div hidden><div role="dialog"></div></div>');
     append("<dialog></dialog>");
+
     expect(hasOpenDialog(document)).toBe(false);
+
     closed.dataset.state = "open";
+
     expect(hasOpenDialog(document)).toBe(true);
+
     closed.remove();
     append('<div role="alertdialog"></div>');
+
     expect(hasOpenDialog(document)).toBe(true);
   });
 
   // A modal marks the rest of the page inert & aria-hidden; a dialog under it is still open.
   it("counts a dialog under another modal as open", () => {
     append('<div inert aria-hidden="true"><div role="dialog"></div></div>');
+
     expect(hasOpenDialog(document)).toBe(true);
   });
 });
@@ -83,11 +90,14 @@ describe("createSafeReload", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     events.dispatchEvent(new Event("online"));
     await advance(0);
+
     expect(reload).not.toHaveBeenCalled();
     expect(isReachable).not.toHaveBeenCalled();
     expect(scheduler.pending).toBe(false);
+
     scheduler.navigationCompleted();
     await advance(0);
+
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -95,6 +105,7 @@ describe("createSafeReload", () => {
     scheduler.request();
     scheduler.request();
     await advance(SAFE_RELOAD_POLL_MS * 5);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -102,11 +113,13 @@ describe("createSafeReload", () => {
     const release = holds.hold();
     scheduler.request();
     await advance(SAFE_RELOAD_POLL_MS * 5);
+
     expect(reload).not.toHaveBeenCalled();
     expect(scheduler.pending).toBe(true);
 
     release();
     await advance(0);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -117,9 +130,12 @@ describe("createSafeReload", () => {
     first();
     first();
     await advance(SAFE_RELOAD_POLL_MS);
+
     expect(reload).not.toHaveBeenCalled();
+
     second();
     await advance(0);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -127,10 +143,12 @@ describe("createSafeReload", () => {
     const dialog = append('<div role="dialog" aria-modal="true"></div>');
     scheduler.request();
     await advance(SAFE_RELOAD_POLL_MS * 3);
+
     expect(reload).not.toHaveBeenCalled();
 
     dialog.remove();
     await advance(SAFE_RELOAD_POLL_MS);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -139,10 +157,12 @@ describe("createSafeReload", () => {
     field.focus();
     scheduler.request();
     await advance(SAFE_RELOAD_POLL_MS * 3);
+
     expect(reload).not.toHaveBeenCalled();
 
     field.blur();
     await advance(0);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -152,12 +172,14 @@ describe("createSafeReload", () => {
     isReachable.mockResolvedValue(false);
     scheduler.request();
     await advance(SAFE_RELOAD_POLL_MS * 5);
+
     expect(reload).not.toHaveBeenCalled();
     // Polls don't hammer the server: one probe until the pause is over.
     expect(isReachable).toHaveBeenCalledTimes(1);
 
     isReachable.mockResolvedValue(true);
     await advance(UNREACHABLE_RETRY_MS);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -169,6 +191,7 @@ describe("createSafeReload", () => {
 
     events.dispatchEvent(new Event("online"));
     await advance(0);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -179,10 +202,12 @@ describe("createSafeReload", () => {
     const dialog = append('<div role="dialog"></div>');
     probe.resolve(true);
     await advance(0);
+
     expect(reload).not.toHaveBeenCalled();
 
     dialog.remove();
     await advance(SAFE_RELOAD_POLL_MS);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -191,12 +216,15 @@ describe("createSafeReload", () => {
     scheduler.request();
     scheduler.navigationCompleted();
     await advance(0);
+
     expect(isReachable).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
+
     release();
 
     scheduler.navigationCompleted();
     await advance(SAFE_RELOAD_POLL_MS * 3);
+
     expect(isReachable).toHaveBeenCalledTimes(1);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(scheduler.pending).toBe(false);
@@ -206,10 +234,12 @@ describe("createSafeReload", () => {
     isReachable.mockResolvedValue(false);
     scheduler.request();
     await advance(0);
+
     expect(isReachable).toHaveBeenCalledTimes(1);
 
     scheduler.navigationCompleted();
     await advance(0);
+
     expect(isReachable).toHaveBeenCalledTimes(2);
     expect(reload).not.toHaveBeenCalled();
     expect(scheduler.pending).toBe(true);
@@ -217,6 +247,7 @@ describe("createSafeReload", () => {
     isReachable.mockResolvedValue(true);
     scheduler.navigationCompleted();
     await advance(0);
+
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -226,10 +257,12 @@ describe("createSafeReload", () => {
     scheduler.request();
     scheduler.navigationCompleted();
     await advance(0);
+
     expect(isReachable).toHaveBeenCalledTimes(1);
 
     probe.resolve(true);
     await advance(1);
+
     expect(isReachable).toHaveBeenCalledTimes(2);
     expect(reload).not.toHaveBeenCalled();
     expect(scheduler.pending).toBe(true);
@@ -242,6 +275,7 @@ describe("createSafeReload", () => {
     scheduler.stop();
     probe.resolve(true);
     await advance(0);
+
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -252,6 +286,7 @@ describe("createSafeReload", () => {
     holds.hold()();
     events.dispatchEvent(new Event("online"));
     await advance(SAFE_RELOAD_POLL_MS * 5);
+
     expect(reload).not.toHaveBeenCalled();
   });
 });
@@ -260,9 +295,13 @@ describe("holdUpdatesWhile", () => {
   it("holds only while busy and releases through its cleanup", () => {
     expect(holdUpdatesWhile(false, holds)).toBeUndefined();
     expect(holds.held).toBe(false);
+
     const release = holdUpdatesWhile(true, holds);
+
     expect(holds.held).toBe(true);
+
     release?.();
+
     expect(holds.held).toBe(false);
   });
 });

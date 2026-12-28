@@ -38,16 +38,19 @@ describe("RenownCurrentRecord", () => {
     const input = view.getByRole("spinbutton", { name: "Renown level" });
     await fireEvent.input(input, { target: { value: "10" } });
     await fireEvent.change(input);
+
     expect(view.getByText(getName("town-ranks", "1", "en"))).toBeInTheDocument();
 
     await fireEvent.input(input, { target: { value: "" } });
     await fireEvent.change(input);
+
     expect(input).toHaveValue(10);
   });
 
   it("clamps at both boundaries and exposes the compact variant", async () => {
     const view = render(RenownCurrentRecordHarness, { compact: true });
     const maxLevel = getMaxRenownLevel();
+
     expect(view.container.querySelector("[data-renown-current]")).toHaveAttribute(
       "data-compact",
       "true",
@@ -58,6 +61,7 @@ describe("RenownCurrentRecord", () => {
     await waitFor(() => {
       expect(view.getByRole("button", { name: "Increase renown" })).toBeDisabled();
     });
+
     expect(view.getByText("Max rank reached")).toBeInTheDocument();
   });
 });

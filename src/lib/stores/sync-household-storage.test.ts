@@ -51,11 +51,16 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
     const first = applySync(state, incoming, { fresh: state });
     if (first.kind === "ask") for (const q of first.questions) answers[q.id] = "accept";
     const accepted = applySync(state, incoming, { answers, fresh: state });
+
     expect(accepted.kind).toBe("applied");
+
     if (accepted.kind !== "applied") throw new Error("Household questions did not settle");
     const json = serializeProgress({ ...loaded, ...accepted.result.state });
+
     expect((JSON.parse(json) as { version: number }).version).toBe(CURRENT_SERIALIZATION_VERSION);
+
     const restored = read(json);
+
     expect(progressFacts(restored.progress)).toEqual(progressFacts(accepted.result.state.progress));
     expect(restored.progress.childChoice).toBe("yes");
     expect(restored.progress.breakUpsDisabled).toBe(true);
@@ -71,7 +76,9 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
     };
     incoming.extraction.fields.breakUpsDisabled.value = false;
     const question = applySync(edited, incoming, { fresh: state });
+
     expect(question.kind).toBe("ask");
+
     if (question.kind !== "ask") throw new Error("Expected a manual household disagreement");
     const keep: SyncAnswers = Object.fromEntries(question.questions.map(({ id }) => [id, "keep"]));
     const kept = applySync(edited, incoming, { answers: keep, fresh: state });
@@ -82,6 +89,7 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
       incoming,
       { fresh: state },
     );
+
     expect(repeated.kind).toBe("applied");
     expect(reloaded.progress.breakUpsDisabled).toBe(true);
     expect(reloaded.history.resolutions.breakUpsDisabled).toEqual({ saveValue: null });

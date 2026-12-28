@@ -5,7 +5,7 @@ import { join } from "node:path";
 /** Choose where Wrangler's platform proxy stores its local bindings. */
 export function resolvePlatformProxyPersistence(
   env: NodeJS.ProcessEnv = process.env,
-): false | undefined | { path: string } {
+): { path: string } | false | undefined {
   // Concurrent Vitest invocations must not open the same SQLite files (#510).
   if (env.VITEST === "true") return false;
 

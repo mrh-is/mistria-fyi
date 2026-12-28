@@ -66,6 +66,7 @@ describe("extractMount", () => {
 
   it("emits each unacquirable horse variant as a mount appearance", () => {
     const { localeNames, mount } = extract(makeMountFiddle());
+
     expect(mount.appearances).toEqual({
       giant_chicken_gold: {
         sources: [{ type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" }],
@@ -89,18 +90,21 @@ describe("extractMount", () => {
       ...MOUNT_VARIANTS,
       giant_duck: { acquirable: false, name: "Big Duck" },
     });
+
     expect(() => extract(fiddle)).toThrow('Unreviewed mount appearance "giant_duck"');
   });
 
   it("throws when the Horse Statue's requirement doesn't lead to a quest", () => {
     const fiddle = makeMountFiddle();
     fiddle.requirements = { repaired_horse_statue: { seen_cutscene: "unmapped_scene" } };
+
     expect(() => extract(fiddle)).toThrow('Expected "repaired_horse_statue" to resolve');
   });
 
   it("throws when misc_local has no name for an appearance", () => {
     const fiddle = makeMountFiddle();
     delete (fiddle.misc_local as Record<string, unknown>).mistmare;
+
     expect(() => extract(fiddle)).toThrow(
       "Expected nonempty string for mount.appearances.mistmare",
     );
@@ -108,6 +112,7 @@ describe("extractMount", () => {
 
   it("emits each Mistmare perk with its essence cost, bought once the player has the Mistmare", () => {
     const { mount, perkLocaleNames } = extract(makeMountFiddle());
+
     expect(mount.perks).toEqual({
       harvest_horse: {
         sources: [{ type: "horse_statue", cost: 190, mountAppearanceId: "mistmare" }],
@@ -130,6 +135,7 @@ describe("extractMount", () => {
       buildCutsceneQuestMap(fiddle),
     );
     extractMount(fiddle, localizer, context, new Set());
+
     expect(localizer.localizeField).toHaveBeenCalledWith(
       expect.objectContaining({ category: "perks", field: "name", id: "horsepower" }),
     );
@@ -138,18 +144,21 @@ describe("extractMount", () => {
   it("throws when the mount skill menu is missing", () => {
     const fiddle = makeMountFiddle();
     fiddle.ui = { skill_menu: {} };
+
     expect(() => extract(fiddle)).toThrow("ui/skill_menu/mount.toml");
   });
 
   it("throws when the mount skill menu has a tier beyond the first", () => {
     const fiddle = makeMountFiddle();
     mountMenu(fiddle).tier_2 = [{ essence: 300, perk: "horsepower" }];
+
     expect(() => extract(fiddle)).toThrow('Unreviewed mount perk tier "tier_2"');
   });
 
   it("throws when a mount perk has no essence cost", () => {
     const fiddle = makeMountFiddle();
     mountMenu(fiddle).tier_1 = [{ perk: "horsepower" }];
+
     expect(() => extract(fiddle)).toThrow("mount.perks.horsepower");
   });
 
@@ -159,17 +168,20 @@ describe("extractMount", () => {
       { essence: 200, perk: "horsepower" },
       { essence: 210, perk: "horsepower" },
     ];
+
     expect(() => extract(fiddle)).toThrow('Duplicate mount perk "horsepower"');
   });
 
   it("throws when a mount perk shares its ID with a skill perk", () => {
     const fiddle = makeMountFiddle();
     mountMenu(fiddle).tier_1 = [{ essence: 200, perk: "mining_1" }];
+
     expect(() => extract(fiddle)).toThrow('Mount perk "mining_1" is also a skill perk');
   });
 
   it("throws when no appearance comes from the Horse Statue to sell its perks", () => {
     const { mistmare: _mistmare, ...variants } = MOUNT_VARIANTS;
+
     expect(() => extract(makeMountFiddle(variants))).toThrow(
       "Expected exactly one Horse Statue mount appearance",
     );
@@ -178,6 +190,7 @@ describe("extractMount", () => {
   it("throws when a mount perk has no name in the perks table", () => {
     const fiddle = makeMountFiddle();
     mountMenu(fiddle).tier_1 = [{ essence: 205, perk: "nice_ride" }];
+
     expect(() => extract(fiddle)).toThrow("mount.perks.nice_ride");
   });
 });

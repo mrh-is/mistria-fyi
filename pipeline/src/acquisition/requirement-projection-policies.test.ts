@@ -22,6 +22,7 @@ describe("native projection policies", () => {
       ["seen_cutscene", "destroy_vines_eastern_road", "quest"],
     ] as const) {
       const projected = project({ predicate, value });
+
       expect(projected.availability.type).toBe(type);
       expect(projected.spoilerVisibility).toEqual({ type: "always" });
     }

@@ -7,6 +7,7 @@ import { checkParseSmoke } from "./parse-smoke.js";
 describe("checkParseSmoke", () => {
   it("accepts a structurally valid fixture of any version", () => {
     const parsed = parseFiddle(createAssetsFixture({ "future/new.toml": "enabled = true" }));
+
     expect(() => {
       checkParseSmoke(parsed);
     }).not.toThrow();
@@ -17,6 +18,7 @@ describe("checkParseSmoke", () => {
 
   it("rejects an empty parsed tree", () => {
     const parsed = parseFiddle(createAssetsFixture({ "future/new.meta.toml": "enabled = true" }));
+
     expect(() => {
       checkParseSmoke(parsed);
     }).toThrow(/No TOML files/);

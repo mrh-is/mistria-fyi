@@ -13,6 +13,7 @@ describe("reviewed recipe acquisition", () => {
     const recipeId = "big_bell" as RecipeId;
     sources.add(recipeId, { type: "perk", perkId: "the_bell_tolls" as PerkId });
     const fiddle = makeFiddle({ items: { furniture: { test: { big_bell: { recipe: [] } } } } });
+
     expect(() => {
       collectRecipeOnlySources(fiddle, {
         diagnostics: new PipelineDiagnostics(),

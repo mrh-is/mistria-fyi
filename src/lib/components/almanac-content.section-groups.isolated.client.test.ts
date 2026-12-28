@@ -47,6 +47,7 @@ it("moves a section finished by a row toggle under Completed once the row has le
   vi.useFakeTimers();
   await fireEvent.click(toggle);
   await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 10);
+
   expect(screen.queryByRole("heading", { level: 2, name: "Completed" })).toBeNull();
 
   await vi.advanceTimersByTimeAsync(10);
@@ -56,6 +57,7 @@ it("moves a section finished by a row toggle under Completed once the row has le
   });
   await fireEvent.click(within(completedHeading).getByRole("button"));
   const sectionTrigger = screen.getByRole("button", { name: sectionName });
+
   expect(
     completedHeading.compareDocumentPosition(sectionTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();

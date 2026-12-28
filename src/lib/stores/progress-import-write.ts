@@ -39,9 +39,9 @@ interface ManualFarmQuestion {
 }
 
 export type ManualImportOutcome =
-  | ManualFarmQuestion
   | { kind: "applied"; result: MergeResult }
-  | { kind: "busy" | "newer-data" | "sync-active" | "write-failed" };
+  | { kind: "busy" | "newer-data" | "sync-active" | "write-failed" }
+  | ManualFarmQuestion;
 
 export interface ManualImport {
   base: null | string;
@@ -59,14 +59,14 @@ interface ManualImportEdits {
 }
 
 type ManualImportPlan =
-  | ManualFarmQuestion
   | {
       json: string;
       kind: "write";
       live: LoadedProgress;
       local: DeviceLocalState;
       result: MergeResult;
-    };
+    }
+  | ManualFarmQuestion;
 
 /** Compares farms and builds the stored merge, plus any live edits made after confirmation. */
 export function planManualImport(

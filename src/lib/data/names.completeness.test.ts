@@ -19,6 +19,7 @@ describe("generated locale chunks", () => {
 
   it.each(NAME_CHUNKS)("%s has identical keys in every locale", (category) => {
     const englishKeys = Object.keys(getNameTable(category, "en")).toSorted();
+
     expect(englishKeys.length).toBeGreaterThan(0);
 
     for (const locale of nonEnglishLocales) {

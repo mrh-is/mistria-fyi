@@ -13,6 +13,7 @@ describe("ClockPanel", () => {
     render(ClockPanel);
 
     const seasons = screen.getByRole("radiogroup", { name: "Season" });
+
     expect(within(seasons).getByRole("radio", { name: "Spring" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -26,9 +27,11 @@ describe("ClockPanel", () => {
       "true",
     );
     expect(userState.state.worldState.season).toBe("winter");
+
     await waitFor(() => {
       expect(within(weatherStrip()).getByRole("radio", { name: "Snow" })).toBeInTheDocument();
     });
+
     expect(within(weatherStrip()).getByRole("radio", { name: "Blizzard" })).toBeInTheDocument();
   });
 
@@ -36,8 +39,11 @@ describe("ClockPanel", () => {
     render(ClockPanel);
 
     const breeze = within(weatherStrip()).getByRole("radio", { name: "Breeze" });
+
     expect(breeze).toBeEnabled();
+
     await fireEvent.click(breeze);
+
     expect(breeze).toHaveAttribute("aria-checked", "true");
     expect(userState.state.worldState.weather).toBe("special");
 
@@ -46,13 +52,16 @@ describe("ClockPanel", () => {
     await waitFor(() => {
       expect(userState.state.worldState.weather).toBe("calm");
     });
+
     expect(within(weatherStrip()).getByRole("radio", { name: "Sun" })).toHaveAttribute(
       "aria-checked",
       "true",
     );
+
     // The special-weather slot stays in the DOM (for the collapse animation) but leaves the
     // accessibility tree and tab order.
     const special = within(weatherStrip()).getByLabelText("Breeze");
+
     expect(special).toBeDisabled();
     expect(special).toHaveAttribute("aria-hidden", "true");
     expect(special).toHaveAttribute("tabindex", "-1");
@@ -64,15 +73,19 @@ describe("ClockPanel", () => {
     await fireEvent.click(screen.getByRole("radio", { name: "Summer" }));
     const sun = within(weatherStrip()).getByRole("radio", { name: "Sun" });
     const options = within(weatherStrip()).getAllByRole("radio");
+
     expect(options).toHaveLength(3);
+
     const last = within(weatherStrip()).getByRole("radio", { name: "Storm" });
     sun.focus();
 
     await fireEvent.keyDown(sun, { key: "End" });
+
     expect(last).toHaveFocus();
     expect(last).toHaveAttribute("aria-checked", "true");
 
     await fireEvent.keyDown(last, { key: "ArrowRight" });
+
     expect(sun).toHaveFocus();
     expect(sun).toHaveAttribute("aria-checked", "true");
   });
@@ -82,6 +95,7 @@ describe("ClockPanel", () => {
 
     const seasons = screen.getByRole("radiogroup", { name: "Season" });
     const spring = within(seasons).getByRole("radio", { name: "Spring" });
+
     expect(spring).toHaveAttribute("tabindex", "0");
     expect(within(seasons).getByRole("radio", { name: "Summer" })).toHaveAttribute(
       "tabindex",
@@ -91,6 +105,7 @@ describe("ClockPanel", () => {
     spring.focus();
     await fireEvent.keyDown(spring, { key: "ArrowRight" });
     const summer = within(seasons).getByRole("radio", { name: "Summer" });
+
     expect(summer).toHaveFocus();
     expect(summer).toHaveAttribute("aria-checked", "true");
     expect(userState.state.worldState.season).toBe("summer");

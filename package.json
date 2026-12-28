@@ -1,9 +1,15 @@
 {
   "name": "mistria-fyi",
+  "version": "0.15.33",
   "private": true,
   "license": "GPL-3.0-only",
-  "version": "0.15.33",
   "type": "module",
+  "imports": {
+    "#game-version": "./pipeline/src/game-version.ts",
+    "#lib/*": "./src/lib/*",
+    "#relay/*": "./relay/*.ts",
+    "#scripts/*": "./scripts/*.ts"
+  },
   "scripts": {
     "prepare": "node scripts/install-git-hooks.ts && pnpm run messages:compile && svelte-kit sync",
     "messages:compile": "node scripts/compile-wuchale.ts",
@@ -61,10 +67,20 @@
     "sprites:upload": "node scripts/sprites/upload-sprites.ts",
     "sprites:villagers": "pnpm run pipeline -- --villager-sprites-only"
   },
+  "dependencies": {
+    "@tabler/icons-svelte-runes": "^3.62.0",
+    "bits-ui": "^2.24.3",
+    "canvas-confetti": "^1.9.4",
+    "clsx": "^2.1.1",
+    "qr": "^0.7.2",
+    "svelte-sonner": "^1.2.3",
+    "tailwind-merge": "^3.7.3",
+    "tailwind-variants": "^4.2.1",
+    "valibot": "^1.6.0"
+  },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@cloudflare/workers-types": "5.20261223.1",
-    "@eslint/compat": "^2.1.1",
     "@playwright/test": "^1.66.1",
     "@sveltejs/adapter-cloudflare": "^8.0.4",
     "@sveltejs/kit": "^3.7.0",
@@ -109,32 +125,15 @@
     "wuchale": "0.26.7",
     "yaml": "^2.9.1"
   },
-  "dependencies": {
-    "@tabler/icons-svelte-runes": "^3.62.0",
-    "bits-ui": "^2.24.3",
-    "canvas-confetti": "^1.9.4",
-    "clsx": "^2.1.1",
-    "qr": "^0.7.2",
-    "svelte-sonner": "^1.2.3",
-    "tailwind-merge": "^3.7.3",
-    "tailwind-variants": "^4.2.1",
-    "valibot": "^1.6.0"
-  },
-  "packageManager": "pnpm@11.28.2",
-  "engines": {
-    "node": ">=24.15.0 <27.0.0"
-  },
-  "imports": {
-    "#game-version": "./pipeline/src/game-version.ts",
-    "#lib/*": "./src/lib/*",
-    "#relay/*": "./relay/*.ts",
-    "#scripts/*": "./scripts/*.ts"
-  },
   "devEngines": {
     "runtime": {
       "name": "node",
       "version": "24.22.1",
       "onFail": "download"
     }
-  }
+  },
+  "engines": {
+    "node": ">=24.15.0 <27.0.0"
+  },
+  "packageManager": "pnpm@11.28.2"
 }

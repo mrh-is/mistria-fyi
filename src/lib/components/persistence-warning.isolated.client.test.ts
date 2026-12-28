@@ -38,7 +38,9 @@ async function shownToast(kind: PersistenceFailureKind): Promise<[string, ToastO
   failure.kind = kind;
   render(PersistenceWarning);
   await tick();
+
   expect(toastError).toHaveBeenCalledTimes(1);
+
   return toastError.mock.calls[0] as unknown as [string, ToastOptions];
 }
 
@@ -57,7 +59,9 @@ describe("PersistenceWarning", () => {
       "Your browser won’t let the field guide store anything. Check your settings to make sure storage isn’t full or turned off. For now, make a backup so you don’t lose your changes.",
     );
     expect(options.action?.label).toBe("Make a backup");
+
     options.action?.onClick();
+
     // The in-memory export, without the reminder bookkeeping whose storage write would fail again.
     expect(downloadJson).toHaveBeenCalledExactlyOnceWith('{"in":"memory"}', "backup");
     // Sonner skips onDismiss for an action, so the action itself has to count as dismissing.

@@ -53,6 +53,7 @@ describe("keepLocaleOffline", () => {
     await ready;
 
     const message = { type: CACHE_LOCALES_MESSAGE, current: "ja", locales: ["en", "ja"] };
+
     expect(active).toHaveBeenCalledWith(message);
     // An installing version may already have read the previous locale (#18).
     expect(installing).toHaveBeenCalledWith(message);

@@ -98,6 +98,7 @@ describe("countShelfRows", () => {
 describe("addProgress", () => {
   it("sums every field, so a parent's shelf matches its parts", () => {
     const sum = addProgress([countShelfRows([todo, done]), countShelfRows([waiting])]);
+
     expect(sum).toEqual({ completed: 1, completedShown: 1, todo: 1, total: 3, waiting: 1 });
   });
 

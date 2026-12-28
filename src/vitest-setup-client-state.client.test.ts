@@ -15,6 +15,7 @@ describe("shared client setup", { shuffle: false }, () => {
   it("leaves state for the shared teardown to reset", async () => {
     expect.soft(localStorage).toHaveLength(0);
     expect.soft(sessionStorage).toHaveLength(0);
+
     toolbarState.openSearch();
     toolbarState.setSearchQuery("turnip");
     toolbarState.carrySearchToNextPage();
@@ -29,12 +30,16 @@ describe("shared client setup", { shuffle: false }, () => {
     vi.stubGlobal("navigator", { maxTouchPoints: 5, platform: "iPhone", userAgent: "iPhone" });
     await userState.startTrackingByHand();
     await trackingReminders.checkInstall("lane-chosen");
+
     expect(trackingReminders.installOpen).toBe(true);
+
     userState.setRenown(7);
     userState.toggleShowSpoilers();
     localStorage.setItem(PROGRESS_STORAGE_KEY, "{invalid");
     userState.loadFromStorage();
+
     expect(userState.unreadableData).toBe("{invalid");
+
     pageStub.navigate("/ja/almanac");
     pageStub.data = { locale: "ja" };
     pageStub.status = 404;
@@ -43,7 +48,9 @@ describe("shared client setup", { shuffle: false }, () => {
     syncNotice.show(42);
     const toastId = toast("Test notification", { onDismiss: vi.fn() });
     toast.dismiss(toastId);
+
     expect(toastState.toasts.map(({ id }) => id)).toContain(toastId);
+
     overwriteGetLocale(() => "ja");
     document.body.append(document.createElement("div"));
     localStorage.setItem("test-key", "test-value");
@@ -60,8 +67,10 @@ describe("shared client setup", { shuffle: false }, () => {
     expect.soft(toolbarState.showUnobtainable).toBe(false);
     expect.soft(toolbarState.expandedFilterSections.size).toBe(0);
     expect.soft(toolbarState.panelClearance).toBe(0);
+
     toolbarState.openSearch();
     toolbarState.finishSearchAfterNavigation();
+
     expect.soft(toolbarState.searchOpen).toBe(false);
     expect.soft(userState.state.progress.renown).toBe(0);
     expect.soft(userState.state.showSpoilers).toBe(false);

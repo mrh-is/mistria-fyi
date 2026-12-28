@@ -17,8 +17,11 @@ describe("security.txt (RFC 9116)", () => {
 
   it("expires more than 30 days from now, so it gets refreshed before it lapses", () => {
     const expires = new Date(field("Expires") ?? "");
+
     expect(Number.isNaN(expires.getTime())).toBe(false);
+
     const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+
     expect(expires.getTime() - Date.now()).toBeGreaterThan(thirtyDays);
   });
 

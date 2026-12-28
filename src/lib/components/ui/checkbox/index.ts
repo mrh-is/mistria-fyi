@@ -1,6 +1,1 @@
-import Root from "./checkbox.svelte";
-export {
-  //
-  Root as Checkbox,
-  Root,
-};
+export { default as Checkbox, default as Root } from "./checkbox.svelte";

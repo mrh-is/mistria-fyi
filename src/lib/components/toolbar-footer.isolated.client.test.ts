@@ -85,6 +85,7 @@ describe("ToolbarFooter panels", () => {
       await waitFor(() => {
         expect(screen.queryByRole("dialog", { name: "Send feedback" })).toBeNull();
       });
+
       expect(
         screen.getByRole(replacement === "Search" ? "textbox" : "button", {
           name: replacement === "Search" ? "Search items" : "Close Quick settings",
@@ -97,14 +98,17 @@ describe("ToolbarFooter panels", () => {
     renderToolbar();
 
     await fireEvent.click(settingsButton());
+
     expect(settingsButton()).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByRole("dialog", { name: "Quick settings" })).toBeInTheDocument();
     expect(overlayState()).toBe("active");
 
     await fireEvent.click(visibilityButton());
+
     expect(await screen.findByRole("dialog", { name: "Filters" })).toBeInTheDocument();
     expect(settingsButton()).toHaveAttribute("aria-expanded", "false");
     expect(visibilityButton()).toHaveAttribute("aria-expanded", "true");
+
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Quick settings" })).toBeNull();
     });
@@ -113,6 +117,7 @@ describe("ToolbarFooter panels", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+
     expect(visibilityButton()).toHaveAttribute("aria-expanded", "false");
     expect(overlayState()).toBe("inactive");
   });
@@ -148,6 +153,7 @@ describe("ToolbarFooter panels", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Show spoilers?" })).toBeNull();
     });
+
     expect(screen.getByRole("dialog", { name: "Quick settings" })).toBeInTheDocument();
     expect(settingsButton()).toHaveAttribute("aria-expanded", "true");
   });
@@ -190,6 +196,7 @@ describe("ToolbarFooter panels", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+
     expect(settingsButton()).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -202,11 +209,14 @@ describe("ToolbarFooter panels", () => {
     });
     await fireEvent.click(screen.getByRole("button", { name: "Close Send feedback" }));
     await fireEvent.click(feedbackButton);
+
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Draft feedback");
+
     pageStub.navigate("/en/museum");
     navigation.afterNavigate.mock.calls[0]?.[0]({ shallow: false });
     await tick();
     await fireEvent.click(feedbackButton);
+
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
   });
 
@@ -218,6 +228,7 @@ describe("ToolbarFooter panels", () => {
       await fireEvent.input(screen.getByRole("textbox"), { target: { value: "stale query" } });
       view.unmount();
       await vi.advanceTimersByTimeAsync(250);
+
       expect(toolbarState.searchQuery).toBe("");
     } finally {
       vi.useRealTimers();
@@ -229,11 +240,13 @@ describe("ToolbarFooter panels", () => {
     const nav = screen.getByRole("navigation", { name: "Field guide tools" });
 
     expect(overlayState()).toBe("inactive");
+
     feedbackContext.startPicking(() => undefined);
 
     await waitFor(() => {
       expect(overlayState()).toBe("active");
     });
+
     expect(nav).not.toBeVisible();
 
     feedbackContext.cancel();
@@ -253,10 +266,13 @@ describe("ToolbarFooter panels", () => {
 describe("ToolbarFooter search", () => {
   it("offers search only when the page's toolbar config enables it", () => {
     renderToolbar({ search: false });
+
     expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+
     cleanup();
 
     renderToolbar({ search: true });
+
     expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
   });
 
@@ -266,15 +282,18 @@ describe("ToolbarFooter search", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     const input = screen.getByRole("textbox", { name: "Search items" });
+
     expect(input).toHaveFocus();
     expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
 
     await fireEvent.input(input, { target: { value: "tomato" } });
+
     expect(toolbarState.searchQuery).toBe("");
 
     await waitFor(() => {
       expect(toolbarState.searchQuery).toBe("tomato");
     });
+
     expect(screen.getByRole("button", { name: "Clear search" })).toBeInTheDocument();
   });
 
@@ -287,6 +306,7 @@ describe("ToolbarFooter search", () => {
 
     expect(toolbarState.searchQuery).toBe("");
     expect(screen.getByRole("textbox", { name: "Search items" })).toBeInTheDocument();
+
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
     });
@@ -303,6 +323,7 @@ describe("ToolbarFooter search", () => {
 
     expect(toolbarState.searchOpen).toBe(false);
     expect(toolbarState.searchQuery).toBe("");
+
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Search" })).toHaveFocus();
     });
@@ -318,6 +339,7 @@ describe("ToolbarFooter search", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+
     expect(screen.getByRole("textbox", { name: "Search items" })).toBeInTheDocument();
   });
 });
@@ -329,9 +351,12 @@ describe("ToolbarFooter filters", () => {
     await fireEvent.click(visibilityButton());
     const dialog = await screen.findByRole("dialog", { name: "Filters" });
     await fireEvent.click(within(dialog).getByRole("switch", { name: "Unobtainable" }));
+
     expect(toolbarState.showUnobtainable).toBe(true);
     expect(screen.getByRole("status")).toHaveTextContent("Filters applied");
+
     await fireEvent.click(within(dialog).getByRole("button", { name: "Reset" }));
+
     expect(toolbarState.showUnobtainable).toBe(false);
     expect(visibilityButton()).not.toHaveClass("floating-tool--filtered");
   });
@@ -342,6 +367,7 @@ describe("ToolbarFooter filters", () => {
     renderToolbar();
     await fireEvent.click(visibilityButton());
     const dialog = await screen.findByRole("dialog", { name: "Filters" });
+
     expect(within(dialog).queryByRole("button", { name: "Reset" })).toBeNull();
     expect(visibilityButton()).not.toHaveClass("floating-tool--filtered");
 
@@ -351,9 +377,11 @@ describe("ToolbarFooter filters", () => {
     await fireEvent.click(reset);
 
     expect(toolbarState.isSourceFilterNarrowing).toBe(false);
+
     await waitFor(() => {
       expect(within(dialog).queryByRole("button", { name: "Reset" })).toBeNull();
     });
+
     expect(screen.getByRole("status")).toHaveTextContent("All filters cleared");
   });
 
@@ -378,6 +406,7 @@ describe("ToolbarFooter clock", () => {
     renderToolbar({ clock: true, filter: true, search: true });
 
     const buttons = within(screen.getByRole("navigation")).getAllByRole("button");
+
     expect(buttons.slice(-3).map((button) => button.getAttribute("aria-label"))).toEqual([
       "Search",
       "Visibility filters",
@@ -392,19 +421,23 @@ describe("ToolbarFooter clock", () => {
     await fireEvent.click(clockButton());
 
     const dialog = await screen.findByRole("dialog", { name: "Season & weather" });
+
     expect(within(dialog).getByRole("radiogroup", { name: "Season" })).toBeInTheDocument();
   });
 
   it("shows a dot & a hint label until the clock opens", async () => {
     renderToolbar({ clock: true });
+
     expect(clockButton().querySelector("[data-clock-dot]")).toBeNull();
 
     await trackingReminders.chooseHandTracking();
     await tick();
+
     expect(clockButton().querySelector("[data-clock-dot]")).toBeInTheDocument();
     expect(clockButton()).toHaveAccessibleName(/This sorts your lists/);
 
     await fireEvent.click(clockButton());
+
     expect(clockButton().querySelector("[data-clock-dot]")).toBeNull();
     expect(clockButton()).not.toHaveAccessibleName(/This sorts your lists/);
   });
@@ -442,6 +475,7 @@ describe("ToolbarFooter picker state", () => {
     await waitFor(() => {
       expect(toolbarNav()).not.toHaveAttribute("hidden");
     });
+
     expect(feedbackContext.isPicking).toBe(false);
 
     target.remove();

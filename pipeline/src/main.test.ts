@@ -22,8 +22,10 @@ describe("pipeline CLI", () => {
       rmSync(home, { recursive: true });
     });
     const result = runPipeline(["--", "--help"], { HOME: home, MISTRIA_ASSETS: undefined });
+
     expect(result.status).toBe(0);
     expect(result.stderr).toBe("");
+
     for (const flag of [
       "--version",
       "--sprites",
@@ -34,8 +36,11 @@ describe("pipeline CLI", () => {
       expect(result.stdout).toContain(`  ${flag}`);
     }
     const installDir = defaultSteamAssetsDir(process.platform, home) ?? "none on this platform";
+
     expect(result.stdout).toContain(`  Assets        MISTRIA_ASSETS, or else ${installDir}\n`);
+
     const root = resolve(import.meta.dirname, "../..");
+
     expect(result.stdout).toContain(`  Tracker data  ${resolve(root, "src/lib/data")}\n`);
     expect(result.stdout).toContain(
       `  Sprites       ${resolve(root, "pipeline/output/sprites")}\n`,
@@ -44,6 +49,7 @@ describe("pipeline CLI", () => {
 
   it("rejects unknown flags before resolving an assets path", () => {
     const result = runPipeline(["--sprite"]);
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Unknown option: --sprite");
   });
@@ -51,6 +57,7 @@ describe("pipeline CLI", () => {
   it("rejects a zip-only full run before parsing its contents", () => {
     const zipPath = writeStoredZipFixture({ "fiddle/broken.toml": "invalid = [" });
     const result = runPipeline([dirname(zipPath)]);
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Full pipeline extraction requires an on-disk fiddle/");
     expect(result.stderr).not.toContain("Failed to parse");
@@ -59,6 +66,7 @@ describe("pipeline CLI", () => {
   it("runs a version-independent parse smoke test directly against a zip", () => {
     const zipPath = writeStoredZipFixture({ "fiddle/future/new.toml": "enabled = true" });
     const result = runPipeline([dirname(zipPath), "--parse-only"]);
+
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Parse-only structural smoke test passed");
   });

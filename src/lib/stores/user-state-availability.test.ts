@@ -16,6 +16,7 @@ describe("spoilers & availability", () => {
   it("leaves every shelf where it was when spoilers are shown", () => {
     const hidden = getAllProgress(userState.progressContext);
     userState.toggleShowSpoilers();
+
     expect(getAllProgress(userState.progressContext)).toEqual(hidden);
   });
 });
@@ -23,14 +24,20 @@ describe("spoilers & availability", () => {
 describe("device preferences", () => {
   it("keeps Everything grouping on this device across restore and reset, but outside backups", () => {
     expect(userState.state.everythingGrouping).toBe("category");
+
     const backup = userState.exportBackup();
     userState.setEverythingGrouping("source");
+
     expect(userState.restoreBackup(backup)).toEqual({ ok: true });
     expect(userState.state.everythingGrouping).toBe("source");
+
     userState.resetProgress();
+
     expect(userState.state.everythingGrouping).toBe("source");
     expect(JSON.parse(userState.exportBackup())).not.toHaveProperty("everythingGrouping");
+
     userState.resetAll();
+
     expect(userState.state.everythingGrouping).toBe("category");
   });
 
@@ -38,6 +45,7 @@ describe("device preferences", () => {
     userState.toggleShowSpoilers();
 
     const exported = JSON.parse(userState.exportBackup()) as Record<string, unknown>;
+
     expect(exported).not.toHaveProperty("showSpoilers");
   });
 
@@ -54,6 +62,7 @@ describe("device preferences", () => {
     userState.setMineFloor(5);
 
     userState.resetProgress();
+
     expect(userState.state.progress.mineFloor).toBe(0);
     expect(userState.state.showSpoilers).toBe(true);
   });

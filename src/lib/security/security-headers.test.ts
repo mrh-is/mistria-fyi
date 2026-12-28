@@ -36,6 +36,7 @@ describe("Content-Security-Policy", () => {
 
   it("allows an overridden sprite origin for images & the service worker's fetches", () => {
     const directives = cspDirectives("http://localhost:8080/assets");
+
     expect(directives["img-src"]).toEqual(["self", "data:", "blob:", "http://localhost:8080"]);
     expect(directives["font-src"]).toEqual(CSP_DIRECTIVES["font-src"]);
     expect(directives["connect-src"]).toEqual([
@@ -56,7 +57,9 @@ describe("Content-Security-Policy", () => {
       ...(CSP_DIRECTIVES["font-src"] ?? []),
       ...(CSP_DIRECTIVES["img-src"] ?? []),
     ].filter((source) => source.startsWith("http"));
+
     expect(remote.length).toBeGreaterThan(0);
+
     for (const source of remote) expect(connect).toContain(source);
   });
 
@@ -72,6 +75,7 @@ describe("Content-Security-Policy", () => {
     expect(appHtml).not.toContain("%sveltekit.nonce%");
     expect(APP_HTML_SCRIPT_HASHES).toHaveLength(2);
     expect(inlineScriptHashes(appHtml)).toEqual(APP_HTML_SCRIPT_HASHES);
+
     for (const hash of APP_HTML_SCRIPT_HASHES) {
       expect(CSP_DIRECTIVES["script-src"]).toContain(hash);
     }
@@ -138,6 +142,7 @@ describe("inlineScriptHashes", () => {
       "<script>x()</script>",
       "<script>x()</script>",
     ].join("");
+
     expect(inlineScriptHashes(html)).toHaveLength(1);
   });
 });
@@ -154,12 +159,14 @@ describe("withSecurityHeaders", () => {
     const response = withSecurityHeaders(
       new Response("ok", { headers: { "Referrer-Policy": "no-referrer" } }),
     );
+
     expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
   });
 
   it("copies a response whose headers are immutable", async () => {
     const response = withSecurityHeaders(Response.redirect("https://mistria-fyi.test/en", 307));
+
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("https://mistria-fyi.test/en");
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");

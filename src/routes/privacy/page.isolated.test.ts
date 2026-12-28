@@ -68,6 +68,7 @@ describe("privacy page sync sections", () => {
     const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
       Date.UTC(2026, 10, 5),
     );
+
     expect(text).toContain(date);
     expect(text).toContain("90");
     expect(
@@ -91,6 +92,7 @@ describe("privacy page sync sections", () => {
     const item = queries
       .getAllByRole("listitem")
       .find((entry) => entry.textContent.includes("sync log"));
+
     expect(item?.textContent).toContain("only if you opt in");
     expect(item?.textContent).toContain("recent sync activity from the tab you send it from");
     expect(item?.textContent).toContain("your game version and any game IDs");
@@ -110,6 +112,7 @@ describe("privacy page sync sections", () => {
     for (const locale of LOCALE_CODES) {
       const { queries } = renderPage(locale);
       const feedbackHeading = queries.getAllByRole("heading", { level: 3 })[2]?.textContent?.trim();
+
       expect(feedbackHeading).toBeTruthy();
       expect(
         queries.getAllByRole("paragraph").some((p) => p.textContent.includes(feedbackHeading)),

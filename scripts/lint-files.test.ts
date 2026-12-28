@@ -8,6 +8,7 @@ import { lintCommands } from "./lint-files.js";
 describe("changed-file lint", () => {
   it("preserves the full script scopes & zero-warning checks", () => {
     const commands = lintCommands(undefined, false);
+
     expect(commands).toContainEqual(["run", "lint:shell"]);
     expect(commands).toContainEqual(["exec", "node", "scripts/check-lint-directives.ts"]);
     expect(commands).toContainEqual(["exec", "node", "scripts/check-vendored-assets.ts"]);
@@ -34,6 +35,7 @@ describe("changed-file lint", () => {
       "script.sh",
     ];
     const commands = lintCommands(files, false);
+
     expect(commands.find((command) => command.includes("oxfmt"))?.slice(-files.length)).toEqual(
       files,
     );
@@ -83,6 +85,7 @@ describe("changed-file lint", () => {
 
   it("lets oxlint select nothing when every changed script is one it ignores", () => {
     const commands = lintCommands(["tests/lint-probes/probe.ts"], false);
+
     expect(commands.find((command) => command.includes("oxlint"))).toContain(
       "--no-error-on-unmatched-pattern",
     );
@@ -100,6 +103,7 @@ describe("changed-file lint", () => {
         ["scripts/lint-files.ts", "--fix", "--files", target],
         { encoding: "utf8" },
       );
+
       expect(result.status).toBe(1);
       expect(result.stdout).toContain("no-debugger");
       expect(readFileSync(target, "utf8")).toBe("debugger;\n");

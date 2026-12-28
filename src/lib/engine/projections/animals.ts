@@ -23,15 +23,15 @@ import type {
 } from "#lib/types/tracker-data.js";
 
 /** One collectible on the animals page; `kind` says which progress set records it. */
-export type AnimalsRow = ChecklistRow &
-  (
-    | { animalId: AnimalId; cosmeticId: CosmeticId; kind: "cosmetic" }
-    | { animalId: AnimalId; kind: "variant"; variantId: AnimalVariantId }
-    | { id: MountAppearanceId; kind: "mountAppearance" }
-    | { id: PerkId; kind: "mountPerk" }
-    | { id: PetCosmeticSetId; kind: "petCosmetic" }
-    | { id: PetSkinId; kind: "petSkin" }
-  );
+export type AnimalsRow = (
+  | { animalId: AnimalId; cosmeticId: CosmeticId; kind: "cosmetic" }
+  | { animalId: AnimalId; kind: "variant"; variantId: AnimalVariantId }
+  | { id: MountAppearanceId; kind: "mountAppearance" }
+  | { id: PerkId; kind: "mountPerk" }
+  | { id: PetCosmeticSetId; kind: "petCosmetic" }
+  | { id: PetSkinId; kind: "petSkin" }
+) &
+  ChecklistRow;
 
 export interface AnimalsProjection extends CategoryProjection {
   /** Variants, then animal cosmetics, mount appearances & perks, pet cosmetics, & pet skins. */

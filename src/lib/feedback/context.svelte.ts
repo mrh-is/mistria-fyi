@@ -15,7 +15,7 @@ type SelectionHandler = (element: ReportTarget) => void;
  */
 export class FeedbackContext {
   /** A local draft the player reviews, with any error details already redacted; never a submission. */
-  errorReportRequest = $state<undefined | { message: string }>();
+  errorReportRequest = $state<{ message: string } | undefined>();
   isPicking = $state(false);
   readonly registrations = new SvelteMap<HTMLElement, ReportTarget>();
 

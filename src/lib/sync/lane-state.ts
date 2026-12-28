@@ -136,9 +136,9 @@ export interface SyncApplyRequest extends SyncApplyStamp {
 
 /** {@link SyncQuestion}s, & the one question the write itself asks before it replaces a backup. */
 export type SyncApplyQuestion =
-  | Exclude<SyncQuestion, { kind: "farm" }>
   | { farmName: null | string; id: string; kind: "farm" }
-  | { farmName: null | string; id: string; kind: "replace-backup"; savedAt: number };
+  | { farmName: null | string; id: string; kind: "replace-backup"; savedAt: number }
+  | Exclude<SyncQuestion, { kind: "farm" }>;
 
 /**
  * What a sync apply did. Only `applied` wrote anything:

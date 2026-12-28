@@ -31,11 +31,14 @@ describe("applySaveDay", () => {
 it("keeps a concurrent save date through a weather edit and drops it on a season edit", () => {
   const before = { day: 1, season: "spring", weather: "calm" } as const;
   const stored = { day: 10, season: "fall", weather: "calm" } as const;
+
   expect(rebaseWorldDay(stored, before, { ...before, weather: "inclement" })).toEqual({
     ...stored,
     weather: "inclement",
   });
+
   const switched = applySaveDay(before, { season: "summer", weather: undefined });
+
   expect(rebaseWorldDay(stored, before, switched)).toEqual({
     season: "summer",
     weather: "calm",

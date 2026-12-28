@@ -19,6 +19,7 @@ describe("extractPetCosmetics", () => {
     });
 
     const { cosmetics, localeNames } = extractPetCosmetics(fiddle, localizer);
+
     expect(cosmetics).toEqual({
       flower_crown: { sources: [] },
       halo: { sources: [] },
@@ -28,11 +29,13 @@ describe("extractPetCosmetics", () => {
 
   it("returns empty record when no cosmetic_sets exist", () => {
     const fiddle = makeFiddle({ pets: {} });
+
     expect(extractPetCosmetics(fiddle, localizer).cosmetics).toEqual({});
   });
 
   it("returns empty record when no pets key exists", () => {
     const fiddle = makeFiddle({});
+
     expect(extractPetCosmetics(fiddle, localizer).cosmetics).toEqual({});
   });
 });
@@ -76,6 +79,7 @@ describe("extractPetSkins", () => {
     } as never;
 
     const result = extractPetSkins(fiddle, itemLocaleNames);
+
     expect(result.skins).toEqual({
       mushroom: { sources: [] },
       sapling: { sources: [] },
@@ -101,6 +105,7 @@ describe("extractPetSkins", () => {
 
   it("returns empty record when no pet skin items exist", () => {
     const fiddle = makeFiddle({ items: {} });
+
     expect(extractPetSkins(fiddle, {} as never).skins).toEqual({});
   });
 });

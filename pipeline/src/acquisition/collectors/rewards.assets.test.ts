@@ -41,12 +41,17 @@ describe("letter acquisition — real assets", () => {
       ),
     );
     const sources = items.get("seed_temple_flower" as ItemId);
+
     expect(sources.some((source) => source.type === "reach_day")).toBe(false);
+
     const birthday = sources.find(
       (source) => source.type === "letter" && source.letterId === "ari_birthday_celine_best_friend",
     );
+
     expect(birthday?.type).toBe("letter");
+
     if (birthday?.type !== "letter") throw new Error("Expected birthday letter source");
+
     expect(birthday.trigger).toBe("birthday");
     expect(birthday.availability?.type).toBe("all");
     expect(JSON.stringify(birthday?.availability)).toContain('"is_player_birthday"');

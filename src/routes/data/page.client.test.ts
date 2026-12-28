@@ -20,10 +20,14 @@ describe("data management deep links", () => {
 
     expect(trigger("Transfer to another device")).toHaveAttribute("aria-expanded", "true");
     expect(trigger("Import from save file")).toHaveAttribute("aria-expanded", "false");
+
     const backupTrigger = trigger("^Backup & restore");
     await fireEvent.click(screen.getByRole("button", { name: "Go to Backup & restore" }));
+
     expect(backupTrigger).toHaveAttribute("aria-expanded", "true");
+
     await fireEvent.click(backupTrigger);
+
     expect(backupTrigger).toHaveAttribute("aria-expanded", "false");
   });
 

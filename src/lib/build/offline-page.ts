@@ -1,15 +1,15 @@
+import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-
-import { Window } from "happy-dom";
 
 import { offlineSourceCopy } from "../../../scripts/lib/offline-copy.js";
 import { escapeHtml, OFFLINE_FONTS_SLOT } from "../pwa/offline-page.js";
 import { LOCALE_CODES } from "../types/locale.js";
 
+import type { Plugin } from "vite";
+
 import type { OfflinePage } from "../pwa/offline-page.js";
 import type { LocaleCode } from "../types/locale.js";
-import type { Plugin } from "vite";
 
 /** Where the offline page template takes the app's fonts, tokens & theme bootstrap. */
 export const OFFLINE_PAGE_SLOT = "<!-- %offline.app-theme% -->";
@@ -99,7 +99,9 @@ function messageText(messages: LocaleMessages, locale: LocaleCode, key: string):
     throw new TypeError(`offline.json has no ${source} plain-text "${key}" message.`);
   }
   if (/[{}]/.test(text)) {
-    throw new Error(`offline.json's ${source} "${key}" has placeholders the offline page can't fill.`);
+    throw new Error(
+      `offline.json's ${source} "${key}" has placeholders the offline page can't fill.`,
+    );
   }
   return text;
 }

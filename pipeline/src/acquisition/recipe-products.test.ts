@@ -10,5 +10,6 @@ it("links each recipe product to its recipe", () => {
   const itemId = "essence_stone_giant" as ItemId;
   const accumulator = new ItemSourceAccumulator();
   deriveRecipeProductSources(new Map([[recipeId, [itemId]]]), accumulator);
+
   expect(accumulator.get(itemId)).toEqual([{ type: "recipe", recipeId }]);
 });

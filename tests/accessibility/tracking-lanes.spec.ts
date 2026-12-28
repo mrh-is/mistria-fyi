@@ -67,10 +67,10 @@ for (const [theme, width] of [
     await expect
       .poll(() =>
         page.evaluate((key) => {
-          const stored = JSON.parse(localStorage.getItem(key) ?? "null") as null | {
+          const stored = JSON.parse(localStorage.getItem(key) ?? "null") as {
             local?: { reminders?: { install?: { dismissed?: boolean } }; trackingLane?: string };
             progress?: { almanac?: string[] };
-          };
+          } | null;
           return {
             count: stored?.progress?.almanac?.length ?? 0,
             dismissed: stored?.local?.reminders?.install?.dismissed,

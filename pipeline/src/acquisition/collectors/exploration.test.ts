@@ -320,6 +320,7 @@ describe("collectExplorationSources", () => {
       const acc = new ItemSourceAccumulator();
       const cosAcc = new CosmeticSourceAccumulator();
       collectExplorationSources(fiddle, acc, cosAcc);
+
       expect(acc.entries()).toHaveLength(0);
     });
   });

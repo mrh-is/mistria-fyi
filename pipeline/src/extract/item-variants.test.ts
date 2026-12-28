@@ -53,6 +53,7 @@ describe("proposeItemVariants", () => {
         cabinet_v2: "An oak cabinet with white decorations.",
       },
     );
+
     expect(proposal).toMatchObject({
       kind: "named",
       phrases: { cabinet_v1: "walnut cabinet with green", cabinet_v2: "oak cabinet with white" },
@@ -115,6 +116,7 @@ describe("resolveItemVariants", () => {
   it("throws when no variant can be inferred for an uncovered set", () => {
     const set = { ids: ["bottle_v1", "bottle_v2"], name: "Broken Bottle" };
     const descriptions = { bottle_v1: "A broken bottle.", bottle_v2: "A broken bottle." };
+
     expect(() => resolveItemVariants([set], descriptions, [])).toThrow(
       /“Broken Bottle”.*aren’t in the reviewed table; proposal: .*"kind":"unnamed"/,
     );
@@ -137,6 +139,7 @@ describe("resolveItemVariants", () => {
         [third]: { description: descriptions[third], variant: "gold" },
       },
     };
+
     expect(() =>
       resolveItemVariants([cobwebs.set, overlap], descriptions, [...reviewed, conflicting]),
     ).toThrow(/“cobweb_left_dark” has conflicting variants “purple” and “white”/);
@@ -150,6 +153,7 @@ describe("resolveItemVariants", () => {
 
   it("throws when a set gains a row", () => {
     const grown = { ...cobwebs.set, ids: [...cobwebs.set.ids, "cobweb_left_gold"] };
+
     expect(() => resolveItemVariants([grown], cobwebs.descriptions, reviewed)).toThrow(
       /aren’t in the reviewed table[\s\S]*no longer matches/,
     );
@@ -157,6 +161,7 @@ describe("resolveItemVariants", () => {
 
   it("throws when a reviewed description changes", () => {
     const reworded = { ...cobwebs.descriptions, cobweb_left_dark: "A dark cobweb, left version." };
+
     expect(() => resolveItemVariants([cobwebs.set], reworded, reviewed)).toThrow(
       /description for “cobweb_left_dark” changed/,
     );
@@ -175,6 +180,7 @@ describe("resolveItemVariants", () => {
         },
       },
     ];
+
     expect(() => resolveItemVariants([cobwebs.set], cobwebs.descriptions, repeated)).toThrow(
       /repeats variant “white”/,
     );

@@ -21,10 +21,12 @@ describe("FeedbackContext", () => {
 
     const updated = { ...metadata, displayName: "Tomato Soup recipe" };
     const secondCleanup = context.reportableAttachment(updated)(element);
+
     expect(context.registrations.get(element)).toEqual(updated);
 
     secondCleanup?.();
     cleanup?.();
+
     expect(context.registrations.has(element)).toBe(false);
   });
 
@@ -38,6 +40,7 @@ describe("FeedbackContext", () => {
 
     expect(context.isPicking).toBe(false);
     expect(onSelect).toHaveBeenCalledWith(metadata);
+
     await vi.waitFor(() => {
       expect(onFinish).toHaveBeenCalledTimes(1);
     });
@@ -52,6 +55,7 @@ describe("FeedbackContext", () => {
     context.cancel();
 
     expect(onSelect).not.toHaveBeenCalled();
+
     await vi.waitFor(() => {
       expect(onFinish).toHaveBeenCalledTimes(1);
     });

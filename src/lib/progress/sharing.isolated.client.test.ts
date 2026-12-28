@@ -93,6 +93,7 @@ describe("the sync widget", () => {
       expect(held.scripts()).toHaveLength(1);
     });
     held.fail();
+
     expect(await failed).toEqual({ kind: "unreachable" });
     expect(held.scripts()).toEqual([]);
 
@@ -102,6 +103,7 @@ describe("the sync widget", () => {
     });
     held.load(widget("challenge"));
     const result = await shared;
+
     expect(result.kind).toBe("shared");
   });
 
@@ -111,6 +113,7 @@ describe("the sync widget", () => {
     const attempt = Promise.allSettled([sharing.syncTurnstileToken()]);
     await vi.advanceTimersByTimeAsync(30_000);
     const [result] = await attempt;
+
     expect(result.status).toBe("rejected");
     expect(document.querySelector("body > div[hidden]")).toBeNull();
   });
@@ -124,11 +127,13 @@ describe("sharing codes", () => {
       relay({ create }),
     );
     const failed = await sharing.shareCode();
+
     expect(failed.kind).toBe("unreachable");
     expect(userState.syncLane).toEqual({ kind: "computer" });
 
     create.mockResolvedValue({ kind: "created" });
     const shared = await sharing.shareCode();
+
     expect(shared.kind).toBe("shared");
     expect(userState.syncLane).toEqual(
       shared.kind === "shared" ? { code: shared.code, kind: "computer" } : undefined,
@@ -140,6 +145,7 @@ describe("sharing codes", () => {
     const retire = vi.fn<RelayClient["retire"]>();
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ create, retire }));
     const result = await sharing.makeNewCode();
+
     expect(result).toEqual({ kind: "paused", until: 9 });
     expect(sharing.shareFailureCopy({ kind: "paused" })).toBe("paused");
     expect(userState.syncLane).toEqual(COMPUTER);
@@ -150,8 +156,11 @@ describe("sharing codes", () => {
   it("retires the old code after the new one is stored", async () => {
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({}));
     const result = await sharing.makeNewCode();
+
     expect(result.kind).toBe("shared");
+
     const lane = userState.syncLane;
+
     expect(lane?.kind === "computer" && lane.code?.key).not.toBe(OLD_KEY);
     expect(userState.syncPendingRetires).toEqual([]);
   });
@@ -167,11 +176,14 @@ describe("writes that don't land", () => {
       if (name === PROGRESS_KEY) throw new Error("quota");
       setItem(name, value);
     };
+
     expect(await sharing.makeNewCode()).toEqual({ kind: "unreachable" });
     // Only the never-stored new mailbox is retired; the old code was never queued.
     expect(retire).toHaveBeenCalledTimes(1);
+
     const [[retiredId]] = retire.mock.calls;
     const oldId = await mailboxIdFor(OLD_KEY as FollowKey);
+
     expect(retiredId).not.toBe(oldId);
     expect(userState.syncLane).toEqual(COMPUTER);
   });
@@ -182,12 +194,14 @@ describe("stopping", () => {
     const retire = vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "unreachable" });
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
     await sharing.stopSyncing();
+
     expect(userState.syncLane).toBeUndefined();
     expect(userState.state.progress.renown).toBe(3);
     expect(userState.syncPendingRetires).toHaveLength(1);
 
     retire.mockResolvedValue({ kind: "retired" });
     await sharing.retryPendingRetires();
+
     expect(userState.syncPendingRetires).toEqual([]);
   });
 
@@ -197,12 +211,16 @@ describe("stopping", () => {
     retire.mockResolvedValue({ kind: "retired" });
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
     await sharing.makeNewCode();
+
     expect(retire).toHaveBeenCalledTimes(1);
     expect(userState.syncPendingRetires).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(4999);
+
     expect(retire).toHaveBeenCalledTimes(1);
+
     await vi.advanceTimersByTimeAsync(1);
+
     expect(retire).toHaveBeenCalledTimes(2);
     expect(userState.syncPendingRetires).toEqual([]);
 
@@ -219,18 +237,25 @@ describe("stopping", () => {
     const calls = retire.mock.calls.length;
 
     await vi.advanceTimersByTimeAsync(5000);
+
     expect(retire).toHaveBeenCalledTimes(calls + 1);
+
     // The next gap doubles.
     await vi.advanceTimersByTimeAsync(9999);
+
     expect(retire).toHaveBeenCalledTimes(calls + 1);
+
     await vi.advanceTimersByTimeAsync(1);
+
     expect(retire).toHaveBeenCalledTimes(calls + 2);
 
     retire.mockResolvedValue({ kind: "retired" });
     globalThis.dispatchEvent(new Event("online"));
     await vi.advanceTimersByTimeAsync(0);
+
     expect(retire).toHaveBeenCalledTimes(calls + 3);
     expect(userState.syncPendingRetires).toEqual([]);
+
     stop();
   });
 
@@ -244,16 +269,19 @@ describe("stopping", () => {
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
     await sharing.stopSyncing();
     await vi.advanceTimersByTimeAsync(5000);
+
     expect(retire).toHaveBeenCalledTimes(2);
 
     const { progressSync } = await import("#lib/progress/index.js");
     const confirm = vi.spyOn(progressSync, "confirmRetired").mockResolvedValueOnce(false);
     await vi.advanceTimersByTimeAsync(10_000);
+
     expect(retire).toHaveBeenCalledTimes(3);
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(userState.syncPendingRetires).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(20_000);
+
     expect(retire).toHaveBeenCalledTimes(4);
     expect(userState.syncPendingRetires).toEqual([]);
   });
@@ -267,8 +295,11 @@ describe("stopping", () => {
     const { sharing } = await load({ syncLane: COMPUTER }, relay({ retire }));
     await sharing.stopSyncing();
     await vi.advanceTimersByTimeAsync(59_999);
+
     expect(retire).toHaveBeenCalledTimes(1);
+
     await vi.advanceTimersByTimeAsync(1);
+
     expect(retire).toHaveBeenCalledTimes(2);
   });
 
@@ -277,6 +308,7 @@ describe("stopping", () => {
     const retire = vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "refused" });
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
     await sharing.stopSyncing();
+
     expect(userState.syncPendingRetires).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -293,11 +325,13 @@ describe("stopping", () => {
     const [stuck] = userState.syncPendingRetires;
 
     await sharing.makeNewCode();
+
     expect(retire).toHaveBeenCalledTimes(2);
     expect(userState.syncPendingRetires).toEqual([stuck]);
 
     // An attempt leaves the stalled mailbox alone rather than stacking a second request on it.
     await sharing.retryPendingRetires();
+
     expect(retire).toHaveBeenCalledTimes(2);
   });
 
@@ -311,6 +345,7 @@ describe("stopping", () => {
       expect(retire).toHaveBeenCalledTimes(1);
     });
     await vi.advanceTimersByTimeAsync(3000);
+
     expect(await made).toMatchObject({ kind: "shared" });
     expect(userState.syncPendingRetires).toHaveLength(1);
   });
@@ -328,17 +363,22 @@ describe("stopping", () => {
       expect(retire).toHaveBeenCalledTimes(1);
     });
     await sharing.makeNewCode();
+
     expect(retire).toHaveBeenCalledTimes(2);
 
     // The stalled request ending mustn't move the wait the relay asked for on the other code.
     stalled.resolve({ kind: "unreachable" });
     await vi.advanceTimersByTimeAsync(4999);
+
     expect(retire).toHaveBeenCalledTimes(2);
+
     await vi.advanceTimersByTimeAsync(1);
+
     expect(retire).toHaveBeenCalledTimes(3);
     expect(userState.syncPendingRetires).toHaveLength(1);
 
     await vi.advanceTimersByTimeAsync(55_000);
+
     expect(retire).toHaveBeenCalledTimes(4);
     expect(userState.syncPendingRetires).toEqual([]);
     expect(vi.getTimerCount()).toBe(0);
@@ -356,9 +396,11 @@ describe("stopping", () => {
       expect(retire).toHaveBeenCalledTimes(1);
     });
     await sharing.makeNewCode();
+
     expect(userState.syncPendingRetires).toHaveLength(2);
 
     await vi.advanceTimersByTimeAsync(5000);
+
     expect(retire).toHaveBeenCalledTimes(3);
     expect(userState.syncPendingRetires).toHaveLength(1);
   });
@@ -371,12 +413,15 @@ describe("stopping", () => {
     const stop = sharing.keepRetiring();
     await sharing.stopSyncing();
     await vi.advanceTimersByTimeAsync(600_000);
+
     expect(retire).toHaveBeenCalledTimes(1);
 
     document.dispatchEvent(new Event("visibilitychange"));
     await vi.advanceTimersByTimeAsync(0);
+
     expect(retire).toHaveBeenCalledTimes(2);
     expect(userState.syncPendingRetires).toEqual([]);
+
     stop();
   });
 
@@ -391,7 +436,9 @@ describe("stopping", () => {
 
     document.dispatchEvent(new Event("visibilitychange"));
     await vi.advanceTimersByTimeAsync(0);
+
     expect(retire).toHaveBeenCalledTimes(calls);
+
     stop();
   });
 
@@ -401,13 +448,16 @@ describe("stopping", () => {
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
     const { retireStatus } = await import("#lib/sync/retire-status.svelte.js");
     await sharing.makeNewCode();
+
     expect(retireStatus.stuck(userState.syncPendingRetires)).toBe(true);
+
     const [refused] = userState.syncPendingRetires;
 
     retire.mockImplementation((mailboxId) =>
       Promise.resolve({ kind: mailboxId === refused.mailboxId ? "refused" : "unreachable" }),
     );
     await sharing.makeNewCode();
+
     expect(userState.syncPendingRetires).toHaveLength(2);
     expect(retireStatus.stuck(userState.syncPendingRetires)).toBe(false);
   });
@@ -419,9 +469,11 @@ describe("stopping", () => {
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
     const { retireStatus } = await import("#lib/sync/retire-status.svelte.js");
     await sharing.stopSyncing();
+
     expect(retireStatus.stuck(userState.syncPendingRetires)).toBe(true);
 
     await sharing.retryPendingRetires();
+
     expect(retireStatus.stuck(userState.syncPendingRetires)).toBe(false);
   });
 
@@ -434,10 +486,13 @@ describe("stopping", () => {
     await sharing.stopSyncing();
     const stop = sharing.keepRetiring();
     await vi.advanceTimersByTimeAsync(0);
+
     expect(retire).toHaveBeenCalledTimes(2);
+
     stop();
     answer.resolve({ kind: "unreachable" });
     await vi.advanceTimersByTimeAsync(0);
+
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -447,6 +502,7 @@ describe("stopping", () => {
     const { sharing } = await load({ syncLane: COMPUTER }, relay({ retire }));
     const stop = sharing.keepRetiring();
     await vi.advanceTimersByTimeAsync(0);
+
     expect(retire).not.toHaveBeenCalled();
 
     // The other tab stopped syncing & queued the old code's retire.
@@ -465,14 +521,19 @@ describe("stopping", () => {
     localStorage.setItem(PROGRESS_KEY, newValue);
     globalThis.dispatchEvent(new StorageEvent("storage", { key: PROGRESS_KEY, newValue }));
     await vi.advanceTimersByTimeAsync(0);
+
     expect(retire).toHaveBeenCalledTimes(1);
 
     // Its own backoff keeps going from here, & the same retire doesn't wake it again.
     globalThis.dispatchEvent(new StorageEvent("storage", { key: PROGRESS_KEY, newValue }));
     await vi.advanceTimersByTimeAsync(0);
+
     expect(retire).toHaveBeenCalledTimes(1);
+
     await vi.advanceTimersByTimeAsync(5000);
+
     expect(retire).toHaveBeenCalledTimes(2);
+
     stop();
   });
 
@@ -483,6 +544,7 @@ describe("stopping", () => {
       relay({ retire }),
     );
     await sharing.stopSyncing();
+
     expect(userState.syncLane).toBeUndefined();
     expect(retire).not.toHaveBeenCalled();
   });
@@ -505,6 +567,7 @@ describe("following a code", () => {
     const read = vi.fn<RelayClient["read"]>().mockResolvedValue({ kind: "unreachable" });
     const { sharing, userState } = await load({}, relay({ read }));
     const before = localStorage.getItem(PROGRESS_KEY);
+
     expect(await sharing.followCode(key)).toEqual({ kind: "unreachable" });
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
     expect(userState.syncLane).toBeUndefined();
@@ -517,6 +580,7 @@ describe("following a code", () => {
       .mockResolvedValueOnce({ kind: "empty" })
       .mockResolvedValueOnce({ kind: "retired" });
     const { sharing, userState } = await load({}, relay({ read }));
+
     expect(await sharing.followCode(key)).toEqual({ kind: "empty" });
     expect(await sharing.followCode(key)).toEqual({ kind: "retired" });
     expect(userState.syncLane).toBeUndefined();
@@ -539,6 +603,7 @@ describe("following a code", () => {
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
 
     const switched = await sharing.switchCode(key);
+
     expect(switched.kind).toBe("applied");
     expect(userState.syncLane).toEqual({ key, kind: "following" });
     expect(userState.state.progress.renown).toBe(3);
@@ -552,13 +617,16 @@ describe("following a code", () => {
     const read = vi.fn<RelayClient["read"]>().mockResolvedValue(await envelopeRead(key, save));
     const { sharing, userState } = await load({}, relay({ read }));
     const outcome = await sharing.followCode(key);
+
     expect(outcome.kind).toBe("applied");
     expect(userState.syncLane).toEqual({ key, kind: "following" });
     expect(userState.state.progress.renown).toBe(0);
     expect(userState.state.lastImport?.playerName).toBe("Robin");
+
     const stored = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "null") as {
       local: unknown;
     };
+
     // The receipt lands in that same write, so the receiver doesn't apply this envelope again.
     expect(stored.local).toEqual({
       syncFreshness: { gaps: [], modified: 1_700_000_000_000 },
@@ -589,6 +657,7 @@ describe("following a code", () => {
     // A slow relay must not let hydration's auto-save look like a cancelled follow's write.
     await vi.advanceTimersByTimeAsync(PERSIST_DEBOUNCE_MS);
     pendingRead.resolve(response);
+
     expect(await following).toEqual({ kind: "unreachable" });
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
     expect(userState.syncLane).toBeUndefined();
@@ -600,6 +669,7 @@ describe("following a code", () => {
       .fn<RelayClient["read"]>()
       .mockResolvedValue(await envelopeRead(key, new Uint8Array([1, 2, 3])));
     const { sharing, userState } = await load({}, relay({ read }));
+
     expect(await sharing.followCode(key)).toEqual({ kind: "unreadable" });
     expect(userState.syncLane).toBeUndefined();
   });

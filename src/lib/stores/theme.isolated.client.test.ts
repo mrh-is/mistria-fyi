@@ -47,6 +47,7 @@ describe("theme store", () => {
 
   it("follows OS theme changes in system mode", async () => {
     const theme = await loadStore();
+
     expect(theme.resolved).toBe("light");
 
     query.flip(true);

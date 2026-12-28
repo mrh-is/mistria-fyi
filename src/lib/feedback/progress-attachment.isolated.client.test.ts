@@ -29,6 +29,7 @@ it("projects a newer build’s raw backup without publishing its unclassified fi
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
   const backup = JSON.parse(userState.exportBackup()) as { progress: Record<string, unknown> };
+
   expect(backup.progress).toEqual(progress);
   expect(progressAttachment(backup.progress)).toEqual({
     almanac: ["future_game_item"],

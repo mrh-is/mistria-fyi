@@ -32,6 +32,7 @@ describe("forEachItem", () => {
     const fiddle = makeFiddle({ items: undefined });
     const calls: unknown[][] = [];
     forEachItem(fiddle, (...args) => calls.push(args));
+
     expect(calls).toHaveLength(0);
   });
 
@@ -39,6 +40,7 @@ describe("forEachItem", () => {
     const fiddle = makeFiddle({ items: {} });
     const calls: unknown[][] = [];
     forEachItem(fiddle, (...args) => calls.push(args));
+
     expect(calls).toHaveLength(0);
   });
 
@@ -55,6 +57,7 @@ describe("forEachItem", () => {
     });
     const ids: string[] = [];
     forEachItem(fiddle, (itemId) => ids.push(itemId));
+
     expect(ids).toEqual(["table"]);
   });
 
@@ -71,6 +74,7 @@ describe("forEachItem", () => {
     });
     const ids: string[] = [];
     forEachItem(fiddle, (itemId) => ids.push(itemId));
+
     expect(ids).toEqual(["valid_item"]);
   });
 
@@ -88,6 +92,7 @@ describe("forEachItem", () => {
     });
     const ids: string[] = [];
     forEachItem(fiddle, (itemId) => ids.push(itemId));
+
     expect(ids).toEqual(["valid_item"]);
   });
 
@@ -106,6 +111,7 @@ describe("forEachItem", () => {
     forEachItem(fiddle, (itemId, item, topCat, subCat) =>
       calls.push([itemId, item, topCat, subCat]),
     );
+
     expect(calls).toHaveLength(1);
     expect(calls[0]).toEqual(["wooden_chair", itemRecord, "furniture", "seating"]);
   });
@@ -124,6 +130,7 @@ describe("forEachItem", () => {
     });
     const calls: string[] = [];
     forEachItem(fiddle, (itemId) => calls.push(itemId));
+
     expect(calls).toEqual(["chair", "desk", "carrot"]);
   });
 });
@@ -192,6 +199,7 @@ describe("forEachQuest", () => {
     const fiddle = makeFiddle({ quests: undefined });
     const calls: unknown[][] = [];
     forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (...args) => calls.push(args));
+
     expect(calls).toHaveLength(0);
   });
 
@@ -201,6 +209,7 @@ describe("forEachQuest", () => {
     });
     const calls: unknown[][] = [];
     forEachQuest(fiddle, [], (...args) => calls.push(args));
+
     expect(calls).toHaveLength(0);
   });
 
@@ -215,6 +224,7 @@ describe("forEachQuest", () => {
     });
     const ids: string[] = [];
     forEachQuest(fiddle, ["fetch_quests"], (_type, questId) => ids.push(questId));
+
     expect(ids).toEqual(["real_quest"]);
   });
 
@@ -229,6 +239,7 @@ describe("forEachQuest", () => {
     });
     const ids: string[] = [];
     forEachQuest(fiddle, ["fetch_quests"], (_type, questId) => ids.push(questId));
+
     expect(ids).toEqual(["valid_quest"]);
   });
 
@@ -243,6 +254,7 @@ describe("forEachQuest", () => {
     });
     const calls: [string, string, Record<string, unknown>][] = [];
     forEachQuest(fiddle, ["fetch_quests"], (type, id, quest) => calls.push([type, id, quest]));
+
     expect(calls).toHaveLength(1);
     expect(calls[0]).toEqual(["fetch_quests", "fetch_apples", questRecord]);
   });
@@ -257,6 +269,7 @@ describe("forEachQuest", () => {
     });
     const types: string[] = [];
     forEachQuest(fiddle, ["fetch_quests", "story_quests"], (type) => types.push(type));
+
     expect(types).toEqual(["fetch_quests", "story_quests"]);
   });
 
@@ -264,6 +277,7 @@ describe("forEachQuest", () => {
     const fiddle = makeFiddle({ quests: {} });
     const calls: unknown[][] = [];
     forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (...args) => calls.push(args));
+
     expect(calls).toHaveLength(0);
   });
 });
@@ -366,6 +380,7 @@ describe("forEachStockEntry", () => {
   it("does nothing without stores", () => {
     const onEntry = vi.fn();
     forEachStockEntry(makeFiddle(), onEntry);
+
     expect(onEntry).not.toHaveBeenCalled();
   });
 });

@@ -32,6 +32,7 @@ describe("reviewed game facts against installed assets", () => {
       join(requireGameAssetsDir(), "gml", "objects", "obj_horse_statue.gml"),
       "utf8",
     );
+
     expect(gml).toContain(`ARI.modify_essence(-${String(HORSE_STATUE_ESSENCE_COST)})`);
     expect(gml).toContain('create_default_mount("mistmare")');
   });
@@ -41,6 +42,7 @@ describe("reviewed game facts against installed assets", () => {
       join(requireGameAssetsDir(), "gml", "objects", "obj_horse_statue.gml"),
       "utf8",
     );
+
     // `extractMount` names the Mistmare as each perk's prerequisite on the strength of this gate.
     expect(gml).toMatch(
       /ShrineMenuVariant\.Horse\);\s*\},\s*function\(\) \{\s*return ARI\.mount != undefined;/,
@@ -52,6 +54,7 @@ describe("reviewed game facts against installed assets", () => {
     const horse = (data.ranching as Record<string, Record<string, Record<string, unknown>>>).animals
       .horse;
     (horse.variants as Record<string, Record<string, unknown>>).mistmare.acquirable = true;
+
     expect(() => {
       validateReviewedGameFacts(data);
     }).toThrow("mount appearance");
@@ -60,6 +63,7 @@ describe("reviewed game facts against installed assets", () => {
   it("fails when a reviewed target disappears", () => {
     const data = installedFacts();
     delete (data.stores as Record<string, unknown>).darcy;
+
     expect(() => {
       validateReviewedGameFacts(data);
     }).toThrow("Missing reviewed store gate target");
@@ -70,6 +74,7 @@ describe("reviewed game facts against installed assets", () => {
     (data.stores as Record<string, Record<string, unknown>>).darcy.requirements = {
       completed_quest: "repair_the_bridge",
     };
+
     expect(() => {
       validateReviewedGameFacts(data);
     }).toThrow("Obsolete reviewed store gate entry");
@@ -96,6 +101,7 @@ describe("reviewed game facts against installed assets", () => {
       } else {
         misc.wedding_assets = ["head_flower_hat"];
       }
+
       expect(() => {
         assembleTrackerData(data, createAssetsLocalizer(requireGameAssetsDir()), {
           version: CURRENT_GAME_VERSION,
@@ -108,6 +114,7 @@ describe("reviewed game facts against installed assets", () => {
     const data = installedFacts();
     const legendary = (data.chicken_statue as Record<string, Record<string, unknown[]>>).legendary;
     legendary.large_roll.push({ item: "gold_chest" });
+
     expect(() => {
       assembleTrackerData(data, createAssetsLocalizer(requireGameAssetsDir()), {
         version: CURRENT_GAME_VERSION,

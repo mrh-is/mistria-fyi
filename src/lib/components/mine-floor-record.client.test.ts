@@ -18,7 +18,9 @@ describe("MineFloorRecord", () => {
     const progress = view.container.querySelectorAll("[data-mine-biome-progress]");
 
     expect(segments).toHaveLength(3);
+
     for (const segment of segments) expect(segment).toHaveStyle("width: 33.33333333333333%");
+
     expect([...progress].map((segment) => (segment as HTMLElement).style.width)).toEqual([
       "100%",
       "5%",
@@ -40,6 +42,7 @@ describe("MineFloorRecord", () => {
     { biome: "Deep Earth", floor: 60 },
   ])("names $biome at floor $floor", ({ biome, floor }) => {
     const view = render(MineFloorRecordHarness, { biomes, initialFloor: floor });
+
     expect(view.getByText(biome)).toBeInTheDocument();
     expect(view.getByRole("group", { name: `Mine floor, ${floor} of 60` })).toBeInTheDocument();
   });
@@ -47,16 +50,19 @@ describe("MineFloorRecord", () => {
   it("clamps direct edits and ignores empty or invalid values", async () => {
     const view = render(MineFloorRecordHarness, { biomes, initialFloor: 10 });
     const input = view.getByRole("spinbutton", { name: "Mine floor" });
+
     expect(input).toHaveAttribute("min", "0");
     expect(input).toHaveAttribute("max", "60");
 
     await fireEvent.input(input, { target: { value: "100" } });
     await fireEvent.change(input);
+
     expect(input).toHaveValue(60);
     expect(view.getByRole("button", { name: "Go down one floor" })).toBeDisabled();
 
     await fireEvent.input(input, { target: { value: "" } });
     await fireEvent.change(input);
+
     expect(input).toHaveValue(60);
   });
 
@@ -71,7 +77,9 @@ describe("MineFloorRecord", () => {
       "data-compact",
       "true",
     );
+
     await fireEvent.click(down);
+
     expect(view.getByRole("group", { name: "Mine floor, 1 of 60" })).toBeInTheDocument();
   });
 });

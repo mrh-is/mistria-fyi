@@ -41,6 +41,7 @@ describe("extractAnimals", () => {
 
   it("returns empty record when ranching data is absent", () => {
     const fiddle = makeFiddle();
+
     expect(extractAnimals(fiddle)).toEqual({});
   });
 
@@ -112,6 +113,7 @@ describe("extractAnimals", () => {
     });
 
     const result = extractAnimals(fiddle);
+
     expect(result).toEqual({
       cow: {
         cosmetics: {},
@@ -141,6 +143,7 @@ describe("extractAnimals", () => {
     });
 
     const result = extractAnimals(fiddle);
+
     expect(result).toEqual({
       sheep: {
         cosmetics: {},

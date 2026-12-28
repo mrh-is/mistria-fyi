@@ -55,7 +55,9 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
   try {
     const url = await mf.ready;
     origin = url.origin;
+
     expect(await relay.create(mailboxId, token, "valid")).toEqual({ kind: "created" });
+
     const upgrade = () =>
       mf.dispatchFetch(`${TEST_ORIGIN}/v1/mailboxes/${mailboxId}`, {
         headers: { ...headers, Upgrade: "websocket" },
@@ -63,7 +65,9 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
     await Promise.all(
       Array.from({ length: 20 }, async () => {
         const response = await upgrade();
+
         expect(response.status).toBe(101);
+
         const socket = response.webSocket;
         if (!socket) throw new Error("Missing follower socket");
         socket.accept();
@@ -71,7 +75,9 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
       }),
     );
     const full = await upgrade();
+
     expect(full.status).toBe(429);
+
     await full.text();
 
     userState.loadFromStorage();
@@ -87,8 +93,10 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
       }),
     );
     userState.loadFromStorage();
+
     expect(userState.syncLane).toEqual({ key, kind: "following" });
     expect(userState.syncBlocked).toBe(false);
+
     receiver.start();
     await vi.waitFor(
       () => {
@@ -97,6 +105,7 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
       },
       { timeout: 2000 },
     );
+
     expect(read).toHaveBeenCalledExactlyOnceWith(mailboxId);
 
     const [slot] = occupied;
@@ -111,10 +120,13 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
       },
       { timeout: 8000 },
     );
+
     expect(await relay.retire(mailboxId, token)).toEqual({ kind: "retired" });
+
     await vi.waitFor(() => {
       expect(receiver.status).toEqual({ kind: "retired" });
     });
+
     expect(read).toHaveBeenCalledTimes(2);
   } finally {
     receiver.stop();

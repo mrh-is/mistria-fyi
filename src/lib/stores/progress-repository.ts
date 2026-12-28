@@ -74,17 +74,6 @@ export function createDefaultPreferences(): SerializedPreferences {
 
 /** How a write treats a value another tab stored since this one last read it. */
 type WriteIntent =
-  | (ManualImport & {
-      kind: "merge";
-      progress: ProgressState;
-      sequence: number;
-      settle: (outcome: ManualImportOutcome) => void;
-    })
-  | (StagedLaneStart & {
-      /** Built aside from live state, which takes it only once it's stored (see `startSyncLane`). */
-      guard: () => boolean;
-      kind: "staged";
-    })
   | {
       chooseManual?: boolean;
       /** Removes the receipt from whichever `local` section the write keeps. */
@@ -110,7 +99,18 @@ type WriteIntent =
       request: SyncApplyRequest;
       /** Reports what the write did; left unset, the store was blocked before it could look. */
       settle: (outcome: SyncApplyOutcome) => void;
-    };
+    }
+  | (ManualImport & {
+      kind: "merge";
+      progress: ProgressState;
+      sequence: number;
+      settle: (outcome: ManualImportOutcome) => void;
+    })
+  | (StagedLaneStart & {
+      /** Built aside from live state, which takes it only once it's stored (see `startSyncLane`). */
+      guard: () => boolean;
+      kind: "staged";
+    });
 
 interface ReplaceOptions {
   chooseManual?: boolean;

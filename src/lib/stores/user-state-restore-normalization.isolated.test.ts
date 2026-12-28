@@ -178,6 +178,7 @@ function expectUnknownIdsRetained(store: {
   ]) {
     expect(written.progress[field], field).toHaveProperty(UNKNOWN_ID);
   }
+
   expect(written.progress.animals).toHaveProperty(
     [knownAnimal.animalId],
     expect.arrayContaining([UNKNOWN_ID]),
@@ -232,6 +233,7 @@ describe("stored preferences", () => {
       );
       const { userState } = await import("#lib/stores/user-state.svelte.js");
       userState.loadFromStorage();
+
       expect(userState.state.everythingGrouping).toBe(
         everythingGrouping === "source" ? "source" : "category",
       );
@@ -280,6 +282,7 @@ describe("persisted-state normalization", () => {
     expect(userState.state.progress.villagerRelationships).not.toHaveProperty(
       known.villagerWithInvalidData,
     );
+
     expectUnknownIdsRetained(userState);
   });
 
@@ -287,7 +290,9 @@ describe("persisted-state normalization", () => {
     const { userState } = await import("#lib/stores/user-state.svelte.js");
 
     expect(userState.restoreBackup(buildStoredState())).toEqual({ ok: true });
+
     expectUnknownIdsRetained(userState);
+
     expect(userState.state.progress.almanac).toContain(known.almanac);
     expect((userState.state.progress.questStates as Record<string, string>)[known.quest]).toBe(
       "completed",

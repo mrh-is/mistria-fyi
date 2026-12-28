@@ -1,4 +1,3 @@
-import Root from "./toggle.svelte";
 export {
   type ToggleSize,
   type ToggleVariant,
@@ -6,8 +5,4 @@ export {
   type ToggleVariants,
 } from "./toggle.svelte";
 
-export {
-  Root,
-  //
-  Root as Toggle,
-};
+export { default as Root, default as Toggle } from "./toggle.svelte";

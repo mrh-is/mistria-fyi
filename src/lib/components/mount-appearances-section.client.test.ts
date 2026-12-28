@@ -37,8 +37,10 @@ describe("MountAppearancesSection", () => {
         name: `${getName("ui", "mount", "en")}, 0 of ${total} completed`,
       }),
     ).toHaveAttribute("aria-expanded", "true");
+
     for (const name of ["Appearances", "Perks"]) {
       const heading = screen.getByRole("heading", { level: 3, name });
+
       expect(
         within(heading).getByRole("button", { name: `${name}, 0 of 3 completed` }),
       ).toHaveAttribute("aria-expanded", "false");
@@ -49,6 +51,7 @@ describe("MountAppearancesSection", () => {
         screen.getByRole("button", { name: `Check ${getName("mount", id, "en")}` }),
       ).toBeTruthy();
     }
+
     expect(screen.queryByRole("button", { name: "Check Horsepower" })).toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Perks, 0 of 3 completed" }));
@@ -65,12 +68,14 @@ describe("MountAppearancesSection", () => {
     const name = getName("perks", horsepower, "en");
 
     await fireEvent.click(screen.getByRole("button", { name: `Check ${name}` }));
+
     expect(userState.state.progress.unlockedPerks.has(horsepower)).toBe(true);
     expect(screen.getByRole("button", { name: "Perks, 1 of 3 completed" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mount, 1 of 6 completed" })).toBeTruthy();
 
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Completed" }));
     await fireEvent.click(await screen.findByRole("button", { name: `Uncheck ${name}` }));
+
     expect(userState.state.progress.unlockedPerks.has(horsepower)).toBe(false);
     expect(screen.getByRole("button", { name: "Perks, 0 of 3 completed" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mount, 0 of 6 completed" })).toBeTruthy();

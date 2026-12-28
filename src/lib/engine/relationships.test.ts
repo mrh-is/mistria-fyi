@@ -74,6 +74,7 @@ describe("applyEngagementCascade", () => {
     (partner) => {
       const input = rels({ adeline: partner, balor: "romantic", celine: "undecided" });
       applyEngagementCascade(input, false);
+
       expect(input).toEqual({ adeline: partner, balor: "platonic", celine: "undecided" });
     },
   );
@@ -81,6 +82,7 @@ describe("applyEngagementCascade", () => {
   it("preserves dating when break-ups are disabled", () => {
     const input = rels({ adeline: "married", balor: "romantic" });
     applyEngagementCascade(input, true);
+
     expect(input).toEqual({ adeline: "married", balor: "romantic" });
   });
 
@@ -105,6 +107,7 @@ describe("relationshipPresentation", () => {
         relationship: "undecided",
         villagerId,
       });
+
       expect(presentation.actions).toEqual(
         breakUpsDisabled ? ["platonic", "romantic"] : ["platonic"],
       );
@@ -267,6 +270,7 @@ describe("mergeHousehold", () => {
         villagerRelationships: rels({ adeline: "married", celine: "romantic" }),
       },
     );
+
     expect(result.villagerRelationships).toEqual({
       adeline: "married",
       balor: "romantic",
@@ -287,6 +291,7 @@ describe("mergeHousehold", () => {
       breakUpsDisabled: true,
       villagerRelationships: rels({ adeline: "married", balor: "romantic" }),
     };
+
     expect(mergeHousehold(local, incoming)).toMatchObject({
       conflicts: [],
       villagerRelationships: { balor: "romantic" },
@@ -306,6 +311,7 @@ describe("mergeHousehold", () => {
       },
       { breakUpsDisabled: false },
     );
+
     expect(result.villagerRelationships).toEqual({ adeline: "proposed", balor: "platonic" });
     expect(result.counts.breakUpsDisabled).toBe(1);
   });

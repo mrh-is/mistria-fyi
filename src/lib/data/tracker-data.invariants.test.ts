@@ -76,6 +76,7 @@ describe("non-empty collections", () => {
 
   it("orders mine seals by floor, each inside the mines & broken by a tracked quest", () => {
     const { seals } = trackerData.mines;
+
     expect(seals.map(({ floor, id }) => [id, floor])).toEqual([
       ["water", 20],
       ["earth", 40],
@@ -84,6 +85,7 @@ describe("non-empty collections", () => {
       ["priestess", 90],
       ["final", 100],
     ]);
+
     const quests = new Set(Object.values(trackerData.quests).flatMap((kind) => Object.keys(kind)));
     for (const { questId } of seals) expect(quests).toContain(questId);
   });
@@ -121,6 +123,7 @@ describe("non-empty collections", () => {
     for (const questType of recordValues(trackerData.quests)) {
       totalQuests += recordKeys(questType).length;
     }
+
     expect(totalQuests).toBeGreaterThan(0);
   });
 });
@@ -172,6 +175,7 @@ describe("source integrity", () => {
         missing.push(id);
       }
     }
+
     expect(missing, `Items without sources: ${missing.join(", ")}`).toEqual([]);
   });
 
@@ -182,6 +186,7 @@ describe("source integrity", () => {
         missing.push(id);
       }
     }
+
     expect(missing, `Recipes without sources: ${missing.join(", ")}`).toEqual([]);
   });
 
@@ -192,6 +197,7 @@ describe("source integrity", () => {
         missing.push(id);
       }
     }
+
     expect(missing, `Cosmetics without sources: ${missing.join(", ")}`).toEqual([]);
   });
 
@@ -202,6 +208,7 @@ describe("source integrity", () => {
         withSources.push(id);
       }
     }
+
     expect(withSources.length).toBeGreaterThan(0);
   });
 });
@@ -226,6 +233,7 @@ describe("reference integrity", () => {
         }
       }
     }
+
     expect(invalid, `Invalid almanac item refs: ${invalid.join(", ")}`).toEqual([]);
   });
 
@@ -240,6 +248,7 @@ describe("reference integrity", () => {
         }
       }
     }
+
     expect(invalid, `Invalid museum item refs: ${invalid.join(", ")}`).toEqual([]);
   });
 
@@ -252,6 +261,7 @@ describe("reference integrity", () => {
         }
       }
     }
+
     expect(invalid, `Invalid store refs: ${invalid.join(", ")}`).toEqual([]);
   });
 
@@ -268,6 +278,7 @@ describe("reference integrity", () => {
         }
       }
     }
+
     expect(invalid, `Invalid Villager refs in item sources: ${invalid.join(", ")}`).toEqual([]);
   });
 
@@ -281,6 +292,7 @@ describe("reference integrity", () => {
         invalid.push(`${id} → ${quest.itemId}`);
       }
     }
+
     expect(invalid, `Fetch quests referencing missing items: ${invalid.join(", ")}`).toEqual([]);
   });
 
@@ -291,6 +303,7 @@ describe("reference integrity", () => {
         invalid.push(`${id} → ${quest.villager}`);
       }
     }
+
     expect(invalid, `Heart quests referencing missing Villagers: ${invalid.join(", ")}`).toEqual(
       [],
     );
@@ -303,6 +316,7 @@ describe("reference integrity", () => {
         invalid.push(`${id} → ${quest.recipeId}`);
       }
     }
+
     expect(invalid, `Cooking quests referencing missing recipes: ${invalid.join(", ")}`).toEqual(
       [],
     );
@@ -315,21 +329,25 @@ describe("reference integrity", () => {
 describe("no duplicate IDs", () => {
   it("no duplicate item IDs", () => {
     const ids = recordKeys(trackerData.items);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
   it("no duplicate Villager IDs", () => {
     const ids = recordKeys(trackerData.villagers);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
   it("no duplicate recipe IDs", () => {
     const ids = recordKeys(trackerData.recipes);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
   it("no duplicate cosmetic IDs", () => {
     const ids = recordKeys(trackerData.cosmetics);
+
     expect(ids).toHaveLength(new Set(ids).size);
   });
 
@@ -339,6 +357,7 @@ describe("no duplicate IDs", () => {
       allIds.push(...recordKeys(questType));
     }
     const dupes = allIds.filter((id, i) => allIds.indexOf(id) !== i);
+
     expect(dupes, `Duplicate quest IDs: ${dupes.join(", ")}`).toEqual([]);
   });
 
@@ -346,6 +365,7 @@ describe("no duplicate IDs", () => {
     for (const [catId, cat] of recordEntries(trackerData.almanac)) {
       const canonicalIds = cat.items.map((entry) => entry.itemIds[0]);
       const dupes = canonicalIds.filter((id, i) => canonicalIds.indexOf(id) !== i);
+
       expect(dupes, `Duplicate canonical IDs in almanac/${catId}: ${dupes.join(", ")}`).toEqual([]);
     }
   });
@@ -354,6 +374,7 @@ describe("no duplicate IDs", () => {
     for (const [wingId, wing] of recordEntries(trackerData.museum)) {
       for (const [setId, set] of recordEntries(wing.sets)) {
         const dupes = set.items.filter((id, i) => set.items.indexOf(id) !== i);
+
         expect(dupes, `Duplicate items in museum/${wingId}/${setId}: ${dupes.join(", ")}`).toEqual(
           [],
         );
@@ -367,6 +388,7 @@ describe("no duplicate IDs", () => {
 describe("town ranks", () => {
   it("has a reward for every level through the final rank", () => {
     const { rewards, townRanks } = trackerData.renown;
+
     expect(rewards).toHaveLength(townRanks.at(-1)?.levels.end ?? 0);
   });
 

@@ -21,6 +21,7 @@ async function renderData(): Promise<void> {
 describe("Data's sync card", () => {
   it("appears on the Data page", async () => {
     await renderData();
+
     expect(screen.getByRole("heading", { name: "Save file sync" })).toBeVisible();
     expect(
       screen.getByRole("button", { name: (name) => name.includes("Import from save file") }),

@@ -35,16 +35,23 @@ const finishRowLeaving = async () => {
 it("opens incomplete categories, supports collapse, and resets after a fresh mount", async () => {
   const view = renderWithFeedback(CompletionLists, { categories: ["almanac"] });
   const trigger = view.getByRole("button", { name: "Almanac" });
+
   expect(trigger.querySelector(".font-data")).not.toBeNull();
   expect(trigger).toHaveAttribute("aria-expanded", "true");
+
   await fireEvent.click(trigger);
+
   expect(trigger).toHaveAttribute("aria-expanded", "false");
   expect(view.queryByRole("button", { name: /^Artifacts,/ })).not.toBeInTheDocument();
+
   await fireEvent.click(trigger);
+
   expect(trigger).toHaveAttribute("aria-expanded", "true");
+
   await fireEvent.click(trigger);
   view.unmount();
   const fresh = renderWithFeedback(CompletionLists, { categories: ["almanac"] });
+
   expect(fresh.getByRole("button", { name: "Almanac" })).toHaveAttribute("aria-expanded", "true");
 });
 
@@ -56,25 +63,35 @@ it("gathers complete sections into the completed list and moves a reopened secti
   await tick();
 
   const completed = view.getByTestId("everything-completed");
+
   // One completed item doesn't finish an almanac section or create an empty completed category.
   expect(within(completed).queryByRole("button", { name: "Almanac" })).not.toBeInTheDocument();
+
   const finishedMines = within(completed).getByRole("button", { name: "Mines" });
+
   expect(finishedMines).toHaveAttribute("aria-expanded", "false");
+
   const activeMines = view
     .getAllByRole("button", { name: "Mines" })
     .find((button) => !completed.contains(button));
+
   expect(activeMines).toHaveAttribute("aria-expanded", "true");
   expect(view.getAllByRole("button", { name: "Renown" })).toHaveLength(1);
   expect(completed.contains(view.getByRole("button", { name: "Renown" }))).toBe(true);
 
   await fireEvent.click(finishedMines);
+
   expect(within(completed).getByRole("button", { name: /^Magic Spells,/ })).toBeInTheDocument();
   expect(within(completed).queryByText(/Current floor/)).not.toBeInTheDocument();
+
   userState.toggleSpell(Object.keys(trackerData.mines.spells)[0] as SpellId);
   await finishRowLeaving();
+
   expect(within(completed).queryByRole("button", { name: "Mines" })).not.toBeInTheDocument();
   expect(view.getByRole("button", { name: /^Magic Spells,/ })).toBeInTheDocument();
+
   await tick();
+
   expect(toolbarState.hasAlmanacFilters).toBe(true);
 });
 
@@ -82,22 +99,31 @@ it("partitions compact skill records only after both their level and perks are f
   const id = Object.keys(trackerData.skills)[0] as SkillId;
   const name = getName("skills", id, "en");
   const perks = perksOfSkill(id);
+
   expect(perks.length).toBeGreaterThan(0);
+
   userState.setSkillLevel(id, MAX_SKILL_LEVEL);
   const view = renderWithFeedback(CompletionLists, { categories: ["skills"] });
   const completed = view.getByTestId("everything-completed");
+
   expect(within(completed).queryByRole("button", { name: "Skills" })).not.toBeInTheDocument();
+
   for (const perk of perks) userState.togglePerk(perk);
   await finishRowLeaving();
   const finishedSkills = within(completed).getByRole("button", { name: "Skills" });
+
   expect(finishedSkills).toHaveAttribute("aria-expanded", "false");
+
   await fireEvent.click(finishedSkills);
+
   expect(within(completed).getAllByRole("listitem")).toHaveLength(1);
   expect(
     within(within(completed).getByRole("listitem")).getByText(name, { exact: true }),
   ).toBeInTheDocument();
+
   userState.togglePerk(perks[0]);
   await finishRowLeaving();
+
   expect(within(completed).queryByRole("button", { name: "Skills" })).not.toBeInTheDocument();
   expect(
     within(view.getByRole("list", { name: "Skills ledger" })).getByText(name, {
@@ -115,6 +141,7 @@ const nextFrame = () =>
 
 const expectFocusOnRenderedTrigger = () => {
   const active = document.activeElement;
+
   expect(active?.matches("button[data-section-trigger]")).toBe(true);
   expect(active?.closest("[hidden]")).toBeNull();
 };
@@ -145,9 +172,13 @@ describe("while a section changes lists", () => {
     await nextFrame();
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
     await tick();
+
     expect(section.hidden).toBe(false);
+
     await finishRowLeaving();
+
     expect(section.hidden).toBe(true);
+
     expectFocusOnRenderedTrigger();
   });
 
@@ -157,15 +188,19 @@ describe("while a section changes lists", () => {
     await fireEvent.click(row);
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
     await tick();
+
     expect(view.getAllByRole("button", { name: /^Magic Spells,/ })).toHaveLength(1);
     expect(section.hidden).toBe(false);
+
     await finishRowLeaving();
+
     expect(section.hidden).toBe(true);
     expect(
       within(view.getByTestId("everything-completed")).getByRole("button", {
         name: "Mines",
       }),
     ).toBeInTheDocument();
+
     expectFocusOnRenderedTrigger();
   });
 
@@ -174,10 +209,13 @@ describe("while a section changes lists", () => {
     const view = renderWithFeedback(CompletionLists, { categories: ["renown"] });
     await tick();
     const completed = view.getByTestId("everything-completed");
+
     expect(within(completed).getByRole("button", { name: "Renown" })).toBeInTheDocument();
+
     userState.resetProgress();
     await tick();
     await tick();
+
     expect(within(completed).queryByRole("button", { name: "Renown" })).toBeNull();
     expect(view.getByRole("button", { name: "Renown" })).toBeInTheDocument();
   });
@@ -189,7 +227,9 @@ describe("while a section changes lists", () => {
     input.focus();
     userState.setMineFloor(getMaxMineFloor());
     await finishRowLeaving();
+
     expect(input.isConnected).toBe(false);
+
     expectFocusOnRenderedTrigger();
   });
 });
@@ -235,10 +275,13 @@ describe("locked quest sections", () => {
     await fireEvent.click(within(outstanding).getByRole("button", { name: "Not now" }));
     await fireEvent.click(within(outstanding).getByRole("button", { name: "Reveal spoiler" }));
     await tick();
+
     expect(within(outstanding).queryByRole("button", { name: /^Crown Requests,/ })).toBeNull();
+
     const completed = view.getByTestId("everything-completed");
     await fireEvent.click(within(completed).getByRole("button", { name: "Quests" }));
     await tick();
+
     expect(within(completed).getByRole("button", { name: /^Crown Requests,/ })).toBeInTheDocument();
   });
 
@@ -246,6 +289,7 @@ describe("locked quest sections", () => {
     const { finished } = await renderFinishedQuests();
     const group = finished.closest("section");
     if (!group) throw new Error("Quests has no group");
+
     expect(within(group).queryByRole("button", { name: "Reveal spoiler" })).toBeNull();
     expect(
       within(group).getByRole("button", { name: (name) => name.startsWith("Fetch quests") }),
@@ -260,6 +304,7 @@ describe("locked quest sections", () => {
       ?.closest("section");
     if (!outstanding) throw new Error("Quests has no outstanding group");
     await fireEvent.click(within(outstanding).getByRole("button", { name: "Not now" }));
+
     expect(within(outstanding).getAllByRole("button", { name: "Reveal spoiler" })).toHaveLength(1);
     expect(
       within(outstanding).queryByRole("button", {

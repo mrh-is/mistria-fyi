@@ -74,7 +74,9 @@ describe("withBarePathStubs", () => {
     };
 
     const adapter = withBarePathStubs(inner, projectDirectory);
+
     expect(adapter.name).toBe("inner");
+
     await adapter.adapt(fakeBuilder());
 
     expect(seenByAdapter).toBe(renderRedirectsFile());

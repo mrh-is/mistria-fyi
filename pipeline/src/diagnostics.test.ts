@@ -24,6 +24,7 @@ describe("pipeline diagnostics", () => {
   it("rejects an unreviewed diagnostic", () => {
     const diagnostics = new PipelineDiagnostics();
     diagnostics.add(diagnostic);
+
     expect(() => {
       diagnostics.validate();
     }).toThrow(/biome-less-forageable.*test/);
@@ -32,6 +33,7 @@ describe("pipeline diagnostics", () => {
   it("allows only an exact reviewed diagnostic", () => {
     const diagnostics = new PipelineDiagnostics([reviewed]);
     diagnostics.add(diagnostic);
+
     expect(() => {
       diagnostics.validate();
     }).not.toThrow();
@@ -40,6 +42,7 @@ describe("pipeline diagnostics", () => {
   it.each(["message", "fieldPath", "targetId"] as const)("rejects drift in %s", (field) => {
     const diagnostics = new PipelineDiagnostics([reviewed]);
     diagnostics.add({ ...diagnostic, [field]: "changed" });
+
     expect(() => {
       diagnostics.validate();
     }).toThrow(/Pipeline diagnostics/);

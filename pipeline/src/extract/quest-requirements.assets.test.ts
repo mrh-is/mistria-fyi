@@ -16,9 +16,12 @@ describe("quest requirements — real assets", () => {
     const { quests } = extractQuests(fiddle, stubLocalizer(), recipeIdByItemId);
     assignQuestRequirements(fiddle, quests, buildCutsceneQuestMap(fiddle));
     const all = Object.values(quests).flatMap((group) => Object.values(group));
+
     expect(all.length).toBeGreaterThan(200);
+
     // Unconstrained starts are omitted, so the stored conditions never contain a bare "always".
     for (const quest of all) expect(quest.startCondition?.type).not.toBe("always");
+
     expect(quests.fetch["request_for_berries" as QuestId].startCondition).toEqual({
       type: "season",
       seasons: ["spring"],
@@ -30,9 +33,13 @@ describe("quest requirements — real assets", () => {
         { type: "season", seasons: ["spring"] },
       ],
     });
+
     const mill = quests.story["repair_the_mill" as QuestId].startCondition;
+
     expect(mill?.type).toBe("all");
+
     if (mill?.type !== "all") throw new Error("Missing mill start gates");
+
     expect(mill.conditions).toContainEqual({
       type: "quest",
       questId: "replenishing_mistrias_food_reserves_1",

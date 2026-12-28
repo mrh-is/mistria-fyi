@@ -259,14 +259,12 @@ export function licensesPlugin({
       }
       const entries = uniqueEntries([
         ...[...roots].map((root) => readLicenseEntry(root)),
-        ...[...copied].map(
-          (source): LicenseEntry => ({
-            declared: source.declared,
-            name: source.name,
-            texts: [source.licenseText()],
-            version: "",
-          }),
-        ),
+        ...[...copied].map((source): LicenseEntry => ({
+          declared: source.declared,
+          name: source.name,
+          texts: [source.licenseText()],
+          version: "",
+        })),
       ]);
       const missing = findMissingLicenses(entries, allowlist);
       if (missing.length > 0) this.error(describeMissingLicenses(missing));

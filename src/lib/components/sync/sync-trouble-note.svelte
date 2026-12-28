@@ -13,7 +13,7 @@
   // A question on screen speaks for itself; this is what's left once the player cancels it.
   const waiting = $derived(status.kind === "asking" && !syncReceiver.question);
 
-  const copy = $derived.by((): undefined | { body?: string; title: string } => {
+  const copy = $derived.by((): { body?: string; title: string } | undefined => {
     switch (status.kind) {
       case "asking":
         return waiting

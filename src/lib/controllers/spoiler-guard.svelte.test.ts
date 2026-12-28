@@ -52,7 +52,9 @@ describe("createSpoilerGuard", () => {
     expect(guard.open).toBe(false);
     expect(guard.condition).toBeNull();
     expect(userState.state.progress.mineFloor).toBe(0);
+
     guard.proceed();
+
     expect(action).not.toHaveBeenCalled();
   });
 
@@ -99,6 +101,7 @@ describe("createSpoilerGuard", () => {
     const guard = createSpoilerGuard();
     guard.requestGuardedAction({ type: "married", villagerId }, vi.fn());
     guard.proceedAndRecordPrerequisites();
+
     expect(userState.state.progress.villagerRelationships[villagerId]).toBe("married");
     expect(userState.state.progress.childChoice).toBe("undeclared");
   });

@@ -17,6 +17,7 @@ function married(villager: string): Partial<Record<VillagerId, VillagerRelations
 describe("PREGNANCY_QUEST_IDS", () => {
   it("holds every mapped pregnancy quest", () => {
     const mapped = recordValues(trackerData.pregnancyQuestByVillager);
+
     expect(PREGNANCY_QUEST_IDS.size).toBe(mapped.length);
     expect(PREGNANCY_QUEST_IDS.has(adelinePregnancy)).toBe(true);
   });
@@ -36,6 +37,7 @@ describe("getCravingQuest", () => {
     const craving = getCravingQuest(
       makeCompletedState({ childChoice: "yes", villagerRelationships: married("balor") }),
     );
+
     expect(craving.applicable).toBe(false);
     expect(craving.questId).toBeUndefined();
     expect(craving.villagerId).toBe("balor" as VillagerId);
@@ -45,6 +47,7 @@ describe("getCravingQuest", () => {
     const craving = getCravingQuest(
       makeCompletedState({ childChoice: "no", villagerRelationships: married("adeline") }),
     );
+
     expect(craving.applicable).toBe(false);
   });
 
@@ -52,6 +55,7 @@ describe("getCravingQuest", () => {
     const pending = getCravingQuest(
       makeCompletedState({ childChoice: "yes", villagerRelationships: married("adeline") }),
     );
+
     expect(pending).toEqual({
       applicable: true,
       completed: false,
@@ -66,6 +70,7 @@ describe("getCravingQuest", () => {
         villagerRelationships: married("adeline"),
       }),
     );
+
     expect(done.completed).toBe(true);
   });
 });

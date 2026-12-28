@@ -17,6 +17,7 @@ describe("TrackerRowStack", () => {
 
     const stack = container.querySelector("[data-tracker-row-stack]");
     const rows = [...(stack?.querySelectorAll<HTMLElement>("[data-tracker-row]") ?? [])];
+
     expect(rows.map((row) => row.dataset.sourceState)).toEqual(["closed", "none", "closed"]);
   });
 });

@@ -33,6 +33,7 @@ it("requires every configured route catalog at build time and ignores extra file
     );
 
     const [routeCatalogs] = wuchaleForVite(configPath, false);
+
     await expect(
       build({
         build: { ssr: "entry.js", write: false },
@@ -42,6 +43,7 @@ it("requires every configured route catalog at build time and ignores extra file
         root,
       }),
     ).rejects.toThrow("route.1.ja.compiled.js");
+
     await writeFile(
       path.join(directory, "route.1.ja.compiled.js"),
       "export const c = ['Japanese'];",
@@ -57,6 +59,7 @@ it("requires every configured route catalog at build time and ignores extra file
       const { default: loaders } = (await server.ssrLoadModule("/entry.js")) as {
         default: typeof routeCatalogsModule;
       };
+
       expect(Object.keys(loaders)).toEqual(["route.1.en.compiled.js", "route.1.ja.compiled.js"]);
       await expect(loaders["route.1.en.compiled.js"]?.()).resolves.toMatchObject({
         c: ["English"],
@@ -122,7 +125,9 @@ it("transforms messages against the current catalog while another process owns t
     await writeCatalog(messages);
     await Hub.create("build", await getConfig(configPath), root);
     const previousCatalog = await readFile(compiledPath, "utf8");
+
     expect(previousCatalog).toContain('"Welcome"');
+
     await writeFile(pidPath, previousOwner);
     await writeCatalog(messages.toReversed());
 
@@ -136,6 +141,7 @@ it("transforms messages against the current catalog while another process owns t
       const { render } = (await server.ssrLoadModule("/entry.js")) as {
         render: (count: number) => string;
       };
+
       expect(render(1)).toBe("one item");
       expect(render(2)).toBe("many items");
       expect(await readFile(compiledPath, "utf8")).toBe(previousCatalog);
@@ -151,6 +157,7 @@ it("transforms messages against the current catalog while another process owns t
       root,
     });
     const built = await readFile(path.join(root, "dist", "entry.js"), "utf8");
+
     expect(built).toContain("many uncataloged items");
   } finally {
     await rm(root, { force: true, recursive: true });

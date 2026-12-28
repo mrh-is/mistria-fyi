@@ -60,6 +60,7 @@ describe("progress feature facades", () => {
       importedAt: 1000,
       playerName: "Ada",
     };
+
     expect(await progressImport.mergeFromSave({ mineFloor: 10 }, { metadata })).toMatchObject({
       kind: "applied",
     });
@@ -70,22 +71,29 @@ describe("progress feature facades", () => {
 
     expect(userState.restoreBackup(blob(2))).toEqual({ ok: true });
     expect(progressImport.lastImport).toBeNull();
+
     const restored = JSON.parse(progressBackup.exportBackup()) as { progress: { renown: number } };
+
     expect(restored.progress.renown).toBe(2);
+
     const before = progressBackup.exportBackup();
+
     expect(progressBackup.restoreBackup("broken")).toEqual({ error: "malformed-json", ok: false });
     expect(userState.exportBackup()).toBe(before);
   });
 
   it("keeps feature & compatibility getters live across external writes & quarantine", async () => {
     const { events, progressBackup, progressSync, storage, userState } = await open(blob(4));
+
     expect(userState.syncLane).toBeUndefined();
     expect(progressSync.syncLane).toBeUndefined();
+
     const synced = blob(9, { syncLane: { kind: "computer" }, trackingLane: "sync" });
     storage.setItem(PROGRESS_KEY, synced);
     events.dispatchEvent(
       Object.assign(new Event("storage"), { key: PROGRESS_KEY, newValue: synced }),
     );
+
     expect(progressSync.syncLane).toEqual({ kind: "computer" });
     expect(userState.syncLane).toEqual({ kind: "computer" });
     expect(userState.trackingLane).toBe("sync");
@@ -95,6 +103,7 @@ describe("progress feature facades", () => {
     events.dispatchEvent(
       Object.assign(new Event("storage"), { key: PROGRESS_KEY, newValue: "broken" }),
     );
+
     expect(progressBackup.unreadableData).toBe("broken");
     expect(userState.unreadableData).toBe("broken");
     expect(progressSync.syncBlocked).toBe(true);
@@ -104,18 +113,26 @@ describe("progress feature facades", () => {
   it("replays or cancels pending edits through the sync facade & preserves the lane on reset", async () => {
     const { progressBackup, progressSync, userState } = await open();
     userState.toggleMuseumItem(TURNIP);
+
     expect(progressSync.trackingLaneNeeded).toBe(true);
     expect(userState.trackingLaneNeeded).toBe(true);
+
     progressSync.chooseSyncTracking();
+
     expect(userState.trackingLaneNeeded).toBe(false);
+
     progressSync.cancelLaneChoice();
+
     expect(userState.state.progress.museum.has(TURNIP)).toBe(false);
 
     userState.toggleMuseumItem(TURNIP);
+
     expect(await progressSync.startTrackingByHand()).toBe(true);
     expect(userState.state.progress.museum.has(TURNIP)).toBe(true);
     expect(progressSync.trackingLane).toBe("manual");
+
     progressBackup.resetProgress();
+
     expect(userState.state.progress.museum.size).toBe(0);
     expect(userState.trackingLane).toBe("manual");
   });

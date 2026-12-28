@@ -42,7 +42,9 @@ describe("request locale", () => {
     firstRequest.resolve(undefined);
 
     expect(await japanese.text()).toBe("en fr en ja");
+
     const spanishResponse = await spanish;
+
     expect(await spanishResponse.text()).toBe("es es ltr");
   });
 
@@ -55,9 +57,11 @@ describe("request locale", () => {
             throw new Error("Missing catalog");
           }),
         ).toThrow("Missing catalog");
+
         return Promise.resolve(new Response(getLocale()));
       },
     });
+
     expect(await response.text()).toBe("es");
   });
 });

@@ -43,6 +43,7 @@ describe("Stepper appearance", () => {
     });
 
     const root = screen.getByRole("button", { name: "Go up a floor" }).parentElement;
+
     expect(root?.style.getPropertyValue("--stepper-accent-color")).toBe(
       "var(--color-category-mines)",
     );
@@ -60,6 +61,7 @@ describe("Stepper appearance", () => {
 
     const decrement = screen.getByRole("button", { name: "Decrease" });
     const increment = screen.getByRole("button", { name: "Increase" });
+
     expect(decrement).toHaveAttribute("data-stepper-button");
     expect(increment).toHaveAttribute("data-stepper-button");
     expect(decrement).toBeDisabled();

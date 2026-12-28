@@ -7,9 +7,9 @@ import type { Source, SourceTuple } from "#lib/types/acquisition.js";
  * possibly empty source list. Extractors build these; `finalizeSources` turns them into the
  * contract's `SourcedEntity` shape.
  */
-export type SourceDraft<T extends { sources: SourceTuple }> = Omit<T, "sources"> & {
+export type SourceDraft<T extends { sources: SourceTuple }> = {
   sources: Source[];
-};
+} & Omit<T, "sources">;
 
 /** Narrows an entity's sources to the contract's non-empty tuple, throwing when there are none. */
 export function requireSources(fieldPath: string, sources: Source[]): SourceTuple {
@@ -26,7 +26,7 @@ export function requireSources(fieldPath: string, sources: Source[]): SourceTupl
 export function finalizeSources<K extends string, D extends { sources: Source[] }>(
   path: string,
   drafts: Record<K, D>,
-): Record<K, Omit<D, "sources"> & { sources: SourceTuple }> {
+): Record<K, { sources: SourceTuple } & Omit<D, "sources">> {
   return recordMap(drafts, (draft, id) => ({
     ...draft,
     sources: requireSources(`${path}.${id}`, draft.sources),

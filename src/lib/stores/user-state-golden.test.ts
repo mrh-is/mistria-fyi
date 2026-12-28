@@ -89,6 +89,7 @@ describe("persisted format contract", () => {
     // Every animal gets an entry on load; animals added by later game data appear as empty lists.
     // Fields added after launch are optional on read and written empty.
     const { animalCosmetics, animals, dates: _dates, ...progress } = GOLDEN_BACKUP.progress;
+
     expect(JSON.parse(userState.exportBackup())).toEqual({
       ...GOLDEN_BACKUP,
       lastImport: null,
@@ -108,6 +109,7 @@ describe("persisted format contract", () => {
       ...GOLDEN_BACKUP,
       progress: { ...GOLDEN_BACKUP.progress, mountAppearances: ["mistmare"] },
     };
+
     expect(userState.restoreBackup(JSON.stringify(backup))).toEqual({ ok: true });
 
     expect(userState.state.progress.mountAppearances).toEqual(new Set(["mistmare"]));

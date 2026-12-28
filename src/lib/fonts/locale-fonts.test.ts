@@ -56,6 +56,7 @@ describe("locale font stacks", () => {
       if (!FONT_ROLES.includes(role as (typeof FONT_ROLES)[number])) continue;
       for (const [, family] of stack.matchAll(/"([^"]+)"/g)) {
         if (BASE_FAMILIES.has(family)) continue;
+
         expect(declared.has(family), `${family} in --font-${role} for ${locale}`).toBe(true);
       }
     }
@@ -65,6 +66,7 @@ describe("locale font stacks", () => {
     for (const locale of ["ja", "zh-Hans", "zh-Hant", "ko"]) {
       expect(localeFontRoles(locale).get("display-style")).toBe("normal");
     }
+
     expect(localeFontRoles("ru").get("display-style")).toBeUndefined();
     expect(appCss).toMatch(/--font-display-style: italic;/);
   });
@@ -78,6 +80,7 @@ describe("locale font stacks", () => {
 
   it("pins the brand mark to Instrument Serif in every locale", () => {
     expect(appCss).toMatch(/--font-brand: "Instrument Serif"/);
+
     for (const locale of FONT_LOCALES) {
       expect(localeFontRoles(locale).has("brand")).toBe(false);
     }
@@ -89,7 +92,9 @@ describe("locale font stacks", () => {
       "utf8",
     );
     const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map(([, url]) => url);
+
     expect(urls.length).toBeGreaterThan(0);
+
     for (const url of urls) {
       expect(url).toMatch(
         /^https:\/\/assets\.mistria\.fyi\/fonts\/[\w-]+-\d+(\.\d+)*\/[^/]+\.woff2$/,

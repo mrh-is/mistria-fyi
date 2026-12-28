@@ -38,6 +38,7 @@ describe("MERGE_COUNT_LABELS", () => {
   it("covers every key in MergeCounts", () => {
     const labelKeys = Object.keys(MERGE_COUNT_LABELS).toSorted();
     const countKeys = Object.keys(zeroCounts()).toSorted();
+
     expect(labelKeys).toEqual(countKeys);
   });
 });
@@ -50,6 +51,7 @@ describe("totalMergeCounts", () => {
   it("sums all fields including previously omitted ones", () => {
     const counts = zeroCounts();
     counts.perks = 3;
+
     expect(totalMergeCounts(counts)).toBe(3);
   });
 
@@ -65,6 +67,7 @@ describe("totalMergeCounts", () => {
     for (const field of previouslyOmitted) {
       const counts = zeroCounts();
       counts[field] = 1;
+
       expect(totalMergeCounts(counts), `field "${field}" should contribute to total`).toBe(1);
     }
   });
@@ -123,6 +126,7 @@ describe("formatMergeCount", () => {
 
     for (const field of previouslyOmitted) {
       const result = formatMergeCount(field, 1, "en");
+
       expect(result, `field "${field}" should produce a non-null label`).toBeTruthy();
       expect((result ?? "").length, `field "${field}" label should be non-empty`).toBeGreaterThan(
         0,

@@ -41,7 +41,9 @@ it("fails a missing reviewed override target before publishing any output", () =
   );
   const itemFile = join(fixture, "fiddle/items/other/misc.toml");
   const contents = readFileSync(itemFile, "utf8");
+
   expect(contents).toMatch(/^\[big_egg\]/m);
+
   writeFileSync(itemFile, contents.replace(/^\[big_egg\][\s\S]*?(?=^\[|(?![\s\S]))/m, ""));
   const appData = resolve(import.meta.dirname, "../../src/lib/data");
   const before = outputHashes(appData);
@@ -50,6 +52,7 @@ it("fails a missing reviewed override target before publishing any output", () =
     ["--import", "tsx", resolve(import.meta.dirname, "main.ts"), fixture, "--version=current"],
     { cwd: resolve(import.meta.dirname, ".."), encoding: "utf8", timeout: 15_000 },
   );
+
   expect(result.status).toBe(1);
   expect(result.stderr).toMatch(/missing-target.*items.big_egg/);
   expect(result.stdout).not.toContain("Publishing outputs");

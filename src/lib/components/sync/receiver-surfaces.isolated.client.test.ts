@@ -84,16 +84,19 @@ describe("the status button", () => {
     await loadStore();
     await renderToolbar();
     const button = screen.getByRole("button", { name: /^Save file sync:/ });
+
     expect(button).toHaveAccessibleName("Save file sync: no new saves in a while");
     expect(screen.getByText("Haven’t heard from your game in 5 days")).toBeVisible();
 
     await fireEvent.click(button);
     await tick();
+
     expect(screen.getByText("Last save file")).toBeVisible();
     expect(button).toHaveAttribute("aria-expanded", "true");
 
     await fireEvent.click(button);
     await tick();
+
     expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -102,12 +105,15 @@ describe("the status button", () => {
     await renderToolbar();
     await fireEvent.click(screen.getByRole("button", { name: /^Save file sync:/ }));
     await tick();
+
     expect(screen.getByText("Last save file")).toBeVisible();
 
     const { userState } = await import("#lib/stores/user-state.svelte.js");
     await userState.stopSyncing();
     await tick();
+
     expect(screen.queryByRole("button", { name: /^Save file sync:/ })).toBeNull();
+
     // The panel animates out.
     await waitFor(() => {
       expect(screen.queryByText("Save file from")).toBeNull();
@@ -122,9 +128,12 @@ describe("the farm-switch backup", () => {
     const offer = screen.getByRole("button", { name: /^Backup of Old Acres, from / });
     await fireEvent.click(offer);
     await tick();
+
     expect(screen.getByText("Restore this backup?")).toBeVisible();
+
     await fireEvent.click(screen.getByRole("button", { name: "Restore it" }));
     await tick();
+
     expect(screen.getAllByText("Restored that backup.").length).toBeGreaterThan(0);
   });
 });

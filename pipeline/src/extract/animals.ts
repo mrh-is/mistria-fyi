@@ -20,9 +20,9 @@ import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** An `Animal` whose cosmetics' sources assembly has yet to attach & check. */
-export type AnimalDraft = Omit<Animal, "cosmetics"> & {
+export type AnimalDraft = {
   cosmetics: Record<CosmeticId, SourceDraft<AnimalCosmetic>>;
-};
+} & Omit<Animal, "cosmetics">;
 
 export interface AnimalExtraction {
   animals: Record<AnimalId, AnimalDraft>;

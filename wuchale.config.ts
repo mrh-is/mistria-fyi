@@ -20,6 +20,8 @@ import { partitionedStorage } from "#scripts/lib/wuchale-storage";
 import { ROUTE_UI_GROUPS, SYNC_CODE_SOURCE } from "./src/lib/i18n/route-ui-groups.ts";
 import { LOCALE_CODES } from "./src/lib/types/locale.ts";
 
+import type { RuntimeCtxSv } from "@wuchale/svelte";
+
 const aboutStorage = partitionedStorage(["about"], () => "about");
 const errorStorage = partitionedStorage(["errors"], () => "errors");
 const sharedStorage = partitionedStorage(["shared"], () => "shared");
@@ -102,7 +104,7 @@ export default defineConfig({
       files: sharedSvelteFiles,
       loader: "custom",
       runtime: {
-        initReactive: (scope, file, context) =>
+        initReactive: (scope, file, context: RuntimeCtxSv) =>
           context.module ? null : defaultArgs.runtime.initReactive(scope, file, context),
       },
       storage: sharedStorage,

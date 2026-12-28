@@ -99,6 +99,7 @@ describe.each(docs)("%s", (doc) => {
       .filter((link) => link !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(link))
       .filter((link) => !allowedMissing.has(link))
       .filter((link) => !existsSync(resolve(root, dirname(doc), decodeURI(link))));
+
     expect(broken).toStrictEqual([]);
   });
 
@@ -107,6 +108,7 @@ describe.each(docs)("%s", (doc) => {
       .map(([, token = ""]) => token.replace(/(?::\d+(?:-\d+)?)?(?:#.*)?$/u, ""))
       .filter((token) => looksLikePath(token))
       .filter((token) => !allowedMissing.has(token) && !exists(doc, token) && !isIgnored(token));
+
     expect([...new Set(missing)]).toStrictEqual([]);
   });
 });

@@ -33,6 +33,7 @@ describe("collectNaturalSources", () => {
     const fiddle = makeFiddle({
       items: { other: { materials: { mystery_herb: { tags: ["mines_forageable"] } } } },
     });
+
     expect(() => {
       collectNaturalSources(fiddle, new ItemSourceAccumulator());
     }).toThrow(/biome-less-forageable.*mystery_herb/);
@@ -83,6 +84,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("bass" as ItemId)).toHaveLength(1);
     });
 
@@ -98,6 +100,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("sea_urchin" as ItemId)).toEqual([{ type: "dive", waterTypes: ["ocean"] }]);
     });
 
@@ -127,6 +130,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("crab" as ItemId)).toEqual([
         { type: "fish_trap", baitItemIds: ["fish_bait_common", "fish_bait_uncommon"] },
       ]);
@@ -145,6 +149,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("salmon" as ItemId)).toEqual([
         {
           type: "fish",
@@ -180,6 +185,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("massive_minnow" as ItemId)).toEqual([
         { type: "bait_fish", baitItemIds: ["fish_bait_common"] },
       ]);
@@ -208,6 +214,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("cave_eel" as ItemId)).toEqual([{ type: "mine_fish", biomeId: "deep_earth" }]);
     });
 
@@ -233,6 +240,7 @@ describe("collectNaturalSources", () => {
       });
 
       const acc = new ItemSourceAccumulator();
+
       expect(() => {
         collectNaturalSources(fiddle, acc);
       }).toThrow(/bait_only fish "bad_fish" has unexpected retrieval/);
@@ -250,6 +258,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("mystery_fish" as ItemId)).toEqual([{ type: "mine_fish" }]);
     });
 
@@ -274,6 +283,7 @@ describe("collectNaturalSources", () => {
       });
 
       const acc = new ItemSourceAccumulator();
+
       expect(() => {
         collectNaturalSources(fiddle, acc);
       }).toThrow(/fish_trap fish "odd_crab" has unexpected extra retrieval/);
@@ -289,6 +299,7 @@ describe("collectNaturalSources", () => {
       });
 
       const acc = new ItemSourceAccumulator();
+
       expect(() => {
         collectNaturalSources(fiddle, acc);
       }).toThrow(/fish "weird_fish" has unknown retrieval methods: \[teleportation\]/);
@@ -305,6 +316,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("treasure_chest" as ItemId)).toEqual([]);
     });
   });
@@ -352,6 +364,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("mushroom" as ItemId)).toEqual([{ type: "forage" }]);
     });
 
@@ -366,6 +379,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("dandelion" as ItemId)).toEqual([
         { type: "forage", availability: { type: "season", seasons: ["spring"] } },
       ]);
@@ -382,6 +396,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("truffle" as ItemId)).toEqual([
         { type: "forage", availability: { type: "season", seasons: ["spring"] } },
       ]);
@@ -444,6 +459,7 @@ describe("collectNaturalSources", () => {
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(cropFixture({ seasons }), acc);
       const sources = acc.get("carrot" as ItemId);
+
       expect(sources).toHaveLength(2);
       expect(sources.find((source) => source.type === "crop" && !source.greenhouse)).toEqual({
         type: "crop",
@@ -481,6 +497,7 @@ describe("collectNaturalSources", () => {
       const fiddle = makeFiddle({
         items: { other: { crops_and_forage: { seed_carrot: { tags: ["seed"] } } } },
       });
+
       expect(() => {
         collectNaturalSources(fiddle, new ItemSourceAccumulator());
       }).toThrow(/seed_carrot.*crop_object/);
@@ -498,6 +515,7 @@ describe("collectNaturalSources", () => {
       });
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.entries()).toEqual([]);
     });
   });
@@ -641,6 +659,7 @@ describe("collectNaturalSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("should_skip" as ItemId)).toEqual([]);
     });
   });
@@ -652,6 +671,7 @@ describe("collectNaturalSources", () => {
       });
       const acc = new ItemSourceAccumulator();
       collectNaturalSources(fiddle, acc);
+
       expect(acc.get("animal_currency" as ItemId)).toEqual([{ type: "animal_product" }]);
     });
 
@@ -732,6 +752,7 @@ describe("buildBaitRanges", () => {
     });
 
     const ranges = buildBaitRanges(fiddle);
+
     expect(ranges).toEqual([
       { itemId: "fish_bait_common", maxIdx: 4, minIdx: 0 },
       { itemId: "fish_bait_rare", maxIdx: 6, minIdx: 5 },
@@ -756,6 +777,7 @@ describe("buildBaitRanges", () => {
 
   it("returns empty array when no bait items exist", () => {
     const fiddle = makeFiddle({});
+
     expect(buildBaitRanges(fiddle)).toEqual([]);
   });
 });
@@ -787,6 +809,7 @@ describe("buildFishBiomeMap", () => {
     });
 
     const map = buildFishBiomeMap(fiddle);
+
     expect(map.get("rock_guppy")).toBe("upper_mines");
     expect(map.get("cave_eel")).toBe("upper_mines");
     expect(map.get("lava_piranha")).toBe("lava_caves");
@@ -810,11 +833,13 @@ describe("buildFishBiomeMap", () => {
     });
 
     const map = buildFishBiomeMap(fiddle);
+
     expect(map.get("jellyfish")).toBe("tide_caverns");
   });
 
   it("returns empty map when no dungeons data exists", () => {
     const fiddle = makeFiddle({});
+
     expect(buildFishBiomeMap(fiddle).size).toBe(0);
   });
 });

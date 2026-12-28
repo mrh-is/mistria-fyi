@@ -23,11 +23,13 @@ describe("withIndefiniteArticle", () => {
 describe("formatStoreName", () => {
   it("prepends the article for common-noun stores", () => {
     const stores = { general: { name: "General Store" } } as Record<StoreId, { name: string }>;
+
     expect(formatStoreName("general" as StoreId, stores, "en")).toBe("the General Store");
   });
 
   it("omits the article for personal stalls", () => {
     const stores = { merri: { name: "Merri's Stall" } } as Record<StoreId, { name: string }>;
+
     expect(formatStoreName("merri" as StoreId, stores, "en")).toBe("Merri's Stall");
   });
 
@@ -47,6 +49,7 @@ describe("formatBiomeName", () => {
         name: "The Tide Caverns",
       },
     ];
+
     expect(formatBiomeName("biome_0" as MinesBiomeId, biomes, "en")).toBe("the Tide Caverns");
   });
 
@@ -58,6 +61,7 @@ describe("formatBiomeName", () => {
         name: "Upper Mines",
       },
     ];
+
     expect(formatBiomeName("biome_1" as MinesBiomeId, biomes, "en")).toBe("the Upper Mines");
   });
 

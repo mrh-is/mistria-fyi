@@ -12,7 +12,7 @@ import type { ItemId, VillagerId, VillagerRelationship } from "#lib/types/tracke
 
 function findItemWithSource(
   sourceType: string,
-): undefined | { itemId: ItemId; villagerId: VillagerId } {
+): { itemId: ItemId; villagerId: VillagerId } | undefined {
   for (const [itemId, item] of Object.entries(trackerData.items)) {
     for (const source of item.sources) {
       if (source.type === sourceType && "villagerId" in source) {
@@ -39,6 +39,7 @@ describe("isItemObtainable", () => {
         breakUpsDisabled: true,
         villagerRelationships: { [other[0]]: relationship, [proposalItem.villagerId]: "romantic" },
       });
+
       expect(isItemObtainable(proposalItem.itemId, completed)).toBe(false);
     },
   );
@@ -49,6 +50,7 @@ describe("isItemObtainable", () => {
     );
     if (!nonMarriageItem) return;
     const [itemId] = nonMarriageItem;
+
     expect(isItemObtainable(itemId as ItemId, makeCompletedState())).toBe(true);
   });
 
@@ -59,6 +61,7 @@ describe("isItemObtainable", () => {
       almanac: new Set([proposalItem.itemId]),
       villagerRelationships: { [proposalItem.villagerId]: "platonic" },
     });
+
     expect(isItemObtainable(proposalItem.itemId, completed)).toBe(true);
   });
 
@@ -68,12 +71,14 @@ describe("isItemObtainable", () => {
     const completed = makeCompletedState({
       villagerRelationships: { [proposalItem.villagerId]: "platonic" },
     });
+
     expect(isItemObtainable(proposalItem.itemId, completed)).toBe(false);
   });
 
   it("shows proposal items when the Villager relationship is undecided", () => {
     const proposalItem = findItemWithSource("proposal");
     if (!proposalItem) return;
+
     expect(isItemObtainable(proposalItem.itemId, makeCompletedState())).toBe(true);
   });
 
@@ -91,6 +96,7 @@ describe("isItemObtainable", () => {
         [spouseItem.villagerId]: "platonic",
       } as Partial<Record<VillagerId, VillagerRelationship>>,
     });
+
     expect(isItemObtainable(spouseItem.itemId, completed)).toBe(false);
   });
 
@@ -100,6 +106,7 @@ describe("isItemObtainable", () => {
     const completed = makeCompletedState({
       villagerRelationships: { [spouseItem.villagerId]: "married" },
     });
+
     expect(isItemObtainable(spouseItem.itemId, completed)).toBe(true);
   });
 });
@@ -114,6 +121,7 @@ describe("isAlmanacEntryObtainable", () => {
     if (!colorwayEntry) return;
 
     const completed = makeCompletedState({ almanac: new Set([colorwayEntry.itemIds[0]]) });
+
     expect(isAlmanacEntryObtainable(colorwayEntry.itemIds, completed)).toBe(true);
   });
 
@@ -123,6 +131,7 @@ describe("isAlmanacEntryObtainable", () => {
     );
     if (!nonMarriageItem) return;
     const [itemId] = nonMarriageItem;
+
     expect(isAlmanacEntryObtainable([itemId as ItemId], makeCompletedState())).toBe(true);
   });
 });

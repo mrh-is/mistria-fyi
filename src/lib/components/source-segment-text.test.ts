@@ -18,6 +18,7 @@ describe("SourceSegmentText", () => {
     const { container } = renderToFragment(SourceSegmentText, {
       props: { segments: [{ spoilered: true }] },
     });
+
     expect(container.querySelector(".sr-only")?.textContent).toBe("Masqué");
     expect(container.querySelector("[aria-hidden='true']")?.textContent).toBe("███");
   });
@@ -31,8 +32,11 @@ describe("SourceSegmentText", () => {
       },
     ];
     const { container, queries } = renderToFragment(SourceSegmentText, { props: { segments } });
+
     expect(container.textContent).toContain("Craft at");
+
     const cover = queries.getByRole("button", { name: "Reveal spoiler" });
+
     expect(cover.querySelector("[aria-hidden='true']")?.textContent).toContain("Dragon Forge");
   });
 
@@ -45,6 +49,7 @@ describe("SourceSegmentText", () => {
       },
     ];
     const { container, queries } = renderToFragment(SourceSegmentText, { props: { segments } });
+
     expect(container.textContent).toContain("Dragon Forge");
     expect(queries.queryByRole("button", { name: "Reveal spoiler" })).toBeNull();
   });

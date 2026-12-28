@@ -85,26 +85,37 @@ describe("FeedbackPanel", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
     const checkbox = screen.getByRole("checkbox", { name: "Attach sync log" });
+
     expect(checkbox).not.toBeChecked();
+
     await fireEvent.click(checkbox);
     const sheet = await openSheet("Peek at my sync log", syncLogTitle());
     const preview = sheetText(sheet);
+
     expect(preview).toContain("protocolVersion: 1");
     expect(preview).toContain("outcome: unreadable");
+
     // The sheet's toggle mirrors the row's, and turning it off leaves the sheet open.
     const sheetToggle = within(sheet).getByRole("checkbox", { name: "Attach sync log" });
+
     expect(sheetToggle).toBeChecked();
+
     await fireEvent.click(sheetToggle);
+
     expect(checkbox).not.toBeChecked();
     expect(sheet).toBeInTheDocument();
+
     await fireEvent.click(sheetToggle);
+
     expect(checkbox).toBeChecked();
+
     await closeSheet(sheet);
     await send("Sync trouble");
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     const body = requestBody(fetchMock);
+
     expect(outlineText(body.syncLog)).toBe(preview);
     expect(checkbox).not.toBeChecked();
   });
@@ -119,13 +130,16 @@ describe("FeedbackPanel", () => {
     syncDiagnostics.status("write-failed");
     await tick();
     const preview = sheetText(sheet);
+
     expect(outcomes(preview)).toHaveLength(before.length + 1);
     expect(outcomes(preview).at(-1)).toBe("write-failed");
+
     await closeSheet(sheet);
     await send("Sync trouble");
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+
     expect(outlineText(requestBody(fetchMock).syncLog)).toBe(preview);
   });
 
@@ -150,20 +164,27 @@ describe("FeedbackPanel", () => {
       };
       const sheet = await openSheet("Peek at my progress", progressTitle());
       const preview = sheetText(sheet);
+
       expect(preview).toContain("lastSavePlaytime: [redacted]");
       expect(preview).toContain("    playtime: [redacted]");
       expect(preview).not.toContain("4321");
+
       await fireEvent.click(within(sheet).getByRole("checkbox", { name: "Attach progress" }));
       await closeSheet(sheet);
+
       expect(screen.getByRole("checkbox", { name: "Attach progress" })).toBeChecked();
+
       await send("A report");
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
       });
       const options = fetchMock.mock.calls[0]?.[1] as RequestInit;
       const body = options.body as string;
+
       expect(body).not.toContain("4321");
+
       const { saveData } = JSON.parse(body) as { saveData: unknown };
+
       expect(saveData).toEqual(expected);
       expect(outlineText(saveData)).toBe(preview);
     } finally {
@@ -191,13 +212,16 @@ describe("FeedbackPanel", () => {
     await fireEvent.click(screen.getByRole("checkbox", { name: "Attach progress" }));
     const sheet = await openSheet("Peek at my progress", progressTitle());
     const preview = sheetText(sheet);
+
     expect(preview).toContain(["almanac:", "  count: 5000", "  summarized: true"].join("\n"));
+
     await closeSheet(sheet);
     await send("A report");
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     const body = requestBody(fetchMock);
+
     expect(body.saveData).toHaveProperty("almanac", { count: 5000, summarized: true });
     expect(outlineText(body.saveData)).toBe(preview);
   });
@@ -206,19 +230,25 @@ describe("FeedbackPanel", () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+
     expect(screen.getByRole("checkbox", { name: "Attach sync log" })).toBeVisible();
+
     await send("A report");
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+
     expect(requestBody(fetchMock)).not.toHaveProperty("syncLog");
   });
 
   it("hides the sync log row & its card entry when the log isn't offered", async () => {
     renderWithFeedback(FeedbackPanel, { allowSyncLog: false, onClose: vi.fn(), open: true });
+
     expect(screen.queryByRole("checkbox", { name: "Attach sync log" })).toBeNull();
+
     await fireEvent.click(screen.getByRole("button", { name: "What the extras send" }));
     const card = await screen.findByRole("dialog", { name: "What the extras send" });
+
     expect(within(card).queryByText("Sync log")).toBeNull();
     expect(within(card).getByText("Progress")).toBeVisible();
   });
@@ -244,8 +274,10 @@ describe("FeedbackPanel", () => {
     await fireEvent.click(screen.getByRole("checkbox", { name: "Attach progress" }));
     const sheet = await openSheet("Peek at my progress", progressTitle());
     const preview = sheetText(sheet);
+
     expect(preview).toContain("renown: 7");
     expect(preview).not.toContain("Private");
+
     await closeSheet(sheet);
     await send("Import feedback");
     await waitFor(() => {
@@ -253,9 +285,11 @@ describe("FeedbackPanel", () => {
     });
     const options = fetchMock.mock.calls[0]?.[1] as RequestInit;
     const body = options.body as string;
+
     expect(JSON.parse(body)).toHaveProperty("saveData.renown", 7);
     expect(body).not.toContain("Private");
     expect(body).not.toContain("lastImport");
+
     userState.resetAll();
   });
 
@@ -267,6 +301,7 @@ describe("FeedbackPanel", () => {
     });
 
     const dialog = screen.getByRole("dialog", { name: "Send feedback" });
+
     expect(dialog).toHaveAttribute(
       "style",
       "--primary: var(--color-category-museum); --ring: var(--color-category-museum);",
@@ -302,16 +337,22 @@ describe("FeedbackPanel", () => {
 
     // From a row: the preview is readable while the extra stays off.
     let sheet = await openSheet("Peek at my progress", progressTitle());
+
     expect(sheetText(sheet)).toBe("renown: 7");
     expect(within(sheet).getByText("Public")).toBeVisible();
+
     // From the sheet: switching it on & back off there leaves it off.
     const sheetToggle = within(sheet).getByRole("checkbox", {
       name: "Attach progress",
     });
     await fireEvent.click(sheetToggle);
+
     expect(progress).toBeChecked();
+
     await fireEvent.click(sheetToggle);
+
     expect(progress).not.toBeChecked();
+
     await closeSheet(sheet);
 
     // From the card: opening it, & peeking from it, turns nothing on.
@@ -319,9 +360,13 @@ describe("FeedbackPanel", () => {
     const card = await screen.findByRole("dialog", { name: "What the extras send" });
     await fireEvent.click(within(card).getByRole("button", { name: "Peek at my sync log" }));
     sheet = await screen.findByRole("dialog", { name: syncLogTitle() });
+
     expect(sheetText(sheet)).toContain("outcome: unreadable");
+
     await closeSheet(sheet);
+
     expect(card).toBeInTheDocument();
+
     await fireEvent.click(within(card).getByRole("button", { name: "Got it" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "What the extras send" })).toBeNull();
@@ -333,6 +378,7 @@ describe("FeedbackPanel", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     const body = requestBody(fetchMock);
+
     expect(body).not.toHaveProperty("saveData");
     expect(body).not.toHaveProperty("syncLog");
     expect(body).not.toHaveProperty("email");
@@ -340,6 +386,7 @@ describe("FeedbackPanel", () => {
 
   it("says who sees each extra before it's switched on", () => {
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+
     expect(screen.getByRole("checkbox", { name: "Attach progress" })).toHaveAccessibleDescription(
       `Public What you’ve checked off & your skill levels, so we can see what you’re seeing.`,
     );
@@ -351,6 +398,7 @@ describe("FeedbackPanel", () => {
   it("says a reply needs a private email, seen only by Michael, before opting in", async () => {
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
     const reply = screen.getByRole("checkbox", { name: "Email me back" });
+
     expect(reply).not.toBeChecked();
     expect(screen.queryByRole("textbox", { name: "Your email" })).toBeNull();
     expect(reply).toHaveAccessibleDescription(
@@ -359,8 +407,10 @@ describe("FeedbackPanel", () => {
     expect(
       "We’ll ask for your email so Michael can write back. Nobody else sees it, and it never goes on the issue.",
     ).toContain("Michael");
+
     await fireEvent.click(reply);
     const email = screen.getByRole("textbox", { name: "Your email" });
+
     expect(email).toHaveAccessibleDescription(
       "Only Michael sees this. It never goes on the issue.",
     );
@@ -384,7 +434,9 @@ describe("FeedbackPanel", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: progressTitle() })).toBeNull();
     });
+
     expect(card).toBeInTheDocument();
+
     await waitFor(() => {
       expect(slip).toHaveFocus();
     });
@@ -393,7 +445,9 @@ describe("FeedbackPanel", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "What the extras send" })).toBeNull();
     });
+
     expect(onClose).not.toHaveBeenCalled();
+
     await waitFor(() => {
       expect(info).toHaveFocus();
     });
@@ -404,12 +458,15 @@ describe("FeedbackPanel", () => {
     const reply = screen.getByRole("checkbox", { name: "Email me back" });
     await fireEvent.click(reply);
     await fireEvent.blur(screen.getByRole("textbox", { name: "Your email" }));
+
     expect(screen.getByRole("textbox", { name: "Your email" })).toHaveAttribute(
       "aria-invalid",
       "true",
     );
+
     await fireEvent.click(reply);
     await fireEvent.click(reply);
+
     expect(screen.getByRole("textbox", { name: "Your email" })).toHaveAttribute(
       "aria-invalid",
       "false",
@@ -438,7 +495,9 @@ describe("FeedbackPanel", () => {
     );
 
     await fireEvent.click(screen.getByRole("button", { name: "Point at something" }));
+
     expect(feedbackContext.isPicking).toBe(true);
+
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Send feedback" })).toBeNull();
     });
@@ -449,12 +508,15 @@ describe("FeedbackPanel", () => {
       entityId: "tomato_soup",
       page: "/recipes",
     });
+
     expect(await screen.findByText("Tomato Soup")).toBeInTheDocument();
+
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Change" })).toHaveFocus();
     });
 
     await fireEvent.click(screen.getByRole("button", { name: "Clear selected item" }));
+
     expect(screen.queryByText("Tomato Soup")).toBeNull();
 
     view.unmount();
@@ -501,6 +563,7 @@ describe("FeedbackPanel", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
     const options = fetchMock.mock.calls[0]?.[1] as RequestInit;
+
     expect(JSON.parse(options.body as string)).toMatchObject({
       selectedElement: {
         category: "recipe",
@@ -509,6 +572,7 @@ describe("FeedbackPanel", () => {
         page: "/recipes",
       },
     });
+
     reportableElement.remove();
   });
 
@@ -518,10 +582,15 @@ describe("FeedbackPanel", () => {
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
 
     const sendButton = screen.getByRole("button", { name: "Send" });
+
     expect(sendButton).not.toHaveAttribute("aria-disabled");
+
     await fireEvent.click(sendButton);
+
     expect(fetchMock).not.toHaveBeenCalled();
+
     const message = screen.getByRole("textbox", { name: "Message" });
+
     expect(message).toHaveAttribute("aria-invalid", "true");
     expect(message).toHaveAttribute("aria-describedby", "feedback-message-error");
     expect(document.getElementById(message.getAttribute("aria-describedby") ?? "")).toBe(
@@ -540,6 +609,7 @@ describe("FeedbackPanel", () => {
       }),
     );
     const email = screen.getByRole("textbox", { name: "Your email" });
+
     expect(email).toHaveAttribute("autocomplete", "email");
     expect(email).toHaveAttribute("name", "email");
 
@@ -547,6 +617,7 @@ describe("FeedbackPanel", () => {
     await fireEvent.input(message, { target: { value: "test message" } });
 
     await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
     expect(email).toHaveAttribute("aria-invalid", "true");
     expect(email).toHaveAttribute("aria-describedby", "feedback-email-error");
     expect(email).toHaveFocus();
@@ -562,6 +633,7 @@ describe("FeedbackPanel", () => {
 
     await view.rerender({ onClose: vi.fn(), open: false });
     await view.rerender({ onClose: vi.fn(), open: true });
+
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Draft feedback");
   });
 
@@ -586,6 +658,7 @@ describe("FeedbackPanel", () => {
     await fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
 
     const sendButton = screen.getByRole("button", { name: "Send" });
+
     expect(document.activeElement).toBe(sendButton);
   });
 
@@ -620,9 +693,12 @@ describe("FeedbackPanel", () => {
       await vi.advanceTimersByTimeAsync(0);
       await fireEvent.click(screen.getByRole("button", { name: "Send" }));
       await vi.advanceTimersByTimeAsync(0);
+
       expect(vi.getTimerCount()).toBe(1);
+
       view.unmount();
       await vi.advanceTimersByTimeAsync(0);
+
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
@@ -648,6 +724,7 @@ describe("FeedbackPanel", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
+
     resolveRequest?.(Response.json({ issueUrl: "https://example.com/issues/1" }));
     await waitFor(() => {
       expect(toast).toHaveBeenCalledTimes(1);
@@ -670,6 +747,7 @@ describe("FeedbackPanel", () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
     expect(toast).toHaveBeenCalledTimes(1);
   });
@@ -687,9 +765,12 @@ describe("FeedbackPanel", () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
+
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
     expect(toast).toHaveBeenCalledTimes(1);
-    const [notice, options] = toast.mock.calls[0] as [string, undefined | { action?: unknown }];
+
+    const [notice, options] = toast.mock.calls[0] as [string, { action?: unknown } | undefined];
+
     expect(notice).toContain("Preview build");
     expect(notice).toContain("nothing was filed");
     expect(options?.action).toBeUndefined();
@@ -722,6 +803,7 @@ describe("FeedbackPanel", () => {
       expect(toast.warning).toHaveBeenCalledTimes(1);
     });
     const [warning] = toast.warning.mock.calls[0] as [string];
+
     expect(warning).toContain(
       "Your feedback went through, but we couldn’t save your email, so I won’t be able to reply. If you still want a private reply, submit feedback again, and I’ll get it sorted out.",
     );
@@ -754,6 +836,7 @@ describe("FeedbackPanel", () => {
       expect(held.scripts()).toHaveLength(1);
     });
     held.fail();
+
     expect(await screen.findByRole("link", { name: /GitHub/ })).toBeInTheDocument();
 
     await view.rerender({ onClose: vi.fn(), open: false });
@@ -766,6 +849,7 @@ describe("FeedbackPanel", () => {
     await waitFor(() => {
       expect(render).toHaveBeenCalledTimes(1);
     });
+
     expect(screen.queryByRole("link", { name: /GitHub/ })).toBeNull();
   });
 
@@ -781,6 +865,7 @@ describe("FeedbackPanel", () => {
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
 
     const link = await screen.findByRole("link", { name: /GitHub/ });
+
     expect(link).toHaveAttribute("href", "https://github.com/mrh-is/mistria-fyi/issues/new");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link.getAttribute("rel")).toContain("noopener");

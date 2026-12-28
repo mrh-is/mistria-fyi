@@ -35,9 +35,9 @@ export type RelationshipStatus =
   | "best_friends"
   | "dating"
   | "engaged"
-  | "married"
   | "married_child_free"
   | "married_kids"
+  | "married"
   | "path_not_chosen";
 
 interface RelationshipPresentationInput {

@@ -41,7 +41,9 @@ describe("MinesContent floor stepper", () => {
 
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(userState.state.progress.mineFloor).toBe(20);
+
     await confirm("Never mind");
+
     expect(userState.state.progress.mineFloor).toBe(20);
   });
 
@@ -72,7 +74,9 @@ describe("MinesContent floor stepper", () => {
 
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(input.value).toBe("0");
+
     await confirm("Never mind");
+
     expect(userState.state.progress.mineFloor).toBe(0);
   });
 });

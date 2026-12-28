@@ -62,6 +62,7 @@ describe("extractSprites", () => {
           makeTempDir(),
           zip,
         );
+
         expect(result.staged[0]?.data).toEqual(disk.staged[0]?.data);
       }),
     );
@@ -84,11 +85,15 @@ describe("extractSprites", () => {
     expect(result.source).toBe("filesystem");
 
     const webpPath = join(outputDir, "items", "turnip.webp");
+
     expect(existsSync(webpPath)).toBe(false);
 
     publishSprites(result.staged);
+
     expect(existsSync(webpPath)).toBe(true);
+
     const webpData = readFileSync(webpPath);
+
     expect(webpData.subarray(0, 4).toString("ascii")).toBe("RIFF");
   });
 
@@ -112,6 +117,7 @@ describe("extractSprites", () => {
     expect(result.staged).toHaveLength(2);
 
     publishSprites(result.staged);
+
     expect(existsSync(join(outputDir, "items", "artifact_a.webp"))).toBe(true);
     expect(existsSync(join(outputDir, "items", "artifact_b.webp"))).toBe(true);
   });
@@ -169,12 +175,17 @@ describe("extractSprites", () => {
     const path = join(outputDir, "items", "turnip.webp");
     writeFileSync(path, "stale sprite");
     const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
+
     expect(result.extracted).toBe(1);
     expect(result.skipped).toBe(0);
     expect(readFileSync(path, "utf8")).toBe("stale sprite");
+
     publishSprites(result.staged);
+
     expect(readFileSync(path)).toEqual(result.staged[0]?.data);
+
     const repeated = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
+
     expect(repeated.staged).toEqual([]);
     expect(repeated.skipped).toBe(1);
   });
@@ -191,11 +202,14 @@ describe("extractSprites", () => {
     const items = { turnip: "spr_ui_item_turnip" };
 
     const first = await extractSprites(assetsDir, items, outputDir);
+
     expect(first.extracted).toBe(1);
     expect(first.skipped).toBe(0);
+
     publishSprites(first.staged);
 
     const second = await extractSprites(assetsDir, items, outputDir);
+
     expect(second.extracted).toBe(0);
     expect(second.skipped).toBe(1);
   });
@@ -270,11 +284,15 @@ describe("extractVillagerSprites", () => {
     expect(result.source).toBe("filesystem");
 
     const webpPath = join(outputDir, "villagers", "adeline.webp");
+
     expect(existsSync(webpPath)).toBe(false);
 
     publishSprites(result.staged);
+
     expect(existsSync(webpPath)).toBe(true);
+
     const webpData = readFileSync(webpPath);
+
     expect(webpData.subarray(0, 4).toString("ascii")).toBe("RIFF");
   });
 

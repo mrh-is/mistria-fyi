@@ -74,6 +74,7 @@ describe("domains", () => {
       for (const name of covered) expect(names, name).toContain(name);
     }
     const claimed = Object.values(COVERAGE).flatMap((value) => (value === "none" ? [] : value));
+
     expect(new Set(claimed)).toEqual(names);
   });
 });
@@ -83,10 +84,12 @@ describe("compareData", () => {
     const comparison = compareData(data(), data());
 
     expect(comparison.baseVersion).toBe("1.0.0");
+
     for (const domain of comparison.domains) {
       expect([domain.name, domain.added, domain.removed]).toEqual([domain.name, [], []]);
       expect(domain.baseCount).toBe(domain.headCount);
     }
+
     expect(comparison.topLevelAdded).toEqual([]);
     expect(comparison.topLevelRemoved).toEqual([]);
   });
@@ -183,6 +186,7 @@ describe("compareData", () => {
     });
 
     const reverse = compareData(data(), withoutMount);
+
     expect(reverse.topLevelRemoved).toEqual(["mount"]);
     expect(row(reverse, "villagers").fieldsRemoved).toEqual([]);
   });
@@ -401,6 +405,7 @@ describe("command line", () => {
     const empty = path.join(repository, "empty");
     mkdirSync(empty);
     const emptyResult = await run(["base", `--sprites=${empty}`]);
+
     expect(emptyResult.status).toBe(1);
     expect(emptyResult.stderr).toContain("No staged sprites");
   });
@@ -433,12 +438,14 @@ describe("command line", () => {
     const origin = `http://127.0.0.1:${String(typeof address === "object" ? address?.port : 0)}`;
     try {
       const pending = await run(["base", `--sprites=${sprites}`], { ASSET_ORIGIN: origin });
+
       expect(pending.status).toBe(1);
       expect(pending.stdout).toContain("would still send 1 of 1 staged sprites");
       expect(pending.stdout).toContain("`sprites/items/trout.webp`");
 
       present.add("/sprites/items/trout.webp");
       const clean = await run(["base", `--sprites=${sprites}`], { ASSET_ORIGIN: origin });
+
       expect(clean.status, clean.stderr).toBe(0);
       expect(clean.stdout).toContain("production has all 1 staged sprites");
     } finally {

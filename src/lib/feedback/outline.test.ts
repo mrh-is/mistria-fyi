@@ -64,11 +64,13 @@ describe("outlineText", () => {
 describe("outlineLines", () => {
   it("hangs a wrapped value just past its key", () => {
     const [line] = outlineLines({ progress: { museumWings: ["fish", "bugs"] } }).slice(1);
+
     expect(line).toMatchObject({ hang: 2 + "museumWings: ".length, key: "museumWings", lead: 2 });
   });
 
   it("hangs a list item's first key past its dash", () => {
     const [, item] = outlineLines({ events: [{ outcome: "ok" }] });
+
     expect(item).toMatchObject({ dash: true, hang: 2 + "- outcome: ".length, lead: 2 });
   });
 
@@ -81,6 +83,7 @@ describe("outlineLines", () => {
       e: null,
       f: [],
     }).map((line) => line.value?.kind);
+
     expect(kinds).toEqual(["number", "boolean", "redacted", "text", "null", "empty"]);
   });
 });

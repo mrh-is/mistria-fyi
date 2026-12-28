@@ -36,7 +36,9 @@ describe("runWrangler", () => {
     });
 
     expect(spawnMock).toHaveBeenCalledTimes(1);
+
     const spawnOptions = (spawnMock.mock.calls[0] as [string, string[], { env: object }])[2];
+
     expect(spawnOptions.env).toMatchObject({ CLOUDFLARE_API_TOKEN: "r2-admin" });
   });
 });

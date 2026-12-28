@@ -48,6 +48,7 @@ it("holds a sub-section finished by a row toggle, then moves it under Completed"
   vi.useFakeTimers();
   await fireEvent.click(toggle);
   await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 10);
+
   expect(screen.queryByRole("heading", { level: 2, name: "Completed" })).toBeNull();
 
   await vi.advanceTimersByTimeAsync(10);
@@ -58,6 +59,7 @@ it("holds a sub-section finished by a row toggle, then moves it under Completed"
   await fireEvent.click(within(completedHeading).getByRole("button"));
   const mountTrigger = screen.getByRole("button", { name: mountName });
   const petSkinsTrigger = screen.getByRole("button", { name: /^Pet skins,/ });
+
   expect(
     petSkinsTrigger.compareDocumentPosition(completedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();

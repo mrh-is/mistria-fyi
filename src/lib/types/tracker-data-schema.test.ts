@@ -14,6 +14,7 @@ describe("TrackerDataSchema", () => {
         sources: [{ type: "default" }],
         ...(recipeUnlocks ? { recipeUnlocks } : {}),
       };
+
       expect(v.parse(ItemSchema, item)).toEqual(item);
     }
   });
@@ -33,6 +34,7 @@ describe("TrackerDataSchema", () => {
 
   it("accepts the committed output without stripping or transforming fields", () => {
     expect(v.parse(TrackerDataSchema, trackerDataJson)).toEqual(trackerDataJson);
+
     expectTypeOf<v.InferOutput<typeof TrackerDataSchema>>().toEqualTypeOf<TrackerData>();
     expectTypeOf<TrackerData["items"][ItemId]["sources"][0]>().toEqualTypeOf<Source>();
   });
@@ -85,6 +87,7 @@ describe("TrackerDataSchema", () => {
       ...trackerDataJson,
       recipes: { test: { sources: [{ type: "store", availability, storeId: "shop" }] } },
     };
+
     expect(v.safeParse(TrackerDataSchema, data).success).toBe(false);
   });
 
@@ -108,6 +111,7 @@ describe("TrackerDataSchema", () => {
         { type: "gamePredicate", predicate: "unknown", value: { nested: [null, true, 1, "x"] } },
       ],
     };
+
     expect(
       v.safeParse(TrackerDataSchema, {
         ...trackerDataJson,
@@ -124,6 +128,7 @@ describe("TrackerDataSchema", () => {
 
   it("rejects an incomplete crafting station registry", () => {
     const { stone_refinery: _refinery, ...stations } = trackerDataJson.stations;
+
     expect(v.safeParse(TrackerDataSchema, { ...trackerDataJson, stations }).success).toBe(false);
   });
 });

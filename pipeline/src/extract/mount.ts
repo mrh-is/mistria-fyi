@@ -133,7 +133,7 @@ function extractMountPerks(
   localizer: Localizer,
   mountAppearanceId: MountAppearanceId,
   skillPerkIds: ReadonlySet<string>,
-): Pick<MountExtraction, "perkLocaleNames"> & { perks: Mount["perks"] } {
+): { perks: Mount["perks"] } & Pick<MountExtraction, "perkLocaleNames"> {
   const perkLocaleNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<PerkId, string>

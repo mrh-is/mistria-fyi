@@ -13,12 +13,14 @@ describe("imageError", () => {
   it("reports an image that failed before it attached", () => {
     const onError = vi.fn();
     imageError(onError)(imageInState({ complete: true, naturalWidth: 0 }));
+
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it("leaves a loaded image alone", () => {
     const onError = vi.fn();
     imageError(onError)(imageInState({ complete: true, naturalWidth: 44 }));
+
     expect(onError).not.toHaveBeenCalled();
   });
 
@@ -27,6 +29,7 @@ describe("imageError", () => {
     const image = imageInState({ complete: false, naturalWidth: 0 });
     imageError(onError)(image);
     image.dispatchEvent(new Event("error"));
+
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
@@ -36,6 +39,7 @@ describe("imageError", () => {
     const detach = imageError(onError)(image);
     if (typeof detach === "function") detach();
     image.dispatchEvent(new Event("error"));
+
     expect(onError).not.toHaveBeenCalled();
   });
 });

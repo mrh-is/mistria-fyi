@@ -28,11 +28,13 @@ describe("SkillsContent", () => {
     userState.setSkillLevel(skillId, MAX_SKILL_LEVEL);
     for (const perkId of otherPerks) userState.togglePerk(perkId);
     flushSync();
+
     expect(miningRecord()).not.toBeNull();
 
     // A finished skill moves into the closed Completed fold.
     userState.togglePerk(lastPerk);
     flushSync();
+
     expect(miningRecord()).toBeNull();
     expect(screen.getByRole("button", { expanded: false, name: "Completed" })).toBeInTheDocument();
   });

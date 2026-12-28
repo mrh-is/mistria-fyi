@@ -119,11 +119,13 @@ describe("obtainedSourceOf", () => {
 
   it("keeps a manual slash under a save's finish", () => {
     const previous: FactProvenance = { source: "manual" };
+
     expect(obtainedSourceOf(previous, "save", "obtained", "completed")).toBe("manual");
   });
 
   it("keeps a guessed slash under a finish that isn't a save's", () => {
     const previous: FactProvenance = { source: "inferred" };
+
     expect(obtainedSourceOf(previous, "manual", "obtained", "completed")).toBe("inferred");
     expect(obtainedSourceOf(undefined, "manual", "obtained", "completed")).toBe("unknown");
   });
@@ -182,7 +184,9 @@ describe("confirmedBySave", () => {
 describe("resolutionHolds", () => {
   it("holds while the save reports the value the player declined", () => {
     expect(resolutionHolds({ saveValue: 6 }, 6)).toBe(true);
+
     const reordered = JSON.parse('{"b":[2],"a":1}') as JsonValue;
+
     expect(resolutionHolds({ saveValue: { a: 1, b: [2] } }, reordered)).toBe(true);
   });
 

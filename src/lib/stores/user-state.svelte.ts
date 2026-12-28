@@ -16,6 +16,10 @@ import type { PersistenceFailureKind } from "./progress-repository.js";
 import type { UserState } from "./progress-shell.svelte.js";
 import type { LoadedProgress } from "./progress-storage.js";
 
+export { PERSIST_DEBOUNCE_MS } from "./progress-repository.js";
+export type { PersistenceFailureKind, SerializedPreferences } from "./progress-repository.js";
+export type { UserState } from "./progress-shell.svelte.js";
+
 export type { QuestCompletion } from "#lib/engine/progress-edits.js";
 export type { BackupRestoreErrorKind, BackupRestoreResult } from "#lib/progress/backup.js";
 export type {
@@ -25,10 +29,6 @@ export type {
   TrackingLane,
   TrackingReminders,
 } from "#lib/sync/lane-state.js";
-
-export { PERSIST_DEBOUNCE_MS } from "./progress-repository.js";
-export type { PersistenceFailureKind, SerializedPreferences } from "./progress-repository.js";
-export type { UserState } from "./progress-shell.svelte.js";
 
 const shell = createProgressShell();
 const { persistence, repository } = shell;

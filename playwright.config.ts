@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { assessPreviewProbe, probePreviewOwner } from "./scripts/playwright-preview-owner.js";
 
 const isCi = process.env.CI === "true";
+// oxlint-disable-next-line typescript/no-misused-spread -- code points are the unit the hash reads
 const worktreePortOffset = [...process.cwd()].reduce(
   (hash, character) => (hash * 31 + (character.codePointAt(0) ?? 0)) % 10_000,
   0,

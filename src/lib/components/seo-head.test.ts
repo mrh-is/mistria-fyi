@@ -52,12 +52,15 @@ describe("SEO head", () => {
 
     const alternates =
       head.match(/<link rel="alternate" hreflang="[a-zA-Z]{2}[^"]*" href="[^"]+"\/>/g) ?? [];
+
     expect(alternates).toHaveLength(LOCALE_CODES.length);
+
     for (const locale of LOCALE_CODES) {
       expect(head).toContain(
         `<link rel="alternate" hreflang="${locale}" href="${SITE_ORIGIN}/${locale}/museum"/>`,
       );
     }
+
     expect(head).not.toContain("[locale]");
   });
 

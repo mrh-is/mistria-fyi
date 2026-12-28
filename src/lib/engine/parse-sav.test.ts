@@ -19,6 +19,7 @@ async function expectSavArchiveError(
   message?: string,
 ): Promise<void> {
   const rejected: unknown = await parsing.then(() => undefined).catch((error: unknown) => error);
+
   expect(rejected).toBeInstanceOf(SavArchiveError);
   expect(rejected).toHaveProperty("detail", detail);
   expect(rejected).toHaveProperty("message", expect.stringContaining(message ?? ""));
@@ -67,6 +68,7 @@ describe("parseSavArchive", () => {
     "retains the save number from %s without treating the slot as identity",
     async (name) => {
       const file = await compressToFile(buildRawSav({ player: { items_acquired: [] } }), name);
+
       expect(await parseSavArchive(file)).toHaveProperty("saveNumber", "123456");
     },
   );
@@ -74,6 +76,7 @@ describe("parseSavArchive", () => {
   it("imports a renamed save without inventing its number", async () => {
     const file = await compressToFile(buildRawSav({ player: { items_acquired: [] } }), "farm.sav");
     const bundle = await parseSavArchive(file);
+
     expect(bundle.saveNumber).toBeUndefined();
   });
 
@@ -204,6 +207,7 @@ describe("parseSavArchive size bounds", () => {
       { code: "too-large", maxBytes: MAX_COMPRESSED_SIZE, sizeBytes: MAX_COMPRESSED_SIZE + 1 },
       "Save file is too large",
     );
+
     expect(arrayBuffer).not.toHaveBeenCalled();
   });
 
@@ -215,6 +219,7 @@ describe("parseSavArchive size bounds", () => {
 
     // Verify our test data actually fits under the compressed limit
     const compressedBlob = await file.arrayBuffer();
+
     expect(compressedBlob.byteLength).toBeLessThan(MAX_COMPRESSED_SIZE);
 
     await expectSavArchiveError(
@@ -273,11 +278,13 @@ describe("pruneSavArchive", () => {
     });
 
     const bundle = await parseSavArchive(result);
+
     expect(bundle.gamedata).toEqual({ date: 4 });
     expect(bundle.quests).toEqual(keptQuests);
 
     const stream = result.stream().pipeThrough(new DecompressionStream("deflate"));
     const text = new TextDecoder().decode(await new Response(stream).arrayBuffer());
+
     expect(text).toContain("unknown_section");
     expect(text).not.toContain("game_stats");
     expect(text).not.toContain("date_photos");
@@ -289,6 +296,7 @@ describe("pruneSavArchive", () => {
   it("keeps entries it can't parse as they were", async () => {
     const result = await pruned({ gamedata: { date: 4 }, opaque: "{not json" });
     const stream = result.stream().pipeThrough(new DecompressionStream("deflate"));
+
     expect(new TextDecoder().decode(await new Response(stream).arrayBuffer())).toContain(
       "{not json",
     );

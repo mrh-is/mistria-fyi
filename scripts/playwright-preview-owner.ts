@@ -84,7 +84,7 @@ export function probePreviewOwner(baseUrl: string): PreviewProbe {
     ["--input-type=module", "--eval", probeSource, `${baseUrl}/${OWNER_FILE}`],
     { encoding: "utf8", timeout: 5000 },
   );
-  const result = JSON.parse(output) as null | { body: unknown; status: number };
+  const result = JSON.parse(output) as { body: unknown; status: number } | null;
   if (result === null) return { kind: "unreachable" };
   return classifyOwnerResponse(result.status, result.body);
 }

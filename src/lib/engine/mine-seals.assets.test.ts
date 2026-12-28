@@ -22,6 +22,7 @@ describe("mine seal floors", () => {
         ([, floor, room]) => [Number(floor), room],
       ),
     );
+
     expect(Object.fromEntries(rooms)).toEqual({
       100: "rm_seridias_chamber",
       20: "rm_water_seal",

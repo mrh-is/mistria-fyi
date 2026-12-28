@@ -1,15 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["../../.oxlintrc.json"],
-  "ignorePatterns": ["input/"],
   "overrides": [
     {
+      // The root config's `scripts/` override doesn't match paths relative to this package.
       "files": ["*.ts"],
       "rules": {
         "no-console": "off",
-        "typescript/no-unnecessary-condition": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-return": "off"
+        "typescript/no-unnecessary-condition": "off"
       }
     }
   ]

@@ -26,19 +26,19 @@ interface ChoiceSpec {
   rank?: (value: string) => number;
 }
 
-export type FieldSpec = (
-  | (ChoiceSpec & { removeDefault?: true; shape: "choices" })
-  | (ChoiceSpec & { shape: "choice" })
-  | { clamp: (value: number) => number; shape: "level" | "levels" }
-  | { required?: true; shape: "list" }
-  | { shape: "animal-lists" | "flag" }
-) & {
+export type FieldSpec = {
   /** Feedback may expose this field. A new field needs an explicit privacy decision. */
   feedback: boolean;
   /** Merge this as part of the household, which has its own rules. */
   household?: true;
   mergeCount?: keyof MergeCounts;
-};
+} & (
+  | { clamp: (value: number) => number; shape: "level" | "levels" }
+  | ({ removeDefault?: true; shape: "choices" } & ChoiceSpec)
+  | { required?: true; shape: "list" }
+  | { shape: "animal-lists" | "flag" }
+  | ({ shape: "choice" } & ChoiceSpec)
+);
 
 type FieldShape<Value> =
   Value extends ReadonlySet<unknown>
@@ -55,13 +55,11 @@ type FieldShape<Value> =
               ? "levels"
               : "choices";
 
-type ProgressFieldSpecs = Record<keyof ProgressState, FieldSpec> & {
-  [Field in ProgressField]: (Field extends keyof MergeCounts
-    ? unknown
-    : { mergeCount: keyof MergeCounts }) & {
+type ProgressFieldSpecs = {
+  [Field in ProgressField]: {
     shape: FieldShape<ProgressState[Field]>;
-  };
-};
+  } & (Field extends keyof MergeCounts ? unknown : { mergeCount: keyof MergeCounts });
+} & Record<keyof ProgressState, FieldSpec>;
 
 /** Shape, defaults, & policy metadata for every field that can become a progress fact. */
 export const PROGRESS_FIELD_SPECS = {

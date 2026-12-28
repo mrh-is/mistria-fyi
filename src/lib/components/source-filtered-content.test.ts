@@ -37,6 +37,7 @@ describe("source-filtered content", () => {
       props: { locale: "en" },
     });
     const shown = [...container.querySelectorAll("[data-tracker-section]:not([hidden])")];
+
     expect(shown.map((section) => section.textContent).join(" ")).not.toContain(slotLabel);
   });
 });

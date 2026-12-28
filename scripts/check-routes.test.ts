@@ -57,18 +57,21 @@ describe("checkRoutes", () => {
 
   it("passes when wildcard rules cover every asset", async () => {
     await writeRoutes(dir, ["/robots.txt", "/sprites/*", "/fonts/*"]);
+
     expect(await checkRoutes(dir)).toEqual({ htmlAssets: [], ruleCount: 4, unexcludedAssets: [] });
   });
 
   it("reports assets past a truncated per-file list", async () => {
     await writeRoutes(dir, ["/robots.txt", "/sprites/spr_a.webp"]);
     const report = await checkRoutes(dir);
+
     expect(report.unexcludedAssets).toEqual(["/fonts/body.woff2", "/sprites/spr_zzz_last.webp"]);
   });
 
   it("ignores Pages-internal files", async () => {
     await writeRoutes(dir, ["/robots.txt", "/sprites/*", "/fonts/*"]);
     const report = await checkRoutes(dir);
+
     expect(report.unexcludedAssets).not.toContain("/_worker.js");
     expect(report.unexcludedAssets).not.toContain("/404.html");
     expect(report.htmlAssets).toEqual([]);
@@ -78,6 +81,7 @@ describe("checkRoutes", () => {
     await writeFile(path.join(dir, "offline.html"), "");
     await writeRoutes(dir, ["/robots.txt", "/offline.html", "/sprites/*", "/fonts/*"]);
     const report = await checkRoutes(dir);
+
     expect(report.htmlAssets).toEqual(["/offline.html"]);
   });
 
@@ -85,6 +89,7 @@ describe("checkRoutes", () => {
     await mkdir(path.join(dir, "en"), { recursive: true });
     await writeFile(path.join(dir, "en", "data.html"), "");
     await writeRoutes(dir, ["/robots.txt", "/en/data", "/sprites/*", "/fonts/*"]);
+
     expect(await checkRoutes(dir)).toMatchObject({ htmlAssets: [], unexcludedAssets: [] });
   });
 
@@ -92,6 +97,7 @@ describe("checkRoutes", () => {
     await mkdir(path.join(dir, "en"), { recursive: true });
     await writeFile(path.join(dir, "en", "data.html"), "");
     await writeRoutes(dir, ["/robots.txt", "/sprites/*", "/fonts/*"]);
+
     expect(await checkRoutes(dir)).toMatchObject({
       htmlAssets: ["/en/data.html"],
       unexcludedAssets: ["/en/data.html"],

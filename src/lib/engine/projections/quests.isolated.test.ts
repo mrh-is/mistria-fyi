@@ -93,6 +93,7 @@ describe("quest start availability", () => {
       questVisibility: { ["prerequisite" as QuestId]: "completed" as const },
       skillLevels: { ["fishing" as SkillId]: 2 },
     };
+
     expect(row("progression", context())?.doable).toBe(false);
     expect(row("progression", context("spring", unlocked))?.doable).toBe(true);
     expect(row("progression", context("spring", { ...unlocked, mineFloor: 39 }))?.doable).toBe(

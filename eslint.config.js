@@ -2,10 +2,9 @@
 // script, including `.svelte` `<script>` blocks; ESLint runs eslint-plugin-svelte, the template-aware
 // `no-unused-vars` on `.svelte` & `.svelte.{js,ts}` files,
 // without type information. See docs/development-workflow.md#linting--formatting.
-import { includeIgnoreFile } from "@eslint/compat";
 import { loadConfig } from "@sveltejs/load-config";
 import svelte from "eslint-plugin-svelte";
-import { defineConfig, globalIgnores } from "eslint/config";
+import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
 import globals from "globals";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-eslint";
@@ -79,6 +78,7 @@ export default defineConfig(
       // oxlint sees only the `<script>` block, so it can't tell when a variable is used only in the
       // template and skips the check in `.svelte` files. svelte-eslint-parser's scope analysis can.
       // (oxlint still checks `.svelte.ts` files, which have no template.)
+      // `_` marks a binding that's unused on purpose, which oxlint allows by default & ESLint doesn't.
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },

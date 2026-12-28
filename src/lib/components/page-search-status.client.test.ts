@@ -79,7 +79,9 @@ describe("PageSearchStatus", () => {
     expect(view.getByRole("status")).toHaveTextContent("2 To do items are being filtered out.");
 
     await fireEvent.click(view.getByRole("button", { name: "Show anyway" }));
+
     expect(toolbarState.isSourceFilterNarrowing).toBe(false);
+
     toolbarState.unregisterSourceFilters("test");
   });
 
@@ -91,12 +93,14 @@ describe("PageSearchStatus", () => {
     await tick();
 
     expect(view.getByRole("status")).toHaveTextContent("Your filters leave nothing on this page.");
+
     toolbarState.unregisterSourceFilters("test");
   });
 
   it("announces a changed query", async () => {
     report(2);
     const view = await search("bass");
+
     expect(view.getByRole("status")).toHaveTextContent("2 results");
 
     report(1);
@@ -145,6 +149,7 @@ describe("PageSearchStatus", () => {
     await tick();
 
     const link = view.getByRole("link", { name: "Search the entire Field Guide for “zzz”" });
+
     expect(view.getByText("Don’t see what you’re looking for?")).toBeInTheDocument();
 
     link.addEventListener("click", (event) => {
@@ -152,6 +157,7 @@ describe("PageSearchStatus", () => {
     });
     await fireEvent.click(link);
     toolbarState.finishSearchAfterNavigation();
+
     expect(toolbarState.searchQuery).toBe("zzz");
   });
 
@@ -167,9 +173,11 @@ describe("PageSearchStatus", () => {
 
     toolbarState.carrySearchToNextPage();
     toolbarState.finishSearchAfterNavigation();
+
     expect(toolbarState.searchQuery).toBe("bass");
 
     toolbarState.finishSearchAfterNavigation();
+
     expect(toolbarState.searchQuery).toBe("");
   });
 

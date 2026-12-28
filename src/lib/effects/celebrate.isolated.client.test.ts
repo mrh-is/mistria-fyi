@@ -26,6 +26,7 @@ describe("confetti colors", () => {
     const [burst, ...category] = confetti.mock.calls.map(
       ([options]) => options as { colors: string[] },
     );
+
     expect(burst.colors).toEqual(["#000001", "#000002", "#000003", "#000004", "#000005"]);
     expect(category[0].colors).toEqual([
       "#000001",

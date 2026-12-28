@@ -32,6 +32,7 @@ describe("SearchResults category tags", () => {
     for (const category of ["Almanac", "Museum"]) {
       const [tag] = screen.getAllByText(category, { selector: ".search-result__category-name" });
       const icon = tag.parentElement?.querySelector("svg");
+
       expect(icon).toHaveAttribute("aria-hidden", "true");
       expect(icon).toHaveClass("search-result__category-icon");
     }
@@ -49,6 +50,7 @@ describe("SearchResults pictures", () => {
       ["Museum", "museum"],
     ] as const) {
       const slot = resultRow(category, name).querySelector("[data-sprite-slot]");
+
       expect(slot).toHaveAttribute("data-sprite-slot", "ready");
       expect(slot?.querySelector("image")?.getAttribute("href")).toContain(id);
       expect(slot?.closest<HTMLElement>("[style]")?.style.getPropertyValue("--primary")).toBe(
@@ -65,6 +67,7 @@ describe("SearchResults pictures", () => {
 
     const link = screen.getByRole("link", { name: /^Adeline relationship level/ });
     const portrait = link.querySelector("img");
+
     expect(portrait?.getAttribute("src")).toMatch(/\/sprites\/villagers\/adeline\.webp\?/);
     expect(portrait).toHaveAttribute("alt", "");
     expect(portrait?.closest("[aria-hidden='true']")).not.toBeNull();
@@ -76,6 +79,7 @@ describe("SearchResults pictures", () => {
     renderWithFeedback(SearchResults, { locale: "en", query: "Adeline" });
 
     const link = screen.getByRole("link", { name: /^Adeline relationship level/ });
+
     expect(link.querySelector("img")).toBeNull();
     expect(within(link).getByTestId("villager-portrait-fallback")).toHaveTextContent("A");
   });
@@ -119,6 +123,7 @@ describe("SearchResults completion dispatch", () => {
     const { feedbackContext } = renderWithFeedback(SearchResults, { locale: "ja", query: name });
 
     const categories = [...feedbackContext.registrations.values()].map(({ category }) => category);
+
     expect(categories).toContain("museum-item");
     expect(categories.every((category) => /^[a-z]+(-[a-z]+)*$/u.test(category))).toBe(true);
   });
@@ -133,7 +138,9 @@ describe("SearchResults completion dispatch", () => {
     expect(userState.state.progress.museum.has(id)).toBe(true);
     expect(userState.state.progress.almanac.has(id)).toBe(false);
     expect(Object.keys(userState.state.progress.animalCosmetics)).toEqual(animalKeys);
+
     undoLastToggle();
+
     expect(userState.state.progress.museum.has(id)).toBe(false);
   });
 
@@ -145,7 +152,9 @@ describe("SearchResults completion dispatch", () => {
 
     expect(userState.state.progress.almanac.has(id)).toBe(true);
     expect(userState.state.progress.museum.has(id)).toBe(false);
+
     undoLastToggle();
+
     expect(userState.state.progress.almanac.has(id)).toBe(false);
     expect(userState.state.progress.museum.has(id)).toBe(false);
   });
@@ -158,7 +167,9 @@ describe("SearchResults completion dispatch", () => {
 
     expect(userState.state.progress.museum.has(id)).toBe(true);
     expect(userState.state.progress.almanac.has(id)).toBe(false);
+
     undoLastToggle();
+
     expect(userState.state.progress.museum.has(id)).toBe(false);
     expect(userState.state.progress.almanac.has(id)).toBe(false);
   });
@@ -173,7 +184,9 @@ describe("SearchResults completion dispatch", () => {
 
     expect(userState.state.progress.petCosmetics.has(id)).toBe(true);
     expect(Object.keys(userState.state.progress.animalCosmetics)).toEqual(animalKeys);
+
     undoLastToggle();
+
     expect(userState.state.progress.petCosmetics.has(id)).toBe(false);
   });
 
@@ -187,7 +200,9 @@ describe("SearchResults completion dispatch", () => {
 
     expect(userState.state.progress.petSkins.has(id)).toBe(true);
     expect(Object.keys(userState.state.progress.animalCosmetics)).toEqual(animalKeys);
+
     undoLastToggle();
+
     expect(userState.state.progress.petSkins.has(id)).toBe(false);
   });
 
@@ -198,6 +213,7 @@ describe("SearchResults completion dispatch", () => {
     await fireEvent.click(rowToggle("Quests", name));
 
     const nextState = userState.state.progress.questStates[id];
+
     expect(nextState).toBeDefined();
     expect(showUndoToast).not.toHaveBeenCalled();
     expect(showQuestToast).toHaveBeenCalledExactlyOnceWith(
@@ -207,8 +223,10 @@ describe("SearchResults completion dispatch", () => {
       "en",
       expect.any(Function),
     );
+
     const undo = showQuestToast.mock.calls[0]?.[4] as () => void;
     undo();
+
     expect(userState.state.progress.questStates[id] ?? "none").toBe("none");
   });
 });
@@ -299,7 +317,10 @@ function resultRow(category: string, name: string): HTMLElement {
 
 function undoLastToggle(): void {
   expect(showUndoToast).toHaveBeenCalledTimes(1);
+
   const undo = showUndoToast.mock.calls[0]?.[2] as (() => void) | undefined;
+
   expect(undo).toBeTypeOf("function");
+
   undo?.();
 }

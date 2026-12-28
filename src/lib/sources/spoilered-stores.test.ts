@@ -22,9 +22,11 @@ describe("computeSpoileredStoreIds", () => {
 
     expect(expected.length).toBeGreaterThan(0);
     expect([...spoilered].toSorted()).toEqual(expected.toSorted());
+
     const ungated = recordEntries(trackerData.stores)
       .filter(([, store]) => !store.visibility)
       .map(([id]) => id);
+
     expect(ungated.filter((id) => spoilered.has(id))).toEqual([]);
   });
 });

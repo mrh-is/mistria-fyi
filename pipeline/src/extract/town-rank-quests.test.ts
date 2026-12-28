@@ -23,6 +23,7 @@ describe("extractTownRankQuestLevels", () => {
         },
       },
     });
+
     expect(extractTownRankQuestLevels(fiddle, ranks)).toEqual(
       new Map([["reach_example_town_rank", 20]]),
     );
@@ -36,6 +37,7 @@ describe("extractTownRankQuestLevels", () => {
         },
       },
     });
+
     expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(
       /reach_unknown_town_rank.*no matching town rank/,
     );
@@ -51,6 +53,7 @@ describe("extractTownRankQuestLevels", () => {
           },
         },
       });
+
       expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(
         /renown requirement|reached_renown_level/,
       );
@@ -68,6 +71,7 @@ describe("extractTownRankQuestLevels", () => {
         },
       },
     });
+
     expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/additional requirements/);
   });
 
@@ -83,6 +87,7 @@ describe("extractTownRankQuestLevels", () => {
     const fiddle = makeFiddle({
       quests: { story_quests: { reach_example_town_rank: { stages } } },
     });
+
     expect(() => extractTownRankQuestLevels(fiddle, ranks)).toThrow(/reach_example_town_rank/);
   });
 });

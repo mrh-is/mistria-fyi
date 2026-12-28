@@ -69,10 +69,12 @@ describe("theme contrast tokens", () => {
 
     expect(contrast(color("primary-foreground"), color("primary"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color("destructive"), color("background"))).toBeGreaterThanOrEqual(4.5);
+
     for (const surface of textSurfaces) {
       expect(contrast(color("foreground"), color(surface))).toBeGreaterThanOrEqual(4.5);
       expect(contrast(color("muted-foreground"), color(surface))).toBeGreaterThanOrEqual(4.5);
     }
+
     expect(contrast(color("ring"), color("background"))).toBeGreaterThanOrEqual(3);
     expect(contrast(color("border"), color("background"))).toBeGreaterThanOrEqual(3);
     expect(contrast(color("input"), color("background"))).toBeGreaterThanOrEqual(3);

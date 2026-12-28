@@ -102,17 +102,20 @@ describe("isSourceDoable", () => {
         { type: "reachedSeason", season: "summer" },
         { type: "reachedSeason", season: "summer" },
       );
+
       expect(isSourceDoable(balor, spring)).toBe(false);
       expect(isSourceDoable(balor, context("summer", { reachedSeason: "summer" }))).toBe(true);
     });
 
     it("stops applying once spoilers are shown", () => {
       const shown = context("spring", { showSpoilers: true });
+
       expect(isSourceDoable(src(undefined, repairVisibility), shown)).toBe(true);
     });
 
     it("still applies an unmet gate when spoilers are shown", () => {
       const shown = context("spring", { showSpoilers: true });
+
       expect(isSourceDoable(src(repairGate, repairVisibility), shown)).toBe(false);
     });
   });
@@ -121,6 +124,7 @@ describe("isSourceDoable", () => {
     it("returns only visible sources and counts each hidden source independently", () => {
       const visible = src();
       const hidden = src(undefined, repairVisibility);
+
       expect(getSourceDisclosure([visible, hidden, hidden], spring.progressionState)).toEqual({
         hiddenCount: 2,
         visibleSources: [visible],
@@ -131,6 +135,7 @@ describe("isSourceDoable", () => {
       const hidden = src(undefined, repairVisibility);
       const repaired = context("spring", { questVisibility: { [repairQuest]: "completed" } });
       const spoilers = context("spring", { showSpoilers: true });
+
       expect(getSourceDisclosure([hidden], repaired.progressionState)).toEqual({
         hiddenCount: 0,
         visibleSources: [hidden],
@@ -180,11 +185,13 @@ describe("isSourceDoable", () => {
         level: 1,
         skillId: "fishing" as SkillId,
       };
+
       expect(isSourceDoable(src(fishing), context("spring", { skillLevels: {} }))).toBe(false);
     });
 
     it("treats a quest that is only available as an unmet completion gate", () => {
       const available = context("spring", { questVisibility: { [repairQuest]: "available" } });
+
       expect(isSourceDoable(src(repairGate), available)).toBe(false);
     });
 
@@ -194,6 +201,7 @@ describe("isSourceDoable", () => {
         conditions: [seasonCondition(["spring"]), repairGate],
       };
       const repaired = context("spring", { questVisibility: { [repairQuest]: "completed" } });
+
       expect(isSourceDoable(src(gated), repaired)).toBe(true);
       expect(isSourceDoable(src(gated), spring)).toBe(false);
     });
@@ -203,6 +211,7 @@ describe("isSourceDoable", () => {
         type: "any",
         conditions: [seasonCondition(["spring"]), { type: "mineFloor", floor: 20 }],
       };
+
       expect(isSourceDoable(src(either), context("summer"))).toBe(false);
       expect(isSourceDoable(src(either), spring)).toBe(true);
       expect(isSourceDoable(src(either), context("summer", { mineFloor: 20 }))).toBe(true);
@@ -222,6 +231,7 @@ describe("isSourceDoable", () => {
 
     it.each(ignored)("classifies a met alternative alongside %o as anytime", (leaf) => {
       const condition: AvailabilityCondition = { type: "all", conditions: [springOrFloor, leaf] };
+
       expect(isSourceDoable(src(condition), context("winter", { mineFloor: 20 }))).toBe(true);
       expect(isSourceDoable(src(condition), spring)).toBe(true);
       expect(isSourceDoable(src(condition), context("winter"))).toBe(false);
@@ -237,10 +247,12 @@ describe("isSourceDoable", () => {
 
     it.each(unknowable)("never makes a %o source later", (gate) => {
       expect(isSourceDoable(src(gate), spring)).toBe(true);
+
       const seasonal: AvailabilityCondition = {
         type: "all",
         conditions: [seasonCondition(["spring"]), gate],
       };
+
       expect(isSourceDoable(src(seasonal), spring)).toBe(true);
     });
   });
@@ -252,6 +264,7 @@ describe("isSourceDoable", () => {
 
     it("classifies an out-of-weather source as later", () => {
       const rainy = src(weatherCondition(["inclement"]));
+
       expect(isSourceDoable(rainy, spring)).toBe(false);
       expect(isSourceDoable(rainy, context("spring", {}, "inclement"))).toBe(true);
     });
@@ -278,6 +291,7 @@ describe("isSourceDoable", () => {
         type: "all",
         conditions: [seasonCondition(["spring"]), timeCondition(1800, 2400)],
       };
+
       expect(isSourceDoable(src(evening), spring)).toBe(true);
     });
   });
@@ -293,7 +307,9 @@ describe("isDoableToday", () => {
   it("never counts a locked row, whatever its sources", () => {
     expect(isDoableToday(row([src()], repairVisibility), spring)).toBe(false);
     expect(isDoableToday(row([], repairVisibility), spring)).toBe(false);
+
     const shown = context("spring", { showSpoilers: true });
+
     expect(isDoableToday(row([src()], repairVisibility), shown)).toBe(true);
   });
 
@@ -301,6 +317,7 @@ describe("isDoableToday", () => {
     const now = src(seasonCondition(["spring"]));
     const anytime = src();
     const later = src(seasonCondition(["winter"]));
+
     expect(isDoableToday(row([later, anytime, now]), spring)).toBe(true);
     expect(isDoableToday(row([later, anytime]), spring)).toBe(true);
     expect(isDoableToday(row([later, src(repairGate)]), spring)).toBe(false);
@@ -308,6 +325,7 @@ describe("isDoableToday", () => {
 
   it("skips a locked source even when the row is unlocked", () => {
     const hidden = src(undefined, repairVisibility);
+
     expect(isDoableToday(row([hidden]), spring)).toBe(false);
     expect(isDoableToday(row([hidden, src(seasonCondition(["spring"]))]), spring)).toBe(true);
   });
@@ -356,6 +374,7 @@ describe("isDoableToday with source filters", () => {
 
   it("counts a row only through the sources the filters show", () => {
     const ladybug = row([springCatch, shop]);
+
     expect(isDoableToday(ladybug, context("summer"))).toBe(true);
     expect(isDoableToday(ladybug, context("summer"), onlyCatching)).toBe(false);
     expect(isDoableToday(ladybug, context("spring"), onlyCatching)).toBe(true);
@@ -388,6 +407,7 @@ describe("getDisplayBadges", () => {
       type: "all",
       conditions: [seasonCondition(["spring"]), weatherCondition(["calm"]), timeCondition(6, 12)],
     };
+
     expect(getDisplayBadges([src(condition)])).toEqual({
       seasons: ["spring"],
       timeRange: [6, 12],
@@ -397,6 +417,7 @@ describe("getDisplayBadges", () => {
 
   it("merges badges across multiple sources, keeping the first found for each kind", () => {
     const sources = [src(seasonCondition(["spring"])), src(seasonCondition(["winter"]))];
+
     expect(getDisplayBadges(sources)).toEqual({ seasons: ["spring"] });
   });
 });

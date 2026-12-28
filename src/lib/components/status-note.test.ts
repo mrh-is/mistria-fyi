@@ -13,6 +13,7 @@ describe("StatusNote", () => {
         props: { children, class: "mt-3", tone },
       });
       const note = queries.getByRole("alert");
+
       expect(note.classList.contains(`status-note--${tone}`)).toBe(true);
       expect(note.classList.contains("mt-3")).toBe(true);
       expect(container.querySelector("p")?.textContent).toBe("Result details");
@@ -23,6 +24,7 @@ describe("StatusNote", () => {
     const { container, queries } = renderToFragment(StatusNote, {
       props: { children, tone: "success" },
     });
+
     expect(queries.queryByRole("alert")).toBeNull();
     expect(container.querySelector(".status-note--success")?.textContent).toContain(
       "Result details",

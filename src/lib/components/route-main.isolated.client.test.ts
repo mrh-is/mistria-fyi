@@ -32,6 +32,7 @@ function main(): HTMLElement {
 describe("RouteMain", () => {
   it("paints a full load without the fade", () => {
     render(RouteMain, { children });
+
     expect(main().classList).not.toContain("motion-safe:fade-in");
   });
 
@@ -40,6 +41,7 @@ describe("RouteMain", () => {
     for (const handler of navigation.handlers) handler();
     pageStub.navigate("/en/almanac");
     await tick();
+
     expect(main().classList).toContain("motion-safe:fade-in");
   });
 });

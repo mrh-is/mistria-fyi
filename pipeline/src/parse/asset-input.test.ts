@@ -15,6 +15,7 @@ import {
 } from "./asset-input.js";
 
 const directories: string[] = [];
+
 afterEach(() => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
@@ -54,11 +55,13 @@ function gameFilesRoot(): string {
 describe("resolveVersionedAssetsDir", () => {
   it("picks the requested version's assets folder", () => {
     const root = gameFilesRoot();
+
     expect(resolveVersionedAssetsDir(root, "1.0.6")).toBe(join(root, "v1.0.6", "assets"));
   });
 
   it("names the expected path for a missing version", () => {
     const root = gameFilesRoot();
+
     expect(() => resolveVersionedAssetsDir(root, "9.9.9")).toThrow(
       join(root, "v9.9.9", "assets", "fiddle"),
     );
@@ -70,6 +73,7 @@ describe("resolveVersionedAssetsDir", () => {
 
   it("passes an assets directory through unchanged", () => {
     const assets = join(gameFilesRoot(), "v1.0.6", "assets");
+
     expect(resolveVersionedAssetsDir(assets, "1.0.7")).toBe(assets);
   });
 });
@@ -79,6 +83,7 @@ describe("prepareGameAssets", () => {
     const directory = mkdtempSync(join(tmpdir(), "mistria-asset-input-"));
     directories.push(directory);
     const archive = join(directory, "assets.zip");
+
     await expect(prepareGameAssets(archive)).rejects.toThrow(
       `Game archive not found at ${archive}`,
     );
@@ -87,6 +92,7 @@ describe("prepareGameAssets", () => {
   it("names a missing assets directory's fiddle/", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mistria-asset-input-"));
     directories.push(directory);
+
     await expect(prepareGameAssets(directory)).rejects.toThrow(
       `Game assets not found at ${join(directory, "fiddle")}`,
     );
@@ -99,6 +105,7 @@ describe("prepareGameAssets", () => {
       "localization/l10n.meta.toml": "",
     });
     const { archivePath, assetsDir } = await prepareGameAssets(archive);
+
     expect(archivePath).toBe(archive);
     expect(readFileSync(join(assetsDir, "fiddle", "items.toml"), "utf8")).toBe("[turnip]");
     expect(existsSync(join(assetsDir, "localization", "l10n.meta.toml"))).toBe(true);

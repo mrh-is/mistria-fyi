@@ -37,6 +37,7 @@ describe("component locale convention", () => {
     const offenders = files.filter((file) =>
       /\bgetLocale\b/u.test(readFileSync(join(root, file), "utf8")),
     );
+
     expect(offenders).toEqual([]);
   });
 
@@ -47,6 +48,7 @@ describe("component locale convention", () => {
       );
       return destructuring !== null && /\blocale\s*=/u.test(destructuring[1]);
     });
+
     expect(offenders).toEqual([]);
   });
 });

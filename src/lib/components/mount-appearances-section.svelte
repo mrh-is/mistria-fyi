@@ -31,8 +31,8 @@
 
   /** The Mount section lists the Mistmare's appearances, then the perks the Horse Statue sells. */
   type MountEntry = (
-    | (MountAppearance & { id: MountAppearanceId; kind: "appearance" })
-    | (MountPerk & { id: PerkId; kind: "perk" })
+    | ({ id: MountAppearanceId; kind: "appearance" } & MountAppearance)
+    | ({ id: PerkId; kind: "perk" } & MountPerk)
   ) & { name: string };
 
   let { locale }: { locale: LocaleCode } = $props();

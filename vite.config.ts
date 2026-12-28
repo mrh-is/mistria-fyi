@@ -42,7 +42,9 @@ import { cspDirectives } from "./src/lib/security/csp-directives.js";
 configureLocalWranglerEnv(import.meta.dirname);
 const wranglerTestDirectory = configureVitestWranglerEnv();
 if (wranglerTestDirectory) {
-  process.once("exit", () => rmSync(wranglerTestDirectory, { force: true, recursive: true }));
+  process.once("exit", () => {
+    rmSync(wranglerTestDirectory, { force: true, recursive: true });
+  });
 }
 // Wrangler resolves its log path at import time. A dynamic import also preserves this ordering
 // when Vite bundles the config; a static adapter import would run before the setup above.

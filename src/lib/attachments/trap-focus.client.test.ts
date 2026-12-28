@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { trapFocus } from "#lib/attachments/trap-focus.js";
 
 let dispose: (() => void) | undefined;
+
 afterEach(() => {
   dispose?.();
 });
@@ -46,11 +47,16 @@ describe("trapFocus", () => {
     const first = required(panel, "button");
     const last = required(panel, "div");
     first.focus();
+
     expect(tab(true).defaultPrevented).toBe(true);
     expect(last).toHaveFocus();
+
     tab();
+
     expect(first).toHaveFocus();
+
     required(panel, "select").focus();
+
     expect(tab().defaultPrevented).toBe(false);
   });
 
@@ -63,6 +69,7 @@ describe("trapFocus", () => {
     link.setAttribute("inert", "");
     required(panel, "button").focus();
     tab(true);
+
     expect(panel.querySelector("button")).toHaveFocus();
   });
 
@@ -75,20 +82,26 @@ describe("trapFocus", () => {
     document.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Escape" }),
     );
+
     expect(closeNested).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
+
     disposeNested?.();
     document.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Escape" }),
     );
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("recovers focus from outside and contains an empty panel", () => {
     const { panel } = mount();
+
     expect(tab().defaultPrevented).toBe(true);
     expect(panel.querySelector("button")).toHaveFocus();
+
     panel.replaceChildren();
+
     expect(tab().defaultPrevented).toBe(true);
   });
 
@@ -101,6 +114,7 @@ describe("trapFocus", () => {
     document.body.append(dialog);
     try {
       required(dialog, "button").focus();
+
       expect(tab().defaultPrevented).toBe(false);
       expect(tab(true).defaultPrevented).toBe(false);
       expect(dialog.querySelector("button")).toHaveFocus();
@@ -113,9 +127,12 @@ describe("trapFocus", () => {
   it("closes once on Escape and removes its listener on cleanup", () => {
     const { onClose } = mount();
     escape();
+
     expect(onClose).toHaveBeenCalledTimes(1);
+
     dispose?.();
     escape();
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

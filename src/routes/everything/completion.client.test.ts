@@ -27,6 +27,7 @@ beforeEach(async () => {
 it("offers one closed Completed fold, only once something's finished", async () => {
   const view = renderWithFeedback(AllPage, props);
   await tick();
+
   expect(view.queryByTestId("everything-completed")).toBeNull();
 
   userState.setRenown(getMaxRenownLevel());
@@ -38,9 +39,11 @@ it("offers one closed Completed fold, only once something's finished", async () 
     expanded: false,
     name: "Completed",
   });
+
   expect(within(completed).queryByRole("button", { name: "Renown" })).toBeNull();
 
   await fireEvent.click(fold);
+
   expect(within(completed).getByRole("button", { name: "Renown" })).toBeInTheDocument();
 });
 
@@ -49,6 +52,7 @@ it("opens the Completed fold for a search, then closes it again", async () => {
   const view = renderWithFeedback(AllPage, props);
   await tick();
   const completed = view.getByTestId("everything-completed");
+
   expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
     "aria-expanded",
     "false",
@@ -56,6 +60,7 @@ it("opens the Completed fold for a search, then closes it again", async () => {
 
   toolbarState.setSearchQuery("restore");
   await tick();
+
   expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
     "aria-expanded",
     "true",
@@ -63,6 +68,7 @@ it("opens the Completed fold for a search, then closes it again", async () => {
 
   toolbarState.setSearchQuery("");
   await tick();
+
   expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
     "aria-expanded",
     "false",

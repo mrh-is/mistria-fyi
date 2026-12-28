@@ -16,6 +16,7 @@ describe("browser network fixtures", () => {
       const metadata = await sharp(
         readFileSync(new URL(`fixtures/${size}.webp`, import.meta.url)),
       ).metadata();
+
       expect([metadata.width, metadata.height], size).toEqual([width, height]);
     }
   });
@@ -36,6 +37,7 @@ describe("browser network fixtures", () => {
         !key.startsWith("villagers/") &&
         (dimensions as Record<string, null | string>)[key] === null,
     );
+
     expect(missing, "Stage these sprites, or list the rows in src/lib/sprites/no-art.ts").toEqual(
       [],
     );
@@ -46,6 +48,7 @@ describe("browser network fixtures", () => {
       const root = new URL(`../${directory}/`, import.meta.url);
       for (const file of readdirSync(root).filter((name) => name.endsWith(".spec.ts"))) {
         const source = readFileSync(new URL(file, root), "utf8");
+
         expect(source, `${directory}/${file}`).toContain('from "../browser/test.js"');
         expect(source, `${directory}/${file}`).not.toMatch(
           /import\s*\{[^}]*\btest\b[^}]*\}\s*from\s*"@playwright\/test"/,

@@ -77,6 +77,7 @@ describe("lint tool ownership", () => {
 
   it.each(["probe.ts", "probe.svelte.ts"])("oxlint runs untyped & typed rules on %s", (file) => {
     expect(oxlint.get(file)).toContain(untyped);
+
     for (const rule of typed) {
       expect(oxlint.get(file)).toContain(rule);
     }
@@ -84,6 +85,7 @@ describe("lint tool ownership", () => {
 
   it("oxlint runs untyped rules, but not typed rules, in .svelte <script> blocks", () => {
     expect(oxlint.get("probe.svelte")).toContain(untyped);
+
     for (const rule of typed) {
       expect(oxlint.get("probe.svelte")).not.toContain(rule);
     }
@@ -100,6 +102,7 @@ describe("lint tool ownership", () => {
       encoding: "utf8",
       input: "<script lang=\"ts\">\n  import x from './x.js';\n</script>\n",
     });
+
     expect(stdout).toContain('import x from "./x.js";');
   });
 
@@ -141,18 +144,23 @@ describe("engine import boundary", () => {
           "export type Probe = Store | Component | Progress | Domain;",
         ].join("\n"),
       );
+
       // Run the filename scan before cleanup, forcing the overlap from concurrent test runs.
       expect(sourceFilenameOffenders("src/lib/engine")).toStrictEqual([]);
+
       const result = oxc(
         "oxlint",
         ["--config", ".oxlintrc.json", "--format", "json", rootProbe, nestedProbe],
         { encoding: "utf8" },
       );
+
       expect(result.error).toBeUndefined();
+
       const report = JSON.parse(result.stdout) as OxlintReport;
       const restricted = report.diagnostics.filter(
         ({ code }) => code === "eslint(no-restricted-imports)",
       );
+
       expect(restricted.filter(({ filename }) => filename === rootProbe)).toHaveLength(6);
       expect(restricted.filter(({ filename }) => filename === nestedProbe)).toHaveLength(3);
       expect(result.status).toBe(1);
@@ -193,10 +201,13 @@ describe("sync import boundary", () => {
         ["--config", ".oxlintrc.json", "--format", "json", allowed, blocked, blockedTest],
         { encoding: "utf8" },
       );
+
       expect(result.error).toBeUndefined();
+
       const restricted = (JSON.parse(result.stdout) as OxlintReport).diagnostics.filter(
         ({ code }) => code === "eslint(no-restricted-imports)",
       );
+
       expect(restricted.filter(({ filename }) => filename === blocked)).toHaveLength(2);
       expect(restricted.filter(({ filename }) => filename === blockedTest)).toHaveLength(2);
       expect(restricted.filter(({ filename }) => filename === allowed)).toStrictEqual([]);
@@ -237,11 +248,14 @@ describe("utils import boundary", () => {
       const result = oxc("oxlint", ["--config", ".oxlintrc.json", "--format", "json", probe], {
         encoding: "utf8",
       });
+
       expect(result.error).toBeUndefined();
+
       const report = JSON.parse(result.stdout) as OxlintReport;
       const restricted = report.diagnostics.filter(
         ({ code }) => code === "eslint(no-restricted-imports)",
       );
+
       expect(restricted).toHaveLength(layers.length + 1);
       expect(result.status).toBe(1);
     } finally {

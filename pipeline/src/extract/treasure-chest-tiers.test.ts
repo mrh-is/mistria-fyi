@@ -42,6 +42,7 @@ describe("extractTreasureChestTiers", () => {
     });
 
     const { localeNames, tiers } = extractTreasureChestTiers(fiddle, localizer);
+
     expect(tiers).toEqual({
       copper: {},
       gold: {},
@@ -57,6 +58,7 @@ describe("extractTreasureChestTiers", () => {
     });
 
     const { localeNames, tiers } = extractTreasureChestTiers(fiddle, localizer);
+
     expect(tiers).toEqual({ abyss: {} });
     expect(localeNames.ja["abyss" as never]).toBe("JA Abyssal Chest");
   });
@@ -86,6 +88,7 @@ describe("extractTreasureChestTiers", () => {
   it("returns empty when no fishing data", () => {
     const fiddle = makeFiddle({ fishing: undefined });
     const { tiers } = extractTreasureChestTiers(fiddle, localizer);
+
     expect(Object.keys(tiers)).toEqual([]);
   });
 });

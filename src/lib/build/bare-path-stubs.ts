@@ -24,7 +24,9 @@ export function renderRedirectsFile(): string {
     ),
   );
   if (rules.length > REDIRECTS_RULE_LIMIT) {
-    throw new Error(`_redirects has ${rules.length} rules; Pages caps it at ${REDIRECTS_RULE_LIMIT}.`);
+    throw new Error(
+      `_redirects has ${rules.length} rules; Pages caps it at ${REDIRECTS_RULE_LIMIT}.`,
+    );
   }
   return [
     "# Generated at build time from src/lib/build/bare-path-stubs.ts. Do not edit; it is not committed.",

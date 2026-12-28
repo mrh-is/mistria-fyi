@@ -47,6 +47,7 @@ async function openReport() {
 it("offers reports for errors, without offering one for missing pages", () => {
   pageStub.status = 404;
   renderError();
+
   expect(screen.queryByRole("button", { name: "Report this error" })).toBeNull();
 });
 
@@ -55,15 +56,19 @@ it("opens an editable draft without submitting, and cancels without sending", as
   vi.stubGlobal("fetch", fetchMock);
   renderError();
   const message = await openReport();
+
   expect(message).toHaveValue("Something went wrong on our end, but your progress is safe.");
   expect(screen.getByText(/public GitHub issue/)).toBeInTheDocument();
   expect(screen.getByTestId("overlay-state")).toHaveTextContent("active");
+
   await fireEvent.input(message, { target: { value: "I was checking my museum progress." } });
   await fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
   expect(fetchMock).not.toHaveBeenCalled();
+
   await waitFor(() => {
     expect(screen.getByRole("button", { name: "Report this error" })).toHaveFocus();
   });
@@ -74,15 +79,18 @@ it("submits only reviewed text and existing versions by default", async () => {
   vi.stubGlobal("fetch", fetchMock);
   renderError();
   const message = await openReport();
+
   expect(screen.getByRole("checkbox", { name: "Attach progress" })).not.toBeChecked();
   expect(screen.getByRole("checkbox", { name: "Email me back" })).not.toBeChecked();
   expect(screen.queryByRole("checkbox", { name: "Attach sync log" })).toBeNull();
+
   await fireEvent.input(message, { target: { value: "My reviewed report" } });
   await fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await waitFor(() => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+
   expect(url).toBe("/api/feedback");
   expect(JSON.parse(options.body as string)).toEqual({
     appVersion: "test-app-version",
@@ -90,6 +98,7 @@ it("submits only reviewed text and existing versions by default", async () => {
     message: "My reviewed report",
     turnstileToken: "test-token",
   });
+
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -107,6 +116,7 @@ it("returns to ordinary feedback after navigation, without reopening the report"
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   await fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+
   expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
 });
 
@@ -138,6 +148,7 @@ it.each([true, false])(
     const payload = JSON.parse(
       (fetchMock.mock.calls[0][1] as RequestInit).body as string,
     ) as Record<string, unknown>;
+
     expect(payload.saveData).toEqual(include ? { renown: 7 } : undefined);
     expect(payload.email).toBe(include ? "reporter@example.com" : undefined);
   },
@@ -156,6 +167,7 @@ it.each(["server", "network"])("keeps the edited report after a %s failure", asy
   await fireEvent.input(message, { target: { value: "Keep this report" } });
   await fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByRole("button", { name: "Copy" });
+
   expect(message).toHaveValue("Keep this report");
   expect(screen.getByRole("dialog", { name: "Send feedback" })).toBeInTheDocument();
 });

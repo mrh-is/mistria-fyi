@@ -24,6 +24,7 @@ describe("findRecipesForQuest", () => {
 
   it("returns an empty array for a quest that awards no recipes", () => {
     const noRewardQuestId = "this_quest_id_does_not_exist" as QuestId;
+
     expect(findRecipesForQuest(noRewardQuestId)).toEqual([]);
   });
 

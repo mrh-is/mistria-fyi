@@ -73,6 +73,7 @@ describe("pinnedNodeMismatch", () => {
 
   it("names both versions and the pnpm fix on a mismatch", () => {
     const message = pinnedNodeMismatch("v26.5.0", "24.21.0");
+
     expect(message).toContain("Node 26.5.0");
     expect(message).toContain("pins 24.21.0");
     expect(message).toContain("pnpm exec node");
@@ -97,6 +98,7 @@ describe("require-pinned-node coverage", () => {
     (entry) => {
       const source = readFileSync(entry, "utf8");
       const firstImport = /^import .*$/mu.exec(source)?.[0];
+
       expect(firstImport).toMatch(guardImport);
     },
   );

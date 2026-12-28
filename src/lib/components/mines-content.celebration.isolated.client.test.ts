@@ -55,6 +55,7 @@ it("undoing an untick doesn't celebrate", async () => {
     completedHeadings.map((heading) => fireEvent.click(within(heading).getByRole("button"))),
   );
   await fireEvent.click(await screen.findByRole("button", { name: `Uncheck ${lastSpellName}` }));
+
   expect(userState.state.progress.spells.has(lastSpell)).toBe(false);
 
   lastUndo()();

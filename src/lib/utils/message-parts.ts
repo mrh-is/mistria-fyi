@@ -1,5 +1,5 @@
 /** A run of literal text, or the position a named placeholder landed in. */
-export type MessagePart<Slot extends string = string> = string | { slot: Slot };
+export type MessagePart<Slot extends string = string> = { slot: Slot } | string;
 
 const SLOT_OPEN = "";
 const SLOT_CLOSE = "";

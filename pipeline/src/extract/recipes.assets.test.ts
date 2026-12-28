@@ -16,6 +16,7 @@ describe("extractRecipes — real assets", () => {
 
     const { recipeMemberItems } = extractRecipes(fiddle);
     const stations = assignRecipeStations(fiddle, recipeMemberItems);
+
     expect(stations.size).toBe(recipeMemberItems.size);
     expect(stations.get("copper_armor" as RecipeId)).toBe("blacksmithing");
     expect(stations.get("blackberry_jam" as RecipeId)).toBe("kitchen");
@@ -33,6 +34,7 @@ describe("extractRecipes — real assets", () => {
     const { recipeIdByItemId, recipeNameSources, recipes } = extractRecipes(fiddle);
 
     const totalRecipes = Object.keys(recipes).length;
+
     expect(totalRecipes).toBeGreaterThan(100);
     expect(recipes).toHaveProperty("cat_treat");
     expect(recipes).toHaveProperty("dog_treat");
@@ -40,11 +42,13 @@ describe("extractRecipes — real assets", () => {
     const withDefault = Object.values(recipes).filter((recipe) =>
       recipe.sources.some((source) => source.type === "default"),
     ).length;
+
     expect(withDefault).toBeGreaterThan(50);
 
     const withQuest = Object.values(recipes).filter((recipe) =>
       recipe.sources.some((source) => source.type === "quest"),
     ).length;
+
     expect(withQuest).toBeGreaterThan(10);
 
     const withLetterTrigger = Object.values(recipes).filter((recipe) =>
@@ -55,11 +59,13 @@ describe("extractRecipes — real assets", () => {
           source.type === "ship_item",
       ),
     ).length;
+
     expect(withLetterTrigger).toBeGreaterThan(10);
 
     const withStore = Object.values(recipes).filter((recipe) =>
       recipe.sources.some((source) => source.type === "store"),
     ).length;
+
     expect(withStore).toBeGreaterThan(10);
 
     for (const [, recipeId] of recipeIdByItemId) {

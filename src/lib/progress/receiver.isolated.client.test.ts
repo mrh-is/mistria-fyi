@@ -249,7 +249,7 @@ async function load(
 }
 
 function stored(): {
-  lastImport: null | { farmName: null | string };
+  lastImport: { farmName: null | string } | null;
   local: Local;
   progress: { reachedSeason?: string };
   worldState: { season: string; weather: string };
@@ -260,6 +260,7 @@ function stored(): {
 /** No receipt, no freshness, & none of the fixture save's progress. */
 function expectNothingApplied(): void {
   const { local, progress } = stored();
+
   expect(local.syncReceipt).toBeUndefined();
   expect(local.syncFreshness).toBeUndefined();
   expect(progress.reachedSeason ?? "spring").toBe("spring");
@@ -308,6 +309,7 @@ async function publishedIdsBeside(keptId: string): Promise<string[]> {
       .snapshot("build", "manual")
       .events.flatMap(({ unknownFields }) => unknownFields)
       .find(({ field, ids: found }) => field === "almanac" && found.includes(keptId))?.ids;
+
     expect(ids).toBeDefined();
   });
   return ids ?? [];
@@ -339,6 +341,7 @@ describe("one tab leads", () => {
           }, 500);
         }),
       ]);
+
       expect(result).toBe("applied");
       expect(receiver.status.kind).toBe("up-to-date");
     } finally {
@@ -368,12 +371,15 @@ describe("one tab leads", () => {
     });
     const log = syncDiagnostics.snapshot("build-137", "following");
     const applied = log.events.findLast((event) => event.outcome === "applied");
+
     expect(applied).toMatchObject({ gameVersion: "1.2.3" });
     expect(applied?.farmHash).toMatch(/^[a-f0-9]{64}$/u);
+
     const payload = JSON.stringify(log);
     for (const secret of ["Rosewood", "Pat", "1315159680", KEY, await mailboxIdFor(KEY)]) {
       expect(payload).not.toContain(secret);
     }
+
     expect(payload).not.toContain('"playtime":');
   });
 
@@ -408,6 +414,7 @@ describe("one tab leads", () => {
     if (receiver.status.kind === "asking") {
       await receiver.answer(questionId(receiver.status), "new-farm");
     }
+
     expect(await publishedIdsBeside("kept_id")).toEqual(["kept_id", "[redacted]"]);
   });
 
@@ -436,6 +443,7 @@ describe("one tab leads", () => {
         ]),
       ),
     );
+
     expect(await publishedIdsBeside("kept_pc_id")).toEqual(["kept_pc_id", "[redacted]"]);
   });
 
@@ -444,12 +452,14 @@ describe("one tab leads", () => {
     const { make, receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
     receiver.start();
     await untilKind(receiver, "waiting");
+
     expect(relay.read).toHaveBeenCalledTimes(1);
 
     const second = make();
     second.start();
     second.update();
     await settle();
+
     expect(relay.read).toHaveBeenCalledTimes(1);
     expect(relay.subscribe).toHaveBeenCalledTimes(1);
 
@@ -458,6 +468,7 @@ describe("one tab leads", () => {
       expect(relay.read).toHaveBeenCalledTimes(2);
     });
     await untilKind(second, "waiting");
+
     expect(second.status.kind).toBe("waiting");
   });
 
@@ -469,7 +480,9 @@ describe("one tab leads", () => {
     lockless.start();
     lockless.update();
     await settle();
+
     expect(relay.read).not.toHaveBeenCalled();
+
     expectNothingApplied();
   });
 
@@ -478,6 +491,7 @@ describe("one tab leads", () => {
     const { receiver } = await load(blob({}), relay);
     receiver.start();
     await settle();
+
     expect(relay.read).not.toHaveBeenCalled();
     expect(relay.subscribe).not.toHaveBeenCalled();
     expect(receiver.status.kind).toBe("idle");
@@ -494,7 +508,9 @@ describe("applying", () => {
 
     expect(writes.count()).toBe(1);
     expect(receiver.status.kind).toBe("up-to-date");
+
     const { local, progress, worldState } = stored();
+
     expect(progress.reachedSeason).toBe("summer");
     expect(worldState).toEqual({ day: 14, season: "summer", weather: "calm" });
     expect(local.syncReceipt).toEqual({
@@ -510,10 +526,12 @@ describe("applying", () => {
     expect(userState.syncReceipt?.counter).toBe(4);
     expect(userState.state.progress.reachedSeason).toBe("summer");
     expect(userState.state.lastImport?.farmName).toBe("Rosewood");
+
     // A later auto-save finds nothing left to write.
     await new Promise((resolve) => {
       setTimeout(resolve, 350);
     });
+
     expect(writes.count()).toBe(1);
   });
 
@@ -522,6 +540,7 @@ describe("applying", () => {
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
     receiver.start();
     await untilKind(receiver, "up-to-date");
+
     expect(userState.exportBackup()).not.toContain("syncReceipt");
     expect(userState.exportBackup()).not.toContain("syncFreshness");
   });
@@ -532,6 +551,7 @@ describe("applying", () => {
     const { receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
     receiver.start();
     await untilKind(receiver, "up-to-date");
+
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
   });
 
@@ -544,6 +564,7 @@ describe("applying", () => {
     const writes = countWrites();
     receiver.start();
     await untilKind(receiver, "up-to-date");
+
     expect(writes.count()).toBe(0);
     expect(receiver.status.kind).toBe("up-to-date");
   });
@@ -555,6 +576,7 @@ describe("applying", () => {
     const { receiver } = await load(blob({ syncLane: FOLLOWING, syncReceipt: receipt }), relay);
     receiver.start();
     await untilKind(receiver, "up-to-date");
+
     expect(stored().local.syncReceipt).toEqual(receipt);
 
     relay.sockets[0].onpush(await envelope(5, saveBytes(SEASON)));
@@ -569,6 +591,7 @@ describe("applying", () => {
     const { receiver } = await load(blob({ syncLane: FOLLOWING, syncReceipt: receipt }), relay);
     receiver.start();
     await untilKind(receiver, "up-to-date");
+
     expect(stored().local.syncReceipt).toMatchObject({
       counter: 1,
       mailboxId: await mailboxIdFor(KEY),
@@ -584,6 +607,7 @@ describe("applying", () => {
     await userState.switchFollowKey(OTHER_KEY);
     receiver.update();
     await untilKind(receiver, "up-to-date");
+
     expect(relay.subscribe.mock.calls.at(-1)?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
     expect(stored().local.syncReceipt).toMatchObject({
       counter: 1,
@@ -603,6 +627,7 @@ describe("applying", () => {
     await vi.waitFor(() => {
       expect(statuses.slice(statusCount)).toContainEqual({ kind: "up-to-date" });
     });
+
     expect(userState.syncLane).toEqual(FOLLOWING);
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
     expect(userState.state.progress.reachedSeason).toBe("summer");
@@ -622,6 +647,7 @@ describe("applying", () => {
     await vi.waitFor(() => {
       expect(queuedBarrier).toBeDefined();
     });
+
     expect(await queuedBarrier).toBe("stale");
     expect(userState.syncLane).toBeUndefined();
     expect(userState.syncReceipt).toBeUndefined();
@@ -637,6 +663,7 @@ describe("a store it must not touch", () => {
     const writes = countWrites();
     receiver.start();
     await settle();
+
     expect(relay.read).not.toHaveBeenCalled();
     expect(writes.count()).toBe(0);
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
@@ -651,6 +678,7 @@ describe("a store it must not touch", () => {
     const { receiver, userState } = await load("{not json", relay);
     receiver.start();
     await settle();
+
     expect(localStorage.getItem(PROGRESS_KEY)).toBe("{not json");
     expect(userState.persistenceFailureKind).toBe("unreadable");
     expect(userState.syncBlocked).toBe(true);
@@ -666,6 +694,7 @@ describe("a store it must not touch", () => {
     localStorage.setItem(PROGRESS_KEY, "{not json");
     relay.sockets[0].onpush(await envelope(4, saveBytes(SEASON)));
     await untilKind(receiver, "blocked");
+
     expect(localStorage.getItem(PROGRESS_KEY)).toBe("{not json");
     expect(localStorage.getItem(QUARANTINE_STORAGE_KEY)).toBe("{not json");
     expect(userState.syncBlocked).toBe(true);
@@ -683,9 +712,12 @@ describe("a store it must not touch", () => {
     await vi.waitFor(() => {
       expect(userState.syncBlocked).toBe(true);
     });
+
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
     expect(userState.syncBlocked).toBe(true);
+
     receiver.update();
+
     expect(receiver.status.kind).toBe("blocked");
     expect(relay.sockets).toHaveLength(0);
 
@@ -695,6 +727,7 @@ describe("a store it must not touch", () => {
     userState.loadFromStorage();
     receiver.update();
     await untilKind(receiver, "up-to-date");
+
     expect(receiver.status.kind).toBe("up-to-date");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 5 });
   });
@@ -745,7 +778,9 @@ describe("a save it can't use", () => {
     await untilKind(receiver, "waiting");
     relay.sockets[0].onpush({ kind: "retired" });
     await untilKind(receiver, "retired");
+
     expect(relay.sockets).toHaveLength(0);
+
     expectNothingApplied();
   });
 
@@ -754,7 +789,9 @@ describe("a save it can't use", () => {
     const { receiver } = await load(before, relay);
     receiver.start();
     await untilKind(receiver, "retired");
+
     expect(relay.sockets).toHaveLength(0);
+
     expectNothingApplied();
   });
 
@@ -778,8 +815,11 @@ describe("a save it can't use", () => {
     relay.sockets.splice(0, 1);
     socket.onclose();
     await vi.advanceTimersByTimeAsync(4000);
+
     expect(relay.read).toHaveBeenCalledTimes(1);
+
     await vi.advanceTimersByTimeAsync(1100);
+
     expect(relay.read).toHaveBeenCalledTimes(2);
     expect(relay.sockets).toHaveLength(1);
   });
@@ -810,11 +850,13 @@ describe("questions", () => {
     const writes = countWrites();
     receiver.start();
     await untilKind(receiver, "asking");
+
     expect(askedKinds(receiver.status)).toEqual(["facts"]);
     expect(writes.count()).toBe(0);
     expect(stored().local.syncReceipt).toBeUndefined();
 
     await receiver.answer(questionId(receiver.status), "accept");
+
     expect(writes.count()).toBe(1);
     expect(receiver.status.kind).toBe("up-to-date");
     expect(userState.state.progress.reachedSeason).toBe("summer");
@@ -827,6 +869,7 @@ describe("questions", () => {
     receiver.start();
     await untilKind(receiver, "asking");
     await receiver.answer(questionId(receiver.status), "keep");
+
     expect(userState.state.progress.reachedSeason).toBe("fall");
     expect(userState.resolutionOf("reachedSeason")).toEqual({ saveValue: "summer" });
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
@@ -841,6 +884,7 @@ describe("questions", () => {
 
     userState.setReachedSeason("winter");
     await receiver.answer(asked, "accept");
+
     expect(receiver.status.kind).toBe("asking");
     expect(questionId(receiver.status)).not.toBe(asked);
     expect(userState.state.progress.reachedSeason).toBe("winter");
@@ -858,6 +902,7 @@ describe("questions", () => {
     userState.setReachedSeason("winter");
     localStorage.setItem(PROGRESS_KEY, `${localStorage.getItem(PROGRESS_KEY) ?? ""} `);
     await receiver.answer(asked, "accept");
+
     expect(receiver.status.kind).toBe("up-to-date");
     expect(userState.state.progress.reachedSeason).toBe("summer");
   });
@@ -884,6 +929,7 @@ describe("questions", () => {
       ),
     );
     await receiver.answer(asked, "accept");
+
     expect(askedKinds(receiver.status)).toEqual(["facts"]);
     expect(questionId(receiver.status)).not.toBe(asked);
     expect(userState.state.progress.reachedSeason).toBe("winter");
@@ -896,6 +942,7 @@ describe("questions", () => {
     await untilKind(receiver, "asking");
     relay.sockets[0].onpush(await envelope(5, saveBytes(2 * SEASON + GAME_DAY)));
     await untilKind(receiver, "up-to-date");
+
     expect(receiver.status).toEqual({ kind: "up-to-date" });
     expect(userState.state.progress.reachedSeason).toBe("fall");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 5 });
@@ -912,6 +959,7 @@ describe("questions", () => {
     const reopened = make();
     reopened.start();
     await untilKind(reopened, "asking");
+
     expect(questionId(reopened.status)).toBe(asked);
   });
 
@@ -921,9 +969,11 @@ describe("questions", () => {
     const { receiver, tells, userState } = await load(unidentified, relay);
     receiver.start();
     await untilKind(receiver, "asking");
+
     expect(askedKinds(receiver.status)).toEqual(["farm"]);
 
     await receiver.answer(questionId(receiver.status), "same-farm");
+
     expect(receiver.status.kind).toBe("up-to-date");
     expect(userState.state.progress.renown).toBe(3);
     expect(userState.state.lastImport?.identity.saveNumber).toBe("1315159680");
@@ -935,9 +985,11 @@ describe("questions", () => {
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
     receiver.start();
     await untilKind(receiver, "asking");
+
     expect(askedKinds(receiver.status)).toEqual(["older-save"]);
 
     await receiver.answer(questionId(receiver.status), "keep");
+
     expect(receiver.status.kind).toBe("up-to-date");
     expect(userState.lastSavePlaytime).toBe(50);
     expect(userState.state.worldState.season).toBe("spring");
@@ -983,6 +1035,7 @@ describe("questions", () => {
     await vi.waitFor(() => {
       expect(tells).toEqual([{ applied: false, kept: true }]);
     });
+
     expect(userState.state.progress.reachedSeason).toBe("summer");
   });
 
@@ -995,12 +1048,14 @@ describe("questions", () => {
     await untilKind(leader, "asking");
     other.start();
     await untilKind(other, "asking");
+
     expect(leader.status.kind).toBe("asking");
     expect(other.status.kind).toBe("asking");
 
     await other.answer(questionId(other.status), "accept");
     await untilKind(leader, "up-to-date");
     await untilKind(other, "up-to-date");
+
     expect(other.status.kind).toBe("up-to-date");
     expect(userState.state.progress.reachedSeason).toBe("summer");
   });
@@ -1053,6 +1108,7 @@ describe("switching farms", () => {
     await untilKind(receiver, "up-to-date");
 
     const { local, worldState } = stored();
+
     expect(worldState).toEqual({ season: "spring", weather: "inclement" });
     expect(local.farmSwitchBackup).toMatchObject({ backup: { worldState: { day: 17 } } });
   });
@@ -1067,10 +1123,12 @@ describe("switching farms", () => {
       );
       receiver.start();
       await untilKind(receiver, "asking");
+
       expect(receiver.status).toMatchObject({
         kind: "asking",
         questions: [{ farmName: "Old Acres", kind: "replace-backup", savedAt: 5 }],
       });
+
       const asked = questionId(receiver.status);
       const replacement = {
         backup: JSON.parse(blob({}, { progress: { renown: 12 } })) as unknown,
@@ -1090,7 +1148,9 @@ describe("switching farms", () => {
           { farmName: replacement.farmName, kind: "replace-backup", savedAt: replacement.savedAt },
         ],
       });
+
       const nextQuestion = questionId(receiver.status);
+
       expect(nextQuestion).not.toBe(asked);
       expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
       expect(userState.farmSwitchBackup?.backup.progress.renown).toBe(12);
@@ -1099,8 +1159,11 @@ describe("switching farms", () => {
       // The new question stays stable until its effect changes, and its own answer can apply.
       receiver.refresh();
       await settle();
+
       expect(questionId(receiver.status)).toBe(nextQuestion);
+
       await receiver.answer(nextQuestion, "accept");
+
       expect(receiver.status.kind).toBe("up-to-date");
       expect(userState.farmSwitchBackup?.farmName).toBe("Rosewood");
       expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
@@ -1137,6 +1200,7 @@ describe("switching farms", () => {
           switchedFrom: { farmName: "Rosewood" },
         });
       });
+
       expect(held).toEqual([]);
     },
   );
@@ -1172,6 +1236,7 @@ describe("switching farms", () => {
     );
     receiver.start();
     await untilKind(receiver, "asking");
+
     expect(receiver.status).toMatchObject({
       kind: "asking",
       questions: [{ farmName: "Old Acres", kind: "replace-backup", savedAt: 5 }],
@@ -1180,6 +1245,7 @@ describe("switching farms", () => {
     expect(userState.state.progress.renown).toBe(3);
 
     await receiver.answer(questionId(receiver.status), "accept");
+
     expect(receiver.status.kind).toBe("up-to-date");
     expect(userState.farmSwitchBackup?.farmName).toBe("Rosewood");
   });
@@ -1195,6 +1261,7 @@ describe("switching farms", () => {
     };
     receiver.start();
     await untilKind(receiver, "switch-failed");
+
     expect(receiver.status.kind).toBe("switch-failed");
     expect(userState.state.progress.renown).toBe(3);
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
@@ -1210,19 +1277,26 @@ describe("the computer's own saves", () => {
       const { receiver, userState } = await load(computer, fakeRelay());
       receiver.start();
       const current = file(saveBytes(2 * SEASON, 100));
+
       expect(await receiver.applyLocalSave(current)).toBe("applied");
       expect(await receiver.applyLocalSave(file(saveBytes(SEASON, 10)))).toBe("ask");
+
       const asked = questionId(receiver.status);
       const before = localStorage.getItem(PROGRESS_KEY);
       const writes = countWrites();
       const skipped = receiver.applyLocalSave(current);
       // An answer already queued behind the newest file cannot resurrect the old save either.
       const answering = queuedAnswer ? receiver.answer(asked, "keep") : Promise.resolve();
+
       expect(await skipped).toBe("skipped");
+
       await answering;
+
       expect(receiver.status.kind).toBe("up-to-date");
+
       await receiver.answer(asked, "accept");
       receiver.refresh();
+
       expect(receiver.status.kind).toBe("up-to-date");
       expect(userState.lastSavePlaytime).toBe(100);
       expect(userState.state.progress.reachedSeason).toBe("fall");
@@ -1237,6 +1311,7 @@ describe("the computer's own saves", () => {
     const writes = countWrites();
     receiver.start();
     await settle();
+
     expect(relay.subscribe).not.toHaveBeenCalled();
 
     expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("applied");
@@ -1253,6 +1328,7 @@ describe("the computer's own saves", () => {
   it("reports a blocked store without throwing, so the courier can still upload", async () => {
     const newer = blob({ syncLane: { kind: "computer" } }, { version: 99 });
     const { receiver } = await load(newer, fakeRelay());
+
     expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("blocked");
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
   });
@@ -1260,12 +1336,15 @@ describe("the computer's own saves", () => {
   it("reports a save it can't read without throwing", async () => {
     const { receiver } = await load(computer, fakeRelay());
     const garbage = Uint8Array.from([1, 2, 3]);
+
     expect(await receiver.applyLocalSave(file(garbage))).toBe("unreadable");
+
     expectNothingApplied();
   });
 
   it("refuses a save once the lane has stopped", async () => {
     const { receiver } = await load(blob({}), fakeRelay());
+
     expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("stale");
   });
 });
@@ -1296,16 +1375,19 @@ describe("what the review found", () => {
     const { receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
     receiver.start();
     await untilKind(receiver, "unreadable");
+
     expect(receiver.status.kind).toBe("unreadable");
 
     relay.set({ kind: "unreachable" });
     receiver.refresh();
     await untilKind(receiver, "unreachable");
+
     expect(receiver.status.kind).toBe("unreachable");
 
     relay.set(unreadable);
     receiver.refresh();
     await untilKind(receiver, "unreadable");
+
     expect(receiver.status.kind).toBe("unreadable");
   });
 
@@ -1319,6 +1401,7 @@ describe("what the review found", () => {
     const statusCount = statuses.length;
     relay.sockets[0].onpush(await envelope(5, GARBAGE));
     await receiver.answer(asked, "accept");
+
     expect(statuses.slice(statusCount)).toEqual([{ kind: "unreadable" }]);
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
     expect(receiver.status.kind).toBe("unreadable");
@@ -1334,6 +1417,7 @@ describe("what the review found", () => {
     const statusCount = statuses.length;
     relay.sockets[0].onpush(await envelope(5, saveBytes(SEASON), { version: 2 }));
     await receiver.answer(asked, "accept");
+
     expect(statuses.slice(statusCount)).toEqual([{ kind: "update-here" }]);
     expect(receiver.status.kind).toBe("update-here");
   });
@@ -1348,6 +1432,7 @@ describe("what the review found", () => {
     socket.onpush(await envelope(5, GARBAGE));
     socket.onpush(await envelope(6, saveBytes(2 * SEASON + GAME_DAY)));
     await untilKind(receiver, "up-to-date");
+
     expect(statuses.slice(statusCount)).toEqual([{ kind: "up-to-date" }]);
     expect(receiver.status.kind).toBe("up-to-date");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 6 });
@@ -1362,6 +1447,7 @@ describe("what the review found", () => {
     const statusCount = statuses.length;
     relay.sockets[0].onpush({ kind: "retired" });
     await receiver.answer(asked, "accept");
+
     expect(statuses.slice(statusCount)).toEqual([{ kind: "retired" }]);
     expect(receiver.status.kind).toBe("retired");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
@@ -1378,6 +1464,7 @@ describe("what the review found", () => {
     await untilKind(leader, "unreachable");
     other.start();
     await untilKind(other, "unreachable");
+
     expect(other.status.kind).toBe("unreachable");
 
     relay.set({ kind: "empty" });
@@ -1395,6 +1482,7 @@ describe("what the review found", () => {
     const { receiver } = await load(unidentified, relay);
     receiver.start();
     await untilKind(receiver, "asking");
+
     expect(receiver.status).toMatchObject({
       kind: "asking",
       questions: [{ farmName: "Rosewood", kind: "farm" }],
@@ -1411,12 +1499,14 @@ describe("what the review found", () => {
     localStorage.setItem = () => {
       throw new Error("quota");
     };
+
     expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("write-failed");
     expect(receiver.status.kind).toBe("write-failed");
 
     localStorage.setItem = setItem;
     receiver.refresh();
     await untilKind(receiver, "up-to-date");
+
     expect(receiver.status.kind).toBe("up-to-date");
     expect(userState.syncReceipt?.hash).toMatch(/^[\w-]{43}$/u);
   });
@@ -1445,6 +1535,7 @@ describe("what the review found", () => {
       expect(stored().local.syncReceipt).toBeUndefined();
     });
     const { local } = stored();
+
     expect(local.syncReceipt).toBeUndefined();
     expect(local.syncLane).toEqual(FOLLOWING);
     expect(local.farmSwitchBackup).toMatchObject({ farmName: "Kept" });
@@ -1457,6 +1548,7 @@ describe("what the review found", () => {
     const { receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
     receiver.start();
     await untilKind(receiver, "unreachable");
+
     expect(receiver.status.kind).toBe("unreachable");
   });
 });

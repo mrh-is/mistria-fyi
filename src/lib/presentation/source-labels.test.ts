@@ -31,7 +31,9 @@ it("retains the localized source name behind the spoiler mask for an explicit re
   );
   if (!gated) throw new Error("No gated perk fixture");
   const hidden = sourceSectionLabel(gated, lookups, userState.progressionState);
+
   expect(hidden.spoilered).toBe(true);
+
   userState.toggleShowSpoilers();
   const updated = projectSourceGroups(
     buildSourceChecklist(userState.progressContext, "en"),
@@ -39,6 +41,7 @@ it("retains the localized source name behind the spoiler mask for an explicit re
   ).find((section) => section.id === gated.id);
   if (!updated) throw new Error("Missing revealed source");
   const revealed = sourceSectionLabel(updated, lookups, userState.progressionState);
+
   expect(hidden.name).toBe(revealed.name);
 });
 
@@ -48,7 +51,9 @@ it.each(LOCALE_CODES)(
     await loadNames(locale, NAME_CHUNKS);
     const entries = buildSourceChecklist(userState.progressContext, locale);
     const sections = projectSourceGroups(entries, userState.progressContext);
+
     expect(sections.length).toBeGreaterThan(100);
+
     const lookups = buildBaseSegmentLookups(
       computeSpoileredStoreIds(userState.progressionState),
       locale,
@@ -56,10 +61,15 @@ it.each(LOCALE_CODES)(
     const labels = sections.map((section) =>
       sourceSectionLabel(section, lookups, userState.progressionState),
     );
+
     expect(labels.every(({ name }) => name.length > 0)).toBe(true);
+
     const wheedle = sections.find((s) => s.id === "store-wheedle");
+
     expect(wheedle).toBeDefined();
+
     if (!wheedle) throw new Error("Missing Wheedle source");
+
     expect(sourceSectionLabel(wheedle, lookups, userState.progressionState).spoilered).toBe(true);
   },
 );
@@ -75,8 +85,11 @@ it("orders festivals by calendar, biomes by depth, and completed sources last", 
     return { name: id, section };
   };
   const biomes = trackerData.mines.biomes.map(({ id }) => wrap(`mine-${id}`));
+
   expect(biomes.toReversed().toSorted((a, b) => compareSourceSections(a, b, "en"))).toEqual(biomes);
+
   const [first, second] = biomes;
+
   expect(
     // Finishing a section doesn't reorder its list while it waits to move to the completed list.
     compareSourceSections({ ...first, section: { ...first.section, state: "done" } }, second, "en"),

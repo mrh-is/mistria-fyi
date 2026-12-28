@@ -85,12 +85,14 @@ describe("theme bootstrap", () => {
   it("applies dark class when stored preference is dark", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "dark" }));
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
   it("does not apply dark class when stored preference is light", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "light" }));
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
@@ -98,6 +100,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "system" }));
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -105,6 +108,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", memoryStorage({ [THEME_STORAGE_KEY]: "system" }));
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
@@ -112,6 +116,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", memoryStorage());
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -119,6 +124,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", throwingStorage());
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
@@ -126,6 +132,7 @@ describe("theme bootstrap", () => {
     vi.stubGlobal("localStorage", throwingStorage());
     vi.spyOn(globalThis, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
     runBootstrap();
+
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });
@@ -148,6 +155,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.dark);
   });
@@ -158,6 +166,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.light);
   });
@@ -169,6 +178,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.dark);
   });
@@ -180,6 +190,7 @@ describe("theme-color sync", () => {
     runThemeColorSync();
 
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     expect(meta).toBeDefined();
     expect(meta?.content).toBe(THEME_COLORS.light);
   });

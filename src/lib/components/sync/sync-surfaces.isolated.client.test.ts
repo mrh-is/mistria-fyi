@@ -125,6 +125,7 @@ describe("the question dialog", () => {
     await renderHost();
     report({ kind: "asking", questions: [{ farmName: null, id: "farm:2", kind: "farm" }] });
     await tick();
+
     expect(screen.getByText(/We found a farm in this save file/)).toBeVisible();
   });
 
@@ -133,11 +134,13 @@ describe("the question dialog", () => {
     const { default: Host } = await import("./sync-receiver-host.svelte");
     render(Host);
     await tick();
+
     expect(fake.start).toHaveBeenCalledTimes(1);
     expect(fake.update).toHaveBeenCalledTimes(1);
 
     await userState.stopSyncing();
     await tick();
+
     expect(fake.update).toHaveBeenCalledTimes(2);
   });
 
@@ -147,16 +150,20 @@ describe("the question dialog", () => {
     fake.tellsShown.mockClear();
     const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     fake.options?.ontell?.({ applied: false, kept: false, switchedFrom: { farmName: "Old" } });
+
     expect(toast).not.toHaveBeenCalled();
 
     hidden.mockReturnValue("visible");
     document.dispatchEvent(new Event("visibilitychange"));
+
     expect(toast).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith(expect.stringContaining("Old"));
     expect(fake.tellsShown).toHaveBeenCalledTimes(1);
 
     document.dispatchEvent(new Event("visibilitychange"));
+
     expect(toast).toHaveBeenCalledTimes(1);
+
     hidden.mockRestore();
   });
 
@@ -168,7 +175,9 @@ describe("the question dialog", () => {
     fake.options?.ontellsshown?.();
     hidden.mockReturnValue("visible");
     document.dispatchEvent(new Event("visibilitychange"));
+
     expect(toast).not.toHaveBeenCalled();
+
     hidden.mockRestore();
   });
 
@@ -176,10 +185,13 @@ describe("the question dialog", () => {
     await renderHost();
     report(FARM);
     await tick();
+
     expect(screen.getByText("Is this the farm you’ve been tracking?")).toBeVisible();
     // The save's farm, whatever the stored progress is called (F5).
     expect(screen.getByText(/This save file is for Saved Acres/)).toBeVisible();
+
     await fireEvent.click(screen.getByRole("button", { name: "Yep, same farm" }));
+
     expect(fake.answer).toHaveBeenCalledWith("farm:1", "same-farm");
   });
 
@@ -191,6 +203,7 @@ describe("the question dialog", () => {
     await waitFor(() => {
       expect(screen.queryByText("Is this the farm you’ve been tracking?")).toBeNull();
     });
+
     expect(fake.answer).not.toHaveBeenCalled();
 
     report({
@@ -198,6 +211,7 @@ describe("the question dialog", () => {
       questions: [{ id: "older", kind: "older-save", lastPlaytime: 9, playtime: 3 }],
     });
     await tick();
+
     expect(screen.getByText("Go back to an older save file?")).toBeVisible();
   });
 
@@ -210,8 +224,11 @@ describe("the question dialog", () => {
       ],
     });
     await tick();
+
     expect(screen.getByText(/replaces your backup of Old Acres/)).toBeVisible();
+
     await fireEvent.click(screen.getByRole("button", { name: "Replace it" }));
+
     expect(fake.answer).toHaveBeenCalledWith("replace", "accept");
   });
 });
@@ -221,6 +238,7 @@ describe("the notes", () => {
     await renderNote();
     report({ kind: "up-to-date" });
     await tick();
+
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -236,6 +254,7 @@ describe("the notes", () => {
     await renderNote();
     report({ kind });
     await tick();
+
     expect(screen.getByRole("status")).toHaveTextContent(text);
   });
 
@@ -244,6 +263,7 @@ describe("the notes", () => {
     report({ kind: "write-failed" });
     await tick();
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
     expect(fake.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -252,14 +272,18 @@ describe("the notes", () => {
     const { syncReceiver } = await import("#lib/sync/receiver-state.svelte.js");
     report({ kind: "asking", questions: [{ farmName: null, id: "farm:1", kind: "farm" }] });
     await tick();
+
     expect(screen.queryByRole("status")).toBeNull();
 
     syncReceiver.dismissQuestion();
     await tick();
+
     expect(screen.getByRole("status")).toHaveTextContent(
       "Your save file has a question for you. Nothing changes until you answer.",
     );
+
     await fireEvent.click(screen.getByRole("button", { name: "Answer it" }));
+
     expect(syncReceiver.question?.id).toBe("farm:1");
   });
 });
@@ -277,6 +301,7 @@ describe("the status panel", () => {
     const { default: Panel } = await import("./sync-status-panel.svelte");
     render(Panel);
     await tick();
+
     expect(screen.getByText("Your gaming computer")).toBeVisible();
     expect(screen.getByText("Last save file")).toBeVisible();
     expect(screen.getByText("In-game date")).toBeVisible();
@@ -291,6 +316,7 @@ describe("the status panel", () => {
     report({ kind: "unreachable" });
     await tick();
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
     expect(fake.refresh).toHaveBeenCalledTimes(1);
   });
 });
@@ -301,18 +327,21 @@ describe("the gap", () => {
   it("speaks up only for a follower, after an abnormally long gap", async () => {
     await loadStore({ syncFreshness: stale, syncLane: FOLLOWING });
     const { syncReceiver } = await import("#lib/sync/receiver-state.svelte.js");
+
     expect(syncReceiver.gapDays).toBe(5);
   });
 
   it("stays quiet on the computer, which has nothing to wait for", async () => {
     await loadStore({ syncFreshness: stale, syncLane: { kind: "computer" } });
     const { syncReceiver } = await import("#lib/sync/receiver-state.svelte.js");
+
     expect(syncReceiver.gapDays).toBeUndefined();
   });
 
   it("stays quiet after a usual gap", async () => {
     await loadStore({ syncFreshness: { gaps: [], modified: NOW - DAY }, syncLane: FOLLOWING });
     const { syncReceiver } = await import("#lib/sync/receiver-state.svelte.js");
+
     expect(syncReceiver.gapDays).toBeUndefined();
   });
 
@@ -320,6 +349,7 @@ describe("the gap", () => {
     await loadStore({ syncFreshness: stale, syncLane: FOLLOWING });
     const { syncReceiver } = await import("#lib/sync/receiver-state.svelte.js");
     report({ kind: "unreadable" });
+
     expect(syncReceiver.gapDays).toBeUndefined();
     expect(syncReceiver.needsALook).toBe(true);
   });
