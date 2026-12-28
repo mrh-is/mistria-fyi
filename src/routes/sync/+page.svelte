@@ -97,18 +97,24 @@
 
   function continueGates(): void {
     const next = afterGates;
-    if (next) throughGates(next, view === "follow");
+    if (next) {
+      throughGates(next, view === "follow");
+    }
   }
 
   async function follow(): Promise<void> {
     const following = key;
-    if (!following) return;
+    if (!following) {
+      return;
+    }
     const generation = followGeneration;
     // Only the code still on this page, in the follow flow, may erase & start the lane.
     const current = () => !destroyed && generation === followGeneration && key === following;
     pending = true;
     const result = await followCode(following, current);
-    if (!current()) return;
+    if (!current()) {
+      return;
+    }
     pending = false;
     settle(result, () => void follow());
   }
@@ -139,14 +145,20 @@
   }
 
   function startPolling(): void {
-    if (poll !== undefined) return;
+    if (poll !== undefined) {
+      return;
+    }
     poll = setInterval(() => {
-      if (!pending) retryPoll?.();
+      if (!pending) {
+        retryPoll?.();
+      }
     }, WAITING_POLL_MS);
   }
 
   function stopPolling(): void {
-    if (poll !== undefined) clearInterval(poll);
+    if (poll !== undefined) {
+      clearInterval(poll);
+    }
     poll = undefined;
     retryPoll = undefined;
   }
@@ -176,14 +188,18 @@
     const current = () => !destroyed && generation === followGeneration;
     pending = true;
     const result = await switchCode(following, current);
-    if (!current()) return;
+    if (!current()) {
+      return;
+    }
     pending = false;
     settle(result, () => void switchFollow(following, generation));
   }
 
   async function confirmSwitch(): Promise<void> {
     switchOpen = false;
-    if (!switchKey) return;
+    if (!switchKey) {
+      return;
+    }
     // Each confirmed switch orphans the previous one's retries, so only the newest code can apply.
     stopPolling();
     const generation = ++followGeneration;
@@ -201,7 +217,9 @@
 
   async function trackByHand(): Promise<void> {
     cancelFollow();
-    if (await trackingReminders.chooseHandTracking()) void goto(localizedHref(""));
+    if (await trackingReminders.chooseHandTracking()) {
+      void goto(localizedHref(""));
+    }
   }
 
   function init(): void {
@@ -213,11 +231,17 @@
     }
     void retryPendingRetires();
     const current = userState.syncLane;
-    if (current?.kind === "computer") view = "computer";
-    else if (current?.kind === "following" || !computer) view = "follow";
+    if (current?.kind === "computer") {
+      view = "computer";
+    } else if (current?.kind === "following" || !computer) {
+      view = "follow";
+    }
     ready = true;
-    if (fromLink) handleKey(fromLink);
-    else if (view === "follow" && current === undefined) throughGates(() => undefined, true);
+    if (fromLink) {
+      handleKey(fromLink);
+    } else if (view === "follow" && current === undefined) {
+      throughGates(() => undefined, true);
+    }
   }
 
   onMount(() => {
@@ -231,7 +255,9 @@
   onDestroy(() => {
     destroyed = true;
     stopPolling();
-    if (ready) userState.cancelLaneChoice();
+    if (ready) {
+      userState.cancelLaneChoice();
+    }
   });
 </script>
 

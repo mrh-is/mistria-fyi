@@ -51,12 +51,16 @@ export async function isolateNetwork(
   // Cached frame requests never reach routing; the worker's actual fetch does, and remains
   // subject to the same guard. Context routing also covers popups and additional tabs.
   context.on("response", (response) => {
-    if (response.fromServiceWorker()) external.delete(response.request());
+    if (response.fromServiceWorker()) {
+      external.delete(response.request());
+    }
   });
   // A fallback font is aborted on purpose. A controlled page's request for one fails without ever
   // reaching routing, once the worker's own fetch is aborted (or never sent, offline).
   context.on("requestfailed", (request) => {
-    if (fallbackFonts.has(request.url())) external.delete(request);
+    if (fallbackFonts.has(request.url())) {
+      external.delete(request);
+    }
   });
   await context.route("**/*", async (route) => {
     const request = route.request();
@@ -116,7 +120,9 @@ export const test = base.extend<{ allowTurnstile: boolean; networkIsolation: und
   allowTurnstile: [true, { option: true }],
   networkIsolation: [
     async ({ allowTurnstile, baseURL, context }, use) => {
-      if (baseURL === undefined) throw new Error("Browser tests require a local baseURL");
+      if (baseURL === undefined) {
+        throw new Error("Browser tests require a local baseURL");
+      }
       const unexpectedRequests = await isolateNetwork(context, baseURL, allowTurnstile);
       await use(undefined);
       expect(unexpectedRequests(), "Unexpected internet requests; add a local fixture").toEqual([]);

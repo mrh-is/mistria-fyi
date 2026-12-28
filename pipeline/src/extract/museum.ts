@@ -29,7 +29,9 @@ export function extractMuseum(
     Record<string, string>
   >;
   const wings = fiddle.museum_wings as Record<string, Record<string, unknown>> | undefined;
-  if (!wings) return { localeNames, museum: {} };
+  if (!wings) {
+    return { localeNames, museum: {} };
+  }
 
   const { setOrders, wingOrder } = readMuseumOrdering(fiddle);
   const orderedWingIds = wingOrder.length > 0 ? wingOrder : Object.keys(wings);
@@ -38,10 +40,14 @@ export function extractMuseum(
 
   for (const wingId of orderedWingIds) {
     const wing = wings[wingId] as Record<string, unknown> | undefined;
-    if (!wing) continue;
+    if (!wing) {
+      continue;
+    }
 
     const rawSets = wing.sets as Record<string, Record<string, unknown>> | undefined;
-    if (!rawSets) continue;
+    if (!rawSets) {
+      continue;
+    }
 
     const setOrder = setOrders[wingId];
     const orderedSetIds = setOrder && setOrder.length > 0 ? setOrder : Object.keys(rawSets);
@@ -51,7 +57,9 @@ export function extractMuseum(
     const sets: Record<MuseumWingSetId, MuseumWingSet> = {};
     for (const setId of orderedSetIds) {
       const set = rawSets[setId] as Record<string, unknown> | undefined;
-      if (!set) continue;
+      if (!set) {
+        continue;
+      }
 
       const items = expectStringArray(set.items, {
         entityId: `${wingId}.${setId}`,
@@ -73,7 +81,9 @@ export function extractMuseum(
         field: "name",
         id: setId,
       });
-      for (const locale of LOCALE_CODES) localeNames[locale][key] = values[locale];
+      for (const locale of LOCALE_CODES) {
+        localeNames[locale][key] = values[locale];
+      }
     }
 
     result[wingId as MuseumWingId] = { sets };
@@ -89,7 +99,9 @@ export function extractMuseum(
       field: "name",
       id: wingId,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][wingId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][wingId] = values[locale];
+    }
   }
 
   const totalSets = Object.values(result).reduce((n, w) => n + Object.keys(w.sets).length, 0);
@@ -111,7 +123,9 @@ function readMuseumOrdering(fiddle: ParsedGameData): {
   const menus = ui?.menus as Record<string, unknown> | undefined;
   const standardMenus = menus?.standard_menus as Record<string, unknown> | undefined;
   const museum = standardMenus?.museum as Record<string, unknown> | undefined;
-  if (!museum) return { setOrders: {}, wingOrder: [] };
+  if (!museum) {
+    return { setOrders: {}, wingOrder: [] };
+  }
 
   const sourceFile = sourceFileFor(fiddle, "ui.menus.standard_menus.museum");
 

@@ -509,7 +509,9 @@ describe("public sync diagnostics", () => {
   it("bounds events and returns independent snapshots", () => {
     const log = createSyncDiagnostics();
     log.status("unreadable");
-    for (let i = 0; i < MAX_SYNC_EVENTS; i++) log.status("waiting");
+    for (let i = 0; i < MAX_SYNC_EVENTS; i++) {
+      log.status("waiting");
+    }
     const snapshot = log.snapshot("build", "manual");
 
     expect(snapshot.events).toHaveLength(MAX_SYNC_EVENTS);
@@ -542,7 +544,9 @@ describe("public sync diagnostics", () => {
       "upload-unreachable",
       "code-renewed",
     ] as const;
-    for (const outcome of uploads) log.status(outcome);
+    for (const outcome of uploads) {
+      log.status(outcome);
+    }
     const snapshot = log.snapshot("build", "computer");
 
     expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);

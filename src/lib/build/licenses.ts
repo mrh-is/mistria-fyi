@@ -45,7 +45,9 @@ export function packageRootOf(moduleId: string): string | undefined {
   let directory = path.posix.dirname(file);
   while (directory !== path.posix.dirname(directory)) {
     const parent = path.posix.dirname(directory);
-    if (path.posix.basename(parent) === "node_modules") return directory;
+    if (path.posix.basename(parent) === "node_modules") {
+      return directory;
+    }
     if (
       path.posix.basename(parent).startsWith("@") &&
       path.posix.basename(path.posix.dirname(parent)) === "node_modules"
@@ -64,7 +66,9 @@ function cleanModuleId(moduleId: string): string {
 
 function declaredLicense(manifest: Record<string, unknown>): string | undefined {
   const { license, licenses } = manifest;
-  if (typeof license === "string") return license;
+  if (typeof license === "string") {
+    return license;
+  }
   if (typeof license === "object" && license !== null && "type" in license) {
     return String(license.type);
   }
@@ -98,7 +102,9 @@ export function readLicenseEntry(root: string): LicenseEntry {
 
 /** Code-unit order, so the output never depends on the build machine's locale. */
 function compareText(a: string, b: string): number {
-  if (a < b) return -1;
+  if (a < b) {
+    return -1;
+  }
   return a > b ? 1 : 0;
 }
 
@@ -177,7 +183,9 @@ export function noticeBlock(markdown: string, heading: string): string {
   const start = markdown.indexOf(`\n${heading}\n`);
   const fence = start === -1 ? -1 : markdown.indexOf("```\n", start);
   const end = fence === -1 ? -1 : markdown.indexOf("\n```", fence + 4);
-  if (end === -1) throw new Error(`No fenced license text under "${heading}".`);
+  if (end === -1) {
+    throw new Error(`No fenced license text under "${heading}".`);
+  }
   return markdown.slice(fence + 4, end).trim();
 }
 
@@ -231,14 +239,20 @@ export function licensesPlugin({
       projectRoot = config.root;
     },
     generateBundle(_options, bundle) {
-      if (this.environment.name !== "client") return;
+      if (this.environment.name !== "client") {
+        return;
+      }
       const posixRoot = projectRoot.replaceAll("\\", "/");
       const roots = new Set<string>();
       const copied = new Set<VendoredSource>();
       for (const output of Object.values(bundle)) {
-        if (output.type !== "chunk") continue;
+        if (output.type !== "chunk") {
+          continue;
+        }
         for (const [id, rendered] of Object.entries(output.modules)) {
-          if (rendered.renderedLength === 0) continue;
+          if (rendered.renderedLength === 0) {
+            continue;
+          }
           const root = packageRootOf(id);
           if (root !== undefined) {
             roots.add(root);
@@ -246,16 +260,22 @@ export function licensesPlugin({
           }
           const projectPath = path.posix.relative(posixRoot, cleanModuleId(id));
           for (const source of vendored) {
-            if (projectPath.startsWith(source.prefix)) copied.add(source);
+            if (projectPath.startsWith(source.prefix)) {
+              copied.add(source);
+            }
           }
           for (const [prefix, name] of Object.entries(generatedFrom)) {
-            if (projectPath.startsWith(prefix)) roots.add(installedRoot(name));
+            if (projectPath.startsWith(prefix)) {
+              roots.add(installedRoot(name));
+            }
           }
         }
       }
       for (const stylesheet of stylesheets) {
         const css = readFileSync(path.resolve(projectRoot, stylesheet), "utf8");
-        for (const name of cssImportedPackages(css)) roots.add(installedRoot(name));
+        for (const name of cssImportedPackages(css)) {
+          roots.add(installedRoot(name));
+        }
       }
       const entries = uniqueEntries([
         ...[...roots].map((root) => readLicenseEntry(root)),
@@ -267,7 +287,9 @@ export function licensesPlugin({
         })),
       ]);
       const missing = findMissingLicenses(entries, allowlist);
-      if (missing.length > 0) this.error(describeMissingLicenses(missing));
+      if (missing.length > 0) {
+        this.error(describeMissingLicenses(missing));
+      }
       this.emitFile({
         type: "asset",
         fileName: LICENSES_FILE_NAME,

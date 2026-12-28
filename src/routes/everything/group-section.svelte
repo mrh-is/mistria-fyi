@@ -37,7 +37,9 @@
   const instanceId = $props.id();
   let contentId = $derived(`group-${instanceId}`);
   $effect(() => {
-    if (revealTarget) open = true;
+    if (revealTarget) {
+      open = true;
+    }
   });
 </script>
 

@@ -26,13 +26,14 @@ export function assessPreviewProbe(
   checkout: string,
 ): null | string {
   switch (probe.kind) {
-    case "foreign":
+    case "foreign": {
       return (
         `${url} is already served by something that is not a Playwright preview ` +
         `(HTTP ${String(probe.status)} for /${OWNER_FILE}). ` +
         "Stop that process or set PLAYWRIGHT_PORT to a free port."
       );
-    case "owner":
+    }
+    case "owner": {
       if (probe.owner.checkout === checkout) {
         return (
           `${url} is still served by a Playwright preview from this checkout ` +
@@ -45,14 +46,18 @@ export function assessPreviewProbe(
         `This run would test that checkout instead of ${checkout}. ` +
         "Stop the other preview or set PLAYWRIGHT_PORT to a free port."
       );
-    case "unreachable":
+    }
+    case "unreachable": {
       return null;
+    }
   }
 }
 
 /** Turns the owner file's HTTP response into a probe result. */
 export function classifyOwnerResponse(status: number, body: unknown): PreviewProbe {
-  if (status !== 200) return { kind: "foreign", status };
+  if (status !== 200) {
+    return { kind: "foreign", status };
+  }
   if (
     typeof body === "object" &&
     body !== null &&
@@ -85,6 +90,8 @@ export function probePreviewOwner(baseUrl: string): PreviewProbe {
     { encoding: "utf8", timeout: 5000 },
   );
   const result = JSON.parse(output) as { body: unknown; status: number } | null;
-  if (result === null) return { kind: "unreachable" };
+  if (result === null) {
+    return { kind: "unreachable" };
+  }
   return classifyOwnerResponse(result.status, result.body);
 }

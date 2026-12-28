@@ -80,8 +80,12 @@
   }
 
   function matchesFilter(entry: RecipeEntry): boolean {
-    if (!nameFilter) return true;
-    if (entry.spoilered) return false;
+    if (!nameFilter) {
+      return true;
+    }
+    if (entry.spoilered) {
+      return false;
+    }
     return matchesName(entry.name, nameFilter, locale);
   }
 

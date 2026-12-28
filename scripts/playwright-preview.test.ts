@@ -28,7 +28,9 @@ function launch(source: string) {
     probeIntervalMs: 10,
     skipBuild: true,
   });
-  if (!child) throw new Error("Preview did not spawn");
+  if (!child) {
+    throw new Error("Preview did not spawn");
+  }
   return {
     child,
     read: () => readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8"),
@@ -86,7 +88,9 @@ it("records spawn failures and clears the probe timer", async () => {
     port: "4188",
     skipBuild: true,
   });
-  if (!child) throw new Error("Expected a child handle");
+  if (!child) {
+    throw new Error("Expected a child handle");
+  }
   await new Promise<void>((resolve) => {
     child.on("close", () => {
       resolve();
@@ -185,7 +189,9 @@ it.skipIf(onWindows)(
         { timeout: 10_000 },
       );
     } finally {
-      if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
+      if (child.pid !== undefined) {
+        process.kill(-child.pid, "SIGKILL");
+      }
       await once(child, "close");
     }
 

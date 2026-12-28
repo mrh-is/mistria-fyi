@@ -33,15 +33,21 @@ let heldTells: SyncTell[] = [];
 
 /** Says what's been held for a tab the player can see. Every open tab holds a tell until then. */
 function deliverTells(): void {
-  if (!tellListener || heldTells.length === 0 || document.visibilityState !== "visible") return;
+  if (!tellListener || heldTells.length === 0 || document.visibilityState !== "visible") {
+    return;
+  }
   const tells = heldTells;
   heldTells = [];
-  for (const tell of tells) tellListener(tell);
+  for (const tell of tells) {
+    tellListener(tell);
+  }
   receiver.tellsShown();
 }
 
 function resume(): void {
-  if (document.visibilityState !== "visible") return;
+  if (document.visibilityState !== "visible") {
+    return;
+  }
   deliverTells();
   retry();
 }
@@ -78,7 +84,9 @@ export const syncReceiver = {
       receiver.stop();
     };
     const returned = (event: PageTransitionEvent): void => {
-      if (event.persisted) receiver.start();
+      if (event.persisted) {
+        receiver.start();
+      }
     };
     document.addEventListener("visibilitychange", resume);
     globalThis.addEventListener("online", retry);
@@ -113,7 +121,9 @@ export const syncReceiver = {
   },
   /** The question to show now, or `undefined` when none waits or the player cancelled it. */
   get question(): SyncApplyQuestion | undefined {
-    if (status.kind !== "asking" || dismissed === questionsKey(status)) return undefined;
+    if (status.kind !== "asking" || dismissed === questionsKey(status)) {
+      return undefined;
+    }
     return status.questions[0];
   },
   refresh: retry,

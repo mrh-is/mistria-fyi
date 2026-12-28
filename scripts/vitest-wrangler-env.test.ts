@@ -18,7 +18,9 @@ afterEach(() => {
 
 function configure(env: NodeJS.ProcessEnv): string | undefined {
   const directory = configureVitestWranglerEnv(env);
-  if (directory) directories.push(directory);
+  if (directory) {
+    directories.push(directory);
+  }
   return directory;
 }
 
@@ -36,7 +38,9 @@ describe("Vitest Wrangler environment", () => {
 
     expect(directory).toBeDefined();
 
-    if (directory === undefined) throw new Error("Expected a temporary Wrangler directory");
+    if (directory === undefined) {
+      throw new Error("Expected a temporary Wrangler directory");
+    }
 
     expect(isAbsolute(directory)).toBe(true);
     expect(existsSync(directory)).toBe(true);

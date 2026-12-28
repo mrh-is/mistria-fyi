@@ -13,10 +13,14 @@ import type { LocaleCode } from "#lib/types/locale.js";
 
 const groups = ROUTE_UI_GROUPS.map(({ paths, pattern, shard }) => {
   const id = patterns.indexOf(pattern);
-  if (id < 1) throw new Error(`No generated route catalog group for ${shard}`);
+  if (id < 1) {
+    throw new Error(`No generated route catalog group for ${shard}`);
+  }
   const runtime = createCatalogRuntime(shard, (locale) => {
     const load = modules[`route.${id}.${locale}.compiled.js`];
-    if (!load) throw new Error(`No route catalog for ${shard} in ${locale}`);
+    if (!load) {
+      throw new Error(`No route catalog for ${shard} in ${locale}`);
+    }
     return load();
   });
   return { id, paths, runtime };
@@ -35,12 +39,16 @@ export async function loadRouteUi(locale: LocaleCode, pathname: string): Promise
   const loads = groups.flatMap(({ paths, runtime }) =>
     paths.some((path) => path === route) ? [runtime.load(locale)] : [],
   );
-  if (route === "data") loads.push(dataErrors.load(locale));
+  if (route === "data") {
+    loads.push(dataErrors.load(locale));
+  }
   await Promise.all(loads);
 }
 
 export function readRouteRuntime(group: number): Runtime {
   const catalog = groups.find(({ id }) => id === group);
-  if (!catalog) throw new Error(`Unknown route catalog group ${group}`);
+  if (!catalog) {
+    throw new Error(`Unknown route catalog group ${group}`);
+  }
   return catalog.runtime.read(getLocale());
 }

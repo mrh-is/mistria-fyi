@@ -23,8 +23,12 @@ export function platformOf(install: SaveFolderInstall): SaveFolderPlatform {
 export function guessPlatform(
   userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent,
 ): SaveFolderPlatform {
-  if (userAgent.includes("Macintosh")) return "mac";
-  if (userAgent.includes("Linux") || userAgent.includes("X11")) return "linux";
+  if (userAgent.includes("Macintosh")) {
+    return "mac";
+  }
+  if (userAgent.includes("Linux") || userAgent.includes("X11")) {
+    return "linux";
+  }
   return "windows";
 }
 
@@ -36,7 +40,9 @@ export const AUTOSAVE_EXAMPLE = "game-[numbers]-autosave.sav";
  * lifts the drop box's gate the same way the button does.
  */
 export function copiedFromPath(selection: null | Selection, path: Node): boolean {
-  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+    return false;
+  }
   const range = selection.getRangeAt(0);
   return path.contains(range.commonAncestorContainer);
 }

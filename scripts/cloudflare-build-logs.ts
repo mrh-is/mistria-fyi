@@ -33,7 +33,9 @@ export async function fetchBuildLogs(
 
   const { result } = (await response.json()) as BuildLogPage;
   const lines = result.lines ?? [];
-  if (lines.length === 0 || !result.cursor || result.cursor === cursor) return lines;
+  if (lines.length === 0 || !result.cursor || result.cursor === cursor) {
+    return lines;
+  }
   return [...lines, ...(await fetchBuildLogs(url, apiToken, fetchImpl, result.cursor))];
 }
 

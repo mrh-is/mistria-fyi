@@ -87,7 +87,9 @@ describe("non-empty collections", () => {
     ]);
 
     const quests = new Set(Object.values(trackerData.quests).flatMap((kind) => Object.keys(kind)));
-    for (const { questId } of seals) expect(quests).toContain(questId);
+    for (const { questId } of seals) {
+      expect(quests).toContain(questId);
+    }
   });
 
   it("has mine spells", () => {
@@ -130,12 +132,16 @@ describe("non-empty collections", () => {
 
 describe("localized structural contracts", () => {
   it("keeps item-derived display names out of tracker data", () => {
-    for (const item of recordValues(trackerData.items)) expect(item).not.toHaveProperty("name");
+    for (const item of recordValues(trackerData.items)) {
+      expect(item).not.toHaveProperty("name");
+    }
     for (const recipe of recordValues(trackerData.recipes)) {
       expect(recipe).not.toHaveProperty("name");
     }
     for (const category of recordValues(trackerData.almanac)) {
-      for (const entry of category.items) expect(entry).not.toHaveProperty("name");
+      for (const entry of category.items) {
+        expect(entry).not.toHaveProperty("name");
+      }
     }
     for (const skin of recordValues(trackerData.pets.skins)) {
       expect(skin).not.toHaveProperty("name");

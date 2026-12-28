@@ -63,7 +63,9 @@ it("preserves variant discovery spoilers & species context outside the animal’
   const fixture = recordEntries(trackerData.animals).find(
     ([, animal]) => animal.variantTiers.length > 2,
   );
-  if (!fixture) throw new Error("No multi-tier animal fixture");
+  if (!fixture) {
+    throw new Error("No multi-tier animal fixture");
+  }
   const [animalId, animal] = fixture;
   const variantId = recordKeys(animal.variantTiers[1])[0];
   const find = () =>
@@ -103,7 +105,9 @@ it("labels animal cosmetics with their localized species", () => {
   const fixture = recordEntries(trackerData.animals).find(
     ([, animal]) => recordKeys(animal.cosmetics).length > 0,
   );
-  if (!fixture) throw new Error("No animal cosmetic fixture");
+  if (!fixture) {
+    throw new Error("No animal cosmetic fixture");
+  }
   const [animalId, animal] = fixture;
   const cosmeticId = recordKeys(animal.cosmetics)[0];
   const row = buildSourceChecklist(userState.progressContext, "en").find(
@@ -145,7 +149,9 @@ it("writes through the category’s existing toggle and returns an exact undo", 
 
   expect(candidate).toBeDefined();
 
-  if (!candidate) throw new Error("Missing Balor fixture");
+  if (!candidate) {
+    throw new Error("Missing Balor fixture");
+  }
   const undo = candidate.toggle();
   const after = buildSourceChecklist(userState.progressContext, "en").find(
     (r) => r.key === candidate.key,

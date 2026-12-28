@@ -37,7 +37,9 @@ describe("imageError", () => {
     const onError = vi.fn();
     const image = imageInState({ complete: false, naturalWidth: 0 });
     const detach = imageError(onError)(image);
-    if (typeof detach === "function") detach();
+    if (typeof detach === "function") {
+      detach();
+    }
     image.dispatchEvent(new Event("error"));
 
     expect(onError).not.toHaveBeenCalled();

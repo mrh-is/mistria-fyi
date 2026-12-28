@@ -36,10 +36,14 @@ export function collectRecipeOnlySources(
   };
   forEachItem(fiddle, (itemId, item, category, subcategory) => {
     const recipeId = recipes.recipeIdByItemId.get(itemId);
-    if (!recipeId) return;
+    if (!recipeId) {
+      return;
+    }
 
     const perkId = PERK_BY_ITEM_ID[itemId] ?? PERK_BY_SUBCATEGORY[subcategory];
-    if (perkId) addReviewed(recipeId, { type: "perk", perkId: perkId as PerkId });
+    if (perkId) {
+      addReviewed(recipeId, { type: "perk", perkId: perkId as PerkId });
+    }
 
     if (!item.recipe_is_default && isDragonForgedItem(itemId)) {
       const tags =
@@ -50,10 +54,14 @@ export function collectRecipeOnlySources(
               fieldPath: "tags",
               sourcePath: sourceFileFor(fiddle, `items.${category}.${subcategory}.${itemId}`),
             });
-      if (tags.includes("blacksmithing")) addReviewed(recipeId, { type: "default" });
+      if (tags.includes("blacksmithing")) {
+        addReviewed(recipeId, { type: "default" });
+      }
     }
 
     const exception = EXCEPTIONS[itemId];
-    if (exception) addReviewed(recipeId, exception);
+    if (exception) {
+      addReviewed(recipeId, exception);
+    }
   });
 }

@@ -63,7 +63,9 @@
     ) {
       return /* @wc-include */ "needs a look";
     }
-    if (syncReceiver.gapDays !== undefined) return /* @wc-include */ "no new saves in a while";
+    if (syncReceiver.gapDays !== undefined) {
+      return /* @wc-include */ "no new saves in a while";
+    }
     if (syncReceiver.status.kind === "paused" || upload === "paused") {
       return /* @wc-include */ "paused";
     }
@@ -95,9 +97,13 @@
 
   // Another component, like the empty-state link, asked for the filter panel.
   $effect(() => {
-    if (toolbarState.filterPanelRequest === 0) return;
+    if (toolbarState.filterPanelRequest === 0) {
+      return;
+    }
     untrack(() => {
-      if (toolbar?.filter && activePanel !== "visibility") togglePanel("visibility");
+      if (toolbar?.filter && activePanel !== "visibility") {
+        togglePanel("visibility");
+      }
     });
   });
 
@@ -105,7 +111,9 @@
   // `offsetTop` is viewport-relative and ignores its fly-in transform, unlike the bounding box.
   $effect(() => {
     const panel = panelElement;
-    if (!panel) return;
+    if (!panel) {
+      return;
+    }
     const measure = (): void => {
       toolbarState.panelClearance = Math.max(0, globalThis.innerHeight - panel.offsetTop);
     };
@@ -121,11 +129,15 @@
 
   // Stopping, here or in another tab, leaves the sync panel nothing to say.
   $effect(() => {
-    if (!syncing && activePanel === "sync") closePanel(false);
+    if (!syncing && activePanel === "sync") {
+      closePanel(false);
+    }
   });
 
   afterNavigate(({ shallow }) => {
-    if (shallow) return;
+    if (shallow) {
+      return;
+    }
     closePanel(false);
     feedbackContext.errorReportRequest = undefined;
     clearTimeout(debounceTimer);
@@ -142,7 +154,9 @@
   }
 
   function closePanel(restoreFocus = true): void {
-    if (activePanel === null) return;
+    if (activePanel === null) {
+      return;
+    }
     activePanel = null;
     const focusTarget = panelOpener;
     panelOpener = null;
@@ -162,10 +176,14 @@
     }
     panelOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     activePanel = panel;
-    if (panel === "clock") trackingReminders.clearClockHint();
+    if (panel === "clock") {
+      trackingReminders.clearClockHint();
+    }
     if (panel !== "feedback") {
       void afterTick(() => {
-        if (activePanel === panel) panelElement?.querySelector<HTMLElement>("button, a")?.focus();
+        if (activePanel === panel) {
+          panelElement?.querySelector<HTMLElement>("button, a")?.focus();
+        }
       });
     }
   }

@@ -31,10 +31,15 @@ export interface QuestCompletion {
 }
 
 function withMembership<T>(items: Set<T>, id: T, included: boolean): Set<T> {
-  if (items.has(id) === included) return items;
+  if (items.has(id) === included) {
+    return items;
+  }
   const next = new Set(items);
-  if (included) next.add(id);
-  else next.delete(id);
+  if (included) {
+    next.add(id);
+  } else {
+    next.delete(id);
+  }
   return next;
 }
 
@@ -131,7 +136,9 @@ export function setRenown(progress: ProgressState, level: number): ProgressState
 }
 
 export function setReachedSeason(progress: ProgressState, season: Season): ProgressState {
-  if (seasonOrdinal(season) <= seasonOrdinal(progress.reachedSeason)) return progress;
+  if (seasonOrdinal(season) <= seasonOrdinal(progress.reachedSeason)) {
+    return progress;
+  }
   return { ...progress, reachedSeason: season };
 }
 
@@ -168,7 +175,9 @@ export function undoQuestWithRecipes(
   const next = setQuestState(progress, id, previousState);
   if (newlyAdded.length > 0) {
     next.almanacRecipes = new Set(progress.almanacRecipes);
-    for (const recipe of newlyAdded) next.almanacRecipes.delete(recipe);
+    for (const recipe of newlyAdded) {
+      next.almanacRecipes.delete(recipe);
+    }
   }
   return next;
 }
@@ -179,7 +188,9 @@ export function addStarterItems(progress: ProgressState): {
 } {
   const keys: string[] = [];
   function add<T>(items: Set<T>, id: T, key: string): void {
-    if (items.has(id)) return;
+    if (items.has(id)) {
+      return;
+    }
     items.add(id);
     keys.push(key);
   }
@@ -196,7 +207,9 @@ export function addStarterItems(progress: ProgressState): {
     const variants = new Set(animals[animalId]);
     for (const tier of animal.variantTiers) {
       for (const [id, variant] of recordEntries(tier)) {
-        if (variant.source.type === "default") add(variants, id, factKey("animals", animalId, id));
+        if (variant.source.type === "default") {
+          add(variants, id, factKey("animals", animalId, id));
+        }
       }
     }
     animals[animalId] = variants;
@@ -215,7 +228,9 @@ export function removeStarterItems(
   progress: ProgressState,
   keys: readonly string[],
 ): ProgressState {
-  if (keys.length === 0) return progress;
+  if (keys.length === 0) {
+    return progress;
+  }
   const removed = new Set(keys);
   const cosmetics = new Set(
     [...progress.cosmetics].filter((id) => !removed.has(factKey("cosmetics", id))),

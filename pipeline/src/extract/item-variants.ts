@@ -31,7 +31,9 @@ export function findSameNameRowSets(
   rows: readonly { id: string; name: string }[],
 ): SameNameRowSet[] {
   const byName = new Map<string, string[]>();
-  for (const { id, name } of rows) byName.set(name, [...(byName.get(name) ?? []), id]);
+  for (const { id, name } of rows) {
+    byName.set(name, [...(byName.get(name) ?? []), id]);
+  }
   return [...byName]
     .filter(([, ids]) => ids.length > 1)
     .map(([name, ids]) => ({ ids: ids.toSorted(compareStrings), name }))
@@ -74,7 +76,9 @@ export function resolveItemVariants(
           `Reviewed description for “${id}” changed: ${JSON.stringify(description)} → ${JSON.stringify(descriptions[id])}`,
         );
       }
-      if (seen.has(variant)) errors.push(`Reviewed set “${set.name}” repeats variant “${variant}”`);
+      if (seen.has(variant)) {
+        errors.push(`Reviewed set “${set.name}” repeats variant “${variant}”`);
+      }
       seen.add(variant);
       const itemId = id as ItemId;
       const existing = variants.get(itemId);
@@ -148,9 +152,13 @@ function differingTokens(sequences: readonly string[][]): string[][] {
   const sharedAt = (index: (tokens: string[]) => string): boolean =>
     new Set(sequences.map((tokens) => index(tokens).toLowerCase())).size === 1;
   let start = 0;
-  while (start < shortest && sharedAt((tokens) => tokens[start])) start++;
+  while (start < shortest && sharedAt((tokens) => tokens[start])) {
+    start++;
+  }
   let end = 0;
-  while (end < shortest - start && sharedAt((tokens) => tokens[tokens.length - 1 - end])) end++;
+  while (end < shortest - start && sharedAt((tokens) => tokens[tokens.length - 1 - end])) {
+    end++;
+  }
   return sequences.map((tokens) => tokens.slice(start, tokens.length - end));
 }
 
@@ -165,8 +173,12 @@ function sharesInnerToken(diffs: readonly string[][]): boolean {
 /** Drops leading articles & trailing punctuation: “An orange” → “orange”. */
 function toPhrase(tokens: readonly string[]): string {
   const words = [...tokens];
-  while (words.length > 0 && /^(a|an)$/iu.test(words[0])) words.shift();
-  while (words.length > 0 && /^[^\w]+$/u.test(words.at(-1) ?? "")) words.pop();
+  while (words.length > 0 && /^(a|an)$/iu.test(words[0])) {
+    words.shift();
+  }
+  while (words.length > 0 && /^[^\w]+$/u.test(words.at(-1) ?? "")) {
+    words.pop();
+  }
   return words.join(" ").toLowerCase();
 }
 

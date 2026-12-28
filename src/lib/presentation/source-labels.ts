@@ -16,10 +16,18 @@ export function sourceTypeLabel(group: SourceTypeGroup, locale: LocaleCode): str
 }
 
 function formatSourceTypeLabel(group: SourceTypeGroup, locale: LocaleCode): string {
-  if (group === "quests") return "Quests";
-  if (group === "gifts") return "Spouse gifts";
-  if (group === "monsters") return "Monsters";
-  if (group === "progress") return /* @wc-context: everything progress */ "Progress";
+  if (group === "quests") {
+    return "Quests";
+  }
+  if (group === "gifts") {
+    return "Spouse gifts";
+  }
+  if (group === "monsters") {
+    return "Monsters";
+  }
+  if (group === "progress") {
+    return /* @wc-context: everything progress */ "Progress";
+  }
   return sourceFilterLabel(group, locale);
 }
 
@@ -51,15 +59,21 @@ export function sourceSectionLabel(
   } else if (source.type === "spouseGift" || source.type === "proposal") {
     name = lookups.villagerNames[source.villagerId];
   }
-  if (name !== undefined) return { name, spoilered: section.spoilered };
+  if (name !== undefined) {
+    return { name, spoilered: section.spoilered };
+  }
 
   let spoilered = section.spoilered;
   function text(segments: SourceSegment[]): string {
     return segments
       .map((segment) => {
-        if (typeof segment === "string") return segment;
+        if (typeof segment === "string") {
+          return segment;
+        }
         if ("condition" in segment) {
-          if (!isConditionVisible(segment.condition, progression)) spoilered = true;
+          if (!isConditionVisible(segment.condition, progression)) {
+            spoilered = true;
+          }
           return text(segment.unspoilered);
         }
         spoilered = true;
@@ -82,7 +96,9 @@ export function compareSourceSections(
 ): number {
   const aOrder = sourceGameOrder(a.section);
   const bOrder = sourceGameOrder(b.section);
-  if (aOrder !== undefined && bOrder !== undefined && aOrder !== bOrder) return aOrder - bOrder;
+  if (aOrder !== undefined && bOrder !== undefined && aOrder !== bOrder) {
+    return aOrder - bOrder;
+  }
   return nameCollator(locale).compare(a.name, b.name) || a.section.id.localeCompare(b.section.id);
 }
 

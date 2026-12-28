@@ -190,7 +190,9 @@ if (process.argv.at(-1) === "lint") {
 describe("stepProcess", () => {
   const lint = STEPS.find(({ name }) => name === "lint");
   const budgets = STEPS.find(({ name }) => name === "test:budgets");
-  if (!lint || !budgets) throw new Error("Expected the lint & test:budgets steps.");
+  if (!lint || !budgets) {
+    throw new Error("Expected the lint & test:budgets steps.");
+  }
 
   it("refuses forwarded arguments when the launch goes through a shell", () => {
     expect(() => stepProcess(lint, ["--base", "HEAD^1"], {}, "win32")).toThrow(
@@ -234,7 +236,9 @@ describe("the step catalog", () => {
 
   it("runs only package scripts that exist", () => {
     for (const { command, name } of STEPS) {
-      if (command.kind !== "pnpm" || command.args[0] !== "run") continue;
+      if (command.kind !== "pnpm" || command.args[0] !== "run") {
+        continue;
+      }
 
       expect(packageScripts, name).toHaveProperty([command.args[1] ?? ""]);
     }
@@ -242,7 +246,9 @@ describe("the step catalog", () => {
 
   it("runs only Node scripts that exist", () => {
     for (const { command, name } of STEPS) {
-      if (command.kind !== "node") continue;
+      if (command.kind !== "node") {
+        continue;
+      }
 
       expect(existsSync(command.args[0] ?? ""), name).toBe(true);
     }

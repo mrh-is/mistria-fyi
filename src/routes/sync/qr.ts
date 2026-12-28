@@ -88,7 +88,9 @@ export async function startQrCamera(
     try {
       // Decode the camera's own pixels, not the frame resampled to the on-screen video size.
       const result = await camera.readFrame(canvas, true);
-      if (typeof result !== "string" || found) return;
+      if (typeof result !== "string" || found) {
+        return;
+      }
       found = true;
       onResult(result);
     } catch {
@@ -99,7 +101,9 @@ export async function startQrCamera(
   }
 
   const cancelLoop = frameLoop(() => {
-    if (reading || found) return;
+    if (reading || found) {
+      return;
+    }
     reading = true;
     void readFrame();
   });

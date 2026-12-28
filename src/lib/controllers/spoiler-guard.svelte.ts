@@ -63,35 +63,44 @@ export function createSpoilerGuard(): SpoilerGuard {
         userState.recordInferred(() => {
           for (const mutation of mutations) {
             switch (mutation.type) {
-              case "hasUpperFloor":
+              case "hasUpperFloor": {
                 userState.setHasUpperFloor(true);
                 break;
-              case "heartLevel":
+              }
+              case "heartLevel": {
                 userState.setHeartLevel(mutation.villagerId, mutation.level);
                 break;
-              case "married":
+              }
+              case "married": {
                 userState.setVillagerRelationship(mutation.villagerId, "married");
                 break;
-              case "mineFloor":
+              }
+              case "mineFloor": {
                 userState.setMineFloor(mutation.floor);
                 break;
-              case "perkUnlocked":
+              }
+              case "perkUnlocked": {
                 if (!userState.state.progress.unlockedPerks.has(mutation.perkId)) {
                   userState.togglePerk(mutation.perkId);
                 }
                 break;
-              case "questCompleted":
+              }
+              case "questCompleted": {
                 userState.setQuestState(mutation.questId, "completed");
                 break;
-              case "reachedSeason":
+              }
+              case "reachedSeason": {
                 userState.setReachedSeason(mutation.season);
                 break;
-              case "renownLevel":
+              }
+              case "renownLevel": {
                 userState.setRenown(mutation.level);
                 break;
-              case "skillLevel":
+              }
+              case "skillLevel": {
                 userState.setSkillLevel(mutation.skillId, mutation.level);
                 break;
+              }
             }
           }
         });

@@ -19,8 +19,11 @@ function outputHashes(directory: string): Record<string, string> {
   const hashes: Record<string, string> = {};
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) Object.assign(hashes, outputHashes(path));
-    else hashes[path] = createHash("sha256").update(readFileSync(path)).digest("hex");
+    if (entry.isDirectory()) {
+      Object.assign(hashes, outputHashes(path));
+    } else {
+      hashes[path] = createHash("sha256").update(readFileSync(path)).digest("hex");
+    }
   }
   return hashes;
 }

@@ -19,7 +19,9 @@
           : "New farm! We saved a backup of your last one. Restore it any time from Data.",
       );
     }
-    if (applied) toast("Your latest save file changed a few things here.");
+    if (applied) {
+      toast("Your latest save file changed a few things here.");
+    }
     if (kept) {
       toast("We kept a few things you checked off by hand that your save file sees differently.");
     }

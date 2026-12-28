@@ -39,7 +39,9 @@
       ArrowUp: -1,
     };
     const group = event.currentTarget.closest('[role="radiogroup"]');
-    if (!group) return;
+    if (!group) {
+      return;
+    }
     const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];
     const current = radios.indexOf(event.currentTarget as HTMLButtonElement);
     let next: number | undefined;
@@ -50,7 +52,9 @@
     } else if (event.key in step) {
       next = (current + (step[event.key] ?? 0) + radios.length) % radios.length;
     }
-    if (current === -1 || next === undefined) return;
+    if (current === -1 || next === undefined) {
+      return;
+    }
     event.preventDefault();
     radios[next]?.focus();
     radios[next]?.click();

@@ -9,7 +9,9 @@ const QUOTED = /"[^"]*"|'[^']*'|`[^`]*`|“[^”]*”/gu;
  * thrown value that isn't an `Error`, since there's nothing safe to describe.
  */
 export function describeErrorForReport(error: unknown): string | undefined {
-  if (!(error instanceof Error)) return undefined;
+  if (!(error instanceof Error)) {
+    return undefined;
+  }
   const message = error.message.replaceAll(QUOTED, REDACTED).replaceAll(/\s+/gu, " ").trim();
   const details = message ? `${error.name}: ${message}` : error.name;
   return details.length > MAX_DETAILS_LENGTH

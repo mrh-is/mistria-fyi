@@ -99,7 +99,9 @@
     const slotGroups: SlotGroup[] = [];
     for (const [slot, { subCategories }] of recordEntries(trackerData.cosmeticSlots)) {
       const cosmeticsBySubCategory = bySlot[slot];
-      if (!cosmeticsBySubCategory) continue;
+      if (!cosmeticsBySubCategory) {
+        continue;
+      }
       const nested = subCategories.length > 1;
       const label = slotLabels[slot];
       let name: string;
@@ -116,7 +118,9 @@
         slot,
         subCategories: subCategories.flatMap((key) => {
           const cosmetics = cosmeticsBySubCategory[key];
-          if (!cosmetics) return [];
+          if (!cosmetics) {
+            return [];
+          }
           cosmetics.sort((a, b) => nameCollator(locale).compare(a.name, b.name));
           return [{ cosmetics, key, name: getName("cosmetics/subcategories", key, locale) }];
         }),
@@ -130,8 +134,12 @@
   let nameFilter = $derived(toolbarState.searchQuery);
 
   function matchesSearch(cosmetic: CosmeticEntry): boolean {
-    if (!nameFilter) return true;
-    if (!isConditionVisible(cosmetic.visibility, userState.progressionState)) return false;
+    if (!nameFilter) {
+      return true;
+    }
+    if (!isConditionVisible(cosmetic.visibility, userState.progressionState)) {
+      return false;
+    }
     return matchesName(cosmetic.name, nameFilter, locale);
   }
 

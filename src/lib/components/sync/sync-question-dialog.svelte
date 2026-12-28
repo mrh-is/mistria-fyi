@@ -26,12 +26,16 @@
 
   function saveOldBackup(): void {
     const kept = userState.farmSwitchBackup;
-    if (kept) downloadJson(JSON.stringify(kept.backup), BACKUP_FILE_PREFIX);
+    if (kept) {
+      downloadJson(JSON.stringify(kept.backup), BACKUP_FILE_PREFIX);
+    }
   }
 
   /** Closing the dialog any other way is the same as “Not now”. */
   function changed(next: boolean): void {
-    if (!next) later();
+    if (!next) {
+      later();
+    }
   }
 
   const copy = $derived.by((): { actions: SyncDialogAction[]; body: string; title: string } => {
@@ -40,7 +44,7 @@
       onclick: later,
     };
     switch (question.kind) {
-      case "farm":
+      case "farm": {
         return {
           actions: [
             notNow,
@@ -63,7 +67,8 @@
             : "We found a farm in this save file, but we can’t tell which farm the progress here belongs to.",
           title: "Is this the farm you’ve been tracking?",
         };
-      case "older-save":
+      }
+      case "older-save": {
         return {
           actions: [
             notNow,
@@ -84,7 +89,8 @@
           body: "This save file has less playtime than the last one we read, so it looks like you loaded an older save. Anything you checked off by hand sticks around either way.",
           title: "Go back to an older save file?",
         };
-      case "facts":
+      }
+      case "facts": {
         return {
           actions: [
             notNow,
@@ -105,6 +111,7 @@
           body: factsQuestionBody(question, page.data.locale),
           title: "Your save file sees this differently",
         };
+      }
       case "replace-backup": {
         const date = new Intl.DateTimeFormat(page.data.locale, { dateStyle: "medium" }).format(
           question.savedAt,

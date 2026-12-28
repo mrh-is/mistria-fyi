@@ -5,7 +5,9 @@ import { captureFocusFallback } from "./focus-fallback.js";
 const button = (id: string, trigger = true) => {
   const element = document.createElement("button");
   element.id = id;
-  if (trigger) element.dataset.sectionTrigger = "";
+  if (trigger) {
+    element.dataset.sectionTrigger = "";
+  }
   document.body.append(element);
   return element;
 };

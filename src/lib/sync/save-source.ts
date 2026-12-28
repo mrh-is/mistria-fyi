@@ -38,7 +38,9 @@ export function sourceFromTransfer(
   const asked = item?.getAsFileSystemHandle?.();
   return (async () => {
     const handle = await asked?.catch(() => null);
-    if (handle?.kind === "file") return { handle: handle as SaveFileHandle, kind: "handle" };
+    if (handle?.kind === "file") {
+      return { handle: handle as SaveFileHandle, kind: "handle" };
+    }
     return file ? { file, kind: "file" } : undefined;
   })();
 }

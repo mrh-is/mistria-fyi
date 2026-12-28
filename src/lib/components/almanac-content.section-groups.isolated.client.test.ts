@@ -31,11 +31,17 @@ it("moves a section finished by a row toggle under Completed once the row has le
     .filter(({ rows }) => rows.some(({ doable }) => doable))
     .toSorted((a, b) => a.rows.length - b.rows.length)
     .at(0);
-  if (!section) throw new Error("Expected an Almanac section with several entries");
+  if (!section) {
+    throw new Error("Expected an Almanac section with several entries");
+  }
   const lastRow = section.rows.find(({ doable }) => doable);
-  if (!lastRow) throw new Error("Expected the section to have rows");
+  if (!lastRow) {
+    throw new Error("Expected the section to have rows");
+  }
   for (const { canonicalId } of section.rows) {
-    if (canonicalId !== lastRow.canonicalId) userState.toggleAlmanacItem(canonicalId);
+    if (canonicalId !== lastRow.canonicalId) {
+      userState.toggleAlmanacItem(canonicalId);
+    }
   }
   const sectionName = new RegExp(`^${RegExp.escape(getName("ui", section.id, "en"))},`, "u");
   const lastRowName = getAlmanacEntryNames(lastRow.entry, "en")[0];

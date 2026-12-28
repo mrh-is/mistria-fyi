@@ -188,7 +188,9 @@ export function assignQuestRequirements(
 
   const groups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
   for (const [id, raw] of Object.entries(groups?.request_board ?? {})) {
-    if (id === "default") continue;
+    if (id === "default") {
+      continue;
+    }
     const location = {
       entityId: id,
       fieldPath: "requirements",
@@ -201,30 +203,42 @@ export function assignQuestRequirements(
     ["cutscenes", cutscenes],
   ] as const) {
     for (const [id, raw] of Object.entries(records)) {
-      if (id === "default") continue;
+      if (id === "default") {
+        continue;
+      }
       const location = {
         entityId: id,
         fieldPath: "requirements",
         sourcePath: sourceFileFor(fiddle, root),
       };
       const entry = expectRecord(raw, location);
-      if (entry.quest_to_start === undefined) continue;
+      if (entry.quest_to_start === undefined) {
+        continue;
+      }
       const ids =
         typeof entry.quest_to_start === "string"
           ? [entry.quest_to_start]
           : expectStringArray(entry.quest_to_start, location);
-      for (const questId of ids) addStart(questId, entry.requirements, location);
+      for (const questId of ids) {
+        addStart(questId, entry.requirements, location);
+      }
     }
   }
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (group, id) => {
     const quest = quests[QUEST_TYPE_BY_GROUP[group as TrackedQuestGroup]][id as QuestId];
-    if (!quest) throw new Error(`Quest ${id} is absent from extracted ${group}`);
+    if (!quest) {
+      throw new Error(`Quest ${id} is absent from extracted ${group}`);
+    }
     const routes = starts.get(id);
-    if (!routes) return;
+    if (!routes) {
+      return;
+    }
     // An unconstrained start is the schema default, so it's omitted rather than stored.
     const start = combine("any", routes);
-    if (start.type !== "always") quest.startCondition = start;
+    if (start.type !== "always") {
+      quest.startCondition = start;
+    }
   });
 }
 

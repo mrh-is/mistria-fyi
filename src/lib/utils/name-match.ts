@@ -18,7 +18,9 @@ const WORD_SEPARATORS = /[\s\p{Pd}]+/u;
 export function foldName(text: string, locale: LocaleCode): string {
   // Printable ASCII needs no normalization, mark removal, or kana conversion. All supported locales use
   // the same ASCII case mapping, so avoid the Unicode pipeline for these common names & queries.
-  if (/^[\u0020-\u007E]*$/u.test(text)) return text.toLowerCase();
+  if (/^[\u0020-\u007E]*$/u.test(text)) {
+    return text.toLowerCase();
+  }
 
   return text
     .normalize("NFKC")
@@ -61,7 +63,9 @@ export function matchesTerms(
   locale: LocaleCode,
 ): boolean {
   const words = foldName(query, locale).split(WORD_SEPARATORS).filter(Boolean);
-  if (words.length === 0 || terms.length === 0) return false;
+  if (words.length === 0 || terms.length === 0) {
+    return false;
+  }
   const foldedNames = names.map((name) => matchKey(name, locale));
   const foldedTerms = terms.map((term) => matchKey(term, locale));
   const inTerm = (word: string): boolean => foldedTerms.some((term) => term.includes(word));

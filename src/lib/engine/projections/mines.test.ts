@@ -12,7 +12,9 @@ const MAX_FLOOR = 100;
 
 function sealQuest(id: string): QuestId {
   const seal = trackerData.mines.seals.find((candidate) => candidate.id === id);
-  if (!seal) throw new Error(`No seal ${id}`);
+  if (!seal) {
+    throw new Error(`No seal ${id}`);
+  }
   return seal.questId;
 }
 

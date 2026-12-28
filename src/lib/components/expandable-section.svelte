@@ -98,7 +98,9 @@
 
   // The top-level section groups by the same counts its header shows.
   $effect(() => {
-    if (depth !== 0 || !sectionGroupItem) return;
+    if (depth !== 0 || !sectionGroupItem) {
+      return;
+    }
     const { report } = sectionGroupItem;
     const current = reportedShelf;
     // Reporting writes the grouping's state; reading it here would re-run this effect forever.

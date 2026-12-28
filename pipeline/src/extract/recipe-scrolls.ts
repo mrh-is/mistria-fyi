@@ -15,7 +15,9 @@ export function extractRecipeScrollUnlocks(
   const recipesByTag = new Map<string, Set<RecipeId>>();
   forEachItem(fiddle, (itemId, item, category, subcategory) => {
     const recipeId = recipeIdByItemId.get(itemId);
-    if (!recipeId || item.tags === undefined) return;
+    if (!recipeId || item.tags === undefined) {
+      return;
+    }
     const tags = expectStringArray(item.tags, {
       entityId: itemId,
       fieldPath: "tags",
@@ -30,7 +32,9 @@ export function extractRecipeScrollUnlocks(
 
   const unlocks: Partial<Record<ItemId, RecipeId[]>> = {};
   forEachItem(fiddle, (itemId, item, category, subcategory) => {
-    if (item.set_unlock === undefined) return;
+    if (item.set_unlock === undefined) {
+      return;
+    }
     const sourcePath = sourceFileFor(fiddle, `items.${category}.${subcategory}.${itemId}`);
     const tag = expectNonEmptyString(item.set_unlock, {
       entityId: itemId,

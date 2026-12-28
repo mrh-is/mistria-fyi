@@ -38,7 +38,9 @@ function parseAttributes(source: string): Map<string, string> {
   for (const [, name = "", rawValue = ""] of source.matchAll(ATTRIBUTE)) {
     const key = name.toLowerCase();
     const quoted = rawValue.startsWith('"') || rawValue.startsWith("'");
-    if (!attributes.has(key)) attributes.set(key, quoted ? rawValue.slice(1, -1) : rawValue);
+    if (!attributes.has(key)) {
+      attributes.set(key, quoted ? rawValue.slice(1, -1) : rawValue);
+    }
   }
   return attributes;
 }
@@ -52,9 +54,13 @@ export function inlineScriptHashes(html: string): CspScriptHash[] {
   const hashes = new Set<CspScriptHash>();
   for (const [, attributeSource = "", content = ""] of html.matchAll(SCRIPT_ELEMENT)) {
     const attributes = parseAttributes(attributeSource);
-    if (attributes.has("src")) continue;
+    if (attributes.has("src")) {
+      continue;
+    }
     const type = (attributes.get("type") ?? "").trim().toLowerCase();
-    if (!EXECUTABLE_SCRIPT_TYPES.has(type)) continue;
+    if (!EXECUTABLE_SCRIPT_TYPES.has(type)) {
+      continue;
+    }
     hashes.add(sha256Source(content));
   }
   return [...hashes];

@@ -101,7 +101,9 @@ describe("retired Dates progress", () => {
     let flush: (() => void) | undefined;
     vi.stubGlobal("window", {
       addEventListener(type: string, listener: () => void) {
-        if (type === "pagehide") flush = listener;
+        if (type === "pagehide") {
+          flush = listener;
+        }
       },
     });
     vi.stubGlobal("localStorage", storage);
@@ -120,7 +122,9 @@ describe("retired Dates progress", () => {
 
     flush?.();
     const written = storage.getItem(PROGRESS_STORAGE_KEY);
-    if (written === null) throw new Error("Expected hydrated progress to be written");
+    if (written === null) {
+      throw new Error("Expected hydrated progress to be written");
+    }
     const stored = JSON.parse(written) as SerializedState;
 
     expect(stored.version).toBe(CURRENT_SERIALIZATION_VERSION);

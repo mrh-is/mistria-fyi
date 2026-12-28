@@ -45,7 +45,9 @@
       animalId,
       ([variantId]) => !hasCompletedVariant(animalId, variantId),
     );
-    if (someVariantIncomplete) return false;
+    if (someVariantIncomplete) {
+      return false;
+    }
 
     const cosmeticIds = Object.keys(trackerData.animals[animalId].cosmetics) as CosmeticId[];
     return cosmeticIds.every((cosmeticId) => hasCompletedCosmetic(animalId, cosmeticId));

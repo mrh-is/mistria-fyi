@@ -57,14 +57,20 @@ export function extractCosmetics(fiddle: ParsedGameData, localizer: Localizer): 
   >;
   const assets = fiddle.player_assets as Record<string, Record<string, unknown>> | undefined;
   const { cosmeticSlots, subCategoryLocaleNames } = readCustomizationMenu(fiddle, localizer);
-  if (!assets) return { cosmetics: {}, cosmeticSlots, localeNames, subCategoryLocaleNames };
+  if (!assets) {
+    return { cosmetics: {}, cosmeticSlots, localeNames, subCategoryLocaleNames };
+  }
 
   const result = {} as Record<CosmeticId, SourceDraft<Cosmetic>>;
   const excluded = getExcludedCosmeticIds(fiddle);
 
   for (const [id, asset] of Object.entries(assets)) {
-    if (id === "default") continue;
-    if (excluded.has(id as CosmeticId)) continue;
+    if (id === "default") {
+      continue;
+    }
+    if (excluded.has(id as CosmeticId)) {
+      continue;
+    }
 
     const rawSlot = asset.ui_slot;
     if (!isCosmeticSlot(rawSlot) || !Object.hasOwn(cosmeticSlots, rawSlot)) {
@@ -97,7 +103,9 @@ export function extractCosmetics(fiddle: ParsedGameData, localizer: Localizer): 
       field: "name",
       id,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][cosmeticId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][cosmeticId] = values[locale];
+    }
   }
 
   console.log(`  Cosmetics: ${Object.keys(result).length}`);
@@ -121,7 +129,9 @@ function readCustomizationMenu(
   const cosmeticSlots = {} as Record<CosmeticSlot, CosmeticSlotMeta>;
   const ui = fiddle.ui as Record<string, unknown> | undefined;
   const customization = ui?.character_customization as Record<string, unknown> | undefined;
-  if (!customization) throw new Error("ui/character_customization.toml is missing");
+  if (!customization) {
+    throw new Error("ui/character_customization.toml is missing");
+  }
   const sourceFile = sourceFileFor(fiddle, "ui.character_customization");
 
   for (const [section, rawEntries] of Object.entries(customization)) {
@@ -158,7 +168,9 @@ function readCustomizationMenu(
         field: "name",
         id: index.toString(),
       });
-      for (const locale of LOCALE_CODES) subCategoryLocaleNames[locale][key] = values[locale];
+      for (const locale of LOCALE_CODES) {
+        subCategoryLocaleNames[locale][key] = values[locale];
+      }
       subCategories.push(key);
     }
     cosmeticSlots[section] = { subCategories };

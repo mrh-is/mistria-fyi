@@ -101,7 +101,9 @@ describe("CI failure context", () => {
     const outputs = [jobs("Test"), mainRuns, jobs("Test")];
     let index = 0;
     const run = vi.fn(() => {
-      if (index++ === failureIndex) return Promise.reject(new Error("gh unavailable"));
+      if (index++ === failureIndex) {
+        return Promise.reject(new Error("gh unavailable"));
+      }
       return Promise.resolve(JSON.stringify(outputs[index - 1]));
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);

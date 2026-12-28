@@ -81,7 +81,9 @@ export function extractAlmanac(
       message: "No almanac items or categories found in game data",
       targetId: "almanac",
     });
-    if (!sharedDiagnostics) diagnostics.validate();
+    if (!sharedDiagnostics) {
+      diagnostics.validate();
+    }
     return emptyResult;
   }
 
@@ -100,9 +102,15 @@ export function extractAlmanac(
   }[] = [];
 
   forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
-    if (topCategory === "other" && subCategory === "unreviewed_new_items") return;
-    if (chestIds.has(itemId)) return;
-    if (ITEM_EXCLUSIONS.has(itemId as ItemId)) return;
+    if (topCategory === "other" && subCategory === "unreviewed_new_items") {
+      return;
+    }
+    if (chestIds.has(itemId)) {
+      return;
+    }
+    if (ITEM_EXCLUSIONS.has(itemId as ItemId)) {
+      return;
+    }
 
     const rawName = item.name as string | undefined;
     if (!rawName) {
@@ -188,8 +196,12 @@ export function extractAlmanac(
       id: item.id,
       logMissing: false,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][itemId] = values[locale];
-    for (const locale of fallbackLocales) fallbackCounts[locale]++;
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][itemId] = values[locale];
+    }
+    for (const locale of fallbackLocales) {
+      fallbackCounts[locale]++;
+    }
 
     for (const categoryIdx of matchedCategoryIndices) {
       categoryBuckets[categoryIdx].set(item.id, {
@@ -222,7 +234,9 @@ export function extractAlmanac(
   const almanac: Record<AlmanacCategoryId, AlmanacCategory> = {};
 
   for (const { cat, entries } of categoryEntries) {
-    if (entries.length === 0) continue;
+    if (entries.length === 0) {
+      continue;
+    }
 
     almanac[cat.key as AlmanacCategoryId] = {
       items: entries.map(({ itemIds, recipeId }) => {
@@ -273,7 +287,9 @@ export function readAlmanacCategories(fiddle: ParsedGameData): RawAlmanacCategor
   const menus = ui?.menus as Record<string, unknown> | undefined;
   const subMenus = menus?.sub_menus as Record<string, unknown> | undefined;
   const almanac = subMenus?.almanac as Record<string, unknown> | undefined;
-  if (!almanac?.categories) return [];
+  if (!almanac?.categories) {
+    return [];
+  }
 
   const sourceFile = sourceFileFor(fiddle, "ui.menus.sub_menus.almanac.categories");
   const arr = expectArray<Record<string, unknown>>(almanac.categories, {
@@ -294,14 +310,20 @@ export function readAlmanacCategories(fiddle: ParsedGameData): RawAlmanacCategor
 
 function buildChestIdSet(fiddle: ParsedGameData): Set<string> {
   const fish = fiddle.fish as Record<string, Record<string, unknown>> | undefined;
-  if (!fish) return new Set();
+  if (!fish) {
+    return new Set();
+  }
 
   const ids = new Set<string>();
   for (const [fishId, data] of Object.entries(fish)) {
-    if (fishId === "default") continue;
+    if (fishId === "default") {
+      continue;
+    }
     if (data.is_chest === true) {
       const itemId = (data.item as string | undefined) ?? "";
-      if (itemId) ids.add(itemId);
+      if (itemId) {
+        ids.add(itemId);
+      }
     }
   }
   return ids;
@@ -320,7 +342,9 @@ function collapseColorways(
   const recipeKeys = new Set<string>();
 
   for (const [id, entry] of bucket) {
-    if (entry.recipeKey) recipeKeys.add(entry.recipeKey);
+    if (entry.recipeKey) {
+      recipeKeys.add(entry.recipeKey);
+    }
     const groupKey = entry.recipeKey ?? id;
     const members = groups.get(groupKey) ?? [];
     members.push({ id, name: entry.name });
@@ -341,7 +365,9 @@ function collapseColorways(
 function readLocalKey(cat: Record<string, unknown>, sourceFile: string): string {
   const key = cat.key as string;
   const localKey = cat.local_key;
-  if (localKey === undefined) return key;
+  if (localKey === undefined) {
+    return key;
+  }
   if (typeof localKey !== "string" || !localKey.startsWith("misc_local/")) {
     throw new Error(
       `Almanac category "${key}" in ${sourceFile} has local_key ${JSON.stringify(localKey)}; expected "misc_local/<key>"`,

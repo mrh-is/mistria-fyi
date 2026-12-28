@@ -162,14 +162,18 @@ export async function extractEntitySprites(
   for (const kind of Object.keys(candidates).toSorted(compareStrings) as EntitySpriteKind[]) {
     const listed = noArt[kind] ?? {};
     for (const id of Object.keys(listed).toSorted(compareStrings)) {
-      if (!Object.hasOwn(candidates[kind], id)) staleNoArt.push(`${kind}/${id} (no such entity)`);
+      if (!Object.hasOwn(candidates[kind], id)) {
+        staleNoArt.push(`${kind}/${id} (no such entity)`);
+      }
     }
     for (const [id, names] of Object.entries(candidates[kind]).toSorted(([a], [b]) =>
       compareStrings(a, b),
     )) {
       const name = names.find((candidate) => pngs.has(candidate));
       if (Object.hasOwn(listed, id)) {
-        if (name) staleNoArt.push(`${kind}/${id} (has ${name})`);
+        if (name) {
+          staleNoArt.push(`${kind}/${id} (has ${name})`);
+        }
         continue;
       }
       if (!name) {
@@ -178,7 +182,9 @@ export async function extractEntitySprites(
       }
       total++;
       const data = pngs.get(name);
-      if (!data) continue;
+      if (!data) {
+        continue;
+      }
       // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
       const counts = await stageEntitiesForSprite(
         [id],
@@ -232,7 +238,9 @@ function buildSpriteIndex(kind: SpriteKind, rootDir: string, index: Map<string, 
   for (const { path, spriteName } of candidates.toSorted((a, b) =>
     compareStrings(a.path, b.path),
   )) {
-    if (!index.has(spriteName)) index.set(spriteName, path);
+    if (!index.has(spriteName)) {
+      index.set(spriteName, path);
+    }
   }
 }
 
@@ -357,14 +365,22 @@ async function extractSpritesFromZip(
   const selectedPaths = new Map<string, { path: string; priority: number }>();
   try {
     for await (const entry of zipFile) {
-      if (entry.filename.endsWith("/")) continue;
-      if (!entry.filename.endsWith(".png")) continue;
+      if (entry.filename.endsWith("/")) {
+        continue;
+      }
+      if (!entry.filename.endsWith(".png")) {
+        continue;
+      }
 
       const priority = zipPrefixes.findIndex((prefix) => entry.filename.startsWith(prefix));
-      if (priority === -1) continue;
+      if (priority === -1) {
+        continue;
+      }
 
       const basename = posix.basename(entry.filename);
-      if (!kind.matchesFilename(basename)) continue;
+      if (!kind.matchesFilename(basename)) {
+        continue;
+      }
 
       const spriteName = basename.slice(0, -4);
       const selected = selectedPaths.get(spriteName);
@@ -445,7 +461,9 @@ function readFilesystemSprites(
   const index = new Map<string, string>();
   for (const subdir of kind.searchDirs) {
     const dir = resolve(assetsDir, subdir);
-    if (existsSync(dir) && statSync(dir).isDirectory()) buildSpriteIndex(kind, dir, index);
+    if (existsSync(dir) && statSync(dir).isDirectory()) {
+      buildSpriteIndex(kind, dir, index);
+    }
   }
   if (index.size === 0) {
     throw new Error(
@@ -456,7 +474,9 @@ function readFilesystemSprites(
   const result = new Map<string, Buffer>();
   for (const name of wanted) {
     const path = index.get(name);
-    if (path) result.set(name, readFileSync(path));
+    if (path) {
+      result.set(name, readFileSync(path));
+    }
   }
   return result;
 }
@@ -474,23 +494,35 @@ async function readZipSprites(
   const result = new Map<string, Buffer>();
   try {
     for await (const entry of zipFile) {
-      if (!entry.filename.endsWith(".png")) continue;
+      if (!entry.filename.endsWith(".png")) {
+        continue;
+      }
       const priority = zipPrefixes.findIndex((prefix) => entry.filename.startsWith(prefix));
-      if (priority === -1) continue;
+      if (priority === -1) {
+        continue;
+      }
       const basename = posix.basename(entry.filename);
-      if (!kind.matchesFilename(basename)) continue;
+      if (!kind.matchesFilename(basename)) {
+        continue;
+      }
       const name = basename.slice(0, -4);
-      if (!wanted.has(name)) continue;
+      if (!wanted.has(name)) {
+        continue;
+      }
       const current = selected.get(name);
       const preferred =
         !current ||
         priority < current.priority ||
         (priority === current.priority && compareStrings(entry.filename, current.path) < 0);
-      if (!preferred) continue;
+      if (!preferred) {
+        continue;
+      }
       selected.set(name, { path: entry.filename, priority });
       const stream = await entry.openReadStream();
       const chunks: Buffer[] = [];
-      for await (const chunk of stream) chunks.push(chunk as Buffer);
+      for await (const chunk of stream) {
+        chunks.push(chunk as Buffer);
+      }
       result.set(name, Buffer.concat(chunks));
     }
   } finally {
@@ -528,6 +560,8 @@ async function stageEntitiesForSprite(
 
 function totalEntityCount(entityIdsBySprite: Map<string, string[]>): number {
   let total = 0;
-  for (const entityIds of entityIdsBySprite.values()) total += entityIds.length;
+  for (const entityIds of entityIdsBySprite.values()) {
+    total += entityIds.length;
+  }
   return total;
 }

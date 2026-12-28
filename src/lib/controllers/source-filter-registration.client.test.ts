@@ -16,7 +16,9 @@ describe("registerSourceFilters", () => {
 
         expect(externalFilter).toBeDefined();
 
-        if (!externalFilter) return;
+        if (!externalFilter) {
+          return;
+        }
         toolbarState.registerSourceFilters("external-test", [externalFilter]);
         await tick();
       })(),

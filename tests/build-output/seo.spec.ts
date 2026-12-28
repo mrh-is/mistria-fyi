@@ -99,8 +99,11 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
         try {
           const { document } = window;
           const title = document.title;
-          if (HOME_PATH_PATTERN.test(path)) assert.equal(title, SITE_NAME, path);
-          else assert.match(title, new RegExp(` — ${SITE_NAME}$`, "u"), path);
+          if (HOME_PATH_PATTERN.test(path)) {
+            assert.equal(title, SITE_NAME, path);
+          } else {
+            assert.match(title, new RegExp(` — ${SITE_NAME}$`, "u"), path);
+          }
           assert.doesNotMatch(title, /tracker/iu, path);
           const metadata = (selector: string, attribute = "content"): string => {
             const elements = document.head.querySelectorAll(selector);
@@ -126,8 +129,11 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
           const englishImageAlt =
             "Mistria Field Guide showing an Everything progress stripe at 27% completion.";
           assert.match(imageAlt, /27/u, `${path}: og:image:alt`);
-          if (locale === "en") assert.equal(imageAlt, englishImageAlt, path);
-          else assert.notEqual(imageAlt, englishImageAlt, path);
+          if (locale === "en") {
+            assert.equal(imageAlt, englishImageAlt, path);
+          } else {
+            assert.notEqual(imageAlt, englishImageAlt, path);
+          }
           assert.equal(metadata('meta[name="twitter:image"]'), expected["og:image"], path);
           assert.equal(metadata('meta[name="twitter:image:alt"]'), imageAlt, path);
           assert.equal(document.head.querySelectorAll('meta[name="robots"]').length, 0, path);
@@ -144,7 +150,9 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
     });
   }
 
-  for (const locale of LOCALE_CODES) registerLocaleTest(locale);
+  for (const locale of LOCALE_CODES) {
+    registerLocaleTest(locale);
+  }
 
   void test("a bare path serves its locale-picking stub", async () => {
     for (const path of ["/", "/data"]) {

@@ -52,14 +52,18 @@ export async function stopRestartedWorkers(context: BrowserContext): Promise<voi
   const stopIfHoldingTakeover = async (versionId: string): Promise<void> => {
     try {
       for (const session of sessions) {
-        if (!isHoldingTakeover(versionId)) return;
+        if (!isHoldingTakeover(versionId)) {
+          return;
+        }
         try {
           await session.send("ServiceWorker.stopWorker", { versionId });
           return;
         } catch (error) {
           // A closed session means its page closed; another page's may still be open. Anything
           // else would otherwise show only as a takeover timing out.
-          if (!isClosedError(error)) throw error;
+          if (!isClosedError(error)) {
+            throw error;
+          }
           sessions.delete(session);
         }
       }
@@ -79,7 +83,9 @@ export async function stopRestartedWorkers(context: BrowserContext): Promise<voi
             stoppedWhileActive.add(version.versionId);
           }
           // Every open page's session reports the same update, so only the first schedules a stop.
-          if (!isHoldingTakeover(version.versionId) || stopping.has(version.versionId)) continue;
+          if (!isHoldingTakeover(version.versionId) || stopping.has(version.versionId)) {
+            continue;
+          }
           stopping.add(version.versionId);
           setTimeout(() => {
             void stopIfHoldingTakeover(version.versionId);
@@ -89,7 +95,9 @@ export async function stopRestartedWorkers(context: BrowserContext): Promise<voi
       await session.send("ServiceWorker.enable");
     } catch (error) {
       // The page closed before its session attached, so it has no requests to cover.
-      if (!isClosedError(error)) throw error;
+      if (!isClosedError(error)) {
+        throw error;
+      }
     }
   };
   context.on("page", (page) => {
@@ -116,7 +124,9 @@ export async function waitForControl(page: Page): Promise<void> {
   await waitForHydration(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
-    if (navigator.serviceWorker.controller) return;
+    if (navigator.serviceWorker.controller) {
+      return;
+    }
     await new Promise<void>((resolve) => {
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         resolve();

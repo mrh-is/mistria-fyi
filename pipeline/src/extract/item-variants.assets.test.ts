@@ -29,7 +29,11 @@ describe("item variants — real assets", () => {
 
     const variantByItem = new Map<string, ItemVariant>();
     for (const { items } of Object.values(almanac)) {
-      for (const { itemIds, variant } of items) if (variant) variantByItem.set(itemIds[0], variant);
+      for (const { itemIds, variant } of items) {
+        if (variant) {
+          variantByItem.set(itemIds[0], variant);
+        }
+      }
     }
 
     expect(new Set(variantByItem.values())).toEqual(new Set(ITEM_VARIANTS));
@@ -67,7 +71,9 @@ describe("item variants — real assets", () => {
 
       expect([...game, ...machine].toSorted(), variant).toEqual(translatedLocales);
 
-      if (game.length === 0) continue;
+      if (game.length === 0) {
+        continue;
+      }
 
       // A “from game” term needs a row with this variant whose description that locale translates.
       expect(evidence && variantByItem.get(evidence), variant).toBe(variant);

@@ -44,7 +44,9 @@ function collectActivities(fiddle: ParsedGameData): string[] {
     .filter(([activityId, tables]) =>
       tables.some((table) => {
         const value = misc[table];
-        if (value === undefined) return false;
+        if (value === undefined) {
+          return false;
+        }
         if (!Array.isArray(value)) {
           throw new TypeError(
             `Expected misc.${table} to be an array backing activity "${activityId}", got ${describe(value)}`,
@@ -66,10 +68,16 @@ function collectQuests(fiddle: ParsedGameData): string[] {
 function collectWaterTypes(fiddle: ParsedGameData): string[] {
   const waterTypes = new Set<string>();
   for (const [fishId, fish] of Object.entries(requireTable(fiddle, "fish"))) {
-    if (fishId === "default") continue;
-    if (!isRecord(fish)) throw new TypeError(`Expected fish.${fishId} to be a table`);
+    if (fishId === "default") {
+      continue;
+    }
+    if (!isRecord(fish)) {
+      throw new TypeError(`Expected fish.${fishId} to be a table`);
+    }
     const waterType = fish.water_type;
-    if (waterType === undefined) continue;
+    if (waterType === undefined) {
+      continue;
+    }
     const values: unknown[] = Array.isArray(waterType) ? waterType : [waterType];
     for (const value of values) {
       if (typeof value !== "string") {
@@ -84,7 +92,9 @@ function collectWaterTypes(fiddle: ParsedGameData): string[] {
 }
 
 function describe(value: unknown): string {
-  if (value === null) return "null";
+  if (value === null) {
+    return "null";
+  }
   return Array.isArray(value) ? "array" : typeof value;
 }
 

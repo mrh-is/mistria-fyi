@@ -16,7 +16,9 @@ export function createLeavingSet<T>(durationMs: number = ROW_LEAVE_MS): LeavingS
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
   const timers = new Map<T, ReturnType<typeof setTimeout>>();
   $effect(() => () => {
-    for (const timer of timers.values()) clearTimeout(timer);
+    for (const timer of timers.values()) {
+      clearTimeout(timer);
+    }
     timers.clear();
   });
   return {

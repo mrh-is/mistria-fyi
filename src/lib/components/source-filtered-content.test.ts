@@ -22,9 +22,13 @@ describe("source-filtered content", () => {
     const coveredSlot = Object.entries(cosmeticsBySlot).find(([, cosmetics]) =>
       cosmetics.every(({ sources }) => sources.every(({ type }) => coveredTypes.has(type))),
     );
-    if (!coveredSlot) throw new Error("Expected a cosmetic slot with covered source types");
+    if (!coveredSlot) {
+      throw new Error("Expected a cosmetic slot with covered source types");
+    }
     const slotLabel = { back: "Back", eyes: "Eyes", facial_hair: "Facial Hair" }[coveredSlot[0]];
-    if (!slotLabel) throw new Error(`Add a heading for slot "${coveredSlot[0]}" to this test`);
+    if (!slotLabel) {
+      throw new Error(`Add a heading for slot "${coveredSlot[0]}" to this test`);
+    }
 
     expect(
       renderToFragmentWithFeedback(CosmeticsContent, { props: { locale: "en" } }).text,

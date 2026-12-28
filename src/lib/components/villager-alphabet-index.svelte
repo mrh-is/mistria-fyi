@@ -30,7 +30,9 @@
     const firsts: { id: string; initial: string }[] = [];
     for (const entry of entries) {
       const [first] = entry.name;
-      if (first === undefined) continue;
+      if (first === undefined) {
+        continue;
+      }
       const initial = first.toLocaleUpperCase(locale);
       if (!firsts.some((existing) => collator.compare(existing.initial, initial) === 0)) {
         firsts.push({ id: entry.id, initial });
@@ -40,13 +42,17 @@
   });
 
   function activate({ id, initial }: { id: string; initial: string }): void {
-    if (scrubbing && lastScrubbedInitial === initial) return;
+    if (scrubbing && lastScrubbedInitial === initial) {
+      return;
+    }
     let target = document.getElementById(id);
     if (!target && revealTargets) {
       flushSync(revealTargets);
       target = document.getElementById(id);
     }
-    if (!target) return;
+    if (!target) {
+      return;
+    }
 
     lastScrubbedInitial = initial;
     target.focus({ preventScroll: true });
@@ -73,13 +79,17 @@
   }
 
   function scrub(event: PointerEvent): void {
-    if (!scrubbing) return;
+    if (!scrubbing) {
+      return;
+    }
     const button = document
       .elementFromPoint(event.clientX, event.clientY)
       ?.closest<HTMLButtonElement>("[data-villager-index-initial]");
     const initial = button?.dataset.villagerIndexInitial;
     const entry = initials.find((candidate) => candidate.initial === initial);
-    if (entry) activate(entry);
+    if (entry) {
+      activate(entry);
+    }
   }
 
   function startScrub(event: PointerEvent, entry: { id: string; initial: string }): void {

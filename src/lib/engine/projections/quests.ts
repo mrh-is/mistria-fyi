@@ -39,7 +39,9 @@ export function projectQuests(
       ctx.progressionState,
     );
     for (const [id, quest] of recordEntries(byType)) {
-      if (PREGNANCY_QUEST_IDS.has(id)) continue;
+      if (PREGNANCY_QUEST_IDS.has(id)) {
+        continue;
+      }
       const completed = ctx.progress.questStates[id] === "completed";
       const row = { sources: questSources(questType, id), visibility: quest.visibility };
       const facts = shelfFacts(row, completed, ctx, options.showsSource);
@@ -85,7 +87,9 @@ export function questSources(questType: QuestType, questId: QuestId): Source[] {
   if (questType === "cooking") {
     const quest = trackerData.quests.cooking[questId];
     const recipe = "recipeId" in quest ? trackerData.recipes[quest.recipeId] : undefined;
-    if (recipe) return [...recipe.sources];
+    if (recipe) {
+      return [...recipe.sources];
+    }
   }
   return [];
 }

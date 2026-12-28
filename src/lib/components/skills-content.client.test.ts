@@ -26,7 +26,9 @@ describe("SkillsContent", () => {
     const [lastPerk, ...otherPerks] = perksOfSkill(skillId).toReversed();
 
     userState.setSkillLevel(skillId, MAX_SKILL_LEVEL);
-    for (const perkId of otherPerks) userState.togglePerk(perkId);
+    for (const perkId of otherPerks) {
+      userState.togglePerk(perkId);
+    }
     flushSync();
 
     expect(miningRecord()).not.toBeNull();

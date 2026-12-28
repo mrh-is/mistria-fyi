@@ -60,7 +60,9 @@ export function extractQuests(
       field: "name",
       id: questId,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][questId as QuestId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][questId as QuestId] = values[locale];
+    }
 
     if (outputType === "fetch") {
       const villager = extractQuestVillager(
@@ -122,7 +124,9 @@ function extractCookingQuestRecipeId(
     throw new Error(`Cooking quest "${questId}" has no has_item requirement in any stage`);
   }
   const recipeId = recipeIdByItemId?.get(itemId);
-  if (recipeId) return recipeId;
+  if (recipeId) {
+    return recipeId;
+  }
   throw new Error(
     `Cooking quest "${questId}" requires item "${itemId}" which has no matching recipe`,
   );
@@ -130,7 +134,9 @@ function extractCookingQuestRecipeId(
 
 function extractFetchQuestItemId(questId: string, quest: Record<string, unknown>): string {
   const itemId = firstRequiredItemId(questId, quest);
-  if (itemId) return itemId;
+  if (itemId) {
+    return itemId;
+  }
   throw new Error(`Fetch quest "${questId}" has no has_item requirement in any stage`);
 }
 
@@ -141,7 +147,9 @@ function extractRewardRecipeId(
   sourceFile: string,
 ): RecipeId | undefined {
   const rewards = quest.rewards as Record<string, unknown>[] | undefined;
-  if (!Array.isArray(rewards)) return undefined;
+  if (!Array.isArray(rewards)) {
+    return undefined;
+  }
   for (const reward of rewards) {
     let field: "crafting_scroll" | "recipe_scroll";
     if ("recipe_scroll" in reward) {
@@ -180,12 +188,18 @@ function extractQuestVillager(
 
 function extractStageQueryVillager(quest: Record<string, unknown>): string | undefined {
   const stages = quest.stages as Record<string, unknown>[] | undefined;
-  if (!Array.isArray(stages)) return undefined;
+  if (!Array.isArray(stages)) {
+    return undefined;
+  }
   for (const stage of stages) {
     const queries = stage.queries as Record<string, unknown>[] | undefined;
-    if (!Array.isArray(queries)) continue;
+    if (!Array.isArray(queries)) {
+      continue;
+    }
     for (const query of queries) {
-      if (typeof query.npc === "string") return query.npc;
+      if (typeof query.npc === "string") {
+        return query.npc;
+      }
     }
   }
   return undefined;

@@ -82,7 +82,9 @@ export async function auditFindings(run: CommandRunner): Promise<string[]> {
     ) {
       throw new Error("Dependency audit returned an unrecognized advisory.");
     }
-    if (advisory.severity === "info" || advisory.severity === "low") continue;
+    if (advisory.severity === "info" || advisory.severity === "low") {
+      continue;
+    }
     findings.push(
       `Dependency audit: \`${advisory.module_name}\` has a ${advisory.severity} advisory, ` +
         `[${advisory.github_advisory_id}](${advisory.url}): ${advisory.title}.`,
@@ -169,7 +171,9 @@ export async function synchronizeNightlyIssue(options: {
   const reportFindings = [...new Set([...findings, ...retainedTimingFindings])];
 
   if (reportFindings.length === 0) {
-    if (issueNumber === undefined) return;
+    if (issueNumber === undefined) {
+      return;
+    }
     await run(
       "gh",
       ["issue", "comment", String(issueNumber), "--body-file", "-"],
@@ -224,12 +228,16 @@ export async function recentSamples(
     databaseId: number;
   }[];
   // Main always has past pushes, even when it's quiet, so an empty list means the query is wrong.
-  if (runs.length === 0) throw new Error("No pushes to main were listed for the timing report.");
+  if (runs.length === 0) {
+    throw new Error("No pushes to main were listed for the timing report.");
+  }
   const retained = runs.filter(({ createdAt }) => Date.parse(createdAt) > oldestMs);
   const samples: TimingSample[] = [];
   let unreadableRuns = 0;
   for (const { conclusion, databaseId } of retained) {
-    if (samples.length === SAMPLE_RUNS) break;
+    if (samples.length === SAMPLE_RUNS) {
+      break;
+    }
     const directory = mkdtempSync(join(tmpdir(), "vitest-timings-"));
     try {
       // oxlint-disable-next-line no-await-in-loop -- one at a time, so it stops downloading once it has enough samples
@@ -244,7 +252,9 @@ export async function recentSamples(
         JSON.parse(readFileSync(join(directory, "timings.json"), "utf8")) as TimingSample,
       );
     } catch (error) {
-      if (conclusion === "success") unreadableRuns += 1;
+      if (conclusion === "success") {
+        unreadableRuns += 1;
+      }
       console.warn(`Skipping run ${databaseId}: ${String(error)}`);
     } finally {
       rmSync(directory, { force: true, recursive: true });
@@ -317,15 +327,21 @@ export function summarizePlaywrightReport(report: unknown): string[] {
 
 function collectErrors(value: unknown, errors: string[]): void {
   if (Array.isArray(value)) {
-    for (const entry of value) collectErrors(entry, errors);
+    for (const entry of value) {
+      collectErrors(entry, errors);
+    }
     return;
   }
-  if (typeof value !== "object" || value === null) return;
+  if (typeof value !== "object" || value === null) {
+    return;
+  }
   const record = value as Record<string, unknown>;
   if (typeof record.message === "string" && record.message.includes("Accessibility violations")) {
     errors.push(record.message);
   }
-  for (const nested of Object.values(record)) collectErrors(nested, errors);
+  for (const nested of Object.values(record)) {
+    collectErrors(nested, errors);
+  }
 }
 
 export async function synchronizeAccessibilityIssue(options: {
@@ -337,7 +353,9 @@ export async function synchronizeAccessibilityIssue(options: {
   workflowUrl: string;
 }): Promise<void> {
   // With nothing new to report, an open issue stays as it is.
-  if (options.quiet && options.result === "skipped") return;
+  if (options.quiet && options.result === "skipped") {
+    return;
+  }
   const run = options.run ?? defaultCommandRunner;
   const issue = await findMarkedIssue(run, {
     type: "Bug",
@@ -347,7 +365,9 @@ export async function synchronizeAccessibilityIssue(options: {
   const issueNumber = issue?.number;
 
   if (options.result === "success") {
-    if (issueNumber === undefined) return;
+    if (issueNumber === undefined) {
+      return;
+    }
     await run(
       "gh",
       ["issue", "comment", String(issueNumber), "--body-file", "-"],
@@ -415,6 +435,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     reportNightly({ workflowUrl }),
   ]);
   const failures = results.filter((result) => result.status === "rejected");
-  for (const { reason } of failures) console.error(reason);
-  if (failures.length > 0) process.exitCode = 1;
+  for (const { reason } of failures) {
+    console.error(reason);
+  }
+  if (failures.length > 0) {
+    process.exitCode = 1;
+  }
 }

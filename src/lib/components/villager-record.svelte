@@ -103,15 +103,21 @@
     const neighbor = record.nextElementSibling ?? record.previousElementSibling;
     const list = record.parentElement;
     mutateWithCelebration(() => {
-      if (value === "yes" || value === "no") userState.setChildChoice(value);
-      else userState.setVillagerRelationship(id, value);
+      if (value === "yes" || value === "no") {
+        userState.setChildChoice(value);
+      } else {
+        userState.setVillagerRelationship(id, value);
+      }
     });
 
     await tick();
     if (record.isConnected) {
       const nextAction = record.querySelector<HTMLButtonElement>("[data-relationship-action]");
-      if (nextAction) nextAction.focus();
-      else record.focus();
+      if (nextAction) {
+        nextAction.focus();
+      } else {
+        record.focus();
+      }
     } else if (neighbor instanceof HTMLElement && neighbor.isConnected) {
       neighbor.focus();
     } else {

@@ -69,7 +69,9 @@ describe("keepLocaleOffline", () => {
 
 function controller(reply?: (data: unknown) => { failed: string[] }) {
   const postMessage = vi.fn((data: unknown, [port]: [MessagePort]) => {
-    if (reply) port.postMessage(reply(data));
+    if (reply) {
+      port.postMessage(reply(data));
+    }
   });
   return { controller: { postMessage } as unknown as ServiceWorker, postMessage };
 }

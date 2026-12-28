@@ -120,7 +120,9 @@ function getLocalizedBaseSegmentLookups(
   locale: LocaleCode,
 ): Pick<SegmentLookups, LocalizedLookupKey> {
   const cached = localizedBaseSegmentLookups.get(locale);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const itemNames = getNameTable("items", locale);
   const lookups = {

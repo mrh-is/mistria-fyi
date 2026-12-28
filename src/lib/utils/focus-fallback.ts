@@ -17,20 +17,29 @@ export function captureFocusFallback(): () => Promise<void> {
   const following: HTMLElement[] = [];
   const preceding: HTMLElement[] = [];
   for (const trigger of document.querySelectorAll<HTMLElement>("button[data-section-trigger]")) {
-    if (trigger.contains(focused)) continue;
+    if (trigger.contains(focused)) {
+      continue;
+    }
     const isFollowing = focused.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING;
-    if (isFollowing) following.push(trigger);
-    else preceding.unshift(trigger);
+    if (isFollowing) {
+      following.push(trigger);
+    } else {
+      preceding.unshift(trigger);
+    }
   }
   return async () => {
     // A category hides only after its last section reports, so wait for the page to settle.
     await tick();
     const current = document.activeElement;
     // Someone else moved focus already, or the focused element stayed.
-    if (current !== focused && current !== null && current !== document.body) return;
+    if (current !== focused && current !== null && current !== document.body) {
+      return;
+    }
     if (isRendered(focused)) {
       // Moving a node blurs whatever it contains, so an element that moved takes focus back.
-      if (current !== focused) focused.focus({ preventScroll: true });
+      if (current !== focused) {
+        focused.focus({ preventScroll: true });
+      }
       return;
     }
     [...following, ...preceding].find((trigger) => isRendered(trigger))?.focus();

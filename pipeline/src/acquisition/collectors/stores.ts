@@ -66,8 +66,11 @@ export function collectStoreSources(
     const obj =
       typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>) : undefined;
     let itemId: string | undefined;
-    if (typeof entry === "string") itemId = entry;
-    else if (typeof obj?.item === "string") itemId = obj.item;
+    if (typeof entry === "string") {
+      itemId = entry;
+    } else if (typeof obj?.item === "string") {
+      itemId = obj.item;
+    }
     const bundle = itemId ? bundleByItem.get(itemId) : undefined;
     if (bundle) {
       const projected = projectStockRequirements(
@@ -102,9 +105,13 @@ export function collectStoreSources(
   });
   for (const [itemId, tags] of recipeProductTags) {
     const recipeId = recipes.recipeIdByItemId.get(itemId);
-    if (!recipeId) continue;
+    if (!recipeId) {
+      continue;
+    }
     for (const [setTag, listing] of bundleListings) {
-      if (!tags.includes(setTag)) continue;
+      if (!tags.includes(setTag)) {
+        continue;
+      }
       recipes.sources.add(recipeId, {
         type: "scroll_bundle",
         bundleItemId: listing.bundleItemId,
@@ -131,10 +138,18 @@ function combineAvailability(
   base: AvailabilityCondition | undefined,
   requirement: AvailabilityCondition | undefined,
 ): AvailabilityCondition | undefined {
-  if (!base && !requirement) return undefined;
-  if (!base) return requirement;
-  if (!requirement) return base;
-  if (requirement.type === "always") return base;
+  if (!base && !requirement) {
+    return undefined;
+  }
+  if (!base) {
+    return requirement;
+  }
+  if (!requirement) {
+    return base;
+  }
+  if (requirement.type === "always") {
+    return base;
+  }
   return simplifyAvailabilityCondition({
     type: "all",
     conditions: [base, requirement],
@@ -157,7 +172,9 @@ function processStoreEntry(
     return;
   }
 
-  if (typeof entry !== "object" || entry === null) return;
+  if (typeof entry !== "object" || entry === null) {
+    return;
+  }
   const obj = entry as Record<string, unknown>;
 
   const scrollTarget = obj.recipe_scroll ?? obj.crafting_scroll;
@@ -182,7 +199,9 @@ function processStoreEntry(
     } else if (includedRecipeId) {
       recipes.sources.add(includedRecipeId, source);
     }
-    if (!obj.item) return;
+    if (!obj.item) {
+      return;
+    }
   }
 
   const animalCosmeticId = obj.animal_cosmetic as CosmeticId | undefined;
@@ -202,7 +221,9 @@ function processStoreEntry(
   const itemId = obj.item as ItemId | undefined;
   const cosmeticId = obj.cosmetic as CosmeticId | undefined;
   const targetId = itemId ?? cosmeticId;
-  if (!targetId) return;
+  if (!targetId) {
+    return;
+  }
 
   const requirementAvailability = projectStockRequirements(
     obj.requirements,

@@ -175,7 +175,9 @@ type UploadLedger = v.InferOutput<typeof UploadLedgerSchema>;
 
 function readLedger(): UploadLedger {
   const stored = tryGetItem(SYNC_UPLOADS_STORAGE_KEY);
-  if (!stored.ok || stored.value === null) return { counter: 0 };
+  if (!stored.ok || stored.value === null) {
+    return { counter: 0 };
+  }
   try {
     const parsed = v.safeParse(UploadLedgerSchema, JSON.parse(stored.value));
     return parsed.success ? parsed.output : { counter: 0 };
@@ -222,17 +224,23 @@ function defaultObserver(): SaveObserverConstructor | undefined {
 
 function sharedCode(): DeepReadonly<{ key: string; token: string }> | undefined {
   const lane = progressSync.syncLane;
-  if (lane?.kind === "computer") return lane.code;
+  if (lane?.kind === "computer") {
+    return lane.code;
+  }
   return progressSync.syncBlocked ? readLedger().code : undefined;
 }
 
 /** Keeps the ledger's copy of the code in step with the lane, while the lane can be read. */
 function mirrorCode(): void {
   const lane = progressSync.syncLane;
-  if (lane?.kind !== "computer" && progressSync.syncBlocked) return;
+  if (lane?.kind !== "computer" && progressSync.syncBlocked) {
+    return;
+  }
   const code = lane?.kind === "computer" ? lane.code : undefined;
   const ledger = readLedger();
-  if (code?.key === ledger.code?.key && code?.token === ledger.code?.token) return;
+  if (code?.key === ledger.code?.key && code?.token === ledger.code?.token) {
+    return;
+  }
   const { code: _old, ...rest } = ledger;
   writeLedger(code ? { ...rest, code: { key: code.key, token: code.token } } : rest);
 }
@@ -319,7 +327,9 @@ export function createCourier({
   }
 
   function log(outcome: UploadLogOutcome): void {
-    if (outcome === lastLogged && WAITS.has(outcome)) return;
+    if (outcome === lastLogged && WAITS.has(outcome)) {
+      return;
+    }
     lastLogged = outcome;
     try {
       record(outcome);
@@ -333,7 +343,9 @@ export function createCourier({
     const previous = queue;
     queue = (async () => {
       await previous;
-      if (current !== generation) return;
+      if (current !== generation) {
+        return;
+      }
       const releaseHold = holds.hold();
       try {
         await task();
@@ -359,7 +371,9 @@ export function createCourier({
   }
 
   function startPolling(): void {
-    if (pollTimer !== undefined || source?.kind !== "handle") return;
+    if (pollTimer !== undefined || source?.kind !== "handle") {
+      return;
+    }
     pollTimer = setInterval(() => {
       void enqueue(poll);
     }, pollMs);
@@ -367,11 +381,17 @@ export function createCourier({
 
   /** Starts a new observer if there's none. Only a successful read gets here. */
   function observe(): void {
-    if (watcher || source?.kind !== "handle") return;
+    if (watcher || source?.kind !== "handle") {
+      return;
+    }
     const Observer = observerClass();
-    if (!Observer) return;
+    if (!Observer) {
+      return;
+    }
     const made = new Observer((records) => {
-      if (watcher === made) handleRecords(records, made);
+      if (watcher === made) {
+        handleRecords(records, made);
+      }
     });
     watcher = made;
     void startObserving(made, source.handle);
@@ -382,7 +402,9 @@ export function createCourier({
       await made.observe(handle);
     } catch {
       // A later read tries again.
-      if (watcher === made) dropObserver(made);
+      if (watcher === made) {
+        dropObserver(made);
+      }
     }
   }
 
@@ -400,9 +422,13 @@ export function createCourier({
       }
       // An ended observer reports nothing again, even once the file's back. A `disappeared` file
       // may just be the replacement's brief gap, so that one keeps watching.
-      if (type === "errored") dropObserver(from);
+      if (type === "errored") {
+        dropObserver(from);
+      }
     }
-    if (!changed || coalesceTimer !== undefined) return;
+    if (!changed || coalesceTimer !== undefined) {
+      return;
+    }
     coalesceTimer = setTimeout(() => {
       coalesceTimer = undefined;
       void enqueue(() => readAndHandle("change"));
@@ -420,40 +446,57 @@ export function createCourier({
   }
 
   function noteNoAccess(error: unknown): boolean {
-    if (nameOf(error) !== "NotAllowedError") return false;
+    if (nameOf(error) !== "NotAllowedError") {
+      return false;
+    }
     setStatus({ trouble: "reallow" });
     return true;
   }
 
   async function poll(): Promise<void> {
-    if (source?.kind !== "handle") return;
+    if (source?.kind !== "handle") {
+      return;
+    }
     const current = generation;
     let file: File;
     try {
       file = await source.handle.getFile();
     } catch (error) {
-      if (current !== generation || noteNoAccess(error)) return;
+      if (current !== generation || noteNoAccess(error)) {
+        return;
+      }
       failedPolls += 1;
-      if (failedPolls >= MOVED_AFTER_FAILED_POLLS) setStatus({ trouble: "moved" });
+      if (failedPolls >= MOVED_AFTER_FAILED_POLLS) {
+        setStatus({ trouble: "moved" });
+      }
       return;
     }
-    if (current !== generation) return;
+    if (current !== generation) {
+      return;
+    }
     const same = file.size === fingerprint?.size && file.lastModified === fingerprint.modified;
-    if (same) noteFile(file);
-    else await readAndHandle("change");
+    if (same) {
+      noteFile(file);
+    } else {
+      await readAndHandle("change");
+    }
   }
 
   // -------------------------------------------------------------------------------------------
   // Reading
 
   async function readSource(): Promise<SaveRead | undefined> {
-    if (!source) return undefined;
+    if (!source) {
+      return undefined;
+    }
     const current = generation;
     try {
       const file = await fileOf(source);
       const bytes = await file.arrayBuffer();
       const digest = await crypto.subtle.digest("SHA-256", bytes);
-      if (current !== generation) return undefined;
+      if (current !== generation) {
+        return undefined;
+      }
       noteFile(file);
       return {
         file: new File([bytes], file.name, { lastModified: file.lastModified }),
@@ -461,7 +504,9 @@ export function createCourier({
       };
     } catch (error) {
       // No file is the game's replacement mid-swap until the polls say otherwise.
-      if (current === generation) noteNoAccess(error);
+      if (current === generation) {
+        noteNoAccess(error);
+      }
       return undefined;
     }
   }
@@ -469,22 +514,32 @@ export function createCourier({
   async function readAndHandle(mode: ReadMode): Promise<void> {
     const current = generation;
     const read = await readSource();
-    if (!read || current !== generation) return;
+    if (!read || current !== generation) {
+      return;
+    }
     const changed = read.hash !== lastHash;
     lastHash = read.hash;
-    if (!changed && mode === "change") return;
-    if (read.file.name !== status.fileName) setStatus({ fileName: read.file.name });
+    if (!changed && mode === "change") {
+      return;
+    }
+    if (read.file.name !== status.fileName) {
+      setStatus({ fileName: read.file.name });
+    }
     const [applied, prunable] = await Promise.all([
       applyHere(read.file),
       uploadHere(read, mode === "check"),
     ]);
-    if (current !== generation) return;
+    if (current !== generation) {
+      return;
+    }
     setStatus({ trouble: applied === "unreadable" || !prunable ? "unreadable" : undefined });
   }
 
   async function applyHere(file: File): Promise<LocalSaveResult> {
     // A store that can't show its lane is never applied to; the upload still goes.
-    if (progressSync.syncLane?.kind !== "computer") return "blocked";
+    if (progressSync.syncLane?.kind !== "computer") {
+      return "blocked";
+    }
     try {
       return await within(applyLocal(file), "write-failed", taskTimeoutMs);
     } catch {
@@ -514,17 +569,21 @@ export function createCourier({
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       void enqueue(async () => {
-        if (epoch === retryEpoch) await retryWaiting();
+        if (epoch === retryEpoch) {
+          await retryWaiting();
+        }
       });
     }, afterMs ?? retryDelay);
-    if (afterMs === undefined) retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
+    if (afterMs === undefined) {
+      retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
+    }
   }
 
   /** A relay that said no for now: what the player sees, & when to ask again. */
   function waitOut(failure: RelayFailure): void {
     log(`upload-${failure.kind}`);
     switch (failure.kind) {
-      case "paused":
+      case "paused": {
         setStatus({ upload: "paused" });
         // It lifts by itself, so the retry waits for that, or at most the usual longest gap.
         scheduleRetry(
@@ -533,15 +592,18 @@ export function createCourier({
             : Math.max(firstRetryMs, Math.min(failure.until - Date.now(), MAX_RETRY_MS)),
         );
         return;
-      case "rate-limited":
+      }
+      case "rate-limited": {
         // Uploading about once a minute is the relay's own limit, not trouble worth showing.
         scheduleRetry(
           failure.retryAfterSeconds === undefined ? undefined : failure.retryAfterSeconds * 1000,
         );
         return;
-      case "unreachable":
+      }
+      case "unreachable": {
         setStatus({ upload: "unreachable" });
         scheduleRetry();
+      }
     }
   }
 
@@ -569,11 +631,15 @@ export function createCourier({
   async function uploadHere(read: SaveRead, look: boolean): Promise<boolean> {
     const current = generation;
     const code = sharedCode();
-    if (!code || !isFollowKey(code.key)) return true;
+    if (!code || !isFollowKey(code.key)) {
+      return true;
+    }
     const stillCurrent = (): boolean =>
       leading && current === generation && sharedCode()?.key === code.key;
     const mailboxId = await mailboxIdFor(code.key);
-    if (!stillCurrent()) return true;
+    if (!stillCurrent()) {
+      return true;
+    }
     const ledger = readLedger();
     if (ledger.hash === read.hash && ledger.mailboxId === mailboxId) {
       // The file went back to the last upload, so a newer save still retrying is out of date. If an
@@ -590,27 +656,35 @@ export function createCourier({
         setStatus({ upload: "idle" });
       }
       // Only a start or a shown code looks further: an envelope can expire with nothing changing.
-      if (!overtaken && (!look || !(await mailboxWantsSave(mailboxId)))) return true;
+      if (!overtaken && (!look || !(await mailboxWantsSave(mailboxId)))) {
+        return true;
+      }
     } else if (pending?.hash === read.hash && pending.sealed?.mailboxId === mailboxId) {
       // Already on its way; a newer read mustn't spend a new counter on the same save.
       await send(pending);
       return true;
     }
-    if (!stillCurrent()) return true;
+    if (!stillCurrent()) {
+      return true;
+    }
     let pruned: Uint8Array<ArrayBuffer>;
     try {
       pruned = await pruneSavArchive(read.file);
     } catch {
       return false;
     }
-    if (!stillCurrent()) return true;
+    if (!stillCurrent()) {
+      return true;
+    }
     let playtime: number | undefined;
     try {
       ({ playtime } = await readSaveFile(read.file));
     } catch {
       // A save this build can't read but can still prune goes up anyway, for a newer build.
     }
-    if (!stillCurrent()) return true;
+    if (!stillCurrent()) {
+      return true;
+    }
     pending = {
       conflicted: false,
       hash: read.hash,
@@ -634,22 +708,27 @@ export function createCourier({
     } catch {
       answer = { kind: "unreachable" };
     }
-    if (current !== generation) return false;
+    if (current !== generation) {
+      return false;
+    }
     switch (answer.kind) {
-      case "envelope":
+      case "envelope": {
         setStatus({ upload: "idle" });
         return false;
+      }
       case "paused":
       case "rate-limited":
-      case "unreachable":
+      case "unreachable": {
         recheck = true;
         waitOut(answer);
         return false;
+      }
       // An upload to a retired mailbox finds that out & makes the new code.
       case "absent":
       case "empty":
-      case "retired":
+      case "retired": {
         return true;
+      }
     }
   }
 
@@ -659,9 +738,13 @@ export function createCourier({
 
   async function seal(upload: PendingUpload, current: number): Promise<boolean> {
     const code = sharedCode();
-    if (!code || !isFollowKey(code.key)) return false;
+    if (!code || !isFollowKey(code.key)) {
+      return false;
+    }
     const keys = await deriveFollowKeys(code.key);
-    if (!ownsUpload(upload, current) || sharedCode()?.key !== code.key) return false;
+    if (!ownsUpload(upload, current) || sharedCode()?.key !== code.key) {
+      return false;
+    }
     const counter = nextCounter();
     const version = FOLLOW_PROTOCOL_VERSION;
     const envelope = await sealEnvelope(
@@ -669,18 +752,28 @@ export function createCourier({
       { counter, version },
       encodeSavePayload({ header: upload.header, save: upload.pruned }),
     );
-    if (!ownsUpload(upload, current) || sharedCode()?.key !== code.key) return false;
+    if (!ownsUpload(upload, current) || sharedCode()?.key !== code.key) {
+      return false;
+    }
     upload.sealed = { counter, envelope, mailboxId: keys.mailboxId, token: code.token, version };
     return true;
   }
 
   async function send(upload: PendingUpload): Promise<void> {
     const current = generation;
-    if (!ownsUpload(upload, current)) return;
-    if (!upload.sealed && !(await seal(upload, current))) return;
-    if (!ownsUpload(upload, current)) return;
+    if (!ownsUpload(upload, current)) {
+      return;
+    }
+    if (!upload.sealed && !(await seal(upload, current))) {
+      return;
+    }
+    if (!ownsUpload(upload, current)) {
+      return;
+    }
     const sealed = upload.sealed;
-    if (!sealed) return;
+    if (!sealed) {
+      return;
+    }
     // Until the answer is known, the mailbox may stop holding the last confirmed save. Clear the
     // optional confirmation before sending so a crash or reload can't reuse that shortcut.
     const { hash, mailboxId, ...unconfirmed } = readLedger();
@@ -695,15 +788,19 @@ export function createCourier({
     } catch {
       result = { kind: "unreachable" };
     }
-    if (!ownsUpload(upload, current)) return;
+    if (!ownsUpload(upload, current)) {
+      return;
+    }
     if (result.kind !== "stored" && result.kind !== "unreachable") {
       // A definite rejection changed nothing. Keep the previous confirmation, unless another
       // courier has reserved a newer counter while this request was away.
       const ledger = readLedger();
-      if (ledger.counter === sealed.counter) writeLedger({ ...ledger, hash, mailboxId });
+      if (ledger.counter === sealed.counter) {
+        writeLedger({ ...ledger, hash, mailboxId });
+      }
     }
     switch (result.kind) {
-      case "stored":
+      case "stored": {
         writeLedger({
           ...readLedger(),
           counter: Math.max(readLedger().counter, sealed.counter),
@@ -716,29 +813,37 @@ export function createCourier({
         setStatus({ upload: "idle" });
         log("uploaded");
         return;
-      case "unreachable":
+      }
+      case "unreachable": {
         upload.uncertain = true;
         waitOut(result);
         return;
+      }
       case "paused":
-      case "rate-limited":
+      case "rate-limited": {
         waitOut(result);
         return;
-      case "conflict":
+      }
+      case "conflict": {
         await recoverCounter(upload, sealed);
         return;
-      case "retired":
+      }
+      case "retired": {
         await renewAndResend(upload);
         return;
-      case "refused":
+      }
+      case "refused": {
         giveUp("refused", "upload-refused");
         return;
-      case "too-large":
+      }
+      case "too-large": {
         // Only a new save can help, so “Try again” reads the file once more.
         giveUp("unreachable", "upload-too-large");
         return;
-      case "unsupported-version":
+      }
+      case "unsupported-version": {
         giveUp("update", "upload-update-needed");
+      }
     }
   }
 
@@ -775,7 +880,9 @@ export function createCourier({
     } catch {
       renewed = { kind: "unreachable" };
     }
-    if (current !== generation || pending !== upload) return;
+    if (current !== generation || pending !== upload) {
+      return;
+    }
     if (renewed.kind === "refused") {
       giveUp("refused", "upload-refused");
       return;
@@ -809,7 +916,9 @@ export function createCourier({
   // Leading
 
   function sourceKind(): CourierStatus["source"] {
-    if (source?.kind === "handle") return "watched";
+    if (source?.kind === "handle") {
+      return "watched";
+    }
     return source ? "file" : "none";
   }
 
@@ -840,11 +949,17 @@ export function createCourier({
       const current = generation;
       if (!source) {
         const handle = await handles.load();
-        if (current !== generation) return;
-        if (handle) adoptStored(handle);
+        if (current !== generation) {
+          return;
+        }
+        if (handle) {
+          adoptStored(handle);
+        }
       }
       // A save file arriving right now brings its own read.
-      if (taking > 0) return;
+      if (taking > 0) {
+        return;
+      }
       setStatus({ source: sourceKind(), trouble: undefined });
       startPolling();
       await readAndHandle("check");
@@ -858,7 +973,9 @@ export function createCourier({
     const attempt = attempts;
     let denied = false;
     await locks.request(COURIER_LOCK, options, (lock) => {
-      if (attempt !== attempts) return undefined;
+      if (attempt !== attempts) {
+        return undefined;
+      }
       if (!lock) {
         denied = true;
         return undefined;
@@ -873,14 +990,18 @@ export function createCourier({
 
   /** Another window stole the lead, or the lock failed: this window waits its turn again. */
   function lostLead(attempt: number): void {
-    if (attempt !== attempts) return;
+    if (attempt !== attempts) {
+      return;
+    }
     const wasLeading = leading;
     seeking = false;
     if (wasLeading) {
       endLead();
       source = undefined;
     }
-    if (started && inLane) seek();
+    if (started && inLane) {
+      seek();
+    }
   }
 
   function seek(): void {
@@ -896,7 +1017,9 @@ export function createCourier({
     void (async () => {
       try {
         if (await requestLead(locks, { ifAvailable: true })) {
-          if (attempt !== attempts) return;
+          if (attempt !== attempts) {
+            return;
+          }
           setStatus({ source: "unknown", trouble: "other-window" });
           abort = new AbortController();
           await requestLead(locks, { signal: abort.signal });
@@ -948,20 +1071,30 @@ export function createCourier({
       this.update();
     },
     check() {
-      if (!leading) return Promise.resolve();
+      if (!leading) {
+        return Promise.resolve();
+      }
       return enqueue(() => readAndHandle("check"));
     },
     async reallow() {
-      if (source?.kind !== "handle") return;
+      if (source?.kind !== "handle") {
+        return;
+      }
       const granted = await source.handle.requestPermission?.({ mode: "read" });
-      if (granted === undefined || granted === "granted") await this.check();
+      if (granted === undefined || granted === "granted") {
+        await this.check();
+      }
     },
     resume() {
       // Alt-tabbing back mustn't spend a counter, or a create, on an answer that won't change.
-      if (status.upload !== "refused" && status.upload !== "update") this.retry();
+      if (status.upload !== "refused" && status.upload !== "update") {
+        this.retry();
+      }
     },
     retry() {
-      if (!leading) return;
+      if (!leading) {
+        return;
+      }
       clearRetry();
       retryDelay = firstRetryMs;
       void enqueue(async () => {
@@ -987,15 +1120,21 @@ export function createCourier({
       try {
         // A paste that gave only a file means the old handle isn't this save file anymore.
         await (next.kind === "handle" ? handles.save(next.handle) : handles.clear());
-        if (mine !== latestTake) return;
+        if (mine !== latestTake) {
+          return;
+        }
         // The lane ended while that was stored, so nothing should be left behind.
         if (progressSync.syncLane?.kind !== "computer") {
           source = undefined;
           await handles.clear();
           return;
         }
-        if (!leading) await stealLead();
-        if (mine !== latestTake) return;
+        if (!leading) {
+          await stealLead();
+        }
+        if (mine !== latestTake) {
+          return;
+        }
         stopWatching();
         setStatus({ source: sourceKind(), trouble: undefined });
         startPolling();
@@ -1014,7 +1153,9 @@ export function createCourier({
       const unblocked = blockedLane && !blocked;
       blockedLane = blocked;
       if (lane?.kind !== "computer" && !blocked) {
-        if (!inLane) return;
+        if (!inLane) {
+          return;
+        }
         inLane = false;
         letGo();
         source = undefined;
@@ -1024,9 +1165,13 @@ export function createCourier({
         return;
       }
       inLane = true;
-      if (!started) return;
+      if (!started) {
+        return;
+      }
       if (!leading) {
-        if (!seeking) seek();
+        if (!seeking) {
+          seek();
+        }
         return;
       }
       const key = sharedCode()?.key;
@@ -1035,7 +1180,9 @@ export function createCourier({
         codeKey = key;
         pending = undefined;
         clearRetry();
-        if (key !== undefined) void enqueue(() => readAndHandle("check"));
+        if (key !== undefined) {
+          void enqueue(() => readAndHandle("check"));
+        }
       } else if (receiptCleared || unblocked) {
         // A reset removed the receipt, or the store can take a save again, so the current one applies.
         void enqueue(() => readAndHandle("force"));

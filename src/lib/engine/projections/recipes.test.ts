@@ -37,7 +37,9 @@ describe("recipePlacements", () => {
     expect(ids.length).toBeGreaterThan(0);
     expect(ids).toEqual(order.filter((id) => ids.includes(id as (typeof ids)[number])));
 
-    for (const { recipes } of placements) expect(recipes.length).toBeGreaterThan(0);
+    for (const { recipes } of placements) {
+      expect(recipes.length).toBeGreaterThan(0);
+    }
   });
 
   it("lists each recipe once per category, pictured with an item it makes", () => {

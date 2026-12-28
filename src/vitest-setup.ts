@@ -31,7 +31,9 @@ if (typeof Element !== "undefined") {
       playState: "finished",
     };
     setTimeout(() => {
-      if (!cancelled) animation.onfinish?.();
+      if (!cancelled) {
+        animation.onfinish?.();
+      }
     }, 0);
     return animation as unknown as Animation;
   };

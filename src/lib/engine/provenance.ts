@@ -96,36 +96,59 @@ export function progressFacts(progress: DeepReadonly<Partial<ProgressState>>): M
   const facts = new Map<string, string>();
   for (const field of PROGRESS_FIELDS) {
     const value = progress[field];
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
     switch (spec.shape) {
-      case "list":
-        for (const id of value as ReadonlySet<string>) facts.set(factKey(field, id), "1");
+      case "list": {
+        for (const id of value as ReadonlySet<string>) {
+          facts.set(factKey(field, id), "1");
+        }
         break;
-      case "animal-lists":
+      }
+      case "animal-lists": {
         for (const [animalId, ids] of recordEntries(value as Record<string, ReadonlySet<string>>)) {
-          for (const id of ids) facts.set(factKey(field, animalId, id), "1");
+          for (const id of ids) {
+            facts.set(factKey(field, animalId, id), "1");
+          }
         }
         break;
-      case "choices":
+      }
+      case "choices": {
         for (const [id, choice] of recordEntries(value as Record<string, string>)) {
-          if (choice !== spec.default) facts.set(factKey(field, id), choice);
+          if (choice !== spec.default) {
+            facts.set(factKey(field, id), choice);
+          }
         }
         break;
-      case "levels":
+      }
+      case "levels": {
         for (const [id, level] of recordEntries(value as Record<string, number>)) {
-          if (typeof level === "number" && level > 0) facts.set(factKey(field, id), String(level));
+          if (typeof level === "number" && level > 0) {
+            facts.set(factKey(field, id), String(level));
+          }
         }
         break;
-      case "choice":
-        if (value !== spec.default) facts.set(field, value as string);
+      }
+      case "choice": {
+        if (value !== spec.default) {
+          facts.set(field, value as string);
+        }
         break;
-      case "flag":
-        if (value) facts.set(field, "1");
+      }
+      case "flag": {
+        if (value) {
+          facts.set(field, "1");
+        }
         break;
-      case "level":
-        if (typeof value === "number" && value > 0) facts.set(field, String(value));
+      }
+      case "level": {
+        if (typeof value === "number" && value > 0) {
+          facts.set(field, String(value));
+        }
         break;
+      }
     }
   }
   return facts;
@@ -140,7 +163,9 @@ export function changedFacts(
     .filter(([key, value]) => before.get(key) !== value)
     .map(([key]) => key);
   for (const key of before.keys()) {
-    if (!after.has(key)) changed.push(key);
+    if (!after.has(key)) {
+      changed.push(key);
+    }
   }
   return changed;
 }
@@ -157,9 +182,13 @@ export function obtainedSourceOf(
   beforeValue: string | undefined,
   afterValue: string | undefined,
 ): ProvenanceSource | undefined {
-  if (beforeValue !== "obtained" || afterValue !== "completed") return undefined;
+  if (beforeValue !== "obtained" || afterValue !== "completed") {
+    return undefined;
+  }
   const obtainedSource = previous?.source ?? "unknown";
-  if (source === "save" && isGuess(obtainedSource)) return undefined;
+  if (source === "save" && isGuess(obtainedSource)) {
+    return undefined;
+  }
   return obtainedSource === source ? undefined : obtainedSource;
 }
 

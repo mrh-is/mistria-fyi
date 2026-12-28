@@ -121,7 +121,9 @@ describe("withHeadersFile", () => {
   let directory: string | undefined;
 
   afterEach(() => {
-    if (directory !== undefined) rmSync(directory, { force: true, recursive: true });
+    if (directory !== undefined) {
+      rmSync(directory, { force: true, recursive: true });
+    }
   });
 
   it("writes _headers from the prerendered pages before the adapter reads it", async () => {

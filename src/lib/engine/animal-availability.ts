@@ -16,7 +16,9 @@ export function isAnimalVariantSpoilered(
   completedVariants: ReadonlySet<AnimalVariantId> | undefined,
   showSpoilers: boolean,
 ): boolean {
-  if (showSpoilers || completedVariants?.has(variantId)) return false;
+  if (showSpoilers || completedVariants?.has(variantId)) {
+    return false;
+  }
   const tiers = trackerData.animals[animalId].variantTiers;
   const variantTier = tiers.findIndex((tier) => variantId in tier);
   const highestFoundTier = tiers.findLastIndex((tier) =>

@@ -12,7 +12,9 @@ export interface Box {
 /** The locator's bounding box, failing loudly where Playwright would return `null`. */
 export async function requireBox(locator: Locator): Promise<Box> {
   const box = await locator.boundingBox();
-  if (box === null) throw new Error(`Expected ${String(locator)} to have a bounding box`);
+  if (box === null) {
+    throw new Error(`Expected ${String(locator)} to have a bounding box`);
+  }
   return box;
 }
 
@@ -34,12 +36,16 @@ export async function settledBox(locator: Locator): Promise<Box> {
           previous.width === box.width &&
           previous.height === box.height;
         previous = box;
-        if (stable) settled = box;
+        if (stable) {
+          settled = box;
+        }
         return stable;
       },
       { intervals: [50, 100, 100, 250] },
     )
     .toBe(true);
-  if (settled === undefined) throw new Error("Geometry never settled");
+  if (settled === undefined) {
+    throw new Error("Geometry never settled");
+  }
   return settled;
 }

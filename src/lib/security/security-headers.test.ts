@@ -60,7 +60,9 @@ describe("Content-Security-Policy", () => {
 
     expect(remote.length).toBeGreaterThan(0);
 
-    for (const source of remote) expect(connect).toContain(source);
+    for (const source of remote) {
+      expect(connect).toContain(source);
+    }
   });
 
   it("quotes nonces and hashes like SvelteKit does", () => {

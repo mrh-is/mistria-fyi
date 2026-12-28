@@ -94,7 +94,9 @@ export function extractSkills(
     skills[id as SkillId] = { perkTiers };
 
     const { values } = localizer.localizeField(nameInput);
-    for (const locale of LOCALE_CODES) localeNames[locale][id as SkillId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][id as SkillId] = values[locale];
+    }
   }
 
   const totalPerks = Object.values(skills).reduce(
@@ -114,16 +116,22 @@ function buildPerkTiers(
 ): [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] {
   const tiers: [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] = [{}, {}, {}, {}, {}];
   const menu = skillMenus?.[skillId];
-  if (!menu) return tiers;
+  if (!menu) {
+    return tiers;
+  }
 
   for (let tierIdx = 0; tierIdx < 5; tierIdx++) {
     const tierKey = `tier_${tierIdx + 1}`;
     const entries = Array.isArray(menu[tierKey]) ? (menu[tierKey] as unknown[]) : [];
 
     for (const entry of entries) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       const perkId = (entry as Record<string, unknown>).perk as string | undefined;
-      if (!perkId) continue;
+      if (!perkId) {
+        continue;
+      }
 
       const perkData = perksData?.[perkId];
       const name = perkData?.name as string | undefined;
@@ -139,7 +147,9 @@ function buildPerkTiers(
         field: "name",
         id: perkId,
       });
-      for (const locale of LOCALE_CODES) perkLocaleNames[locale][perkId as PerkId] = values[locale];
+      for (const locale of LOCALE_CODES) {
+        perkLocaleNames[locale][perkId as PerkId] = values[locale];
+      }
     }
   }
 

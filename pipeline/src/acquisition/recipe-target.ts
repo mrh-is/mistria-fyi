@@ -17,8 +17,12 @@ export function resolveRecipeTarget(
   sourcePath: string,
 ): RecipeId | undefined {
   const recipeId = context.recipeIdByItemId.get(target);
-  if (recipeId) return recipeId;
-  if (context.knownRecipeIds.has(target)) return target as RecipeId;
+  if (recipeId) {
+    return recipeId;
+  }
+  if (context.knownRecipeIds.has(target)) {
+    return target as RecipeId;
+  }
   context.diagnostics.add({
     fieldPath: sourcePath,
     kind: "unresolved-scroll-target",
@@ -35,5 +39,7 @@ export function addRecipeScrollSource(
   sourcePath: string,
 ): void {
   const recipeId = resolveRecipeTarget(target, context, sourcePath);
-  if (recipeId) context.sources.add(recipeId, source);
+  if (recipeId) {
+    context.sources.add(recipeId, source);
+  }
 }

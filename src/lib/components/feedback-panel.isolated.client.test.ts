@@ -371,7 +371,9 @@ describe("FeedbackPanel", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "What the extras send" })).toBeNull();
     });
-    for (const toggle of [progress, syncLog, reply]) expect(toggle).not.toBeChecked();
+    for (const toggle of [progress, syncLog, reply]) {
+      expect(toggle).not.toBeChecked();
+    }
 
     await send("Just looking");
     await waitFor(() => {

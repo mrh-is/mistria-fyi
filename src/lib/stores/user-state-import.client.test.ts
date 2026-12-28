@@ -342,7 +342,9 @@ describe("mergeFromSave numeric domains", () => {
       },
     });
     const outcome = await userState.mergeFromSave(completed);
-    if (outcome.kind !== "applied") throw new Error(`Import returned ${outcome.kind}`);
+    if (outcome.kind !== "applied") {
+      throw new Error(`Import returned ${outcome.kind}`);
+    }
     const { counts } = outcome.result;
 
     expect(userState.state.progress.heartLevels["adeline" as VillagerId]).toBe(8);

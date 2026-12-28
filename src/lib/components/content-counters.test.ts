@@ -60,7 +60,9 @@ describe("subsection counters", () => {
         const item = trackerData.items[itemIds[0]];
         return !isConditionVisible(item.visibility, userState.progressionState);
       });
-    if (!hiddenEntry) throw new Error("Expected a spoilered almanac entry");
+    if (!hiddenEntry) {
+      throw new Error("Expected a spoilered almanac entry");
+    }
 
     toolbarState.setSearchQuery(getName("items", hiddenEntry.itemIds[0], "en"));
     const { queries } = renderToFragmentWithFeedback(AlmanacContent, { props: { locale: "en" } });
@@ -73,7 +75,9 @@ describe("subsection counters", () => {
     const hiddenRecipe = Object.entries(trackerData.recipes).find(([, { sources }]) =>
       sources.every(({ type }) => coveredTypes.has(type)),
     );
-    if (!hiddenRecipe) throw new Error("Expected a recipe with covered source types");
+    if (!hiddenRecipe) {
+      throw new Error("Expected a recipe with covered source types");
+    }
     const hiddenRecipeName = getName("recipes", hiddenRecipe[0] as never, "en");
 
     toolbarState.registerSourceFilters("test", SOURCE_FILTERS);
@@ -93,7 +97,9 @@ describe("subsection counters", () => {
       const item = trackerData.items[itemId];
       return item.sources.every(({ type }) => coveredTypes.has(type));
     });
-    if (!hiddenItem) throw new Error("Expected a museum item with covered source types");
+    if (!hiddenItem) {
+      throw new Error("Expected a museum item with covered source types");
+    }
     const itemName = getName("items", hiddenItem, "en");
     toolbarState.setSearchQuery(itemName);
     const unfiltered = renderToFragmentWithFeedback(MuseumContent, { props: { locale: "en" } });
@@ -151,7 +157,9 @@ describe("subsection counters", () => {
       const sources = entry.itemIds.flatMap((itemId) => trackerData.items[itemId].sources);
       return nameIsUnique && sources.every(({ type }) => coveredTypes.has(type));
     });
-    if (!hiddenEntry) throw new Error("Expected an almanac row with covered source types");
+    if (!hiddenEntry) {
+      throw new Error("Expected an almanac row with covered source types");
+    }
     const hiddenEntryName = getName("items", hiddenEntry.itemIds[0], "en");
     toolbarState.setSearchQuery(hiddenEntryName);
     const unfiltered = renderToFragmentWithFeedback(AlmanacContent, { props: { locale: "en" } });

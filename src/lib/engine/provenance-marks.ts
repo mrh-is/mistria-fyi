@@ -43,7 +43,9 @@ type Random = () => number;
 /** A seeded generator (FNV-1a into mulberry32). */
 function randomFrom(key: string): Random {
   let a = 2_166_136_261;
-  for (const char of key) a = Math.imul(a ^ (char.codePointAt(0) ?? 0), 16_777_619);
+  for (const char of key) {
+    a = Math.imul(a ^ (char.codePointAt(0) ?? 0), 16_777_619);
+  }
   return () => {
     // Wraps to 32 bits, which `Math.trunc` wouldn't.
     a = Math.imul(a + 0x6d_2b_79_f5, 1);
@@ -268,6 +270,8 @@ export function provenanceMark({
     return [...obtained.slash(), ...TOOLS[source](random).cross()];
   }
   const tool = TOOLS[source](random);
-  if (state === "obtained") return tool.slash();
+  if (state === "obtained") {
+    return tool.slash();
+  }
   return twoMoments ? tool.quest() : tool.x();
 }

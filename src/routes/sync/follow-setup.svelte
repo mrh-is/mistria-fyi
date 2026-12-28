@@ -49,8 +49,11 @@
   function submit(text: string): void {
     const key = parseFollowLink(text);
     pasteError = key === undefined;
-    if (key) onkey(key);
-    else pasteField?.focus();
+    if (key) {
+      onkey(key);
+    } else {
+      pasteField?.focus();
+    }
   }
 
   function handleScan(data: string): void {

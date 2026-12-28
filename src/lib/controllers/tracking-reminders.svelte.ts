@@ -47,7 +47,9 @@ export function downloadProgressBackup(): void {
 export const trackingReminders = {
   checkBackup(): Promise<void> {
     return queueReminder(async () => {
-      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) return;
+      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) {
+        return;
+      }
       if (
         !shouldSuggestBackup({
           factCount: userState.factCount,
@@ -71,7 +73,9 @@ export const trackingReminders = {
   },
   checkInstall(moment: InstallNudgeMoment): Promise<void> {
     return queueReminder(async () => {
-      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) return;
+      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) {
+        return;
+      }
       const now = Date.now();
       if (
         !shouldNudgeInstall(moment, {
@@ -91,14 +95,18 @@ export const trackingReminders = {
         install: { ...current?.install, fingerprint, shownAt: now },
       }));
       if (written) {
-        if (backupToast !== undefined) toast.dismiss(backupToast);
+        if (backupToast !== undefined) {
+          toast.dismiss(backupToast);
+        }
         installOpen = true;
       }
     });
   },
   async chooseHandTracking(): Promise<boolean> {
     const empty = !userState.hasAnyProgress;
-    if (!(await userState.startTrackingByHand())) return false;
+    if (!(await userState.startTrackingByHand())) {
+      return false;
+    }
     if (empty) {
       userState.markDefaultUnlocksComplete();
       // Only an empty farm hasn't told the app the day; the defaults (spring, calm) are a guess.
@@ -129,7 +137,9 @@ export const trackingReminders = {
     return installOpen;
   },
   async opened(): Promise<void> {
-    if (userState.trackingLane === undefined || userState.syncBlocked) return;
+    if (userState.trackingLane === undefined || userState.syncBlocked) {
+      return;
+    }
     void requestPersistence();
     await trackingReminders.checkInstall("open");
     await trackingReminders.checkBackup();

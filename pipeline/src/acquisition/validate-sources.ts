@@ -244,7 +244,9 @@ export function validateAcquisitionSources(
   validateRecipeCycles(data.recipes, diagnostics);
 
   diagnostics.sort(compareDiagnostics);
-  if (diagnostics.length > 0) throw new AcquisitionSourceValidationError(diagnostics);
+  if (diagnostics.length > 0) {
+    throw new AcquisitionSourceValidationError(diagnostics);
+  }
 }
 
 function compareDiagnostics(
@@ -268,7 +270,9 @@ function findRecipeCycle(
   stack: string[],
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
-  if (resolved.has(recipeId)) return;
+  if (resolved.has(recipeId)) {
+    return;
+  }
   if (visiting.has(recipeId)) {
     const cycleStart = stack.indexOf(recipeId);
     const cycle = [...stack.slice(cycleStart), recipeId];
@@ -303,11 +307,15 @@ function getDenseJsonArrayValues(value: unknown): undefined | unknown[] {
   const values: unknown[] = [];
   for (let index = 0; index < value.length; index++) {
     const descriptor = descriptors[index];
-    if (!descriptor?.enumerable || !("value" in descriptor)) return undefined;
+    if (!descriptor?.enumerable || !("value" in descriptor)) {
+      return undefined;
+    }
     values.push(descriptor.value);
   }
   const validDescriptors = Object.entries(descriptors).every(([key, descriptor]) => {
-    if (key === "length") return true;
+    if (key === "length") {
+      return true;
+    }
     const index = Number(key);
     return (
       Number.isInteger(index) &&
@@ -334,19 +342,29 @@ function isJsonValue(value: unknown, active: Set<object>): boolean {
   ) {
     return true;
   }
-  if (typeof value !== "object" || active.has(value)) return false;
+  if (typeof value !== "object" || active.has(value)) {
+    return false;
+  }
   active.add(value);
   try {
     if (Array.isArray(value)) {
       const entries = getDenseJsonArrayValues(value);
-      if (!entries) return false;
+      if (!entries) {
+        return false;
+      }
       for (const entry of entries) {
-        if (!isJsonValue(entry, active)) return false;
+        if (!isJsonValue(entry, active)) {
+          return false;
+        }
       }
       return true;
     }
-    if (Object.getOwnPropertySymbols(value).length > 0) return false;
-    if (!isRecord(value)) return false;
+    if (Object.getOwnPropertySymbols(value).length > 0) {
+      return false;
+    }
+    if (!isRecord(value)) {
+      return false;
+    }
     return Object.values(Object.getOwnPropertyDescriptors(value)).every(
       (descriptor) =>
         descriptor.enumerable && "value" in descriptor && isJsonValue(descriptor.value, active),
@@ -357,7 +375,9 @@ function isJsonValue(value: unknown, active: Set<object>): boolean {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
@@ -389,7 +409,9 @@ function optionalNumber(
   source: object,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
-  if (field in value) requireNumber(value, field, targetId, fieldPath, source, diagnostics);
+  if (field in value) {
+    requireNumber(value, field, targetId, fieldPath, source, diagnostics);
+  }
 }
 
 function optionalReference(
@@ -401,7 +423,9 @@ function optionalReference(
   references: AcquisitionReferenceIndex,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
-  if (!(field in source)) return;
+  if (!(field in source)) {
+    return;
+  }
   if (requireString(source, field, targetId, fieldPath, source, diagnostics)) {
     reference(
       diagnostics,
@@ -424,7 +448,9 @@ function optionalReferenceArray(
   references: AcquisitionReferenceIndex,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
-  if (!(field in source)) return;
+  if (!(field in source)) {
+    return;
+  }
   if (requireStringArray(source, field, targetId, fieldPath, source, diagnostics)) {
     for (const [index, id] of (source[field] as string[]).entries()) {
       reference(
@@ -519,7 +545,9 @@ function requireNumber(
   source: object | undefined,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): boolean {
-  if (isFiniteNumber(value[field])) return true;
+  if (isFiniteNumber(value[field])) {
+    return true;
+  }
   malformed(diagnostics, targetId, `${fieldPath}.${field}`, "Expected a finite number", source);
   return false;
 }
@@ -532,7 +560,9 @@ function requireString(
   source: object | undefined,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): boolean {
-  if (typeof value[field] === "string") return true;
+  if (typeof value[field] === "string") {
+    return true;
+  }
   malformed(diagnostics, targetId, `${fieldPath}.${field}`, "Expected a string", source);
   return false;
 }
@@ -582,7 +612,9 @@ function validateAvailability(
     malformed(diagnostics, targetId, fieldPath, "Expected an acyclic availability tree", source);
     return;
   }
-  if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) return;
+  if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) {
+    return;
+  }
   const type = value.type;
   if (typeof type === "string" && type in AVAILABILITY_FIELDS) {
     const allowedFields = new Set([
@@ -630,9 +662,10 @@ function validateAvailability(
         }
         break;
       }
-      case "always":
+      case "always": {
         return;
-      case "dateUnlocked":
+      }
+      case "dateUnlocked": {
         if (
           "dateId" in value &&
           requireString(value, "dateId", targetId, fieldPath, source, diagnostics)
@@ -648,16 +681,19 @@ function validateAvailability(
           );
         }
         return;
-      case "gamePredicate":
+      }
+      case "gamePredicate": {
         requireString(value, "predicate", targetId, fieldPath, source, diagnostics);
         if (!isJsonValue(value.value, new Set())) {
           malformed(diagnostics, targetId, `${fieldPath}.value`, "Expected a JSON value", source);
         }
         break;
+      }
       case "hasUpperFloor":
-      case "isDating":
+      case "isDating": {
         return;
-      case "itemAcquired":
+      }
+      case "itemAcquired": {
         reference(
           diagnostics,
           references,
@@ -668,7 +704,8 @@ function validateAvailability(
           source,
         );
         return;
-      case "heartLevel":
+      }
+      case "heartLevel": {
         requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
         if (requireString(value, "villagerId", targetId, fieldPath, source, diagnostics)) {
           reference(
@@ -682,13 +719,16 @@ function validateAvailability(
           );
         }
         return;
-      case "mineFloor":
+      }
+      case "mineFloor": {
         requireNumber(value, "floor", targetId, fieldPath, source, diagnostics);
         return;
-      case "renownLevel":
+      }
+      case "renownLevel": {
         requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
         return;
-      case "not":
+      }
+      case "not": {
         validateAvailability(
           value.condition,
           targetId,
@@ -699,7 +739,8 @@ function validateAvailability(
           active,
         );
         return;
-      case "perkUnlocked":
+      }
+      case "perkUnlocked": {
         if (requireString(value, "perkId", targetId, fieldPath, source, diagnostics)) {
           reference(
             diagnostics,
@@ -712,7 +753,8 @@ function validateAvailability(
           );
         }
         return;
-      case "quest":
+      }
+      case "quest": {
         if (requireString(value, "questId", targetId, fieldPath, source, diagnostics)) {
           reference(
             diagnostics,
@@ -734,7 +776,8 @@ function validateAvailability(
           );
         }
         return;
-      case "reachedSeason":
+      }
+      case "reachedSeason": {
         if (
           requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
           !SEASON_VALUES.has(value.season as string)
@@ -748,6 +791,7 @@ function validateAvailability(
           );
         }
         return;
+      }
       case "season": {
         const seasons = requireStringArray(
           value,
@@ -770,7 +814,7 @@ function validateAvailability(
         }
         return;
       }
-      case "skillLevel":
+      case "skillLevel": {
         requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
         if (requireString(value, "skillId", targetId, fieldPath, source, diagnostics)) {
           reference(
@@ -784,10 +828,12 @@ function validateAvailability(
           );
         }
         return;
-      case "time":
+      }
+      case "time": {
         requireNumber(value, "end", targetId, fieldPath, source, diagnostics);
         requireNumber(value, "start", targetId, fieldPath, source, diagnostics);
         return;
+      }
       case "weather": {
         const weathers = requireStringArray(
           value,
@@ -810,7 +856,7 @@ function validateAvailability(
         }
         return;
       }
-      default:
+      default: {
         malformed(
           diagnostics,
           targetId,
@@ -818,6 +864,7 @@ function validateAvailability(
           "Expected a known availability type",
           source,
         );
+      }
     }
   } finally {
     active.delete(value);
@@ -917,7 +964,9 @@ function validateEntities(
   options: EntityCollectionOptions = {},
 ): void {
   const record = requireRecord(entities, collectionPath, collectionPath, diagnostics);
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   for (const [targetId, entity] of sortedEntries(record)) {
     const entityPath = `${collectionPath}.${targetId}`;
     if (options.selfKind) {
@@ -991,7 +1040,9 @@ function validateReachedDay(
 
 function validateRecipeCycles(recipes: unknown, diagnostics: AcquisitionSourceDiagnostic[]): void {
   // Shape problems are reported by validateEntities; cycle detection only follows valid edges.
-  if (!isRecord(recipes)) return;
+  if (!isRecord(recipes)) {
+    return;
+  }
   const graph = new Map<string, string[]>();
   for (const [recipeId, recipe] of Object.entries(recipes)) {
     const recipeSources = isRecord(recipe) ? recipe.sources : undefined;
@@ -1088,12 +1139,15 @@ function validateVariantFields(
   const requiredStrings: string[] = [];
 
   switch (source.type) {
-    case "animal_product":
-      if (source.animalId !== undefined) stringReferences.push(["animalId", "animal"]);
+    case "animal_product": {
+      if (source.animalId !== undefined) {
+        stringReferences.push(["animalId", "animal"]);
+      }
       break;
+    }
     case "artifact_dig":
     case "bug_catch":
-    case "forage":
+    case "forage": {
       optionalReferenceArray(
         source,
         "locationIds",
@@ -1104,11 +1158,13 @@ function validateVariantFields(
         diagnostics,
       );
       break;
-    case "artifact_replicator":
+    }
+    case "artifact_replicator": {
       stringReferences.push(["originalItemId", "item"]);
       break;
+    }
     case "bait_fish":
-    case "fish_trap":
+    case "fish_trap": {
       requiredReferenceArray(
         source,
         "baitItemIds",
@@ -1119,7 +1175,8 @@ function validateVariantFields(
         diagnostics,
       );
       break;
-    case "chicken_statue":
+    }
+    case "chicken_statue": {
       if ("cost" in source && "unlockCondition" in source) {
         malformed(
           diagnostics,
@@ -1140,13 +1197,16 @@ function validateVariantFields(
         );
       }
       break;
-    case "crop":
+    }
+    case "crop": {
       stringReferences.push(["seedItemId", "item"]);
       break;
-    case "date":
+    }
+    case "date": {
       stringReferences.push(["dateId", "date"]);
       break;
-    case "cutscene":
+    }
+    case "cutscene": {
       stringReferences.push(["cutsceneId", "cutscene"]);
       if (!(CUTSCENE_SOURCE_IDS as readonly unknown[]).includes(source.cutsceneId)) {
         malformed(
@@ -1158,10 +1218,12 @@ function validateVariantFields(
         );
       }
       break;
-    case "date_inspiration":
+    }
+    case "date_inspiration": {
       stringReferences.push(["itemId", "item"]);
       break;
-    case "date_inspiration_drop":
+    }
+    case "date_inspiration_drop": {
       stringReferences.push(["dateId", "date"]);
       if (!(DATE_INSPIRATION_DROP_ACTIVITIES as readonly unknown[]).includes(source.activity)) {
         malformed(
@@ -1185,8 +1247,9 @@ function validateVariantFields(
         stringReferences.push(["locationId", "location"]);
       }
       break;
+    }
     case "dive":
-    case "fish":
+    case "fish": {
       optionalReferenceArray(
         source,
         "waterTypes",
@@ -1197,30 +1260,38 @@ function validateVariantFields(
         diagnostics,
       );
       break;
+    }
     case "donate_item":
-    case "ship_item":
+    case "ship_item": {
       validateTriggeredItem(source, targetId, fieldPath, references, diagnostics);
       break;
-    case "equipment":
+    }
+    case "equipment": {
       stringReferences.push(["itemId", "item"]);
       break;
-    case "festival":
+    }
+    case "festival": {
       stringReferences.push(["festivalId", "festival"]);
       optionalReference(source, "storeId", "store", targetId, fieldPath, references, diagnostics);
       break;
-    case "festival_activity":
+    }
+    case "festival_activity": {
       stringReferences.push(["activityId", "activity"], ["festivalId", "festival"]);
       break;
-    case "mine":
+    }
+    case "mine": {
       stringReferences.push(["biomeId", "biome"]);
       break;
-    case "mine_floor":
+    }
+    case "mine_floor": {
       requiredNumbers.push("floor");
       break;
-    case "mine_fish":
+    }
+    case "mine_fish": {
       optionalReference(source, "biomeId", "biome", targetId, fieldPath, references, diagnostics);
       break;
-    case "mines_chest":
+    }
+    case "mines_chest": {
       stringReferences.push(["biomeId", "biome"]);
       optionalReference(
         source,
@@ -1233,22 +1304,27 @@ function validateVariantFields(
       );
       optionalReference(source, "perkId", "perk", targetId, fieldPath, references, diagnostics);
       break;
-    case "mines_dig_site":
+    }
+    case "mines_dig_site": {
       stringReferences.push(["biomeId", "biome"], ["perkId", "perk"]);
       break;
+    }
     case "monster":
-    case "monster_feed":
+    case "monster_feed": {
       stringReferences.push(["monsterId", "monster"]);
       break;
-    case "museum_donation":
+    }
+    case "museum_donation": {
       requiredNumbers.push("setCount");
       stringReferences.push(["wingId", "wing"]);
       break;
+    }
     case "perk":
-    case "ritual_chamber":
+    case "ritual_chamber": {
       stringReferences.push(["perkId", "perk"]);
       break;
-    case "perk_drop":
+    }
+    case "perk_drop": {
       stringReferences.push(["perkId", "perk"]);
       if (source.activity !== "crop_harvest") {
         malformed(
@@ -1260,10 +1336,12 @@ function validateVariantFields(
         );
       }
       break;
-    case "proposal":
+    }
+    case "proposal": {
       stringReferences.push(["villagerId", "villager"]);
       break;
-    case "quest":
+    }
+    case "quest": {
       stringReferences.push(["questId", "quest"]);
       optionalReference(
         source,
@@ -1311,10 +1389,12 @@ function validateVariantFields(
         );
       }
       break;
-    case "reach_day":
+    }
+    case "reach_day": {
       validateReachedDay(source, targetId, fieldPath, diagnostics);
       break;
-    case "letter":
+    }
+    case "letter": {
       stringReferences.push(["letterId", "letter"]);
       if (source.trigger !== "birthday" && source.trigger !== "condition") {
         malformed(
@@ -1326,34 +1406,44 @@ function validateVariantFields(
         );
       }
       break;
-    case "recipe":
+    }
+    case "recipe": {
       stringReferences.push(["recipeId", "recipe"]);
       break;
-    case "renown":
+    }
+    case "renown": {
       requiredNumbers.push("level");
       break;
-    case "scroll_bundle":
+    }
+    case "scroll_bundle": {
       stringReferences.push(["bundleItemId", "item"], ["storeId", "store"]);
       break;
-    case "spouseGift":
+    }
+    case "spouseGift": {
       stringReferences.push(["villagerId", "villager"]);
       break;
-    case "station":
+    }
+    case "station": {
       stringReferences.push(["stationId", "station"]);
       break;
-    case "secret_chest":
+    }
+    case "secret_chest": {
       stringReferences.push(["locationId", "location"]);
       break;
-    case "store":
+    }
+    case "store": {
       stringReferences.push(["storeId", "store"]);
       break;
-    case "treasure_chest":
+    }
+    case "treasure_chest": {
       stringReferences.push(["tier", "treasureChestTier"]);
       break;
-    case "tree":
+    }
+    case "tree": {
       stringReferences.push(["saplingItemId", "item"]);
       break;
-    case "upgrade":
+    }
+    case "upgrade": {
       stringReferences.push(["storeId", "store"]);
       if (!(UPGRADE_IDS as readonly unknown[]).includes(source.upgradeId)) {
         malformed(
@@ -1365,7 +1455,8 @@ function validateVariantFields(
         );
       }
       break;
-    case "horse_statue":
+    }
+    case "horse_statue": {
       requiredNumbers.push("cost");
       // The Mistmare names the quest that repairs the statue; its perks name the Mistmare instead.
       if ("questId" in source && "mountAppearanceId" in source) {
@@ -1382,8 +1473,10 @@ function validateVariantFields(
         stringReferences.push(["questId", "quest"]);
       }
       break;
-    case "wishing_well":
+    }
+    case "wishing_well": {
       break;
+    }
   }
 
   for (const [field, kind] of stringReferences) {
@@ -1413,7 +1506,9 @@ function requireRecord(
   fieldPath: string,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): Record<string, unknown> | undefined {
-  if (isRecord(value)) return value;
+  if (isRecord(value)) {
+    return value;
+  }
   malformed(diagnostics, targetId, fieldPath, "Expected an object", undefined);
   return undefined;
 }
@@ -1451,11 +1546,15 @@ function validateAlmanac(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const categories = requireRecord(almanac, "almanac", "almanac", diagnostics);
-  if (!categories) return;
+  if (!categories) {
+    return;
+  }
   for (const [categoryId, category] of sortedEntries(categories)) {
     const categoryPath = `almanac.${categoryId}`;
     const categoryRecord = requireRecord(category, categoryId, categoryPath, diagnostics);
-    if (!categoryRecord) continue;
+    if (!categoryRecord) {
+      continue;
+    }
     if (categoryRecord.visibility !== undefined) {
       validateVisibility(
         categoryRecord.visibility,
@@ -1481,7 +1580,9 @@ function validateAlmanac(
     for (const [index, entry] of entries.entries()) {
       const entryPath = `${categoryPath}.items[${index}]`;
       const entryRecord = requireRecord(entry, categoryId, entryPath, diagnostics);
-      if (!entryRecord) continue;
+      if (!entryRecord) {
+        continue;
+      }
       validateIdArray(
         entryRecord.itemIds,
         "item",
@@ -1511,12 +1612,16 @@ function validateAnimals(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const record = requireRecord(animals, "animals", "animals", diagnostics);
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   for (const [animalId, animal] of sortedEntries(record)) {
     const animalPath = `animals.${animalId}`;
     reference(diagnostics, references, "animal", animalId, animalId, animalPath);
     const animalRecord = requireRecord(animal, animalId, animalPath, diagnostics);
-    if (!animalRecord) continue;
+    if (!animalRecord) {
+      continue;
+    }
     validateEntityVisibility(animalRecord, animalId, animalPath, references, diagnostics);
     validateEntities(`${animalPath}.cosmetics`, animalRecord.cosmetics, references, diagnostics);
   }
@@ -1533,7 +1638,9 @@ function validateCategoryVisibility(
     "categoryVisibility",
     diagnostics,
   );
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   for (const [category, visibility] of sortedEntries(record)) {
     validateVisibility(
       visibility,
@@ -1554,7 +1661,9 @@ function validateEntityVisibility(
   references: AcquisitionReferenceIndex,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
-  if (!("visibility" in entity)) return;
+  if (!("visibility" in entity)) {
+    return;
+  }
   validateVisibility(
     entity.visibility,
     targetId,
@@ -1572,16 +1681,24 @@ function validateMuseum(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const wings = requireRecord(museum, "museum", "museum", diagnostics);
-  if (!wings) return;
+  if (!wings) {
+    return;
+  }
   for (const [wingId, wing] of sortedEntries(wings)) {
     const wingRecord = requireRecord(wing, wingId, `museum.${wingId}`, diagnostics);
-    if (!wingRecord) continue;
+    if (!wingRecord) {
+      continue;
+    }
     const sets = requireRecord(wingRecord.sets, wingId, `museum.${wingId}.sets`, diagnostics);
-    if (!sets) continue;
+    if (!sets) {
+      continue;
+    }
     for (const [setId, set] of sortedEntries(sets)) {
       const setPath = `museum.${wingId}.sets.${setId}`;
       const setRecord = requireRecord(set, setId, setPath, diagnostics);
-      if (!setRecord) continue;
+      if (!setRecord) {
+        continue;
+      }
       validateIdArray(setRecord.items, "item", setId, `${setPath}.items`, references, diagnostics, {
         nonEmpty: true,
       });
@@ -1595,7 +1712,9 @@ function validateMount(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const record = requireRecord(mount, "mount", "mount", diagnostics);
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   validateEntities("mount.appearances", record.appearances, references, diagnostics);
   validateEntities("mount.perks", record.perks, references, diagnostics);
 }
@@ -1606,7 +1725,9 @@ function validatePets(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const record = requireRecord(pets, "pets", "pets", diagnostics);
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   validateEntities("pets.cosmetics", record.cosmetics, references, diagnostics);
   validateEntities("pets.skins", record.skins, references, diagnostics);
 }
@@ -1622,7 +1743,9 @@ function validateQuestFields(
   for (const rule of rules) {
     const fieldPath = `${questPath}.${rule.field}`;
     if (!(rule.field in quest)) {
-      if (rule.required) malformed(diagnostics, questId, fieldPath, "Expected a value", undefined);
+      if (rule.required) {
+        malformed(diagnostics, questId, fieldPath, "Expected a value", undefined);
+      }
       continue;
     }
     const value = quest[rule.field];
@@ -1636,7 +1759,9 @@ function validateQuestFields(
         for (const [index, change] of changes.entries()) {
           const changePath = `${fieldPath}[${index}]`;
           const changeRecord = requireRecord(change, questId, changePath, diagnostics);
-          if (!changeRecord) continue;
+          if (!changeRecord) {
+            continue;
+          }
           requireNumber(changeRecord, "level", questId, changePath, undefined, diagnostics);
           reference(
             diagnostics,
@@ -1649,12 +1774,14 @@ function validateQuestFields(
         }
         break;
       }
-      case "number":
+      case "number": {
         requireNumber(quest, rule.field, questId, questPath, undefined, diagnostics);
         break;
-      case "reference":
+      }
+      case "reference": {
         reference(diagnostics, references, rule.kind, value, questId, fieldPath);
         break;
+      }
     }
   }
 }
@@ -1665,7 +1792,9 @@ function validateQuests(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const groups = requireRecord(quests, "quests", "quests", diagnostics);
-  if (!groups) return;
+  if (!groups) {
+    return;
+  }
   for (const [questType, group] of sortedEntries(groups)) {
     const groupPath = `quests.${questType}`;
     if (!Object.hasOwn(QUEST_FIELDS, questType)) {
@@ -1675,7 +1804,9 @@ function validateQuests(
     validateEntities(groupPath, group, references, diagnostics, { selfKind: "quest" });
     const questRecords = isRecord(group) ? group : {};
     for (const [questId, quest] of sortedEntries(questRecords)) {
-      if (!isRecord(quest)) continue;
+      if (!isRecord(quest)) {
+        continue;
+      }
       if (quest.startCondition !== undefined) {
         validateAvailability(
           quest.startCondition,
@@ -1705,7 +1836,9 @@ function validateSpells(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const record = requireRecord(mines, "mines", "mines", diagnostics);
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   validateEntities("mines.spells", record.spells, references, diagnostics);
 }
 
@@ -1726,7 +1859,9 @@ function validateVisibility(
     malformed(diagnostics, targetId, fieldPath, "Expected an acyclic visibility tree", source);
     return;
   }
-  if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) return;
+  if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) {
+    return;
+  }
   const type = value.type;
   if (typeof type !== "string" || !Object.hasOwn(VISIBILITY_FIELDS, type)) {
     malformed(
@@ -1771,8 +1906,9 @@ function validateVisibility(
     switch (visibilityType) {
       case "always":
       case "hasUpperFloor":
-      case "isDating":
+      case "isDating": {
         return;
+      }
       case "and":
       case "or": {
         const conditions = getDenseJsonArrayValues(value.conditions);
@@ -1799,28 +1935,34 @@ function validateVisibility(
         }
         return;
       }
-      case "heartLevel":
+      case "heartLevel": {
         requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
         visibilityReference("villagerId", "villager");
         return;
+      }
       case "married":
-      case "villagerKnown":
+      case "villagerKnown": {
         visibilityReference("villagerId", "villager");
         return;
-      case "mineFloor":
+      }
+      case "mineFloor": {
         requireNumber(value, "floor", targetId, fieldPath, source, diagnostics);
         return;
-      case "perkUnlocked":
+      }
+      case "perkUnlocked": {
         visibilityReference("perkId", "perk");
         return;
+      }
       case "questAvailable":
-      case "questCompleted":
+      case "questCompleted": {
         visibilityReference("questId", "quest");
         return;
-      case "station":
+      }
+      case "station": {
         visibilityReference("stationId", "station");
         return;
-      case "reachedSeason":
+      }
+      case "reachedSeason": {
         if (
           requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
           !SEASON_VALUES.has(value.season as string)
@@ -1834,12 +1976,15 @@ function validateVisibility(
           );
         }
         return;
-      case "renownLevel":
+      }
+      case "renownLevel": {
         requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
         return;
-      case "skillLevel":
+      }
+      case "skillLevel": {
         requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
         visibilityReference("skillId", "skill");
+      }
     }
   } finally {
     active.delete(value);
@@ -1854,7 +1999,9 @@ function validateVisibilityOnly(
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void {
   const record = requireRecord(entities, collectionPath, collectionPath, diagnostics);
-  if (!record) return;
+  if (!record) {
+    return;
+  }
   for (const [entityId, entity] of sortedEntries(record)) {
     const entityPath = `${collectionPath}.${entityId}`;
     const entityRecord = requireRecord(entity, entityId, entityPath, diagnostics);

@@ -256,7 +256,9 @@ function museumOnlyFixture(): { id: ItemId; name: string } {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
       for (const id of set.items) {
-        if (canonicalIds.has(id)) continue;
+        if (canonicalIds.has(id)) {
+          continue;
+        }
         const name = getName("items", id, "en");
         const results = searchAllCategories(
           name,
@@ -280,7 +282,9 @@ function overlappingFixture(): { id: ItemId; name: string } {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
       for (const id of set.items) {
-        if (!canonicalIds.has(id)) continue;
+        if (!canonicalIds.has(id)) {
+          continue;
+        }
         const name = getName("items", id, "en");
         const results = searchAllCategories(
           name,
@@ -310,7 +314,9 @@ function resultRow(category: string, name: string): HTMLElement {
     selector: ".search-result__category-name",
   })) {
     const row = badge.closest<HTMLElement>(".search-result");
-    if (row && within(row).queryByRole("button", { name: toggleName })) return row;
+    if (row && within(row).queryByRole("button", { name: toggleName })) {
+      return row;
+    }
   }
   throw new Error(`Expected a ${category} search row with a "${toggleName}" toggle`);
 }

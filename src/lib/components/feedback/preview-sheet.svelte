@@ -46,7 +46,9 @@
   // Kept while the sheet slides away, after the caller stops computing its data.
   let lines = $state<OutlineLine[]>([]);
   $effect(() => {
-    if (open) lines = outlineLines(data);
+    if (open) {
+      lines = outlineLines(data);
+    }
   });
   const DASH = "- ";
 </script>

@@ -19,8 +19,12 @@ export class UpdateHolds {
     const hold = Symbol("update hold");
     this.#holds.add(hold);
     return () => {
-      if (!this.#holds.delete(hold)) return;
-      for (const listener of this.#listeners) listener();
+      if (!this.#holds.delete(hold)) {
+        return;
+      }
+      for (const listener of this.#listeners) {
+        listener();
+      }
     };
   }
 

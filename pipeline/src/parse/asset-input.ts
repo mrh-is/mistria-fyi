@@ -58,9 +58,15 @@ export function defaultAssetsDir(version = readCommittedGameVersion()): string {
  * `assets.zip`, or holds no version folders, passes through unchanged.
  */
 export function resolveVersionedAssetsDir(dir: string, version: string | undefined): string {
-  if (existsSync(join(dir, "fiddle")) || existsSync(join(dir, "assets.zip"))) return dir;
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) return dir;
-  if (!readdirSync(dir).some((name) => VERSION_FOLDER.test(name))) return dir;
+  if (existsSync(join(dir, "fiddle")) || existsSync(join(dir, "assets.zip"))) {
+    return dir;
+  }
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    return dir;
+  }
+  if (!readdirSync(dir).some((name) => VERSION_FOLDER.test(name))) {
+    return dir;
+  }
   if (!version) {
     throw new Error(`${dir} holds versioned game files. Pass --version=X.Y.Z to pick one.`);
   }
@@ -90,7 +96,9 @@ export async function prepareGameAssets(input?: string): Promise<GameAssetsInput
   const archivePath = resolveArchivePath(selected);
   if (!archivePath) {
     const assetsDir = resolve(selected);
-    if (existsSync(join(assetsDir, "fiddle"))) return { assetsDir };
+    if (existsSync(join(assetsDir, "fiddle"))) {
+      return { assetsDir };
+    }
     throw new Error(
       `Game assets not found at ${join(assetsDir, "fiddle")}. Pass an assets directory or assets.zip path.`,
     );

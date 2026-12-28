@@ -38,7 +38,9 @@ beforeEach(async () => {
 describe("merge summary integration", () => {
   it("leads with overall progress, separately from import deltas", async () => {
     const outcome = await userState.mergeFromSave({ renown: 7 });
-    if (outcome.kind !== "applied") throw new Error(`Import returned ${outcome.kind}`);
+    if (outcome.kind !== "applied") {
+      throw new Error(`Import returned ${outcome.kind}`);
+    }
     const overall = getOverallProgress(getAllProgress(userState.progressContext));
     const percent = formatPercent(Math.round((overall.completed / overall.total) * 100), "en");
     const remaining = formatNumber(overall.total - overall.completed, "en");
@@ -62,7 +64,9 @@ describe("merge summary integration", () => {
     async ({ expected, imported, setup }) => {
       setup?.();
       const outcome = await userState.mergeFromSave(imported);
-      if (outcome.kind !== "applied") throw new Error(`Import returned ${outcome.kind}`);
+      if (outcome.kind !== "applied") {
+        throw new Error(`Import returned ${outcome.kind}`);
+      }
       const { counts } = outcome.result;
 
       const { container } = render(MergeSummary, {
@@ -81,7 +85,9 @@ describe("merge summary household conflicts", () => {
     const outcome = await userState.mergeFromSave({
       villagerRelationships: { ["balor" as VillagerId]: "married" },
     });
-    if (outcome.kind !== "applied") throw new Error(`Import returned ${outcome.kind}`);
+    if (outcome.kind !== "applied") {
+      throw new Error(`Import returned ${outcome.kind}`);
+    }
     const { conflicts, counts } = outcome.result;
 
     const { container } = render(MergeSummary, {
@@ -103,7 +109,9 @@ describe("merge summary household conflicts", () => {
       childChoice: "no",
       villagerRelationships: { ["adeline" as VillagerId]: "married" },
     });
-    if (outcome.kind !== "applied") throw new Error(`Import returned ${outcome.kind}`);
+    if (outcome.kind !== "applied") {
+      throw new Error(`Import returned ${outcome.kind}`);
+    }
     const { conflicts, counts } = outcome.result;
 
     const { container } = render(MergeSummary, {

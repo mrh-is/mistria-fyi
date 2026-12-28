@@ -17,7 +17,9 @@ export async function checkCatalogs(config: Config, root: string): Promise<strin
       try {
         return await readFile(file, "utf8");
       } catch (error) {
-        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+          throw error;
+        }
         return null;
       }
     },
@@ -33,10 +35,14 @@ export async function checkCatalogs(config: Config, root: string): Promise<strin
     }),
   );
   for (const { items, sourceLocale } of storages) {
-    if (items.length === 0) errors.push("Catalog is empty");
+    if (items.length === 0) {
+      errors.push("Catalog is empty");
+    }
     for (const { references, translations } of items) {
       const source = translations.get(sourceLocale);
-      if (references.length === 0) errors.push(`Obsolete message: ${String(source)}`);
+      if (references.length === 0) {
+        errors.push(`Obsolete message: ${String(source)}`);
+      }
       for (const locale of config.locales) {
         const value = translations.get(locale);
         const forms = Array.isArray(value) ? value : [value];
@@ -52,7 +58,9 @@ export async function checkCatalogs(config: Config, root: string): Promise<strin
   }
   const hub = await Hub.create("cli", { ...config, ai: null }, root, [], 0, fs);
   const result = await hub.check(true);
-  for (const adapter of result.syncs) errors.push(`Extraction has pending changes: ${adapter}`);
+  for (const adapter of result.syncs) {
+    errors.push(`Extraction has pending changes: ${adapter}`);
+  }
   for (const { locale, source } of result.errors) {
     errors.push(`Invalid ${locale} translation structure: ${String(source)}`);
   }

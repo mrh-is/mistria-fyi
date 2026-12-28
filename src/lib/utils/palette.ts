@@ -24,7 +24,9 @@ export function townRankColor(index: number): string {
  * canvas, which can't resolve `var()`, so the values are read from the document at call time.
  */
 export function confettiColors(numbers: readonly number[]): string[] {
-  if (typeof document === "undefined") return [];
+  if (typeof document === "undefined") {
+    return [];
+  }
   const style = getComputedStyle(document.documentElement);
   return numbers
     .map((number) => style.getPropertyValue(`--color-confetti-${number.toString()}`).trim())

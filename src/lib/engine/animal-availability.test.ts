@@ -55,7 +55,9 @@ describe("isAnimalVariantSpoilered", () => {
   const tiered = recordEntries(trackerData.animals).find(
     ([, animal]) => animal.variantTiers.length > 1,
   );
-  if (!tiered) throw new Error("No animal has more than one variant tier");
+  if (!tiered) {
+    throw new Error("No animal has more than one variant tier");
+  }
   const [animalId, animal] = tiered;
   const tierIds = animal.variantTiers.map((tier) => Object.keys(tier) as AnimalVariantId[]);
 

@@ -6,8 +6,12 @@ import { extractTownRanks as extractLocalizedTownRanks, extractRenownRewards } f
 describe("extractRenownRewards", () => {
   it("extracts each level from 1 through the cap, preserving every reward type", () => {
     const rewards = Array.from({ length: 100 }, (_, index) => {
-      if (index === 1) return { cosmetic: "head_adventurer_hood" };
-      if (index === 99) return { item: "essence_stone_large" };
+      if (index === 1) {
+        return { cosmetic: "head_adventurer_hood" };
+      }
+      if (index === 99) {
+        return { item: "essence_stone_large" };
+      }
       return { purse: 100 };
     });
     const result = extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 100);

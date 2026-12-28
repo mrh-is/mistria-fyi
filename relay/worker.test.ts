@@ -146,7 +146,9 @@ afterAll(async () => {
 });
 
 function runtime(persist?: string): Miniflare {
-  if (!persist && shared) return shared;
+  if (!persist && shared) {
+    return shared;
+  }
   const mf = relayTestRuntime(modules, {
     durableObjects: {
       CONTROL: { className: "TestControl", useSQLite: true },
@@ -162,7 +164,9 @@ function runtime(persist?: string): Miniflare {
 
       verifications++;
       const token = form.get("response");
-      if (token === "unavailable") return new Response(null, { status: 503 });
+      if (token === "unavailable") {
+        return new Response(null, { status: 503 });
+      }
       if (token === "invalid-input-secret" || token === "missing-input-secret") {
         return Response.json({ "error-codes": [token], success: false });
       }
@@ -254,7 +258,9 @@ async function failures(mf: Miniflare, total: number) {
     const sum = Object.values(counts)
       .flatMap((day) => Object.values(day))
       .reduce((left, right) => left + right, 0);
-    if (sum >= total) return counts;
+    if (sum >= total) {
+      return counts;
+    }
     // oxlint-disable-next-line no-await-in-loop -- See above.
     await new Promise((resolve) => {
       setTimeout(resolve, 20);
@@ -850,7 +856,9 @@ describe("sync relay in the local Workers runtime", () => {
 
     expect(socket).toBeTruthy();
 
-    if (!socket) throw new Error("Missing WebSocket");
+    if (!socket) {
+      throw new Error("Missing WebSocket");
+    }
     const messages: (ArrayBuffer | string | Uint8Array)[] = [];
     socket.addEventListener("message", (event) => {
       messages.push(event.data);
@@ -920,7 +928,9 @@ describe("sync relay in the local Workers runtime", () => {
 
       expect(response.status).toBe(101);
 
-      if (response.webSocket) sockets.push(response.webSocket);
+      if (response.webSocket) {
+        sockets.push(response.webSocket);
+      }
     }
     const refused = await follow(mf);
 
@@ -935,7 +945,9 @@ describe("sync relay in the local Workers runtime", () => {
     expect(admitted.status).toBe(101);
     expect(await inspect(mf, { sockets: true })).toEqual({ sockets: 1 });
 
-    for (const socket of [...sockets, admitted.webSocket]) socket?.close();
+    for (const socket of [...sockets, admitted.webSocket]) {
+      socket?.close();
+    }
   });
 
   it("closes a follower socket after six hours through the mailbox alarm", async () => {
@@ -944,7 +956,9 @@ describe("sync relay in the local Workers runtime", () => {
     const before = Date.now();
     const response = await follow(mf);
     const socket = response.webSocket;
-    if (!socket) throw new Error("Missing WebSocket");
+    if (!socket) {
+      throw new Error("Missing WebSocket");
+    }
     const { alarm } = (await inspect(mf, { alarmAt: true })) as { alarm: number };
 
     expect(alarm).toBeGreaterThanOrEqual(before + 6 * HOUR);
@@ -1099,7 +1113,9 @@ describe("the app's relay client against the real worker", () => {
   it("creates a mailbox, uploads a sealed save, reads it back, opens it, & retires it", async () => {
     const relay = integrationClient();
     const share = await shareNewCode(relay, () => Promise.resolve("valid"));
-    if (share.kind !== "shared") throw new Error(`Couldn't share: ${share.kind}`);
+    if (share.kind !== "shared") {
+      throw new Error(`Couldn't share: ${share.kind}`);
+    }
     const { key, token } = share.code;
     const { mailboxId: id } = await deriveFollowKeys(key);
 
@@ -1107,7 +1123,9 @@ describe("the app's relay client against the real worker", () => {
     expect(await relay.upload(id, token, await sealed(key))).toEqual({ kind: "stored" });
 
     const opened = await openFollowKey(relay, key);
-    if (opened.kind !== "save") throw new Error(`Couldn't open: ${opened.kind}`);
+    if (opened.kind !== "save") {
+      throw new Error(`Couldn't open: ${opened.kind}`);
+    }
 
     expect(opened).toMatchObject({ counter: 1, mailboxId: id });
     expect(opened.payload.save).toEqual(save);

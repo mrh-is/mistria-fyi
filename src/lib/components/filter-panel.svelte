@@ -34,8 +34,12 @@
     const enabled = sortSourceFiltersByLabel(toolbarState.sourceFilters, page.data.locale).filter(
       (filter) => toolbarState.enabledSourceFilterIds.has(filter.id),
     );
-    if (enabled.length === toolbarState.sourceFilters.length) return "All types";
-    if (enabled.length === 0) return "No types";
+    if (enabled.length === toolbarState.sourceFilters.length) {
+      return "All types";
+    }
+    if (enabled.length === 0) {
+      return "No types";
+    }
     if (enabled.length > MAX_LISTED_SOURCE_TYPES) {
       return /* @wc-context: visibility source types summary */ `${enabled.length} of ${toolbarState.sourceFilters.length}`;
     }
@@ -43,7 +47,9 @@
     const labels = enabled.map((filter) =>
       sourceFilterLabel(filter.id, page.data.locale).toLocaleLowerCase(page.data.locale),
     );
-    if (labels.length === 1) return `Only ${labels[0] ?? ""}`;
+    if (labels.length === 1) {
+      return `Only ${labels[0] ?? ""}`;
+    }
     const list = new Intl.ListFormat(page.data.locale, { type: "conjunction", style: "short" });
     const phrase = list.format(labels);
     return phrase.charAt(0).toLocaleUpperCase(page.data.locale) + phrase.slice(1);

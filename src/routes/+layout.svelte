@@ -37,7 +37,9 @@
 
   // Clear search when navigating so home search doesn't bleed into category pages
   afterNavigate(({ shallow }) => {
-    if (shallow) return;
+    if (shallow) {
+      return;
+    }
 
     feedbackContext.reset();
     toolbarState.finishSearchAfterNavigation();
@@ -46,7 +48,9 @@
 
   onMount(() => {
     userState.loadFromStorage();
-    if (!page.data.catalogLoadFailed) void trackingReminders.opened();
+    if (!page.data.catalogLoadFailed) {
+      void trackingReminders.opened();
+    }
     // A retire the relay hasn't confirmed yet tries again on every visit, then with backoff & on
     // coming back online for as long as the page is open.
     const stopRetiring = keepRetiring();
@@ -60,7 +64,9 @@
     page.status >= 400 ? errorPageMetadata(page.status, page.data.locale) : page.data.metadata,
   );
   $effect(() => {
-    if (page.data.catalogLoadFailed) return;
+    if (page.data.catalogLoadFailed) {
+      return;
+    }
     // Read progress and the dialog state so closing an install nudge can reveal a due backup.
     void userState.factCount;
     void userState.trackingLane;
@@ -94,7 +100,9 @@
   });
 
   $effect(() => {
-    if (page.data.catalogLoadFailed) return;
+    if (page.data.catalogLoadFailed) {
+      return;
+    }
     const batch = userState.starterItems;
     return batch && untrack(() => showStarterItemsToast(batch.count, batch.undo, batch.dismiss));
   });

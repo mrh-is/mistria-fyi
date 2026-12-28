@@ -9,5 +9,7 @@ export const prerender = false;
 
 /** Development-only tooling pages (fonts, icons, share card) don't exist in production builds. */
 export const load: LayoutLoad = () => {
-  if (!dev) error(404, "Not found");
+  if (!dev) {
+    error(404, "Not found");
+  }
 };

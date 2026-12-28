@@ -52,7 +52,9 @@ export function relayClient(): RelayClient {
 export async function syncTurnstileToken(): Promise<string> {
   await ensureTurnstileScript();
   const turnstile = globalThis.turnstile;
-  if (!turnstile) throw new Error("Turnstile unavailable");
+  if (!turnstile) {
+    throw new Error("Turnstile unavailable");
+  }
   const container = document.createElement("div");
   container.hidden = true;
   document.body.append(container);
@@ -77,7 +79,9 @@ export async function syncTurnstileToken(): Promise<string> {
     });
   } finally {
     clearTimeout(deadline);
-    if (widgetId !== undefined) turnstile.remove(widgetId);
+    if (widgetId !== undefined) {
+      turnstile.remove(widgetId);
+    }
     container.remove();
   }
 }
@@ -117,7 +121,9 @@ function isPending(mailboxId: MailboxId): boolean {
 
 /** How long to wait before trying again, or `undefined` when only the player coming back can help. */
 function retireWait(result: RetireResult, delay: number): number | undefined {
-  if (result.kind === "refused") return undefined;
+  if (result.kind === "refused") {
+    return undefined;
+  }
   let wait = delay;
   if (result.kind === "rate-limited" && result.retryAfterSeconds !== undefined) {
     wait = Math.max(wait, result.retryAfterSeconds * 1000);
@@ -141,14 +147,18 @@ function scheduleRetire(pending: DeepReadonly<PendingRetire>, result: RetireResu
   }
   const delay = retireDelays.get(mailboxId) ?? FIRST_RETIRE_RETRY_MS;
   const wait = retireWait(result, delay);
-  if (wait === undefined) return;
+  if (wait === undefined) {
+    return;
+  }
   retireDelays.set(mailboxId, Math.min(delay * 2, MAX_RETIRE_RETRY_MS));
   clearRetireTimer(mailboxId);
   retireTimers.set(
     mailboxId,
     setTimeout(() => {
       retireTimers.delete(mailboxId);
-      if (isPending(mailboxId)) void retireOne(pending);
+      if (isPending(mailboxId)) {
+        void retireOne(pending);
+      }
     }, wait),
   );
 }
@@ -160,14 +170,18 @@ async function retireOne(pending: DeepReadonly<PendingRetire>): Promise<void> {
   let result: RetireResult;
   try {
     result = await relay.retire(pending.mailboxId, pending.token);
-    if (result.kind === "retired") await progressSync.confirmRetired([pending]);
+    if (result.kind === "retired") {
+      await progressSync.confirmRetired([pending]);
+    }
   } catch {
     result = { kind: "unreachable" };
   }
   retiring.delete(pending.mailboxId);
   retireStatus.note(pending.mailboxId, result.kind === "refused");
   knownPending = pendingIds();
-  if (generation === retireGeneration) scheduleRetire(pending, result);
+  if (generation === retireGeneration) {
+    scheduleRetire(pending, result);
+  }
 }
 
 /**
@@ -178,7 +192,9 @@ async function retireOne(pending: DeepReadonly<PendingRetire>): Promise<void> {
 export async function retryPendingRetires(): Promise<void> {
   retireDelays.clear();
   const idle = progressSync.syncPendingRetires.filter(({ mailboxId }) => !retiring.has(mailboxId));
-  for (const { mailboxId } of idle) clearRetireTimer(mailboxId);
+  for (const { mailboxId } of idle) {
+    clearRetireTimer(mailboxId);
+  }
   await Promise.all(idle.map((pending) => retireOne(pending)));
   knownPending = pendingIds();
 }
@@ -195,7 +211,9 @@ export async function resumeStoppedRetires(): Promise<void> {
 }
 
 function resumeWhenVisible(): void {
-  if (document.visibilityState === "visible") void resumeStoppedRetires();
+  if (document.visibilityState === "visible") {
+    void resumeStoppedRetires();
+  }
 }
 
 function retryOnline(): void {
@@ -205,9 +223,13 @@ function retryOnline(): void {
 /** Another tab queued a retire: this one tries it too, in case that tab closes first. */
 function retryNewlyPending(): void {
   const ids = pendingIds();
-  if (ids === knownPending) return;
+  if (ids === knownPending) {
+    return;
+  }
   knownPending = ids;
-  if (ids !== "") void retryPendingRetires();
+  if (ids !== "") {
+    void retryPendingRetires();
+  }
 }
 
 /**
@@ -227,7 +249,9 @@ export function keepRetiring(): () => void {
     globalThis.removeEventListener("pageshow", resumeWhenVisible);
     document.removeEventListener("visibilitychange", resumeWhenVisible);
     retireGeneration += 1;
-    for (const timer of retireTimers.values()) clearTimeout(timer);
+    for (const timer of retireTimers.values()) {
+      clearTimeout(timer);
+    }
     retireTimers.clear();
   };
 }
@@ -259,8 +283,12 @@ async function settleRetires(): Promise<void> {
 /** The first code the computer lane shares; stored only once its mailbox exists. */
 export async function shareCode(): Promise<ShareResult> {
   const result = await shareNewCode(relay, turnstileToken);
-  if (result.kind !== "shared") return result;
-  if (await progressSync.setSharedCode(result.code)) return result;
+  if (result.kind !== "shared") {
+    return result;
+  }
+  if (await progressSync.setSharedCode(result.code)) {
+    return result;
+  }
   await abandon(result.code);
   return { kind: "unreachable" };
 }
@@ -273,7 +301,9 @@ export async function makeNewCode(): Promise<ShareResult> {
   const lane = progressSync.syncLane;
   const old = lane?.kind === "computer" ? lane.code : undefined;
   const result = await shareNewCode(relay, turnstileToken);
-  if (result.kind !== "shared") return result;
+  if (result.kind !== "shared") {
+    return result;
+  }
   const replaced = old ? { code: old, retire: await pendingRetireFor(old) } : undefined;
   if (!(await progressSync.setSharedCode(result.code, replaced))) {
     // The new code never stored (or another tab replaced the old one first), so whichever code is
@@ -293,16 +323,24 @@ export async function stopSyncing(): Promise<void> {
   const lane = progressSync.syncLane;
   const code = lane?.kind === "computer" ? lane.code : undefined;
   const stopped = code ? { code, retire: await pendingRetireFor(code) } : undefined;
-  if (await progressSync.stopSyncing(stopped)) await retryPendingRetires();
+  if (await progressSync.stopSyncing(stopped)) {
+    await retryPendingRetires();
+  }
 }
 
 /** The copy a failed share shows. */
 export type ShareFailureCopy = "paused" | "refused" | "too-many" | "unreachable";
 
 export function shareFailureCopy(failure: RelayFailure | RelayRefusal): ShareFailureCopy {
-  if (failure.kind === "paused") return "paused";
-  if (failure.kind === "refused") return "refused";
-  if (failure.kind === "rate-limited") return "too-many";
+  if (failure.kind === "paused") {
+    return "paused";
+  }
+  if (failure.kind === "refused") {
+    return "refused";
+  }
+  if (failure.kind === "rate-limited") {
+    return "too-many";
+  }
   return "unreachable";
 }
 
@@ -323,7 +361,9 @@ export async function followCode(
   stillWanted: () => boolean = () => true,
 ): Promise<FollowOutcome> {
   const opened = await openFollowKey(relay, key);
-  if (opened.kind !== "save") return opened;
+  if (opened.kind !== "save") {
+    return opened;
+  }
   let save: ReadSave;
   try {
     save = await readSavePayload(opened.payload);
@@ -331,7 +371,9 @@ export async function followCode(
     return { kind: "unreadable" };
   }
   // A player who left setup while the fetch ran never sees their progress erased.
-  if (!stillWanted()) return { kind: "unreachable" };
+  if (!stillWanted()) {
+    return { kind: "unreachable" };
+  }
   const stamp = stampOf(save, { counter: opened.counter, mailboxId: opened.mailboxId });
   if (!(await progressSync.startSyncLane({ key, kind: "following" }, save, stillWanted, stamp))) {
     return { kind: "unreachable" };
@@ -348,7 +390,9 @@ export async function switchCode(
   stillWanted: () => boolean = () => true,
 ): Promise<FollowOutcome> {
   const opened = await openFollowKey(relay, key);
-  if (opened.kind !== "save") return opened;
+  if (opened.kind !== "save") {
+    return opened;
+  }
   let save: ReadSave;
   try {
     save = await readSavePayload(opened.payload);

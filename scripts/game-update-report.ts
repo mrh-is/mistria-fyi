@@ -37,8 +37,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** The keys of a record-of-entities. Absent is empty (an older version may lack a domain). */
 function record(value: unknown, label: string): Record<string, unknown> {
-  if (value === undefined) return {};
-  if (!isRecord(value)) throw new Error(`Expected ${label} to be an object of entries.`);
+  if (value === undefined) {
+    return {};
+  }
+  if (!isRecord(value)) {
+    throw new Error(`Expected ${label} to be an object of entries.`);
+  }
   return value;
 }
 
@@ -58,7 +62,9 @@ function idOf(value: unknown, label: string): string {
 function uniqueEntries(rows: Iterable<readonly [string, unknown]>, label: string): Entries {
   const entries = new Map<string, unknown>();
   for (const [id, entry] of rows) {
-    if (entries.has(id)) throw new Error(`Expected each ${label} ID to be unique; ${id} repeats.`);
+    if (entries.has(id)) {
+      throw new Error(`Expected each ${label} ID to be unique; ${id} repeats.`);
+    }
     entries.set(id, entry);
   }
   return entries;
@@ -77,14 +83,18 @@ function nested(value: unknown, label: string, childPath: (child: unknown) => un
 }
 
 function arrayOf(value: unknown, label: string): unknown[] {
-  if (!Array.isArray(value)) throw new TypeError(`Expected ${label} to be a list.`);
+  if (!Array.isArray(value)) {
+    throw new TypeError(`Expected ${label} to be a list.`);
+  }
   return value;
 }
 
 /** Mines biomes by ID; an older version without biomes has none. */
 function minesBiomes(data: Record<string, unknown>): Entries {
   const biomes = record(data.mines, "mines").biomes;
-  if (biomes === undefined) return new Map();
+  if (biomes === undefined) {
+    return new Map();
+  }
   return uniqueEntries(
     arrayOf(biomes, "mines.biomes").map((biome): [string, unknown] => [
       idOf(record(biome, "mines.biomes").id, "mines.biomes[].id"),
@@ -138,7 +148,9 @@ function almanacItems(value: unknown, label: string): [string, Record<string, un
       if (!isRecord(item) || !Array.isArray(item.itemIds) || item.itemIds.length === 0) {
         throw new Error(`Expected every ${label}.${category} entry to have item IDs.`);
       }
-      for (const itemId of item.itemIds) idOf(itemId, `${label}.${category} item IDs`);
+      for (const itemId of item.itemIds) {
+        idOf(itemId, `${label}.${category} item IDs`);
+      }
       rows.push([category, item]);
     }
   }
@@ -315,7 +327,9 @@ export interface DataComparison {
 /** Code-unit order, so the report never depends on the machine's locale. */
 function sorted(values: Iterable<string>): string[] {
   return [...values].toSorted((a, b) => {
-    if (a < b) return -1;
+    if (a < b) {
+      return -1;
+    }
     return a > b ? 1 : 0;
   });
 }
@@ -331,7 +345,11 @@ function difference(from: ReadonlySet<string>, other: ReadonlySet<string>): stri
 function fieldNames(entries: Entries): Set<string> {
   const names = new Set<string>();
   for (const value of entries.values()) {
-    if (isRecord(value)) for (const key of Object.keys(value)) names.add(key);
+    if (isRecord(value)) {
+      for (const key of Object.keys(value)) {
+        names.add(key);
+      }
+    }
   }
   return names;
 }
@@ -341,7 +359,9 @@ function versionOf(data: Record<string, unknown>): string {
 }
 
 function asRecord(data: unknown, label: string): Record<string, unknown> {
-  if (!isRecord(data)) throw new Error(`The ${label} tracker data is not an object.`);
+  if (!isRecord(data)) {
+    throw new Error(`The ${label} tracker data is not an object.`);
+  }
   return data;
 }
 
@@ -394,7 +414,9 @@ const SPRITE_KINDS = ["items", "villagers"] as const;
 
 function spriteKind(key: string): string {
   for (const kind of SPRITE_KINDS) {
-    if (key.startsWith(`sprites/${kind}/`)) return kind;
+    if (key.startsWith(`sprites/${kind}/`)) {
+      return kind;
+    }
   }
   return "other";
 }
@@ -496,7 +518,9 @@ export function renderReport(
     );
     for (const kind of [...SPRITE_KINDS, "other"]) {
       const ofKind = sprites.pending.filter((p) => spriteKind(p.key) === kind);
-      if (ofKind.length === 0) continue;
+      if (ofKind.length === 0) {
+        continue;
+      }
       lines.push(
         `| ${kind} | ${String(ofKind.filter((p) => p.status === "missing").length)} | ${String(ofKind.filter((p) => p.status === "changed").length)} |`,
       );
@@ -553,7 +577,9 @@ function expectedSprites(comparison: DataComparison): string[] {
 async function checkSprites(directory: string, comparison: DataComparison): Promise<SpriteCheck> {
   const stageHint =
     "stage them with `pnpm run pipeline -- <path> --sprites` (gaming PC) or pass --skip-sprites.";
-  if (!existsSync(directory)) throw new Error(`No staged sprites in ${directory}; ${stageHint}`);
+  if (!existsSync(directory)) {
+    throw new Error(`No staged sprites in ${directory}; ${stageHint}`);
+  }
   const stagedFiles = await listFiles(directory);
   // The uploader refuses a tree with anything but converted sprites, so the gate does too.
   const nonWebp = stagedFiles.filter((file) => !file.endsWith(".webp"));
@@ -562,7 +588,9 @@ async function checkSprites(directory: string, comparison: DataComparison): Prom
       `${directory} contains non-.webp files, which the upload refuses: ${nonWebp.join(", ")}`,
     );
   }
-  if (stagedFiles.length === 0) throw new Error(`No staged sprites in ${directory}; ${stageHint}`);
+  if (stagedFiles.length === 0) {
+    throw new Error(`No staged sprites in ${directory}; ${stageHint}`);
+  }
   const stagedSet = new Set(stagedFiles);
   const unstaged = expectedSprites(comparison).filter((file) => !stagedSet.has(file));
   const pending = await findPendingUploads(spriteTree(directory), r2UploadOptionsFromEnv());
@@ -582,7 +610,9 @@ export function parseArgs(argv: readonly string[], root: string): ReportOptions 
   let skipSprites = false;
   let spritesDirectory = path.join(root, "pipeline", "output", "sprites");
   for (const arg of argv) {
-    if (arg === "--") continue;
+    if (arg === "--") {
+      continue;
+    }
     if (arg === "--skip-sprites") {
       skipSprites = true;
     } else if (arg.startsWith("--out=")) {
@@ -595,7 +625,9 @@ export function parseArgs(argv: readonly string[], root: string): ReportOptions 
       baseRef = arg;
     }
   }
-  if (baseRef === undefined) return undefined;
+  if (baseRef === undefined) {
+    return undefined;
+  }
   return out === undefined
     ? { baseRef, skipSprites, spritesDirectory }
     : { baseRef, out, skipSprites, spritesDirectory };

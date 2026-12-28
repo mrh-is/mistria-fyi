@@ -11,7 +11,9 @@ import dimensions from "./fixtures/sprite-dimensions.json";
 describe("browser network fixtures", () => {
   it("keeps each fixture’s measured native dimensions", async () => {
     for (const size of new Set(Object.values(dimensions))) {
-      if (size === null) continue;
+      if (size === null) {
+        continue;
+      }
       const [width, height] = size.split("x").map(Number);
       // oxlint-disable-next-line no-await-in-loop -- checking one image at a time keeps a failure tied to its size
       const metadata = await sharp(

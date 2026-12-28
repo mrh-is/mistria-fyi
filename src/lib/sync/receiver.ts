@@ -131,7 +131,9 @@ function tellOf(result: SyncResult, outgoingFarm: null | string): SyncTell | und
     ({ applied: wrote, policy }) => wrote && policy === "apply-and-tell",
   );
   const kept = result.differences.some(({ policy }) => policy === "keep-local-and-tell");
-  if (!applied && !kept && !result.farmSwitch) return undefined;
+  if (!applied && !kept && !result.farmSwitch) {
+    return undefined;
+  }
   return {
     applied,
     kept,
@@ -187,7 +189,9 @@ export function createReceiver({
   }
 
   function setStatus(next: ReceiverStatus): void {
-    if (next.kind !== status.kind) syncDiagnostics.status(next.kind);
+    if (next.kind !== status.kind) {
+      syncDiagnostics.status(next.kind);
+    }
     status = next;
     onstatus?.(next);
     post({ type: "status", status: next });
@@ -195,8 +199,11 @@ export function createReceiver({
 
   /** Trouble a read found. A waiting question stays up, & the trouble comes out once it settles. */
   function reportTrouble(next: ReceiverStatus): void {
-    if (pending) afterQuestion = next;
-    else setStatus(next);
+    if (pending) {
+      afterQuestion = next;
+    } else {
+      setStatus(next);
+    }
   }
 
   /** The waiting save has settled, so the status is whatever the latest read found. */
@@ -215,7 +222,9 @@ export function createReceiver({
   }
 
   function clearRetry(): void {
-    if (retryTimer !== undefined) clearTimeout(retryTimer);
+    if (retryTimer !== undefined) {
+      clearTimeout(retryTimer);
+    }
     retryTimer = undefined;
   }
 
@@ -235,28 +244,41 @@ export function createReceiver({
   }
 
   async function handleRead(result: ReadResult, current: number): Promise<void> {
-    if (current !== generation) return;
+    if (current !== generation) {
+      return;
+    }
     switch (result.kind) {
-      case "empty":
-        if (!pending) setStatus({ kind: "waiting" });
+      case "empty": {
+        if (!pending) {
+          setStatus({ kind: "waiting" });
+        }
         return;
+      }
       case "paused":
-      case "unreachable":
-        if (!pending) setStatus({ kind: result.kind });
+      case "unreachable": {
+        if (!pending) {
+          setStatus({ kind: result.kind });
+        }
         return;
-      case "rate-limited":
-        if (!pending) setStatus({ kind: "unreachable" });
+      }
+      case "rate-limited": {
+        if (!pending) {
+          setStatus({ kind: "unreachable" });
+        }
         return;
+      }
       // A mailbox that's gone is as good as retired: only a new code can bring this device back.
       case "absent":
-      case "retired":
+      case "retired": {
         retired = true;
         disconnect();
         // Nobody will write here again, but a question about its last save still stands.
         reportTrouble({ kind: "retired" });
         return;
-      case "envelope":
+      }
+      case "envelope": {
         await handleEnvelope(result, current);
+      }
     }
   }
 
@@ -271,17 +293,23 @@ export function createReceiver({
       return;
     }
     const opening = keys;
-    if (!opening) return;
+    if (!opening) {
+      return;
+    }
     const { counter } = envelope;
     const { mailboxId } = opening;
     const placeholder = { counter, hash: "", mailboxId };
     if (receiptCovers(progressSync.syncReceipt, placeholder)) {
-      if (!pending) setStatus({ kind: "up-to-date" });
+      if (!pending) {
+        setStatus({ kind: "up-to-date" });
+      }
       return;
     }
     // The save a question is about, read again by the socket's first message, or an older one.
     const waiting = pending?.request.receipt;
-    if (waiting?.mailboxId === mailboxId && (waiting.counter ?? 0) >= counter) return;
+    if (waiting?.mailboxId === mailboxId && (waiting.counter ?? 0) >= counter) {
+      return;
+    }
     const attempt = `${mailboxId}:${counter}`;
     if (unreadable === attempt) {
       reportTrouble({ kind: "unreadable" });
@@ -289,7 +317,9 @@ export function createReceiver({
     }
 
     const opened = await openEnvelopeRead(opening, envelope);
-    if (current !== generation) return;
+    if (current !== generation) {
+      return;
+    }
     if (opened.kind !== "save") {
       unreadable = attempt;
       reportTrouble({ kind: "unreadable" });
@@ -300,10 +330,14 @@ export function createReceiver({
       save = await readSavePayload(opened.payload);
     } catch {
       unreadable = attempt;
-      if (current === generation) reportTrouble({ kind: "unreadable" });
+      if (current === generation) {
+        reportTrouble({ kind: "unreadable" });
+      }
       return;
     }
-    if (current !== generation) return;
+    if (current !== generation) {
+      return;
+    }
     const followed = listening;
     afterQuestion = undefined;
     pending = {
@@ -318,7 +352,9 @@ export function createReceiver({
 
   /** Tries the waiting save with the answers so far; the store decides what that does. */
   async function applyPending(): Promise<SyncApplyOutcome["kind"] | undefined> {
-    if (!pending) return undefined;
+    if (!pending) {
+      return undefined;
+    }
     const { request, save } = pending;
     const outgoingFarm = progressImport.lastImport?.farmName ?? null;
     const outgoingPlayer = progressImport.lastImport?.playerName;
@@ -353,13 +389,18 @@ export function createReceiver({
     void syncDiagnostics.record(save, outcome, privateValues);
     // A newer save arrived behind this one; it takes its own turn on the queue.
     const isWaiting = (): boolean => pending?.save === save;
-    if (!isWaiting() && outcome.kind !== "applied") return outcome.kind;
+    if (!isWaiting() && outcome.kind !== "applied") {
+      return outcome.kind;
+    }
     switch (outcome.kind) {
-      case "ask":
+      case "ask": {
         setStatus({ kind: "asking", questions: outcome.questions });
         return outcome.kind;
+      }
       case "applied": {
-        if (isWaiting()) pending = undefined;
+        if (isWaiting()) {
+          pending = undefined;
+        }
         answers = {};
         reportSettled();
         const tell = tellOf(outcome.result, outgoingFarm);
@@ -369,19 +410,22 @@ export function createReceiver({
         }
         return outcome.kind;
       }
-      case "skipped":
+      case "skipped": {
         pending = undefined;
         answers = {};
         reportSettled();
         return outcome.kind;
-      case "stale":
+      }
+      case "stale": {
         pending = undefined;
         return outcome.kind;
+      }
       case "blocked":
       case "switch-failed":
-      case "write-failed":
+      case "write-failed": {
         setStatus({ kind: outcome.kind });
         return outcome.kind;
+      }
     }
   }
 
@@ -394,22 +438,34 @@ export function createReceiver({
   }
 
   function connect(): void {
-    if (!leading || !keys || closeSocket) return;
+    if (!leading || !keys || closeSocket) {
+      return;
+    }
     const current = generation;
     const { mailboxId } = keys;
     void enqueue(async () => {
-      if (current !== generation) return;
+      if (current !== generation) {
+        return;
+      }
       await handleRead(await readMailbox(mailboxId), current);
     });
-    if (retired) return;
+    if (retired) {
+      return;
+    }
     closeSocket = subscribe(mailboxId, {
       onclose: () => {
-        if (current !== generation) return;
+        if (current !== generation) {
+          return;
+        }
         closeSocket = undefined;
-        if (!retired) scheduleRetry();
+        if (!retired) {
+          scheduleRetry();
+        }
       },
       onpush: (push) => {
-        if (current !== generation) return;
+        if (current !== generation) {
+          return;
+        }
         retryDelay = FIRST_RETRY_MS;
         void enqueue(() => handleRead(push, current));
       },
@@ -428,9 +484,13 @@ export function createReceiver({
     retryDelay = FIRST_RETRY_MS;
     disconnect();
     void enqueue(async () => {
-      if (!isFollowKey(key)) return;
+      if (!isFollowKey(key)) {
+        return;
+      }
       const derived = await deriveFollowKeys(key);
-      if (current !== generation) return;
+      if (current !== generation) {
+        return;
+      }
       keys = derived;
       connect();
     });
@@ -451,16 +511,22 @@ export function createReceiver({
     const receipt = progressSync.syncReceipt;
     const receiptCleared = lastReceipt !== undefined && receipt === undefined;
     lastReceipt = receipt;
-    if (!leading) return;
+    if (!leading) {
+      return;
+    }
     if (lane?.kind !== "following") {
-      if (listening !== undefined) stopListening();
+      if (listening !== undefined) {
+        stopListening();
+      }
       // A computer's own question stays up until it's answered, or the lane ends.
       if (lane === undefined) {
         afterQuestion = undefined;
         answers = {};
         pending = undefined;
       }
-      if (!pending && status.kind !== "idle") setStatus({ kind: "idle" });
+      if (!pending && status.kind !== "idle") {
+        setStatus({ kind: "idle" });
+      }
       return;
     }
     if (progressSync.syncBlocked) {
@@ -485,7 +551,9 @@ export function createReceiver({
       // The leader holds the socket & the note this tab is showing.
       post({ type: "refresh" });
     }
-    if (!leading || !keys) return;
+    if (!leading || !keys) {
+      return;
+    }
     retryDelay = FIRST_RETRY_MS;
     clearRetry();
     closeSocket?.();
@@ -508,7 +576,9 @@ export function createReceiver({
   async function lead(locks: LockManager, signal: AbortSignal): Promise<void> {
     try {
       await locks.request(RECEIVER_LOCK, { signal }, () => {
-        if (signal.aborted) return undefined;
+        if (signal.aborted) {
+          return undefined;
+        }
         leading = true;
         update();
         return new Promise<void>((resolve) => {
@@ -522,32 +592,48 @@ export function createReceiver({
 
   function handleMessage({ data }: MessageEvent<ChannelMessage>): void {
     switch (data.type) {
-      case "answer":
-        if (pending) void answer(data.id, data.answer);
+      case "answer": {
+        if (pending) {
+          void answer(data.id, data.answer);
+        }
         return;
-      case "hello":
-        if (leading || pending) post({ type: "status", status });
+      }
+      case "hello": {
+        if (leading || pending) {
+          post({ type: "status", status });
+        }
         return;
-      case "status":
-        if (pending || leading) return;
+      }
+      case "status": {
+        if (pending || leading) {
+          return;
+        }
         status = data.status;
         onstatus?.(status);
         return;
-      case "refresh":
-        if (leading) refresh();
+      }
+      case "refresh": {
+        if (leading) {
+          refresh();
+        }
         return;
-      case "tell":
+      }
+      case "tell": {
         ontell?.(data.tell);
         return;
-      case "tells-shown":
+      }
+      case "tells-shown": {
         ontellsshown?.();
+      }
     }
   }
 
   return {
     start() {
       const locks = lockManager();
-      if (!locks || abort) return;
+      if (!locks || abort) {
+        return;
+      }
       channel = openChannel();
       channel?.addEventListener("message", handleMessage);
       post({ type: "hello" });

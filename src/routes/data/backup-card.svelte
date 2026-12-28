@@ -36,7 +36,9 @@
   let farmBackupOpen = $state(false);
   const farmBackupLabel = $derived.by(() => {
     const kept = progressBackup.farmSwitchBackup;
-    if (!kept) return undefined;
+    if (!kept) {
+      return undefined;
+    }
     const date = new Intl.DateTimeFormat(page.data.locale, { dateStyle: "medium" }).format(
       kept.savedAt,
     );
@@ -63,7 +65,9 @@
 
   function handleDownloadUnreadable() {
     const data = progressBackup.unreadableData;
-    if (data !== null) downloadJson(data, "mistria-field-guide-unreadable");
+    if (data !== null) {
+      downloadJson(data, "mistria-field-guide-unreadable");
+    }
   }
 
   function handleImportBackup() {
@@ -75,7 +79,9 @@
     input.addEventListener("change", async () => {
       const file = input.files?.[0];
       input.remove();
-      if (!file) return;
+      if (!file) {
+        return;
+      }
       restoring = true;
       restoreError = "";
       restoreStatus = "Restoring backup…";

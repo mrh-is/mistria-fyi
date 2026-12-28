@@ -11,7 +11,9 @@ import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
 
 function sourceFilter(id: SourceFilterId): SourceFilter {
   const filter = SOURCE_FILTERS.find((candidate) => candidate.id === id);
-  if (!filter) throw new Error(`Missing source filter: ${id}`);
+  if (!filter) {
+    throw new Error(`Missing source filter: ${id}`);
+  }
   return filter;
 }
 

@@ -26,9 +26,15 @@
   let rankLevelSpan = $derived(Math.max(rank.levels.end - rank.levels.start + 1, 1));
   let levelsIntoRank = $derived(Math.max(currentLevel - rank.levels.start, 0));
   let fillPercent = $derived.by(() => {
-    if (rankState === "completed") return 100;
-    if (rankState === "upcoming") return 0;
-    if (rankLevelSpan === 1 && currentLevel >= rank.levels.end) return 100;
+    if (rankState === "completed") {
+      return 100;
+    }
+    if (rankState === "upcoming") {
+      return 0;
+    }
+    if (rankLevelSpan === 1 && currentLevel >= rank.levels.end) {
+      return 100;
+    }
     return Math.min((levelsIntoRank / rankLevelSpan) * 100, 100);
   });
   let spoilerDismissed = $state(false);

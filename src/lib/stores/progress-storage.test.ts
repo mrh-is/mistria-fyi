@@ -33,13 +33,17 @@ const POLICIES: IngressPolicy[] = ["repair", "strict"];
 
 function fixture(version: number): StoredDocument {
   const path = `./progress-storage-fixtures/v${version}.json`;
-  if (!Object.hasOwn(FIXTURES, path)) throw new Error(`Missing ${path}`);
+  if (!Object.hasOwn(FIXTURES, path)) {
+    throw new Error(`Missing ${path}`);
+  }
   return FIXTURES[path];
 }
 
 function readOk(json: string, policy: IngressPolicy): LoadedProgress {
   const result = readProgressBlob(json, policy);
-  if (result.kind !== "ok") throw new Error(`Expected a readable blob, got ${result.kind}`);
+  if (result.kind !== "ok") {
+    throw new Error(`Expected a readable blob, got ${result.kind}`);
+  }
   return result.loaded;
 }
 
@@ -89,7 +93,9 @@ it("carries a non-default value for every progress field through sync, import, &
     identity: { creationVersion: extracted(creationVersion), playtime: extracted(30) },
   };
   const outcome = applySync(blank(), { extraction, farm }, { fresh: blank() });
-  if (outcome.kind !== "applied") throw new Error(`Expected sync to apply, got ${outcome.kind}`);
+  if (outcome.kind !== "applied") {
+    throw new Error(`Expected sync to apply, got ${outcome.kind}`);
+  }
   const synced = outcome.result;
 
   expect(synced.state.progress).toEqual(incoming);
@@ -843,7 +849,9 @@ describe("serializeFarmSwitch", () => {
       farmSwitchBackup: earlier,
       syncReceipt: RECEIPT,
     });
-    if (json === null) throw new Error("Expected the switch to serialize");
+    if (json === null) {
+      throw new Error("Expected the switch to serialize");
+    }
 
     const stored = readOk(json, "repair");
 

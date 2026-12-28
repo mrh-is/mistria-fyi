@@ -97,7 +97,9 @@ export function createRowCheckOff<Id>({
       const perform = () => {
         const sectionChecks = hold();
         const completed = finish(celebrateProgress(category, toggle, sectionChecks));
-        if (completed && animateLeaving) leaving.markLeaving(id);
+        if (completed && animateLeaving) {
+          leaving.markLeaving(id);
+        }
       };
       if (needsGuard) {
         guard.requestGuardedAction(visibility, perform, covered ? undefined : { name });

@@ -33,9 +33,15 @@ it("holds a sub-section finished by a row toggle, then moves it under Completed"
     nameCollator("en").compare(getName("mount", a, "en"), getName("mount", b, "en")),
   );
   const lastId = appearanceIds.at(-1);
-  if (!lastId) throw new Error("Expected mount appearances");
-  for (const id of appearanceIds.slice(0, -1)) userState.toggleMountAppearance(id);
-  for (const id of recordKeys(trackerData.mount.perks)) userState.togglePerk(id);
+  if (!lastId) {
+    throw new Error("Expected mount appearances");
+  }
+  for (const id of appearanceIds.slice(0, -1)) {
+    userState.toggleMountAppearance(id);
+  }
+  for (const id of recordKeys(trackerData.mount.perks)) {
+    userState.togglePerk(id);
+  }
   const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`, "u");
 
   renderWithFeedback(AnimalsContent, { locale: "en" });

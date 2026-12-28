@@ -7,14 +7,18 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 export function isItemObtainable(itemId: ItemId, completed: DeepReadonly<ProgressState>): boolean {
-  if (completed.almanac.has(itemId) || completed.museum.has(itemId)) return true;
+  if (completed.almanac.has(itemId) || completed.museum.has(itemId)) {
+    return true;
+  }
 
   const item = trackerData.items[itemId];
 
   const hasMarriageExclusiveSource = item.sources.some(
     (s) => s.type === "proposal" || s.type === "spouseGift",
   );
-  if (!hasMarriageExclusiveSource) return true;
+  if (!hasMarriageExclusiveSource) {
+    return true;
+  }
 
   const partnerVillager = getPartnerId(completed.villagerRelationships);
   return item.sources.some(
@@ -26,7 +30,9 @@ export function isAlmanacEntryObtainable(
   itemIds: ItemId[],
   completed: DeepReadonly<ProgressState>,
 ): boolean {
-  if (itemIds.some((id) => completed.almanac.has(id))) return true;
+  if (itemIds.some((id) => completed.almanac.has(id))) {
+    return true;
+  }
 
   return itemIds.some((id) => isItemObtainable(id, completed));
 }
@@ -43,8 +49,12 @@ function isSourceSuppressed(
     );
   }
   if (source.type === "spouseGift") {
-    if (villagerRelationships[source.villagerId] === "platonic") return true;
-    if (partnerVillager !== null && partnerVillager !== source.villagerId) return true;
+    if (villagerRelationships[source.villagerId] === "platonic") {
+      return true;
+    }
+    if (partnerVillager !== null && partnerVillager !== source.villagerId) {
+      return true;
+    }
     return false;
   }
   return false;

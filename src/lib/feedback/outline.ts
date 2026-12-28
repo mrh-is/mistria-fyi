@@ -29,32 +29,56 @@ function isScalar(value: unknown): value is Scalar {
 }
 
 function isEmpty(value: unknown): boolean {
-  if (value === undefined) return true;
-  if (Array.isArray(value)) return value.length === 0;
-  if (typeof value === "object" && value !== null) return Object.keys(value).length === 0;
+  if (value === undefined) {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.length === 0;
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.keys(value).length === 0;
+  }
   return value === "";
 }
 
 /** A value that takes lines of its own: a non-empty object, or a list holding one. */
 function isNested(value: unknown): value is object {
-  if (isScalar(value) || isEmpty(value)) return false;
+  if (isScalar(value) || isEmpty(value)) {
+    return false;
+  }
   return !Array.isArray(value) || !value.every((item) => isScalar(item));
 }
 
 function scalarKind(value: unknown): OutlineValueKind {
-  if (isEmpty(value)) return "empty";
-  if (value === null) return "null";
-  if (typeof value === "number") return "number";
-  if (typeof value === "boolean") return "boolean";
+  if (isEmpty(value)) {
+    return "empty";
+  }
+  if (value === null) {
+    return "null";
+  }
+  if (typeof value === "number") {
+    return "number";
+  }
+  if (typeof value === "boolean") {
+    return "boolean";
+  }
   return value === REDACTED ? "redacted" : "text";
 }
 
 function scalarText(value: unknown): string {
-  if (isEmpty(value)) return EMPTY;
-  if (value === null) return "null";
+  if (isEmpty(value)) {
+    return EMPTY;
+  }
+  if (value === null) {
+    return "null";
+  }
   // A newline would break the hanging indent, so a line break shows as a mark instead.
-  if (typeof value === "string") return value.replaceAll(/\r?\n/gu, " ↵ ");
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === "string") {
+    return value.replaceAll(/\r?\n/gu, " ↵ ");
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
   return JSON.stringify(value);
 }
 
@@ -95,15 +119,21 @@ function pushItem(out: OutlineLine[], lead: number, item: unknown) {
   } else {
     const [[firstKey, firstValue], ...rest] = entriesOf(item as object);
     pushEntry(out, lead, firstKey, firstValue, true);
-    for (const [key, value] of rest) pushEntry(out, lead + 2, key, value);
+    for (const [key, value] of rest) {
+      pushEntry(out, lead + 2, key, value);
+    }
   }
 }
 
 function pushChildren(out: OutlineLine[], lead: number, value: object) {
   if (Array.isArray(value)) {
-    for (const item of value) pushItem(out, lead, item);
+    for (const item of value) {
+      pushItem(out, lead, item);
+    }
   } else {
-    for (const [key, child] of entriesOf(value)) pushEntry(out, lead, key, child);
+    for (const [key, child] of entriesOf(value)) {
+      pushEntry(out, lead, key, child);
+    }
   }
 }
 
@@ -111,7 +141,9 @@ export function outlineLines(data: unknown): OutlineLine[] {
   // Outline what the payload carries: JSON drops undefined values & turns them to null in lists.
   // oxlint-disable-next-line unicorn/prefer-structured-clone -- JSON's rules are the point; structuredClone keeps undefined
   const value: unknown = data === undefined ? undefined : JSON.parse(JSON.stringify(data));
-  if (!isNested(value)) return [{ dash: false, hang: 0, lead: 0, value: shownValue(value) }];
+  if (!isNested(value)) {
+    return [{ dash: false, hang: 0, lead: 0, value: shownValue(value) }];
+  }
   const out: OutlineLine[] = [];
   pushChildren(out, 0, value);
   return out;

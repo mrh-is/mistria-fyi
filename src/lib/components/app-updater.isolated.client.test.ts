@@ -71,13 +71,17 @@ function linkTo(href: string) {
     to: { url: new URL(href) },
     willUnload: false,
   } as unknown as BeforeNavigate;
-  for (const handler of navigation.before) handler(event);
+  for (const handler of navigation.before) {
+    handler(event);
+  }
   return cancel;
 }
 
 /** Plays out the end of a client-side navigation of `type`. */
 function landed(type: AfterNavigate["type"]): void {
-  for (const handler of navigation.after) handler({ type } as AfterNavigate);
+  for (const handler of navigation.after) {
+    handler({ type } as AfterNavigate);
+  }
 }
 
 describe("app updater", () => {

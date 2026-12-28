@@ -15,45 +15,54 @@
 
   const copy = $derived.by((): { body?: string; title: string } | undefined => {
     switch (status.kind) {
-      case "asking":
+      case "asking": {
         return waiting
           ? { title: "Your save file has a question for you. Nothing changes until you answer." }
           : undefined;
-      case "blocked":
+      }
+      case "blocked": {
         return {
           title:
             "Before we can sync your save file, this device’s data needs a look. Head to Data to sort it out.",
         };
-      case "retired":
+      }
+      case "retired": {
         return {
           body: "If it made a new code, scan it here. Or stop syncing and keep tracking by hand.",
           title: "Your computer stopped sharing this save file",
         };
-      case "switch-failed":
+      }
+      case "switch-failed": {
         return {
           body: "Your progress is safe! This save file is a different farm, but we couldn’t back up the one here, so nothing changed. We’ll try again with your next save file.",
           title: "We didn’t switch farms",
         };
-      case "unreadable":
+      }
+      case "unreadable": {
         return {
           body: "Your progress is safe! For more info, check Mistria Field Guide on your computer.",
           title: "Your computer is having trouble reading your save file",
         };
-      case "update-computer":
+      }
+      case "update-computer": {
         return {
           title: "The field guide on your computer needs a refresh to keep your save file syncing.",
         };
-      case "update-here":
+      }
+      case "update-here": {
         return {
           title: "The field guide on this device needs a refresh to keep your save file syncing.",
         };
-      case "write-failed":
+      }
+      case "write-failed": {
         return {
           body: "Your progress is safe! This device wouldn’t let us store it. It might be out of space. We’ll try again with your next save file, or you can try now.",
           title: "We couldn’t store your latest save file",
         };
-      default:
+      }
+      default: {
         return undefined;
+      }
     }
   });
 

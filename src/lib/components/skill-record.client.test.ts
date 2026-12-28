@@ -141,7 +141,9 @@ describe("SkillRecord", () => {
     expect(record).toHaveAttribute("data-complete", "false");
     expect(view.queryByTestId("skill-completion-mark")).toBeNull();
 
-    for (const perkId of perksOfSkill(skillId)) userState.togglePerk(perkId);
+    for (const perkId of perksOfSkill(skillId)) {
+      userState.togglePerk(perkId);
+    }
     await waitFor(() => {
       expect(record).toHaveAttribute("data-complete", "true");
     });

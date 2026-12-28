@@ -69,7 +69,9 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
         expect(response.status).toBe(101);
 
         const socket = response.webSocket;
-        if (!socket) throw new Error("Missing follower socket");
+        if (!socket) {
+          throw new Error("Missing follower socket");
+        }
         socket.accept();
         occupied.add(socket);
       }),
@@ -130,7 +132,9 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
     expect(read).toHaveBeenCalledTimes(2);
   } finally {
     receiver.stop();
-    for (const socket of occupied) socket.close();
+    for (const socket of occupied) {
+      socket.close();
+    }
     await mf.dispose();
   }
 });

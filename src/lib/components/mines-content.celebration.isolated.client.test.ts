@@ -24,7 +24,11 @@ beforeEach(async () => {
   await userState.startTrackingByHand();
   userState.toggleShowSpoilers();
   userState.setMineFloor(getMaxMineFloor());
-  for (const id of spellIds) if (id !== lastSpell) userState.toggleSpell(id);
+  for (const id of spellIds) {
+    if (id !== lastSpell) {
+      userState.toggleSpell(id);
+    }
+  }
   vi.mocked(celebrate).mockClear();
   vi.mocked(celebrateCategory).mockClear();
   vi.mocked(showUndoToast).mockClear();
@@ -32,7 +36,9 @@ beforeEach(async () => {
 
 function lastUndo(): () => void {
   const undo = vi.mocked(showUndoToast).mock.lastCall?.[2];
-  if (!undo) throw new Error("Expected an undo toast");
+  if (!undo) {
+    throw new Error("Expected an undo toast");
+  }
   return undo;
 }
 

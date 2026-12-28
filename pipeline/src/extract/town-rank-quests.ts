@@ -13,7 +13,9 @@ export function extractTownRankQuestLevels(
 ): Map<QuestId, number> {
   const levels = new Map<QuestId, number>();
   forEachQuest(fiddle, ["story_quests"], (_group, questId, quest) => {
-    if (!/^reach_.+_town_rank$/u.test(questId)) return;
+    if (!/^reach_.+_town_rank$/u.test(questId)) {
+      return;
+    }
     const sourcePath = sourceFileFor(fiddle, "quests.story_quests");
     const context = { entityId: questId, sourcePath };
     const stages = expectArray<unknown>(quest.stages, { ...context, fieldPath: "stages" });

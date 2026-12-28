@@ -145,7 +145,9 @@ describe("projectAlmanac", () => {
     for (let sample = 0; sample < 48; sample++) {
       const ctx = context();
       for (const id of trackerIndex.almanacCanonicalIds) {
-        if (random() < 0.3) ctx.progress.almanac.add(id);
+        if (random() < 0.3) {
+          ctx.progress.almanac.add(id);
+        }
       }
       for (const id of recordKeys(ctx.progress.villagerRelationships)) {
         ctx.progress.villagerRelationships[id] = random() < 0.5 ? "platonic" : "undecided";

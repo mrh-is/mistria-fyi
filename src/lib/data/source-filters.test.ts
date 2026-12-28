@@ -10,7 +10,9 @@ import {
 
 function filter(id: string) {
   const match = SOURCE_FILTERS.find((candidate) => candidate.id === id);
-  if (!match) throw new Error(`Missing source filter: ${id}`);
+  if (!match) {
+    throw new Error(`Missing source filter: ${id}`);
+  }
   return match;
 }
 

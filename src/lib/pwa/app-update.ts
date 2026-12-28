@@ -55,7 +55,9 @@ export function watchForAppUpdate({
   }
 
   function announce(): void {
-    if (signal.aborted || announced) return;
+    if (signal.aborted || announced) {
+      return;
+    }
     announced = true;
     stopRetries();
     onUpdateReady();
@@ -69,7 +71,9 @@ export function watchForAppUpdate({
     () => {
       const wasControlled = controlled;
       controlled = true;
-      if (wasControlled) announce();
+      if (wasControlled) {
+        announce();
+      }
     },
     { signal },
   );
@@ -80,7 +84,9 @@ export function watchForAppUpdate({
   }
 
   async function install(): Promise<void> {
-    if (signal.aborted || !registration || checking || announced) return;
+    if (signal.aborted || !registration || checking || announced) {
+      return;
+    }
     // Already on its way in; a failed install marks a retry through `statechange`.
     if (installing()) {
       retryNeeded = false;
@@ -96,17 +102,23 @@ export function watchForAppUpdate({
     } finally {
       checking = false;
       // oxlint-disable-next-line typescript/no-unnecessary-condition -- stop() can abort while update() is awaiting the browser.
-      if (!signal.aborted && !announced) retryNeeded = !installing();
+      if (!signal.aborted && !announced) {
+        retryNeeded = !installing();
+      }
     }
   }
 
   function retry(): void {
-    if (!retryNeeded || now() - lastCheck < UPDATE_CHECK_INTERVAL_MS) return;
+    if (!retryNeeded || now() - lastCheck < UPDATE_CHECK_INTERVAL_MS) {
+      return;
+    }
     void install();
   }
 
   function newVersionDetected(): void {
-    if (signal.aborted || detected) return;
+    if (signal.aborted || detected) {
+      return;
+    }
     detected = true;
     // No worker to install it: a reload from the network loads the new version.
     if (!container?.controller) {
@@ -118,14 +130,20 @@ export function watchForAppUpdate({
   }
 
   const watchRegistration = async (): Promise<void> => {
-    if (!container) return;
+    if (!container) {
+      return;
+    }
     registration = await container.ready;
-    if (signal.aborted) return;
+    if (signal.aborted) {
+      return;
+    }
     function track(worker: null | ServiceWorker): void {
       worker?.addEventListener(
         "statechange",
         () => {
-          if (worker.state === "redundant" && detected && !announced) retryNeeded = true;
+          if (worker.state === "redundant" && detected && !announced) {
+            retryNeeded = true;
+          }
         },
         { signal },
       );
@@ -142,14 +160,18 @@ export function watchForAppUpdate({
     visibility.addEventListener(
       "visibilitychange",
       () => {
-        if (visibility.visibilityState !== "visible") return;
+        if (visibility.visibilityState !== "visible") {
+          return;
+        }
         retry();
       },
       { signal },
     );
     events.addEventListener("focus", retry, { signal });
     events.addEventListener("online", retry, { signal });
-    if (detected) void install();
+    if (detected) {
+      void install();
+    }
   };
   void watchRegistration();
 
@@ -173,7 +195,9 @@ export function reportClientVersion(
 ): void {
   // The DOM types promise a container, but browsers omit it outside secure contexts.
   const target = container ?? ("serviceWorker" in navigator ? navigator.serviceWorker : undefined);
-  if (!target) return;
+  if (!target) {
+    return;
+  }
   const message: ClientVersionMessage = { type: CLIENT_VERSION_MESSAGE, version };
   void (async () => {
     const registration = await target.ready;

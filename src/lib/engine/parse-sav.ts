@@ -79,12 +79,16 @@ export async function parseSavArchive(
   try {
     decompressed = await decompress(compressed, limits.maxDecompressedSize);
   } catch (error) {
-    if (error instanceof SavArchiveError) throw error;
+    if (error instanceof SavArchiveError) {
+      throw error;
+    }
     throw corrupt("Save file is not valid compressed data", { cause: error });
   }
   const bundle = extractBundle(decompressed);
   const saveNumber = /^game-(\d+)-(?:autosave|\d+)\.sav$/iu.exec(file.name)?.[1];
-  if (saveNumber !== undefined) bundle.saveNumber = saveNumber;
+  if (saveNumber !== undefined) {
+    bundle.saveNumber = saveNumber;
+  }
   return bundle;
 }
 
@@ -110,7 +114,9 @@ export async function pruneSavArchive(
   try {
     decompressed = await decompress(await file.arrayBuffer(), limits.maxDecompressedSize);
   } catch (error) {
-    if (error instanceof SavArchiveError) throw error;
+    if (error instanceof SavArchiveError) {
+      throw error;
+    }
     throw corrupt("Save file is not valid compressed data", { cause: error });
   }
   const entries = [...savEntries(decompressed)];
@@ -169,7 +175,9 @@ async function decompress(
     for (;;) {
       // oxlint-disable-next-line no-await-in-loop -- stream reads must be sequential; each read depends on the previous one
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       chunks.push(value);
       totalLen += value.length;
       if (totalLen > maxDecompressedSize) {
@@ -212,10 +220,14 @@ function* savEntries(data: Uint8Array): Generator<SavEntry> {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const decoder = new TextDecoder();
 
-  if (data.length < 8) throw corrupt("Not a valid .sav file: too short");
+  if (data.length < 8) {
+    throw corrupt("Not a valid .sav file: too short");
+  }
 
   const entryCount = u64(view, 0);
-  if (entryCount > 10_000) throw corrupt("Not a valid .sav file: implausible entry count");
+  if (entryCount > 10_000) {
+    throw corrupt("Not a valid .sav file: implausible entry count");
+  }
 
   let offset = 8;
 
@@ -263,7 +275,9 @@ function extractBundle(data: Uint8Array): SaveBundle {
       // Identity sections only label the save, so an unreadable one never blocks the import:
       // it's left out, and extraction reports its fields absent.
       const parsed = tryParseJson(decoder.decode(entry));
-      if (isSaveSection(parsed)) bundle[name] = parsed;
+      if (isSaveSection(parsed)) {
+        bundle[name] = parsed;
+      }
     } else if (isProgressSection(name)) {
       const jsonStr = decoder.decode(entry);
       let parsed: unknown;
@@ -306,8 +320,12 @@ function tryParseJson(text: string): unknown {
 
 /** Format a byte count for the English debugging message; the UI formats sizes per locale. */
 function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 

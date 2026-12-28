@@ -45,7 +45,9 @@ let lastRowHeight = FALLBACK_ROW_HEIGHT_PX;
 
 /** Restores the page-wide scheduler defaults after the test runner unmounts its lists. */
 export function resetRowReveal(): void {
-  if (frame !== undefined) cancelAnimationFrame(frame);
+  if (frame !== undefined) {
+    cancelAnimationFrame(frame);
+  }
   pending.clear();
   frame = undefined;
   initialBudget = INITIAL_ROW_BUDGET;
@@ -58,7 +60,9 @@ function claimInitialRows(total: number): number {
   // readers). Hydration doesn't keep them all: a hydrating list claims from this budget like any
   // other, so Svelte drops the server rows past it & reveals them again over frames. Only short
   // lists prerender open today; a long one that does would briefly show reserved space instead.
-  if (typeof document === "undefined") return total;
+  if (typeof document === "undefined") {
+    return total;
+  }
   // One update mounts all its lists in a single synchronous flush, so they share the budget.
   if (!budgetResetQueued) {
     budgetResetQueued = true;
@@ -79,13 +83,19 @@ function runFrame(): void {
   // Every frame makes progress, then continues while it has time left.
   do {
     const next = pending.values().next();
-    if (next.done === true) break;
+    if (next.done === true) {
+      break;
+    }
     pending.delete(next.value);
-    if (next.value.step()) pending.add(next.value);
+    if (next.value.step()) {
+      pending.add(next.value);
+    }
     flushSync();
   } while (performance.now() < deadline);
   // A step that mounted or grew another list may have queued the next frame already.
-  if (pending.size > 0) frame ??= requestAnimationFrame(runFrame);
+  if (pending.size > 0) {
+    frame ??= requestAnimationFrame(runFrame);
+  }
 }
 
 function enqueue(list: PendingList): void {
@@ -137,16 +147,25 @@ export function createRowReveal(
       }
       // A narrowed list keeps some headroom, so a row coming back (an undo) renders in place; a
       // list that grows past it renders what the shared budget allows now & the rest over frames.
-      if (revealed > total + RESTORE_SLACK) revealed = total + RESTORE_SLACK;
-      if (revealed < total) revealed += claimInitialRows(total - revealed);
-      if (revealed < total) enqueue(list);
-      else dequeue(list);
+      if (revealed > total + RESTORE_SLACK) {
+        revealed = total + RESTORE_SLACK;
+      }
+      if (revealed < total) {
+        revealed += claimInitialRows(total - revealed);
+      }
+      if (revealed < total) {
+        enqueue(list);
+      } else {
+        dequeue(list);
+      }
     });
   });
 
   $effect(() => () => {
     dequeue(list);
-    if (measurementFrame !== undefined) cancelAnimationFrame(measurementFrame);
+    if (measurementFrame !== undefined) {
+      cancelAnimationFrame(measurementFrame);
+    }
   });
 
   return {
@@ -158,7 +177,9 @@ export function createRowReveal(
       // row. Re-running when only the count grows (rows added within a frame, before the next
       // measurement) would divide the old height by the new count & shrink the reserved space.
       const rendered = untrack(() => count);
-      if (rendered === 0 || renderedHeight <= 0) return;
+      if (rendered === 0 || renderedHeight <= 0) {
+        return;
+      }
       measuredRowHeight = renderedHeight / rendered;
       // The reservation is inside the observed list. Writing it during ResizeObserver delivery
       // resizes that list again in the same cycle. Capture the estimate now (before more rows
@@ -166,7 +187,9 @@ export function createRowReveal(
       measurementFrame ??= requestAnimationFrame(() => {
         measurementFrame = undefined;
         rowHeight = measuredRowHeight;
-        if (rowHeight !== undefined) lastRowHeight = rowHeight;
+        if (rowHeight !== undefined) {
+          lastRowHeight = rowHeight;
+        }
       });
     },
     get reservedHeight() {

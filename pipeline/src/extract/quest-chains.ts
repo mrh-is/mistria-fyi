@@ -60,12 +60,18 @@ export function extractQuestChains(fiddle: ParsedGameData): QuestChainData {
  * `quest` field (plus e.g. `days_after`); either form resolves to the same prerequisite ID.
  */
 function extractCompletedQuestId(requirements: unknown): QuestId | undefined {
-  if (typeof requirements !== "object" || requirements === null) return undefined;
+  if (typeof requirements !== "object" || requirements === null) {
+    return undefined;
+  }
   const completedQuest = (requirements as Record<string, unknown>).completed_quest;
-  if (typeof completedQuest === "string") return completedQuest as QuestId;
+  if (typeof completedQuest === "string") {
+    return completedQuest as QuestId;
+  }
   if (typeof completedQuest === "object" && completedQuest !== null) {
     const quest = (completedQuest as Record<string, unknown>).quest;
-    if (typeof quest === "string") return quest as QuestId;
+    if (typeof quest === "string") {
+      return quest as QuestId;
+    }
   }
   return undefined;
 }
@@ -76,7 +82,9 @@ function extractFetchChain(
 ): Record<QuestId, RequirementExpression> {
   const fetch: Record<QuestId, RequirementExpression> = {};
   const requestBoard = questGroups?.request_board;
-  if (!requestBoard) return fetch;
+  if (!requestBoard) {
+    return fetch;
+  }
 
   const requirementsData = fiddle.requirements as Record<string, unknown> | undefined;
   const { namedRequirements, primitivePredicates } = requirementsData
@@ -84,7 +92,9 @@ function extractFetchChain(
     : { namedRequirements: {}, primitivePredicates: new Set<string>() };
 
   for (const [questId, entry] of Object.entries(requestBoard)) {
-    if (questId === "default" || typeof entry !== "object" || entry === null) continue;
+    if (questId === "default" || typeof entry !== "object" || entry === null) {
+      continue;
+    }
 
     const requirements = (entry as Record<string, unknown>).requirements;
     const expression = parseRequirements(requirements, namedRequirements, primitivePredicates, {
@@ -111,19 +121,29 @@ function extractHeartChain(
 
   if (letters) {
     for (const [letterId, letter] of Object.entries(letters)) {
-      if (letterId === "default" || typeof letter !== "object" || letter === null) continue;
+      if (letterId === "default" || typeof letter !== "object" || letter === null) {
+        continue;
+      }
 
       const questId = letter.quest_to_start;
-      if (typeof questId !== "string") continue;
+      if (typeof questId !== "string") {
+        continue;
+      }
 
       const requirements = letter.requirements;
-      if (typeof requirements !== "object" || requirements === null) continue;
+      if (typeof requirements !== "object" || requirements === null) {
+        continue;
+      }
       const reachedHeartLevel = (requirements as Record<string, unknown>).reached_heart_level;
-      if (typeof reachedHeartLevel !== "object" || reachedHeartLevel === null) continue;
+      if (typeof reachedHeartLevel !== "object" || reachedHeartLevel === null) {
+        continue;
+      }
 
       const [villagerId, level] =
         Object.entries(reachedHeartLevel as Record<string, unknown>)[0] ?? [];
-      if (villagerId === undefined || typeof level !== "number") continue;
+      if (villagerId === undefined || typeof level !== "number") {
+        continue;
+      }
 
       const entries = entriesByVillager.get(villagerId as VillagerId) ?? [];
       entries.push({
@@ -140,16 +160,24 @@ function extractHeartChain(
     | undefined;
   if (requestBoard) {
     for (const [questId, entry] of Object.entries(requestBoard)) {
-      if (questId === "default" || typeof entry !== "object" || entry === null) continue;
+      if (questId === "default" || typeof entry !== "object" || entry === null) {
+        continue;
+      }
 
       const requirements = entry.requirements as Record<string, unknown> | undefined;
-      if (!requirements) continue;
+      if (!requirements) {
+        continue;
+      }
       const reachedHeartLevel = requirements.reached_heart_level;
-      if (typeof reachedHeartLevel !== "object" || reachedHeartLevel === null) continue;
+      if (typeof reachedHeartLevel !== "object" || reachedHeartLevel === null) {
+        continue;
+      }
 
       const [villagerId, level] =
         Object.entries(reachedHeartLevel as Record<string, unknown>)[0] ?? [];
-      if (villagerId === undefined || typeof level !== "number") continue;
+      if (villagerId === undefined || typeof level !== "number") {
+        continue;
+      }
 
       const entries = entriesByVillager.get(villagerId as VillagerId) ?? [];
       entries.push({
@@ -172,7 +200,9 @@ function extractHeartChain(
     const seen = new Set<string>();
     const entries = rawEntries.filter((entry) => {
       const key = `${entry.heartLevel}:${entry.questId}`;
-      if (seen.has(key)) return false;
+      if (seen.has(key)) {
+        return false;
+      }
       seen.add(key);
       return true;
     });
@@ -197,10 +227,14 @@ function extractRegistryOrder(
   registryKey: string,
 ): QuestId[] {
   const registry = questGroups?.[registryKey];
-  if (!registry || typeof registry !== "object") return [];
+  if (!registry || typeof registry !== "object") {
+    return [];
+  }
 
   const order = registry.order;
-  if (!Array.isArray(order)) return [];
+  if (!Array.isArray(order)) {
+    return [];
+  }
 
   return order.filter((entry): entry is string => typeof entry === "string") as QuestId[];
 }
@@ -231,15 +265,21 @@ function extractStoryChain(
   const storyQuests = questGroups?.story_quests;
   if (storyQuests) {
     for (const questId of Object.keys(storyQuests)) {
-      if (questId === "default") continue;
+      if (questId === "default") {
+        continue;
+      }
       story[questId as QuestId] = { prerequisites: [] };
     }
   }
 
   for (const source of [letters, cutscenes]) {
-    if (!source) continue;
+    if (!source) {
+      continue;
+    }
     for (const entry of Object.values(source)) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
 
       const questToStart = entry.quest_to_start;
       const questToProgress = entry.quest_to_progress;
@@ -250,10 +290,14 @@ function extractStoryChain(
       const triggeredQuestIds = candidates.filter(
         (id): id is string => typeof id === "string" && id in story,
       );
-      if (triggeredQuestIds.length === 0) continue;
+      if (triggeredQuestIds.length === 0) {
+        continue;
+      }
 
       const prerequisiteId = extractCompletedQuestId(entry.requirements);
-      if (!prerequisiteId) continue;
+      if (!prerequisiteId) {
+        continue;
+      }
 
       for (const questId of triggeredQuestIds) {
         const chainEntry = story[questId as QuestId];
@@ -266,7 +310,9 @@ function extractStoryChain(
 
   for (const [questId, prerequisites] of Object.entries(STORY_PREREQUISITE_OVERRIDES)) {
     const chainEntry = story[questId as QuestId];
-    if (!chainEntry || !prerequisites) continue;
+    if (!chainEntry || !prerequisites) {
+      continue;
+    }
     for (const prereq of prerequisites) {
       if (!chainEntry.prerequisites.includes(prereq)) {
         chainEntry.prerequisites.push(prereq);

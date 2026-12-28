@@ -25,7 +25,9 @@
   );
   const gameDate = $derived.by(() => {
     const date = freshness?.gameDate;
-    if (!date) return undefined;
+    if (!date) {
+      return undefined;
+    }
     return `${getName("ui", date.season, page.data.locale)} ${String(date.day)}, Year ${String(date.year)}`;
   });
 </script>

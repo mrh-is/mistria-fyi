@@ -43,7 +43,9 @@ async function compressToFile(raw: Uint8Array, name = "test.sav"): Promise<File>
     for (;;) {
       // oxlint-disable-next-line no-await-in-loop -- stream reads are inherently sequential
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       chunks.push(value);
     }
     return chunks;

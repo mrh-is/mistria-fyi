@@ -99,7 +99,9 @@ function recordingStorage(entries: Record<string, string>, lockState?: { held: b
   const writes: { held: boolean; value: string }[] = [];
   const setItem = storage.setItem.bind(storage);
   storage.setItem = (key, value) => {
-    if (key === PROGRESS_KEY) writes.push({ held: lockState?.held ?? false, value });
+    if (key === PROGRESS_KEY) {
+      writes.push({ held: lockState?.held ?? false, value });
+    }
     setItem(key, value);
   };
   return { storage, writes };
@@ -207,7 +209,9 @@ describe("serialized progress writes", () => {
     const { userState } = await openTab();
     const before = userState.exportBackup();
     const outcome = await userState.mergeFromSave({ mineFloor: 10 }, { metadata: secondFarm });
-    if (outcome.kind !== "ask") throw new Error(`Import returned ${outcome.kind}`);
+    if (outcome.kind !== "ask") {
+      throw new Error(`Import returned ${outcome.kind}`);
+    }
 
     expect(userState.exportBackup()).toBe(before);
     expect(storage.getItem(PROGRESS_KEY)).toBe(initial);
@@ -219,7 +223,9 @@ describe("serialized progress writes", () => {
       { mineFloor: 10 },
       { confirmedFarm: outcome.farm, metadata: secondFarm },
     );
-    if (stale.kind !== "ask") throw new Error(`Import returned ${stale.kind}`);
+    if (stale.kind !== "ask") {
+      throw new Error(`Import returned ${stale.kind}`);
+    }
 
     expect(stale.farm).not.toBe(outcome.farm);
     expect(storage.getItem(PROGRESS_KEY)).toBe(other);
@@ -332,7 +338,9 @@ describe("serialized progress writes", () => {
     async (mode) => {
       const { locks } = sharedLocks();
       let manager: object | undefined = locks;
-      if (mode === "no locks") manager = undefined;
+      if (mode === "no locks") {
+        manager = undefined;
+      }
       if (mode === "rejected locks") {
         manager = { request: () => Promise.reject(new DOMException("Denied", "SecurityError")) };
       }
@@ -376,7 +384,9 @@ describe("serialized progress writes", () => {
       expect(tab.userState.restoreBackup(buildState(20))).toEqual({ ok: true });
 
       // A storage event can also replace memory while the restore waits for the lock.
-      if (storageEvent) tab.tabWindow.dispatch("storage", { key: PROGRESS_KEY, newValue: other });
+      if (storageEvent) {
+        tab.tabWindow.dispatch("storage", { key: PROGRESS_KEY, newValue: other });
+      }
       gate.resolve(undefined);
       await held;
       await settle(tab.PERSIST_DEBOUNCE_MS);
@@ -573,12 +583,16 @@ describe("serialized progress writes", () => {
       const held = locks.request(WRITE_LOCK, () => gate.promise);
       await vi.advanceTimersByTimeAsync(1);
       other.userState.setSeason("fall");
-      if (!editWeather) other.userState.setWeather("inclement");
+      if (!editWeather) {
+        other.userState.setWeather("inclement");
+      }
       await vi.advanceTimersByTimeAsync(other.PERSIST_DEBOUNCE_MS);
 
       expect(state.requests).toEqual([WRITE_LOCK, WRITE_LOCK]);
 
-      if (editWeather) starting.userState.setWeather("heavy_inclement");
+      if (editWeather) {
+        starting.userState.setWeather("heavy_inclement");
+      }
       const started = starting.userState.startSyncLane(
         { kind: "computer" },
         {
@@ -605,7 +619,9 @@ describe("serialized progress writes", () => {
           worldState: { season: "fall", weather: editWeather ? "calm" : "inclement" },
         });
 
-        if (storageEvent) starting.tabWindow.dispatch("storage", { key, newValue: value });
+        if (storageEvent) {
+          starting.tabWindow.dispatch("storage", { key, newValue: value });
+        }
       });
       gate.resolve(undefined);
       await held;
@@ -669,8 +685,11 @@ describe("serialized progress writes", () => {
       vi.stubGlobal("localStorage", storage);
       vi.stubGlobal("navigator", { locks });
       const tab = await openTab();
-      if (newValue === null) storage.removeItem(PROGRESS_KEY);
-      else storage.setItem(PROGRESS_KEY, newValue);
+      if (newValue === null) {
+        storage.removeItem(PROGRESS_KEY);
+      } else {
+        storage.setItem(PROGRESS_KEY, newValue);
+      }
       tab.tabWindow.dispatch("storage", { key: PROGRESS_KEY, newValue });
 
       expect(tab.userState.state.worldState).toEqual(original);
@@ -724,7 +743,9 @@ describe("serialized progress writes", () => {
       const pending = tab.userState.mergeFromSave({ mineFloor: 10 });
       const other = buildState(5, { worldState: { season: "fall", weather: "heavy_inclement" } });
       storage.setItem(PROGRESS_KEY, other);
-      if (storageEvent) tab.tabWindow.dispatch("storage", { key: PROGRESS_KEY, newValue: other });
+      if (storageEvent) {
+        tab.tabWindow.dispatch("storage", { key: PROGRESS_KEY, newValue: other });
+      }
       tab.userState.setWeather("inclement");
       gate.resolve(undefined);
       await held;

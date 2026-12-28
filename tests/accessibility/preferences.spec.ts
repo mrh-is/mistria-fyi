@@ -108,7 +108,9 @@ test.describe("browser accessibility preferences", () => {
       const activeFiniteAnimations = await page.evaluate(() =>
         document.getAnimations().flatMap((animation) => {
           const timing = animation.effect?.getComputedTiming();
-          if (timing?.iterations === Infinity || timing?.activeDuration === 0) return [];
+          if (timing?.iterations === Infinity || timing?.activeDuration === 0) {
+            return [];
+          }
           const target =
             animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
           return [

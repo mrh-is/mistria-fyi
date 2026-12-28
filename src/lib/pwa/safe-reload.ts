@@ -29,11 +29,19 @@ export const SAFE_RELOAD_POLL_MS = 1000;
 
 /** Whether `element` is a field the player may be typing into. */
 export function isEditing(element: Element | null): boolean {
-  if (!element) return false;
-  if (element instanceof HTMLElement && element.isContentEditable) return true;
+  if (!element) {
+    return false;
+  }
+  if (element instanceof HTMLElement && element.isContentEditable) {
+    return true;
+  }
   const tag = element.tagName;
-  if (tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (tag !== "INPUT") return false;
+  if (tag === "TEXTAREA" || tag === "SELECT") {
+    return true;
+  }
+  if (tag !== "INPUT") {
+    return false;
+  }
   return !NON_TEXT_INPUT_TYPES.has((element.getAttribute("type") ?? "text").toLowerCase());
 }
 
@@ -62,7 +70,9 @@ export const UNREACHABLE_RETRY_MS = 30_000;
  * the page as it is rather than swapping it for an error or the offline page.
  */
 export async function pageIsReachable(): Promise<boolean> {
-  if (!navigator.onLine) return false;
+  if (!navigator.onLine) {
+    return false;
+  }
   try {
     const response = await fetch(location.href, { cache: "no-store", credentials: "same-origin" });
     await response.body?.cancel();
@@ -133,8 +143,12 @@ export function createSafeReload({
   }
 
   async function attempt(retryNow = false): Promise<void> {
-    if (!ready()) return;
-    if (!retryNow && now() - lastUnreachable < UNREACHABLE_RETRY_MS) return;
+    if (!ready()) {
+      return;
+    }
+    if (!retryNow && now() - lastUnreachable < UNREACHABLE_RETRY_MS) {
+      return;
+    }
     const probedNavigation = navigation;
     const probedUrl = location.href;
     probing = true;
@@ -152,9 +166,13 @@ export function createSafeReload({
       checkSoon();
       return;
     }
-    if (!reachable) lastUnreachable = now();
+    if (!reachable) {
+      lastUnreachable = now();
+    }
     // The page may have become busy or stopped watching while the probe ran.
-    if (!reachable || !ready()) return;
+    if (!reachable || !ready()) {
+      return;
+    }
     reloading = true;
     stopWatching();
     reload();
@@ -170,7 +188,9 @@ export function createSafeReload({
   }
 
   function request(): void {
-    if (pending || watchers.signal.aborted) return;
+    if (pending || watchers.signal.aborted) {
+      return;
+    }
     pending = true;
     stopHoldWatch = holds.onRelease(checkSoon);
     doc.addEventListener("focusout", checkSoon, { signal: watchers.signal });

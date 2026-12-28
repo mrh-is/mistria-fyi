@@ -32,7 +32,9 @@ export interface RoutesReport {
 
 /** The path Cloudflare serves an asset at: `/en/data.html` at `/en/data`, `/a/index.html` at `/a`. */
 export function servedPath(asset: string): string {
-  if (!asset.endsWith(".html")) return asset;
+  if (!asset.endsWith(".html")) {
+    return asset;
+  }
   const directory = path.posix.dirname(asset);
   const name = path.posix.basename(asset, ".html");
   return name === "index" ? directory : path.posix.join(directory, name);
@@ -52,7 +54,9 @@ export async function checkRoutes(workerDir = WORKER_DIR): Promise<RoutesReport>
 }
 
 export function isWorkerFirst(rules: RunWorkerFirst, urlPath: string): boolean {
-  if (typeof rules === "boolean") return rules;
+  if (typeof rules === "boolean") {
+    return rules;
+  }
   const excluded = rules.some(
     (rule) => rule.startsWith("!") && matchesRoute(rule.slice(1), urlPath),
   );

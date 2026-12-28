@@ -20,15 +20,21 @@ export function extractDates(
     Record<DateId, string>
   >;
   const dates = fiddle.dates as Record<string, Record<string, unknown>> | undefined;
-  if (!dates) return { dates: {}, localeNames };
+  if (!dates) {
+    return { dates: {}, localeNames };
+  }
 
   const unlockItems = buildDateUnlockMap(fiddle);
 
   const result = {} as Record<DateId, VillagerDate>;
 
   for (const [id, date] of Object.entries(dates)) {
-    if (id === "default") continue;
-    if (date.unlisted === true) continue;
+    if (id === "default") {
+      continue;
+    }
+    if (date.unlisted === true) {
+      continue;
+    }
 
     const name = date.name as string | undefined;
     if (!name) {
@@ -48,7 +54,9 @@ export function extractDates(
       field: "name",
       id,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][id as DateId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][id as DateId] = values[locale];
+    }
   }
 
   console.log(`  Dates: ${Object.keys(result).length}`);

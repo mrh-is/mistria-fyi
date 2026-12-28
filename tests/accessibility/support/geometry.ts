@@ -34,9 +34,13 @@ export async function collectVisibleElementBoxes(page: Page): Promise<ElementBox
   return page.locator("body").evaluate(() => {
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside page.evaluate, so helpers must stay within the serialized callback
     const selectorFor = (element: Element): string => {
-      if (element.id) return `#${CSS.escape(element.id)}`;
+      if (element.id) {
+        return `#${CSS.escape(element.id)}`;
+      }
       const label = element.getAttribute("aria-label");
-      if (label) return `${element.tagName.toLowerCase()}[aria-label=${JSON.stringify(label)}]`;
+      if (label) {
+        return `${element.tagName.toLowerCase()}[aria-label=${JSON.stringify(label)}]`;
+      }
       return element.tagName.toLowerCase();
     };
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs inside page.evaluate, so helpers must stay within the serialized callback
@@ -49,7 +53,9 @@ export async function collectVisibleElementBoxes(page: Page): Promise<ElementBox
         const style = getComputedStyle(ancestor);
         if (["auto", "clip", "hidden", "scroll"].includes(style.overflowX)) {
           const bounds = ancestor.getBoundingClientRect();
-          if (rectangle.left < bounds.left || rectangle.right > bounds.right) return true;
+          if (rectangle.left < bounds.left || rectangle.right > bounds.right) {
+            return true;
+          }
         }
         ancestor = ancestor.parentElement;
       }
@@ -125,8 +131,12 @@ export async function collectVisibleTargets(page: Page): Promise<ElementBox[]> {
 
 export function findOverflow(elements: ElementBox[], viewportWidth: number): OverflowViolation[] {
   return elements.flatMap((element) => {
-    if (element.left === undefined || element.right === undefined) return [];
-    if (element.left >= -0.5 && element.right <= viewportWidth + 0.5) return [];
+    if (element.left === undefined || element.right === undefined) {
+      return [];
+    }
+    if (element.left >= -0.5 && element.right <= viewportWidth + 0.5) {
+      return [];
+    }
     return [
       {
         label: element.label,
@@ -150,17 +160,23 @@ export function findTargetSizeViolations(
     const meetsSize = height >= minimum && width >= minimum;
     const hasAaException =
       minimum === 24 && (target.inline === true || hasRequiredSpacing(target, targets));
-    if (meetsSize || hasAaException) return [];
+    if (meetsSize || hasAaException) {
+      return [];
+    }
     return [{ height, label: target.label, minimum, selector: target.selector, width }];
   });
 }
 
 function hasRequiredSpacing(target: ElementBox, allTargets: ElementBox[]): boolean {
-  if (target.centerX === undefined || target.centerY === undefined) return false;
+  if (target.centerX === undefined || target.centerY === undefined) {
+    return false;
+  }
   const { centerX, centerY } = target;
 
   return allTargets.every((other) => {
-    if (other === target || other.centerX === undefined || other.centerY === undefined) return true;
+    if (other === target || other.centerX === undefined || other.centerY === undefined) {
+      return true;
+    }
     return Math.hypot(other.centerX - centerX, other.centerY - centerY) >= 24;
   });
 }

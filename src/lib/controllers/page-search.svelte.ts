@@ -40,7 +40,9 @@ export function registerPageSearch(count: () => PageSearchCount): void {
   $effect(() => {
     untrack(() => {
       group?.set(key, count);
-      if (reportsToPage) toolbarState.registerPageSearch(key, count);
+      if (reportsToPage) {
+        toolbarState.registerPageSearch(key, count);
+      }
     });
     return () => {
       untrack(() => {

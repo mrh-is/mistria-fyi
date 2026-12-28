@@ -727,7 +727,9 @@ describe("persistence lifecycle", () => {
 
       const { PERSIST_DEBOUNCE_MS, userState } = await import("#lib/stores/user-state.svelte.js");
       userState.loadFromStorage();
-      if (!failed) await userState.startTrackingByHand();
+      if (!failed) {
+        await userState.startTrackingByHand();
+      }
       userState.setRenown(9);
 
       vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);

@@ -8,7 +8,9 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 export function readLocationNames(fiddle: ParsedGameData): [string, unknown][] {
   const locations = fiddle.locations as Record<string, Record<string, unknown>> | undefined;
-  if (!locations) throw new Error("The fiddle has no locations table");
+  if (!locations) {
+    throw new Error("The fiddle has no locations table");
+  }
   return Object.entries(locations)
     .filter(([id]) => id !== "default")
     .map(([id, location]) => [id, location.name]);
@@ -28,7 +30,9 @@ export function extractLocationNames(
     Record<LocationId, string>
   >;
   for (const [id, name] of readLocationNames(fiddle)) {
-    if (typeof name !== "string") continue;
+    if (typeof name !== "string") {
+      continue;
+    }
     const { values } = localizer.localizeField({
       category: "locations",
       classification: "localizable",
@@ -36,7 +40,9 @@ export function extractLocationNames(
       field: "name",
       id,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][id as LocationId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][id as LocationId] = values[locale];
+    }
   }
 
   console.log(`  Location names: ${Object.keys(localeNames.en).length}`);

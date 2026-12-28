@@ -72,17 +72,23 @@ function fullyCompletedState(): ProgressState {
   }
   const questStates: ProgressState["questStates"] = {};
   for (const byType of recordValues(trackerData.quests)) {
-    for (const id of recordKeys(byType)) questStates[id] = "completed";
+    for (const id of recordKeys(byType)) {
+      questStates[id] = "completed";
+    }
   }
   const heartLevels: ProgressState["heartLevels"] = {};
   const villagerRelationships: ProgressState["villagerRelationships"] = {};
   for (const [id, villager] of recordEntries(trackerData.villagers)) {
     heartLevels[id] = MAX_HEART_LEVEL;
-    if (villager.dateable) villagerRelationships[id] = "platonic";
+    if (villager.dateable) {
+      villagerRelationships[id] = "platonic";
+    }
   }
   villagerRelationships["adeline" as VillagerId] = "married";
   const skillLevels: ProgressState["skillLevels"] = {};
-  for (const id of recordKeys(trackerData.skills)) skillLevels[id] = MAX_SKILL_LEVEL;
+  for (const id of recordKeys(trackerData.skills)) {
+    skillLevels[id] = MAX_SKILL_LEVEL;
+  }
 
   return makeCompletedState({
     almanac: new Set(trackerIndex.almanacCanonicalIds),
@@ -305,7 +311,9 @@ describe("almanac progress", () => {
     const category = recordEntries(trackerData.almanac).find(
       ([id]) => id === "date_inspiration",
     )?.[1];
-    if (!category) throw new Error("Expected the Date Inspiration category");
+    if (!category) {
+      throw new Error("Expected the Date Inspiration category");
+    }
     const itemIds = category.items.map((entry) => entry.itemIds[0]);
     const progress = getCategoryProgress(
       "almanac",
@@ -426,7 +434,9 @@ describe("quests progress", () => {
     const pregnancyQuestIds = new Set(Object.values(trackerData.pregnancyQuestByVillager));
     for (const questType of recordValues(trackerData.quests)) {
       for (const id of recordKeys(questType)) {
-        if (!pregnancyQuestIds.has(id)) expected++;
+        if (!pregnancyQuestIds.has(id)) {
+          expected++;
+        }
       }
     }
     expected += 1;

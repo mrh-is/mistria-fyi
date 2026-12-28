@@ -24,13 +24,17 @@
     const viewportWidth = window.innerWidth;
 
     highlights = [...feedbackContext.registrations.entries()].flatMap(([element, metadata]) => {
-      if (!element.isConnected) return [];
+      if (!element.isConnected) {
+        return [];
+      }
       const rect = element.getBoundingClientRect();
       const left = Math.max(0, rect.left);
       const right = Math.min(viewportWidth, rect.right);
       const top = Math.max(0, rect.top);
       const bottom = Math.min(viewportHeight, rect.bottom);
-      if (right <= left || bottom <= top) return [];
+      if (right <= left || bottom <= top) {
+        return [];
+      }
 
       return [{ height: bottom - top, left, metadata, top, width: right - left }];
     });
@@ -69,7 +73,9 @@
   }
 
   function handleKeydown(event: KeyboardEvent): void {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
 
     if (event.key === /* @wc-ignore */ "Escape") {
       event.preventDefault();
@@ -77,7 +83,9 @@
       return;
     }
 
-    if (event.key !== /* @wc-ignore */ "Tab") return;
+    if (event.key !== /* @wc-ignore */ "Tab") {
+      return;
+    }
     const focusable = [
       cancelButton,
       ...document.querySelectorAll<HTMLButtonElement>("[data-feedback-picker-target]"),

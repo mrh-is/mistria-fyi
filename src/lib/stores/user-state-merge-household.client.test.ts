@@ -15,7 +15,9 @@ beforeEach(async () => {
 
 async function mergeFromSave(...args: Parameters<typeof userState.mergeFromSave>) {
   const outcome = await userState.mergeFromSave(...args);
-  if (outcome.kind !== "applied") throw new Error(`Import returned ${outcome.kind}`);
+  if (outcome.kind !== "applied") {
+    throw new Error(`Import returned ${outcome.kind}`);
+  }
   return outcome.result;
 }
 

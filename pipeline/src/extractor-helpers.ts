@@ -68,14 +68,22 @@ export function forEachItem(
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
-  if (!items) return;
+  if (!items) {
+    return;
+  }
 
   for (const [topCat, subCategories] of Object.entries(items)) {
-    if (typeof subCategories !== "object" || subCategories === null) continue;
+    if (typeof subCategories !== "object" || subCategories === null) {
+      continue;
+    }
     for (const [subCat, categoryItems] of Object.entries(subCategories)) {
-      if (typeof categoryItems !== "object" || categoryItems === null) continue;
+      if (typeof categoryItems !== "object" || categoryItems === null) {
+        continue;
+      }
       for (const [itemId, item] of Object.entries(categoryItems)) {
-        if (itemId === "default" || typeof item !== "object" || item === null) continue;
+        if (itemId === "default" || typeof item !== "object" || item === null) {
+          continue;
+        }
         onItem(itemId, item, topCat, subCat);
       }
     }
@@ -104,14 +112,20 @@ export function forEachQuest(
   const quests = fiddle.quests as
     | Record<string, Record<string, Record<string, unknown>>>
     | undefined;
-  if (!quests) return;
+  if (!quests) {
+    return;
+  }
 
   for (const questType of questGroups) {
     const questGroup = quests[questType];
-    if (!questGroup || typeof questGroup !== "object") continue;
+    if (!questGroup || typeof questGroup !== "object") {
+      continue;
+    }
 
     for (const [questId, quest] of Object.entries(questGroup)) {
-      if (questId === "default" || typeof quest !== "object" || quest === null) continue;
+      if (questId === "default" || typeof quest !== "object" || quest === null) {
+        continue;
+      }
       onQuest(questType, questId, quest);
     }
   }
@@ -144,11 +158,17 @@ export function firstRequiredItemId(
 ): string | undefined {
   const stages = Array.isArray(quest.stages) ? (quest.stages as unknown[]) : [];
   for (const [index, stage] of stages.entries()) {
-    if (typeof stage !== "object" || stage === null) continue;
+    if (typeof stage !== "object" || stage === null) {
+      continue;
+    }
     const requirements = (stage as Record<string, unknown>).requirements;
-    if (typeof requirements !== "object" || requirements === null) continue;
+    if (typeof requirements !== "object" || requirements === null) {
+      continue;
+    }
     const hasItem = (requirements as Record<string, unknown>).has_item;
-    if (hasItem === undefined) continue;
+    if (hasItem === undefined) {
+      continue;
+    }
     return firstItemIdIn(hasItem, `quest "${questId}" stage ${index} has_item`);
   }
   return undefined;
@@ -164,28 +184,42 @@ export function forEachStockEntry(
   onEntry: (storeId: string, entry: unknown, season: string | undefined) => void,
 ): void {
   const stores = fiddle.stores as Record<string, Record<string, unknown>> | undefined;
-  if (!stores) return;
+  if (!stores) {
+    return;
+  }
 
   for (const [storeId, store] of Object.entries(stores)) {
-    if (storeId === "default" || typeof store !== "object" || store === null) continue;
+    if (storeId === "default" || typeof store !== "object" || store === null) {
+      continue;
+    }
     const categories = Array.isArray(store.categories) ? (store.categories as unknown[]) : [];
 
     for (const category of categories) {
-      if (typeof category !== "object" || category === null) continue;
+      if (typeof category !== "object" || category === null) {
+        continue;
+      }
       const cat = category as Record<string, unknown>;
 
       if (Array.isArray(cat.constant_stock)) {
-        for (const entry of cat.constant_stock as unknown[]) onEntry(storeId, entry, undefined);
+        for (const entry of cat.constant_stock as unknown[]) {
+          onEntry(storeId, entry, undefined);
+        }
       }
       const seasonal = cat.seasonal as Record<string, unknown> | undefined;
       if (seasonal) {
         for (const [season, entries] of Object.entries(seasonal)) {
-          if (!Array.isArray(entries)) continue;
-          for (const entry of entries as unknown[]) onEntry(storeId, entry, season);
+          if (!Array.isArray(entries)) {
+            continue;
+          }
+          for (const entry of entries as unknown[]) {
+            onEntry(storeId, entry, season);
+          }
         }
       }
       if (Array.isArray(cat.random_stock)) {
-        for (const entry of cat.random_stock as unknown[]) onEntry(storeId, entry, undefined);
+        for (const entry of cat.random_stock as unknown[]) {
+          onEntry(storeId, entry, undefined);
+        }
       }
     }
   }
@@ -219,15 +253,21 @@ export function titleCase(key: string): string {
 
 /** Reads `string | table | table[]`, one level deep; any other shape is unexpected data. */
 function firstItemIdIn(hasItem: unknown, context: string): string {
-  if (typeof hasItem === "string" && hasItem.length > 0) return hasItem;
-  if (isTable(hasItem)) return firstTableKey(hasItem, context);
+  if (typeof hasItem === "string" && hasItem.length > 0) {
+    return hasItem;
+  }
+  if (isTable(hasItem)) {
+    return firstTableKey(hasItem, context);
+  }
   if (Array.isArray(hasItem)) {
     const entries = hasItem as unknown[];
     const first: unknown = entries[0];
     if (!isTable(first) || !entries.every((entry) => isTable(entry))) {
       throw new TypeError(`Expected ${context} to be a non-empty array of tables`);
     }
-    for (const entry of entries) firstTableKey(entry, context);
+    for (const entry of entries) {
+      firstTableKey(entry, context);
+    }
     return firstTableKey(first, context);
   }
   throw new TypeError(`Expected ${context} to be an item ID, a table, or an array of tables`);
@@ -235,7 +275,9 @@ function firstItemIdIn(hasItem: unknown, context: string): string {
 
 function firstTableKey(table: Record<string, unknown>, context: string): string {
   const [first] = Object.keys(table);
-  if (first === undefined) throw new TypeError(`Expected ${context} to name an item`);
+  if (first === undefined) {
+    throw new TypeError(`Expected ${context} to name an item`);
+  }
   return first;
 }
 

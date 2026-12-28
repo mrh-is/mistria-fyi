@@ -79,7 +79,9 @@ export class ToolbarState {
 
   /** Ends the search a navigation leaves behind, unless it was carried to the new page. */
   finishSearchAfterNavigation(): void {
-    if (!this.carriesSearch) this.closeSearch();
+    if (!this.carriesSearch) {
+      this.closeSearch();
+    }
     this.carriesSearch = false;
   }
 
@@ -129,12 +131,16 @@ export class ToolbarState {
   setSearchQuery(query: string): void {
     // Spaces alone aren't a search, so they can't keep filters paused with no notice on screen.
     this.searchQuery = query.trim() ? query : "";
-    if (!this.searchQuery) this.searchShowsAll = false;
+    if (!this.searchQuery) {
+      this.searchShowsAll = false;
+    }
   }
 
   /** Whether the filters show `source`. An arrow, since projections take it as a callback. */
   readonly showsSource = (source: Source): boolean => {
-    if (this.searchShowsAll || !this.isSourceFilterNarrowing) return true;
+    if (this.searchShowsAll || !this.isSourceFilterNarrowing) {
+      return true;
+    }
     const group = this.sourceFilters.find((filter) => filter.types.includes(source.type));
     return group === undefined || this.enabledSourceFilterIds.has(group.id);
   };
@@ -168,7 +174,9 @@ export class ToolbarState {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index; only the sorted array is stored.
     const filtersById = new Map<SourceFilterId, SourceFilter>();
     for (const filters of this.sourceFilterRegistrations.values()) {
-      for (const filter of filters) filtersById.set(filter.id, filter);
+      for (const filter of filters) {
+        filtersById.set(filter.id, filter);
+      }
     }
     // ID order keeps identity and change detection locale-independent; the panel sorts by label.
     const nextFilters = [...filtersById.values()].toSorted((a, b) => a.id.localeCompare(b.id));

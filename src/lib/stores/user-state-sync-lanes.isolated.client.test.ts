@@ -90,7 +90,9 @@ describe("starting a syncing lane", () => {
     let writes = 0;
     const setItem = storage.setItem.bind(storage);
     storage.setItem = (key, value) => {
-      if (key === PROGRESS_KEY) writes++;
+      if (key === PROGRESS_KEY) {
+        writes++;
+      }
       setItem(key, value);
     };
 

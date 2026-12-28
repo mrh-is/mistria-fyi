@@ -62,7 +62,9 @@ export function extractMount(
 
   const appearances: Mount["appearances"] = {};
   for (const [id, variant] of Object.entries(variants)) {
-    if (id === "default" || variant.acquirable !== false) continue;
+    if (id === "default" || variant.acquirable !== false) {
+      continue;
+    }
     const unlock = Object.hasOwn(MOUNT_APPEARANCE_UNLOCKS, id)
       ? MOUNT_APPEARANCE_UNLOCKS[id]
       : undefined;
@@ -85,7 +87,9 @@ export function extractMount(
       englishValue,
       id,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][appearanceId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][appearanceId] = values[locale];
+    }
   }
 
   const { perkLocaleNames, perks } = extractMountPerks(
@@ -189,7 +193,9 @@ function extractMountPerks(
       field: "name",
       id: perkId,
     });
-    for (const locale of LOCALE_CODES) perkLocaleNames[locale][perkId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      perkLocaleNames[locale][perkId] = values[locale];
+    }
   }
   return { perkLocaleNames, perks };
 }

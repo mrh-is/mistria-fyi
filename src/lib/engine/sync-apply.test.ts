@@ -89,7 +89,9 @@ function bundle(
   const all = Object.fromEntries(
     (Object.keys(progress()) as (keyof ProgressState)[]).map((key) => {
       const given = fields[key];
-      if (given === undefined) return [key, absent];
+      if (given === undefined) {
+        return [key, absent];
+      }
       const isField = typeof given === "object" && given !== null && "completeness" in given;
       return [key, isField ? given : field(given)];
     }),
@@ -104,12 +106,16 @@ function bundle(
 }
 
 function applied(outcome: SyncOutcome): SyncResult {
-  if (outcome.kind !== "applied") throw new Error(`Expected a result, got ${outcome.kind}`);
+  if (outcome.kind !== "applied") {
+    throw new Error(`Expected a result, got ${outcome.kind}`);
+  }
   return outcome.result;
 }
 
 function asked(outcome: SyncOutcome): SyncQuestion[] {
-  if (outcome.kind !== "ask") throw new Error("Expected questions");
+  if (outcome.kind !== "ask") {
+    throw new Error("Expected questions");
+  }
   return outcome.questions;
 }
 
@@ -122,8 +128,12 @@ function settle(
   const answers: Record<string, SyncAnswer> = {};
   for (let stage = 0; stage < 4; stage++) {
     const outcome = applySync(state, incoming, { answers, fresh: FRESH });
-    if (outcome.kind === "applied") return outcome.result;
-    for (const question of outcome.questions) answers[question.id] = answer(question);
+    if (outcome.kind === "applied") {
+      return outcome.result;
+    }
+    for (const question of outcome.questions) {
+      answers[question.id] = answer(question);
+    }
   }
   throw new Error("Questions never settled");
 }
@@ -1171,7 +1181,11 @@ describe("applySync: properties", () => {
       expect(lost.filter(([key]) => LEVEL_KEY.test(key))).toEqual([]);
       expect(lost.length).toBeLessThanOrEqual(REMOVAL_HANDFUL);
 
-      for (const { reason } of result.differences) if (reason) reasons.add(reason);
+      for (const { reason } of result.differences) {
+        if (reason) {
+          reasons.add(reason);
+        }
+      }
     }
 
     // The generated inputs reach every guardrail, so the property isn't vacuous.

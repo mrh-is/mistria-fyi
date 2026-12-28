@@ -21,9 +21,13 @@ const SCHEME = /^[a-z][\d+.a-z-]*:/iu;
 
 function isRawRoute(text: string): boolean {
   const trimmed = text.trim();
-  if (trimmed === "") return false;
+  if (trimmed === "") {
+    return false;
+  }
   // A fragment or query keeps the current, already-localized path.
-  if (trimmed.startsWith("#") || trimmed.startsWith("?")) return false;
+  if (trimmed.startsWith("#") || trimmed.startsWith("?")) {
+    return false;
+  }
   return !trimmed.startsWith("//") && !SCHEME.test(trimmed);
 }
 
@@ -54,7 +58,9 @@ function rawRouteIn(expression: Expression): string | undefined {
 
 function rawRouteInValue(value: AST.SvelteAttribute["value"]): string | undefined {
   const first = value.at(0);
-  if (first === undefined) return undefined;
+  if (first === undefined) {
+    return undefined;
+  }
   if (first.type === "SvelteLiteral") {
     return isRawRoute(first.value) ? first.value : undefined;
   }
@@ -77,11 +83,17 @@ const rule: Rule.RuleModule = {
       SvelteAttribute(listenerNode: Rule.Node) {
         // Widen first: narrowing an ESTree node to a Svelte node directly yields `never`.
         const node: { type: string } = listenerNode;
-        if (!isSvelteAttribute(node) || node.key.name !== "href") return;
+        if (!isSvelteAttribute(node) || node.key.name !== "href") {
+          return;
+        }
         const name = elementName(node);
-        if (name !== undefined && NON_NAVIGATION_ELEMENTS.has(name)) return;
+        if (name !== undefined && NON_NAVIGATION_ELEMENTS.has(name)) {
+          return;
+        }
         const route = rawRouteInValue(node.value);
-        if (route === undefined) return;
+        if (route === undefined) {
+          return;
+        }
         context.report({
           data: { route: JSON.stringify(route.trim()) },
           // svelte-eslint-parser nodes carry the `loc` and `range` ESLint reports need.

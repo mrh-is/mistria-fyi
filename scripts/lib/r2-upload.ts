@@ -186,11 +186,19 @@ async function remoteStatus(
     return "unreachable";
   }
   // Only a 404 proves the object is absent; a 403, 429, or 5xx says nothing about it.
-  if (response.status === 404) return "missing";
-  if (!response.ok) return "unreachable";
-  if (skipMode === "exists") return "current";
+  if (response.status === 404) {
+    return "missing";
+  }
+  if (!response.ok) {
+    return "unreachable";
+  }
+  if (skipMode === "exists") {
+    return "current";
+  }
   const etag = response.headers.get("etag")?.replaceAll('"', "");
-  if (!etag) return "unreachable";
+  if (!etag) {
+    return "unreachable";
+  }
   const md5 = createHash("md5")
     .update(await readFile(file))
     .digest("hex");
@@ -252,10 +260,14 @@ export async function findPendingUploads(
       tree.skipMode,
       io,
     );
-    if (status !== "current") pending.push({ key, status });
+    if (status !== "current") {
+      pending.push({ key, status });
+    }
   });
   return pending.toSorted((a, b) => {
-    if (a.key < b.key) return -1;
+    if (a.key < b.key) {
+      return -1;
+    }
     return a.key > b.key ? 1 : 0;
   });
 }
@@ -331,7 +343,9 @@ export async function r2UploadTree(
   const files = allFiles.filter((file) => file.endsWith(tree.extension));
   let failed = 0;
   await forEachPooled(files, options.parallel, async (file) => {
-    if (!(await uploadOne(file, tree, options, io))) failed += 1;
+    if (!(await uploadOne(file, tree, options, io))) {
+      failed += 1;
+    }
   });
   if (failed > 0) {
     io.logError("Some uploads failed; rerun to retry them.");

@@ -33,7 +33,9 @@ export default class SharedClientSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
     // oxlint-disable-next-line unicorn/no-array-sort -- Vitest's sequencer API names this method sort; it is not Array.sort.
     const ordered = await super.sort(files);
-    if (files.filter((file) => isSharedClient(file)).length < 2) return ordered;
+    if (files.filter((file) => isSharedClient(file)).length < 2) {
+      return ordered;
+    }
 
     const { root, sequence } = this.ctx.config;
     this.ctx.logger.log(`Shuffling shared client files with seed ${sequence.seed}`);

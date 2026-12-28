@@ -34,7 +34,9 @@ function setup(options: { animateLeaving?: boolean } = {}) {
   const done = new Set<string>();
   const hold = vi.fn();
   const toggle = vi.fn((id: string) => {
-    if (!done.delete(id)) done.add(id);
+    if (!done.delete(id)) {
+      done.add(id);
+    }
   });
   const checkOff = createCheckOff<string, string>({
     ...options,

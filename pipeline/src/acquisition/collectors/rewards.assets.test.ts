@@ -50,7 +50,9 @@ describe("letter acquisition — real assets", () => {
 
     expect(birthday?.type).toBe("letter");
 
-    if (birthday?.type !== "letter") throw new Error("Expected birthday letter source");
+    if (birthday?.type !== "letter") {
+      throw new Error("Expected birthday letter source");
+    }
 
     expect(birthday.trigger).toBe("birthday");
     expect(birthday.availability?.type).toBe("all");

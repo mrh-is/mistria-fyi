@@ -75,7 +75,9 @@ export function planManualImport(
   edits?: ManualImportEdits,
 ): ManualImportPlan {
   const captured = readImportSnapshot(before);
-  if (!captured) throw new Error("Invalid captured progress write");
+  if (!captured) {
+    throw new Error("Invalid captured progress write");
+  }
   const { confirmedFarm, day, metadata, playtime } = options;
   // The planner owns its decoded values. Merging them never mutates a caller's snapshot.
   const current = readImportSnapshot(stored);
@@ -83,12 +85,16 @@ export function planManualImport(
   const storedFarm = current?.lastImport?.identity ?? null;
   const incomingFarm = metadata?.identity ?? null;
   const question = manualFarmQuestion(capturedFarm, storedFarm, incomingFarm);
-  if (question && question.farm !== confirmedFarm) return question;
+  if (question && question.farm !== confirmedFarm) {
+    return question;
+  }
   const farmChanged =
     manualFarmsDiffer(capturedFarm, incomingFarm) || manualFarmsDiffer(storedFarm, incomingFarm);
 
   const result = applyAdditiveSave(captured.progress, captured.history, imported, playtime);
-  if (metadata) captured.lastImport = importMetadata(storedFarm ?? capturedFarm, metadata);
+  if (metadata) {
+    captured.lastImport = importMetadata(storedFarm ?? capturedFarm, metadata);
+  }
   const baseline = current && readImportSnapshot(base);
   const loaded = current
     ? mergeCapturedImport(
@@ -110,14 +116,20 @@ export function planManualImport(
   // A manual import chooses its lane in the same durable write as its progress.
   loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
   const json = serializeStoredProgress(loaded, loaded.local);
-  if (!edits) return { json, kind: "write", live: loaded, local: loaded.local, result };
+  if (!edits) {
+    return { json, kind: "write", live: loaded, local: loaded.local, result };
+  }
 
   // Later edits go to memory only. They remain eligible for the next auto-save.
   const live = readImportSnapshot(json);
-  if (!live) throw new Error("Invalid merged progress write");
+  if (!live) {
+    throw new Error("Invalid merged progress write");
+  }
   if (edits.progress) {
     const original = readImportSnapshot(before);
-    if (!original) throw new Error("Invalid captured progress write");
+    if (!original) {
+      throw new Error("Invalid captured progress write");
+    }
     const { history, progress } = edits.progress;
     rebaseProgressEdits(live.progress, original.progress, progress);
     const laterEdits = changedFacts(progressFacts(original.progress), progressFacts(progress));
@@ -150,12 +162,16 @@ function manualFarmQuestion(
     manualFarmsDiffer(stored, incoming);
   const unnumbered =
     incoming?.saveNumber === null && Boolean(captured?.saveNumber ?? stored?.saveNumber);
-  if (!different && !unnumbered) return undefined;
+  if (!different && !unnumbered) {
+    return undefined;
+  }
 
   return {
     farm: JSON.stringify(
       [captured, stored, incoming].map((identity) => {
-        if (!identity) return null;
+        if (!identity) {
+          return null;
+        }
         const { creationVersion: version, saveNumber } = identity;
         return [saveNumber, version && [version.major, version.minor, version.patch, version.pre]];
       }),
@@ -166,7 +182,9 @@ function manualFarmQuestion(
 }
 
 function manualFarmsDiffer(tracked: FarmIdentity | null, incoming: FarmIdentity | null): boolean {
-  if (!tracked || !incoming) return false;
+  if (!tracked || !incoming) {
+    return false;
+  }
   const match = compareFarms(tracked, incoming);
   return (
     match === "different" ||
@@ -200,7 +218,9 @@ function mergeCapturedImport(
   const storedFacts = progressFacts(stored.progress);
   mergeProgress(stored.progress, captured.progress);
   mergeRetainedProgress(stored.retained, captured.retained);
-  if (importedSave) stored.lastImport = captured.lastImport;
+  if (importedSave) {
+    stored.lastImport = captured.lastImport;
+  }
   const mergedFacts = progressFacts(stored.progress);
   const capturedFacts = progressFacts(captured.progress);
   const storedProvenance = stored.history.provenance;
@@ -300,10 +320,16 @@ function rebaseHistory(
     before.lastSavePlaytime !== after.lastSavePlaytime ||
     before.lastSaveUnordered !== after.lastSaveUnordered
   ) {
-    if (after.lastSavePlaytime === undefined) delete target.lastSavePlaytime;
-    else target.lastSavePlaytime = after.lastSavePlaytime;
-    if (after.lastSaveUnordered === undefined) delete target.lastSaveUnordered;
-    else target.lastSaveUnordered = after.lastSaveUnordered;
+    if (after.lastSavePlaytime === undefined) {
+      delete target.lastSavePlaytime;
+    } else {
+      target.lastSavePlaytime = after.lastSavePlaytime;
+    }
+    if (after.lastSaveUnordered === undefined) {
+      delete target.lastSaveUnordered;
+    } else {
+      target.lastSaveUnordered = after.lastSaveUnordered;
+    }
   }
 }
 
@@ -322,8 +348,11 @@ function rebaseImportEdits(
     if (record?.source === "manual" || record?.source === "inferred") {
       const rebased = { ...record };
       if (record.playtime === previous) {
-        if (playtime === undefined) delete rebased.playtime;
-        else rebased.playtime = playtime;
+        if (playtime === undefined) {
+          delete rebased.playtime;
+        } else {
+          rebased.playtime = playtime;
+        }
       }
       target.provenance[key] = rebased;
     }
@@ -338,10 +367,17 @@ function rebaseEntries<V>(
   keepTarget?: (key: string, entry: V) => boolean,
 ): void {
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    if (JSON.stringify(before[key]) === JSON.stringify(after[key])) continue;
-    if (Object.hasOwn(after, key) && keepTarget?.(key, after[key])) continue;
-    if (Object.hasOwn(after, key)) target[key] = after[key];
-    else Reflect.deleteProperty(target, key);
+    if (JSON.stringify(before[key]) === JSON.stringify(after[key])) {
+      continue;
+    }
+    if (Object.hasOwn(after, key) && keepTarget?.(key, after[key])) {
+      continue;
+    }
+    if (Object.hasOwn(after, key)) {
+      target[key] = after[key];
+    } else {
+      Reflect.deleteProperty(target, key);
+    }
   }
 }
 
@@ -382,13 +418,24 @@ function rebaseFields(
     const current = after[key];
     const destination = target[key];
     if (previous instanceof Set && current instanceof Set && destination instanceof Set) {
-      for (const value of previous) if (!current.has(value)) destination.delete(value);
-      for (const value of current) if (!previous.has(value)) destination.add(value);
+      for (const value of previous) {
+        if (!current.has(value)) {
+          destination.delete(value);
+        }
+      }
+      for (const value of current) {
+        if (!previous.has(value)) {
+          destination.add(value);
+        }
+      }
     } else if (isRecord(previous) && isRecord(current) && isRecord(destination)) {
       rebaseFields(destination, previous, current);
     } else if (previous !== current) {
-      if (Object.hasOwn(after, key)) target[key] = current;
-      else Reflect.deleteProperty(target, key);
+      if (Object.hasOwn(after, key)) {
+        target[key] = current;
+      } else {
+        Reflect.deleteProperty(target, key);
+      }
     }
   }
 }

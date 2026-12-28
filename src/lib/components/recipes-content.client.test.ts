@@ -45,12 +45,16 @@ function findRecipeItem(spoilered: boolean): ItemId {
       const recipeId = trackerData.items[itemIds[0]].sources.find(
         (source) => source.type === "recipe",
       )?.recipeId;
-      if (!recipeId) continue;
+      if (!recipeId) {
+        continue;
+      }
       const visible = isConditionVisible(
         trackerData.recipes[recipeId].visibility,
         userState.progressionState,
       );
-      if (visible !== spoilered) return itemIds[0];
+      if (visible !== spoilered) {
+        return itemIds[0];
+      }
     }
   }
   throw new Error(`Expected a ${spoilered ? "spoilered" : "visible"} recipe`);

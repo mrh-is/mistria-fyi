@@ -27,7 +27,9 @@
   // a visited card so the closing animation & subsequent opens reuse the same content.
   let hasExpanded = $state(false);
   $effect.pre(() => {
-    if (expanded) hasExpanded = true;
+    if (expanded) {
+      hasExpanded = true;
+    }
   });
 </script>
 

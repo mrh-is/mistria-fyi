@@ -29,7 +29,9 @@ export function* searchAlmanac({
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
   for (const row of projectAlmanac(projectionContext, { progressionState }).rows) {
-    if (!row.obtainable || row.spoilered) continue;
+    if (!row.obtainable || row.spoilered) {
+      continue;
+    }
     const [name, ...otherLocalizedNames] = getAlmanacEntryNames(row.entry, locale);
     const [englishName, ...otherEnglishNames] = getAlmanacEntryNames(row.entry, "en");
     const variant = getAlmanacEntryVariant(row.entry, locale);
@@ -62,7 +64,9 @@ export function* searchAnimals({
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
   for (const row of projectAnimals(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
+    if (row.spoilered) {
+      continue;
+    }
     switch (row.kind) {
       case "cosmetic": {
         const nameId = animalNameId(row.animalId, "cosmetics", row.cosmeticId);
@@ -87,15 +91,17 @@ export function* searchAnimals({
         };
         break;
       }
-      case "mountAppearance":
+      case "mountAppearance": {
         yield collectible(row.completed, "mount", row.id, `mount-appearance:${row.id}`, locale);
         break;
+      }
 
-      case "mountPerk":
+      case "mountPerk": {
         yield collectible(row.completed, "perks", row.id, `mount-perk:${row.id}`, locale);
         break;
+      }
 
-      case "petCosmetic":
+      case "petCosmetic": {
         yield collectible(
           row.completed,
           "pets/cosmetic_sets",
@@ -104,10 +110,12 @@ export function* searchAnimals({
           locale,
         );
         break;
+      }
 
-      case "petSkin":
+      case "petSkin": {
         yield collectible(row.completed, "pets/skins", row.id, `pet-skin:${row.id}`, locale);
         break;
+      }
 
       case "variant": {
         const nameId = animalNameId(row.animalId, "variants", row.variantId);
@@ -136,7 +144,9 @@ export function* searchCosmetics({
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
   for (const row of projectCosmetics(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
+    if (row.spoilered) {
+      continue;
+    }
     yield simple("cosmetics", row.id, row.completed, locale);
   }
 }
@@ -151,7 +161,9 @@ export function* searchMuseum({
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
   for (const row of projectMuseum(projectionContext, { progressionState }).rows) {
-    if (!row.obtainable || row.spoilered) continue;
+    if (!row.obtainable || row.spoilered) {
+      continue;
+    }
     const name = getName("items", row.id, locale);
     yield {
       englishName: getName("items", row.id, "en"),
@@ -175,7 +187,9 @@ export function* searchQuests({
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
   for (const row of projectQuests(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
+    if (row.spoilered) {
+      continue;
+    }
     yield simple("quests", row.id, row.completed, locale);
   }
 }
@@ -190,7 +204,9 @@ export function* searchRecipes({
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
   for (const row of projectRecipes(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
+    if (row.spoilered) {
+      continue;
+    }
     yield simple("recipes", row.id, row.completed, locale, recipeSprite(row.id));
   }
 }
@@ -201,7 +217,9 @@ export function* searchVillagers({
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
   for (const row of projectVillagers(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) continue;
+    if (row.spoilered) {
+      continue;
+    }
     yield simple("villagers", row.id, row.completed, locale);
   }
 }
@@ -241,7 +259,9 @@ function buildRecipeSprites(): ReadonlyMap<RecipeId, ItemId> {
   const sprites = new Map<RecipeId, ItemId>();
   for (const { recipes } of recipePlacements()) {
     for (const { itemId, recipeId } of recipes) {
-      if (!sprites.has(recipeId)) sprites.set(recipeId, itemId);
+      if (!sprites.has(recipeId)) {
+        sprites.set(recipeId, itemId);
+      }
     }
   }
   return sprites;

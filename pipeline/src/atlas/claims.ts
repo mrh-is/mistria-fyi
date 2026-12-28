@@ -61,20 +61,30 @@ export function referencesInSource(source: string): string[] {
   const file = ts.createSourceFile("module.ts", source, ts.ScriptTarget.Latest, true);
   const references = new Set<string>();
   const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      return;
+    }
     const path = fiddlePath(node);
     // Only the outermost access of a chain: `fiddle.dungeons.misc`, not also `fiddle.dungeons`.
-    if (path !== undefined && fiddlePath(node.parent) === undefined) references.add(path);
+    if (path !== undefined && fiddlePath(node.parent) === undefined) {
+      references.add(path);
+    }
     if (ts.isCallExpression(node)) {
       for (const [index, argument] of node.arguments.entries()) {
         const next = node.arguments.at(index + 1);
-        if (!isFiddle(argument) || next === undefined) continue;
+        if (!isFiddle(argument) || next === undefined) {
+          continue;
+        }
         const named = literalPath(next, PATH_SEGMENTS);
-        if (named !== undefined) references.add(named);
+        if (named !== undefined) {
+          references.add(named);
+        }
       }
     }
     const literal = literalPath(node, DOTTED_PATH);
-    if (literal !== undefined) references.add(literal);
+    if (literal !== undefined) {
+      references.add(literal);
+    }
     ts.forEachChild(node, visit);
   };
   visit(file);
@@ -83,7 +93,9 @@ export function referencesInSource(source: string): string[] {
 
 /** The dotted path an access chain on a `fiddle` value reaches, or undefined. */
 function fiddlePath(node: ts.Node | undefined): string | undefined {
-  if (node === undefined) return undefined;
+  if (node === undefined) {
+    return undefined;
+  }
   let name: string | undefined;
   if (ts.isPropertyAccessExpression(node)) {
     name = node.name.text;
@@ -92,7 +104,9 @@ function fiddlePath(node: ts.Node | undefined): string | undefined {
   } else {
     return undefined;
   }
-  if (isFiddle(node.expression)) return name;
+  if (isFiddle(node.expression)) {
+    return name;
+  }
   const base = fiddlePath(node.expression);
   return base === undefined ? undefined : `${base}.${name}`;
 }
@@ -109,10 +123,14 @@ function isFiddle(node: ts.Node): boolean {
 function literalPath(node: ts.Node, pattern: RegExp): string | undefined {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     const extension = node.text.slice(node.text.lastIndexOf(".") + 1);
-    if (!pattern.test(node.text) || FILE_EXTENSIONS.has(extension)) return undefined;
+    if (!pattern.test(node.text) || FILE_EXTENSIONS.has(extension)) {
+      return undefined;
+    }
     return node.text;
   }
-  if (ts.isTemplateExpression(node)) return TEMPLATE_HEAD.exec(node.head.text)?.[1];
+  if (ts.isTemplateExpression(node)) {
+    return TEMPLATE_HEAD.exec(node.head.text)?.[1];
+  }
   return undefined;
 }
 
@@ -124,9 +142,13 @@ export function scanPipelineReferences(srcDir: string): PipelineReference[] {
   const references: PipelineReference[] = [];
   const entries = readdirSync(srcDir, { recursive: true, withFileTypes: true });
   for (const entry of entries) {
-    if (!entry.isFile() || !isScannedModule(entry.name)) continue;
+    if (!entry.isFile() || !isScannedModule(entry.name)) {
+      continue;
+    }
     const module = toPosixPath(relative(srcDir, join(entry.parentPath, entry.name)));
-    if (module.startsWith("atlas/")) continue;
+    if (module.startsWith("atlas/")) {
+      continue;
+    }
     const source = readFileSync(join(entry.parentPath, entry.name), "utf8");
     for (const reference of referencesInSource(source)) {
       references.push({ module, reference });

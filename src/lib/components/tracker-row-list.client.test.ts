@@ -35,7 +35,9 @@ async function runFrames(): Promise<void> {
   while (queuedFrames.length > 0) {
     const frames = queuedFrames;
     queuedFrames = [];
-    for (const onFrame of frames) onFrame(performance.now());
+    for (const onFrame of frames) {
+      onFrame(performance.now());
+    }
     // oxlint-disable-next-line no-await-in-loop -- each frame must flush before the next runs
     await tick();
   }

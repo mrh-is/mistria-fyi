@@ -35,7 +35,9 @@ describe("prerender entries", () => {
   });
 
   it("never lists an unprefixed page, which would prerender a locale redirect", () => {
-    for (const route of PRERENDERED_ROUTES) expect(PRERENDER_ENTRIES).not.toContain(route || "/");
+    for (const route of PRERENDERED_ROUTES) {
+      expect(PRERENDER_ENTRIES).not.toContain(route || "/");
+    }
   });
 
   it("keeps the sitemap, which is prerendered outside the locale prefixes", () => {

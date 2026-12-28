@@ -219,7 +219,9 @@ describe("TrackerRow reportable metadata", () => {
 
     expect(stationaryControl).toBeTruthy();
 
-    if (!stationaryControl) throw new Error("Expected stationary source control");
+    if (!stationaryControl) {
+      throw new Error("Expected stationary source control");
+    }
     await fireEvent.click(stationaryControl);
 
     expect(sourceButton.getAttribute("aria-expanded")).toBe("false");

@@ -72,7 +72,9 @@ test.describe("stateful accessibility", () => {
       const surface = element
         .closest("[data-tracker-row]")
         ?.querySelector(".tracker-paper__surface");
-      if (!surface) throw new Error("Villager result has no paper surface");
+      if (!surface) {
+        throw new Error("Villager result has no paper surface");
+      }
       const style = getComputedStyle(surface);
       return {
         borderStart: style.borderBlockStartWidth,
@@ -111,7 +113,9 @@ test.describe("stateful accessibility", () => {
     await expect(spoiler).toBeVisible();
     const spoilerText = await spoiler.textContent();
     const spoilerName = spoilerText?.trim();
-    if (!spoilerName) throw new Error("Spoiler control had no searchable item name");
+    if (!spoilerName) {
+      throw new Error("Spoiler control had no searchable item name");
+    }
     await openSearch(page, spoilerName);
     await expect(page.getByRole("button", { name: "Reveal spoiler" })).toHaveCount(0);
     await analyzeAccessibility(

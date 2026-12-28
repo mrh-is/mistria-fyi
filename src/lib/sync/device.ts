@@ -48,9 +48,15 @@ export function detectDevice(signals: DeviceSignals): DeviceTraits {
 }
 
 function iosBrowserName(userAgent: string): string {
-  if (userAgent.includes("CriOS")) return "Chrome";
-  if (userAgent.includes("FxiOS")) return "Firefox";
-  if (userAgent.includes("EdgiOS")) return "Edge";
+  if (userAgent.includes("CriOS")) {
+    return "Chrome";
+  }
+  if (userAgent.includes("FxiOS")) {
+    return "Firefox";
+  }
+  if (userAgent.includes("EdgiOS")) {
+    return "Edge";
+  }
   return "Safari";
 }
 

@@ -31,7 +31,9 @@ export async function summarizeFailureContext(options: {
     const failures = current.jobs.filter(
       ({ conclusion, name }) => conclusion === "failure" && name !== "CI passed",
     );
-    if (failures.length === 0) return "";
+    if (failures.length === 0) {
+      return "";
+    }
     const runs = JSON.parse(
       await run("gh", [
         "run",
@@ -54,7 +56,9 @@ export async function summarizeFailureContext(options: {
     ) as MainRun[];
     // gh lists newest first. Never reach past a green run to find an older matching failure.
     const main = runs.find(({ conclusion }) => conclusion !== "cancelled");
-    if (main?.conclusion !== "failure") return "";
+    if (main?.conclusion !== "failure") {
+      return "";
+    }
     const baseline = JSON.parse(
       await run("gh", [
         "run",
@@ -70,7 +74,9 @@ export async function summarizeFailureContext(options: {
       baseline.jobs.filter(({ conclusion }) => conclusion === "failure").map(({ name }) => name),
     );
     const matches = failures.filter(({ name }) => failedOnMain.has(name));
-    if (matches.length === 0) return "";
+    if (matches.length === 0) {
+      return "";
+    }
     return [
       "## Shared CI failures",
       "",

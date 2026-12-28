@@ -20,7 +20,9 @@ function mount() {
 
 function required(panel: HTMLElement, selector: string): HTMLElement {
   const element = panel.querySelector<HTMLElement>(selector);
-  if (!element) throw new Error(`Missing fixture ${selector}`);
+  if (!element) {
+    throw new Error(`Missing fixture ${selector}`);
+  }
   return element;
 }
 

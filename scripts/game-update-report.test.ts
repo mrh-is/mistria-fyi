@@ -62,7 +62,9 @@ function data(overrides: Record<string, unknown> = {}): Record<string, unknown> 
 
 function row(comparison: ReturnType<typeof compareData>, name: string) {
   const found = comparison.domains.find((domain) => domain.name === name);
-  if (!found) throw new Error(`No domain ${name}`);
+  if (!found) {
+    throw new Error(`No domain ${name}`);
+  }
   return found;
 }
 
@@ -70,8 +72,12 @@ describe("domains", () => {
   it("covers every top-level key of the tracker data contract by naming real domains", () => {
     const names = new Set(DOMAINS.map(({ name }) => name));
     for (const covered of Object.values(COVERAGE)) {
-      if (covered === "none") continue;
-      for (const name of covered) expect(names, name).toContain(name);
+      if (covered === "none") {
+        continue;
+      }
+      for (const name of covered) {
+        expect(names, name).toContain(name);
+      }
     }
     const claimed = Object.values(COVERAGE).flatMap((value) => (value === "none" ? [] : value));
 
@@ -429,7 +435,9 @@ describe("command line", () => {
     const server = createServer((request, response) => {
       const known = present.has(new URL(request.url ?? "/", "http://x").pathname);
       response.statusCode = known ? 200 : 404;
-      if (known) response.setHeader("etag", `"${md5("pixels")}"`);
+      if (known) {
+        response.setHeader("etag", `"${md5("pixels")}"`);
+      }
       response.end();
     });
     server.listen(0, "127.0.0.1");

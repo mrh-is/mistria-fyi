@@ -82,7 +82,9 @@ describe("MountAppearancesSection", () => {
   });
 
   it("keeps a finished subsection beside an unfinished one", async () => {
-    for (const id of recordKeys(trackerData.mount.appearances)) userState.toggleMountAppearance(id);
+    for (const id of recordKeys(trackerData.mount.appearances)) {
+      userState.toggleMountAppearance(id);
+    }
     await openMountSection();
 
     expect(screen.getByRole("button", { name: "Perks, 0 of 3 completed" })).toBeTruthy();

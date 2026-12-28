@@ -191,7 +191,9 @@ export function assembleTrackerData(
   );
   for (const [questId, level] of extractTownRankQuestLevels(fiddle, townRanks)) {
     const quest = quests.story[questId];
-    if (!quest) throw new Error(`Town rank quest "${questId}" is absent from the story registry`);
+    if (!quest) {
+      throw new Error(`Town rank quest "${questId}" is absent from the story registry`);
+    }
     quest.townRankLevel = level;
   }
   const {
@@ -283,7 +285,9 @@ export function assembleTrackerData(
   // Attach sources to animal cosmetics
   for (const { animalId, cosmeticId, sources } of animalCosmeticSources.animalCosmeticEntries()) {
     const cosmetic = animalDrafts[animalId]?.cosmetics[cosmeticId];
-    if (!cosmetic) continue;
+    if (!cosmetic) {
+      continue;
+    }
     cosmetic.sources = [...cosmetic.sources, ...sources];
   }
 
@@ -325,7 +329,9 @@ export function assembleTrackerData(
   const recipeStations = assignRecipeStations(fiddle, recipeMemberItems);
   const recipes = recordMap(finalizeSources("recipes", recipeDrafts), (recipe, recipeId) => {
     const stationId = recipeStations.get(recipeId);
-    if (!stationId) throw new Error(`Missing crafting station for ${recipeId}`);
+    if (!stationId) {
+      throw new Error(`Missing crafting station for ${recipeId}`);
+    }
     return { ...recipe, stationId };
   });
   const animals = recordMap(animalDrafts, (animal, animalId) => ({

@@ -215,7 +215,9 @@ export default defineConfig(({ command }) => ({
     {
       apply: "serve",
       configEnvironment(name) {
-        if (name !== "ssr") return;
+        if (name !== "ssr") {
+          return;
+        }
         // Cloudflare enables automatic discovery. Pre-bundling newly discovered dependencies
         // can split SvelteKit's request store and Svelte's component context across copies (#751).
         return { optimizeDeps: { noDiscovery: true } };

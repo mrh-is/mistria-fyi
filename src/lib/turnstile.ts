@@ -23,7 +23,9 @@ function loadScript(): Promise<void> {
     };
     // The global decides, not `load`: an earlier attempt's script can still arrive during this one.
     const finishIfReady = (): void => {
-      if (!globalThis.turnstile) return;
+      if (!globalThis.turnstile) {
+        return;
+      }
       stop();
       resolve();
     };
@@ -51,7 +53,9 @@ async function download(): Promise<void> {
 }
 
 export function ensureTurnstileScript(): Promise<void> {
-  if (globalThis.turnstile) return Promise.resolve();
+  if (globalThis.turnstile) {
+    return Promise.resolve();
+  }
   loading ??= download();
   return loading;
 }

@@ -66,7 +66,9 @@ it("confirms a spoilered quest and undoes its completion and recipe reward", asy
   );
 
   const undo = vi.mocked(showQuestToast).mock.lastCall?.[4];
-  if (!undo) throw new Error("Expected the completion toast’s undo callback");
+  if (!undo) {
+    throw new Error("Expected the completion toast’s undo callback");
+  }
   undo();
 
   expect(userState.state.progress.questStates[questId]).toBe("obtained");

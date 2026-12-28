@@ -22,7 +22,9 @@ export function parseCliOptions(args: readonly string[]): CliOptions {
   };
   const seen = new Set<string>();
   for (const arg of args) {
-    if (arg === "--") continue;
+    if (arg === "--") {
+      continue;
+    }
     if (!arg.startsWith("-")) {
       if (options.assetsDir !== undefined) {
         throw new Error("Pass at most one assets directory.");
@@ -31,40 +33,61 @@ export function parseCliOptions(args: readonly string[]): CliOptions {
       continue;
     }
     const [name, value] = arg.split("=", 2);
-    if (seen.has(name)) throw new Error(`Duplicate option: ${name}`);
+    if (seen.has(name)) {
+      throw new Error(`Duplicate option: ${name}`);
+    }
     seen.add(name);
     switch (name) {
-      case "--help":
-        if (value !== undefined) throw new Error(`Unknown option: ${arg}`);
+      case "--help": {
+        if (value !== undefined) {
+          throw new Error(`Unknown option: ${arg}`);
+        }
         options.help = true;
         break;
-      case "--parse-only":
-        if (value !== undefined) throw new Error(`Unknown option: ${arg}`);
+      }
+      case "--parse-only": {
+        if (value !== undefined) {
+          throw new Error(`Unknown option: ${arg}`);
+        }
         options.parseOnly = true;
         break;
-      case "--parse-profile":
+      }
+      case "--parse-profile": {
         if (value !== "canonical") {
           throw new Error(`Unknown parse profile: ${value ?? "(missing)"}`);
         }
         options.parseProfile = value;
         break;
-      case "--sprites":
-        if (value !== undefined) throw new Error(`Unknown option: ${arg}`);
+      }
+      case "--sprites": {
+        if (value !== undefined) {
+          throw new Error(`Unknown option: ${arg}`);
+        }
         options.sprites = true;
         break;
-      case "--version":
-        if (!value) throw new Error("Pass --version=X.Y.Z or --version=current.");
+      }
+      case "--version": {
+        if (!value) {
+          throw new Error("Pass --version=X.Y.Z or --version=current.");
+        }
         options.version = value === "current" ? CURRENT_GAME_VERSION : value;
         break;
-      case "--villager-sprites-only":
-        if (value !== undefined) throw new Error(`Unknown option: ${arg}`);
+      }
+      case "--villager-sprites-only": {
+        if (value !== undefined) {
+          throw new Error(`Unknown option: ${arg}`);
+        }
         options.villagerSpritesOnly = true;
         break;
-      default:
+      }
+      default: {
         throw new Error(`Unknown option: ${arg}`);
+      }
     }
   }
-  if (options.help) return options;
+  if (options.help) {
+    return options;
+  }
   if (options.parseProfile && !options.parseOnly) {
     throw new Error("--parse-profile requires --parse-only.");
   }

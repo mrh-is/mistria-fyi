@@ -23,8 +23,12 @@ export function defaultSteamAssetsDir(
   platform: NodeJS.Platform = process.platform,
   home = homedir(),
 ): string | undefined {
-  if (platform === "win32") return DEFAULT_WINDOWS_STEAM_ASSETS_DIR;
-  if (platform === "darwin") return defaultMacSteamAssetsDir(home);
+  if (platform === "win32") {
+    return DEFAULT_WINDOWS_STEAM_ASSETS_DIR;
+  }
+  if (platform === "darwin") {
+    return defaultMacSteamAssetsDir(home);
+  }
   return undefined;
 }
 
@@ -46,15 +50,21 @@ export function readInstalledGameVersion(
   assetsZipPath: string | undefined,
   platform: NodeJS.Platform = process.platform,
 ): string | undefined {
-  if (!assetsZipPath) return undefined;
+  if (!assetsZipPath) {
+    return undefined;
+  }
   if (platform === "darwin") {
     // `assets.zip` sits in `<app>/Contents/Resources`, beside `<app>/Contents/Info.plist`.
     const plistPath = join(dirname(assetsZipPath), "..", "Info.plist");
     return existsSync(plistPath) ? readBundleVersion(readFileSync(plistPath, "utf8")) : undefined;
   }
-  if (platform !== "win32") return undefined;
+  if (platform !== "win32") {
+    return undefined;
+  }
   const executablePath = join(dirname(assetsZipPath), "FieldsOfMistria.exe");
-  if (!existsSync(executablePath)) return undefined;
+  if (!existsSync(executablePath)) {
+    return undefined;
+  }
   // PowerShell single-quoted strings escape a quote by doubling it.
   const quotedPath = executablePath.replaceAll("'", "''");
   const version = execFileSync(
@@ -89,9 +99,13 @@ export function resolveAssetsZipPath(assetsDir: string): string | undefined {
  */
 export function resolveSpriteArchivePath(assetsDir: string, version: string): string | undefined {
   const beside = resolveAssetsZipPath(assetsDir);
-  if (beside) return beside;
+  if (beside) {
+    return beside;
+  }
   const installDir = defaultSteamAssetsDir();
-  if (!installDir) return undefined;
+  if (!installDir) {
+    return undefined;
+  }
   const installed = resolve(installDir, "assets.zip");
   return existsSync(installed) && readInstalledGameVersion(installed) === version
     ? installed

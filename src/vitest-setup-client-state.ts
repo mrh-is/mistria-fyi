@@ -65,5 +65,7 @@ aroundEach(async (runTest) => {
   }
   // Save import & backup restore release their reload holds when unmounted. This check follows the
   // `finally` so a failing test keeps its own error, and the reset keeps the next test unaffected.
-  if (holdLeaked) throw new Error("A client test left an app update hold active");
+  if (holdLeaked) {
+    throw new Error("A client test left an app update hold active");
+  }
 });

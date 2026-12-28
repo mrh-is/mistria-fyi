@@ -24,7 +24,9 @@
 
   async function select(locale: LocaleCode): Promise<void> {
     unavailableLocale = null;
-    if (!(await localePreference.select(locale))) unavailableLocale = locale;
+    if (!(await localePreference.select(locale))) {
+      unavailableLocale = locale;
+    }
   }
 </script>
 

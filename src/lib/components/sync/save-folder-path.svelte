@@ -29,7 +29,9 @@
   }
 
   function handleCopyEvent(): void {
-    if (pathEl && copiedFromPath(document.getSelection(), pathEl)) copied = true;
+    if (pathEl && copiedFromPath(document.getSelection(), pathEl)) {
+      copied = true;
+    }
   }
 </script>
 

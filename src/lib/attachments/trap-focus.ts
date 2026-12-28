@@ -13,7 +13,9 @@ function canFocus(element: HTMLElement): boolean {
   }
   for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
     const style = getComputedStyle(ancestor);
-    if (style.display === "none" || style.visibility === "hidden") return false;
+    if (style.display === "none" || style.visibility === "hidden") {
+      return false;
+    }
   }
   return true;
 }
@@ -23,13 +25,17 @@ export function trapFocus(onClose: () => void): Attachment<HTMLElement> {
   return (element) => {
     traps.push(element);
     function handleKeydown(event: KeyboardEvent): void {
-      if (event.defaultPrevented || traps.at(-1) !== element) return;
+      if (event.defaultPrevented || traps.at(-1) !== element) {
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
         return;
       }
-      if (event.key !== "Tab") return;
+      if (event.key !== "Tab") {
+        return;
+      }
       const activeElement = document.activeElement;
       // A modal dialog opened over the panel, like a tag dialog, contains its own focus.
       if (
@@ -60,7 +66,9 @@ export function trapFocus(onClose: () => void): Attachment<HTMLElement> {
     return () => {
       globalThis.removeEventListener("keydown", handleKeydown);
       const index = traps.indexOf(element);
-      if (index !== -1) traps.splice(index, 1);
+      if (index !== -1) {
+        traps.splice(index, 1);
+      }
     };
   };
 }

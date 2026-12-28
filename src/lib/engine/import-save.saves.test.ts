@@ -38,7 +38,9 @@ async function readSave(name: string, version = trackerData.version): Promise<Sa
 }
 
 function confirmedValue<T>(observation: GameObservation<T>): T {
-  if (observation.status !== "confirmed") throw new Error("Game observation is still pending");
+  if (observation.status !== "confirmed") {
+    throw new Error("Game observation is still pending");
+  }
 
   expect(observation.source.observer.trim()).not.toBe("");
   expect(observation.source.observedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
@@ -89,13 +91,19 @@ describe.each(SAVE_OBSERVATIONS)(
             recordValues(sets).flatMap(({ items }) => items),
           ),
         );
-        for (const id of [...donated, ...notDonated]) expect(knownItems).toContain(id);
+        for (const id of [...donated, ...notDonated]) {
+          expect(knownItems).toContain(id);
+        }
         const { museum } = extractSave(bundle).fields;
 
         expect(museum.completeness).toBe("complete");
 
-        for (const id of donated) expect(museum.value).toContain(id);
-        for (const id of notDonated) expect(museum.value).not.toContain(id);
+        for (const id of donated) {
+          expect(museum.value).toContain(id);
+        }
+        for (const id of notDonated) {
+          expect(museum.value).not.toContain(id);
+        }
       },
     );
 
@@ -253,7 +261,9 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
         explicit === true
       );
     });
-    for (const [id] of reachedQuests) expect(completed.questStates?.[id], id).toBe("completed");
+    for (const [id] of reachedQuests) {
+      expect(completed.questStates?.[id], id).toBe("completed");
+    }
   });
 
   it("retains the creation version & playtime that identify it", () => {
@@ -284,7 +294,9 @@ it("recovers the nine rank quests in the reported late-game save", async () => {
 
   expect(rankIds).toHaveLength(9);
 
-  for (const id of rankIds) expect(completed.questStates?.[id], id).toBe("completed");
+  for (const id of rankIds) {
+    expect(completed.questStates?.[id], id).toBe("completed");
+  }
 });
 
 it("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
@@ -336,7 +348,9 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
 
   expect(outcome.kind).toBe("ask");
 
-  if (outcome.kind !== "ask") throw new Error("Expected the many-removals warning");
+  if (outcome.kind !== "ask") {
+    throw new Error("Expected the many-removals warning");
+  }
 
   expect(outcome.questions).toHaveLength(1);
 
@@ -344,7 +358,9 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
 
   expect(question).toMatchObject({ field: "household", kind: "facts", reason: "many-removals" });
 
-  if (question.kind !== "facts") throw new Error("Expected a household fact question");
+  if (question.kind !== "facts") {
+    throw new Error("Expected a household fact question");
+  }
 
   // Seven inferred friendships change laterally, four friendships are added, & break-ups change.
   expect(question.differences).toHaveLength(12);
@@ -364,7 +380,9 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
 
     expect(settled.kind).toBe("applied");
 
-    if (settled.kind !== "applied") throw new Error("The household answer did not settle");
+    if (settled.kind !== "applied") {
+      throw new Error("The household answer did not settle");
+    }
 
     expect(settled.result.state.progress.villagerRelationships).toEqual(
       answer === "keep"
@@ -416,7 +434,9 @@ describe("fields mutated from a real save", () => {
   it("leaves a malformed field unknown with no value", () => {
     const { fields } = extractSave(
       mutated(bundle, (copy) => {
-        if (copy.gamedata) copy.gamedata.museum_progress = "all of it";
+        if (copy.gamedata) {
+          copy.gamedata.museum_progress = "all of it";
+        }
       }),
     );
 
@@ -439,7 +459,9 @@ describe("fields mutated from a real save", () => {
     expect(switchedOff.length).toBeGreaterThan(0);
 
     const imported = extractSave(bundle).fields.unlockedPerks.value ?? new Set();
-    for (const id of switchedOff) expect(imported.has(id as never), id).toBe(true);
+    for (const id of switchedOff) {
+      expect(imported.has(id as never), id).toBe(true);
+    }
   });
 
   it("marks a field with a renamed ID unknown but keeps its other values", () => {
@@ -471,7 +493,9 @@ describe("fields mutated from a real save", () => {
     const { fields } = extractSave(
       mutated(bundle, (copy) => {
         const lists = copy.player?.animal_variant_unlocks as Record<string, unknown>;
-        if (renamedKey) lists[renamedKey] = lists.horse;
+        if (renamedKey) {
+          lists[renamedKey] = lists.horse;
+        }
         delete lists.horse;
       }),
     );

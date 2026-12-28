@@ -30,7 +30,9 @@ function localeFontRoles(locale: string): Map<string, string> {
   const roles = new Map<string, string>();
   const blocks = appCss.matchAll(/((?:html:lang\([\w-]+\),?\s*)+)\{([^}]*)\}/gu);
   for (const [, selectors, body] of blocks) {
-    if (!selectors.includes(`html:lang(${locale})`)) continue;
+    if (!selectors.includes(`html:lang(${locale})`)) {
+      continue;
+    }
     for (const [, role, value] of body.matchAll(/--font-([\w-]+):\s*([^;]+);/gu)) {
       roles.set(role, value);
     }
@@ -53,9 +55,13 @@ describe("locale font stacks", () => {
   it.each(FONT_LOCALES)("%s only names families its generated stylesheet declares", (locale) => {
     const declared = declaredFamilies(locale);
     for (const [role, stack] of localeFontRoles(locale)) {
-      if (!FONT_ROLES.includes(role as (typeof FONT_ROLES)[number])) continue;
+      if (!FONT_ROLES.includes(role as (typeof FONT_ROLES)[number])) {
+        continue;
+      }
       for (const [, family] of stack.matchAll(/"([^"]+)"/gu)) {
-        if (BASE_FAMILIES.has(family)) continue;
+        if (BASE_FAMILIES.has(family)) {
+          continue;
+        }
 
         expect(declared.has(family), `${family} in --font-${role} for ${locale}`).toBe(true);
       }

@@ -20,7 +20,9 @@ export function localeNameChunks(manifest: Manifest): Record<string, string[]> {
   const chunks: Record<string, Set<string>> = {};
   for (const [source, chunk] of Object.entries(manifest)) {
     const locale = (LOCALE_NAME_SOURCE.exec(source) ?? WUCHALE_CATALOG_SOURCE.exec(source))?.[1];
-    if (locale === undefined) continue;
+    if (locale === undefined) {
+      continue;
+    }
     (chunks[locale] ??= new Set()).add(`/${chunk.file}`);
   }
   if (Object.keys(chunks).length === 0) {

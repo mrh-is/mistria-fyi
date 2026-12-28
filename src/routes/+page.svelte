@@ -26,7 +26,9 @@
     const _query = toolbarState.searchQuery;
     // Reset scroll on a locale navigation, even when the query carries over.
     const _locale = data.locale;
-    if (content) content.scrollTop = 0;
+    if (content) {
+      content.scrollTop = 0;
+    }
   });
 
   let allProgress = $derived(getAllProgress(userState.progressContext));

@@ -12,7 +12,9 @@ export function registerSourceFilters(
 ): void {
   // Everything keeps its outstanding copy mounted. It owns this registration even when empty;
   // removing the completed copy must not unregister the outstanding copy's toolbar controls.
-  if (getCompletionScope()?.completed) return;
+  if (getCompletionScope()?.completed) {
+    return;
+  }
   $effect(() => {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Rebuilt on every run and read only within it.
     const sourceTypes = new Set<Source["type"]>();

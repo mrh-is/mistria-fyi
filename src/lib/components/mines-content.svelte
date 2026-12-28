@@ -67,7 +67,9 @@
     const floor = userState.state.progress.mineFloor;
     let biome = trackerData.mines.biomes[0];
     for (const b of trackerData.mines.biomes) {
-      if (b.floors.start <= floor) biome = b;
+      if (b.floors.start <= floor) {
+        biome = b;
+      }
     }
     return biome;
   });

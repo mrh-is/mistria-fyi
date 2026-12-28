@@ -72,7 +72,9 @@ abstract class SourceAccumulator<TargetId extends string> {
 }
 
 function sortedSources(sources: Map<string, Source> | undefined): Source[] {
-  if (!sources) return [];
+  if (!sources) {
+    return [];
+  }
   return [...sources.entries()]
     .map(([, source]) => source)
     .toSorted(
@@ -159,7 +161,9 @@ export function getSourceProvenance(
   validationFieldPath: string,
 ): SourceProvenance | undefined {
   const provenanceByTarget = provenanceBySource.get(source);
-  if (!provenanceByTarget) return undefined;
+  if (!provenanceByTarget) {
+    return undefined;
+  }
   return [...provenanceByTarget.entries()]
     .filter(
       ([targetPath]) =>
@@ -169,7 +173,9 @@ export function getSourceProvenance(
 }
 
 function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((entry) => stableJson(entry)).join(",")}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map((entry) => stableJson(entry)).join(",")}]`;
+  }
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     const entries = Object.keys(record)

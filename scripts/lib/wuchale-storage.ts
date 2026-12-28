@@ -18,7 +18,9 @@ export function partitionedStorage(
     const files = shards.map((shard) => path.join(directory, `${shard}.json`));
     const identity = (item: Item) => {
       const source = item.translations.get(sourceLocale);
-      if (!source?.length) throw new Error(`Missing source message in ${directory}`);
+      if (!source?.length) {
+        throw new Error(`Missing source message in ${directory}`);
+      }
       return getKey(source, item.context);
     };
     return {
@@ -33,7 +35,9 @@ export function partitionedStorage(
           for (const row of rows) {
             const item = { ...row, translations: new Map(Object.entries(row.translations)) };
             const id = identity(item);
-            if (items.has(id)) throw new Error(`Duplicate catalog entry in ${file}: ${id}`);
+            if (items.has(id)) {
+              throw new Error(`Duplicate catalog entry in ${file}: ${id}`);
+            }
             if (file !== path.join(directory, `${shardFor(item)}.json`)) {
               throw new Error(`Catalog entry is in the wrong shard: ${id}`);
             }
@@ -56,7 +60,9 @@ export function partitionedStorage(
           shards.map(async (shard, index) => {
             const file = files[index];
             const content = `${JSON.stringify(partitions.get(shard), null, 2)}\n`;
-            if ((await fs.read(file)) !== content) await fs.write(file, content);
+            if ((await fs.read(file)) !== content) {
+              await fs.write(file, content);
+            }
           }),
         );
       },

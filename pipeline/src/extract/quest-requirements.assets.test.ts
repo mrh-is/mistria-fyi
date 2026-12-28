@@ -20,7 +20,9 @@ describe("quest requirements — real assets", () => {
     expect(all.length).toBeGreaterThan(200);
 
     // Unconstrained starts are omitted, so the stored conditions never contain a bare "always".
-    for (const quest of all) expect(quest.startCondition?.type).not.toBe("always");
+    for (const quest of all) {
+      expect(quest.startCondition?.type).not.toBe("always");
+    }
 
     expect(quests.fetch["request_for_berries" as QuestId].startCondition).toEqual({
       type: "season",
@@ -38,7 +40,9 @@ describe("quest requirements — real assets", () => {
 
     expect(mill?.type).toBe("all");
 
-    if (mill?.type !== "all") throw new Error("Missing mill start gates");
+    if (mill?.type !== "all") {
+      throw new Error("Missing mill start gates");
+    }
 
     expect(mill.conditions).toContainEqual({
       type: "quest",

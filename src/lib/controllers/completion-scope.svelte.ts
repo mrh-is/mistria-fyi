@@ -58,7 +58,9 @@ export function registerCompletionSection(
   let wasVisible = untrack(() => visible);
   let restoreFocus: (() => Promise<void>) | undefined;
   $effect(() => {
-    if (!scope) return;
+    if (!scope) {
+      return;
+    }
     const next = complete();
     const progress = userState.state.progress;
     // Loaded or restored progress replaces the whole object. Nobody toggled anything, so nothing waits.
@@ -67,7 +69,9 @@ export function registerCompletionSection(
       settledComplete = next;
       return;
     }
-    if (next === untrack(() => settledComplete)) return;
+    if (next === untrack(() => settledComplete)) {
+      return;
+    }
     const timer = setTimeout(() => {
       settledComplete = next;
     }, ROW_LEAVE_MS);
@@ -76,18 +80,26 @@ export function registerCompletionSection(
     };
   });
   $effect.pre(() => {
-    if (wasVisible && !visible) restoreFocus = captureFocusFallback();
+    if (wasVisible && !visible) {
+      restoreFocus = captureFocusFallback();
+    }
     wasVisible = visible;
   });
   $effect(() => {
     // Focus moves only after the row hides; reading `visible` also reruns this after each change.
-    if (visible) return;
+    if (visible) {
+      return;
+    }
     const restore = restoreFocus;
     restoreFocus = undefined;
-    if (restore) void restore();
+    if (restore) {
+      void restore();
+    }
   });
   $effect(() => {
-    if (!scope || !enabled()) return;
+    if (!scope || !enabled()) {
+      return;
+    }
     const matches = visible;
     untrack(() => scope.sections.set(key, matches));
     return () => {

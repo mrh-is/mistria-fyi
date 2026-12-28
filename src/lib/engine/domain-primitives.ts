@@ -35,7 +35,9 @@ export function emptyMergeCounts(): MergeCounts {
 
 /** The next state when cycling a quest: none, obtained, completed, then back to none. */
 export function nextQuestState(current: QuestState): QuestState {
-  if (current === "none") return "obtained";
+  if (current === "none") {
+    return "obtained";
+  }
   return current === "obtained" ? "completed" : "none";
 }
 

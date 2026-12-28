@@ -142,7 +142,9 @@
   }
 
   function renderTurnstile(container: HTMLDivElement): void {
-    if (!globalThis.turnstile || !container.isConnected) return;
+    if (!globalThis.turnstile || !container.isConnected) {
+      return;
+    }
     if (turnstileWidgetId !== undefined) {
       globalThis.turnstile.remove(turnstileWidgetId);
     }
@@ -229,21 +231,27 @@
     returningFromPicker = false;
     if (!returning) {
       void afterTick(() => {
-        if (generation === focusGeneration && visible) element.focus();
+        if (generation === focusGeneration && visible) {
+          element.focus();
+        }
       });
     }
     return () => {
       const closingGeneration = ++focusGeneration;
       // Read live props after the outgoing block's snapshot has been released.
       void afterTick(() => {
-        if (closingGeneration !== focusGeneration || open) return;
+        if (closingGeneration !== focusGeneration || open) {
+          return;
+        }
         messageTouched = false;
         emailTouched = false;
         submitShake = false;
         clearTimeout(shakeTimer);
         const focusTarget = opener;
         opener = null;
-        if (restoreFocus && focusTarget?.isConnected) focusTarget.focus();
+        if (restoreFocus && focusTarget?.isConnected) {
+          focusTarget.focus();
+        }
       });
     };
   }
@@ -269,7 +277,9 @@
   }
 
   async function handleSubmit() {
-    if (!message.trim() || submitting) return;
+    if (!message.trim() || submitting) {
+      return;
+    }
 
     submitting = true;
     submitError = "";
@@ -303,11 +313,15 @@
         signal: controller.signal,
       });
 
-      if (generation !== submitGeneration) return;
+      if (generation !== submitGeneration) {
+        return;
+      }
 
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { message?: string } | null;
-        if (generation !== submitGeneration) return;
+        if (generation !== submitGeneration) {
+          return;
+        }
         submitError =
           data?.message ??
           "There was a technical error on our end while recording your feedback. Please try again.";
@@ -318,7 +332,9 @@
       const data = (await response.json()) as
         | { dryRun: true }
         | { dryRun?: undefined; emailSaved?: boolean; issueUrl: string };
-      if (generation !== submitGeneration) return;
+      if (generation !== submitGeneration) {
+        return;
+      }
 
       message = "";
       email = "";
@@ -357,7 +373,9 @@
         });
       }
     } catch (error) {
-      if (generation !== submitGeneration) return;
+      if (generation !== submitGeneration) {
+        return;
+      }
       submitError =
         error instanceof Error && error.name === /* @wc-ignore */ "AbortError"
           ? "There was a technical error on our end while recording your feedback. Please try again."

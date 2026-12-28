@@ -1296,9 +1296,13 @@ function withPatch(
   base: Record<string, unknown> = realShapes(),
 ): Record<string, unknown> {
   let target = base;
-  for (const key of path.slice(0, -1)) target = target[key] as Record<string, unknown>;
+  for (const key of path.slice(0, -1)) {
+    target = target[key] as Record<string, unknown>;
+  }
   const field = path.at(-1);
-  if (field === undefined) throw new Error("withPatch needs a non-empty path");
+  if (field === undefined) {
+    throw new Error("withPatch needs a non-empty path");
+  }
   target[field] = value;
   return base;
 }

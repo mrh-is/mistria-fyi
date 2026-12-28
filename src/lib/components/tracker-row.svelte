@@ -93,7 +93,9 @@
       .replaceAll(/^-|-$/gu, "")}-${instanceId}`,
   );
   let sourceState = $derived.by(() => {
-    if (!hasSources) return "none";
+    if (!hasSources) {
+      return "none";
+    }
     return expanded ? "open" : "closed";
   });
 
@@ -113,11 +115,15 @@
         },
   );
   let checkboxState: CheckboxState = $derived.by(() => {
-    if (isCompleted) return "checked";
+    if (isCompleted) {
+      return "checked";
+    }
     return isObtained ? "obtained" : "unchecked";
   });
   let spriteState: SpriteSlotState = $derived.by(() => {
-    if (isSpoilered) return "spoilered";
+    if (isSpoilered) {
+      return "spoilered";
+    }
     return isCompleted ? "complete" : "ready";
   });
 
@@ -167,10 +173,14 @@
   function handleToggle(event: MouseEvent): void {
     const shouldFocusAdjacentRow = display.mode === "incomplete";
     onToggle(isSpoilered);
-    if (!shouldFocusAdjacentRow) return;
+    if (!shouldFocusAdjacentRow) {
+      return;
+    }
 
     const row = (event.currentTarget as HTMLElement).closest<HTMLElement>("[data-tracker-row]");
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     requestAnimationFrame(() => {
       if (
         row.isConnected &&

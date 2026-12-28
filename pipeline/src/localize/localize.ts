@@ -85,7 +85,9 @@ export function releaseShipsSourceCaches(version: string): boolean {
   const first = FIRST_RELEASE_WITHOUT_SOURCE_CACHES.split(".").map(Number);
   for (let index = 0; index < first.length; index++) {
     const difference = (parts[index] ?? 0) - (first[index] ?? 0);
-    if (difference !== 0) return difference < 0;
+    if (difference !== 0) {
+      return difference < 0;
+    }
   }
   return false;
 }
@@ -123,7 +125,9 @@ export function createLocalizer(
   const loadTable: TableLoader = (gameLanguage, directory = "translations") => {
     const cacheKey = `${directory} ${gameLanguage}`;
     const cached = cache.get(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
     const table = source(gameLanguage, directory);
     cache.set(cacheKey, table);
     return table;
@@ -167,7 +171,9 @@ function localizeField(
   const fallbackLocales: LocaleCode[] = [];
 
   if (input.classification === "structural") {
-    for (const locale of LOCALE_CODES) values[locale] = input.englishValue;
+    for (const locale of LOCALE_CODES) {
+      values[locale] = input.englishValue;
+    }
     return { fallbackLocales, values };
   }
 
@@ -188,12 +194,16 @@ function localizeField(
 
   let hasEnglishSource = false;
   for (const [gameLanguage, locale] of Object.entries(GAME_LANGUAGE_TO_LOCALE)) {
-    if (locale === "en") continue;
+    if (locale === "en") {
+      continue;
+    }
 
     const table = loadTable(gameLanguage as GameLanguageCode);
     if (sourceCaches && input.expectedEnglishValue !== undefined) {
       const sourceEnglish = loadTable(gameLanguage as GameLanguageCode, "source_caches").get(key);
-      if (sourceEnglish !== undefined) hasEnglishSource = true;
+      if (sourceEnglish !== undefined) {
+        hasEnglishSource = true;
+      }
       // A wholly absent beta entry can still fall back to English. A translation requires its
       // matching English baseline, and an existing baseline must never describe another ordinal.
       if (
@@ -244,7 +254,9 @@ export function readTranslationTable(
 
   const table = new Map<string, string>();
   for (const [key, value] of Object.entries(toml.asset_properties)) {
-    if (typeof value === "string") table.set(key, value);
+    if (typeof value === "string") {
+      table.set(key, value);
+    }
   }
   return table;
 }

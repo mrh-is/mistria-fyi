@@ -19,7 +19,9 @@ function firstAnimalEntry(): {
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     const cosmeticId = recordKeys(animal.cosmetics)[0];
     const variantId = animal.variantTiers.flatMap(recordKeys)[0];
-    if (cosmeticId && variantId) return { animalId, cosmeticId, variantId };
+    if (cosmeticId && variantId) {
+      return { animalId, cosmeticId, variantId };
+    }
   }
   throw new Error("tracker data must contain an animal with cosmetics and variants");
 }
@@ -28,7 +30,9 @@ function firstMuseumItemId(): string {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
       const id = set.items[0];
-      if (id) return id;
+      if (id) {
+        return id;
+      }
     }
   }
   throw new Error("tracker data must contain a museum item");
@@ -38,7 +42,9 @@ function firstPerkId(): string {
   for (const skill of Object.values(trackerData.skills)) {
     for (const tier of skill.perkTiers) {
       const id = Object.keys(tier)[0];
-      if (id) return id;
+      if (id) {
+        return id;
+      }
     }
   }
   throw new Error("tracker data must contain a perk");
@@ -47,14 +53,18 @@ function firstPerkId(): string {
 function firstQuestId(): string {
   for (const quests of Object.values(trackerData.quests)) {
     const id = Object.keys(quests)[0];
-    if (id) return id;
+    if (id) {
+      return id;
+    }
   }
   throw new Error("tracker data must contain a quest");
 }
 
 function secondQuestId(): string {
   const id = Object.values(trackerData.quests).flatMap((quests) => Object.keys(quests))[1];
-  if (id) return id;
+  if (id) {
+    return id;
+  }
   throw new Error("tracker data must contain at least two quests");
 }
 
@@ -88,8 +98,11 @@ function buildStoredState(
   const invalidDomains = options.invalidDomains ?? false;
   const malformedNumericScalars = options.malformedNumericScalars ?? false;
   let mineFloor: null | number = 0;
-  if (malformedNumericScalars) mineFloor = null;
-  else if (invalidDomains) mineFloor = getMaxMineFloor() + 50;
+  if (malformedNumericScalars) {
+    mineFloor = null;
+  } else if (invalidDomains) {
+    mineFloor = getMaxMineFloor() + 50;
+  }
   return JSON.stringify({
     progress: {
       almanac: [known.almanac, UNKNOWN_ID],

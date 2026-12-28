@@ -133,7 +133,9 @@ export function createSyncFacade(
         staged,
       });
       const pending = shell.takePendingHandEdit();
-      if (written) pending?.();
+      if (written) {
+        pending?.();
+      }
       return written;
     },
     async startTrackingByHand(): Promise<boolean> {
@@ -141,13 +143,17 @@ export function createSyncFacade(
       const pending = shell.takePendingHandEdit();
       if (shell.ready) {
         const written = await repository.writeLocal((stored) => {
-          if (generation !== shell.resetGeneration) return undefined;
+          if (generation !== shell.resetGeneration) {
+            return undefined;
+          }
           return {
             ...(structuredClone(stored) as DeviceLocalState),
             trackingLane: stored.syncLane ? "sync" : "manual",
           };
         });
-        if (!written || generation !== shell.resetGeneration) return false;
+        if (!written || generation !== shell.resetGeneration) {
+          return false;
+        }
       }
       pending?.();
       return true;
@@ -168,7 +174,9 @@ export function createSyncFacade(
       return shell.local.syncReceipt;
     },
     get trackingLane(): TrackingLane | undefined {
-      if (shell.local.syncLane) return "sync";
+      if (shell.local.syncLane) {
+        return "sync";
+      }
       return shell.local.trackingLane === undefined ? undefined : "manual";
     },
     get trackingLaneNeeded(): boolean {

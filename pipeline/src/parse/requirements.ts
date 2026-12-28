@@ -47,7 +47,9 @@ export function buildRequirementDefinitions(
   const namedRequirements: NamedRequirementDefinitions = {};
 
   for (const [key, value] of Object.entries(requirementsData)) {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) continue;
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      continue;
+    }
     const body = value as Record<string, unknown>;
     if (Object.keys(body).length === 0) {
       primitivePredicates.add(key);
@@ -72,7 +74,9 @@ export function parseRequirements(
   primitivePredicates: Set<string>,
   context: SourceFieldLocation,
 ): RequirementExpression {
-  if (value === undefined || value === null) return { all: [] };
+  if (value === undefined || value === null) {
+    return { all: [] };
+  }
   if (typeof value !== "object" || Array.isArray(value)) {
     throw new TypeError(
       `Expected requirements object for ${context.entityId ?? context.fieldPath} in ${context.sourcePath}, got ${typeof value}`,
@@ -152,7 +156,9 @@ function parseRequirementObject(
   namedRequirementStack: string[],
 ): RequirementExpression {
   const entries = Object.entries(obj);
-  if (entries.length === 0) return { all: [] };
+  if (entries.length === 0) {
+    return { all: [] };
+  }
 
   const conjuncts: RequirementExpression[] = [];
 
@@ -192,7 +198,9 @@ function resolveNamed(
   namedRequirementStack: string[],
 ): RequirementExpression {
   const cached = requirementResolutionContext.cache.get(name);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const currentState = requirementResolutionContext.resolutionStateByName.get(name);
   if (currentState === "visiting") {

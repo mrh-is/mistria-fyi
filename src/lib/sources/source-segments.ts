@@ -180,26 +180,31 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
       const item = requireEntry(lookups.itemNames, source.originalItemId, "itemNames");
       return [`Replicate from ${item}`];
     }
-    case "bait_fish":
+    case "bait_fish": {
       return ["Catch with bait"];
-    case "breed":
+    }
+    case "breed": {
       return ["Breed"];
+    }
     case "bug_catch": {
       const locations = buildLocationList(source.locationIds, lookups);
       return [locations ? `Catch at ${locations}` : "Catch"];
     }
-    case "chicken_statue":
+    case "chicken_statue": {
       return "cost" in source
         ? [`Obtain from the Chicken Statue (${String(source.cost)} beads)`]
         : ["Obtain from the Chicken Statue after breeding every chicken tier"];
+    }
     case "crop": {
       const seed = requireEntry(lookups.itemNames, source.seedItemId, "itemNames");
       return [source.greenhouse ? `Grow in the greenhouse from ${seed}` : `Grow from ${seed}`];
     }
-    case "cutscene":
+    case "cutscene": {
       return [buildCutsceneLabel(source.cutsceneId, lookups)];
-    case "date":
+    }
+    case "date": {
       return ["Receive on a date"];
+    }
     case "date_inspiration": {
       const item = requireEntry(lookups.itemNames, source.itemId, "itemNames");
       return [`Find the ${item}`];
@@ -218,12 +223,14 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
           : `Find when you catch a fish at ${location} after unlocking any date, until you unlock the ${date}`,
       ];
     }
-    case "default":
+    case "default": {
       return ["Available from the start"];
-    case "letter":
+    }
+    case "letter": {
       return [
         source.trigger === "birthday" ? "Receive in a birthday letter" : "Receive in a letter",
       ];
+    }
     case "dive": {
       const waters = buildWaterList(source.waterTypes, lookups);
       return [waters ? `Dive in ${waters}` : "Dive"];
@@ -244,8 +251,9 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
           : `Receive in a letter after donating ${item}`;
       });
     }
-    case "engagement":
+    case "engagement": {
       return ["Receive from Elsie after getting to 10 hearts with a dateable villager"];
+    }
     case "equipment": {
       const item = requireEntry(lookups.itemNames, source.itemId, "itemNames");
       return [`Use ${item}`];
@@ -274,22 +282,27 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
       const waters = buildWaterList(source.waterTypes, lookups);
       return [waters ? `Catch in ${waters}` : "Catch while fishing"];
     }
-    case "fish_trap":
+    case "fish_trap": {
       return ["Catch in a fish trap (requires bait)"];
+    }
     case "forage": {
       const locations = buildLocationList(source.locationIds, lookups);
       return [locations ? `Forage at ${locations}` : "Forage in the wild"];
     }
-    case "lost_and_found":
+    case "lost_and_found": {
       return ["Obtain from the Lost and Found chest"];
-    case "mine_floor":
+    }
+    case "mine_floor": {
       return [`Reach Mines floor ${String(source.floor)}`];
+    }
     case "mine": {
       const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
       return fillMessage((slot) => `Mine in ${slot(biomeLabel)}`);
     }
     case "mine_fish": {
-      if (!source.biomeId) return ["Fish in the Mines"];
+      if (!source.biomeId) {
+        return ["Fish in the Mines"];
+      }
       const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
       return fillMessage((slot) => `Fish in ${slot(biomeLabel)}`);
     }
@@ -317,10 +330,12 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
         },
       ];
     }
-    case "monster":
+    case "monster": {
       return [`Dropped by ${monsterName(source.monsterId, lookups)}`];
-    case "monster_feed":
+    }
+    case "monster_feed": {
       return [`Feed ${monsterName(source.monsterId, lookups)}`];
+    }
     case "museum_donation": {
       const wing = requireEntry(lookups.museumWingNames, source.wingId, "museumWingNames");
       return [
@@ -334,8 +349,9 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
       const perkLabel = formatPerkLabel(source.perkId, lookups);
       return fillMessage((slot) => `Unlock ${slot(perkLabel)}`);
     }
-    case "horse_statue":
+    case "horse_statue": {
       return buildHorseStatueSegments(source, lookups);
+    }
     case "perk_drop": {
       const perkLabel = formatPerkLabel(source.perkId, lookups);
       return fillMessage((slot) => `Random drop with ${slot(perkLabel)}`);
@@ -344,8 +360,9 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
       const villager = requireEntry(lookups.villagerNames, source.villagerId, "villagerNames");
       return [`Propose to ${villager}`];
     }
-    case "quest":
+    case "quest": {
       return buildQuestSegments(source, lookups);
+    }
     case "reach_day": {
       const { day, season, year } = source.triggerDate;
       const date = year
@@ -359,8 +376,9 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
       const station = CRAFTING_STATION_LABELS[stationId]();
       return gatedSourceLabel(`Craft at ${station} via ${recipe}`, source.visibility);
     }
-    case "renown":
+    case "renown": {
       return [`Get the town rank to level ${String(source.level)}`];
+    }
     case "ritual_chamber": {
       const perkLabel = formatPerkLabel(source.perkId, lookups);
       return fillMessage((slot) => `Craft at the Ritual Chamber with ${slot(perkLabel)}`);
@@ -411,13 +429,16 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
       const sapling = requireEntry(lookups.itemNames, source.saplingItemId, "itemNames");
       return [`Harvest from ${sapling}`];
     }
-    case "upgrade":
+    case "upgrade": {
       return [UPGRADE_MESSAGES[source.upgradeId]()];
+    }
 
-    case "wedding":
+    case "wedding": {
       return ["Receive after getting married"];
-    case "wishing_well":
+    }
+    case "wishing_well": {
       return [`Obtain from the Wishing Well (${String(source.cost)}t)`];
+    }
   }
 }
 
@@ -443,7 +464,9 @@ function formatStoreQualifier(
 ): SourceSegment | undefined {
   const { locale } = lookups;
   const sourceVisibility = source.visibility;
-  if (!sourceVisibility || sourceVisibility.type === "always") return undefined;
+  if (!sourceVisibility || sourceVisibility.type === "always") {
+    return undefined;
+  }
 
   const storeGate = lookups.storeVisibility[source.storeId];
   const hasStoreGate =
@@ -462,7 +485,9 @@ function formatStoreQualifier(
     ...(storeAction ? [storeAction] : []),
     ...(stockClauses ?? []).map(({ clause }) => clause),
   ];
-  if (clauses.length === 0) return undefined;
+  if (clauses.length === 0) {
+    return undefined;
+  }
 
   return {
     condition: sourceVisibility,
@@ -517,7 +542,9 @@ function buildCookingChallengeSegments(
 
   const inner = fillMessage((slot) => `Complete the ${slot(nameSegment)} cooking challenge`);
 
-  if (!categoryVis || categoryVis.type === "always") return inner;
+  if (!categoryVis || categoryVis.type === "always") {
+    return inner;
+  }
   return [{ condition: categoryVis, unspoilered: inner }];
 }
 
@@ -537,7 +564,9 @@ function buildCrownQuestSegments(
 
   const inner = fillMessage((slot) => `Complete the Crown Request for ${slot(subjectSegment)}`);
 
-  if (!categoryVis || categoryVis.type === "always") return inner;
+  if (!categoryVis || categoryVis.type === "always") {
+    return inner;
+  }
   return [{ condition: categoryVis, unspoilered: inner }];
 }
 
@@ -601,8 +630,9 @@ function buildCutsceneLabel(cutsceneId: CutsceneSourceId, lookups: SegmentLookup
       const villager = requireEntry(lookups.villagerNames, "elsie" as VillagerId, "villagerNames");
       return `Receive during ${villager}’s dating tutorial`;
     }
-    case "great_bird_0":
+    case "great_bird_0": {
       return "Receive in a cutscene after you marry";
+    }
   }
 }
 
@@ -653,34 +683,46 @@ function buildMissionQuestSegments(
 
   const inner = fillMessage((slot) => `Complete the ${slot(nameSegment)} mission`);
 
-  if (!categoryVis || categoryVis.type === "always") return inner;
+  if (!categoryVis || categoryVis.type === "always") {
+    return inner;
+  }
   return [{ condition: categoryVis, unspoilered: inner }];
 }
 
 function buildQuestSegments(source: { type: "quest" } & Source, lookups: SegmentLookups): Segments {
   const questType = source.questType ?? lookups.questTypes[source.questId];
-  if (!questType) throw new Error(`Unknown quest type for ${source.questId}`);
+  if (!questType) {
+    throw new Error(`Unknown quest type for ${source.questId}`);
+  }
 
   switch (questType) {
-    case "cooking":
+    case "cooking": {
       return buildCookingChallengeSegments(source, lookups);
-    case "crown":
+    }
+    case "crown": {
       return buildCrownQuestSegments(source, lookups);
-    case "fetch":
+    }
+    case "fetch": {
       return buildFetchQuestSegments(source, lookups);
-    case "heart":
+    }
+    case "heart": {
       return buildHeartQuestSegments(source, lookups);
-    case "mission":
+    }
+    case "mission": {
       return buildMissionQuestSegments(source, lookups);
-    case "story":
+    }
+    case "story": {
       return buildStoryQuestSegments(source, lookups);
+    }
   }
 }
 
 function buildStoreName(storeId: StoreId, lookups: SegmentLookups): Segments {
   const vis = lookups.storeVisibility[storeId];
   const name = formatStoreName(storeId, lookups.stores, lookups.locale);
-  if (!vis || vis.type === "always") return [name];
+  if (!vis || vis.type === "always") {
+    return [name];
+  }
   return [{ condition: vis, unspoilered: [name] }];
 }
 
@@ -724,7 +766,9 @@ function collectQuestIds(condition: VisibilityCondition): Set<QuestId> {
  */
 function crownRequestSubject(questName: string): string {
   const subject = questName.replace(/^[^:：\n]*[:：\n]\s*/u, "");
-  if (subject !== questName) return subject;
+  if (subject !== questName) {
+    return subject;
+  }
   return questName.replace(/^Crown Request\s*/u, "");
 }
 
@@ -738,20 +782,24 @@ function describeStoreAvailability(
   storeQuestIds: ReadonlySet<QuestId>,
 ): StoreClause[] | undefined {
   switch (condition.type) {
-    case "all":
+    case "all": {
       return condition.conditions.flatMap(
         (child) => describeStoreAvailability(child, lookups, storeQuestIds) ?? [],
       );
+    }
     case "always":
     case "season":
     case "time":
-    case "weather":
+    case "weather": {
       return [];
+    }
     case "any": {
       const branches = condition.conditions.map((child) =>
         describeStoreAvailability(child, lookups, storeQuestIds),
       );
-      if (branches.some((branch) => !branch || branch.length === 0)) return undefined;
+      if (branches.some((branch) => !branch || branch.length === 0)) {
+        return undefined;
+      }
       const options = formatAlternatives(
         branches.map((branch) => branchLabel(branch ?? [])),
         lookups.locale,
@@ -762,10 +810,12 @@ function describeStoreAvailability(
     case "gamePredicate":
     case "itemAcquired":
     case "renownLevel":
-    case "not":
+    case "not": {
       return undefined;
-    case "hasUpperFloor":
+    }
+    case "hasUpperFloor": {
       return [same(/* @wc-include */ "after upgrading your home")];
+    }
     case "heartLevel": {
       const villager = requireEntry(lookups.villagerNames, condition.villagerId, "villagerNames");
       const level = String(condition.level);
@@ -776,8 +826,9 @@ function describeStoreAvailability(
         },
       ];
     }
-    case "isDating":
+    case "isDating": {
       return [same(/* @wc-include */ "while dating someone")];
+    }
     case "mineFloor": {
       const floor = String(condition.floor);
       return [
@@ -792,7 +843,9 @@ function describeStoreAvailability(
       return [{ branch: perk, clause: /* @wc-include */ `with ${perk}` }];
     }
     case "quest": {
-      if (storeQuestIds.has(condition.questId)) return [];
+      if (storeQuestIds.has(condition.questId)) {
+        return [];
+      }
       if (condition.questId.startsWith("repair_")) {
         return [same(/* @wc-include */ "after repairing")];
       }
@@ -850,7 +903,9 @@ function fillMessage(render: (slot: (value: Slot) => string) => string): Segment
 
   const used = new Set<number>();
   const parts = text.split(SLOT_MARKER).map((part, index) => {
-    if (index % 2 === 0) return part;
+    if (index % 2 === 0) {
+      return part;
+    }
     const slotIndex = Number(part);
     used.add(slotIndex);
     return slots[slotIndex] ?? [];
@@ -892,12 +947,16 @@ function joinSegments(...parts: (SourceSegment | SourceSegment[])[]): Segments {
     }
   }
 
-  if (merged.length === 0) throw new Error("joinSegments: no segments provided");
+  if (merged.length === 0) {
+    throw new Error("joinSegments: no segments provided");
+  }
   return merged as Segments;
 }
 
 function monsterName(monsterId: string, lookups: SegmentLookups): string {
-  if (monsterId === "any") return /* @wc-include */ "any monster";
+  if (monsterId === "any") {
+    return /* @wc-include */ "any monster";
+  }
   return requireEntry(lookups.monsterNames, monsterId, "monsterNames");
 }
 

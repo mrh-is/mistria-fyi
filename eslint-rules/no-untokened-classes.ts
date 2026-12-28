@@ -34,7 +34,9 @@ function* classTextIn(expression: Expression): Generator<ClassText> {
     yield* classTextIn(expression.consequent);
     yield* classTextIn(expression.alternate);
   } else if (expression.type === "LogicalExpression" || expression.type === "BinaryExpression") {
-    if (expression.left.type !== "PrivateIdentifier") yield* classTextIn(expression.left);
+    if (expression.left.type !== "PrivateIdentifier") {
+      yield* classTextIn(expression.left);
+    }
     yield* classTextIn(expression.right);
   } else if (expression.type === "CallExpression") {
     for (const argument of expression.arguments) {
@@ -57,8 +59,12 @@ function* classTextIn(expression: Expression): Generator<ClassText> {
 }
 
 function classMessageId(className: string): string | undefined {
-  if (ARBITRARY_FONT_SIZE.test(className)) return "arbitraryFontSize";
-  if (PALETTE_CLASS.test(className)) return "rawPaletteClass";
+  if (ARBITRARY_FONT_SIZE.test(className)) {
+    return "arbitraryFontSize";
+  }
+  if (PALETTE_CLASS.test(className)) {
+    return "rawPaletteClass";
+  }
   return undefined;
 }
 
@@ -75,7 +81,9 @@ const rule: Rule.RuleModule = {
     function reportClasses({ loc, text }: ClassText, fallback: Rule.Node): void {
       for (const className of text.split(/\s+/u)) {
         const messageId = className === "" ? undefined : classMessageId(className);
-        if (!messageId) continue;
+        if (!messageId) {
+          continue;
+        }
         const data = { className: JSON.stringify(className) };
         if (loc) {
           context.report({ data, loc, messageId });
@@ -88,18 +96,24 @@ const rule: Rule.RuleModule = {
     return {
       SvelteAttribute(listenerNode: Rule.Node) {
         const node: { type: string } = listenerNode;
-        if (!isSvelteAttribute(node) || node.key.name !== "class") return;
+        if (!isSvelteAttribute(node) || node.key.name !== "class") {
+          return;
+        }
         for (const part of node.value) {
           if (part.type === "SvelteLiteral") {
             reportClasses({ loc: part.loc, text: part.value }, listenerNode);
           } else {
-            for (const text of classTextIn(part.expression)) reportClasses(text, listenerNode);
+            for (const text of classTextIn(part.expression)) {
+              reportClasses(text, listenerNode);
+            }
           }
         }
       },
       SvelteDirective(listenerNode: Rule.Node) {
         const node: { type: string } = listenerNode;
-        if (!isClassDirective(node)) return;
+        if (!isClassDirective(node)) {
+          return;
+        }
         reportClasses({ loc: node.key.loc, text: node.key.name.name }, listenerNode);
       },
     };

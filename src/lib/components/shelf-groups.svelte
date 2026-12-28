@@ -48,7 +48,9 @@
 
   function shelfOf(item: T): Shelf | undefined {
     const key = getKey(item);
-    if (isLeaving?.(item) && settled.has(key)) return settled.get(key);
+    if (isLeaving?.(item) && settled.has(key)) {
+      return settled.get(key);
+    }
     const shelf = getShelf(item);
     settled.set(key, shelf);
     return shelf;
@@ -59,7 +61,9 @@
     const byShelf = new Map<Shelf, T[]>();
     for (const item of items) {
       const shelf = shelfOf(item);
-      if (shelf) byShelf.set(shelf, [...(byShelf.get(shelf) ?? []), item]);
+      if (shelf) {
+        byShelf.set(shelf, [...(byShelf.get(shelf) ?? []), item]);
+      }
     }
     return SHELVES.flatMap((shelf) => {
       const members = byShelf.get(shelf);
@@ -79,7 +83,9 @@
     void groups;
     const restore = restoreFocus;
     restoreFocus = undefined;
-    if (restore) void restore();
+    if (restore) {
+      void restore();
+    }
   });
 </script>
 

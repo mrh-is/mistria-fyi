@@ -25,7 +25,9 @@ const children = createRawSnippet(() => ({ render: () => "<p>Page</p>" }));
 
 function main(): HTMLElement {
   const element = document.querySelector("main");
-  if (!element) throw new Error("no <main>");
+  if (!element) {
+    throw new Error("no <main>");
+  }
   return element;
 }
 
@@ -38,7 +40,9 @@ describe("RouteMain", () => {
 
   it("fades in the page a client-side navigation lands on", async () => {
     render(RouteMain, { children });
-    for (const handler of navigation.handlers) handler();
+    for (const handler of navigation.handlers) {
+      handler();
+    }
     pageStub.navigate("/en/almanac");
     await tick();
 

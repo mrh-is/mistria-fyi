@@ -101,17 +101,25 @@ function collectVillagerRecords(
 ): RawVillagerRecord[] {
   // "npcs" here is the game's own asset folder / localization key namespace, not our naming.
   const npcs = fiddle.npcs as Record<string, Record<string, unknown>> | undefined;
-  if (!npcs) return [];
+  if (!npcs) {
+    return [];
+  }
 
   const records: RawVillagerRecord[] = [];
   for (const [id, rawVillager] of Object.entries(npcs)) {
-    if (id === "default") continue;
+    if (id === "default") {
+      continue;
+    }
 
     const name = rawVillager.name as string | undefined;
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
 
     const birthday = rawVillager.birthday as { day?: number; season?: string } | undefined;
-    if (!birthday?.season || typeof birthday.day !== "number") continue;
+    if (!birthday?.season || typeof birthday.day !== "number") {
+      continue;
+    }
 
     const iconSprite = rawVillager.icon_sprite as string | undefined;
     if (requireIconSprite && !iconSprite) {
