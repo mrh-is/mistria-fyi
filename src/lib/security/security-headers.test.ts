@@ -127,12 +127,9 @@ describe("inlineScriptHashes", () => {
     );
   });
 
-  it("hashes at most one extra block for a tag spelled with ſ (the long s)", () => {
-    // Case-insensitive Unicode patterns match ſ as an “s”. A browser doesn't run this element, so its
-    // hash is unused, and the real script beside it still gets its own.
-    expect(inlineScriptHashes("<\u017Fcript>x</\u017Fcript><script>alert(1)</script>")).toContain(
-      ALERT_HASH,
-    );
+  it("ignores a tag spelled with ſ (the long s), which isn't a script to a browser", () => {
+    expect(inlineScriptHashes("<\u017Fcript><script>alert(1)</script>")).toEqual([ALERT_HASH]);
+    expect(inlineScriptHashes("<\u017Fcript>x</\u017Fcript>")).toEqual([]);
   });
 
   it("reads attributes only outside quoted values", () => {
