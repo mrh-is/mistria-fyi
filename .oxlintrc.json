@@ -31,7 +31,7 @@
     // each with its own section. See docs/development-workflow.md#oxlint-rule-decisions.
 
     // 1. Conflicts: another enabled rule, oxfmt, TypeScript, or SvelteKit requires what it forbids.
-    "eslint/default-case": "off", // typescript/switch-exhaustiveness-check: a `default` hides a missing case. It skips .svelte scripts, so use `satisfies never` there.
+    "eslint/default-case": "off", // typescript/switch-exhaustiveness-check rejects a `default` that no value reaches. It skips .svelte scripts, so use `satisfies never` there.
     "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
     "eslint/no-ternary": "off", // unicorn/prefer-ternary.
     "eslint/no-undefined": "off", // unicorn/no-typeof-undefined compares with `undefined`.
@@ -113,10 +113,9 @@
     "eslint/max-classes-per-file": ["error", { "max": 7 }], // Error classes & test fakes live beside their users.
     "eslint/no-bitwise": ["error", { "allow": ["&"] }], // DOM bitmasks such as `compareDocumentPosition` need `&`.
     "eslint/no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }], // import/consistent-type-specifier-style splits `import type` out.
-    "eslint/no-use-before-define": [
-      "error",
-      { "classes": false, "functions": false, "variables": false } // Helpers may sit below their caller.
-    ],
+    // Functions may sit below their caller, and a function may read a variable declared after it. A read
+    // in the same scope is still an error.
+    "eslint/no-use-before-define": ["error", { "functions": false, "variables": false }],
     "eslint/one-var": ["error", "never"], // One declaration per statement.
     "import/no-namespace": ["error", { "ignore": ["#lib/components/ui/**", "valibot"] }], // Component families, such as `Dialog.Root`; Valibot documents `* as v`.
     "import/no-unassigned-import": [
@@ -133,6 +132,11 @@
       }
     ],
     "node/no-sync": ["error", { "ignores": ["applySync", "flushSync", "progressSync"] }], // Svelte's `flushSync` & this app's save sync aren't blocking I/O.
+    // A needless `default` would hide the next union member.
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "allowDefaultCaseForExhaustiveSwitch": false }
+    ],
     "typescript/explicit-member-accessibility": ["error", { "accessibility": "no-public" }], // Members are public by default.
     "import/extensions": ["error", "always", { "ignorePackages": true }], // Node's ESM loader needs file extensions; package imports don't take them.
     "unicorn/switch-case-braces": ["error", "avoid"], // The default adds braces to 345 cases that declare nothing.
@@ -219,7 +223,7 @@
         "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals.
         "vitest/prefer-called-once": "off", // vitest/prefer-called-times states every count the same way.
         "vitest/prefer-expect-resolves": "off", // typescript/await-thenable rejects jest-dom matchers under `.resolves`.
-        "vitest/prefer-to-be-falsy": "off", // vitest/prefer-strict-boolean-matchers.
+        "vitest/prefer-to-be-falsy": "off", // vitest/prefer-strict-boolean-matchers (in the backlog) & the `toBe(false)` it keeps.
         "vitest/prefer-to-be-truthy": "off", // Same.
 
         // 2. Backlog.
@@ -259,7 +263,7 @@
     },
     {
       // Playwright specs drive one page through ordered steps, so their awaits are sequential.
-      "files": ["tests/**/*.ts"],
+      "files": ["tests/**/*.spec.ts", "tests/pwa/**/*.ts"],
       "rules": { "no-await-in-loop": "off" }
     },
     {
