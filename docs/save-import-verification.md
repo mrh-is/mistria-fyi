@@ -13,13 +13,18 @@ current game version.
 | --------------------------------------------------------- | ------------ | ---------- | ------- | -------------------------------- |
 | `pipeline/input/v1.0.8/save/game-1315159680-autosave.sav` | 1.0.8        | Pending    | Pending | Ryis, owner’s report, 2026-11-01 |
 | `pipeline/input/v1.0.8/save/game-1720221376-autosave.sav` | 1.0.8        | Pending    | Pending | Pending                          |
+| `pipeline/input/v1.0.9/save/game-1315159680-autosave.sav` | 1.0.9        | Pending    | Pending | Pending                          |
+| `pipeline/input/v1.0.9/save/game-1720221376-autosave.sav` | 1.0.9        | Pending    | Pending | Pending                          |
 
 The owner reported being married to Ryis in their actively played farm on 2026-11-01, before the
 importer comparison. They then refreshed the late-game autosave & identified it as that farm’s
 current save. The confirmed spouse expectation records this player report; no screenshot was
 supplied.
 
-The other five observations remain pending, with no expected value or verification source; Vitest
+The 1.0.9 saves are the same two farms, each played through one night in 1.0.9 on 2026-12-27. Their
+facts haven’t been checked in the game again, so none of the 1.0.8 confirmations carry over.
+
+The other 11 observations remain pending, with no expected value or verification source; Vitest
 reports their checks as skipped. The existing save-derived assertions remain useful structural
 coverage, but they do not establish independent game confirmation.
 
@@ -88,8 +93,8 @@ private snapshot before reusing its expectations.
 
 ## Remaining checks
 
-Mine floor & museum observations remain pending for both snapshots. The early-game snapshot also
-needs a spouse observation, including an explicit confirmation if the character is unmarried. No
-friends’ saves or contribution permissions have been received for this work. Coverage of other
-progress states depends on separately supplied saves & independent checks; the current records make
-no claim about those states.
+Mine floor & museum observations remain pending for all four snapshots. Every snapshot except the
+1.0.8 late-game one also needs a spouse observation, including an explicit confirmation if the
+character is unmarried. No friends’ saves or contribution permissions have been received for this
+work. Coverage of other progress states depends on separately supplied saves & independent checks;
+the current records make no claim about those states.
