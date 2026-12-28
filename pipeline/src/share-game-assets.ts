@@ -193,6 +193,9 @@ function saveAction(source: string, contents: Buffer, destination: string) {
 
 /** The command's flags & this machine's default paths, for `--help`. */
 function shareHelp({ archivePath, driveDir, savesDir }: ShareDefaults): string {
+  // Without a default install, the default Drive folder is only the Windows one.
+  const drive =
+    archivePath === undefined && driveDir === DEFAULT_WINDOWS_DRIVE_DIR ? undefined : driveDir;
   return `Usage: pnpm run game-assets:share -- [options]
 
 Options:
@@ -207,7 +210,7 @@ Options:
 Default paths on this machine:
   Archive  ${archivePath ?? "none on this platform"}
   Saves    ${savesDir ?? "none on this platform"}
-  Drive    ${driveDir}`;
+  Drive    ${drive ?? "none on this platform"}`;
 }
 
 async function main() {

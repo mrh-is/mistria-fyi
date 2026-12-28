@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { defaultSteamAssetsDir } from "./parse/assets-zip.js";
@@ -33,7 +33,13 @@ describe("pipeline CLI", () => {
     ]) {
       expect(result.stdout).toContain(`  ${flag}`);
     }
-    expect(result.stdout).toContain(defaultSteamAssetsDir(process.platform, home) ?? "none on");
+    const installDir = defaultSteamAssetsDir(process.platform, home) ?? "none on this platform";
+    expect(result.stdout).toContain(`  Assets        MISTRIA_ASSETS, or else ${installDir}\n`);
+    const root = resolve(import.meta.dirname, "../..");
+    expect(result.stdout).toContain(`  Tracker data  ${resolve(root, "src/lib/data")}\n`);
+    expect(result.stdout).toContain(
+      `  Sprites       ${resolve(root, "pipeline/output/sprites")}\n`,
+    );
   });
 
   it("rejects unknown flags before resolving an assets path", () => {

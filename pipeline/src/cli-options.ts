@@ -95,6 +95,9 @@ Options:
   --parse-profile=canonical  With --parse-only, check the canonical fixture’s structure
   --help                     Show this help
 
+A full run needs extracted assets. An install’s assets.zip works only with
+--parse-only or --villager-sprites-only.
+
 Default paths on this machine:
   Assets        MISTRIA_ASSETS, or else ${defaults.installDir ?? "none on this platform"}
   Tracker data  ${defaults.dataDir}
