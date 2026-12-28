@@ -41,8 +41,7 @@
 <!-- While searching, the page pins itself to the visible viewport so the header stays on screen
      above the on-screen keyboard and only the results scroll. -->
 <div
-  class="home-page"
-  class:home-page--searching={toolbarState.searchOpen}
+  class={["home-page", { "home-page--searching": toolbarState.searchOpen }]}
   {@attach toolbarState.searchOpen ? trackVisualViewport : undefined}
 >
   <header

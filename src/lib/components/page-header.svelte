@@ -43,9 +43,10 @@
 
 <header
   bind:this={ref}
-  class="page-header"
-  class:page-header--category={category !== undefined}
-  class:page-header--complete={pct === 100}
+  class={[
+    "page-header",
+    { "page-header--category": category !== undefined, "page-header--complete": pct === 100 },
+  ]}
   data-page-header={category === undefined ? "generic" : "category"}
   style={
     category !== undefined && pct !== undefined

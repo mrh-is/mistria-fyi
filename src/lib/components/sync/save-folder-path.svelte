@@ -35,7 +35,7 @@
 
 <svelte:document oncopy={handleCopyEvent} />
 
-<div class="save-folder" class:save-folder--copied={copied}>
+<div class={["save-folder", { "save-folder--copied": copied }]}>
   <code bind:this={pathEl}>{folder}</code>
   <button type="button" class="save-folder__copy" onclick={copyPath}>
     {#if copied}

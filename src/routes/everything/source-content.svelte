@@ -333,17 +333,19 @@
 
 {#snippet sourceGroups(completed: boolean)}
   {#each groups as { group, sections: allGroupSections } (group)}
-    {@const groupSections = allGroupSections.filter(
-      (entry) => completed === isInCompletedList(entry),
+    {const groupSections = $derived(
+      allGroupSections.filter((entry) => completed === isInCompletedList(entry)),
     )}
-    {@const hasProgress = group === "progress" && progressCompletions.includes(completed)}
-    {@const hasOutstanding =
+    {const hasProgress = $derived(group === "progress" && progressCompletions.includes(completed))}
+    {const hasOutstanding = $derived(
       allGroupSections.some((entry) => !isInCompletedList(entry)) ||
-      (group === "progress" && progressCompletions.includes(false))}
-    {@const groupId = `sources-${group}${completed && hasOutstanding ? "-completed" : ""}`}
+        (group === "progress" && progressCompletions.includes(false)),
+    )}
+    {const groupId = $derived(`sources-${group}${completed && hasOutstanding ? "-completed" : ""}`)}
     <!-- During a search the mine floor hides, so only matching rows or categories keep the group. -->
-    {@const searchMatches =
-      groupSections.length > 0 || (group === "progress" && progressCategoryShown(completed))}
+    {const searchMatches = $derived(
+      groupSections.length > 0 || (group === "progress" && progressCategoryShown(completed)),
+    )}
     {#if groupSections.length > 0 || hasProgress}
       <GroupSection
         id={groupId}
@@ -398,9 +400,10 @@
                 items={visibleRows}
               >
                 {#snippet row({ entry, sources })}
-                  {@const spoileredRow =
+                  {const spoileredRow = $derived(
                     entry.spoilered ||
-                    !isConditionVisible(entry.visibility, userState.progressionState)}
+                      !isConditionVisible(entry.visibility, userState.progressionState),
+                  )}
                   <TrackerRow
                     category={entry.category}
                     fact={entry.fact}

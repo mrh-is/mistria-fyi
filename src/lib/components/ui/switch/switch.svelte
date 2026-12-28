@@ -31,7 +31,7 @@
     )}
   >
     {#if thumbIcon}
-      {@const Icon = thumbIcon}
+      {const Icon = $derived(thumbIcon)}
       <Icon class="size-3 text-muted-foreground" />
     {/if}
   </SwitchPrimitive.Thumb>

@@ -44,9 +44,10 @@
 </script>
 
 <button
-  class="tracker-checkbox"
-  class:tracker-checkbox--checked={isChecked}
-  class:tracker-checkbox--obtained={isObtained}
+  class={[
+    "tracker-checkbox",
+    { "tracker-checkbox--checked": isChecked, "tracker-checkbox--obtained": isObtained },
+  ]}
   type="button"
   aria-label={label}
   {onclick}
@@ -62,7 +63,7 @@
       stroke-width="1.5"
     />
     {#each layers as layer, index (index)}
-      {@const maskId = `${instanceId}-pressure-${String(index)}`}
+      {const maskId = $derived(`${instanceId}-pressure-${String(index)}`)}
       {#if layer.pressure}
         <defs>
           <linearGradient
@@ -93,7 +94,7 @@
           {#each layer.elements as element, elementIndex (elementIndex)}
             {#if element.kind === "stroke"}
               <path
-                class:tracker-checkbox__crossing-stroke={element.animated}
+                class={{ "tracker-checkbox__crossing-stroke": element.animated }}
                 d={element.d}
                 opacity={element.opacity}
                 pathLength={element.animated ? 1 : undefined}

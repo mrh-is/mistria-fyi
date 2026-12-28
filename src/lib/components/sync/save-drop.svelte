@@ -99,9 +99,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   bind:this={box}
-  class="save-drop"
-  class:save-drop--emphasized={emphasized}
-  class:save-drop--over={dragOver}
+  class={["save-drop", { "save-drop--emphasized": emphasized, "save-drop--over": dragOver }]}
   role="group"
   tabindex="0"
   aria-label={label}

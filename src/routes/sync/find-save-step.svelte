@@ -50,7 +50,7 @@
     sailing!
   </p>
 
-  <div class="find__half" class:find__half--active={!copied}>
+  <div class={["find__half", { "find__half--active": !copied }]}>
     <p>First, copy this folder location:</p>
     <SaveFolderPath {platform} bind:copied />
     {#if showOtherPlatforms}
@@ -93,7 +93,7 @@
     {/if}
   </div>
 
-  <div class="find__half" class:find__half--active={copied}>
+  <div class={["find__half", { "find__half--active": copied }]}>
     <p>
       {#each openParts as part, index (index)}
         {#if typeof part === "string"}{part}{:else}<code>{AUTOSAVE_EXAMPLE}</code>{/if}

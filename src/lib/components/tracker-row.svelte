@@ -190,9 +190,10 @@
   out:leaveTransition
   data-leaving={isLeaving}
   {@attach feedbackContext.reportableAttachment(reportable)}
-  class="tracker-row"
-  class:tracker-row--dimmed={isDimmed}
-  class:tracker-row--completed={isCompleted || isLeaving}
+  class={[
+    "tracker-row",
+    { "tracker-row--dimmed": isDimmed, "tracker-row--completed": isCompleted || isLeaving },
+  ]}
 >
   <TrackerPaper hasCutout={hasSources}>
     <TrackerCheckbox

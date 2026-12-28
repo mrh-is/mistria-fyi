@@ -29,7 +29,7 @@
       <span aria-hidden="true">███</span>
     </span>
   {:else if "condition" in segment}
-    {@const visible = isConditionVisible(segment.condition, userState.progressionState)}
+    {const visible = $derived(isConditionVisible(segment.condition, userState.progressionState))}
     {#if visible || unspoileredSegments.has(i)}
       <SourceSegmentText segments={segment.unspoilered} />
     {:else}

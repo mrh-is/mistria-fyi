@@ -169,7 +169,7 @@
             aria-label={`${name} perks, ${getName("ui", `tier_${tier.number.toString()}`, locale)}, level ${tier.level}`}
           >
             {#each tier.perks as perk (perk.id)}
-              {@const covered = perk.spoilered && !revealed.has(perk.id)}
+              {const covered = $derived(perk.spoilered && !revealed.has(perk.id))}
               <li class="skill-perks__perk" data-unlocked={perk.unlocked}>
                 <TrackerCheckbox
                   fact={factKey("unlockedPerks", perk.id)}

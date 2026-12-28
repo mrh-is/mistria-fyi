@@ -41,12 +41,12 @@
     reportCategory={props.reportCategory}
   >
     {#each animals as animal (animal.id)}
-      {@const {
+      {const {
         displayableItemCount,
         isVisible,
         progress: animalProgress,
         visibleItems,
-      } = props.sectionConfig(animal.id)}
+      } = $derived(props.sectionConfig(animal.id))}
       {#if displayableItemCount > 0 && (!toolbarState.searchQuery || visibleItems.length > 0)}
         <SpoilerSection name={animal.name} spoilered={!isVisible}>
           {#if visibleItems.length > 0}

@@ -29,7 +29,7 @@
   }
 </script>
 
-<section class="welcome-card" class:welcome-card--framed={framed} aria-label="Getting started">
+<section class={["welcome-card", { "welcome-card--framed": framed }]} aria-label="Getting started">
   {#if framed}
     <div class="welcome-card__marker" aria-hidden="true">
       <IconSparkles />

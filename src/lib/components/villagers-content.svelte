@@ -111,7 +111,7 @@
   </div>
 {/if}
 
-<div class:villager-roster-shell={indexed}>
+<div class={{ "villager-roster-shell": indexed }}>
   {#if compact}
     {@render roster(visibleVillagers)}
   {:else}

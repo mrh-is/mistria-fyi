@@ -115,8 +115,8 @@
         items={visibleRows}
       >
         {#snippet row(row)}
-          {@const { canonicalId, item, name, sources, variant } = row}
-          {@const itemVisibility = item.visibility}
+          {const { canonicalId, item, name, sources, variant } = $derived(row)}
+          {const itemVisibility = $derived(item.visibility)}
           <TrackerRow
             fact={factKey("almanac", canonicalId)}
             display={checkOff.rowDisplay(canonicalId, itemVisibility)}

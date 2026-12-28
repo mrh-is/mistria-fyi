@@ -20,7 +20,7 @@
 </script>
 
 <Collapsible.Root bind:open>
-  <div class:data-card--danger={variant === "danger"} class="data-card">
+  <div class={["data-card", { "data-card--danger": variant === "danger" }]}>
     <div>
       <Collapsible.Trigger class="data-card__trigger">
         <span class="flex min-w-0 flex-1 flex-col gap-0">

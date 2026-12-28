@@ -133,9 +133,10 @@
 <li
   bind:this={recordElement}
   {@attach reportable}
-  class="villager-record"
-  class:villager-record--complete={completed}
-  class:villager-record--spoilered={isSpoilered}
+  class={[
+    "villager-record",
+    { "villager-record--complete": completed, "villager-record--spoilered": isSpoilered },
+  ]}
   data-villager-record
   data-compact={compact}
   id="villager-{id}"
@@ -146,7 +147,7 @@
       {#if !imageFailed}
         <img
           src={villagerSpriteUrl(id)}
-          class:villager-silhouette={isSpoilered}
+          class={{ "villager-silhouette": isSpoilered }}
           alt=""
           width="44"
           height="44"
@@ -204,7 +205,7 @@
     </span>
     <span class="villager-marks" aria-hidden="true">
       {#each { length: MAX_HEART_LEVEL } as _, index (index)}
-        {@const filled = !isSpoilered && index < storedLevel}
+        {const filled = $derived(!isSpoilered && index < storedLevel)}
         <span
           class="villager-mark"
           data-villager-mark
