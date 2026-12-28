@@ -4,6 +4,8 @@ import { CURRENT_GAME_VERSION } from "./game-version.js";
 
 export interface CliOptions {
   assetsDir?: string;
+  /** Print {@link pipelineHelp} & stop. The other options aren't checked against each other. */
+  help?: true;
   parseOnly: boolean;
   parseProfile?: "canonical";
   sprites: boolean;
@@ -32,6 +34,10 @@ export function parseCliOptions(args: readonly string[]): CliOptions {
     if (seen.has(name)) throw new Error(`Duplicate option: ${name}`);
     seen.add(name);
     switch (name) {
+      case "--help":
+        if (value !== undefined) throw new Error(`Unknown option: ${arg}`);
+        options.help = true;
+        break;
       case "--parse-only":
         if (value !== undefined) throw new Error(`Unknown option: ${arg}`);
         options.parseOnly = true;
@@ -58,6 +64,7 @@ export function parseCliOptions(args: readonly string[]): CliOptions {
         throw new Error(`Unknown option: ${arg}`);
     }
   }
+  if (options.help) return options;
   if (options.parseProfile && !options.parseOnly) {
     throw new Error("--parse-profile requires --parse-only.");
   }
@@ -68,6 +75,30 @@ export function parseCliOptions(args: readonly string[]): CliOptions {
     throw new Error("Choose --sprites or --villager-sprites-only.");
   }
   return options;
+}
+
+/** The pipeline's flags & this machine's default paths, for `--help`. */
+export function pipelineHelp(defaults: {
+  dataDir: string;
+  /** `undefined` where the game has no default install, such as Linux. */
+  installDir: string | undefined;
+  spritesDir: string;
+}): string {
+  return `Usage: pnpm run pipeline -- [<assets-dir | game-files-root>] [options]
+
+Options:
+  --version=X.Y.Z|current    Game version to stamp, & to pick under a game-files root
+                             (current is ${CURRENT_GAME_VERSION})
+  --sprites                  Also extract every sprite
+  --villager-sprites-only    Extract only villager sprites
+  --parse-only               Check that the data parses, & write nothing
+  --parse-profile=canonical  With --parse-only, check the canonical fixture’s structure
+  --help                     Show this help
+
+Default paths on this machine:
+  Assets        MISTRIA_ASSETS, or else ${defaults.installDir ?? "none on this platform"}
+  Tracker data  ${defaults.dataDir}
+  Sprites       ${defaults.spritesDir}`;
 }
 
 /**

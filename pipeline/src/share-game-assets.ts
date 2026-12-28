@@ -5,7 +5,7 @@
  * `<drive>/v<version that wrote it>/save/`. Run it on the gaming PC after every game update:
  *
  *   pnpm run game-assets:share [-- --dry-run] [--force] [--drive=<dir>] [--archive=<assets.zip>]
- *                                 [--saves=<dir>] [--version=X.Y.Z]
+ *                                 [--saves=<dir>] [--version=X.Y.Z] [--help]
  *
  * See docs/game-version-update-protocol.md#share-the-extracted-assets.
  */
@@ -191,6 +191,25 @@ function saveAction(source: string, contents: Buffer, destination: string) {
   return statSync(source).mtimeMs > statSync(destination).mtimeMs ? "copy" : "kept newer copy";
 }
 
+/** The command's flags & this machine's default paths, for `--help`. */
+function shareHelp({ archivePath, driveDir, savesDir }: ShareDefaults): string {
+  return `Usage: pnpm run game-assets:share -- [options]
+
+Options:
+  --dry-run                Show the plan without writing anything
+  --force                  Replace assets that are already shared for this version
+  --archive=<assets.zip>   The installed game’s archive
+  --saves=<dir>            The game’s save folder
+  --drive=<dir>            The shared folder to write to (MISTRIA_DRIVE_DIR also sets it)
+  --version=X.Y.Z          The installed game’s version, read from the install by default
+  --help                   Show this help
+
+Default paths on this machine:
+  Archive  ${archivePath ?? "none on this platform"}
+  Saves    ${savesDir ?? "none on this platform"}
+  Drive    ${driveDir}`;
+}
+
 async function main() {
   const { values } = parseArgs({
     args: process.argv.slice(2).filter((arg) => arg !== "--"),
@@ -199,12 +218,21 @@ async function main() {
       drive: { type: "string" },
       "dry-run": { type: "boolean" },
       force: { type: "boolean" },
+      help: { type: "boolean" },
       saves: { type: "string" },
       version: { type: "string" },
     },
     strict: true,
   });
-  const defaults = defaultShareLocations();
+  const locations = defaultShareLocations();
+  const defaults = {
+    ...locations,
+    driveDir: process.env.MISTRIA_DRIVE_DIR ?? locations.driveDir,
+  };
+  if (values.help) {
+    console.log(shareHelp(defaults));
+    return;
+  }
   const archivePath = values.archive ?? defaults.archivePath;
   if (!archivePath || !existsSync(archivePath)) {
     throw new Error(
@@ -217,7 +245,7 @@ async function main() {
   }
   await shareGameAssets({
     archivePath,
-    driveDir: values.drive ?? process.env.MISTRIA_DRIVE_DIR ?? defaults.driveDir,
+    driveDir: values.drive ?? defaults.driveDir,
     dryRun: values["dry-run"] ?? false,
     force: values.force ?? false,
     log: (message) => {
