@@ -125,6 +125,7 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
+    "wrangler": "^4.169.0",
     "wuchale": "0.26.7",
     "yaml": "^2.9.1"
   },

@@ -118,7 +118,7 @@ export function wranglerEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.Proces
 }
 
 /**
- * Runs the workspace's own Wrangler (installed for `@sveltejs/adapter-cloudflare`, whose native
+ * Runs the workspace's own Wrangler (a direct dependency, whose native
  * deps `allowBuilds` in pnpm-workspace.yaml already approves) through pnpm's own executable, so no
  * shell shim is involved. `pnpx` would install a separate copy that ignores that approval.
  */
