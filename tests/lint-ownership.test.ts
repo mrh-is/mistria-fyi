@@ -141,8 +141,11 @@ describe("oxlint rule policy", () => {
     const layers = [config.rules, ...config.overrides.map(({ rules }) => rules)];
     const off = layers.flatMap((rules) => rulesIn(rules, true));
     const named = new Set(layers.flatMap((rules) => rulesIn(rules, false)));
+    const enabledCategories = new Set(
+      Object.keys(config.categories).filter((category) => config.categories[category] !== "off"),
+    );
     const isEnabled = (rule: string) =>
-      named.has(rule) || Object.hasOwn(config.categories, categories.get(rule) ?? "");
+      named.has(rule) || enabledCategories.has(categories.get(rule) ?? "");
 
     expect(off).not.toHaveLength(0);
     expect(isEnabled("eslint/no-ternary")).toBe(false);
