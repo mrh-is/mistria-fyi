@@ -88,7 +88,8 @@ The stylesheets and the woff2 chunks they reference are produced by `scripts/loc
   unicode-range table Google serves for Noto Sans SC (`simplified-chinese-unicode-ranges.json`).
 - `pnpm run fonts:install` installs that package's locked dependencies. Run it once before the other
   font commands, and whenever `scripts/locale-fonts/pnpm-lock.yaml` changes. Ordinary root
-  installation deliberately omits this roughly 430 MB maintainer-only toolchain.
+  installation deliberately omits this maintainer-only toolchain, whose fonts alone take roughly 250
+  MB.
 - `pnpm run fonts:build` writes the stylesheets (committed) and stages the chunks under
   `.locale-fonts-dist/` (ignored). Only the stylesheets ship with the app; the chunks are served
   from `https://assets.mistria.fyi/fonts/<family>-<version>/…` so the service worker does not

@@ -9,47 +9,47 @@ importers:
   .:
     dependencies:
       '@fontsource/biz-udpmincho':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/cactus-classical-serif':
-        specifier: ^5.3.1
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/golos-text':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/gowun-batang':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/lora':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/lxgw-wenkai-mono-tc':
-        specifier: ^5.3.1
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/lxgw-wenkai-tc':
-        specifier: ^5.3.1
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/m-plus-1-code':
-        specifier: ^5.3.1
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/m-plus-1p':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/nanum-gothic':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/nanum-gothic-coding':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-tc':
-        specifier: ^5.3.1
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/noto-serif-tc':
-        specifier: ^5.3.1
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/shippori-mincho':
-        specifier: ^5.3.0
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       fontkit:
         specifier: ^3.1.1
         version: 3.1.1
@@ -273,47 +273,47 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource/biz-udpmincho@5.3.1':
-    resolution: {integrity: sha512-C4iv/NSL9xCQ7p1kSxjR3yU5gSIuT9h77znX8qwGTxMWcKp7ic7yKUjx6NYkhESnZ4nsiFo6M06tIsCVXePcMQ==}
+  '@fontsource/biz-udpmincho@6.0.0':
+    resolution: {integrity: sha512-y6gq6Lls0ErQQsR0NE3+87g/iHwGxl89GmnFRZP/2B8Dx5CH7exNqqZgwGHZx2QRgjjxP6KSE/3OJqkLatUX9A==}
 
-  '@fontsource/cactus-classical-serif@5.3.2':
-    resolution: {integrity: sha512-LTiipd8UwaznutositN4fLWKBOEObC0cstPv3ell29JNuF+BXskcADZKJqYMttw1E4ZfNZLkSJoLF7QsvW4ncg==}
+  '@fontsource/cactus-classical-serif@6.0.0':
+    resolution: {integrity: sha512-lPIM3JptHvL7Qg5VQIju9djYJP2kFBD4xA14zv2ULlzXLyTlC8dFhcvFvkBowZzYy1gT/DrxjABKSrBvNm96+Q==}
 
-  '@fontsource/golos-text@5.3.1':
-    resolution: {integrity: sha512-/t2EtyLC18NR4LiE2r1vbUbcnJyVVovmIkiNZsc1e8xon1BR76xmHLzGiiclP8EP31Vfw2kfyEUpdtuFPvn7Vg==}
+  '@fontsource/golos-text@6.0.0':
+    resolution: {integrity: sha512-3O+Rqo1qTKl25jxpUcQJXA/JkFuTSRXmy/q8gOa0W199NPBS/MO7LogFM8v6409VZFl4p5+Ecy3WWX+t5AaooA==}
 
-  '@fontsource/gowun-batang@5.3.1':
-    resolution: {integrity: sha512-wJoZRD8fW2rexgqnwYx2dGHxc578LCtczcjjCkPrMD2+SjiyAbUIIDr3CGhINHf8PQc03H9+8o3wf8+pcskAbQ==}
+  '@fontsource/gowun-batang@6.0.0':
+    resolution: {integrity: sha512-RlJOe3Z9og83o5mDOfTMWrCtECmAowZ2lgOj7FLMq6MRDHZf1UA1D9dUHtls5cO2QglM5/wt8w/v04SLJ2zM/g==}
 
-  '@fontsource/lora@5.3.1':
-    resolution: {integrity: sha512-0hXt42iaD/kCVHxBi5Txxc09vHsaAvOAaaFkVNmEYRcrccfdbYyJjBts2A6HjTuD+2MkThQM3O7UVAoIBR3nXg==}
+  '@fontsource/lora@6.0.1':
+    resolution: {integrity: sha512-2d6tqOPnzYKLmcR5EI85WL/dIgwV4fB2Had3R1BAK7Icx1xGpJqOvmBaRKRSFOxjpk9sDCbQ/nFlIb5b3p9gVw==}
 
-  '@fontsource/lxgw-wenkai-mono-tc@5.3.2':
-    resolution: {integrity: sha512-pvLkUE/kwstYShs0HPvZYV3r5+Q/opHLXLXcCEaV1des9fnP9gt/iGEZqhDyNTKvhWpLMRh1cpOvtTnY9o9xaQ==}
+  '@fontsource/lxgw-wenkai-mono-tc@6.0.0':
+    resolution: {integrity: sha512-RNRJToZAWUh3gcJn/MRHGR1pairJeaMbJULuyyT48chtfh8xw2Iq3llr4RNWyZ6Wv7Vl5QYvX8JPnCM08NnE8w==}
 
-  '@fontsource/lxgw-wenkai-tc@5.3.2':
-    resolution: {integrity: sha512-pw2+iCz07MZ2cTu3PCxu9JsQEePlSYbggf4VG7akZHfu/SW9ohWnym+mqFrVqHgfXxs5hxZ4OBOIRNtK4WLZjQ==}
+  '@fontsource/lxgw-wenkai-tc@6.0.0':
+    resolution: {integrity: sha512-TqVGwF7tNlfN5vKQZMCy8B1Limsr5vzIlS6OcfwS/d1/xY+28YYL+I2uJOpmCbDzu4KxL4xWoToxrkaYpm9zUA==}
 
-  '@fontsource/m-plus-1-code@5.3.2':
-    resolution: {integrity: sha512-q6N2KnhBuRvCUeSb5eNM2yLLgrJDXK1ctZVXG0po6gcMcXyii1kCeRAlU9bn3CiDelpGxn4vIKSbB4U0M9OSbw==}
+  '@fontsource/m-plus-1-code@6.0.0':
+    resolution: {integrity: sha512-yIf6so6ldpgt+uOzdAa/N0Ib/MhyvGB84v5pgNuLdfd6004NXk4yh2MbWT0fiqfJD12JcSnzqU8VLlkrmH4MgA==}
 
-  '@fontsource/m-plus-1p@5.3.1':
-    resolution: {integrity: sha512-bh4JjW9gGdNgS4cTWmyMRNs8lvnJIp9R1YI9mBKMLVvI+vCT/95iQmx2CeGO4IhrIjnevTeVUyvMhg40HA2M5w==}
+  '@fontsource/m-plus-1p@6.0.0':
+    resolution: {integrity: sha512-ZgXSmNBBNMV8SzKKieM+zFKBbSP/wNbuWSY5UY1DFlHkjIGDptJnDpQUwUDXaDrP0TzVCbat36oKumWRmL7aZg==}
 
-  '@fontsource/nanum-gothic-coding@5.3.1':
-    resolution: {integrity: sha512-fkccVjU0e8bqN9dLo4Q39cTowBLrVgbzsXfZZ1JJnJhH4BKWLc0wE46KH1PeV0n2jP/IUradrS13SmtmpRs5zw==}
+  '@fontsource/nanum-gothic-coding@6.0.0':
+    resolution: {integrity: sha512-rvwoac2qcscYccjzq+AbtFPHSQjuZ3DujWUXc/fjALHcXSig1y9KYTEzwszgBNqnBuw3g/H8+lxDOuu630gAVw==}
 
-  '@fontsource/nanum-gothic@5.3.1':
-    resolution: {integrity: sha512-apAcfuOKuyR9wDvyurFQ0ZzlrYN1lCeU8DDWTqKIXfDrUrlMiAzD1c2p8tZx7VvFfrbqkVNlYyst5L1epxLQGQ==}
+  '@fontsource/nanum-gothic@6.0.0':
+    resolution: {integrity: sha512-gqjIAAZ2Wqxd4mGJhYn11pWcqjcNz2yyd7v6m4wXz2acM3b5gYbULZOCHa4FQBCFIBFdqgNsHzdW8+tUR0MRCA==}
 
-  '@fontsource/noto-sans-tc@5.3.2':
-    resolution: {integrity: sha512-72g+qYPu8cJwpz8jCm1Gv8OxKFh0HVLm+SMtGCW6IZwRbxLwqClCFhtQ9Fdm32m8ffNcq3bawvJqFXUrw/fEYQ==}
+  '@fontsource/noto-sans-tc@6.0.0':
+    resolution: {integrity: sha512-JMAq6FU8bLxOLgHOTf39vFYVu/hopW5GE5sF5zsUuJV1UttQAqopJZfugvnUc43nemx8O58lVZnlmdKkn0MMVg==}
 
-  '@fontsource/noto-serif-tc@5.3.2':
-    resolution: {integrity: sha512-8YM3rl6GbD4hh3XDGJvRND1Crq4u+lg6osOVN0hdLjDs8a30d7jpRAdiKbD0vHEVEtiPU5T2bL70oCazCDRCCw==}
+  '@fontsource/noto-serif-tc@6.0.0':
+    resolution: {integrity: sha512-G5o4PX6RZix7FlfyYoF8nydQUEDdrs5fduaY17d7KyNJpBNOzBbyYlFYutj7vFrMDqvj03xlcej78XYMTuL8tw==}
 
-  '@fontsource/shippori-mincho@5.3.1':
-    resolution: {integrity: sha512-DaXHjE31B2TG8iuP7iW/RxwpzAa2pcPOQ6VHJDGkRIETO3gw5aLOHycL2Va1Kdft9t5TUyeBQqdrnjQK/57Ebw==}
+  '@fontsource/shippori-mincho@6.0.0':
+    resolution: {integrity: sha512-WnhdDNzIG83lh6IEYbU9XKwOAXj+6ZrVqM1vHQrFIUE+2pgxTxX2l1NBVkLo/ak7GfQWDmjp4tFH/ric8XT22Q==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1031,33 +1031,33 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource/biz-udpmincho@5.3.1': {}
+  '@fontsource/biz-udpmincho@6.0.0': {}
 
-  '@fontsource/cactus-classical-serif@5.3.2': {}
+  '@fontsource/cactus-classical-serif@6.0.0': {}
 
-  '@fontsource/golos-text@5.3.1': {}
+  '@fontsource/golos-text@6.0.0': {}
 
-  '@fontsource/gowun-batang@5.3.1': {}
+  '@fontsource/gowun-batang@6.0.0': {}
 
-  '@fontsource/lora@5.3.1': {}
+  '@fontsource/lora@6.0.1': {}
 
-  '@fontsource/lxgw-wenkai-mono-tc@5.3.2': {}
+  '@fontsource/lxgw-wenkai-mono-tc@6.0.0': {}
 
-  '@fontsource/lxgw-wenkai-tc@5.3.2': {}
+  '@fontsource/lxgw-wenkai-tc@6.0.0': {}
 
-  '@fontsource/m-plus-1-code@5.3.2': {}
+  '@fontsource/m-plus-1-code@6.0.0': {}
 
-  '@fontsource/m-plus-1p@5.3.1': {}
+  '@fontsource/m-plus-1p@6.0.0': {}
 
-  '@fontsource/nanum-gothic-coding@5.3.1': {}
+  '@fontsource/nanum-gothic-coding@6.0.0': {}
 
-  '@fontsource/nanum-gothic@5.3.1': {}
+  '@fontsource/nanum-gothic@6.0.0': {}
 
-  '@fontsource/noto-sans-tc@5.3.2': {}
+  '@fontsource/noto-sans-tc@6.0.0': {}
 
-  '@fontsource/noto-serif-tc@5.3.2': {}
+  '@fontsource/noto-serif-tc@6.0.0': {}
 
-  '@fontsource/shippori-mincho@5.3.1': {}
+  '@fontsource/shippori-mincho@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
