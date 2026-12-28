@@ -4,6 +4,7 @@
   "proseWrap": "always",
   // Off by default: without it, `oxfmt --check` skips `.svelte` files silently.
   "svelte": true,
+  // Off by default. Tailwind 4 keeps its theme in CSS, so the sorter needs the stylesheet.
   "sortTailwindcss": {
     "stylesheet": "./src/app.css"
   },

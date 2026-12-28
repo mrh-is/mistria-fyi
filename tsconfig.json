@@ -14,7 +14,7 @@
     "spikes/wuchale/compare-warm-app.ts",
     "eslint-rules/**/*.ts",
     "relay/**/*.test.ts",
-    "vite.config.ts",
-    "wuchale.config.ts"
+    "*.config.js",
+    "*.config.ts"
   ]
 }

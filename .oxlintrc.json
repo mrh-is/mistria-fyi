@@ -124,6 +124,19 @@
     "import/extensions": ["error", "always", { "ignorePackages": true }], // Node's ESM loader needs file extensions; package imports don't take them.
     "unicorn/switch-case-braces": ["error", "avoid"], // The default adds braces to 345 cases that declare nothing.
     "curly": ["error", "multi-line", "consistent"], // One-line guards (`if (!x) return;`) stay on one line; the default rewrites 2,065.
+    // A suppression has to say why; the default accepts three characters.
+    "typescript/ban-ts-comment": ["error", { "minimumDescriptionLength": 10 }],
+    // The defaults let `string | undefined` be added to a string, which puts "undefined" in the text.
+    "typescript/restrict-plus-operands": [
+      "error",
+      {
+        "allowAny": false,
+        "allowBoolean": false,
+        "allowNullish": false,
+        "allowNumberAndString": false,
+        "allowRegExp": false
+      }
+    ],
     // The icon package's root re-exports thousands of modules, so import one icon's file.
     "no-restricted-imports": [
       "error",

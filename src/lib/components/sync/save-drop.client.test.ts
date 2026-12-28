@@ -112,6 +112,7 @@ describe("dropping", () => {
     render(FindSaveStep, { onread: vi.fn() });
     await fireEvent.click(screen.getByRole("button", { name: /On Linux, Steam Deck, or a Mac/ }));
     await fireEvent.click(screen.getByRole("radio", { name }));
+
     expect(screen.getAllByRole("radio", { checked: true })).toEqual([
       screen.getByRole("radio", { name }),
     ]);

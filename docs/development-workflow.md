@@ -555,10 +555,11 @@ merging.
 | ShellCheck | `.shellcheckrc`       | Every tracked `*.sh`, through `pnpm run lint:shell`, which uses the system `shellcheck`   |
 
 oxlint enables every category except `nursery`, with the `eslint`, `typescript`, `unicorn`, `oxc`,
-`import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`), and adds three
-`nursery` rules and eslint-plugin-perfectionist (as an oxlint JS plugin) for sorting object keys,
-types, unions, & named imports and exports. Because whole categories are on, an oxlint upgrade that
-adds rules fails lint until each new rule is fixed or turned off with a reason.
+`import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`), and adds four
+`nursery` rules (one of them, `no-undef`, only for JavaScript files) and eslint-plugin-perfectionist
+(as an oxlint JS plugin) for sorting object keys, types, unions, & named imports and exports.
+Because whole categories are on, an oxlint upgrade that adds rules fails lint until each new rule is
+fixed or turned off with a reason.
 
 Keep each tool's defaults. An override stays only when the default conflicts with another rule,
 breaks a tool, or works against a stated project need, and its reason goes next to it. Don't list a

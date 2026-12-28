@@ -78,6 +78,7 @@ export default defineConfig(
       // oxlint sees only the `<script>` block, so it can't tell when a variable is used only in the
       // template and skips the check in `.svelte` files. svelte-eslint-parser's scope analysis can.
       // (oxlint still checks `.svelte.ts` files, which have no template.)
+      // `_` marks a binding that's unused on purpose, which oxlint allows by default & ESLint doesn't.
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
