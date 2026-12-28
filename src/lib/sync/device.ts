@@ -59,10 +59,10 @@ export function currentDevice(): DeviceTraits {
   if (typeof navigator === "undefined" || !("matchMedia" in globalThis)) {
     return { browserName: "Safari", computer: true, iosBrowser: false, mac: false };
   }
-  const nav = navigator as Navigator & {
+  const nav = navigator as {
     standalone?: boolean;
     userAgentData?: { mobile: boolean };
-  };
+  } & Navigator;
   return detectDevice({
     matchMedia: (query) => globalThis.matchMedia(query),
     maxTouchPoints: nav.maxTouchPoints,

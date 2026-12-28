@@ -16,11 +16,15 @@ describe("ExpandableSection", () => {
     const trigger = view.getByRole("button", { name: "Spells" });
     const contentId = trigger.getAttribute("aria-controls");
     if (!contentId) throw new Error("Expected disclosure trigger to control section content");
+
     expect(contentId).toMatch(/^expandable-.+-spells$/);
+
     await tick();
+
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     await fireEvent.click(trigger);
+
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(document.getElementById(contentId)).toBeInTheDocument();
   });
@@ -33,6 +37,7 @@ describe("ExpandableSection", () => {
       name: "Crops",
       total: 5678,
     });
+
     expect(view.getByRole("button")).toHaveAttribute(
       "aria-label",
       "Crops, 1 234 of 5 678 completed",
@@ -135,6 +140,7 @@ describe("ExpandableSection", () => {
     await waitFor(() => {
       expect(feedbackContext.registrations.size).toBe(1);
     });
+
     expect([...feedbackContext.registrations.values()][0]).toMatchObject({
       category: "mines",
       displayName: "Spells",
@@ -142,6 +148,7 @@ describe("ExpandableSection", () => {
     });
 
     view.unmount();
+
     expect(feedbackContext.registrations.size).toBe(0);
   });
 
@@ -153,6 +160,7 @@ describe("ExpandableSection", () => {
     });
 
     await tick();
+
     expect(feedbackContext.registrations.size).toBe(0);
   });
 
@@ -161,6 +169,7 @@ describe("ExpandableSection", () => {
     const view = render(ExpandableSectionHarness, { feedbackContext, name: "Spells" });
 
     const heading = view.getByRole("heading", { level: 2 });
+
     expect(heading).toHaveTextContent("Spells");
     expect(within(heading).getByRole("button", { name: "Spells" })).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Spells" }).querySelector("h2, h3")).toBeNull();

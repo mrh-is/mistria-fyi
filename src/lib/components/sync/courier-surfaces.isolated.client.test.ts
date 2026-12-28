@@ -178,6 +178,7 @@ afterEach(async () => {
 describe("the notes", () => {
   it("says nothing while all is well", async () => {
     await renderNote();
+
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -186,6 +187,7 @@ describe("the notes", () => {
     report({ trouble: "unreadable" });
     await tick();
     const note = screen.getByRole("status");
+
     expect(note).toHaveTextContent("Hmm, we can’t read your save file");
     expect(note).toHaveTextContent("Number one: Nothing is lost. Your progress is totally safe.");
     expect(note).toHaveTextContent(
@@ -200,8 +202,11 @@ describe("the notes", () => {
     await renderNote();
     report({ trouble: "reallow" });
     await tick();
+
     expect(screen.getByRole("status")).toHaveTextContent("Your browser asks after a restart.");
+
     await fireEvent.click(screen.getByRole("button", { name: "Let us read it" }));
+
     expect(fake.reallow).toHaveBeenCalledTimes(1);
   });
 
@@ -209,8 +214,10 @@ describe("the notes", () => {
     await renderNote();
     report({ trouble: "reallow" });
     await tick();
+
     expect(screen.getByText(/FieldsOfMistria/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
+
     await dropSave(saveFile(), "Drop your autosave here");
     await waitFor(() => {
       expect(fake.take).toHaveBeenCalledTimes(1);
@@ -221,6 +228,7 @@ describe("the notes", () => {
     await renderNote();
     report({ trouble: "moved" });
     await tick();
+
     expect(screen.getByText("We lost track of your save file")).toBeVisible();
     expect(screen.getByText(/FieldsOfMistria/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
@@ -236,6 +244,7 @@ describe("the notes", () => {
     report({ trouble: "moved" });
     await tick();
     await dropSave(new File(["nope"], "notes.sav"), "Drop your autosave here");
+
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.",
     );
@@ -250,6 +259,7 @@ describe("the notes", () => {
     await renderNote();
     report(status);
     await tick();
+
     expect(screen.getByRole("status")).toHaveTextContent(text);
   });
 
@@ -258,6 +268,7 @@ describe("the notes", () => {
     report({ upload: "unreachable" });
     await tick();
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
     expect(fake.retry).toHaveBeenCalledTimes(1);
   });
 
@@ -265,9 +276,12 @@ describe("the notes", () => {
     await renderNote();
     report({ upload: "refused" });
     await tick();
+
     expect(screen.getByText("Sync said no to that one")).toBeVisible();
     expect(screen.queryByText("We can’t connect right now")).toBeNull();
+
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
     expect(fake.retry).toHaveBeenCalledTimes(1);
   });
 
@@ -275,8 +289,10 @@ describe("the notes", () => {
     const { syncCourier } = await import("#lib/sync/courier-state.svelte.js");
     const stop = syncCourier.start();
     globalThis.dispatchEvent(new Event("online"));
+
     expect(fake.resume).toHaveBeenCalledTimes(1);
     expect(fake.retry).not.toHaveBeenCalled();
+
     stop();
   });
 
@@ -284,6 +300,7 @@ describe("the notes", () => {
     await renderNote();
     report({ upload: "update" });
     await tick();
+
     expect(screen.getByText(/The field guide on this device needs a refresh/u)).toBeVisible();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeVisible();
     expect(screen.queryByText("We can’t connect right now")).toBeNull();
@@ -303,6 +320,7 @@ describe("the notes", () => {
       });
       report({ upload });
       await tick();
+
       expect(screen.getByRole("button", { name: /^Save file sync:/ })).toHaveAccessibleName(
         "Save file sync: needs a look",
       );
@@ -313,6 +331,7 @@ describe("the notes", () => {
     await renderNote({ key: KEY, kind: "following" });
     report({ trouble: "unreadable" });
     await tick();
+
     expect(screen.queryByText("Hmm, we can’t read your save file")).toBeNull();
   });
 });
@@ -325,11 +344,13 @@ describe("Data's sync card", () => {
       { syncPendingRetires: [retire] },
       { retire: () => answer.promise },
     );
+
     expect(screen.getByText("Turning off your old code…")).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("It still works until this finishes.");
 
     await userState.confirmRetired([retire]);
     await tick();
+
     expect(screen.queryByText("Turning off your old code…")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Your old code is off.");
   });
@@ -341,6 +362,7 @@ describe("Data's sync card", () => {
       { syncLane: undefined, syncPendingRetires: [retire] },
       { retire: () => answer.promise },
     );
+
     expect(screen.getByText("Turning off your old code…")).toBeVisible();
   });
 
@@ -354,11 +376,13 @@ describe("Data's sync card", () => {
     await waitFor(() => {
       expect(screen.getByText(/We couldn’t turn off your old code yet/u)).toBeVisible();
     });
+
     expect(screen.queryByText("Turning off your old code…")).toBeNull();
   });
 
   it("says nothing about an old code when none is waiting", async () => {
     await renderCard();
+
     expect(screen.queryByText("Turning off your old code…")).toBeNull();
   });
 
@@ -366,6 +390,7 @@ describe("Data's sync card", () => {
     await renderCard();
     report({ source: "file" });
     await tick();
+
     expect(screen.getByText(/drop your save file in again/)).toBeVisible();
     expect(screen.queryByText(/Keep this tab open/)).toBeNull();
     expect(screen.getByRole("button", { name: "Can’t drag?" })).toBeVisible();
@@ -374,6 +399,7 @@ describe("Data's sync card", () => {
     await waitFor(() => {
       expect(fake.take).toHaveBeenCalledTimes(1);
     });
+
     expect(fake.take).toHaveBeenCalledWith(expect.objectContaining({ kind: "file" }));
   });
 
@@ -381,6 +407,7 @@ describe("Data's sync card", () => {
     await renderCard();
     report({ fileName: "game-1315159680-autosave.sav", source: "watched" });
     await tick();
+
     expect(screen.queryByRole("group", { name: "Drop in your latest save file" })).toBeNull();
     expect(screen.getByText(/Keep this tab open/)).toBeVisible();
     expect(screen.getByText("game-1315159680-autosave.sav")).toBeVisible();
@@ -390,9 +417,12 @@ describe("Data's sync card", () => {
     await renderCard();
     report({ source: "unknown" });
     await tick();
+
     expect(screen.queryByRole("group", { name: "Drop in your latest save file" })).toBeNull();
+
     report({ source: "unknown", trouble: "other-window" });
     await tick();
+
     expect(screen.queryByRole("group", { name: "Drop in your latest save file" })).toBeNull();
   });
 
@@ -412,6 +442,7 @@ describe("the status panel", () => {
     render(Panel);
     report({ source: "file" });
     await tick();
+
     expect(screen.getByRole("link", { name: "Drop in your latest save file" })).toBeVisible();
     expect(screen.queryByText(/Keep this tab open/)).toBeNull();
   });
@@ -430,6 +461,7 @@ describe("sharing", () => {
     await waitFor(() => {
       expect(relay.create).toHaveBeenCalledTimes(1);
     });
+
     expect(screen.getByText("Generating the code…")).toBeVisible();
     expect(screen.queryByRole("img")).toBeNull();
     expect(fake.check).not.toHaveBeenCalled();
@@ -438,6 +470,7 @@ describe("sharing", () => {
     await waitFor(() => {
       expect(screen.getByRole("img")).toBeVisible();
     });
+
     expect(fake.check).toHaveBeenCalledTimes(1);
   });
 
@@ -450,6 +483,7 @@ describe("sharing", () => {
     await waitFor(() => {
       expect(screen.getByText("We can’t connect right now")).toBeVisible();
     });
+
     expect(screen.queryByRole("img")).toBeNull();
     expect(fake.check).not.toHaveBeenCalled();
   });
@@ -463,6 +497,7 @@ describe("sharing", () => {
     await waitFor(() => {
       expect(screen.getByText("Sync said no to that one")).toBeVisible();
     });
+
     expect(screen.queryByText("We can’t connect right now")).toBeNull();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
@@ -485,11 +520,13 @@ describe("computer setup", () => {
     await waitFor(() => {
       expect(fake.take).toHaveBeenCalledTimes(1);
     });
+
     expect(userState.syncLane).toEqual({ kind: "computer" });
 
     await fireEvent.click(
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
+
     expect(relay.create).not.toHaveBeenCalled();
     expect(screen.getByText(/drop your save file in again/)).toBeVisible();
   });
@@ -498,6 +535,7 @@ describe("computer setup", () => {
     const { relay, userState } = await renderSetup();
     await dropSave(saveFile(), "When you’ve found your autosave, drop it here.");
     await fireEvent.click(await screen.findByRole("button", { name: "Hmm, no, try that again" }));
+
     expect(fake.take).not.toHaveBeenCalled();
     expect(relay.create).not.toHaveBeenCalled();
     expect(userState.syncLane).toBeUndefined();
@@ -525,6 +563,7 @@ describe("computer setup", () => {
     await fireEvent.click(
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
+
     expect(screen.getByText(/we’ll sync your save file every time you sleep/)).toBeVisible();
   });
 });
@@ -540,6 +579,7 @@ describe("the done screen", () => {
     await fireEvent.click(
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),
     );
+
     expect(screen.getByText(/we’ll sync your save file every time you sleep/)).toBeVisible();
   });
 });

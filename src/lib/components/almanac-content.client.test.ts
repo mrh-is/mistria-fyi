@@ -22,21 +22,26 @@ describe("AlmanacContent", () => {
     const section = { name: /^Song Crystals?,/ };
     const questId = "meet_the_new_vendors" as QuestId;
     const view = renderWithFeedback(AlmanacContent, { locale: "en" });
+
     expect(view.queryByRole("button", section)).toBeNull();
 
     toolbarState.setSearchQuery("Song Crystal");
     userState.setQuestState("upgrade_the_saturday_market_plaza" as QuestId, "completed");
     await tick();
+
     expect(view.queryByRole("button", section)).toBeNull();
 
     userState.setQuestState(questId, "completed");
+
     expect(await view.findByRole("button", section)).toBeInTheDocument();
 
     userState.setQuestState(questId, "none");
     await tick();
+
     expect(view.queryByRole("button", section)).toBeNull();
 
     userState.toggleShowSpoilers();
+
     expect(await view.findByRole("button", section)).toBeInTheDocument();
   });
 
@@ -68,13 +73,17 @@ describe("AlmanacContent", () => {
     });
     const totalLabel = /of ([\d,]+) completed/.exec(trigger.getAttribute("aria-label") ?? "")?.[1];
     const total = Number(totalLabel?.replaceAll(",", ""));
+
     expect(total).toBeGreaterThan(INITIAL_ROW_BUDGET);
     expect(items.length).toBeGreaterThanOrEqual(total);
+
     await fireEvent.click(trigger);
 
     const section = trigger.closest("[data-tracker-section]");
     if (!section) throw new Error("Expected the trigger inside its section");
+
     expect(section.querySelectorAll("[data-tracker-row]").length).toBeGreaterThan(0);
+
     await Promise.all(
       [...section.querySelectorAll('[data-shelf-heading] [aria-expanded="false"]')].map((fold) =>
         fireEvent.click(fold),
@@ -86,13 +95,16 @@ describe("AlmanacContent", () => {
       },
       { timeout: 5000 },
     );
+
     expect(view.queryByRole("button", { name: /^Show \d+ more/ })).toBeNull();
   });
 
   it("renders an item name from the Japanese locale chunk", async () => {
     const turnip = "turnip" as ItemId;
     const japaneseName = getName("items", turnip, "ja");
+
     expect(japaneseName).not.toBe(getName("items", turnip, "en"));
+
     toolbarState.setSearchQuery(japaneseName);
 
     const view = renderWithFeedback(AlmanacContent, { locale: "ja" });
@@ -118,13 +130,16 @@ describe("AlmanacContent", () => {
 
     // Six rows share each name; the word & the name each match half of the query.
     const subtitles = await view.findAllByText("Oak");
+
     expect(subtitles.map((subtitle) => subtitle.parentElement?.textContent.trim())).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/^Animated Clouds Window\s*Oak$/),
         expect.stringMatching(/^Animated Clouds Window Seat\s*Oak$/),
       ]),
     );
+
     for (const subtitle of subtitles) expect(subtitle).toHaveClass("tracker-row__subtitle");
+
     expect(
       view.getByRole("button", { name: "Check Animated Clouds Window, Oak" }),
     ).toBeInTheDocument();
@@ -137,6 +152,7 @@ describe("AlmanacContent", () => {
     const view = renderWithFeedback(AlmanacContent, { locale: "en" });
 
     const name = await view.findByText("Turnip");
+
     expect(name.querySelector(".tracker-row__subtitle")).toBeNull();
     expect(view.getByRole("button", { name: "Check Turnip" })).toBeInTheDocument();
   });

@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("localStorage", memoryStorage({}));
 });
+
 afterEach(async () => {
   await vi.runAllTimersAsync();
   vi.useRealTimers();
@@ -39,6 +40,7 @@ afterEach(async () => {
 
 it("requests persistence and shows the install transfer steps when choosing by hand on iOS", async () => {
   const { controller, store } = await open();
+
   expect(await controller.chooseHandTracking()).toBe(true);
   expect(store.trackingLane).toBe("manual");
   expect(persist).toHaveBeenCalledTimes(1);
@@ -47,8 +49,10 @@ it("requests persistence and shows the install transfer steps when choosing by h
     fingerprint: store.progressFingerprint,
   });
   expect(store.reminders?.install?.shownAt).toBeTypeOf("number");
+
   controller.closeInstall(true);
   await controller.opened();
+
   expect(controller.installOpen).toBe(false);
   expect(store.reminders?.install?.dismissed).toBe(true);
 });
@@ -56,6 +60,7 @@ it("requests persistence and shows the install transfer steps when choosing by h
 it("does not nudge non-iOS players but still requests persistence", async () => {
   const { controller } = await open(false);
   await controller.chooseHandTracking();
+
   expect(persist).toHaveBeenCalledTimes(1);
   expect(controller.installOpen).toBe(false);
 });
@@ -70,19 +75,23 @@ it.each([false, true])(
       install: { dismissed: true as const },
       ...(hasTimestamp ? { lastOpenedAt: 1000 } : {}),
     };
+
     expect(await previous.updateReminders(() => reminders)).toBe(true);
+
     await vi.runAllTimersAsync();
     const before = localStorage.getItem(PROGRESS_STORAGE_KEY);
 
     vi.resetModules();
     const write = vi.spyOn(localStorage, "setItem");
     const { controller, store } = await open(false);
+
     expect(store.state.progress.mineFloor).toBe(7);
     expect(store.trackingLane).toBe("manual");
     expect(store.reminders).toEqual(reminders);
 
     await controller.opened();
     await vi.runAllTimersAsync();
+
     expect(write).not.toHaveBeenCalled();
     expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe(before);
     expect(persist).toHaveBeenCalledTimes(1);
@@ -94,6 +103,7 @@ it.each([false, true])(
 it("treats a denied persistence request as best effort", async () => {
   persist.mockRejectedValueOnce(new DOMException("Denied", "SecurityError"));
   const { controller, store } = await open(false);
+
   expect(await controller.chooseHandTracking()).toBe(true);
   expect(store.trackingLane).toBe("manual");
 });
@@ -103,16 +113,25 @@ it("waits to suggest a due backup until installation guidance closes", async () 
   await controller.chooseHandTracking();
   const { trackerData } = await import("#lib/data/index.js");
   const ids = Object.keys(trackerData.items).slice(0, 110);
+
   expect(ids).toHaveLength(110);
+
   for (const id of ids) store.toggleAlmanacItem(id as keyof typeof trackerData.items);
+
   expect(store.factCount).toBeGreaterThanOrEqual(100);
+
   await controller.checkBackup();
+
   expect(notifications.show).not.toHaveBeenCalled();
+
   controller.closeInstall();
   await controller.checkBackup();
+
   expect(notifications.show).toHaveBeenCalledTimes(1);
   expect(store.reminders?.backupFacts).toBe(store.factCount);
+
   await controller.checkBackup();
+
   expect(notifications.show).toHaveBeenCalledTimes(1);
 });
 
@@ -123,7 +142,9 @@ it("queues an install check while a backup write waits for another tab", async (
   for (const id of Object.keys(trackerData.items).slice(0, 110)) {
     store.toggleAlmanacItem(id as keyof typeof trackerData.items);
   }
+
   expect(store.factCount).toBeGreaterThanOrEqual(100);
+
   const gate = Promise.withResolvers<undefined>();
   const request = vi.fn(async (_name: string, action: () => unknown) => {
     await gate.promise;
@@ -142,6 +163,7 @@ it("queues an install check while a backup write waits for another tab", async (
   const install = controller.checkInstall("milestone");
   gate.resolve(undefined);
   await Promise.all([backup, install]);
+
   expect(controller.installOpen).toBe(true);
   expect(notifications.dismiss).toHaveBeenCalledWith(1);
 });
@@ -157,18 +179,26 @@ it("suggests another backup after resetting a large previous collection", async 
     // The first check applies the starter items; undo them so the count stays at the 100 checks.
     store.starterItems?.undo();
   }
+
   expect(store.factCount).toBe(100);
+
   await controller.checkBackup();
+
   expect(notifications.show).toHaveBeenCalledTimes(1);
   expect(store.reminders?.install?.dismissed).toBe(true);
 });
 
 it("raises the clock hint after choosing by hand on an empty farm, until it is cleared", async () => {
   const { controller } = await open(false);
+
   expect(controller.clockHint).toBe(false);
+
   await controller.chooseHandTracking();
+
   expect(controller.clockHint).toBe(true);
+
   controller.clearClockHint();
+
   expect(controller.clockHint).toBe(false);
 });
 
@@ -176,14 +206,18 @@ it("raises no clock hint when the farm already has progress", async () => {
   const { controller, store } = await open(false);
   await store.mergeFromSave({ mineFloor: 7 });
   await controller.chooseHandTracking();
+
   expect(controller.clockHint).toBe(false);
 });
 
 it("starts without the clock hint after a reload", async () => {
   const first = await open(false);
   await first.controller.chooseHandTracking();
+
   expect(first.controller.clockHint).toBe(true);
+
   vi.resetModules();
   const second = await open(false);
+
   expect(second.controller.clockHint).toBe(false);
 });

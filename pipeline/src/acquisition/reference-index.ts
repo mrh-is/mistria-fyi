@@ -64,7 +64,7 @@ export interface AcquisitionReferenceRegistries {
   wings?: ReferenceRegistry;
 }
 
-type ReferenceRegistry = Iterable<string | { id: string }> | Readonly<Record<string, unknown>>;
+type ReferenceRegistry = Iterable<{ id: string } | string> | Readonly<Record<string, unknown>>;
 
 const REGISTRY_KIND = {
   activities: "activity",
@@ -189,7 +189,7 @@ function emptyReferenceSets(): Record<AcquisitionReferenceKind, Set<string>> {
   };
 }
 
-function isIterable(value: ReferenceRegistry): value is Iterable<string | { id: string }> {
+function isIterable(value: ReferenceRegistry): value is Iterable<{ id: string } | string> {
   return typeof value === "object" && value !== null && Symbol.iterator in value;
 }
 

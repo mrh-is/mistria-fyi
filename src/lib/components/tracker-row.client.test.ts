@@ -38,7 +38,9 @@ describe("TrackerRow localized checkbox labels", () => {
     });
 
     expect(view.getByRole("button", { name: variant })).toBeInTheDocument();
+
     await view.rerender({ variant: undefined });
+
     expect(view.getByRole("button", { name: plain })).toBeInTheDocument();
   });
 });
@@ -60,11 +62,14 @@ describe("TrackerRow reportable metadata", () => {
     await fireEvent.click(
       screen.getByRole("button", { name: "Check Animated Clouds Window, Oak" }),
     );
+
     expect(onToggle).toHaveBeenCalledTimes(1);
+
     await view.rerender({ display: { mode: "completed" } });
     await fireEvent.click(
       screen.getByRole("button", { name: "Uncheck Animated Clouds Window, Oak" }),
     );
+
     expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
@@ -87,7 +92,9 @@ describe("TrackerRow reportable metadata", () => {
         name: (name) => name.includes(itemName),
       }),
     ).toBeNull();
+
     await fireEvent.click(screen.getByRole("button", { name: "Reveal spoiler" }));
+
     expect(screen.getByRole("button", { name: `Check ${itemName}, Oak` })).toBeInTheDocument();
   });
 
@@ -103,10 +110,12 @@ describe("TrackerRow reportable metadata", () => {
     });
 
     await fireEvent.click(screen.getByRole("button", { name: "Check spoilered item" }));
+
     expect(onToggle).toHaveBeenLastCalledWith(true);
 
     await fireEvent.click(screen.getByRole("button", { name: "Reveal spoiler" }));
     await fireEvent.click(screen.getByRole("button", { name: "Check Copper Ore" }));
+
     expect(onToggle).toHaveBeenLastCalledWith(false);
   });
 
@@ -148,6 +157,7 @@ describe("TrackerRow reportable metadata", () => {
     await waitFor(() => {
       expect(feedbackContext.registrations.size).toBe(1);
     });
+
     expect([...feedbackContext.registrations.values()][0]).toMatchObject({
       category: "recipe",
       displayName: "Tomato Soup",
@@ -155,9 +165,11 @@ describe("TrackerRow reportable metadata", () => {
     });
 
     await fireEvent.click(screen.getByRole("button", { name: "Check Tomato Soup" }));
+
     expect(onToggle).toHaveBeenCalledTimes(1);
 
     view.unmount();
+
     expect(feedbackContext.registrations.size).toBe(0);
   });
 
@@ -187,9 +199,12 @@ describe("TrackerRow reportable metadata", () => {
     );
 
     await fireEvent.click(sourceButton);
+
     expect(sourceButton.getAttribute("aria-expanded")).toBe("true");
     expect(row?.dataset.sourceState).toBe("open");
+
     const sourceCard = view.container.querySelector(".source-card");
+
     expect(sourceCard).toBeTruthy();
     expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
       "false",
@@ -201,9 +216,12 @@ describe("TrackerRow reportable metadata", () => {
     const stationaryControl = view.container.querySelector(
       "[data-source-paper-stationary-control]",
     );
+
     expect(stationaryControl).toBeTruthy();
+
     if (!stationaryControl) throw new Error("Expected stationary source control");
     await fireEvent.click(stationaryControl);
+
     expect(sourceButton.getAttribute("aria-expanded")).toBe("false");
     expect(row?.dataset.sourceState).toBe("closed");
     expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
@@ -212,7 +230,9 @@ describe("TrackerRow reportable metadata", () => {
     expect(view.container.querySelector("[data-source-paper]")).toBe(sourcePaper);
     expect(view.container.querySelector("[data-source-paper-stationary-control]")).toBeNull();
     expect(view.container.querySelector(".source-card")).toBe(sourceCard);
+
     await fireEvent.click(sourceButton);
+
     expect(sourceButton.getAttribute("aria-expanded")).toBe("true");
     expect(view.container.querySelector(".source-card")).toBe(sourceCard);
   });
@@ -241,12 +261,15 @@ describe("TrackerRow reportable metadata", () => {
 
     await fireEvent.click(firstButton);
     await fireEvent.click(secondButton);
+
     expect(firstButton.getAttribute("aria-expanded")).toBe("true");
     expect(secondButton.getAttribute("aria-expanded")).toBe("true");
 
     await fireEvent.click(firstButton);
+
     expect(firstButton.getAttribute("aria-expanded")).toBe("false");
     expect(secondButton.getAttribute("aria-expanded")).toBe("true");
+
     first.unmount();
     second.unmount();
   });
@@ -286,8 +309,10 @@ describe("TrackerRow reportable metadata", () => {
     });
     const firstRow = first.container.firstElementChild;
     const secondRow = second.container.firstElementChild;
+
     expect(firstRow).toBeTruthy();
     expect(secondRow).toBeTruthy();
+
     list.dataset.trackerList = "";
     const firstStack = document.createElement("div");
     const secondStack = document.createElement("div");
@@ -323,14 +348,18 @@ describe("TrackerRow sprite preview", () => {
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
 
     expect(previewLayer(view.container)).toBeNull();
+
     await fireEvent.click(button);
 
     expect(previewLayer(view.container)).toBeTruthy();
     expect(onToggle).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(SPRITE_PREVIEW_HOLD_MS - 1);
+
     expect(previewLayer(view.container)).toBeTruthy();
+
     await vi.advanceTimersByTimeAsync(1 + SPRITE_PREVIEW_FADE_MS);
+
     expect(previewLayer(view.container)).toBeNull();
   });
 
@@ -344,6 +373,7 @@ describe("TrackerRow sprite preview", () => {
     await fireEvent.click(button);
     // Past where the first hold & its fade would have ended had the second click not restarted it.
     await vi.advanceTimersByTimeAsync(100 + SPRITE_PREVIEW_FADE_MS + 1);
+
     expect(previewLayer(view.container)).toBeTruthy();
   });
 
@@ -353,10 +383,14 @@ describe("TrackerRow sprite preview", () => {
 
     expect(button.tagName).toBe("BUTTON");
     expect(button.getAttribute("type")).toBe("button");
+
     button.focus();
+
     expect(document.activeElement).toBe(button);
+
     // A native button turns Enter & Space into click; the click is what reveals.
     await fireEvent.click(button);
+
     expect(previewLayer(view.container)).toBeTruthy();
   });
 
@@ -384,6 +418,7 @@ describe("TrackerRow sprite preview", () => {
     await fireEvent.click(
       screen.getByRole("button", { name: "Show Animated Clouds Window in color" }),
     );
+
     expect(previewLayer(view.container)).toBeTruthy();
   });
 });

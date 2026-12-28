@@ -22,6 +22,7 @@ describe("generated data client boundary", () => {
           ts.isImportDeclaration(statement) ||
           (ts.isExportDeclaration(statement) && statement.moduleSpecifier !== undefined),
       );
+
       // All schema/Valibot imports in these shared entry points must erase from emitted JS.
       expect(imports.map((statement) => statement.getText(emitted))).toEqual([]);
     },

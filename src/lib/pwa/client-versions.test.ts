@@ -51,9 +51,11 @@ describe("client version record", () => {
     const cache = fakeCache();
     await rememberClientVersion(cache, "a", "v1", new Set(["a"]));
     await rememberClientVersion(cache, "b", "v2", new Set(["a", "b"]));
+
     expect(await readClientVersions(cache)).toEqual({ a: "v1", b: "v2" });
 
     await rememberClientVersion(cache, "c", "v2", new Set(["b", "c"]));
+
     expect(await readClientVersions(cache)).toEqual({ b: "v2", c: "v2" });
   });
 
@@ -61,17 +63,25 @@ describe("client version record", () => {
     const cache = fakeCache();
     await rememberClientVersion(cache, "a", "v1", new Set(["a"]));
     await rememberClientVersion(cache, "a", "v2", new Set(["a"]));
+
     expect(await readClientVersions(cache)).toEqual({ a: "v2" });
   });
 
   it("reads a missing or corrupt record as none", async () => {
     const cache = fakeCache();
+
     expect(await readClientVersions(cache)).toEqual({});
+
     await cache.put("/__client-versions", new Response("not json"));
+
     expect(await readClientVersions(cache)).toEqual({});
+
     await cache.put("/__client-versions", Response.json(["v1"]));
+
     expect(await readClientVersions(cache)).toEqual({});
+
     await cache.put("/__client-versions", Response.json({ a: "v1", b: 2 }));
+
     expect(await readClientVersions(cache)).toEqual({ a: "v1" });
   });
 });
@@ -81,17 +91,20 @@ describe("cachesNoPageNeeds", () => {
 
   it("keeps the cache of every version an open page runs", () => {
     const inUse = versionsInUse({ a: "v1", b: "v3" }, ["a", "b"]);
+
     expect(cachesNoPageNeeds(older, inUse, cacheName)).toEqual(["cache-v2"]);
   });
 
   it("frees every older cache once no open page runs its version", () => {
     const inUse = versionsInUse({ a: "v1", b: "v3" }, ["b"]);
+
     expect(cachesNoPageNeeds(older, inUse, cacheName)).toEqual(older);
     expect(cachesNoPageNeeds(older, versionsInUse({}, []), cacheName)).toEqual(older);
   });
 
   it("keeps everything while an open page hasn't reported its version", () => {
     const inUse = versionsInUse({ a: "v3" }, ["a", "unreported"]);
+
     expect(inUse.unknown).toBe(true);
     expect(cachesNoPageNeeds(older, inUse, cacheName)).toEqual([]);
   });

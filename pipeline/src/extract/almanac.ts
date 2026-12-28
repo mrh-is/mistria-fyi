@@ -315,7 +315,7 @@ function buildChestIdSet(fiddle: ParsedGameData): Set<string> {
  */
 function collapseColorways(
   bucket: Map<string, { id: string; name: string; recipeKey?: string }>,
-): (AlmanacEntry & { sortName: string })[] {
+): ({ sortName: string } & AlmanacEntry)[] {
   const groups = new Map<string, { id: string; name: string }[]>();
   const recipeKeys = new Set<string>();
 

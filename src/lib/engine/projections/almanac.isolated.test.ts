@@ -51,6 +51,7 @@ describe("projectAlmanac", () => {
     const unobtainable = shown.sections
       .flatMap(({ rows }) => rows)
       .filter((row) => !row.obtainable);
+
     expect(unobtainable.length).toBeGreaterThan(0);
     expect(unobtainable.every((row) => row.visible)).toBe(true);
     expect(
@@ -64,11 +65,13 @@ describe("projectAlmanac", () => {
     expect(
       shown.sections.some(({ progress, visibleRows }) => visibleRows.length > progress.total),
     ).toBe(true);
+
     const id = unobtainable[0].canonicalId;
     ctx.progress.almanac.add(id);
     const completed = projectAlmanac(ctx)
       .sections.flatMap(({ rows }) => rows)
       .find((row) => row.canonicalId === id);
+
     expect(completed).toMatchObject({ completed: true, obtainable: true, visible: true });
   });
 
@@ -78,10 +81,13 @@ describe("projectAlmanac", () => {
     ctx.progress.almanac.add(id);
     const options = { matchesEntry: (entry: AlmanacEntry) => entry.itemIds.includes(id) };
     const shown = projectAlmanac(ctx, options);
+
     expect(
       shown.sections.flatMap(({ visibleRows }) => visibleRows).map((row) => row.canonicalId),
     ).toEqual([id]);
+
     const noSources = projectAlmanac(ctx, { ...options, showsSource: () => false });
+
     expect(noSources.sections.flatMap(({ visibleRows }) => visibleRows)).toHaveLength(0);
     expect(noSources.totals.completed).toBe(shown.totals.completed);
   });
@@ -93,8 +99,11 @@ describe("projectAlmanac", () => {
       searchAllCategories("Turnip", ctx.progress, worldState, progressionState, "en").filter(
         (result) => result.category === "almanac" && result.id === "turnip",
       );
+
     expect(search()).toHaveLength(0);
+
     ctx.progress.almanac.add("turnip" as ItemId);
+
     expect(search()).toMatchObject([{ available: true, completed: true, id: "turnip" }]);
   });
 
@@ -104,6 +113,7 @@ describe("projectAlmanac", () => {
     const offered = [
       ...searchAlmanac({ locale: "en", progressionState, projectionContext: ctx }),
     ].map((candidate) => candidate.result());
+
     expect(offered.some((result) => !result.available)).toBe(true);
   });
 
@@ -111,10 +121,13 @@ describe("projectAlmanac", () => {
     const ctx = context();
     const progressionState = deriveProgressionState(ctx.progress, trackerData, false);
     const page = projectAlmanac(ctx, { progressionState });
+
     expect(
       page.sections.flatMap(({ visibleRows }) => visibleRows).some((row) => row.spoilered),
     ).toBe(true);
+
     const search = projectAlmanac(ctx, { hideSpoilered: true, progressionState });
+
     expect(
       search.sections.flatMap(({ visibleRows }) => visibleRows).every((row) => !row.spoilered),
     ).toBe(true);
@@ -150,11 +163,14 @@ describe("projectAlmanac", () => {
         showUnobtainable: random() < 0.5,
       });
       const sum = addProgress(projection.sections.map(({ progress }) => progress));
+
       expect(sum).toEqual(projection.totals);
       expect(sum).toEqual(getCategoryProgress("almanac", projectionContext, { showsSource }));
+
       const applicableRows = projection.sections
         .flatMap(({ rows }) => rows)
         .filter((row) => row.obtainable);
+
       expect(sum.total).toBe(applicableRows.length);
     }
   });

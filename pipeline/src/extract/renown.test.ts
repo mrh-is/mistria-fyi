@@ -30,6 +30,7 @@ describe("extractRenownRewards", () => {
     },
   ])("rejects an unreadable reward at its level (%j)", (reward) => {
     const rewards = reward === undefined ? [{ purse: 100 }] : [{ purse: 100 }, reward];
+
     expect(() => extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 2)).toThrow(
       /renown reward at level 2/i,
     );
@@ -58,6 +59,7 @@ describe("extractTownRanks", () => {
 
   it("returns empty array when renown data is absent", () => {
     const fiddle = makeFiddleBase({});
+
     expect(extractTownRanks(fiddle)).toEqual([]);
   });
 
@@ -70,6 +72,7 @@ describe("extractTownRanks", () => {
     });
 
     const result = extractTownRanks(fiddle);
+
     expect(result).toEqual([
       { levels: { start: 0, end: 9 }, name: "Newcomer" },
       { levels: { start: 10, end: 19 }, name: "Resident" },
@@ -86,6 +89,7 @@ describe("extractTownRanks", () => {
     });
 
     const result = extractTownRanks(fiddle);
+
     expect(result[0].levels).toEqual({ start: 0, end: 4 });
     expect(result[1].levels).toEqual({ start: 5, end: 5 });
   });
@@ -98,6 +102,7 @@ describe("extractTownRanks", () => {
     });
 
     const result = extractTownRanks(fiddle);
+
     expect(result[0].levels).toEqual({ start: 0, end: 9 });
     expect(result[1].levels).toEqual({ start: 10, end: 10 });
   });
@@ -122,6 +127,7 @@ describe("extractTownRanks", () => {
     });
 
     const result = extractTownRanks(fiddle);
+
     expect(result).toHaveLength(11);
     expect(result[10].levels).toEqual({ start: 100, end: 100 });
     expect(result[10].name).toBe("Rank 11");

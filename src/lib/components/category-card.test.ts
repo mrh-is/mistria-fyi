@@ -18,6 +18,7 @@ describe("CategoryCard", () => {
     });
 
     const stripe = queries.getByRole("link", { name: "Almanac, 7 of 20 completed" });
+
     expect(stripe.matches("[data-category-stripe]")).toBe(true);
     expect(stripe.getAttribute("style")).toContain("--category-progress-percent: 35%");
     expect(stripe.querySelector("[data-category-ribbon]")?.getAttribute("aria-hidden")).toBe(
@@ -37,6 +38,7 @@ describe("CategoryCard", () => {
     });
 
     const stripe = queries.getByRole("link", { name: "Museum, 4 of 20 completed" });
+
     expect(stripe.getAttribute("style")).toContain("--category-progress-percent: 20%");
     expect(stripe.getAttribute("style")).toContain("--category-todo-percent: 30%");
     expect(stripe.textContent).not.toContain("for now");
@@ -52,6 +54,7 @@ describe("CategoryCard", () => {
     });
 
     const stripe = queries.getByRole("link", { name: "Quests, 88 of 140 completed" });
+
     expect(stripe.classList.contains("category-stripe--quiet")).toBe(true);
   });
 
@@ -77,6 +80,7 @@ describe("CategoryCard", () => {
     });
 
     const stripe = container.querySelector("[data-category-stripe]");
+
     expect(stripe?.classList.contains("category-stripe--complete")).toBe(true);
     expect(stripe?.getAttribute("style")).toContain(
       "--category-color: var(--color-category-animals)",

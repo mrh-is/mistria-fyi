@@ -15,6 +15,7 @@ describe("feedback progress redaction", () => {
       renown: 7,
     };
     const attachment = progressAttachment(progress);
+
     expect(new TextEncoder().encode(JSON.stringify(attachment)).byteLength).toBeLessThanOrEqual(
       32 * 1024,
     );
@@ -58,6 +59,7 @@ describe("feedback progress redaction", () => {
       provenance: { "almanac/future_item_2027_01_02": { source: "manual" } },
       renown: 1234,
     };
+
     expect(progressAttachment(progress)).toEqual(progress);
   });
 
@@ -71,6 +73,7 @@ describe("feedback progress redaction", () => {
       renown: 1234,
     };
     const redacted = progressAttachment(progress);
+
     expect(redacted).toEqual({
       lastSavePlaytime: "[redacted]",
       provenance: {

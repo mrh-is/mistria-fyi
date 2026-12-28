@@ -66,6 +66,7 @@ it("discovers new components and requires translations again when their English 
     };
     await extract();
     const initial = await readFile(catalog, "utf8");
+
     expect(initial).toContain("Open your notebook");
     expect(await checkCatalogs(config, root)).toContain(
       "Missing or incomplete es translation: Open your notebook",
@@ -75,14 +76,17 @@ it("discovers new components and requires translations again when their English 
     rows[0].translations.es = "Abre tu cuaderno";
     const translated = `${JSON.stringify(rows, null, 2)}\n`;
     await writeFile(catalog, translated);
+
     expect(await checkCatalogs(config, root)).toEqual([]);
 
     await writeFile(source, "<button>Close your notebook</button>\n");
     await Hub.create("build", config, root);
+
     expect(await readFile(catalog, "utf8")).toBe(translated);
     expect(await checkCatalogs(config, root)).toContain("Extraction has pending changes: shared");
 
     await extract();
+
     expect(await checkCatalogs(config, root)).toContain(
       "Missing or incomplete es translation: Close your notebook",
     );

@@ -43,6 +43,7 @@ describe("SkillPerks", () => {
     renderPerks();
 
     const button = screen.getByRole("button", { name: `Mining perks, ${String(total)} locked` });
+
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).toHaveTextContent(`Perks ${String(total)} locked`);
     expect(screen.queryByRole("button", { name: `Check ${firstPerkName}` })).toBeNull();
@@ -54,6 +55,7 @@ describe("SkillPerks", () => {
     renderPerks();
 
     const locked = total - reachedCount;
+
     expect(toggle()).toHaveAccessibleName(
       `Mining perks, 1 of ${String(reachedCount)} unlocked, ${String(locked)} more locked`,
     );
@@ -76,16 +78,20 @@ describe("SkillPerks", () => {
 
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     expect(toggle()).toHaveAttribute("aria-controls", expect.any(String));
+
     for (const [index, level] of trackerData.perkTierLevels.entries()) {
       const tier = screen.getByRole("list", {
         name: `Mining perks, Tier ${String(index + 1)}, level ${String(level)}`,
       });
+
       expect(tier.closest("[data-perk-tier]")).toHaveTextContent(
         new RegExp(`^Tier ${String(index + 1)} Level ${String(level)} `),
       );
+
       const names = [...tier.querySelectorAll(".skill-perks__perk-name")].map((name) =>
         name.textContent.trim(),
       );
+
       expect(names).toEqual(tiers[index].map((perk) => getName("perks", perk, "en")));
     }
   });
@@ -96,6 +102,7 @@ describe("SkillPerks", () => {
     await fireEvent.click(toggle());
 
     await fireEvent.click(screen.getByRole("button", { name: `Check ${firstPerkName}` }));
+
     expect(userState.state.progress.unlockedPerks.has(firstPerk)).toBe(true);
     expect(toggle()).toHaveAccessibleName(`Mining perks, 1 of ${String(total)} unlocked`);
     expect(screen.getByRole("button", { name: `Uncheck ${firstPerkName}` })).toHaveClass(
@@ -103,6 +110,7 @@ describe("SkillPerks", () => {
     );
 
     await fireEvent.click(screen.getByRole("button", { name: `Uncheck ${firstPerkName}` }));
+
     expect(userState.state.progress.unlockedPerks.has(firstPerk)).toBe(false);
   });
 
@@ -110,9 +118,13 @@ describe("SkillPerks", () => {
     renderPerks();
 
     await fireEvent.click(toggle());
+
     expect(screen.getAllByRole("list").length).toBeGreaterThan(0);
+
     await fireEvent.click(toggle());
+
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
+
     await waitFor(() => {
       expect(screen.queryAllByRole("list")).toHaveLength(0);
     });
@@ -126,6 +138,7 @@ describe("SkillPerks", () => {
     const reached = [...view.container.querySelectorAll<HTMLElement>("[data-perk-tier]")].map(
       (tier) => tier.dataset.reached,
     );
+
     expect(reached).toEqual(["true", "true", "false", "false", "false"]);
     expect(screen.queryByRole("button", { name: `Check ${lockedPerkName}` })).toBeNull();
 
@@ -133,6 +146,7 @@ describe("SkillPerks", () => {
     await fireEvent.click(
       within(tier3).getAllByRole("button", { name: "Check spoilered item" })[0],
     );
+
     expect(spoilerGuard.open).toBe(true);
     expect(spoilerGuard.condition).toEqual({
       type: "skillLevel",
@@ -142,6 +156,7 @@ describe("SkillPerks", () => {
     expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(false);
 
     spoilerGuard.proceed();
+
     expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(true);
     expect(await screen.findByRole("button", { name: `Uncheck ${lockedPerkName}` })).toBeVisible();
   });
@@ -151,6 +166,7 @@ describe("SkillPerks", () => {
     await fireEvent.click(toggle());
 
     await fireEvent.click(screen.getAllByRole("button", { name: "Reveal spoiler" })[0]);
+
     expect(await screen.findByText(firstPerkName)).toBeInTheDocument();
     expect(userState.state.progress.unlockedPerks.has(firstPerk)).toBe(false);
   });
@@ -161,7 +177,9 @@ describe("SkillPerks", () => {
     await fireEvent.click(toggle());
 
     expect(screen.queryByRole("button", { name: "Reveal spoiler" })).toBeNull();
+
     await fireEvent.click(screen.getByRole("button", { name: `Check ${lockedPerkName}` }));
+
     expect(spoilerGuard.open).toBe(false);
     expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(true);
   });
@@ -195,7 +213,9 @@ describe("SkillPerks", () => {
       await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, / }));
 
       expect(linkedUnlocks?.recipes.length).toBeGreaterThan(1);
+
       const note = screen.getByText(`unlocks ${String(linkedUnlocks?.recipes.length)} recipes`);
+
       expect(note.closest("a")).toBeNull();
       expect(note.closest("li")).toHaveTextContent(linkedName);
       expect(screen.queryByRole("link", { name: /^unlocks / })).toBeNull();
@@ -212,6 +232,7 @@ describe("SkillPerks", () => {
       const expected = trackerData.skills[archaeology].perkTiers
         .flatMap((tier) => recordKeys(tier))
         .filter((perkId) => perkUnlocksFor(perkId) !== undefined);
+
       expect(annotated).toHaveLength(expected.length);
       expect(annotated.length).toBeLessThan(
         trackerData.skills[archaeology].perkTiers.flatMap((tier) => recordKeys(tier)).length,
@@ -223,9 +244,11 @@ describe("SkillPerks", () => {
       await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, / }));
 
       expect(document.querySelectorAll(".skill-perks__unlocks")).toHaveLength(0);
+
       const tier3 = screen.getByRole("list", { name: /Tier 3,/ });
       const revealButtons = within(tier3).getAllByRole("button", { name: "Reveal spoiler" });
       await Promise.all(revealButtons.map((button) => fireEvent.click(button)));
+
       expect(await screen.findByText(/^unlocks \d+ recipes$/)).toBeVisible();
     });
 

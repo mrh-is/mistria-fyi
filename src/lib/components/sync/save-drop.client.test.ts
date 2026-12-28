@@ -68,15 +68,18 @@ describe("dropping", () => {
     const box = screen.getByRole("group");
     const copyHalf = screen.getByRole("button", { name: "Copy" }).closest(".find__half");
     const dropHalf = box.closest(".find__half");
+
     expect(copyHalf).toHaveClass("find__half--active");
     expect(dropHalf).not.toHaveClass("find__half--active");
     expect(box).not.toHaveClass("save-drop--emphasized");
     expect(box).not.toHaveAttribute("aria-disabled");
     expect(box).toHaveAccessibleName("When you’ve found your autosave, drop it here.");
+
     await fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() => {
       expect(dropHalf).toHaveClass("find__half--active");
     });
+
     expect(copyHalf).not.toHaveClass("find__half--active");
     expect(box).toHaveClass("save-drop--emphasized");
     expect(box).not.toHaveAttribute("aria-disabled");
@@ -92,8 +95,10 @@ describe("dropping", () => {
     selection?.removeAllRanges();
     selection?.addRange(range);
     await fireEvent.copy(document);
+
     expect(screen.getByRole("group")).toHaveClass("save-drop--emphasized");
     expect(screen.getByRole("button", { name: "Copied!" })).toBeVisible();
+
     selection?.removeAllRanges();
   });
 
@@ -101,6 +106,7 @@ describe("dropping", () => {
     const onread = vi.fn();
     render(FindSaveStep, { onread });
     await fireEvent.drop(screen.getByRole("group"), { dataTransfer: transfer() });
+
     // This fixture isn't a save: reaching the reader's error proves Copy didn't gate delivery.
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.",
@@ -112,8 +118,10 @@ describe("dropping", () => {
   it("accepts a file immediately", async () => {
     const onsource = renderDrop();
     const box = screen.getByRole("group", { name: "Drop it here" });
+
     expect(box).not.toHaveAttribute("aria-disabled");
     expect(box).toHaveTextContent("Drop it here");
+
     await fireEvent.drop(box, { dataTransfer: transfer() });
     await waitFor(() => {
       expect(onsource).toHaveBeenCalledTimes(1);
@@ -126,6 +134,7 @@ describe("dropping", () => {
     await fireEvent.drop(screen.getByRole("group", { name: "Drop it here" }), {
       dataTransfer: transfer(),
     });
+
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.",
     );
@@ -140,6 +149,7 @@ describe("pasting", () => {
     await waitFor(() => {
       expect(onsource).toHaveBeenCalledWith({ handle, kind: "handle" });
     });
+
     expect(screen.getByRole("group", { name: "Drop it here" })).toHaveFocus();
   });
 
@@ -156,16 +166,23 @@ describe("pasting", () => {
     const field = document.createElement("input");
     document.body.append(field);
     field.focus();
+
     expect(paste(transfer(), field)).toBe(true);
+
     await tick();
+
     expect(onsource).not.toHaveBeenCalled();
+
     field.remove();
   });
 
   it("ignores a paste with no file in it, like the folder path", async () => {
     const onsource = renderDrop();
+
     expect(paste(transfer({ kind: "string" }))).toBe(true);
+
     await tick();
+
     expect(onsource).not.toHaveBeenCalled();
   });
 
@@ -183,7 +200,9 @@ describe("pasting", () => {
     await waitFor(() => {
       expect(inPanel).toHaveBeenCalledTimes(1);
     });
+
     expect(behind).not.toHaveBeenCalled();
+
     page.remove();
   });
 
@@ -196,6 +215,7 @@ describe("pasting", () => {
     const described = ["One", "Two"].map((name) =>
       screen.getByRole("group", { name }).getAttribute("aria-describedby"),
     );
+
     expect(new Set(described).size).toBe(2);
   });
 
@@ -218,8 +238,10 @@ describe("“Can’t drag?”", () => {
     givesHandles(true);
     renderDrop({ platform });
     await fireEvent.click(screen.getByRole("button", { name: "Can’t drag?" }));
+
     expect(screen.getByText(body)).toBeVisible();
     expect(screen.queryByText("Choose the save file")).toBeNull();
+
     await waitFor(() => {
       expect(screen.getByRole("group", { name: "Drop it here" })).toHaveFocus();
     });
@@ -233,7 +255,9 @@ describe("“Can’t drag?”", () => {
     givesHandles(false);
     const onsource = renderDrop({ platform });
     await fireEvent.click(screen.getByRole("button", { name: "Can’t drag?" }));
+
     expect(screen.getByText(body)).toBeVisible();
+
     const input = screen.getByLabelText("Choose the save file");
     await fireEvent.change(input, { target: { files: [FILE] } });
     await waitFor(() => {
@@ -245,6 +269,7 @@ describe("“Can’t drag?”", () => {
     givesHandles(false);
     renderDrop();
     await fireEvent.click(screen.getByRole("button", { name: "Can’t drag?" }));
+
     expect(screen.queryByText(/Desktop|copy/i)).toBeNull();
   });
 });

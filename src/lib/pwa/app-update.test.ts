@@ -10,7 +10,9 @@ import {
 } from "./app-update.js";
 
 const stops: (() => void)[] = [];
+
 beforeEach(() => vi.useFakeTimers());
+
 afterEach(() => {
   for (const stop of stops.splice(0)) stop();
   vi.useRealTimers();
@@ -117,9 +119,11 @@ describe("watchForAppUpdate", () => {
     const { container, onUpdateReady } = await watch({ controlled: false });
 
     container.dispatchEvent(new Event("controllerchange"));
+
     expect(onUpdateReady).not.toHaveBeenCalled();
 
     container.dispatchEvent(new Event("controllerchange"));
+
     expect(onUpdateReady).toHaveBeenCalledTimes(1);
   });
 
@@ -127,11 +131,13 @@ describe("watchForAppUpdate", () => {
     const { clock, registration, visibility } = await watch();
 
     refocus(visibility);
+
     expect(registration.update).not.toHaveBeenCalled();
 
     clock.now = UPDATE_CHECK_INTERVAL_MS;
     refocus(visibility);
     refocus(visibility);
+
     expect(registration.update).not.toHaveBeenCalled();
   });
 
@@ -139,6 +145,7 @@ describe("watchForAppUpdate", () => {
     const { newVersionDetected, onUpdateReady, registration } = await watch();
     newVersionDetected();
     newVersionDetected();
+
     expect(registration.update).toHaveBeenCalledTimes(1);
     // Installing isn't the update: the page reloads once the new version controls it.
     expect(onUpdateReady).not.toHaveBeenCalled();
@@ -164,7 +171,9 @@ describe("watchForAppUpdate", () => {
         worker.become("redundant");
       }
       events.dispatchEvent(new Event("online"));
+
       expect(registration.update).toHaveBeenCalledTimes(1);
+
       for (const event of ["online", "focus", "visibilitychange"]) {
         clock.now += UPDATE_CHECK_INTERVAL_MS;
         if (event === "visibilitychange") refocus(visibility);
@@ -172,11 +181,14 @@ describe("watchForAppUpdate", () => {
         // oxlint-disable-next-line no-await-in-loop -- Each event follows the previous completed attempt to test the throttle.
         await vi.advanceTimersByTimeAsync(0);
       }
+
       expect(registration.update).toHaveBeenCalledTimes(4);
+
       registration.install(new FakeWorker());
       clock.now += UPDATE_RETRY_INTERVAL_MS;
       events.dispatchEvent(new Event("focus"));
       await vi.advanceTimersByTimeAsync(UPDATE_RETRY_INTERVAL_MS);
+
       expect(registration.update).toHaveBeenCalledTimes(4);
     },
   );
@@ -187,6 +199,7 @@ describe("watchForAppUpdate", () => {
     await vi.advanceTimersByTimeAsync(0);
     clock.now = UPDATE_RETRY_INTERVAL_MS;
     await vi.advanceTimersByTimeAsync(UPDATE_RETRY_INTERVAL_MS);
+
     expect(registration.update).toHaveBeenCalledTimes(2);
   });
 
@@ -198,6 +211,7 @@ describe("watchForAppUpdate", () => {
     container.dispatchEvent(new Event("controllerchange"));
     clock.now = UPDATE_RETRY_INTERVAL_MS;
     await vi.advanceTimersByTimeAsync(UPDATE_RETRY_INTERVAL_MS);
+
     expect(registration.update).toHaveBeenCalledTimes(1);
   });
 
@@ -206,6 +220,7 @@ describe("watchForAppUpdate", () => {
       controlled: false,
     });
     newVersionDetected();
+
     expect(onUpdateReady).toHaveBeenCalledTimes(1);
     expect(registration.update).not.toHaveBeenCalled();
   });

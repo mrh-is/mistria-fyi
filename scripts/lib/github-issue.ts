@@ -18,7 +18,7 @@ export async function defaultCommandRunner(
   input?: string,
   acceptedExitCodes: readonly number[] = [0],
 ): Promise<string> {
-  return await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
     let output = "";
     child.stdout.setEncoding("utf8");

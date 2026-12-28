@@ -34,6 +34,7 @@ describe("Vitest timing limits", () => {
 
   it("only warns about a changed file up to the failure line", () => {
     const results = timingResults([timing(15_000)], touched("scripts/example.test.ts"));
+
     expect(results.failures).toEqual([]);
     expect(results.warnings).toHaveLength(1);
   });
@@ -50,6 +51,7 @@ describe("Vitest timing limits", () => {
       retries: [{ name: "suite > flaky test", retryCount: 1, state: "passed" }],
     };
     const result = timingResults([file], touched(file.file));
+
     expect(result.failures).toEqual([]);
     expect(result.warnings).toHaveLength(1);
     expect(result.warnings[0]).toContain("20000 ms");
@@ -58,6 +60,7 @@ describe("Vitest timing limits", () => {
 
   it("lets the real Workers integration take 30 s without relaxing other files", () => {
     const relay = "relay/worker.test.ts";
+
     expect(timingResults([timing(30_000, relay)], touched(relay))).toEqual({
       failures: [],
       warnings: [],
@@ -81,6 +84,7 @@ describe("Vitest timing limits", () => {
       20_000,
       timingResults([timing(6000, "slow.test.ts")], touched()),
     );
+
     expect(summary).toContain("Wall time: 20.00 s.");
     expect(summary).toContain("5 s");
     expect(summary).toContain("15 s");
@@ -93,6 +97,7 @@ describe("Vitest timing limits", () => {
   it("states the relay limit that the check applies", () => {
     const summary = timingSummary([], 0, { failures: [], warnings: [] });
     const { failMs } = fileLimits(relayIntegrationFile);
+
     expect(summary).toContain(`${failMs / 1000} s for ${relayIntegrationFile}`);
   });
 });
@@ -108,6 +113,7 @@ describe("retryWarnings", () => {
         ],
       },
     ];
+
     expect(retryWarnings(files)).toEqual([
       "Vitest retry: [node] scripts/example.test.ts > suite > recovered passed after 1 retry.",
     ]);

@@ -75,18 +75,23 @@ describe("ToolbarState source filters", () => {
 
   it("reports isSourceFilterNarrowing when some groups are hidden", () => {
     const state = new ToolbarState();
+
     expect(state.isSourceFilterNarrowing).toBe(false);
 
     state.registerSourceFilters("page", [gatheringFilter, storeFilter]);
+
     expect(state.isSourceFilterNarrowing).toBe(false);
 
     state.toggleSourceFilter(gatheringFilter);
+
     expect(state.isSourceFilterNarrowing).toBe(true);
 
     state.hideAllSourceFilters();
+
     expect(state.isSourceFilterNarrowing).toBe(true);
 
     state.resetSourceFilters();
+
     expect(state.isSourceFilterNarrowing).toBe(false);
   });
 
@@ -94,10 +99,12 @@ describe("ToolbarState source filters", () => {
     const state = new ToolbarState();
     state.registerSourceFilters("museum", [gatheringFilter, storeFilter]);
     state.hideAllSourceFilters();
+
     expect(state.isSourceFilterNarrowing).toBe(true);
 
     state.unregisterSourceFilters("museum");
     state.registerSourceFilters("mines", [gatheringFilter]);
+
     expect(state.isSourceFilterNarrowing).toBe(false);
     expect([...state.enabledSourceFilterIds]).toEqual(["gathering"]);
   });

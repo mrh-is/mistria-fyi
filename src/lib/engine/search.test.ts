@@ -112,6 +112,7 @@ describe("empty and whitespace queries", () => {
   it("trims surrounding whitespace before matching", () => {
     const [firstItemId] = recordEntries(trackerData.items)[0];
     const name = getName("items", firstItemId, "en");
+
     expect(search(`  ${name}  `)).toEqual(search(name));
   });
 });
@@ -133,6 +134,7 @@ describe("basic matching", () => {
     const [firstItemId] = recordEntries(trackerData.items)[0];
     const firstItemName = getName("items", firstItemId, "en");
     const results = search(firstItemName);
+
     expect(results.length).toBeGreaterThan(0);
     expect(results.some((r) => r.name === firstItemName)).toBe(true);
   });
@@ -142,6 +144,7 @@ describe("basic matching", () => {
     const firstItemName = getName("items", firstItemId, "en");
     const lower = search(firstItemName.toLowerCase());
     const upper = search(firstItemName.toUpperCase());
+
     expect(lower).toHaveLength(upper.length);
   });
 
@@ -149,6 +152,7 @@ describe("basic matching", () => {
     const [villagerId] = recordEntries(trackerData.villagers)[0];
     const villagerName = getName("villagers", villagerId, "en");
     const results = search(villagerName);
+
     expect(results.some((r) => r.category === "villagers" && r.name === villagerName)).toBe(true);
   });
 
@@ -156,6 +160,7 @@ describe("basic matching", () => {
     // "The Manor" is a known quest; search for its full name.
     const results = search("The Manor");
     const questResult = results.find((r) => r.category === "quests" && r.name === "The Manor");
+
     expect(questResult, "quest 'The Manor' should appear in results").toBeDefined();
   });
 
@@ -163,6 +168,7 @@ describe("basic matching", () => {
     const [cosmeticId] = recordEntries(trackerData.cosmetics)[0];
     const name = getName("cosmetics", cosmeticId, "en");
     const results = search(name);
+
     expect(results.some((r) => r.category === "cosmetics" && r.name === name)).toBe(true);
   });
 
@@ -197,6 +203,7 @@ describe("basic matching", () => {
     );
 
     const categories = new Set(results.map((result) => result.category));
+
     expect(categories.has("almanac")).toBe(true);
     expect(categories.has("recipes")).toBe(true);
     expect(results.every((result) => result.name === "ベジタブルスープ")).toBe(true);
@@ -222,11 +229,15 @@ describe("basic matching", () => {
       name: "Animated Clouds Window",
       subtitle: "Oak",
     };
+
     expect(search("oak window")).toContainEqual(expect.objectContaining(oakWindow));
 
     const results = search("oak");
+
     expect(results).toContainEqual(expect.objectContaining(oakWindow));
+
     const firstVariantOnly = results.findIndex((result) => !namesOak(result));
+
     expect(firstVariantOnly).toBeGreaterThan(0);
     expect(results.slice(firstVariantOnly).some((result) => namesOak(result))).toBe(false);
   });
@@ -253,6 +264,7 @@ describe("basic matching", () => {
     );
 
     const recipe = results.find((result) => result.category === "recipes");
+
     expect(recipe?.name).toBe("ベジタブルスープ");
   });
 
@@ -282,6 +294,7 @@ describe("completion status", () => {
     const itemName = getName("items", itemId, "en");
     const results = search(itemName, { almanac: new Set([itemId]) });
     const match = results.find((r) => r.name === itemName && r.category === "almanac");
+
     expect(match?.completed).toBe(true);
   });
 
@@ -290,6 +303,7 @@ describe("completion status", () => {
     const itemName = getName("items", itemId, "en");
     const results = search(itemName);
     const match = results.find((r) => r.name === itemName && r.category === "almanac");
+
     expect(match?.completed).toBe(false);
   });
 });
@@ -300,10 +314,13 @@ describe("result ranking", () => {
   it("ranks prefix matches before substring matches", () => {
     // "rei" prefix-matches Villager "Reina" and substring-matches "Song Crystal - Reina's Theme"
     const results = search("rei");
+
     expect(results.length).toBeGreaterThanOrEqual(2);
 
     const reina = results.find((r) => r.category === "villagers" && r.id === "reina");
+
     expect(reina, "Reina should appear in results").toBeDefined();
+
     if (!reina) return;
 
     const reinaIdx = results.indexOf(reina);
@@ -311,6 +328,7 @@ describe("result ranking", () => {
       const name = (r.fullName ?? r.name).toLowerCase();
       return !name.startsWith("rei");
     });
+
     expect(
       substringBefore,
       "no substring-only match should rank above a prefix match",
@@ -320,6 +338,7 @@ describe("result ranking", () => {
       const name = (r.fullName ?? r.name).toLowerCase();
       return !name.startsWith("rei");
     });
+
     expect(
       substringAfter.length,
       "at least one substring-only match should follow the prefix match",
@@ -335,8 +354,11 @@ describe("complete results", () => {
       (result.fullName ?? result.name).toLowerCase().includes("a"),
     );
     const results = search("a");
+
     expect(expected.length).toBeGreaterThan(50);
+
     const resultKeys = new Set(results.map((result) => `${result.category}:${result.id}`));
+
     expect(expected.filter((result) => !resultKeys.has(`${result.category}:${result.id}`))).toEqual(
       [],
     );
@@ -357,6 +379,7 @@ describe("cross-category ranking", () => {
     );
 
     const categories = new Set(results.map((r) => r.category));
+
     expect(
       categories.size,
       "broad query should return results from more than one category",
@@ -369,14 +392,18 @@ describe("cross-category ranking", () => {
     const results = search("nor");
 
     const nora = results.find((r) => r.category === "villagers" && r.id === "nora");
+
     expect(nora, "Nora should appear in results").toBeDefined();
 
     const manor = results.find((r) => r.name === "The Manor");
+
     expect(manor, "The Manor should appear as a substring match").toBeDefined();
+
     if (!nora || !manor) return;
 
     const noraIdx = results.indexOf(nora);
     const manorIdx = results.indexOf(manor);
+
     expect(noraIdx, "prefix match Nora should rank before substring match The Manor").toBeLessThan(
       manorIdx,
     );
@@ -391,7 +418,9 @@ describe("cross-category ranking", () => {
         .map((result) => (result.fullName ?? result.name).toLowerCase())
         .filter((name) => name.includes("ade") && !name.startsWith("ade")),
     );
+
     expect(tiers.some((names) => names.length >= 2)).toBe(true);
+
     for (const names of tiers) {
       expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)));
     }
@@ -409,6 +438,7 @@ describe("cross-category ranking", () => {
     expect(results.length).toBeGreaterThan(50);
 
     const categories = new Set(results.map((r) => r.category));
+
     expect(
       categories.size,
       "results for a very broad query should span multiple categories after ranking",
@@ -428,6 +458,7 @@ describe("cross-category coverage", () => {
       "en",
     );
     const categories = new Set(results.map((r) => r.category));
+
     expect(
       categories.size,
       "broad query should return results from multiple categories",
@@ -537,12 +568,14 @@ describe("colorway deduplication", () => {
     const almanacResults = results.filter(
       (r) => r.category === "almanac" && r.name === "Animated Waterfall",
     );
+
     expect(almanacResults).toHaveLength(1);
   });
 
   it("uses the canonical (alphabetically-first) ID", () => {
     const results = search("Animated Waterfall");
     const match = results.find((r) => r.category === "almanac" && r.name === "Animated Waterfall");
+
     expect(match?.id).toBe("animated_waterfall_v1");
   });
 
@@ -551,6 +584,7 @@ describe("colorway deduplication", () => {
       almanac: new Set(["animated_waterfall_v1" as never]),
     });
     const match = results.find((r) => r.category === "almanac" && r.name === "Animated Waterfall");
+
     expect(match?.completed).toBe(true);
   });
 });
@@ -576,6 +610,7 @@ describe("pregnancy quest filtering", () => {
     for (const questId of pregnancyQuestIds) {
       const results = search(getName("quests", questId, "en"));
       const match = results.find((r) => r.category === "quests" && r.id === questId);
+
       expect(match, `pregnancy quest ${questId} should not appear in search`).toBeUndefined();
     }
   });
@@ -586,11 +621,13 @@ describe("pregnancy quest filtering", () => {
 describe("museum results", () => {
   it("returns museum category for museum-only items", () => {
     const { result } = museumOnlyFixture();
+
     expect(result.category).toBe("museum");
   });
 
   it("uses raw item ID (not prefixed) for museum results", () => {
     const { itemId, result } = museumOnlyFixture();
+
     expect(result.id).toBe(itemId);
     expect(result.id).not.toContain(":");
   });
@@ -600,6 +637,7 @@ describe("museum results", () => {
     const museumMatch = search(name, { museum: new Set([itemId]) }).find(
       (result) => result.category === "museum" && result.id === itemId,
     );
+
     expect(museumMatch).toBeDefined();
     expect(museumMatch?.completed).toBe(true);
   });
@@ -613,6 +651,7 @@ describe("items in both the almanac and the museum", () => {
     const matches = search(name).filter(
       (r) => r.id === itemId && (r.category === "almanac" || r.category === "museum"),
     );
+
     expect(matches.map((r) => r.category).toSorted()).toEqual(["almanac", "museum"]);
   });
 
@@ -620,6 +659,7 @@ describe("items in both the almanac and the museum", () => {
     const { itemId, name } = overlappingFixture();
 
     const almanacOnly = search(name, { almanac: new Set([itemId]) });
+
     expect(almanacOnly.find((r) => r.category === "almanac" && r.id === itemId)?.completed).toBe(
       true,
     );
@@ -628,6 +668,7 @@ describe("items in both the almanac and the museum", () => {
     );
 
     const museumOnly = search(name, { museum: new Set([itemId]) });
+
     expect(museumOnly.find((r) => r.category === "almanac" && r.id === itemId)?.completed).toBe(
       false,
     );
@@ -646,6 +687,7 @@ describe("pet cosmetic and skin result IDs", () => {
     const match = results.find(
       (r) => r.category === "animals" && r.id === `pet-cosmetic:${firstId}`,
     );
+
     expect(match).toBeDefined();
     expect(match?.id).toBe(`pet-cosmetic:${firstId}`);
   });
@@ -664,6 +706,7 @@ describe("pet cosmetic and skin result IDs", () => {
         makeProgressionState({ showSpoilers: true }),
         "ja",
       );
+
       expect(results.some((r) => r.category === category && r.id === id)).toBe(true);
     }
   });
@@ -676,6 +719,7 @@ describe("pet cosmetic and skin result IDs", () => {
     const match = results.find(
       (r) => r.category === "animals" && r.id === `pet-cosmetic:${firstId}`,
     );
+
     expect(match?.completed).toBe(true);
   });
 
@@ -683,6 +727,7 @@ describe("pet cosmetic and skin result IDs", () => {
     const [firstId] = recordEntries(trackerData.pets.skins)[0];
     const results = search(getName("pets/skins", firstId, "en"));
     const match = results.find((r) => r.category === "animals" && r.id === `pet-skin:${firstId}`);
+
     expect(match).toBeDefined();
     expect(match?.id).toBe(`pet-skin:${firstId}`);
   });
@@ -693,6 +738,7 @@ describe("pet cosmetic and skin result IDs", () => {
       petSkins: new Set([firstId]),
     });
     const match = results.find((r) => r.category === "animals" && r.id === `pet-skin:${firstId}`);
+
     expect(match?.completed).toBe(true);
   });
 
@@ -700,6 +746,7 @@ describe("pet cosmetic and skin result IDs", () => {
     const id = "giant_chicken_gold" as MountAppearanceId;
     const results = search(getName("mount", id, "en"), { mountAppearances: new Set([id]) });
     const match = results.find((r) => r.id === `mount-appearance:${id}`);
+
     expect(match).toMatchObject({ category: "animals", completed: true });
   });
 
@@ -709,6 +756,7 @@ describe("pet cosmetic and skin result IDs", () => {
       unlockedPerks: new Set([id]),
     });
     const match = results.find((r) => r.id === `mount-perk:${id}`);
+
     expect(match).toMatchObject({ category: "animals", completed: true });
   });
 });
@@ -736,7 +784,9 @@ describe("result sprites", () => {
     const results = allResults().filter(
       (result) => result.category === "almanac" || result.category === "museum",
     );
+
     expect(results.some((result) => !result.available)).toBe(true);
+
     for (const result of results) {
       expect(result.sprite, `${result.category} ${result.id}`).toBe(result.id);
     }
@@ -748,9 +798,12 @@ describe("result sprites", () => {
     );
     const recipes = allResults().filter((result) => result.category === "recipes");
     const pictured = recipes.filter((result) => listed.has(result.id as RecipeId));
+
     expect(pictured.length).toBeGreaterThan(0);
+
     for (const { id, sprite } of pictured) {
       const item = sprite === undefined ? undefined : trackerData.items[sprite];
+
       expect(item && recipeForItem(item), `recipe ${id}`).toBe(id);
     }
     for (const { id, sprite } of recipes.filter((result) => !pictured.includes(result))) {
@@ -763,6 +816,7 @@ describe("result sprites", () => {
     const wood = allResults().find(
       (result) => result.category === "recipes" && result.id === "basic_wood",
     );
+
     expect(wood?.sprite).toBe("basic_wood");
   });
 
@@ -773,7 +827,9 @@ describe("result sprites", () => {
         result.category !== "museum" &&
         result.category !== "recipes",
     );
+
     expect(unpictured.length).toBeGreaterThan(0);
+
     for (const result of unpictured) {
       expect(result.sprite, `${result.category} ${result.id}`).toBeUndefined();
     }
@@ -783,6 +839,7 @@ describe("result sprites", () => {
     const shortcake = search("Strawberry Shortcake").find(
       (result) => result.category === "recipes",
     );
+
     expect(shortcake?.sprite).toBe("strawberry_shortcake");
   });
 });

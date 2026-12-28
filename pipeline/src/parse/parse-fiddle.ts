@@ -9,9 +9,9 @@ import { compareStrings } from "../ordering.js";
 
 const SOURCE_FILE_BY_ROOT_PATH: unique symbol = Symbol("sourceFileByRootPath");
 
-export type ParsedGameData = Record<string, unknown> & {
+export type ParsedGameData = {
   readonly [SOURCE_FILE_BY_ROOT_PATH]: ReadonlyMap<string, string>;
-};
+} & Record<string, unknown>;
 
 export interface ParsedGameDataResult {
   data: ParsedGameData;

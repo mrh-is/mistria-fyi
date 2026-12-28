@@ -16,6 +16,7 @@ describe("household save facts", () => {
     "reads an accepted stork visit %s before pending_child exists",
     (pending_stork_visit) => {
       const { fields } = extractSave({ gamedata: { t2_world_facts: { pending_stork_visit } } });
+
       expect(fields.childChoice).toMatchObject({ completeness: "complete", value: "yes" });
     },
   );
@@ -24,6 +25,7 @@ describe("household save facts", () => {
     "does not invent a choice from stork visit %s",
     (pending_stork_visit) => {
       const { fields } = extractSave({ gamedata: { t2_world_facts: { pending_stork_visit } } });
+
       expect(fields.childChoice).toMatchObject({ completeness: "unknown", value: undefined });
     },
   );
@@ -44,6 +46,7 @@ describe("household save facts", () => {
         },
       },
     });
+
     expect(fields.villagerRelationships.completeness).toBe("complete");
     expect(
       fields.villagerRelationships.value?.["adeline" as keyof typeof trackerData.villagers],
@@ -62,6 +65,7 @@ describe("household save facts", () => {
           },
         },
       });
+
       expect(fields.villagerRelationships.completeness).toBe("unknown");
       expect(fields.villagerRelationships.diagnostics).toContainEqual({
         code: status === undefined ? "absent" : "invalid-value",
@@ -81,6 +85,7 @@ describe("household save facts", () => {
       gamedata: { t2_world_facts: { ...statuses, [`${villagerId}_status`]: status } },
       quests: { active_quests: [], completed_quests: [questId] },
     });
+
     expect(fields.villagerRelationships.value?.[villagerId]).toBe(expected);
     expect(fields.villagerRelationships.completeness).toBe("unknown");
     expect(fields.villagerRelationships.diagnostics).toContainEqual({
@@ -95,6 +100,7 @@ describe("household save facts", () => {
       gamedata: { t2_world_facts: { ...statuses, [`${villagerId}_status`]: "spouse" } },
       quests: { active_quests: [], completed_quests: [questId] },
     });
+
     expect(fields.villagerRelationships).toMatchObject({
       completeness: "complete",
       value: { [villagerId]: "married" },
@@ -106,6 +112,7 @@ describe("household save facts", () => {
       const { fields } = extractSave({
         player: { children: [], items_acquired: [], pending_child },
       });
+
       expect(fields.childChoice.value).not.toBe("yes");
       expect(fields.childChoice.completeness).toBe("unknown");
     }
@@ -115,6 +122,7 @@ describe("household save facts", () => {
     const { fields } = extractSave({
       player: { children: [], items_acquired: [], pending_child: { due_date: 123, utero } },
     });
+
     expect(fields.childChoice).toMatchObject({ completeness: "complete", value: "yes" });
   });
 
@@ -122,6 +130,7 @@ describe("household save facts", () => {
     const { fields } = extractSave({
       player: { children: [], items_acquired: [], pending_child: { due_date: 123, utero } },
     });
+
     expect(fields.childChoice).toMatchObject({ completeness: "unknown", value: undefined });
   });
 
@@ -129,6 +138,7 @@ describe("household save facts", () => {
     const { fields } = extractSave({
       gamedata: { t2_world_facts: { cutscene_seen_reveal_mistmare: value } },
     });
+
     expect(fields.mountAppearances.completeness).toBe("unknown");
     expect(fields.mountAppearances.diagnostics).toContainEqual({
       code: value === undefined ? "absent" : "invalid-value",

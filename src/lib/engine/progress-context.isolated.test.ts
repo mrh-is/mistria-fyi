@@ -39,5 +39,6 @@ it.each([
       weather: "calm",
     },
   );
+
   expect(ctx.replicatorUnlocked).toBe(false);
 });

@@ -29,6 +29,7 @@ describe("crop acquisition with real assets", () => {
     const crops = items
       .entries()
       .flatMap(([, sources]) => sources.filter((source) => source.type === "crop"));
+
     expect(crops.filter((source) => !source.greenhouse)).toHaveLength(55);
     expect(crops.filter((source) => source.greenhouse)).toHaveLength(55);
     expect(
@@ -37,8 +38,11 @@ describe("crop acquisition with real assets", () => {
         .map((source) => source.seedItemId)
         .toSorted(),
     ).toEqual(["seed_mystery_bag", "seed_temple_flower"]);
+
     const outdoor = crops.filter((source) => !source.greenhouse && source.availability);
+
     expect(outdoor).toHaveLength(53);
+
     for (const source of outdoor) {
       expect(source.availability).toEqual({
         type: "season",
@@ -57,18 +61,22 @@ describe("crop acquisition with real assets", () => {
     // The only numeric seasons value is the default's required-field placeholder.
     const prototypes = (fiddle.object_prototypes as { crop: Record<string, { seasons: unknown }> })
       .crop;
+
     expect(
       Object.entries(prototypes).filter(([, crop]) => typeof crop.seasons === "number"),
     ).toEqual([["default", expect.objectContaining({ seasons: -1 })]]);
     expect(Object.values(prototypes).some((crop) => Array.isArray(crop.seasons))).toBe(true);
 
     const quests = fiddle.quests as { story_quests: Record<string, { rewards: unknown[] }> };
+
     expect(quests.story_quests.upgrade_the_carpenters_shop.rewards).toContainEqual({
       item: "small_greenhouse_white_blueprint",
     });
 
     const carrot = items.get("carrot" as ItemId);
+
     expect(carrot).toHaveLength(2);
+
     const seasonal = carrot.find((source) => source.type === "crop" && !source.greenhouse);
     const greenhouse = carrot.find((source) => source.type === "crop" && source.greenhouse);
     assert(seasonal);
@@ -90,12 +98,17 @@ describe("crop acquisition with real assets", () => {
       },
       worldState: { season: "spring", weather: "calm" },
     };
+
     expect(isSourceDoable(seasonal, ctx)).toBe(true);
     expect(isSourceDoable(greenhouse, ctx)).toBe(false);
     expect(isDoableToday({ sources: carrot }, ctx)).toBe(true);
+
     ctx.worldState.season = "summer";
+
     expect(isDoableToday({ sources: carrot }, ctx)).toBe(false);
+
     ctx.progressionState.questVisibility["upgrade_the_carpenters_shop" as QuestId] = "completed";
+
     expect(isSourceDoable(greenhouse, ctx)).toBe(true);
     expect(isDoableToday({ sources: carrot }, ctx)).toBe(true);
 
@@ -120,6 +133,7 @@ describe("crop acquisition with real assets", () => {
       const balor = items
         .get(itemId as ItemId)
         .filter((source) => source.type === "store" && source.storeId === "balor");
+
       expect(balor).toHaveLength(1);
       expect(balor[0]).toMatchObject({
         availability: {
@@ -130,6 +144,7 @@ describe("crop acquisition with real assets", () => {
       });
     }
     ctx.progressionState.questVisibility["repair_the_general_store" as QuestId] = "completed";
+
     expect(isDoableToday({ sources: items.get("carrot" as ItemId) }, ctx)).toBe(true);
   });
 });

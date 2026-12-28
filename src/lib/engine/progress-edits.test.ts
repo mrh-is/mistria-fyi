@@ -133,6 +133,7 @@ it("reports only newly added starter items and removes only the requested keys",
 
   const { keys, progress } = addStarterItems(before);
   const facts = progressFacts(progress);
+
   expect(progressFacts(before)).toEqual(new Map([[ownedFact, "1"]]));
   expect(facts.has(ownedFact)).toBe(true);
   expect(keys).toHaveLength(facts.size - 1);
@@ -141,6 +142,7 @@ it("reports only newly added starter items and removes only the requested keys",
   const removed = ["almanacRecipes/", "animals/", "cosmetics/"].flatMap((prefix) =>
     keys.filter((key) => key.startsWith(prefix)).slice(0, 1),
   );
+
   expect(removed).toHaveLength(3);
   expect(keys.length).toBeGreaterThan(removed.length);
   expect(progressFacts(removeStarterItems(progress, removed))).toEqual(

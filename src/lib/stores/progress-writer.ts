@@ -85,9 +85,9 @@ export function planReplacement(
 }
 
 export function planLocalPatch(
-  base: ProgressSnapshot & { local: DeviceLocalState },
+  base: { local: DeviceLocalState } & ProgressSnapshot,
   update: (stored: DeepReadonly<DeviceLocalState>) => DeviceLocalState | undefined,
-): undefined | { json: string; local: DeviceLocalState } {
+): { json: string; local: DeviceLocalState } | undefined {
   const local = update(base.local);
   return local && { json: serializeStoredProgress(base, local), local };
 }

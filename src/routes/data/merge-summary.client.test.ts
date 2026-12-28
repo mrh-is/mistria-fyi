@@ -46,10 +46,13 @@ describe("merge summary integration", () => {
       counts: { ...outcome.result.counts, almanac: 1737 },
       filesUsed: ["player.json"],
     });
+
     expect(view.container.firstElementChild).toHaveTextContent(
       `Your field guide is ${percent} complete, with ${remaining} left to go.`,
     );
+
     const delta = view.getByText("Almanac: +1,737");
+
     expect(delta).not.toBeVisible();
     expect(delta.closest("details")?.querySelector("summary")).toHaveTextContent("What we added");
   });
@@ -87,7 +90,9 @@ describe("merge summary household conflicts", () => {
 
     expect(container).toHaveTextContent("Adeline");
     expect(container).toHaveTextContent("Balor");
+
     const link = container.querySelector("a[href$='/villagers']");
+
     expect(link?.textContent).toContain("Fix this by hand");
   });
 

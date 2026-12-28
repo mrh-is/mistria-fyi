@@ -102,6 +102,7 @@ describe("collectStoreSources", () => {
     collectStoreSources(fiddle, defaultContext, acc);
 
     const sources = acc.get("seed_carrot" as ItemId);
+
     expect(sources).toEqual([
       {
         type: "store",
@@ -131,6 +132,7 @@ describe("collectStoreSources", () => {
     collectStoreSources(fiddle, defaultContext, acc);
 
     const sources = acc.get("perk_item" as ItemId);
+
     expect(sources).toHaveLength(1);
     expect(sources[0]).toMatchObject({
       type: "store",

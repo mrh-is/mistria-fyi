@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatEdit } from "./format-agent-edit.js";
 
 const roots: string[] = [];
+
 afterEach(() => {
   vi.unstubAllEnvs();
   for (const root of roots.splice(0)) {
@@ -20,6 +21,7 @@ function fixture() {
   roots.push(cwd);
   const git = (...args: string[]) => {
     const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+
     expect(result.status, result.stderr).toBe(0);
   };
   git("init");
@@ -50,6 +52,7 @@ describe("format after agent edit", () => {
         }),
       },
     );
+
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toBe("");
     expect(result.stderr).toBe("");
@@ -59,6 +62,7 @@ describe("format after agent edit", () => {
     vi.stubEnv("CLAUDE_PROJECT_DIR", fixture());
     const cwd = fixture();
     const run = vi.fn();
+
     expect(formatEdit({ cwd, tool_input: { file_path: "a file.ts" } }, run)).toBeUndefined();
     expect(run).not.toHaveBeenCalled();
   });
@@ -71,10 +75,13 @@ describe("format after agent edit", () => {
       cwd: project,
       encoding: "utf8",
     });
+
     expect(result.status, result.stderr).toBe(0);
+
     writeFileSync(join(cwd, "new.md"), "new");
     const run = vi.fn(() => ({ output: "", status: 0 }));
     formatEdit({ cwd, tool_input: { file_path: "new.md" } }, run);
+
     expect(run).toHaveBeenCalledWith(
       ["exec", "oxfmt", "--no-error-on-unmatched-pattern", "--", "new.md"],
       cwd,
@@ -86,6 +93,7 @@ describe("format after agent edit", () => {
     mkdirSync(join(cwd, "nested"));
     const run = vi.fn(() => ({ output: "", status: 0 }));
     formatEdit({ cwd: join(cwd, "nested"), tool_input: { file_path: "../a file.ts" } }, run);
+
     expect(run).toHaveBeenCalledWith(
       ["exec", "oxfmt", "--no-error-on-unmatched-pattern", "--", "a file.ts"],
       expect.any(String),
@@ -106,6 +114,7 @@ describe("format after agent edit", () => {
       },
       run,
     );
+
     expect(message).toBeUndefined();
     expect(run).toHaveBeenCalledWith(
       ["exec", "oxfmt", "--no-error-on-unmatched-pattern", "--", "a file.ts", "other.md"],
@@ -115,6 +124,7 @@ describe("format after agent edit", () => {
 
   it("returns formatter failures rather than swallowing them", () => {
     const cwd = fixture();
+
     expect(
       formatEdit({ cwd, tool_input: { file_path: "a file.ts" } }, () => ({
         output: "parse error",
@@ -129,6 +139,7 @@ describe("format after agent edit", () => {
       output: "[ERR_PNPM_VERIFY_DEPS_BEFORE_RUN] Cannot check whether dependencies are outdated",
       status: 1,
     }));
+
     expect(message).toContain("node scripts/setup-worktree.ts");
     expect(message).toContain("pnpm install --frozen-lockfile");
     expect(message).not.toContain("Report the failure");
@@ -149,13 +160,16 @@ describe("format after agent edit", () => {
     git("commit", "-am", "main");
 
     expect(git("merge", "other").status).not.toBe(0);
+
     const run = vi.fn(() => ({ output: "", status: 0 }));
+
     expect(formatEdit({ cwd, tool_input: { file_path: "list.md" } }, run)).toBeUndefined();
     expect(run).not.toHaveBeenCalled();
 
     writeFileSync(join(cwd, "list.md"), "- a\n- c\n- d\n");
     git("add", "list.md");
     formatEdit({ cwd, tool_input: { file_path: "list.md" } }, run);
+
     expect(run).toHaveBeenCalledWith(
       ["exec", "oxfmt", "--no-error-on-unmatched-pattern", "--", "list.md"],
       cwd,
@@ -167,6 +181,7 @@ describe("format after agent edit", () => {
     const run = vi.fn();
     formatEdit({ cwd, tool_input: { file_path: "../outside.ts" } }, run);
     formatEdit({ cwd, tool_input: { file_path: "deleted.ts" } }, run);
+
     expect(run).not.toHaveBeenCalled();
   });
 });

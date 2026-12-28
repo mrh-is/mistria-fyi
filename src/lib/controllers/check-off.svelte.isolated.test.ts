@@ -55,6 +55,7 @@ describe("createCheckOff", () => {
     vi.clearAllMocks();
     revealed.clear();
   });
+
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -67,7 +68,9 @@ describe("createCheckOff", () => {
     expect(toggle).toHaveBeenCalledWith("a");
     expect(showUndoToast).toHaveBeenCalledWith("Apple", true, expect.any(Function));
     expect(checkOff.isLeaving("a")).toBe(true);
+
     vi.advanceTimersByTime(ROW_LEAVE_MS);
+
     expect(checkOff.isLeaving("a")).toBe(false);
   });
 
@@ -115,6 +118,7 @@ describe("createCheckOff", () => {
     expect(checkOff.guard.subject).toEqual({ name: "Apple" });
 
     checkOff.guard.proceed();
+
     expect(toggle).toHaveBeenCalledWith("a");
     expect(showUndoToast).toHaveBeenCalledTimes(1);
   });
@@ -184,7 +188,9 @@ describe("createCheckOff", () => {
 
     expect(checkOff.rowDisplay("a", undefined)).toEqual({ dimmed: false, mode: "incomplete" });
     expect(checkOff.rowDisplay("a", hidden)).toEqual({ mode: "spoilered" });
+
     checkOff.onToggle(row, false);
+
     expect(done.has("a")).toBe(true);
     expect(checkOff.rowDisplay("a", undefined)).toEqual({ leaving: true, mode: "completed" });
   });
@@ -229,7 +235,9 @@ describe("createRowCheckOff", () => {
       expect(order).toEqual(["hold", "toggle", "finish"]);
       expect(finish).toHaveBeenCalledExactlyOnceWith(result);
       expect(checkOff.isLeaving("quest")).toBe(completed);
+
       vi.advanceTimersByTime(ROW_LEAVE_MS);
+
       expect(checkOff.isLeaving("quest")).toBe(false);
     } finally {
       vi.useRealTimers();

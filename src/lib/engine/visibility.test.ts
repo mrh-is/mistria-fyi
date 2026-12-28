@@ -131,11 +131,16 @@ describe("isConditionVisible", () => {
       "reach_diamond_star_town_rank",
       "reach_mistril_star_town_rank",
     ] as QuestId[];
+
     expect(ids).toHaveLength(9);
+
     for (const [index, id] of ids.entries()) {
       const quest = actualTrackerData.quests.story[id];
+
       expect(quest, id).toBeDefined();
+
       const level = (index + 1) * 10;
+
       expect(isConditionVisible(quest.visibility, makeState({ renown: 0 })), id).toBe(false);
       expect(isConditionVisible(quest.visibility, makeState({ renown: level - 1 })), id).toBe(
         false,
@@ -152,6 +157,7 @@ describe("isConditionVisible", () => {
     const state = makeState({
       questVisibility: { ["repair_the_inn" as QuestId]: "completed" },
     });
+
     expect(
       isConditionVisible({ type: "questCompleted", questId: "repair_the_inn" as QuestId }, state),
     ).toBe(true);
@@ -168,6 +174,7 @@ describe("isConditionVisible", () => {
         ["unavailable_quest" as QuestId]: "unavailable",
       },
     });
+
     expect(
       isConditionVisible({ type: "questAvailable", questId: "available_quest" as QuestId }, state),
     ).toBe(true);
@@ -184,6 +191,7 @@ describe("isConditionVisible", () => {
 
   it("villagerKnown checks knownVillagers set", () => {
     const state = makeState({ knownVillagers: new Set(["holt" as VillagerId]) });
+
     expect(
       isConditionVisible({ type: "villagerKnown", villagerId: "holt" as VillagerId }, state),
     ).toBe(true);
@@ -194,6 +202,7 @@ describe("isConditionVisible", () => {
 
   it("skillLevel checks >= threshold", () => {
     const state = makeState({ skillLevels: { ["farming" as SkillId]: 30 } });
+
     expect(
       isConditionVisible({ type: "skillLevel", level: 30, skillId: "farming" as SkillId }, state),
     ).toBe(true);
@@ -207,6 +216,7 @@ describe("isConditionVisible", () => {
 
   it("perkUnlocked checks set membership", () => {
     const state = makeState({ unlockedPerks: new Set(["magic_design" as PerkId]) });
+
     expect(
       isConditionVisible({ type: "perkUnlocked", perkId: "magic_design" as PerkId }, state),
     ).toBe(true);
@@ -217,12 +227,14 @@ describe("isConditionVisible", () => {
 
   it("mineFloor checks >= floor", () => {
     const state = makeState({ mineFloor: 40 });
+
     expect(isConditionVisible({ type: "mineFloor", floor: 40 }, state)).toBe(true);
     expect(isConditionVisible({ type: "mineFloor", floor: 41 }, state)).toBe(false);
   });
 
   it("heartLevel checks heartLevels >= level", () => {
     const state = makeState({ heartLevels: { ["ryis" as VillagerId]: 4 } });
+
     expect(
       isConditionVisible({ type: "heartLevel", level: 4, villagerId: "ryis" as VillagerId }, state),
     ).toBe(true);
@@ -233,12 +245,14 @@ describe("isConditionVisible", () => {
 
   it("renownLevel checks >= level", () => {
     const state = makeState({ renown: 50 });
+
     expect(isConditionVisible({ type: "renownLevel", level: 50 }, state)).toBe(true);
     expect(isConditionVisible({ type: "renownLevel", level: 51 }, state)).toBe(false);
   });
 
   it("married checks marriedVillager", () => {
     const state = makeState({ marriedVillager: "adeline" as VillagerId });
+
     expect(
       isConditionVisible({ type: "married", villagerId: "adeline" as VillagerId }, state),
     ).toBe(true);
@@ -256,9 +270,11 @@ describe("isConditionVisible", () => {
         { type: "renownLevel", level: 30 },
       ],
     };
+
     expect(isConditionVisible(condition, state)).toBe(true);
 
     const stateLow = makeState({ mineFloor: 20, renown: 10 });
+
     expect(isConditionVisible(condition, stateLow)).toBe(false);
   });
 
@@ -270,6 +286,7 @@ describe("isConditionVisible", () => {
         { type: "renownLevel", level: 30 },
       ],
     };
+
     expect(isConditionVisible(condition, makeState({ mineFloor: 20 }))).toBe(true);
     expect(isConditionVisible(condition, makeState({ renown: 30 }))).toBe(true);
     expect(isConditionVisible(condition, makeState())).toBe(false);
@@ -277,6 +294,7 @@ describe("isConditionVisible", () => {
 
   it("showSpoilers bypasses all conditions", () => {
     const state = makeState({ showSpoilers: true });
+
     expect(isConditionVisible({ type: "questCompleted", questId: "any" as QuestId }, state)).toBe(
       true,
     );
@@ -366,6 +384,7 @@ describe("deriveProgressionState", () => {
     });
 
     const state = deriveProgressionState(completed, trackerData, false);
+
     expect(state.questVisibility[repairTheInn]).toBe("completed");
   });
 
@@ -385,6 +404,7 @@ describe("deriveProgressionState", () => {
     });
 
     const state = deriveProgressionState(completed, trackerData, false);
+
     // Obtained is unconditionally "available" even though its prerequisite isn't completed.
     expect(state.questVisibility[theSecondQuest]).toBe("available");
   });
@@ -396,6 +416,7 @@ describe("deriveProgressionState", () => {
     const completed = makeCompletedState();
 
     const state = deriveProgressionState(completed, trackerData, false);
+
     expect(state.questVisibility[firstQuest]).toBe("available");
   });
 
@@ -414,12 +435,14 @@ describe("deriveProgressionState", () => {
 
     const notYetCompleted = makeCompletedState();
     const notYetState = deriveProgressionState(notYetCompleted, trackerData, false);
+
     expect(notYetState.knownVillagers.has(seridia)).toBe(false);
 
     const completed = makeCompletedState({
       questStates: { [breakingTheFinalSeal]: "completed" },
     });
     const state = deriveProgressionState(completed, trackerData, false);
+
     expect(state.knownVillagers.has(seridia)).toBe(true);
   });
 
@@ -435,6 +458,7 @@ describe("deriveProgressionState", () => {
     const completed = makeCompletedState({ heartLevels: { [caldarus]: 4 } });
 
     const state = deriveProgressionState(completed, trackerData, false);
+
     expect(state.knownVillagers.has(caldarus)).toBe(false);
     expect(state.heartLevels[caldarus]).toBe(0);
   });
@@ -452,6 +476,7 @@ describe("deriveProgressionState", () => {
     const completed = makeCompletedState({ heartLevels: { [holt]: 5 } });
 
     const state = deriveProgressionState(completed, trackerData, false);
+
     expect(state.knownVillagers.has(holt)).toBe(true);
     expect(state.heartLevels[holt]).toBe(5);
   });
@@ -478,6 +503,7 @@ describe("deriveProgressionState", () => {
     });
 
     const state = deriveProgressionState(completed, trackerData, false);
+
     expect(state.knownVillagers.has(caldarus)).toBe(true);
     expect(state.heartLevels[caldarus]).toBe(4);
   });
@@ -500,11 +526,14 @@ describe("deriveProgressionState", () => {
     });
     const completed = makeCompletedState();
     const state = deriveProgressionState(completed, data, false);
+
     expect(state.questVisibility[prerequisite]).toBe("available");
     expect(state.questVisibility[dependent]).toBe("available");
     expect(state.questVisibility[ordered]).toBe("unavailable");
     expect(isConditionVisible(condition, state)).toBe(true);
+
     completed.questStates[prerequisite] = "obtained";
+
     expect(deriveProgressionState(completed, data, false).questVisibility[ordered]).toBe(
       "available",
     );
@@ -537,6 +566,7 @@ describe("deriveProgressionState", () => {
       questStates: { [breakingTheFireSeal]: "completed", [secondCascade]: "completed" },
     });
     const state = deriveProgressionState(completed, data, false);
+
     expect(state.heartLevels[holt]).toBe(4);
     expect(state.questVisibility[ordered]).toBe("unavailable");
     expect(state.questVisibility[dependent]).toBe("unavailable");
@@ -562,9 +592,12 @@ describe("deriveProgressionState", () => {
     });
     const completed = makeCompletedState();
     const state = deriveProgressionState(completed, data, false);
+
     expect(state.knownVillagers.has(holt)).toBe(true);
     expect(state.questVisibility[ordered]).toBe("unavailable");
+
     completed.questStates[prerequisite] = "obtained";
+
     expect(deriveProgressionState(completed, data, false).questVisibility[ordered]).toBe(
       "available",
     );
@@ -608,6 +641,7 @@ describe("deriveProgressionState", () => {
       const completed = makeCompletedState({ questStates: { [summitStairs]: "completed" } });
 
       const state = deriveProgressionState(completed, trackerData, false);
+
       expect(state.questVisibility[generalStore]).toBe("available");
       expect(state.questVisibility[signScroll]).toBe("available");
     });
@@ -625,6 +659,7 @@ describe("deriveProgressionState", () => {
         ),
       );
       for (const result of results) expect(result).toEqual(results[0]);
+
       expect(results[0][signScroll]).toBe("available");
     });
 
@@ -641,6 +676,7 @@ describe("deriveProgressionState", () => {
       });
 
       const state = deriveProgressionState(makeCompletedState(), trackerData, false);
+
       expect(state.questVisibility[cycleA]).toBe("unavailable");
       expect(state.questVisibility[cycleB]).toBe("unavailable");
     });
@@ -702,6 +738,7 @@ describe("planConditionMutations", () => {
       completed,
       makeTrackerData(),
     );
+
     expect(completed).toEqual(before);
     expect(mutations).toEqual([
       { type: "renownLevel", level: 20 },
@@ -713,6 +750,7 @@ describe("planConditionMutations", () => {
   it("does nothing for always", () => {
     const completed = makeCompletedState();
     planConditionMutations({ type: "always" }, completed, makeTrackerData());
+
     expect(completed).toEqual(makeCompletedState());
   });
 
@@ -723,24 +761,28 @@ describe("planConditionMutations", () => {
       completed,
       makeTrackerData(),
     );
+
     expect(completed.questStates).toEqual({});
   });
 
   it("sets mineFloor to max of current and required", () => {
     const completed = makeCompletedState({ mineFloor: 10 });
     planConditionMutations({ type: "mineFloor", floor: 20 }, completed, makeTrackerData());
+
     expect(completed.mineFloor).toBe(20);
   });
 
   it("does not lower mineFloor", () => {
     const completed = makeCompletedState({ mineFloor: 40 });
     planConditionMutations({ type: "mineFloor", floor: 20 }, completed, makeTrackerData());
+
     expect(completed.mineFloor).toBe(40);
   });
 
   it("sets renownLevel", () => {
     const completed = makeCompletedState({ renown: 5 });
     planConditionMutations({ type: "renownLevel", level: 20 }, completed, makeTrackerData());
+
     expect(completed.renown).toBe(20);
   });
 
@@ -752,6 +794,7 @@ describe("planConditionMutations", () => {
       completed,
       makeTrackerData(),
     );
+
     expect(completed.skillLevels[skillId]).toBe(15);
   });
 
@@ -762,6 +805,7 @@ describe("planConditionMutations", () => {
       completed,
       makeTrackerData(),
     );
+
     expect(completed.heartLevels[holt]).toBe(6);
   });
 
@@ -772,6 +816,7 @@ describe("planConditionMutations", () => {
       completed,
       makeTrackerData(),
     );
+
     expect(completed.heartLevels[holt]).toBe(8);
   });
 
@@ -779,18 +824,21 @@ describe("planConditionMutations", () => {
     const completed = makeCompletedState();
     const perkId = "magic_design" as PerkId;
     planConditionMutations({ type: "perkUnlocked", perkId }, completed, makeTrackerData());
+
     expect(completed.unlockedPerks.has(perkId)).toBe(true);
   });
 
   it("does not modify state for isDating (requires Villager choice)", () => {
     const completed = makeCompletedState();
     planConditionMutations({ type: "isDating" }, completed, makeTrackerData());
+
     expect(Object.keys(completed.villagerRelationships)).toHaveLength(0);
   });
 
   it("sets villagerRelationships to married", () => {
     const completed = makeCompletedState();
     planConditionMutations({ type: "married", villagerId: holt }, completed, makeTrackerData());
+
     expect(completed.villagerRelationships[holt]).toBe("married");
   });
 
@@ -804,6 +852,7 @@ describe("planConditionMutations", () => {
       completed,
       trackerData,
     );
+
     expect(completed.questStates[repairTheInn]).toBe("completed");
   });
 
@@ -817,6 +866,7 @@ describe("planConditionMutations", () => {
       ],
     };
     planConditionMutations(condition, completed, makeTrackerData());
+
     expect(completed.mineFloor).toBe(20);
     expect(completed.renown).toBe(30);
   });
@@ -831,6 +881,7 @@ describe("planConditionMutations", () => {
       ],
     };
     planConditionMutations(condition, completed, makeTrackerData());
+
     expect(completed.mineFloor).toBe(20);
   });
 
@@ -852,6 +903,7 @@ describe("planConditionMutations", () => {
       completed,
       trackerData,
     );
+
     expect(completed.questStates[firstQuest]).toBe("completed");
     expect(completed.questStates[theSecondQuest]).toBe("completed");
   });
@@ -871,6 +923,7 @@ describe("planConditionMutations", () => {
     });
     const completed = makeCompletedState();
     planConditionMutations({ type: "questAvailable", questId: thirdCrown }, completed, trackerData);
+
     expect(completed.questStates[firstQuest]).toBe("completed");
     expect(completed.questStates[theSecondQuest]).toBe("completed");
     expect(completed.questStates[thirdCrown]).toBeUndefined();
@@ -889,10 +942,12 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
 
     const completed = makeCompletedState();
     const stateBefore = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(entityCondition, stateBefore)).toBe(false);
 
     planConditionMutations(entityCondition, completed, trackerData);
     const stateAfter = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(entityCondition, stateAfter)).toBe(true);
   });
 
@@ -908,16 +963,19 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
 
     const completed = makeCompletedState();
     const state1 = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(entityCondition, state1)).toBe(false);
     expect(isConditionVisible(sourceCondition, state1)).toBe(false);
 
     completed.mineFloor = 20;
     const state2 = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(entityCondition, state2)).toBe(false);
     expect(isConditionVisible(sourceCondition, state2)).toBe(true);
 
     planConditionMutations(entityCondition, completed, trackerData);
     const state3 = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(entityCondition, state3)).toBe(true);
     expect(isConditionVisible(sourceCondition, state3)).toBe(true);
   });
@@ -941,6 +999,7 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
 
     const completed = makeCompletedState();
     const stateBefore = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(villagerKnownCondition, stateBefore)).toBe(false);
 
     planConditionMutations(
@@ -949,6 +1008,7 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
       trackerData,
     );
     const stateAfter = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(villagerKnownCondition, stateAfter)).toBe(true);
   });
 
@@ -991,6 +1051,7 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
     // "Just this item" means toggling the checkbox without calling planConditionMutations.
     // The quest state should not change.
     const stateBefore = deriveProgressionState(completed, trackerData, false);
+
     expect(isConditionVisible(entityCondition, stateBefore)).toBe(false);
 
     // Simulate: user checks item off but doesn't satisfy the condition.

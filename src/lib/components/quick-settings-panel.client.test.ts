@@ -38,7 +38,9 @@ describe("QuickSettingsPanel", () => {
 
     const spoilers = screen.getByRole("switch", { name: "Show spoilers?" });
     await fireEvent.click(spoilers);
+
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
     await fireEvent.click(screen.getByRole("button", { name: "Never mind" }));
 
     await waitFor(() => {
@@ -47,6 +49,7 @@ describe("QuickSettingsPanel", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+
     expect(userState.state.showSpoilers).toBe(false);
   });
 });

@@ -65,11 +65,11 @@
   let filesUsed = $state<string[]>([]);
   // The dialog stays mounted while it closes, after the pending import has been cleared.
   let unnumberedFarmPrompt = $state(false);
-  let farmPrompt = $state.raw<null | {
+  let farmPrompt = $state.raw<{
     farm: string;
     save: SyncedSave;
     warnings: SaveImportWarning[];
-  }>(null);
+  } | null>(null);
 
   // ── Drag-and-drop state ──
   let dragCounter = $state(0);

@@ -26,6 +26,7 @@ describe("validateAcquisitionSources", () => {
       },
     };
     const references = AcquisitionReferenceIndex.from({ emitted: { quests: trackerData.quests } });
+
     expect(captureDiagnostics(trackerData, references)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -42,6 +43,7 @@ describe("validateAcquisitionSources", () => {
       emitted: { cosmetics: trackerData.cosmetics },
       excluded: { cosmetics: getExcludedCosmeticIds(makeFiddle()) },
     });
+
     expect(captureDiagnostics(trackerData, references)).toEqual([
       expect.objectContaining({
         fieldPath: "cosmetics.head_flower_hat",
@@ -359,6 +361,7 @@ describe("validateAcquisitionSources", () => {
     });
 
     const diagnostics = captureDiagnostics({ cosmetics: {}, items, recipes: {} }, references);
+
     expect(diagnostics).toHaveLength(conditions.length);
     expect(diagnostics.map(({ fieldPath, message }) => ({ fieldPath, message }))).toEqual(
       conditions.map((condition, index) => ({
@@ -529,7 +532,9 @@ describe("validateAcquisitionSources", () => {
     }
 
     expect(inheritedCalls).toEqual({ every: 0, forEach: 0 });
+
     assert.instanceOf(validationError, AcquisitionSourceValidationError);
+
     expect(validationError.diagnostics).toEqual([
       {
         fieldPath: "items.custom_conditions.sources[0].availability.conditions",
@@ -803,6 +808,7 @@ describe("validateAcquisitionSources", () => {
     });
 
     const diagnostics = captureDiagnostics(trackerData, references);
+
     expect(diagnostics).toContainEqual({
       fieldPath: "quests.fetch.meet_juniper.itemId",
       kind: "unresolved-reference",
@@ -835,6 +841,7 @@ describe("validateAcquisitionSources", () => {
     });
 
     const diagnostics = captureDiagnostics(trackerData, references);
+
     expect(diagnostics).toContainEqual({
       fieldPath: "quests.fetch.meet_juniper.villager",
       kind: "unresolved-reference",
@@ -898,6 +905,7 @@ function captureDiagnostics(
 ): AcquisitionSourceValidationError["diagnostics"] {
   try {
     validateAcquisitionSources(assembly(trackerData), references);
+
     expect.unreachable("validation should fail");
   } catch (error) {
     assert.instanceOf(error, AcquisitionSourceValidationError);

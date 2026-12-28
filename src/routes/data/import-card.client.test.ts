@@ -33,6 +33,7 @@ describe("finding the save file", () => {
     const steps = within(dialog)
       .getAllByRole("listitem")
       .map((step) => step.textContent.replaceAll(/\s+/gu, " ").trim());
+
     expect(steps).toContain("Press Win + R to open the Run dialog");
     expect(steps).toContain("Drag the file ending in -autosave.sav onto the drop zone above.");
   });
@@ -42,6 +43,7 @@ describe("save import", () => {
   it("offers a next step after success without a desktop transfer callback", async () => {
     await importFiles([buildSavFile({ player: { items_acquired: [] } })]);
     const next = await screen.findByRole("link", { name: "See what’s left" });
+
     expect(next).toBeVisible();
     expect(next).toHaveAttribute("href", "/en/everything");
   });
@@ -66,11 +68,14 @@ describe("save import", () => {
     const before = userState.exportBackup();
     await importFiles([save]);
     const dialog = await screen.findByRole("dialog", { name: "This save is for a different farm" });
+
     expect(userState.exportBackup()).toBe(before);
+
     await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => {
       expect(dialog).not.toBeInTheDocument();
     });
+
     expect(userState.exportBackup()).toBe(before);
 
     await fireEvent.change(screen.getByLabelText("Choose save files to import"), {
@@ -81,9 +86,12 @@ describe("save import", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
     });
+
     expect(userState.state.progress.renown).toBe(7);
     expect(userState.state.lastImport?.identity.saveNumber).toBe("456");
+
     const source = screen.getByText("Imported from game-456-autosave.sav");
+
     expect(source).not.toBeVisible();
     expect(screen.queryByText("Imported from player.json")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See what’s left" })).toHaveAttribute(
@@ -115,20 +123,26 @@ describe("save import", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Is this the farm you’ve been tracking?",
     });
+
     expect(userState.exportBackup()).toBe(before);
+
     await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveAttribute("data-state", "closed");
     expect(dialog).toHaveTextContent("Is this the farm you’ve been tracking?");
     expect(dialog).toHaveTextContent(
       "We can’t tell which farm this save belongs to. If you merge it, we’ll add its progress to what you’ve already tracked.",
     );
+
     await waitFor(() => {
       expect(dialog).not.toBeInTheDocument();
     });
 
     expect(localStorage.getItem(PROGRESS_STORAGE_KEY)).toBe(stored);
+
     userState.loadFromStorage();
+
     expect(userState.exportBackup()).toBe(before);
   });
 
@@ -140,6 +154,7 @@ describe("save import", () => {
       ),
     ]);
     const history = await screen.findByTestId("last-import");
+
     expect(history).toHaveTextContent("Fern · Ada");
     expect(history).toHaveTextContent("Last imported now");
     expect(history).toHaveTextContent("unknown version");
@@ -163,12 +178,15 @@ describe("save import", () => {
     };
     await userState.mergeFromSave({}, { metadata });
     renderWithFeedback(ImportCard, { open: true });
+
     expect(screen.getByTestId("last-import")).toHaveTextContent("Save #123456 · Created in 0.11.7");
     expect(screen.getByTestId("last-import")).toHaveTextContent("Last imported 2 minutes ago");
+
     await fireEvent.change(screen.getByLabelText("Choose save files to import"), {
       target: { files: [new File(["{"], "player.json")] },
     });
     await screen.findByRole("alert");
+
     expect(userState.state.lastImport).toEqual(metadata);
   });
 
@@ -181,6 +199,7 @@ describe("save import", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
     });
+
     expect(screen.getByText("Imported from game-1315159680-autosave.sav")).toBeInTheDocument();
     expect(screen.getByText("Imported from game-1315159680-autosave.sav")).not.toBeVisible();
     expect(screen.getByRole("link", { name: "See what’s left" })).toBeVisible();
@@ -190,6 +209,7 @@ describe("save import", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("No new data to import");
     });
+
     expect(screen.getByText("No new data to import", { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -204,6 +224,7 @@ describe("save import", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
     });
+
     expect(screen.getByText("Imported from game-1315159680-autosave.sav")).toBeInTheDocument();
     expect(screen.getByText("1 warnings", { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -219,6 +240,7 @@ describe("save import", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent("Import completed.");
     });
+
     expect(userState.lastSavePlaytime).toBe(3600.25);
     expect(userState.provenanceOf(`cosmetics/${cosmeticId}`)).toEqual({
       playtime: 3600.25,
@@ -253,6 +275,7 @@ describe("save import", () => {
         dataTransfer: { files },
       });
     }
+
     expect(await screen.findByRole("alert")).toHaveTextContent(/^Choose a \.sav file\.$/);
     expect(userState.exportBackup()).toBe(before);
   });
@@ -268,6 +291,7 @@ describe("save import", () => {
         "Hmm, we can’t read this as a Fields of Mistria save. It might be damaged, or a different file. Try the newest file that ends in “autosave”.",
       );
     });
+
     expect(userState.exportBackup()).toBe(before);
   });
 });
@@ -285,6 +309,7 @@ describe("save import atomicity", () => {
       if (loaded) userState.loadFromStorage();
 
       await importFiles([buildSavFile({ player: { items_acquired: ["turnip"] } })]);
+
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Your progress is safe! A newer version of the field guide saved it, so reload this page to get the latest update.",
       );
@@ -308,6 +333,7 @@ describe("save import atomicity", () => {
         "Mamma mia, that’s a big file. This app can only read save files up to 8 MB, and that file is 8 MB. Maybe double-check you picked the right one?",
       );
     });
+
     expect(arrayBuffer).not.toHaveBeenCalled();
     expect(userState.exportBackup()).toBe(before);
   });
@@ -316,6 +342,7 @@ describe("save import atomicity", () => {
 describe("save import file picker", () => {
   it("filters the picker to save files on desktop", () => {
     renderWithFeedback(ImportCard, { open: true });
+
     expect(screen.getByLabelText("Choose save files to import")).toHaveAttribute("accept", ".sav");
   });
 
@@ -338,12 +365,15 @@ describe("save import file picker", () => {
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
     });
     await importFiles([new File(["not a save"], "photo.png")]);
+
     expect(await screen.findByRole("alert")).toHaveTextContent(".sav");
   });
 
   it("shows the picker hint on iOS only", async () => {
     const { unmount } = renderWithFeedback(ImportCard, { open: true });
+
     expect(screen.queryByTestId("ios-picker-hint")).toBeNull();
+
     unmount();
 
     vi.stubGlobal("navigator", {
@@ -352,6 +382,7 @@ describe("save import file picker", () => {
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
     });
     renderWithFeedback(ImportCard, { open: true });
+
     expect(await screen.findByTestId("ios-picker-hint")).toHaveTextContent(".sav");
   });
 });

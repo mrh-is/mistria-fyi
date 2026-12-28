@@ -61,10 +61,13 @@ describe("showUndoToast", () => {
     showUndoToast("Copper Sword", true, onUndo);
 
     const [message, options] = lastToast();
+
     expect(message).toBe("Checked off “Copper Sword”");
     expect(options.cancel.label).toBe("Undo");
     expect(options.duration).toBe(30_000);
+
     options.cancel.onClick();
+
     expect(onUndo).toHaveBeenCalledTimes(1);
   });
 
@@ -160,10 +163,13 @@ describe("showQuestToast", () => {
     showQuestToast("Fishing", "completed", [], "en", onUndo);
 
     const [message, options] = lastToast();
+
     expect(message).toBe("Checked off “Fishing”");
     expect(options.cancel.label).toBe("Undo");
     expect(options.duration).toBe(30_000);
+
     options.cancel.onClick();
+
     expect(onUndo).toHaveBeenCalledTimes(1);
   });
 
@@ -171,6 +177,7 @@ describe("showQuestToast", () => {
     showUndoToast("Copper Sword", true, vi.fn());
     showQuestToast("Fishing", "obtained", [], "en", vi.fn());
     const questId = toast.mock.results.at(-1)?.value as string;
+
     expect(dismiss).not.toHaveBeenCalled();
 
     showQuestToast("Fishing", "completed", [], "en", vi.fn());

@@ -29,7 +29,7 @@ interface Workflow {
 
 interface WorkflowJob {
   concurrency?: Workflow["concurrency"];
-  container?: string | { image?: string; options?: string };
+  container?: { image?: string; options?: string } | string;
   if?: string;
   needs?: string | string[];
   outputs?: Record<string, string>;
@@ -69,6 +69,7 @@ describe("browser selection", () => {
         expect(config.use).toMatchObject({ defaultBrowserType: "chromium" });
         expect(config.use).not.toHaveProperty("channel");
       }
+
       expect(accessibility.default.fullyParallel).toBe(true);
     } finally {
       vi.unstubAllEnvs();
@@ -165,7 +166,9 @@ function runDetector(event: string, files: string[], ageSeconds: number): Record
         },
       },
     );
+
     expect(result.status, result.stderr).toBe(0);
+
     return Object.fromEntries(
       readFileSync(output, "utf8")
         .trim()
@@ -202,6 +205,7 @@ describe("CI workflow jobs", () => {
   // .svelte-kit/tsconfig.json (required by oxlint's type-aware rules).
   it("generates SvelteKit's config before linting", () => {
     const lintCommands = runCommands(jobs.lint);
+
     expect(lintCommands.indexOf("pnpm exec svelte-kit sync")).toBeGreaterThan(-1);
     expect(lintCommands.indexOf("pnpm exec svelte-kit sync")).toBeLessThan(
       lintCommands.findIndex((command) => command.includes("--step=lint")),
@@ -222,6 +226,7 @@ describe("CI workflow jobs", () => {
     }
     for (const [jobName, name] of allSteps) {
       const definition = STEPS.find((step) => step.name === name);
+
       expect(definition, `${jobName} runs unknown step ${name}`).toBeDefined();
       expect(definition?.job, `${name} is not meant for ${jobName}`).toBe(jobName);
     }
@@ -245,6 +250,7 @@ describe("CI workflow jobs", () => {
         .filter((line) => direct.test(line))
         .map((line) => `${jobName}: ${line}`),
     );
+
     expect(offenders).toEqual([]);
     // The guard catches what it claims to: a direct call on a later line of a block.
     expect(direct.test("pnpm test")).toBe(true);
@@ -279,6 +285,7 @@ describe("CI workflow jobs", () => {
     "selects the relay & scripts tests for a pull request changing %j",
     (files, relay, scripts) => {
       const outputs = detectChanges("pull_request", ...files);
+
       expect(outputs.relay).toBe(String(relay));
       expect(outputs.scripts).toBe(String(scripts));
     },
@@ -322,9 +329,11 @@ describe("CI workflow jobs", () => {
   // applying, and nothing else would fail.
   it("passes the change detector's results to the test step", () => {
     const testStep = jobs.test.steps?.find((step) => step.run === verifyCommand("test:budgets"));
+
     expect(jobs.test.needs).toBe("changes");
     expect(jobs.changes.outputs?.tests).toBe("${{ steps.filter.outputs.tests }}");
     expect(testStep?.env?.VITEST_TOUCHED_TEST_FILES).toBe("${{ needs.changes.outputs.tests }}");
+
     for (const gate of ["relay", "scripts"]) {
       expect(jobs.changes.outputs?.[gate]).toBe(`\${{ steps.filter.outputs.${gate} }}`);
       expect(testStep?.env?.[`VITEST_${gate.toUpperCase()}_CHANGED`]).toBe(
@@ -335,6 +344,7 @@ describe("CI workflow jobs", () => {
 
   it("lets a test failure fail the test job", () => {
     const testStep = jobs.test.steps?.find((step) => step.run === verifyCommand("test:budgets"));
+
     expect(testStep).toBeDefined();
     expect(testStep?.["continue-on-error"]).toBeUndefined();
   });
@@ -343,6 +353,7 @@ describe("CI workflow jobs", () => {
   // would make it fail on artifacts that have expired.
   it("uploads the timing artifact with the name & retention the nightly report expects", () => {
     const upload = jobs.test.steps?.find((step) => step.with?.name === TIMING_ARTIFACT);
+
     expect(upload?.uses).toMatch(/^actions\/upload-artifact@/u);
     expect(upload?.with?.["retention-days"]).toBe(TIMING_RETENTION_DAYS);
   });
@@ -351,6 +362,7 @@ describe("CI workflow jobs", () => {
     const allCommands = Object.values(jobs)
       .flatMap((job) => runCommands(job))
       .join("\n");
+
     expect(allCommands).not.toMatch(/lint:fix|pipeline --|test:pipeline:assets/);
   });
 
@@ -358,17 +370,22 @@ describe("CI workflow jobs", () => {
     const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
       packageManager?: string;
     };
+
     expect(packageJson.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/);
     expect(readFileSync(".node-version", "utf8").trim()).toMatch(/^\d+\.\d+\.\d+$/);
+
     for (const job of Object.values(jobs)) {
       const steps = job.steps ?? [];
       const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@"));
       if (pnpmIndex === -1) {
         continue;
       }
+
       expect(steps[pnpmIndex].with?.version).toBeUndefined();
       expect(steps[pnpmIndex].with?.runtime).toBeUndefined();
+
       const nodeIndex = steps.findIndex((entry) => entry.uses?.startsWith("actions/setup-node@"));
+
       expect(nodeIndex).toBeGreaterThan(-1);
       expect(steps[nodeIndex].with?.["node-version-file"]).toBe(".node-version");
     }
@@ -378,6 +395,7 @@ describe("CI workflow jobs", () => {
     const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
       devEngines?: { runtime?: { name?: string; onFail?: string; version?: string } };
     };
+
     expect(packageJson.devEngines?.runtime).toEqual({
       name: "node",
       onFail: "download",
@@ -403,18 +421,24 @@ describe("CI workflow quiet nights", () => {
   // Advisories appear without a push, so the report is the one job a quiet night still needs.
   it("skips every suite but still runs the nightly report", () => {
     expect(jobs.changes.outputs?.quiet).toBe("${{ steps.filter.outputs.quiet }}");
+
     for (const jobName of ["lint", "check", "test", "saves", "build"]) {
       expect(jobs[jobName].needs, jobName).toBe("changes");
       expect(jobs[jobName].if, jobName).toContain("needs.changes.outputs.quiet != 'true'");
     }
+
     // Forks & Dependabot can't read the saves' secrets, so that rule stays grouped on its own.
     expect(jobs.saves.if).toBe(
       "needs.changes.outputs.quiet != 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))",
     );
+
     const report = jobs["nightly-report"];
+
     expect(report.needs).toEqual(["changes", "accessibility"]);
     expect(report.if).toBe("${{ !cancelled() && github.event_name == 'schedule' }}");
+
     const step = report.steps?.find(({ run }) => run === "node scripts/nightly-report.ts");
+
     expect(step?.env?.QUIET_NIGHT).toBe("${{ needs.changes.outputs.quiet }}");
   });
 });
@@ -422,6 +446,7 @@ describe("CI workflow quiet nights", () => {
 describe("CI workflow browser suites", () => {
   it("preserves hidden static assets in the build artifact served by browser suites", () => {
     const upload = jobs.build.steps?.find((step) => step.with?.name === "build-output");
+
     expect(upload?.uses).toMatch(/^actions\/upload-artifact@/u);
     expect(upload?.with?.path).toBe(".svelte-kit/output/");
     expect(upload?.with?.["include-hidden-files"]).toBe(true);
@@ -466,6 +491,7 @@ describe("CI workflow browser suites", () => {
 
   it("passes the change detector's result to the browser jobs", () => {
     expect(jobs.changes.outputs?.browser).toBe("${{ steps.filter.outputs.browser }}");
+
     for (const jobName of browserJobs) {
       expect(jobs[jobName].needs).toContain("changes");
       expect(jobs[jobName].if).toBe("needs.changes.outputs.browser == 'true'");
@@ -477,6 +503,7 @@ describe("CI workflow browser suites", () => {
   it("runs every accessibility shard", () => {
     const shards = jobs.accessibility.strategy?.matrix?.shard ?? [];
     const total = Number(shards[0]?.split("/")[1]);
+
     expect(total).toBeGreaterThan(0);
     expect(shards.toSorted()).toEqual(
       Array.from({ length: total }, (_, index) => `${String(index + 1)}/${String(total)}`),
@@ -485,15 +512,18 @@ describe("CI workflow browser suites", () => {
 
   it("runs every unsharded accessibility test exactly once across the CI shards", async () => {
     const step = jobs.accessibility.steps?.find(({ id }) => id === "accessibility-tests");
+
     expect(step?.run).toBe(
       "pnpm run verify -- --step=test:accessibility --shard=${{ matrix.shard }}",
     );
+
     const shards = jobs.accessibility.strategy?.matrix?.shard ?? [];
     const [unsharded, ...listed] = await Promise.all([
       listAccessibilityTests(),
       ...shards.map((shard) => listAccessibilityTests([`--shard=${shard}`])),
     ]);
     const selected = listed.flat();
+
     expect(unsharded.length).toBeGreaterThan(0);
     expect(selected.toSorted()).toEqual(unsharded.toSorted());
     expect(new Set(selected).size).toBe(unsharded.length);
@@ -517,6 +547,7 @@ describe("CI workflow browser suites", () => {
     ["pwa", "pwa-tests"],
   ])("still fails %s when its tests fail", (jobName, stepId) => {
     const steps = jobs[jobName].steps ?? [];
+
     expect(steps.find((step) => step.id === stepId)?.["continue-on-error"]).toBe(true);
     expect(steps.at(-1)?.if).toBe(`steps.${stepId}.outcome == 'failure'`);
     expect(steps.at(-1)?.run).toBe("exit 1");
@@ -533,6 +564,7 @@ describe("CI workflow audit", () => {
     ]) {
       expect(detectChanges(event, file).dependencies, file).toBe("true");
     }
+
     expect(detectChanges(event, "src/app.css", "docs/development-workflow.md").dependencies).toBe(
       "false",
     );
@@ -552,6 +584,7 @@ describe("CI workflow audit", () => {
     const step = jobs.audit.steps?.find(
       (entry) => entry.run === "node scripts/verify.ts --step=audit",
     );
+
     expect(step).toBeDefined();
     expect(step?.["continue-on-error"]).toBeUndefined();
   });
@@ -559,6 +592,7 @@ describe("CI workflow audit", () => {
   it("sets up pnpm before the install-free nightly audit", () => {
     const steps = jobs["nightly-report"].steps ?? [];
     const setup = steps.findIndex((step) => step.uses?.startsWith("pnpm/setup@"));
+
     expect(setup).toBeGreaterThan(-1);
     expect(steps[setup].with?.install).toBe(false);
     expect(setup).toBeLessThan(
@@ -574,30 +608,39 @@ describe("CI workflow gate", () => {
     const contextIndex = steps.findIndex(
       (step) => step.run === "node scripts/ci-failure-context.ts",
     );
+
     expect(contextIndex).toBeGreaterThan(-1);
     expect(contextIndex).toBeLessThan(steps.length - 1);
+
     const contextSteps = steps.slice(0, contextIndex + 1);
+
     expect(contextSteps.length).toBeGreaterThan(0);
+
     for (const step of contextSteps) {
       expect(step["continue-on-error"]).toBe(true);
       expect(step.if).toBe(
         "github.event_name == 'pull_request' && contains(needs.*.result, 'failure')",
       );
     }
+
     expect(steps[contextIndex].env?.GH_TOKEN).toBe("${{ github.token }}");
   });
 
   it("aggregates every merge-relevant job into one always-reported check", () => {
     expect(jobs["ci-passed"].if).toBe("always()");
+
     for (const jobName of unrequiredJobs) {
       expect(jobs[jobName].if).toContain("github.event_name == 'schedule'");
     }
+
     expect(jobs["ci-passed"].needs).toEqual(
       Object.keys(jobs).filter(
         (jobName) => !unrequiredJobs.includes(jobName) && jobName !== "ci-passed",
       ),
     );
+
     const check = jobs["ci-passed"].steps?.at(-1);
+
     expect(check?.if).toBeUndefined();
     expect(check?.["continue-on-error"]).toBeUndefined();
     expect(check?.env?.RESULTS).toBe("${{ join(needs.*.result, ' ') }}");
@@ -609,12 +652,15 @@ describe("CI workflow gate", () => {
     ["success cancelled skipped", 1],
   ])("executes the actual aggregate gate for %s", (results, status) => {
     const command = jobs["ci-passed"].steps?.at(-1)?.run;
+
     expect(command).toBeTypeOf("string");
+
     if (command === undefined) throw new Error("Missing aggregate gate command");
     const result = spawnSync("bash", ["-e", "-c", command], {
       encoding: "utf8",
       env: { ...process.env, RESULTS: results },
     });
+
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr).toBe(status);
   });
@@ -627,7 +673,9 @@ describe("Guarded paths workflow", () => {
   // replaces an existing pending run, leaving a cancelled required check that blocks merges.
   it("lets every required-check run finish independently", () => {
     const file = parse(source) as Workflow;
+
     expect(file.concurrency).toBeUndefined();
+
     for (const job of Object.values(file.jobs ?? {})) {
       expect(job.concurrency).toBeUndefined();
     }

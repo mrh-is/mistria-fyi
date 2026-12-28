@@ -70,6 +70,7 @@ describe("recipe placement semantic fixture", () => {
         },
       }),
     ];
+
     expect(
       candidates.map((candidate) => {
         const { id, sprite } = candidate.result();

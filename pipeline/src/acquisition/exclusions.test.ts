@@ -16,10 +16,13 @@ describe("cosmetic exclusions", () => {
       },
     });
     const cosmetics = new CosmeticSourceAccumulator();
+
     expect(() => {
       validateCosmeticExclusionSources(fiddle, cosmetics);
     }).not.toThrow();
+
     collectNaturalSources(fiddle, new ItemSourceAccumulator(), cosmetics);
+
     expect(cosmetics.get("head_flower_hat" as CosmeticId)).toEqual([
       {
         type: "perk_drop",
@@ -46,10 +49,12 @@ describe("cosmetic exclusions", () => {
       },
     });
     const ids = getExcludedCosmeticIds(fiddle);
+
     expect(ids.has("baby_back_new_child_darker" as CosmeticId)).toBe(true);
     expect(ids.has("baby_back_new_child_lighter" as CosmeticId)).toBe(true);
     expect(ids.has("new_seridia_outfit" as CosmeticId)).toBe(true);
     expect(ids.has("baby_backpack" as CosmeticId)).toBe(false);
+
     for (const entry of cosmeticExclusions(fiddle)) {
       expect(entry).toMatchObject({ value: true });
       expect(entry.evidence).toBeTruthy();
@@ -59,6 +64,7 @@ describe("cosmetic exclusions", () => {
 
   it("retains the two reviewed unresolved exclusions", () => {
     const ids = getExcludedCosmeticIds(makeFiddle());
+
     expect([...ids]).toEqual(["back_gear_march_mistrian_shield", "head_flower_hat"]);
   });
 

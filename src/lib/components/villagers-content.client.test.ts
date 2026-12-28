@@ -20,20 +20,27 @@ describe("VillagersContent localization", () => {
 
   it("reveals the setting with romance and supports turning it on and off", async () => {
     const view = renderWithFeedback(VillagersContent, { locale: "en" });
+
     expect(view.queryByRole("switch")).not.toBeInTheDocument();
+
     userState.setVillagerRelationship("adeline" as VillagerId, "romantic");
     const toggle = await view.findByRole("switch", {
       name: getName("ui", "disable_break_ups", "en"),
     });
+
     expect(
       view.getByText("Match this to your game’s setting before you get engaged."),
     ).toBeVisible();
     expect(view.container).not.toHaveTextContent(
       getName("ui", "disable_break_ups_description", "en"),
     );
+
     await fireEvent.click(toggle);
+
     expect(userState.state.progress.breakUpsDisabled).toBe(true);
+
     await fireEvent.click(toggle);
+
     expect(userState.state.progress.breakUpsDisabled).toBe(false);
   });
 
@@ -42,14 +49,19 @@ describe("VillagersContent localization", () => {
     async (relationship) => {
       userState.setVillagerRelationship("adeline" as VillagerId, relationship);
       const view = renderWithFeedback(VillagersContent, { locale: "en" });
+
       expect(view.queryByRole("switch")).not.toBeInTheDocument();
+
       const line = view.getByText("Break-ups enabled");
       const roster = view.getByTestId("villager-roster");
+
       expect(roster.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
       userState.setBreakUpsDisabled(true);
       await waitFor(() => {
         expect(view.getByText("Break-ups disabled")).toBeVisible();
       });
+
       expect(view.queryByRole("switch")).not.toBeInTheDocument();
     },
   );
@@ -57,6 +69,7 @@ describe("VillagersContent localization", () => {
   it("hides the household setting in compact rosters", () => {
     userState.setBreakUpsDisabled(true);
     const view = renderWithFeedback(VillagersContent, { compact: true, locale: "en" });
+
     expect(view.queryByRole("switch")).not.toBeInTheDocument();
   });
 
@@ -95,6 +108,7 @@ describe("VillagersContent alphabet index", () => {
       .filter((villager) => !knownVillagers.has(villager.id))
       .map((villager) => initialOf(villager))
       .find((initial) => !knownInitials.has(initial));
+
     expect(hiddenOnly).toBeDefined();
     expect(knownInitials.size).toBeGreaterThan(0);
 
@@ -102,6 +116,7 @@ describe("VillagersContent alphabet index", () => {
     const letters = view.getAllByRole("button").map((button) => button.textContent.trim());
 
     for (const initial of knownInitials) expect(letters).toContain(initial);
+
     expect(letters).not.toContain(hiddenOnly);
   });
 });
@@ -136,7 +151,9 @@ describe("VillagersContent with completed villagers hidden", () => {
     const record = view.container.querySelector<HTMLElement>(`#villager-${dateable}`);
     const bestFriend = record?.querySelector<HTMLButtonElement>("[data-relationship-action]");
     if (!bestFriend) throw new Error("Best Friend action missing");
+
     expect(bestFriend).toHaveTextContent("Best Friend");
+
     bestFriend.focus();
 
     await fireEvent.click(bestFriend);
@@ -145,6 +162,7 @@ describe("VillagersContent with completed villagers hidden", () => {
       expect(view.container.querySelector(`#villager-${dateable}`)).toBeNull();
     });
     const focused = document.activeElement;
+
     expect(focused).toHaveAttribute("data-villager-record");
     expect(view.container.contains(focused)).toBe(true);
     expect(focused?.id).not.toBe(`villager-${dateable}`);

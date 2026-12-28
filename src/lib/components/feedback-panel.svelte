@@ -306,7 +306,7 @@
       if (generation !== submitGeneration) return;
 
       if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as null | { message?: string };
+        const data = (await response.json().catch(() => null)) as { message?: string } | null;
         if (generation !== submitGeneration) return;
         submitError =
           data?.message ??

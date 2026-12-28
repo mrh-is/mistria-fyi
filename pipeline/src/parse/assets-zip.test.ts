@@ -55,6 +55,7 @@ describe("readInstalledGameVersion", () => {
     mkdirSync(join(app, "Contents", "Resources"), { recursive: true });
     writeFileSync(join(app, "Contents", "Info.plist"), plist("1.0.9"));
     const archive = join(app, "Contents", "Resources", "assets.zip");
+
     expect(readInstalledGameVersion(archive, "darwin")).toBe("1.0.9");
   });
 

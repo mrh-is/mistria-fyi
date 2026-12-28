@@ -1,17 +1,21 @@
 <script lang="ts">
   import { Switch as SwitchPrimitive } from "bits-ui";
+
+  import { cn } from "#lib/utils.js";
+
   import type { Component } from "svelte";
-  import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
+
+  import type { WithoutChildrenOrChild } from "#lib/utils.js";
 
   let {
-    ref = $bindable(null),
-    class: className,
     checked = $bindable(false),
+    class: className,
+    ref = $bindable(null),
     thumbIcon,
     ...restProps
-  }: WithoutChildrenOrChild<SwitchPrimitive.RootProps> & {
+  }: {
     thumbIcon?: Component<{ class?: string }>;
-  } = $props();
+  } & WithoutChildrenOrChild<SwitchPrimitive.RootProps> = $props();
 </script>
 
 <SwitchPrimitive.Root

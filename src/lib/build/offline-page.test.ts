@@ -1,7 +1,6 @@
+import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-
-import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
 
 import { getTextDirection } from "../i18n/locale-runtime.js";
@@ -135,10 +134,12 @@ describe("renderOfflinePage", () => {
 
   it("gives each locale its lang, dir & messages, escaped, falling back to English", () => {
     const en = render();
+
     expect(en).toMatch(/^<html lang="en" dir="ltr">/);
     expect(en).toContain("<h1>You’re offline</h1><a>Try &lt;again&gt;</a>");
 
     const ja = render(APP_CSS, APP_HTML, "ja");
+
     expect(ja).toMatch(/^<html lang="ja" dir="ltr">/);
     // ja has no retry message of its own, so it takes English's.
     expect(ja).toContain("<h1>オフラインです</h1><a>Try &lt;again&gt;</a>");
@@ -152,7 +153,13 @@ describe("renderOfflinePage", () => {
       MESSAGES,
     );
 
-    expect(page.slots).toEqual(["offline.lang", "offline.dir", "offline.fonts", "copy.heading", "copy.retry"]);
+    expect(page.slots).toEqual([
+      "offline.lang",
+      "offline.dir",
+      "offline.fonts",
+      "copy.heading",
+      "copy.retry",
+    ]);
     expect(offlinePageHtml(page, "en", undefined)).toContain('<script>"%copy.heading%"</script>');
   });
 
@@ -190,10 +197,7 @@ describe("renderOfflinePage", () => {
         TEMPLATE,
         APP_CSS,
         APP_HTML,
-        messagesFor(
-          { heading: "Offline", retry: "Retry" },
-          { fr: { retry: "Réessayer {count}" } },
-        ),
+        messagesFor({ heading: "Offline", retry: "Retry" }, { fr: { retry: "Réessayer {count}" } }),
       ),
     ).toThrow(/offline\.json's fr "retry" has placeholders/);
   });

@@ -11,6 +11,7 @@ describe("describeErrorForReport", () => {
 
   it("redacts quoted fragments that could echo the save's text", () => {
     const error = new SyntaxError(`Unexpected token 'F', "Farm Hollyhock" is not valid JSON`);
+
     expect(describeErrorForReport(error)).toBe(
       "SyntaxError: Unexpected token [redacted], [redacted] is not valid JSON",
     );
@@ -18,6 +19,7 @@ describe("describeErrorForReport", () => {
 
   it("collapses whitespace & caps the length", () => {
     const details = describeErrorForReport(new Error(`a\n\n${"b".repeat(400)}`));
+
     expect(details).toHaveLength(300);
     expect(details).toMatch(/^Error: a b+…$/u);
   });
@@ -25,6 +27,7 @@ describe("describeErrorForReport", () => {
   it("falls back to the name when there is no message", () => {
     const error = new TypeError("placeholder");
     error.message = "";
+
     expect(describeErrorForReport(error)).toBe("TypeError");
   });
 

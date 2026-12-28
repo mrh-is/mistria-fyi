@@ -8,6 +8,7 @@ import { saveFixtures } from "./save-fixtures.ts";
 describe("saveFixtures", () => {
   it("names one fixture per observation, keyed by game version & file", () => {
     const fixtures = saveFixtures("/input");
+
     expect(fixtures).toHaveLength(SAVE_OBSERVATIONS.length);
     expect(fixtures[0]).toEqual({
       key: "saves/v1.0.8/game-1315159680-autosave.sav",

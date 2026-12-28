@@ -38,6 +38,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["repair_the_mill" as QuestId]).toEqual({
       prerequisites: ["replenishing_mistrias_food_reserves_1"],
     });
@@ -61,6 +62,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["repair_the_mill" as QuestId]).toEqual({
       prerequisites: ["replenishing_mistrias_food_reserves_1"],
     });
@@ -75,6 +77,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["crafting_tutorial" as QuestId]).toEqual({ prerequisites: [] });
   });
 
@@ -95,6 +98,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["delivering_the_sealing_scroll" as QuestId]).toEqual({
       prerequisites: ["procuring_the_sealing_scroll"],
     });
@@ -117,6 +121,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["quest_a" as QuestId]).toEqual({ prerequisites: ["prereq_quest"] });
     expect(result.story["quest_b" as QuestId]).toEqual({ prerequisites: ["prereq_quest"] });
   });
@@ -138,6 +143,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["breaking_the_fire_seal" as QuestId].prerequisites).toEqual([
       "the_fire_tablet",
     ]);
@@ -177,6 +183,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["breaking_the_fire_seal" as QuestId].prerequisites).toEqual([
       "the_fire_tablet",
     ]);
@@ -198,6 +205,7 @@ describe("extractQuestChains — story chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.story["friday_at_the_sleeping_dragon_inn" as QuestId]).toEqual({
       prerequisites: [],
     });
@@ -214,6 +222,7 @@ describe("extractQuestChains — registry ordering", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.crown).toEqual(["crown_request_crops", "crown_request_fish"]);
   });
 
@@ -226,6 +235,7 @@ describe("extractQuestChains — registry ordering", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.mission).toEqual(["green_sapling_surprise", "rock_clod_catastrophe"]);
   });
 
@@ -238,12 +248,14 @@ describe("extractQuestChains — registry ordering", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.cooking).toEqual(["rice_ball_challenge", "crystal_berry_pie_challenge"]);
   });
 
   it("defaults registry order to an empty array when the registry is absent", () => {
     const fiddle = makeFiddle({});
     const result = extractQuestChains(fiddle as never);
+
     expect(result.crown).toEqual([]);
     expect(result.mission).toEqual([]);
     expect(result.cooking).toEqual([]);
@@ -270,6 +282,7 @@ describe("extractQuestChains — heart chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.heart["celine" as VillagerId]).toEqual([
       { heartLevel: 2, questId: "the_unusual_seed" },
       { heartLevel: 4, prerequisiteQuest: "the_unusual_seed", questId: "water_and_soil" },
@@ -287,6 +300,7 @@ describe("extractQuestChains — heart chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.heart["march" as VillagerId]).toEqual([
       { heartLevel: 2, questId: "surprise_me" },
     ]);
@@ -310,6 +324,7 @@ describe("extractQuestChains — heart chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.heart["ryis" as VillagerId]).toEqual([{ heartLevel: 2, questId: "bird_song" }]);
     expect(result.heart["landen" as VillagerId]).toBeUndefined();
   });
@@ -338,6 +353,7 @@ describe("extractQuestChains — heart chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.heart["adeline" as VillagerId]).toEqual([
       { heartLevel: 2, questId: "the_smell_of_drying_ink" },
       {
@@ -369,6 +385,7 @@ describe("extractQuestChains — fetch chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.fetch["tall_dark_and_mysterious" as QuestId]).toEqual({
       all: [
         { predicate: "completed_quest", value: "repair_the_bridge" },
@@ -386,6 +403,7 @@ describe("extractQuestChains — fetch chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.fetch["greet_the_townsfolk" as QuestId]).toEqual({ all: [] });
   });
 
@@ -399,6 +417,7 @@ describe("extractQuestChains — fetch chain", () => {
       },
     });
     const result = extractQuestChains(fiddle as never);
+
     expect(result.fetch["default" as QuestId]).toBeUndefined();
     expect(result.fetch["real_quest" as QuestId]).toEqual({ all: [] });
   });

@@ -71,12 +71,14 @@ describe.each(Object.entries(sources))("%s permission allowlist", (_name, allowe
     const missing = scripts.filter(
       (script) => !allowed("run").includes(script) && !(script in NOT_ALLOWED),
     );
+
     expect(missing).toEqual([]);
   });
 
   it("names no script that package.json lacks, or that NOT_ALLOWED excludes", () => {
     const stale = allowed("run").filter((script) => !scripts.includes(script));
     const excluded = allowed("run").filter((script) => script in NOT_ALLOWED);
+
     expect({ excluded, stale }).toEqual({ excluded: [], stale: [] });
   });
 
@@ -126,6 +128,7 @@ describe("Claude Code file deny rules", () => {
     const { permissions } = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as {
       permissions: { deny: string[] };
     };
+
     expect(permissions.deny).toEqual(
       expect.arrayContaining([
         "Read(**/src/lib/data/tracker-data.json)",
@@ -150,6 +153,7 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
     for (const tool of ["apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit"]) {
       expect(matcher.test(tool), `PostToolUse: ${tool}`).toBe(true);
     }
+
     expect(matcher.test("Bash")).toBe(false);
   });
 
@@ -164,7 +168,9 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
     const all = Object.values(hooks)
       .flatMap((entries) => entries ?? [])
       .flatMap((entry) => entry.hooks);
+
     expect(all.length).toBeGreaterThan(0);
+
     for (const hook of all) expect(hook.onFailure).toBeUndefined();
   });
 
@@ -172,6 +178,7 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
     const handlers = (hooks.PostToolUse ?? [])
       .flatMap((entry) => entry.hooks)
       .filter((hook) => /(?:format-agent-edit|agent-tool-hook)\.ts/.test(hook.command));
+
     expect(handlers).toHaveLength(1);
     expect(handlers[0].command).toContain(formatter);
   });

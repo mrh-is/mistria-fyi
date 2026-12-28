@@ -8,7 +8,7 @@ export const R2_UPLOAD_REFERENCES = {
 } as const;
 
 export async function readOpSecret(reference: string): Promise<string> {
-  return await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const child = spawn("op-agent", ["read", reference], {
       stdio: ["ignore", "pipe", "pipe"],
     });

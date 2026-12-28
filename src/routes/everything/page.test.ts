@@ -59,6 +59,7 @@ describe("/everything page", () => {
     it("reconciles the header total with every rendered category, recipes included", () => {
       const progress = getAllProgress(userState.progressContext);
       const overall = getOverallProgress(progress);
+
       expect(progress.recipes.total).toBeGreaterThan(0);
 
       expect(
@@ -74,6 +75,7 @@ describe("/everything page", () => {
     it("labels each section by its header and tints it with the category color", () => {
       for (const key of CATEGORY_KEYS) {
         const section = view.container.querySelector(`section[aria-labelledby="category-${key}"]`);
+
         expect(section, key).not.toBeNull();
         expect(section?.parentElement?.getAttribute("style"), key).toContain(
           `--primary: var(--color-category-${key})`,
@@ -86,6 +88,7 @@ describe("/everything page", () => {
     userState.setRenown(getMaxRenownLevel());
 
     const hidden = renderToFragmentWithFeedback(AllPage, { props });
+
     expect(hidden.container.querySelector("#category-renown")?.closest("section")?.hidden).toBe(
       true,
     );
@@ -94,6 +97,7 @@ describe("/everything page", () => {
     userState.setEverythingGrouping("source");
     pageStub.navigate("/en/everything?group=category");
     const shown = renderToFragmentWithFeedback(AllPage, { props });
+
     expect(shown.queries.getByTestId("everything-completed")).toBeTruthy();
     expect(shown.container.querySelector("#sources-stores")).toBeNull();
     expect(userState.state.everythingGrouping).toBe("source");

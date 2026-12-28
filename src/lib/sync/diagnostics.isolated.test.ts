@@ -75,6 +75,7 @@ it("withholds an ID from an unclassified source even when its text looks harmles
   };
   const log = createSyncDiagnostics();
   await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
+
   expect(
     log.snapshot("build", "manual").events[0].unknownFields.find(({ field }) => field === "almanac")
       ?.ids,
@@ -95,6 +96,7 @@ it.each([
   };
   const log = createSyncDiagnostics();
   await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
+
   expect(
     log.snapshot("build", "manual").events[0].unknownFields.find(({ field }) => field === "almanac")
       ?.ids,
@@ -156,6 +158,7 @@ describe("public sync diagnostics", () => {
     const save = await fixture();
     await log.record(save, ASK, { ...NOTHING_PRIVATE, credentials: [KEY, TOKEN] });
     const snapshot = log.snapshot("build-123", "following");
+
     expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(snapshot).toMatchObject({
       appBuild: "build-123",
@@ -173,6 +176,7 @@ describe("public sync diagnostics", () => {
       field: "almanac",
       ids: ["unknown_turnip_v2", "[redacted]"],
     });
+
     const body = JSON.stringify(snapshot);
     for (const secret of [
       "SecretFarmer",
@@ -188,11 +192,16 @@ describe("public sync diagnostics", () => {
     ]) {
       expect(body).not.toContain(secret);
     }
+
     expect(snapshot.events[0].farmHash).toMatch(/^[a-f0-9]{64}$/u);
+
     await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
+
     expect(log.snapshot("build", "computer").events[1].farmHash).toBe(snapshot.events[0].farmHash);
+
     const otherSession = createSyncDiagnostics();
     await otherSession.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
+
     expect(otherSession.snapshot("build", "computer").events[0].farmHash).not.toBe(
       snapshot.events[0].farmHash,
     );
@@ -203,6 +212,7 @@ describe("public sync diagnostics", () => {
     await log.record(await fixture(), ASK, NOTHING_PRIVATE);
     log.status("waiting");
     const events = log.snapshot("build", "manual").events;
+
     expect(events).toHaveLength(2);
     // Naming `playtime` as an unknown field is fine: that says it couldn't be read, not its value.
     expect(JSON.stringify(events)).not.toContain('"playtime":');
@@ -233,12 +243,14 @@ describe("public sync diagnostics", () => {
     ["a short name before an acronym boundary", "Bo", ["BONote"]],
   ])("redacts %s", async (_label, player, ids) => {
     const published = await publishedIds(ids, { farm: [], player: [player] });
+
     expect(published).toEqual(["[redacted]"]);
   });
 
   it("keeps ordinary IDs that a short name or a farm's words only happen to touch", async () => {
     const ids = ["almanac_new", "unknown_turnip", "rose_bush", "farm_gate", "boat_2"];
     const published = await publishedIds(ids, { farm: ["Rose Farm"], player: ["Al", "u", "Bo"] });
+
     expect(published).toEqual(ids);
   });
 
@@ -247,6 +259,7 @@ describe("public sync diagnostics", () => {
       farm: ["Rose Farm"],
       player: [],
     });
+
     expect(published).toEqual(["[redacted]", "rose_bush"]);
   });
 
@@ -258,11 +271,13 @@ describe("public sync diagnostics", () => {
       save,
       outgoing,
     );
+
     expect(published).toEqual(["[redacted]", "new_item"]);
   });
 
   it("keeps game-owned IDs without guessing personal information from their shape", async () => {
     const ids = ["future_item_2027_01_02", "prototype_15551234567", "192.168.1.10"];
+
     expect(await publishedIds(ids, { farm: ["Rose Farm"], player: ["Bo"] })).toEqual(ids);
   });
 
@@ -280,16 +295,21 @@ describe("public sync diagnostics", () => {
       names: { farm: [], player: [] },
     };
     await log.record(first, { kind: "skipped" }, NOTHING_PRIVATE);
+
     expect(JSON.stringify(log.snapshot("build", "manual"))).toContain("Alicia_note");
+
     const pending = log.record(
       { ...first, names: { farm: [], player: ["Alicia"] } },
       { kind: "skipped" },
       NOTHING_PRIVATE,
     );
+
     // The old preview must already be safe while the new event's crypto is pending.
     expect(JSON.stringify(log.snapshot("build", "manual"))).not.toContain("Alicia");
+
     await pending;
     const snapshot = log.snapshot("build", "manual");
+
     expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(snapshot.events).toHaveLength(2);
     expect(
@@ -327,6 +347,7 @@ describe("public sync diagnostics", () => {
       NOTHING_PRIVATE,
     );
     const snapshot = log.snapshot("build", "manual");
+
     expect(snapshot.events).toHaveLength(3);
     expect(snapshot.events.at(-1)?.unknownFields).toContainEqual({
       field: "almanac",
@@ -376,11 +397,14 @@ describe("public sync diagnostics", () => {
         { kind: "skipped" },
         NOTHING_PRIVATE,
       );
+
       expect(log.snapshot("build", "manual").events).toHaveLength(1);
       expect(finishHash).toBeDefined();
+
       finishHash?.(new ArrayBuffer(32));
       await pending;
       const snapshot = log.snapshot("build", "manual");
+
       expect(snapshot.events).toHaveLength(2);
       expect(snapshot.events[0].unknownFields).toContainEqual({
         field: "almanac",
@@ -407,10 +431,12 @@ describe("public sync diagnostics", () => {
     const log = createSyncDiagnostics();
     await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
     const snapshot = log.snapshot("build", "manual");
+
     expect(snapshot.events[0].unknownFields).toContainEqual({
       field: "almanac",
       ids: ["new_game_item"],
     });
+
     const payload = JSON.stringify(snapshot);
     for (const privateValue of [
       "Private Child Name",
@@ -457,8 +483,10 @@ describe("public sync diagnostics", () => {
       ),
     );
     const before = log.snapshot("build", "manual");
+
     expect(before.events.length).toBeGreaterThan(0);
     expect(v.safeParse(SyncLogSchema, before).success).toBe(true);
+
     const pending = log.record(
       { ...save, names: { farm: [], player: ["a"] } },
       { kind: "skipped" },
@@ -466,6 +494,7 @@ describe("public sync diagnostics", () => {
     );
     try {
       const during = log.snapshot("build", "manual");
+
       expect(during.events.length).toBeGreaterThan(0);
       expect(during.events[0].unknownFields[0].ids).toContain("[redacted]");
       expect(new TextEncoder().encode(JSON.stringify(during)).byteLength).toBeLessThanOrEqual(
@@ -482,9 +511,12 @@ describe("public sync diagnostics", () => {
     log.status("unreadable");
     for (let i = 0; i < MAX_SYNC_EVENTS; i++) log.status("waiting");
     const snapshot = log.snapshot("build", "manual");
+
     expect(snapshot.events).toHaveLength(MAX_SYNC_EVENTS);
     expect(snapshot.events.every((event) => event.outcome === "waiting")).toBe(true);
+
     snapshot.events.pop();
+
     expect(log.snapshot("build", "manual").events).toHaveLength(MAX_SYNC_EVENTS);
   });
 
@@ -493,6 +525,7 @@ describe("public sync diagnostics", () => {
     const pending = log.record(await fixture(), ASK, NOTHING_PRIVATE);
     log.status("waiting");
     await pending;
+
     expect(log.snapshot("build", "following").events.map((event) => event.outcome)).toEqual([
       "ask",
       "waiting",
@@ -511,6 +544,7 @@ describe("public sync diagnostics", () => {
     ] as const;
     for (const outcome of uploads) log.status(outcome);
     const snapshot = log.snapshot("build", "computer");
+
     expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(snapshot.events).toEqual(
       uploads.map((outcome) => ({
@@ -521,6 +555,7 @@ describe("public sync diagnostics", () => {
         unknownFields: [],
       })),
     );
+
     // The closed schema takes no counter, mailbox ID, hash, or size beside an upload's outcome.
     const [event] = snapshot.events;
     for (const extra of [{ counter: 3 }, { mailboxId: "m" }, { hash: "h" }, { size: 10 }]) {
@@ -547,6 +582,7 @@ describe("public sync diagnostics", () => {
       ),
     );
     const snapshot = log.snapshot("build", "following");
+
     expect(snapshot.events.length).toBeGreaterThan(0);
     expect(snapshot.events.length).toBeLessThan(MAX_SYNC_EVENTS);
     expect(new TextEncoder().encode(JSON.stringify(snapshot)).byteLength).toBeLessThanOrEqual(
@@ -563,6 +599,7 @@ describe("public sync diagnostics", () => {
 
   it("rejects raw metadata and credentials at the payload boundary", () => {
     const log = createSyncDiagnostics().snapshot("build", "manual");
+
     expect(v.safeParse(SyncLogSchema, log).success).toBe(true);
     expect(v.safeParse(SyncLogSchema, { ...log, key: KEY }).success).toBe(false);
     expect(

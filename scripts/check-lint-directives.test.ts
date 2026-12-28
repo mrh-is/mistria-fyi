@@ -43,6 +43,7 @@ describe("unjustifiedDirectives in scripts", () => {
       "   cast at the boundary. */",
       "const x = 1; // eslint-disable-line no-console -- Debug output.",
     ].join("\n");
+
     expect(unjustifiedDirectives("a.ts", text)).toEqual([]);
   });
 
@@ -53,6 +54,7 @@ describe("unjustifiedDirectives in scripts", () => {
       "const x = 1; // eslint-disable-line no-console",
       "// eslint-disable-next-line no-console --",
     ].join("\n");
+
     expect(unjustifiedDirectives("a.js", text)).toEqual([1, 2, 3, 4]);
   });
 
@@ -63,6 +65,7 @@ describe("unjustifiedDirectives in scripts", () => {
       'const probe = "// oxlint-disable-next-line no-console";',
       "const template = `/* eslint-disable */`;",
     ].join("\n");
+
     expect(unjustifiedDirectives("a.ts", text)).toEqual([]);
   });
 });
@@ -81,6 +84,7 @@ describe("unjustifiedDirectives in Svelte components", () => {
       "<!-- eslint-disable-next-line svelte/no-at-html-tags -->",
       "<p>eslint-disable is plain text here</p>",
     ].join("\n");
+
     expect(unjustifiedDirectives("a.svelte", text)).toEqual([4, 9]);
   });
 });
@@ -90,6 +94,7 @@ describe("check-lint-directives CLI", () => {
     const dir = trackedFixture({ "old.ts": CLEAN });
     renameSync(join(dir, "old.ts"), join(dir, "renamed.ts"));
     const result = runChecker(dir);
+
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
   });
@@ -98,6 +103,7 @@ describe("check-lint-directives CLI", () => {
     const dir = trackedFixture({ "old.ts": UNJUSTIFIED });
     renameSync(join(dir, "old.ts"), join(dir, "renamed.ts"));
     const result = runChecker(dir);
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("renamed.ts:1:");
   });
@@ -105,6 +111,7 @@ describe("check-lint-directives CLI", () => {
   it("skips untracked files that Git ignores", () => {
     const dir = trackedFixture({ ".gitignore": "ignored.ts\n" });
     writeFileSync(join(dir, "ignored.ts"), UNJUSTIFIED);
+
     expect(runChecker(dir).status).toBe(0);
   });
 
@@ -113,6 +120,7 @@ describe("check-lint-directives CLI", () => {
     rmSync(join(dir, "a.ts"));
     mkdirSync(join(dir, "a.ts"));
     const result = runChecker(dir);
+
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("EISDIR");
   });
@@ -120,6 +128,7 @@ describe("check-lint-directives CLI", () => {
   it("fails for an explicitly supplied missing path", () => {
     const dir = trackedFixture({ "a.ts": CLEAN });
     const result = runChecker(dir, ["missing.ts"]);
+
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("ENOENT");
   });

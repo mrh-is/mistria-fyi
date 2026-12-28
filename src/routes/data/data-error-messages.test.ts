@@ -38,7 +38,9 @@ describe("data error messages", () => {
     expect(formatSavArchiveError(detail)).toBe(
       "Mamma mia, that’s a big file. This app can only read save files up to 8 MB, and that file is 9.3 MB. Maybe double-check you picked the right one?",
     );
+
     overwriteGetLocale(() => "fr");
+
     expect(formatSavArchiveError(detail)).toMatch(/fait 9,3\s?Mo\./);
   });
 });

@@ -144,8 +144,8 @@ function collectCropSources(fiddle: ParsedGameData, accumulator: ItemSourceAccum
   if (!items?.other?.crops_and_forage) return;
 
   const prototypes = fiddle.object_prototypes as
-    | undefined
-    | { crop?: Record<string, Record<string, unknown> | undefined> };
+    | { crop?: Record<string, Record<string, unknown> | undefined> }
+    | undefined;
 
   for (const [itemId, item] of Object.entries(items.other.crops_and_forage)) {
     if (itemId === "default" || typeof item !== "object" || item === null) continue;

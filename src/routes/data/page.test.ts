@@ -24,6 +24,7 @@ describe("data management page", () => {
 
     expect(text).toContain("Data management");
     expect(text).toContain("Field kit");
+
     for (const title of [
       "Import from save file",
       "Transfer to another device",
@@ -32,6 +33,7 @@ describe("data management page", () => {
     ]) {
       expect(disclosureState(container, title)).toBeDefined();
     }
+
     expect(text).toContain(`Fields of Mistria v${trackerData.version}`);
     expect(container.querySelector("a[href='/about']")).toBeNull();
     expect(container.querySelector("a[href='/privacy']")).toBeNull();

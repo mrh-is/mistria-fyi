@@ -18,6 +18,7 @@ describe("pipeline source metadata", () => {
     sources.add(id, { ...source });
     sources.add(id, { ...source, stockGate: { ...gate, questId: "another" as never } });
     sources.add(id, { type: "store", storeId: "general" as never, visibility: gate });
+
     expect(sources.get(id)).toHaveLength(3);
     expect(sources.get(id).filter((entry) => entry.stockGate)).toHaveLength(2);
   });

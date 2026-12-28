@@ -1,21 +1,23 @@
 <script lang="ts">
-  import { cn, type WithElementRef } from "#lib/utils.js";
+  import { cn } from "#lib/utils.js";
 
   import type { HTMLInputAttributes, HTMLInputTypeAttribute } from "svelte/elements";
+
+  import type { WithElementRef } from "#lib/utils.js";
 
   type InputType = Exclude<HTMLInputTypeAttribute, "file">;
 
   type Props = WithElementRef<
-    Omit<HTMLInputAttributes, "type"> &
-      ({ files?: FileList; type: "file" } | { files?: undefined; type?: InputType })
+    ({ type: "file"; files?: FileList } | { type?: InputType; files?: undefined }) &
+      Omit<HTMLInputAttributes, "type">
   >;
 
   let {
+    type,
     class: className,
     "data-slot": dataSlot = "input",
     files = $bindable(),
     ref = $bindable(null),
-    type,
     value = $bindable(),
     ...restProps
   }: Props = $props();

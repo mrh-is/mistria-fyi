@@ -28,8 +28,8 @@ interface ShowResponse {
   repository: {
     issue: {
       issueFieldValues: { nodes: { field?: { name: string }; name: string }[] };
-      issueType: null | { name: string };
-      status: null | { name: string };
+      issueType: { name: string } | null;
+      status: { name: string } | null;
     };
   };
 }

@@ -26,6 +26,7 @@ describe("extractLocationNames", () => {
     });
 
     const names = extractLocationNames(fiddle, localizer);
+
     expect(names.en).toEqual({ beach: "The Beach" });
     expect(names.fr).toEqual({ beach: "FR The Beach" });
   });

@@ -80,15 +80,19 @@ describe("collection toggles", () => {
   it.each(COLLECTIONS)("toggles $name on, off, & on again", ({ read, toggle, value }) => {
     userState.markDefaultUnlocksComplete();
     userState.starterItems?.undo();
+
     expect(read()).toEqual([]);
 
     toggle();
+
     expect(read()).toEqual([value]);
 
     toggle();
+
     expect(read()).toEqual([]);
 
     toggle();
+
     expect(read()).toEqual([value]);
   });
 
@@ -99,6 +103,7 @@ describe("collection toggles", () => {
     const json = userState.exportBackup();
 
     userState.resetAll();
+
     expect(collection.read()).toEqual([]);
     expect(userState.restoreBackup(json)).toEqual({ ok: true });
 
@@ -125,6 +130,7 @@ describe("world state & availability", () => {
     const json = userState.exportBackup();
 
     userState.resetAll();
+
     expect(userState.restoreBackup(json)).toEqual({ ok: true });
 
     expect(userState.state.worldState).toEqual({ season: "winter", weather: "heavy_inclement" });

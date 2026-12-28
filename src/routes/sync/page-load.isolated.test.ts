@@ -13,6 +13,7 @@ async function runLoad(): Promise<unknown> {
 describe("the sync page", () => {
   it("loads its metadata", async () => {
     const result = (await runLoad()) as { metadata: { title: string } };
+
     expect(result.metadata.title).toContain("Sync your save file");
   });
 });

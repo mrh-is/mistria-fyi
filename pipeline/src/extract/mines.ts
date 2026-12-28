@@ -72,7 +72,7 @@ function extractMonsterBiomes(
     }
   }
   const saplings = (
-    monsters as undefined | { sap?: Record<string, { sap_children_species?: MonsterId }> }
+    monsters as { sap?: Record<string, { sap_children_species?: MonsterId }> } | undefined
   )?.sap;
   for (const [parent, { sap_children_species: child }] of Object.entries(saplings ?? {})) {
     if (!child) continue;

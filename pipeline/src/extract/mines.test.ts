@@ -32,6 +32,7 @@ describe("extractMines", () => {
         },
       }),
     );
+
     expect(result.seals).toEqual([
       { floor: 20, id: "water", questId: "the_water_tablet", stage: 1 },
       { floor: 40, id: "earth", questId: "the_earth_tablet", stage: 1 },
@@ -40,6 +41,7 @@ describe("extractMines", () => {
 
   it("throws on a seal with no known floor", () => {
     const seals = { new_seal: { quest: "a_quest", stage: 0 } };
+
     expect(() => extractMines(makeFiddle({ seals }))).toThrow("No mine floor recorded");
   });
 
@@ -103,6 +105,7 @@ describe("extractMines", () => {
         monsters: { sap: { sapling: { sap_children_species: "mini_sapling" } } },
       }),
     );
+
     expect(mines.monsters).toEqual({
       griffin_statue: { biomes: ["ancient_ruins"] },
       mimic: { biomes: ["upper_mines", "ancient_ruins"] },
@@ -125,6 +128,7 @@ describe("extractMines", () => {
     });
 
     const { mines: result } = extractMines(fiddle, localizer);
+
     expect(result.biomes[0].id).toBe("lava_caves");
     expect(result.biomes[1].id).toBe("ancient_ruins");
   });
@@ -185,6 +189,7 @@ describe("extractMines", () => {
     });
 
     const { mines: result, spellLocaleNames } = extractMines(fiddle, localizer);
+
     expect(result.spells).toEqual({
       fireball: { sources: [] },
       ice_lance: { sources: [] },
@@ -205,6 +210,7 @@ describe("extractMines", () => {
     });
 
     const { mines: result } = extractMines(fiddle, localizer);
+
     expect(result.spells).not.toHaveProperty("default");
     expect(result.spells).toHaveProperty("zap");
   });
@@ -225,6 +231,7 @@ describe("extractMines", () => {
   it("returns empty spells when spells data is absent", () => {
     const fiddle = makeFiddle();
     const { mines: result } = extractMines(fiddle, localizer);
+
     expect(result.spells).toEqual({});
   });
 
@@ -239,6 +246,7 @@ describe("extractMines", () => {
     });
 
     const { mines: result } = extractMines(fiddle, localizer);
+
     expect(result.biomes[0].id).toBe("abyss");
   });
 });

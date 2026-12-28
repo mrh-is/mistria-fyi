@@ -97,6 +97,7 @@ describe("TrackerRowList", () => {
 
     const stack = view.container.querySelector("[data-tracker-row-stack]");
     const reserve = stack?.lastElementChild as HTMLElement | null | undefined;
+
     // The last rendered row isn't the stack's last child, so it keeps square bottom corners.
     expect(reserve?.matches("[data-tracker-row-reserve]")).toBe(true);
     expect(reserve?.getAttribute("aria-hidden")).toBe("true");
@@ -113,6 +114,7 @@ describe("TrackerRowList", () => {
     await tick();
 
     const list = view.container.querySelector("[data-tracker-row-list]");
+
     expect(list?.getAttribute("aria-busy")).toBe("true");
 
     await runFrames();
@@ -137,18 +139,22 @@ describe("TrackerRowList", () => {
     const total = INITIAL_ROW_BUDGET * 4;
     const view = renderList({ items: names(total) });
     await runFrames();
+
     expect(rowCount(view.container)).toBe(total);
 
     await view.rerender({ items: names(total - 1) });
     await view.rerender({ items: names(total) });
+
     expect(rowCount(view.container)).toBe(total);
 
     await view.rerender({ items: names(5) });
     await nextTask();
     await view.rerender({ items: names(total) });
+
     expect(rowCount(view.container)).toBe(5 + RESTORE_SLACK + INITIAL_ROW_BUDGET);
 
     await runFrames();
+
     expect(rowCount(view.container)).toBe(total);
   });
 
@@ -157,6 +163,7 @@ describe("TrackerRowList", () => {
     await nextTask();
 
     await view.rerender({ items: names(INITIAL_ROW_BUDGET * 2) });
+
     expect(rowCount(view.container)).toBe(INITIAL_ROW_BUDGET);
     expect(view.container.querySelector("[data-tracker-empty]")).toBeNull();
   });

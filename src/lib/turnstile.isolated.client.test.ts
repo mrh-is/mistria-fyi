@@ -25,6 +25,7 @@ describe("ensureTurnstileScript", () => {
     vi.stubGlobal("turnstile", TURNSTILE);
     const { ensureTurnstileScript } = await load();
     await ensureTurnstileScript();
+
     expect(held.scripts()).toEqual([]);
   });
 
@@ -32,7 +33,9 @@ describe("ensureTurnstileScript", () => {
     const { ensureTurnstileScript } = await load();
     const first = ensureTurnstileScript();
     const second = ensureTurnstileScript();
+
     expect(held.scripts()).toHaveLength(1);
+
     held.load(TURNSTILE);
     await Promise.all([first, second]);
   });
@@ -42,13 +45,17 @@ describe("ensureTurnstileScript", () => {
     const failed = ensureTurnstileScript();
     const [element] = held.scripts();
     held.fail();
+
     await expect(failed).rejects.toThrow("failed to load");
     expect(held.scripts()).toEqual([]);
 
     const retried = ensureTurnstileScript();
+
     expect(held.scripts()).toHaveLength(1);
     expect(held.scripts()[0]).not.toBe(element);
+
     held.load(TURNSTILE);
+
     await expect(retried).resolves.toBeUndefined();
   });
 
@@ -60,6 +67,7 @@ describe("ensureTurnstileScript", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     await attempt;
     element.dispatchEvent(new Event("load"));
+
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -73,6 +81,7 @@ describe("ensureTurnstileScript", () => {
     const retried = ensureTurnstileScript();
     vi.stubGlobal("turnstile", TURNSTILE);
     await vi.advanceTimersByTimeAsync(50);
+
     await expect(retried).resolves.toBeUndefined();
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -83,11 +92,14 @@ describe("ensureTurnstileScript", () => {
     const attempt = Promise.allSettled([ensureTurnstileScript()]);
     await vi.advanceTimersByTimeAsync(10_000);
     const [result] = await attempt;
+
     expect(result.status).toBe("rejected");
     expect(held.scripts()).toEqual([]);
 
     const retried = ensureTurnstileScript();
+
     expect(held.scripts()).toHaveLength(1);
+
     held.load(TURNSTILE);
     await retried;
   });

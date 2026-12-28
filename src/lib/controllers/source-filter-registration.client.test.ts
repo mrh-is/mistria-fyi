@@ -13,7 +13,9 @@ describe("registerSourceFilters", () => {
         render(SourceFilterRegistrationHarness);
         await tick();
         const externalFilter = SOURCE_FILTERS.find(({ id }) => id !== "gathering");
+
         expect(externalFilter).toBeDefined();
+
         if (!externalFilter) return;
         toolbarState.registerSourceFilters("external-test", [externalFilter]);
         await tick();

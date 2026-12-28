@@ -101,6 +101,7 @@ describe("ConfirmSpoilerDialog", () => {
     await fireEvent.click(
       within(dialog).getByRole("button", { name: "YOLO (just this one thing)" }),
     );
+
     expect(handlers.onComplete).toHaveBeenCalledTimes(1);
     expect(handlers.onCompleteAndUpdate).not.toHaveBeenCalled();
     expect(handlers.onCancel).not.toHaveBeenCalled();
@@ -111,6 +112,7 @@ describe("ConfirmSpoilerDialog", () => {
     const dialog = await screen.findByRole("alertdialog");
 
     await fireEvent.click(within(dialog).getByRole("button", { name: "YOLO, and prerequisites" }));
+
     expect(handlers.onCompleteAndUpdate).toHaveBeenCalledTimes(1);
     expect(handlers.onComplete).not.toHaveBeenCalled();
   });
@@ -120,6 +122,7 @@ describe("ConfirmSpoilerDialog", () => {
     const dialog = await screen.findByRole("alertdialog");
 
     await fireEvent.click(within(dialog).getByRole("button", { name: "Never mind" }));
+
     expect(handlers.onCancel).toHaveBeenCalledTimes(1);
     expect(handlers.onComplete).not.toHaveBeenCalled();
     expect(handlers.onCompleteAndUpdate).not.toHaveBeenCalled();

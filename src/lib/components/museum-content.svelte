@@ -92,7 +92,7 @@
   interface WingConfig {
     isVisible: boolean;
     progress: CategoryProgress;
-    setConfigs: (SetConfig & { setId: MuseumWingSetId })[];
+    setConfigs: ({ setId: MuseumWingSetId } & SetConfig)[];
   }
 
   let projection = $derived(

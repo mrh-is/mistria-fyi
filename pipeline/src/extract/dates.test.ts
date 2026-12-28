@@ -57,6 +57,7 @@ describe("extractDates", () => {
     });
 
     const { dates } = extractDates(fiddle, localizer);
+
     expect(Object.keys(dates)).toEqual(["inn_meal"]);
   });
 
@@ -69,6 +70,7 @@ describe("extractDates", () => {
     });
 
     const { dates } = extractDates(fiddle, localizer);
+
     expect(Object.keys(dates)).toEqual(["inn_meal"]);
   });
 
@@ -80,6 +82,7 @@ describe("extractDates", () => {
     const fiddle = makeFiddle({
       dates: { bad_date: {} },
     });
+
     expect(() => extractDates(fiddle, localizer)).toThrow('Date "bad_date" is missing a name');
   });
 
@@ -88,6 +91,7 @@ describe("extractDates", () => {
       dates: { orphan_date: { name: "Orphan" } },
       items: { other: { dating: {} } },
     });
+
     expect(() => extractDates(fiddle, localizer)).toThrow(
       'Date "orphan_date" has no matching date_unlock item',
     );
@@ -102,6 +106,7 @@ describe("extractDates", () => {
     });
 
     const { dates } = extractDates(fiddle, localizer);
+
     expect(Object.keys(dates)).toEqual(["deep_woods_picnic", "inn_meal"]);
     expect(dates["deep_woods_picnic" as DateId]).toEqual({
       sources: [{ type: "date_inspiration", itemId: "picnic_set" }],

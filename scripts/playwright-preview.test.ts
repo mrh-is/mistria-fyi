@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { parseSkipBuild, runPreview } from "./playwright-preview.js";
 
 const directories: string[] = [];
+
 afterEach(() => {
   process.exitCode = 0;
   for (const directory of directories.splice(0)) {
@@ -44,16 +45,19 @@ it("captures subprocess output, readiness transitions, & exit status", async () 
     "console.log('preview output'); console.error('preview error'); setTimeout(() => process.exit(7), 100)",
   );
   await once(preview.child, "close");
+
   expect(preview.read()).toContain("preview output");
   expect(preview.read()).toContain("preview error");
   expect(preview.read()).toContain("connection refused");
   expect(preview.read()).toContain("HTTP 200");
   expect(preview.read()).toContain('"code":7');
   expect(preview.read()).not.toContain("build-start");
+
   const probes = fetch.mock.calls.length;
   await new Promise((resolve) => {
     setTimeout(resolve, 30);
   });
+
   expect(fetch).toHaveBeenCalledTimes(probes);
 });
 
@@ -66,6 +70,7 @@ it("records the last failed probe on graceful termination of a stalled preview",
   });
   process.emit("SIGTERM");
   await once(preview.child, "close");
+
   expect(preview.read()).toContain('"event":"shutdown"');
   expect(preview.read()).toContain('"lastProbe":"connection refused"');
   expect(preview.read()).toContain('"signal":"SIGTERM"');
@@ -87,6 +92,7 @@ it("records spawn failures and clears the probe timer", async () => {
       resolve();
     });
   });
+
   expect(readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8")).toContain(
     '"event":"spawn-error"',
   );
@@ -99,8 +105,11 @@ it("records a failed build & does not start preview", () => {
   // A Node fake runs on every platform; the script launches pnpm through `npm_execpath`.
   writeFileSync(join(checkout, "pnpm.cjs"), "process.exitCode = 9;\n");
   vi.stubEnv("npm_execpath", join(checkout, "pnpm.cjs"));
+
   expect(runPreview({ checkout, port: "4188", skipBuild: false })).toBeUndefined();
+
   const log = readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8");
+
   expect(log).toContain('"event":"build-exit","code":9');
   expect(log).not.toContain('"event":"spawn"');
   expect(process.exitCode).toBe(9);
@@ -147,9 +156,12 @@ it.skipIf(onWindows)("drains the complete subprocess crash tail before relaying 
     encoding: "utf8",
     timeout: 10_000,
   });
+
   expect(result.signal, result.stderr).toBe("SIGTERM");
+
   // Probe/exit records can interleave between pipe chunks; compare only the emitted payload.
   const payload = fixture.read().replaceAll(/\{"elapsedMs":[^\n]*\}\n/gu, "");
+
   expect(payload).toBe("x".repeat(262_144));
 });
 
@@ -166,6 +178,7 @@ it.skipIf(onWindows)(
       await vi.waitFor(
         () => {
           const diagnostics = fixture.read();
+
           expect(diagnostics).toContain("stalled preview");
           expect(diagnostics).toContain('"event":"readiness-probe"');
         },
@@ -175,6 +188,7 @@ it.skipIf(onWindows)(
       if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
       await once(child, "close");
     }
+
     expect(fixture.read()).toContain('"event":"readiness-probe"');
     expect(fixture.read()).not.toContain('"event":"shutdown"');
   },
@@ -185,6 +199,7 @@ it("gives each port its own Miniflare persistence directory (#19)", async () => 
   const preview = launch("console.log('persist=' + process.env.MISTRIA_PREVIEW_PERSIST_DIR)");
   await once(preview.child, "close");
   const checkout = /"checkout":"([^"]+)"/u.exec(preview.read())?.[1];
+
   expect(checkout).toBeDefined();
   expect(preview.read()).toContain(
     `persist=${join(checkout ?? "", ".wrangler", "preview-state", "4188")}`,

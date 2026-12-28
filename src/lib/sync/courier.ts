@@ -200,7 +200,7 @@ interface PendingUpload {
   hash: string;
   header: SavePayloadHeader;
   pruned: Uint8Array<ArrayBuffer>;
-  sealed?: SealedEnvelope & { mailboxId: MailboxId; token: string };
+  sealed?: { mailboxId: MailboxId; token: string } & SealedEnvelope;
   /** An attempt's answer was lost, so the mailbox may already hold this save. */
   uncertain: boolean;
 }
@@ -298,7 +298,7 @@ export function createCourier({
   let coalesceTimer: ReturnType<typeof setTimeout> | undefined;
   let failedPolls = 0;
   let lastHash: string | undefined;
-  let fingerprint: undefined | { modified: number; size: number };
+  let fingerprint: { modified: number; size: number } | undefined;
 
   let codeKey: string | undefined;
   let lastReceipt: unknown;

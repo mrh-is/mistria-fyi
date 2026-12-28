@@ -31,6 +31,7 @@ describe("evaluateExpressions", () => {
     const items = (
       parsed.data.items as Record<string, Record<string, Record<string, Record<string, unknown>>>>
     ).other.values;
+
     expect((items.bundle.value as Record<string, unknown>).store).toBe(30);
     expect((items.crafted.value as Record<string, unknown>).bin).toBe(12);
   });
@@ -95,6 +96,7 @@ describe("evaluateExpressions", () => {
     const items = (
       parsed.data.items as Record<string, Record<string, Record<string, Record<string, unknown>>>>
     ).other.values;
+
     expect((items.crafted.value as Record<string, unknown>).bin).toBe(expected);
   });
 

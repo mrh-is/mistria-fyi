@@ -44,6 +44,7 @@ describe("shared module registries", () => {
     const offenders = sharedRegistryFiles().filter((file) =>
       registryCall.test(readFileSync(join(root, file), "utf8")),
     );
+
     expect(
       offenders,
       "Rename these to *.isolated.test.ts or *.isolated.client.test.ts (in pipeline/, add an isolated project)",

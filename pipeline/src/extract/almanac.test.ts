@@ -236,6 +236,7 @@ tags = ["furniture"]
 
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
+
     expect(cat.items).toEqual([{ itemIds: ["bed_double_v1", "bed_single_v1"], recipeId: "bed" }]);
   });
 
@@ -271,6 +272,7 @@ tags = ["furniture"]
 
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
+
     expect(cat.items).toEqual([
       { itemIds: ["lamp", "lamp_blue"], recipeId: "lamp" },
       { itemIds: ["stool"] },
@@ -351,6 +353,7 @@ tags = ["crop"]
 
     const result = extractAlmanac(fiddle, localizer);
     const entry = result.almanac["crops" as AlmanacCategoryId].items[0];
+
     expect(entry.itemIds).toEqual(["turnip"]);
     expect(entry.recipeId).toBeUndefined();
   });

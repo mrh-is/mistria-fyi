@@ -21,6 +21,7 @@ describe("locale paths", () => {
 
   it("keeps the original URL and preserves its query and fragment", () => {
     const original = new URL("https://mistria.fyi/ja/about?from=privacy#data");
+
     expect(localizeUrl(original, "es").href).toBe("https://mistria.fyi/es/about?from=privacy#data");
     expect(original.pathname).toBe("/ja/about");
   });

@@ -47,10 +47,13 @@ describe("category registry", () => {
   it("gives every category a projection whose totals are its progress", () => {
     const ctx = progressContext();
     const all = getAllProgress(ctx);
+
     expect(recordKeys(all)).toEqual(CATEGORY_KEYS);
+
     for (const key of CATEGORY_KEYS) {
       const definition: CategoryDefinition = CATEGORIES[key];
       const { totals } = definition.project(ctx);
+
       expect(totals.total, key).toBeGreaterThan(0);
       expect(getCategoryProgress(key, ctx), key).toEqual(totals);
       expect(all[key], key).toEqual(totals);
@@ -59,6 +62,7 @@ describe("category registry", () => {
 
   it("gives every route to one category", () => {
     const routes = recordEntries(CATEGORIES).map(([, { route }]) => route);
+
     expect(new Set(routes).size).toBe(CATEGORY_KEYS.length);
   });
 });
@@ -70,7 +74,9 @@ describe("search capability", () => {
     for (const [key, definition] of recordEntries<Record<string, CategoryDefinition>>(CATEGORIES)) {
       if (!definition.search) continue;
       const candidates = [...definition.search(context)];
+
       expect(candidates.length, key).toBeGreaterThan(0);
+
       for (const candidate of candidates) expect(candidate.result().category, key).toBe(key);
     }
   });
@@ -84,7 +90,9 @@ describe("search capability", () => {
       progressionState,
       "en",
     );
+
     expect(results.length).toBeGreaterThan(0);
+
     for (const { category } of results) expect(CATEGORIES[category]).toHaveProperty("search");
   });
 
@@ -94,11 +102,15 @@ describe("search capability", () => {
       progressionState: context.progressionState,
     });
     const spoilered = rows.filter((row) => row.spoilered);
+
     expect(spoilered.length).toBeGreaterThan(0);
+
     const offered = new Set(
       [...CATEGORIES.recipes.search(context)].map((candidate) => candidate.result().id),
     );
+
     expect(offered.size).toBe(rows.length - spoilered.length);
+
     for (const row of spoilered) expect(offered.has(row.id)).toBe(false);
   });
 });

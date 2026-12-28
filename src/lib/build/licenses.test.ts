@@ -1,7 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";
@@ -19,8 +18,9 @@ import {
   uniqueEntries,
 } from "./licenses.js";
 
-import type { LicenseEntry } from "./licenses.js";
 import type { Plugin } from "vite";
+
+import type { LicenseEntry } from "./licenses.js";
 
 let project: string;
 
@@ -93,7 +93,7 @@ describe("readLicenseEntry", () => {
   it("reads the declared license & every license or notice file, not other documentation", () => {
     const root = installPackage("has-license", {
       "LICENSE.md": "  Full MIT text\n",
-      "NOTICE": "Attribution notice",
+      NOTICE: "Attribution notice",
       "README.md": "Not a license",
     });
 
@@ -112,7 +112,10 @@ describe("readLicenseEntry", () => {
       { license: undefined, licenses: [{ type: "MIT" }, { type: "Apache-2.0" }] },
     );
 
-    expect(readLicenseEntry(root)).toMatchObject({ declared: "MIT OR Apache-2.0", texts: ["Text"] });
+    expect(readLicenseEntry(root)).toMatchObject({
+      declared: "MIT OR Apache-2.0",
+      texts: ["Text"],
+    });
   });
 
   it("recognizes suffixed & prose-extension notices but not source files named license", () => {
@@ -150,11 +153,15 @@ describe("findMissingLicenses", () => {
   it("skips packages on the reviewed allowlist", () => {
     const bare = entry({ name: "bare", texts: [] });
 
-    expect(findMissingLicenses([bare], { bare: "Public domain; reviewed 2026-10-20." })).toEqual([]);
+    expect(findMissingLicenses([bare], { bare: "Public domain; reviewed 2026-10-20." })).toEqual(
+      [],
+    );
   });
 
   it("names each offending package & the remedy", () => {
-    const message = describeMissingLicenses([entry({ declared: undefined, name: "bare", texts: [] })]);
+    const message = describeMissingLicenses([
+      entry({ declared: undefined, name: "bare", texts: [] }),
+    ]);
 
     expect(message).toContain("bare@1.0.0 (declares no license)");
     expect(message).toContain("LICENSE_ALLOWLIST");
@@ -164,7 +171,10 @@ describe("findMissingLicenses", () => {
 describe("renderLicenses", () => {
   it("lists every package with its license text, sorted by name", () => {
     const text = renderLicenses(
-      [entry({ name: "zeta", texts: ["Zeta text"] }), entry({ name: "alpha", texts: ["Alpha text"] })],
+      [
+        entry({ name: "zeta", texts: ["Zeta text"] }),
+        entry({ name: "alpha", texts: ["Alpha text"] }),
+      ],
       {},
     );
 
@@ -217,7 +227,8 @@ describe("cssImportedPackages", () => {
 });
 
 describe("noticeBlock", () => {
-  const markdown = "# Notices\n\n## One\n\n```\nfirst text\n```\n\n## Two\n\n```\nsecond\ntext\n```\n";
+  const markdown =
+    "# Notices\n\n## One\n\n```\nfirst text\n```\n\n## Two\n\n```\nsecond\ntext\n```\n";
 
   it("returns the first fenced block under the heading", () => {
     expect(noticeBlock(markdown, "## Two")).toBe("second\ntext");
@@ -263,7 +274,9 @@ describe("licensesPlugin", () => {
     const root = installPackage("bundled", { LICENSE: "Bundled license text" });
     installPackage("unbundled", {}, { license: "MIT" });
 
-    const [file] = run(configured({ allowlist: {} }), "client", [toPosixPath(path.join(root, "index.js"))]);
+    const [file] = run(configured({ allowlist: {} }), "client", [
+      toPosixPath(path.join(root, "index.js")),
+    ]);
 
     expect(file.fileName).toBe(LICENSES_FILE_NAME);
     expect(file.source).toContain("bundled 1.2.3");
@@ -274,9 +287,9 @@ describe("licensesPlugin", () => {
   it("fails the build when a bundled package has no license text", () => {
     const root = installPackage("bare", {});
 
-    expect(() => run(configured({ allowlist: {} }), "client", [toPosixPath(path.join(root, "i.js"))])).toThrow(
-      /bare@1\.2\.3/,
-    );
+    expect(() =>
+      run(configured({ allowlist: {} }), "client", [toPosixPath(path.join(root, "i.js"))]),
+    ).toThrow(/bare@1\.2\.3/);
   });
 
   it("passes an allowlisted package without text", () => {

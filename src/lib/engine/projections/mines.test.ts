@@ -68,6 +68,7 @@ describe("mineFloorProgress", () => {
 
   it("has no doable floors for a player at an unbroken seal", () => {
     const progress = floors(20);
+
     expect(progress).toMatchObject({ todo: 0, waiting: 80 });
     expect(progressShelf(progress)).toBe("notNow");
   });
@@ -87,6 +88,7 @@ describe("mineFloorProgress", () => {
 
   it("has nothing left at the last floor", () => {
     const progress = floors(MAX_FLOOR);
+
     expect(progress).toMatchObject({ completed: MAX_FLOOR, todo: 0, waiting: 0 });
     expect(progressShelf(progress)).toBe("completed");
   });
@@ -94,6 +96,7 @@ describe("mineFloorProgress", () => {
   it("keeps every floor in the total", () => {
     for (const mineFloor of [0, 19, 20, 21, 80, 99]) {
       const { completed, todo, total, waiting } = floors(mineFloor);
+
       expect(completed + todo + waiting).toBe(total);
     }
   });

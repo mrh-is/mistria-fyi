@@ -14,8 +14,11 @@ describe("manual import metadata", () => {
     await userState.mergeFromSave({}, { metadata });
     const backup = userState.exportBackup();
     userState.resetAll();
+
     expect(userState.restoreBackup(backup)).toEqual({ ok: true });
+
     await userState.mergeFromSave({ renown: 4 });
+
     expect(userState.state.lastImport).toEqual(metadata);
     expect(userState.state.progress.renown).toBe(4);
   });
@@ -33,6 +36,7 @@ describe("manual import metadata", () => {
         },
       },
     );
+
     expect(userState.state.lastImport).toMatchObject({
       farmName: "Moss",
       identity: metadata.identity,
@@ -43,6 +47,7 @@ describe("manual import metadata", () => {
   it("clears import history when progress is reset", async () => {
     await userState.mergeFromSave({}, { metadata });
     userState.resetProgress();
+
     expect(userState.state.lastImport).toBeNull();
   });
 
@@ -59,6 +64,7 @@ describe("manual import metadata", () => {
       { mineFloor: 10 },
       { confirmedFarm: prompt.farm, metadata: renamed },
     );
+
     expect(outcome.kind).toBe("applied");
     expect(userState.state.lastImport).toEqual({ ...renamed, identity: metadata.identity });
   });
@@ -77,6 +83,7 @@ describe("manual import metadata", () => {
       },
     );
     await userState.mergeFromSave({}, { metadata });
+
     expect(userState.state.lastImport).toEqual(metadata);
 
     const identified = {
@@ -87,6 +94,7 @@ describe("manual import metadata", () => {
       },
     };
     const outcome = await userState.mergeFromSave({}, { metadata: identified });
+
     expect(outcome.kind).toBe("applied");
   });
 
@@ -104,13 +112,17 @@ describe("manual import metadata", () => {
         farmName: "Moss",
         identity: { creationVersion: { ...creationVersion, patch: 9 }, saveNumber: incomingNumber },
       };
+
       await expect(
         userState.mergeFromSave({ renown: 7 }, { metadata: tracked }),
       ).resolves.toMatchObject({ kind: "applied" });
+
       const before = userState.exportBackup();
       const prompt = await userState.mergeFromSave({ mineFloor: 10 }, { metadata: incoming });
+
       expect(prompt).toMatchObject({ kind: "ask", reason: "different" });
       expect(userState.exportBackup()).toBe(before);
+
       if (prompt.kind !== "ask") throw new Error(`Import returned ${prompt.kind}`);
 
       await expect(

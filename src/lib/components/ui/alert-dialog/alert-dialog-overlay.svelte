@@ -1,11 +1,13 @@
 <script lang="ts">
   import { AlertDialog as AlertDialogPrimitive } from "bits-ui";
 
-  import { cn, type WithoutChildrenOrChild } from "#lib/utils.js";
+  import { cn } from "#lib/utils.js";
+
+  import type { WithoutChildrenOrChild } from "#lib/utils.js";
 
   let {
-    ref = $bindable(null),
     class: className,
+    ref = $bindable(null),
     ...restProps
   }: WithoutChildrenOrChild<AlertDialogPrimitive.OverlayProps> = $props();
 </script>

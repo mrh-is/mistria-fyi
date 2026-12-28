@@ -29,9 +29,11 @@ describe("Villager progression", () => {
     const villagerId = "adeline" as VillagerId;
 
     userState.setHeartLevel(villagerId, MAX_HEART_LEVEL + 10);
+
     expect(userState.state.progress.heartLevels[villagerId]).toBe(MAX_HEART_LEVEL);
 
     userState.setHeartLevel(villagerId, -1);
+
     expect(userState.state.progress.heartLevels[villagerId]).toBe(0);
   });
 

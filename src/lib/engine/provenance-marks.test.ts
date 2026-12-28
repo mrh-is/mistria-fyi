@@ -26,6 +26,7 @@ describe("provenanceMark", () => {
     const marks = ["a", "b", "c", "d", "e", "f"].map((id) =>
       JSON.stringify(mark({ fact: `almanac/${id}`, source })),
     );
+
     expect(new Set(marks).size).toBeGreaterThan(1);
   });
 
@@ -61,9 +62,11 @@ describe("provenanceMark", () => {
   it("stays within the stamp's fade range, and only the stamp has one", () => {
     for (const id of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
       const [layer] = mark({ fact: `almanac/${id}`, source: "save" });
+
       expect(layer.pressure?.end).toBeGreaterThanOrEqual(Math.round(255 * 0.55));
       expect(layer.pressure?.end).toBeLessThanOrEqual(255);
     }
+
     expect(mark({ source: "manual" })[0].pressure).toBeUndefined();
   });
 

@@ -22,10 +22,12 @@ it("loads the worktree tsconfig when an ancestor checkout has not run SvelteKit 
     const result = spawnSync(process.execPath, [cli], { cwd: worktree, encoding: "utf8" });
 
     expect(result.error).toBeUndefined();
+
     const diagnostics = (result.stderr || result.stdout)
       .split("\n")
       .filter((line) => line.length < 500)
       .join("\n");
+
     expect(result.status, diagnostics).toBe(0);
   } finally {
     rmSync(checkout, { recursive: true });

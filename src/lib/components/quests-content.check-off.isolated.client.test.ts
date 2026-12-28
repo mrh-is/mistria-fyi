@@ -41,13 +41,16 @@ it("confirms a spoilered quest and undoes its completion and recipe reward", asy
   renderWithFeedback(QuestsContent, { locale: "en" });
   await fireEvent.click(await screen.findByRole("button", { name: /^Story Quests,/i }));
   const toggle = await screen.findByRole("button", { name: "Check spoilered item" });
+
   expect(userState.state.progress.almanacRecipes.has(recipeId)).toBe(false);
 
   await fireEvent.click(toggle);
 
   expect(userState.state.progress.questStates[questId] ?? "none").toBe("none");
   expect(showQuestToast).not.toHaveBeenCalled();
+
   await fireEvent.click(await screen.findByRole("button", { name: "YOLO (just this one thing)" }));
+
   expect(userState.state.progress.questStates[questId]).toBe("obtained");
 
   await fireEvent.click(await screen.findByRole("button", { name: "Check spoilered item" }));
@@ -61,6 +64,7 @@ it("confirms a spoilered quest and undoes its completion and recipe reward", asy
     "en",
     expect.any(Function),
   );
+
   const undo = vi.mocked(showQuestToast).mock.lastCall?.[4];
   if (!undo) throw new Error("Expected the completion toast’s undo callback");
   undo();

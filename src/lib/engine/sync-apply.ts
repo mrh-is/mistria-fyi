@@ -99,9 +99,9 @@ export interface SyncDifference {
  *   ones until the save reports something else.
  */
 export type SyncQuestion =
-  | FactsQuestion
   | { id: string; kind: "farm" }
-  | { id: string; kind: "older-save"; lastPlaytime: number; playtime: number };
+  | { id: string; kind: "older-save"; lastPlaytime: number; playtime: number }
+  | FactsQuestion;
 
 export interface FactsQuestion {
   differences: SyncDifference[];

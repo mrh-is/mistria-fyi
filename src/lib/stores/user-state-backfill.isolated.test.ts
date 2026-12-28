@@ -192,6 +192,7 @@ async function getBackfilledState(): Promise<DeepReadonly<ProgressState>> {
 describe("downstream consumers after backfill", () => {
   it("getAllProgress does not throw on backfilled state", async () => {
     const completed = await getBackfilledState();
+
     expect(() =>
       getAllProgress({
         progress: completed,
@@ -204,6 +205,7 @@ describe("downstream consumers after backfill", () => {
   it("searchAllCategories does not throw when searching animals on backfilled state", async () => {
     const completed = await getBackfilledState();
     const progression = deriveProgressionState(completed, trackerData, false);
+
     expect(() =>
       searchAllCategories("a", completed, { season: "spring", weather: "calm" }, progression, "en"),
     ).not.toThrow();

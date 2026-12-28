@@ -28,6 +28,7 @@ describe("an unreadable save the archive reader doesn't recognize", () => {
 
     const alert = await screen.findByRole("alert");
     const errorMessage = `We couldn’t read that save file. Try the newest file that ends in “autosave”. If that one doesn’t work either, send us feedback and we’ll look into it.`;
+
     expect(alert).toHaveTextContent(errorMessage);
     expect(feedbackContext.errorReportRequest).toBeUndefined();
 
@@ -35,6 +36,7 @@ describe("an unreadable save the archive reader doesn't recognize", () => {
 
     const draft = feedbackContext.errorReportRequest?.message;
     const details = "Technical details: RangeError: offset [redacted] is out of bounds";
+
     expect(draft).toBe(`${errorMessage}\n\n${details}`);
   });
 });

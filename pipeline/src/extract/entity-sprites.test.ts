@@ -102,6 +102,7 @@ describe("extractEntitySpriteCandidates", () => {
       ...trackerData,
       mount: { ...trackerData.mount, perks: { harvest_horse: {} } },
     } as unknown as TrackerData;
+
     expect(() => extractEntitySpriteCandidates(fiddle, data)).toThrow(
       'Mount perk "harvest_horse" has no icon',
     );
@@ -121,6 +122,7 @@ describe("extractEntitySpriteCandidates on unexpected data", () => {
         },
       },
     });
+
     expect(() => extractEntitySpriteCandidates(duplicate, trackerData)).toThrow(
       'Pet skin "sapling" has more than one unlock item',
     );
@@ -138,6 +140,7 @@ describe("extractEntitySpriteCandidates on unexpected data", () => {
         },
       },
     });
+
     expect(() => extractEntitySpriteCandidates(duplicate, trackerData)).toThrow(
       'Duplicate mount perk "horsepower"',
     );
@@ -156,6 +159,7 @@ describe("renownRewardItemSprites", () => {
       ...trackerData,
       renown: { rewards: [{ type: "item", itemId: "missing_item" }] },
     } as unknown as TrackerData;
+
     expect(() => renownRewardItemSprites(fiddle, data)).toThrow(
       'Renown reward item "missing_item" is not an item',
     );

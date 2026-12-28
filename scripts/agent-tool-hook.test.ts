@@ -10,6 +10,7 @@ import { agentToolHook } from "./agent-tool-hook.js";
 import type { HookInput } from "./lib/agent-hook.js";
 
 const roots: string[] = [];
+
 afterEach(() => {
   vi.unstubAllEnvs();
   for (const root of roots.splice(0)) rmSync(root, { force: true, recursive: true });
@@ -55,6 +56,7 @@ describe("Shared agent tool upkeep", () => {
     writeFileSync(join(worktree, "new.ts"), "const value=1");
     const run = vi.fn(() => ({ output: "", status: 0 }));
     agentToolHook(edit(worktree, "new.ts", tool_name), run, root);
+
     expect(run).toHaveBeenCalledExactlyOnceWith(...formatted("new.ts"), worktree);
   });
 
@@ -65,6 +67,7 @@ describe("Shared agent tool upkeep", () => {
       writeFileSync(join(worktree, file_path), "{}");
       const run = vi.fn(() => ({ output: "", status: 0 }));
       agentToolHook(edit(worktree, file_path), run, root);
+
       expect(run).toHaveBeenCalledExactlyOnceWith(...formatted(file_path), worktree);
     },
   );
@@ -74,6 +77,7 @@ describe("Shared agent tool upkeep", () => {
     writeFileSync(join(worktree, "new.ts"), "const value=1");
     const run = vi.fn(() => ({ output: "ERR_PNPM_VERIFY_DEPS_BEFORE_RUN", status: 1 }));
     const message = agentToolHook(edit(worktree, "new.ts"), run, root);
+
     expect(message).toContain("node scripts/setup-worktree.ts");
     expect(message).not.toContain("Report");
   });
@@ -87,6 +91,7 @@ describe("Shared agent tool upkeep", () => {
       tool_input: { notebook_path: "notes.ipynb" },
       tool_name: "NotebookEdit",
     };
+
     expect(() => {
       agentToolHook(input, undefined, root);
     }).not.toThrow();
@@ -103,6 +108,7 @@ describe("Shared agent tool upkeep", () => {
       tool_name: "Bash",
     };
     agentToolHook(input, run, root);
+
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -113,6 +119,7 @@ describe("Shared agent tool upkeep", () => {
     const run = vi.fn();
     agentToolHook(edit(foreign, "package.json"), run, root);
     agentToolHook(edit(tmpdir(), "a.ts"), run, root);
+
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -128,6 +135,7 @@ describe("Shared agent tool upkeep", () => {
       timestamp: "2026-10-31T17:33:07.053Z",
     };
     agentToolHook(input, run, root);
+
     expect(run).toHaveBeenCalledExactlyOnceWith(...formatted("new.ts"), worktree);
   });
 
@@ -142,6 +150,7 @@ describe("Shared agent tool upkeep", () => {
       encoding: "utf8",
       input: JSON.stringify({ ...payload, cwd: root }),
     });
+
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toBe("");
     expect(result.stderr).toBe("");
@@ -164,6 +173,7 @@ describe("Shared agent tool upkeep", () => {
       env: { ...env, CLAUDE_PROJECT_DIR: project, npm_execpath: pnpm },
       input: JSON.stringify(edit(project, "README.md")),
     });
+
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("node scripts/setup-worktree.ts");
     expect(result.stderr).not.toContain("Report this before other work");
@@ -178,6 +188,7 @@ describe("Shared agent tool upkeep", () => {
         tool_name: "Edit",
       }),
     });
+
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("Missing hook cwd");
     expect(result.stderr).toContain("Report this before other work");
@@ -186,6 +197,7 @@ describe("Shared agent tool upkeep", () => {
 
   it("still rejects a named event it doesn’t handle", () => {
     const { root, worktree } = fixture();
+
     expect(() => {
       agentToolHook({ ...edit(worktree, "a.ts"), hook_event_name: "PreToolUse" }, undefined, root);
     }).toThrow("Unsupported agent tool hook event");

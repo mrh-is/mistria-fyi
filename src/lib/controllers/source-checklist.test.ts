@@ -27,11 +27,16 @@ function fennelPlacements() {
 
 it("keeps quest start gates in every source placement", () => {
   const before = fennelPlacements();
+
   expect(before.length).toBeGreaterThan(0);
   expect(before.every(({ doable }) => !doable)).toBe(true);
+
   userState.toggleAlmanacItem("fennel" as ItemId);
+
   expect(fennelPlacements().some(({ doable }) => doable)).toBe(true);
+
   userState.toggleAlmanacItem("fennel" as ItemId);
+
   expect(fennelPlacements().every(({ doable }) => !doable)).toBe(true);
 });
 
@@ -46,8 +51,11 @@ it("hides Song Crystals until the vendor introduction in Everything by source", 
   expect(hasCrystal(true)).toBe(true);
 
   userState.setQuestState("upgrade_the_saturday_market_plaza" as QuestId, "completed");
+
   expect(hasCrystal()).toBe(false);
+
   userState.setQuestState("meet_the_new_vendors" as QuestId, "completed");
+
   expect(hasCrystal()).toBe(true);
 });
 
@@ -63,22 +71,31 @@ it("preserves variant discovery spoilers & species context outside the animal’
       (row) => row.id === `${animalId}/${variantId}`,
     );
   const hidden = find();
+
   expect(hidden?.spoilered).toBe(true);
   expect(hidden?.subtitle).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
   expect(hidden?.searchNames).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
+
   const placement = projectSourceGroups(
     buildSourceChecklist(userState.progressContext, "en"),
     userState.progressContext,
   )
     .flatMap((section) => section.rows)
     .find(({ entry }) => entry.key === hidden?.key);
+
   expect(placement?.doable).toBe(false);
+
   userState.toggleShowSpoilers();
+
   expect(find()?.spoilered).toBe(false);
+
   userState.toggleShowSpoilers();
   userState.toggleAnimalVariant(animalId, recordKeys(animal.variantTiers[0])[0]);
+
   expect(find()?.spoilered).toBe(false);
+
   userState.toggleAnimalVariant(animalId, variantId);
+
   expect(find()?.spoilered).toBe(false);
 });
 
@@ -92,22 +109,28 @@ it("labels animal cosmetics with their localized species", () => {
   const row = buildSourceChecklist(userState.progressContext, "en").find(
     (candidate) => candidate.id === `${animalId}/${cosmeticId}`,
   );
+
   expect(row?.subtitle).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
 });
 
 it("projects tracked categories once per completion identity and includes every named source", () => {
   const rows = buildSourceChecklist(userState.progressContext, "en");
+
   expect(rows.length).toBeGreaterThan(1000);
   expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
   expect(new Set(rows.map((row) => row.category))).toEqual(
     new Set(["almanac", "museum", "recipes", "cosmetics", "animals", "quests", "mines"]),
   );
+
   const sections = projectSourceGroups(rows, userState.progressContext);
+
   expect(sections.find((s) => s.id === "store-balor")?.rows.length).toBeGreaterThan(0);
   expect(sections.find((s) => s.id === "fish-ocean")?.rows.length).toBeGreaterThan(0);
+
   for (const { id } of trackerData.mines.biomes) {
     expect(sections.find((s) => s.id === `mine-${id}`)?.rows.length).toBeGreaterThan(0);
   }
+
   expect(sections.some((s) => s.id.startsWith("festival-"))).toBe(true);
 });
 
@@ -119,14 +142,19 @@ it("writes through the category’s existing toggle and returns an exact undo", 
       !row.completed &&
       row.sources.some((s) => s.type === "store" && s.storeId === "balor"),
   );
+
   expect(candidate).toBeDefined();
+
   if (!candidate) throw new Error("Missing Balor fixture");
   const undo = candidate.toggle();
   const after = buildSourceChecklist(userState.progressContext, "en").find(
     (r) => r.key === candidate.key,
   );
+
   expect(after?.completed).toBe(true);
+
   undo();
+
   expect(
     buildSourceChecklist(userState.progressContext, "en").find((r) => r.key === candidate.key)
       ?.completed,
@@ -135,12 +163,15 @@ it("writes through the category’s existing toggle and returns an exact undo", 
 
 it("carries an almanac row’s variant as its subtitle & a search term", () => {
   const rows = buildSourceChecklist(userState.progressContext, "en");
+
   expect(rows.find((row) => row.id === "animated_cloud_window_v1_oak")).toMatchObject({
     name: "Animated Clouds Window",
     searchTerms: ["Oak"],
     subtitle: "Oak",
   });
+
   const turnip = rows.find((row) => row.category === "almanac" && row.id === "turnip");
+
   expect(turnip?.subtitle).toBeUndefined();
   expect(turnip?.searchTerms).toBeUndefined();
 });
@@ -156,6 +187,7 @@ describe("sprite coverage", () => {
     const gaps = revealedChecklist()
       .filter(({ art }) => !art)
       .map(({ id, reportCategory }) => `${reportCategory}:${id}`);
+
     expect(gaps).toEqual([]);
   });
 
@@ -166,12 +198,14 @@ describe("sprite coverage", () => {
       .filter(({ reportCategory }) => reportCategory !== "quest")
       .map(({ id, reportCategory }) => `${reportCategory}:${id}`)
       .filter((key) => !report.has(key));
+
     expect(missing).toEqual([]);
   });
 
   it("pictures a cosmetic with its wardrobe icon & a recolored animal with the placeholder", () => {
     const all = revealedChecklist();
     const cosmetic = all.find(({ reportCategory }) => reportCategory === "cosmetic");
+
     expect(cosmetic?.art).toEqual({
       kind: "sprite",
       sprite: { id: cosmetic?.id, kind: "cosmetics" },
@@ -187,6 +221,7 @@ it("lists rows for exactly the categories the registry marks as sourced", () => 
   const listed = new Set(
     buildSourceChecklist(userState.progressContext, "en", true).map(({ category }) => category),
   );
+
   expect([...listed].toSorted()).toEqual(
     CATEGORY_KEYS.filter((key) => CATEGORIES[key].sourced).toSorted(),
   );

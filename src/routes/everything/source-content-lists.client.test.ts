@@ -52,21 +52,30 @@ it("splits source types around a single Completed divider and opens an anchored 
   const completed = view.getByTestId("everything-completed");
   await fireEvent.click(within(completed).getByRole("button", { name: "Completed" }));
   const finishedType = within(completed).getByRole("button", { name: "Stores" });
+
   expect(finishedType).toHaveAttribute("aria-expanded", "false");
   expect(view.getByRole("button", { name: "Fishing" })).toHaveAttribute("aria-expanded", "true");
   expect(within(completed).queryByRole("button", { name: /Balor/ })).not.toBeInTheDocument();
   expect(completed.querySelector("#sources-stores")).not.toBeNull();
+
   await fireEvent.click(finishedType);
+
   expect(within(completed).getByRole("button", { name: /Balor/ })).toBeInTheDocument();
+
   await fireEvent.click(finishedType);
   await view.rerender({ anchor: "sources-stores" });
+
   expect(finishedType).toHaveAttribute("aria-expanded", "true");
+
   await fireEvent.click(finishedType);
   await view.rerender({ anchor: "store-balor" });
+
   expect(finishedType).toHaveAttribute("aria-expanded", "true");
   expect(within(completed).getByRole("button", { name: "Uncheck Acorn" })).toBeInTheDocument();
   expect(view.container.querySelectorAll("#store-balor")).toHaveLength(1);
+
   await tick();
+
   expect(view.getAllByRole("button", { name: "Stores" })).toHaveLength(1);
 });
 
@@ -142,10 +151,13 @@ describe("while a source section changes lists", () => {
     row.focus();
     await fireEvent.click(row);
     await tick();
+
     expect(view.queryByRole("button", { name: "Fishing" })).toBeInTheDocument();
+
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS);
     await tick();
     await tick();
+
     expect(view.queryByRole("button", { name: "Fishing" })).not.toBeInTheDocument();
     expect(document.activeElement?.matches("button[data-section-trigger]")).toBe(true);
     expect(document.activeElement?.closest("[hidden]")).toBeNull();
@@ -160,11 +172,14 @@ describe("while a source section changes lists", () => {
     row.focus();
     await fireEvent.click(row);
     await tick();
+
     expect(within(completed).queryByRole("button", { name: "Fishing" })).toBeNull();
+
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS);
     await tick();
     await tick();
     await fireEvent.click(within(completed).getByRole("button", { name: "Completed" }));
+
     expect(within(completed).getByRole("button", { name: "Fishing" })).toBeInTheDocument();
     expect(document.activeElement?.matches("button[data-section-trigger]")).toBe(true);
     expect(document.activeElement?.closest("[hidden]")).toBeNull();
@@ -175,10 +190,12 @@ describe("while a source section changes lists", () => {
     const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
     await tick();
     await fireEvent.click(await openFishing(view));
+
     expect(celebration.celebrate).toHaveBeenCalledTimes(1);
     expect(celebration.celebrateCategory).not.toHaveBeenCalled();
 
     await fireEvent.click(view.getByRole("button", { name: "Uncheck Anchovy" }));
+
     expect(celebration.celebrate).toHaveBeenCalledTimes(1);
   });
 
@@ -186,6 +203,7 @@ describe("while a source section changes lists", () => {
     mockChecklist();
     const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
     await tick();
+
     expect(view.getByTestId("everything-completed").hidden).toBe(true);
   });
 });

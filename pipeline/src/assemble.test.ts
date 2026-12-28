@@ -162,6 +162,7 @@ describe("assembleTrackerData", () => {
     const fiddle = syntheticFiddle();
     const npcs = fiddle.npcs as Record<string, { birthday: { season: string } }>;
     npcs.adeline.birthday.season = "autumn";
+
     expect(() => assembleTrackerData(fiddle, localizer, options)).toThrow(/season/);
   });
 
@@ -244,9 +245,13 @@ describe("assembleTrackerData", () => {
       "treasure-chest-tiers",
       "locations",
     ]);
+
     const perks = localeChunks.find((chunk) => chunk.category === "perks");
+
     expect(perks?.byLocale.en.horsepower).toBe("Horsepower");
+
     const villagers = localeChunks.find((chunk) => chunk.category === "villagers");
+
     expect(villagers?.byLocale.ja.adeline).toBe("アデリン");
     expect(villagers?.byLocale.fr.adeline).toBe("Adeline");
     expect(localeChunks.find((chunk) => chunk.category === "items")?.byLocale.en).toEqual({

@@ -18,6 +18,7 @@ describe("renown presentation", () => {
     { index: 2, level: 20, rank: "Crown", span: 1, within: 0 },
   ])("derives rank at $level from inclusive ranges", ({ index, level, span, within }) => {
     const result = getRenownPresentation(level, ranks);
+
     expect(result.currentRankIndex).toBe(index);
     expect(result.rankLevelSpan).toBe(span);
     expect(result.levelsIntoRank).toBe(within);

@@ -59,6 +59,7 @@ describe("collectRewardSources", () => {
           spring_gift: { items: [{ item: "axe" }], requirements: { reached_date: reachedDate } },
         },
       });
+
       expect(() => {
         collectRewardSources(fiddle, new ItemSourceAccumulator());
       }).toThrow("spring_gift.requirements.reached_date");
@@ -172,6 +173,7 @@ describe("collectRewardSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectRewardSources(fiddle, acc);
+
       expect(acc.get("skip_this" as ItemId)).toEqual([]);
     });
   });
@@ -215,6 +217,7 @@ describe("collectRewardSources", () => {
       const acc = new ItemSourceAccumulator();
       const cosmetics = new CosmeticSourceAccumulator();
       collectRewardSources(fiddle, acc, cosmetics);
+
       expect(cosmetics.get("sun_hat" as CosmeticId)).toEqual([
         {
           type: "festival",
@@ -272,6 +275,7 @@ describe("collectRewardSources", () => {
         createRequirementContext({}),
       );
       const itemSources = items.get("gift" as ItemId);
+
       expect(itemSources).toEqual(recipeSources.get("soup" as RecipeId));
       expect(itemSources).toHaveLength(1);
       expect(JSON.stringify(itemSources[0])).toContain('"questId":"repair"');
@@ -306,6 +310,7 @@ describe("collectRewardSources", () => {
         },
         createRequirementContext({}),
       );
+
       expect(items.get("gift" as ItemId)).toEqual([]);
       expect(() => {
         diagnostics.validate();
@@ -423,6 +428,7 @@ describe("collectRewardSources", () => {
         letterId: "adeline_reward",
         trigger: "condition",
       };
+
       expect(acc.get("basic_wood" as ItemId)).toEqual([source]);
       expect(acc.get("ore_stone" as ItemId)).toEqual([source]);
     });
@@ -439,6 +445,7 @@ describe("collectRewardSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectRewardSources(fiddle, acc);
+
       expect(acc.entries()).toHaveLength(0);
     });
   });
@@ -488,6 +495,7 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc);
 
       const all = acc.entries();
+
       expect(all).toHaveLength(1);
       expect(all[0][0]).toBe("explorer_bed");
     });
@@ -553,6 +561,7 @@ describe("collectRewardSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectRewardSources(fiddle, acc);
+
       expect(acc.get("random_item" as ItemId)).toEqual([]);
     });
   });
@@ -593,6 +602,7 @@ describe("collectRewardSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectRewardSources(fiddle, acc);
+
       expect(acc.entries()).toHaveLength(0);
     });
   });
@@ -622,6 +632,7 @@ describe("collectRewardSources", () => {
 
       const acc = new ItemSourceAccumulator();
       collectRewardSources(fiddle, acc);
+
       expect(acc.entries()).toHaveLength(0);
     });
   });

@@ -48,6 +48,7 @@ describe("parseRequirements", () => {
       primitivePredicates,
       testSourceLocation,
     );
+
     expect(result).toEqual({ predicate: "reached_skill_level", value: { ranching: 20 } });
   });
 
@@ -61,6 +62,7 @@ describe("parseRequirements", () => {
       primitivePredicates,
       testSourceLocation,
     );
+
     expect(result).toEqual({
       predicate: "seen_cutscene",
       value: "repair_the_general_store_pt_2",
@@ -87,16 +89,22 @@ describe("parseRequirements", () => {
     );
 
     expect(result).toHaveProperty("all");
+
     const all = (result as { all: RequirementExpression[] }).all;
+
     expect(all).toHaveLength(2);
+
     const predicateEntry = all.find((e) => "predicate" in e);
     const notEntry = all.find((e) => "not" in e);
+
     expect(predicateEntry).toEqual({
       predicate: "seen_cutscene",
       value: "repair_the_bell_tower_pt_1",
     });
     expect(notEntry).toHaveProperty("not");
+
     const notExpr = (notEntry as { not: RequirementExpression }).not;
+
     expect(notExpr).toHaveProperty("any");
   });
 
@@ -105,6 +113,7 @@ describe("parseRequirements", () => {
       cycle_a: { cycle_b: true },
       cycle_b: { cycle_a: true },
     });
+
     expect(() =>
       parseRequirements(
         { cycle_a: true },
@@ -117,6 +126,7 @@ describe("parseRequirements", () => {
 
   it("does not resolve inherited names as requirement definitions", () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
+
     expect(
       parseRequirements(
         { constructor: true },
@@ -136,6 +146,7 @@ describe("parseRequirements", () => {
       primitivePredicates,
       testSourceLocation,
     );
+
     // Unknown keys are treated as predicates (not errors) since we can't distinguish
     // all possible future predicate keys from typos at parse time
     expect(result).toEqual({ predicate: "unknown_requirement", value: true });
@@ -149,6 +160,7 @@ describe("parseRequirements", () => {
       primitivePredicates,
       testSourceLocation,
     );
+
     expect(result).toEqual({
       all: [
         { predicate: "has_perk", value: "steady_supplies" },
@@ -165,6 +177,7 @@ describe("parseRequirements", () => {
       primitivePredicates,
       testSourceLocation,
     );
+
     expect(result).toEqual({
       any: [
         { predicate: "is_season", value: "spring" },
@@ -194,7 +207,9 @@ describe("parseRequirements", () => {
 
     // Should be: all(seen_cutscene, not(any(seen_cutscene, seen_cutscene)))
     expect(result).toHaveProperty("all");
+
     const all = (result as { all: RequirementExpression[] }).all;
+
     expect(all).toHaveLength(2);
   });
 });
@@ -208,6 +223,7 @@ describe("buildRequirementDefinitions", () => {
       seen_cutscene: {},
     };
     const { namedRequirements, primitivePredicates } = buildRequirementDefinitions(data);
+
     expect(primitivePredicates.has("has_perk")).toBe(true);
     expect(primitivePredicates.has("is_season")).toBe(true);
     expect(primitivePredicates.has("seen_cutscene")).toBe(true);

@@ -3,7 +3,7 @@ import { getKey } from "wuchale";
 
 import type { Item, StorageFactory } from "wuchale";
 
-type Row = Omit<Item, "translations"> & { translations: Record<string, string | string[]> };
+type Row = { translations: Record<string, string | string[]> } & Omit<Item, "translations">;
 
 function compare(left: string, right: string): number {
   return left < right ? -1 : Number(left !== right);

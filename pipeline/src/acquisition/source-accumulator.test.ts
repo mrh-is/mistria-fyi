@@ -58,6 +58,7 @@ describe("source accumulators", () => {
     });
 
     const accumulated = sources.get(targetId);
+
     expect(accumulated).toHaveLength(3);
     expect(accumulated).toContain(first);
     expect(accumulated).toContainEqual({
@@ -80,6 +81,7 @@ describe("source accumulators", () => {
       ...first,
       visibility: { type: "questAvailable", questId: "repair" as never },
     });
+
     expect(sources.get(recipeId)).toHaveLength(2);
   });
 
@@ -104,6 +106,7 @@ describe("source accumulators", () => {
     const reversed = new RecipeSourceAccumulator();
     for (const source of paths) first.add(target, source);
     for (const source of paths.toReversed()) reversed.add(target, source);
+
     expect(first.get(target)).toEqual(reversed.get(target));
     expect(first.get(target)).toHaveLength(3);
     expect(first.get(target)).toContainEqual(paths[0]);

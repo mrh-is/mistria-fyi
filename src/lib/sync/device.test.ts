@@ -15,7 +15,7 @@ const ANDROID =
   "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
 
 function signals(
-  overrides: Partial<DeviceSignals> & { app?: boolean; fine?: boolean },
+  overrides: { app?: boolean; fine?: boolean } & Partial<DeviceSignals>,
 ): DeviceSignals {
   const { app = false, fine = true, ...rest } = overrides;
   return {

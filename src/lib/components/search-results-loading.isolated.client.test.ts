@@ -51,10 +51,12 @@ describe("SearchResults chunk loading", () => {
     renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading search…");
+
     await waitFor(() => {
       expect(names.loadNames).toHaveBeenCalledWith("ja", NAME_CHUNKS);
       expect(names.loadNames).toHaveBeenCalledWith("en", NAME_CHUNKS);
     });
+
     expect(screen.queryAllByRole("button", { name: /カブ/ })).toHaveLength(0);
 
     release?.();
@@ -71,6 +73,7 @@ describe("SearchResults chunk loading", () => {
     renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
 
     const alert = await screen.findByRole("alert");
+
     expect(alert).toHaveTextContent(
       "We couldn’t load search. Check that you’re online, then try again.",
     );
@@ -80,6 +83,7 @@ describe("SearchResults chunk loading", () => {
     await waitFor(() => {
       expect(screen.getAllByRole("button", { name: /カブ/ }).length).toBeGreaterThan(0);
     });
+
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -101,6 +105,7 @@ describe("SearchResults chunk loading", () => {
     });
     firstJa.reject(new Error("stale rejection"));
     await Promise.resolve();
+
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     for (const { resolve } of pending.slice(2)) {
@@ -109,6 +114,7 @@ describe("SearchResults chunk loading", () => {
     await waitFor(() => {
       expect(screen.queryByText("Loading search…")).not.toBeInTheDocument();
     });
+
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

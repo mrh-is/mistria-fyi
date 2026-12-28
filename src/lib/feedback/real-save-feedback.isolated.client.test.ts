@@ -40,6 +40,7 @@ function collectKeys(value: unknown): void {
     }
   }
 }
+
 beforeAll(() => {
   collectKeys(trackerData);
 });
@@ -136,12 +137,14 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         return apply(save, answers, attempt + 1);
       }
       const outcome = await apply(saved);
+
       expect(outcome.kind).toBe("applied");
       expect(
         saved.extraction.diagnostics
           .filter((entry) => entry.code === "unknown-id")
           .map(() => "unknown-id"),
       ).toEqual([]);
+
       const log = createSyncDiagnostics();
       await log.record(saved, outcome, {
         credentials: [],
@@ -150,7 +153,9 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         playerNames: [],
       });
       const syncLog = log.snapshot("build", "manual");
+
       expect(v.safeParse(SyncLogSchema, syncLog).success).toBe(true);
+
       const raw = JSON.parse(userState.exportBackup()) as { progress: Record<string, unknown> };
       const attachment = progressAttachment(raw.progress);
       const pet = isSaveSection(bundle.gamedata?.pet) ? bundle.gamedata.pet : {};
@@ -180,6 +185,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
           ]),
         ),
       };
+
       expect(leakedLabels(syncLog, privateValues)).toEqual([]);
       expect(leakedLabels(attachment, privateValues)).toEqual([]);
       expect(new TextEncoder().encode(JSON.stringify(attachment)).byteLength).toBeLessThanOrEqual(
@@ -189,6 +195,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
       expect(
         isSaveSection(attachment.provenance) && attachment.provenance.summarized === true,
       ).toBe(new TextEncoder().encode(JSON.stringify(raw.progress)).byteLength > 50 * 1024);
+
       const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
         if (url.includes("turnstile")) return Promise.resolve(Response.json({ success: true }));
         return Promise.resolve(
@@ -217,15 +224,21 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         }),
       });
       const response = await handlePost({ request, url } as Parameters<typeof handlePost>[0]);
+
       expect(response.status).toBe(200);
+
       const call = fetchMock.mock.calls.find(([target]) => target.endsWith("/issues"));
       if (!call?.[1]) throw new Error("Feedback did not reach mocked GitHub");
       const body = (JSON.parse(call[1].body as string) as { body: string }).body;
+
       expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(65_536);
+
       const jsonBlocks = [...body.matchAll(/```json\n([\s\S]*?)\n```/gu)].map(
         (match) => JSON.parse(match[1]) as unknown,
       );
+
       expect(leakedLabels(jsonBlocks, privateValues)).toEqual([]);
+
       const mutated = structuredClone(bundle);
       mutated.player = {
         ...mutated.player,
@@ -244,8 +257,11 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         hash: "synthetic-changed-file",
       };
       const changedOutcome = await apply(changed);
+
       expect(changedOutcome.kind).toBe("applied");
+
       const after = JSON.parse(userState.exportBackup()) as { progress: Record<string, unknown> };
+
       expect(JSON.stringify(progressAttachment(after.progress))).not.toContain(
         "unknown_feedback_probe",
       );

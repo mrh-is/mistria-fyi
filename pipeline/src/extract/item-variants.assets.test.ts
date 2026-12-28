@@ -31,6 +31,7 @@ describe("item variants — real assets", () => {
     for (const { items } of Object.values(almanac)) {
       for (const { itemIds, variant } of items) if (variant) variantByItem.set(itemIds[0], variant);
     }
+
     expect(new Set(variantByItem.values())).toEqual(new Set(ITEM_VARIANTS));
 
     const items: Record<string, { category: string; description: string }> = {};
@@ -45,10 +46,12 @@ describe("item variants — real assets", () => {
       acquisitionCatalog.filter(({ references }) =>
         references.some(({ file }) => file === "src/lib/data/item-variants.ts"),
       );
+
     expect(variantMessages).toHaveLength(ITEM_VARIANTS.length);
     expect(new Set(variantMessages.map(({ translations }) => translations.en)).size).toBe(
       ITEM_VARIANTS.length,
     );
+
     for (const { translations } of variantMessages) {
       for (const locale of LOCALE_CODES) {
         expect(
@@ -61,11 +64,14 @@ describe("item variants — real assets", () => {
     const translatedLocales = LOCALE_CODES.filter((locale) => locale !== "en").toSorted();
     for (const variant of ITEM_VARIANTS) {
       const { evidence, game, machine } = ITEM_VARIANT_TERMS[variant];
+
       expect([...game, ...machine].toSorted(), variant).toEqual(translatedLocales);
+
       if (game.length === 0) continue;
 
       // A “from game” term needs a row with this variant whose description that locale translates.
       expect(evidence && variantByItem.get(evidence), variant).toBe(variant);
+
       const { category, description } = items[evidence ?? ""];
       const { fallbackLocales } = localizer.localizeField({
         category,
@@ -76,6 +82,7 @@ describe("item variants — real assets", () => {
         logMissing: false,
       });
       const gameLocales: readonly LocaleCode[] = game;
+
       expect(
         fallbackLocales.filter((locale) => gameLocales.includes(locale)),
         variant,

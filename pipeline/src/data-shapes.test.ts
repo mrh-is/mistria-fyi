@@ -9,7 +9,9 @@ describe("parsed field guards", () => {
     expect(expectString("", context)).toBe("");
     expect(expectNumber(0, context)).toBe(0);
     expect(expectNumberArray([0, 5], context)).toEqual([0, 5]);
+
     const record = { id: "axe" };
+
     expect(expectRecord(record, context)).toBe(record);
   });
 

@@ -28,6 +28,7 @@ describe("prerender entries", () => {
     const localized = LOCALE_CODES.flatMap((locale) =>
       PRERENDERED_ROUTES.map((route) => localizePath(route || "/", locale)),
     );
+
     expect(PRERENDER_ENTRIES.filter((entry) => entry !== "/sitemap.xml").toSorted()).toEqual(
       localized.toSorted(),
     );

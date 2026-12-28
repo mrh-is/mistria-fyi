@@ -63,12 +63,14 @@ describe("progress write decisions", () => {
       const autoSave = planStoredWrite("auto-save", stored, base, undefined);
       const expectedAuto =
         auto === "adopt" ? { kind: auto, newer: false, value: stored } : { kind: auto };
+
       expect(autoSave).toMatchObject(expectedAuto);
 
       const restore = planStoredWrite("replace", stored, base, undefined);
       const merge = planStoredWrite("merge", stored, base, undefined);
       const expectedExplicit =
         explicit === "preserve" ? { kind: explicit, value: stored } : { kind: explicit };
+
       expect(restore).toMatchObject(expectedExplicit);
       expect(merge).toMatchObject(expectedExplicit);
 
@@ -77,7 +79,9 @@ describe("progress write decisions", () => {
         { dropReceipt: false, json: replacement, keepLocal: true },
         undefined,
       );
+
       expect(restored.json).toBe(replacement);
+
       const imported = planManualImport(
         {
           base,
@@ -87,8 +91,11 @@ describe("progress write decisions", () => {
         },
         stored,
       );
+
       expect(imported.kind).toBe("write");
+
       if (imported.kind !== "write") throw new Error("Expected an additive write");
+
       expect(readProgressBlob(imported.json, "strict")).toMatchObject({
         kind: "ok",
         loaded: { progress: { mineFloor, renown } },
@@ -116,6 +123,7 @@ describe("progress write decisions", () => {
 
   it("blocks an import while either the live or locked stored lane is syncing", () => {
     const lane = { key: "a".repeat(43), kind: "following" } as const;
+
     expect(planStoredWrite("merge", base, base, lane)).toEqual({ kind: "sync-active" });
     expect(
       planStoredWrite("merge", progressJson(6, 20, { syncLane: lane }), base, undefined),

@@ -51,6 +51,7 @@ describe("auditFindings", () => {
     async (severity) => {
       const run = vi.fn().mockResolvedValue(advisoryAudit(severity));
       const findings = await auditFindings(run);
+
       expect(run).toHaveBeenCalledExactlyOnceWith(
         "pnpm",
         ["audit", "--audit-level=moderate", "--json"],
@@ -72,6 +73,7 @@ describe("auditFindings", () => {
   it("uses filtered advisories, since metadata still counts accepted exceptions", async () => {
     const report = JSON.parse(clearAudit) as typeof capturedAudit;
     report.metadata.vulnerabilities.high = 1;
+
     expect(await auditFindings(() => Promise.resolve(JSON.stringify(report)))).toEqual([]);
   });
 
@@ -140,6 +142,7 @@ describe("retryFindings", () => {
         },
       ],
     };
+
     expect(retryFindings([retriedSample, failed])).toEqual([
       "Vitest retry: [client] `src/example.client.test.ts` > suite > flaky retried 1 time(s), ended passed (1 recent runs).",
       "Vitest retry: [client-isolated] `src/example.client.test.ts` > suite > flaky retried 1 time(s), ended failed (1 recent runs).",
@@ -154,6 +157,7 @@ describe("timingFindings", () => {
       sample(90_000, { "a.test.ts": 1200 }),
       sample(100_000, { "a.test.ts": 900 }),
     ];
+
     expect(timingFindings(samples)).toEqual([]);
   });
 
@@ -163,11 +167,13 @@ describe("timingFindings", () => {
       sample(400_000, { "a.test.ts": 60_000 }),
       sample(90_000, { "a.test.ts": 1200 }),
     ];
+
     expect(timingFindings(samples)).toEqual([]);
   });
 
   it("reports a suite whose median wall time passed its line", () => {
     const samples = [sample(121_000), sample(125_000), sample(90_000)];
+
     expect(timingFindings(samples)).toEqual([
       "The Vitest step's median wall time is 121.0 s, over its 120 s line.",
     ]);
@@ -179,6 +185,7 @@ describe("timingFindings", () => {
       sample(80_000, { "a.test.ts": 7000, "b.test.ts": 8000 }),
       sample(80_000, { "a.test.ts": 6500, "b.test.ts": 8500, "c.test.ts": 100 }),
     ];
+
     expect(timingFindings(samples)).toEqual([
       "`b.test.ts` has a median of 8.5 s, over its 5 s line.",
       "`a.test.ts` has a median of 6.5 s, over its 5 s line.",
@@ -198,6 +205,7 @@ describe("timingFindings", () => {
       sample(80_000, { "a.test.ts": 6000 }),
       sample(80_000, { "a.test.ts": 6000 }),
     ];
+
     expect(timingFindings(samples)).toHaveLength(1);
   });
 
@@ -208,6 +216,7 @@ describe("timingFindings", () => {
       sample(80_000),
       sample(80_000),
     ];
+
     expect(timingFindings(samples)).toEqual([]);
   });
 });
@@ -283,6 +292,7 @@ function nightlyRunner(
 describe("recentSamples", () => {
   it("reads the timing artifacts from pushes to main, which don't collect coverage", async () => {
     const { listings, run } = artifactRunner([1, 2]);
+
     expect(await recentSamples(run)).toEqual({
       samples: [sample(1), sample(2)],
       unreadableRuns: 0,
@@ -294,13 +304,16 @@ describe("recentSamples", () => {
     const { run } = artifactRunner([1, 2, 3], [2]);
     vi.spyOn(console, "warn").mockReturnValue();
     const { samples } = await recentSamples(run);
+
     expect(samples.map(({ elapsedMs }) => elapsedMs)).toEqual([1, 3]);
+
     vi.restoreAllMocks();
   });
 
   it("stops downloading once it has enough samples", async () => {
     const { downloaded, run } = artifactRunner(Array.from({ length: 20 }, (_, index) => index));
     const { samples } = await recentSamples(run);
+
     expect(samples).toHaveLength(10);
     expect(downloaded).toHaveLength(10);
   });
@@ -309,12 +322,14 @@ describe("recentSamples", () => {
     const { downloaded, run } = artifactRunner([1, 2], [1, 2], {
       createdAt: daysAgo(TIMING_RETENTION_DAYS + 1),
     });
+
     expect(await recentSamples(run)).toEqual({ samples: [], unreadableRuns: 0 });
     expect(downloaded).toEqual([]);
   });
 
   it("fails when no pushes are listed, since a quiet main still lists its old ones", async () => {
     const { run } = artifactRunner([]);
+
     await expect(recentSamples(run)).rejects.toThrow("No pushes to main");
   });
 });
@@ -326,25 +341,30 @@ describe("reportNightly", () => {
     const { bodies, run, writes } = nightlyRunner([-1], [], clearAudit, [previousReport]);
     vi.spyOn(console, "warn").mockReturnValue();
     await reportNightly({ run, workflowUrl });
+
     expect(writes.map((args) => args.slice(0, 3))).toEqual([["issue", "edit", "42"]]);
     expect(bodies[0]).toContain("suite > flaky");
     expect(bodies[0].split("\n")).toEqual(
       expect.arrayContaining(previousTimingFindings.map((finding) => `- ${finding}`)),
     );
+
     vi.restoreAllMocks();
   });
 
   it("includes retries in complete reports", async () => {
     const { bodies, run } = nightlyRunner([-1, 1, 2], []);
     await reportNightly({ run, workflowUrl });
+
     expect(bodies[0]).toContain("suite > flaky");
   });
 
   it("fails when it can't read any timing artifact, so the report can't go dark quietly", async () => {
     const { run, writes } = nightlyRunner([1, 2, 3], [1, 2, 3]);
     vi.spyOn(console, "warn").mockReturnValue();
+
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("No timing samples");
     expect(writes).toEqual([]);
+
     vi.restoreAllMocks();
   });
 
@@ -355,7 +375,9 @@ describe("reportNightly", () => {
     const { run, writes } = nightlyRunner([1, 2], [1, 2], clearAudit, [previousReport], overrides);
     vi.spyOn(console, "warn").mockReturnValue();
     await reportNightly({ run, workflowUrl });
+
     expect(writes).toEqual([]);
+
     vi.restoreAllMocks();
   });
 
@@ -365,13 +387,16 @@ describe("reportNightly", () => {
     ]);
     vi.spyOn(console, "warn").mockReturnValue();
     await reportNightly({ run, workflowUrl });
+
     expect(writes).toEqual([]);
+
     vi.restoreAllMocks();
   });
 
   it("closes the existing issue only after timing & advisories both clear", async () => {
     const { run, writes } = nightlyRunner([1, 2, 3], [], clearAudit, [previousReport]);
     await reportNightly({ run, workflowUrl });
+
     expect(writes.map((args) => args.slice(0, 3))).toEqual([
       ["issue", "comment", "42"],
       ["issue", "close", "42"],
@@ -381,12 +406,14 @@ describe("reportNightly", () => {
   it("reports the findings from enough samples", async () => {
     const { run, writes } = nightlyRunner([200_000, 200_001, 200_002], []);
     await reportNightly({ run, workflowUrl });
+
     expect(writes.map((args) => args.slice(0, 2))).toEqual([["issue", "create"]]);
   });
 
   it("reports advisories together with timing findings", async () => {
     const { bodies, run, writes } = nightlyRunner([200_000, 200_001, 200_002], [], advisoryAudit());
     await reportNightly({ run, workflowUrl });
+
     expect(writes.map((args) => args.slice(0, 2))).toEqual([["issue", "create"]]);
     expect(bodies[0]).toContain("`deepmerge`");
     expect(bodies[0]).toContain("median wall time");
@@ -399,9 +426,11 @@ describe("reportNightly", () => {
       const { bodies, run, writes } = nightlyRunner(ids, [], advisoryAudit());
       vi.spyOn(console, "warn").mockReturnValue();
       await reportNightly({ run, workflowUrl });
+
       expect(writes.map((args) => args.slice(0, 2))).toEqual([["issue", "create"]]);
       expect(bodies[0]).toContain("`deepmerge`");
       expect(bodies[0]).toContain("Timing");
+
       vi.restoreAllMocks();
     },
   );
@@ -414,10 +443,13 @@ describe("reportNightly", () => {
       { body: first.bodies[0], number: 42 },
     ]);
     await reportNightly({ run: second.run, workflowUrl });
+
     expect(first.writes.map((args) => args.slice(0, 3))).toEqual([["issue", "edit", "42"]]);
     expect(second.writes.map((args) => args.slice(0, 3))).toEqual([["issue", "edit", "42"]]);
+
     for (const body of [first.bodies[0], second.bodies[0]]) {
       const timingLines = body.split("\n").filter((line) => line.includes("median"));
+
       expect(timingLines).toEqual(previousTimingFindings.map((finding) => `- ${finding}`));
       expect(body).toContain("`deepmerge`");
       expect(body).not.toContain("`old-package`");
@@ -430,8 +462,11 @@ describe("reportNightly", () => {
   it("updates the existing issue with advisories before failing on zero timing samples", async () => {
     const { bodies, run, writes } = nightlyRunner([1], [1], advisoryAudit(), [previousReport]);
     vi.spyOn(console, "warn").mockReturnValue();
+
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("No timing samples");
+
     vi.restoreAllMocks();
+
     expect(writes.map((args) => args.slice(0, 3))).toEqual([["issue", "edit", "42"]]);
     expect(bodies[0]).toContain("`deepmerge`");
     expect(bodies[0]).toContain("Timing report incomplete");
@@ -445,6 +480,7 @@ describe("reportNightly", () => {
     "fails without changing the issue when the audit couldn't run: %s",
     async (audit) => {
       const { run, writes } = nightlyRunner([1, 2, 3], [], audit);
+
       await expect(reportNightly({ run, workflowUrl })).rejects.toThrow(
         /JSON|Dependency audit|pnpm exited/u,
       );
@@ -458,6 +494,7 @@ describe("reportNightly", () => {
       args[0] === "run"
         ? Promise.reject(new Error("cannot list runs"))
         : runner.run(command, args, input);
+
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("cannot list runs");
     expect(runner.bodies[0]).toContain("`deepmerge`");
     expect(runner.bodies[0].split("\n")).toEqual(
@@ -477,6 +514,7 @@ describe("synchronizeNightlyIssue", () => {
   it("stays quiet when there are no findings & no open issue", async () => {
     const { run, writes } = recorder([unrelated]);
     await synchronizeNightlyIssue({ findings: [], run, workflowUrl });
+
     expect(writes()).toEqual([]);
   });
 
@@ -484,6 +522,7 @@ describe("synchronizeNightlyIssue", () => {
     const { run, writes } = recorder([unrelated]);
     await synchronizeNightlyIssue({ findings: ["`a.test.ts` is slow."], run, workflowUrl });
     const [create] = writes();
+
     expect(writes()).toHaveLength(1);
     expect(create.args.slice(0, 2)).toEqual(["issue", "create"]);
     expect(create.input).toContain("<!-- mistria-nightly-report -->");
@@ -496,6 +535,7 @@ describe("synchronizeNightlyIssue", () => {
     const { run, writes } = recorder([marked]);
     await synchronizeNightlyIssue({ findings: ["`a.test.ts` is slower."], run, workflowUrl });
     const [edit] = writes();
+
     expect(writes()).toHaveLength(1);
     expect(edit.args).toEqual(["issue", "edit", "42", "--body-file", "-"]);
     expect(edit.input).toContain("<!-- mistria-nightly-report -->");
@@ -505,6 +545,7 @@ describe("synchronizeNightlyIssue", () => {
   it("closes the open issue once the findings clear", async () => {
     const { run, writes } = recorder([marked]);
     await synchronizeNightlyIssue({ findings: [], run, workflowUrl });
+
     expect(writes().map(({ args }) => args.slice(0, 3))).toEqual([
       ["issue", "comment", "42"],
       ["issue", "close", "42"],
@@ -551,6 +592,7 @@ describe("accessibility issue sync", () => {
       run,
       workflowUrl: "https://example.test/run/1",
     });
+
     expect(calls[1]?.args).toContain("create");
     expect(calls[1]?.args).toEqual(expect.arrayContaining(["--type", "Bug"]));
     expect(calls[1]?.input).toContain("route: /");
@@ -569,6 +611,7 @@ describe("accessibility issue sync", () => {
       run,
       workflowUrl: "https://example.test/run/2",
     });
+
     expect(calls[1]?.slice(0, 3)).toEqual(["issue", "comment", "42"]);
   });
 
@@ -583,6 +626,7 @@ describe("accessibility issue sync", () => {
       run,
       workflowUrl: "https://example.test/run/3",
     });
+
     expect(calls.map((args) => args[1])).toEqual(["list", "comment", "close"]);
   });
 
@@ -597,6 +641,7 @@ describe("accessibility issue sync", () => {
       run,
       workflowUrl: "https://example.test/run/4",
     });
+
     expect(calls.map((args) => args[1])).toEqual(["list"]);
   });
 
@@ -612,6 +657,7 @@ describe("accessibility issue sync", () => {
       run,
       workflowUrl: "https://example.test/run/5",
     });
+
     expect(calls.map((args) => args[1])).toEqual(["list", "create"]);
     expect(calls[1]).not.toContain("687");
   });
@@ -624,6 +670,7 @@ describe("accessibility issue sync", () => {
       run,
       workflowUrl: "run",
     });
+
     expect(run).not.toHaveBeenCalled();
   });
 

@@ -24,23 +24,31 @@ describe("mergeFromSave household policy", () => {
     userState.setBreakUpsDisabled(true);
     userState.setVillagerRelationship(BALOR, "romantic");
     userState.setVillagerRelationship(ADELINE, "proposed");
+
     expect(userState.state.progress.villagerRelationships[BALOR]).toBe("romantic");
+
     userState.setBreakUpsDisabled(false);
+
     expect(userState.state.progress.villagerRelationships[BALOR]).toBe("platonic");
     expect(userState.provenanceOf("breakUpsDisabled")?.source).toBe("manual");
     expect(userState.provenanceOf("villagerRelationships/balor")?.source).toBe("inferred");
+
     userState.setBreakUpsDisabled(true);
+
     expect(userState.state.progress.villagerRelationships[BALOR]).toBe("platonic");
   });
 
   it("corrects a prior cascade from a disabled-break-ups save", async () => {
     userState.setVillagerRelationship(BALOR, "romantic");
     userState.setVillagerRelationship(ADELINE, "married");
+
     expect(userState.state.progress.villagerRelationships[BALOR]).toBe("platonic");
+
     const result = await mergeFromSave({
       breakUpsDisabled: true,
       villagerRelationships: { [ADELINE]: "married", [BALOR]: "romantic" },
     });
+
     expect(result.conflicts).toEqual([]);
     expect(userState.state.progress.villagerRelationships[BALOR]).toBe("romantic");
     expect(userState.state.progress.breakUpsDisabled).toBe(true);

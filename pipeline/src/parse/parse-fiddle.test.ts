@@ -63,6 +63,7 @@ describe("parseFiddleFromZip", () => {
         "fiddle//items/crops.toml": "value = 1",
       }),
     );
+
     expect(parsed.data).toHaveProperty("items.crops.value", 1);
     expect(parsed.sourceFileByRootPath.get("items.crops")).toBe("/items/crops.toml");
   });
@@ -79,6 +80,7 @@ describe("parseFiddleFromZip", () => {
         Object.fromEntries(Object.entries(files).map(([path, text]) => [`fiddle/${path}`, text])),
       ),
     );
+
     expect([...zip.sourceFileByRootPath.keys()]).toEqual(["alpha.ant", "alpha.zebra", "zebra"]);
     expect(JSON.stringify(zip.data)).toBe(JSON.stringify(disk.data));
   });
@@ -136,8 +138,11 @@ describe("parseFiddleFromZip", () => {
     } catch (error) {
       thrownError = error;
     }
+
     expect(thrownError).toBeInstanceOf(Error);
+
     const message = (thrownError as Error).message;
+
     expect(message).toContain("Duplicate or colliding TOML destinations");
     expect(message).toContain('"items"');
     expect(message).toContain('"items.crops"');

@@ -71,6 +71,7 @@ describe("extractUiStrings", () => {
 
   it("throws when one id is requested with two misc_local keys", () => {
     const fiddle = makeFiddle({ misc_local: { fish: "Fish", other: "Other" } });
+
     expect(() =>
       extractUiStrings(fiddle, localizer, ["fish", { id: "fish", miscLocalKey: "other" }]),
     ).toThrow(/conflicting misc_local keys/);
@@ -78,6 +79,7 @@ describe("extractUiStrings", () => {
 
   it("throws when misc_local lacks the English string", () => {
     const fiddle = makeFiddle({ misc_local: { crops: "Crops" } });
+
     expect(() => extractUiStrings(fiddle, localizer, ["song_crystal"])).toThrow(
       /no English string for UI key "song_crystal"/,
     );

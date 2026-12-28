@@ -39,6 +39,7 @@ describe("subsection counters", () => {
     const { text } = renderToFragmentWithFeedback(MinesContent, { props: { locale: "en" } });
 
     const spellCount = Object.keys(trackerData.mines.spells).length;
+
     expect(text).toContain(`Spells ${spellCount.toString()} / ${spellCount.toString()}`);
   });
 
@@ -96,12 +97,14 @@ describe("subsection counters", () => {
     const itemName = getName("items", hiddenItem, "en");
     toolbarState.setSearchQuery(itemName);
     const unfiltered = renderToFragmentWithFeedback(MuseumContent, { props: { locale: "en" } });
+
     expect(unfiltered.text).toContain(itemName);
 
     toolbarState.registerSourceFilters("test", SOURCE_FILTERS);
     toolbarState.hideAllSourceFilters();
 
     const { text } = renderToFragmentWithFeedback(MuseumContent, { props: { locale: "en" } });
+
     expect(text).not.toContain(itemName);
   });
 
@@ -109,6 +112,7 @@ describe("subsection counters", () => {
     const spellCount = Object.keys(trackerData.mines.spells).length;
 
     const unfiltered = renderToFragmentWithFeedback(MinesContent, { props: { locale: "en" } });
+
     expect(unfiltered.text).toContain(`Spells 0 / ${spellCount.toString()}`);
 
     toolbarState.registerSourceFilters("test", SOURCE_FILTERS);
@@ -117,6 +121,7 @@ describe("subsection counters", () => {
     const total = getCategoryProgress("mines", userState.progressContext, {
       showsSource: toolbarState.showsSource,
     }).total;
+
     expect(total).toBe(getCategoryProgress("mines", userState.progressContext).total);
   });
 
@@ -150,6 +155,7 @@ describe("subsection counters", () => {
     const hiddenEntryName = getName("items", hiddenEntry.itemIds[0], "en");
     toolbarState.setSearchQuery(hiddenEntryName);
     const unfiltered = renderToFragmentWithFeedback(AlmanacContent, { props: { locale: "en" } });
+
     expect(unfiltered.text).toContain(hiddenEntryName);
 
     toolbarState.registerSourceFilters("test", SOURCE_FILTERS);

@@ -110,7 +110,7 @@ function collectVillagerRecords(
     const name = rawVillager.name as string | undefined;
     if (!name) continue;
 
-    const birthday = rawVillager.birthday as undefined | { day?: number; season?: string };
+    const birthday = rawVillager.birthday as { day?: number; season?: string } | undefined;
     if (!birthday?.season || typeof birthday.day !== "number") continue;
 
     const iconSprite = rawVillager.icon_sprite as string | undefined;

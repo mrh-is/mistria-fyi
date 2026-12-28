@@ -33,6 +33,7 @@ describe("ShelfGroups during search", () => {
     });
     const todo = within(view.getByRole("group", { name: "To do" }));
     const notNow = within(view.getByRole("group", { name: "Not now" }));
+
     expect(todo.getByRole("heading", { name: "To do" })).toBeVisible();
     expect(todo.getByText("1")).toBeVisible();
     expect(todo.getByText("Turnip")).toBeVisible();
@@ -42,7 +43,9 @@ describe("ShelfGroups during search", () => {
     await view.rerender({ items: [{ name: "Wild Berries", shelf: "notNow" }] });
 
     expect(view.queryByRole("group", { name: "To do" })).toBeNull();
+
     const onlyMatch = within(view.getByRole("group", { name: "Not now" }));
+
     expect(onlyMatch.getByRole("heading", { name: "Not now" })).toBeVisible();
     expect(onlyMatch.getByText("1")).toBeVisible();
     expect(onlyMatch.getByText("Wild Berries")).toBeVisible();

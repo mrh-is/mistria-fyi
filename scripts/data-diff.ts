@@ -16,7 +16,7 @@ import { pathToFileURL } from "node:url";
 
 export const TRACKER_DATA_PATH = "src/lib/data/tracker-data.json";
 
-type Json = boolean | Json[] | null | number | string | { [key: string]: Json };
+type Json = { [key: string]: Json } | boolean | Json[] | null | number | string;
 
 export type Change =
   | { from: Json; kind: "changed"; path: string; to: Json }

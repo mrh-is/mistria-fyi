@@ -133,6 +133,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const { run, worktree } = fixture();
     const path = worktree("done", "MERGED");
     const result = run();
+
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`would remove ${path} (done, PR MERGED)`);
     expect(existsSync(path)).toBe(true);
@@ -142,11 +143,13 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const { detachedWorktree, run } = fixture();
     const path = detachedWorktree("detached");
     const preview = run();
+
     expect(preview.status).toBe(0);
     expect(preview.stdout).toContain(`would remove ${path} (detached, reachable from origin/main)`);
     expect(existsSync(path)).toBe(true);
 
     const applied = run(["--apply"]);
+
     expect(applied.status).toBe(0);
     expect(applied.stdout).toContain(`removed ${path} (detached, reachable from origin/main)`);
     expect(existsSync(path)).toBe(false);
@@ -156,6 +159,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const { detachedWorktree, run } = fixture();
     const path = detachedWorktree("unpublished", { commitChanges: true });
     const result = run(["--apply"]);
+
     expect(result.stdout).toContain(
       `keep ${path}: detached HEAD isn't reachable from a current remote branch`,
     );
@@ -169,10 +173,12 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     gitIn(primary, "update-ref", "refs/heads/topic", head);
     gitIn(primary, "update-ref", "refs/remotes/origin/topic", head);
     gitIn(primary, "update-ref", "-d", "refs/heads/topic");
+
     expect(gitIn(primary, "branch", "--list", "topic")).toBe("");
     expect(gitIn(primary, "rev-parse", "refs/remotes/origin/topic")).toBe(head);
 
     const result = run(["--apply"]);
+
     expect(result.stdout).toContain(
       `keep ${path}: detached HEAD isn't reachable from a current remote branch`,
     );
@@ -186,6 +192,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     gitIn(primary, "remote", "set-url", "origin", join(directory, "missing-origin"));
 
     const result = run(["--apply"]);
+
     expect(result.stdout).toContain(`keep ${path}: couldn't verify current remote branches`);
     expect(existsSync(path)).toBe(true);
   });
@@ -197,6 +204,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const merged = worktree("merged", "MERGED");
     const closed = worktree("closed", "CLOSED");
     const result = run(["--apply"]);
+
     expect(result.status).toBe(0);
     expect(existsSync(merged)).toBe(false);
     expect(existsSync(closed)).toBe(false);
@@ -211,9 +219,11 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const dirty = worktree("dirty", "MERGED");
     writeFileSync(join(dirty, "notes.txt"), "draft");
     const result = run(["--apply"]);
+
     expect(result.stdout).toContain(`keep ${open}: PR OPEN`);
     expect(result.stdout).toContain(`keep ${none}: PR not found`);
     expect(result.stdout).toContain(`keep ${dirty}: uncommitted changes`);
+
     for (const path of [open, none, dirty]) expect(existsSync(path)).toBe(true);
   });
 
@@ -222,12 +232,14 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const locked = worktree("locked", "MERGED");
     gitIn(primary, "worktree", "lock", locked);
     const result = run();
+
     expect(result.stdout).toContain(`keep ${locked}: locked`);
   });
 
   it("handles a worktree path with a space", () => {
     const { directory, run, worktree } = fixture();
     const path = worktree("spaced", "MERGED", { path: join(directory, "with space") });
+
     expect(run().stdout).toContain(`would remove ${path} (spaced, PR MERGED)`);
   });
 
@@ -235,6 +247,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const { run, worktree } = fixture();
     const path = worktree("broken", "MERGED");
     const result = run(["--apply"]);
+
     expect(result.stdout).toContain(`keep ${path}: PR not found`);
     expect(existsSync(path)).toBe(true);
   });
@@ -243,6 +256,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const { run, worktree } = fixture();
     const path = worktree("here", "MERGED");
     const result = run(["--apply"], "0", path);
+
     expect(result.stdout).toContain(`keep ${path}: current worktree`);
     expect(existsSync(path)).toBe(true);
   });
@@ -263,6 +277,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     writeFileSync(join(disposable, "node_modules", "dep.js"), "");
     symlinkSync(join(primary, "file"), join(disposable, "link"));
     const result = run();
+
     expect(result.stdout).toContain(`keep ${local}: ignored local file .env`);
     expect(result.stdout).toContain(`would remove ${disposable} (disposable, PR MERGED)`);
   });
@@ -271,6 +286,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const { run, worktree } = fixture();
     const outer = worktree("outer", "MERGED");
     const inner = worktree("inner", "OPEN", { path: join(outer, ".worktrees", "inner") });
+
     expect(run(["--apply"]).stdout).toContain(`keep ${outer}: holds another worktree`);
     expect(existsSync(inner)).toBe(true);
   });
@@ -278,6 +294,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
   it("keeps recently active worktrees", () => {
     const { run, worktree } = fixture();
     const path = worktree("recent", "MERGED");
+
     expect(run(["--apply"], "120").stdout).toContain(`keep ${path}: active recently`);
     expect(existsSync(path)).toBe(true);
   });
@@ -290,6 +307,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
       new Date(),
       new Date(),
     );
+
     expect(run(["--apply"], "120").stdout).toContain(`keep ${path}: active recently`);
     expect(existsSync(path)).toBe(true);
   });
@@ -298,6 +316,7 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     const { branches, run, worktree } = fixture();
     const path = worktree("unpushed", "MERGED", { headMatches: false });
     run(["--apply"]);
+
     expect(existsSync(path)).toBe(false);
     expect(branches()).toContain("unpushed");
   });
@@ -320,13 +339,16 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     gitIn(primary, "worktree", "lock", checkedOut);
 
     expect(run([], "120").stdout).not.toContain("would delete branch");
+
     const preview = run();
+
     expect(preview.status).toBe(0);
     expect(preview.stdout).toContain("would delete branch merged (PR MERGED)");
     expect(preview.stdout).toContain("would delete branch closed (PR CLOSED)");
     expect(branches()).toContain("merged");
 
     const result = run(["--apply"]);
+
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("deleted branch merged (PR MERGED)");
     expect(result.stdout).toContain("deleted branch closed (PR CLOSED)");
@@ -376,6 +398,7 @@ exec "${git}" "$@"
     );
 
     const result = run(["--apply"]);
+
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("failed to delete branch topic");
     expect(gitIn(primary, "rev-parse", "refs/heads/topic")).toBe(newTip);
@@ -400,6 +423,7 @@ exec "${git}" "$@"
     gitIn(primary, "worktree", "remove", stale);
 
     const preview = run();
+
     expect(preview.stdout).toContain(
       "would delete branch review-alias (reachable from origin/published)",
     );
@@ -421,7 +445,9 @@ exec "${git}" "$@"
     commit(publisher, "later merged commit");
     const mergedHead = gitIn(publisher, "rev-parse", "HEAD");
     gitIn(publisher, "push", "-q", "origin", "HEAD:refs/pull/10/head", ":refs/heads/merged");
+
     expect(spawnSync("git", ["-C", primary, "cat-file", "-e", mergedHead]).status).toBe(1);
+
     const closed = worktree("closed");
     gitIn(primary, "branch", "old-closed", "closed");
     commit(closed, "later closed commit");
@@ -434,9 +460,11 @@ exec "${git}" "$@"
       join(prs, "finished"),
       `10 ${mergedHead} MERGED merged\n11 ${closedHead} CLOSED closed\n12 ${"0".repeat(40)} MERGED vanished\n`,
     );
+
     expect(gitIn(origin, "rev-parse", "refs/pull/10/head")).toBe(mergedHead);
 
     const result = run(["--apply"]);
+
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("deleted branch old-merged (contained in a merged PR)");
     expect(result.stdout).toContain("deleted branch closed-alias (matches a finished PR)");
@@ -451,6 +479,7 @@ exec "${git}" "$@"
     gitIn(primary, "config", "branch.pinned-branch.mistria-keep", "true");
 
     const result = run(["--apply"]);
+
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("keep branch pinned-branch: marked to keep");
     expect(branches()).toContain("pinned-branch");

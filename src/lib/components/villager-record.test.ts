@@ -14,6 +14,7 @@ describe("VillagerRecord SSR", () => {
     });
 
     const image = container.querySelector("img");
+
     expect(image).not.toBeNull();
     expect(image?.hasAttribute("onerror")).toBe(false);
     expect(image?.hasAttribute("onload")).toBe(false);

@@ -22,8 +22,11 @@ describe("evaluateAvailabilityCondition", () => {
   it("evaluates acquisition history & renown", () => {
     const itemId = "lilac" as ItemId;
     const acquired: AvailabilityCondition = { type: "itemAcquired", itemId };
+
     expect(evaluateAvailabilityCondition(acquired, {})).toBe("unknown");
+
     const context = { acquiredItems: new Map([[itemId, true]]), renown: 40 };
+
     expect(evaluateAvailabilityCondition(acquired, context)).toBe(true);
     expect(
       evaluateAvailabilityCondition(acquired, { acquiredItems: new Map([[itemId, false]]) }),
@@ -35,6 +38,7 @@ describe("evaluateAvailabilityCondition", () => {
   it("keeps a quest-start cutscene gate met after that quest completes", () => {
     const questId = "main_quest" as QuestId;
     const condition: AvailabilityCondition = { type: "quest", questId, state: "available" };
+
     expect(
       evaluateAvailabilityCondition(condition, { questStates: new Map([[questId, "completed"]]) }),
     ).toBe(true);
@@ -128,11 +132,13 @@ describe("evaluateAvailabilityCondition", () => {
         { type: "not", condition: { type: "dateUnlocked", dateId: "park" as DateId } },
       ],
     };
+
     expect(evaluateAvailabilityCondition(window, {})).toBe("unknown");
   });
 
   it("evaluates reached-season, upper-floor, & dating gates from supplied progress", () => {
     const reachedSummer: AvailabilityCondition = { type: "reachedSeason", season: "summer" };
+
     expect(evaluateAvailabilityCondition(reachedSummer, {})).toBe("unknown");
     expect(evaluateAvailabilityCondition(reachedSummer, { reachedSeason: "spring" })).toBe(false);
     expect(evaluateAvailabilityCondition(reachedSummer, { reachedSeason: "summer" })).toBe(true);

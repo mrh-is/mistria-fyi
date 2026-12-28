@@ -30,7 +30,7 @@ interface LiveMailbox {
   uploadCount: number;
   uploadDay: number;
 }
-type MailboxMeta = LiveMailbox | { retired: true };
+type MailboxMeta = { retired: true } | LiveMailbox;
 /**
  * The only failure kinds the relay records, as daily counts. A kind names where & how a request
  * failed, never what it carried: no request data, identifiers, tokens, or exception text.
@@ -81,11 +81,11 @@ const PAUSE_CHECK_INTERVAL = 30_000;
 const encoder = new TextEncoder();
 
 /** This isolate's last look at the kill switch; `until` is 0 when no pause was ever set. */
-let pauseCheck: undefined | { checkedAt: number; until: number };
+let pauseCheck: { checkedAt: number; until: number } | undefined;
 /** Failures this isolate hasn't sent yet, & when it last sent some. */
 const pendingFailures = new Map<FailureKind, number>();
 let lastFailureFlush = 0;
-let scheduledFailureFlush: undefined | { due: number };
+let scheduledFailureFlush: { due: number } | undefined;
 
 function json(state: RelayState, status = 200): Response {
   return Response.json({ state }, { status });

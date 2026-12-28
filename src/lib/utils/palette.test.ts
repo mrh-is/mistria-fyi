@@ -68,6 +68,7 @@ describe("z-index tokens", () => {
       "dialog",
     ];
     const values = order.map((name) => value(name));
+
     expect(values.every((number) => Number.isInteger(number))).toBe(true);
     expect(values).toEqual(values.toSorted((a, b) => a - b));
   });

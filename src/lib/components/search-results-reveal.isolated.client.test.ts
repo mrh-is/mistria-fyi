@@ -50,6 +50,7 @@ describe("SearchResults progressive reveal", () => {
   it("shows the total immediately and reveals every match over frames", async () => {
     const view = renderWithFeedback(SearchResults, { locale: "en", query: "Animal" });
     await tick();
+
     expect(view.container.querySelector(".search-results__count")).toHaveTextContent("120");
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(INITIAL_ROW_BUDGET);
     expect(view.container.querySelector("[aria-busy=true]")).not.toBeNull();
@@ -67,22 +68,29 @@ describe("SearchResults progressive reveal", () => {
     const view = renderWithFeedback(SearchResults, { locale: "en", query: "Animal" });
     await tick();
     await view.rerender({ query: "Animal 119" });
+
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(1);
     expect(view.getByText("Animal 119")).toBeInTheDocument();
+
     await view.rerender({ query: "Animal" });
     await finishReveal();
+
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(120);
   });
 
   it("starts another broad query with a screenful even after the previous reveal finishes", async () => {
     const view = renderWithFeedback(SearchResults, { locale: "en", query: "Animal" });
     await finishReveal();
+
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(120);
 
     await view.rerender({ query: "Animal " });
+
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(INITIAL_ROW_BUDGET);
     expect(view.container.querySelector("[aria-busy=true]")).not.toBeNull();
+
     await finishReveal();
+
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(120);
   });
 
@@ -91,13 +99,16 @@ describe("SearchResults progressive reveal", () => {
     await tick();
     await view.rerender({ query: "no match" });
     await finishReveal();
+
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(0);
     expect(
       view.getByText("No items found", { selector: ".search-results__empty" }),
     ).toBeInTheDocument();
     expect(view.container.querySelector("[aria-busy=true]")).toBeNull();
+
     await view.rerender({ query: "Animal" });
     await finishReveal();
+
     expect(view.container.querySelectorAll(".search-result")).toHaveLength(120);
   });
 });

@@ -45,12 +45,14 @@ describe("tracked test files", () => {
   it("drops a test file deleted from the working tree before the deletion is staged", () => {
     const cwd = repository();
     rmSync(join(cwd, "b.test.ts"));
+
     expect(trackedTestFiles(cwd)).toEqual(["a.test.ts", "src/c.test.ts"]);
   });
 
   it("drops the old path of an unstaged rename & ignores the untracked new path", () => {
     const cwd = repository();
     renameSync(join(cwd, "a.test.ts"), join(cwd, "d.test.ts"));
+
     expect(trackedTestFiles(cwd)).toEqual(["b.test.ts", "src/c.test.ts"]);
   });
 });

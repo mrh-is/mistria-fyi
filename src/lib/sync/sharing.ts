@@ -308,9 +308,9 @@ export function shareFailureCopy(failure: RelayFailure | RelayRefusal): ShareFai
 
 /** What following a code did. Anything but `applied` changed nothing on this device. */
 export type FollowOutcome =
-  | Exclude<OpenResult, { kind: "save" }>
   | { kind: "applied"; save: ReadSave }
-  | { kind: "unreadable" };
+  | { kind: "unreadable" }
+  | Exclude<OpenResult, { kind: "save" }>;
 
 /**
  * Follows a code: reads its latest save &, only if one is there & readable, starts the following

@@ -19,6 +19,7 @@ const context = {
 describe("install reminders", () => {
   it("requires an iOS browser, a lane, and no permanent dismissal", () => {
     expect(shouldNudgeInstall("lane-chosen", context)).toBe(true);
+
     for (const patch of [
       { iosBrowser: false },
       { lane: undefined },
@@ -66,6 +67,7 @@ it("fingerprints facts independently of insertion order and detects changed valu
     ["a", "1"],
     ["b", "2"],
   ]);
+
   expect(progressFingerprint(facts)).toBe(
     progressFingerprint(
       new Map([

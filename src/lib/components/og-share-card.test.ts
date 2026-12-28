@@ -8,6 +8,7 @@ describe("OgShareCard", () => {
     const { container, queries } = renderToFragment(OgShareCard, { props: { total: 5243 } });
 
     const stripe = queries.getByRole("link");
+
     expect(stripe.getAttribute("style")).toContain("--category-color: var(--color-brand-accent)");
     expect(stripe.querySelector(".category-count")?.textContent).toContain("??");
     expect(container.querySelector("[data-category-ribbon]")).toBeTruthy();

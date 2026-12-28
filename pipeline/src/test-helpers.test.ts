@@ -24,6 +24,7 @@ describe("asset test helpers", () => {
     expect(readFileSync(fixtureFile, "utf8")).toContain("Turnip");
 
     removeAssetsFixtures();
+
     expect(existsSync(assetsDir)).toBe(false);
   });
 

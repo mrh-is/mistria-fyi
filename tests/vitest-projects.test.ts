@@ -80,6 +80,7 @@ describe("Vitest projects", () => {
 
   it("run every tracked test file", () => {
     const listedFiles = new Set(listing.files.map((entry) => entry.file));
+
     expect(trackedTestFiles().filter((file) => !listedFiles.has(file))).toEqual([]);
   });
 
@@ -93,8 +94,11 @@ describe("Vitest projects", () => {
     const gatedTests = trackedTestFiles().filter(
       (file) => file.startsWith("relay/") || file.startsWith("scripts/"),
     );
+
     expect(gatedTests).toEqual(expect.arrayContaining([...alwaysRun, "relay/worker.test.ts"]));
+
     const kept = new Set(listing.gated.map(({ file }) => file));
+
     expect(
       listing.files
         .filter(({ file }) => !kept.has(file))
@@ -112,6 +116,7 @@ describe("Vitest projects", () => {
     const duplicates = [...projectsByFile]
       .filter(([, entries]) => entries.length > 1)
       .map(([file, entries]) => `${file}: ${entries.map((entry) => entry.projectName).join(", ")}`);
+
     expect(duplicates).toEqual([]);
   });
 
@@ -120,6 +125,7 @@ describe("Vitest projects", () => {
       (entry) =>
         entry.file.startsWith("pipeline/") && !["assets", "pipeline"].includes(entry.projectName),
     );
+
     expect(misplaced).toEqual([]);
   });
 });

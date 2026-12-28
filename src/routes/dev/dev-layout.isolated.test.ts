@@ -20,11 +20,13 @@ describe("dev tooling layout", () => {
     } catch (error) {
       thrown = error;
     }
+
     expect(isHttpError(thrown, 404)).toBe(true);
   });
 
   it("renders during development", () => {
     environment.dev = true;
+
     expect(() => run()).not.toThrow();
   });
 });

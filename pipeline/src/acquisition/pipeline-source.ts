@@ -2,7 +2,7 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
 /** Extraction metadata, consumed by enrichment before the public Source contract is emitted. */
-export type PipelineSource = Source & { stockGate?: VisibilityCondition };
+export type PipelineSource = { stockGate?: VisibilityCondition } & Source;
 
 /** Fail before publishing if any internal stock gate escaped enrichment. */
 export function assertNoStockGates(value: unknown): void {

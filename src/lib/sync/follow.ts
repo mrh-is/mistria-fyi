@@ -87,7 +87,7 @@ function randomBytes(length: number): Uint8Array<ArrayBuffer> {
 // The follow link
 
 /** A follow key: 32 random bytes as 43 characters of base64url. */
-export type FollowKey = string & { readonly __followKey: unique symbol };
+export type FollowKey = { readonly __followKey: unique symbol } & string;
 
 /** A relay write token: 256 random bits as 43 characters of base64url. */
 export type WriteToken = string;
@@ -348,21 +348,21 @@ export interface RelayRefusal {
 }
 
 export type CreateResult =
-  | RelayFailure
-  | RelayRefusal
   | { kind: "conflict" }
   | { kind: "created" }
-  | { kind: "retired" };
+  | { kind: "retired" }
+  | RelayFailure
+  | RelayRefusal;
 
 export type ReadResult =
-  | RelayFailure
   | { counter: number; envelope: Uint8Array<ArrayBuffer>; kind: "envelope"; version: number }
   | { kind: "absent" }
   | { kind: "empty" }
-  | { kind: "retired" };
+  | { kind: "retired" }
+  | RelayFailure;
 
 /** `refused` is a token or mailbox the relay won't retire, which retrying can't change. */
-export type RetireResult = RelayFailure | RelayRefusal | { kind: "retired" };
+export type RetireResult = { kind: "retired" } | RelayFailure | RelayRefusal;
 
 /**
  * What an upload did. `conflict` is a counter at or below the mailbox's high-water mark that isn't
@@ -370,13 +370,13 @@ export type RetireResult = RelayFailure | RelayRefusal | { kind: "retired" };
  * is a relay that no longer speaks this build's protocol, which only an update can fix.
  */
 export type UploadResult =
-  | RelayFailure
-  | RelayRefusal
   | { kind: "conflict" }
   | { kind: "retired" }
   | { kind: "stored" }
   | { kind: "too-large" }
-  | { kind: "unsupported-version" };
+  | { kind: "unsupported-version" }
+  | RelayFailure
+  | RelayRefusal;
 
 /** One sealed envelope, as it's sent & what its additional data authenticated. */
 export interface SealedEnvelope extends EnvelopeContext {
@@ -601,7 +601,7 @@ export interface SharedCode {
   token: WriteToken;
 }
 
-export type ShareResult = RelayFailure | RelayRefusal | { code: SharedCode; kind: "shared" };
+export type ShareResult = { code: SharedCode; kind: "shared" } | RelayFailure | RelayRefusal;
 
 /** How many fresh keys a share tries when a mailbox ID is already someone else's. */
 const SHARE_ATTEMPTS = 3;
@@ -634,12 +634,12 @@ export async function shareNewCode(
 }
 
 export type OpenResult =
-  | RelayFailure
   | { counter: number; kind: "save"; mailboxId: MailboxId; payload: SavePayload }
   | { kind: "empty" }
   | { kind: "invalid" }
   | { kind: "retired" }
-  | { kind: "unsupported-version"; version: number };
+  | { kind: "unsupported-version"; version: number }
+  | RelayFailure;
 
 /**
  * Reads the latest save behind a key. Only reads: opening a link spends nothing & writes nothing,

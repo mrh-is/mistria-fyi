@@ -43,8 +43,8 @@ const WEATHER_LABEL: Record<Weather, () => string> = {
 
 export type NameLookup<T> = Partial<Record<keyof T, string>>;
 
-export type BaseSegmentLookups = Pick<TrackerData, "perkTierLevels"> & {
-  biomes: (MinesBiome & { name: string })[];
+export type BaseSegmentLookups = {
+  biomes: ({ name: string } & MinesBiome)[];
   festivals: Partial<Record<string, { date: { day: number; season: Season }; name: string }>>;
   itemNames: NameLookup<TrackerData["items"]>;
   perks: Partial<Record<PerkId, { name: string; skillId: SkillId; tier: number }>>;
@@ -54,7 +54,7 @@ export type BaseSegmentLookups = Pick<TrackerData, "perkTierLevels"> & {
   spoileredStoreIds?: ReadonlySet<StoreId>;
   stores: Partial<Record<StoreId, { name: string; upgradeAction?: StoreUpgradeAction }>>;
   treasureChestTiers: Partial<Record<TreasureChestTierId, { name: string }>>;
-};
+} & Pick<TrackerData, "perkTierLevels">;
 
 /** The named biome; like {@link requireEntry}, a missing biome is a data bug and throws. */
 export function requireBiome<Biome extends { id: MinesBiomeId }>(

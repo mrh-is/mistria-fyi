@@ -1,6 +1,6 @@
 /** A farm's stable identity. Missing facts stay unknown; names never participate in identity. */
 export interface FarmIdentity {
-  creationVersion: null | { major: number; minor: number; patch: number; pre: null | string };
+  creationVersion: { major: number; minor: number; patch: number; pre: null | string } | null;
   saveNumber: null | string;
 }
 

@@ -32,38 +32,38 @@ import type {
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { BaseSegmentLookups, NameLookup } from "#lib/utils/format.js";
 
-export type SegmentLookups = BaseSegmentLookups &
-  Pick<TrackerData, "categoryVisibility"> & {
-    animalNames: NameLookup<TrackerData["animals"]>;
-    dateNames: NameLookup<TrackerData["dates"]>;
-    entityVisibility?: VisibilityCondition;
-    itemVisibility: VisibilityLookup<TrackerData["items"]>;
-    /** The locale every message & name in these lookups renders in. */
-    locale: LocaleCode;
-    locationNames: Partial<Record<string, string>>;
-    monsterNames: Partial<Record<string, string>>;
-    mountNames: NameLookup<TrackerData["mount"]["appearances"]>;
-    museumWingNames: Partial<Record<string, string>>;
-    questTypes: Partial<Record<QuestId, QuestType>>;
-    questVillagerIds: Partial<Record<QuestId, VillagerId>>;
-    recipeStations: Partial<Record<keyof TrackerData["recipes"], CraftingStationId>>;
-    /** The game's season names in the active locale (`ui` chunk). */
-    seasonNames: Record<Season, string>;
-    stationNames: Partial<Record<string, string>>;
-    storeVisibility: VisibilityLookup<TrackerData["stores"]>;
-    villagerNames: NameLookup<TrackerData["villagers"]>;
-    villagerVisibility: VisibilityLookup<TrackerData["villagers"]>;
-    waterNames: Partial<Record<string, string>>;
-  };
+export type SegmentLookups = {
+  animalNames: NameLookup<TrackerData["animals"]>;
+  dateNames: NameLookup<TrackerData["dates"]>;
+  entityVisibility?: VisibilityCondition;
+  itemVisibility: VisibilityLookup<TrackerData["items"]>;
+  /** The locale every message & name in these lookups renders in. */
+  locale: LocaleCode;
+  locationNames: Partial<Record<string, string>>;
+  monsterNames: Partial<Record<string, string>>;
+  mountNames: NameLookup<TrackerData["mount"]["appearances"]>;
+  museumWingNames: Partial<Record<string, string>>;
+  questTypes: Partial<Record<QuestId, QuestType>>;
+  questVillagerIds: Partial<Record<QuestId, VillagerId>>;
+  recipeStations: Partial<Record<keyof TrackerData["recipes"], CraftingStationId>>;
+  /** The game's season names in the active locale (`ui` chunk). */
+  seasonNames: Record<Season, string>;
+  stationNames: Partial<Record<string, string>>;
+  storeVisibility: VisibilityLookup<TrackerData["stores"]>;
+  villagerNames: NameLookup<TrackerData["villagers"]>;
+  villagerVisibility: VisibilityLookup<TrackerData["villagers"]>;
+  waterNames: Partial<Record<string, string>>;
+} & BaseSegmentLookups &
+  Pick<TrackerData, "categoryVisibility">;
 
 export type SourceSegment =
-  | string
   | {
       condition: VisibilityCondition;
       spoilered?: [SourceSegment, ...SourceSegment[]];
       unspoilered: [SourceSegment, ...SourceSegment[]];
     }
-  | { spoilered: true };
+  | { spoilered: true }
+  | string;
 
 type Segments = [SourceSegment, ...SourceSegment[]];
 type Slot = SourceSegment | SourceSegment[];
@@ -431,14 +431,14 @@ function gatedSourceLabel(label: string, condition?: VisibilityCondition): Segme
  * locale's conjunction, so the message alone decides where the qualifier sits in the sentence.
  */
 export function buildStoreQualifier(
-  source: Source & { type: "scroll_bundle" | "store"; storeId: StoreId },
+  source: { type: "scroll_bundle" | "store"; storeId: StoreId } & Source,
   lookups: SegmentLookups,
 ): SourceSegment | undefined {
   return inLocale(lookups.locale, () => formatStoreQualifier(source, lookups));
 }
 
 function formatStoreQualifier(
-  source: Source & { type: "scroll_bundle" | "store"; storeId: StoreId },
+  source: { type: "scroll_bundle" | "store"; storeId: StoreId } & Source,
   lookups: SegmentLookups,
 ): SourceSegment | undefined {
   const { locale } = lookups;
@@ -501,7 +501,7 @@ function branchLabel(clauses: StoreClause[]): string {
 }
 
 function buildCookingChallengeSegments(
-  source: Source & { type: "quest" },
+  source: { type: "quest" } & Source,
   lookups: SegmentLookups,
 ): Segments {
   const recipeName = source.challengeRecipeId
@@ -522,7 +522,7 @@ function buildCookingChallengeSegments(
 }
 
 function buildCrownQuestSegments(
-  source: Source & { type: "quest" },
+  source: { type: "quest" } & Source,
   lookups: SegmentLookups,
 ): Segments {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
@@ -542,7 +542,7 @@ function buildCrownQuestSegments(
 }
 
 function buildFetchQuestSegments(
-  source: Source & { type: "quest" },
+  source: { type: "quest" } & Source,
   lookups: SegmentLookups,
 ): Segments {
   const villagerId = lookups.questVillagerIds[source.questId];
@@ -570,7 +570,7 @@ function buildFetchQuestSegments(
 }
 
 function buildHeartQuestSegments(
-  source: Source & { type: "quest" },
+  source: { type: "quest" } & Source,
   lookups: SegmentLookups,
 ): Segments {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
@@ -607,7 +607,7 @@ function buildCutsceneLabel(cutsceneId: CutsceneSourceId, lookups: SegmentLookup
 }
 
 function buildHorseStatueSegments(
-  source: Source & { type: "horse_statue" },
+  source: { type: "horse_statue" } & Source,
   lookups: SegmentLookups,
 ): Segments {
   // A mount perk needs the mount itself; its row is hidden until that mount is revealed.
@@ -639,7 +639,7 @@ function buildLocationList(locationIds: LocationId[] | undefined, lookups: Segme
 }
 
 function buildMissionQuestSegments(
-  source: Source & { type: "quest" },
+  source: { type: "quest" } & Source,
   lookups: SegmentLookups,
 ): Segments {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
@@ -657,7 +657,7 @@ function buildMissionQuestSegments(
   return [{ condition: categoryVis, unspoilered: inner }];
 }
 
-function buildQuestSegments(source: Source & { type: "quest" }, lookups: SegmentLookups): Segments {
+function buildQuestSegments(source: { type: "quest" } & Source, lookups: SegmentLookups): Segments {
   const questType = source.questType ?? lookups.questTypes[source.questId];
   if (!questType) throw new Error(`Unknown quest type for ${source.questId}`);
 
@@ -685,7 +685,7 @@ function buildStoreName(storeId: StoreId, lookups: SegmentLookups): Segments {
 }
 
 function buildStoryQuestSegments(
-  source: Source & { type: "quest" },
+  source: { type: "quest" } & Source,
   lookups: SegmentLookups,
 ): Segments {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");

@@ -68,7 +68,9 @@ describe("perkUnlocksFor", () => {
 
   it("indexes the shipped data, with no empty entries", () => {
     const linked = [...buildPerkUnlocks(trackerData).values()];
+
     expect(linked.length).toBeGreaterThan(0);
+
     for (const unlocks of linked) {
       expect(
         unlocks.almanac.length + unlocks.cosmetics.length + unlocks.recipes.length,

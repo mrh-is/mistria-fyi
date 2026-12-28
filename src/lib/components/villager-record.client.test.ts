@@ -58,6 +58,7 @@ describe("VillagerRecord", () => {
     const absentImage = absent.container.querySelector("img");
     if (!absentImage) throw new Error("Expected Villager icon image");
     await fireEvent.error(absentImage);
+
     expect(absent.getByTestId("villager-icon-fallback")).toHaveTextContent("B");
 
     const failed = render(VillagerRecordHarness, {
@@ -68,6 +69,7 @@ describe("VillagerRecord", () => {
     const image = failed.container.querySelector("img");
     if (!image) throw new Error("Expected Villager icon image");
     await fireEvent.error(image);
+
     expect(
       failed.container.querySelector('[data-testid="villager-icon-fallback"]'),
     ).toHaveTextContent("A");
@@ -77,6 +79,7 @@ describe("VillagerRecord", () => {
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
     vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0);
     const view = render(VillagerRecordHarness, { id: balorId, name: "Balor", villager: balor });
+
     expect(view.getByTestId("villager-icon-fallback")).toHaveTextContent("B");
   });
 
@@ -100,6 +103,7 @@ describe("VillagerRecord", () => {
     expect(view.queryByRole("button", { name: /Adeline hearts/ })).not.toBeInTheDocument();
 
     await fireEvent.click(view.getByRole("button", { name: "Reveal spoiler" }));
+
     expect(view.container.querySelector("img")).not.toHaveClass("villager-silhouette");
     expect(view.container.querySelector("img")).toHaveAttribute(
       "src",
@@ -140,14 +144,17 @@ describe("VillagerRecord", () => {
     expect(view.getByRole("button", { name: "Record proposal" })).toHaveAccessibleDescription(
       /Getting engaged moves everyone else/i,
     );
+
     await fireEvent.click(view.getByRole("button", { name: "Record proposal" }));
     const marriage = await view.findByRole("button", { name: "Record marriage" });
+
     expect(view.getByText("Engaged")).toBeInTheDocument();
     expect(marriage).not.toHaveAttribute("aria-describedby");
     expect(document.activeElement).toBe(marriage);
 
     await fireEvent.click(marriage);
     const kids = await view.findByRole("button", { name: "Kids" });
+
     expect(view.getByRole("button", { name: "Child-free" })).toBeInTheDocument();
     expect(document.activeElement).toBe(kids);
 
@@ -155,6 +162,7 @@ describe("VillagerRecord", () => {
     await waitFor(() => {
       expect(view.getByText("Married · child-free")).toBeInTheDocument();
     });
+
     expect(document.activeElement).toBe(view.container.querySelector("[data-villager-record]"));
   });
 
@@ -168,7 +176,9 @@ describe("VillagerRecord", () => {
     const increment = view.getByRole("button", { name: "Increase Adeline hearts" });
 
     expect(decrement).toBeDisabled();
+
     await fireEvent.click(increment);
+
     expect(
       view.getByRole("group", { name: "Adeline relationship level, 1 of 10" }),
     ).toBeInTheDocument();
@@ -186,9 +196,11 @@ describe("VillagerRecord", () => {
       villager: adeline,
     });
     const group = view.getByRole("group", { name: /Adeline relationship level/ });
+
     expect(group).not.toHaveAttribute("aria-live");
 
     await fireEvent.click(view.getByRole("button", { name: "Increase Adeline hearts" }));
+
     expect(view.getByRole("status")).toHaveTextContent("Adeline relationship level, 1 of 10");
   });
 });

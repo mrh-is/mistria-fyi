@@ -158,18 +158,25 @@ afterEach(() => {
 describe("progress repository", () => {
   it("keeps counter-bearing write intents private", () => {
     type PublicIntent = Parameters<ReturnType<typeof createProgressRepository>["write"]>[0];
+
     expectTypeOf<PublicIntent["kind"]>().toEqualTypeOf<"staged" | "sync">();
   });
 
   it("reads & writes without window or a reactive shell", async () => {
     expect("window" in globalThis).toBe(false);
+
     const tab = openRepository(memoryStorage({ [PROGRESS_STORAGE_KEY]: blob(4) }));
     tab.repository.read();
+
     expect(tab.loaded.progress.renown).toBe(4);
+
     tab.loaded.progress.renown = 10;
     tab.repository.replace();
+
     expect(tab.stored().progress.renown).toBe(4);
+
     await tab.gate.release();
+
     expect(tab.stored().progress.renown).toBe(10);
     expect(tab.gate.state.names).toEqual([PROGRESS_WRITE_LOCK]);
     expect(tab.writes).toEqual([
@@ -179,6 +186,7 @@ describe("progress repository", () => {
 
   const rows = ["unchanged", "cleared", "readable", "unreadable", "newer"] as const;
   const modes = ["auto-save", "replace", "merge"] as const;
+
   describe.each(modes)("write table: %s", (mode) => {
     it.each(rows)("handles %s storage under the lock", async (row) => {
       vi.useFakeTimers();
@@ -229,11 +237,14 @@ describe("progress repository", () => {
       } as const;
       const [writeCount, liveRenown, storedRenown, storedFloor] = outcomes[mode][row];
       const progressWrites = tab.writes.filter((write) => write.key === PROGRESS_STORAGE_KEY);
+
       expect(progressWrites).toHaveLength(writeCount);
       expect(progressWrites.map((write) => write.held)).toEqual(
         Array.from({ length: writeCount }, () => true),
       );
+
       const stored = readProgressBlob(tab.storage.getItem(PROGRESS_STORAGE_KEY) ?? "", "repair");
+
       expect(stored.kind === "ok" ? stored.loaded.progress.renown : stored.kind).toBe(storedRenown);
       expect(stored.kind === "ok" ? stored.loaded.progress.mineFloor : undefined).toBe(storedFloor);
       expect(tab.loaded.progress.renown).toBe(liveRenown);
@@ -241,8 +252,10 @@ describe("progress repository", () => {
         row === "unreadable" ? "broken" : null,
       );
       expect(tab.storage.getItem(PROGRESS_STORAGE_KEY) === newer).toBe(row === "newer");
+
       const blocked = row === "newer" || (row === "unreadable" && mode === "auto-save");
       const failureKind = row === "newer" ? "newer-data" : "unreadable";
+
       expect(tab.repository.status()).toMatchObject({
         failureKind: blocked ? failureKind : "unavailable",
         ready: !blocked,
@@ -261,14 +274,19 @@ describe("progress repository", () => {
     await tab.save();
     tab.repository.replace();
     await tab.gate.release();
+
     // The read failed at load, so no saved progress is showing; the warning says so.
     expect(tab.repository.status()).toMatchObject({ failureKind: "load-blocked", ready: false });
     expect(tab.storage.getItem(PROGRESS_STORAGE_KEY)).toBe(initial);
+
     const reloaded = openRepository(tab.storage);
     reloaded.repository.read();
+
     expect(reloaded.loaded.progress.renown).toBe(18);
+
     const missing = openRepository();
     missing.repository.read();
+
     expect(missing.repository.status().ready).toBe(true);
   });
 
@@ -282,12 +300,17 @@ describe("progress repository", () => {
     tab.loaded.progress.renown = 2;
     tab.repository.replace();
     await tab.gate.releaseOne();
+
     expect(tab.writes).toEqual([]);
     expect(tab.stored().progress.renown).toBe(4);
+
     await tab.gate.release();
+
     expect(tab.writes.filter((write) => write.key === PROGRESS_STORAGE_KEY)).toHaveLength(1);
+
     const reloaded = openRepository(tab.storage);
     reloaded.repository.read();
+
     expect(reloaded.loaded.progress.renown).toBe(2);
   });
 
@@ -295,7 +318,9 @@ describe("progress repository", () => {
     const storage = memoryStorage({ [PROGRESS_STORAGE_KEY]: "broken" });
     const tab = openRepository(storage);
     tab.repository.read();
+
     expect(storage.getItem(QUARANTINE_STORAGE_KEY)).toBe("broken");
+
     const setItem = storage.setItem.bind(storage);
     storage.setItem = (key, value) => {
       if (key === PROGRESS_STORAGE_KEY) throw new Error("Storage full");
@@ -304,10 +329,13 @@ describe("progress repository", () => {
     tab.repository.enableAfterReplace();
     tab.repository.replace();
     await tab.gate.release();
+
     expect(storage.getItem(PROGRESS_STORAGE_KEY)).toBe("broken");
     expect(storage.getItem(QUARANTINE_STORAGE_KEY)).toBe("broken");
+
     const reloaded = openRepository(storage);
     reloaded.repository.read();
+
     expect(reloaded.repository.status()).toMatchObject({ ready: false, unreadableData: "broken" });
   });
 
@@ -318,6 +346,7 @@ describe("progress repository", () => {
     tab.storage.setItem(PROGRESS_STORAGE_KEY, "broken");
     tab.environment.write = () => false;
     await tab.gate.release();
+
     expect(tab.storage.getItem(PROGRESS_STORAGE_KEY)).toBe("broken");
     expect(tab.repository.status()).toMatchObject({ failureKind: "unreadable", ready: false });
   });
@@ -334,13 +363,16 @@ describe("progress repository", () => {
     tab.loaded.progress.museum.delete(turnip);
     tab.loaded.history.provenance.renown = { source: "manual" };
     await tab.gate.release();
+
     expect(await pending).toMatchObject({ kind: "applied" });
     expect(tab.stored().progress.renown).toBe(10);
     expect(tab.loaded.progress.renown).toBe(2);
     expect(tab.loaded.progress.museum.has(turnip)).toBe(false);
+
     await tab.save();
     const reloaded = openRepository(tab.storage);
     reloaded.repository.read();
+
     expect(reloaded.loaded.progress).toMatchObject({ mineFloor: 10, renown: 2 });
     expect(reloaded.loaded.progress.museum.has(turnip)).toBe(false);
     expect(reloaded.loaded.history.provenance.renown).toEqual({ source: "manual" });
@@ -351,15 +383,20 @@ describe("progress repository", () => {
     tab.repository.read();
     tab.loaded.progress.renown = 10;
     tab.events.dispatchEvent(new Event("pagehide"));
+
     expect(tab.stored().progress.renown).toBe(10);
     expect(tab.writes[0]?.held).toBe(false);
+
     tab.storage.setItem(PROGRESS_STORAGE_KEY, blob(20));
     tab.events.dispatchEvent(new Event("pagehide"));
+
     expect(tab.stored().progress.renown).toBe(20);
     expect(tab.loaded.progress.renown).toBe(20);
     expect(tab.writes).toHaveLength(1);
+
     tab.storage.setItem(PROGRESS_STORAGE_KEY, blob(24));
     tab.events.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+
     expect(tab.loaded.progress.renown).toBe(24);
   });
 
@@ -371,7 +408,9 @@ describe("progress repository", () => {
     tab.events.dispatchEvent(
       Object.assign(new Event("storage"), { key: PROGRESS_STORAGE_KEY, newValue: incoming }),
     );
+
     expect(tab.loaded.progress.renown).toBe(20);
+
     tab.storage.setItem(
       PREFERENCES_STORAGE_KEY,
       JSON.stringify({ everythingGrouping: "source", showSpoilers: true }),
@@ -379,11 +418,14 @@ describe("progress repository", () => {
     tab.events.dispatchEvent(
       Object.assign(new Event("storage"), { key: PREFERENCES_STORAGE_KEY, newValue: "{}" }),
     );
+
     expect(tab.live.preferences).toEqual({ everythingGrouping: "source", showSpoilers: true });
+
     tab.repository.dispose();
     tab.events.dispatchEvent(
       Object.assign(new Event("storage"), { key: PROGRESS_STORAGE_KEY, newValue: blob(24) }),
     );
+
     expect(tab.loaded.progress.renown).toBe(20);
   });
 
@@ -392,13 +434,16 @@ describe("progress repository", () => {
     tab.repository.read();
     tab.loaded.progress.renown = 10;
     tab.repository.replace();
+
     expect(tab.stored().progress.renown).toBe(10);
+
     tab.environment.locks = () => ({
       request: () => Promise.reject(new Error("Locks unavailable")),
     });
     tab.loaded.progress.renown = 12;
     tab.repository.replace();
     await Promise.resolve();
+
     expect(tab.stored().progress.renown).toBe(12);
   });
 });

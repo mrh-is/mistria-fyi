@@ -115,9 +115,11 @@ describe("app updater", () => {
 
     updated.current = true;
     await tick();
+
     expect(reload).not.toHaveBeenCalled();
 
     const cancel = linkTo("https://mistria.fyi/en/recipes");
+
     expect(cancel).not.toHaveBeenCalled();
     expect(assign).not.toHaveBeenCalled();
 
@@ -127,6 +129,7 @@ describe("app updater", () => {
     await vi.waitFor(() => {
       expect(reload).toHaveBeenCalledTimes(1);
     });
+
     expect(isReachable).toHaveBeenCalledTimes(1);
   });
 
@@ -166,6 +169,7 @@ describe("app updater", () => {
       await vi.waitFor(() => {
         expect(isReachable).toHaveBeenCalledWith();
       });
+
       expect(cancel).not.toHaveBeenCalled();
       expect(assign).not.toHaveBeenCalled();
       expect(pageReload).not.toHaveBeenCalled();
@@ -191,6 +195,7 @@ describe("app updater", () => {
     await vi.waitFor(() => {
       expect(reload).toHaveBeenCalledTimes(1);
     });
+
     expect(pageReload).not.toHaveBeenCalled();
   });
 });

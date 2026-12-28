@@ -67,11 +67,14 @@ async function sealedRead(
 describe("key derivation", () => {
   it("matches fixed HKDF-SHA-256 vectors", async () => {
     const first = await deriveFollowSecrets(KEY_0_TO_31);
+
     expect(toBase64url(first.mailboxId)).toBe("Um4iPaITziwZ-9gBeM0c6g");
     expect(hex(first.sealKey)).toBe(
       "56b4d77765eca7fb89211ed414b1bfe239307632a25352d001c4341d3e6eb785",
     );
+
     const second = await deriveFollowSecrets(KEY_ALL_FF);
+
     expect(toBase64url(second.mailboxId)).toBe("DVZHXiPWtICljJjUx7LEuA");
     expect(hex(second.sealKey)).toBe(
       "5000208291493289510367f5bc87892dd5ba7d1adc74f8d0ffdac7284bc549fe",
@@ -84,6 +87,7 @@ describe("key derivation", () => {
 
   it("makes 43-character keys & write tokens from 32 random bytes", () => {
     const key = generateFollowKey();
+
     expect(key).toMatch(/^[\w-]{43}$/);
     expect(isFollowKey(key)).toBe(true);
     expect(generateWriteToken()).toMatch(/^[\w-]{43}$/);
@@ -94,6 +98,7 @@ describe("key derivation", () => {
 describe("the envelope", () => {
   it("authenticates the version, mailbox ID, & counter in a fixed layout", async () => {
     const keys = await deriveFollowKeys(KEY_0_TO_31);
+
     expect(hex(envelopeAdditionalData(keys.mailboxIdBytes, { counter: 7, version: 1 }))).toBe(
       "0001526e223da213ce2c19fbd80178cd1cea0000000000000007",
     );
@@ -103,6 +108,7 @@ describe("the envelope", () => {
     const keys = await deriveFollowKeys(KEY_0_TO_31);
     const envelope = fromHex("000102030405060708090a0bc073b71a2e69c5accdd7d4ef49f29c3bd422f3d58c");
     const plaintext = await openEnvelope(keys, { counter: 7, version: 1 }, envelope);
+
     expect(new TextDecoder().decode(plaintext)).toBe("hello");
   });
 
@@ -111,6 +117,7 @@ describe("the envelope", () => {
     const plaintext = new TextEncoder().encode("save bytes");
     const a = await sealEnvelope(keys, { counter: 1, version: 1 }, plaintext);
     const b = await sealEnvelope(keys, { counter: 1, version: 1 }, plaintext);
+
     expect(hex(a.subarray(0, 12))).not.toBe(hex(b.subarray(0, 12)));
     expect(await openEnvelope(keys, { counter: 1, version: 1 }, a)).toEqual(plaintext);
   });
@@ -119,6 +126,7 @@ describe("the envelope", () => {
     const keys = await deriveFollowKeys(KEY_0_TO_31);
     const envelope = await sealEnvelope(keys, { counter: 1, version: 1 }, new Uint8Array([1, 2]));
     envelope[envelope.length - 1] ^= 1;
+
     await expect(openEnvelope(keys, { counter: 1, version: 1 }, envelope)).rejects.toThrow(
       EnvelopeError,
     );
@@ -130,6 +138,7 @@ describe("the envelope", () => {
     const other = await deriveFollowKeys(KEY_ALL_FF);
     // Same sealing key, another mailbox: only the additional data differs.
     const replayed = { ...keys, mailboxIdBytes: other.mailboxIdBytes };
+
     await expect(openEnvelope(replayed, { counter: 4, version: 1 }, envelope)).rejects.toThrow(
       EnvelopeError,
     );
@@ -146,6 +155,7 @@ describe("the envelope", () => {
       header: { fileName: "game-1-autosave.sav", modified: 5, playtime: 12.5 },
       save: new Uint8Array([9, 8, 7]),
     };
+
     expect(decodeSavePayload(encodeSavePayload(payload))).toEqual(payload);
     expect(() => decodeSavePayload(new Uint8Array([0, 0, 0, 9, 1]))).toThrow(EnvelopeError);
   });
@@ -191,6 +201,7 @@ describe("the relay client", () => {
     ];
     const fetcher = vi.fn(() => Promise.resolve(dequeue(responses)));
     const relay = createRelayClient("https://relay.test", fetcher);
+
     expect(await relay.create("id", "token", "challenge")).toEqual({ kind: "created" });
     expect(await relay.create("id", "token", "challenge")).toEqual({ kind: "conflict" });
     expect(await relay.create("id", "token", "challenge")).toEqual({ kind: "paused", until: 99 });
@@ -223,6 +234,7 @@ describe("the relay client", () => {
     const relay = createRelayClient("https://relay.test", () =>
       Promise.resolve(dequeue(responses)),
     );
+
     expect(await relay.read("id")).toEqual({
       counter: 4,
       envelope: new Uint8Array([1, 2, 3]),
@@ -237,6 +249,7 @@ describe("the relay client", () => {
     const envelope = new Uint8Array([1, 2, 3]);
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("{}", { status: 200 }));
     const relay = createRelayClient("https://relay.test", fetcher);
+
     expect(await relay.upload("id", "token", { counter: 7, envelope, version: 1 })).toEqual({
       kind: "stored",
     });
@@ -265,6 +278,7 @@ describe("the relay client", () => {
     const relay = createRelayClient("https://relay.test", () =>
       Promise.resolve(new Response("{}", { status })),
     );
+
     expect(
       await relay.upload("id", "token", { counter: 1, envelope: new Uint8Array(), version: 1 }),
     ).toEqual({ kind });
@@ -276,6 +290,7 @@ describe("the relay client", () => {
       const next = dequeue(responses);
       return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
     });
+
     expect(await relay.retire("id", "token")).toEqual({ kind: "retired" });
     expect(await relay.retire("id", "token")).toEqual({ kind: "unreachable" });
   });
@@ -287,6 +302,7 @@ describe("the relay client", () => {
         Promise.resolve(new Response(null, { status })),
       );
       const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
+
       expect(await relay.create("id", "token", "challenge")).toEqual({ kind: "refused" });
       expect(await relay.upload("id", "token", sealed)).toEqual({ kind: "refused" });
     },
@@ -300,6 +316,7 @@ describe("the relay client", () => {
       return Promise.reject(new DOMException("Timed out", "TimeoutError"));
     });
     const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
+
     expect(await relay.create("id", "token", "challenge")).toEqual({ kind: "unreachable" });
     expect(await relay.read("id")).toEqual({ kind: "unreachable" });
     expect(await relay.retire("id", "token")).toEqual({ kind: "unreachable" });
@@ -320,6 +337,7 @@ describe("the relay client", () => {
       return Promise.resolve(answer);
     });
     const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
+
     expect(await relay.upload("id", "token", sealed)).toEqual({ kind: "unsupported-version" });
     expect(await relay.upload("id", "token", sealed)).toEqual({ kind: "unreachable" });
   });
@@ -330,6 +348,7 @@ describe("the relay client", () => {
       const relay = createRelayClient("https://relay.test", () =>
         Promise.resolve(new Response(null, { status })),
       );
+
       expect(await relay.retire("id", "token")).toEqual({ kind: "refused" });
     },
   );
@@ -340,8 +359,11 @@ describe("sharing a code", () => {
     const create = vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "created" });
     const relay = relayStub({ create });
     const result = await shareNewCode(relay, () => Promise.resolve("challenge"));
+
     expect(result.kind).toBe("shared");
+
     if (result.kind !== "shared") return;
+
     expect(create).toHaveBeenCalledWith(
       await mailboxIdFor(result.code.key),
       result.code.token,
@@ -355,13 +377,17 @@ describe("sharing a code", () => {
       .mockResolvedValueOnce({ kind: "conflict" })
       .mockResolvedValueOnce({ kind: "created" });
     const result = await shareNewCode(relayStub({ create }), () => Promise.resolve("c"));
+
     expect(result.kind).toBe("shared");
+
     const [first, second] = create.mock.calls.map(([mailboxId]) => mailboxId);
+
     expect(first).not.toBe(second);
   });
 
   it("returns no code during the kill switch", async () => {
     const create = vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "paused", until: 5 });
+
     expect(await shareNewCode(relayStub({ create }), () => Promise.resolve("c"))).toEqual({
       kind: "paused",
       until: 5,
@@ -370,6 +396,7 @@ describe("sharing a code", () => {
 
   it("returns no code when Turnstile fails", async () => {
     const create = vi.fn<RelayClient["create"]>();
+
     expect(
       await shareNewCode(relayStub({ create }), () => Promise.reject(new Error("no"))),
     ).toEqual({ kind: "unreachable" });
@@ -384,6 +411,7 @@ describe("opening a code", () => {
       relayStub({ read: () => Promise.resolve(read) }),
       KEY_0_TO_31,
     );
+
     expect(result).toMatchObject({
       counter: 3,
       kind: "save",
@@ -398,12 +426,14 @@ describe("opening a code", () => {
       relayStub({ read: () => Promise.resolve(read) }),
       KEY_0_TO_31,
     );
+
     expect(result).toEqual({ kind: "invalid" });
   });
 
   it("passes through empty, retired, & unknown mailboxes", async () => {
     const answers: ReadResult[] = [{ kind: "empty" }, { kind: "retired" }, { kind: "absent" }];
     const relay = relayStub({ read: () => Promise.resolve(dequeue(answers)) });
+
     expect(await openFollowKey(relay, KEY_0_TO_31)).toEqual({ kind: "empty" });
     expect(await openFollowKey(relay, KEY_0_TO_31)).toEqual({ kind: "retired" });
     expect(await openFollowKey(relay, KEY_0_TO_31)).toEqual({ kind: "invalid" });
@@ -411,6 +441,7 @@ describe("opening a code", () => {
 
   it("refuses another protocol version without decrypting", async () => {
     const read = { ...(await sealedRead(KEY_0_TO_31, 1, new Uint8Array())), version: 2 };
+
     expect(
       await openFollowKey(relayStub({ read: () => Promise.resolve(read) }), KEY_0_TO_31),
     ).toEqual({ kind: "unsupported-version", version: 2 });
@@ -488,16 +519,19 @@ describe("subscribeToMailbox", () => {
     const onclose = vi.fn();
     subscribeToMailbox("box", { onclose, onpush }, "https://relay.test", Socket);
     const socket = FakeSocket.last;
+
     expect(socket?.url).toBe("wss://relay.test/v1/mailboxes/box");
 
     socket?.dispatchEvent(
       new MessageEvent("message", { data: JSON.stringify({ state: "empty" }) }),
     );
     socket?.dispatchEvent(new MessageEvent("message", { data: "not a push" }));
+
     expect(onpush.mock.calls).toEqual([[{ kind: "empty" }]]);
 
     socket?.dispatchEvent(new Event("error"));
     socket?.dispatchEvent(new Event("close"));
+
     expect(onclose).toHaveBeenCalledTimes(1);
   });
 
@@ -507,11 +541,14 @@ describe("subscribeToMailbox", () => {
     const close = subscribeToMailbox("box", { onclose, onpush }, "https://relay.test", Socket);
     const socket = FakeSocket.last;
     close();
+
     expect(socket?.closed).toBe(true);
+
     socket?.dispatchEvent(
       new MessageEvent("message", { data: JSON.stringify({ state: "empty" }) }),
     );
     socket?.dispatchEvent(new Event("close"));
+
     expect(onpush).not.toHaveBeenCalled();
     expect(onclose).not.toHaveBeenCalled();
   });
@@ -522,6 +559,7 @@ describe("subscribeToMailbox", () => {
     const Refused = (() => undefined) as unknown as typeof WebSocket;
     subscribeToMailbox("box", { onclose, onpush: vi.fn() }, "https://relay.test", Refused);
     await Promise.resolve();
+
     expect(onclose).toHaveBeenCalledTimes(1);
   });
 });
@@ -530,6 +568,7 @@ describe("reading a mailbox that misbehaves", () => {
   it("gives the read a time limit, so a hung fetch can't stall what's queued behind it", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 }));
     await createRelayClient("https://relay.test", fetcher).read("box");
+
     expect(fetcher.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -547,6 +586,7 @@ describe("reading a mailbox that misbehaves", () => {
       },
     });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response);
+
     expect(await createRelayClient("https://relay.test", fetcher).read("box")).toEqual({
       kind: "unreachable",
     });

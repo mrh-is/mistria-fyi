@@ -51,7 +51,9 @@ afterEach(() => {
 describe("retired Dates progress", () => {
   it.each([1, 2, 3])("drops version %i Dates without adding inspiration items", (version) => {
     expect(userState.restoreBackup(legacyBackup(version))).toEqual({ ok: true });
+
     const exported = exportedState();
+
     expect(exported.version).toBe(CURRENT_SERIALIZATION_VERSION);
     expect(exported.progress.almanac).toEqual(["inn_menu", "turnip"]);
     expect(exported.progress).not.toHaveProperty("dates");
@@ -59,7 +61,9 @@ describe("retired Dates progress", () => {
     expect(Object.keys(exported.progress.provenance ?? {})).not.toContain("dates/inn_meal");
     expect(Object.keys(exported.progress.resolutions ?? {})).not.toContain("dates/inn_meal");
     expect(exported.worldState).toEqual({ season: "summer", weather: "inclement" });
+
     const written = userState.exportBackup();
+
     expect(userState.restoreBackup(written)).toEqual({ ok: true });
     expect(userState.exportBackup()).toBe(written);
   });
@@ -87,6 +91,7 @@ describe("retired Dates progress", () => {
   it("still replaces local progress when restoring an old backup", () => {
     const backup = legacyBackup(3);
     userState.toggleAlmanacItem("stone" as ItemId);
+
     expect(userState.restoreBackup(backup)).toEqual({ ok: true });
     expect(exportedState().progress.almanac).toEqual(["inn_menu", "turnip"]);
   });
@@ -108,16 +113,22 @@ describe("retired Dates progress", () => {
       progress: { almanac: ["inn_menu", "turnip"] },
       version: CURRENT_SERIALIZATION_VERSION,
     });
+
     userState.setRenown(10);
+
     expect(flush).toBeDefined();
+
     flush?.();
     const written = storage.getItem(PROGRESS_STORAGE_KEY);
     if (written === null) throw new Error("Expected hydrated progress to be written");
     const stored = JSON.parse(written) as SerializedState;
+
     expect(stored.version).toBe(CURRENT_SERIALIZATION_VERSION);
     expect(stored.progress.almanac).toEqual(["inn_menu", "turnip"]);
     expect(stored.progress).not.toHaveProperty("dates");
+
     userState.loadFromStorage();
+
     expect(exportedState().progress.almanac).toEqual(["inn_menu", "turnip"]);
     expect(storage.getItem(QUARANTINE_STORAGE_KEY)).toBeNull();
   });

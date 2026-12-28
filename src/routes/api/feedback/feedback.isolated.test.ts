@@ -117,6 +117,7 @@ function consoleOutput(...spies: { mock: { calls: unknown[][] } }[]): string {
 
 function expectNoSecrets(output: string): void {
   const keyBody = testPrivateKeyPem.split("\n")[1];
+
   expect(output).not.toContain(keyBody);
   expect(output).not.toContain("-----BEGIN");
   expect(output).not.toContain(INSTALLATION_TOKEN);
@@ -225,7 +226,9 @@ const filledSaveData = (bytes: number) => ({
 async function fileIssue(payload: Record<string, unknown>): Promise<string> {
   const fetchMock = mockGitHubSuccess();
   const response = await callPost(makeRequest({ ...validPayload, ...payload }), { fetchMock });
+
   expect(response.status).toBe(200);
+
   const [, options] = getGitHubCall(fetchMock);
   return (JSON.parse(options.body as string) as { body: string }).body;
 }
@@ -245,14 +248,17 @@ describe("POST /api/feedback", () => {
         renown: 7,
       },
     });
+
     expect(fenced(body, "<summary>Save data")).toEqual({
       provenance: { renown: { source: "save" } },
       renown: 7,
     });
   });
+
   describe("fitting GitHub's issue body limit", () => {
     it("rejects unbounded selected-element extras before contacting GitHub", async () => {
       const fetchMock = mockGitHubSuccess();
+
       await expect(
         callPost(
           makeRequest({
@@ -272,6 +278,7 @@ describe("POST /api/feedback", () => {
 
     it("rejects a final oversized body even when an attachment has an unexpected scalar shape", async () => {
       const fetchMock = mockGitHubSuccess();
+
       await expect(
         callPost(
           makeRequest({
@@ -294,8 +301,11 @@ describe("POST /api/feedback", () => {
           ]),
         ),
       };
+
       expect(bytes(JSON.stringify(saveData))).toBeLessThan(50 * 1024);
+
       const body = await fileIssue({ message: "m".repeat(5000), saveData });
+
       expect(fenced(body, "<summary>Save data")).toEqual({
         provenance: {
           byField: { almanac: { save: 1110 } },
@@ -317,9 +327,12 @@ describe("POST /api/feedback", () => {
       for (const event of log.events) {
         event.unknownFields[0].ids = event.unknownFields[0].ids.map((id) => id.padEnd(50, "x"));
       }
+
       expect(bytes(JSON.stringify(log))).toBeGreaterThan(23 * 1024);
       expect(bytes(JSON.stringify(log))).toBeLessThanOrEqual(24 * 1024);
+
       const body = await fileIssue({ message: "m".repeat(5000), saveData: data, syncLog: log });
+
       expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
       expect(fenced(body, "<summary>Save data")).toEqual(data);
       expect(fenced(body, "<summary>Sync log")).toEqual(log);
@@ -333,6 +346,7 @@ describe("POST /api/feedback", () => {
           renown: 7,
         },
       });
+
       expect(body).not.toContain("4321");
       expect(fenced(body, "<summary>Save data")).toEqual({
         lastSavePlaytime: "[redacted]",
@@ -343,6 +357,7 @@ describe("POST /api/feedback", () => {
 
     it("keeps attachments pretty-printed when they fit", async () => {
       const body = await fileIssue({ saveData: { renown: 7 }, syncLog: longSyncLog(2) });
+
       expect(body).toContain('\n  "renown": 7\n');
       expect(body).toContain('\n  "appBuild": "build",\n');
       expect(body).not.toContain("left out");
@@ -350,11 +365,16 @@ describe("POST /api/feedback", () => {
 
     it("compacts before giving up any events", async () => {
       const log = longSyncLog(20);
+
       expect(bytes(JSON.stringify(log, null, 2))).toBeLessThan(MAX_BODY_BYTES);
+
       const data = filledSaveData(30_000);
       const pretty = JSON.stringify(data, null, 2).length + JSON.stringify(log, null, 2).length;
+
       expect(pretty).toBeGreaterThan(MAX_BODY_BYTES);
+
       const body = await fileIssue({ saveData: data, syncLog: log });
+
       expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
       expect(body).not.toContain("left out");
       expect(fenced(body, "<summary>Sync log")).toEqual(log);
@@ -367,17 +387,22 @@ describe("POST /api/feedback", () => {
         event.unknownFields[0].ids = event.unknownFields[0].ids.map((id) => id.padEnd(50, "x"));
       }
       const data = filledSaveData(32_000);
+
       expect(
         bytes(JSON.stringify(data)) + bytes(JSON.stringify(log)) + bytes("漢".repeat(5000)),
       ).toBeGreaterThan(MAX_BODY_BYTES);
+
       const body = await fileIssue({
         message: "漢".repeat(5000),
         saveData: data,
         syncLog: log,
       });
+
       expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
+
       const kept = fenced(body, "<summary>Sync log") as typeof log;
       const omitted = log.events.length - kept.events.length;
+
       expect(omitted).toBeGreaterThan(0);
       expect(kept.events).toEqual(log.events.slice(omitted));
       expect(body).toContain(`Older events left out to fit the issue: ${String(omitted)}`);
@@ -411,6 +436,7 @@ describe("POST /api/feedback", () => {
     await callPost(makeRequest({ ...validPayload, syncLog }), { fetchMock });
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).toContain("<summary>Sync log");
     expect(issue.body).toContain('"outcome": "unreadable"');
     expect(issue.body).toContain('"outcome": "upload-unreachable"');
@@ -425,16 +451,21 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform: mockPlatform() });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { issueUrl: string };
+
     expect(data).toEqual({ issueUrl: "PR 99 (private beta)" });
 
     const [url, options] = getGitHubCall(fetchMock);
+
     expect(url).toContain("/repos/mrh-is/mistria-fyi/issues");
+
     const body = JSON.parse(options.body as string) as {
       body: string;
       labels: string[];
       title: string;
     };
+
     expect(body.title).toBe("[Feedback] The tomato soup recipe seems wrong");
     expect(body.labels).toEqual(["user feedback"]);
     expect(new Headers(options.headers).get("User-Agent")).toBe("Mistria-Field-Guide-Feedback");
@@ -450,6 +481,7 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const body = JSON.parse(options.body as string) as { body: string };
+
     expect(body.body).toContain("\u{1F4E7} Contact email provided");
     expect(body.body).not.toContain("user@example.com");
     expect(kvPut).toHaveBeenCalledWith("99", expect.stringContaining("user@example.com"), {
@@ -472,6 +504,7 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).toContain(String.raw`cc \@octocat and \@mrh-is/maintainers`);
     expect(issue.body).toContain(String.raw`- **Name:** \@octocat`);
     expect(issue.body).not.toMatch(/(?<!\\)@/);
@@ -493,6 +526,7 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string; title: string };
+
     expect(issue.title).toBe("[Feedback] recipe: Tomato Soup");
     expect(issue.body).toContain("**Selected element**");
     expect(issue.body).toContain(String.raw`- **ID:** tomato\_soup`);
@@ -544,6 +578,7 @@ describe("POST /api/feedback", () => {
     ],
   ])("returns 400 for selected element with %s", async (_name, selectedElement) => {
     const request = makeRequest({ ...validPayload, selectedElement });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
@@ -555,6 +590,7 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).toContain("<details>");
     expect(issue.body).toContain("Save data (user-provided progress snapshot)");
     expect(issue.body).toContain('"almanac"');
@@ -568,52 +604,62 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const issue = JSON.parse(options.body as string) as { body: string };
+
     expect(issue.body).not.toContain("<details>");
   });
 
   it("returns 400 for non-object saveData", async () => {
     const request = makeRequest({ ...validPayload, saveData: "not an object" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for array saveData", async () => {
     const request = makeRequest({ ...validPayload, saveData: [1, 2, 3] });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for saveData exceeding 50 KB", async () => {
     const saveData = { big: "x".repeat(51 * 1024) };
     const request = makeRequest({ ...validPayload, saveData });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for missing message", async () => {
     const request = makeRequest({ appVersion: "1.0", gameDataVersion: "1.0" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for empty message", async () => {
     const request = makeRequest({ ...validPayload, message: "   " });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for message exceeding max length", async () => {
     const request = makeRequest({ ...validPayload, message: "x".repeat(5001) });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for missing appVersion", async () => {
     const request = makeRequest({ gameDataVersion: "1.0", message: "hi" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for missing gameDataVersion", async () => {
     const request = makeRequest({ appVersion: "1.0", message: "hi" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 for invalid email format", async () => {
     const request = makeRequest({ ...validPayload, email: "not-an-email" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
@@ -627,6 +673,7 @@ describe("POST /api/feedback", () => {
 
   it("returns 503 when GitHub API returns 401", async () => {
     const request = makeRequest(validPayload);
+
     await expect(
       callPost(request, { fetchMock: mockGitHubFailure(401), platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
@@ -634,6 +681,7 @@ describe("POST /api/feedback", () => {
 
   it("returns 503 when GitHub API returns 403", async () => {
     const request = makeRequest(validPayload);
+
     await expect(
       callPost(request, { fetchMock: mockGitHubFailure(403), platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
@@ -689,7 +737,9 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform: mockPlatform() });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBe(true);
     expect(data.issueUrl).toBe("PR 99 (private beta)");
   });
@@ -702,7 +752,9 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBe(false);
   });
 
@@ -715,7 +767,9 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBe(false);
   });
 
@@ -725,7 +779,9 @@ describe("POST /api/feedback", () => {
     const response = await callPost(request, { fetchMock, platform: mockPlatform() });
 
     expect(response.status).toBe(200);
+
     const data = (await response.json()) as { emailSaved?: boolean; issueUrl: string };
+
     expect(data.emailSaved).toBeUndefined();
   });
 
@@ -738,6 +794,7 @@ describe("POST /api/feedback", () => {
 
     const [, options] = getGitHubCall(fetchMock);
     const body = JSON.parse(options.body as string) as { title: string };
+
     expect(body.title.length).toBeLessThanOrEqual(100);
     expect(body.title).toMatch(/…$/);
     expect(body.title).toMatch(/^\[Feedback\] /);
@@ -746,12 +803,14 @@ describe("POST /api/feedback", () => {
   it("returns 400 when turnstileToken is missing", async () => {
     const { turnstileToken: _, ...payloadWithoutToken } = validPayload;
     const request = makeRequest(payloadWithoutToken);
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 403 when Turnstile verification fails", async () => {
     const fetchMock = routingFetchMock({ turnstile: turnstileFailureResponse() });
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 403,
     });
@@ -765,6 +824,7 @@ describe("POST /api/feedback", () => {
       return Promise.resolve(githubSuccessResponse());
     });
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 503,
     });
@@ -778,23 +838,28 @@ describe("POST /api/feedback", () => {
     const turnstileCall = fetchMock.mock.calls.find(
       (args: unknown[]) => typeof args[0] === "string" && args[0].includes("turnstile"),
     );
+
     expect(turnstileCall).toBeDefined();
+
     const [, turnstileOptions] = turnstileCall as [string, RequestInit];
     const body = JSON.parse(turnstileOptions.body as string) as {
       response: string;
       secret: string;
     };
+
     expect(body.response).toBe("test-turnstile-token");
     expect(body.secret).toBe("test-turnstile-secret");
   });
 
   it("returns 400 when turnstileToken is empty", async () => {
     const request = makeRequest({ ...validPayload, turnstileToken: "" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
   it("returns 400 when turnstileToken is not a string", async () => {
     const request = makeRequest({ ...validPayload, turnstileToken: 12_345 });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 
@@ -803,6 +868,7 @@ describe("POST /api/feedback", () => {
       turnstile: new Response("Internal Server Error", { status: 500 }),
     });
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 503,
     });
@@ -811,17 +877,21 @@ describe("POST /api/feedback", () => {
   it("does not call GitHub when Turnstile verification fails", async () => {
     const fetchMock = routingFetchMock({ turnstile: turnstileFailureResponse() });
     const request = makeRequest(validPayload);
+
     await expect(callPost(request, { fetchMock, platform: mockPlatform() })).rejects.toMatchObject({
       status: 403,
     });
+
     const githubCall = fetchMock.mock.calls.find(
       (args: unknown[]) => typeof args[0] === "string" && args[0].includes("github"),
     );
+
     expect(githubCall).toBeUndefined();
   });
 
   it("rejects cross-origin requests", async () => {
     const request = makeRequest(validPayload, { origin: "https://evil.com" });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 403 });
   });
 
@@ -831,6 +901,7 @@ describe("POST /api/feedback", () => {
       headers: { "Content-Type": "text/plain", Origin: "https://mistria.fyi" },
       method: "POST",
     });
+
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });
   });
 });
@@ -844,11 +915,15 @@ describe("POST /api/feedback GitHub credentials", () => {
     });
 
     expect(response.status).toBe(200);
+
     const exchangeCall = fetchMock.mock.calls.find((args: unknown[]) =>
       isExchange(String(args[0])),
     ) as [string, RequestInit] | undefined;
+
     expect(exchangeCall?.[0]).toBe("https://api.github.com/app/installations/7890/access_tokens");
+
     const [, options] = getGitHubCall(fetchMock);
+
     expect(new Headers(options.headers).get("Authorization")).toBe(`Bearer ${INSTALLATION_TOKEN}`);
   });
 
@@ -859,6 +934,7 @@ describe("POST /api/feedback GitHub credentials", () => {
     await callPost(makeRequest(validPayload), { fetchMock, platform });
 
     const [, options] = getGitHubCall(fetchMock);
+
     expect(new Headers(options.headers).get("Authorization")).toBe(`Bearer ${INSTALLATION_TOKEN}`);
   });
 
@@ -892,6 +968,7 @@ describe("POST /api/feedback GitHub credentials", () => {
     await expect(
       callPost(makeRequest(validPayload), { fetchMock, platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
+
     issueStatus = 201;
     const response = await callPost(makeRequest(validPayload), {
       fetchMock,
@@ -921,6 +998,7 @@ describe("POST /api/feedback GitHub credentials", () => {
             `GitHub credentials are not configured: missing ${name}`,
           );
           expect(countCalls(fetchMock, (url) => new URL(url).host === "api.github.com")).toBe(0);
+
           expectNoSecrets(consoleOutput(consoleError));
         },
       );
@@ -969,6 +1047,7 @@ describe("POST /api/feedback GitHub credentials", () => {
       status: 401,
     });
     expect(countCalls(fetchMock, isIssue)).toBe(0);
+
     expectNoSecrets(consoleOutput(consoleError, consoleWarn));
   });
 
@@ -1000,6 +1079,7 @@ describe("POST /api/feedback GitHub credentials", () => {
       expect.stringMatching(/^GitHub App authentication failed: .*PKCS#8/),
     );
     expect(countCalls(fetchMock, (url) => new URL(url).host === "api.github.com")).toBe(0);
+
     expectNoSecrets(consoleOutput(consoleError));
   });
 
@@ -1014,6 +1094,7 @@ describe("POST /api/feedback GitHub credentials", () => {
       callPost(makeRequest(validPayload), { fetchMock, platform: mockPlatform() }),
     ).rejects.toMatchObject({ status: 503 });
     expect(consoleError).toHaveBeenCalledWith("GitHub App token exchange request failed");
+
     expectNoSecrets(consoleOutput(consoleError));
   });
 });
@@ -1134,6 +1215,7 @@ describe("OPTIONS /api/feedback", () => {
     const response = await handleOptions({ request, url: makeUrl() } as Parameters<
       typeof handleOptions
     >[0]);
+
     expect(response.status).toBe(204);
     expect(response.headers.get("Access-Control-Allow-Methods")).toContain("POST");
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://mistria.fyi");

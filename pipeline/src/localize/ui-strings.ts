@@ -16,7 +16,7 @@ export interface UiStringExtraction {
  * `misc_local` key (an almanac category's `local_key`, or a menu title whose leading article the
  * app drops when it lists the category among others).
  */
-export type UiStringRequest = string | { id: string; miscLocalKey: string; stripArticle?: true };
+export type UiStringRequest = { id: string; miscLocalKey: string; stripArticle?: true } | string;
 
 /**
  * The game vocabulary MFG's own chrome displays (category names, seasons, quest types,

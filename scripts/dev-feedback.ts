@@ -23,7 +23,7 @@ export async function waitForFeedbackDev(
   cleanup: () => void,
   signals: SignalSource = process,
 ): Promise<number> {
-  return await new Promise((resolve) => {
+  return new Promise((resolve) => {
     let finished = false;
     const finish = (code: number): void => {
       if (finished) return;
@@ -83,7 +83,7 @@ export async function startFeedbackDev(env: NodeJS.ProcessEnv = process.env): Pr
     shell: pnpm.shell,
     stdio: "inherit",
   });
-  return await waitForFeedbackDev(child, () => {
+  return waitForFeedbackDev(child, () => {
     rmSync(path.join(repoRoot, ".dev.vars"), { force: true });
   });
 }

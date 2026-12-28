@@ -58,6 +58,7 @@ describe("extractAlmanac — real assets", () => {
     expect(log).toHaveBeenCalledWith("  Nameless items skipped (6):");
     expect(log).toHaveBeenCalledWith("    - other/misc/animal_cosmetic (missing name)");
     expect(log).toHaveBeenCalledWith("    - other/misc/stinky_stamina_potion (missing name)");
+
     log.mockRestore();
   });
 });

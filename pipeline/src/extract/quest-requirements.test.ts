@@ -33,6 +33,7 @@ describe("quest requirements", () => {
       quests,
       {},
     );
+
     expect(quests.story["example" as QuestId].startCondition).toEqual({
       type: "all",
       conditions: [
@@ -63,6 +64,7 @@ describe("quest requirements", () => {
       quests,
       {},
     );
+
     expect(quests.story["example" as QuestId]).toEqual({
       sources: [],
       startCondition: {
@@ -100,6 +102,7 @@ describe("quest requirements", () => {
       quests,
       {},
     );
+
     expect(quests.story["example" as QuestId].startCondition).toEqual({
       type: "all",
       conditions: [
@@ -133,6 +136,7 @@ describe("quest requirements", () => {
       quests,
       { setup: { phase: "available", questId: "example" as QuestId } },
     );
+
     expect(quests.story["example" as QuestId].startCondition).toEqual({
       type: "mineFloor",
       floor: 20,
@@ -158,6 +162,7 @@ describe("quest requirements", () => {
       quests,
       {},
     );
+
     expect(quests.story["example" as QuestId].startCondition).toEqual({
       type: "any",
       conditions: [
@@ -185,6 +190,7 @@ describe("quest requirements", () => {
       quests,
       {},
     );
+
     expect(quests.story["example" as QuestId]).toEqual({ sources: [] });
   });
 
@@ -200,6 +206,7 @@ describe("quest requirements", () => {
       },
       requirements: where === "named" ? { future_gate: requirements, future_predicate: {} } : {},
     });
+
     expect(() => {
       assignQuestRequirements(fiddle, quests, {});
     }).toThrow(/Unrecognized quest requirement "future_predicate".*quests/);
@@ -212,6 +219,7 @@ describe("quest requirements", () => {
         story_quests: { example: {} },
       },
     });
+
     expect(() => {
       assignQuestRequirements(fiddle, questRegistry(), {});
     }).toThrow(/Unrecognized quest requirement "has_item"/);
@@ -230,6 +238,7 @@ describe("quest requirements", () => {
       quests,
       {},
     );
+
     expect(quests.story["example" as QuestId].startCondition).toEqual({
       type: "mineFloor",
       floor: 20,

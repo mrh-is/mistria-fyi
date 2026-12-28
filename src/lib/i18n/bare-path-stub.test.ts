@@ -30,7 +30,9 @@ function landingUrl({ cookie = "", languages = [], url }: Visit): string {
     location: { hash, pathname, replace, search },
     navigator: { languages },
   });
+
   expect(replace).toHaveBeenCalledTimes(1);
+
   return String(replace.mock.calls[0]?.[0]);
 }
 
@@ -122,6 +124,7 @@ describe("renderBarePathStub", () => {
       const { head } = render(SeoHead, { props: { metadata, pathname: localizedPath } });
 
       const stubAlternates = alternates(renderBarePathStub(barePath));
+
       expect(stubAlternates).toHaveLength(LOCALE_CODES.length + 1);
       expect(stubAlternates).toContain(`x-default ${new URL(barePath, SITE_ORIGIN).href}`);
       expect(stubAlternates).toEqual(alternates(head));
@@ -132,6 +135,7 @@ describe("renderBarePathStub", () => {
     const hashes = new Set(
       BARE_PATHS.flatMap((barePath) => inlineScriptHashes(renderBarePathStub(barePath))),
     );
+
     expect(hashes.size).toBe(1);
     expect(inlineScriptHashes(renderBarePathStub("/"))).toEqual(
       inlineScriptHashes(`<script>${BARE_PATH_STUB_SCRIPT}</script>`),
@@ -143,6 +147,7 @@ describe("renderBarePathStub", () => {
     for (const locale of LOCALE_CODES) {
       expect(html).toContain(`href="/${locale}/almanac" hreflang="${locale}" lang="${locale}"`);
     }
+
     expect(renderBarePathStub("/")).toContain('href="/zh-Hans" hreflang="zh-Hans"');
   });
 });

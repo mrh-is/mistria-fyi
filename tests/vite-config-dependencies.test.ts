@@ -15,6 +15,7 @@ it("keeps generated modules out of the dev config's restart dependencies", async
     { cwd: new URL("..", import.meta.url) },
   );
   const dependencies = JSON.parse(stdout.trim()) as string[];
+
   expect(dependencies.some((file) => file.endsWith("/vite.config.ts"))).toBe(true);
   expect(dependencies.some((file) => file.endsWith("/i18n/bare-path-stub.ts"))).toBe(true);
   expect(
@@ -37,6 +38,7 @@ it("disables automatic dependency discovery only for dev SSR", async () => {
     ],
     { cwd: new URL("..", import.meta.url) },
   );
+
   expect(JSON.parse(stdout.trim())).toEqual({
     clientNoDiscovery: false,
     ssrNoDiscovery: true,

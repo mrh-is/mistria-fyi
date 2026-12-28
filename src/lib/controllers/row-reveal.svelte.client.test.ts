@@ -61,17 +61,20 @@ describe("createRowReveal", () => {
       }),
     );
     flushSync();
+
     expect(reveal?.count).toBe(INITIAL_ROW_BUDGET);
 
     runQueuedFrames();
     flushSync();
     const measuredCount = reveal?.count ?? 0;
+
     expect(reveal?.reservedHeight).toBe((total - measuredCount) * rowHeight);
 
     runQueuedFrames();
     flushSync();
 
     const count = reveal?.count ?? 0;
+
     expect(count).toBeGreaterThan(INITIAL_ROW_BUDGET);
     expect(reveal?.reservedHeight).toBe((total - count) * rowHeight);
   });
@@ -86,17 +89,21 @@ describe("createRowReveal", () => {
       }),
     );
     flushSync();
+
     expect(reveal?.count).toBe(INITIAL_ROW_BUDGET);
+
     const before = reveal?.reservedHeight;
 
     // ResizeObserver measures these rows before the next reveal frame adds more.
     reveal?.measure(INITIAL_ROW_BUDGET * 17);
     flushSync();
+
     expect(reveal?.reservedHeight).toBe(before);
 
     runQueuedFrames();
     flushSync();
     const count = reveal?.count ?? 0;
+
     expect(count).toBeGreaterThan(INITIAL_ROW_BUDGET);
     expect(reveal?.reservedHeight).toBe((total - count) * 17);
   });
@@ -111,11 +118,14 @@ describe("createRowReveal", () => {
       }),
     );
     flushSync();
+
     expect(queuedFrames).toHaveLength(1);
 
     reveal?.measure(INITIAL_ROW_BUDGET * 21);
     reveal?.measure(INITIAL_ROW_BUDGET * 23);
+
     expect(queuedFrames).toHaveLength(2);
+
     runQueuedFrames();
     flushSync();
 
@@ -130,6 +140,7 @@ describe("createRowReveal", () => {
     flushSync();
     try {
       reveal?.measure(INITIAL_ROW_BUDGET * 19);
+
       expect(queuedFrames).toHaveLength(2);
     } finally {
       cleanup();
@@ -179,6 +190,7 @@ describe("createRowReveal", () => {
     );
     flushSync();
     await nextTask();
+
     expect(queuedFrames).toHaveLength(1);
 
     runQueuedFrames();

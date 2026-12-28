@@ -32,6 +32,7 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
 it("rejects recipes that match zero or multiple station menus", () => {
   const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
   const menu = { categories: [{ sub_categories: [{ manual_order: ["widget"] }] }] };
+
   expect(() => assignRecipeStations(makeFiddle(), members)).toThrow(/widget.*none/);
   expect(() =>
     assignRecipeStations(
@@ -107,6 +108,7 @@ describe("extractRecipes", () => {
     expect(recipeIdByItemId.has("oil")).toBe(false);
 
     millFeed.manual_order.push("oil");
+
     expect(extractRecipes(fiddle).recipeIdByItemId.get("oil")).toBe("oil");
   });
 
@@ -114,6 +116,7 @@ describe("extractRecipes", () => {
     const fiddle = makeFiddle({
       items: { weapons: { swords: { dragon_forged_sword: { recipe: [], tags } } } },
     });
+
     expect(() => extractRecipes(fiddle, {})).toThrow("dragon_forged_sword.tags in items.toml");
   });
 
@@ -146,6 +149,7 @@ describe("extractRecipes", () => {
     const { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes } =
       extractRecipes(fiddle);
     const recipe = recipes["sapling_chair" as RecipeId];
+
     expect(recipe).toBeDefined();
     expect(recipeNameSources["sapling_chair" as RecipeId]).toEqual({
       englishName: "Sapling Chair",
@@ -185,6 +189,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["basic_table" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "default" }]);
     expect(recipe).not.toHaveProperty("defaultUnlocked");
   });
@@ -240,6 +245,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["sapling_chair" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "quest",
@@ -275,6 +281,7 @@ describe("extractRecipes", () => {
 
     const { recipeNameSources, recipes } = extractRecipes(fiddle);
     const recipe = recipes["vegetable_soup" as RecipeId];
+
     expect(recipe).toBeDefined();
     expect(recipe.sources).toEqual([
       { type: "quest", questId: "cooking_101", questType: "story", trigger: "completion" },
@@ -321,6 +328,7 @@ describe("extractRecipes", () => {
     });
 
     const { recipes } = extractRecipes(fiddle);
+
     expect(Object.keys(recipes)).toEqual([]);
   });
 
@@ -346,6 +354,7 @@ describe("extractRecipes", () => {
     });
 
     const { recipeMemberItems } = extractRecipes(fiddle);
+
     expect(recipeMemberItems.get("widget" as RecipeId)).toEqual(["aaa_first", "zzz_last"]);
   });
 
@@ -374,6 +383,7 @@ describe("extractRecipes", () => {
       },
       letters: { bad_letter: { items: [{ recipe_scroll: "soup" }], requirements } },
     });
+
     expect(() => extractRecipes(fiddle)).toThrow(kind);
   });
 
@@ -388,6 +398,7 @@ describe("extractRecipes", () => {
         },
       },
     });
+
     expect(() => extractRecipes(fiddle)).toThrow(/recipe-id-collision/);
   });
 
@@ -414,6 +425,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["tomato_soup" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "ship_item", triggerItemId: "tomato" }]);
   });
 
@@ -439,6 +451,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fancy_lamp" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "store", storeId: "furniture_store" }]);
   });
 
@@ -464,6 +477,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["bookshelf" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "store", storeId: "general_store" }]);
   });
 
@@ -489,6 +503,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["summer_chair" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "store",
@@ -520,6 +535,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fossil_table" as RecipeId];
+
     expect(recipe.sources).toEqual([
       { type: "museum_donation", setCount: 1, wingId: "archaeology" },
     ]);
@@ -547,6 +563,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["egg_dish" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "chicken_statue", cost: 10 }]);
   });
 
@@ -603,6 +620,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fish_stew" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "treasure_chest", tier: "bronze" }]);
   });
 
@@ -628,6 +646,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["wish_cake" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "wishing_well", cost: 500 }]);
   });
 
@@ -684,6 +703,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["festival_treat" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "festival",
@@ -722,6 +742,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["cave_stew" as RecipeId];
+
     expect(recipe.sources).toEqual([]);
   });
 
@@ -753,6 +774,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["spicy_soup" as RecipeId];
+
     expect(recipe.sources).toEqual([
       { type: "mines_chest", biomeId: "biome_1", perkId: "taste_maker" },
     ]);
@@ -786,6 +808,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["cave_shelf" as RecipeId];
+
     expect(recipe.sources).toEqual([
       { type: "mines_dig_site", biomeId: "biome_1", perkId: "natural_beauty" },
     ]);
@@ -807,6 +830,7 @@ describe("extractRecipes", () => {
     });
 
     const { recipes } = extractRecipes(fiddle);
+
     expect(recipes["ore_gold" as RecipeId]).toBeUndefined();
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining("ore_gold"));
   });
@@ -842,6 +866,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["inn_special" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "store",
@@ -883,6 +908,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["espresso" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "store",
@@ -914,6 +940,7 @@ describe("extractRecipes", () => {
       },
     });
     const { recipes } = extractRecipes(fiddle);
+
     expect(recipes["spouse_soup" as RecipeId].sources).toEqual([
       { type: "spouseGift", villagerId: "juniper" },
     ]);
@@ -945,6 +972,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["seasonal_dish" as RecipeId];
+
     expect(recipe.sources).toEqual([
       { type: "reach_day", triggerDate: { day: 15, season: "fall" } },
     ]);
@@ -977,6 +1005,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["seasonal_dish" as RecipeId];
+
     expect(recipe.sources).toEqual([
       { type: "reach_day", triggerDate: { day: 15, season: "fall" } },
       { type: "reach_day", triggerDate: { day: 16, season: "fall" } },
@@ -1007,6 +1036,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["rare_fish" as RecipeId];
+
     expect(recipe.sources).toEqual([
       { type: "treasure_chest", tier: "bronze" },
       { type: "treasure_chest", tier: "gold" },
@@ -1047,6 +1077,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["multi_source_item" as RecipeId];
+
     expect(recipe.sources[0].type).toBe("quest");
     expect(recipe.sources[1]).toEqual({ type: "store", storeId: "aaa_store" });
     expect(recipe.sources[2]).toEqual({ type: "store", storeId: "zzz_store" });
@@ -1079,6 +1110,7 @@ describe("extractRecipes", () => {
     });
 
     const { recipeNameSources } = extractRecipes(fiddle);
+
     expect(recipeNameSources["mermaid_bed" as RecipeId]).toEqual({
       englishName: "Mermaid Bed",
       itemId: "mermaid_bed_single_blue",
@@ -1094,6 +1126,7 @@ describe("extractRecipes", () => {
       ]),
     ) as never;
     const localeNames = deriveRecipeLocaleNames(recipeNameSources, itemLocaleNames);
+
     expect(localeNames.en["mermaid_bed" as RecipeId]).toBe("Mermaid Bed");
     expect(localeNames.ja["mermaid_bed" as RecipeId]).toBe("マーメイドシングルベッド");
   });
@@ -1102,6 +1135,7 @@ describe("extractRecipes", () => {
     const fiddle = makeFiddle();
 
     const { recipeIdByItemId, recipes } = extractRecipes(fiddle);
+
     expect(Object.keys(recipes)).toEqual([]);
     expect(recipeIdByItemId.size).toBe(0);
   });
@@ -1132,6 +1166,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
+
     expect(recipe.sources).toEqual([
       { type: "quest", questId: "widget_quest", questType: "fetch", trigger: "completion" },
     ]);
@@ -1160,6 +1195,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["rare_stew" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "donate_item", triggerItemId: "ancient_fossil" }]);
   });
 
@@ -1180,6 +1216,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["engagement_ring" as RecipeId];
+
     expect(recipe.sources).toEqual([{ type: "engagement" }]);
   });
 
@@ -1209,6 +1246,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "quest",
@@ -1246,6 +1284,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "quest",
@@ -1289,6 +1328,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "quest",
@@ -1330,6 +1370,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "quest",
@@ -1392,6 +1433,7 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["general_dish" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "store",
@@ -1442,6 +1484,7 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["deep_woods_dish" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "store",
@@ -1483,6 +1526,7 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["dated_dish" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "store",
@@ -1541,6 +1585,7 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["void_chair" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "scroll_bundle",
@@ -1611,6 +1656,7 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["espresso" as RecipeId];
+
     expect(recipe.sources).toEqual([
       {
         type: "store",

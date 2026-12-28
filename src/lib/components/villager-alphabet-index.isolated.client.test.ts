@@ -29,6 +29,7 @@ describe("VillagerAlphabetIndex", () => {
       "B",
       "Z",
     ]);
+
     const letterA = view.getByRole("button", { name: "Jump to A, first villager record" });
     await fireEvent.click(letterA);
 
@@ -61,6 +62,7 @@ describe("VillagerAlphabetIndex", () => {
     const view = render(VillagerAlphabetIndexHarness, { entries });
 
     await fireEvent.click(view.getByRole("button", { name: "Jump to B, first villager record" }));
+
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "center" });
   });
 
@@ -78,23 +80,29 @@ describe("VillagerAlphabetIndex", () => {
     });
 
     await fireEvent.pointerMove(index, { clientX: 10, clientY: 10, pointerId: 1 });
+
     expect(scrollIntoView).not.toHaveBeenCalled();
 
     await fireEvent.pointerDown(letterA, { pointerId: 1 });
+
     expect(document.activeElement).toBe(view.container.querySelector("#villager-adeline"));
     expect(letterA).toHaveAttribute("data-scrub-target", "true");
+
     await fireEvent.pointerMove(index, { clientX: 10, clientY: 10, pointerId: 1 });
+
     expect(document.activeElement).toBe(view.container.querySelector("#villager-zara"));
     expect(letterA).toHaveAttribute("data-scrub-target", "false");
     expect(letterZ).toHaveAttribute("data-scrub-target", "true");
 
     await fireEvent.pointerUp(index, { pointerId: 1 });
     await fireEvent.click(letterA, { detail: 1 });
+
     expect(document.activeElement).toBe(view.container.querySelector("#villager-zara"));
     expect(letterZ).toHaveAttribute("data-scrub-target", "false");
 
     elementFromPoint.mockReturnValue(letterA);
     await fireEvent.pointerMove(index, { clientX: 10, clientY: 10, pointerId: 1 });
+
     expect(document.activeElement).toBe(view.container.querySelector("#villager-zara"));
   });
 });

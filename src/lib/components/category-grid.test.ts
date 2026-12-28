@@ -50,6 +50,7 @@ describe("CategoryGrid", () => {
     const names = queries
       .getAllByRole("link")
       .map((link) => link.querySelector(".category-name")?.textContent);
+
     expect(names.indexOf("Almanac")).toBeGreaterThanOrEqual(0);
     expect(names.indexOf("Almanac")).toBeLessThan(names.indexOf("Animals"));
     expect(names.indexOf("Skills")).toBeLessThan(names.indexOf("Villagers"));
@@ -67,6 +68,7 @@ describe("CategoryGrid", () => {
 
     const list = queries.getByRole("list", { name: "Not now categories" });
     const stripe = list.querySelector("[data-category-stripe]");
+
     expect(stripe?.classList.contains("category-stripe--quiet")).toBe(true);
     expect(queries.queryByRole("button", { expanded: false })).toBeNull();
   });

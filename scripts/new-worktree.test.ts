@@ -81,6 +81,7 @@ describe("new-worktree starting branch", () => {
     writeFileSync(join(checkout, ".gitignore"), ".worktrees/\nlocal-edit\n");
     const latest = advance(upstream);
     const result = create(checkout, "123-test");
+
     expect(result.status, result.stderr).toBe(0);
     expect(git(join(checkout, ".worktrees/123-test"), "rev-parse", "HEAD")).toBe(latest);
     expect(git(checkout, "rev-parse", "HEAD")).toBe(oldHead);
@@ -95,12 +96,14 @@ describe("new-worktree starting branch", () => {
     const latest = advance(upstream);
     git(checkout, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
     const result = create(checkout, "124-test", "release/test");
+
     expect(result.status, result.stderr).toBe(0);
     expect(git(join(checkout, ".worktrees/124-test"), "rev-parse", "HEAD")).toBe(latest);
   });
 
   it("fails before creating a branch when the starting branch cannot be fetched", () => {
     const { checkout } = fixture();
+
     expect(create(checkout, "125-test", "missing").status).not.toBe(0);
     expect(git(checkout, "branch", "--list", "125-test")).toBe("");
     expect(git(checkout, "worktree", "list", "--porcelain")).not.toContain("125-test");
@@ -109,6 +112,7 @@ describe("new-worktree starting branch", () => {
   it("removes the worktree & branch when setup fails", () => {
     const { checkout } = fixture(3);
     const result = create(checkout, "126-test");
+
     expect(result.status).toBe(3);
     expect(existsSync(join(checkout, ".worktrees/126-test"))).toBe(false);
     expect(git(checkout, "branch", "--list", "126-test")).toBe("");

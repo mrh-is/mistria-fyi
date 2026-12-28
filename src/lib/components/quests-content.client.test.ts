@@ -14,19 +14,23 @@ it("labels the matching shelf without the unfiltered section's shelf heading", a
   userState.setSeason("summer");
   const view = renderWithFeedback(QuestsContent, { locale: "en" });
   await tick();
+
   expect(view.getByRole("heading", { level: 2, name: "To do" })).toBeVisible();
 
   toolbarState.setSearchQuery("Berries");
   await tick();
 
   expect(view.getByRole("heading", { name: "Fetch quests" })).toBeVisible();
+
   const matches = within(view.getByRole("group", { name: "Not now" }));
+
   expect(matches.getByRole("heading", { level: 3, name: "Not now" })).toBeVisible();
   expect(matches.getAllByRole("button", { name: "Check Wild Berries" })).toHaveLength(3);
   expect(view.queryByRole("heading", { name: "To do" })).toBeNull();
 
   toolbarState.setSearchQuery("");
   await tick();
+
   expect(view.getByRole("heading", { level: 2, name: "To do" })).toBeVisible();
 });
 
@@ -56,6 +60,7 @@ describe("QuestsContent empty sections", () => {
     await tick();
 
     expect(view.container.querySelector("[data-tracker-empty]")).toBeNull();
+
     const storyButton = view.getByRole("button", { name: /^Story Quests,/i });
     await fireEvent.click(storyButton);
     const story = storyButton.closest("section, .section");
@@ -64,6 +69,7 @@ describe("QuestsContent empty sections", () => {
     await waitFor(() => {
       expect(story.querySelectorAll("[data-tracker-row]")).toHaveLength(9);
     });
+
     expect(story.querySelector("[data-tracker-empty]")).toBeNull();
 
     const pageFold = view.getByRole("heading", { level: 2, name: "Completed" });
@@ -79,24 +85,28 @@ describe("QuestsContent empty sections", () => {
         recordKeys(trackerData.quests.crown).length,
       );
     });
+
     expect(crown.querySelector("[data-tracker-empty]")).toBeNull();
   });
 
   it("takes a section off the page while filters hide all its sources", async () => {
     const view = renderWithFeedback(QuestsContent, { locale: "en" });
     await tick();
+
     expect(
       view.getByRole("button", { name: (name) => name.startsWith("Fetch quests") }),
     ).toBeInTheDocument();
 
     toolbarState.hideAllSourceFilters();
     await tick();
+
     expect(
       view.queryByRole("button", { name: (name) => name.startsWith("Fetch quests") }),
     ).toBeNull();
 
     toolbarState.resetSourceFilters();
     await tick();
+
     expect(
       view.getByRole("button", { name: (name) => name.startsWith("Fetch quests") }),
     ).toBeInTheDocument();

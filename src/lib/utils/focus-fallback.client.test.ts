@@ -25,6 +25,7 @@ it("gives focus back to an element that moved & lost it", async () => {
   const restore = captureFocusFallback();
   row.blur();
   await restore();
+
   expect(document.activeElement).toBe(row);
 });
 
@@ -32,6 +33,7 @@ it("moves focus to the next trigger when the focused element leaves the page", a
   const restore = captureFocusFallback();
   row.remove();
   await restore();
+
   expect(document.activeElement).toBe(after);
 });
 
@@ -40,6 +42,7 @@ it("skips triggers that are hidden & falls back to the closest earlier one", asy
   row.hidden = true;
   after.hidden = true;
   await restore();
+
   expect(document.activeElement).toBe(before);
 });
 
@@ -48,5 +51,6 @@ it("leaves focus alone when something else took it", async () => {
   before.focus();
   row.remove();
   await restore();
+
   expect(document.activeElement).toBe(before);
 });

@@ -44,6 +44,7 @@ describe("extractQuests", () => {
     });
 
     const { localeNames, quests } = extractQuests(fiddle, localizer);
+
     expect(quests).toEqual({
       ...emptyQuests,
       fetch: {
@@ -195,6 +196,7 @@ describe("extractQuests", () => {
     const recipeIdByItemId = new Map([["some_dish", "some_dish" as RecipeId]]);
 
     const result = extractQuests(fiddle, localizer, recipeIdByItemId);
+
     expect(result.quests.cooking["qty_challenge" as QuestId]).toMatchObject({
       recipeId: "some_dish",
     });

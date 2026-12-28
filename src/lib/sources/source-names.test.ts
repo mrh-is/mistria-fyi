@@ -22,6 +22,7 @@ describe("game-data tables", () => {
       const monsters = buildMonsterNames(locale);
 
       expect(Object.keys(monsters).length).toBeGreaterThan(0);
+
       for (const name of Object.values(monsters)) expect(name).not.toBe("");
     }
   });

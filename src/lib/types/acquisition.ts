@@ -8,21 +8,21 @@ import type { SourcedEntity } from "./tracker-data.js";
 export type ActivityId = string & v.Brand<"ActivityId">;
 /** Recursive edges require an explicit annotation; the schema owns all leaf payloads. */
 export type AvailabilityCondition =
-  | v.InferOutput<typeof AvailabilityLeafSchema>
   | { type: "all"; conditions: NonEmptyArray<AvailabilityCondition> }
   | { type: "any"; conditions: NonEmptyArray<AvailabilityCondition> }
-  | { type: "not"; condition: AvailabilityCondition };
+  | { type: "not"; condition: AvailabilityCondition }
+  | v.InferOutput<typeof AvailabilityLeafSchema>;
 /** Reviewed cutscenes with no native player-facing name. */
 export const CUTSCENE_SOURCE_IDS = ["elsie_dating_tutorial", "great_bird_0"] as const;
 export type CutsceneSourceId = (typeof CUTSCENE_SOURCE_IDS)[number];
 export const DATE_INSPIRATION_DROP_ACTIVITIES = ["dig_site", "fish", "mines_chest"] as const;
 export type JsonValue =
+  | { [key: string]: JsonValue }
   | boolean
   | JsonValue[]
   | null
   | number
-  | string
-  | { [key: string]: JsonValue };
+  | string;
 export type LocationId = string & v.Brand<"LocationId">;
 export type MonsterId = string & v.Brand<"MonsterId">;
 export type Source = v.InferOutput<typeof SourceSchema>;

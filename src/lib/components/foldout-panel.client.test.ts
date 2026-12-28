@@ -14,10 +14,12 @@ describe("FoldoutPanel", () => {
     const onClose = renderPanel();
 
     const dialog = screen.getByRole("dialog", { name: "Harness" });
+
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveAttribute("id", "harness-panel");
 
     await fireEvent.click(within(dialog).getByRole("button", { name: "Close Harness" }));
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -37,9 +39,11 @@ describe("FoldoutPanel", () => {
 
     last.focus();
     await fireEvent.keyDown(document, { key: "Tab" });
+
     expect(headerAction).toHaveFocus();
 
     await fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+
     expect(last).toHaveFocus();
   });
 
@@ -49,10 +53,12 @@ describe("FoldoutPanel", () => {
 
     screen.getByRole("button", { name: "Outside after" }).focus();
     await fireEvent.keyDown(document, { key: "Tab" });
+
     expect(within(dialog).getByRole("button", { name: "Close Harness" })).toHaveFocus();
 
     screen.getByRole("button", { name: "Outside before" }).focus();
     await fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+
     expect(within(dialog).getByRole("button", { name: "Last" })).toHaveFocus();
   });
 
@@ -65,9 +71,11 @@ describe("FoldoutPanel", () => {
     const last = screen.getByRole("button", { name: "Last" });
     last.focus();
     await fireEvent.keyDown(document, { key: "Tab" });
+
     expect(last).toHaveFocus();
 
     await fireEvent.keyDown(document, { key: "Escape" });
+
     expect(onClose).not.toHaveBeenCalled();
   });
 });

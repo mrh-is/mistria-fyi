@@ -84,20 +84,24 @@ it("scans a follow link once and releases the camera", async () => {
   camera.readFrame.mockResolvedValue("https://mistria.fyi/en/sync#follow-link");
 
   const scanner = await startQrCamera(video, overlay, onResult);
+
   expect(getUserMedia).toHaveBeenCalledWith({
     video: { facingMode: "environment", height: { ideal: 1080 }, width: { ideal: 1920 } },
   });
   expect(camera.frame).toBeTypeOf("function");
+
   camera.frame?.();
   await vi.waitFor(() => {
     expect(onResult).toHaveBeenCalledTimes(1);
   });
   camera.frame?.();
+
   expect(onResult).toHaveBeenCalledWith("https://mistria.fyi/en/sync#follow-link");
   expect(camera.readFrame).toHaveBeenCalledExactlyOnceWith(expect.anything(), true);
 
   scanner.stop();
   scanner.destroy();
+
   expect(camera.cancel).toHaveBeenCalledTimes(1);
   expect(camera.stop).toHaveBeenCalledTimes(1);
   expect(camera.clear).toHaveBeenCalledTimes(1);

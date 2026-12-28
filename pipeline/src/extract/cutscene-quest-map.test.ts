@@ -21,6 +21,7 @@ describe("buildCutsceneQuestMap", () => {
     vi.spyOn(console, "log").mockImplementation(vi.fn());
     vi.spyOn(console, "warn").mockImplementation(vi.fn());
   });
+
   afterEach(() => vi.restoreAllMocks());
 
   it("rejects the former nested cutscene shape", () => {
@@ -36,6 +37,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.my_cutscene).toEqual({
       phase: "available",
       questId: "some_quest",
@@ -53,6 +55,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.find_the_weathervane_setup).toEqual({
       phase: "available",
       questId: "find_the_weathervane",
@@ -66,6 +69,7 @@ describe("buildCutsceneQuestMap", () => {
         setup: { quest_to_progress: "earlier_quest" },
       },
     });
+
     expect(buildCutsceneQuestMap(fiddle).setup).toEqual({
       phase: "completed",
       questId: "earlier_quest",
@@ -82,6 +86,7 @@ describe("buildCutsceneQuestMap", () => {
         setup: {},
       },
     });
+
     expect(buildCutsceneQuestMap(fiddle).setup).toBeUndefined();
   });
 
@@ -93,6 +98,7 @@ describe("buildCutsceneQuestMap", () => {
         setup: {},
       },
     });
+
     expect(() => buildCutsceneQuestMap(fiddle)).toThrow(
       'Setup cutscene "setup" gates both "first_quest" and "second_quest"',
     );
@@ -108,6 +114,7 @@ describe("buildCutsceneQuestMap", () => {
         },
       },
     });
+
     expect(() => buildCutsceneQuestMap(fiddle)).toThrow(
       'Setup cutscene "destroy_vines_eastern_road" starts "later_quest" but has a reviewed',
     );
@@ -120,6 +127,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.repair_the_inn_pt_2).toEqual({
       phase: "completed",
       questId: "repair_the_inn",
@@ -137,6 +145,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.quest_start_scene).toEqual({
       phase: "available",
       questId: "some_quest",
@@ -155,6 +164,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.repair_the_general_store_pt_2).toEqual({
       phase: "completed",
       questId: "repair_the_general_store",
@@ -168,6 +178,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.priestess_quarters_pt_2).toEqual({
       phase: "completed",
       questId: "find_the_magic_key",
@@ -183,6 +194,7 @@ describe("buildCutsceneQuestMap", () => {
       quests: {},
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.the_unusual_tree_pt_1).toBeUndefined();
     expect(map.the_unusual_tree_pt_2).toBeUndefined();
   });
@@ -199,6 +211,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.dragon_tablet_pt_2).toEqual({
       phase: "completed",
       questId: "the_dragonsworn_tablet",
@@ -213,6 +226,7 @@ describe("buildCutsceneQuestMap", () => {
         },
       },
     });
+
     expect(buildCutsceneQuestMap(fiddle).translating_the_fire_tablet).toEqual({
       phase: "available",
       questId: "procuring_the_sealing_scroll",
@@ -225,6 +239,7 @@ describe("buildCutsceneQuestMap", () => {
     ["a non-string quest_to_progress", { quest_to_progress: ["a"] }, "Expected string"],
   ])("rejects %s", (_label, cutscene, message) => {
     const fiddle = makeCutsceneFiddle({ cutscenes: { bad_scene: cutscene } });
+
     expect(() => buildCutsceneQuestMap(fiddle)).toThrow(message);
   });
 
@@ -242,6 +257,7 @@ describe("buildCutsceneQuestMap", () => {
       },
     });
     const map = buildCutsceneQuestMap(fiddle);
+
     expect(map.break_water_seal).toEqual({ phase: "completed", questId: "the_water_tablet" });
     expect(Object.values(map).map(({ questId }) => questId)).not.toContain("find_the_magic_key");
   });
@@ -260,6 +276,7 @@ describe("buildCutsceneQuestMap", () => {
         void: { cutscene: "break_ruins_seal_pt_2", quest: "creating_the_void_mass", stage: 0 },
       },
     });
+
     expect(buildCutsceneQuestMap(fiddle).break_ruins_seal_pt_2).toEqual({
       phase: "available",
       questId: "breaking_the_ruins_seal",
@@ -277,6 +294,7 @@ describe("buildCutsceneQuestMap", () => {
       quests: { story_quests: { the_water_tablet: { stages: [{}, {}] } } },
       seals: { water: { cutscene: "break_water_seal", ...seal } },
     });
+
     expect(() => buildCutsceneQuestMap(fiddle)).toThrow(message);
   });
 });

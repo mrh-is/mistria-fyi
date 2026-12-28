@@ -9,6 +9,7 @@ const wishingWell: Source = { type: "wishing_well", cost: 100 };
 describe("requireSources", () => {
   it("returns a non-empty source list unchanged", () => {
     const sources: Source[] = [wishingWell];
+
     expect(requireSources("items.turnip", sources)).toBe(sources);
   });
 
@@ -27,6 +28,7 @@ describe("finalizeSources", () => {
       ["a_hat", { slot: "head", sources: [{ type: "default" } as Source] }],
     ]);
     const finalized = finalizeSources("cosmetics", drafts);
+
     expect(finalized).toEqual(drafts);
     expect(Object.keys(finalized)).toEqual(["b_hat", "a_hat"]);
   });

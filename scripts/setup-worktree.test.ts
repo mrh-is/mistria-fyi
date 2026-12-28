@@ -9,6 +9,7 @@ import { planInstall, planLinks } from "./setup-worktree.js";
 
 const script = fileURLToPath(new URL("setup-worktree.ts", import.meta.url));
 const directories: string[] = [];
+
 afterEach(() => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
@@ -78,6 +79,7 @@ describe("planInstall", () => {
       npm_config_store_dir: "/private/tmp/legacy-pnpm-store",
       pnpm_config_store_dir: "/private/tmp/custom-pnpm-store",
     });
+
     expect(plan.env.pnpm_config_store_dir).toBe("/private/tmp/custom-pnpm-store");
     expect(plan.env).not.toHaveProperty("npm_config_store_dir");
   });
@@ -173,6 +175,7 @@ describe("setup-worktree", () => {
     () => {
       const { log, run, worktree } = fixture();
       const result = run({ CODEX_THREAD_ID: "fixture", pnpm_config_store_dir: "" });
+
       expect(result.status).toBe(1);
       expect(result.stderr).toMatch(/^error: pnpm_config_store_dir is unset\./);
       expect(result.stderr.trim().split("\n")).toHaveLength(1);
@@ -185,6 +188,7 @@ describe("setup-worktree", () => {
   it("links shared inputs readably, then installs & prepares", () => {
     const { log, main, run, worktree } = fixture();
     const result = run();
+
     expect(result.status, result.stderr).toBe(0);
     expect(result.stderr).toBe("");
     expect(readFileSync(join(worktree, "pipeline/input/assets/misc.toml"), "utf8")).toBe(
@@ -235,18 +239,24 @@ describe("setup-worktree", () => {
 
   it("skips already-linked entries on a rerun", () => {
     const { run } = fixture();
+
     expect(run().status).toBe(0);
+
     const rerun = run();
+
     expect(rerun.status, rerun.stderr).toBe(0);
   });
 
   it("leaves the main checkout's inputs intact when the worktree is force-removed", () => {
     const { main, run, worktree } = fixture();
+
     expect(run().status).toBe(0);
+
     git(main, "worktree", "remove", "--force", worktree);
     // Git for Windows unregisters the worktree but leaves junctions behind; Node removes the
     // junction itself rather than following it.
     rmSync(worktree, { force: true, recursive: true });
+
     expect(existsSync(worktree)).toBe(false);
     expect(readFileSync(join(main, "pipeline/input/assets/misc.toml"), "utf8")).toBe(
       "version = 1\n",
@@ -256,6 +266,7 @@ describe("setup-worktree", () => {
 
   it.each(["install", "run prepare"])("exits nonzero when %s fails", (step) => {
     const { log, run } = fixture();
+
     expect(run({ FAKE_PNPM_FAIL: step }).status).toBe(1);
     expect(readFileSync(log, "utf8").startsWith("install --frozen-lockfile\n")).toBe(true);
   });
@@ -266,6 +277,7 @@ describe("setup-worktree", () => {
       cwd: worktree,
       encoding: "utf8",
     });
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("setup takes no arguments");
     expect(existsSync(log)).toBe(false);
@@ -274,6 +286,7 @@ describe("setup-worktree", () => {
   it("refuses to run in the main checkout", () => {
     const { main } = fixture();
     const result = spawnSync(process.execPath, [script], { cwd: main, encoding: "utf8" });
+
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("is the main checkout");
   });

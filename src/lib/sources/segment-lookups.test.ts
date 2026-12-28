@@ -64,6 +64,7 @@ describe("buildBaseSegmentLookups", () => {
   // must fail here, not at render time.
   it.each(LOCALE_CODES)("names every ID the generated sources reference in %s", (locale) => {
     const sources = collectSources(trackerData);
+
     expect(sources.length).toBeGreaterThan(0);
 
     const lookups = buildBaseSegmentLookups(new Set(), locale);

@@ -5,8 +5,11 @@ import { mapNonEmpty, recordEntries } from "./record.js";
 describe("mapNonEmpty", () => {
   it("maps every element in order, keeping the result non-empty", () => {
     const doubled = mapNonEmpty([1, 2, 3], (n, index) => n * 2 + index);
+
     expect(doubled).toEqual([2, 5, 8]);
+
     const [first] = doubled;
+
     expect(first).toBe(2);
   });
 });
@@ -21,6 +24,7 @@ describe("recordEntries", () => {
 
   it("skips entries whose value is undefined", () => {
     const record: Partial<Record<"a" | "b", number>> = { a: 1, b: undefined };
+
     expect(recordEntries(record)).toEqual([["a", 1]]);
   });
 

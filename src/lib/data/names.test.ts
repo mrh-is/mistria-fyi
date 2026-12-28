@@ -47,6 +47,7 @@ describe("getName", () => {
         expect(getName("skills", id, locale).length, `skills/${id}/${locale}`).toBeGreaterThan(0);
       }
     }
+
     expect("name" in trackerData.skills[farming]).toBe(false);
   });
 
@@ -64,6 +65,7 @@ describe("getName", () => {
     expect(getName("recipes", "vegetable_soup" as RecipeId, "ja").length).toBeGreaterThan(0);
 
     const [petSkinId] = recordKeys(trackerData.pets.skins);
+
     expect(getName("pets/skins", petSkinId, "ja")).not.toMatch(/^Pet Skin:/i);
     expect("name" in trackerData.items[turnip]).toBe(false);
     expect("name" in trackerData.recipes["vegetable_soup" as RecipeId]).toBe(false);
@@ -74,6 +76,7 @@ describe("getName", () => {
   // the pipeline never emits.
   it("throws rather than inventing a name for an unknown ID", () => {
     const missingVillagerId = "not_a_real_villager" as VillagerId;
+
     expect(() => getName("villagers", missingVillagerId, "ja")).toThrow(/No "villagers" name/);
     expect(() => getName("villagers", missingVillagerId, "en")).toThrow(/in locale "en"/);
   });
@@ -126,6 +129,7 @@ describe("getName", () => {
 describe("getNameTable", () => {
   it("merges the English chunk under the requested locale", () => {
     const table = getNameTable("villagers", "ja");
+
     expect(Object.keys(table).toSorted()).toStrictEqual(
       [...recordKeys(trackerData.villagers)].toSorted(),
     );

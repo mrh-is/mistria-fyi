@@ -15,6 +15,7 @@ describe("PageHeader", () => {
     });
 
     const header = container.querySelector("header");
+
     expect(header?.dataset.pageHeader).toBe("category");
     expect(header?.getAttribute("style")).toContain("--category-progress-percent: 35%");
     expect(queries.getByRole("heading", { level: 1, name: "Almanac" })).toBeTruthy();
@@ -28,6 +29,7 @@ describe("PageHeader", () => {
     const { container, queries } = renderToFragment(PageHeader, { props: { title: "Settings" } });
 
     const header = container.querySelector("header");
+
     expect(header?.dataset.pageHeader).toBe("generic");
     expect(header?.getAttribute("style")).toBeNull();
     expect(queries.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
@@ -44,6 +46,7 @@ describe("PageHeader", () => {
     });
 
     const header = container.querySelector("header");
+
     expect(header?.classList.contains("page-header--complete")).toBe(true);
     expect(header?.getAttribute("style")).toContain("--category-progress-percent: 100%");
   });

@@ -117,6 +117,7 @@ describe("persistence lifecycle", () => {
     expect(storage.getItem("mistria-fyi:progress")).toBe(stored);
 
     userState.loadFromStorage();
+
     expect(userState.state.progress.renown).toBe(25);
   });
 
@@ -135,6 +136,7 @@ describe("persistence lifecycle", () => {
     userState.loadFromStorage();
     userState.setEverythingGrouping("source");
     await vi.runAllTimersAsync();
+
     expect(JSON.parse(storage.getItem("mistria-fyi:preferences") ?? "null")).toEqual({
       everythingGrouping: "source",
       showSpoilers: true,
@@ -165,7 +167,9 @@ describe("persistence lifecycle", () => {
 
     expect(userState.state.everythingGrouping).toBe("source");
     expect(userState.state.showSpoilers).toBe(true);
+
     await Promise.resolve();
+
     expect(storage.getItem("mistria-fyi:preferences")).toBe(incoming);
   });
 
@@ -185,6 +189,7 @@ describe("persistence lifecycle", () => {
     userState.toggleShowSpoilers();
     await vi.runAllTimersAsync();
     const newer = storage.getItem("mistria-fyi:preferences");
+
     expect(JSON.parse(newer ?? "null")).toMatchObject({ showSpoilers: true });
 
     testWindow.dispatch("storage", {
@@ -219,6 +224,7 @@ describe("persistence lifecycle", () => {
       string,
       unknown
     >;
+
     expect(saved.version).toBe(CURRENT_SERIALIZATION_VERSION);
     expect(saved).not.toHaveProperty("retiredSetting");
     expect(saved.progress).not.toHaveProperty("retiredProgress");
@@ -288,6 +294,7 @@ describe("persistence lifecycle", () => {
     const saved = JSON.parse(storage.getItem("mistria-fyi:progress") ?? "null") as {
       progress: { renown: number };
     };
+
     expect(saved.progress.renown).toBe(11);
   });
 
@@ -310,6 +317,7 @@ describe("persistence lifecycle", () => {
     const saved = JSON.parse(storage.getItem("mistria-fyi:progress") ?? "null") as {
       progress: { renown: number };
     };
+
     expect(saved.progress.renown).toBe(11);
   });
 
@@ -381,7 +389,9 @@ describe("persistence lifecycle", () => {
 
     userState.setRenown(3);
     userState.resetAll();
+
     expect(userState.restoreBackup(buildMinimalState(25))).toEqual({ ok: true });
+
     vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
     await vi.runAllTimersAsync();
 
@@ -412,6 +422,7 @@ describe("persistence lifecycle", () => {
       newValue: later,
       storageArea: storage,
     });
+
     expect(userState.exportBackup()).toBe(later);
     // The newer build reads it back; this build refuses it rather than restoring defaults.
     expect(userState.restoreBackup(userState.exportBackup())).toEqual({
@@ -434,10 +445,12 @@ describe("persistence lifecycle", () => {
     testWindow.dispatch("storage", { key: null, newValue: null, storageArea: storage });
 
     expect(userState.persistenceFailed).toBe(false);
+
     await userState.startTrackingByHand();
     userState.setRenown(3);
     vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
     await vi.runAllTimersAsync();
+
     expect(JSON.parse(storage.getItem("mistria-fyi:progress") ?? "null")).toMatchObject({
       progress: { renown: 3 },
     });
@@ -449,6 +462,7 @@ describe("persistence lifecycle", () => {
       newValue: future,
       storageArea: storage,
     });
+
     expect(userState.persistenceFailureKind).toBe("newer-data");
 
     const current = buildMinimalState(11);
@@ -458,6 +472,7 @@ describe("persistence lifecycle", () => {
       newValue: current,
       storageArea: storage,
     });
+
     expect(userState.persistenceFailed).toBe(false);
     expect(userState.state.progress.renown).toBe(11);
   });
@@ -482,6 +497,7 @@ describe("persistence lifecycle", () => {
     const saved = JSON.parse(storage.getItem("mistria-fyi:progress") ?? "null") as {
       progress: { renown: number };
     };
+
     expect(saved.progress.renown).toBe(12);
   });
 
@@ -519,6 +535,7 @@ describe("persistence lifecycle", () => {
     first.userState.resetAll();
     vi.advanceTimersByTime(first.PERSIST_DEBOUNCE_MS);
     await vi.runAllTimersAsync();
+
     expect(first.userState.unreadableData).toBe(invalid);
 
     vi.resetModules();
@@ -571,6 +588,7 @@ describe("persistence lifecycle", () => {
     userState.loadFromStorage();
 
     expect(userState.restoreBackup(buildMinimalState(25))).toEqual({ ok: true });
+
     const expected = JSON.stringify({
       local: { trackingLane: "manual" },
       ...(JSON.parse(userState.exportBackup()) as object),
@@ -657,6 +675,7 @@ describe("persistence lifecycle", () => {
 
     const { PERSIST_DEBOUNCE_MS, userState } = await import("#lib/stores/user-state.svelte.js");
     userState.loadFromStorage();
+
     expect(userState.restoreBackup(buildMinimalState(25))).toEqual({ ok: true });
 
     vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
@@ -733,6 +752,7 @@ describe("persistence lifecycle", () => {
       vi.resetModules();
       const reloaded = await import("#lib/stores/user-state.svelte.js");
       reloaded.userState.loadFromStorage();
+
       expect(reloaded.userState.state.progress.renown).toBe(failed ? 25 : 9);
       expect(reloaded.userState.persistenceFailed).toBe(false);
     },
@@ -770,7 +790,9 @@ describe("persistence lifecycle", () => {
     await vi.runAllTimersAsync();
 
     expect(userState.persistenceFailed).toBe(true);
+
     const gen1 = userState.persistenceFailureGeneration;
+
     expect(gen1).toBeGreaterThan(0);
 
     // Second failure should produce a new generation
@@ -808,6 +830,7 @@ describe("persistence lifecycle", () => {
     expect(userState.persistenceFailed).toBe(true);
 
     userState.dismissPersistenceWarning();
+
     expect(userState.persistenceFailed).toBe(false);
     expect(userState.persistenceFailureGeneration).toBe(0);
   });
@@ -837,10 +860,12 @@ describe("persistence lifecycle", () => {
     userState.setRenown(1);
     vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
     await vi.runAllTimersAsync();
+
     expect(userState.persistenceFailed).toBe(true);
 
     // Dismiss
     userState.dismissPersistenceWarning();
+
     expect(userState.persistenceFailed).toBe(false);
 
     // Another failure after dismiss

@@ -53,12 +53,14 @@ describe("createAppJwt", () => {
       iat: NOW_SECONDS - 60,
       iss: "123456",
     });
+
     const verified = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
       publicKey,
       base64UrlDecode(signature),
       new TextEncoder().encode(`${header}.${payload}`),
     );
+
     expect(verified).toBe(true);
   });
 
@@ -109,16 +111,24 @@ describe("createInstallationTokenProvider", () => {
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_installation_1");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+
     expect(url).toBe("https://api.github.com/app/installations/7890/access_tokens");
     expect(init.method).toBe("POST");
+
     const headers = new Headers(init.headers);
+
     expect(headers.get("Accept")).toBe("application/vnd.github+json");
     expect(headers.get("X-GitHub-Api-Version")).toBe("2022-11-28");
     expect(headers.get("User-Agent")).toBe("Mistria-Field-Guide-Feedback");
+
     const authorization = headers.get("Authorization") ?? "";
+
     expect(authorization).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
+
     const [, payload] = authorization.slice("Bearer ".length).split(".");
+
     expect(decodeSegment(payload)).toMatchObject({ iss: "123456" });
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(headers.get("Content-Type")).toBe("application/json");
@@ -137,6 +147,7 @@ describe("createInstallationTokenProvider", () => {
     await provider.getToken(credentials({ installationId: "../../user" }));
 
     const [url] = fetchMock.mock.calls[0] as unknown as [string];
+
     expect(url).toBe("https://api.github.com/app/installations/..%2F..%2Fuser/access_tokens");
   });
 
@@ -150,11 +161,14 @@ describe("createInstallationTokenProvider", () => {
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => now });
 
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_first");
+
     now = expiresAt.getTime() - 5 * 60 * 1000 - 1;
+
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_first");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     now = expiresAt.getTime() - 5 * 60 * 1000;
+
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_second");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -185,12 +199,14 @@ describe("createInstallationTokenProvider", () => {
       const tokens = ["ghs_exchange_0", "ghs_exchange_1"];
       // JWT signing can reorder fetch arrival, so identify exchanges by fetch order, not caller order.
       resolvers[firstSettled]?.(tokenResponse(tokens[firstSettled], expiresAt));
+
       await expect(Promise.race([first, second])).resolves.toBe(tokens[firstSettled]);
       await expect(provider.getToken(credentials())).resolves.toBe(tokens[firstSettled]);
 
       resolvers[lastSettled]?.(tokenResponse(tokens[lastSettled], expiresAt));
 
       const results = await Promise.all([first, second]);
+
       expect(results.toSorted()).toEqual(tokens);
       await expect(provider.getToken(credentials())).resolves.toBe(tokens[lastSettled]);
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -206,6 +222,7 @@ describe("createInstallationTokenProvider", () => {
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
 
     await provider.getToken(credentials());
+
     await expect(provider.getToken(credentials({ installationId: "4242" }))).resolves.toBe(
       "ghs_other",
     );
@@ -320,6 +337,7 @@ describe("createInstallationTokenProvider", () => {
       await vi.advanceTimersByTimeAsync(1000);
 
       await settled;
+
       await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     } finally {
       vi.useRealTimers();

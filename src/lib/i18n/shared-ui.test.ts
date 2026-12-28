@@ -13,9 +13,11 @@ it("keeps the active runtime when another locale is preloaded", async () => {
   const spanish = readSharedRuntime();
 
   await loadSharedUi("zh-Hant");
+
   expect(readSharedRuntime()).toBe(spanish);
 
   overwriteGetLocale(() => "zh-Hant");
+
   expect(readSharedRuntime().l).toBe("zh-Hant");
   expect(spanish.l).toBe("es");
 });

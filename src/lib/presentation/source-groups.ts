@@ -119,7 +119,7 @@ export function projectSourceGroups<Row extends SourceGroupRow>(
 ): SourceSection<Row>[] {
   const sections = new Map<
     string,
-    SourceInstance & { placements: Map<string, { entry: Row; sources: Source[] }> }
+    { placements: Map<string, { entry: Row; sources: Source[] }> } & SourceInstance
   >();
   for (const entry of entries) {
     const instances =

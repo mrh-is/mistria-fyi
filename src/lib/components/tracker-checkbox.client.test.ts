@@ -78,6 +78,7 @@ describe("TrackerCheckbox", () => {
     });
 
     const ids = [...document.querySelectorAll("mask")].map(({ id }) => id);
+
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
   });
@@ -90,6 +91,7 @@ describe("TrackerCheckbox", () => {
     );
 
     const filters = [...button.querySelectorAll("[filter]")].map((g) => g.getAttribute("filter"));
+
     expect(filters[0]).toContain("mark-stamp-");
     expect(filters[1]).toContain("mark-pen-");
   });

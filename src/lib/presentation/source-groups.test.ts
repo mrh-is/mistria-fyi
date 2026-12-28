@@ -69,13 +69,16 @@ describe("source projection", () => {
       ]),
     ];
     const sections = projectSourceGroups(rows, userState.progressContext);
+
     expect(sections.map((s) => s.id)).toEqual(["store-balor", "store-unlisted_store"]);
     expect(sections[0].rows).toHaveLength(1);
     expect(sections[0].rows[0].doable).toBe(false);
     expect(sections[0].state).toBe("later");
     expect(sections[1].rows[0].doable).toBe(true);
     expect(sections[1].state).toBe("now");
+
     rows[0].completed = true;
+
     expect(
       projectSourceGroups(rows, userState.progressContext).map((s) => [s.state, s.completed]),
     ).toEqual([
@@ -90,6 +93,7 @@ describe("source projection", () => {
       { ...row("unobtainable", [source({ type: "store", storeId: "balor" })]), obtainable: false },
     ];
     const [section] = projectSourceGroups(rows, userState.progressContext);
+
     expect(section.total).toBe(1);
     expect(section.completed).toBe(1);
     expect(section.state).toBe("done");
@@ -100,6 +104,7 @@ describe("source projection", () => {
       [row("secret stock", [source({ type: "store", storeId: "merri" })])],
       userState.progressContext,
     );
+
     expect(section.rows[0].doable).toBe(false);
     expect(section.spoilered).toBe(true);
   });
@@ -110,12 +115,15 @@ describe("source projection", () => {
       { ...row("secret", [source({ type: "store", storeId: "balor" })]), visibility: gate },
     ];
     const [section] = projectSourceGroups(rows, userState.progressContext);
+
     expect(section.spoilered).toBe(false);
     expect(section.state).toBe("later");
+
     const [hidden] = projectSourceGroups(
       [row("a", [source({ type: "store", storeId: "balor", visibility: gate })])],
       userState.progressContext,
     );
+
     expect(hidden.spoilered).toBe(true);
   });
 
@@ -130,6 +138,7 @@ describe("source projection", () => {
     const sections = projectSourceGroups(rows, userState.progressContext, (sources) =>
       sources.every((s) => s.type !== "store"),
     );
+
     expect(sections.map((s) => s.id)).toEqual(["progress", "fish-ocean"]);
   });
 });

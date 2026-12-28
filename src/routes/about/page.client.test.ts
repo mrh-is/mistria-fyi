@@ -16,6 +16,7 @@ describe("About page navigation and disclosures", () => {
 
   it("links the header arrow to home", () => {
     render(AboutPage, { data: { aboutCatalog, locale: "en", metadata } });
+
     expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/en");
   });
 
@@ -35,6 +36,7 @@ describe("About page navigation and disclosures", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Built with AI assistance" });
     const repo = within(dialog).getByRole("link", { name: "the GitHub repo" });
+
     expect(repo).toHaveAttribute("href", "https://github.com/mrh-is/mistria-fyi");
     expect(within(dialog).getByRole("link", { name: "drop me a line" })).toHaveAttribute(
       "href",
@@ -45,7 +47,9 @@ describe("About page navigation and disclosures", () => {
     );
 
     const close = within(dialog).getByRole("button", { name: "Close" });
+
     expect(within(dialog).getAllByRole("button", { name: /close/iu })).toHaveLength(1);
+
     await fireEvent.click(close);
     await waitFor(() => {
       expect(dialog).not.toBeInTheDocument();
@@ -59,7 +63,9 @@ describe("About page navigation and disclosures", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Aviso sobre IA" }));
 
     expect(await screen.findByRole("heading", { name: "Creado con ayuda de IA" })).toBeVisible();
+
     const repo = screen.getByRole("link", { name: "el repositorio de GitHub" });
+
     expect(repo).toHaveAttribute("href", "https://github.com/mrh-is/mistria-fyi");
     expect(repo.closest("p")).toHaveTextContent(
       /puedes consultar el repositorio de GitHub o escribirme\.$/u,

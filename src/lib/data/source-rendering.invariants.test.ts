@@ -122,6 +122,7 @@ function collectSourcedEntities(value: unknown, path = "trackerData"): SourcedEn
 
   if (Array.isArray(value.sources) && value.sources.length > 0) {
     expect(value.sources.every(isSource), `${path}.sources`).toBe(true);
+
     return [
       {
         entity: value as { sources: Source[]; visibility?: VisibilityCondition },
@@ -229,6 +230,7 @@ describe("generated source rendering contract", () => {
         expect(lookupProblems(source, baseLookups), context).toStrictEqual([]);
 
         let segments: SourceSegment[] = [];
+
         expect(() => {
           segments = buildSourceSegments(source, {
             ...baseLookups,
@@ -248,6 +250,7 @@ describe("generated source rendering contract", () => {
         for (const [index, source] of entity.sources.entries()) {
           const context = `${locale} ${path} source[${String(index)}] ${JSON.stringify(source)}`;
           let segments: SourceSegment[] = [];
+
           expect(() => {
             segments = buildSourceSegments(source, {
               ...lookups,

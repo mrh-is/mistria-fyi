@@ -46,11 +46,13 @@ describe("fetchPagesDeploymentLogs", () => {
     );
 
     await fetchPagesDeploymentLogs("https://example.com/logs", "token", fetchMock);
+
     expect(fetchMock).toHaveBeenCalledWith("https://example.com/logs", {
       headers: { Authorization: "Bearer token" },
     });
 
     await fetchPagesDeploymentLogs("https://example.com/logs", undefined, fetchMock);
+
     expect(fetchMock).toHaveBeenLastCalledWith("https://example.com/logs", {});
   });
 

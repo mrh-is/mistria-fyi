@@ -21,6 +21,7 @@ describe("recipePlacements", () => {
 
   it("places both pet treat recipes in Ranching", () => {
     const ranching = placements.find(({ categoryId }) => categoryId === "ranching");
+
     expect(ranching?.recipes).toEqual(
       expect.arrayContaining([
         { itemId: "cat_treat", recipeId: "cat_treat" },
@@ -32,15 +33,19 @@ describe("recipePlacements", () => {
   it("follows almanac category order, skipping categories with no recipes", () => {
     const order = Object.keys(trackerData.almanac);
     const ids = placements.map(({ categoryId }) => categoryId);
+
     expect(ids.length).toBeGreaterThan(0);
     expect(ids).toEqual(order.filter((id) => ids.includes(id as (typeof ids)[number])));
+
     for (const { recipes } of placements) expect(recipes.length).toBeGreaterThan(0);
   });
 
   it("lists each recipe once per category, pictured with an item it makes", () => {
     for (const { categoryId, recipes } of placements) {
       const ids = recipes.map(({ recipeId }) => recipeId);
+
       expect(new Set(ids).size, categoryId).toBe(ids.length);
+
       for (const { itemId, recipeId } of recipes) {
         expect(recipeForItem(trackerData.items[itemId])).toBe(recipeId);
       }
@@ -56,6 +61,7 @@ describe("recipePlacements", () => {
         );
         const ranchingTreat =
           categoryId === "ranching" && ["cat_treat", "dog_treat"].includes(itemId);
+
         expect(first?.itemIds[0] ?? (ranchingTreat ? itemId : undefined)).toBe(itemId);
       }
     }

@@ -59,7 +59,9 @@ describe("SectionGroups", () => {
 
     expect(headingOrder()).toEqual(["To do", "Artifacts", "Not now", "Bugs", "Completed", "Crops"]);
     expect(screen.queryByRole("button", { name: /^Bugs,/ })).toBeNull();
+
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Not now" }));
+
     expect(screen.getByRole("button", { name: /^Bugs,/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Crops,/ })).toBeNull();
   });
@@ -100,6 +102,7 @@ describe("SectionGroups", () => {
       { count: 1, id: "Crops", total: 2 },
     ]);
     await tick();
+
     expect(headingOrder()).toEqual(["To do", "Artifacts", "Crops", "Completed", "Bugs"]);
 
     grouping.hold("Bugs");
@@ -152,11 +155,15 @@ describe("SectionGroups", () => {
       ],
     });
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
+
     expect(headingOrder()).toEqual(["To do", "Artifacts", "Bugs"]);
 
     await vi.advanceTimersByTimeAsync(1);
+
     expect(headingOrder()).toEqual(["To do", "Bugs", "Completed", "Artifacts"]);
+
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Completed" }));
+
     expect(screen.getByRole("button", { name: /^Artifacts,/ })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -180,9 +187,11 @@ describe("SectionGroups", () => {
       ],
     });
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
+
     expect(headingOrder()).toEqual(["To do", "Artifacts", "Completed", "Bugs"]);
 
     await vi.advanceTimersByTimeAsync(1);
+
     expect(headingOrder()).toEqual(["To do", "Artifacts", "Bugs"]);
   });
 
@@ -204,9 +213,11 @@ describe("SectionGroups", () => {
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
     grouping.hold("Artifacts");
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
+
     expect(headingOrder()).toEqual(["To do", "Artifacts", "Bugs"]);
 
     await vi.advanceTimersByTimeAsync(1);
+
     expect(headingOrder()).toEqual(["To do", "Bugs", "Completed", "Artifacts"]);
   });
 
@@ -216,8 +227,11 @@ describe("SectionGroups", () => {
     await tick();
 
     grouping.hold("Artifacts");
+
     expect(vi.getTimerCount()).toBe(1);
+
     view.unmount();
+
     expect(vi.getTimerCount()).toBe(0);
   });
 });

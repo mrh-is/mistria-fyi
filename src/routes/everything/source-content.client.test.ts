@@ -39,21 +39,27 @@ beforeEach(async () => {
 
 it("keeps the Unobtainable display control available while the source lens renders almanac rows", async () => {
   expect(toolbarState.hasAlmanacFilters).toBe(false);
+
   const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
   await tick();
+
   expect(toolbarState.hasAlmanacFilters).toBe(true);
+
   view.unmount();
   await tick();
+
   expect(toolbarState.hasAlmanacFilters).toBe(false);
 });
 
 it("leaves the mine floor record out of a search", async () => {
   const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
   await tick();
+
   expect(view.queryByText("Upper Mines")).toBeInTheDocument();
 
   toolbarState.setSearchQuery("acorn");
   await tick();
+
   expect(view.queryByText("Upper Mines")).toBeNull();
 });
 
@@ -62,6 +68,7 @@ it("hides the Progress group during a search that matches nothing in it", async 
   toolbarState.setSearchQuery("acorn");
   await tick();
   await tick();
+
   expect(view.queryByRole("button", { name: "Progress" })).toBeNull();
 });
 
@@ -70,6 +77,7 @@ it("keeps the Progress group during a search that matches a skill", async () => 
   toolbarState.setSearchQuery(getName("skills", firstSkill, "en"));
   await tick();
   await tick();
+
   expect(view.getByRole("button", { name: "Progress" })).toBeVisible();
 });
 
@@ -77,11 +85,13 @@ it("hides the Completed divider when a search leaves only an empty Progress grou
   userState.setRenown(getMaxRenownLevel());
   const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
   await tick();
+
   expect(view.getByTestId("everything-completed").hidden).toBe(false);
 
   toolbarState.setSearchQuery("acorn");
   await tick();
   await tick();
+
   expect(view.getByTestId("everything-completed").hidden).toBe(true);
 
   // A finished skill still matches, so the divider stays for it.
@@ -90,6 +100,7 @@ it("hides the Completed divider when a search leaves only an empty Progress grou
   toolbarState.setSearchQuery(getName("skills", firstSkill, "en"));
   await tick();
   await tick();
+
   expect(view.getByTestId("everything-completed").hidden).toBe(false);
 });
 
@@ -98,9 +109,11 @@ it("brings the Progress group back when the search clears", async () => {
   toolbarState.setSearchQuery("acorn");
   await tick();
   await tick();
+
   expect(view.queryByRole("button", { name: "Progress" })).toBeNull();
 
   toolbarState.setSearchQuery("");
   await tick();
+
   expect(view.getByRole("button", { name: "Progress" })).toBeVisible();
 });

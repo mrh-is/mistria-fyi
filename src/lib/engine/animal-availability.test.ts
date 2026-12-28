@@ -46,6 +46,7 @@ describe("getVariantSeason", () => {
 describe("animal variants in the tracker data", () => {
   it("at least one non-seasonal variant exists in test data", () => {
     const nonseasonal = allVariants().filter((v) => getVariantSeason(v.variant) === undefined);
+
     expect(nonseasonal.length).toBeGreaterThan(0);
   });
 });

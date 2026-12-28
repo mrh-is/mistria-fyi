@@ -62,10 +62,12 @@ describe("Localizer key derivation & fallback", () => {
     const localizer = createMemoryLocalizer({});
 
     localizer.localizeField(villagerName);
+
     expect(log).toHaveBeenCalledTimes(NON_ENGLISH_LANGUAGES.length);
 
     log.mockClear();
     localizer.localizeField({ ...villagerName, logMissing: false });
+
     expect(log).not.toHaveBeenCalled();
   });
 
@@ -89,6 +91,7 @@ describe("Localizer key derivation & fallback", () => {
     localizer.localizeField({ ...villagerName, id: "adeline", logMissing: false });
 
     expect(source).toHaveBeenCalledTimes(NON_ENGLISH_LANGUAGES.length);
+
     for (const language of NON_ENGLISH_LANGUAGES) {
       expect(source).toHaveBeenCalledWith(language, "translations");
     }

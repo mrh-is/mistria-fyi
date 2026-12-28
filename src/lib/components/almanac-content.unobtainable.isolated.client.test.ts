@@ -37,11 +37,15 @@ it("reveals an unobtainable row with the filter and hides it again", async () =>
   await tick();
   const filters = renderWithFeedback(FilterPanel, {});
   const toggle = filters.getByRole("switch", { name: "Unobtainable" });
+
   expect(toggle).not.toBeChecked();
   expect(view.queryByText("Turnip", { exact: true })).toBeNull();
+
   await fireEvent.click(toggle);
+
   expect(toggle).toBeChecked();
   expect(await view.findByText("Turnip", { exact: true })).toBeInTheDocument();
+
   await fireEvent.click(toggle);
   await waitFor(() => {
     expect(view.queryByText("Turnip", { exact: true })).toBeNull();

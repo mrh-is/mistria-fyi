@@ -12,6 +12,7 @@ describe("firefoxLaunchEnv", () => {
 
   it("leaves the environment alone elsewhere", () => {
     const env = { PATH: "/usr/bin" };
+
     expect(firefoxLaunchEnv("linux", env, "/tmp/home")).toBe(env);
     expect(firefoxLaunchEnv("win32", env, "/tmp/home")).toBe(env);
   });

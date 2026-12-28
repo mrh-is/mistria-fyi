@@ -10,8 +10,8 @@
   import type { HTMLAttributes, HTMLButtonAttributes } from "svelte/elements";
 
   type Props = (
-    | (HTMLAttributes<HTMLDivElement> & { element: "div" })
-    | (HTMLButtonAttributes & { element?: "button" })
+    | ({ element: "div" } & HTMLAttributes<HTMLDivElement>)
+    | ({ element?: "button" } & HTMLButtonAttributes)
   ) & { children: Snippet };
 
   let { children, class: className, element = "button", ...rest }: Props = $props();

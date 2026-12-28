@@ -17,6 +17,7 @@ describe("resolveToVisibility", () => {
       predicate: "seen_cutscene",
       value: "repair_the_inn_pt_2",
     };
+
     expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
       type: "questCompleted",
       questId: "repair_the_inn",
@@ -31,6 +32,7 @@ describe("resolveToVisibility", () => {
       predicate: "seen_cutscene",
       value: "quest_start",
     };
+
     expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
       type: "questAvailable",
       questId: "some_quest",
@@ -42,6 +44,7 @@ describe("resolveToVisibility", () => {
       predicate: "reached_skill_level",
       value: { farming: 30 },
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
       type: "skillLevel",
       level: 30,
@@ -54,6 +57,7 @@ describe("resolveToVisibility", () => {
       predicate: "reached_mines_level",
       value: 41,
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
       type: "mineFloor",
       floor: 41,
@@ -65,6 +69,7 @@ describe("resolveToVisibility", () => {
       predicate: "completed_quest",
       value: "repair_the_bridge",
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
       type: "questCompleted",
       questId: "repair_the_bridge",
@@ -76,6 +81,7 @@ describe("resolveToVisibility", () => {
       predicate: "met_villager",
       value: "stillwell",
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
       type: "villagerKnown",
       villagerId: "stillwell",
@@ -87,6 +93,7 @@ describe("resolveToVisibility", () => {
       predicate: "is_season",
       value: "spring",
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
   });
 
@@ -95,6 +102,7 @@ describe("resolveToVisibility", () => {
       predicate: "is_day_type",
       value: "saturday",
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
   });
 
@@ -103,6 +111,7 @@ describe("resolveToVisibility", () => {
       predicate: "reached_date",
       value: { day: 1, season: "spring" },
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
   });
 
@@ -111,6 +120,7 @@ describe("resolveToVisibility", () => {
       predicate: "acquired_item",
       value: "copper_pickaxe",
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
   });
 
@@ -118,6 +128,7 @@ describe("resolveToVisibility", () => {
     const expr: RequirementExpression = {
       not: { predicate: "seen_cutscene", value: "some_cutscene" },
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
   });
 
@@ -131,6 +142,7 @@ describe("resolveToVisibility", () => {
         { predicate: "reached_mines_level", value: 20 },
       ],
     };
+
     expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
       type: "and",
       conditions: [
@@ -147,6 +159,7 @@ describe("resolveToVisibility", () => {
         { predicate: "completed_quest", value: "quest_b" },
       ],
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
       type: "or",
       conditions: [
@@ -161,6 +174,7 @@ describe("resolveToVisibility", () => {
       predicate: "reached_heart_level",
       value: { ryis: 2 },
     };
+
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
       type: "heartLevel",
       level: 2,

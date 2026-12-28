@@ -76,6 +76,7 @@ function mockIssueClaim(readBack: unknown): void {
 describe("start work", () => {
   it("sets up ad hoc work without GitHub access", () => {
     startWork(["task", "fix-navigation"]);
+
     expect(exec).toHaveBeenCalledExactlyOnceWith(
       process.execPath,
       [expect.stringMatching(/new-worktree\.ts$/), "fix-navigation"],
@@ -85,6 +86,7 @@ describe("start work", () => {
 
   it("checks the intended owner before touching Git or GitHub state", () => {
     exec.mockReturnValueOnce("billyleet");
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex", "mrh-is"]);
     }).toThrow("does not match");
@@ -99,6 +101,7 @@ describe("start work", () => {
   ])("stops before setup when the issue has a conflict", (fields, message) => {
     mockLogin();
     exec.mockReturnValueOnce(JSON.stringify({ ...unclaimed, ...fields }));
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow(message);
@@ -113,6 +116,7 @@ describe("start work", () => {
     mockLogin();
     exec.mockReturnValueOnce(JSON.stringify(unclaimed));
     vi.mocked(readIssue).mockReturnValue(state);
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow("already has an owner");
@@ -126,6 +130,7 @@ describe("start work", () => {
     vi.mocked(checkAssignments).mockImplementation(() => {
       throw new Error('Unknown Agent "kilo".');
     });
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "kilo"]);
     }).toThrow("Unknown Agent");
@@ -139,6 +144,7 @@ describe("start work", () => {
       .mockImplementationOnce(() => {
         throw new Error("setup failed");
       });
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow("setup failed");
@@ -149,6 +155,7 @@ describe("start work", () => {
     exec.mockReturnValueOnce(JSON.stringify(unclaimed)).mockImplementationOnce(() => {
       throw new Error("setup failed");
     });
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow("setup failed");
@@ -163,6 +170,7 @@ describe("start work", () => {
         JSON.stringify({ ...unclaimed, closedByPullRequestsReferences: [{ url }] }),
       )
       .mockReturnValueOnce("OPEN");
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow("open implementation PR");
@@ -181,6 +189,7 @@ describe("start work", () => {
       .mockReturnValueOnce(todo)
       .mockReturnValueOnce(claimedByCodex);
     startWork(["issue", "123", "fix-navigation", "codex"]);
+
     expect(exec).toHaveBeenCalledWith(
       process.execPath,
       [expect.stringMatching(/new-worktree\.ts$/), "123-fix-navigation"],
@@ -197,6 +206,7 @@ describe("start work", () => {
     vi.mocked(updateIssue).mockImplementation(() => {
       throw new Error("INSUFFICIENT_SCOPES");
     });
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow("pnpm run issue-fields claim 123 codex");
@@ -204,6 +214,7 @@ describe("start work", () => {
 
   it("reports when GitHub does not reflect the issue claim", () => {
     mockIssueClaim(unclaimed);
+
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow("claim could not be verified");
@@ -214,6 +225,7 @@ describe("start work", () => {
     mockWorktree();
     exec.mockReturnValueOnce("task-branch");
     startWork(["task", "--current"]);
+
     expect(exec).toHaveBeenCalledWith(
       process.execPath,
       [expect.stringMatching(/setup-worktree\.ts$/)],
@@ -237,6 +249,7 @@ describe("start work", () => {
       .mockReturnValueOnce(todo)
       .mockReturnValueOnce({ type: "Task", fields: {}, status: "In progress" });
     startWork(["issue", "123", "--current", "human"]);
+
     expect(exec).toHaveBeenCalledWith(
       process.execPath,
       [expect.stringMatching(/setup-worktree\.ts$/)],
@@ -280,6 +293,7 @@ describe("start work", () => {
       exec.mockReturnValueOnce(output);
     }
     startWork(["takeover", "456", "--current", "codex"]);
+
     expect(exec).toHaveBeenCalledWith("gh", ["pr", "checkout", "456"], { stdio: "inherit" });
     expect(exec).toHaveBeenCalledWith(
       "gh",
@@ -302,6 +316,7 @@ describe("start work", () => {
     mockLogin();
     mockWorktree();
     mockPr(body, state);
+
     expect(() => {
       startWork(["takeover", "456", "--current", "codex"]);
     }).toThrow(message);

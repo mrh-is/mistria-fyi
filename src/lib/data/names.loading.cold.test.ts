@@ -34,6 +34,7 @@ describe("name chunk loading", () => {
 
   it("keeps other locales cold when one locale loads", async () => {
     await loadNames("ja", ["villagers"]);
+
     expect(hasNames("fr", ["villagers"])).toBe(false);
     expect(() => getName("villagers", balor, "fr")).toThrow(/"fr\/villagers" is not loaded/);
   });
@@ -42,6 +43,7 @@ describe("name chunk loading", () => {
     const first = loadNames("ko", ["skills"]);
     const second = loadNames("ko", ["skills"]);
     await Promise.all([first, second]);
+
     expect(hasNames("ko", ["skills"])).toBe(true);
   });
 });

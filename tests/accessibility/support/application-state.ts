@@ -26,15 +26,15 @@ type SerializedProgress = Omit<
 /** The two localStorage blobs the store reads at startup: progress and this device's preferences. */
 export interface StoredState {
   preferences: SerializedPreferences;
-  progress: SerializedState & { local?: DeviceLocalState };
+  progress: { local?: DeviceLocalState } & SerializedState;
 }
 
 /** Builds progress & preferences blobs in the store's current serialized shapes and version. */
 export function createStoredState(
-  overrides: Partial<SerializedPreferences> & {
+  overrides: {
     progress?: Partial<SerializedProgress>;
     worldState?: SerializedState["worldState"];
-  } = {},
+  } & Partial<SerializedPreferences> = {},
 ): StoredState {
   const progress: SerializedProgress = {
     almanac: [],

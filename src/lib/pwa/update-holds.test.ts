@@ -11,9 +11,12 @@ describe("UpdateHolds", () => {
     const second = holds.hold();
     first();
     first();
+
     expect(holds.held).toBe(true);
     expect(listener).toHaveBeenCalledTimes(1);
+
     second();
+
     expect(holds.held).toBe(false);
   });
 
@@ -23,9 +26,12 @@ describe("UpdateHolds", () => {
     holds.onRelease(listener);
     const stale = holds.hold();
     holds.reset();
+
     expect(holds.held).toBe(false);
+
     holds.hold();
     stale();
+
     expect(holds.held).toBe(true);
     expect(listener).not.toHaveBeenCalled();
   });

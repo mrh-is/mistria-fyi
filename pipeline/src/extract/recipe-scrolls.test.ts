@@ -27,6 +27,7 @@ describe("extractRecipeScrollUnlocks", () => {
         },
       },
     });
+
     expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toEqual({
       furniture_scroll: ["chair"],
       ring_scroll: ["ring"],
@@ -37,6 +38,7 @@ describe("extractRecipeScrollUnlocks", () => {
     const fiddle = makeFiddle({
       items: { other: { misc: { orphan_scroll: { set_unlock: "missing_set" } } } },
     });
+
     expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(
       /orphan_scroll.*no matching recipe/,
     );
@@ -44,6 +46,7 @@ describe("extractRecipeScrollUnlocks", () => {
 
   it("does not infer a recipe from acquisition of a generic runtime-target scroll", () => {
     const fiddle = makeFiddle({ items: { other: { misc: { recipe_scroll: {} } } } });
+
     expect(extractRecipeScrollUnlocks(fiddle, recipeIds)).toEqual({});
   });
 
@@ -51,6 +54,7 @@ describe("extractRecipeScrollUnlocks", () => {
     const fiddle = makeFiddle({
       items: { other: { misc: { ring_scroll: { set_unlock: null } } } },
     });
+
     expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(/set_unlock/);
   });
 });

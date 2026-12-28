@@ -30,6 +30,7 @@ describe("extractStoresMeta", () => {
     });
 
     const { localeNames, stores } = extractStoresMeta(fiddle, localizer);
+
     expect(stores).toEqual({
       general: { upgradeAction: "repair" },
       merri: {},
@@ -74,6 +75,7 @@ describe("extractStoresMeta", () => {
     });
 
     const { stores } = extractStoresMeta(fiddle, localizer);
+
     expect(stores["general" as StoreId]).toEqual({ upgradeAction: "repair" });
     expect(stores["inn" as StoreId]).toEqual({});
   });
@@ -105,6 +107,7 @@ describe("extractStoresMeta", () => {
   it("returns empty when no stores data", () => {
     const fiddle = makeFiddle({ stores: undefined });
     const { stores } = extractStoresMeta(fiddle, localizer);
+
     expect(Object.keys(stores)).toEqual([]);
   });
 });

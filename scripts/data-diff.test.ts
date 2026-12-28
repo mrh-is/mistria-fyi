@@ -22,6 +22,7 @@ describe("diffJson", () => {
     const to = {
       quests: { fetch: { copper: { reward: 7 }, iron: { reward: 120, visibility: "seal" } } },
     };
+
     expect(diffJson(from, to).map((change) => formatChange(change))).toEqual([
       '- quests.fetch.wood: {"reward":5}',
       '+ quests.fetch.copper: {"reward":7}',
@@ -49,6 +50,7 @@ describe("diffJson", () => {
         { id: "b", n: 4 },
       ],
     };
+
     expect(diffJson(from, to).map((change) => formatChange(change))).toEqual([
       '- sources[id=a]: {"id":"a","n":1}',
       '+ sources[id=c]: {"id":"c","n":3}',
@@ -130,12 +132,14 @@ describe("runDataDiff", () => {
   it("reports no changes when the working copy matches the ref, even if reformatted", () => {
     root = repoWith({ a: { b: 1 } });
     writeFileSync(join(root, TRACKER_DATA_PATH), `${JSON.stringify({ a: { b: 1 } }, null, 2)}\n`);
+
     expect(runDataDiff(root, "HEAD")).toEqual(["No tracker data changes from HEAD."]);
   });
 
   it("lists path-level changes when the working copy differs", () => {
     root = repoWith({ a: { b: 1 } });
     writeFileSync(join(root, TRACKER_DATA_PATH), JSON.stringify({ a: { b: 2 } }));
+
     expect(runDataDiff(root, "HEAD")).toEqual([
       "Tracker data changes from HEAD to the working copy:",
       "~ a.b: 1 → 2",
@@ -146,6 +150,7 @@ describe("runDataDiff", () => {
   it("throws when the ref doesn't exist", () => {
     const repo = repoWith({});
     root = repo;
+
     expect(() => runDataDiff(repo, "no-such-ref")).toThrow("no-such-ref");
   });
 });

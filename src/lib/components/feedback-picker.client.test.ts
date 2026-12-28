@@ -46,6 +46,7 @@ describe("FeedbackPicker", () => {
     const target = await screen.findByRole("button", {
       name: "Report feedback about Tomato Soup",
     });
+
     expect(target.style.left).toBe("12px");
     expect(target.style.top).toBe("100px");
     expect(target.style.width).toBe("300px");
@@ -71,6 +72,7 @@ describe("FeedbackPicker", () => {
     expect(onSelect).toHaveBeenCalledWith(metadata);
     expect(underlyingClick).not.toHaveBeenCalled();
     expect(context.isPicking).toBe(false);
+
     element.remove();
   });
 
@@ -97,9 +99,13 @@ describe("FeedbackPicker", () => {
       expect(cancel).toHaveFocus();
     });
     await fireEvent.keyDown(document, { key: "Tab" });
+
     expect(screen.getByRole("button", { name: "Report feedback about Tomato Soup" })).toHaveFocus();
+
     await fireEvent.keyDown(document, { key: "Tab" });
+
     expect(cancel).toHaveFocus();
+
     element.remove();
   });
 
@@ -114,6 +120,7 @@ describe("FeedbackPicker", () => {
     render(FeedbackPicker, { active: true, feedbackContext: context });
 
     expect(screen.queryByRole("button", { name: "Report feedback about Tomato Soup" })).toBeNull();
+
     element.remove();
   });
 });

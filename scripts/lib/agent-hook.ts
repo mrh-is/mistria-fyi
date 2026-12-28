@@ -11,7 +11,6 @@ export interface HookInput {
   /** Copilot’s Claude-compatible events include a timestamp, but no stable `tool_use_id`. */
   timestamp?: string;
   tool_input?:
-    | string
     | {
         command?: unknown;
         content?: unknown;
@@ -23,7 +22,8 @@ export interface HookInput {
         notebook_path?: unknown;
         old_string?: unknown;
         path?: unknown;
-      };
+      }
+    | string;
   tool_name?: string;
   tool_use_id?: string;
 }

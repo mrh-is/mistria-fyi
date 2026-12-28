@@ -28,6 +28,7 @@ describe("reviewed overrides", () => {
       const overrides = getReviewedOverrides(
         makeFiddle({ misc: { wishing_well: { low_price: 350 } } }),
       );
+
       expect(overrides.items["dragon_mosaic_flooring" as ItemId]).toEqual([
         { type: "wishing_well", cost: 350 },
       ]);
@@ -38,6 +39,7 @@ describe("reviewed overrides", () => {
       const typed = Object.values(ITEM_OVERRIDES)
         .flatMap((sources) => sources ?? [])
         .filter((source) => source.type === "quest" && source.questType !== undefined);
+
       expect(typed).toEqual([]);
     });
 
@@ -45,6 +47,7 @@ describe("reviewed overrides", () => {
       for (const [targetId, sources] of recordEntries(ITEM_OVERRIDES)) {
         expect(targetId).toBeTruthy();
         expect(sources.length).toBeGreaterThan(0);
+
         for (const source of sources) {
           expect(source.type).toBeTruthy();
         }
@@ -94,6 +97,7 @@ describe("reviewed overrides", () => {
       for (const [targetId, sources] of recordEntries(COSMETIC_OVERRIDES)) {
         expect(targetId).toBeTruthy();
         expect(sources.length).toBeGreaterThan(0);
+
         for (const source of sources) {
           expect(source.type).toBeTruthy();
         }
@@ -103,8 +107,11 @@ describe("reviewed overrides", () => {
     it("void_cake has a quest dialogue_choice source from the_dragonsworn_tablet", () => {
       const sources = ITEM_OVERRIDES["void_cake" as ItemId];
       assert(sources);
+
       expect(sources).toHaveLength(1);
+
       const source = sources[0] as Extract<Source, { type: "quest" }>;
+
       expect(source.type).toBe("quest");
       expect(source.trigger).toBe("dialogue_choice");
       expect(source.questId).toBe("the_dragonsworn_tablet");
@@ -132,8 +139,11 @@ describe("reviewed overrides", () => {
       for (const id of dingyIds) {
         const sources = ITEM_OVERRIDES[id];
         assert(sources);
+
         expect(sources).toHaveLength(1);
+
         const source = sources[0] as Extract<Source, { type: "lost_and_found" }>;
+
         expect(source.type).toBe("lost_and_found");
         expect(source.visibility).toEqual({
           type: "questCompleted",
@@ -154,8 +164,11 @@ describe("reviewed overrides", () => {
       for (const id of expectedIds) {
         const sources = COSMETIC_OVERRIDES[id];
         assert(sources);
+
         expect(sources).toHaveLength(1);
+
         const source = sources[0] as Extract<Source, { type: "ritual_chamber" }>;
+
         expect(source.type).toBe("ritual_chamber");
         expect(source.perkId).toBe("lost_to_history");
       }
@@ -222,10 +235,12 @@ describe("reviewed overrides", () => {
 
       const missingTargetDiags = diagnostics.filter((d) => d.kind === "missing-target");
       const obsoleteDiags = diagnostics.filter((d) => d.kind === "obsolete-override");
+
       expect(obsoleteDiags).toHaveLength(0);
       expect(missingTargetDiags.every((d) => d.namespace === "items")).toBe(true);
 
       const voidCakeAdd = itemAdds.find(([id]) => id === ("void_cake" as ItemId));
+
       expect(voidCakeAdd).toBeDefined();
       expect(cosmeticAdds).toHaveLength(6);
     });
@@ -250,6 +265,7 @@ describe("reviewed overrides", () => {
       );
 
       expect(diagnostics.length).toBeGreaterThan(0);
+
       for (const d of diagnostics) {
         expect(d.kind).toBe("missing-target");
         expect(d.targetId).toBeTruthy();
@@ -285,6 +301,7 @@ describe("reviewed overrides", () => {
       );
 
       const obsoleteDiags = diagnostics.filter((d) => d.kind === "obsolete-override");
+
       expect(obsoleteDiags.length).toBeGreaterThan(0);
       expect(obsoleteDiags[0].targetId).toBe("void_cake");
     });
@@ -318,9 +335,11 @@ describe("reviewed overrides", () => {
       );
 
       const obsoleteDiags = diagnostics.filter((d) => d.kind === "obsolete-override");
+
       expect(obsoleteDiags).toHaveLength(0);
 
       const voidCakeAdds = itemAdds.filter(([id]) => id === void_cake);
+
       expect(voidCakeAdds).toHaveLength(1);
     });
   });
@@ -355,6 +374,7 @@ describe("reviewed overrides", () => {
       };
 
       collectDefaultCosmeticSources(cosmetics, accumulator);
+
       expect(adds).toHaveLength(0);
     });
   });
@@ -409,7 +429,9 @@ describe("reviewed overrides", () => {
       collectDefaultItemSources(fiddle, accumulator, items);
 
       expect(adds).toHaveLength(3);
+
       const ids = adds.map(([id]) => id).toSorted();
+
       expect(ids).toEqual(["cloth_chestpiece", "cloth_helmet", "cloth_shoes"]);
     });
 
@@ -428,6 +450,7 @@ describe("reviewed overrides", () => {
       });
 
       collectDefaultItemSources(fiddle, accumulator, {});
+
       expect(adds).toHaveLength(0);
     });
   });

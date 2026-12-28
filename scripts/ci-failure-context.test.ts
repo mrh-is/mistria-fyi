@@ -30,6 +30,7 @@ describe("CI failure context", () => {
       ],
     });
     const summary = await summarizeFailureContext({ ...options, run });
+
     expect(summary).toContain("also failing on `main`");
     expect(summary).toContain("- Test\n");
     expect(summary).toContain("- Accessibility (1/4)\n");
@@ -65,6 +66,7 @@ describe("CI failure context", () => {
 
   it("writes nothing for a passing PR, even if main fails", async () => {
     const run = runner({ jobs: [{ conclusion: "success", name: "Test" }] });
+
     expect(await summarizeFailureContext({ ...options, run })).toBe("");
     expect(run).toHaveBeenCalledTimes(1);
   });
@@ -75,6 +77,7 @@ describe("CI failure context", () => {
     { runs: [] },
   ])("writes nothing when main has no eligible failed run: %j", async ({ runs }) => {
     const run = runner(jobs("Test"), jobs("Test"), runs);
+
     expect(await summarizeFailureContext({ ...options, run })).toBe("");
     expect(run).toHaveBeenCalledTimes(2);
   });
@@ -84,11 +87,13 @@ describe("CI failure context", () => {
       { conclusion: "success", databaseId: 102 },
       ...mainRuns,
     ]);
+
     expect(await summarizeFailureContext({ ...options, run })).toBe("");
   });
 
   it("requires the same failed job, not merely a failed workflow", async () => {
     const run = runner(jobs("Accessibility (1/4)"), jobs("Accessibility (2/4)", "CI passed"));
+
     expect(await summarizeFailureContext({ ...options, run })).toBe("");
   });
 
@@ -110,6 +115,7 @@ describe("CI failure context", () => {
 
   it("ignores the aggregate job alone", async () => {
     const run = runner(jobs("CI passed"));
+
     expect(await summarizeFailureContext({ ...options, run })).toBe("");
     expect(run).toHaveBeenCalledTimes(1);
   });

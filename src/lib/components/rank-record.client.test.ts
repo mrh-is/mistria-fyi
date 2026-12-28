@@ -23,6 +23,7 @@ describe("RankRecord", () => {
     },
   ])("renders the $expected state without relying on color", ({ currentLevel, expected, rank }) => {
     const view = render(RankRecordHarness, { currentLevel, rank });
+
     expect(view.container.querySelector("[data-rank-record]")).toHaveAttribute(
       "data-rank-state",
       expected,
@@ -36,6 +37,7 @@ describe("RankRecord", () => {
       name: "Stone",
       rank: { levels: { start: 10, end: 19 } },
     });
+
     expect(view.getByTestId("rank-fill")).toHaveStyle("clip-path: inset(0 60% 0 0)");
     expect(view.getByText("4 / 10")).toBeInTheDocument();
   });
@@ -47,9 +49,12 @@ describe("RankRecord", () => {
       rank: { levels: { start: 10, end: 19 } },
       spoilered: true,
     });
+
     expect(view.getByRole("button", { name: "Reveal spoiler" })).toBeInTheDocument();
     expect(view.queryByRole("listitem", { name: /Secret rank/ })).not.toBeInTheDocument();
+
     await fireEvent.click(view.getByRole("button", { name: "Reveal spoiler" }));
+
     expect(view.getByText("Secret rank")).toBeVisible();
   });
 });
