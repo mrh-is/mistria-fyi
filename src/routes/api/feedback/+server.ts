@@ -432,7 +432,10 @@ async function verifyTurnstile(token: string, secretKey: string): Promise<void> 
     }
 
     const result: unknown = await response.json();
-    if (!isRecord(result) || result.success !== true) {
+    if (!isRecord(result) || typeof result.success !== "boolean") {
+      throw new TypeError("Turnstile's answer has no success flag");
+    }
+    if (!result.success) {
       httpError(403, "Verification failed. Please try again.");
     }
   } catch (error) {

@@ -14,6 +14,7 @@ import { relationshipRank } from "./relationships.js";
 
 import type { Season, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { MergeCounts, ProgressState, QuestState } from "#lib/types/user-progress.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 export type ProgressField = keyof ProgressState;
 
@@ -156,12 +157,20 @@ export const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
   (field) => (PROGRESS_FIELD_SPECS[field] as FieldSpec).feedback,
 );
 
-/** Reads a field's value as its spec's shape, for code that handles every field by shape. */
+/**
+ * Reads a field's value as `shape`, for code that handles every field by shape. Throws when the
+ * field has another shape or no value.
+ */
 export function valueOfShape<Shape extends FieldSpec["shape"]>(
-  _shape: Shape,
-  value: unknown,
+  progress: DeepReadonly<Partial<ProgressState>>,
+  field: ProgressField,
+  shape: Shape,
 ): ShapeValues[Shape] {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProgressFieldSpecs ties each field's shape to its value's type
+  const value = progress[field];
+  if (value === undefined || PROGRESS_FIELD_SPECS[field].shape !== shape) {
+    throw new TypeError(`${field} has no ${shape} value.`);
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the field has this shape, and ProgressFieldSpecs ties a field's shape to its value's type
   return value as ShapeValues[Shape];
 }
 

@@ -41,7 +41,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
   const fields: Record<ProgressField, unknown> = progress;
   switch (spec.shape) {
     case "animal-lists": {
-      const byAnimal = valueOfShape(spec.shape, fields[field]);
+      const byAnimal = valueOfShape(progress, field, spec.shape);
       const ids = getOrCreate(byAnimal, id, () => new Set<string>());
       if (value === undefined) {
         ids.delete(member);
@@ -59,7 +59,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       return;
     }
     case "choices": {
-      const choices = valueOfShape(spec.shape, fields[field]);
+      const choices = valueOfShape(progress, field, spec.shape);
       if (value === undefined && spec.removeDefault) {
         fields[field] = Object.fromEntries(
           Object.entries(choices).filter(([entry]) => entry !== id),
@@ -70,7 +70,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       return;
     }
     case "levels": {
-      valueOfShape(spec.shape, fields[field])[id] = Number(value ?? 0);
+      valueOfShape(progress, field, spec.shape)[id] = Number(value ?? 0);
       return;
     }
     case "level": {
@@ -78,7 +78,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       return;
     }
     case "list": {
-      const ids = valueOfShape(spec.shape, fields[field]);
+      const ids = valueOfShape(progress, field, spec.shape);
       if (value === undefined) {
         ids.delete(id);
       } else {

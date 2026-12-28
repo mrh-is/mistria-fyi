@@ -102,13 +102,13 @@ export function progressFacts(progress: DeepReadonly<Partial<ProgressState>>): M
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
     switch (spec.shape) {
       case "list": {
-        for (const id of valueOfShape(spec.shape, value)) {
+        for (const id of valueOfShape(progress, field, spec.shape)) {
           facts.set(factKey(field, id), "1");
         }
         break;
       }
       case "animal-lists": {
-        for (const [animalId, ids] of recordEntries(valueOfShape(spec.shape, value))) {
+        for (const [animalId, ids] of recordEntries(valueOfShape(progress, field, spec.shape))) {
           for (const id of ids) {
             facts.set(factKey(field, animalId, id), "1");
           }
@@ -116,7 +116,7 @@ export function progressFacts(progress: DeepReadonly<Partial<ProgressState>>): M
         break;
       }
       case "choices": {
-        for (const [id, choice] of recordEntries(valueOfShape(spec.shape, value))) {
+        for (const [id, choice] of recordEntries(valueOfShape(progress, field, spec.shape))) {
           if (choice !== spec.default) {
             facts.set(factKey(field, id), choice);
           }
@@ -124,7 +124,7 @@ export function progressFacts(progress: DeepReadonly<Partial<ProgressState>>): M
         break;
       }
       case "levels": {
-        for (const [id, level] of recordEntries(valueOfShape(spec.shape, value))) {
+        for (const [id, level] of recordEntries(valueOfShape(progress, field, spec.shape))) {
           if (typeof level === "number" && level > 0) {
             facts.set(factKey(field, id), String(level));
           }
@@ -133,7 +133,7 @@ export function progressFacts(progress: DeepReadonly<Partial<ProgressState>>): M
       }
       case "choice": {
         if (value !== spec.default) {
-          facts.set(field, valueOfShape(spec.shape, value));
+          facts.set(field, valueOfShape(progress, field, spec.shape));
         }
         break;
       }
