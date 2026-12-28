@@ -26,7 +26,7 @@
     "knip": "knip",
     "data:diff": "node scripts/data-diff.ts",
     "game-update:report": "node scripts/game-update-report.ts",
-    "cloudflare:deploy": "pnpm run build && cf deploy --prebuilt",
+    "cloudflare:deploy": "node scripts/require-production-build.ts && pnpm run build && cf deploy --prebuilt",
     "cloudflare:logs": "tsx scripts/cloudflare-build-logs.ts",
     "cloudflare:preview": "CLOUDFLARE_PREVIEW_BUILD=true pnpm run build && cf previews deploy --prebuilt",
     "lint": "node scripts/lint-files.ts",

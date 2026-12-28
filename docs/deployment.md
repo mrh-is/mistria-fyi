@@ -32,8 +32,10 @@ Each command builds first, so a separate build command would build twice. They p
 root of a multi-project workspace & stops.
 
 A build counts as production only when `WORKERS_CI_BRANCH` is `main` & it isn’t a Preview build. If
-the production branch is ever renamed, update `vite.config.ts` in the same change; otherwise
-production feedback silently becomes a dry run.
+the production branch is ever renamed, update `vite.config.ts` &
+`scripts/require-production-build.ts` in the same change; otherwise production feedback silently
+becomes a dry run. `cloudflare:deploy` refuses to run anywhere else for the same reason, so deploy
+by pushing to `main` or retrying the build in the dashboard.
 
 ## Previews
 
