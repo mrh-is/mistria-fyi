@@ -5,10 +5,7 @@ import { join } from "node:path";
 /** Choose where Wrangler's platform proxy stores its local bindings. */
 export function resolvePlatformProxyPersistence(
   env: NodeJS.ProcessEnv = process.env,
-): { path: string } | false | undefined {
-  // Concurrent Vitest invocations must not open the same SQLite files (#510).
-  if (env.VITEST === "true") return false;
-
+): { path: string } | undefined {
   // Playwright preview servers need persistent state, isolated by port (#19).
   const previewDirectory = env.MISTRIA_PREVIEW_PERSIST_DIR;
   return previewDirectory ? { path: previewDirectory } : undefined;

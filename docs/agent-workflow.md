@@ -256,18 +256,15 @@ project review. File it as one issue, with the findings as its acceptance criter
 
 ### Preview URL
 
-Use the Cloudflare Pages deployment link when GitHub shows it. Otherwise, fill in the PR template’s
-“Preview” line with the branch alias at `https://<branch-slug>.mistria-fyi.pages.dev`. Derive the
-slug from the branch name:
+Each branch has a Preview at `https://<preview-slug>-mistria-fyi.michael-helmbrecht.workers.dev`.
+Copy its URL to the “Preview” line of the PR body once the “Workers Builds” check passes, and open
+it first to confirm it works.
 
-1. Lowercase it.
-2. Replace each non-alphanumeric character with `-`. Runs aren’t collapsed, so `a/_b` becomes
-   `a--b`.
-3. Keep the first 28 characters.
-4. Trim trailing hyphens.
-
-For example, `worktree-agent-ac94622f1a9ec4708` becomes `worktree-agent-ac94622f1a9ec`. Cloudflare
-documents only the first two steps. Omit the preview link when no preview is available.
+Cloudflare’s PR comment may leave the URL out. For a short branch name such as
+`768-cloudflare-workers`, the slug is the branch name. For any other name, copy `preview_urls` from
+the end of the build log, which the check links to; Cloudflare doesn’t document how it shortens long
+names. Omit the line when there is no Preview. [deployment.md](deployment.md#previews) says what a
+Preview can & can’t do.
 
 ### Tracker data changes
 
@@ -367,6 +364,10 @@ Issues in the “Field guide redesign” milestone that change the app belong on
 - **Merge `main` into `next` often,** after each data or engine PR at least. Open the merge as a PR
   into `next` so CI runs on it, and resolve conflicts in favor of `next`’s interface & `main`’s
   logic.
+- **The first merge from `main` after #768 moves the preview:** Cloudflare Pages serves
+  `next.mistria.fyi`, and it can’t build a branch that has the Workers configuration. From then on,
+  use the branch’s [Preview](deployment.md#previews). It’s a new origin, so testers bring their
+  progress over with a backup.
 - **The preview is a separate origin:** `next.mistria.fyi` has its own localStorage, so testers
   start empty and move progress over with a backup. Sync pairing doesn’t work there, because the
   relay accepts Turnstile tokens only from `mistria.fyi`, and follow links point to production.

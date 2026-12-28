@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 
 const NOT_ALLOWED: Record<string, string> = {
   "check:watch": "never exits",
+  "cloudflare:deploy": "deploys to production",
   "cloudflare:logs": "reads production logs with stored Cloudflare credentials",
+  "cloudflare:preview": "publishes a public Preview",
   "dev:feedback": "reads local feedback secrets through 1Password",
   "fonts:build": "regenerates committed font subsets",
   "fonts:install": "installs a separate dependency tree",

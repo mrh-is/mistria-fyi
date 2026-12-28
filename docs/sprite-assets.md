@@ -3,8 +3,7 @@
 Item and villager sprites (~2,500 WebP files) are extracted from the game's assets by the pipeline
 and served from the `assets.mistria.fyi` R2 bucket rather than committed to Git, following the same
 pattern established for [locale fonts](font-assets.md#locale-fonts). This keeps the source tree
-small, avoids overflowing Cloudflare Pages' `_routes.json` 100-rule cap (#312), and stops the
-service worker from precaching every sprite on install.
+small and stops the service worker from precaching every sprite on install.
 
 ## Resolver
 

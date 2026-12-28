@@ -44,7 +44,8 @@ const unsafeTriggers = new Set([
   "pull_request_target",
   "workflow_run",
 ]);
-const secretReferences = /wrangler|pages deploy|sprites:upload|fonts:upload|CLOUDFLARE_|secrets\./;
+const secretReferences =
+  /wrangler|pages deploy|\bcf (?:deploy|previews)|sprites:upload|fonts:upload|CLOUDFLARE_|secrets\./;
 /**
  * The one exception: ci.yml's "Real saves" job reads private test saves with a read-only R2 token
  * (#466). Pull requests from forks get no secrets, & the token can't write. Only these exact lines

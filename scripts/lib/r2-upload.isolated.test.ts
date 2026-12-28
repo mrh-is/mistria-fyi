@@ -19,7 +19,7 @@ afterEach(() => {
 
 describe("runWrangler", () => {
   it("spawns Wrangler with the upload token as its CLOUDFLARE_API_TOKEN", async () => {
-    vi.stubEnv("CLOUDFLARE_API_TOKEN", "pages-read");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "builds-read");
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     spawnMock.mockImplementation(() => {
       const child = Object.assign(new ChildProcess(), {

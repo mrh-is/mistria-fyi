@@ -61,7 +61,7 @@ See the command table in the [command reference](docs/agent-reference.md#package
 
 - SvelteKit 3 + Svelte 5 (runes)
 - Tailwind 4 + shadcn-svelte
-- Cloudflare Pages
+- Cloudflare Workers
 - PWA (offline-capable)
 
 ## License & legal

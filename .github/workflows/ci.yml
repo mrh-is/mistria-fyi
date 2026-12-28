@@ -128,7 +128,7 @@ jobs:
               scripts/playwright-*.test.ts) ;; # Unit tests for the helpers only need Vitest.
               src/* | static/* | tests/* | wuchale.config.ts | _headers | \
                 scripts/compile-wuchale.ts | scripts/lib/wuchale-* | \
-                scripts/playwright-* | playwright*.config.ts | svelte.config.* | vite.config.* | \
+                scripts/playwright-* | playwright*.config.ts | cloudflare.config.ts | svelte.config.* | vite.config.* | \
                 package.json | pnpm-lock.yaml | .node-version | .github/workflows/ci.yml)
                 browser=true
                 ;;
@@ -334,7 +334,10 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-output
-          path: .svelte-kit/output/
+          # With two paths, the artifact keeps them relative to the workspace.
+          path: |
+            .cloudflare/output/
+            .svelte-kit/output/
           # The worker precaches hidden static paths too, including .well-known/security.txt.
           include-hidden-files: true
           retention-days: 1
@@ -373,7 +376,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-output
-          path: .svelte-kit/output/
+          path: .
       # Geometry measures Satoshi's production metrics (#708). The script pins the font's SHA-256,
       # so its hash keys the cache; a warm cache never touches the network.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -444,7 +447,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-output
-          path: .svelte-kit/output/
+          path: .
       - id: pwa-tests
         continue-on-error: true
         run: pnpm run verify -- --step=test:pwa

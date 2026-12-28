@@ -1,45 +1,36 @@
-// Verifies the production build's Cloudflare `_routes.json` keeps every static asset out of
-// Functions routing. Cloudflare Pages caps the file at 100 rules, and the adapter silently drops
-// any excess (#312). This check walks the build output and proves no asset (including the ones
-// alphabetically past where a truncated list would stop) falls under an include rule without a
-// matching exclude.
+// Verifies that the production build's static files never invoke the Worker script. Cloudflare
+// serves an asset before the script unless `assets.runWorkerFirst` covers its path, so this reads
+// the built Worker config, walks the built assets, and proves no asset is covered. It also pins the
+// not-found setting: without it, every unknown URL would run the script.
 import "#scripts/lib/require-pinned-node";
 
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { WORKER_OUTPUT } from "#scripts/lib/build-output";
 import { toPosixPath } from "#scripts/lib/paths";
 
-const BUILD_DIR = path.join(import.meta.dirname, "..", "build");
+const WORKER_DIR = path.join(import.meta.dirname, "..", WORKER_OUTPUT);
 
-/** Cloudflare Pages' documented `_routes.json` rule limit (include + exclude). */
-export const ROUTE_RULE_LIMIT = 100;
+/** Files in the assets directory that configure Cloudflare or answer unknown URLs. */
+const INTERNAL_FILES = new Set(["404.html", ".assetsignore", "_headers", "_redirects"]);
 
-/** Pages-internal files in the build output that are not served as static assets. */
-const PAGES_INTERNAL_FILES = new Set([
-  "404.html",
-  ".assetsignore",
-  "_headers",
-  "_redirects",
-  "_routes.json",
-  "_worker.js",
-]);
+/** `assets.runWorkerFirst`: every path, no path, or patterns, where `!` marks an exception. */
+type RunWorkerFirst = boolean | string[];
 
-export interface RoutesReport {
-  /**
-   * URL paths of `.html` static assets that Functions would answer at their served path. Pages
-   * redirects `/x.html` to `/x`, which the Function then redirects to a locale, so the file is
-   * unreachable at its own path & the service worker's precache of it fails the whole install
-   * (#226). Prerendered pages & bare-path stubs pass, since `_routes.json` includes only `/api/*`.
-   */
-  htmlAssets: string[];
-  ruleCount: number;
-  /** URL paths of static assets that would invoke the Function. */
-  unexcludedAssets: string[];
+interface WorkerConfig {
+  assets?: { notFoundHandling?: string; runWorkerFirst?: RunWorkerFirst };
 }
 
-/** The path Pages serves an asset at: `/en/data.html` at `/en/data`, `/a/index.html` at `/a`. */
+export interface RoutesReport {
+  assetCount: number;
+  notFoundHandling: string | undefined;
+  /** URL paths of static assets that would invoke the Worker script. */
+  workerFirstAssets: string[];
+}
+
+/** The path Cloudflare serves an asset at: `/en/data.html` at `/en/data`, `/a/index.html` at `/a`. */
 export function servedPath(asset: string): string {
   if (!asset.endsWith(".html")) return asset;
   const directory = path.posix.dirname(asset);
@@ -47,37 +38,30 @@ export function servedPath(asset: string): string {
   return name === "index" ? directory : path.posix.join(directory, name);
 }
 
-interface RoutesJson {
-  exclude: string[];
-  include: string[];
-  version: number;
-}
-
-export async function checkRoutes(buildDir = BUILD_DIR): Promise<RoutesReport> {
-  const raw = await readFile(path.join(buildDir, "_routes.json"), "utf8");
-  const routes = JSON.parse(raw) as RoutesJson;
-  const assets = await listStaticAssets(buildDir);
+export async function checkRoutes(workerDir = WORKER_DIR): Promise<RoutesReport> {
+  const raw = await readFile(path.join(workerDir, "worker.config.json"), "utf8");
+  const { assets: config } = JSON.parse(raw) as WorkerConfig;
+  const assets = await listStaticAssets(path.join(workerDir, "assets"));
   return {
-    htmlAssets: assets.filter(
-      (asset) => asset.endsWith(".html") && isFunctionRoute(routes, servedPath(asset)),
+    assetCount: assets.length,
+    notFoundHandling: config?.notFoundHandling,
+    workerFirstAssets: assets.filter((asset) =>
+      isWorkerFirst(config?.runWorkerFirst ?? false, servedPath(asset)),
     ),
-    ruleCount: routes.include.length + routes.exclude.length,
-    unexcludedAssets: assets.filter((asset) => isFunctionRoute(routes, servedPath(asset))),
   };
 }
 
-export function isFunctionRoute(
-  routes: Pick<RoutesJson, "exclude" | "include">,
-  urlPath: string,
-): boolean {
-  const included = routes.include.some((pattern) => matchesRoute(pattern, urlPath));
-  const excluded = routes.exclude.some((pattern) => matchesRoute(pattern, urlPath));
-  return included && !excluded;
+export function isWorkerFirst(rules: RunWorkerFirst, urlPath: string): boolean {
+  if (typeof rules === "boolean") return rules;
+  const excluded = rules.some(
+    (rule) => rule.startsWith("!") && matchesRoute(rule.slice(1), urlPath),
+  );
+  return !excluded && rules.some((rule) => !rule.startsWith("!") && matchesRoute(rule, urlPath));
 }
 
 /**
- * Cloudflare route patterns support a single `*` splat that matches any character sequence,
- * including `/`, so `/sprites/*` covers the whole directory tree.
+ * Cloudflare route patterns support a `*` splat that matches any character sequence, including `/`,
+ * so `/sprites/*` covers the whole directory tree.
  */
 export function matchesRoute(pattern: string, urlPath: string): boolean {
   const source = pattern
@@ -91,51 +75,44 @@ function escapeRegExp(value: string): string {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
-async function listStaticAssets(buildDir: string): Promise<string[]> {
-  const entries = await readdir(buildDir, { recursive: true, withFileTypes: true });
+async function listStaticAssets(assetsDir: string): Promise<string[]> {
+  const entries = await readdir(assetsDir, { recursive: true, withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(buildDir, path.join(entry.parentPath, entry.name)))
-    .filter((relative) => !PAGES_INTERNAL_FILES.has(relative))
+    .map((entry) => path.relative(assetsDir, path.join(entry.parentPath, entry.name)))
+    .filter((relative) => !INTERNAL_FILES.has(relative))
     .map((relative) => `/${toPosixPath(relative)}`)
     .toSorted();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { htmlAssets, ruleCount, unexcludedAssets } = await checkRoutes();
+  const { assetCount, notFoundHandling, workerFirstAssets } = await checkRoutes();
   let failed = false;
-  if (htmlAssets.length > 0) {
-    console.error(
-      `Cloudflare Pages redirects .html assets away from their own path, so these can't be served:`,
-    );
-    for (const asset of htmlAssets) {
-      console.error(`  ${asset}`);
-    }
+  if (assetCount === 0) {
+    console.error("The build holds no static assets.");
     failed = true;
   }
-  if (ruleCount > ROUTE_RULE_LIMIT) {
+  if (notFoundHandling !== "404-page") {
     console.error(
-      `_routes.json has ${ruleCount} rules; Cloudflare Pages caps it at ${ROUTE_RULE_LIMIT}.`,
+      `assets.notFoundHandling is ${JSON.stringify(notFoundHandling)}; it must be "404-page", or unknown URLs invoke the Worker.`,
     );
     failed = true;
   }
-  if (unexcludedAssets.length > 0) {
+  if (workerFirstAssets.length > 0) {
     console.error(
-      `${unexcludedAssets.length} static asset(s) would invoke the Function instead of bypassing it:`,
+      `${workerFirstAssets.length} static asset(s) would invoke the Worker instead of being served directly:`,
     );
-    for (const asset of unexcludedAssets.slice(0, 20)) {
+    for (const asset of workerFirstAssets.slice(0, 20)) {
       console.error(`  ${asset}`);
     }
-    if (unexcludedAssets.length > 20) {
-      console.error(`  … and ${unexcludedAssets.length - 20} more`);
+    if (workerFirstAssets.length > 20) {
+      console.error(`  … and ${workerFirstAssets.length - 20} more`);
     }
     failed = true;
   }
   if (failed) {
     process.exitCode = 1;
   } else {
-    console.log(
-      `_routes.json uses ${ruleCount} rules; every static asset bypasses Functions & every .html asset is reachable.`,
-    );
+    console.log(`All ${assetCount} static assets are served without invoking the Worker.`);
   }
 }

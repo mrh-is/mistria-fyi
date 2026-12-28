@@ -100,7 +100,7 @@ describe("wranglerEnv", () => {
   it("hands R2_UPLOAD_TOKEN to Wrangler as its CLOUDFLARE_API_TOKEN", () => {
     expect(
       wranglerEnv({
-        CLOUDFLARE_API_TOKEN: "pages-read",
+        CLOUDFLARE_API_TOKEN: "builds-read",
         PATH: "/bin",
         R2_UPLOAD_TOKEN: "r2-admin",
       }),
@@ -109,7 +109,7 @@ describe("wranglerEnv", () => {
 
   it("drops an inherited CLOUDFLARE_API_TOKEN without an upload token", () => {
     expect(
-      wranglerEnv({ CLOUDFLARE_API_TOKEN: "pages-read", PATH: "/bin", R2_UPLOAD_TOKEN: "" }),
+      wranglerEnv({ CLOUDFLARE_API_TOKEN: "builds-read", PATH: "/bin", R2_UPLOAD_TOKEN: "" }),
     ).toEqual({ PATH: "/bin", R2_UPLOAD_TOKEN: "" });
   });
 });

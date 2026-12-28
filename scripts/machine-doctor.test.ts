@@ -500,7 +500,7 @@ describe("checkR2Token", () => {
     expect(result.detail).not.toContain("account-id");
   });
 
-  it("ignores CLOUDFLARE_API_TOKEN, which may hold the read-only Pages token", () => {
+  it("ignores CLOUDFLARE_API_TOKEN, which may hold the read-only build-log token", () => {
     const result = checkR2Token(
       machine({ env: { CLOUDFLARE_ACCOUNT_ID: "account-id", CLOUDFLARE_API_TOKEN: secret } }),
     );

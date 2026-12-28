@@ -13,7 +13,7 @@ declare module "cloudflare:workers" {
   }
 
   export const env: {
-    /** Absent when the Pages project has no KV binding; callers must handle that. */
+    /** Absent in Previews (`cloudflare.config.ts`); callers must handle that. */
     FEEDBACK_EMAIL_STORE?: KVNamespace;
     /** The GitHub App’s ID (or client ID). Non-secret; all three App settings are required. */
     GITHUB_APP_ID?: string;

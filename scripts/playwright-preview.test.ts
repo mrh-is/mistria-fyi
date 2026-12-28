@@ -194,6 +194,21 @@ it.skipIf(onWindows)(
   },
 );
 
+it.each([
+  ["restarts a preview that stalled", "[preview-watchdog] stalled after 1 ms: []", 2],
+  ["doesn't restart one that crashed", "some other error", 1],
+])("%s", (_label, message, starts) => {
+  const fixture = cliFixture(
+    `console.error(${JSON.stringify(message)}); console.error("limit=" + process.env.MISTRIA_PREVIEW_STALL_MS); process.exitCode = 3;`,
+  );
+  const result = spawnSync(process.execPath, fixture.args, { ...fixture.options, timeout: 10_000 });
+  const log = fixture.read();
+
+  expect(result.status).toBe(3);
+  expect(log.match(/"event":"start"/gu)).toHaveLength(starts);
+  expect(log.match(/limit=\d+/gu)).toStrictEqual(["limit=40000", "limit=0"].slice(0, starts));
+});
+
 it("gives each port its own Miniflare persistence directory (#19)", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("ready", { status: 200 })));
   const preview = launch("console.log('persist=' + process.env.MISTRIA_PREVIEW_PERSIST_DIR)");

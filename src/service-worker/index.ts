@@ -1,4 +1,4 @@
-// Bundled rather than precached from `static/`: Cloudflare Pages redirects `/offline.html` to
+// Bundled rather than precached from `static/`: Cloudflare redirects `/offline.html` to
 // `/offline`, which the locale middleware redirects again to a 404, & one failed precache request
 // aborts the whole install (#226). `offlinePagePlugin` renders it with the app's fonts & theme,
 // and every locale's text for the worker to pick from (#206).
@@ -69,7 +69,7 @@ const LOCALE_NAME_CHUNK_PATHS: ReadonlySet<string> = new Set(
   Object.values(LOCALE_NAME_CHUNKS).flat(),
 );
 const PRECACHED_ASSETS = ASSETS.filter((path) => !isLazyAsset(path, LOCALE_NAME_CHUNK_PATHS));
-// Served at their extensionless paths (`/en`); `/en.html` reaches the Function and 404s.
+// Served at their extensionless paths (`/en`); `/en.html` gets a redirect.
 const PRERENDERED_PATHS: ReadonlySet<string> = new Set(
   prerendered.map(({ path }) => new URL(path, sw.registration.scope).pathname),
 );

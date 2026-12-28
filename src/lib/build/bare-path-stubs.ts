@@ -6,26 +6,29 @@ import { LOCALE_CODES } from "../types/locale.js";
 
 import type { Adapter, Builder } from "@sveltejs/kit";
 
-/** Cloudflare Pages' documented cap on dynamic (splat or placeholder) `_redirects` rules. */
+/** Cloudflare's documented cap on dynamic (splat or placeholder) `_redirects` rules. */
 export const REDIRECTS_RULE_LIMIT = 100;
 
 /**
- * Renders the Cloudflare Pages `_redirects` file. Locale URLs are a public contract in BCP 47
+ * Renders Cloudflare's `_redirects` file. Locale URLs are a public contract in BCP 47
  * casing, and retyped or normalized links often change it (`/zh-hans/…`), so each locale's
  * all-lowercase & all-uppercase prefix redirects permanently to the canonical one. Other mixed
- * casings get the not-found page. A canonical prefix is never a source, which would loop.
+ * casings get the not-found page. A canonical prefix is never a source, which would loop. Exact
+ * rules come before splat rules, as Cloudflare recommends.
  */
 export function renderRedirectsFile(): string {
-  const rules = LOCALE_CODES.flatMap((locale) =>
-    [...new Set([locale.toLowerCase(), locale.toUpperCase()])].flatMap((variant) =>
-      variant === locale
-        ? []
-        : [`/${variant} /${locale} 308`, `/${variant}/* /${locale}/:splat 308`],
-    ),
+  const variants = LOCALE_CODES.flatMap((locale) =>
+    [...new Set([locale.toLowerCase(), locale.toUpperCase()])]
+      .filter((variant) => variant !== locale)
+      .map((variant) => ({ locale, variant })),
   );
+  const rules = [
+    ...variants.map(({ locale, variant }) => `/${variant} /${locale} 308`),
+    ...variants.map(({ locale, variant }) => `/${variant}/* /${locale}/:splat 308`),
+  ];
   if (rules.length > REDIRECTS_RULE_LIMIT) {
     throw new Error(
-      `_redirects has ${rules.length} rules; Pages caps it at ${REDIRECTS_RULE_LIMIT}.`,
+      `_redirects has ${rules.length} rules; Cloudflare caps it at ${REDIRECTS_RULE_LIMIT}.`,
     );
   }
   return [
@@ -36,8 +39,15 @@ export function renderRedirectsFile(): string {
 }
 
 /**
- * `builder`, with a locale-picking stub written beside the prerendered pages at each bare path.
- * The stubs are listed among the prerendered pages too, so `withHeadersFile` gives their inline
+ * What an unknown URL gets. The adapter's own `404.html` is an empty shell that renders in the
+ * browser, and its inline start script has no CSP hash, so it would stay blank.
+ */
+const NOT_FOUND_FILE = "404.html";
+const NOT_FOUND_TEXT = "Not Found";
+
+/**
+ * `builder`, with the plain not-found page and a locale-picking stub at each bare path written
+ * beside the prerendered pages. The stubs are listed among the prerendered pages too, so `withHeadersFile` gives their inline
  * script a CSP hash the way it does for every prerendered page's start script.
  */
 function withStubPages(builder: Builder): Builder {
@@ -56,7 +66,8 @@ function withStubPages(builder: Builder): Builder {
       for (const barePath of BARE_PATHS) {
         writeFileSync(path.join(dest, barePathStubFile(barePath)), renderBarePathStub(barePath));
       }
-      return [...written, ...stubFiles];
+      writeFileSync(path.join(dest, NOT_FOUND_FILE), NOT_FOUND_TEXT);
+      return [...written, ...stubFiles, NOT_FOUND_FILE];
     },
   };
 }

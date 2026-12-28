@@ -38,8 +38,8 @@ const BARE_PATH_SET: ReadonlySet<string> = new Set(BARE_PATHS);
 /**
  * Production serves every bare path (e.g. `/almanac`) as a static stub that picks the locale in
  * the browser, and fixes a miscased locale prefix with `_redirects` (`src/lib/build/
- * bare-path-stubs.ts`); there, only `/api` reaches this Function. The dev server & `vite preview`
- * have neither file, so this serves the same stub and the same redirect, keeping every bare URL
+ * bare-path-stubs.ts`); there, only `/api` & some unknown paths reach this Worker. The dev server
+ * has neither file, so this serves the same stub and the same redirect, keeping every bare URL
  * landing on the right locale's page wherever the app runs. An unknown bare path falls through to
  * the not-found page.
  */
@@ -78,7 +78,7 @@ export const localizedHandle: Handle = ({ event, resolve }) => {
 };
 
 /**
- * Cloudflare Pages applies `_headers` to static files only, never to Function responses. Responses
+ * Cloudflare applies `_headers` to static files only, never to the Worker's responses. Responses
  * passing through this hook (`/api` in production; every server response in development & preview)
  * get the security headers here. SvelteKit adds the CSP to rendered pages itself; pre-hook
  * responses, such as trailing-slash normalization redirects, do not receive these headers.

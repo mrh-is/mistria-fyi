@@ -145,7 +145,7 @@ storage, they can stay in Cloudflare’s recovery copy for 30 days.
 
 ## Maintainer launch
 
-1. Keep this Worker separate from the Pages project. Review its name, binding namespace IDs `132`
+1. Keep this Worker separate from the site’s Worker. Review its name, binding namespace IDs `132`
    (creation) & `133` (reads), SQLite migrations, & the existing account’s usage before deployment.
    Choose unique rate-limit namespace IDs if either is already used by another binding in the
    account.
@@ -162,7 +162,7 @@ storage, they can stay in Cloudflare’s recovery copy for 30 days.
    the class names, migration history, & singleton name on every update. Leave invocation logs,
    observability, tail consumers, & Logpush disabled; platform-level Cloudflare security processing
    still occurs.
-5. Verify the Pages branch preview’s delivered CSP allows `https://relay.mistria.fyi` &
+5. Verify the branch Preview’s delivered CSP allows `https://relay.mistria.fyi` &
    `wss://relay.mistria.fyi`; test an actual browser subscription against the isolated relay, then
    creation, upload, read, retirement, & a pause that expires automatically. Confirm the privacy
    page update (#136) ships before enabling sync for players, including Cloudflare’s recovery

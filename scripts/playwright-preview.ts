@@ -3,13 +3,15 @@
 // fingerprint lets another run's config refuse this server instead of silently testing the wrong
 // checkout (see `playwright-preview-owner.ts` and #330).
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { ASSETS_OUTPUT } from "#scripts/lib/build-output";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 import { OWNER_FILE } from "./playwright-preview-owner.js";
+import { STALL_MARKER } from "./vite-preview-watchdog.js";
 
 import type { ChildProcess } from "node:child_process";
 
@@ -29,18 +31,25 @@ export interface PreviewOptions {
   args?: string[];
   checkout: string;
   command?: string;
+  /** Add to the log instead of clearing it. */
+  keepLog?: boolean;
   port: string;
   probeIntervalMs?: number;
   skipBuild: boolean;
+  /** Stop the preview if it isn't listening after this long; see `vite-preview-watchdog.ts`. */
+  stallMs?: number;
+}
+
+function logPath(checkout: string, port: string): string {
+  return path.join(checkout, ".playwright-artifacts", `preview-${port}.log`);
 }
 
 export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   const { checkout, port, skipBuild } = options;
   const started = Date.now();
-  const artifacts = path.join(checkout, ".playwright-artifacts");
-  mkdirSync(artifacts, { recursive: true });
-  const logFile = path.join(artifacts, `preview-${port}.log`);
-  writeFileSync(logFile, "");
+  const logFile = logPath(checkout, port);
+  mkdirSync(path.dirname(logFile), { recursive: true });
+  if (!options.keepLog) writeFileSync(logFile, "");
   function log(event: string, details: object = {}): void {
     const line = `${JSON.stringify({ elapsedMs: Date.now() - started, event, ...details })}\n`;
     appendFileSync(logFile, line);
@@ -63,16 +72,16 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
     }
   }
 
-  // `vite preview` serves `.svelte-kit/output/client` as the static root.
-  const clientDir = path.join(checkout, ".svelte-kit", "output", "client");
-  mkdirSync(clientDir, { recursive: true });
+  // `vite preview` serves the built Worker, whose static files are in the Build Output.
+  const assetsDir = path.join(checkout, ASSETS_OUTPUT);
+  mkdirSync(assetsDir, { recursive: true });
   const owner: PreviewOwner = { checkout, startedAt: new Date().toISOString() };
-  writeFileSync(path.join(clientDir, OWNER_FILE), JSON.stringify(owner));
+  writeFileSync(path.join(assetsDir, OWNER_FILE), JSON.stringify(owner));
 
   const { args, command, shell } = options.command
     ? { args: options.args ?? [], command: options.command, shell: false }
     : pnpmCommand(["run", "preview", "--host", "127.0.0.1", "--port", port]);
-  // Miniflare keeps KV & cache state in SQLite files under `.wrangler/state` by default. Two
+  // Miniflare keeps KV & cache state in SQLite files under `.cloudflare/state` by default. Two
   // previews in one checkout (accessibility & PWA, on different ports) then race to create the
   // same `metadata.sqlite` files and one dies with SQLITE_BUSY (#19). Give each port a fresh
   // directory of its own; `.wrangler` is gitignored and outside the build output.
@@ -82,7 +91,11 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   log("spawn", { args, command, persistDir });
   const preview = spawn(command, args, {
     cwd: checkout,
-    env: { ...process.env, MISTRIA_PREVIEW_PERSIST_DIR: persistDir },
+    env: {
+      ...process.env,
+      MISTRIA_PREVIEW_PERSIST_DIR: persistDir,
+      MISTRIA_PREVIEW_STALL_MS: String(options.stallMs ?? 0),
+    },
     shell,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -158,17 +171,34 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   return preview;
 }
 
+/** Well above a normal start (about four seconds on CI), & leaves time for a second one. */
+const STALL_MS = 40_000;
+
+/**
+ * Run the preview, and start it once more if it hangs before listening. The hang is rare & not yet
+ * explained (#630); the watchdog's log line records what the first one was waiting on.
+ */
+function main(options: PreviewOptions, restarted = false): void {
+  const { checkout, port } = options;
+  const preview = runPreview(options);
+  // `exit` can precede pipe draining. Preserve the complete crash tail before relaying a signal.
+  preview?.on("close", (code, signal) => {
+    if (!restarted && readFileSync(logPath(checkout, port), "utf8").includes(STALL_MARKER)) {
+      main({ checkout, keepLog: true, port, skipBuild: true }, true);
+      return;
+    }
+    if (signal !== null) process.kill(process.pid, signal);
+    process.exitCode = code ?? 1;
+  });
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = process.env.PLAYWRIGHT_PREVIEW_PORT;
   if (port === undefined) throw new Error("PLAYWRIGHT_PREVIEW_PORT is required.");
-  const preview = runPreview({
+  main({
     checkout: process.cwd(),
     port,
     skipBuild: parseSkipBuild(process.env.PLAYWRIGHT_SKIP_BUILD),
-  });
-  // `exit` can precede pipe draining. Preserve the complete crash tail before relaying a signal.
-  preview?.on("close", (code, signal) => {
-    if (signal !== null) process.kill(process.pid, signal);
-    process.exitCode = code ?? 1;
+    stallMs: STALL_MS,
   });
 }

@@ -1176,12 +1176,12 @@ describe("POST /api/feedback on a preview build", () => {
 describe("POST /api/feedback on a production build", () => {
   it("files the issue even when the request asks for a dry run or comes from a preview host", async () => {
     const fetchMock = routingFetchMock();
-    const request = new Request("https://preview.mistria-fyi.pages.dev/api/feedback", {
+    const request = new Request("https://preview-mistria-fyi.example.workers.dev/api/feedback", {
       body: JSON.stringify({ ...validPayload, dryRun: true }),
       headers: {
         "CF-Pages-Branch": "preview",
         "Content-Type": "application/json",
-        Origin: "https://preview.mistria-fyi.pages.dev",
+        Origin: "https://preview-mistria-fyi.example.workers.dev",
         "X-Dry-Run": "1",
       },
       method: "POST",

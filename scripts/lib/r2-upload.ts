@@ -103,7 +103,7 @@ export async function loadR2UploadSecrets(
 
 /**
  * Wrangler's environment: `R2_UPLOAD_TOKEN` becomes its `CLOUDFLARE_API_TOKEN`, for this child
- * only. A separate name keeps the R2 token from replacing the read-only Pages token that
+ * only. A separate name keeps the R2 token from replacing the read-only build-log token that
  * `cloudflare:logs` & cloud agents hold in `CLOUDFLARE_API_TOKEN` (docs/cloud-agent-environments.md).
  * Wrangler also loads `.env` & `.env.local` from the repository root, but a nonempty process value
  * wins over them, so the token set here always reaches it. Without `R2_UPLOAD_TOKEN`, the inherited
@@ -118,7 +118,7 @@ export function wranglerEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.Proces
 }
 
 /**
- * Runs the workspace's own Wrangler (installed for `@sveltejs/adapter-cloudflare`, whose native
+ * Runs the workspace's own Wrangler (a direct dependency, whose native
  * deps `allowBuilds` in pnpm-workspace.yaml already approves) through pnpm's own executable, so no
  * shell shim is involved. `pnpx` would install a separate copy that ignores that approval.
  */

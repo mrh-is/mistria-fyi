@@ -21,6 +21,8 @@ import {
   sharedLocaleFiles,
   sharedScriptFiles,
 } from "./scripts/lib/wuchale-source-files.js";
+import { previewWatchdogPlugin } from "./scripts/vite-preview-watchdog.js";
+import { uncachedPreviewPlugin } from "./scripts/vite-uncached-preview.js";
 import { wuchaleForVite } from "./scripts/vite-wuchale.js";
 import SharedClientSequencer from "./scripts/vitest-client-sequencer.js";
 import { svelteCssCachePlugin } from "./scripts/vitest-svelte-css-cache.js";
@@ -62,11 +64,13 @@ const spriteAssetBase = resolveSpriteAssetBase(
 const contentSecurityPolicy = cspDirectives(spriteAssetBase);
 
 /**
- * Whether this is a Cloudflare Pages build of the production branch. Pages sets `CF_PAGES_BRANCH`
- * in the build environment only, so it's fixed here: anything else (previews, local builds, dev, &
- * tests) runs feedback as a dry run.
+ * Whether this is a Workers Builds build of the production branch. Workers Builds sets
+ * `WORKERS_CI_BRANCH` in the build environment only, so it's fixed here: anything else (previews,
+ * local builds, dev, & tests) runs feedback as a dry run. `cf previews deploy` marks its builds, so
+ * a Preview of `main` is a dry run too.
  */
-const isProductionDeployment = process.env.CF_PAGES_BRANCH === "main";
+const isProductionDeployment =
+  process.env.WORKERS_CI_BRANCH === "main" && process.env.CLOUDFLARE_PREVIEW_BUILD !== "true";
 
 /**
  * Vite resolves `#lib/*` through the nearest package.json's `imports` field. For files under
@@ -130,6 +134,8 @@ const clientTestOptions = {
   ],
 };
 
+const underVitest = process.env.VITEST === "true";
+
 /**
  * CI's change detector sets these to "false" on pull requests that can't affect the relay or
  * `scripts/` tests (#328). Any other value, including unset, runs them, so local runs keep them.
@@ -178,23 +184,24 @@ export default defineConfig(({ command }) => ({
   plugins: [
     wuchaleForVite(
       path.join(import.meta.dirname, "wuchale.config.ts"),
-      command === "build" || process.env.VITEST === "true",
+      command === "build" || underVitest,
     ),
+    previewWatchdogPlugin(),
+    uncachedPreviewPlugin(),
     tailwindcss(),
     sveltekit({
-      adapter: withBarePathStubs(
-        withHeadersFile(
-          adapter({
-            platformProxy: { persist: resolvePlatformProxyPersistence() },
-            // Every page is prerendered and every bare path is a static stub or a `_redirects` rule,
-            // so only `/api` needs the Function. An include list stays one rule however many pages
-            // there are; Pages caps `_routes.json` at 100, and excluding each prerendered page
-            // would overflow it. Anything else is a static file or the not-found page.
-            routes: { exclude: [], include: ["/api/*"] },
-          }),
-          contentSecurityPolicy,
-        ),
-      ),
+      // Tests supply their own platform, so they skip the adapter. It writes the same file under
+      // `.svelte-kit/` in every process, and concurrent test runs would read it half-written.
+      adapter: underVitest
+        ? undefined
+        : withBarePathStubs(
+            withHeadersFile(
+              adapter({
+                persistState: resolvePlatformProxyPersistence(),
+              }),
+              contentSecurityPolicy,
+            ),
+          ),
       preprocess: vitePreprocess(),
 
       appDir: APP_DIRECTORY,
@@ -254,7 +261,17 @@ export default defineConfig(({ command }) => ({
       "scripts/lib/offline-copy.ts",
     ]),
   ],
-  resolve: { alias: libAlias },
+  resolve: {
+    alias: underVitest
+      ? [
+          ...libAlias,
+          {
+            find: "cloudflare:workers",
+            replacement: path.join(import.meta.dirname, "src/vitest-cloudflare-workers.ts"),
+          },
+        ]
+      : libAlias,
+  },
   server: {
     // Claude Code's preview tool sets PORT when 5173 is already bound by another worktree's dev
     // server (`autoPort` in .claude/launch.json). Vite ignores PORT on its own, so read it here
@@ -262,9 +279,9 @@ export default defineConfig(({ command }) => ({
     port: Number(process.env.PORT) || 5173,
     strictPort: Boolean(process.env.PORT),
     watch: {
-      // Miniflare (the adapter's platform proxy) writes its SQLite state under `.wrangler/` as the
-      // dev server starts. These writes aren't source edits.
-      ignored: ["**/.wrangler/**"],
+      // Miniflare (the adapter's platform proxy) writes its SQLite state under `.cloudflare/`
+      // & `.wrangler/` as the dev server starts. These writes aren't source edits.
+      ignored: ["**/.cloudflare/**", "**/.wrangler/**"],
     },
   },
   test: {

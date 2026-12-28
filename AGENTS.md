@@ -166,6 +166,7 @@ session limits) belong in each contributor’s user config.
   - [save-file-format.md](docs/save-file-format.md): saves
   - [sync.md](docs/sync.md): save-driven sync (the courier, relay, following, & apply rules)
   - [mistria-wiki-api.md](docs/mistria-wiki-api.md): wiki integration
+  - [deployment.md](docs/deployment.md): Cloudflare configuration, deploys, Previews, & secrets
   - [cloud-agent-environments.md](docs/cloud-agent-environments.md): cloud setup
 
 ## Review gates

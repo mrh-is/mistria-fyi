@@ -448,7 +448,7 @@ describe("CI workflow browser suites", () => {
     const upload = jobs.build.steps?.find((step) => step.with?.name === "build-output");
 
     expect(upload?.uses).toMatch(/^actions\/upload-artifact@/u);
-    expect(upload?.with?.path).toBe(".svelte-kit/output/");
+    expect(upload?.with?.path).toBe(".cloudflare/output/\n.svelte-kit/output/\n");
     expect(upload?.with?.["include-hidden-files"]).toBe(true);
   });
 
@@ -465,6 +465,7 @@ describe("CI workflow browser suites", () => {
     "scripts/playwright-satoshi.ts",
     "scripts/playwright-new-helper.ts",
     "playwright.config.ts",
+    "cloudflare.config.ts",
     "svelte.config.js",
     "vite.config.ts",
     "package.json",

@@ -93,8 +93,8 @@ Each item names the doctor section that checks it.
 4. **R2 upload token** (`release`) for `sprites:upload` & `fonts:upload`, which run Wrangler against
    the `mistria-fyi-assets` bucket. The upload scripts hand `R2_UPLOAD_TOKEN` to Wrangler as its
    `CLOUDFLARE_API_TOKEN`, for that child process only, so no `wrangler login` is needed. The
-   separate name keeps the R2 token from replacing the read-only Pages token that `cloudflare:logs`
-   & cloud agents read from `CLOUDFLARE_API_TOKEN`
+   separate name keeps the R2 token from replacing the read-only build-log token that
+   `cloudflare:logs` & cloud agents read from `CLOUDFLARE_API_TOKEN`
    ([cloud-agent-environments.md](cloud-agent-environments.md)). The maintainer creates the token
    once per machine:
    1. In the Cloudflare dashboard, open **R2 → Manage API tokens → Create API token**.

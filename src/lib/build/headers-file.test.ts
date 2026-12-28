@@ -30,6 +30,9 @@ describe("renderHeadersFile", () => {
       "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
       "  X-Content-Type-Options: nosniff",
       "",
+      "/licenses.txt",
+      "  Content-Type: text/plain; charset=utf-8",
+      "",
     ]);
   });
 
@@ -71,7 +74,33 @@ describe("renderHeadersFile", () => {
     expect(lines).toContain("/sitemap.xml");
   });
 
-  it("refuses a line Pages would reject", () => {
+  it("allows the root page's script in the `/*` policy, since a `/` rule would apply first", () => {
+    const lines = renderHeadersFile(CSP_DIRECTIVES, [
+      page("/", 'start("en")'),
+      page("/en", 'start("ja")'),
+    ]).split("\n");
+
+    expect(lines).not.toContain("/");
+    expect(lines[2]).toContain(`'${START_EN}'`);
+
+    // Workers applies matching rules in byte order, so a rule before `/*` couldn't detach its CSP.
+    const patterns = lines.filter((line) => line.startsWith("/"));
+
+    expect(patterns.toSorted((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))[0]).toBe(
+      "/*",
+    );
+    expect(lines[lines.indexOf("/en") + 2]).not.toContain(START_EN);
+  });
+
+  it("declares the license notices' charset, which Workers leaves out", () => {
+    const lines = renderHeadersFile(CSP_DIRECTIVES).split("\n");
+
+    expect(lines[lines.indexOf("/licenses.txt") + 1]).toBe(
+      "  Content-Type: text/plain; charset=utf-8",
+    );
+  });
+
+  it("refuses a line Cloudflare would reject", () => {
     const pages = Array.from({ length: 80 }, (_, index) =>
       page(`/en/route${index % 2}`, `start(${index})`),
     );
@@ -81,7 +110,7 @@ describe("renderHeadersFile", () => {
     );
   });
 
-  it("refuses more rules than Pages allows", () => {
+  it("refuses more rules than Cloudflare allows", () => {
     const pages = Array.from({ length: 100 }, (_, index) => page(`/en/route${index}`, ""));
 
     expect(() => renderHeadersFile(CSP_DIRECTIVES, pages)).toThrow(/caps it at 100/);
