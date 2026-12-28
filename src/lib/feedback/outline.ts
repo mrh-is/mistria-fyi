@@ -109,7 +109,7 @@ function pushChildren(out: OutlineLine[], lead: number, value: object) {
 
 export function outlineLines(data: unknown): OutlineLine[] {
   // Outline what the payload carries: JSON drops undefined values & turns them to null in lists.
-  // oxlint-disable-next-line unicorn/prefer-structured-clone -- JSON's rules are the point; structuredClone keeps undefined
+  // JSON's rules are the point here; structuredClone would keep undefined.
   const value: unknown = data === undefined ? undefined : JSON.parse(JSON.stringify(data));
   if (!isNested(value)) return [{ dash: false, hang: 0, lead: 0, value: shownValue(value) }];
   const out: OutlineLine[] = [];

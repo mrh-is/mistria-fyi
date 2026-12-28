@@ -11,8 +11,10 @@
 import { ESLint } from "eslint";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { sourceFilenameOffenders } from "./source-filenames.js";
@@ -108,6 +110,43 @@ describe("lint tool ownership", () => {
 
   it("ESLint leaves script rules to oxlint", async () => {
     await expect(eslintRules("probe.svelte.ts")).resolves.toStrictEqual([]);
+  });
+});
+
+interface OxlintConfig {
+  categories: Record<string, string>;
+  overrides: { rules: Record<string, unknown> }[];
+  rules: Record<string, unknown>;
+}
+
+/** The rules a config layer turns off, or the ones it turns on, with their plugin prefix. */
+function rulesIn(rules: Record<string, unknown>, off: boolean): string[] {
+  return Object.keys(rules)
+    .filter((rule) => (rules[rule] === "off") === off)
+    .map((rule) => (rule.includes("/") ? rule : `eslint/${rule}`));
+}
+
+describe("oxlint rule policy", () => {
+  it("turns a rule off only when something enables it", () => {
+    const { stdout } = oxc("oxlint", ["--rules", "--format", "json"], { encoding: "utf8" });
+    const categories = new Map(
+      (JSON.parse(stdout) as { category: string; scope: string; value: string }[]).map(
+        ({ category, scope, value }) => [`${scope}/${value}`, category],
+      ),
+    );
+    const file = ".oxlintrc.json";
+    const { config } = ts.parseConfigFileTextToJson(file, readFileSync(file, "utf8")) as {
+      config: OxlintConfig;
+    };
+    const layers = [config.rules, ...config.overrides.map(({ rules }) => rules)];
+    const off = layers.flatMap((rules) => rulesIn(rules, true));
+    const named = new Set(layers.flatMap((rules) => rulesIn(rules, false)));
+    const isEnabled = (rule: string) =>
+      named.has(rule) || Object.hasOwn(config.categories, categories.get(rule) ?? "");
+
+    expect(off).not.toHaveLength(0);
+    expect(isEnabled("eslint/no-ternary")).toBe(false);
+    expect(off.filter((rule) => !isEnabled(rule))).toStrictEqual([]);
   });
 });
 

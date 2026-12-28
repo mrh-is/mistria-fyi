@@ -711,15 +711,12 @@ export class Mailbox implements DurableObject {
     });
   }
 
-  // oxlint-disable-next-line class-methods-use-this -- Hibernation dispatch requires an instance method.
   webSocketMessage(socket: WebSocket): void {
     socket.close(1008, "read-only");
   }
-  // oxlint-disable-next-line class-methods-use-this -- Hibernation dispatch requires an instance method.
   webSocketClose(socket: WebSocket): void {
     socket.close(1000, "closed");
   }
-  // oxlint-disable-next-line class-methods-use-this -- Hibernation dispatch requires an instance method.
   webSocketError(socket: WebSocket): void {
     socket.close(1011, "reconnect");
   }

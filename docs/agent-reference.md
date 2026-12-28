@@ -243,9 +243,9 @@ These rules rest on `AGENTS.md` alone:
 
 ## Code conventions
 
-- **TypeScript:** type-aware oxlint runs with every non-nursery category on, and each disabled rule
-  states why. The tsconfigs set `strict: true` & `noImplicitReturns`. Use `type` imports
-  (`consistent-type-imports`).
+- **TypeScript:** type-aware oxlint runs with four whole categories on, plus rules listed by name
+  from the rest. Each disabled rule states why. The tsconfigs set `strict: true` &
+  `noImplicitReturns`. Use `type` imports (`consistent-type-imports`).
 - **Formatting:** oxfmt, with double quotes, no tabs, trailing commas, a 100-character width, &
   semicolons.
 - **Linting:** oxlint covers every script, and ESLint covers only Svelte templates.
