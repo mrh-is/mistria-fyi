@@ -39,7 +39,9 @@ overrides:
 
 # Some packages' type declarations import packages they don't declare, which resolved only through
 # hoisting, which the global virtual store doesn't do. Declare them so the types resolve:
-# Miniflare's for the relay tests' Durable Objects, & svelte-eslint-parser's for the lint rules.
+# svelte-eslint-parser's for the lint rules, & those of the older Miniflare copies Wrangler brings in.
+# The relay tests' own Miniflare declares Workers types itself; its entry here keeps it on the
+# workspace's copy instead of a second version.
 packageExtensions:
   svelte-eslint-parser:
     dependencies:
