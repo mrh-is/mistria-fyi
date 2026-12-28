@@ -88,6 +88,24 @@
     "import/no-nodejs-modules": "off", // The pipeline and scripts are Node programs.
     "import/no-unassigned-import": "off", // CSS & polyfill side-effect imports.
     "import/prefer-default-export": "off",
+    // `ignore` replaces the default list. Wuchale & Vite directives must stay plain block comments.
+    "jsdoc/no-bad-blocks": [
+      "error",
+      {
+        "ignore": [
+          "__NO_SIDE_EFFECTS__",
+          "__PURE__",
+          "ts-check",
+          "ts-expect-error",
+          "ts-ignore",
+          "ts-nocheck",
+          "vite-ignore",
+          "wc-context:",
+          "wc-ignore",
+          "wc-include"
+        ]
+      }
+    ],
     "jsdoc/require-param": "off", // TypeScript signatures document parameters; JSDoc is prose.
     "jsdoc/require-param-description": "off", // Same.
     "jsdoc/require-param-type": "off", // Same.
@@ -303,6 +321,15 @@
         "vitest/prefer-mock-return-shorthand": "off", // Its fix shares one value across calls that must each build their own (fresh promises, side effects). // Describe titles name PascalCase components & types. // Typed, synchronous assertions can't silently skip.
         "vitest/require-test-timeout": "off", // The global Vitest timeout applies.
         "vitest/require-top-level-describe": "off", // Small test files don't need a wrapper.
+        // Blank lines group a test's steps; each author places them.
+        "vitest/padding-around-after-all-blocks": "off",
+        "vitest/padding-around-after-each-blocks": "off",
+        "vitest/padding-around-all": "off",
+        "vitest/padding-around-before-all-blocks": "off",
+        "vitest/padding-around-before-each-blocks": "off",
+        "vitest/padding-around-describe-blocks": "off",
+        "vitest/padding-around-expect-groups": "off",
+        "vitest/padding-around-test-blocks": "off",
         "vitest/prefer-called-once": "off", // vitest/prefer-called-times states every count the same way.
         "vitest/prefer-called-with": "off", // Its fix writes an empty `toHaveBeenCalledWith()`, which fails on any call that passed arguments.
         "vitest/prefer-strict-boolean-matchers": "off", // Its fix turns truthiness checks on elements into `toBe(true)`.

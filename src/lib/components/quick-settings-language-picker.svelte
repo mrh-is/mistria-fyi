@@ -30,9 +30,9 @@
 
 <div class="language-setting">
   <div class="language-setting__row">
-    <span class="language-setting__label"
-      ><IconLanguage class="size-3.5" />{getName("ui", "language", page.data.locale)}</span
-    >
+    <span class="language-setting__label">
+      <IconLanguage class="size-3.5" />{getName("ui", "language", page.data.locale)}
+    </span>
     <button
       aria-controls="language-picker-options"
       aria-expanded={open}

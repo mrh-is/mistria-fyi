@@ -49,9 +49,9 @@
     <span class="where__text">
       <span class="where__title">I’ll track it all by hand</span>
       <span class="where__sub">No save file</span>
-      <span class="where__body"
-        >Check things off yourself. You can still import a save file now and then.</span
-      >
+      <span class="where__body">
+        Check things off yourself. You can still import a save file now and then.
+      </span>
     </span>
     <IconChevronRight class="where__chevron" aria-hidden="true" />
   </button>

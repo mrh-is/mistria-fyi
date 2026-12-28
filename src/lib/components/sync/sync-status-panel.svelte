@@ -63,7 +63,10 @@
     {/if}
   </dl>
 
-  {#if lane?.kind === "computer" && (syncCourier.status.source === "file" || syncCourier.status.source === "none")}
+  {#if
+    lane?.kind === "computer" &&
+    (syncCourier.status.source === "file" || syncCourier.status.source === "none")
+  }
     <a class="sync-panel__link" href={localizedHref("data")}>
       <IconUpload class="size-4" aria-hidden="true" />
       Drop in your latest save file

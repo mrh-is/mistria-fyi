@@ -132,9 +132,11 @@
       aria-busy={!hydrated}
       aria-expanded={isOpen}
       aria-controls={contentId}
-      aria-label={total !== undefined && boundedCount !== undefined
-        ? `${name}, ${formatNumber(boundedCount, locale)} of ${formatNumber(total, locale)} completed`
-        : undefined}
+      aria-label={
+        total !== undefined && boundedCount !== undefined
+          ? `${name}, ${formatNumber(boundedCount, locale)} of ${formatNumber(total, locale)} completed`
+          : undefined
+      }
       {@attach reportable}
     >
       <Icon.UI

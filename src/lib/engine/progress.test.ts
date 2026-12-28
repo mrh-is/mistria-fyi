@@ -542,7 +542,7 @@ describe("animal progress across seasons", () => {
   it("keeps the total whatever the season", () => {
     const seasons: Season[] = ["spring", "summer", "fall", "winter"];
     const progress = seasons.map((season) =>
-      getCategoryProgress("animals", ctx({ worldState: { season, weather: "calm" as Weather } })),
+      getCategoryProgress("animals", ctx({ worldState: { season, weather: "calm" } })),
     );
     expect(new Set(progress.map(({ total }) => total)).size).toBe(1);
   });
@@ -560,14 +560,14 @@ describe("animal progress across seasons", () => {
       "animals",
       ctx({
         completed: { animals },
-        worldState: { season: "spring" as Season, weather: "calm" as Weather },
+        worldState: { season: "spring", weather: "calm" },
       }),
     );
     const winterProgress = getCategoryProgress(
       "animals",
       ctx({
         completed: { animals },
-        worldState: { season: "winter" as Season, weather: "calm" as Weather },
+        worldState: { season: "winter", weather: "calm" },
       }),
     );
 

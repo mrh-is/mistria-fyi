@@ -166,9 +166,9 @@
         </Button>
       </StatusNote>
     {:else if failure === "too-many"}
-      <StatusNote tone="warning"
-        >Whoa, that’s a lot of new codes! Give it a few minutes and try again.</StatusNote
-      >
+      <StatusNote tone="warning">
+        Whoa, that’s a lot of new codes! Give it a few minutes and try again.
+      </StatusNote>
     {/if}
   {/if}
 </div>

@@ -78,9 +78,9 @@
     {#if currentBiome}
       <span class="biome-readout" aria-live="polite">
         <strong>{getName("mines", currentBiome.id, locale)}</strong>
-        <span
-          >{/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}</span
-        >
+        <span>
+          {/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}
+        </span>
       </span>
     {/if}
 
@@ -127,9 +127,9 @@
   {#if compact && currentBiome}
     <span class="biome-readout" aria-live="polite">
       <strong>{getName("mines", currentBiome.id, locale)}</strong>
-      <span
-        >{/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}</span
-      >
+      <span>
+        {/* @wc-include */ `floors ${currentBiome.floors.start}–${currentBiome.floors.end}`}
+      </span>
     </span>
   {/if}
 </div>

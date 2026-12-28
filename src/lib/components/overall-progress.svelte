@@ -22,15 +22,16 @@
   role="img"
 >
   <span class="overall-count" aria-hidden="true">
-    {formatNumber(overall.completed, page.data.locale)} / {formatNumber(
-      overall.total,
-      page.data.locale,
-    )}
+    {formatNumber(overall.completed, page.data.locale)} /
+    {formatNumber(overall.total, page.data.locale)}
   </span>
   <span class="overall-percent" aria-hidden="true">
     {#each formatPercentParts(overall.pct, page.data.locale) as part, index (index)}
-      {#if part.type === "percentSign"}<span class="overall-percent__sign">{part.value}</span
-        >{:else}{part.value}{/if}
+      {#if part.type === "percentSign"}
+        <span class="overall-percent__sign">{part.value}</span>
+      {:else}
+        {part.value}
+      {/if}
     {/each}
   </span>
 </div>

@@ -107,9 +107,9 @@
   {#if oldCodeActive && !working}
     <div class="sync-card__old-code">
       {#if oldCodeStuck}
-        <StatusNote tone="warning"
-          >We couldn’t turn off your old code yet. We’ll try again next time you’re here.</StatusNote
-        >
+        <StatusNote tone="warning">
+          We couldn’t turn off your old code yet. We’ll try again next time you’re here.
+        </StatusNote>
       {:else}
         <div class="sync-card__turning-off" aria-hidden="true">
           <IconLoader2 class="size-4 animate-spin motion-reduce:animate-none" />
@@ -175,9 +175,9 @@
       {/if}
 
       {#if newCodeFailed}
-        <StatusNote tone="warning"
-          >We couldn’t make a new code right now, so your old one still works. Try again in a bit.</StatusNote
-        >
+        <StatusNote tone="warning">
+          We couldn’t make a new code right now, so your old one still works. Try again in a bit.
+        </StatusNote>
       {/if}
 
       {#if showCode && lane.kind === "computer"}
@@ -252,9 +252,11 @@
 <SyncTagDialog
   bind:open={stopOpen}
   title="Stop syncing?"
-  body={lane?.kind === "computer"
-    ? "Your progress stays right here, and you’ll check things off by hand from now on. Your other devices will stop getting your save file. If you sync your save file again later, it’ll start fresh."
-    : "Your progress stays right here, and you’ll check things off by hand from now on. If you sync your save file again later, it’ll start fresh."}
+  body={
+    lane?.kind === "computer"
+      ? "Your progress stays right here, and you’ll check things off by hand from now on. Your other devices will stop getting your save file. If you sync your save file again later, it’ll start fresh."
+      : "Your progress stays right here, and you’ll check things off by hand from now on. If you sync your save file again later, it’ll start fresh."
+  }
   actions={[
     {
       label: "Cancel",

@@ -32,7 +32,8 @@
       class="rounded-md border border-input px-4 py-2 text-sm font-medium hover:bg-muted"
       type="button"
       onclick={() =>
-        feedbackContext.reportError("Something went wrong on our end, but your progress is safe.")}
+        feedbackContext.reportError("Something went wrong on our end, but your progress is safe.")
+      }
     >
       Report this error
     </button>

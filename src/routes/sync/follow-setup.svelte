@@ -96,9 +96,9 @@
           Scan the code
         </Button>
         {#if showStop}
-          <Button size="sm" variant="outline" onclick={onstop}
-            ><!-- @wc-context: sync retired stop -->Stop syncing</Button
-          >
+          <Button size="sm" variant="outline" onclick={onstop}>
+            <!-- @wc-context: sync retired stop -->Stop syncing
+          </Button>
         {/if}
       </div>
     </div>
@@ -146,9 +146,9 @@
             spellcheck="false"
             placeholder="Paste the link here"
             aria-invalid={pasteError || outcome?.kind === "invalid" ? "true" : undefined}
-            aria-describedby={pasteError || outcome?.kind === "invalid"
-              ? "sync-paste-error"
-              : undefined}
+            aria-describedby={
+              pasteError || outcome?.kind === "invalid" ? "sync-paste-error" : undefined
+            }
             oninput={() => {
               pasteError = false;
             }}

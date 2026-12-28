@@ -420,9 +420,9 @@
     label="Send feedback"
     {onClose}
     scrim
-    style={accentColor === undefined
-      ? undefined
-      : `--primary: ${accentColor}; --ring: ${accentColor};`}
+    style={
+      accentColor === undefined ? undefined : `--primary: ${accentColor}; --ring: ${accentColor};`
+    }
   >
     <FoldoutPanel id="feedback-panel" title="Send feedback" isModal={false} {onClose}>
       <div class="feedback-form">
@@ -439,7 +439,8 @@
               : 'border-input'} {submitShake && messageInvalid ? 'motion-safe:animate-shake' : ''}"
             placeholder="What’s up? Bugs, ideas, questions, kind words…"
             bind:value={message}
-            maxlength={5000}></textarea>
+            maxlength={5000}
+          ></textarea>
           {#if messageInvalid}
             <p id="feedback-message-error" class="mt-1 text-2xs text-destructive" role="alert">
               What did you wanna say?
@@ -460,8 +461,9 @@
               aria-haspopup="dialog"
               aria-label="What the extras send"
               onclick={() => (extrasCardOpen = true)}
-              ><IconInfoCircle class="size-3.5" aria-hidden="true" /></button
             >
+              <IconInfoCircle class="size-3.5" aria-hidden="true" />
+            </button>
           </div>
           <div class="feedback-form__rows">
             <ExtraRow
@@ -578,8 +580,8 @@
               rel="noopener noreferrer"
               target="_blank"
             >
-              submit feedback on GitHub</a
-            >
+              submit feedback on GitHub
+            </a>
             directly.
           </p>
         {/if}
@@ -596,8 +598,10 @@
                 class="feedback-form__clear"
                 type="button"
                 aria-label="Clear selected item"
-                onclick={() => (selectedElement = undefined)}><IconX class="size-3" /></button
+                onclick={() => (selectedElement = undefined)}
               >
+                <IconX class="size-3" />
+              </button>
             </div>
           {:else if pickerAvailable}
             <button

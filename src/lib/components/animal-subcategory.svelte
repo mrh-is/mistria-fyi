@@ -74,9 +74,9 @@
                       // Unlike other categories, a completed animal row is never spoilered.
                       spoilered: !itemRow.completed && itemRow.spoilered,
                     })}
-                    segmentLookups={props.lookups
-                      ? { ...props.lookups, entityVisibility: undefined }
-                      : undefined}
+                    segmentLookups={
+                      props.lookups ? { ...props.lookups, entityVisibility: undefined } : undefined
+                    }
                     name={itemRow.name}
                     reportCategory={props.reportCategory}
                     reportEntityId={`${animal.id}:${itemRow.id}`}

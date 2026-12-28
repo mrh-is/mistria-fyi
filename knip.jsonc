@@ -28,10 +28,6 @@
         "docs/design/*/generator/**",
       ],
     },
-    "pipeline": {
-      // Knip does not follow package scripts that start with `cd pipeline`.
-      "entry": ["src/main.ts", "src/atlas/main.ts", "src/game-term.ts"],
-    },
   },
   "ignoreIssues": {
     // SvelteKit generates the `$app/tsconfig` extensions during sync.

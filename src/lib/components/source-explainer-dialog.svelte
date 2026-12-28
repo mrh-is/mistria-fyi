@@ -20,9 +20,9 @@
     <div class="inventory-tag__heading">
       <span class="inventory-tag__overline">Field Guide inventory</span>
       <Dialog.Title>Source types</Dialog.Title>
-      <Dialog.Description class="sr-only"
-        >The source types shown in the filter panel.</Dialog.Description
-      >
+      <Dialog.Description class="sr-only">
+        The source types shown in the filter panel.
+      </Dialog.Description>
     </div>
     <ul class="inventory-tag__list">
       {#each sortSourceFiltersByLabel(filters, page.data.locale) as filter (filter.id)}
@@ -30,9 +30,9 @@
         <li>
           <SourceIcon class="size-4" />
           <div>
-            <strong>{sourceFilterLabel(filter.id, page.data.locale)}</strong><span
-              >{sourceFilterMembersLabel(filter, page.data.locale)}</span
-            >
+            <strong>{sourceFilterLabel(filter.id, page.data.locale)}</strong><span>
+              {sourceFilterMembersLabel(filter, page.data.locale)}
+            </span>
           </div>
         </li>
       {/each}

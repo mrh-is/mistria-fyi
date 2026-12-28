@@ -73,8 +73,10 @@
           onReveal={() => {
             spoilerDismissed = true;
             if (topLevel) sharedReveals?.add(name);
-          }}>{name}</Spoiler
+          }}
         >
+          {name}
+        </Spoiler>
       </span>
     </SectionTrigger>
   </div>
