@@ -22,16 +22,14 @@ const auditRegressionByRoute: Partial<Record<string, string>> = {
   "/villagers": "c166673 unnamed buttons and contrast violations, fixed by #154 and #155",
 };
 
-test("retired settings route returns a recoverable not-found page", async ({ page }) => {
-  await initializeApplication(page, "system");
-  const response = await gotoApplication(page, "/en/settings?section=import");
+// Production serves its static 404 file for an unknown URL, without loading the app; `error.test.ts`
+// covers the app's own error page.
+test("retired settings route returns the plain not-found page", async ({ page }) => {
+  const response = await page.goto("/en/settings?section=import");
 
   expect(response?.status()).toBe(404);
   await expect(page).toHaveURL(/\/en\/settings\?section=import$/);
-  await expect(page.getByText("404", { exact: true })).toBeVisible();
-  await page.getByRole("link", { exact: true, name: "Back to home" }).click();
-  await expect(page).toHaveURL(/\/en$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Mistria Field Guide" })).toBeVisible();
+  await expect(page.getByText("Not Found", { exact: true })).toBeVisible();
 });
 
 test.describe("route accessibility journeys", () => {
