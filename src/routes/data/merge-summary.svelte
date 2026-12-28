@@ -98,7 +98,7 @@
     {#each conflicts as conflict, index (index)}
       <li class="text-foreground">
         {conflictMessage(conflict)}
-        <a class="underline" href={localizedHref("villagers")}> Fix this by hand </a>
+        <a class="underline" href={localizedHref("villagers")}>Fix this by hand</a>
       </li>
     {/each}
   </ul>

@@ -12,7 +12,7 @@ import { NO_ART_ENTITIES } from "#lib/sprites/no-art.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import { assembleTrackerData } from "./assemble.js";
-import { parseCliOptions, resolveCallerPath } from "./cli-options.js";
+import { parseCliOptions, pipelineHelp, resolveCallerPath } from "./cli-options.js";
 import { publishFiles } from "./emit/publish.js";
 import {
   extractEntitySprites,
@@ -71,8 +71,6 @@ function installedAssetsDir(): string | undefined {
 }
 
 async function main(): Promise<void> {
-  console.log("📚 Mistria Field Guide data pipeline\n");
-
   let options: CliOptions;
   try {
     options = parseCliOptions(process.argv.slice(2));
@@ -80,6 +78,18 @@ async function main(): Promise<void> {
     fail(`❌ ${(error as Error).message}`);
     return;
   }
+  if (options.help) {
+    console.log(
+      pipelineHelp({
+        dataDir: APP_DATA_DIR,
+        installDir: defaultSteamAssetsDir(),
+        spritesDir: SPRITES_OUTPUT_ROOT,
+      }),
+    );
+    return;
+  }
+  console.log("📚 Mistria Field Guide data pipeline\n");
+
   const callerAssetsDir = options.assetsDir ?? process.env.MISTRIA_ASSETS;
   const inputDir =
     (callerAssetsDir === undefined ? undefined : resolveCallerPath(callerAssetsDir)) ??

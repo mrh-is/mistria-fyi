@@ -116,7 +116,9 @@
       }}
     ></button>
 
-    {#each highlights as highlight, index (`${highlight.metadata.entityId ?? highlight.metadata.displayName}-${index}`)}
+    {#each
+      highlights as highlight, index (`${highlight.metadata.entityId ?? highlight.metadata.displayName}-${index}`)
+    }
       <button
         class="pointer-events-auto fixed rounded-md border-2 border-primary bg-primary/10 shadow-[0_0_0_2px_hsl(var(--background))] outline-none focus:border-primary-foreground focus:bg-primary/25 motion-safe:transition-[border-color,background-color]"
         type="button"

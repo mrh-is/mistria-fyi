@@ -56,7 +56,14 @@
     <SaveFolderPath {install} bind:copied />
     {#if showOtherPlatforms}
       <div class="find__platforms" role="radiogroup" aria-label="On Linux, Steam Deck, or a Mac?">
-        {#each [["windows", "Windows"], ["linux", "Linux & Steam Deck"], ["mac", "Mac"], ["crossover", "Mac, with CrossOver"]] as const as [value, label] (value)}
+        {#each
+          [
+            ["windows", "Windows"],
+            ["linux", "Linux & Steam Deck"],
+            ["mac", "Mac"],
+            ["crossover", "Mac, with CrossOver"],
+          ] as const as [value, label] (value)
+        }
           <button
             type="button"
             role="radio"

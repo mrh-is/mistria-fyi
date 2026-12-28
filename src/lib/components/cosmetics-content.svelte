@@ -204,7 +204,9 @@
         reportCategory="cosmetic-slot"
         reportEntityId={slot}
       >
-        {#each subCategories as { cosmetics, key: subCategory, name: subCategoryName } (subCategory)}
+        {#each
+          subCategories as { cosmetics, key: subCategory, name: subCategoryName } (subCategory)
+        }
           {@const visibleCosmetics = cosmetics.filter(isVisible)}
           {#if visibleCosmetics.length > 0}
             {#if nested}

@@ -68,8 +68,10 @@
       class="shelf-heading__info"
       type="button"
       aria-label={`About the ${label} shelf`}
-      onclick={() => (explainerOpen = true)}><IconInfoCircle class="size-3.5" /></button
+      onclick={() => (explainerOpen = true)}
     >
+      <IconInfoCircle class="size-3.5" />
+    </button>
   {/if}
   {#if count !== undefined}
     <span class="shelf-heading__count">{formatNumber(count, page.data.locale)}</span>

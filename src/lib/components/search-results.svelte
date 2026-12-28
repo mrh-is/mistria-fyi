@@ -243,9 +243,9 @@
 {#if searchLoadError}
   <div class="search-results__error" role="alert">
     <p>We couldn’t load search. Check that you’re online, then try again.</p>
-    <button type="button" onclick={retrySearchLoad}
-      ><!-- @wc-context: action retry -->Try again</button
-    >
+    <button type="button" onclick={retrySearchLoad}>
+      <!-- @wc-context: action retry -->Try again
+    </button>
   </div>
 {:else if !searchReady}
   <p class="search-results__loading" role="status" aria-live="polite">Loading search…</p>

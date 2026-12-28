@@ -12,13 +12,19 @@
     {message}
   {:else if toolbarState.filterPanelAvailable}
     {#each messageParts((slot) => `Nothing matches ${slot("filters")}.`) as part, index (index)}
-      {#if typeof part === "string"}{part}{:else}<button
+      {#if typeof part === "string"}
+        {part}
+      {:else}
+        <button
           type="button"
           class="hover:text-ink cursor-pointer underline underline-offset-2"
           onclick={() => {
             toolbarState.requestFilterPanel();
-          }}>your current filters</button
-        >{/if}
+          }}
+        >
+          your current filters
+        </button>
+      {/if}
     {/each}
   {:else}
     {`Nothing matches ${"your current filters"}.`}

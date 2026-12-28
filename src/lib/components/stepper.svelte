@@ -34,9 +34,11 @@
   class="stepper"
   style:--stepper-accent-color={accentColor}
   role={label ? "group" : undefined}
-  aria-label={label && value
-    ? /* @wc-context: stepper group label */ /* @wc-include */ `${label}, ${value}`
-    : label}
+  aria-label={
+    label && value
+      ? /* @wc-context: stepper group label */ /* @wc-include */ `${label}, ${value}`
+      : label
+  }
 >
   <button
     type="button"

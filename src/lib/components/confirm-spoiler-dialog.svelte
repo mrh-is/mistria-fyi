@@ -68,9 +68,9 @@
     <AlertDialog.Footer
       class="flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:py-2 [&>button]:text-balance [&>button]:whitespace-normal"
     >
-      <AlertDialog.Cancel onclick={onCancel}
-        ><!-- @wc-context: spoiler dialog cancel -->Never mind</AlertDialog.Cancel
-      >
+      <AlertDialog.Cancel onclick={onCancel}>
+        <!-- @wc-context: spoiler dialog cancel -->Never mind
+      </AlertDialog.Cancel>
       <AlertDialog.Action
         class={`${buttonVariants({ variant: invertible ? "outline" : "default" })} ${invertible ? "text-foreground" : ""}`}
         onclick={onComplete}

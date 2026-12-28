@@ -38,11 +38,11 @@
 >
   {#snippet icon()}<Icon.Category category={key} class="size-4" style="color: {color}" />{/snippet}
   {#snippet count()}
-    <span class="font-data text-sm font-normal text-muted-foreground" aria-hidden="true"
-      >{formatNumber(progress.completed, page.data.locale)}/{formatNumber(
+    <span class="font-data text-sm font-normal text-muted-foreground" aria-hidden="true">
+      {formatNumber(progress.completed, page.data.locale)}/{formatNumber(
         progress.total,
         page.data.locale,
-      )}</span
-    >
+      )}
+    </span>
   {/snippet}
 </GroupSection>

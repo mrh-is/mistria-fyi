@@ -3,8 +3,8 @@ import { seasonFromOrdinal } from "#lib/engine/domain-primitives.js";
 
 import type { Season } from "#lib/types/tracker-data.js";
 
-/** One in-game day on the save's calendar (`gamedata.date`). */
-export const GAME_DAY = 259_200;
+/** One in-game day on the save's calendar (`gamedata.date`): 24 hours, as `Time.gml` counts it. */
+export const GAME_DAY = 86_400;
 export const DAYS_PER_SEASON = 28;
 export const SEASONS_PER_YEAR = 4;
 

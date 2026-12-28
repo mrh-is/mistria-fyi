@@ -13,10 +13,10 @@
 >
   <Dialog.Content showCloseButton={false} class="max-h-[90dvh] overflow-y-auto">
     <Dialog.Title class="sr-only">How do you wanna track your farm?</Dialog.Title>
-    <Dialog.Description class="sr-only"
-      >Before we can check that off, choose how you’ll track your progress. Pick tracking by hand to
-      keep the check-off, or set up syncing from your save file.</Dialog.Description
-    >
+    <Dialog.Description class="sr-only">
+      Before we can check that off, choose how you’ll track your progress. Pick tracking by hand to
+      keep the check-off, or set up syncing from your save file.
+    </Dialog.Description>
     <WelcomeCard
       framed={false}
       title="How do you wanna track your farm?"

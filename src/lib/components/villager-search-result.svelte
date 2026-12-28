@@ -30,9 +30,9 @@
     >
       <span class="villager-search-result__mark" aria-hidden="true">
         <Icon.ProgressMark
-          type={trackerData.villagers[id].dateable
-            ? "relationship_dateable"
-            : "relationship_platonic"}
+          type={
+            trackerData.villagers[id].dateable ? "relationship_dateable" : "relationship_platonic"
+          }
         />
       </span>
       <!-- The Villagers page's portrait. Search lists only known villagers, whose portraits that

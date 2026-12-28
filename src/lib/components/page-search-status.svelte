@@ -41,8 +41,9 @@
   });
 </script>
 
-{#snippet shelfName(shelf: Shelf)}<span class="page-search-status__shelf">{shelfLabel(shelf)}</span
-  >{/snippet}
+{#snippet shelfName(shelf: Shelf)}
+  <span class="page-search-status__shelf">{shelfLabel(shelf)}</span>
+{/snippet}
 
 <!-- Stays mounted, because a live region announces changes only once it's on the page. -->
 <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</p>
@@ -56,13 +57,22 @@
           type="button"
           onclick={() => {
             toolbarState.searchShowsAll = false;
-          }}>Turn them back on</button
+          }}
         >
+          Turn them back on
+        </button>
       </p>
     {:else if note}
       {@const shelf = note.shelf}
       <p>
-        {#each messageParts( (slot) => plural( note.count, [`${note.count} ${slot("shelf")} item is being filtered out.`, `${note.count} ${slot("shelf")} items are being filtered out.`] ) ) as part, index (index)}
+        {#each
+          messageParts((slot) =>
+            plural(note.count, [
+              `${note.count} ${slot("shelf")} item is being filtered out.`,
+              `${note.count} ${slot("shelf")} items are being filtered out.`,
+            ]),
+          ) as part, index (index)
+        }
           {#if typeof part === "string"}{part}{:else}{@render shelfName(shelf)}{/if}
         {/each}
         <button type="button" onclick={showFilteredRows}>Show anyway</button>

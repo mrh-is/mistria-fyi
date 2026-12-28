@@ -158,9 +158,9 @@
       {#each tiers as tier (tier.number)}
         <li class="skill-perks__tier" data-perk-tier data-reached={tier.reached}>
           <span class="skill-perks__tier-heading" aria-hidden="true">
-            <span class="skill-perks__tier-name"
-              >{getName("ui", `tier_${tier.number.toString()}`, locale)}</span
-            >
+            <span class="skill-perks__tier-name">
+              {getName("ui", `tier_${tier.number.toString()}`, locale)}
+            </span>
             <span class="skill-perks__tier-rule"></span>
             <span class="skill-perks__tier-level">{`Level ${tier.level}`}</span>
           </span>
@@ -175,11 +175,13 @@
                   fact={factKey("unlockedPerks", perk.id)}
                   provenance={userState.provenanceOf(factKey("unlockedPerks", perk.id))}
                   state={perk.unlocked ? "checked" : "unchecked"}
-                  label={perk.unlocked
-                    ? `Uncheck ${perk.name}`
-                    : covered
-                      ? "Check spoilered item"
-                      : `Check ${perk.name}`}
+                  label={
+                    perk.unlocked
+                      ? `Uncheck ${perk.name}`
+                      : covered
+                        ? "Check spoilered item"
+                        : `Check ${perk.name}`
+                  }
                   onclick={() => {
                     togglePerk({ ...perk, tier });
                   }}
@@ -191,8 +193,10 @@
                         spoilered={covered}
                         onReveal={() => {
                           revealed.add(perk.id);
-                        }}>{perk.name}</Spoiler
+                        }}
                       >
+                        {perk.name}
+                      </Spoiler>
                     {:else}
                       {perk.name}
                     {/if}

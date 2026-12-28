@@ -33,9 +33,9 @@
   <div class="spoiler-tag__body">
     <div class="spoiler-tag__heading">
       <Dialog.Title>Show spoilers?</Dialog.Title>
-      <Dialog.Description class="spoiler-tag__desc"
-        >This will reveal hidden content throughout the guide.</Dialog.Description
-      >
+      <Dialog.Description class="spoiler-tag__desc">
+        This will reveal hidden content throughout the guide.
+      </Dialog.Description>
     </div>
   </div>
   <div class="spoiler-tag__footer">
@@ -45,16 +45,20 @@
       onclick={() => {
         confirmSpoilers = false;
         spoilerToggleChecked = false;
-      }}><!-- @wc-context: settings spoilers cancel -->Never mind</button
+      }}
     >
+      <!-- @wc-context: settings spoilers cancel -->Never mind
+    </button>
     <button
       class="spoiler-tag__btn spoiler-tag__btn--confirm"
       type="button"
       onclick={() => {
         userState.toggleShowSpoilers();
         confirmSpoilers = false;
-      }}>Yes, show spoilers</button
+      }}
     >
+      Yes, show spoilers
+    </button>
   </div>
 </TagDialog>
 

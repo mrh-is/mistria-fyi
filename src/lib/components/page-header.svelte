@@ -47,9 +47,11 @@
   class:page-header--category={category !== undefined}
   class:page-header--complete={pct === 100}
   data-page-header={category === undefined ? "generic" : "category"}
-  style={category !== undefined && pct !== undefined
-    ? `--category-progress-percent: ${pct}%; --category-todo-percent: ${todoPct}%;`
-    : undefined}
+  style={
+    category !== undefined && pct !== undefined
+      ? `--category-progress-percent: ${pct}%; --category-todo-percent: ${todoPct}%;`
+      : undefined
+  }
 >
   <a class="page-header__back" href={localizedHref(backHref)} aria-label={backLabel}>
     <IconArrowLeft class="size-5" />
@@ -60,21 +62,19 @@
   <h1 class="page-header__title" data-testid="page-header-title">{title}</h1>
   {#if pct !== undefined && progress !== undefined}
     <span class="page-header__count">
-      <span class="sr-only" aria-live="polite"
-        >{`${formatNumber(progress.completed, page.data.locale)} of ${formatNumber(progress.total, page.data.locale)} completed`}</span
-      >
-      <span aria-hidden="true"
-        >{formatNumber(progress.completed, page.data.locale)} / {formatNumber(
-          progress.total,
-          page.data.locale,
-        )}</span
-      >
+      <span class="sr-only" aria-live="polite">
+        {`${formatNumber(progress.completed, page.data.locale)} of ${formatNumber(progress.total, page.data.locale)} completed`}
+      </span>
+      <span aria-hidden="true">
+        {formatNumber(progress.completed, page.data.locale)} /
+        {formatNumber(progress.total, page.data.locale)}
+      </span>
     </span>
   {/if}
   {#if category !== undefined}
-    <span class="page-header__ribbon" data-page-header-ribbon aria-hidden="true"
-      ><Icon.Category {category} class="page-header__icon" /></span
-    >
+    <span class="page-header__ribbon" data-page-header-ribbon aria-hidden="true">
+      <Icon.Category {category} class="page-header__icon" />
+    </span>
 
     <span class="page-header__edge-mask" aria-hidden="true"></span>
     <span class="page-header__progress" aria-hidden="true"><i></i><b></b></span>

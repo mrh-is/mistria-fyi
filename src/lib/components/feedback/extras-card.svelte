@@ -27,16 +27,16 @@
     <div class="extras-card__heading">
       <Dialog.Title>What the extras send</Dialog.Title>
     </div>
-    <Dialog.Description class="extras-card__lead"
-      >Only what you switch on goes with your message. Peeking doesn’t count!</Dialog.Description
-    >
+    <Dialog.Description class="extras-card__lead">
+      Only what you switch on goes with your message. Peeking doesn’t count!
+    </Dialog.Description>
     <dl class="extras-card__list">
       <div class="extras-card__entry">
         <dt>
           <IconPaperclip class="size-3.5 shrink-0" aria-hidden="true" />
-          <span class="extras-card__name"
-            ><!-- @wc-context: feedback extra progress name -->Progress</span
-          >
+          <span class="extras-card__name">
+            <!-- @wc-context: feedback extra progress name -->Progress
+          </span>
           <PeekSlip label="Peek at my progress" onclick={() => onPeek("progress")} />
           <VisibilityTag visibility="public" />
         </dt>

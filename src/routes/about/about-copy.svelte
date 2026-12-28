@@ -49,10 +49,9 @@
   <section>
     <h2>Questions & requests</h2>
     <p>
-      Report issues through the feedback tool (the <IconMessageReport
-        class="feedback-icon"
-        aria-hidden="true"
-      /> icon in the bottom toolbar) at any point! For anything more serious, you can also
+      Report issues through the feedback tool (the
+      <IconMessageReport class="feedback-icon" aria-hidden="true" /> icon in the bottom toolbar) at
+      any point! For anything more serious, you can also
       <a href="mailto:michael@mistria.fyi">contact me privately</a>.
     </p>
   </section>
@@ -64,9 +63,9 @@
         <a href="{resolve('/')}licenses.txt" target="_blank" rel="noopener">Open-source licenses</a>
       </li>
       <li>
-        <button type="button" onclick={onDisclosure}
-          ><IconRobot class="size-3.5" />AI disclosure</button
-        >
+        <button type="button" onclick={onDisclosure}>
+          <IconRobot class="size-3.5" />AI disclosure
+        </button>
       </li>
     </ul>
   </footer>

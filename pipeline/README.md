@@ -29,6 +29,9 @@ game-files root, at the canonical game version (`--version=current`, which reads
 other pipeline flags after `--`; it avoids a shell environment assignment and is the preferred
 command for routine regeneration in a configured worktree.
 
+`pnpm run pipeline -- --help` & `pnpm run game-assets:share -- --help` print each command’s flags &
+this machine’s default paths. Neither needs the game installed.
+
 To look up game vocabulary without regenerating tracker data, run `pnpm run game-term -- cosmetic`.
 See [the localization guide](../docs/localization.md#adding-a-new-ui-string-agents--humans).
 

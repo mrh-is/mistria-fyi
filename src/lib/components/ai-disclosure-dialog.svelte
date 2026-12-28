@@ -30,11 +30,13 @@
           href="https://github.com/mrh-is/mistria-fyi"
           target="_blank"
           rel="noopener noreferrer"
-          class="underline hover:text-foreground">the GitHub repo</a
-        >, or
-        <a href="mailto:michael@mistria.fyi" class="underline hover:text-foreground"
-          >drop me a line</a
-        >.
+          class="underline hover:text-foreground"
+        >
+          the GitHub repo
+        </a>, or
+        <a href="mailto:michael@mistria.fyi" class="underline hover:text-foreground">
+          drop me a line
+        </a>.
       </p>
     </div>
     <DialogCloseButton />

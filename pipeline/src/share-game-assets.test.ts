@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -150,6 +151,45 @@ describe("shareGameAssets", () => {
     await expect(
       shareGameAssets({ ...options, driveDir: join(options.driveDir, "nope") }),
     ).rejects.toThrow(/Drive folder not found/);
+  });
+});
+
+function runShare(args: readonly string[], env: NodeJS.ProcessEnv = {}) {
+  return spawnSync(
+    process.execPath,
+    ["--import=tsx", join(import.meta.dirname, "share-game-assets.ts"), ...args],
+    { cwd: import.meta.dirname, encoding: "utf8", env: { ...process.env, ...env } },
+  );
+}
+
+describe("game-assets:share CLI", () => {
+  it("prints its flags & default paths for --help without the game installed", () => {
+    const home = temporaryDirectory();
+    const result = runShare(["--", "--help"], { HOME: home, MISTRIA_DRIVE_DIR: "/shared/drive" });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    for (const flag of ["--archive", "--drive", "--dry-run", "--force", "--saves", "--version"]) {
+      expect(result.stdout).toContain(`  ${flag}`);
+    }
+    const { archivePath, savesDir } = defaultShareLocations(process.platform, process.env, home);
+    const none = "none on this platform";
+    expect(result.stdout).toContain(`  Archive  ${archivePath ?? none}\n`);
+    expect(result.stdout).toContain(`  Saves    ${savesDir ?? none}\n`);
+    expect(result.stdout).toContain("  Drive    /shared/drive\n");
+  });
+
+  it("shows this platform's default Drive folder, never the Windows one on Linux", () => {
+    const result = runShare(["--help"], { MISTRIA_DRIVE_DIR: undefined });
+    const { archivePath, driveDir } = defaultShareLocations();
+    expect(result.stdout).toContain(
+      `  Drive    ${archivePath === undefined ? "none on this platform" : driveDir}\n`,
+    );
+  });
+
+  it("still rejects unknown flags", () => {
+    const result = runShare(["--halp"]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("--halp");
   });
 });
 
