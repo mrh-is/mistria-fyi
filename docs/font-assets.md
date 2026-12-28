@@ -47,8 +47,7 @@ Set it up in Cloudflare as follows:
 3. Upload the unmodified Satoshi Regular WOFF2 file as `fonts/satoshi-regular.woff2`.
 4. Set its HTTP metadata to `Content-Type: font/woff2` and, when replacing the object only at a new
    URL, `Cache-Control: public, max-age=31536000, immutable`.
-5. Add the following bucket CORS policy so production and Cloudflare Pages previews may load the
-   public font:
+5. Add the following bucket CORS policy so production and Previews may load the public font:
 
 ```json
 [

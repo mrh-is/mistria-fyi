@@ -35,7 +35,13 @@ describe("renderRedirectsFile", () => {
     }
   });
 
-  it("stays within Pages' dynamic rule cap", () => {
+  it("lists exact rules before splat rules", () => {
+    const sources = rules(renderRedirectsFile()).map(([source]) => source.endsWith("/*"));
+
+    expect(sources).toEqual(sources.toSorted((a, b) => Number(a) - Number(b)));
+  });
+
+  it("stays within Cloudflare's dynamic rule cap", () => {
     expect(rules(renderRedirectsFile()).length).toBeLessThanOrEqual(REDIRECTS_RULE_LIMIT);
   });
 });
@@ -82,9 +88,26 @@ describe("withBarePathStubs", () => {
     expect(seenByAdapter).toBe(renderRedirectsFile());
   });
 
+  it("replaces the adapter's 404 page, whose inline script the CSP would block", async () => {
+    directory = mkdtempSync(path.join(tmpdir(), "bare-path-stubs-"));
+    const output = path.join(directory, "output");
+    const inner: Adapter = {
+      adapt(builder) {
+        mkdirSync(output);
+        writeFileSync(path.join(output, "404.html"), "<script>start()</script>");
+        builder.writePrerendered(output);
+      },
+      name: "inner",
+    };
+
+    await withBarePathStubs(inner, directory).adapt(fakeBuilder());
+
+    expect(readFileSync(path.join(output, "404.html"), "utf8")).toBe("Not Found");
+  });
+
   it("writes a stub per bare path wherever the adapter writes prerendered pages", async () => {
     directory = mkdtempSync(path.join(tmpdir(), "bare-path-stubs-"));
-    const output = path.join(directory, "build");
+    const output = path.join(directory, "output");
     let written: string[] = [];
     let pages: string[] = [];
     const inner: Adapter = {

@@ -41,7 +41,7 @@ limits) in your own user config. Keep personal per-repo settings in `.claude/set
 
 Mobile-first PWA tracker for
 [Fields of Mistria](https://store.steampowered.com/app/2142790/Fields_of_Mistria/) 100% completion.
-SvelteKit 3 + Svelte 5 (runes), Tailwind 4, shadcn-svelte, deployed to Cloudflare Pages.
+SvelteKit 3 + Svelte 5 (runes), Tailwind 4, shadcn-svelte, deployed to Cloudflare Workers.
 
 ### Key directories
 

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { checkRoutes, isFunctionRoute, matchesRoute, servedPath } from "./check-routes.js";
+import { checkRoutes, isWorkerFirst, matchesRoute, servedPath } from "./check-routes.js";
 
 describe("matchesRoute", () => {
   it("matches exact paths", () => {
@@ -22,17 +22,20 @@ describe("matchesRoute", () => {
   });
 });
 
-describe("isFunctionRoute", () => {
-  const routes = { exclude: ["/sprites/*", "/fonts/*"], include: ["/*"] };
-
-  it("routes excluded assets away from the Function", () => {
-    expect(isFunctionRoute(routes, "/sprites/a.webp")).toBe(false);
-    expect(isFunctionRoute(routes, "/fonts/a.woff2")).toBe(false);
+describe("isWorkerFirst", () => {
+  it("sends only matching paths to the Worker", () => {
+    expect(isWorkerFirst(["/api/*"], "/api/feedback")).toBe(true);
+    expect(isWorkerFirst(["/api/*"], "/en/almanac")).toBe(false);
   });
 
-  it("keeps dynamic pages and the feedback API on the Function", () => {
-    expect(isFunctionRoute(routes, "/en/almanac")).toBe(true);
-    expect(isFunctionRoute(routes, "/api/feedback")).toBe(true);
+  it("lets an exception win over a matching pattern", () => {
+    expect(isWorkerFirst(["/*", "!/fonts/*"], "/fonts/a.woff2")).toBe(false);
+    expect(isWorkerFirst(["/*", "!/fonts/*"], "/en")).toBe(true);
+  });
+
+  it("reads a boolean as every path or none", () => {
+    expect(isWorkerFirst(true, "/robots.txt")).toBe(true);
+    expect(isWorkerFirst(false, "/api/feedback")).toBe(false);
   });
 });
 
@@ -41,66 +44,52 @@ describe("checkRoutes", () => {
 
   beforeEach(async () => {
     dir = await mkdtemp(path.join(tmpdir(), "check-routes-"));
-    await mkdir(path.join(dir, "sprites"), { recursive: true });
-    await mkdir(path.join(dir, "fonts"), { recursive: true });
-    await writeFile(path.join(dir, "_worker.js"), "");
-    await writeFile(path.join(dir, "404.html"), "");
-    await writeFile(path.join(dir, "robots.txt"), "");
-    await writeFile(path.join(dir, "sprites", "spr_a.webp"), "");
-    await writeFile(path.join(dir, "sprites", "spr_zzz_last.webp"), "");
-    await writeFile(path.join(dir, "fonts", "body.woff2"), "");
+    await mkdir(path.join(dir, "assets", "en"), { recursive: true });
+    for (const file of ["404.html", "_headers", "_redirects", "robots.txt", "en/data.html"]) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- five tiny fixture files
+      await writeFile(path.join(dir, "assets", file), "");
+    }
   });
 
   afterEach(async () => {
     await rm(dir, { force: true, recursive: true });
   });
 
-  it("passes when wildcard rules cover every asset", async () => {
-    await writeRoutes(dir, ["/robots.txt", "/sprites/*", "/fonts/*"]);
+  async function writeConfig(assets?: object) {
+    await writeFile(path.join(dir, "worker.config.json"), JSON.stringify({ assets }));
+  }
 
-    expect(await checkRoutes(dir)).toEqual({ htmlAssets: [], ruleCount: 4, unexcludedAssets: [] });
+  it("passes when only the API runs the Worker, ignoring Cloudflare's own files", async () => {
+    await writeConfig({ notFoundHandling: "404-page", runWorkerFirst: ["/api/*"] });
+
+    expect(await checkRoutes(dir)).toEqual({
+      assetCount: 2,
+      notFoundHandling: "404-page",
+      workerFirstAssets: [],
+    });
   });
 
-  it("reports assets past a truncated per-file list", async () => {
-    await writeRoutes(dir, ["/robots.txt", "/sprites/spr_a.webp"]);
-    const report = await checkRoutes(dir);
+  it("reports a page by its served path's match", async () => {
+    await writeConfig({ notFoundHandling: "404-page", runWorkerFirst: ["/en/data"] });
 
-    expect(report.unexcludedAssets).toEqual(["/fonts/body.woff2", "/sprites/spr_zzz_last.webp"]);
+    expect(await checkRoutes(dir)).toMatchObject({ workerFirstAssets: ["/en/data.html"] });
   });
 
-  it("ignores Pages-internal files", async () => {
-    await writeRoutes(dir, ["/robots.txt", "/sprites/*", "/fonts/*"]);
-    const report = await checkRoutes(dir);
-
-    expect(report.unexcludedAssets).not.toContain("/_worker.js");
-    expect(report.unexcludedAssets).not.toContain("/404.html");
-    expect(report.htmlAssets).toEqual([]);
-  });
-
-  it("reports .html assets, which Pages redirects away from their own path", async () => {
-    await writeFile(path.join(dir, "offline.html"), "");
-    await writeRoutes(dir, ["/robots.txt", "/offline.html", "/sprites/*", "/fonts/*"]);
-    const report = await checkRoutes(dir);
-
-    expect(report.htmlAssets).toEqual(["/offline.html"]);
-  });
-
-  it("accepts a prerendered page whose served path bypasses the Function", async () => {
-    await mkdir(path.join(dir, "en"), { recursive: true });
-    await writeFile(path.join(dir, "en", "data.html"), "");
-    await writeRoutes(dir, ["/robots.txt", "/en/data", "/sprites/*", "/fonts/*"]);
-
-    expect(await checkRoutes(dir)).toMatchObject({ htmlAssets: [], unexcludedAssets: [] });
-  });
-
-  it("reports a prerendered page the Function would answer", async () => {
-    await mkdir(path.join(dir, "en"), { recursive: true });
-    await writeFile(path.join(dir, "en", "data.html"), "");
-    await writeRoutes(dir, ["/robots.txt", "/sprites/*", "/fonts/*"]);
+  it("reports every asset when the Worker runs first everywhere", async () => {
+    await writeConfig({ runWorkerFirst: true });
 
     expect(await checkRoutes(dir)).toMatchObject({
-      htmlAssets: ["/en/data.html"],
-      unexcludedAssets: ["/en/data.html"],
+      notFoundHandling: undefined,
+      workerFirstAssets: ["/en/data.html", "/robots.txt"],
+    });
+  });
+
+  it("reads a config without asset settings as serving every asset directly", async () => {
+    await writeConfig();
+
+    expect(await checkRoutes(dir)).toMatchObject({
+      notFoundHandling: undefined,
+      workerFirstAssets: [],
     });
   });
 });
@@ -112,10 +101,3 @@ describe("servedPath", () => {
     expect(servedPath("/robots.txt")).toBe("/robots.txt");
   });
 });
-
-async function writeRoutes(dir: string, exclude: string[]) {
-  await writeFile(
-    path.join(dir, "_routes.json"),
-    JSON.stringify({ exclude, include: ["/*"], version: 1 }),
-  );
-}

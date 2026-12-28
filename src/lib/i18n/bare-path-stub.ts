@@ -17,7 +17,7 @@ export const BARE_PATHS: readonly `/${string}`[] = PRERENDERED_ROUTES.map(
   (route): `/${string}` => route || "/",
 );
 
-/** The static file Cloudflare Pages serves at `barePath`: `/` from `index.html`, `/x` from `x.html`. */
+/** The static file Cloudflare serves at `barePath`: `/` from `index.html`, `/x` from `x.html`. */
 export function barePathStubFile(barePath: string): string {
   return barePath === "/" ? "index.html" : `${barePath.slice(1)}.html`;
 }

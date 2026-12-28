@@ -168,8 +168,8 @@ Worktree setup links these ignored local entries from the main checkout:
   - **`.env` / `.env.*`**: Machine-local environment configuration files. Symlink or copy from the
     main checkout.
 - **Worktree-Isolated Entries**:
-  - **`node_modules/`**, **`.svelte-kit/`**, **`build/`**: Never copy or link across worktrees. Run
-    `pnpm install --frozen-lockfile` to install dependencies independently.
+  - **`node_modules/`**, **`.svelte-kit/`**, **`.cloudflare/`**: Never copy or link across
+    worktrees. Run `pnpm install --frozen-lockfile` to install dependencies independently.
   - **`pipeline/output/`**: Writable generated directory. Must remain strictly isolated to each
     worktree to prevent race conditions during pipeline execution.
 

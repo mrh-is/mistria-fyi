@@ -50,7 +50,7 @@ containing_remote() {
 disposable() {
   [ -L "$1/${2%/}" ] && return 0
   case "$2" in
-    node_modules/ | */node_modules/ | .svelte-kit/ | .wrangler/ | build/ | .husky/_/ | \
+    node_modules/ | */node_modules/ | .svelte-kit/ | .cloudflare/ | .wrangler/ | build/ | .husky/_/ | \
       _headers | _redirects | .playwright-*/) return 0 ;;
     # Claude Code copies it into each worktree; it holds that session's permission approvals.
     .claude/settings.local.json) return 0 ;;

@@ -2,11 +2,11 @@
 
 Claude Code cloud and Codex cloud use fresh Linux checkouts that do not inherit local tools or
 credentials. Configure both environments to install dependencies on a supported Node version, and
-grant only read access to Cloudflare Pages build logs.
+grant only read access to Workers build logs.
 
 Cloud checkouts do not inherit local `op-agent` credentials or plaintext secret env files. Run only
 the repository commands supported by the cloud environment; upload, feedback-secret generation, &
-wiki commands are maintainer-only local workflows. Configure the Pages-read token separately through
+wiki commands are maintainer-only local workflows. Configure the build-log token separately through
 the environment-specific credential settings below. Do not copy R2, wiki, Turnstile, or feedback
 secrets into the cloud setup script.
 
@@ -35,28 +35,30 @@ SvelteKit sync.
 
 ## Cloudflare credential
 
-Create one account-scoped, read-only token for cloud diagnostics:
+Create one read-only token for cloud diagnostics. It has to be a **user** token: Workers Builds
+answers an account-owned token with `Invalid token`.
 
-1. Open the Cloudflare dashboard, select the account that owns `mistria-fyi`, and go to **Manage
-   account → API tokens**.
+1. Open the Cloudflare dashboard and go to **My Profile → API Tokens**.
 2. Select **Create token → Create custom token**.
 3. Name it `Mistria cloud agent build logs`.
-4. Add **Account → Cloudflare Pages → Read**. Do not grant **Edit** or **Write**.
-5. Limit the token’s account resources to the account that owns the Pages project.
+4. Add **Account → Workers Builds Configuration → Read**. Do not grant **Edit**.
+5. Limit the token’s account resources to the account that owns the `mistria-fyi` Worker.
 6. Leave client-IP filtering unset because hosted-agent egress addresses can change. Add a TTL only
    if rotating the token at expiry is acceptable.
 7. Create the token, copy its value once, and store it in a password manager until both environments
    are configured.
 8. Copy the account ID from the account’s Cloudflare overview. This ID is not secret.
 
-The Cloudflare API accepts **Pages Read** for both the deployment list and build-log endpoints. The
-project helper fetches a specific deployment’s build log:
+Cloudflare’s [API reference](https://developers.cloudflare.com/api/resources/workers_builds/) lists
+read access as enough for build logs, though its Workers Builds guide asks for **Edit** because it
+also covers changing settings. The project helper fetches one build’s log:
 
 ```sh
-pnpm run cloudflare:logs -- <deployment-id>
+pnpm run cloudflare:logs -- <build-uuid>
 ```
 
-`CLOUDFLARE_PAGES_PROJECT` is optional and defaults to `mistria-fyi`.
+The build UUID is the “Build ID” that the build’s GitHub check shows under “Details”. Cloudflare
+keeps build logs for 90 days.
 
 ## Claude Code cloud
 
@@ -91,7 +93,7 @@ is absent.
 
 7. Save the environment. Reopen its settings, find **API credentials**, and select **Add
    credential**.
-8. Name the credential `Cloudflare Pages read`, set **Allowed websites** to `api.cloudflare.com`,
+8. Name the credential `Cloudflare build logs`, set **Allowed websites** to `api.cloudflare.com`,
    retain the `Authorization` header with the `Bearer` prefix, paste the read-only token as its
    value, and select **Connect**.
 9. Start a new cloud session in this environment. Existing sessions do not receive environment
@@ -119,9 +121,8 @@ cached, editing and saving the setup script invalidates that cache.
 
 On Team and Enterprise plans, or whenever **API credentials** is unavailable, the only direct
 fallback is adding `CLOUDFLARE_API_TOKEN=...` under **Environment variables**. Anyone who can use
-the environment and any command running in the session can read that value. Use only the
-account-scoped Pages Read token, and prefer a personal environment over an organization-shared
-environment.
+the environment and any command running in the session can read that value. Use only the read-only
+build-log token, and prefer a personal environment over an organization-shared environment.
 
 Claude’s GitHub proxy supplies authenticated `git` and `gh` access for the repository attached to
 the session. No separate GitHub token belongs in the setup script or environment variables.
@@ -142,7 +143,7 @@ These steps follow OpenAI’s
 
    ```dotenv
    CLOUDFLARE_ACCOUNT_ID=your-account-id
-   CLOUDFLARE_API_TOKEN=your-pages-read-token
+   CLOUDFLARE_API_TOKEN=your-build-log-token
    ```
 
 5. Set the install script to:
@@ -197,13 +198,13 @@ These steps follow OpenAI’s
    itself.
 7. Set agent internet access to the restricted or allowlist mode, and allow `api.cloudflare.com`.
    Setup scripts have internet access separately; the agent needs this host during its working phase
-   to fetch Pages logs.
+   to fetch build logs.
 8. Save the environment and select **Reset cache** if it existed before these changes.
 9. Start a new cloud task using this environment.
 
 Codex secrets are available to setup scripts but are removed before the agent phase. The log helper
 runs during the agent phase, so storing the token in Codex’s **Secrets** section does not work.
-`CLOUDFLARE_API_TOKEN` is therefore agent-visible. Its account restriction and Pages Read permission
+`CLOUDFLARE_API_TOKEN` is therefore agent-visible. Its account restriction and read-only permission
 are the security boundary; never replace it with a broader Cloudflare token.
 
 ## Validation
@@ -222,15 +223,15 @@ pnpm install --frozen-lockfile
 pnpm run check
 pnpm run test
 pnpm run messages:compile
-pnpm run cloudflare:logs -- <deployment-id>
+pnpm run cloudflare:logs -- <build-uuid>
 ```
 
 `pnpm exec node --version` must match `.node-version` in both environments. Bare `node --version`
 must also match it for Claude, and print a 24.x release of at least 24.15 for Codex; UI messages
 must compile from the checked-in catalogs; the log command must print timestamped build-log lines.
-Use a real deployment ID from the Pages project; the command intentionally rejects the
-`<deployment-id>` placeholder. For Claude with a protected API credential, `CLOUDFLARE_API_TOKEN`
-should be unset even though the log request succeeds.
+Use a real build UUID; the command intentionally rejects the `<build-uuid>` placeholder. For Claude
+with a protected API credential, `CLOUDFLARE_API_TOKEN` should be unset even though the log request
+succeeds.
 
 Install, check, and tests must exit successfully. When filtering their output with `tail`, enable
 `set -o pipefail` first so the pipeline preserves failures from pnpm instead of reporting `tail`’s

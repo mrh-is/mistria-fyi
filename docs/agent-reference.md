@@ -97,6 +97,9 @@ same way. It loads `R2_UPLOAD_TOKEN` from 1Password or the shell, hands it to Wr
 `CLOUDFLARE_API_TOKEN`, and refuses a real upload without that token rather than falling back to a
 stored login.
 
+The site’s own configuration & deploys use Cloudflare’s newer CLI, `cf`, which has a separate login
+from Wrangler. Workers Builds runs it, so agents never deploy; see [deployment.md](deployment.md).
+
 Wrangler may need access to Cloudflare’s API & to upload credentials supplied by `op-agent`. Never
 read or expose stored secret values.
 
@@ -118,10 +121,10 @@ package ships no license text. Instead of weakening that check, list the package
 | ----------------------------- | ------------------------------------------------------------------ |
 | `pnpm run dev`                | Dev server                                                         |
 | `pnpm run preview`            | Preview the production build locally                               |
-| `pnpm run build`              | Production build (Cloudflare Pages)                                |
+| `pnpm run build`              | Production build (Cloudflare Worker & its static assets)           |
 | `pnpm run check`              | SvelteKit type checking                                            |
 | `pnpm run check:i18n`         | Verify Wuchale extraction and translation completeness             |
-| `pnpm run check:routes`       | Verify built static assets bypass Functions                        |
+| `pnpm run check:routes`       | Verify built static assets bypass the Worker script                |
 | `pnpm run knip`               | Find unused files, exports, & dependencies                         |
 | `pnpm run lint`               | oxfmt, oxlint, ESLint, Stylelint, directive reasons, & ShellCheck  |
 | `pnpm run lint:fix`           | Auto-fix formatting & lint                                         |

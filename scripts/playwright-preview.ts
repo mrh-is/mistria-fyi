@@ -7,6 +7,7 @@ import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { ASSETS_OUTPUT } from "#scripts/lib/build-output";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 import { OWNER_FILE } from "./playwright-preview-owner.js";
@@ -63,16 +64,16 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
     }
   }
 
-  // `vite preview` serves `.svelte-kit/output/client` as the static root.
-  const clientDir = path.join(checkout, ".svelte-kit", "output", "client");
-  mkdirSync(clientDir, { recursive: true });
+  // `vite preview` serves the built Worker, whose static files are in the Build Output.
+  const assetsDir = path.join(checkout, ASSETS_OUTPUT);
+  mkdirSync(assetsDir, { recursive: true });
   const owner: PreviewOwner = { checkout, startedAt: new Date().toISOString() };
-  writeFileSync(path.join(clientDir, OWNER_FILE), JSON.stringify(owner));
+  writeFileSync(path.join(assetsDir, OWNER_FILE), JSON.stringify(owner));
 
   const { args, command, shell } = options.command
     ? { args: options.args ?? [], command: options.command, shell: false }
     : pnpmCommand(["run", "preview", "--host", "127.0.0.1", "--port", port]);
-  // Miniflare keeps KV & cache state in SQLite files under `.wrangler/state` by default. Two
+  // Miniflare keeps KV & cache state in SQLite files under `.cloudflare/state` by default. Two
   // previews in one checkout (accessibility & PWA, on different ports) then race to create the
   // same `metadata.sqlite` files and one dies with SQLITE_BUSY (#19). Give each port a fresh
   // directory of its own; `.wrangler` is gitignored and outside the build output.

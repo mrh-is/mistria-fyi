@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
+import { ASSETS_OUTPUT } from "../../scripts/lib/build-output.js";
 import { PRERENDERED_ROUTES } from "../../src/lib/i18n/prerender-entries.js";
 import { expect, test } from "../browser/test.js";
 import {
@@ -13,8 +14,8 @@ import {
 
 import type { BrowserContext, Page } from "@playwright/test";
 
-const WORKER_PATH = ".svelte-kit/output/client/service-worker.js";
-const VERSION_PATH = ".svelte-kit/output/client/_app/version.json";
+const WORKER_PATH = `${ASSETS_OUTPUT}/service-worker.js`;
+const VERSION_PATH = `${ASSETS_OUTPUT}/_app/version.json`;
 
 test.beforeEach(async ({ context }) => {
   await stopRestartedWorkers(context);

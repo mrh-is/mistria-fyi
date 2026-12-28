@@ -7,7 +7,7 @@
   "workspaces": {
     ".": {
       "entry": [
-        // Standalone Worker, loaded by relay/wrangler.toml rather than the Pages build.
+        // Standalone Worker, loaded by relay/wrangler.toml rather than the site's build.
         "relay/worker.ts",
         // The on-demand localization audit passes its config directly to Playwright.
         "playwright.localization.config.ts",

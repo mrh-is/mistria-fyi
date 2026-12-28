@@ -2,9 +2,9 @@ Closes #
 
 <!-- Use “Refs #” instead when the issue needs work after the merge, such as a production check. Before marking the PR ready, make this body describe the final state. -->
 
-Preview: https://<branch-slug>.mistria-fyi.pages.dev
+Preview: <Preview URL>
 
-<!-- Use the deployment’s preview URL if available. For the branch alias, lowercase the branch name, replace each non-alphanumeric character with a hyphen, keep the first 28 characters, & trim trailing hyphens. Omit the “Preview” line when there is no preview. -->
+<!-- Copy the Preview URL from Cloudflare’s comment on this PR, which it posts once the first build finishes. Omit the “Preview” line when there is no preview. -->
 
 ## What changed
 
