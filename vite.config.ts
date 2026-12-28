@@ -21,6 +21,7 @@ import {
   sharedLocaleFiles,
   sharedScriptFiles,
 } from "./scripts/lib/wuchale-source-files.js";
+import { previewWatchdogPlugin } from "./scripts/vite-preview-watchdog.js";
 import { uncachedPreviewPlugin } from "./scripts/vite-uncached-preview.js";
 import { wuchaleForVite } from "./scripts/vite-wuchale.js";
 import SharedClientSequencer from "./scripts/vitest-client-sequencer.js";
@@ -183,6 +184,7 @@ export default defineConfig(({ command }) => ({
       path.join(import.meta.dirname, "wuchale.config.ts"),
       command === "build" || process.env.VITEST === "true",
     ),
+    previewWatchdogPlugin(),
     uncachedPreviewPlugin(),
     tailwindcss(),
     sveltekit({
