@@ -127,7 +127,10 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   it("reads the day the save was made on", () => {
     const { day, season, weather } = extractSave(bundle).day;
 
-    expect(day).toBe(name === "game-1315159680-autosave.sav" ? 2 : 1);
+    // Fall 5 of year five, & spring 3 of year one.
+    const late = name === "game-1315159680-autosave.sav";
+    expect(day).toBe(late ? 5 : 3);
+    expect(season.value).toBe(late ? "fall" : "spring");
     expect(season.completeness).toBe("complete");
     expect(weather.completeness).toBe("complete");
   });
