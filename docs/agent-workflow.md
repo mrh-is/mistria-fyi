@@ -256,10 +256,15 @@ project review. File it as one issue, with the findings as its acceptance criter
 
 ### Preview URL
 
-Cloudflare comments on the PR with its Preview URL once the first build finishes. Copy that URL to
-the “Preview” line of the PR body. Don’t derive it from the branch name, because Cloudflare doesn’t
-document how it shortens long names. Omit the line when there is no Preview.
-[deployment.md](deployment.md#previews) says what a Preview can & can’t do.
+Each branch has a Preview at `https://<preview-slug>-mistria-fyi.michael-helmbrecht.workers.dev`.
+Copy its URL to the “Preview” line of the PR body once the “Workers Builds” check passes, and open
+it first to confirm it works.
+
+Cloudflare’s PR comment may leave the URL out. For a short branch name such as
+`768-cloudflare-workers`, the slug is the branch name. For any other name, copy `preview_urls` from
+the end of the build log, which the check links to; Cloudflare doesn’t document how it shortens long
+names. Omit the line when there is no Preview. [deployment.md](deployment.md#previews) says what a
+Preview can & can’t do.
 
 ### Tracker data changes
 

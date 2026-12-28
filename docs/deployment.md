@@ -39,8 +39,8 @@ by pushing to `main` or retrying the build in the dashboard.
 
 ## Previews
 
-Every push to another branch updates that branch’s Preview. Cloudflare comments on the PR with its
-URL, `https://<preview-name>-mistria-fyi.<account-subdomain>.workers.dev`. Previews are public, so
+Every push to another branch updates that branch’s Preview.
+[Preview URL](agent-workflow.md#preview-url) says how to find its address. Previews are public, so
 they get no KV namespace & no secrets, and feedback runs as a dry run. Feedback also needs the
 account’s `workers.dev` subdomain in its Turnstile widget’s hostnames; without it, the widget shows
 error 110200. Cloudflare keeps 100 Previews on the free plan, then deletes the one that has gone

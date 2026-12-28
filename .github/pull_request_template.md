@@ -4,7 +4,7 @@ Closes #
 
 Preview: <Preview URL>
 
-<!-- Copy the Preview URL from Cloudflare’s comment on this PR, which it posts once the first build finishes. Omit the “Preview” line when there is no preview. -->
+<!-- Fill this in once the “Workers Builds” check passes; docs/agent-workflow.md (“Preview URL”) says where to find it. Omit the “Preview” line when there is no preview. -->
 
 ## What changed
 

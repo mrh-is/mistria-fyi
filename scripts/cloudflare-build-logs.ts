@@ -47,7 +47,7 @@ export function buildIdFromArgs(args: string[]): string {
   return buildId;
 }
 
-/** Cloudflare's API reference shows seconds without saying so; accept milliseconds as well. */
+/** The API sends milliseconds, but its reference shows seconds; accept both. */
 const EARLIEST_MILLISECONDS = 1e11;
 
 export function formatBuildLogs(lines: BuildLogLine[]): string {
