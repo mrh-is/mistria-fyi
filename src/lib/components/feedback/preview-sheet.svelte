@@ -53,7 +53,9 @@
 
 <!-- Lets a long identifier like festival_lantern_blue wrap after an underscore, never mid-word. -->
 {#snippet breakable(text: string)}
-  {#each text.split("_") as part, index (index)}{#if index > 0}_<wbr />{/if}{part}{/each}
+  {#each text.split("_") as part, index (index)}
+    {#if index > 0}_<wbr />{/if}{part}
+  {/each}
 {/snippet}
 
 <!--
@@ -88,13 +90,15 @@
       >
         {#each lines as line, index (index)}
           <div class="preview-sheet__line" style="--hang: {line.hang}">
-            {" ".repeat(line.lead)}{#if line.dash}<span class="preview-sheet__dash">{DASH}</span
-              >{/if}{#if line.key !== undefined}<span class="preview-sheet__key"
-                >{@render breakable(line.key)}:</span
-              >{/if}{#if line.value}<span
-                class="preview-sheet__value preview-sheet__value--{line.value.kind}"
-                >{line.key === undefined ? "" : " "}{@render breakable(line.value.text)}</span
-              >{/if}
+            {" ".repeat(line.lead)}{#if line.dash}
+              <span class="preview-sheet__dash">{DASH}</span>
+            {/if}{#if line.key !== undefined}
+              <span class="preview-sheet__key">{@render breakable(line.key)}:</span>
+            {/if}{#if line.value}
+              <span class="preview-sheet__value preview-sheet__value--{line.value.kind}">
+                {line.key === undefined ? "" : " "}{@render breakable(line.value.text)}
+              </span>
+            {/if}
           </div>
         {/each}
       </div>

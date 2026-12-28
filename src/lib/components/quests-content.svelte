@@ -225,7 +225,8 @@
                 sources={row.sources}
                 subtitle={row.subtitle}
                 onToggle={(covered) =>
-                  completeQuest(row.id, row.displayName, questSection, row.visibility, covered)}
+                  completeQuest(row.id, row.displayName, questSection, row.visibility, covered)
+                }
               />
             {/if}
           {/snippet}

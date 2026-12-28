@@ -85,9 +85,7 @@
               {weight} · {manualSample}
             </p>
           {/each}
-          <p class="font-body text-base italic">
-            <!-- @wc-ignore -->italic · {mobileSample}
-          </p>
+          <p class="font-body text-base italic"><!-- @wc-ignore -->italic · {mobileSample}</p>
         </div>
       {/if}
     </section>

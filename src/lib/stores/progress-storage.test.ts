@@ -544,6 +544,7 @@ describe("readProgressBlob", () => {
         .map(([id]) => id);
       expect(platonic.length).toBeGreaterThan(0);
       for (const id of platonic) {
+        // oxlint-disable-next-line typescript/no-unnecessary-condition -- A missing key should fail the assertion, not throw.
         expect(history.provenance[`villagerRelationships/${id}`]?.source, id).toBe("inferred");
       }
     },

@@ -376,14 +376,25 @@
       <StatusNote class="mt-3 text-base" tone="error">
         {#if importErrorOffersFeedback}
           <p>
-            {#each messageParts((slot) => `We couldn’t read that save file. ${"Try the newest file that ends in “autosave”."} If that one doesn’t work either, ${slot("feedback")} and we’ll look into it.`) as part, index (index)}
-              {#if typeof part === "string"}{part}{:else}<button
+            {#each
+              messageParts(
+                (slot) =>
+                  `We couldn’t read that save file. ${"Try the newest file that ends in “autosave”."} If that one doesn’t work either, ${slot("feedback")} and we’ll look into it.`,
+              ) as part, index (index)
+            }
+              {#if typeof part === "string"}
+                {part}
+              {:else}
+                <button
                   type="button"
                   class="cursor-pointer underline underline-offset-2"
                   onclick={() => {
                     if (importError) feedbackContext.reportError(importErrorReport(importError));
-                  }}>send us feedback</button
-                >{/if}
+                  }}
+                >
+                  send us feedback
+                </button>
+              {/if}
             {/each}
           </p>
         {:else}

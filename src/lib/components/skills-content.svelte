@@ -53,7 +53,8 @@
     forceOpen={!!toolbarState.searchQuery}
     getKey={(skill) => skill.id}
     getShelf={(skill) =>
-      isSkillComplete(skill.id, userState.state.progress) ? "completed" : "todo"}
+      isSkillComplete(skill.id, userState.state.progress) ? "completed" : "todo"
+    }
     group={ledger}
     items={skills}
   />

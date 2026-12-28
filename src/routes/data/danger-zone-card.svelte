@@ -38,9 +38,9 @@
         </AlertDialog.Description>
       </AlertDialog.Header>
       <AlertDialog.Footer>
-        <AlertDialog.Cancel
-          ><!-- @wc-context: settings spoilers cancel -->Never mind</AlertDialog.Cancel
-        >
+        <AlertDialog.Cancel>
+          <!-- @wc-context: settings spoilers cancel -->Never mind
+        </AlertDialog.Cancel>
         <AlertDialog.Action
           class="bg-destructive text-white hover:bg-destructive/90"
           onclick={handleReset}

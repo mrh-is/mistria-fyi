@@ -350,13 +350,15 @@
         name={sourceTypeLabel(group, locale)}
         {completed}
         visible={!toolbarState.searchQuery || searchMatches}
-        revealTarget={anchor === groupId ||
-        groupSections.some(
-          ({ section }) =>
-            anchor === section.id || (section.id === "progress" && anchor === "source-progress"),
-        )
-          ? anchor
-          : ""}
+        revealTarget={
+          anchor === groupId ||
+          groupSections.some(
+            ({ section }) =>
+              anchor === section.id || (section.id === "progress" && anchor === "source-progress"),
+          )
+            ? anchor
+            : ""
+        }
       >
         {#snippet icon()}
           <Icon.Source
@@ -377,14 +379,18 @@
                 {locale}
                 depth={1}
                 progress={sectionProgress(section)}
-                forceOpen={anchor === section.id ||
+                forceOpen={
+                  anchor === section.id ||
                   (section.id === "progress" && anchor === "source-progress") ||
-                  !!toolbarState.searchQuery}
-                name={/* @wc-include */ `${name} · ${
-                  section.state === /* @wc-ignore */ "done"
-                    ? "Done"
-                    : shelfLabel(stateShelf(section.state))
-                }`}
+                  !!toolbarState.searchQuery
+                }
+                name={
+                  /* @wc-include */ `${name} · ${
+                    section.state === /* @wc-ignore */ "done"
+                      ? "Done"
+                      : shelfLabel(stateShelf(section.state))
+                  }`
+                }
                 forceShelvesOpen={!!toolbarState.searchQuery}
                 getKey={({ entry }) => entry.key}
                 getShelf={rowShelfOf}
@@ -398,13 +404,15 @@
                   <TrackerRow
                     category={entry.category}
                     fact={entry.fact}
-                    display={entry.questState === "obtained" && !spoileredRow
-                      ? { mode: "obtained" }
-                      : trackerRowDisplay({
-                          completed: entry.completed,
-                          spoilered: spoileredRow,
-                          leaving: checkOff.isLeaving(entry.key),
-                        })}
+                    display={
+                      entry.questState === "obtained" && !spoileredRow
+                        ? { mode: "obtained" }
+                        : trackerRowDisplay({
+                            completed: entry.completed,
+                            spoilered: spoileredRow,
+                            leaving: checkOff.isLeaving(entry.key),
+                          })
+                    }
                     name={entry.name}
                     variant={entry.category === "almanac" ? entry.subtitle : undefined}
                     subtitle={[categoryForKey(entry.category, locale).name, entry.subtitle]
@@ -427,7 +435,10 @@
 
         {#if group === "progress"}
           <div class="mt-2 flex flex-col gap-6">
-            {#if !toolbarState.searchQuery && completed === userState.state.progress.mineFloor >= getMaxMineFloor()}
+            {#if
+              !toolbarState.searchQuery &&
+              completed === userState.state.progress.mineFloor >= getMaxMineFloor()
+            }
               <MineFloorRecord
                 compact
                 biomes={trackerData.mines.biomes}

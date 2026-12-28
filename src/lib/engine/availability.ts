@@ -62,12 +62,14 @@ export function isSourceVisible(source: Source, state: UserProgressionState): bo
   if (
     "storeId" in source &&
     source.storeId &&
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- IDs are branded strings, so the lookup can miss.
     !isConditionVisible(trackerData.stores[source.storeId]?.visibility, state)
   ) {
     return false;
   }
   if (
     "villagerId" in source &&
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- IDs are branded strings, so the lookup can miss.
     !isConditionVisible(trackerData.villagers[source.villagerId]?.visibility, state)
   ) {
     return false;

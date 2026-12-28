@@ -230,9 +230,9 @@
           <button
             type="button"
             data-relationship-action
-            aria-describedby={action === "proposed" && presentation.showsProposalWarning
-              ? warningId
-              : undefined}
+            aria-describedby={
+              action === "proposed" && presentation.showsProposalWarning ? warningId : undefined
+            }
             onclick={() => applyAction(action)}
           >
             {relationshipActionLabel[action]}

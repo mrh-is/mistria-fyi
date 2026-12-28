@@ -130,7 +130,12 @@
     <p class="farm-question">
       {#if save?.metadata.playerName && save.metadata.farmName}
         {@const names = { farm: save.metadata.farmName, farmer: save.metadata.playerName }}
-        {#each messageParts<"farm" | "farmer">((slot) => `Perfect! Looks like that save file is for ${slot("farmer")} on ${slot("farm")}, is that right?`) as part, index (index)}
+        {#each
+          messageParts<"farm" | "farmer">(
+            (slot) =>
+              `Perfect! Looks like that save file is for ${slot("farmer")} on ${slot("farm")}, is that right?`,
+          ) as part, index (index)
+        }
           {#if typeof part === "string"}{part}{:else}<strong>{names[part.slot]}</strong>{/if}
         {/each}
       {:else}

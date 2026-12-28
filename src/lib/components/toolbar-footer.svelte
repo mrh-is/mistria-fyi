@@ -264,15 +264,19 @@
               aria-label="Clear search"
               onclick={() => {
                 toolbarState.setSearchQuery("");
-              }}>×</button
+              }}
             >
+              ×
+            </button>
           {/if}
         </div>
         <button
           class="min-h-11 px-2 font-controls text-xs text-muted-foreground hover:text-foreground"
           type="button"
-          onclick={closeSearch}>{getName("ui", "cancel", page.data.locale)}</button
+          onclick={closeSearch}
         >
+          {getName("ui", "cancel", page.data.locale)}
+        </button>
       </div>
     {:else}
       <div class="flex items-end justify-between gap-3">
@@ -360,15 +364,17 @@
                 ? 'floating-tool--active'
                 : ''}"
               type="button"
-              aria-label={trackingReminders.clockHint
-                ? `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
-                    userState.state.worldState.weather,
-                    userState.state.worldState.season,
-                  )}. This sorts your lists; set today’s day.`
-                : `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
-                    userState.state.worldState.weather,
-                    userState.state.worldState.season,
-                  )}`}
+              aria-label={
+                trackingReminders.clockHint
+                  ? `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
+                      userState.state.worldState.weather,
+                      userState.state.worldState.season,
+                    )}. This sorts your lists; set today’s day.`
+                  : `Season & weather: ${seasonLabel(userState.state.worldState.season, page.data.locale)}, ${weatherLabel(
+                      userState.state.worldState.weather,
+                      userState.state.worldState.season,
+                    )}`
+              }
               aria-expanded={activePanel === "clock"}
               aria-controls="clock-panel"
               onclick={() => {
@@ -395,7 +401,12 @@
     {/if}
   </nav>
 
-  {#if activePanel === "clock" || activePanel === "settings" || activePanel === "visibility" || activePanel === "sync"}
+  {#if
+    activePanel === "clock" ||
+    activePanel === "settings" ||
+    activePanel === "visibility" ||
+    activePanel === "sync"
+  }
     <PanelOverlay
       bind:element={panelElement}
       animateOut

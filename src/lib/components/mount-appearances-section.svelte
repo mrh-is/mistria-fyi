@@ -129,7 +129,12 @@
     {progress}
     reportCategory="mount-appearances"
   >
-    {#each [{ kind: "appearance", name: "Appearances" }, { kind: "perk", name: "Perks" }] as group (group.kind)}
+    {#each
+      [
+        { kind: "appearance", name: "Appearances" },
+        { kind: "perk", name: "Perks" },
+      ] as group (group.kind)
+    }
       {@const groupProgress = countShelfRows(
         shelvedEntries.filter((entry) => entry.kind === group.kind),
       )}

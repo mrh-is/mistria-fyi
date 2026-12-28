@@ -199,11 +199,13 @@
       {fact}
       provenance={userState.provenanceOf(fact)}
       state={checkboxState}
-      label={isCompleted
-        ? `Uncheck ${checkboxName}`
-        : isSpoilered
-          ? "Check spoilered item"
-          : `Check ${checkboxName}`}
+      label={
+        isCompleted
+          ? `Uncheck ${checkboxName}`
+          : isSpoilered
+            ? "Check spoilered item"
+            : `Check ${checkboxName}`
+      }
       onclick={handleToggle}
     />
 

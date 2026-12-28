@@ -22,9 +22,9 @@
         {`Sorted for ${seasonLabel(season, page.data.locale)}, ${weatherLabel(weather, season)}`}
       </span>
       <Dialog.Title>What the shelves mean</Dialog.Title>
-      <Dialog.Description class="sr-only"
-        >What each shelf holds, & the day it’s sorted for.</Dialog.Description
-      >
+      <Dialog.Description class="sr-only">
+        What each shelf holds, & the day it’s sorted for.
+      </Dialog.Description>
     </div>
     <dl class="shelf-tag__list">
       <dt>{shelfLabel("todo")}</dt>

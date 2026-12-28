@@ -80,9 +80,9 @@
         <SectionIcon class="size-3.5 shrink-0" />
         <span class="disclosure__label">{label}</span>
         <!-- Stays mounted so it can fade; CSS hides it (& drops it from the name) once faded out. -->
-        <span class="disclosure__summary" class:disclosure__summary--hidden={expanded}
-          >{@render summary()}</span
-        >
+        <span class="disclosure__summary" class:disclosure__summary--hidden={expanded}>
+          {@render summary()}
+        </span>
         <IconChevronDown class="disclosure__chevron size-3.5 shrink-0" />
       </button>
     </h3>
@@ -104,8 +104,10 @@
             class="info-button"
             type="button"
             aria-label="About source types"
-            onclick={() => (sourcesExplainerOpen = true)}><IconInfoCircle class="size-4" /></button
+            onclick={() => (sourcesExplainerOpen = true)}
           >
+            <IconInfoCircle class="size-4" />
+          </button>
         {/if}
       </div>
       <div
@@ -116,7 +118,12 @@
       >
         <div class="collapsible__inner">
           <div class="chip-row">
-            {#each sortSourceFiltersByLabel(toolbarState.sourceFilters, page.data.locale) as filter (filter.id)}
+            {#each
+              sortSourceFiltersByLabel(
+                toolbarState.sourceFilters,
+                page.data.locale,
+              ) as filter (filter.id)
+            }
               {@const SourceIcon = SOURCE_FILTER_ICON[filter.id]}
               {@const selected = toolbarState.enabledSourceFilterIds.has(filter.id)}
               <button
