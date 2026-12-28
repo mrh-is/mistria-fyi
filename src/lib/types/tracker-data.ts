@@ -1,5 +1,6 @@
 import type * as v from "valibot";
 
+// oxlint-disable-next-line import/no-namespace -- every type below is derived from the schema of the same name
 import type * as schemas from "./tracker-data-schema.js";
 
 export type {

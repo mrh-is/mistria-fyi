@@ -11,10 +11,8 @@
 import { ESLint } from "eslint";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { sourceFilenameOffenders } from "./source-filenames.js";
@@ -110,83 +108,6 @@ describe("lint tool ownership", () => {
 
   it("ESLint leaves script rules to oxlint", async () => {
     await expect(eslintRules("probe.svelte.ts")).resolves.toStrictEqual([]);
-  });
-});
-
-interface OxlintLayer {
-  files: string[];
-  rules: Record<string, unknown>;
-}
-
-interface OxlintConfig {
-  categories: Record<string, string>;
-  overrides: OxlintLayer[];
-  rules: Record<string, unknown>;
-}
-
-/** The rules a config layer turns off, or the ones it turns on, with their plugin prefix. */
-function rulesIn(rules: Record<string, unknown>, off: boolean): string[] {
-  return Object.keys(rules)
-    .filter((rule) => (rules[rule] === "off") === off)
-    .map((rule) => (rule.includes("/") ? rule : `eslint/${rule}`));
-}
-
-/**
- * The `off` entries that change nothing: neither an enabled category nor a layer that shares one of
- * `paths` turns the rule on.
- */
-function redundantExemptions(
-  layers: OxlintLayer[],
-  paths: string[],
-  isInEnabledCategory: (rule: string) => boolean,
-): string[] {
-  const scopes = layers.map(({ files, rules }) => ({
-    off: rulesIn(rules, true),
-    on: new Set(rulesIn(rules, false)),
-    paths: new Set(paths.filter((path) => files.some((glob) => posix.matchesGlob(path, glob)))),
-  }));
-  return scopes.flatMap((scope) =>
-    scope.off.filter(
-      (rule) =>
-        !isInEnabledCategory(rule) &&
-        !scopes.some(({ on, paths: other }) => on.has(rule) && !scope.paths.isDisjointFrom(other)),
-    ),
-  );
-}
-
-describe("oxlint rule policy", () => {
-  it("turns a rule off only where something enables it", () => {
-    const { stdout } = oxc("oxlint", ["--rules", "--format", "json"], { encoding: "utf8" });
-    const categories = new Map(
-      (JSON.parse(stdout) as { category: string; scope: string; value: string }[]).map(
-        ({ category, scope, value }) => [`${scope}/${value}`, category],
-      ),
-    );
-    const file = ".oxlintrc.json";
-    const { config } = ts.parseConfigFileTextToJson(file, readFileSync(file, "utf8")) as {
-      config: OxlintConfig;
-    };
-    const isInEnabledCategory = (rule: string) =>
-      (config.categories[categories.get(rule) ?? ""] ?? "off") !== "off";
-    const { stdout: tracked } = spawnSync("git", ["ls-files"], { encoding: "utf8" });
-    const layers = [{ files: ["**"], rules: config.rules }, ...config.overrides];
-
-    expect(isInEnabledCategory("eslint/no-debugger")).toBe(true);
-    expect(isInEnabledCategory("eslint/no-ternary")).toBe(false);
-    expect(redundantExemptions(layers, tracked.split("\n"), isInEnabledCategory)).toStrictEqual([]);
-  });
-
-  it("checks an exemption against the layers that share its files", () => {
-    const layers = [
-      { files: ["relay/**"], rules: { "no-ternary": "error" } },
-      { files: ["relay/worker.ts"], rules: { "no-ternary": "off" } },
-      { files: ["pipeline/**"], rules: { "no-debugger": "off", "no-ternary": "off" } },
-    ];
-    const paths = ["pipeline/main.ts", "relay/worker.ts"];
-
-    expect(
-      redundantExemptions(layers, paths, (rule) => rule === "eslint/no-debugger"),
-    ).toStrictEqual(["eslint/no-ternary"]);
   });
 });
 

@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-namespace -- fontkit has no default export; its functions read best as `fontkit.create`
 import * as fontkit from "fontkit";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";

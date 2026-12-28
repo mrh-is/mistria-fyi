@@ -3,10 +3,13 @@
   "extends": ["../../.oxlintrc.json"],
   "overrides": [
     {
-      // The root config's `scripts/` override doesn't match paths relative to this package.
+      // The root config's `scripts/` overrides don't match paths relative to this package.
       "files": ["*.ts"],
       "rules": {
+        "import/no-nodejs-modules": "off",
         "no-console": "off",
+        "node/no-process-env": "off",
+        "node/no-sync": "off",
         "typescript/no-unnecessary-condition": "off"
       }
     }
