@@ -78,10 +78,8 @@
     {/if}
     <ul class="mt-1 space-y-0.5 text-muted-foreground">
       {#each Object.keys(MERGE_COUNT_LABELS) as key (key)}
-        {@const text = formatMergeCount(
-          key as MergeCountKey,
-          counts[key as MergeCountKey],
-          page.data.locale,
+        {const text = $derived(
+          formatMergeCount(key as MergeCountKey, counts[key as MergeCountKey], page.data.locale),
         )}
         {#if text}
           <li>{text}</li>

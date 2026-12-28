@@ -192,8 +192,8 @@
                 items={set.visibleRows}
               >
                 {#snippet row({ id: itemId })}
-                  {@const museumItemSources = trackerData.items[itemId].sources}
-                  {@const museumItemVisibility = trackerData.items[itemId].visibility}
+                  {const museumItemSources = $derived(trackerData.items[itemId].sources)}
+                  {const museumItemVisibility = $derived(trackerData.items[itemId].visibility)}
                   <TrackerRow
                     fact={factKey("museum", itemId)}
                     display={checkOff.rowDisplay(itemId, museumItemVisibility)}

@@ -37,7 +37,7 @@
 
 <SectionGroups getKey={(section) => section.id} {grouping} items={sections}>
   {#snippet section({ count, hidden, id, total, waiting })}
-    {@const progress = alwaysToDo(count, total)}
+    {const progress = $derived(alwaysToDo(count, total))}
     {#if !hidden}
       <ExpandableSection
         locale="en"

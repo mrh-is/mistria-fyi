@@ -96,7 +96,7 @@
         onSelect={(weather) => userState.setWeather(weather)}
       >
         {#snippet content(weather)}
-          {@const SlotIcon = weatherSlotDisplay[weather].icon}
+          {const SlotIcon = $derived(weatherSlotDisplay[weather].icon)}
           <span
             class="weather-content"
             style:opacity={weatherSlotFading[weather] ? 0 : 1}

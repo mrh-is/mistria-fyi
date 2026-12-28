@@ -213,8 +213,10 @@
                 }}
               />
             {:else}
-              {@const questState = getQuestState(row.id)}
-              {@const spoilered = !isConditionVisible(row.visibility, userState.progressionState)}
+              {const questState = $derived(getQuestState(row.id))}
+              {const spoilered = $derived(
+                !isConditionVisible(row.visibility, userState.progressionState),
+              )}
               <TrackerRow
                 fact={factKey("questStates", row.id)}
                 display={questRowDisplay(questState, spoilered)}

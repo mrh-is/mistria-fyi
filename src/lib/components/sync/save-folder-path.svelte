@@ -4,20 +4,20 @@
 
   import { copiedFromPath, SAVE_FOLDERS } from "#lib/sync/save-folders.js";
 
-  import type { SaveFolderPlatform } from "#lib/sync/save-folders.js";
+  import type { SaveFolderInstall } from "#lib/sync/save-folders.js";
 
   let {
     copied = $bindable(false),
-    platform,
+    install,
   }: {
     /** Set by the button, or by copying the path by hand. */
     copied?: boolean;
-    platform: SaveFolderPlatform;
+    install: SaveFolderInstall;
   } = $props();
 
   let pathEl = $state<HTMLElement>();
 
-  const folder = $derived(SAVE_FOLDERS[platform]);
+  const folder = $derived(SAVE_FOLDERS[install]);
 
   async function copyPath(): Promise<void> {
     try {
@@ -35,7 +35,7 @@
 
 <svelte:document oncopy={handleCopyEvent} />
 
-<div class="save-folder" class:save-folder--copied={copied}>
+<div class={["save-folder", { "save-folder--copied": copied }]}>
   <code bind:this={pathEl}>{folder}</code>
   <button type="button" class="save-folder__copy" onclick={copyPath}>
     {#if copied}

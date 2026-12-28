@@ -129,7 +129,7 @@
   >
     <p class="farm-question">
       {#if save?.metadata.playerName && save.metadata.farmName}
-        {@const names = { farm: save.metadata.farmName, farmer: save.metadata.playerName }}
+        {const names = $derived({ farm: save.metadata.farmName, farmer: save.metadata.playerName })}
         {#each
           messageParts<"farm" | "farmer">(
             (slot) =>

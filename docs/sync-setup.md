@@ -93,12 +93,12 @@ The erase dialog & the “only the save file syncs” notes can say “nearly ev
 
 Four checks. They choose which options & copy appear; none of them picks a lane for the player.
 
-| Check                         | How                                                                                                          | Effect                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| A computer, not a phone       | User-Agent Client Hints `mobile` where supported, else no iOS or Android in the user agent, & a fine pointer | Shows “My save file is on this computer”; picks computer or phone copy         |
-| A Mac                         | `Macintosh` in the user agent without touch                                                                  | Downplays that option to a small button, since the game has no Mac build       |
-| Can this browser watch a file | Feature checks for `FileSystemObserver` & drop handles                                                       | Sync every time you sleep, or drop it in again after you play & the Chrome tip |
-| iPhone or iPad browser        | iOS user agent, or `Macintosh` with touch, & not standalone                                                  | The home screen question before syncing                                        |
+| Check                         | How                                                                                                          | Effect                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| A computer, not a phone       | User-Agent Client Hints `mobile` where supported, else no iOS or Android in the user agent, & a fine pointer | Shows “My save file is on this computer”; picks computer or phone copy           |
+| A Mac                         | `Macintosh` in the user agent without touch                                                                  | Downplays that option to a small button, from before the game’s Mac build (#779) |
+| Can this browser watch a file | Feature checks for `FileSystemObserver` & drop handles                                                       | Sync every time you sleep, or drop it in again after you play & the Chrome tip   |
+| iPhone or iPad browser        | iOS user agent, or `Macintosh` with touch, & not standalone                                                  | The home screen question before syncing                                          |
 
 The computer check is a heuristic, so the sync page keeps “On a computer?” & “On a phone?” overrides
 at the bottom.
@@ -113,9 +113,10 @@ at the bottom.
 - **The sync page,** which Data also links to, asks “Where’s your save file?” on a computer:
   1. “My save file is on another device”: scan a code from the gaming computer.
   2. “My save file is on this computer”: read it here, & share it with your phone. On a Mac it’s a
-     small button under the cards instead, “The game runs on this Mac”, for CrossOver & Whisky. The
-     “On a computer?” & “On a phone?” overrides are small buttons too, so they’re findable without
-     competing with the cards.
+     small button under the cards instead, “The game runs on this Mac”. That covers the native Mac
+     game (1.0.9 & later) & the Windows one in CrossOver or Whisky; #779 covers giving it more
+     prominence. The “On a computer?” & “On a phone?” overrides are small buttons too, so they’re
+     findable without competing with the cards.
   3. “I’ll track it all by hand”.
 - **On a phone** there’s only one way to sync, so the page goes straight to its steps, with “I’ll
   track it all by hand” at the bottom.
@@ -193,11 +194,13 @@ at the bottom.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Windows                    | `%LOCALAPPDATA%\FieldsOfMistria\saves`                                                                              | Paste into File Explorer’s address bar, press Enter   |
 | Linux & Steam Deck, Proton | `~/.local/share/Steam/steamapps/compatdata/2142790/pfx/drive_c/users/steamuser/AppData/Local/FieldsOfMistria/saves` | In the file manager, press Ctrl+L, paste, press Enter |
+| Mac                        | `~/Library/Application Support/FieldsOfMistria/saves`                                                               | In Finder, press Shift-Command-G, paste, press Return |
 | Mac, CrossOver             | `~/Library/Application Support/CrossOver/Bottles/Steam/drive_c/users/crossover/AppData/Local/FieldsOfMistria/saves` | In Finder, press Shift-Command-G, paste, press Return |
 
-Fields of Mistria’s Steam app ID is 2142790. The Proton & CrossOver paths, Steam Deck’s browser, an
-SD card’s library, & Flatpak Steam are unverified; #238 checks the Proton & Steam Deck ones. The
-Linux row adds “Not there? Look in your Steam library’s steamapps/compatdata/2142790 folder.”
+Fields of Mistria’s Steam app ID is 2142790. The native Mac path is verified on the Steam build of
+1.0.9. The Proton & CrossOver paths, Steam Deck’s browser, an SD card’s library, & Flatpak Steam are
+unverified; #238 checks the Proton & Steam Deck ones. The Linux row adds “Not there? Look in your
+Steam library’s steamapps/compatdata/2142790 folder.”
 
 Note: the
 [Steam Cloud manager](https://store.steampowered.com/account/remotestorageapp/?appid=2142790) also

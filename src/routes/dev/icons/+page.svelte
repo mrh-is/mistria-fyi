@@ -52,7 +52,7 @@
   let darkMode = $state(false);
 </script>
 
-<div class="gallery" class:dark={darkMode}>
+<div class={["gallery", { dark: darkMode }]}>
   <header class="gallery-header">
     <h1>Icon proof gallery</h1>
     <label class="toggle">

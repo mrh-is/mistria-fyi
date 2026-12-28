@@ -169,9 +169,9 @@
   items={groups()}
 >
   {#snippet section({ name, nested, slot, subCategories })}
-    {@const allInSlot = subCategories.flatMap(({ cosmetics }) => cosmetics)}
-    {@const slotProgress = cosmeticsProgress(allInSlot)}
-    {@const visibleInSlot = allInSlot.filter(isVisible)}
+    {const allInSlot = $derived(subCategories.flatMap(({ cosmetics }) => cosmetics))}
+    {const slotProgress = $derived(cosmeticsProgress(allInSlot))}
+    {const visibleInSlot = $derived(allInSlot.filter(isVisible))}
     {#snippet cosmeticRow(cosmetic: CosmeticEntry)}
       <TrackerRow
         fact={factKey("cosmetics", cosmetic.id)}
@@ -207,7 +207,7 @@
         {#each
           subCategories as { cosmetics, key: subCategory, name: subCategoryName } (subCategory)
         }
-          {@const visibleCosmetics = cosmetics.filter(isVisible)}
+          {const visibleCosmetics = $derived(cosmetics.filter(isVisible))}
           {#if visibleCosmetics.length > 0}
             {#if nested}
               <TrackerRowSection
