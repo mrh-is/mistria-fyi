@@ -11,7 +11,7 @@ export function imageError(onError: () => void): Attachment<HTMLImageElement> {
     // A finished load with no pixels is a failure that happened before this attachment ran.
     if (image.complete && image.naturalWidth === 0) {
       onError();
-      return undefined;
+      return;
     }
     image.addEventListener("error", onError, { once: true });
     return () => {

@@ -106,7 +106,7 @@ describe("CI failure context", () => {
       }
       return Promise.resolve(JSON.stringify(outputs[index - 1]));
     });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       expect(await summarizeFailureContext({ ...options, run })).toBe("");
       expect(warn).toHaveBeenCalledTimes(1);

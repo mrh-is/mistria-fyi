@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-const ignoreMediaListener = () => undefined;
+const ignoreMediaListener = () => {};
 Object.defineProperty(globalThis, "matchMedia", {
   value: (query: string) => ({
     addEventListener: ignoreMediaListener,

@@ -20,8 +20,8 @@ import type { ItemId, QuestType, SkillId, SpellId } from "#lib/types/tracker-dat
 
 beforeEach(async () => {
   await userState.startTrackingByHand();
-  vi.spyOn(celebration, "celebrate").mockImplementation(() => undefined);
-  vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => undefined);
+  vi.spyOn(celebration, "celebrate").mockImplementation(() => {});
+  vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => {});
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
 

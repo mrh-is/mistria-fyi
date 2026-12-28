@@ -61,7 +61,7 @@ async function openStore(initial?: string) {
   storage = memoryStorage(initial === undefined ? {} : { [PROGRESS_KEY]: initial });
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("navigator", {});
-  vi.stubGlobal("window", { addEventListener: () => undefined });
+  vi.stubGlobal("window", { addEventListener: () => {} });
   vi.resetModules();
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();

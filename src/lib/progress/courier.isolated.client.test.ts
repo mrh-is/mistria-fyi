@@ -256,7 +256,7 @@ async function load({ code = true, options = {}, stored = {} }: Setup = {}) {
       firstRetryMs: 10,
       handles,
       holds: new UpdateHolds(),
-      locks: () => undefined,
+      locks: () => {},
       observer: () => observers.Observer as never,
       onstatus: (status) => statuses.push(status),
       pollMs: POLL_MS,
@@ -1014,7 +1014,7 @@ async function visitBlocked(blocked: string) {
     applyLocal: first.applyLocal,
     handles: first.handles,
     holds: new UpdateHolds(),
-    locks: () => undefined,
+    locks: () => {},
     relay: () => first.relay,
   });
   open.push(again);

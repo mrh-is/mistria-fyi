@@ -236,12 +236,12 @@
       userState.toggleMuseumItem(result.id as ItemId);
     },
     // Quest results route through handleQuestToggle before reaching this table.
-    quests: () => undefined,
+    quests: () => {},
     recipes: (result) => {
       userState.toggleAlmanacRecipe(result.id as RecipeId);
     },
     // Villager results render as links to their records, never as toggles.
-    villagers: () => undefined,
+    villagers: () => {},
   };
 
   function toggleResult(result: SearchResult): void {

@@ -18,7 +18,7 @@ async function expectSavArchiveError(
   detail: SavArchiveErrorDetail,
   message?: string,
 ): Promise<void> {
-  const rejected: unknown = await parsing.then(() => undefined).catch((error: unknown) => error);
+  const rejected: unknown = await parsing.catch((error: unknown) => error);
 
   expect(rejected).toBeInstanceOf(SavArchiveError);
   expect(rejected).toHaveProperty("detail", detail);

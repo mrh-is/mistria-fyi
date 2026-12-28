@@ -37,7 +37,7 @@
   const farmBackupLabel = $derived.by(() => {
     const kept = progressBackup.farmSwitchBackup;
     if (!kept) {
-      return undefined;
+      return;
     }
     const date = new Intl.DateTimeFormat(page.data.locale, { dateStyle: "medium" }).format(
       kept.savedAt,

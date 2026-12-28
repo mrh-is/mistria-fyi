@@ -90,7 +90,7 @@
   const gameDate = $derived.by(() => {
     const date = userState.syncFreshness?.gameDate;
     if (!date) {
-      return undefined;
+      return;
     }
     return `${getName("ui", date.season, page.data.locale)} ${String(date.day)}, Year ${String(date.year)}`;
   });

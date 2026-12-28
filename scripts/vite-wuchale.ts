@@ -73,7 +73,7 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
   let compilation: Promise<Hub>;
   const fs: FS = {
     exists: async (file) => (await fs.read(file)) !== null,
-    mkdir: () => undefined,
+    mkdir: () => {},
     async read(file) {
       // Mark this hub as its own owner without registering disk PID cleanup.
       if (file === path.join(generated, "dev.pid")) {

@@ -20,7 +20,7 @@ beforeEach(() => {
   storage = memoryStorage({});
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("navigator", {});
-  vi.stubGlobal("window", { addEventListener: () => undefined });
+  vi.stubGlobal("window", { addEventListener: () => {} });
 });
 
 afterEach(() => {

@@ -12,7 +12,7 @@ export async function checkCatalogs(config: Config, root: string): Promise<strin
   // changes the translator files, even when the source and catalogs disagree.
   const fs: FS = {
     exists: async (file) => (await fs.read(file)) !== null,
-    mkdir: () => undefined,
+    mkdir: () => {},
     async read(file) {
       try {
         return await readFile(file, "utf8");
@@ -24,7 +24,7 @@ export async function checkCatalogs(config: Config, root: string): Promise<strin
       }
     },
     unlink: () => false,
-    write: () => undefined,
+    write: () => {},
   };
   const errors = [];
   const storages = await Promise.all(

@@ -144,7 +144,7 @@ export function createSyncFacade(
       if (shell.ready) {
         const written = await repository.writeLocal((stored) => {
           if (generation !== shell.resetGeneration) {
-            return undefined;
+            return;
           }
           return {
             ...(structuredClone(stored) as DeviceLocalState),

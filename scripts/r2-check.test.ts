@@ -10,8 +10,8 @@ afterEach(() => {
 });
 
 function quiet() {
-  vi.spyOn(console, "log").mockImplementation(() => undefined);
-  return vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  return vi.spyOn(console, "error").mockImplementation(() => {});
 }
 
 describe("checkR2Upload", () => {

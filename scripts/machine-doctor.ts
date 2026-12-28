@@ -672,14 +672,14 @@ export function realEnvironment(
     },
     nodeVersion: process.versions.node,
     platform,
-    read: (path) => {
+    read: (path): string | undefined => {
       try {
         return readFileSync(path, "utf8");
       } catch {
         return undefined;
       }
     },
-    realpath: (path) => {
+    realpath: (path): string | undefined => {
       try {
         return realpathSync(path);
       } catch {

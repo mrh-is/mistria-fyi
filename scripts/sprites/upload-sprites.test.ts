@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe("uploadSprites", () => {
   it("fails when nothing is staged", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(uploadSprites(path.join(tmpdir(), "mistria-no-such-sprites"))).resolves.toBe(1);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("No staged sprites"));
@@ -27,7 +27,7 @@ describe("uploadSprites", () => {
     mkdirSync(path.join(directory, "items"));
     writeFileSync(path.join(directory, "items", "ok.webp"), "");
     writeFileSync(path.join(directory, "items", "original.png"), "");
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetch = vi.spyOn(globalThis, "fetch");
 
     await expect(uploadSprites(directory)).resolves.toBe(1);

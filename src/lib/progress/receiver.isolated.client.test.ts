@@ -236,7 +236,7 @@ async function load(
   const tells: SyncTell[] = [];
   const make = (overrides: ReceiverOptions = {}): Receiver => {
     const receiver = createReceiver({
-      channel: () => undefined,
+      channel: () => {},
       locks: () => locks,
       onstatus: (status) => {
         statuses.push(status);
@@ -488,7 +488,7 @@ describe("one tab leads", () => {
     const relay = fakeRelay(await envelope(1, saveBytes(SEASON)));
     const before = blob({ syncLane: FOLLOWING });
     const { make } = await load(before, relay);
-    const lockless = make({ locks: () => undefined });
+    const lockless = make({ locks: () => {} });
     lockless.start();
     lockless.update();
     await settle();

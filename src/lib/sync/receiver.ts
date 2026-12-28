@@ -577,7 +577,7 @@ export function createReceiver({
     try {
       await locks.request(RECEIVER_LOCK, { signal }, () => {
         if (signal.aborted) {
-          return undefined;
+          return;
         }
         leading = true;
         update();

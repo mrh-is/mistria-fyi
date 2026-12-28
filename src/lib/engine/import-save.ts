@@ -908,7 +908,7 @@ function createSectionReader(
     stringListRecord: (key, fields) => {
       const raw = record(key, fields);
       if (!raw) {
-        return undefined;
+        return;
       }
       const result: Record<string, string[]> = {};
       for (const [entryKey, entry] of Object.entries(raw)) {

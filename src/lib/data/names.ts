@@ -162,10 +162,11 @@ export function hasNames(locale: LocaleCode, categories: readonly NameChunk[]): 
  * for already-loaded chunks resolve immediately without a second fetch. Only `locale` is fetched:
  * search, which matches English terms too, loads `"en"` explicitly.
  */
-export function loadNames(locale: LocaleCode, categories: readonly NameChunk[]): Promise<void> {
-  return Promise.all(categories.map((category) => loadChunk(locale, category))).then(
-    () => undefined,
-  );
+export async function loadNames(
+  locale: LocaleCode,
+  categories: readonly NameChunk[],
+): Promise<void> {
+  await Promise.all(categories.map((category) => loadChunk(locale, category)));
 }
 
 /**

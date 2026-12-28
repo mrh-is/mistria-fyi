@@ -44,7 +44,7 @@ it("retries a refused follower socket, rereads the mailbox, & receives a relay p
     }
   };
   const receiver = createReceiver({
-    channel: () => undefined,
+    channel: () => {},
     read,
     subscribe: (id, subscriber) => subscribeToMailbox(id, subscriber, origin, Socket),
   });

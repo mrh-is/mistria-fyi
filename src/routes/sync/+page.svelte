@@ -240,7 +240,7 @@
     if (fromLink) {
       handleKey(fromLink);
     } else if (view === "follow" && current === undefined) {
-      throughGates(() => undefined, true);
+      throughGates(() => {}, true);
     }
   }
 

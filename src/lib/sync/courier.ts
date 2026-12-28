@@ -974,11 +974,11 @@ export function createCourier({
     let denied = false;
     await locks.request(COURIER_LOCK, options, (lock) => {
       if (attempt !== attempts) {
-        return undefined;
+        return;
       }
       if (!lock) {
         denied = true;
-        return undefined;
+        return;
       }
       begin();
       return new Promise<void>((resolve) => {

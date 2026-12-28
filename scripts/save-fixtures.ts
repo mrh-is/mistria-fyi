@@ -101,7 +101,7 @@ export async function fetchSaves(): Promise<number> {
   const env = { ...rest, CLOUDFLARE_API_TOKEN: token };
   return forEachFixture(async ({ key, localPath, sha256 }) => {
     if (existsSync(localPath) && (await digest(localPath)) === sha256) {
-      return undefined;
+      return;
     }
     await mkdir(path.dirname(localPath), { recursive: true });
     // A stale file with the wrong digest must not make Wrangler refuse to write.

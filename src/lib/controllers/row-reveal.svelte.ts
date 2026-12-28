@@ -119,7 +119,7 @@ function dequeue(list: PendingList): void {
  */
 export function createRowReveal(
   getTotal: () => number,
-  getIdentity: () => unknown = () => undefined,
+  getIdentity: () => unknown = () => {},
 ): RowReveal {
   let identity = untrack(getIdentity);
   let revealed = $state(claimInitialRows(untrack(getTotal)));

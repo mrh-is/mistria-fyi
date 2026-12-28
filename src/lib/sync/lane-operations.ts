@@ -94,7 +94,7 @@ export function syncLaneOperations(
           (retire) => !confirmed.some((done) => done.mailboxId === retire.mailboxId),
         );
         if (left.length === pending.length) {
-          return undefined;
+          return;
         }
         const { syncPendingRetires: _pending, ...kept } = structuredClone(
           stored,
@@ -113,7 +113,7 @@ export function syncLaneOperations(
         // would otherwise stay live with nothing left to retire it.
         const lane = stored.syncLane;
         if (lane?.kind !== "computer" || lane.code?.key !== replaced?.code.key) {
-          return undefined;
+          return;
         }
         const current = structuredClone(stored) as DeviceLocalState;
         return {
@@ -133,7 +133,7 @@ export function syncLaneOperations(
         const lane = stored.syncLane;
         const storedCode = lane?.kind === "computer" ? lane.code?.key : undefined;
         if (storedCode !== stopped?.code.key) {
-          return undefined;
+          return;
         }
         const current = structuredClone(stored) as DeviceLocalState;
         const {
@@ -153,7 +153,7 @@ export function syncLaneOperations(
     switchFollowKey(key: string, stillWanted: () => boolean = () => true): Promise<boolean> {
       return writeLocal((stored) => {
         if (!stillWanted() || stored.syncLane?.kind !== "following") {
-          return undefined;
+          return;
         }
         const current = structuredClone(stored) as DeviceLocalState;
         const { syncReceipt: _receipt, ...kept } = current;

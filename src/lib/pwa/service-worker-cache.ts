@@ -528,7 +528,7 @@ export function lastLocaleStore(openCache: () => Promise<OfflineLocalesCache>): 
     }
   }
   return {
-    async read() {
+    async read(): Promise<LocaleCode | undefined> {
       // After the writes this store started, so a read never misses its own latest locale.
       await writes;
       try {

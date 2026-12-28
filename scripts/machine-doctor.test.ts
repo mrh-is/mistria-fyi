@@ -41,7 +41,7 @@ function machine(overrides: { commands?: Record<string, string> } & Partial<Envi
     nodeVersion: "24.21.0",
     platform: "darwin",
     read: (path) => files[basename(path)],
-    realpath: () => undefined,
+    realpath: () => {},
     root: "/repo",
     run: (command, args) => {
       const out = commands[[command, ...args].join(" ")];

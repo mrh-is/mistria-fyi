@@ -109,7 +109,7 @@ export const indexedDbHandleStore: SaveHandleStore = {
       // Nothing was kept, or nothing can be.
     }
   },
-  async load() {
+  async load(): Promise<SaveFileHandle | undefined> {
     try {
       return await run<SaveFileHandle | undefined>(
         "readonly",
