@@ -91,16 +91,7 @@ describe("Local Wrangler environment", () => {
 });
 
 describe("Cloudflare platform proxy persistence", () => {
-  it.each([undefined, "/preview/state"])(
-    "gives Vitest temporary state (preview path %s)",
-    (path) => {
-      expect(
-        resolvePlatformProxyPersistence({ MISTRIA_PREVIEW_PERSIST_DIR: path, VITEST: "true" }),
-      ).toBe(false);
-    },
-  );
-
-  it("keeps the preview directory when running outside Vitest", () => {
+  it("gives a Playwright preview its own directory", () => {
     expect(
       resolvePlatformProxyPersistence({ MISTRIA_PREVIEW_PERSIST_DIR: "/preview/state" }),
     ).toEqual({

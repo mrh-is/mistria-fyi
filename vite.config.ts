@@ -134,6 +134,8 @@ const clientTestOptions = {
   ],
 };
 
+const underVitest = process.env.VITEST === "true";
+
 /**
  * CI's change detector sets these to "false" on pull requests that can't affect the relay or
  * `scripts/` tests (#328). Any other value, including unset, runs them, so local runs keep them.
@@ -182,20 +184,24 @@ export default defineConfig(({ command }) => ({
   plugins: [
     wuchaleForVite(
       path.join(import.meta.dirname, "wuchale.config.ts"),
-      command === "build" || process.env.VITEST === "true",
+      command === "build" || underVitest,
     ),
     previewWatchdogPlugin(),
     uncachedPreviewPlugin(),
     tailwindcss(),
     sveltekit({
-      adapter: withBarePathStubs(
-        withHeadersFile(
-          adapter({
-            persistState: resolvePlatformProxyPersistence(),
-          }),
-          contentSecurityPolicy,
-        ),
-      ),
+      // Tests supply their own platform, so they skip the adapter. It writes the same file under
+      // `.svelte-kit/` in every process, and concurrent test runs would read it half-written.
+      adapter: underVitest
+        ? undefined
+        : withBarePathStubs(
+            withHeadersFile(
+              adapter({
+                persistState: resolvePlatformProxyPersistence(),
+              }),
+              contentSecurityPolicy,
+            ),
+          ),
       preprocess: vitePreprocess(),
 
       appDir: APP_DIRECTORY,
@@ -255,7 +261,17 @@ export default defineConfig(({ command }) => ({
       "scripts/lib/offline-copy.ts",
     ]),
   ],
-  resolve: { alias: libAlias },
+  resolve: {
+    alias: underVitest
+      ? [
+          ...libAlias,
+          {
+            find: "cloudflare:workers",
+            replacement: path.join(import.meta.dirname, "src/vitest-cloudflare-workers.ts"),
+          },
+        ]
+      : libAlias,
+  },
   server: {
     // Claude Code's preview tool sets PORT when 5173 is already bound by another worktree's dev
     // server (`autoPort` in .claude/launch.json). Vite ignores PORT on its own, so read it here

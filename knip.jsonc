@@ -9,6 +9,8 @@
       "entry": [
         // Standalone Worker, loaded by relay/wrangler.toml rather than the site's build.
         "relay/worker.ts",
+        // vite.config.ts resolves `cloudflare:workers` to this file, only under Vitest.
+        "src/vitest-cloudflare-workers.ts",
         // The on-demand localization audit passes its config directly to Playwright.
         "playwright.localization.config.ts",
         // Historical Wuchale comparison probes are run directly.
