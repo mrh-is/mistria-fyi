@@ -1,10 +1,10 @@
-import localeManifest from "../data/locales.json" with { type: "json" };
+import { localeManifest } from "../data/locale-manifest.js";
 import { SITE_NAME, SITE_ORIGIN } from "../data/site.js";
 import { LOCALE_CODES } from "../types/locale.js";
 import { BASE_LOCALE, LOCALE_COOKIE } from "./locale-runtime.js";
 import { PRERENDERED_ROUTES } from "./prerender-entries.js";
 
-import type { LocaleCode, LocaleManifest } from "../types/locale.js";
+import type { LocaleCode } from "../types/locale.js";
 
 /** The locale a visitor with no usable preference lands in. */
 const FALLBACK_LOCALE: LocaleCode = BASE_LOCALE;
@@ -50,9 +50,7 @@ export const BARE_PATH_STUB_SCRIPT = `(() => {
   location.replace("/" + locale + (pathname === "/" ? "" : pathname) + search + hash);
 })();`;
 
-const LOCALE_NAMES = new Map(
-  (localeManifest as LocaleManifest).map((entry) => [entry.tag, entry.displayName]),
-);
+const LOCALE_NAMES = new Map(localeManifest.map((entry) => [entry.tag, entry.displayName]));
 
 /**
  * The page served at `barePath`. Its script sends the visitor on to their locale's copy of the

@@ -1,3 +1,5 @@
+import { recordKeys } from "#lib/utils/record.js";
+
 import type { SourcedCategoryKey } from "#lib/engine/categories.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { AlmanacEntry, ItemId, TrackerData } from "#lib/types/tracker-data.js";
@@ -113,22 +115,21 @@ export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
       ),
     ),
     quests: uniqueSourceTypes(
-      Object.entries(trackerData.quests).flatMap(([questType, quests]) =>
-        Object.keys(quests).flatMap((questId) => {
-          const typedQuestId = questId as keyof typeof quests;
-          if (questType === "fetch") {
-            const itemId = trackerData.quests.fetch[typedQuestId].itemId;
-            return trackerData.items[itemId].sources.map(({ type }) => type);
-          }
-          if (questType === "cooking") {
-            const quest = trackerData.quests.cooking[typedQuestId];
-            if ("recipeId" in quest) {
-              return trackerData.recipes[quest.recipeId].sources.map(({ type }) => type);
-            }
-          }
-          return [];
-        }),
-      ),
+      recordKeys(trackerData.quests).flatMap((questType) => {
+        if (questType === "fetch") {
+          return Object.values(trackerData.quests.fetch).flatMap(({ itemId }) =>
+            trackerData.items[itemId].sources.map(({ type }) => type),
+          );
+        }
+        if (questType === "cooking") {
+          return Object.values(trackerData.quests.cooking).flatMap((quest) =>
+            "recipeId" in quest
+              ? trackerData.recipes[quest.recipeId].sources.map(({ type }) => type)
+              : [],
+          );
+        }
+        return [];
+      }),
     ),
     recipes: uniqueSourceTypes(
       Object.values(trackerData.recipes).flatMap(({ sources }) => sources.map(({ type }) => type)),

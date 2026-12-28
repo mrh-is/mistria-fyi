@@ -1,4 +1,5 @@
 import { seasonOrdinal } from "#lib/engine/domain-primitives.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 
 import type {
   AvailabilityCondition,
@@ -11,7 +12,6 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { QuestVisibility } from "#lib/types/visibility.js";
-import type { NonEmptyArray } from "#lib/utils/record.js";
 
 /** Each omitted fact, & each key a lookup doesn't answer, evaluates as "unknown". */
 export interface AvailabilityContext {
@@ -145,13 +145,13 @@ export function simplifyAvailabilityCondition(
         return simplified.type === "all" ? simplified.conditions : [simplified];
       });
       const withoutAlways = conditions.filter((child) => child.type !== "always");
-      if (withoutAlways.length === 0) {
+      if (!isNonEmptyArray(withoutAlways)) {
         return undefined;
       }
       if (withoutAlways.length === 1) {
         return withoutAlways[0];
       }
-      return { type: "all", conditions: withoutAlways as NonEmptyArray<AvailabilityCondition> };
+      return { type: "all", conditions: withoutAlways };
     }
     case "always":
     case "dateUnlocked":
@@ -178,13 +178,13 @@ export function simplifyAvailabilityCondition(
         }
         return simplified.type === "any" ? simplified.conditions : [simplified];
       });
-      if (conditions.some((child) => child.type === "always") || conditions.length === 0) {
+      if (conditions.some((child) => child.type === "always") || !isNonEmptyArray(conditions)) {
         return undefined;
       }
       if (conditions.length === 1) {
         return conditions[0];
       }
-      return { type: "any", conditions: conditions as NonEmptyArray<AvailabilityCondition> };
+      return { type: "any", conditions };
     }
     case "not": {
       const simplified = simplifyAvailabilityCondition(condition.condition);

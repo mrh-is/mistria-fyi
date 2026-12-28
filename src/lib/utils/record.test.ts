@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mapNonEmpty, recordEntries } from "./record.js";
+import { hasKey, mapNonEmpty, recordEntries, recordFromKeys } from "./record.js";
 
 describe("mapNonEmpty", () => {
   it("maps every element in order, keeping the result non-empty", () => {
@@ -11,6 +11,22 @@ describe("mapNonEmpty", () => {
     const [first] = doubled;
 
     expect(first).toBe(2);
+  });
+});
+
+describe("hasKey", () => {
+  it("accepts only the record's own keys", () => {
+    const record = { a: 1 };
+
+    expect(hasKey(record, "a")).toBe(true);
+    expect(hasKey(record, "b")).toBe(false);
+    expect(hasKey(record, "toString")).toBe(false);
+  });
+});
+
+describe("recordFromKeys", () => {
+  it("creates one entry per key", () => {
+    expect(recordFromKeys(["a", "b"], (key) => key.toUpperCase())).toEqual({ a: "A", b: "B" });
   });
 });
 

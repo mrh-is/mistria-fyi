@@ -1,6 +1,7 @@
 import plural from "#lib/i18n/catalogs/plural.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
 import { formatNumber } from "#lib/utils/format.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { MergeCounts } from "#lib/types/user-progress.js";
@@ -90,7 +91,7 @@ export function formatMergeCount(
 /** Sum all values in a `MergeCounts` object. */
 export function totalMergeCounts(counts: MergeCounts): number {
   let total = 0;
-  for (const key of Object.keys(MERGE_COUNT_LABELS) as MergeCountKey[]) {
+  for (const key of recordKeys(MERGE_COUNT_LABELS)) {
     total += counts[key];
   }
   return total;

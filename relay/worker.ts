@@ -113,8 +113,12 @@ function failed(kind: FailureKind): Response {
   });
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function isFailureKind(value: null | string): value is FailureKind {
-  return FAILURE_KINDS.includes(value as FailureKind);
+  return FAILURE_KINDS.some((kind) => kind === value);
 }
 
 /**
@@ -254,9 +258,7 @@ async function smallJson(request: Request): Promise<null | Record<string, unknow
   }
   try {
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : null;
+    return isRecord(value) ? value : null;
   } catch {
     return null;
   }
@@ -760,6 +762,7 @@ export class Mailbox implements DurableObject {
       if (socket.readyState !== WebSocket.READY_STATE_OPEN) {
         continue;
       }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only this class writes attachments, as SocketAttachment
       const attachment = socket.deserializeAttachment() as null | SocketAttachment;
       const deadline = (attachment?.openedAt ?? 0) + SOCKET_LIFETIME;
       if (close && now >= deadline) {
@@ -899,24 +902,27 @@ export class RelayControl implements DurableObject {
     batch: null | Record<string, unknown>,
     now: number,
   ): Promise<Response> {
-    const entries = Object.entries(batch ?? {});
+    const entries: [FailureKind, number][] = [];
     // The allowlist is checked again here, so nothing else can reach storage under this key.
-    if (
-      entries.length === 0 ||
-      !entries.every(
-        ([kind, count]) =>
-          isFailureKind(kind) &&
-          Number.isSafeInteger(count) &&
-          (count as number) > 0 &&
-          (count as number) <= MAX_FAILURE_BATCH,
-      )
-    ) {
+    for (const [kind, count] of Object.entries(batch ?? {})) {
+      if (
+        !isFailureKind(kind) ||
+        typeof count !== "number" ||
+        !Number.isSafeInteger(count) ||
+        count <= 0 ||
+        count > MAX_FAILURE_BATCH
+      ) {
+        return json("bad-request", 400);
+      }
+      entries.push([kind, count]);
+    }
+    if (entries.length === 0) {
       return json("bad-request", 400);
     }
     const failures = await this.failures(now);
     const today = utcDate(now);
     const counts = { ...failures[today] };
-    for (const [kind, count] of entries as [FailureKind, number][]) {
+    for (const [kind, count] of entries) {
       counts[kind] = (counts[kind] ?? 0) + count;
     }
     failures[today] = counts;

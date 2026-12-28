@@ -24,7 +24,7 @@ const EMPTY = "—";
 
 type Scalar = boolean | null | number | string;
 
-function isScalar(value: unknown): value is Scalar {
+function isScalar(value: unknown): value is Scalar | undefined {
   return value === null || typeof value !== "object";
 }
 
@@ -117,7 +117,7 @@ function pushItem(out: OutlineLine[], lead: number, item: unknown) {
     out.push({ dash: true, hang: lead + 2, lead });
     pushChildren(out, lead + 2, item);
   } else {
-    const [[firstKey, firstValue], ...rest] = entriesOf(item as object);
+    const [[firstKey, firstValue], ...rest] = entriesOf(item);
     pushEntry(out, lead, firstKey, firstValue, true);
     for (const [key, value] of rest) {
       pushEntry(out, lead + 2, key, value);

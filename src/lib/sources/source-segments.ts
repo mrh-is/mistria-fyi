@@ -7,6 +7,7 @@ import {
   withoutDefiniteArticle,
 } from "#lib/utils/en-grammar.js";
 import { requireBiome, requireEntry } from "#lib/utils/format.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 
 import type {
   AvailabilityCondition,
@@ -166,6 +167,7 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
   switch (source.type) {
     case "animal_product": {
       if (source.animalId === undefined) {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID; requireEntry throws if it's missing
         const perk = requireEntry(lookups.perks, "currency_of_care" as PerkId, "perks").name;
         return [`Give your pet a treat, or feed crops to a farm animal with the ${perk} perk`];
       }
@@ -627,6 +629,7 @@ function buildHeartQuestSegments(
 function buildCutsceneLabel(cutsceneId: CutsceneSourceId, lookups: SegmentLookups): string {
   switch (cutsceneId) {
     case "elsie_dating_tutorial": {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID; requireEntry throws if it's missing
       const villager = requireEntry(lookups.villagerNames, "elsie" as VillagerId, "villagerNames");
       return `Receive during ${villager}’s dating tutorial`;
     }
@@ -947,10 +950,10 @@ function joinSegments(...parts: (SourceSegment | SourceSegment[])[]): Segments {
     }
   }
 
-  if (merged.length === 0) {
+  if (!isNonEmptyArray(merged)) {
     throw new Error("joinSegments: no segments provided");
   }
-  return merged as Segments;
+  return merged;
 }
 
 function monsterName(monsterId: string, lookups: SegmentLookups): string {

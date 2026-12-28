@@ -11,7 +11,7 @@ import { recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";
 import type { NameChunk } from "#lib/data/names.js";
 import type { SegmentLookups } from "#lib/sources/source-segments.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { QuestType, StoreId } from "#lib/types/tracker-data.js";
+import type { StoreId } from "#lib/types/tracker-data.js";
 
 /**
  * Builds the shared portion of a `SegmentLookups` object from `trackerData`.
@@ -82,8 +82,8 @@ function buildStaticBaseSegmentLookups(): Omit<
     ),
     perkTierLevels: trackerData.perkTierLevels,
     questTypes: Object.fromEntries(
-      (Object.entries(trackerData.quests) as [QuestType, Record<string, unknown>][]).flatMap(
-        ([questType, group]) => Object.keys(group).map((id) => [id, questType]),
+      recordEntries(trackerData.quests).flatMap(([questType, group]) =>
+        Object.keys(group).map((id) => [id, questType]),
       ),
     ),
     questVillagerIds: recordMap(trackerData.quests.fetch, ({ villager }) => villager),

@@ -48,6 +48,7 @@ export function createProgressContext(
   worldState: WorldDay,
 ): ProgressContext {
   const museum: Partial<TrackerData["museum"]> = trackerData.museum;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID; the Partial type makes a missing wing undefined
   const archaeology = museum["archaeology" as MuseumWingId];
   return {
     acquiredItems: {

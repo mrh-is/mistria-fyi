@@ -1,6 +1,8 @@
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import { nextFreshness } from "#lib/engine/sync-freshness.js";
 
+import { copyDeviceLocal } from "./lane-state.js";
+
 import type { ProgressHistory } from "#lib/engine/provenance.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
@@ -96,9 +98,7 @@ export function syncLaneOperations(
         if (left.length === pending.length) {
           return;
         }
-        const { syncPendingRetires: _pending, ...kept } = structuredClone(
-          stored,
-        ) as DeviceLocalState;
+        const { syncPendingRetires: _pending, ...kept } = copyDeviceLocal(stored);
         return left.length > 0 ? { ...kept, syncPendingRetires: [...left] } : kept;
       });
     },
@@ -115,7 +115,7 @@ export function syncLaneOperations(
         if (lane?.kind !== "computer" || lane.code?.key !== replaced?.code.key) {
           return;
         }
-        const current = structuredClone(stored) as DeviceLocalState;
+        const current = copyDeviceLocal(stored);
         return {
           ...current,
           syncLane: { code: { ...code }, kind: "computer" },
@@ -135,7 +135,7 @@ export function syncLaneOperations(
         if (storedCode !== stopped?.code.key) {
           return;
         }
-        const current = structuredClone(stored) as DeviceLocalState;
+        const current = copyDeviceLocal(stored);
         const {
           syncFreshness: _freshness,
           syncLane: _lane,
@@ -155,7 +155,7 @@ export function syncLaneOperations(
         if (!stillWanted() || stored.syncLane?.kind !== "following") {
           return;
         }
-        const current = structuredClone(stored) as DeviceLocalState;
+        const current = copyDeviceLocal(stored);
         const { syncReceipt: _receipt, ...kept } = current;
         return { ...kept, syncLane: { key, kind: "following" } };
       });

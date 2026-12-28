@@ -3,12 +3,13 @@ import { applySaveDay, isWeatherInSeason } from "#lib/engine/world-state.js";
 import { createBackupFacade } from "#lib/progress/backup.js";
 import { createImportFacade } from "#lib/progress/import.js";
 import { createSyncFacade } from "#lib/progress/sync.svelte.js";
+import { copyDeviceLocal } from "#lib/sync/lane-state.js";
 
 import { createHandEdits } from "./progress-hand-edits.svelte.js";
 import { createProgressShell } from "./progress-shell.svelte.js";
 
 import type { FactProvenance, Resolution } from "#lib/engine/provenance.js";
-import type { DeviceLocalState, TrackingReminders } from "#lib/sync/lane-state.js";
+import type { TrackingReminders } from "#lib/sync/lane-state.js";
 import type { JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
@@ -172,13 +173,14 @@ const core = {
     change: (current: DeepReadonly<TrackingReminders> | undefined) => TrackingReminders,
   ): Promise<boolean> {
     return repository.writeLocal((stored) => ({
-      ...(structuredClone(stored) as DeviceLocalState),
+      ...copyDeviceLocal(stored),
       reminders: change(stored.reminders),
     }));
   },
 };
 
 // Copy descriptors so the compatibility API's getters keep reading live state.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the descriptors copied here are exactly those of the types joined below
 export const userState = Object.defineProperties(core, {
   ...Object.getOwnPropertyDescriptors(hand.actions),
   ...Object.getOwnPropertyDescriptors(progressBackup),

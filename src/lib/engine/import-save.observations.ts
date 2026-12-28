@@ -39,6 +39,7 @@ export const SAVE_OBSERVATIONS: SaveObservations[] = [
         observer: "Repository owner (mrh-is)",
       },
       status: "confirmed",
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a player's report, compared with the importer's typed output
       value: "ryis" as VillagerId,
     },
   },

@@ -17,6 +17,7 @@ import {
   serializeStoredProgress,
 } from "./progress-storage.js";
 
+import type { ProgressField } from "#lib/engine/progress-fields.js";
 import type { FactProvenance, ProgressHistory } from "#lib/engine/provenance.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
@@ -275,11 +276,11 @@ function rebaseProgressEdits(
   before: ProgressState,
   after: ProgressState,
 ): void {
-  rebaseFields(
-    target as unknown as Record<string, unknown>,
-    before as unknown as Record<string, unknown>,
-    after as unknown as Record<string, unknown>,
-  );
+  // The same objects, typed by field so the rebase can walk them by key.
+  const targetFields: Record<ProgressField, unknown> = target;
+  const beforeFields: Record<ProgressField, unknown> = before;
+  const afterFields: Record<ProgressField, unknown> = after;
+  rebaseFields(targetFields, beforeFields, afterFields);
   const beforeSpouse = getSpouseId(before.villagerRelationships);
   const afterSpouse = getSpouseId(after.villagerRelationships);
   if (

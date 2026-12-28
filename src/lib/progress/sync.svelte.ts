@@ -1,4 +1,5 @@
 import { stageSyncSave, syncLaneOperations } from "#lib/sync/lane-operations.js";
+import { copyDeviceLocal } from "#lib/sync/lane-state.js";
 
 import type { SyncReceipt } from "#lib/engine/sync-apply.js";
 import type { SyncFreshness } from "#lib/engine/sync-freshness.js";
@@ -147,7 +148,7 @@ export function createSyncFacade(
             return;
           }
           return {
-            ...(structuredClone(stored) as DeviceLocalState),
+            ...copyDeviceLocal(stored),
             trackingLane: stored.syncLane ? "sync" : "manual",
           };
         });

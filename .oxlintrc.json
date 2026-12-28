@@ -55,7 +55,6 @@
     "jsdoc/require-param-type": "off",
     "promise/avoid-new": "off",
     "typescript/consistent-return": "off",
-    "typescript/no-unsafe-type-assertion": "off",
     "typescript/strict-boolean-expressions": "off",
     "typescript/strict-void-return": "off",
     "unicorn/max-nested-calls": "off",
@@ -194,6 +193,22 @@
     "perfectionist/sort-union-types": "error"
   },
   "overrides": [
+    {
+      // Tests build fixtures by asserting: a partial object as a full type, or a literal as a
+      // branded ID. A wrong assertion there fails the test, not a player. The pipeline & scripts
+      // are deferred to #797.
+      "files": [
+        "**/*.test.ts",
+        "tests/**/*.ts",
+        "src/lib/test-utils/**/*.ts",
+        "src/vitest-setup.ts",
+        "relay/test-runtime.ts",
+        "eslint-rules/**/*.ts",
+        "pipeline/**/*.ts",
+        "scripts/**/*.ts"
+      ],
+      "rules": { "typescript/no-unsafe-type-assertion": "off" }
+    },
     {
       // Vitest rules apply to unit tests only; Playwright specs under tests/ use a different API.
       "files": ["**/*.test.ts"],

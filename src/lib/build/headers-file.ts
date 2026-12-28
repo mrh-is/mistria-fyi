@@ -9,6 +9,7 @@ import { LOCALE_CODES } from "../types/locale.js";
 import type { Adapter, Builder } from "@sveltejs/kit";
 
 import type { CspDirectives } from "../security/csp-directives.js";
+import type { CspScriptHash } from "../security/inline-scripts.js";
 
 /** A prerendered page: its URL path & the HTML SvelteKit wrote for it. */
 export interface PrerenderedPage {
@@ -44,11 +45,14 @@ function routePattern(pagePath: string): string {
 }
 
 /** `directives`, also allowing inline scripts with these hashes. */
-function withScriptHashes(directives: CspDirectives, hashes: Iterable<string>): CspDirectives {
+function withScriptHashes(
+  directives: CspDirectives,
+  hashes: Iterable<CspScriptHash>,
+): CspDirectives {
   const scriptSrc = directives["script-src"] ?? [];
   return {
     ...directives,
-    "script-src": [...new Set([...scriptSrc, ...hashes])] as typeof scriptSrc,
+    "script-src": [...new Set([...scriptSrc, ...hashes])],
   };
 }
 
@@ -65,10 +69,10 @@ function prerenderedCspRules(
   directives: CspDirectives,
   pages: readonly PrerenderedPage[],
 ): string[] {
-  const hashesByPattern = new Map<string, Set<string>>();
+  const hashesByPattern = new Map<string, Set<CspScriptHash>>();
   for (const page of pages) {
     const pattern = routePattern(page.path);
-    const hashes = hashesByPattern.get(pattern) ?? new Set();
+    const hashes = hashesByPattern.get(pattern) ?? new Set<CspScriptHash>();
     for (const hash of inlineScriptHashes(page.html)) {
       hashes.add(hash);
     }

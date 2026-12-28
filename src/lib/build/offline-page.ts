@@ -5,6 +5,7 @@ import path from "node:path";
 import { offlineSourceCopy } from "../../../scripts/lib/offline-copy.js";
 import { escapeHtml, OFFLINE_FONTS_SLOT } from "../pwa/offline-page.js";
 import { LOCALE_CODES } from "../types/locale.js";
+import { recordFromKeys } from "../utils/record.js";
 
 import type { Plugin } from "vite";
 
@@ -33,15 +34,13 @@ interface OfflineCatalogRow {
 }
 
 export function offlineCatalogMessages(catalog: string): LocaleMessages {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the build's own Wuchale catalog; messageText throws for a translation that isn't text
   const rows = JSON.parse(catalog) as OfflineCatalogRow[];
   const source = Object.entries(offlineSourceCopy());
   const bySource = new Map(rows.map(({ translations }) => [translations.en, translations]));
-  return Object.fromEntries(
-    LOCALE_CODES.map((locale) => [
-      locale,
-      Object.fromEntries(source.map(([slot, text]) => [slot, bySource.get(text)?.[locale]])),
-    ]),
-  ) as LocaleMessages;
+  return recordFromKeys(LOCALE_CODES, (locale) =>
+    Object.fromEntries(source.map(([slot, text]) => [slot, bySource.get(text)?.[locale]])),
+  );
 }
 
 /** The app's base locale, whose text a locale's missing message falls back to. */
@@ -110,10 +109,10 @@ function messageText(messages: LocaleMessages, locale: LocaleCode, key: string):
 
 /** Every locale's HTML-escaped value for each of `slots`, the worker's font link excepted. */
 function localeCopy(slots: readonly string[], messages: LocaleMessages): OfflinePage["copy"] {
-  const entries = LOCALE_CODES.map((locale) => {
+  return recordFromKeys(LOCALE_CODES, (locale) => {
     const values = slots
       .filter((slot) => slot !== OFFLINE_FONTS_SLOT)
-      .map((slot) => {
+      .map((slot): [string, string] => {
         if (slot === "offline.lang") {
           return [slot, locale];
         }
@@ -122,9 +121,8 @@ function localeCopy(slots: readonly string[], messages: LocaleMessages): Offline
         }
         return [slot, escapeHtml(messageText(messages, locale, slot.slice("copy.".length)))];
       });
-    return [locale, Object.fromEntries(values) as Record<string, string>];
+    return Object.fromEntries(values);
   });
-  return Object.fromEntries(entries) as OfflinePage["copy"];
 }
 
 /**

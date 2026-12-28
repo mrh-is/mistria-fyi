@@ -1,5 +1,5 @@
 import { trackerData } from "#lib/data/index.js";
-import { recordEntries, recordKeys } from "#lib/utils/record.js";
+import { mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { evaluateAvailabilityCondition, extractDisplayBadges } from "./availability-condition.js";
 import { isConditionVisible } from "./visibility.js";
@@ -236,10 +236,9 @@ function assumeIgnoredLeavesMet(
     case "any": {
       return {
         type: condition.type,
-        conditions: condition.conditions.map((child) => assumeIgnoredLeavesMet(child, negated)) as [
-          AvailabilityCondition,
-          ...AvailabilityCondition[],
-        ],
+        conditions: mapNonEmpty(condition.conditions, (child) =>
+          assumeIgnoredLeavesMet(child, negated),
+        ),
       };
     }
     case "dateUnlocked":

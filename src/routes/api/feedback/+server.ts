@@ -8,6 +8,7 @@ import { SyncLogSchema } from "#lib/feedback/sync-log-schema.js";
 import { isReportCategory } from "#lib/feedback/types.js";
 import { isProductionDeployment } from "#lib/server/deployment.js";
 import { GitHubAppAuthError, installationTokens } from "#lib/server/github-app-auth.js";
+import { isRecord } from "#lib/utils/record.js";
 
 import type { SyncLog } from "#lib/feedback/sync-log-schema.js";
 import type { ReportTarget } from "#lib/feedback/types.js";
@@ -273,7 +274,7 @@ function validateElementString(value: unknown): string {
 }
 
 function validatePayload(body: unknown): FeedbackPayload {
-  if (typeof body !== "object" || body === null) {
+  if (!isRecord(body)) {
     httpError(400, "Invalid request body");
   }
 
@@ -285,7 +286,7 @@ function validatePayload(body: unknown): FeedbackPayload {
     saveData,
     selectedElement,
     syncLog: rawSyncLog,
-  } = body as Record<string, unknown>;
+  } = body;
 
   if (typeof message !== "string" || message.trim().length === 0) {
     httpError(400, "Message is required");
@@ -331,13 +332,13 @@ function validatePayload(body: unknown): FeedbackPayload {
 
   let validatedSaveData: Record<string, unknown> | undefined;
   if (saveData !== undefined && saveData !== null) {
-    if (typeof saveData !== "object" || Array.isArray(saveData)) {
+    if (!isRecord(saveData)) {
       httpError(400, "Invalid save data");
     }
     if (new TextEncoder().encode(JSON.stringify(saveData)).byteLength > MAX_SAVE_DATA_BYTES) {
       httpError(400, "Save data too large");
     }
-    validatedSaveData = progressAttachment(saveData as Record<string, unknown>);
+    validatedSaveData = progressAttachment(saveData);
     // Older clients send numbers; replacing short values with markers can enlarge the attachment.
     if (
       new TextEncoder().encode(JSON.stringify(validatedSaveData)).byteLength > MAX_SAVE_DATA_BYTES
@@ -361,11 +362,11 @@ function validateSelectedElement(value: unknown): ReportTarget | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
-  if (typeof value !== "object" || Array.isArray(value)) {
+  if (!isRecord(value)) {
     httpError(400, "Invalid selected element");
   }
 
-  const record = value as Record<string, unknown>;
+  const record = value;
   const allowedKeys = new Set(["category", "displayName", "entityId", "extra", "page"]);
   if (Object.keys(record).some((key) => !allowedKeys.has(key))) {
     httpError(400, "Invalid selected element");
@@ -430,8 +431,8 @@ async function verifyTurnstile(token: string, secretKey: string): Promise<void> 
       httpError(503, "Verification service unavailable. Please try again.");
     }
 
-    const result = (await response.json()) as { success: boolean };
-    if (!result.success) {
+    const result: unknown = await response.json();
+    if (!isRecord(result) || result.success !== true) {
       httpError(403, "Verification failed. Please try again.");
     }
   } catch (error) {
@@ -553,6 +554,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
       httpError(503, GITHUB_UNAVAILABLE_MESSAGE);
     }
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- GitHub has already filed the issue, so rejecting an odd body here would invite a duplicate
     const result = (await response.json()) as { html_url: string; number: number };
     issueUrl = result.html_url;
     issueNumber = result.number;

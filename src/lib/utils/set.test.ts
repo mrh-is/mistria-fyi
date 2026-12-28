@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { unionInto } from "./set.js";
+import { hasMember, unionInto } from "./set.js";
+
+describe("hasMember", () => {
+  it("tells members from other strings", () => {
+    const set = new Set(["a", "b"] as const);
+
+    expect(hasMember(set, "a")).toBe(true);
+    expect(hasMember(set, "c")).toBe(false);
+  });
+});
 
 describe("unionInto", () => {
   it("adds every missing value and returns how many were new", () => {

@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
+import { isRecord } from "../utils/record.js";
+
 import type { Plugin } from "vite";
 
 /** Where the build publishes the notices; the About page links here. */
@@ -83,10 +85,11 @@ function declaredLicense(manifest: Record<string, unknown>): string | undefined 
 
 /** Reads one package's name, version, declared license, & license files from its root. */
 export function readLicenseEntry(root: string): LicenseEntry {
-  const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as Record<
-    string,
-    unknown
-  >;
+  const manifestPath = path.join(root, "package.json");
+  const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
+  if (!isRecord(manifest)) {
+    throw new TypeError(`${manifestPath} doesn't hold a JSON object.`);
+  }
   const texts = readdirSync(root)
     .filter((file) => LICENSE_FILE.test(file) && statSync(path.join(root, file)).isFile())
     .toSorted(compareText)

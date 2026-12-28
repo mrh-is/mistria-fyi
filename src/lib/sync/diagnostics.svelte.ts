@@ -5,6 +5,7 @@
  */
 import { isDiagnosticIdSource } from "#lib/engine/diagnostic-id-sources.js";
 import { MAX_SYNC_EVENTS, MAX_SYNC_LOG_BYTES } from "#lib/feedback/sync-log-schema.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 import { createDiagnosticRedaction } from "./diagnostic-redaction.js";
 import { FOLLOW_PROTOCOL_VERSION, isFollowKey, mailboxIdFor } from "./follow.js";
@@ -97,7 +98,7 @@ export function createSyncDiagnostics(): SyncDiagnostics {
         const unknownFields: SyncLogEvent["unknownFields"] = [];
         let remainingIds = 100;
         const fields = { ...save.extraction.fields, ...save.extraction.identity };
-        for (const [field, extracted] of Object.entries(fields)) {
+        for (const [field, extracted] of recordEntries(fields)) {
           if (extracted.completeness !== "unknown") {
             continue;
           }
@@ -115,7 +116,7 @@ export function createSyncDiagnostics(): SyncDiagnostics {
             .slice(0, Math.min(20, remainingIds));
           remainingIds -= ids.length;
           unknownFields.push({
-            field: field as SyncLogEvent["unknownFields"][number]["field"],
+            field,
             ids,
           });
         }

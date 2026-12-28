@@ -2,11 +2,11 @@ import { trackerData } from "#lib/data/index.js";
 import { recipePlacements } from "#lib/engine/projections/recipes.js";
 import { NO_ART_ROW_KINDS, noArtEntityReason } from "#lib/sprites/no-art.js";
 import { itemSprite } from "#lib/sprites/sprite-url.js";
-import { recordEntries, recordKeys } from "#lib/utils/record.js";
+import { hasKey, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import type { CategoryKey } from "#lib/engine/categories.js";
 import type { SpriteKind, SpriteRef } from "#lib/sprites/sprite-url.js";
-import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
+import type { ItemId } from "#lib/types/tracker-data.js";
 
 /** The report category of each Everything row kind, with the category it's listed under. */
 export const EVERYTHING_ROW_CATEGORIES = {
@@ -43,10 +43,10 @@ const ENTITY_SPRITE_KINDS = {
   spell: "spells",
 } as const satisfies Partial<Record<EverythingRowKind, SpriteKind>>;
 
-let recipeItems: Map<RecipeId, ItemId> | undefined;
+let recipeItems: Map<string, ItemId> | undefined;
 
 /** The almanac item a recipe makes, as the Recipes page pictures it. */
-function recipeItem(recipeId: RecipeId): ItemId | undefined {
+function recipeItem(recipeId: string): ItemId | undefined {
   if (!recipeItems) {
     recipeItems = new Map();
     for (const { recipes } of recipePlacements()) {
@@ -65,14 +65,14 @@ function recipeItem(recipeId: RecipeId): ItemId | undefined {
  * entry: a gap the sprite coverage test reports.
  */
 export function everythingRowArt(kind: EverythingRowKind, id: string): RowArt | undefined {
-  if (Object.hasOwn(NO_ART_ROW_KINDS, kind)) {
-    return { kind: "none", reason: NO_ART_ROW_KINDS[kind as keyof typeof NO_ART_ROW_KINDS] };
+  if (hasKey(NO_ART_ROW_KINDS, kind)) {
+    return { kind: "none", reason: NO_ART_ROW_KINDS[kind] };
   }
   if (kind === "recipe") {
-    const itemId = recipeItem(id as RecipeId);
+    const itemId = recipeItem(id);
     return itemId ? { kind: "sprite", sprite: itemSprite(itemId) } : undefined;
   }
-  const spriteKind = ENTITY_SPRITE_KINDS[kind as keyof typeof ENTITY_SPRITE_KINDS];
+  const spriteKind = ENTITY_SPRITE_KINDS[kind];
   const reason = noArtEntityReason(spriteKind, id);
   if (reason) {
     return { kind: "none", reason };

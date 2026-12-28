@@ -13,6 +13,7 @@
 import { trackerData } from "#lib/data/index.js";
 import { PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
+import { hasMember } from "#lib/utils/set.js";
 
 import { fieldFactKind, PROGRESS_FIELD_SPECS, PROGRESS_FIELDS } from "./progress-fields.js";
 import { confirmedBySave, holdsGuess, progressFacts, resolutionHolds } from "./provenance.js";
@@ -20,7 +21,7 @@ import { compareFarms, mergeFarmIdentity } from "./save-identity.js";
 import { appliedFact, factRank, recordSavePlaytime, writeFact } from "./save-progress.js";
 
 import type { FarmIdentity } from "#lib/types/save-identity.js";
-import type { QuestId, QuestType } from "#lib/types/tracker-data.js";
+import type { QuestType } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 
 import type { ExtractedProgressKey, SaveExtraction } from "./import-save.js";
@@ -250,7 +251,8 @@ const QUEST_KIND = new Map<string, QuestType>(
 function isHouseholdFact(field: SyncField, id: string | undefined): boolean {
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
   return (
-    spec.household === true || (field === "questStates" && PREGNANCY_QUEST_IDS.has(id as QuestId))
+    spec.household === true ||
+    (field === "questStates" && id !== undefined && hasMember(PREGNANCY_QUEST_IDS, id))
   );
 }
 

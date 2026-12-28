@@ -9,10 +9,10 @@ export type CspDirectives = NonNullable<NonNullable<Config["csp"]>["directives"]
 type CspSource = NonNullable<CspDirectives["img-src"]>[number];
 
 /**
- * The origin of a validated base URL, as a CSP host source. SvelteKit's template-literal source
- * type can't follow a value only known at runtime, hence the assertion.
+ * The origin of a validated base URL, as a CSP host source.
  */
 function originSource(base: string): CspSource {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an origin is a valid host source; SvelteKit's template-literal type can't follow a runtime value
   return new URL(base).origin as CspSource;
 }
 
