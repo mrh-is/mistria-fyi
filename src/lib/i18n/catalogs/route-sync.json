@@ -819,6 +819,28 @@
   },
   {
     "translations": {
+      "en": "Mac",
+      "ja": "Mac",
+      "zh-Hans": "Mac",
+      "zh-Hant": "Mac",
+      "es": "Mac",
+      "fr": "Mac",
+      "ko": "Mac",
+      "ru": "Mac"
+    },
+    "references": [
+      {
+        "file": "src/routes/sync/find-save-step.svelte",
+        "refs": [
+          null
+        ]
+      }
+    ],
+    "urlAdapters": [],
+    "attribs": {}
+  },
+  {
+    "translations": {
       "en": "Mac, with CrossOver",
       "ja": "Mac（CrossOver）",
       "zh-Hans": "Mac（CrossOver）",

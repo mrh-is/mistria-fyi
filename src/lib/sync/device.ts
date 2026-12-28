@@ -24,7 +24,7 @@ export interface DeviceTraits {
   computer: boolean;
   /** An iPhone or iPad browser, not the home screen app. */
   iosBrowser: boolean;
-  /** A Mac, where the game has no build of its own. */
+  /** A Mac, which gets its own wording for “on this computer” (#779). */
   mac: boolean;
 }
 

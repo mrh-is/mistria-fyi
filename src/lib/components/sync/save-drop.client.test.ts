@@ -97,6 +97,23 @@ describe("dropping", () => {
     selection?.removeAllRanges();
   });
 
+  it.each([
+    ["Mac", "~/Library/Application Support/FieldsOfMistria/saves"],
+    [
+      "Mac, with CrossOver",
+      "~/Library/Application Support/CrossOver/Bottles/Steam/drive_c/users/crossover/AppData/Local/FieldsOfMistria/saves",
+    ],
+  ])("shows the save folder & Finder steps for “%s”", async (name, folder) => {
+    render(FindSaveStep, { onread: vi.fn() });
+    await fireEvent.click(screen.getByRole("button", { name: /On Linux, Steam Deck, or a Mac/ }));
+    await fireEvent.click(screen.getByRole("radio", { name }));
+    expect(screen.getAllByRole("radio", { checked: true })).toEqual([
+      screen.getByRole("radio", { name }),
+    ]);
+    expect(screen.getByText(folder)).toBeVisible();
+    expect(screen.getByText(/Now open Finder, press Shift-Command-G/)).toBeVisible();
+  });
+
   it("reads a file dropped before copying the path", async () => {
     const onread = vi.fn();
     render(FindSaveStep, { onread });

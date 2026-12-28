@@ -4,12 +4,12 @@
   import SaveDrop from "#lib/components/sync/save-drop.svelte";
   import SaveFolderPath from "#lib/components/sync/save-folder-path.svelte";
   import { readSaveFile } from "#lib/sync/read-save.js";
-  import { AUTOSAVE_EXAMPLE } from "#lib/sync/save-folders.js";
+  import { AUTOSAVE_EXAMPLE, platformOf } from "#lib/sync/save-folders.js";
   import { fileOf } from "#lib/sync/save-source.js";
   import { messageParts } from "#lib/utils/message-parts.js";
 
   import type { ReadSave } from "#lib/sync/read-save.js";
-  import type { SaveFolderPlatform } from "#lib/sync/save-folders.js";
+  import type { SaveFolderInstall } from "#lib/sync/save-folders.js";
   import type { SaveSource } from "#lib/sync/save-source.js";
 
   let {
@@ -21,11 +21,12 @@
     onread: (save: ReadSave, source: SaveSource) => void;
   } = $props();
 
-  let platform = $state<SaveFolderPlatform>("windows");
+  let install = $state<SaveFolderInstall>("windows");
   let showOtherPlatforms = $state(false);
   let copied = $state(false);
   let showHelp = $state(false);
 
+  const platform = $derived(platformOf(install));
   const openParts = $derived(
     messageParts<"file">((slot) => {
       const file = slot("file");
@@ -52,17 +53,17 @@
 
   <div class="find__half" class:find__half--active={!copied}>
     <p>First, copy this folder location:</p>
-    <SaveFolderPath {platform} bind:copied />
+    <SaveFolderPath {install} bind:copied />
     {#if showOtherPlatforms}
       <div class="find__platforms" role="radiogroup" aria-label="On Linux, Steam Deck, or a Mac?">
-        {#each [["windows", "Windows"], ["linux", "Linux & Steam Deck"], ["mac", "Mac, with CrossOver"]] as const as [value, label] (value)}
+        {#each [["windows", "Windows"], ["linux", "Linux & Steam Deck"], ["mac", "Mac"], ["crossover", "Mac, with CrossOver"]] as const as [value, label] (value)}
           <button
             type="button"
             role="radio"
-            aria-checked={platform === value}
+            aria-checked={install === value}
             class="find__platform"
             onclick={() => {
-              platform = value;
+              install = value;
             }}
           >
             {label}

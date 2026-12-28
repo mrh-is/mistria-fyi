@@ -11,7 +11,7 @@
     onhere,
     onother,
   }: {
-    /** A Mac gets “on this computer” as a small button, since the game has no Mac build. */
+    /** A Mac gets “on this computer” as a small button, from before the Mac build (#779). */
     mac: boolean;
     onhand: () => void;
     onhere: () => void;
