@@ -1,35 +1,22 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "arrowParens": "always",
-  "bracketSpacing": true,
-  "endOfLine": "lf",
-  "printWidth": 100,
+  // Wrap Markdown at the print width, so docs read well in a terminal & diffs stay small.
   "proseWrap": "always",
-  "semi": true,
-  "singleQuote": false,
-  "trailingComma": "all",
-  "useTabs": false,
-  "sortPackageJson": false,
+  // Off by default: without it, `oxfmt --check` skips `.svelte` files silently.
   "svelte": true,
   "sortTailwindcss": {
     "stylesheet": "./src/app.css"
   },
   "ignorePatterns": [
-    "package-lock.json",
-    "pnpm-lock.yaml",
-    "yarn.lock",
-    "bun.lock",
-    ".svelte-kit/",
-    "build/",
-    "coverage/",
-    ".wrangler/",
-    "pipeline/input/",
-    "pipeline/output/",
+    // Generated files.
     "src/lib/data/tracker-data.json",
-    "docs/design/field-guide/round-ten.html",
     "src/lib/i18n/catalogs/*.json",
-    "src/lib/fonts/locale-fonts-*.css"
+    "src/lib/fonts/locale-fonts-*.css",
+    // An archived design mockup.
+    "docs/design/field-guide/round-ten.html"
   ],
+  // Side effects come first because import order sets their order. Type imports come last, apart
+  // from the code that runs.
   "sortImports": {
     "groups": [
       "side_effect",
@@ -42,16 +29,6 @@
       ["type-parent", "type-sibling", "type-index"],
       "unknown"
     ],
-    "ignoreCase": true,
-    "internalPattern": ["#lib", "#scripts", "$app"],
-    "order": "asc"
-  },
-  "overrides": [
-    {
-      "files": ["src/lib/components/ui/**"],
-      "options": {
-        "sortImports": false
-      }
-    }
-  ]
+    "internalPattern": ["#lib", "#scripts", "$app"]
+  }
 }
