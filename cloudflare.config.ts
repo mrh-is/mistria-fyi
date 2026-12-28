@@ -21,8 +21,9 @@ export default defineConfig(({ isPreview }) => ({
       ? {}
       : {
           FEEDBACK_EMAIL_STORE: bindings.kv({ id: "f5baf1121c7342eda70e9dc600c21565" }),
-          GITHUB_APP_ID: bindings.secret(),
-          GITHUB_APP_INSTALLATION_ID: bindings.secret(),
+          // These identify the feedback App & its installation. Neither works without the private key.
+          GITHUB_APP_ID: bindings.text("5498450"),
+          GITHUB_APP_INSTALLATION_ID: bindings.text("175919941"),
           GITHUB_APP_PRIVATE_KEY: bindings.secret(),
           TURNSTILE_SECRET_KEY: bindings.secret(),
         },

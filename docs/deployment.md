@@ -48,11 +48,10 @@ longest without a deploy. To delete one yourself, run `pnpm exec cf previews del
 
 ## Secrets
 
-Production needs four secrets: `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`,
-`GITHUB_APP_PRIVATE_KEY`, & `TURNSTILE_SECRET_KEY`. A production deploy fails while one is missing.
-Add them in the dashboard under the Worker’s **Settings → Variables and Secrets**, with the type
-**Secret**. [Feedback credentials](app-architecture.md#8-feedback-credentials) says where each value
-comes from.
+Production needs two secrets: `GITHUB_APP_PRIVATE_KEY` & `TURNSTILE_SECRET_KEY`. A production deploy
+fails while one is missing. Add them in the dashboard under the Worker’s **Settings → Variables and
+Secrets**, with the type **Secret**.
+[Feedback credentials](app-architecture.md#8-feedback-credentials) says where each value comes from.
 
 ## Rollback
 

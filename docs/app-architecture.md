@@ -682,8 +682,8 @@ In production, missing or blank App settings return `503` & log only the missing
 failed exchange returns the same `503` as a failed issue request & logs only GitHub’s status &
 request ID, never the key, the JWT, or a token. Personal access tokens are no longer supported.
 
-`cloudflare.config.ts` declares all three settings as required production **secrets**. The IDs
-aren't sensitive, but as secrets they stay out of the repository & out of Previews.
+`cloudflare.config.ts` holds both IDs, for production only, and declares the private key as a
+required **secret**. The IDs are useless without the key, so they're safe in the public repository.
 
 Only production files issues. `vite.config.ts` sets `isProductionDeployment`
 (`src/lib/server/deployment.ts`) at build time, true only when Workers Builds builds `main`
@@ -708,10 +708,10 @@ the
 3. **Generate a private key.** GitHub downloads it as PKCS#1 (`BEGIN RSA PRIVATE KEY`), which Web
    Crypto can't import, so convert it:
    `openssl pkcs8 -topk8 -nocrypt -in app.pem -out app-pkcs8.pem`.
-4. Store the settings as production secrets in the Cloudflare dashboard: **Workers & Pages →
-   mistria-fyi → Settings → Variables and Secrets → Add**, type **Secret**. Don't add them to
-   Previews. Then delete both local `.pem` files; GitHub can't re-download a key, but you can
-   generate another.
+4. Put both IDs in `cloudflare.config.ts`. Store the private key as the secret
+   `GITHUB_APP_PRIVATE_KEY` in the Cloudflare dashboard: **Workers & Pages → mistria-fyi → Settings
+   → Variables and Secrets → Add**, type **Secret**. Don't add it to Previews. Then delete both
+   local `.pem` files; GitHub can't re-download a key, but you can generate another.
 5. Submit feedback in production, & confirm the issue's author is the App's bot account.
 
 The App key doesn't expire, so there is no rotation schedule. To replace it, generate a second key,
