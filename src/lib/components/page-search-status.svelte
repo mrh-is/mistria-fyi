@@ -63,7 +63,7 @@
         </button>
       </p>
     {:else if note}
-      {@const shelf = note.shelf}
+      {const shelf = $derived(note.shelf)}
       <p>
         {#each
           messageParts((slot) =>

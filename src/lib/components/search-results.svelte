@@ -266,7 +266,7 @@
       {@attach measureRows}
     >
       {#each shown as result (result.category + result.id)}
-        {@const label = result.fullName ?? result.name}
+        {const label = $derived(result.fullName ?? result.name)}
         <div class="search-result">
           <!-- Each row takes its category's accent, as under its category page's layout, so a
              pictured row's silhouette has that page's tint. -->

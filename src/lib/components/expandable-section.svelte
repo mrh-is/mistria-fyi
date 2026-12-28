@@ -145,7 +145,7 @@
           ? 'rotate-90'
           : ''}"
       />
-      <span class="section-name" class:section-name--waiting={shelf === "notNow"}>{name}</span>
+      <span class={["section-name", { "section-name--waiting": shelf === "notNow" }]}>{name}</span>
       {#if total !== undefined && boundedCount !== undefined}
         <span class="section-count" aria-hidden="true">
           {formatNumber(boundedCount, locale)} / {formatNumber(total, locale)}

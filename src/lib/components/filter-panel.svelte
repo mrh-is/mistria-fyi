@@ -66,7 +66,7 @@
   summary: Snippet,
 )}
   {#if compact.current}
-    {@const expanded = toolbarState.expandedFilterSections.has(section)}
+    {const expanded = $derived(toolbarState.expandedFilterSections.has(section))}
     <h3 id="{section}-filter-label">
       <button
         class="disclosure"
@@ -80,7 +80,7 @@
         <SectionIcon class="size-3.5 shrink-0" />
         <span class="disclosure__label">{label}</span>
         <!-- Stays mounted so it can fade; CSS hides it (& drops it from the name) once faded out. -->
-        <span class="disclosure__summary" class:disclosure__summary--hidden={expanded}>
+        <span class={["disclosure__summary", { "disclosure__summary--hidden": expanded }]}>
           {@render summary()}
         </span>
         <IconChevronDown class="disclosure__chevron size-3.5 shrink-0" />
@@ -96,7 +96,9 @@
 <div class="filters">
   {#if toolbarState.sourceFilters.length > 0}
     <section class="filter-section" aria-labelledby="sources-filter-label">
-      <div class="filter-section__heading" class:filter-section__heading--compact={compact.current}>
+      <div
+        class={["filter-section__heading", { "filter-section__heading--compact": compact.current }]}
+      >
         {@render sectionHeading("sources", IconTags, "Source types", sourceSummaryText)}
         <!-- Sits just left of the disclosure caret, so every section's caret lines up. -->
         {#if !isCollapsed("sources")}
@@ -112,8 +114,7 @@
       </div>
       <div
         id="sources-filter-body"
-        class="collapsible"
-        class:collapsible--collapsed={isCollapsed("sources")}
+        class={["collapsible", { "collapsible--collapsed": isCollapsed("sources") }]}
         inert={isCollapsed("sources")}
       >
         <div class="collapsible__inner">
@@ -124,11 +125,10 @@
                 page.data.locale,
               ) as filter (filter.id)
             }
-              {@const SourceIcon = SOURCE_FILTER_ICON[filter.id]}
-              {@const selected = toolbarState.enabledSourceFilterIds.has(filter.id)}
+              {const SourceIcon = $derived(SOURCE_FILTER_ICON[filter.id])}
+              {const selected = $derived(toolbarState.enabledSourceFilterIds.has(filter.id))}
               <button
-                class="filter-chip"
-                class:filter-chip--active={selected}
+                class={["filter-chip", { "filter-chip--active": selected }]}
                 type="button"
                 aria-pressed={selected}
                 onclick={() => {
@@ -150,8 +150,7 @@
       {@render sectionHeading("show", IconEye, "Show", showSummaryText)}
       <div
         id="show-filter-body"
-        class="collapsible"
-        class:collapsible--collapsed={isCollapsed("show")}
+        class={["collapsible", { "collapsible--collapsed": isCollapsed("show") }]}
         inert={isCollapsed("show")}
       >
         <div class="collapsible__inner">

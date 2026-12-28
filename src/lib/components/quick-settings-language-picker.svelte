@@ -59,8 +59,10 @@
       {#each locales as locale (locale.tag)}
         <button
           aria-current={locale.tag === currentLocale ? "true" : undefined}
-          class:language-setting__option--current={locale.tag === currentLocale}
-          class="language-setting__option"
+          class={[
+            "language-setting__option",
+            { "language-setting__option--current": locale.tag === currentLocale },
+          ]}
           type="button"
           onclick={() => void select(locale.tag)}
         >
@@ -73,8 +75,10 @@
         </button>
       {/each}
       <p
-        class="language-setting__offline"
-        class:language-setting__offline--shown={unavailableLocale}
+        class={[
+          "language-setting__offline",
+          { "language-setting__offline--shown": unavailableLocale },
+        ]}
         role="status"
       >
         {#if unavailableLocale}

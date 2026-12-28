@@ -19,8 +19,7 @@
 
 <div
   data-tracker-row
-  class="villager-search-result"
-  class:villager-search-result--completed={completed}
+  class={["villager-search-result", { "villager-search-result--completed": completed }]}
 >
   <TrackerPaper hasCutout={false}>
     <a

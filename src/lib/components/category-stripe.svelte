@@ -48,10 +48,14 @@
 </script>
 
 <a
-  class="category-stripe"
-  class:category-stripe--complete={isComplete}
-  class:category-stripe--quiet={quiet}
-  class:category-stripe--mobile-ribbon={mobileRibbon}
+  class={[
+    "category-stripe",
+    {
+      "category-stripe--complete": isComplete,
+      "category-stripe--quiet": quiet,
+      "category-stripe--mobile-ribbon": mobileRibbon,
+    },
+  ]}
   data-category-stripe
   href={localizedHref(href)}
   aria-label={`${name}, ${formatNumber(completed, page.data.locale)} of ${formatNumber(categoryTotal, page.data.locale)} completed`}

@@ -45,9 +45,13 @@
 </script>
 
 <span
-  class="sprite-slot {className}"
-  class:sprite-slot--active={slotState === "ready"}
-  class:sprite-slot--complete={slotState === "complete"}
+  class={[
+    `sprite-slot ${className}`,
+    {
+      "sprite-slot--active": slotState === "ready",
+      "sprite-slot--complete": slotState === "complete",
+    },
+  ]}
   data-sprite-slot={slotState}
   data-sprite-placeholder={source ? undefined : placeholder}
   aria-hidden="true"
@@ -55,8 +59,10 @@
   {#if !source}
     <!-- No game art: the category's glyph, inked like a sticker once complete -->
     <span
-      class="sprite-slot__placeholder {spriteClass}"
-      class:sprite-slot__placeholder--complete={slotState === "complete"}
+      class={[
+        `sprite-slot__placeholder ${spriteClass}`,
+        { "sprite-slot__placeholder--complete": slotState === "complete" },
+      ]}
     >
       {#if placeholder}
         <Icon.Category category={placeholder} class="sprite-slot__glyph" stroke={1.5} />

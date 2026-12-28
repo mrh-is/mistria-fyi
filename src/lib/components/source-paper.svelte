@@ -31,13 +31,12 @@
   });
 </script>
 
-<div class="source-paper" class:source-paper--open={expanded} data-source-paper>
+<div class={["source-paper", { "source-paper--open": expanded }]} data-source-paper>
   <div class="source-paper__surface" aria-hidden="true"></div>
 
   <div
     id={contentId}
-    class="source-paper__panel"
-    class:source-paper__panel--open={expanded}
+    class={["source-paper__panel", { "source-paper__panel--open": expanded }]}
     aria-hidden={!expanded}
     inert={!expanded}
   >
@@ -59,8 +58,7 @@
     onclick={onToggle}
   >
     <svg
-      class="source-paper__chevron"
-      class:source-paper__chevron--open={expanded}
+      class={["source-paper__chevron", { "source-paper__chevron--open": expanded }]}
       viewBox="0 0 10 10"
       fill="none"
       aria-hidden="true"

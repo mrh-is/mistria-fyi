@@ -138,8 +138,10 @@
             id="sync-paste"
             bind:this={pasteField}
             bind:value={pasted}
-            class="scan__input"
-            class:scan__input--invalid={pasteError || outcome?.kind === "invalid"}
+            class={[
+              "scan__input",
+              { "scan__input--invalid": pasteError || outcome?.kind === "invalid" },
+            ]}
             type="text"
             inputmode="url"
             autocomplete="off"

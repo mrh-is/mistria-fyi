@@ -43,8 +43,7 @@
     {#each actions as action (action.label)}
       <button
         type="button"
-        class="sync-tag__action"
-        class:sync-tag__action--primary={action.primary}
+        class={["sync-tag__action", { "sync-tag__action--primary": action.primary }]}
         onclick={action.onclick}
       >
         {action.label}

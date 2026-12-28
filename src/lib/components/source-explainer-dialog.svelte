@@ -26,7 +26,7 @@
     </div>
     <ul class="inventory-tag__list">
       {#each sortSourceFiltersByLabel(filters, page.data.locale) as filter (filter.id)}
-        {@const SourceIcon = SOURCE_FILTER_ICON[filter.id]}
+        {const SourceIcon = $derived(SOURCE_FILTER_ICON[filter.id])}
         <li>
           <SourceIcon class="size-4" />
           <div>

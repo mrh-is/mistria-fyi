@@ -135,10 +135,12 @@
         { kind: "perk", name: "Perks" },
       ] as group (group.kind)
     }
-      {@const groupProgress = countShelfRows(
-        shelvedEntries.filter((entry) => entry.kind === group.kind),
+      {const groupProgress = $derived(
+        countShelfRows(shelvedEntries.filter((entry) => entry.kind === group.kind)),
       )}
-      {@const visibleGroupEntries = visibleEntries.filter((entry) => entry.kind === group.kind)}
+      {const visibleGroupEntries = $derived(
+        visibleEntries.filter((entry) => entry.kind === group.kind),
+      )}
       {#if visibleGroupEntries.length > 0}
         <ExpandableSection
           {locale}
@@ -155,8 +157,10 @@
             items={visibleGroupEntries}
           >
             {#snippet row(entry)}
-              {@const completed = isCompleted(entry)}
-              {@const spoilered = !isConditionVisible(entry.visibility, userState.progressionState)}
+              {const completed = $derived(isCompleted(entry))}
+              {const spoilered = $derived(
+                !isConditionVisible(entry.visibility, userState.progressionState),
+              )}
               <TrackerRow
                 fact={factKey(
                   entry.kind === "appearance" ? "mountAppearances" : "unlockedPerks",

@@ -78,22 +78,20 @@
   </ToggleGroup.Root>
 {:else}
   <div
-    class="strip"
-    class:slotted={columns !== undefined}
+    class={["strip", { slotted: columns !== undefined }]}
     role="radiogroup"
     aria-label={label}
     style:grid-template-columns={columns}
     style:transition-duration="{duration}ms"
   >
     {#each choices as choice, index (choice)}
-      {@const hidden = choice === hiddenChoice}
-      {@const last = index === choices.length - 1 || choices[index + 1] === hiddenChoice}
+      {const hidden = $derived(choice === hiddenChoice)}
+      {const last = $derived(index === choices.length - 1 || choices[index + 1] === hiddenChoice)}
       {#snippet segment()}
         <button
           type="button"
           role="radio"
-          class="segment {interactionClass}"
-          class:last
+          class={[`segment ${interactionClass}`, { last }]}
           aria-label={labelFor?.(choice)}
           aria-checked={choice === value}
           aria-hidden={hidden}
