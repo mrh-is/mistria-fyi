@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import * as v from "valibot";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { extractSave, unpackSavFile } from "#lib/engine/import-save.js";
@@ -28,26 +28,21 @@ const files = existsSync(directory)
   ? readdirSync(directory).filter((name) => name.endsWith(".sav"))
   : [];
 
-const knownIds = new Set<string>();
-function collectKeys(value: unknown): void {
+/** Every key anywhere in `value`, which for the tracker data includes each public game ID. */
+function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
   if (!isSaveSection(value)) {
-    return;
+    return keys;
   }
   for (const [key, child] of Object.entries(value)) {
-    knownIds.add(key);
-    if (Array.isArray(child)) {
-      for (const entry of child) {
-        collectKeys(entry);
-      }
-    } else {
-      collectKeys(child);
+    keys.add(key);
+    for (const entry of Array.isArray(child) ? child : [child]) {
+      collectKeys(entry, keys);
     }
   }
+  return keys;
 }
 
-beforeAll(() => {
-  collectKeys(trackerData);
-});
+const knownIds = collectKeys(trackerData);
 
 /** Inspect strings & keys, exempting only complete tracker-known IDs, never arbitrary substrings. */
 function leakedLabels(value: unknown, privateValues: Record<string, unknown>): string[] {

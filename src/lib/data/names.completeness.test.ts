@@ -1,7 +1,9 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { getNameTable, loadNames, NAME_CHUNKS } from "#lib/data/names.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
+
+await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
 
 /**
  * The app fetches only the active locale's chunk per category — no English chunk rides along as a
@@ -11,10 +13,6 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
  * on a non-English route, not a quietly English name.
  */
 describe("generated locale chunks", () => {
-  beforeAll(async () => {
-    await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
-  });
-
   const nonEnglishLocales = LOCALE_CODES.filter((locale) => locale !== "en");
 
   it.each(NAME_CHUNKS)("%s has identical keys in every locale", (category) => {

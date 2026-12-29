@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
@@ -32,9 +32,17 @@ const SAVE_FILES = readdirSync(SAVE_DIR).filter((name) => name.endsWith(".sav"))
 /** Fields a save never fully determines (see `PARTIAL_FIELDS` in `import-save.ts`). */
 const PARTIAL_KEYS = new Set(["childChoice"]);
 
+const parsedSaves = new Map<string, Promise<SaveBundle>>();
+
+/** Parses each save once per run; tests share the bundle, so they clone it before changing it. */
 async function readSave(name: string, version = trackerData.version): Promise<SaveBundle> {
   const file = path.join(INPUT_DIR, `v${version}`, "save", name);
-  return parseSavArchive(new File([readFileSync(file)], name));
+  let bundle = parsedSaves.get(file);
+  if (!bundle) {
+    bundle = parseSavArchive(new File([readFileSync(file)], name));
+    parsedSaves.set(file, bundle);
+  }
+  return bundle;
 }
 
 function confirmedValue<T>(observation: GameObservation<T>): T {
@@ -54,7 +62,7 @@ describe.each(SAVE_OBSERVATIONS)(
   (fixture) => {
     let bundle: SaveBundle;
 
-    beforeAll(async () => {
+    beforeEach(async () => {
       bundle = await readSave(fixture.file, fixture.gameVersion);
     });
 
@@ -136,7 +144,7 @@ function unrecognized(extraction: SaveExtraction): unknown[] {
 describe.each(SAVE_FILES)("real save %s", (name) => {
   let bundle: SaveBundle;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     bundle = await readSave(name);
   });
 
@@ -396,7 +404,7 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
 describe("fields mutated from a real save", () => {
   let bundle: SaveBundle;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     // The largest save is the furthest-played, so it has an entry in every field.
     const largest = SAVE_FILES.toSorted(
       (a, b) =>

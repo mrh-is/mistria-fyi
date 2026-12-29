@@ -454,8 +454,7 @@ to no project or to more than one.
 `src/vitest-setup-client-state.ts` resets the worker’s shared state before each `client` file. After
 each test, it unmounts Testing Library components and runs the same reset. Suites still dispose of
 resources they create directly, such as their own `$effect.root` or event listeners. Seed shared
-state in `beforeEach`: the reset undoes a file’s top-level code before its first test, and a suite’s
-`beforeAll` state lasts only until the first test ends.
+state in `beforeEach`: the reset undoes a file’s top-level code before its first test.
 
 | State                     | Teardown                                                                                                                                                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -689,6 +688,9 @@ sign as `k`.
 suggested fix, `Object.assign(item, …)`, unless the callback just created `item`: on tracker data or
 progress, it changes the object every other reader shares. Name the fields the result needs, or
 build the list in a loop.
+
+`vitest/no-hooks` allows `beforeEach` & `afterEach`. Instead of `beforeAll`, load shared read-only
+data with a top-level `await`, or build it in a helper that keeps its first result.
 
 `eslint/capitalized-comments` skips a comment that starts with a path, file name, or identifier,
 such as `void_stone` or `localStorage`. A lowercase tool name, such as pnpm, still counts as a word,

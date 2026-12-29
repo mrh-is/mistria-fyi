@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { progressAttachment } from "#lib/feedback/progress-attachment.js";
 import { installationTokens } from "#lib/server/github-app-auth.js";
@@ -87,11 +87,7 @@ const installationTokenResponse = () =>
     { status: 201 },
   );
 
-let testPrivateKeyPem: string;
-
-beforeAll(async () => {
-  ({ privateKeyPem: testPrivateKeyPem } = await generateTestRsaKey());
-});
+const { privateKeyPem: testPrivateKeyPem } = await generateTestRsaKey();
 
 beforeEach(() => {
   // The installation token cache is isolate-wide, so one test's token must not leak into the next.
