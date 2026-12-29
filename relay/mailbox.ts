@@ -218,7 +218,7 @@ export class Mailbox implements DurableObject {
       return json("bad-request", HTTP_BAD_REQUEST);
     }
     const result = await siteverify(token, this.env.TURNSTILE_SECRET);
-    if (!result) {
+    if (result === undefined) {
       return failed("siteverify-unreachable");
     }
     if (
@@ -316,7 +316,7 @@ export class Mailbox implements DurableObject {
         ? await this.ctx.storage.get<ArrayBuffer>("envelope")
         : undefined;
     if (request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      return this.follow(
+      return this.follow(() =>
         bytes ? Mailbox.envelopeMessage(meta, bytes) : Mailbox.push({ state: "empty" }),
       );
     }
@@ -334,8 +334,11 @@ export class Mailbox implements DurableObject {
       : new Response(bytes, { headers });
   }
 
-  /** Opens a follower's socket & greets it with the mailbox's current state. */
-  private async follow(greeting: string): Promise<Response> {
+  /**
+   * Opens a follower's socket & greets it with the mailbox's current state. The greeting is built
+   * only for an accepted follower, because encoding an envelope is costly.
+   */
+  private async follow(greeting: () => string): Promise<Response> {
     const now = Date.now();
     if (this.sweepSockets(now, true).open >= MAX_FOLLOWERS) {
       return rateLimited(now + MINUTE);
@@ -344,7 +347,7 @@ export class Mailbox implements DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ openedAt: now } satisfies SocketAttachment);
     await this.alarmBy(now + SOCKET_LIFETIME);
-    server.send(greeting);
+    server.send(greeting());
     return new Response(null, { status: 101, webSocket: client });
   }
 

@@ -87,7 +87,7 @@ const measureClick = async (target: Locator, pathname: string, selector: string)
       const start = performance.now();
       // Activate the control without hover preloading.
       element.click();
-      while (!isRendered()) {
+      do {
         if (performance.now() - start > destination.timeoutMs) {
           throw new Error(`Destination did not render: ${destination.pathname}`);
         }
@@ -95,7 +95,7 @@ const measureClick = async (target: Locator, pathname: string, selector: string)
         requestAnimationFrame(frame.resolve);
         // oxlint-disable-next-line eslint/no-await-in-loop -- Sample after each animation frame.
         await frame.promise;
-      }
+      } while (!isRendered());
       return performance.now() - start;
     },
     { pathname, selector, timeoutMs: 20_000 },

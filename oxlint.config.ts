@@ -246,6 +246,7 @@ export default defineConfig({
     },
     {
       // Setup & teardown take up room in a `describe` block, which this limit counts as a function.
+      // The backlog below still turns the rule off for tests, so this applies once that entry goes.
       files: ["**/*.test.ts", "tests/**/*.ts"],
       rules: { "eslint/max-lines-per-function": ["error", { max: 150 }] },
     },
