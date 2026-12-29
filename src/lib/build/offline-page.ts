@@ -12,10 +12,10 @@ import type { LocaleCode } from "../types/locale.js";
 import { recordFromKeys } from "../utils/record.js";
 
 /** Where the offline page template takes the app's fonts, tokens & theme bootstrap. */
-export const OFFLINE_PAGE_SLOT = "<!-- %offline.app-theme% -->";
+const OFFLINE_PAGE_SLOT = "<!-- %offline.app-theme% -->";
 
 /** The module the service worker imports the rendered page from. */
-export const OFFLINE_PAGE_MODULE = "virtual:mfg/offline-page";
+const OFFLINE_PAGE_MODULE = "virtual:mfg/offline-page";
 const RESOLVED_OFFLINE_PAGE_MODULE = `\0${OFFLINE_PAGE_MODULE}`;
 
 /**
@@ -26,13 +26,13 @@ const RESOLVED_OFFLINE_PAGE_MODULE = `\0${OFFLINE_PAGE_MODULE}`;
 const LOCALE_SLOT = /%(?<slot>copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))%/u;
 
 /** Localized copy for the offline template slots. */
-export type LocaleMessages = Readonly<Record<LocaleCode, Readonly<Record<string, unknown>>>>;
+type LocaleMessages = Readonly<Record<LocaleCode, Readonly<Record<string, unknown>>>>;
 
 interface OfflineCatalogRow {
   translations: Partial<Record<LocaleCode, string | string[]>>;
 }
 
-export const offlineCatalogMessages = (catalog: string): LocaleMessages => {
+const offlineCatalogMessages = (catalog: string): LocaleMessages => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the build's own Wuchale catalog; messageText throws for a translation that isn't text
   const rows = JSON.parse(catalog) as OfflineCatalogRow[];
   const source = Object.entries(offlineSourceCopy());
@@ -131,7 +131,7 @@ const localeCopy = (slots: readonly string[], messages: LocaleMessages): Offline
  * the worker to fill per request. Throws when any source has lost its expected shape, rather than
  * render an unstyled or untranslated page.
  */
-export const renderOfflinePage = (
+const renderOfflinePage = (
   template: string,
   appCss: string,
   appHtml: string,
@@ -175,7 +175,7 @@ export const renderOfflinePage = (
  * has no app message runtime; this hands it the app's fonts, colours & saved theme, and every
  * locale's text from the Wuchale offline catalog (#206).
  */
-export const offlinePagePlugin = (): Plugin => {
+const offlinePagePlugin = (): Plugin => {
   let root = process.cwd();
   return {
     configResolved(config) {
@@ -206,3 +206,12 @@ export const offlinePagePlugin = (): Plugin => {
     },
   };
 };
+
+export {
+  OFFLINE_PAGE_MODULE,
+  OFFLINE_PAGE_SLOT,
+  offlineCatalogMessages,
+  offlinePagePlugin,
+  renderOfflinePage,
+};
+export type { LocaleMessages };

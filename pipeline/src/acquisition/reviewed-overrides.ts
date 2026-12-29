@@ -13,7 +13,7 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { canonicalSourceJson } from "./source-accumulator.js";
 import type { SourceAccumulator } from "./source-accumulator.js";
 
-export interface OverrideDiagnostic {
+interface OverrideDiagnostic {
   kind: "missing-target" | "obsolete-override";
   message: string;
   namespace: "cosmetics" | "items";
@@ -21,14 +21,14 @@ export interface OverrideDiagnostic {
 }
 
 /** Hand-reviewed sources for acquisition paths the native data doesn't encode. */
-export interface ReviewedOverrides {
+interface ReviewedOverrides {
   cosmetics: Partial<Record<CosmeticId, Source[]>>;
   itemReplacements: Partial<Record<ItemId, Source[]>>;
   items: Partial<Record<ItemId, Source[]>>;
 }
 
 /** The reviewed overrides for the installed game version. */
-export const getReviewedOverrides = (fiddle: ParsedGameData): ReviewedOverrides => {
+const getReviewedOverrides = (fiddle: ParsedGameData): ReviewedOverrides => {
   const misc = tableAt(fiddle, "misc");
   const well = tableAt(misc, "wishing_well");
   const price = well?.low_price;
@@ -42,7 +42,7 @@ export const getReviewedOverrides = (fiddle: ParsedGameData): ReviewedOverrides 
   };
 };
 
-export const applyReviewedOverrides = (
+const applyReviewedOverrides = (
   items: Readonly<Record<string, unknown>>,
   cosmetics: Readonly<Record<string, unknown>>,
   itemAccumulator: SourceAccumulator<"items">,
@@ -163,7 +163,7 @@ export const applyReviewedOverrides = (
 
 const DEFAULT_SOURCE: Source = { type: "default" };
 
-export const collectDefaultCosmeticSources = (
+const collectDefaultCosmeticSources = (
   cosmetics: Readonly<Record<CosmeticId, { readonly sources: readonly Source[] }>>,
   accumulator: SourceAccumulator<"cosmetics">,
 ): void => {
@@ -179,7 +179,7 @@ export const collectDefaultCosmeticSources = (
 
 // `misc.ari_stats.starting_inventory` and misc.ari_stats.starting_armor provide evidence that
 // these items are available from the start of the game.
-export const collectDefaultItemSources = (
+const collectDefaultItemSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   items: Readonly<Record<string, unknown>>,
@@ -217,3 +217,11 @@ export {
   getItemOverrides,
   ITEM_SOURCE_REPLACEMENTS,
 } from "../overrides/sources.js";
+
+export {
+  applyReviewedOverrides,
+  collectDefaultCosmeticSources,
+  collectDefaultItemSources,
+  getReviewedOverrides,
+};
+export type { OverrideDiagnostic, ReviewedOverrides };

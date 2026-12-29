@@ -9,7 +9,7 @@ import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 /** The category each field shows in. `null` is about the farm itself, which has no category. */
-export const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | null>> = {
+const FIELD_CATEGORIES: Readonly<Record<FactsQuestion["field"], CategoryKey | null>> = {
   almanac: "almanac",
   almanacRecipes: "recipes",
   animalCosmetics: "animals",
@@ -43,7 +43,7 @@ const REASON_BODIES: Readonly<Record<AskReason, (field: string) => string>> = {
 };
 
 /** One sentence naming what a facts question is about & why it asks. */
-export const factsQuestionBody = (question: FactsQuestion, locale: LocaleCode): string =>
+const factsQuestionBody = (question: FactsQuestion, locale: LocaleCode): string =>
   inLocale(locale, () => formatQuestionBody(question, locale));
 
 const formatQuestionBody = (question: FactsQuestion, locale: LocaleCode): string => {
@@ -51,3 +51,5 @@ const formatQuestionBody = (question: FactsQuestion, locale: LocaleCode): string
   const field = category ? categoryNameForKey(category, locale) : "Your farm";
   return REASON_BODIES[question.reason](field);
 };
+
+export { factsQuestionBody, FIELD_CATEGORIES };

@@ -7,18 +7,18 @@ import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
  * home-screen nudge keeps its own: it returns once this long has passed since it last showed, and
  * only if progress changed meanwhile.
  */
-export const INSTALL_NUDGE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+const INSTALL_NUDGE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** How many more facts tracked by hand earn another backup suggestion. */
-export const BACKUP_SUGGESTION_INTERVAL = 100;
+const BACKUP_SUGGESTION_INTERVAL = 100;
 
 /**
  * What prompts the home-screen nudge: choosing to track by hand, opening the app, or finishing a
  * section or category.
  */
-export type InstallNudgeMoment = "lane-chosen" | "milestone" | "open";
+type InstallNudgeMoment = "lane-chosen" | "milestone" | "open";
 
-export interface InstallNudgeContext {
+interface InstallNudgeContext {
   /** A {@link progressFingerprint} of progress now. */
   fingerprint: string;
   hasAnyProgress: boolean;
@@ -35,10 +35,7 @@ export interface InstallNudgeContext {
  * always shows it. Otherwise it shows the first time there's progress to lose, then again only
  * after the cooldown & a change to progress since it last showed.
  */
-export const shouldNudgeInstall = (
-  moment: InstallNudgeMoment,
-  context: InstallNudgeContext,
-): boolean => {
+const shouldNudgeInstall = (moment: InstallNudgeMoment, context: InstallNudgeContext): boolean => {
   const { iosBrowser, lane, reminders } = context;
   if (!iosBrowser || lane === undefined) {
     return false;
@@ -62,7 +59,7 @@ export const shouldNudgeInstall = (
   return cooled && install.fingerprint !== context.fingerprint;
 };
 
-export interface BackupSuggestionContext {
+interface BackupSuggestionContext {
   /** How many facts progress holds now. */
   factCount: number;
   lane: TrackingLane | undefined;
@@ -74,11 +71,7 @@ export interface BackupSuggestionContext {
  * progress, once it holds {@link BACKUP_SUGGESTION_INTERVAL} more facts than at the last suggestion
  * or download. A device that never had one counts from zero.
  */
-export const shouldSuggestBackup = ({
-  factCount,
-  lane,
-  reminders,
-}: BackupSuggestionContext): boolean => {
+const shouldSuggestBackup = ({ factCount, lane, reminders }: BackupSuggestionContext): boolean => {
   if (lane !== "manual") {
     return false;
   }
@@ -89,7 +82,7 @@ export const shouldSuggestBackup = ({
  * A short, stable digest of progress facts (`progressFacts`), so a reminder can tell whether
  * progress changed since it showed without storing a copy. FNV-1a over the sorted facts.
  */
-export const progressFingerprint = (facts: ReadonlyMap<string, string>): string => {
+const progressFingerprint = (facts: ReadonlyMap<string, string>): string => {
   let hash = 0x81_1c_9d_c5;
   for (const key of [...facts.keys()].toSorted()) {
     for (const char of `${key}=${facts.get(key)};`) {
@@ -99,3 +92,12 @@ export const progressFingerprint = (facts: ReadonlyMap<string, string>): string 
   }
   return `${facts.size.toString(36)}-${hash.toString(36)}`;
 };
+
+export {
+  BACKUP_SUGGESTION_INTERVAL,
+  INSTALL_NUDGE_COOLDOWN_MS,
+  progressFingerprint,
+  shouldNudgeInstall,
+  shouldSuggestBackup,
+};
+export type { BackupSuggestionContext, InstallNudgeContext, InstallNudgeMoment };

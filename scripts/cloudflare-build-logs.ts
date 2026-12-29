@@ -31,7 +31,7 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
  * Every log line of a Workers build. The API pages its logs, so this follows the cursor until a
  * page adds nothing. The token is optional, because a cloud agent's credential proxy may supply it.
  */
-export const fetchBuildLogs = async (
+const fetchBuildLogs = async (
   url: string,
   apiToken: string | undefined,
   fetchImpl: FetchLike = fetch,
@@ -57,7 +57,7 @@ export const fetchBuildLogs = async (
 };
 
 /** `pnpm run cloudflare:logs -- <id>` passes the `--` through, so parse it as a separator. */
-export const buildIdFromArgs = (args: string[]): string => {
+const buildIdFromArgs = (args: string[]): string => {
   const { positionals } = parseArgs({ allowPositionals: true, args });
   const [buildId] = positionals;
   if (positionals.length !== 1 || !buildId) {
@@ -69,7 +69,7 @@ export const buildIdFromArgs = (args: string[]): string => {
 /** The API sends milliseconds, but its reference shows seconds; accept both. */
 const EARLIEST_MILLISECONDS = 1e11;
 
-export const formatBuildLogs = (lines: BuildLogLine[]): string =>
+const formatBuildLogs = (lines: BuildLogLine[]): string =>
   lines
     .map(([timestamp, message]) => {
       const milliseconds = timestamp < EARLIEST_MILLISECONDS ? timestamp * 1000 : timestamp;
@@ -77,7 +77,7 @@ export const formatBuildLogs = (lines: BuildLogLine[]): string =>
     })
     .join("\n");
 
-export const buildLogsUrl = (accountId: string, buildId: string): string =>
+const buildLogsUrl = (accountId: string, buildId: string): string =>
   `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/builds/builds/${encodeURIComponent(buildId)}/logs`;
 
 const main = async (): Promise<void> => {
@@ -102,3 +102,5 @@ if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
     process.exitCode = 1;
   }
 }
+
+export { buildIdFromArgs, buildLogsUrl, fetchBuildLogs, formatBuildLogs };

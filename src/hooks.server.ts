@@ -44,7 +44,7 @@ const BARE_PATH_SET: ReadonlySet<string> = new Set(BARE_PATHS);
  * landing on the right locale's page wherever the app runs. An unknown bare path falls through to
  * the not-found page.
  */
-export const barePathStub: Handle = ({ event, resolve }) => {
+const barePathStub: Handle = ({ event, resolve }) => {
   const { pathname } = event.url;
 
   if (isUnlocalizedPath(pathname) || localeFromPath(pathname)) {
@@ -68,7 +68,7 @@ export const barePathStub: Handle = ({ event, resolve }) => {
   });
 };
 
-export const localizedHandle: Handle = ({ event, resolve }) => {
+const localizedHandle: Handle = ({ event, resolve }) => {
   const preference = event.cookies.get(LOCALE_COOKIE);
   const locale =
     localeFromPath(event.url.pathname) ?? (isLocale(preference) ? preference : BASE_LOCALE);
@@ -86,7 +86,9 @@ export const localizedHandle: Handle = ({ event, resolve }) => {
  * get the security headers here. SvelteKit adds the CSP to rendered pages itself; pre-hook
  * responses, such as trailing-slash normalization redirects, do not receive these headers.
  */
-export const securityHeaders: Handle = async ({ event, resolve }) =>
+const securityHeaders: Handle = async ({ event, resolve }) =>
   withSecurityHeaders(await resolve(event));
 
-export const handle: Handle = sequence(securityHeaders, barePathStub, localizedHandle);
+const handle: Handle = sequence(securityHeaders, barePathStub, localizedHandle);
+
+export { barePathStub, handle, localizedHandle, securityHeaders };

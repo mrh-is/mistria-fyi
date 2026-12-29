@@ -26,13 +26,13 @@ const NON_SPOILER_PREDICATES = new Set([
   "reached_date",
 ]);
 
-export interface RequirementProjection {
+interface RequirementProjection {
   availability: AvailabilityCondition;
   spoilerVisibility: VisibilityCondition;
 }
 
 /** One native-tree traversal, with independent acquisition & spoiler policies at each leaf. */
-export const projectRequirements = (
+const projectRequirements = (
   expression: RequirementExpression,
   context: RequirementContext,
   sourceLocation: SourceFieldLocation,
@@ -76,13 +76,13 @@ export const projectRequirements = (
   };
 };
 
-export const projectRequirementExpressionToAvailability = (
+const projectRequirementExpressionToAvailability = (
   expression: RequirementExpression,
   context: RequirementContext,
   sourceLocation: SourceFieldLocation,
 ): AvailabilityCondition => projectRequirements(expression, context, sourceLocation).availability;
 
-export const resolveToVisibility = (
+const resolveToVisibility = (
   expression: RequirementExpression,
   cutsceneMap: CutsceneQuestMap,
 ): VisibilityCondition =>
@@ -470,3 +470,6 @@ const validateJsonRecord = (
     }
   }
 };
+
+export { projectRequirementExpressionToAvailability, projectRequirements, resolveToVisibility };
+export type { RequirementProjection };

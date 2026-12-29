@@ -7,7 +7,7 @@ import { recordEntries } from "#lib/utils/record.js";
  * What a perk leads to, by the page that lists it: recipes it teaches, almanac entries (named by
  * their canonical item) it yields, & cosmetics it unlocks. Each list is in tracker-data order.
  */
-export interface PerkUnlocks {
+interface PerkUnlocks {
   almanac: ItemId[];
   cosmetics: CosmeticId[];
   recipes: RecipeId[];
@@ -37,7 +37,7 @@ const perkIdsOf = (sources: readonly Source[]): Set<PerkId> => {
  * reference it. Items outside the almanac have no page to lead to, so they are left out; items
  * that share an almanac entry count once.
  */
-export const buildPerkUnlocks = (
+const buildPerkUnlocks = (
   data: Pick<TrackerData, "almanac" | "cosmetics" | "items" | "recipes">,
 ): Map<PerkId, PerkUnlocks> => {
   const index = new Map<PerkId, PerkUnlocks>();
@@ -90,4 +90,7 @@ export const buildPerkUnlocks = (
 const perkUnlocks = buildPerkUnlocks(trackerData);
 
 /** What `perkId` unlocks in the shipped tracker data; undefined when nothing links to it. */
-export const perkUnlocksFor = (perkId: PerkId): PerkUnlocks | undefined => perkUnlocks.get(perkId);
+const perkUnlocksFor = (perkId: PerkId): PerkUnlocks | undefined => perkUnlocks.get(perkId);
+
+export { buildPerkUnlocks, perkUnlocksFor };
+export type { PerkUnlocks };

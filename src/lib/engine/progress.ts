@@ -8,12 +8,12 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordValues } from "#lib/utils/record.js";
 
-export const MAX_HEART_LEVEL = 10;
-export const MAX_SKILL_LEVEL = 60;
+const MAX_HEART_LEVEL = 10;
+const MAX_SKILL_LEVEL = 60;
 
 // ─── Types ──────────────────────────────────────────────────────────
 
-export interface CategoryProgress {
+interface CategoryProgress {
   /** Finished steps, whatever the filters show. */
   completed: number;
   /** Finished steps the filters show. */
@@ -27,21 +27,21 @@ export interface CategoryProgress {
 }
 
 /** Why `normalizeLevel` changed or rejected its input; absent when the value was already valid. */
-export type LevelIssue = "above-max" | "negative" | "not-a-number";
+type LevelIssue = "above-max" | "negative" | "not-a-number";
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
-export interface NormalizedLevel {
+interface NormalizedLevel {
   issue?: LevelIssue;
   value: number;
 }
 
 /** What category projections read: progress, & what decides whether a row is doable today. */
-export interface ProgressContext extends DayContext {
+interface ProgressContext extends DayContext {
   progress: DeepReadonly<ProgressState>;
 }
 
-export const createProgressContext = (
+const createProgressContext = (
   progress: DeepReadonly<ProgressState>,
   progressionState: UserProgressionState,
   worldState: WorldDay,
@@ -73,13 +73,13 @@ export const createProgressContext = (
  * ingress that installs a level (setters, additive merge, native save extraction) routes through
  * this so the canonical state never holds a value the normal controls could not produce.
  */
-export const clampLevel = (level: number, max: number): number => normalizeLevel(level, max).value;
+const clampLevel = (level: number, max: number): number => normalizeLevel(level, max).value;
 
-export const clampMineFloor = (floor: number): number => clampLevel(floor, getMaxMineFloor());
+const clampMineFloor = (floor: number): number => clampLevel(floor, getMaxMineFloor());
 
-export const clampRenownLevel = (level: number): number => clampLevel(level, getMaxRenownLevel());
+const clampRenownLevel = (level: number): number => clampLevel(level, getMaxRenownLevel());
 
-export const getMaxMineFloor = (): number => {
+const getMaxMineFloor = (): number => {
   const lastBiome = trackerData.mines.biomes.at(-1);
   if (!lastBiome) {
     throw new Error("Tracker data has no mine biomes");
@@ -87,7 +87,7 @@ export const getMaxMineFloor = (): number => {
   return lastBiome.floors.end;
 };
 
-export const getMaxRenownLevel = (): number => {
+const getMaxRenownLevel = (): number => {
   const lastRank = trackerData.renown.townRanks.at(-1);
   if (!lastRank) {
     throw new Error("Tracker data has no town ranks");
@@ -95,7 +95,7 @@ export const getMaxRenownLevel = (): number => {
   return lastRank.levels.end;
 };
 
-export const isVillagerComplete = (
+const isVillagerComplete = (
   villagerId: VillagerId,
   completed: DeepReadonly<ProgressState>,
 ): boolean => {
@@ -114,7 +114,7 @@ export const isVillagerComplete = (
  * Callers decide whether an issue is a warning (native save import, which accepts usable facts)
  * or a rejection (backup restore, which requires the whole document to be valid).
  */
-export const normalizeLevel = (level: unknown, max: number): NormalizedLevel => {
+const normalizeLevel = (level: unknown, max: number): NormalizedLevel => {
   if (typeof level !== "number" || !Number.isFinite(level)) {
     return { issue: "not-a-number", value: 0 };
   }
@@ -132,7 +132,7 @@ export const normalizeLevel = (level: unknown, max: number): NormalizedLevel => 
  * A non-dateable Villager has nothing to settle. A dateable one settles as platonic, as dating
  * when someone else is the partner, or as married once the household declares its child choice.
  */
-export const isRelationshipSettled = (
+const isRelationshipSettled = (
   villagerId: VillagerId,
   completed: DeepReadonly<ProgressState>,
 ): boolean => {
@@ -152,3 +152,18 @@ export const isRelationshipSettled = (
   }
   return false;
 };
+
+export {
+  clampLevel,
+  clampMineFloor,
+  clampRenownLevel,
+  createProgressContext,
+  getMaxMineFloor,
+  getMaxRenownLevel,
+  isRelationshipSettled,
+  isVillagerComplete,
+  MAX_HEART_LEVEL,
+  MAX_SKILL_LEVEL,
+  normalizeLevel,
+};
+export type { CategoryProgress, LevelIssue, NormalizedLevel, ProgressContext };

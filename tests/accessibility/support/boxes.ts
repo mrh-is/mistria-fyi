@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
 
-export interface Box {
+interface Box {
   height: number;
   width: number;
   x: number;
@@ -9,7 +9,7 @@ export interface Box {
 }
 
 /** The locator's bounding box, failing loudly where Playwright would return `null`. */
-export const requireBox = async (locator: Locator): Promise<Box> => {
+const requireBox = async (locator: Locator): Promise<Box> => {
   const box = await locator.boundingBox();
   if (box === null) {
     throw new Error(`Expected ${String(locator)} to have a bounding box`);
@@ -21,7 +21,7 @@ export const requireBox = async (locator: Locator): Promise<Box> => {
  * The locator's bounding box once two consecutive reads agree, so a transition or reflow in
  * flight is never measured. Replaces fixed sleeps before geometry assertions.
  */
-export const settledBox = async (locator: Locator): Promise<Box> => {
+const settledBox = async (locator: Locator): Promise<Box> => {
   let previous: Box | undefined;
   let settled: Box | undefined;
   await expect
@@ -48,3 +48,6 @@ export const settledBox = async (locator: Locator): Promise<Box> => {
   }
   return settled;
 };
+
+export { requireBox, settledBox };
+export type { Box };

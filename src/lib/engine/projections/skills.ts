@@ -8,7 +8,7 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-export interface SkillRow {
+interface SkillRow {
   id: SkillId;
   /** Skill level, capped at `MAX_SKILL_LEVEL`. */
   level: number;
@@ -18,7 +18,7 @@ export interface SkillRow {
   perkTotal: number;
 }
 
-export interface SkillsProjection extends CategoryProjection {
+interface SkillsProjection extends CategoryProjection {
   rows: SkillRow[];
 }
 
@@ -26,16 +26,16 @@ export interface SkillsProjection extends CategoryProjection {
  * A skill is complete at `MAX_SKILL_LEVEL` with every perk bought. A bought perk counts even when
  * the player has switched it off; the game keeps it in `player.perks` either way.
  */
-export const isSkillComplete = (id: SkillId, progress: DeepReadonly<ProgressState>): boolean =>
+const isSkillComplete = (id: SkillId, progress: DeepReadonly<ProgressState>): boolean =>
   (progress.skillLevels[id] ?? 0) >= MAX_SKILL_LEVEL &&
   perksOfSkill(id).every((perkId) => progress.unlockedPerks.has(perkId));
 
 /** The skill's perks across every tier, in game order. */
-export const perksOfSkill = (id: SkillId): PerkId[] =>
+const perksOfSkill = (id: SkillId): PerkId[] =>
   trackerData.skills[id].perkTiers.flatMap((tier) => recordKeys(tier));
 
 /** Each level and each perk of each skill is one step. */
-export const projectSkills = (ctx: ProgressContext): SkillsProjection => {
+const projectSkills = (ctx: ProgressContext): SkillsProjection => {
   const rows = recordKeys(trackerData.skills).map((id): SkillRow => {
     const perkIds = perksOfSkill(id);
     return {
@@ -49,3 +49,6 @@ export const projectSkills = (ctx: ProgressContext): SkillsProjection => {
   const completed = rows.reduce((sum, row) => sum + row.level + row.perks, 0);
   return { rows, totals: alwaysToDo(completed, total) };
 };
+
+export { isSkillComplete, perksOfSkill, projectSkills };
+export type { SkillRow, SkillsProjection };

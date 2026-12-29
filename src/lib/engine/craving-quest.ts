@@ -10,7 +10,7 @@ import { recordValues } from "#lib/utils/record.js";
  * Before marriage it's a placeholder; once married, it tracks the spouse's own pregnancy quest,
  * and it drops out entirely when the spouse has none or the household chose no children.
  */
-export interface CravingQuest {
+interface CravingQuest {
   /** Whether the row counts toward quest progress (and renders). */
   applicable: boolean;
   completed: boolean;
@@ -20,11 +20,11 @@ export interface CravingQuest {
 }
 
 /** Every Villager's pregnancy quest. They surface only through the craving quest, never alone. */
-export const PREGNANCY_QUEST_IDS: ReadonlySet<QuestId> = new Set(
+const PREGNANCY_QUEST_IDS: ReadonlySet<QuestId> = new Set(
   recordValues(trackerData.pregnancyQuestByVillager),
 );
 
-export const getCravingQuest = (completed: DeepReadonly<ProgressState>): CravingQuest => {
+const getCravingQuest = (completed: DeepReadonly<ProgressState>): CravingQuest => {
   const villagerId = getSpouseId(completed.villagerRelationships) ?? undefined;
   if (villagerId === undefined) {
     return { applicable: true, completed: false, questId: undefined, villagerId };
@@ -41,3 +41,6 @@ export const getCravingQuest = (completed: DeepReadonly<ProgressState>): Craving
     villagerId,
   };
 };
+
+export { getCravingQuest, PREGNANCY_QUEST_IDS };
+export type { CravingQuest };

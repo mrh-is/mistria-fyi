@@ -8,6 +8,8 @@ const acquisition = createCatalogRuntime("acquisition and variants", (locale) =>
   loadCatalog(0, locale),
 );
 
-export const hasAcquisitionUi = acquisition.has;
-export const loadAcquisitionUi = acquisition.load;
-export const readAcquisitionRuntime = (locale = getLocale()): Runtime => acquisition.read(locale);
+const hasAcquisitionUi = acquisition.has;
+const loadAcquisitionUi = acquisition.load;
+const readAcquisitionRuntime = (locale = getLocale()): Runtime => acquisition.read(locale);
+
+export { hasAcquisitionUi, loadAcquisitionUi, readAcquisitionRuntime };

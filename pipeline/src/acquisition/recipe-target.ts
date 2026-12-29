@@ -5,14 +5,14 @@ import { toRecipeId } from "../ids.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
 import type { SourceAccumulator } from "./source-accumulator.js";
 
-export interface RecipeAcquisitionContext {
+interface RecipeAcquisitionContext {
   diagnostics: PipelineDiagnostics;
   knownRecipeIds: Set<string>;
   recipeIdByItemId: Map<string, RecipeId>;
   sources: SourceAccumulator<"recipes">;
 }
 
-export const resolveRecipeTarget = (
+const resolveRecipeTarget = (
   target: string,
   context: RecipeAcquisitionContext,
   sourcePath: string,
@@ -33,7 +33,7 @@ export const resolveRecipeTarget = (
   return undefined;
 };
 
-export const addRecipeScrollSource = (
+const addRecipeScrollSource = (
   target: string,
   source: Source,
   context: RecipeAcquisitionContext,
@@ -44,3 +44,6 @@ export const addRecipeScrollSource = (
     context.sources.add(recipeId, source);
   }
 };
+
+export { addRecipeScrollSource, resolveRecipeTarget };
+export type { RecipeAcquisitionContext };

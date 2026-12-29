@@ -2,7 +2,7 @@
  * The R2 bucket that serves sprites and self-hosted fonts. TypeScript reads it from here; CSS and
  * the upload scripts can't import it, so `asset-origin.test.ts` holds their copies to this value.
  */
-export const PRODUCTION_ASSET_ORIGIN = "https://assets.mistria.fyi";
+const PRODUCTION_ASSET_ORIGIN = "https://assets.mistria.fyi";
 
 /**
  * Resolves the base URL sprites load from. `vite.config.ts` calls this once at build time with
@@ -12,7 +12,7 @@ export const PRODUCTION_ASSET_ORIGIN = "https://assets.mistria.fyi";
  * The override may carry a path (a local file server rooted at `pipeline/output/`, say), but not a
  * query or fragment, since sprite paths are appended to it.
  */
-export const resolveSpriteAssetBase = (override: string | undefined): string => {
+const resolveSpriteAssetBase = (override: string | undefined): string => {
   const trimmed = override?.trim();
   if (trimmed === undefined || trimmed === "") {
     return PRODUCTION_ASSET_ORIGIN;
@@ -31,3 +31,5 @@ export const resolveSpriteAssetBase = (override: string | undefined): string => 
   }
   return `${url.origin}${url.pathname}`.replace(/\/+$/u, "");
 };
+
+export { PRODUCTION_ASSET_ORIGIN, resolveSpriteAssetBase };

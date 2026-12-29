@@ -3,36 +3,30 @@ import type { ChildChoice, MergeConflict } from "#lib/types/user-progress.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 /** The relationship facts a save merge treats as one unit: who the player is with, and kids. */
-export interface Household {
+interface Household {
   breakUpsDisabled: boolean;
   childChoice: ChildChoice;
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>;
 }
 
 /** The merged household, with what changed and what was skipped as a conflict. */
-export interface HouseholdMergeResult extends Household {
+interface HouseholdMergeResult extends Household {
   conflicts: MergeConflict[];
   counts: { breakUpsDisabled: number; childChoice: number; villagerRelationships: number };
 }
 
-export type RelationshipActionValue =
-  | "married"
-  | "no"
-  | "platonic"
-  | "proposed"
-  | "romantic"
-  | "yes";
+type RelationshipActionValue = "married" | "no" | "platonic" | "proposed" | "romantic" | "yes";
 
-export interface RelationshipPresentation {
+interface RelationshipPresentation {
   actions: RelationshipActionValue[];
   prompt?: RelationshipPrompt;
   showsProposalWarning?: boolean;
   status?: RelationshipStatus;
 }
 
-export type RelationshipPrompt = "choose_path" | "household" | "next_note";
+type RelationshipPrompt = "choose_path" | "household" | "next_note";
 
-export type RelationshipStatus =
+type RelationshipStatus =
   | "best_friends"
   | "dating"
   | "engaged"
@@ -50,7 +44,7 @@ interface RelationshipPresentationInput {
   villagerId: VillagerId;
 }
 
-export const getSpouseId = (
+const getSpouseId = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
 ): null | VillagerId => {
   for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
@@ -62,7 +56,7 @@ export const getSpouseId = (
 };
 
 /** A spouse takes precedence over an engagement left in inconsistent input. */
-export const getPartnerId = (
+const getPartnerId = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
 ): null | VillagerId => {
   const spouse = getSpouseId(villagerRelationships);
@@ -77,7 +71,7 @@ export const getPartnerId = (
   return null;
 };
 
-export const isRomantic = (
+const isRomantic = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
   villagerId: VillagerId,
 ): boolean => {
@@ -100,7 +94,7 @@ export const isRomantic = (
  * - Child choice applies only against a settled household, and conflicts when both sides declared
  *   different choices.
  */
-export const mergeHousehold = (
+const mergeHousehold = (
   local: Readonly<Household>,
   incoming: Partial<Household>,
 ): HouseholdMergeResult => {
@@ -217,7 +211,7 @@ export const mergeHousehold = (
 };
 
 /** Ends existing romances when a partner exists and break-ups are enabled. Mutates in place. */
-export const applyEngagementCascade = (
+const applyEngagementCascade = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
   breakUpsDisabled: boolean,
 ): void => {
@@ -240,9 +234,7 @@ export const applyEngagementCascade = (
  * branch and a `romantic` branch (romantic → proposed → married). Used to tell a lateral move
  * (a household merge conflict) from a forward move up a branch (silent).
  */
-export const relationshipBranch = (
-  rel: VillagerRelationship,
-): "platonic" | "romantic" | "undecided" => {
+const relationshipBranch = (rel: VillagerRelationship): "platonic" | "romantic" | "undecided" => {
   if (rel === "platonic") {
     return "platonic";
   }
@@ -252,7 +244,7 @@ export const relationshipBranch = (
   return "romantic";
 };
 
-export const relationshipPresentation = ({
+const relationshipPresentation = ({
   breakUpsDisabled,
   childChoice,
   level,
@@ -309,7 +301,7 @@ export const relationshipPresentation = ({
 };
 
 /** Progress within a relationship branch; only meaningful when comparing two values on the same branch. */
-export const relationshipRank = (rel: VillagerRelationship): number => {
+const relationshipRank = (rel: VillagerRelationship): number => {
   switch (rel) {
     case "married": {
       return 3;
@@ -325,4 +317,23 @@ export const relationshipRank = (rel: VillagerRelationship): number => {
       return 0;
     }
   }
+};
+
+export {
+  applyEngagementCascade,
+  getPartnerId,
+  getSpouseId,
+  isRomantic,
+  mergeHousehold,
+  relationshipBranch,
+  relationshipPresentation,
+  relationshipRank,
+};
+export type {
+  Household,
+  HouseholdMergeResult,
+  RelationshipActionValue,
+  RelationshipPresentation,
+  RelationshipPrompt,
+  RelationshipStatus,
 };

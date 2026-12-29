@@ -8,7 +8,7 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** The entity kinds this module resolves; items & villagers keep their own extractors. */
-export type EntitySpriteKind = Exclude<SpriteKind, "items" | "villagers">;
+type EntitySpriteKind = Exclude<SpriteKind, "items" | "villagers">;
 
 /**
  * Per kind, each entity's candidate game sprite names in preference order. Sprite extraction takes
@@ -16,7 +16,7 @@ export type EntitySpriteKind = Exclude<SpriteKind, "items" | "villagers">;
  * entity, which only an entry in `NO_ART` may excuse. The names locate source PNGs only; they never
  * reach `tracker-data.json` or the app.
  */
-export type EntitySpriteCandidates = Record<EntitySpriteKind, Record<string, readonly string[]>>;
+type EntitySpriteCandidates = Record<EntitySpriteKind, Record<string, readonly string[]>>;
 
 /**
  * Reviewed wardrobe looks the game ships no wearable icon for, pictured by another icon of the same
@@ -37,7 +37,7 @@ const COSMETIC_ICON_EXCEPTIONS: Readonly<Record<string, string>> = {
  * `spr_ui_item_<animal>_cosmetic_<id>`, and animal & mount looks use the ranching menu's
  * `spr_ui_icon_animal_<animal>_<ui_key>`.
  */
-export const extractEntitySpriteCandidates = (
+const extractEntitySpriteCandidates = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
 ): EntitySpriteCandidates => ({
@@ -64,7 +64,7 @@ export const extractEntitySpriteCandidates = (
  * The `icon_sprite` of every item a Renown level awards, for the item sprite index. Most are also
  * almanac items; the rest (the Golden Treasure Box, for one) would otherwise have no sprite.
  */
-export const renownRewardItemSprites = (
+const renownRewardItemSprites = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
 ): Record<string, string> => {
@@ -307,3 +307,6 @@ const variantUiKey = (
   }
   return undefined;
 };
+
+export { extractEntitySpriteCandidates, renownRewardItemSprites };
+export type { EntitySpriteCandidates, EntitySpriteKind };

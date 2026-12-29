@@ -6,7 +6,7 @@ import { toCosmeticId, toItemId } from "../ids.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { ReviewedEntry } from "./entry.js";
 
-export const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
+const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
   {
     evidence:
       "player_assets.toml cosmetic has no reward; wiki March proposal describes furniture only",
@@ -21,7 +21,7 @@ export const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
     value: true,
   },
 ];
-export const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolean>[] => {
+const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolean>[] => {
   const assets = tableAt(fiddle, "player_assets");
   const misc = tableAt(fiddle, "misc");
   const seridia = misc?.seridia_armor;
@@ -50,11 +50,11 @@ export const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolea
     ...UNRESOLVED_COSMETIC_EXCLUSIONS,
   ];
 };
-export const getExcludedCosmeticIds = (fiddle: ParsedGameData): ReadonlySet<CosmeticId> =>
+const getExcludedCosmeticIds = (fiddle: ParsedGameData): ReadonlySet<CosmeticId> =>
   new Set(cosmeticExclusions(fiddle).map(({ id }) => toCosmeticId(id)));
 
 /** Native acquisition collectors define the encodings; validate before excluded drafts are skipped. */
-export const validateCosmeticExclusionSources = (
+const validateCosmeticExclusionSources = (
   fiddle: ParsedGameData,
   nativeSources: SourceAccumulator<"cosmetics">,
 ): void => {
@@ -74,7 +74,7 @@ export const validateCosmeticExclusionSources = (
  * accidentally appearing in the Almanac"). Game 1.0.7 added `gold_chest` with the chicken statue
  * rewards but left its recipe and value commented out.
  */
-export const ITEM_EXCLUSION_ENTRIES: ReviewedEntry<boolean>[] = [
+const ITEM_EXCLUSION_ENTRIES: ReviewedEntry<boolean>[] = [
   ...["balors_crate", "harvest_day_pie", "ryis_lumber"].map((id) => ({
     evidence:
       "items/other/misc.toml: cutscene sprite and the description “This shouldn't be in your inventory...”",
@@ -90,7 +90,7 @@ export const ITEM_EXCLUSION_ENTRIES: ReviewedEntry<boolean>[] = [
     value: true,
   },
 ];
-export const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
+const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
   ITEM_EXCLUSION_ENTRIES.map(({ id }) => toItemId(id)),
 );
 
@@ -98,7 +98,7 @@ export const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
  * Assembly keeps sources only for extracted items, so a source collected for an excluded item would
  * vanish silently. Fail instead, so the exclusion is re-reviewed once the game gives it a path.
  */
-export const validateItemExclusionSources = (nativeSources: SourceAccumulator<"items">): void => {
+const validateItemExclusionSources = (nativeSources: SourceAccumulator<"items">): void => {
   for (const { id } of ITEM_EXCLUSION_ENTRIES) {
     if (nativeSources.get(toItemId(id)).length > 0) {
       throw new Error(
@@ -106,4 +106,14 @@ export const validateItemExclusionSources = (nativeSources: SourceAccumulator<"i
       );
     }
   }
+};
+
+export {
+  cosmeticExclusions,
+  getExcludedCosmeticIds,
+  ITEM_EXCLUSION_ENTRIES,
+  ITEM_EXCLUSIONS,
+  UNRESOLVED_COSMETIC_EXCLUSIONS,
+  validateCosmeticExclusionSources,
+  validateItemExclusionSources,
 };

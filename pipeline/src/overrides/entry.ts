@@ -1,5 +1,5 @@
 /** One human-reviewed fact, including the evidence needed to revisit it. */
-export interface ReviewedEntry<Value> {
+interface ReviewedEntry<Value> {
   evidence: string;
   id: string;
   reason: string;
@@ -7,7 +7,7 @@ export interface ReviewedEntry<Value> {
 }
 
 /** Validate against the parsed game tables, before any filtering or emitted registry is built. */
-export const validateReviewedEntries = <Value>(
+const validateReviewedEntries = <Value>(
   label: string,
   entries: readonly ReviewedEntry<Value>[],
   nativeIds: ReadonlySet<string>,
@@ -32,13 +32,15 @@ export const validateReviewedEntries = <Value>(
   }
 };
 
-export const entriesToRecord = <Value>(
-  entries: readonly ReviewedEntry<Value>[],
-): Record<string, Value> => Object.fromEntries(entries.map(({ id, value }) => [id, value]));
+const entriesToRecord = <Value>(entries: readonly ReviewedEntry<Value>[]): Record<string, Value> =>
+  Object.fromEntries(entries.map(({ id, value }) => [id, value]));
 
-export const entriesFromRecord = <Value>(
+const entriesFromRecord = <Value>(
   values: Record<string, Value>,
   evidence: string,
   reason: string,
 ): ReviewedEntry<Value>[] =>
   Object.entries(values).map(([id, value]) => ({ evidence, id, reason, value }));
+
+export { entriesFromRecord, entriesToRecord, validateReviewedEntries };
+export type { ReviewedEntry };

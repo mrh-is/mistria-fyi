@@ -19,19 +19,19 @@ import type { OpAgentRead } from "#scripts/lib/op-agent";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 /** Production asset origin; `src/lib/asset-origin.test.ts` keeps it in step with the app's. */
-export const DEFAULT_ASSET_ORIGIN = "https://assets.mistria.fyi";
-export const DEFAULT_BUCKET = "mistria-fyi-assets";
+const DEFAULT_ASSET_ORIGIN = "https://assets.mistria.fyi";
+const DEFAULT_BUCKET = "mistria-fyi-assets";
 /** Right for versioned keys (locale fonts); keys overwritten in place pass a revalidating one. */
-export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 /** How an upload decides a remote object is already current. */
-export type SkipMode =
+type SkipMode =
   /** The public object's ETag equals the local file's MD5 (keys overwritten in place). */
   | "etag"
   /** The public object exists (keys that never change once uploaded). */
   | "exists";
 
-export interface R2UploadOptions {
+interface R2UploadOptions {
   bucket: string;
   dryRun: boolean;
   force: boolean;
@@ -41,7 +41,7 @@ export interface R2UploadOptions {
   parallel: number;
 }
 
-export interface R2UploadTree {
+interface R2UploadTree {
   cacheControl?: string;
   contentType: string;
   /** Directory whose files are uploaded, keyed by their path relative to it. */
@@ -53,13 +53,13 @@ export interface R2UploadTree {
 }
 
 /** The result of one `wrangler r2 object put`. */
-export interface WranglerResult {
+interface WranglerResult {
   ok: boolean;
   output: string;
 }
 
 /** Side effects, injectable for tests. */
-export interface R2UploadIo {
+interface R2UploadIo {
   fetch: typeof fetch;
   log: (line: string) => void;
   logError: (line: string) => void;
@@ -67,7 +67,7 @@ export interface R2UploadIo {
   retryDelay: (attempt: number) => Promise<void>;
 }
 
-export const r2UploadOptionsFromEnv = (env: NodeJS.ProcessEnv = process.env): R2UploadOptions => {
+const r2UploadOptionsFromEnv = (env: NodeJS.ProcessEnv = process.env): R2UploadOptions => {
   const parallel = Number(env.PARALLEL ?? "8");
   return {
     bucket: env.R2_BUCKET ?? DEFAULT_BUCKET,
@@ -80,7 +80,7 @@ export const r2UploadOptionsFromEnv = (env: NodeJS.ProcessEnv = process.env): R2
 };
 
 /** Lists every file under `dir`, as sorted `/`-separated paths relative to it. */
-export const listFiles = async (dir: string): Promise<string[]> => {
+const listFiles = async (dir: string): Promise<string[]> => {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile())
@@ -94,7 +94,7 @@ export const listFiles = async (dir: string): Promise<string[]> => {
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 
 /** Fills upload credentials from 1Password. A nonempty shell value wins. */
-export const loadR2UploadSecrets = async (
+const loadR2UploadSecrets = async (
   env: NodeJS.ProcessEnv = process.env,
   read?: OpAgentRead,
 ): Promise<void> => {
@@ -112,7 +112,7 @@ export const loadR2UploadSecrets = async (
  * empty value can't block it, because Wrangler's `.env` loader treats an empty process value as
  * unset.
  */
-export const wranglerEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => {
+const wranglerEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => {
   const { CLOUDFLARE_API_TOKEN: _inherited, ...rest } = env;
   return hasText(env.R2_UPLOAD_TOKEN)
     ? { ...rest, CLOUDFLARE_API_TOKEN: env.R2_UPLOAD_TOKEN }
@@ -124,7 +124,7 @@ export const wranglerEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.Proces
  * deps `allowBuilds` in pnpm-workspace.yaml already approves) through pnpm's own executable, so no
  * shell shim is involved. `pnpx` would install a separate copy that ignores that approval.
  */
-export const runWrangler = async (
+const runWrangler = async (
   args: string[],
   env: NodeJS.ProcessEnv = wranglerEnv(),
 ): Promise<WranglerResult> => {
@@ -172,7 +172,7 @@ const CHECK_TIMEOUT_MS = 30_000;
  * object exists but its ETag differs), `missing` (no such object), or `unreachable` (the check
  * itself failed, so the answer is unknown).
  */
-export type RemoteStatus = "changed" | "current" | "missing" | "unreachable";
+type RemoteStatus = "changed" | "current" | "missing" | "unreachable";
 
 const remoteStatus = async (
   url: string,
@@ -238,7 +238,7 @@ const forEachPooled = async (
 };
 
 /** A file whose public object is absent, differs, or could not be checked. */
-export interface PendingUpload {
+interface PendingUpload {
   key: string;
   status: Exclude<RemoteStatus, "current">;
 }
@@ -248,7 +248,7 @@ export interface PendingUpload {
  * current, in sorted key order. The same check `r2UploadTree` makes before each put, so a dry run &
  * this agree.
  */
-export const findPendingUploads = async (
+const findPendingUploads = async (
   tree: R2UploadTree,
   options: R2UploadOptions,
   io: R2UploadIo = defaultIo,
@@ -331,7 +331,7 @@ const uploadOne = async (
  * up to `options.parallel` at a time. Resolves to whether every upload succeeded; a real upload
  * without `R2_UPLOAD_TOKEN` fails before checking or putting anything.
  */
-export const r2UploadTree = async (
+const r2UploadTree = async (
   tree: R2UploadTree,
   options: R2UploadOptions,
   io: R2UploadIo = defaultIo,
@@ -357,4 +357,26 @@ export const r2UploadTree = async (
   }
   io.log(`Done: ${files.length} objects staged for ${options.bucket}`);
   return true;
+};
+
+export {
+  DEFAULT_ASSET_ORIGIN,
+  DEFAULT_BUCKET,
+  findPendingUploads,
+  IMMUTABLE_CACHE_CONTROL,
+  listFiles,
+  loadR2UploadSecrets,
+  r2UploadOptionsFromEnv,
+  r2UploadTree,
+  runWrangler,
+  wranglerEnv,
+};
+export type {
+  PendingUpload,
+  R2UploadIo,
+  R2UploadOptions,
+  R2UploadTree,
+  RemoteStatus,
+  SkipMode,
+  WranglerResult,
 };

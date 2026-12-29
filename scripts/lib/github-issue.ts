@@ -2,21 +2,21 @@ import { spawn } from "node:child_process";
 
 import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
 
-export type CommandRunner = (
+type CommandRunner = (
   command: string,
   args: string[],
   input?: string,
   acceptedExitCodes?: readonly number[],
 ) => Promise<string>;
 
-export interface IssueSummary {
+interface IssueSummary {
   body: string;
   number: number;
 }
 
 const issueSummaries = arrayOf(object<IssueSummary>({ body: string, number }));
 
-export const defaultCommandRunner = async (
+const defaultCommandRunner = async (
   command: string,
   args: string[],
   input?: string,
@@ -43,7 +43,7 @@ export const defaultCommandRunner = async (
 
 // GitHub search drops the marker's comment punctuation and matches its words anywhere, so the
 // query only narrows candidates; the exact marker in the body is what identifies a report issue.
-export const findMarkedIssue = async (
+const findMarkedIssue = async (
   run: CommandRunner,
   { marker, title, type }: { marker: string; title: string; type: string },
 ): Promise<IssueSummary | undefined> => {
@@ -62,3 +62,6 @@ export const findMarkedIssue = async (
   const issues = parseJson(output, "gh issue list", issueSummaries);
   return issues.find((issue) => issue.body.includes(marker));
 };
+
+export { defaultCommandRunner, findMarkedIssue };
+export type { CommandRunner, IssueSummary };

@@ -2,9 +2,9 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 /** The unconditional visibility, shared so every module emits the same shape. */
-export const ALWAYS_VISIBLE: VisibilityCondition = Object.freeze({ type: "always" });
+const ALWAYS_VISIBLE: VisibilityCondition = Object.freeze({ type: "always" });
 
-export const simplifyCondition = (condition: VisibilityCondition): VisibilityCondition => {
+const simplifyCondition = (condition: VisibilityCondition): VisibilityCondition => {
   if (condition.type === "and") {
     const simplified = condition.conditions
       .map(simplifyCondition)
@@ -40,8 +40,7 @@ export const simplifyCondition = (condition: VisibilityCondition): VisibilityCon
 };
 
 /** Combines conditions that may turn out to be none at all, which means always visible. */
-export const visibilityOf = (
-  type: "and" | "or",
-  conditions: VisibilityCondition[],
-): VisibilityCondition =>
+const visibilityOf = (type: "and" | "or", conditions: VisibilityCondition[]): VisibilityCondition =>
   isNonEmptyArray(conditions) ? simplifyCondition({ conditions, type }) : ALWAYS_VISIBLE;
+
+export { ALWAYS_VISIBLE, simplifyCondition, visibilityOf };

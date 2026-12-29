@@ -29,7 +29,7 @@ import { appliedFact, factRank, recordSavePlaytime, writeFact } from "./save-pro
 // ─── Inputs & outputs ───────────────────────────────────────────────
 
 /** What sync reads & writes. Plain data: pass a snapshot, never the store's reactive state. */
-export interface SyncState {
+interface SyncState {
   /** The farm the progress belongs to, or `null` when it was never identified. */
   farm: FarmIdentity | null;
   history: ProgressHistory;
@@ -37,7 +37,7 @@ export interface SyncState {
 }
 
 /** One save to apply: its extraction & the farm it identifies (see `readSaveIdentity`). */
-export interface SyncBundle {
+interface SyncBundle {
   extraction: SaveExtraction;
   farm: FarmIdentity;
 }
@@ -46,10 +46,10 @@ export interface SyncBundle {
  * How one difference is settled. The two “tell” policies are reported to the player afterwards;
  * `ask-first` waits for an answer before anything it covers changes.
  */
-export type SyncPolicy = "apply-and-tell" | "apply-silently" | "ask-first" | "keep-local-and-tell";
+type SyncPolicy = "apply-and-tell" | "apply-silently" | "ask-first" | "keep-local-and-tell";
 
 /** `forward` when the save holds more progress than stored: a tick, a higher level, a later state. */
-export type SyncDirection = "backward" | "forward";
+type SyncDirection = "backward" | "forward";
 
 /**
  * Why a difference asks first:
@@ -60,13 +60,13 @@ export type SyncDirection = "backward" | "forward";
  * - `many-removals`: the bundle would remove more than a handful of facts, as a renamed game ID
  *   might.
  */
-export type AskReason = "level-decrease" | "local-disagrees" | "many-removals";
+type AskReason = "level-decrease" | "local-disagrees" | "many-removals";
 
 /** The fields sync compares. */
-export type SyncField = ExtractedProgressKey;
+type SyncField = ExtractedProgressKey;
 
 /** One fact on which stored progress & the save disagree. Values are `progressFacts` values. */
-export interface SyncDifference {
+interface SyncDifference {
   /** Whether the save's value was written. */
   applied: boolean;
   direction: SyncDirection;
@@ -97,12 +97,12 @@ export interface SyncDifference {
  *   over `local-disagrees`). Answer `accept` to take the save's values, or `keep` to keep stored
  *   ones until the save reports something else.
  */
-export type SyncQuestion =
+type SyncQuestion =
   | { id: string; kind: "farm" }
   | { id: string; kind: "older-save"; lastPlaytime: number; playtime: number }
   | FactsQuestion;
 
-export interface FactsQuestion {
+interface FactsQuestion {
   differences: SyncDifference[];
   /** `household` covers dependent facts across fields; each difference keeps its actual field. */
   field: "household" | SyncField;
@@ -111,11 +111,11 @@ export interface FactsQuestion {
   reason: AskReason;
 }
 
-export type SyncAnswer = "accept" | "keep" | "new-farm" | "same-farm";
+type SyncAnswer = "accept" | "keep" | "new-farm" | "same-farm";
 /** Answers keyed by {@link SyncQuestion} `id`. An answer that doesn't fit its question is ignored. */
-export type SyncAnswers = Readonly<Record<string, SyncAnswer>>;
+type SyncAnswers = Readonly<Record<string, SyncAnswer>>;
 
-export interface SyncResult {
+interface SyncResult {
   /** Every difference & how it was settled, for the notices & the sync log. */
   differences: SyncDifference[];
   /**
@@ -130,11 +130,11 @@ export interface SyncResult {
   unknownIds: Partial<Record<ExtractedProgressKey, string[]>>;
 }
 
-export type SyncOutcome =
+type SyncOutcome =
   | { kind: "applied"; result: SyncResult }
   | { kind: "ask"; questions: SyncQuestion[] };
 
-export interface SyncOptions {
+interface SyncOptions {
   answers?: SyncAnswers;
   /** A new farm's starting state (default progress, empty history), used on a farm switch. */
   fresh: SyncState;
@@ -146,7 +146,7 @@ export interface SyncOptions {
  * What this device last applied: the save's hash &, when it came through a code, the mailbox &
  * counter of its envelope. A computer's own applies have only the hash.
  */
-export interface SyncReceipt {
+interface SyncReceipt {
   counter?: number;
   hash: string;
   mailboxId?: string;
@@ -157,7 +157,7 @@ export interface SyncReceipt {
  * mailbox matches & its counter isn't higher, so a new code's envelopes always apply; the computer's
  * own applies, which have no envelope, are covered by the save's hash.
  */
-export const receiptCovers = (
+const receiptCovers = (
   receipt: Readonly<SyncReceipt> | undefined,
   incoming: Readonly<SyncReceipt>,
 ): boolean => {
@@ -201,7 +201,7 @@ const SAVE_AUTHORITY: PolicyRow = {
  * backward. A fact from before provenance existed (`unknown`) lets the save add a fact still at its
  * default, but replacing or removing a value asks.
  */
-export const POLICY_TABLE: Readonly<Record<"none" | ProvenanceSource, PolicyRow>> = {
+const POLICY_TABLE: Readonly<Record<"none" | ProvenanceSource, PolicyRow>> = {
   inferred: SAVE_AUTHORITY,
   manual: {
     level: { backward: "by-playtime", forward: "by-playtime" },
@@ -218,7 +218,7 @@ export const POLICY_TABLE: Readonly<Record<"none" | ProvenanceSource, PolicyRow>
 };
 
 /** “More than a handful” of removals in one bundle asks first. */
-export const REMOVAL_HANDFUL = 5;
+const REMOVAL_HANDFUL = 5;
 
 /**
  * Quest kinds whose states a complete save may lower, because the game lists every completion. In
@@ -228,7 +228,7 @@ export const REMOVAL_HANDFUL = 5;
  * they existed are recovered from renown at extraction. Mark a kind `false` if a game update
  * records its completions elsewhere: its quests then only ever advance.
  */
-export const QUEST_KINDS_LISTED_AS_COMPLETED: Readonly<Record<QuestType, boolean>> = {
+const QUEST_KINDS_LISTED_AS_COMPLETED: Readonly<Record<QuestType, boolean>> = {
   cooking: true,
   crown: true,
   fetch: true,
@@ -262,7 +262,7 @@ const isHouseholdFact = (field: SyncField, id: string | undefined): boolean => {
  * farm, then whether to roll back to an older save, then every field's questions at once.
  * `state` & `options.fresh` are never modified.
  */
-export const applySyncBundle = (
+const applySyncBundle = (
   state: SyncState,
   bundle: SyncBundle,
   { answers = {}, fresh }: SyncOptions,
@@ -644,4 +644,29 @@ const withoutKey = <Value>(
 ): Record<string, Value> => {
   const { [key]: _removed, ...kept } = record;
   return kept;
+};
+
+export {
+  applySyncBundle,
+  POLICY_TABLE,
+  QUEST_KINDS_LISTED_AS_COMPLETED,
+  receiptCovers,
+  REMOVAL_HANDFUL,
+};
+export type {
+  AskReason,
+  FactsQuestion,
+  SyncAnswer,
+  SyncAnswers,
+  SyncBundle,
+  SyncDifference,
+  SyncDirection,
+  SyncField,
+  SyncOptions,
+  SyncOutcome,
+  SyncPolicy,
+  SyncQuestion,
+  SyncReceipt,
+  SyncResult,
+  SyncState,
 };

@@ -159,7 +159,7 @@ const almanacItems = (value: unknown, label: string): AlmanacItem[] => {
  * The inventory domains, in the order the report lists them. An entry's ID is its key in the
  * tracker data, prefixed by its parent where it only has meaning inside one (`wing/set`).
  */
-export const DOMAINS: readonly Domain[] = [
+const DOMAINS: readonly Domain[] = [
   { entries: (data) => entriesOf(data.almanac, "almanac"), name: "almanac categories" },
   {
     // An entry's ID is its canonical (first) member, so a regrouping shows as a removal & addition.
@@ -258,7 +258,7 @@ export const DOMAINS: readonly Domain[] = [
  * "none" for values that are not collections of IDs. Typed against the contract, so adding a key
  * to `TrackerData` fails type checking until it is classified here.
  */
-export const COVERAGE = {
+const COVERAGE = {
   almanac: ["almanac categories", "almanac entries (canonical ID)", "almanac members"],
   animals: ["animals", "animal cosmetics", "animal variants"],
   categoryVisibility: "none",
@@ -293,13 +293,13 @@ const CONTAINERS = [
   "quests",
 ] as const satisfies readonly (keyof TrackerData)[];
 
-export interface ContainerKeyDiff {
+interface ContainerKeyDiff {
   added: string[];
   name: string;
   removed: string[];
 }
 
-export interface DomainDiff {
+interface DomainDiff {
   added: string[];
   baseCount: number;
   fieldsAdded: string[];
@@ -309,7 +309,7 @@ export interface DomainDiff {
   removed: string[];
 }
 
-export interface DataComparison {
+interface DataComparison {
   baseVersion: string;
   containers: ContainerKeyDiff[];
   domains: DomainDiff[];
@@ -357,7 +357,7 @@ const asRecord = (data: unknown, label: string): Record<string, unknown> => {
 };
 
 /** The domain-by-domain comparison of two tracker data documents. */
-export const compareData = (base: unknown, head: unknown): DataComparison => {
+const compareData = (base: unknown, head: unknown): DataComparison => {
   const baseData = asRecord(base, "baseline");
   const headData = asRecord(head, "candidate");
   const baseKeys = new Set(Object.keys(baseData));
@@ -397,7 +397,7 @@ export const compareData = (base: unknown, head: unknown): DataComparison => {
 };
 
 /** The sprite check: skipped on request, or the objects the upload dry run would still send. */
-export type SpriteCheck =
+type SpriteCheck =
   | { kind: "checked"; pending: PendingUpload[]; staged: number; unstaged: string[] }
   | { kind: "skipped" };
 
@@ -421,7 +421,7 @@ const detail = (summary: string, values: readonly string[]): string =>
   `<details><summary>${summary}</summary>\n\n${list(values)}\n\n</details>`;
 
 /** The report as GitHub-flavored markdown, ready to paste as the PR comment. */
-export const renderReport = (
+const renderReport = (
   comparison: DataComparison,
   sprites: SpriteCheck,
   baseRef: string,
@@ -536,7 +536,7 @@ export const renderReport = (
   return `${lines.join("\n")}\n`;
 };
 
-export interface ReportOptions {
+interface ReportOptions {
   baseRef: string;
   /** Where to write the report as UTF-8; standard output when absent. */
   out?: string;
@@ -545,7 +545,7 @@ export interface ReportOptions {
 }
 
 /** Whether the report passes: no pending sprite objects (a skipped check never fails). */
-export const reportPasses = (sprites: SpriteCheck): boolean =>
+const reportPasses = (sprites: SpriteCheck): boolean =>
   sprites.kind === "skipped" || sprites.pending.length === 0;
 
 const spriteTree = (directory: string): R2UploadTree => ({
@@ -598,7 +598,7 @@ const checkSprites = async (
 };
 
 /** Parses `<baseline-ref> [--skip-sprites] [--sprites=<dir>] [--out=<file>]`; `undefined` when invalid. */
-export const parseArgs = (argv: readonly string[], root: string): ReportOptions | undefined => {
+const parseArgs = (argv: readonly string[], root: string): ReportOptions | undefined => {
   let baseRef: string | undefined;
   let out: string | undefined;
   let skipSprites = false;
@@ -662,3 +662,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+export { compareData, COVERAGE, DOMAINS, parseArgs, renderReport, reportPasses };
+export type { ContainerKeyDiff, DataComparison, DomainDiff, ReportOptions, SpriteCheck };

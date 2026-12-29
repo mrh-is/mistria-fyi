@@ -1,5 +1,5 @@
 /** `set.has` for any string, narrowing it to the set's member type when it's a member. */
-export const hasMember = <Value extends string>(
+const hasMember = <Value extends string>(
   set: ReadonlySet<Value>,
   value: string,
 ): value is Value => {
@@ -8,10 +8,12 @@ export const hasMember = <Value extends string>(
 };
 
 /** Adds every value of `source` to `target` and returns how many were not already there. */
-export const unionInto = <Value>(target: Set<Value>, source: Iterable<Value>): number => {
+const unionInto = <Value>(target: Set<Value>, source: Iterable<Value>): number => {
   const before = target.size;
   for (const value of source) {
     target.add(value);
   }
   return target.size - before;
 };
+
+export { hasMember, unionInto };

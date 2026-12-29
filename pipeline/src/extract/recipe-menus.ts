@@ -22,7 +22,7 @@ const STATION_MENUS = {
   woodcrafting: "woodcrafting",
 } satisfies Record<CraftingStationId, string>;
 
-export const CRAFTING_STATIONS = {
+const CRAFTING_STATIONS = {
   blacksmithing: {},
   dragon_forge: { unlockQuestId: toQuestId("find_the_magic_key") },
   kitchen: {},
@@ -32,13 +32,13 @@ export const CRAFTING_STATIONS = {
 } satisfies Required<TrackerData["stations"]>;
 
 /** Full extraction requires the shipped station definitions. */
-export const requireCraftingMenus = (fiddle: ParsedGameData): void => {
+const requireCraftingMenus = (fiddle: ParsedGameData): void => {
   for (const menu of Object.values(STATION_MENUS)) {
     sourceFileFor(fiddle, `ui.crafting.${menu}`);
   }
 };
 
-export const assignRecipeStations = (
+const assignRecipeStations = (
   fiddle: ParsedGameData,
   recipeMemberItems: Map<RecipeId, ItemId[]>,
 ): Map<RecipeId, CraftingStationId> => {
@@ -62,7 +62,7 @@ export const assignRecipeStations = (
 };
 
 /** Mirrors the item selection in CraftingMenu.gml. Partial fiddles can omit the menu data. */
-export const craftingMenuProducts = (
+const craftingMenuProducts = (
   fiddle: ParsedGameData,
   station?: string,
 ): Set<string> | undefined => {
@@ -122,3 +122,5 @@ export const craftingMenuProducts = (
 
   return products;
 };
+
+export { assignRecipeStations, CRAFTING_STATIONS, craftingMenuProducts, requireCraftingMenus };

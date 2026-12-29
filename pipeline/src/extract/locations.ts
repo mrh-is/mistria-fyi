@@ -8,7 +8,7 @@ import { toLocationId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export const readLocationNames = (fiddle: ParsedGameData): [string, unknown][] => {
+const readLocationNames = (fiddle: ParsedGameData): [string, unknown][] => {
   const locations = tableAt(fiddle, "locations");
   if (!locations) {
     throw new Error("The fiddle has no locations table");
@@ -21,7 +21,7 @@ export const readLocationNames = (fiddle: ParsedGameData): [string, unknown][] =
  * interiors, & the like) have no `locations/<id>/name` key; the app names the few that sources
  * reference itself. `default` holds the game's placeholder name and is skipped.
  */
-export const extractLocationNames = (
+const extractLocationNames = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): Record<LocaleCode, Record<LocationId, string>> => {
@@ -51,3 +51,5 @@ export const extractLocationNames = (
   console.log(`  Location names: ${Object.keys(localeNames.en).length}`);
   return localeNames;
 };
+
+export { extractLocationNames, readLocationNames };

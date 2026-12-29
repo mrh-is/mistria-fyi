@@ -43,7 +43,7 @@ const SyncLaneSchema = variant("kind", [
   }),
   object({ key: SyncSecretSchema, kind: literal("following") }),
 ]);
-export type SyncLane = InferOutput<typeof SyncLaneSchema>;
+type SyncLane = InferOutput<typeof SyncLaneSchema>;
 
 /** A code waiting for the relay to confirm its retirement: its mailbox & write token. */
 const PendingRetireSchema = object({
@@ -76,8 +76,8 @@ const SyncFreshnessSchema = object({
  * save file. Nothing is recorded by hand until a lane is chosen. A device with a sync lane is on
  * the sync lane whatever this says.
  */
-export const TRACKING_LANES = ["manual", "sync"] as const;
-export type TrackingLane = (typeof TRACKING_LANES)[number];
+const TRACKING_LANES = ["manual", "sync"] as const;
+type TrackingLane = (typeof TRACKING_LANES)[number];
 
 const TimestampSchema = pipe(FiniteNumberSchema, minValue(0));
 const FactCountSchema = pipe(number(), safeInteger(), minValue(0));
@@ -103,7 +103,7 @@ const TrackingRemindersSchema = object({
   // Keep the old field readable so opening unchanged progress doesn't rewrite it.
   lastOpenedAt: fallback(optional(TimestampSchema), undefined),
 });
-export type TrackingReminders = InferOutput<typeof TrackingRemindersSchema>;
+type TrackingReminders = InferOutput<typeof TrackingRemindersSchema>;
 
 /**
  * This device's own data under the progress key, which never leaves it: exports leave it out and
@@ -115,7 +115,7 @@ export type TrackingReminders = InferOutput<typeof TrackingRemindersSchema>;
  * lane, retire list, receipt, freshness, or reminder record is dropped rather than quarantining
  * progress; losing a receipt only applies the latest save again.
  */
-export const DeviceLocalSchema = looseObject({
+const DeviceLocalSchema = looseObject({
   farmSwitchBackup: optional(unknown()),
   reminders: fallback(optional(TrackingRemindersSchema), undefined),
   syncFreshness: fallback(optional(SyncFreshnessSchema), undefined),
@@ -124,15 +124,15 @@ export const DeviceLocalSchema = looseObject({
   syncReceipt: fallback(optional(SyncReceiptSchema), undefined),
   trackingLane: fallback(optional(picklist(TRACKING_LANES)), undefined),
 });
-export type DeviceLocalState = InferOutput<typeof DeviceLocalSchema>;
+type DeviceLocalState = InferOutput<typeof DeviceLocalSchema>;
 
 /** A copy of the stored `local` section that a patch can change. */
-export const copyDeviceLocal = (stored: DeepReadonly<DeviceLocalState>): DeviceLocalState =>
+const copyDeviceLocal = (stored: DeepReadonly<DeviceLocalState>): DeviceLocalState =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a structured clone is a new, mutable object; its type keeps the readonly modifiers
   structuredClone(stored) as DeviceLocalState;
 
 /** A save file read for sync: the progress it records, its day, its farm, & its playtime. */
-export interface SyncedSave {
+interface SyncedSave {
   completed: Partial<ProgressState>;
   day: SaveDay;
   metadata: SaveImportMetadata;
@@ -140,14 +140,14 @@ export interface SyncedSave {
 }
 
 /** What an applied save leaves in `local`: its receipt & when it came. */
-export interface SyncApplyStamp {
+interface SyncApplyStamp {
   gameDate: GameDate | undefined;
   modified: number;
   receipt: SyncReceipt;
 }
 
 /** A save to apply through the single write path, with the answers given so far. */
-export interface SyncApplyRequest extends SyncApplyStamp {
+interface SyncApplyRequest extends SyncApplyStamp {
   answers: SyncAnswers;
   day: SaveDay;
   extraction: SaveExtraction;
@@ -157,7 +157,7 @@ export interface SyncApplyRequest extends SyncApplyStamp {
 }
 
 /** {@link SyncQuestion}s, & the one question the write itself asks before it replaces a backup. */
-export type SyncApplyQuestion =
+type SyncApplyQuestion =
   | { farmName: null | string; id: string; kind: "farm" }
   | { farmName: null | string; id: string; kind: "replace-backup"; savedAt: number }
   | Exclude<SyncQuestion, { kind: "farm" }>;
@@ -172,13 +172,28 @@ export type SyncApplyQuestion =
  * - `switch-failed`: another farm's save, whose backup couldn't be written, so no switch happened.
  * - `write-failed`: storage refused the write.
  */
-export type SyncApplyOutcome =
+type SyncApplyOutcome =
   | { kind: "applied"; result: SyncResult }
   | { kind: "ask"; questions: SyncApplyQuestion[] }
   | { kind: "blocked" | "skipped" | "stale" | "switch-failed" | "write-failed" };
 
 /** The code a computer lane shares: its key & the write token only that device holds. */
-export type SharedCode = NonNullable<Extract<SyncLane, { kind: "computer" }>["code"]>;
+type SharedCode = NonNullable<Extract<SyncLane, { kind: "computer" }>["code"]>;
 
 /** A code waiting for the relay to confirm it's retired. */
-export type PendingRetire = NonNullable<DeviceLocalState["syncPendingRetires"]>[number];
+type PendingRetire = NonNullable<DeviceLocalState["syncPendingRetires"]>[number];
+
+export { copyDeviceLocal, DeviceLocalSchema, TRACKING_LANES };
+export type {
+  DeviceLocalState,
+  PendingRetire,
+  SharedCode,
+  SyncApplyOutcome,
+  SyncApplyQuestion,
+  SyncApplyRequest,
+  SyncApplyStamp,
+  SyncedSave,
+  SyncLane,
+  TrackingLane,
+  TrackingReminders,
+};

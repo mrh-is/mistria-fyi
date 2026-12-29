@@ -20,7 +20,7 @@ interface Option {
   name: string;
 }
 
-export interface Catalog {
+interface Catalog {
   fields: { id: string; name: string; options: Option[] }[];
   statuses: Option[];
   types: Option[];
@@ -69,7 +69,7 @@ const issueIdResponse = object<{ repository: { issue: { id: string } } }>({
 
 type ShownIssue = ShowResponse["repository"]["issue"];
 
-export const showResponse = object<ShowResponse>({
+const showResponse = object<ShowResponse>({
   repository: object<ShowResponse["repository"]>({
     issue: object<ShownIssue>({
       issueFieldValues: object<ShownIssue["issueFieldValues"]>({
@@ -87,7 +87,7 @@ export const showResponse = object<ShowResponse>({
   }),
 });
 
-export type Update =
+type Update =
   | { fieldId: string; kind: "field"; optionId: null | string }
   | { kind: "status"; statusId: string }
   | { kind: "type"; typeId: null | string };
@@ -107,7 +107,7 @@ const find = (options: Option[], wanted: string, label: string): Option => {
 };
 
 /** Turns `name=value` pairs into mutations, resolving every name against the catalog. */
-export const resolveUpdates = (assignments: string[], catalog: Catalog): Update[] =>
+const resolveUpdates = (assignments: string[], catalog: Catalog): Update[] =>
   assignments.map((assignment) => {
     const [name = "", ...rest] = assignment.split("=");
     const value = rest.join("=");
@@ -248,7 +248,7 @@ const apply = (id: string, updates: Update[]): void => {
   }
 };
 
-export interface IssueState {
+interface IssueState {
   fields: Partial<Record<string, string>>;
   status: null | string;
   type: null | string;
@@ -258,14 +258,14 @@ export interface IssueState {
  * The issue's single-select values by field name. A value of another field type matches no fragment
  * in the query, so its node is empty.
  */
-export const namedFields = (issue: ShownIssue): IssueState["fields"] =>
+const namedFields = (issue: ShownIssue): IssueState["fields"] =>
   Object.fromEntries(
     issue.issueFieldValues.nodes.flatMap(({ field, name }) =>
       field && name !== undefined ? [[field.name, name]] : [],
     ),
   );
 
-export const readIssue = (number: string): IssueState => {
+const readIssue = (number: string): IssueState => {
   const repo = repository();
   const response = graphql(
     `
@@ -305,17 +305,17 @@ export const readIssue = (number: string): IssueState => {
 };
 
 /** Throws when a name or value in `assignments` doesn't exist, without changing anything. */
-export const checkAssignments = (assignments: string[]): void => {
+const checkAssignments = (assignments: string[]): void => {
   resolveUpdates(assignments, loadCatalog(repository()));
 };
 
-export const updateIssue = (number: string, assignments: string[]): void => {
+const updateIssue = (number: string, assignments: string[]): void => {
   const repo = repository();
   const updates = resolveUpdates(assignments, loadCatalog(repo));
   apply(issueId(repo, number), updates);
 };
 
-export const issueFields = (args: string[]): void => {
+const issueFields = (args: string[]): void => {
   const [command = "", number = "", ...rest] = args;
   if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command)) {
     throw new Error(USAGE);
@@ -349,3 +349,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+export {
+  checkAssignments,
+  issueFields,
+  namedFields,
+  readIssue,
+  resolveUpdates,
+  showResponse,
+  updateIssue,
+};
+export type { Catalog, IssueState, Update };

@@ -17,9 +17,9 @@ import type { GameLanguageCode } from "./locale-codes.js";
  * - `structural`: not player-facing prose (an enum tag, an internal ID) and never translated —
  *   the English value is used for every locale.
  */
-export type FieldClassification = "localizable" | "structural";
+type FieldClassification = "localizable" | "structural";
 
-export interface LocalizeFieldInput {
+interface LocalizeFieldInput {
   /** Category path, e.g. `"npcs"` or `"items/fish/bait_fish"`. */
   category: string;
   classification: FieldClassification;
@@ -36,7 +36,7 @@ export interface LocalizeFieldInput {
   requireEnglishSource?: boolean;
 }
 
-export interface LocalizeFieldResult {
+interface LocalizeFieldResult {
   /** Locales where the derived/overridden key had no entry and fell back to English. */
   fallbackLocales: LocaleCode[];
   /** The localized string for every {@link LocaleCode}, always including `"en"`. */
@@ -44,13 +44,13 @@ export interface LocalizeFieldResult {
 }
 
 /** Which `localization/` directory a translation table comes from. */
-export type TranslationDirectory = "source_caches" | "translations";
+type TranslationDirectory = "source_caches" | "translations";
 
 /**
  * Supplies one game language's key-to-string table. {@link createLocalizer} memoizes each table, so
  * a source may read from disk on every call.
  */
-export type TranslationTableSource = (
+type TranslationTableSource = (
   gameLanguage: GameLanguageCode,
   directory: TranslationDirectory,
 ) => ReadonlyMap<string, string>;
@@ -59,7 +59,7 @@ export type TranslationTableSource = (
  * Resolves text fields to every {@link LocaleCode}. Extractors receive one instead of an assets
  * path, so tests inject in-memory tables rather than mocking this module.
  */
-export interface Localizer {
+interface Localizer {
   localizeField: (input: LocalizeFieldInput) => LocalizeFieldResult;
 }
 
@@ -68,7 +68,7 @@ type TableLoader = (
   directory?: TranslationDirectory,
 ) => ReadonlyMap<string, string>;
 
-export interface LocalizerOptions {
+interface LocalizerOptions {
   /**
    * Whether the release ships `localization/source_caches/`, the English each translation was made
    * from. Without them (from 1.0.9), translations are used as the game ships them, and only the
@@ -78,10 +78,10 @@ export interface LocalizerOptions {
 }
 
 /** The first release that shipped no `localization/source_caches/`. */
-export const FIRST_RELEASE_WITHOUT_SOURCE_CACHES = "1.0.9";
+const FIRST_RELEASE_WITHOUT_SOURCE_CACHES = "1.0.9";
 
 /** Whether `version` (X.Y.Z) predates 1.0.9, so its assets must include English source caches. */
-export const releaseShipsSourceCaches = (version: string): boolean => {
+const releaseShipsSourceCaches = (version: string): boolean => {
   const parts = version.split(".").map(Number);
   const first = FIRST_RELEASE_WITHOUT_SOURCE_CACHES.split(".").map(Number);
   for (let index = 0; index < first.length; index++) {
@@ -98,7 +98,7 @@ export const releaseShipsSourceCaches = (version: string): boolean => {
  * game version, it fails when a release that shipped source caches is missing them, so an
  * incomplete copy never skips the English baseline check.
  */
-export const createAssetsLocalizer = (assetsDir: string, gameVersion?: string): Localizer => {
+const createAssetsLocalizer = (assetsDir: string, gameVersion?: string): Localizer => {
   const sourceCachesDir = join(assetsDir, "localization", "source_caches");
   const sourceCaches = existsSync(sourceCachesDir);
   if (!sourceCaches && gameVersion !== undefined && releaseShipsSourceCaches(gameVersion)) {
@@ -118,7 +118,7 @@ export const createAssetsLocalizer = (assetsDir: string, gameVersion?: string): 
 };
 
 /** A {@link Localizer} over any table source, memoizing each table it loads. */
-export const createLocalizer = (
+const createLocalizer = (
   source: TranslationTableSource,
   { sourceCaches = true }: LocalizerOptions = {},
 ): Localizer => {
@@ -137,7 +137,7 @@ export const createLocalizer = (
 };
 
 /** Generates the `locales.json` manifest from `l10n.meta.toml`'s per-language fields. */
-export const generateLocaleManifest = (assetsDir: string): LocaleManifest => {
+const generateLocaleManifest = (assetsDir: string): LocaleManifest => {
   const languages = readGameLanguages(assetsDir);
 
   return Object.entries(languages).map(([gameLanguage, meta]) => {
@@ -237,10 +237,10 @@ const localizeField = (
   return { fallbackLocales, values };
 };
 
-export const deriveKey = (category: string, id: string, field?: string): string =>
+const deriveKey = (category: string, id: string, field?: string): string =>
   field === undefined ? `${category}/${id}` : `${category}/${id}/${field}`;
 
-export const readTranslationTable = (
+const readTranslationTable = (
   assetsDir: string,
   gameLanguage: GameLanguageCode,
   directory: TranslationDirectory,
@@ -258,4 +258,23 @@ export const readTranslationTable = (
     }
   }
   return table;
+};
+
+export {
+  createAssetsLocalizer,
+  createLocalizer,
+  deriveKey,
+  FIRST_RELEASE_WITHOUT_SOURCE_CACHES,
+  generateLocaleManifest,
+  readTranslationTable,
+  releaseShipsSourceCaches,
+};
+export type {
+  FieldClassification,
+  LocalizeFieldInput,
+  LocalizeFieldResult,
+  Localizer,
+  LocalizerOptions,
+  TranslationDirectory,
+  TranslationTableSource,
 };

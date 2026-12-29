@@ -36,7 +36,7 @@ const workerConfig = object<WorkerConfig>({
   ),
 });
 
-export interface RoutesReport {
+interface RoutesReport {
   assetCount: number;
   notFoundHandling: string | undefined;
   /** URL paths of static assets that would invoke the Worker script. */
@@ -44,7 +44,7 @@ export interface RoutesReport {
 }
 
 /** The path Cloudflare serves an asset at: `/en/data.html` at `/en/data`, `/a/index.html` at `/a`. */
-export const servedPath = (asset: string): string => {
+const servedPath = (asset: string): string => {
   if (!asset.endsWith(".html")) {
     return asset;
   }
@@ -53,7 +53,7 @@ export const servedPath = (asset: string): string => {
   return name === "index" ? directory : path.posix.join(directory, name);
 };
 
-export const checkRoutes = async (workerDir = WORKER_DIR): Promise<RoutesReport> => {
+const checkRoutes = async (workerDir = WORKER_DIR): Promise<RoutesReport> => {
   const raw = await readFile(path.join(workerDir, "worker.config.json"), "utf8");
   const { assets: config } = parseJson(raw, "worker.config.json", workerConfig);
   const assets = await listStaticAssets(path.join(workerDir, "assets"));
@@ -66,7 +66,7 @@ export const checkRoutes = async (workerDir = WORKER_DIR): Promise<RoutesReport>
   };
 };
 
-export const isWorkerFirst = (rules: RunWorkerFirst, urlPath: string): boolean => {
+const isWorkerFirst = (rules: RunWorkerFirst, urlPath: string): boolean => {
   if (typeof rules === "boolean") {
     return rules;
   }
@@ -80,7 +80,7 @@ export const isWorkerFirst = (rules: RunWorkerFirst, urlPath: string): boolean =
  * Cloudflare route patterns support a `*` splat that matches any character sequence, including `/`,
  * so `/sprites/*` covers the whole directory tree.
  */
-export const matchesRoute = (pattern: string, urlPath: string): boolean => {
+const matchesRoute = (pattern: string, urlPath: string): boolean => {
   const source = pattern
     .split("*")
     .map((part) => escapeRegExp(part))
@@ -132,3 +132,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(`All ${assetCount} static assets are served without invoking the Worker.`);
   }
 }
+
+export { checkRoutes, isWorkerFirst, matchesRoute, servedPath };
+export type { RoutesReport };

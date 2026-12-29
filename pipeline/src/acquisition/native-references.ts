@@ -9,7 +9,7 @@ import type { AcquisitionReferenceRegistries } from "./reference-index.js";
  * game has no activity registry of its own, so an activity ID is real only while one of its
  * backing tables exists.
  */
-export const FESTIVAL_ACTIVITY_TABLES = {
+const FESTIVAL_ACTIVITY_TABLES = {
   animal_contest: ["small_animal_festival_rewards", "large_animal_festival_rewards"],
   pumpkin_patch: ["pumpkin_patch_options"],
 } as const satisfies Record<string, readonly string[]>;
@@ -22,7 +22,7 @@ export const FESTIVAL_ACTIVITY_TABLES = {
  * `dialogueChoices` and `dungeonLootGroups` are deliberately absent: no parsed table enumerates
  * them, so any reference to either kind is unresolved until one is identified.
  */
-export const collectNativeReferenceRegistries = (
+const collectNativeReferenceRegistries = (
   fiddle: ParsedGameData,
 ): AcquisitionReferenceRegistries => ({
   activities: collectActivities(fiddle),
@@ -135,3 +135,5 @@ const tableKeys = (
   key: string,
   parentPath?: string,
 ): string[] => Object.keys(requireTable(parent, key, parentPath)).filter((id) => id !== "default");
+
+export { collectNativeReferenceRegistries, FESTIVAL_ACTIVITY_TABLES };

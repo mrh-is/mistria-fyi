@@ -1,4 +1,4 @@
-export interface PipelineDiagnostic {
+interface PipelineDiagnostic {
   fieldPath: string;
   kind:
     | "biome-less-forageable"
@@ -14,13 +14,13 @@ export interface PipelineDiagnostic {
   targetId: string;
 }
 
-export interface ReviewedPipelineDiagnostic extends PipelineDiagnostic {
+interface ReviewedPipelineDiagnostic extends PipelineDiagnostic {
   evidence: string;
   reason: string;
 }
 
 /** One run’s data-quality findings, checked before any staged output is published. */
-export class PipelineDiagnostics {
+class PipelineDiagnostics {
   readonly #entries: PipelineDiagnostic[] = [];
   readonly #reviewed: ReadonlyMap<string, ReviewedPipelineDiagnostic>;
 
@@ -67,3 +67,6 @@ export class PipelineDiagnostics {
 
 const diagnosticKey = (entry: PipelineDiagnostic): string =>
   JSON.stringify([entry.kind, entry.fieldPath, entry.targetId, entry.message]);
+
+export { PipelineDiagnostics };
+export type { PipelineDiagnostic, ReviewedPipelineDiagnostic };

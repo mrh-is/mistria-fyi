@@ -15,20 +15,6 @@ import { createProgressShell } from "./progress-shell.svelte.js";
 import type { UserState } from "./progress-shell.svelte.js";
 import type { LoadedProgress } from "./progress-storage.js";
 
-export { PERSIST_DEBOUNCE_MS } from "./progress-repository.js";
-export type { PersistenceFailureKind, SerializedPreferences } from "./progress-repository.js";
-export type { UserState } from "./progress-shell.svelte.js";
-
-export type { QuestCompletion } from "#lib/engine/progress-edits.js";
-export type { BackupRestoreErrorKind, BackupRestoreResult } from "#lib/progress/backup.js";
-export type {
-  SyncApplyOutcome,
-  SyncApplyQuestion,
-  SyncedSave,
-  TrackingLane,
-  TrackingReminders,
-} from "#lib/sync/lane-state.js";
-
 const shell = createProgressShell();
 const { persistence, repository } = shell;
 const hand = createHandEdits(shell);
@@ -41,7 +27,7 @@ const replaceProgress = (loaded: Omit<LoadedProgress, "local">): void => {
 
 repository.onExternalChange(replaceProgress);
 
-export const progressBackup = createBackupFacade(repository, {
+const progressBackup = createBackupFacade(repository, {
   clearLaneChoice() {
     resetGeneration += 1;
     hand.takePendingHandEdit();
@@ -64,13 +50,13 @@ export const progressBackup = createBackupFacade(repository, {
   },
 });
 
-export const progressImport = createImportFacade(repository, {
+const progressImport = createImportFacade(repository, {
   get lastImport() {
     return shell.state.lastImport;
   },
 });
 
-export const progressSyncing = createSyncFacade(repository, {
+const progressSyncing = createSyncFacade(repository, {
   get canStartTrackingByHand() {
     return hand.canStartTrackingByHand;
   },
@@ -179,8 +165,22 @@ const core = {
 
 // Copy descriptors so the compatibility API's getters keep reading live state.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the descriptors copied here are exactly those of the types joined below
-export const userState = Object.defineProperties(core, {
+const userState = Object.defineProperties(core, {
   ...Object.getOwnPropertyDescriptors(hand.actions),
   ...Object.getOwnPropertyDescriptors(progressBackup),
   ...Object.getOwnPropertyDescriptors(progressSyncing),
 }) as typeof core & typeof hand.actions & typeof progressBackup & typeof progressSyncing;
+
+export { PERSIST_DEBOUNCE_MS } from "./progress-repository.js";
+export type { PersistenceFailureKind, SerializedPreferences } from "./progress-repository.js";
+export type { UserState } from "./progress-shell.svelte.js";
+export type { QuestCompletion } from "#lib/engine/progress-edits.js";
+export type { BackupRestoreErrorKind, BackupRestoreResult } from "#lib/progress/backup.js";
+export type {
+  SyncApplyOutcome,
+  SyncApplyQuestion,
+  SyncedSave,
+  TrackingLane,
+  TrackingReminders,
+} from "#lib/sync/lane-state.js";
+export { progressBackup, progressImport, progressSyncing, userState };

@@ -24,10 +24,10 @@ const NON_TEXT_INPUT_TYPES = new Set([
 ]);
 
 /** How often a page waiting to reload re-checks for dialogs that have since closed. */
-export const SAFE_RELOAD_POLL_MS = 1000;
+const SAFE_RELOAD_POLL_MS = 1000;
 
 /** Whether `element` is a field the player may be typing into. */
-export const isEditing = (element: Element | null): boolean => {
+const isEditing = (element: Element | null): boolean => {
   if (!element) {
     return false;
   }
@@ -45,20 +45,18 @@ export const isEditing = (element: Element | null): boolean => {
 };
 
 /** Whether `root` shows a dialog or panel the player has open. */
-export const hasOpenDialog = (root: ParentNode): boolean =>
+const hasOpenDialog = (root: ParentNode): boolean =>
   [...root.querySelectorAll(OPEN_DIALOG)].some((element) => element.closest(NOT_SHOWN) === null);
 
 /**
  * Whether reloading now would interrupt the player: a task holds updates off, a dialog or panel is
  * open, or a text field has focus.
  */
-export const isPageBusy = (
-  doc: Document,
-  holds: Pick<UpdateHolds, "held"> = updateHolds,
-): boolean => holds.held || hasOpenDialog(doc) || isEditing(doc.activeElement);
+const isPageBusy = (doc: Document, holds: Pick<UpdateHolds, "held"> = updateHolds): boolean =>
+  holds.held || hasOpenDialog(doc) || isEditing(doc.activeElement);
 
 /** How long a page waits to probe again after finding its own URL unreachable. */
-export const UNREACHABLE_RETRY_MS = 30_000;
+const UNREACHABLE_RETRY_MS = 30_000;
 
 /**
  * Whether reloading would load this page again: online, and its URL answers successfully. The
@@ -66,7 +64,7 @@ export const UNREACHABLE_RETRY_MS = 30_000;
  * counts while one no cache holds doesn't. A deploy mid-way (a 5xx) or a dropped connection keeps
  * the page as it is rather than swapping it for an error or the offline page.
  */
-export const pageIsReachable = async (): Promise<boolean> => {
+const pageIsReachable = async (): Promise<boolean> => {
   if (!navigator.onLine) {
     return false;
   }
@@ -89,7 +87,7 @@ interface SafeReloadOptions {
   reload?: () => void;
 }
 
-export interface SafeReload {
+interface SafeReload {
   /**
    * Re-checks a pending update after a client-side navigation. The destination must be reachable
    * before reloading it; otherwise the navigation stays client-side and the update stays pending.
@@ -109,7 +107,7 @@ export interface SafeReload {
  * and every {@link SAFE_RELOAD_POLL_MS}, which catches dialogs closing. After an unreachable probe,
  * it waits {@link UNREACHABLE_RETRY_MS} before probing again, unless the browser comes online.
  */
-export const createSafeReload = ({
+const createSafeReload = ({
   doc = document,
   events = globalThis,
   holds = updateHolds,
@@ -212,3 +210,14 @@ export const createSafeReload = ({
     stop: stopWatching,
   };
 };
+
+export {
+  createSafeReload,
+  hasOpenDialog,
+  isEditing,
+  isPageBusy,
+  pageIsReachable,
+  SAFE_RELOAD_POLL_MS,
+  UNREACHABLE_RETRY_MS,
+};
+export type { SafeReload };

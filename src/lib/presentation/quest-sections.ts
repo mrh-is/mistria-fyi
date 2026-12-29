@@ -14,7 +14,7 @@ import { hasText } from "#lib/utils/has-text.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 /** The quests page's section order. */
-export const QUEST_TYPE_ORDER: readonly QuestType[] = [
+const QUEST_TYPE_ORDER: readonly QuestType[] = [
   "story",
   "heart",
   "fetch",
@@ -25,10 +25,10 @@ export const QUEST_TYPE_ORDER: readonly QuestType[] = [
 
 /** The synthetic craving row's key before marriage, when no pregnancy quest backs it. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row key that no quest uses, typed as the quest IDs it sits beside
-export const CRAVING_PLACEHOLDER_ID = "craving_synthetic" as QuestId;
+const CRAVING_PLACEHOLDER_ID = "craving_synthetic" as QuestId;
 
 /** One quest from tracker data. Its state comes from the store at render time. */
-export interface QuestEntryRow {
+interface QuestEntryRow {
   displayName: string;
   id: QuestId;
   kind: "quest";
@@ -38,7 +38,7 @@ export interface QuestEntryRow {
 }
 
 /** The craving quest, standing in for the spouse's pregnancy quest. */
-export interface CravingQuestRow {
+interface CravingQuestRow {
   completed: boolean;
   displayName: string;
   /** The row's key: the spouse's pregnancy quest, or `CRAVING_PLACEHOLDER_ID` before marriage. */
@@ -50,9 +50,9 @@ export interface CravingQuestRow {
   villagerId?: VillagerId;
 }
 
-export type QuestRow = CravingQuestRow | QuestEntryRow;
+type QuestRow = CravingQuestRow | QuestEntryRow;
 
-export interface QuestSection {
+interface QuestSection {
   questType: QuestType;
   rows: QuestRow[];
 }
@@ -69,7 +69,7 @@ interface SortableRow {
  * their own; the craving row stands in for them at the end of the heart section, and it drops out
  * when it doesn't apply. Sections with no rows are omitted.
  */
-export const buildQuestSections = (
+const buildQuestSections = (
   completed: DeepReadonly<ProgressState>,
   locale: LocaleCode,
 ): QuestSection[] => {
@@ -240,3 +240,6 @@ const fetchRewardRecipeName = (id: QuestId, locale: LocaleCode): string | undefi
   const { rewardRecipeId } = trackerData.quests.fetch[id];
   return rewardRecipeId === undefined ? undefined : getName("recipes", rewardRecipeId, locale);
 };
+
+export { buildQuestSections, CRAVING_PLACEHOLDER_ID, QUEST_TYPE_ORDER };
+export type { CravingQuestRow, QuestEntryRow, QuestRow, QuestSection };

@@ -24,13 +24,13 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 
-export type AnimalNameId = Brand<"AnimalNameId"> & string;
+type AnimalNameId = Brand<"AnimalNameId"> & string;
 
 /**
  * Categories whose player-facing names live in per-locale chunks, not in `tracker-data.json`.
  * Every named category is migrated; none carries an inline `name` field on its `tracker-data` type.
  */
-export const NAME_CHUNKS = [
+const NAME_CHUNKS = [
   "animals",
   "cosmetics",
   "cosmetics/subcategories",
@@ -54,9 +54,9 @@ export const NAME_CHUNKS = [
   "ui",
   "villagers",
 ] as const;
-export type NameChunk = (typeof NAME_CHUNKS)[number];
+type NameChunk = (typeof NAME_CHUNKS)[number];
 
-export interface LocalizedCategoryId {
+interface LocalizedCategoryId {
   animals: AnimalNameId;
   cosmetics: CosmeticId;
   "cosmetics/subcategories": string;
@@ -104,7 +104,7 @@ const chunkLoads = new Map<string, Promise<void>>();
 const collators = new Map<LocaleCode, Intl.Collator>();
 
 /** Path-qualified keys mirror the nested ranching localization paths, preventing cross-species ID collisions. */
-export const animalNameId = (
+const animalNameId = (
   animalId: AnimalId,
   section: "core" | "cosmetics" | "variants",
   id?: AnimalVariantId | CosmeticId,
@@ -121,7 +121,7 @@ export const animalNameId = (
  * read from module-level state: SSR on Cloudflare Workers serves concurrent requests in different
  * locales from one module instance.
  */
-export const getName = <Category extends NameChunk>(
+const getName = <Category extends NameChunk>(
   category: Category,
   id: LocalizedCategoryId[Category],
   locale: LocaleCode,
@@ -139,12 +139,12 @@ export const getName = <Category extends NameChunk>(
  * entry can hold differently named items (a single & double bed share a recipe), and each name
  * should find the entry.
  */
-export const getAlmanacEntryNames = (entry: AlmanacEntry, locale: LocaleCode): string[] => [
+const getAlmanacEntryNames = (entry: AlmanacEntry, locale: LocaleCode): string[] => [
   ...new Set(entry.itemIds.map((id) => getName("items", id, locale))),
 ];
 
 /** The whole `category` chunk for `locale`. Use for bulk lookups (sorting, search). */
-export const getNameTable = <Category extends NameChunk>(
+const getNameTable = <Category extends NameChunk>(
   category: Category,
   locale: LocaleCode,
 ): Readonly<Record<LocalizedCategoryId[Category], string>> =>
@@ -152,7 +152,7 @@ export const getNameTable = <Category extends NameChunk>(
   readChunk(locale, category) as Readonly<Record<LocalizedCategoryId[Category], string>>;
 
 /** Whether every chunk {@link loadNames} would fetch for these arguments is already resident. */
-export const hasNames = (locale: LocaleCode, categories: readonly NameChunk[]): boolean =>
+const hasNames = (locale: LocaleCode, categories: readonly NameChunk[]): boolean =>
   categories.every((category) => chunks.has(chunkKey(locale, category)));
 
 /**
@@ -161,10 +161,7 @@ export const hasNames = (locale: LocaleCode, categories: readonly NameChunk[]): 
  * for already-loaded chunks resolve immediately without a second fetch. Only `locale` is fetched:
  * search, which matches English terms too, loads `"en"` explicitly.
  */
-export const loadNames = async (
-  locale: LocaleCode,
-  categories: readonly NameChunk[],
-): Promise<void> => {
+const loadNames = async (locale: LocaleCode, categories: readonly NameChunk[]): Promise<void> => {
   await Promise.all(categories.map((category) => loadChunk(locale, category)));
 };
 
@@ -173,7 +170,7 @@ export const loadNames = async (
  * The cache is keyed by locale and holds immutable collators, so it carries no ambient locale
  * state between concurrent SSR requests.
  */
-export const nameCollator = (locale: LocaleCode): Intl.Collator => {
+const nameCollator = (locale: LocaleCode): Intl.Collator => {
   const cached = collators.get(locale);
   if (cached) {
     return cached;
@@ -235,3 +232,15 @@ const readChunk = (locale: LocaleCode, category: NameChunk): NameChunkContents =
     `Name chunk "${key}" is not loaded; await loadNames("${locale}", ["${category}"]) before resolving names`,
   );
 };
+
+export {
+  animalNameId,
+  getAlmanacEntryNames,
+  getName,
+  getNameTable,
+  hasNames,
+  loadNames,
+  NAME_CHUNKS,
+  nameCollator,
+};
+export type { AnimalNameId, LocalizedCategoryId, NameChunk };

@@ -12,7 +12,7 @@ import type { Browser, LaunchOptions } from "@playwright/test";
  * “Could not find profile folder” (#287). `CFFIXED_USER_HOME` points CoreFoundation's home at
  * `home` instead. Other platforms get `env` unchanged.
  */
-export const firefoxLaunchEnv = (
+const firefoxLaunchEnv = (
   platform: NodeJS.Platform,
   env: NodeJS.ProcessEnv,
   home: string,
@@ -24,7 +24,7 @@ export const firefoxLaunchEnv = (
  * directory: macOS protects the folders Firefox creates there from other processes, so nothing
  * else can delete them, and a fresh home per launch would pile up.
  */
-export const launchFirefox = async (options: LaunchOptions = {}): Promise<Browser> => {
+const launchFirefox = async (options: LaunchOptions = {}): Promise<Browser> => {
   const home = join(tmpdir(), "mistria-firefox-home");
   mkdirSync(home, { recursive: true });
   return firefox.launch({
@@ -32,3 +32,5 @@ export const launchFirefox = async (options: LaunchOptions = {}): Promise<Browse
     env: firefoxLaunchEnv(process.platform, options.env ?? process.env, home),
   });
 };
+
+export { firefoxLaunchEnv, launchFirefox };

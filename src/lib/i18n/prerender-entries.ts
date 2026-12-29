@@ -7,7 +7,7 @@ import { LOCALE_CODES } from "../types/locale.js";
  * have no locale, so the build lists each locale's copy instead. A route missing here fails the
  * build as unseen; `prerender-entries.test.ts` checks the list against the route files.
  */
-export const PRERENDERED_ROUTES = [
+const PRERENDERED_ROUTES = [
   "",
   "/about",
   "/almanac",
@@ -33,9 +33,11 @@ const UNLOCALIZED_PRERENDERED_PATHS = ["/sitemap.xml"] as const;
  * Every prerender entry: each prerendered route under each locale prefix, matching the
  * all-prefixed paths produced by `locale-path.ts`, plus the unlocalized prerendered files.
  */
-export const PRERENDER_ENTRIES: `/${string}`[] = [
+const PRERENDER_ENTRIES: `/${string}`[] = [
   ...LOCALE_CODES.flatMap((locale) =>
     PRERENDERED_ROUTES.map((route): `/${string}` => `/${locale}${route}`),
   ),
   ...UNLOCALIZED_PRERENDERED_PATHS,
 ];
+
+export { PRERENDER_ENTRIES, PRERENDERED_ROUTES };

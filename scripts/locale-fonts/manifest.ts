@@ -5,14 +5,14 @@
 // 400 only, and body at 400–600. Families that ship 400/700 only still avoid faux-bold because the
 // CSS font-matching algorithm resolves 600 upward to the real 700 face.
 
-export const ASSET_ORIGIN = "https://assets.mistria.fyi";
+const ASSET_ORIGIN = "https://assets.mistria.fyi";
 
 /** R2 key prefix. Versioned per family so objects can be served with an immutable cache policy. */
-export const ASSET_PREFIX = "fonts";
+const ASSET_PREFIX = "fonts";
 
-export type FontLocale = "ja" | "ko" | "ru" | "zh-Hans" | "zh-Hant";
+type FontLocale = "ja" | "ko" | "ru" | "zh-Hans" | "zh-Hant";
 
-export interface FontsourceFont {
+interface FontsourceFont {
   /** Fontsource CSS entry points, e.g. `400` or `400-italic`. */
   faces: readonly string[];
   locale: FontLocale;
@@ -20,14 +20,14 @@ export interface FontsourceFont {
   package: string;
 }
 
-export interface SlicedFace {
+interface SlicedFace {
   /** File name inside the `--input` directory. */
   file: string;
   style: "italic" | "normal";
   weight: number;
 }
 
-export interface SlicedFont {
+interface SlicedFont {
   faces: readonly SlicedFace[];
   family: string;
   locale: FontLocale;
@@ -36,7 +36,7 @@ export interface SlicedFont {
   version: string;
 }
 
-export const FONTSOURCE_FONTS: readonly FontsourceFont[] = [
+const FONTSOURCE_FONTS: readonly FontsourceFont[] = [
   { faces: ["400"], locale: "ja", package: "shippori-mincho" },
   { faces: ["400", "700"], locale: "ja", package: "biz-udpmincho" },
   { faces: ["400"], locale: "ja", package: "m-plus-1-code" },
@@ -56,7 +56,7 @@ export const FONTSOURCE_FONTS: readonly FontsourceFont[] = [
 // Simplified Chinese faces that are not on Google Fonts / Fontsource. Download the release assets
 // listed in docs/font-assets.md into the `--input` directory before running the build script.
 // LXGW names its heaviest WenKai cut "Medium"; Google Fonts serves the same cut of WenKai TC as 700.
-export const SLICED_FONTS: readonly SlicedFont[] = [
+const SLICED_FONTS: readonly SlicedFont[] = [
   {
     faces: [
       { file: "LXGWWenKaiGB-Regular.ttf", style: "normal", weight: 400 },
@@ -90,3 +90,6 @@ export const SLICED_FONTS: readonly SlicedFont[] = [
     version: "2.0.1",
   },
 ];
+
+export { ASSET_ORIGIN, ASSET_PREFIX, FONTSOURCE_FONTS, SLICED_FONTS };
+export type { FontLocale, FontsourceFont, SlicedFace, SlicedFont };

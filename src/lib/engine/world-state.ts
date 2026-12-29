@@ -1,26 +1,26 @@
 import type { Season, Weather } from "#lib/types/tracker-data.js";
 
 /** The in-game day: what the clock sets, & what availability reads. */
-export interface WorldDay {
+interface WorldDay {
   day?: number;
   season: Season;
   weather: Weather;
 }
 
 /** What a save says about the day. A value it couldn't read is `undefined`, never a guess. */
-export interface SaveDay {
+interface SaveDay {
   day?: number;
   season: Season | undefined;
   weather: undefined | Weather;
 }
 
-export const withoutRecordedDay = ({ season, weather }: WorldDay): WorldDay => ({
+const withoutRecordedDay = ({ season, weather }: WorldDay): WorldDay => ({
   season,
   weather,
 });
 
 /** Only fields the tab changed take precedence over the clock read under the lock. */
-export const rebaseWorldDay = (stored: WorldDay, before: WorldDay, after: WorldDay): WorldDay => {
+const rebaseWorldDay = (stored: WorldDay, before: WorldDay, after: WorldDay): WorldDay => {
   const date = before.season === after.season && before.day === after.day ? stored : after;
   return {
     ...(date.day === undefined ? {} : { day: date.day }),
@@ -33,7 +33,7 @@ export const rebaseWorldDay = (stored: WorldDay, before: WorldDay, after: WorldD
  * `world` with the save's day applied. Each value the save left unreadable stays as it was, and
  * weather the new season can't have clears to calm, as the clock's season control does.
  */
-export const applySaveDay = (world: WorldDay, day: SaveDay): WorldDay => {
+const applySaveDay = (world: WorldDay, day: SaveDay): WorldDay => {
   const season = day.season ?? world.season;
   const weather = day.weather ?? world.weather;
   const dayNumber = day.day ?? (season === world.season ? world.day : undefined);
@@ -44,13 +44,16 @@ export const applySaveDay = (world: WorldDay, day: SaveDay): WorldDay => {
   };
 };
 
-export const isWeatherInSeason = (weather: Weather, season: Season): boolean =>
+const isWeatherInSeason = (weather: Weather, season: Season): boolean =>
   weathersForSeason(season).includes(weather);
 
 /** Weathers available for a given season (special only in spring/fall) */
-export const weathersForSeason = (season: Season): Weather[] => {
+const weathersForSeason = (season: Season): Weather[] => {
   if (season === "summer" || season === "winter") {
     return ["calm", "inclement", "heavy_inclement"];
   }
   return ["calm", "inclement", "heavy_inclement", "special"];
 };
+
+export { applySaveDay, isWeatherInSeason, rebaseWorldDay, weathersForSeason, withoutRecordedDay };
+export type { SaveDay, WorldDay };

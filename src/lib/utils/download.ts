@@ -1,5 +1,5 @@
 /** Saves `json` as a dated `.json` file named after `prefix`. */
-export const downloadJson = (json: string, prefix: string): void => {
+const downloadJson = (json: string, prefix: string): void => {
   const blob = new Blob([json], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -10,4 +10,6 @@ export const downloadJson = (json: string, prefix: string): void => {
 };
 
 /** The file name prefix of a progress backup. */
-export const BACKUP_FILE_PREFIX = "mistria-field-guide-backup";
+const BACKUP_FILE_PREFIX = "mistria-field-guide-backup";
+
+export { BACKUP_FILE_PREFIX, downloadJson };

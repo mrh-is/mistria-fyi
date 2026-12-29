@@ -16,7 +16,7 @@ interface SignalSource {
   once: (event: "exit", listener: () => void) => SignalSource;
 }
 
-export const waitForFeedbackDev = async (
+const waitForFeedbackDev = async (
   child: FeedbackDevChild,
   cleanup: () => void,
   signals: SignalSource = process,
@@ -62,7 +62,7 @@ export const waitForFeedbackDev = async (
   return promise;
 };
 
-export const startFeedbackDev = async (env: NodeJS.ProcessEnv = process.env): Promise<number> => {
+const startFeedbackDev = async (env: NodeJS.ProcessEnv = process.env): Promise<number> => {
   const injected = spawnSync(
     "op-agent",
     ["inject", "-i", ".dev.vars.op", "-o", ".dev.vars", "-f"],
@@ -91,3 +91,5 @@ export const startFeedbackDev = async (env: NodeJS.ProcessEnv = process.env): Pr
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   process.exitCode = await startFeedbackDev();
 }
+
+export { startFeedbackDev, waitForFeedbackDev };

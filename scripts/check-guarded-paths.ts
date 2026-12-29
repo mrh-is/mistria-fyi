@@ -19,12 +19,12 @@ const TRACKER_DATA = "src/lib/data/tracker-data.json";
 /** `data:diff`'s summary line (`formatSummary`) or its no-change line. */
 const DATA_DIFF_OUTPUT = /^\d+ added, \d+ removed, \d+ changed$|^No tracker data changes from /mu;
 
-export const GUARDS: { label: string; matches: (path: string) => boolean }[] = [
+const GUARDS: { label: string; matches: (path: string) => boolean }[] = [
   { label: "generated-data", matches: (path) => path === TRACKER_DATA },
 ];
 
 /** The fields of GitHub's "list pull request files" response that matter here. */
-export interface PullFile {
+interface PullFile {
   filename: string;
   previous_filename?: string;
 }
@@ -34,7 +34,7 @@ const pullFiles: Check<PullFile[]> = arrayOf(
 );
 
 /** One error per guarded path set that changed without its label. */
-export const missingLabels = (files: PullFile[], labels: string[]): string[] => {
+const missingLabels = (files: PullFile[], labels: string[]): string[] => {
   const paths = files.flatMap((file) =>
     file.previous_filename === undefined
       ? [file.filename]
@@ -46,7 +46,7 @@ export const missingLabels = (files: PullFile[], labels: string[]): string[] => 
 };
 
 /** One error when the tracker data changed but the PR body lacks `data:diff` output. */
-export const missingDataDiff = (files: PullFile[], body: string): string[] =>
+const missingDataDiff = (files: PullFile[], body: string): string[] =>
   files.some((file) => file.filename === TRACKER_DATA) && !DATA_DIFF_OUTPUT.test(body)
     ? [
         'The tracker data changed, but the PR body has no "pnpm run data:diff" output; include its listing in a collapsed <details> block, or its summary line plus representative changes.',
@@ -67,3 +67,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   process.exitCode = errors.length > 0 ? 1 : 0;
 }
+
+export { GUARDS, missingDataDiff, missingLabels };
+export type { PullFile };

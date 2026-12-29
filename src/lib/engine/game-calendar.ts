@@ -3,12 +3,12 @@ import { seasonFromOrdinal } from "#lib/engine/domain-primitives.js";
 import type { Season } from "#lib/types/tracker-data.js";
 
 /** One in-game day on the save's calendar (`gamedata.date`): 24 hours, as `Time.gml` counts it. */
-export const GAME_DAY = 86_400;
-export const DAYS_PER_SEASON = 28;
-export const SEASONS_PER_YEAR = 4;
+const GAME_DAY = 86_400;
+const DAYS_PER_SEASON = 28;
+const SEASONS_PER_YEAR = 4;
 
 /** A date on the game's calendar, as the save records it. */
-export interface GameDate {
+interface GameDate {
   /** 1 through 28. */
   day: number;
   season: Season;
@@ -17,7 +17,7 @@ export interface GameDate {
 }
 
 /** The date `seconds` falls on. */
-export const gameDateAt = (seconds: number): GameDate => {
+const gameDateAt = (seconds: number): GameDate => {
   const days = Math.floor(seconds / GAME_DAY);
   const seasons = Math.floor(days / DAYS_PER_SEASON);
   return {
@@ -26,3 +26,6 @@ export const gameDateAt = (seconds: number): GameDate => {
     year: Math.floor(seasons / SEASONS_PER_YEAR) + 1,
   };
 };
+
+export { DAYS_PER_SEASON, GAME_DAY, gameDateAt, SEASONS_PER_YEAR };
+export type { GameDate };

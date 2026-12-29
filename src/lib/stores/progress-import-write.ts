@@ -38,12 +38,12 @@ interface ManualFarmQuestion {
   reason: "different" | "unnumbered";
 }
 
-export type ManualImportOutcome =
+type ManualImportOutcome =
   | { kind: "applied"; result: MergeResult }
   | { kind: "busy" | "newer-data" | "sync-active" | "write-failed" }
   | ManualFarmQuestion;
 
-export interface ManualImport {
+interface ManualImport {
   base: null | string;
   before: string;
   fallbackClockBase?: null | string;
@@ -69,7 +69,7 @@ type ManualImportPlan =
   | ManualFarmQuestion;
 
 /** Compares farms and builds the stored merge, plus any live edits made after confirmation. */
-export const planManualImport = (
+const planManualImport = (
   { base, before, fallbackClockBase, imported, options }: ManualImport,
   stored: null | string,
   edits?: ManualImportEdits,
@@ -445,3 +445,6 @@ const rebaseFields = (
     }
   }
 };
+
+export { planManualImport };
+export type { ManualImport, ManualImportOutcome };

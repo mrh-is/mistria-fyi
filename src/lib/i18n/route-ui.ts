@@ -29,9 +29,9 @@ const dataErrors = createCatalogRuntime("save-import diagnostics", (locale) =>
   loadDataErrors(0, locale),
 );
 
-export const readDataErrorRuntime = (): Runtime => dataErrors.read(getLocale());
+const readDataErrorRuntime = (): Runtime => dataErrors.read(getLocale());
 
-export const loadRouteUi = async (locale: LocaleCode, pathname: string): Promise<void> => {
+const loadRouteUi = async (locale: LocaleCode, pathname: string): Promise<void> => {
   const [, route] = stripLocale(pathname).split("/");
   const loads = groups.flatMap(({ paths, runtime }) =>
     paths.some((path) => path === route) ? [runtime.load(locale)] : [],
@@ -42,10 +42,12 @@ export const loadRouteUi = async (locale: LocaleCode, pathname: string): Promise
   await Promise.all(loads);
 };
 
-export const readRouteRuntime = (group: number): Runtime => {
+const readRouteRuntime = (group: number): Runtime => {
   const catalog = groups.find(({ id }) => id === group);
   if (!catalog) {
     throw new Error(`Unknown route catalog group ${group}`);
   }
   return catalog.runtime.read(getLocale());
 };
+
+export { loadRouteUi, readDataErrorRuntime, readRouteRuntime };

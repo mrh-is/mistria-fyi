@@ -3,8 +3,9 @@
  * Tag individual tests, never whole describes, so the subset stays a small, representative slice:
  * one or two cases per feature, with the full suite covering every route and theme.
  */
-export const critical = { tag: "@critical" } as const;
+const critical = { tag: "@critical" } as const;
 
 /** Tags a looped test only when `condition` holds, keeping the rest in the full suite. */
-export const criticalWhen = (condition: boolean): { tag?: "@critical" } =>
-  condition ? critical : {};
+const criticalWhen = (condition: boolean): { tag?: "@critical" } => (condition ? critical : {});
+
+export { critical, criticalWhen };

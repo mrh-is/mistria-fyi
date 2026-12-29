@@ -8,9 +8,7 @@ const unlockQuest = (recipe: Recipe): QuestId | undefined =>
   trackerData.stations[recipe.stationId]?.unlockQuestId;
 
 /** Native defaults become known as soon as the station can be used. */
-export const availableDefaultRecipeIds = (
-  isQuestCompleted: (questId: QuestId) => boolean,
-): RecipeId[] =>
+const availableDefaultRecipeIds = (isQuestCompleted: (questId: QuestId) => boolean): RecipeId[] =>
   recordEntries(trackerData.recipes)
     .filter(([, recipe]) => {
       const questId = unlockQuest(recipe);
@@ -24,7 +22,7 @@ export const availableDefaultRecipeIds = (
 /**
  * Returns direct recipe rewards and default recipes that become known at a station this quest opens.
  */
-export const findRecipesForQuest = (questId: QuestId): RecipeId[] => {
+const findRecipesForQuest = (questId: QuestId): RecipeId[] => {
   const result: RecipeId[] = [];
   for (const [id, recipe] of recordEntries(trackerData.recipes)) {
     if (
@@ -44,7 +42,9 @@ export const findRecipesForQuest = (questId: QuestId): RecipeId[] => {
  * Returns a deduplicated list of display names for the given recipe IDs,
  * using the first presentation name for each recipe.
  */
-export const recipeDisplayNames = (recipeIds: RecipeId[], locale: LocaleCode): string[] => {
+const recipeDisplayNames = (recipeIds: RecipeId[], locale: LocaleCode): string[] => {
   const names = recipeIds.map((id) => getName("recipes", id, locale));
   return [...new Set(names)];
 };
+
+export { availableDefaultRecipeIds, findRecipesForQuest, recipeDisplayNames };

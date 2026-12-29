@@ -4,7 +4,7 @@ import { hasText } from "#lib/utils/has-text.js";
 
 import { CURRENT_GAME_VERSION } from "./game-version.js";
 
-export interface CliOptions {
+interface CliOptions {
   assetsDir?: string;
   /** Print {@link pipelineHelp} & stop. The other options aren't checked against each other. */
   help?: true;
@@ -16,7 +16,7 @@ export interface CliOptions {
 }
 
 /** Parses the pipeline's public CLI before reading game assets or writing outputs. */
-export const parseCliOptions = (args: readonly string[]): CliOptions => {
+const parseCliOptions = (args: readonly string[]): CliOptions => {
   const options: CliOptions = {
     parseOnly: false,
     sprites: false,
@@ -106,7 +106,7 @@ export const parseCliOptions = (args: readonly string[]): CliOptions => {
 };
 
 /** The pipeline's flags & this machine's default paths, for `--help`. */
-export const pipelineHelp = (defaults: {
+const pipelineHelp = (defaults: {
   dataDir: string;
   /** `undefined` where the game has no default install, such as Linux. */
   installDir: string | undefined;
@@ -136,8 +136,11 @@ Default paths on this machine:
  * script runs `cd pipeline` first, so the process cwd is not the caller's; pnpm records the
  * caller's directory in `INIT_CWD`.
  */
-export const resolveCallerPath = (
+const resolveCallerPath = (
   path: string,
   env: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
 ): string => resolve(env.INIT_CWD ?? cwd, path);
+
+export { parseCliOptions, pipelineHelp, resolveCallerPath };
+export type { CliOptions };

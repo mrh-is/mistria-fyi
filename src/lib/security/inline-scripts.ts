@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /** A CSP hash source, unquoted, as SvelteKit's directive types spell it. */
-export type CspScriptHash = `sha256-${string}`;
+type CspScriptHash = `sha256-${string}`;
 
 /**
  * Script types a browser executes, and so a CSP governs. Any other `type` (SvelteKit's
@@ -49,7 +49,7 @@ const parseAttributes = (source: string): Map<string, string> => {
  * duplicates. A browser hashes the element's exact text, so the content is used byte for byte.
  * Build-time only: it reads trusted, generated markup, not arbitrary HTML.
  */
-export const inlineScriptHashes = (html: string): CspScriptHash[] => {
+const inlineScriptHashes = (html: string): CspScriptHash[] => {
   const hashes = new Set<CspScriptHash>();
   const addScriptHash = (attributeSource: string, content: string): void => {
     const attributes = parseAttributes(attributeSource);
@@ -73,6 +73,9 @@ export const inlineScriptHashes = (html: string): CspScriptHash[] => {
  * before SvelteKit's own script on every page, rendered or prerendered, so the policy allows them
  * by hash: SvelteKit forbids the `%sveltekit.nonce%` placeholder in a prerendered page's template.
  */
-export const APP_HTML_SCRIPT_HASHES: readonly CspScriptHash[] = inlineScriptHashes(
+const APP_HTML_SCRIPT_HASHES: readonly CspScriptHash[] = inlineScriptHashes(
   readFileSync(path.resolve(import.meta.dirname, "../../app.html"), "utf8"),
 );
+
+export { APP_HTML_SCRIPT_HASHES, inlineScriptHashes };
+export type { CspScriptHash };

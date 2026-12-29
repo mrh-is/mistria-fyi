@@ -5,9 +5,12 @@ import { clsx } from "clsx";
 import type { ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-export type WithElementRef<Props, Ref extends HTMLElement = HTMLElement> = {
+type WithElementRef<Props, Ref extends HTMLElement = HTMLElement> = {
   ref?: null | Ref;
 } & Props;
 
-export type WithoutChildrenOrChild<Props> = Omit<Props, "child" | "children">;
-export const cn = (...inputs: ClassValue[]): string => twMerge(clsx(inputs));
+type WithoutChildrenOrChild<Props> = Omit<Props, "child" | "children">;
+const cn = (...inputs: ClassValue[]): string => twMerge(clsx(inputs));
+
+export { cn };
+export type { WithElementRef, WithoutChildrenOrChild };

@@ -11,14 +11,14 @@ import { SECURITY_HEADERS, serializeCsp } from "../security/security-headers.js"
 import { LOCALE_CODES } from "../types/locale.js";
 
 /** A prerendered page: its URL path & the HTML SvelteKit wrote for it. */
-export interface PrerenderedPage {
+interface PrerenderedPage {
   html: string;
   path: string;
 }
 
 /** Cloudflare's documented `_headers` caps: rules per file & characters per line. */
-export const HEADERS_RULE_LIMIT = 100;
-export const HEADERS_LINE_LIMIT = 2000;
+const HEADERS_RULE_LIMIT = 100;
+const HEADERS_LINE_LIMIT = 2000;
 
 /** Rules `@sveltejs/adapter-cloudflare` appends after ours (`/_app/*` & `/_app/immutable/*`). */
 const ADAPTER_HEADER_RULES = 2;
@@ -95,7 +95,7 @@ const prerenderedCspRules = (
  * The `/*` policy allows the root page's script hashes itself instead. Every other pattern sorts
  * after `/*`.
  */
-export const renderHeadersFile = (
+const renderHeadersFile = (
   directives: CspDirectives,
   prerenderedPages: readonly PrerenderedPage[] = [],
 ): string => {
@@ -153,7 +153,7 @@ const readPrerenderedPages = (builder: Builder): PrerenderedPage[] => {
  * static-file CSP and the rendered-page CSP one source; the file is gitignored so a hand edit
  * can't drift from it.
  */
-export const withHeadersFile = (
+const withHeadersFile = (
   adapter: Adapter,
   directives: CspDirectives,
   directory = process.cwd(),
@@ -165,3 +165,6 @@ export const withHeadersFile = (
     await adapter.adapt(builder);
   },
 });
+
+export { HEADERS_LINE_LIMIT, HEADERS_RULE_LIMIT, renderHeadersFile, withHeadersFile };
+export type { PrerenderedPage };

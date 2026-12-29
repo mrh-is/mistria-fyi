@@ -10,7 +10,7 @@ import { buildSourceSegments } from "#lib/sources/source-segments.js";
 import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export const sourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string =>
+const sourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string =>
   inLocale(locale, () => formatSourceTypeLabel(group, locale));
 
 const formatSourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string => {
@@ -30,7 +30,7 @@ const formatSourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): stri
 };
 
 /** Names come from the same localized tables & gated sentences as acquisition cards. */
-export const sourceSectionLabel = (
+const sourceSectionLabel = (
   section: SourceSection<SourceChecklistRow>,
   lookups: SegmentLookups,
   progression: UserProgressionState,
@@ -86,7 +86,7 @@ export const sourceSectionLabel = (
 };
 
 /** Completed sources sort last; festivals & biomes use game order, others localized names. */
-export const compareSourceSections = (
+const compareSourceSections = (
   left: { name: string; section: SourceSection<SourceChecklistRow> },
   right: { name: string; section: SourceSection<SourceChecklistRow> },
   locale: LocaleCode,
@@ -113,3 +113,5 @@ const sourceGameOrder = (section: SourceSection<SourceChecklistRow>): number | u
   }
   return undefined;
 };
+
+export { compareSourceSections, sourceSectionLabel, sourceTypeLabel };

@@ -2,8 +2,8 @@ import { CLIENT_VERSION_MESSAGE } from "#lib/pwa/client-versions.js";
 import type { ClientVersionMessage } from "#lib/pwa/client-versions.js";
 
 /** Failed installs retry on user/browser events at most this often. */
-export const UPDATE_CHECK_INTERVAL_MS = 5 * 60_000;
-export const UPDATE_RETRY_INTERVAL_MS = 60 * 60_000;
+const UPDATE_CHECK_INTERVAL_MS = 5 * 60_000;
+const UPDATE_RETRY_INTERVAL_MS = 60 * 60_000;
 
 interface AppUpdateOptions {
   container?: UpdateContainer;
@@ -29,7 +29,7 @@ type UpdateContainer = Pick<
  * pages still running them, so no tab has to consent. Detection belongs to SvelteKit; browser
  * events only retry an unsuccessful install.
  */
-export const watchForAppUpdate = ({
+const watchForAppUpdate = ({
   container = "serviceWorker" in navigator ? navigator.serviceWorker : undefined,
   events = globalThis,
   now = Date.now,
@@ -186,7 +186,7 @@ export const watchForAppUpdate = ({
  * cache until no open page reports it, so the page can keep importing its own chunks after a newer
  * version takes over.
  */
-export const reportClientVersion = (
+const reportClientVersion = (
   version: string,
   container?: Pick<ServiceWorkerContainer, "ready">,
 ): void => {
@@ -200,4 +200,11 @@ export const reportClientVersion = (
     const registration = await target.ready;
     registration.active?.postMessage(message);
   })();
+};
+
+export {
+  reportClientVersion,
+  UPDATE_CHECK_INTERVAL_MS,
+  UPDATE_RETRY_INTERVAL_MS,
+  watchForAppUpdate,
 };

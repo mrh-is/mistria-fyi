@@ -17,7 +17,7 @@ import { createDeferred } from "#lib/utils/deferred.js";
  * partway through its install, and activating deletes the active worker's cache, so a locale added
  * or switched to since then would otherwise be missing offline after the update (#18).
  */
-export const keepLocaleOffline = (
+const keepLocaleOffline = (
   locale: LocaleCode,
   container?: Pick<ServiceWorkerContainer, "ready">,
 ): void => {
@@ -52,7 +52,7 @@ const DOWNLOAD_TIMEOUT_MS = 15_000;
  * independently, so a locale can be partly cached, and modules the page already imported may come
  * from a cache that an update has since replaced.
  */
-export const ensureLocaleCachedOffline = async (
+const ensureLocaleCachedOffline = async (
   locale: LocaleCode,
   container?: Pick<ServiceWorkerContainer, "controller">,
   timeoutMs = DOWNLOAD_TIMEOUT_MS,
@@ -82,3 +82,5 @@ export const ensureLocaleCachedOffline = async (
   worker.postMessage(message, [channel.port2]);
   return promise;
 };
+
+export { ensureLocaleCachedOffline, keepLocaleOffline };

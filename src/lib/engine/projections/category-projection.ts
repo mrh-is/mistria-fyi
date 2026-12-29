@@ -10,12 +10,12 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
  * totals those rows add up to. Progress, search, & pages read the same projection, so they can't
  * disagree about which rows exist or count.
  */
-export interface CategoryProjection {
+interface CategoryProjection {
   totals: CategoryProgress;
 }
 
 /** Options every projection accepts. Categories may accept more, such as the almanac's filters. */
-export interface CategoryProjectionOptions {
+interface CategoryProjectionOptions {
   /** Flags rows whose visibility condition is unmet; omitted, no row is spoilered. */
   progressionState?: UserProgressionState;
   /** A page's source type filters; omitted, every source shows. */
@@ -23,12 +23,15 @@ export interface CategoryProjectionOptions {
 }
 
 /** A row tracked as one completion step. */
-export interface ChecklistRow extends ShelfRow {
+interface ChecklistRow extends ShelfRow {
   spoilered: boolean;
 }
 
 /** Whether an entity's visibility condition hides it from the given progression. */
-export const isSpoilered = (
+const isSpoilered = (
   visibility: undefined | VisibilityCondition,
   progressionState: undefined | UserProgressionState,
 ): boolean => progressionState !== undefined && !isConditionVisible(visibility, progressionState);
+
+export { isSpoilered };
+export type { CategoryProjection, CategoryProjectionOptions, ChecklistRow };

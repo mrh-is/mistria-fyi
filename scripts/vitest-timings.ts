@@ -10,7 +10,7 @@ import type { Reporter, TestModule } from "vitest/node";
 import { hasText } from "#lib/utils/has-text.ts";
 import { arrayOf, number, object, optional, parseJson, string } from "#scripts/lib/check-json";
 
-export interface FileTiming {
+interface FileTiming {
   durationMs: number;
   file: string;
   project: string;
@@ -18,13 +18,13 @@ export interface FileTiming {
   retries?: TestRetry[];
 }
 
-export interface TestRetry {
+interface TestRetry {
   name: string;
   retryCount: number;
   state: string;
 }
 
-export const fileTimings = arrayOf(
+const fileTimings = arrayOf(
   object<FileTiming>({
     durationMs: number,
     file: string,
@@ -35,7 +35,7 @@ export const fileTimings = arrayOf(
   }),
 );
 
-export const retryWarnings = (files: FileTiming[]): string[] =>
+const retryWarnings = (files: FileTiming[]): string[] =>
   files.flatMap(({ file, project, retries = [] }) =>
     retries
       .filter(({ state }) => state === "passed")
@@ -45,7 +45,7 @@ export const retryWarnings = (files: FileTiming[]): string[] =>
       ),
   );
 
-export interface FileLimits {
+interface FileLimits {
   // Over this, a pull request that changes the file fails. Vitest's durations vary up to about 2×
   // between runners (5.1-11.4 s for one file in #13), so the line sits well clear of that noise.
   failMs: number;
@@ -53,25 +53,21 @@ export interface FileLimits {
   warnMs: number;
 }
 
-export interface TimingResults {
+interface TimingResults {
   failures: string[];
   warnings: string[];
 }
 
 // Real workerd eviction waits for in-flight events (5 s), and WebSocket close can wait another
 // 10 s. The local relay suite also restarts SQLite storage: measured at 21 s in #132.
-export const relayIntegrationFile = "relay/worker.test.ts";
+const relayIntegrationFile = "relay/worker.test.ts";
 const relayLimits: FileLimits = { failMs: 30_000, warnMs: 30_000 };
 const defaultLimits: FileLimits = { failMs: 15_000, warnMs: 5000 };
 
-export const fileLimits = (file: string): FileLimits =>
+const fileLimits = (file: string): FileLimits =>
   file === relayIntegrationFile ? relayLimits : defaultLimits;
 
-export const vitestArguments = (
-  coverage: boolean,
-  cpus: number,
-  filters: string[] = [],
-): string[] => [
+const vitestArguments = (coverage: boolean, cpus: number, filters: string[] = []): string[] => [
   "exec",
   "vitest",
   "run",
@@ -85,10 +81,10 @@ export const vitestArguments = (
 ];
 
 /** The change detector's list of test files a pull request changes. Other events have none. */
-export const parseTouchedFiles = (value: string | undefined): Set<string> =>
+const parseTouchedFiles = (value: string | undefined): Set<string> =>
   new Set(value?.split(/\s+/u).filter(Boolean));
 
-export const timingResults = (files: FileTiming[], touched: ReadonlySet<string>): TimingResults => {
+const timingResults = (files: FileTiming[], touched: ReadonlySet<string>): TimingResults => {
   const results: TimingResults = { failures: [], warnings: [] };
   if (files.length === 0) {
     results.failures.push("Vitest reported no test files");
@@ -109,7 +105,7 @@ export const timingResults = (files: FileTiming[], touched: ReadonlySet<string>)
   return results;
 };
 
-export const timingSummary = (
+const timingSummary = (
   files: FileTiming[],
   elapsedMs: number,
   { failures, warnings }: TimingResults,
@@ -143,7 +139,7 @@ export const timingSummary = (
 const artifactDirectory = resolve(".vitest-artifacts");
 const reportPath = resolve(artifactDirectory, "timings.json");
 
-export default class TimingReporter implements Reporter {
+class TimingReporter implements Reporter {
   private readonly output = reportPath;
 
   onTestRunEnd(modules: readonly TestModule[]): void {
@@ -211,3 +207,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   }
   process.exitCode = succeeded && results.failures.length === 0 ? 0 : 1;
 }
+
+export {
+  fileLimits,
+  fileTimings,
+  parseTouchedFiles,
+  relayIntegrationFile,
+  retryWarnings,
+  timingResults,
+  timingSummary,
+  vitestArguments,
+};
+export type { FileLimits, FileTiming, TestRetry, TimingResults };
+export default TimingReporter;

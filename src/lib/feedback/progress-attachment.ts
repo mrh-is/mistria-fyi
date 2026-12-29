@@ -2,7 +2,7 @@ import { FEEDBACK_PROGRESS_FIELDS } from "#lib/engine/progress-fields.js";
 import { PROVENANCE_SOURCES } from "#lib/engine/provenance.js";
 
 /** Leaves room for a 24 KiB sync log, the maximum message, & issue formatting. */
-export const MAX_PROGRESS_ATTACHMENT_BYTES = 32 * 1024;
+const MAX_PROGRESS_ATTACHMENT_BYTES = 32 * 1024;
 
 const PUBLIC_PROGRESS_KEYS = new Set<string>(
   [
@@ -101,7 +101,7 @@ const fitAttachment = (attachment: Record<string, unknown>): Record<string, unkn
  * Closed public projection, shared by the preview, submission, & API. A newer build's backup may
  * contain unclassified fields; none become public by default. See “Diagnostics” in sync.md.
  */
-export const progressAttachment = (progress: Record<string, unknown>): Record<string, unknown> => {
+const progressAttachment = (progress: Record<string, unknown>): Record<string, unknown> => {
   const { provenance, resolutions } = progress;
   const redacted = Object.fromEntries(
     [...PUBLIC_PROGRESS_KEYS]
@@ -154,3 +154,5 @@ export const progressAttachment = (progress: Record<string, unknown>): Record<st
   }
   return fitAttachment(redacted);
 };
+
+export { MAX_PROGRESS_ATTACHMENT_BYTES, progressAttachment };

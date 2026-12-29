@@ -41,7 +41,7 @@ import { ANIMAL_FEEDING_REWARDS, MINE_SUBCAT_TO_BIOME } from "../../overrides/ga
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-export const collectNaturalSources = (
+const collectNaturalSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
@@ -285,7 +285,7 @@ interface BaitRange {
   minIdx: number;
 }
 
-export const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
+const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
   const baits = tableAt(fiddle, "items", "other", "apiaries_and_terrariums");
   if (!baits) {
     return [];
@@ -320,7 +320,7 @@ export const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
   return ranges;
 };
 
-export const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiomeId> => {
+const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiomeId> => {
   const dungeons = tableAt(fiddle, "dungeons");
   const dungeonsInner = tableAt(dungeons, "dungeons");
   const rawBiomes = dungeonsInner?.biomes;
@@ -782,3 +782,5 @@ const rarityIndex = (rarity: unknown): number => {
   }
   return idx;
 };
+
+export { buildBaitRanges, buildFishBiomeMap, collectNaturalSources };

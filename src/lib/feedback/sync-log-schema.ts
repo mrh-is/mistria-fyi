@@ -54,13 +54,13 @@ const OutcomeSchema = picklist([
   "upload-update-needed",
 ]);
 
-export const MAX_SYNC_EVENTS = 20;
+const MAX_SYNC_EVENTS = 20;
 /** Leaves room for the message & an independently attached progress snapshot. */
-export const MAX_SYNC_LOG_BYTES = 24 * 1024;
+const MAX_SYNC_LOG_BYTES = 24 * 1024;
 const CountSchema = pipe(number(), integer(), minValue(0));
 
 /** Also checked at the server boundary; extra keys are rejected rather than echoed into GitHub. */
-export const SyncLogSchema = pipe(
+const SyncLogSchema = pipe(
   strictObject({
     appBuild: pipe(string(), minLength(1), maxLength(50)),
     events: pipe(
@@ -98,5 +98,8 @@ export const SyncLogSchema = pipe(
   check((log) => new TextEncoder().encode(JSON.stringify(log)).byteLength <= MAX_SYNC_LOG_BYTES),
 );
 
-export type SyncLog = InferOutput<typeof SyncLogSchema>;
-export type SyncLogEvent = SyncLog["events"][number];
+type SyncLog = InferOutput<typeof SyncLogSchema>;
+type SyncLogEvent = SyncLog["events"][number];
+
+export { MAX_SYNC_EVENTS, MAX_SYNC_LOG_BYTES, SyncLogSchema };
+export type { SyncLog, SyncLogEvent };

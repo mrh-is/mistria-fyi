@@ -22,11 +22,11 @@ import type {
 } from "./tracker-data.js";
 
 /** Version stamped on every persisted progress blob; the browser suites build fixtures from it. */
-export const CURRENT_SERIALIZATION_VERSION = 10;
-export const CHILD_CHOICES = ["no", "undeclared", "yes"] as const;
-export const QUEST_STATES = ["completed", "none", "obtained"] as const;
-export type ChildChoice = (typeof CHILD_CHOICES)[number];
-export interface ProgressState {
+const CURRENT_SERIALIZATION_VERSION = 10;
+const CHILD_CHOICES = ["no", "undeclared", "yes"] as const;
+const QUEST_STATES = ["completed", "none", "obtained"] as const;
+type ChildChoice = (typeof CHILD_CHOICES)[number];
+interface ProgressState {
   almanac: Set<ItemId>;
   almanacRecipes: Set<RecipeId>;
   animalCosmetics: Partial<Record<AnimalId, Set<CosmeticId>>>;
@@ -56,7 +56,7 @@ export interface ProgressState {
  * conflicts with locally recorded progress. The merge keeps the local value and reports the
  * conflict rather than guessing; see docs on `mergeFromSave` for the policy.
  */
-export type MergeConflict =
+type MergeConflict =
   | {
       incomingChildChoice: Exclude<ChildChoice, "undeclared">;
       kind: "childChoice";
@@ -75,7 +75,7 @@ export type MergeConflict =
       localVillagerId: VillagerId;
     };
 
-export interface MergeCounts {
+interface MergeCounts {
   almanac: number;
   almanacRecipes: number;
   animalCosmetics: number;
@@ -100,9 +100,12 @@ export interface MergeCounts {
 }
 
 /** What the store’s `mergeFromSave` applied and what it skipped rather than guessing. */
-export interface MergeResult {
+interface MergeResult {
   conflicts: MergeConflict[];
   counts: MergeCounts;
 }
 
-export type QuestState = (typeof QUEST_STATES)[number];
+type QuestState = (typeof QUEST_STATES)[number];
+
+export { CHILD_CHOICES, CURRENT_SERIALIZATION_VERSION, QUEST_STATES };
+export type { ChildChoice, MergeConflict, MergeCounts, MergeResult, ProgressState, QuestState };

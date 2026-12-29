@@ -6,7 +6,7 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { AnimalId, AnyId } from "#lib/types/tracker-data.js";
 
-export interface AnimalSubcategoryProps<Id extends AnyId> {
+interface AnimalSubcategoryProps<Id extends AnyId> {
   completionCheck: (animalId: AnimalId, itemId: Id) => boolean;
   /** The progress field the rows' facts live in. */
   factField: "animalCosmetics" | "animals";
@@ -20,7 +20,7 @@ export interface AnimalSubcategoryProps<Id extends AnyId> {
   toggleCompletion: (animalId: AnimalId, itemId: Id) => void;
 }
 
-export interface AnimalSubcategoryRowProps<Id extends AnyId> extends ShelfRow {
+interface AnimalSubcategoryRowProps<Id extends AnyId> extends ShelfRow {
   id: Id;
   name: string;
   sources: Source[];
@@ -28,7 +28,7 @@ export interface AnimalSubcategoryRowProps<Id extends AnyId> extends ShelfRow {
   subtitle?: string;
 }
 
-export interface AnimalSubcategorySectionConfig<Id extends AnyId> {
+interface AnimalSubcategorySectionConfig<Id extends AnyId> {
   displayableItemCount: number;
   isVisible: boolean;
   /** Every item the animal has that matches the search, for the page's filter note. */
@@ -37,3 +37,5 @@ export interface AnimalSubcategorySectionConfig<Id extends AnyId> {
   progress: CategoryProgress;
   visibleItems: AnimalSubcategoryRowProps<Id>[];
 }
+
+export type { AnimalSubcategoryProps, AnimalSubcategoryRowProps, AnimalSubcategorySectionConfig };

@@ -8,13 +8,13 @@
  */
 import type { ProvenanceSource } from "./provenance.js";
 
-export type MarkElement =
+type MarkElement =
   | { animated?: boolean; kind: "stroke"; opacity?: number; path: string; width: string }
   | { cx: string; cy: string; kind: "dot"; radius: string }
   | { kind: "bar"; transform: string };
 
 /** Uneven stamp pressure: a white-to-grey ramp, as a mask, across the 28-unit box. */
-export interface MarkPressure {
+interface MarkPressure {
   end: number;
   x1: string;
   x2: string;
@@ -22,7 +22,7 @@ export interface MarkPressure {
   y2: string;
 }
 
-export interface MarkLayer {
+interface MarkLayer {
   elements: readonly MarkElement[];
   filter: string;
   opacity?: number;
@@ -32,7 +32,7 @@ export interface MarkLayer {
 }
 
 /** Each tool's filter variations, so the app defines a few filters rather than one per mark. */
-export const MARK_FILTER_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+const MARK_FILTER_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 const BOX_CENTER = 14;
 /** The colored pencil's strength relative to the pen. */
@@ -241,7 +241,7 @@ const TOOLS: Readonly<Record<ProvenanceSource, (random: Random) => ToolMark>> = 
   unknown: typewriter,
 };
 
-export interface MarkInput {
+interface MarkInput {
   /** Seeds the mark: the fact's key, so a row always draws the same one. */
   fact: string;
   /** See `FactProvenance.obtainedSource`. */
@@ -253,7 +253,7 @@ export interface MarkInput {
 }
 
 /** The layers of a checked box's mark, in paint order. */
-export const provenanceMark = ({
+const provenanceMark = ({
   fact,
   obtainedSource,
   source,
@@ -272,3 +272,6 @@ export const provenanceMark = ({
   }
   return twoMoments ? tool.quest() : tool.x();
 };
+
+export { MARK_FILTER_SEEDS, provenanceMark };
+export type { MarkElement, MarkInput, MarkLayer, MarkPressure };

@@ -9,29 +9,28 @@
  */
 
 /** The protocol version every envelope authenticates, sent as {@link SYNC_VERSION_HEADER}. */
-export const FOLLOW_PROTOCOL_VERSION = 1;
+const FOLLOW_PROTOCOL_VERSION = 1;
 
-export const SYNC_COUNTER_HEADER = "X-Sync-Counter";
-export const SYNC_VERSION_HEADER = "X-Sync-Version";
+const SYNC_COUNTER_HEADER = "X-Sync-Counter";
+const SYNC_VERSION_HEADER = "X-Sync-Version";
 
-export const ENVELOPE_CONTENT_TYPE = "application/octet-stream";
+const ENVELOPE_CONTENT_TYPE = "application/octet-stream";
 
 const MAILBOXES_PATH = "/v1/mailboxes";
 const ENVELOPE_SUFFIX = "/envelope";
 
 /** Captures the mailbox ID, then the envelope suffix when the path has one. */
-export const MAILBOX_ROUTE = /^\/v1\/mailboxes\/(?<id>[A-Za-z0-9_-]{22})(?<suffix>\/envelope)?$/u;
+const MAILBOX_ROUTE = /^\/v1\/mailboxes\/(?<id>[A-Za-z0-9_-]{22})(?<suffix>\/envelope)?$/u;
 
 /** Whether a {@link MAILBOX_ROUTE} match named the envelope. */
-export const isEnvelopeSuffix = (suffix: string | undefined): boolean => suffix === ENVELOPE_SUFFIX;
+const isEnvelopeSuffix = (suffix: string | undefined): boolean => suffix === ENVELOPE_SUFFIX;
 
-export const mailboxPath = (mailboxId: string): string => `${MAILBOXES_PATH}/${mailboxId}`;
+const mailboxPath = (mailboxId: string): string => `${MAILBOXES_PATH}/${mailboxId}`;
 
-export const envelopePath = (mailboxId: string): string =>
-  `${mailboxPath(mailboxId)}${ENVELOPE_SUFFIX}`;
+const envelopePath = (mailboxId: string): string => `${mailboxPath(mailboxId)}${ENVELOPE_SUFFIX}`;
 
 /** Every `state` a relay response or push can carry. */
-export type RelayState =
+type RelayState =
   | "bad-request"
   | "conflict"
   | "counter-conflict"
@@ -52,7 +51,19 @@ export type RelayState =
   | "unsupported-version";
 
 /** What the relay pushes over a mailbox's socket, with the envelope in standard base64. */
-export type MailboxPushMessage =
+type MailboxPushMessage =
   | { counter: number; envelope: string; state: "envelope"; version: number }
   | { state: "empty" }
   | { state: "retired" };
+
+export {
+  ENVELOPE_CONTENT_TYPE,
+  envelopePath,
+  FOLLOW_PROTOCOL_VERSION,
+  isEnvelopeSuffix,
+  MAILBOX_ROUTE,
+  mailboxPath,
+  SYNC_COUNTER_HEADER,
+  SYNC_VERSION_HEADER,
+};
+export type { MailboxPushMessage, RelayState };

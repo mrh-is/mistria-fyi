@@ -1,9 +1,9 @@
 import type { TownRank } from "#lib/types/tracker-data.js";
 import { townRankColor } from "#lib/utils/palette.js";
 
-export type RankState = "completed" | "current" | "upcoming";
+type RankState = "completed" | "current" | "upcoming";
 
-export const getRankState = (level: number, rank: TownRank): RankState => {
+const getRankState = (level: number, rank: TownRank): RankState => {
   if (level < rank.levels.start) {
     return "upcoming";
   }
@@ -13,7 +13,7 @@ export const getRankState = (level: number, rank: TownRank): RankState => {
   return "current";
 };
 
-export interface RenownPresentation {
+interface RenownPresentation {
   currentRank: TownRank;
   currentRankIndex: number;
   isMaxed: boolean;
@@ -27,7 +27,7 @@ export interface RenownPresentation {
   rankPercent: number;
 }
 
-export const getRenownPresentation = (level: number, ranks: TownRank[]): RenownPresentation => {
+const getRenownPresentation = (level: number, ranks: TownRank[]): RenownPresentation => {
   const maxLevel = ranks.at(-1)?.levels.end ?? 0;
   const currentRankIndex = Math.max(
     ranks.findLastIndex((rank) => getRankState(level, rank) === "current"),
@@ -49,3 +49,6 @@ export const getRenownPresentation = (level: number, ranks: TownRank[]): RenownP
     rankPercent: Math.min((levelsIntoRank / rankLevelSpan) * 100, 100),
   };
 };
+
+export { getRankState, getRenownPresentation };
+export type { RankState, RenownPresentation };

@@ -7,9 +7,9 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
  * What the dialog is asking about: a revealed item by name, or a mine floor past an unbroken seal.
  * Absent means an item whose name is still behind its spoiler cover.
  */
-export type GuardSubject = { floor: number } | { name: string };
+type GuardSubject = { floor: number } | { name: string };
 
-export interface SpoilerGuard {
+interface SpoilerGuard {
   cancel: () => void;
   readonly condition: null | VisibilityCondition;
   open: boolean;
@@ -27,7 +27,7 @@ export interface SpoilerGuard {
   readonly subject: GuardSubject | undefined;
 }
 
-export const createSpoilerGuard = (): SpoilerGuard => {
+const createSpoilerGuard = (): SpoilerGuard => {
   let open = $state(false);
   let condition = $state<null | VisibilityCondition>(null);
   // Kept after the dialog closes, so its wording doesn't change during the closing animation.
@@ -124,3 +124,6 @@ export const createSpoilerGuard = (): SpoilerGuard => {
     },
   };
 };
+
+export { createSpoilerGuard };
+export type { GuardSubject, SpoilerGuard };

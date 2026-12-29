@@ -5,7 +5,7 @@ import type { Plugin } from "vite";
 import { hasText } from "#lib/utils/has-text.ts";
 
 /** Makes a request unconditional, so the server answers with the file rather than a 304. */
-export const dropValidators = (request: Pick<IncomingMessage, "headers" | "rawHeaders">): void => {
+const dropValidators = (request: Pick<IncomingMessage, "headers" | "rawHeaders">): void => {
   delete request.headers["if-none-match"];
   const { rawHeaders } = request;
   for (let index = rawHeaders.length - 2; index >= 0; index -= 2) {
@@ -20,7 +20,7 @@ export const dropValidators = (request: Pick<IncomingMessage, "headers" | "rawHe
  * rewriting the built service worker, but the preview computes every file's ETag once, at startup.
  * The browser's update check would get a 304 for the rewritten file and never see the new version.
  */
-export const uncachedPreviewPlugin = (env: NodeJS.ProcessEnv = process.env): Plugin => ({
+const uncachedPreviewPlugin = (env: NodeJS.ProcessEnv = process.env): Plugin => ({
   configurePreviewServer(server) {
     if (!hasText(env.MISTRIA_PREVIEW_PERSIST_DIR)) {
       return;
@@ -34,3 +34,5 @@ export const uncachedPreviewPlugin = (env: NodeJS.ProcessEnv = process.env): Plu
   enforce: "pre",
   name: "mistria:uncached-preview",
 });
+
+export { dropValidators, uncachedPreviewPlugin };

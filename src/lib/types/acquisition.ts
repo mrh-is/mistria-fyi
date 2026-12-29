@@ -5,30 +5,39 @@ import type { NonEmptyArray } from "#lib/utils/record.js";
 import type { AvailabilityLeafSchema, SourceSchema } from "./tracker-data-schema.js";
 import type { SourcedEntity } from "./tracker-data.js";
 
-export type ActivityId = Brand<"ActivityId"> & string;
+type ActivityId = Brand<"ActivityId"> & string;
 /** Recursive edges require an explicit annotation; the schema owns all leaf payloads. */
-export type AvailabilityCondition =
+type AvailabilityCondition =
   | { condition: AvailabilityCondition; type: "not" }
   | { conditions: NonEmptyArray<AvailabilityCondition>; type: "all" }
   | { conditions: NonEmptyArray<AvailabilityCondition>; type: "any" }
   | InferOutput<typeof AvailabilityLeafSchema>;
 /** Reviewed cutscenes with no native player-facing name. */
-export const CUTSCENE_SOURCE_IDS = ["elsie_dating_tutorial", "great_bird_0"] as const;
-export type CutsceneSourceId = (typeof CUTSCENE_SOURCE_IDS)[number];
-export const DATE_INSPIRATION_DROP_ACTIVITIES = ["dig_site", "fish", "mines_chest"] as const;
-export type JsonValue =
-  | { [key: string]: JsonValue }
-  | boolean
-  | JsonValue[]
-  | null
-  | number
-  | string;
-export type LocationId = Brand<"LocationId"> & string;
-export type MonsterId = Brand<"MonsterId"> & string;
-export type Source = InferOutput<typeof SourceSchema>;
-export type SourceTuple = SourcedEntity["sources"];
-export type StationId = Brand<"StationId"> & string;
+const CUTSCENE_SOURCE_IDS = ["elsie_dating_tutorial", "great_bird_0"] as const;
+type CutsceneSourceId = (typeof CUTSCENE_SOURCE_IDS)[number];
+const DATE_INSPIRATION_DROP_ACTIVITIES = ["dig_site", "fish", "mines_chest"] as const;
+type JsonValue = { [key: string]: JsonValue } | boolean | JsonValue[] | null | number | string;
+type LocationId = Brand<"LocationId"> & string;
+type MonsterId = Brand<"MonsterId"> & string;
+type Source = InferOutput<typeof SourceSchema>;
+type SourceTuple = SourcedEntity["sources"];
+type StationId = Brand<"StationId"> & string;
 /** Purchasable home & farm upgrades; each id is also the upgraded item's id. */
-export const UPGRADE_IDS = ["adept_kitchen", "cozy_kitchen", "farm_bridge", "stairs"] as const;
-export type UpgradeId = (typeof UPGRADE_IDS)[number];
-export type WaterType = Brand<"WaterType"> & string;
+const UPGRADE_IDS = ["adept_kitchen", "cozy_kitchen", "farm_bridge", "stairs"] as const;
+type UpgradeId = (typeof UPGRADE_IDS)[number];
+type WaterType = Brand<"WaterType"> & string;
+
+export { CUTSCENE_SOURCE_IDS, DATE_INSPIRATION_DROP_ACTIVITIES, UPGRADE_IDS };
+export type {
+  ActivityId,
+  AvailabilityCondition,
+  CutsceneSourceId,
+  JsonValue,
+  LocationId,
+  MonsterId,
+  Source,
+  SourceTuple,
+  StationId,
+  UpgradeId,
+  WaterType,
+};

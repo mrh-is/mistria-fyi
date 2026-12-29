@@ -16,9 +16,9 @@ import type { DeviceLocalState } from "#lib/sync/lane-state.js";
  * The outcome of restoring a backup with `restoreBackup`. A restore replaces progress, while a save
  * import merges it additively.
  */
-export type BackupRestoreResult = { error: BackupRestoreErrorKind; ok: false } | { ok: true };
+type BackupRestoreResult = { error: BackupRestoreErrorKind; ok: false } | { ok: true };
 /** `newer-version`: a newer build wrote the backup, so this one can't read it. */
-export type BackupRestoreErrorKind = "invalid-fields" | "malformed-json" | "newer-version";
+type BackupRestoreErrorKind = "invalid-fields" | "malformed-json" | "newer-version";
 
 interface BackupShell {
   clearLaneChoice: () => void;
@@ -63,7 +63,7 @@ interface BackupFacade {
   readonly unreadableData: null | string;
 }
 
-export const createBackupFacade = (
+const createBackupFacade = (
   repository: Pick<
     ProgressRepository,
     "enableAfterReplace" | "newerDataBlocked" | "readStored" | "replace"
@@ -126,3 +126,6 @@ export const createBackupFacade = (
     },
   };
 };
+
+export { createBackupFacade };
+export type { BackupRestoreErrorKind, BackupRestoreResult };

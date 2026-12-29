@@ -1,12 +1,12 @@
 import type { FilteredCounts, Shelf } from "#lib/engine/shelves.js";
 
 /** What the page's one filter note reports: the most actionable shelf that lost anything. */
-export interface FilterNote {
+interface FilterNote {
   count: number;
   shelf: Shelf;
 }
 
-export const filterNote = (counts: FilteredCounts): FilterNote | undefined => {
+const filterNote = (counts: FilteredCounts): FilterNote | undefined => {
   if (counts.todo > 0) {
     return { count: counts.todo, shelf: "todo" };
   }
@@ -19,7 +19,7 @@ export const filterNote = (counts: FilteredCounts): FilterNote | undefined => {
   return undefined;
 };
 
-export const shelfLabel = (shelf: Shelf): string => {
+const shelfLabel = (shelf: Shelf): string => {
   switch (shelf) {
     case "completed": {
       return /* @wc-context: common completed heading */ "Completed";
@@ -32,3 +32,6 @@ export const shelfLabel = (shelf: Shelf): string => {
     }
   }
 };
+
+export { filterNote, shelfLabel };
+export type { FilterNote };

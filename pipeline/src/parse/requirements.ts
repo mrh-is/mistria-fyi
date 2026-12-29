@@ -8,17 +8,17 @@ import type { ResolutionState } from "../extractor-helpers.js";
  * Empty top-level definition tables identify primitive predicate names; nonempty tables identify
  * named definitions.
  */
-export type NamedRequirementDefinitions = Record<string, Record<string, unknown>>;
+type NamedRequirementDefinitions = Record<string, Record<string, unknown>>;
 
 /**
  * Reusable native-requirement dependencies. Collectors will share one context once they migrate
  * to availability conditions.
  */
-export interface RequirementContext extends RequirementDefinitions {
+interface RequirementContext extends RequirementDefinitions {
   cutsceneMap: CutsceneQuestMap;
 }
 
-export interface RequirementDefinitions {
+interface RequirementDefinitions {
   namedRequirements: NamedRequirementDefinitions;
   primitivePredicates: Set<string>;
 }
@@ -29,7 +29,7 @@ export interface RequirementDefinitions {
  * implies `any`; and `invert` implies `not`. A single-object `or` parses directly rather than
  * gaining a redundant `any` wrapper.
  */
-export type RequirementExpression =
+type RequirementExpression =
   | { all: RequirementExpression[] }
   | { any: RequirementExpression[] }
   | { not: RequirementExpression }
@@ -42,7 +42,7 @@ interface RequirementResolutionContext {
   resolutionStateByName: Map<string, ResolutionState>;
 }
 
-export const buildRequirementDefinitions = (
+const buildRequirementDefinitions = (
   requirementsData: Record<string, unknown>,
 ): RequirementDefinitions => {
   const primitivePredicates = new Set<string>();
@@ -65,12 +65,12 @@ export const buildRequirementDefinitions = (
   return { namedRequirements, primitivePredicates };
 };
 
-export const createRequirementContext = (
+const createRequirementContext = (
   requirementsData: Record<string, unknown> | undefined,
   cutsceneMap: CutsceneQuestMap = {},
 ): RequirementContext => ({ ...buildRequirementDefinitions(requirementsData ?? {}), cutsceneMap });
 
-export const parseRequirements = (
+const parseRequirements = (
   value: unknown,
   namedRequirements: NamedRequirementDefinitions,
   primitivePredicates: Set<string>,
@@ -222,4 +222,12 @@ const resolveNamed = (
   requirementResolutionContext.resolutionStateByName.set(name, "resolved");
   requirementResolutionContext.cache.set(name, resolved);
   return resolved;
+};
+
+export { buildRequirementDefinitions, createRequirementContext, parseRequirements };
+export type {
+  NamedRequirementDefinitions,
+  RequirementContext,
+  RequirementDefinitions,
+  RequirementExpression,
 };

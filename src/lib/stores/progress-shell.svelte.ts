@@ -27,13 +27,13 @@ import {
 } from "./progress-storage.js";
 import type { LoadedProgress, RetainedProgress, WorldState } from "./progress-storage.js";
 
-export interface UserState extends SerializedPreferences {
+interface UserState extends SerializedPreferences {
   lastImport: null | SaveImportMetadata;
   progress: ProgressState;
   worldState: WorldState;
 }
 
-export interface ProgressShell {
+interface ProgressShell {
   emptyProgress: () => Omit<LoadedProgress, "local">;
   readonly facts: ReadonlyMap<string, string>;
   readonly history: ProgressHistory;
@@ -65,7 +65,7 @@ const createDefaultState = (): UserState => ({
   worldState: createDefaultWorldState(),
 });
 
-export const createProgressShell = (): ProgressShell => {
+const createProgressShell = (): ProgressShell => {
   let state = $state<UserState>(createDefaultState());
   let retained = $state.raw<RetainedProgress>(emptyRetainedProgress());
   let local = $state.raw<DeviceLocalState>({});
@@ -193,3 +193,6 @@ export const createProgressShell = (): ProgressShell => {
     },
   };
 };
+
+export { createProgressShell };
+export type { ProgressShell, UserState };

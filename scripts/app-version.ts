@@ -4,7 +4,7 @@ const COMMIT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/iu;
 const SHORT_COMMIT_LENGTH = 8;
 
-export const formatAppVersion = (commitDate: string, commit: string): string => {
+const formatAppVersion = (commitDate: string, commit: string): string => {
   const normalizedDate = commitDate.trim();
   const normalizedCommit = commit.trim();
 
@@ -17,7 +17,7 @@ export const formatAppVersion = (commitDate: string, commit: string): string => 
 
 const readGit = (args: string[]): string => execFileSync("git", args, { encoding: "utf8" });
 
-export const getAppVersion = (
+const getAppVersion = (
   environment: string | undefined = process.env.NODE_ENV,
   readGitValue: (args: string[]) => string = readGit,
 ): string => {
@@ -30,3 +30,5 @@ export const getAppVersion = (
 
   return formatAppVersion(commitDate, commit);
 };
+
+export { formatAppVersion, getAppVersion };

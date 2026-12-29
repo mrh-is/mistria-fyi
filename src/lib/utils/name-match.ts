@@ -15,7 +15,7 @@ const WORD_SEPARATORS = /[\s\p{Pd}]+/u;
  * hiragana. Deliberately looser than `nameCollator`'s sort order: a filter that over-matches
  * costs a glance, while one that misses a name hides it.
  */
-export const foldName = (text: string, locale: LocaleCode): string => {
+const foldName = (text: string, locale: LocaleCode): string => {
   // Printable ASCII needs no normalization, mark removal, or kana conversion. All supported locales use
   // the same ASCII case mapping, so avoid the Unicode pipeline for these common names & queries.
   if (/^[\u0020-\u007E]*$/u.test(text)) {
@@ -37,14 +37,14 @@ export const foldName = (text: string, locale: LocaleCode): string => {
  * The form name matching compares: {@link foldName} without spaces or hyphens, so “bluegill” finds
  * “Blue Gill” & “blue gill” finds “Bluegill”.
  */
-export const matchKey = (text: string, locale: LocaleCode): string =>
+const matchKey = (text: string, locale: LocaleCode): string =>
   foldName(text, locale).replaceAll(WORD_SEPARATOR, "");
 
 /**
  * Whether `name` contains `query` once both are folded per {@link matchKey}. A query with nothing
  * left to match, such as a blank one, matches every name.
  */
-export const matchesName = (name: string, query: string, locale: LocaleCode): boolean => {
+const matchesName = (name: string, query: string, locale: LocaleCode): boolean => {
   const key = matchKey(query, locale);
   return !key || matchKey(name, locale).includes(key);
 };
@@ -55,7 +55,7 @@ export const matchesName = (name: string, query: string, locale: LocaleCode): bo
  * window” finds “Animated Clouds Window” (variant “White”), while a reordered name alone (“window
  * clouds”) doesn’t match. Callers rank these matches below name matches.
  */
-export const matchesTerms = (
+const matchesTerms = (
   names: readonly string[],
   terms: readonly string[],
   query: string,
@@ -73,3 +73,5 @@ export const matchesTerms = (
     words.every((word) => inTerm(word) || foldedNames.some((name) => name.includes(word)))
   );
 };
+
+export { foldName, matchesName, matchesTerms, matchKey };

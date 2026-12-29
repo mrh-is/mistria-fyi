@@ -20,7 +20,7 @@ import { STALL_MARKER } from "./vite-preview-watchdog.js";
  * Read PLAYWRIGHT_SKIP_BUILD. An unrecognized value throws: silently building would replace the
  * output that a concurrent `check:built` run is reading (#420).
  */
-export const parseSkipBuild = (value: string | undefined): boolean => {
+const parseSkipBuild = (value: string | undefined): boolean => {
   if (value === undefined || value === "" || value === "false" || value === "0") {
     return false;
   }
@@ -30,7 +30,7 @@ export const parseSkipBuild = (value: string | undefined): boolean => {
   throw new Error(`PLAYWRIGHT_SKIP_BUILD must be "true", "1", "false", or "0", not "${value}".`);
 };
 
-export interface PreviewOptions {
+interface PreviewOptions {
   args?: string[];
   checkout: string;
   command?: string;
@@ -46,7 +46,7 @@ export interface PreviewOptions {
 const logPath = (checkout: string, port: string): string =>
   path.join(checkout, ".playwright-artifacts", `preview-${port}.log`);
 
-export const runPreview = (options: PreviewOptions): ChildProcess | undefined => {
+const runPreview = (options: PreviewOptions): ChildProcess | undefined => {
   const { checkout, port, skipBuild } = options;
   const started = Date.now();
   const logFile = logPath(checkout, port);
@@ -214,3 +214,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     stallMs: STALL_MS,
   });
 }
+
+export { parseSkipBuild, runPreview };
+export type { PreviewOptions };

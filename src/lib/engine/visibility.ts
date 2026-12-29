@@ -14,7 +14,7 @@ import type { QuestVisibility, VisibilityCondition } from "#lib/types/visibility
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
-export interface UserProgressionState {
+interface UserProgressionState {
   hasUpperFloor: boolean;
   heartLevels: Partial<Record<VillagerId, number>>;
   isDating: boolean;
@@ -30,7 +30,7 @@ export interface UserProgressionState {
   unlockedPerks: ReadonlySet<PerkId>;
 }
 
-export const deriveProgressionState = (
+const deriveProgressionState = (
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
   showSpoilers: boolean,
@@ -76,7 +76,7 @@ export const deriveProgressionState = (
 
 // ─── Core evaluator ─────────────────────────────────────────────────
 
-export const canPlanConditionMutations = (condition: VisibilityCondition): boolean => {
+const canPlanConditionMutations = (condition: VisibilityCondition): boolean => {
   switch (condition.type) {
     case "always":
     case "hasUpperFloor":
@@ -111,7 +111,7 @@ type ConditionContext = Omit<
   questStatus: (questId: QuestId) => QuestVisibility | undefined;
 };
 
-export const isConditionVisible = (
+const isConditionVisible = (
   condition: undefined | VisibilityCondition,
   state: UserProgressionState,
 ): boolean =>
@@ -203,7 +203,7 @@ type ConditionDraft = Pick<
   | "villagerRelationships"
 >;
 
-export type ConditionMutation =
+type ConditionMutation =
   | { floor: number; type: "mineFloor" }
   | { level: number; skillId: SkillId; type: "skillLevel" }
   | { level: number; type: "heartLevel"; villagerId: VillagerId }
@@ -215,7 +215,7 @@ export type ConditionMutation =
   | { type: "married"; villagerId: VillagerId };
 
 /** Plans intended progress changes without mutating the caller's state. Apply via store setters. */
-export const planConditionMutations = (
+const planConditionMutations = (
   condition: VisibilityCondition,
   completed: DeepReadonly<ProgressState>,
   trackerData: TrackerData,
@@ -585,3 +585,11 @@ const markQuestPrerequisitesCompleted = (
     planConditionMutationsInDraft(quest.visibility, completed, trackerData);
   }
 };
+
+export {
+  canPlanConditionMutations,
+  deriveProgressionState,
+  isConditionVisible,
+  planConditionMutations,
+};
+export type { ConditionMutation, UserProgressionState };

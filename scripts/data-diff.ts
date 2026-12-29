@@ -16,9 +16,9 @@ import type { Check } from "#scripts/lib/check-json";
  * pnpm prints no failure banner over the listing, and 1 on an error.
  */
 
-export const TRACKER_DATA_PATH = "src/lib/data/tracker-data.json";
+const TRACKER_DATA_PATH = "src/lib/data/tracker-data.json";
 
-export type Json = { [key: string]: Json } | boolean | Json[] | null | number | string;
+type Json = { [key: string]: Json } | boolean | Json[] | null | number | string;
 
 /** Checks that a value holds only what JSON can. */
 const json: Check<Json> = (value, path) => {
@@ -31,7 +31,7 @@ const json: Check<Json> = (value, path) => {
   return Array.isArray(value) ? arrayOf(json)(value, path) : recordOf(json)(value, path);
 };
 
-export type Change =
+type Change =
   | { from: Json; kind: "changed"; path: string; to: Json }
   | { kind: "added"; path: string; value: Json }
   | { kind: "removed"; path: string; value: Json };
@@ -166,13 +166,13 @@ const diffValue = (path: string, from: Json, to: Json, out: Change[]) => {
  * unique string `id`s compare by id and arrays of unique scalars compare as sets, each with one
  * order line for a reorder,, and other arrays compare by index.
  */
-export const diffJson = (from: Json, to: Json): Change[] => {
+const diffJson = (from: Json, to: Json): Change[] => {
   const out: Change[] = [];
   diffValue("", from, to, out);
   return out;
 };
 
-export const formatChange = (change: Change): string => {
+const formatChange = (change: Change): string => {
   switch (change.kind) {
     case "added": {
       return `+ ${change.path}: ${JSON.stringify(change.value)}`;
@@ -188,13 +188,13 @@ export const formatChange = (change: Change): string => {
   }
 };
 
-export const formatSummary = (changes: Change[]): string => {
+const formatSummary = (changes: Change[]): string => {
   const count = (kind: Change["kind"]) => changes.filter((change) => change.kind === kind).length;
   return `${count("added")} added, ${count("removed")} removed, ${count("changed")} changed`;
 };
 
 /** The tracker data at `ref`, read through Git so the working tree stays untouched. */
-export const readAtRef = (root: string, ref: string): Json => {
+const readAtRef = (root: string, ref: string): Json => {
   const text = execFileSync("git", ["show", `${ref}:${TRACKER_DATA_PATH}`], {
     cwd: root,
     encoding: "utf8",
@@ -205,7 +205,7 @@ export const readAtRef = (root: string, ref: string): Json => {
 };
 
 /** The report lines for the working copy's tracker data against `baseRef`. */
-export const runDataDiff = (root: string, baseRef: string): string[] => {
+const runDataDiff = (root: string, baseRef: string): string[] => {
   const base = readAtRef(root, baseRef);
   const working = parseJson(
     readFileSync(join(root, TRACKER_DATA_PATH), "utf8"),
@@ -240,3 +240,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   }
 }
+
+export { diffJson, formatChange, formatSummary, readAtRef, runDataDiff, TRACKER_DATA_PATH };
+export type { Change, Json };

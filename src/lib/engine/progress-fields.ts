@@ -15,7 +15,7 @@ import {
 } from "./progress.js";
 import { relationshipRank } from "./relationships.js";
 
-export type ProgressField = keyof ProgressState;
+type ProgressField = keyof ProgressState;
 
 /** What a field of each shape holds, with its IDs & choices widened to strings. */
 interface ShapeValues {
@@ -28,7 +28,7 @@ interface ShapeValues {
   list: Set<string>;
 }
 
-export type FactKind = "level" | "quest" | "tick";
+type FactKind = "level" | "quest" | "tick";
 
 interface ChoiceSpec {
   choices: readonly string[];
@@ -37,7 +37,7 @@ interface ChoiceSpec {
   rank?: (value: string) => number;
 }
 
-export type FieldSpec = {
+type FieldSpec = {
   /** Feedback may expose this field. A new field needs an explicit privacy decision. */
   feedback: boolean;
   /** Merge this as part of the household, which has its own rules. */
@@ -73,7 +73,7 @@ type ProgressFieldSpecs = {
 } & Record<keyof ProgressState, FieldSpec>;
 
 /** Shape, defaults, & policy metadata for every field that can become a progress fact. */
-export const PROGRESS_FIELD_SPECS = {
+const PROGRESS_FIELD_SPECS = {
   almanac: { feedback: true, required: true, shape: "list" },
   almanacRecipes: { feedback: true, shape: "list" },
   animalCosmetics: { feedback: true, shape: "animal-lists" },
@@ -139,7 +139,7 @@ export const PROGRESS_FIELD_SPECS = {
   },
 } as const satisfies ProgressFieldSpecs;
 
-export const PROGRESS_FIELDS = recordKeys(PROGRESS_FIELD_SPECS);
+const PROGRESS_FIELDS = recordKeys(PROGRESS_FIELD_SPECS);
 
 type FieldsOfShape<Shape extends FieldSpec["shape"]> = {
   [Field in ProgressField]: (typeof PROGRESS_FIELD_SPECS)[Field]["shape"] extends Shape
@@ -147,12 +147,12 @@ type FieldsOfShape<Shape extends FieldSpec["shape"]> = {
     : never;
 }[ProgressField];
 
-export type ProgressListField = FieldsOfShape<"list">;
-export const PROGRESS_LIST_FIELDS = PROGRESS_FIELDS.filter(
+type ProgressListField = FieldsOfShape<"list">;
+const PROGRESS_LIST_FIELDS = PROGRESS_FIELDS.filter(
   (field): field is ProgressListField => PROGRESS_FIELD_SPECS[field].shape === "list",
 );
 
-export const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
+const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
   (field) => (PROGRESS_FIELD_SPECS[field] as FieldSpec).feedback,
 );
 
@@ -160,7 +160,7 @@ export const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
  * Reads a field's value as `shape`, for code that handles every field by shape. Throws when the
  * field has another shape or no value.
  */
-export const valueOfShape = <Shape extends FieldSpec["shape"]>(
+const valueOfShape = <Shape extends FieldSpec["shape"]>(
   progress: DeepReadonly<Partial<ProgressState>>,
   field: ProgressField,
   shape: Shape,
@@ -173,7 +173,7 @@ export const valueOfShape = <Shape extends FieldSpec["shape"]>(
   return value as ShapeValues[Shape];
 };
 
-export const fieldFactKind = (spec: FieldSpec): FactKind => {
+const fieldFactKind = (spec: FieldSpec): FactKind => {
   if (spec.shape === "level" || spec.shape === "levels") {
     return "level";
   }
@@ -209,7 +209,7 @@ const fieldDefault = (
 };
 
 /** A fresh set of defaults. The store supplies reactive sets & the animals it displays. */
-export const createDefaultProgress = (
+const createDefaultProgress = (
   SetType: new () => Set<string> = Set,
   animalIds: readonly string[] = [],
 ): ProgressState =>
@@ -220,3 +220,14 @@ export const createDefaultProgress = (
       fieldDefault(PROGRESS_FIELD_SPECS[field], SetType, animalIds),
     ]),
   ) as unknown as ProgressState;
+
+export {
+  createDefaultProgress,
+  FEEDBACK_PROGRESS_FIELDS,
+  fieldFactKind,
+  PROGRESS_FIELD_SPECS,
+  PROGRESS_FIELDS,
+  PROGRESS_LIST_FIELDS,
+  valueOfShape,
+};
+export type { FactKind, FieldSpec, ProgressField, ProgressListField };

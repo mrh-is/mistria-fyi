@@ -7,15 +7,15 @@
  */
 
 /** Page → service worker: “this page runs `version`”. Sent on every page load. */
-export const CLIENT_VERSION_MESSAGE = "mfg:client-version";
+const CLIENT_VERSION_MESSAGE = "mfg:client-version";
 
-export interface ClientVersionMessage {
+interface ClientVersionMessage {
   type: typeof CLIENT_VERSION_MESSAGE;
   version: string;
 }
 
 /** Persists across versions: the version each open page reported, keyed by client ID. */
-export const CLIENT_VERSIONS_CACHE = "client-versions-v1";
+const CLIENT_VERSIONS_CACHE = "client-versions-v1";
 const CLIENT_VERSIONS_KEY = "/__client-versions";
 
 /** Versions are short build labels (`2026.10.20 (e4dd053a)`); anything else isn't trusted. */
@@ -24,7 +24,7 @@ const MAX_VERSION_LENGTH = 100;
 type ClientVersionsCache = Pick<Cache, "match" | "put">;
 
 /** The version a client-version message reports, or `undefined` for any other message. */
-export const parseClientVersionMessage = (data: unknown): string | undefined => {
+const parseClientVersionMessage = (data: unknown): string | undefined => {
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
@@ -36,9 +36,7 @@ export const parseClientVersionMessage = (data: unknown): string | undefined => 
 };
 
 /** The recorded client versions; a missing or corrupt record reads as none. */
-export const readClientVersions = async (
-  cache: Pick<Cache, "match">,
-): Promise<Record<string, string>> => {
+const readClientVersions = async (cache: Pick<Cache, "match">): Promise<Record<string, string>> => {
   try {
     const response = await cache.match(CLIENT_VERSIONS_KEY);
     const record: unknown = await response?.json();
@@ -59,7 +57,7 @@ export const readClientVersions = async (
  * Records that `clientId` runs `version`, dropping clients that are no longer open so the record
  * stays as small as the set of open pages.
  */
-export const rememberClientVersion = async (
+const rememberClientVersion = async (
   cache: ClientVersionsCache,
   clientId: string,
   version: string,
@@ -71,7 +69,7 @@ export const rememberClientVersion = async (
   await cache.put(CLIENT_VERSIONS_KEY, Response.json(kept));
 };
 
-export interface VersionsInUse {
+interface VersionsInUse {
   /**
    * Whether any open page hasn't reported its version: one still loading, or one from a release
    * before pages reported. Its version could be any, so no older cache is safe to delete yet.
@@ -81,7 +79,7 @@ export interface VersionsInUse {
 }
 
 /** The versions the open pages run, from the recorded reports. */
-export const versionsInUse = (
+const versionsInUse = (
   record: Readonly<Record<string, string>>,
   openClientIds: Iterable<string>,
 ): VersionsInUse => {
@@ -102,7 +100,7 @@ export const versionsInUse = (
  * whose cache isn't among them, and none while any page's version is unknown. `cacheName` maps a
  * version to its cache's name.
  */
-export const cachesNoPageNeeds = (
+const cachesNoPageNeeds = (
   older: readonly string[],
   inUse: VersionsInUse,
   cacheName: (version: string) => string,
@@ -113,3 +111,14 @@ export const cachesNoPageNeeds = (
   const needed = new Set([...inUse.versions].map((version) => cacheName(version)));
   return older.filter((name) => !needed.has(name));
 };
+
+export {
+  cachesNoPageNeeds,
+  CLIENT_VERSION_MESSAGE,
+  CLIENT_VERSIONS_CACHE,
+  parseClientVersionMessage,
+  readClientVersions,
+  rememberClientVersion,
+  versionsInUse,
+};
+export type { ClientVersionMessage, VersionsInUse };

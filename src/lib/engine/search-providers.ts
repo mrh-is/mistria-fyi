@@ -22,7 +22,7 @@ import { hasText } from "#lib/utils/has-text.js";
  */
 
 /** One result per collapsed row, by canonical ID; a row in several sections appears once. */
-export const searchAlmanac = function* searchAlmanac({
+const searchAlmanac = function* searchAlmanac({
   locale,
   progressionState,
   projectionContext,
@@ -57,7 +57,7 @@ export const searchAlmanac = function* searchAlmanac({
 };
 
 /** Animal variants, animal cosmetics (matched on the composed name), mounts, & pet collectibles. */
-export const searchAnimals = function* searchAnimals({
+const searchAnimals = function* searchAnimals({
   locale,
   progressionState,
   projectionContext,
@@ -137,7 +137,7 @@ export const searchAnimals = function* searchAnimals({
   }
 };
 
-export const searchCosmetics = function* searchCosmetics({
+const searchCosmetics = function* searchCosmetics({
   locale,
   progressionState,
   projectionContext,
@@ -154,7 +154,7 @@ export const searchCosmetics = function* searchCosmetics({
  * Museum results use raw item IDs, not almanac entries. An item in both the Almanac and the Museum
  * yields two results: the completion sets and toggle actions are independent.
  */
-export const searchMuseum = function* searchMuseum({
+const searchMuseum = function* searchMuseum({
   locale,
   progressionState,
   projectionContext,
@@ -180,7 +180,7 @@ export const searchMuseum = function* searchMuseum({
 };
 
 /** Pregnancy quests are surfaced through their villager, so only the projection's rows appear. */
-export const searchQuests = function* searchQuests({
+const searchQuests = function* searchQuests({
   locale,
   progressionState,
   projectionContext,
@@ -197,7 +197,7 @@ export const searchQuests = function* searchQuests({
  * Recipes are gated by recipe visibility, not item visibility. Each is pictured with the item its
  * Recipes page row shows.
  */
-export const searchRecipes = function* searchRecipes({
+const searchRecipes = function* searchRecipes({
   locale,
   progressionState,
   projectionContext,
@@ -210,7 +210,7 @@ export const searchRecipes = function* searchRecipes({
   }
 };
 
-export const searchVillagers = function* searchVillagers({
+const searchVillagers = function* searchVillagers({
   locale,
   progressionState,
   projectionContext,
@@ -279,4 +279,14 @@ const simple = <Category extends "cosmetics" | "quests" | "recipes" | "villagers
     localizedName: name,
     result: () => ({ available: true, category, completed, id, name, sprite }),
   };
+};
+
+export {
+  searchAlmanac,
+  searchAnimals,
+  searchCosmetics,
+  searchMuseum,
+  searchQuests,
+  searchRecipes,
+  searchVillagers,
 };

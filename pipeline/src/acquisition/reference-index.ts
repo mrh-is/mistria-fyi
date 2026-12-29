@@ -1,6 +1,6 @@
 import { recordEntries } from "#lib/utils/record.js";
 
-export interface AcquisitionReferenceIndexInput {
+interface AcquisitionReferenceIndexInput {
   emitted?: AcquisitionReferenceRegistries;
   excluded?: AcquisitionReferenceRegistries;
   native?: AcquisitionReferenceRegistries;
@@ -11,7 +11,7 @@ export interface AcquisitionReferenceIndexInput {
   reviewed?: AcquisitionReferenceRegistries;
 }
 
-export type AcquisitionReferenceKind =
+type AcquisitionReferenceKind =
   | "activity"
   | "animal"
   | "biome"
@@ -38,7 +38,7 @@ export type AcquisitionReferenceKind =
   | "waterType"
   | "wing";
 
-export interface AcquisitionReferenceRegistries {
+interface AcquisitionReferenceRegistries {
   activities?: ReferenceRegistry;
   animals?: ReferenceRegistry;
   biomes?: ReferenceRegistry;
@@ -96,7 +96,7 @@ const REGISTRY_KIND = {
   wings: "wing",
 } as const satisfies Record<keyof AcquisitionReferenceRegistries, AcquisitionReferenceKind>;
 
-export class AcquisitionReferenceIndex {
+class AcquisitionReferenceIndex {
   readonly #excluded = emptyReferenceSets();
   readonly #references = emptyReferenceSets();
 
@@ -210,4 +210,11 @@ const registryIds = (
     return Object.keys(registry);
   }
   return [...registry].map((entry) => (typeof entry === "string" ? entry : entry.id));
+};
+
+export { AcquisitionReferenceIndex };
+export type {
+  AcquisitionReferenceIndexInput,
+  AcquisitionReferenceKind,
+  AcquisitionReferenceRegistries,
 };

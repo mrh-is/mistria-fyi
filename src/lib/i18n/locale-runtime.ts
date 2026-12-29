@@ -3,14 +3,14 @@ import type { LocaleCode } from "#lib/types/locale.js";
 
 import { localeFromPath } from "./locale-path.js";
 
-export const [BASE_LOCALE] = LOCALE_CODES;
-export const LOCALE_COOKIE = "mistria-fyi-locale";
+const [BASE_LOCALE] = LOCALE_CODES;
+const LOCALE_COOKIE = "mistria-fyi-locale";
 
-export const getTextDirection = (_locale?: LocaleCode): "ltr" =>
+const getTextDirection = (_locale?: LocaleCode): "ltr" =>
   // Every supported language is written left-to-right.
   "ltr";
 
-export const rememberLocale = (locale: LocaleCode): void => {
+const rememberLocale = (locale: LocaleCode): void => {
   const secure = location.protocol === "https:" ? "; Secure" : "";
   try {
     document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=34560000; SameSite=Lax${secure}`;
@@ -19,12 +19,12 @@ export const rememberLocale = (locale: LocaleCode): void => {
   }
 };
 
-export const isLocale = (value: unknown): value is LocaleCode =>
+const isLocale = (value: unknown): value is LocaleCode =>
   LOCALE_CODES.some((locale) => locale === value);
 
 let readServerLocale: (() => LocaleCode | undefined) | undefined;
 
-export const setServerLocaleReader = (reader: () => LocaleCode | undefined): void => {
+const setServerLocaleReader = (reader: () => LocaleCode | undefined): void => {
   readServerLocale = reader;
 };
 
@@ -32,7 +32,7 @@ let localeOverride: LocaleCode | undefined;
 let testLocale: (() => LocaleCode) | undefined;
 
 /** Overrides message lookup for one synchronous call, including any nested lookups. */
-export const inLocale = <Value>(
+const inLocale = <Value>(
   locale: LocaleCode,
   read: () => Value & (Value extends PromiseLike<unknown> ? never : unknown),
 ): Value => {
@@ -45,7 +45,7 @@ export const inLocale = <Value>(
   }
 };
 
-export const getLocale = (): LocaleCode => {
+const getLocale = (): LocaleCode => {
   const scoped = localeOverride ?? testLocale?.() ?? readServerLocale?.();
   if (scoped) {
     return scoped;
@@ -69,6 +69,18 @@ const readLocaleCookie = (): LocaleCode | undefined => {
 };
 
 /** Allows isolated component tests to supply a locale without navigation. */
-export const overwriteGetLocale = (reader?: () => LocaleCode): void => {
+const overwriteGetLocale = (reader?: () => LocaleCode): void => {
   testLocale = reader;
+};
+
+export {
+  BASE_LOCALE,
+  getLocale,
+  getTextDirection,
+  inLocale,
+  isLocale,
+  LOCALE_COOKIE,
+  overwriteGetLocale,
+  rememberLocale,
+  setServerLocaleReader,
 };

@@ -15,7 +15,7 @@ import type { SavePayload } from "./follow.js";
 import type { SyncApplyStamp, SyncedSave } from "./lane-state.js";
 
 /** A save file read for sync, with the file it came from. */
-export interface ReadSave extends SyncedSave {
+interface ReadSave extends SyncedSave {
   extraction: SaveExtraction;
   fileName: string;
   gameDate: GameDate | undefined;
@@ -38,7 +38,7 @@ const hashFile = async (file: File): Promise<string> => {
 };
 
 /** Reads a `.sav` file. Throws `SavArchiveError` when it isn't one this build can read. */
-export const readSaveFile = async (file: File, now = Date.now()): Promise<ReadSave> => {
+const readSaveFile = async (file: File, now = Date.now()): Promise<ReadSave> => {
   const bundle = await unpackSavFile(file);
   const extraction = extractSave(bundle);
   const { completed, day, playtime } = progressOfExtraction(extraction);
@@ -70,10 +70,7 @@ export const readSaveFile = async (file: File, now = Date.now()): Promise<ReadSa
 };
 
 /** Reads the save inside an opened envelope, under the file name it travelled with. */
-export const readSavePayload = (
-  { header, save }: SavePayload,
-  now = Date.now(),
-): Promise<ReadSave> => {
+const readSavePayload = ({ header, save }: SavePayload, now = Date.now()): Promise<ReadSave> => {
   const file = new File([save], header.fileName, { lastModified: header.modified });
   return readSaveFile(file, now);
 };
@@ -82,7 +79,7 @@ export const readSavePayload = (
  * What applying `save` leaves in `local`. `envelope` is the mailbox & counter it came through; a
  * computer's own save has none.
  */
-export const stampOf = (
+const stampOf = (
   save: ReadSave,
   envelope?: Required<Pick<SyncReceipt, "counter" | "mailboxId">>,
 ): SyncApplyStamp => ({
@@ -90,3 +87,6 @@ export const stampOf = (
   modified: save.modified,
   receipt: { hash: save.hash, ...envelope },
 });
+
+export { readSaveFile, readSavePayload, stampOf };
+export type { ReadSave };

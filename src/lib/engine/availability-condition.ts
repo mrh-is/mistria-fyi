@@ -13,7 +13,7 @@ import type { QuestVisibility } from "#lib/types/visibility.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 /** Each omitted fact, & each key a lookup doesn't answer, evaluates as "unknown". */
-export interface AvailabilityContext {
+interface AvailabilityContext {
   acquiredItems?: Lookup<ItemId, boolean>;
   hasUpperFloor?: boolean;
   heartLevels?: Lookup<VillagerId, number>;
@@ -30,15 +30,15 @@ export interface AvailabilityContext {
   weather?: Weather;
 }
 
-export type AvailabilityValue = "unknown" | boolean;
+type AvailabilityValue = "unknown" | boolean;
 
-export interface DisplayBadges {
+interface DisplayBadges {
   seasons?: Season[];
   timeRange?: [number, number];
   weathers?: Weather[];
 }
 
-export const evaluateAvailabilityCondition = (
+const evaluateAvailabilityCondition = (
   condition: AvailabilityCondition | undefined,
   context: AvailabilityContext,
 ): AvailabilityValue => {
@@ -121,16 +121,16 @@ export const evaluateAvailabilityCondition = (
   }
 };
 
-export const extractDisplayBadges = (condition: AvailabilityCondition): DisplayBadges => {
+const extractDisplayBadges = (condition: AvailabilityCondition): DisplayBadges => {
   const badges: DisplayBadges = {};
   collectBadges(condition, badges);
   return badges;
 };
 
-export const hasSelectiveSeasonCondition = (condition: AvailabilityCondition): boolean =>
+const hasSelectiveSeasonCondition = (condition: AvailabilityCondition): boolean =>
   hasSelectiveSeasonConditionInSimplified(simplifyAvailabilityCondition(condition));
 
-export const simplifyAvailabilityCondition = (
+const simplifyAvailabilityCondition = (
   condition: AvailabilityCondition,
 ): AvailabilityCondition | undefined => {
   switch (condition.type) {
@@ -319,3 +319,11 @@ interface Lookup<Key, Value> {
 
 const timeMatches = (start: number, end: number, time: number): boolean =>
   start <= end ? time >= start && time <= end : time >= start || time <= end;
+
+export {
+  evaluateAvailabilityCondition,
+  extractDisplayBadges,
+  hasSelectiveSeasonCondition,
+  simplifyAvailabilityCondition,
+};
+export type { AvailabilityContext, AvailabilityValue, DisplayBadges };

@@ -13,11 +13,11 @@ import { compareStrings } from "../ordering.js";
 
 const SOURCE_FILE_BY_ROOT_PATH: unique symbol = Symbol("sourceFileByRootPath");
 
-export type ParsedGameData = {
+type ParsedGameData = {
   readonly [SOURCE_FILE_BY_ROOT_PATH]: ReadonlyMap<string, string>;
 } & Record<string, unknown>;
 
-export interface ParsedGameDataResult {
+interface ParsedGameDataResult {
   data: ParsedGameData;
   fileCount: number;
   sourceFileByRootPath: ReadonlyMap<string, string>;
@@ -36,7 +36,7 @@ interface TomlEntry {
  * rejected. Provenance is embedded non-enumerably, so it survives mutation but not JSON
  * serialization.
  */
-export const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
+const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
   const fiddleDir = join(assetsDir, "fiddle");
   const sourceFileByRootPath = new Map<string, string>();
   const data = attachProvenance({}, sourceFileByRootPath);
@@ -67,7 +67,7 @@ const FIDDLE_ZIP_PREFIX = "fiddle/";
  * lightweight runs that only need a subset of the data (e.g. villager sprite extraction needs
  * only `npcs`).
  */
-export const parseFiddleFromZip = async (
+const parseFiddleFromZip = async (
   zipPath: string,
   paths?: readonly string[],
 ): Promise<ParsedGameDataResult> => {
@@ -100,7 +100,7 @@ export const parseFiddleFromZip = async (
  * Embeds `sourceFileByRootPath` as non-enumerable provenance, so it survives mutation but not JSON
  * serialization. Test fixtures use it to build fiddles that {@link sourceFileFor} can resolve.
  */
-export const attachProvenance = (
+const attachProvenance = (
   data: Record<string, unknown>,
   sourceFileByRootPath: ReadonlyMap<string, string>,
 ): ParsedGameData => {
@@ -116,7 +116,7 @@ export const attachProvenance = (
  * Finds the nearest provenance ancestor because the map indexes file roots while callers pass
  * entity or field paths.
  */
-export const sourceFileFor = (data: ParsedGameData, dottedPath: string): string => {
+const sourceFileFor = (data: ParsedGameData, dottedPath: string): string => {
   let candidate = dottedPath;
   while (candidate.length > 0) {
     const sourceFile = data[SOURCE_FILE_BY_ROOT_PATH].get(candidate);
@@ -211,7 +211,7 @@ const setNestedValue = (
 };
 
 /** Fiddle's file stem & ancestor directories become domain-key segments. */
-export const fiddleKeyPath = (relPath: string): string[] => {
+const fiddleKeyPath = (relPath: string): string[] => {
   const { dir, name, root } = posix.parse(relPath);
   const keys = [name];
   let parent = dir;
@@ -289,9 +289,7 @@ const zipEntryToTomlEntry = async (
 };
 
 /** The parser registers cutscenes.toml as one flat cutscene table. */
-export const getCutsceneRecords = (
-  data: ParsedGameData,
-): Record<string, Record<string, unknown>> => {
+const getCutsceneRecords = (data: ParsedGameData): Record<string, Record<string, unknown>> => {
   if (data.cutscenes === undefined) {
     return {};
   }
@@ -307,3 +305,13 @@ export const getCutsceneRecords = (
     ]),
   );
 };
+
+export {
+  attachProvenance,
+  fiddleKeyPath,
+  getCutsceneRecords,
+  parseFiddle,
+  parseFiddleFromZip,
+  sourceFileFor,
+};
+export type { ParsedGameData, ParsedGameDataResult };

@@ -5,7 +5,7 @@ import type { FilteredCounts } from "#lib/engine/shelves.js";
 import type { Source } from "#lib/types/acquisition.js";
 
 /** What one part of a page holds, given the current search & filters. */
-export interface PageSearchCount {
+interface PageSearchCount {
   /** What the filters take from each shelf, among the rows that match any search. */
   filtered: FilteredCounts;
   /** The matching rows on screen now. */
@@ -13,9 +13,9 @@ export interface PageSearchCount {
 }
 
 /** The filter-panel sections that collapse into disclosures on phones. */
-export type FilterSectionId = "show" | "sources";
+type FilterSectionId = "show" | "sources";
 
-export class ToolbarState {
+class ToolbarState {
   enabledSourceFilterIds = $state<SvelteSet<SourceFilterId>>(new SvelteSet());
   // Phone-width disclosure state; session-only, so sections start collapsed on each visit.
   readonly expandedFilterSections = new SvelteSet<FilterSectionId>();
@@ -191,4 +191,7 @@ export class ToolbarState {
   }
 }
 
-export const toolbarState = new ToolbarState();
+const toolbarState = new ToolbarState();
+
+export { ToolbarState, toolbarState };
+export type { FilterSectionId, PageSearchCount };

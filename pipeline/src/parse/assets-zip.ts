@@ -9,10 +9,10 @@ import { hasText } from "#lib/utils/has-text.js";
  * Fields of Mistria's default Steam install location on Windows. Used as a last-resort fallback so
  * `pnpm run pipeline` works with no arguments and no `MISTRIA_ASSETS` on a stock Windows dev machine.
  */
-export const DEFAULT_WINDOWS_STEAM_ASSETS_DIR = String.raw`C:\Program Files (x86)\Steam\steamapps\common\Fields of Mistria`;
+const DEFAULT_WINDOWS_STEAM_ASSETS_DIR = String.raw`C:\Program Files (x86)\Steam\steamapps\common\Fields of Mistria`;
 
 /** The folder inside the default Steam install's app bundle that holds `assets.zip` on macOS. */
-export const defaultMacSteamAssetsDir = (home = homedir()): string =>
+const defaultMacSteamAssetsDir = (home = homedir()): string =>
   posix.join(
     home,
     "Library/Application Support/Steam/steamapps/common/Fields of Mistria",
@@ -20,7 +20,7 @@ export const defaultMacSteamAssetsDir = (home = homedir()): string =>
   );
 
 /** The default Steam install's `assets.zip` folder on Windows & macOS, the platforms the game ships on. */
-export const defaultSteamAssetsDir = (
+const defaultSteamAssetsDir = (
   platform: NodeJS.Platform = process.platform,
   home = homedir(),
 ): string | undefined => {
@@ -36,7 +36,7 @@ export const defaultSteamAssetsDir = (
 const SEMVER = /^\d+\.\d+\.\d+$/u;
 
 /** Reads `CFBundleShortVersionString` from an XML property list, the Mac build's game version. */
-export const readBundleVersion = (plist: string): string | undefined => {
+const readBundleVersion = (plist: string): string | undefined => {
   const version =
     /<key>CFBundleShortVersionString<\/key>\s*<string>(?<version>[^<]*)<\/string>/u.exec(
       plist,
@@ -48,7 +48,7 @@ export const readBundleVersion = (plist: string): string | undefined => {
  * Reads the installed game's version without opening or extracting `assets.zip`: the Windows
  * executable's Product Version, or the Mac app bundle's `Info.plist`.
  */
-export const readInstalledGameVersion = (
+const readInstalledGameVersion = (
   assetsZipPath: string | undefined,
   platform: NodeJS.Platform = process.platform,
 ): string | undefined => {
@@ -89,7 +89,7 @@ export const readInstalledGameVersion = (
  * Returns `undefined` when neither location has the file, e.g. when the caller already has an
  * extracted `fiddle/` on disk instead.
  */
-export const resolveAssetsZipPath = (assetsDir: string): string | undefined => {
+const resolveAssetsZipPath = (assetsDir: string): string | undefined => {
   const candidates = [resolve(assetsDir, "assets.zip"), resolve(assetsDir, "..", "assets.zip")];
   return candidates.find((candidate) => existsSync(candidate));
 };
@@ -99,10 +99,7 @@ export const resolveAssetsZipPath = (assetsDir: string): string | undefined => {
  * when it is the same game version, so an extracted copy (such as the shared Drive folder) can still
  * emit sprites on a machine with the game installed. A different installed version is never mixed in.
  */
-export const resolveSpriteArchivePath = (
-  assetsDir: string,
-  version: string,
-): string | undefined => {
+const resolveSpriteArchivePath = (assetsDir: string, version: string): string | undefined => {
   const beside = resolveAssetsZipPath(assetsDir);
   if (hasText(beside)) {
     return beside;
@@ -115,4 +112,14 @@ export const resolveSpriteArchivePath = (
   return existsSync(installed) && readInstalledGameVersion(installed) === version
     ? installed
     : undefined;
+};
+
+export {
+  DEFAULT_WINDOWS_STEAM_ASSETS_DIR,
+  defaultMacSteamAssetsDir,
+  defaultSteamAssetsDir,
+  readBundleVersion,
+  readInstalledGameVersion,
+  resolveAssetsZipPath,
+  resolveSpriteArchivePath,
 };

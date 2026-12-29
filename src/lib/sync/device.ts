@@ -6,7 +6,7 @@ import { isIosDevice } from "#lib/utils/ios-device.js";
  */
 
 /** The parts of `navigator` & `window` the checks read, so tests can pass their own. */
-export interface DeviceSignals {
+interface DeviceSignals {
   matchMedia: (query: string) => { matches: boolean };
   maxTouchPoints: number;
   platform: string;
@@ -17,7 +17,7 @@ export interface DeviceSignals {
   userAgentData?: { mobile: boolean };
 }
 
-export interface DeviceTraits {
+interface DeviceTraits {
   /** The browser's name, for “Sync in {browser}” on iOS. */
   browserName: string;
   /** A computer rather than a phone or tablet. */
@@ -30,7 +30,7 @@ export interface DeviceTraits {
 
 const MOBILE_OS = /iPhone|iPad|iPod|Android/u;
 
-export const detectDevice = (signals: DeviceSignals): DeviceTraits => {
+const detectDevice = (signals: DeviceSignals): DeviceTraits => {
   const { maxTouchPoints, userAgent } = signals;
   const ios = isIosDevice(signals);
   const standalone =
@@ -61,7 +61,7 @@ const iosBrowserName = (userAgent: string): string => {
 };
 
 /** This browser's traits; a server render assumes a computer, which the page corrects on mount. */
-export const currentDevice = (): DeviceTraits => {
+const currentDevice = (): DeviceTraits => {
   if (typeof navigator === "undefined" || !("matchMedia" in globalThis)) {
     return { browserName: "Safari", computer: true, iosBrowser: false, mac: false };
   }
@@ -78,3 +78,6 @@ export const currentDevice = (): DeviceTraits => {
     userAgentData: nav.userAgentData,
   });
 };
+
+export { currentDevice, detectDevice };
+export type { DeviceSignals, DeviceTraits };

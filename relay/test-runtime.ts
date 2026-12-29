@@ -4,10 +4,10 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import type { V4ModuleDefinition, V4SharedOptions, V4WorkerOptions } from "miniflare";
 import ts from "typescript";
 
-export const TEST_ADMIN = "placeholder-admin-token-for-local-tests";
-export const TEST_ORIGIN = "https://relay.mistria.fyi";
+const TEST_ADMIN = "placeholder-admin-token-for-local-tests";
+const TEST_ORIGIN = "https://relay.mistria.fyi";
 
-export const relayTestModules = (workerSuffix = ""): Promise<V4ModuleDefinition[]> =>
+const relayTestModules = (workerSuffix = ""): Promise<V4ModuleDefinition[]> =>
   Promise.all(
     ["worker", "mailbox", "relay-control", "shared", "wire"].map(async (name) => {
       const source = await readFile(new URL(`${name}.ts`, import.meta.url), "utf8");
@@ -22,7 +22,7 @@ export const relayTestModules = (workerSuffix = ""): Promise<V4ModuleDefinition[
     }),
   );
 
-export const relayTestRuntime = (
+const relayTestRuntime = (
   modules: V4ModuleDefinition[],
   options: Pick<V4SharedOptions, "resourcePersistencePath"> &
     Pick<V4WorkerOptions, "durableObjects" | "outboundService"> = {},
@@ -53,7 +53,7 @@ export const relayTestRuntime = (
   );
 
 /** The real client transport, with the address Cloudflare would add at the edge. */
-export const relayTestFetch =
+const relayTestFetch =
   (runtime: Miniflare, ip: string): typeof fetch =>
   async (input, init) => {
     const request = new Request(input, init);
@@ -66,3 +66,5 @@ export const relayTestFetch =
     } as Parameters<Miniflare["dispatchFetch"]>[1]);
     return response as unknown as Response;
   };
+
+export { relayTestFetch, relayTestModules, relayTestRuntime, TEST_ADMIN, TEST_ORIGIN };

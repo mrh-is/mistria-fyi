@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 
-export type OpAgentRead = (reference: string) => Promise<string>;
+type OpAgentRead = (reference: string) => Promise<string>;
 
-export const R2_UPLOAD_REFERENCES = {
+const R2_UPLOAD_REFERENCES = {
   CLOUDFLARE_ACCOUNT_ID: "op://Agent secrets/Mistria R2 upload token/account id",
   R2_UPLOAD_TOKEN: "op://Agent secrets/Mistria R2 upload token/credential",
 } as const;
 
-export const readOpSecret = async (reference: string): Promise<string> => {
+const readOpSecret = async (reference: string): Promise<string> => {
   const { promise, reject, resolve } = Promise.withResolvers<string>();
   const child = spawn("op-agent", ["read", reference], {
     stdio: ["ignore", "pipe", "pipe"],
@@ -39,7 +39,7 @@ export const readOpSecret = async (reference: string): Promise<string> => {
   return promise;
 };
 
-export const loadOpSecrets = async (
+const loadOpSecrets = async (
   values: Readonly<Record<string, string>>,
   env: NodeJS.ProcessEnv = process.env,
   read: OpAgentRead = readOpSecret,
@@ -51,3 +51,6 @@ export const loadOpSecrets = async (
     }),
   );
 };
+
+export { loadOpSecrets, R2_UPLOAD_REFERENCES, readOpSecret };
+export type { OpAgentRead };

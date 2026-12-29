@@ -3,7 +3,7 @@ import confetti from "canvas-confetti";
 import { confettiColors } from "#lib/utils/palette.js";
 
 /** Fire a confetti burst for milestone completions (sections, categories). */
-export const celebrate = (): void => {
+const celebrate = (): void => {
   void confetti({
     colors: confettiColors([1, 2, 3, 4, 5]),
     decay: 0.9,
@@ -18,7 +18,7 @@ export const celebrate = (): void => {
 };
 
 /** Fire a bigger confetti burst for category-level completions. */
-export const celebrateCategory = (): void => {
+const celebrateCategory = (): void => {
   const defaults = {
     colors: confettiColors([1, 2, 3, 4, 6, 7]),
     decay: 0.92,
@@ -44,3 +44,5 @@ export const celebrateCategory = (): void => {
     startVelocity: 40,
   });
 };
+
+export { celebrate, celebrateCategory };

@@ -15,14 +15,14 @@ import { CUTSCENE_QUESTS } from "../overrides/game-facts.js";
 import { getCutsceneRecords, sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export interface CutsceneQuestEntry {
+interface CutsceneQuestEntry {
   phase: "available" | "completed";
   questId: QuestId;
 }
 
-export type CutsceneQuestMap = Record<string, CutsceneQuestEntry>;
+type CutsceneQuestMap = Record<string, CutsceneQuestEntry>;
 
-export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap => {
+const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap => {
   const map: CutsceneQuestMap = {};
 
   // Collect all known quest IDs (skip "default" placeholder entries)
@@ -203,7 +203,7 @@ const questToStartId = (
  * the scene, so the scene completes the quest only when the seal names its final stage; anything
  * else throws. Seals without a cutscene (the priestess quarters) are skipped.
  */
-export const extractSealCutsceneQuests = (fiddle: ParsedGameData): CutsceneQuestMap => {
+const extractSealCutsceneQuests = (fiddle: ParsedGameData): CutsceneQuestMap => {
   if (fiddle.seals === undefined) {
     return {};
   }
@@ -264,3 +264,6 @@ const questStageCounts = (fiddle: ParsedGameData): Map<string, number> => {
   }
   return counts;
 };
+
+export { buildCutsceneQuestMap, extractSealCutsceneQuests };
+export type { CutsceneQuestEntry, CutsceneQuestMap };

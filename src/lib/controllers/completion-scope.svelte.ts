@@ -14,7 +14,7 @@ const COMPLETION_SCOPE = Symbol("completion-scope");
 const SHARED_REVEALS = Symbol("shared-reveals");
 
 /** Everything partitions whole sections, using the same completion their headers display. */
-export const createCompletionScope = (
+const createCompletionScope = (
   completed: boolean,
 ): {
   hasContent: (fallback: boolean) => boolean;
@@ -31,14 +31,14 @@ export const createCompletionScope = (
  * Everything renders each category twice, so revealing a masked section has to reach both copies.
  * Otherwise a revealed section that's finished would hide in one copy & stay masked in the other.
  */
-export const createSharedReveals = (): void => {
+const createSharedReveals = (): void => {
   setContext(SHARED_REVEALS, new SvelteSet<string>());
 };
 
-export const getSharedReveals = (): SvelteSet<string> | undefined =>
+const getSharedReveals = (): SvelteSet<string> | undefined =>
   getContext<SvelteSet<string> | undefined>(SHARED_REVEALS);
 
-export const getCompletionScope = (): CompletionScope | undefined =>
+const getCompletionScope = (): CompletionScope | undefined =>
   getContext<CompletionScope | undefined>(COMPLETION_SCOPE);
 
 /**
@@ -46,7 +46,7 @@ export const getCompletionScope = (): CompletionScope | undefined =>
  * changes lists once a completed row has had time to leave. Both copies wait the same time, so it
  * never shows in both lists, and focus inside it moves to a trigger that's still on the page.
  */
-export const registerCompletionSection = (
+const registerCompletionSection = (
   complete: () => boolean,
   enabled: () => boolean = () => true,
 ): { readonly visible: boolean } => {
@@ -111,4 +111,12 @@ export const registerCompletionSection = (
       return visible;
     },
   };
+};
+
+export {
+  createCompletionScope,
+  createSharedReveals,
+  getCompletionScope,
+  getSharedReveals,
+  registerCompletionSection,
 };

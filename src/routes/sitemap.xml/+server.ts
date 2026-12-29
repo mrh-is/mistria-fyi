@@ -6,7 +6,7 @@ import type { RobotsDirective } from "#lib/data/page-metadata.js";
 import { localizeUrl } from "#lib/i18n/locale-path.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
-export const prerender = true;
+const prerender = true;
 
 /**
  * What the sitemap reads from each `+page.ts`. It doesn't run `load()`, which needs a real request
@@ -25,9 +25,7 @@ const pageModules: Partial<Record<string, () => Promise<PageModule>>> =
   import.meta.glob<PageModule>("/src/routes/**/+page.ts");
 
 /** Every rendered page's route path and `+page.ts` module, in glob order. */
-export const _pageEntries = (): Promise<
-  { modulePath: string; pageModule: PageModule; path: Path }[]
-> =>
+const _pageEntries = (): Promise<{ modulePath: string; pageModule: PageModule; path: Path }[]> =>
   Promise.all(
     Object.keys(pageComponents).map(async (componentPath) => {
       const modulePath = componentPath.replace(/\.svelte$/u, ".ts");
@@ -45,7 +43,7 @@ export const _pageEntries = (): Promise<
     }),
   );
 
-export const GET = async (): Promise<Response> => {
+const GET = async (): Promise<Response> => {
   const pageEntries = await _pageEntries();
   const urls = pageEntries
     .filter(({ pageModule }) => pageModule._robots === undefined)
@@ -97,3 +95,5 @@ const routePathForModule = (modulePath: string): Path => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the module path names a page in src/routes, which is what Path lists
   return routeSegments.join("/") as Path;
 };
+
+export { _pageEntries, GET, prerender };

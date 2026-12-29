@@ -27,7 +27,7 @@ const TOKEN_SCOPE = {
   repositories: ["mistria-fyi"],
 } as const;
 
-export interface GitHubAppCredentials {
+interface GitHubAppCredentials {
   /** The App ID (or client ID), used as the JWT issuer. */
   appId: string;
   installationId: string;
@@ -35,13 +35,13 @@ export interface GitHubAppCredentials {
   privateKeyPem: string;
 }
 
-export interface GitHubAppFailureDiagnostics {
+interface GitHubAppFailureDiagnostics {
   requestId: null | string;
   status: number;
 }
 
 /** A GitHub App authentication failure whose message & diagnostics are safe to log. */
-export class GitHubAppAuthError extends Error {
+class GitHubAppAuthError extends Error {
   readonly diagnostics: GitHubAppFailureDiagnostics | undefined;
 
   constructor(message: string, diagnostics?: GitHubAppFailureDiagnostics) {
@@ -125,7 +125,7 @@ const importPrivateKey = async (pem: string): Promise<CryptoKey> => {
 };
 
 /** Signs a GitHub App JWT (RS256) valid from a minute before `nowMs` for nine minutes. */
-export const createAppJwt = async (
+const createAppJwt = async (
   appId: string,
   privateKeyPem: string,
   nowMs: number,
@@ -170,7 +170,7 @@ const parseTokenResponse = (body: unknown): { expiresAt: number; token: string }
  * can hang if that request is torn down, so each caller without a fresh cached token runs its own
  * exchange. A failed exchange is never cached, so the next call retries.
  */
-export const createInstallationTokenProvider = (
+const createInstallationTokenProvider = (
   options: InstallationTokenProviderOptions = {},
 ): InstallationTokenProvider => {
   const now = options.now ?? Date.now;
@@ -233,4 +233,7 @@ export const createInstallationTokenProvider = (
 };
 
 /** The isolate-wide provider the feedback endpoint uses; tests reset it with `clear()`. */
-export const installationTokens = createInstallationTokenProvider();
+const installationTokens = createInstallationTokenProvider();
+
+export { createAppJwt, createInstallationTokenProvider, GitHubAppAuthError, installationTokens };
+export type { GitHubAppCredentials, GitHubAppFailureDiagnostics };

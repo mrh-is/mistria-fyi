@@ -16,14 +16,14 @@ import { uiMessageHelperGlob } from "./lib/wuchale-source-files.js";
  * and Tailwind fails with `CssSyntaxError: Invalid declaration` (#727). A failed load is never
  * cached, so the mismatch then recurs on every run until the cache is cleared.
  */
-export const skipsFsModuleCache = ({
+const skipsFsModuleCache = ({
   id,
   sourceCode,
 }: Pick<CacheKeyIdGeneratorContext, "id" | "sourceCode">): boolean =>
   id.endsWith(".svelte") && sourceCode.includes("<style");
 
 /** Keeps transforms that depend on plugin state out of Vitest's fs module cache. */
-export const svelteCssCachePlugin = (wuchaleSources: readonly string[]): Plugin => {
+const svelteCssCachePlugin = (wuchaleSources: readonly string[]): Plugin => {
   const catalogSources = new Set(wuchaleSources.map((file) => normalizePath(resolve(file))));
   const uiMessageHelpers = normalizePath(resolve(uiMessageHelperGlob));
   const appDirectory = `${normalizePath(resolve("src"))}/`;
@@ -42,3 +42,5 @@ export const svelteCssCachePlugin = (wuchaleSources: readonly string[]): Plugin 
     name: "mistria:svelte-css-cache",
   };
 };
+
+export { skipsFsModuleCache, svelteCssCachePlugin };

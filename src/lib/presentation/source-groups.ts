@@ -6,10 +6,10 @@ import type { UserProgressionState } from "#lib/engine/visibility.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
-export type SourceTypeGroup = "gifts" | "monsters" | "quests" | SourceFilterId;
+type SourceTypeGroup = "gifts" | "monsters" | "quests" | SourceFilterId;
 
 /** The first eight groups follow the agreed order of use; other acquisition types follow. */
-export const SOURCE_TYPE_ORDER: readonly SourceTypeGroup[] = [
+const SOURCE_TYPE_ORDER: readonly SourceTypeGroup[] = [
   "stores",
   "festivals",
   "gathering",
@@ -28,13 +28,13 @@ export const SOURCE_TYPE_ORDER: readonly SourceTypeGroup[] = [
   "progress",
 ];
 
-export interface SourceInstance {
+interface SourceInstance {
   group: SourceTypeGroup;
   id: string;
   source?: Source;
 }
 
-export interface SourceGroupRow {
+interface SourceGroupRow {
   completed: boolean;
   key: string;
   /** Can't be acted on yet, whatever "Show spoilers" reveals. */
@@ -45,7 +45,7 @@ export interface SourceGroupRow {
   visibility?: VisibilityCondition;
 }
 
-export interface SourceSection<Row extends SourceGroupRow> extends SourceInstance {
+interface SourceSection<Row extends SourceGroupRow> extends SourceInstance {
   completed: number;
   rows: { doable: boolean; entry: Row; sources: Source[] }[];
   spoilered: boolean;
@@ -57,7 +57,7 @@ export interface SourceSection<Row extends SourceGroupRow> extends SourceInstanc
  * Instances ignore stock facets, costs, & gates. A multi-location source is narrowed to one
  * location in each placement; facets of the same instance are reunited before checking availability.
  */
-export const sourceInstances = (source: Source): SourceInstance[] => {
+const sourceInstances = (source: Source): SourceInstance[] => {
   const instance = (
     id: string,
     group: SourceTypeGroup,
@@ -123,7 +123,7 @@ export const sourceInstances = (source: Source): SourceInstance[] => {
 };
 
 /** Project all placements before display filtering, so a hidden row cannot finish a source. */
-export const projectSourceGroups = <Row extends SourceGroupRow>(
+const projectSourceGroups = <Row extends SourceGroupRow>(
   entries: readonly Row[],
   ctx: DayContext,
   matchesSources: (sources: Source[]) => boolean = () => true,
@@ -188,3 +188,6 @@ export const projectSourceGroups = <Row extends SourceGroupRow>(
     ];
   });
 };
+
+export { projectSourceGroups, SOURCE_TYPE_ORDER, sourceInstances };
+export type { SourceGroupRow, SourceInstance, SourceSection, SourceTypeGroup };

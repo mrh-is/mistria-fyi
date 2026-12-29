@@ -22,7 +22,7 @@ import type {
 import { recordEntries } from "#lib/utils/record.js";
 
 /** One collectible on the animals page; `kind` says which progress set records it. */
-export type AnimalsRow = (
+type AnimalsRow = (
   | { animalId: AnimalId; cosmeticId: CosmeticId; kind: "cosmetic" }
   | { animalId: AnimalId; kind: "variant"; variantId: AnimalVariantId }
   | { id: MountAppearanceId; kind: "mountAppearance" }
@@ -32,13 +32,13 @@ export type AnimalsRow = (
 ) &
   ChecklistRow;
 
-export interface AnimalsProjection extends CategoryProjection {
+interface AnimalsProjection extends CategoryProjection {
   /** Variants, then animal cosmetics, mount appearances & perks, pet cosmetics, & pet skins. */
   rows: AnimalsRow[];
 }
 
 /** Every variant, cosmetic, appearance, Mistmare perk, & skin is one step. */
-export const projectAnimals = (
+const projectAnimals = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): AnimalsProjection => {
@@ -121,3 +121,6 @@ export const projectAnimals = (
   }
   return { rows, totals: countShelfRows(rows) };
 };
+
+export { projectAnimals };
+export type { AnimalsProjection, AnimalsRow };

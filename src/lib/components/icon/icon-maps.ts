@@ -58,9 +58,9 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { Season, Weather } from "#lib/types/tracker-data.js";
 import type { QuestState } from "#lib/types/user-progress.js";
 
-export type AppIcon = Icon;
+type AppIcon = Icon;
 
-export interface IconProps {
+interface IconProps {
   [key: string]: unknown;
   class?: string;
   color?: string;
@@ -70,7 +70,7 @@ export interface IconProps {
 
 // ── Source ──────────────────────────────────────────────────────────────────
 
-export const SOURCE_ICON: Record<Source["type"], Icon> = {
+const SOURCE_ICON: Record<Source["type"], Icon> = {
   // Types from item/cosmetic acquisition sources only
   animal_product: IconEgg,
   artifact_dig: IconShovel,
@@ -127,7 +127,7 @@ export const SOURCE_ICON: Record<Source["type"], Icon> = {
   wishing_well: IconCoins,
 };
 
-export const SOURCE_FILTER_ICON: Record<SourceFilterId, Icon> = {
+const SOURCE_FILTER_ICON: Record<SourceFilterId, Icon> = {
   chests: IconArchive,
   crafting: IconToolsKitchen2,
   dating: IconHeart,
@@ -145,7 +145,7 @@ export const SOURCE_FILTER_ICON: Record<SourceFilterId, Icon> = {
 
 // ── Season ──────────────────────────────────────────────────────────────────
 
-export const SEASON_ICON: Record<Season, Icon> = {
+const SEASON_ICON: Record<Season, Icon> = {
   fall: IconLeaf,
   spring: IconFlower,
   summer: IconSun,
@@ -154,7 +154,7 @@ export const SEASON_ICON: Record<Season, Icon> = {
 
 // ── Weather ─────────────────────────────────────────────────────────────────
 
-export const restrictionWeatherIcon = (weather: Weather, seasons: Season[]): Icon => {
+const restrictionWeatherIcon = (weather: Weather, seasons: Season[]): Icon => {
   if (weather === "calm") {
     return IconSunLow;
   }
@@ -170,7 +170,7 @@ export const restrictionWeatherIcon = (weather: Weather, seasons: Season[]): Ico
   return IconCloudRain;
 };
 
-export const weatherIcon = (weather: Weather, season: Season): Icon => {
+const weatherIcon = (weather: Weather, season: Season): Icon => {
   if (weather === "calm") {
     return IconSunLow;
   }
@@ -188,7 +188,7 @@ export const weatherIcon = (weather: Weather, season: Season): Icon => {
 
 // ── Category ────────────────────────────────────────────────────────────────
 
-export const CATEGORY_ICON: Record<"all" | "complete" | CategoryKey, Icon> = {
+const CATEGORY_ICON: Record<"all" | "complete" | CategoryKey, Icon> = {
   all: IconNotebook,
   almanac: IconBook2,
   animals: IconPaw,
@@ -205,7 +205,7 @@ export const CATEGORY_ICON: Record<"all" | "complete" | CategoryKey, Icon> = {
 
 // ── Completion ──────────────────────────────────────────────────────────────
 
-export const COMPLETION_ICON: Record<QuestState, Icon> = {
+const COMPLETION_ICON: Record<QuestState, Icon> = {
   completed: IconCircleCheck,
   none: IconCircleDashed,
   obtained: IconCircle,
@@ -213,16 +213,16 @@ export const COMPLETION_ICON: Record<QuestState, Icon> = {
 
 // ── Restriction ─────────────────────────────────────────────────────────────
 
-export const RESTRICTION_ICON = {
+const RESTRICTION_ICON = {
   clock: IconClock,
   lock: IconLock,
 } as const satisfies Record<string, Icon>;
 
 // ── ProgressMark ────────────────────────────────────────────────────────────
 
-export type ProgressMarkType = "relationship_dateable" | "relationship_platonic" | "town_rank";
+type ProgressMarkType = "relationship_dateable" | "relationship_platonic" | "town_rank";
 
-export const PROGRESS_MARK_ICON: Record<ProgressMarkType, Icon> = {
+const PROGRESS_MARK_ICON: Record<ProgressMarkType, Icon> = {
   relationship_dateable: IconHeart,
   relationship_platonic: IconOctagon,
   town_rank: IconStar,
@@ -230,9 +230,23 @@ export const PROGRESS_MARK_ICON: Record<ProgressMarkType, Icon> = {
 
 // ── UI ──────────────────────────────────────────────────────────────────────
 
-export type UIIconType = "disclosure" | "dismiss";
+type UIIconType = "disclosure" | "dismiss";
 
-export const UI_ICON: Record<UIIconType, Icon> = {
+const UI_ICON: Record<UIIconType, Icon> = {
   disclosure: IconChevronRight,
   dismiss: IconX,
 };
+
+export {
+  CATEGORY_ICON,
+  COMPLETION_ICON,
+  PROGRESS_MARK_ICON,
+  RESTRICTION_ICON,
+  restrictionWeatherIcon,
+  SEASON_ICON,
+  SOURCE_FILTER_ICON,
+  SOURCE_ICON,
+  UI_ICON,
+  weatherIcon,
+};
+export type { AppIcon, IconProps, ProgressMarkType, UIIconType };

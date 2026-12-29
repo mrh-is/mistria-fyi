@@ -9,7 +9,7 @@ import type {
 import { compareStrings } from "../ordering.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
 
-export interface SourceProvenance {
+interface SourceProvenance {
   fieldPath: string;
   sourcePath: string;
 }
@@ -25,7 +25,7 @@ interface TargetIds {
   recipes: RecipeId;
 }
 
-export class SourceAccumulator<Namespace extends keyof TargetIds> {
+class SourceAccumulator<Namespace extends keyof TargetIds> {
   readonly #sourcesByTarget = new Map<TargetIds[Namespace], Map<string, Source>>();
 
   readonly #targetNamespace: Namespace;
@@ -91,7 +91,7 @@ const sortedSources = (sources: Map<string, Source> | undefined): Source[] => {
     );
 };
 
-export const canonicalSourceJson = (source: Source): string =>
+const canonicalSourceJson = (source: Source): string =>
   // A source's gate is part of its identity. Distinct gates represent distinct acquisition
   // alternatives; dropping one would make the result depend on collector order.
   stableJson(source);
@@ -102,7 +102,7 @@ const legacySourceSortJson = (source: Source): string => {
   return stableJson(stockGate ? { ...publicSource, visibility: stockGate } : publicSource);
 };
 
-export const getSourceProvenance = (
+const getSourceProvenance = (
   source: object,
   validationFieldPath: string,
 ): SourceProvenance | undefined => {
@@ -132,3 +132,6 @@ const stableJson = (value: unknown): string => {
   }
   return value === undefined ? "null" : JSON.stringify(value);
 };
+
+export { canonicalSourceJson, getSourceProvenance, SourceAccumulator };
+export type { SourceProvenance };

@@ -11,7 +11,7 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { matchKey, matchesTerms } from "#lib/utils/name-match.js";
 
-export interface SearchResult {
+interface SearchResult {
   available: boolean;
   category: SearchCategoryKey;
   completed: boolean;
@@ -30,7 +30,7 @@ export interface SearchResult {
  * query, so an English query still finds an entity while browsing another locale; `result` builds
  * the displayed row only for a match.
  */
-export interface SearchCandidate {
+interface SearchCandidate {
   englishName: string;
   localizedName: string;
   /** Further names matched the same way, such as the other members of a merged almanac row. */
@@ -48,13 +48,13 @@ export interface SearchCandidate {
  * What a search provider reads: its category's projection in `projectionContext`, with spoilers
  * flagged from `progressionState`, named in `locale`.
  */
-export interface SearchContext {
+interface SearchContext {
   locale: LocaleCode;
   progressionState: UserProgressionState;
   projectionContext: ProgressContext;
 }
 
-export const searchAllCategories = (
+const searchAllCategories = (
   query: string,
   completed: DeepReadonly<ProgressState>,
   worldState: WorldDay,
@@ -143,3 +143,6 @@ const rankResults = (
     })
     .map(({ result }) => result);
 };
+
+export { searchAllCategories };
+export type { SearchCandidate, SearchContext, SearchResult };

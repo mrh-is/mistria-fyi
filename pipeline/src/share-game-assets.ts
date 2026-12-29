@@ -33,9 +33,9 @@ import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
 
 /** The gaming PC's Google Drive for desktop folder that every development machine reads. */
-export const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
+const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
 
-export interface ShareDefaults {
+interface ShareDefaults {
   archivePath: string | undefined;
   driveDir: string;
   savesDir: string | undefined;
@@ -45,7 +45,7 @@ export interface ShareDefaults {
  * Where the installed game, its saves, & the shared Drive folder live by default. A Mac shares into
  * `pipeline/input`, which development Macs link to the synced Drive folder.
  */
-export const defaultShareLocations = (
+const defaultShareLocations = (
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
   home = homedir(),
@@ -74,7 +74,7 @@ export const defaultShareLocations = (
  * The archive subtrees worth sharing: the pipeline reads `fiddle/` & `localization/`; the rest are
  * small and useful for research. Animations, audio, and other bulk trees stay in the archive.
  */
-export const SHARED_ARCHIVE_PREFIXES = [
+const SHARED_ARCHIVE_PREFIXES = [
   "data_files/",
   "etc/",
   "fiddle/",
@@ -83,7 +83,7 @@ export const SHARED_ARCHIVE_PREFIXES = [
   "tiled/",
 ] as const;
 
-export interface ShareOptions {
+interface ShareOptions {
   archivePath: string;
   driveDir: string;
   dryRun: boolean;
@@ -97,7 +97,7 @@ export interface ShareOptions {
  * The game version that last wrote a `.sav` file, from its `info` entry, or `undefined` when the save
  * has none. `sourcePath` names the file in an error.
  */
-export const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string | undefined => {
+const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string | undefined => {
   const data = Buffer.from(inflateSync(sav));
   let offset = 0;
   const readLength = () => {
@@ -131,7 +131,7 @@ export const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string
   return undefined;
 };
 
-export const shareGameAssets = async (options: ShareOptions): Promise<void> => {
+const shareGameAssets = async (options: ShareOptions): Promise<void> => {
   const { driveDir, log } = options;
   if (!existsSync(driveDir)) {
     throw new Error(
@@ -292,3 +292,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
+
+export {
+  DEFAULT_WINDOWS_DRIVE_DIR,
+  defaultShareLocations,
+  readSaveGameVersion,
+  SHARED_ARCHIVE_PREFIXES,
+  shareGameAssets,
+};
+export type { ShareDefaults, ShareOptions };
