@@ -52,6 +52,7 @@ const storedProgress = (): string =>
 beforeEach(() => {
   pageStub.reset();
   pageStub.navigate(`/en/sync#${SWITCH_KEY}`);
+  pageStub.state = { from: "setup" };
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   navigation.goto.mockReset();
   mocks.retryPendingRetires.mockReset();
@@ -86,7 +87,7 @@ describe("switching to a code without a save", () => {
     expect(navigation.goto).toHaveBeenNthCalledWith(1, "/en/sync", {
       replace: true,
       shallow: true,
-      state: pageStub.state,
+      state: { from: "setup" },
     });
 
     await fireEvent.click(screen.getByRole("button", { name: "Switch it" }));

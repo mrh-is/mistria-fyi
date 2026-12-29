@@ -39,6 +39,19 @@ describe("<RouteMain>", () => {
     expect(main().classList).not.toContain("motion-safe:fade-in");
   });
 
+  it("keeps the current page at full opacity during a shallow navigation", async () => {
+    pageStub.navigate("/en/sync#code");
+    render(RouteMain, { children });
+    for (const handler of navigation.handlers) {
+      handler({ shallow: true } as OnNavigate);
+    }
+    pageStub.navigate("/en/sync");
+    await tick();
+
+    expect(navigation.handlers).toHaveLength(1);
+    expect(main().classList).not.toContain("motion-safe:fade-in");
+  });
+
   it("fades in the page a client-side navigation lands on", async () => {
     render(RouteMain, { children });
     for (const handler of navigation.handlers) {
