@@ -15,6 +15,7 @@ import {
 import type { FollowKey, MailboxSubscriber, ReadResult } from "#lib/sync/follow.js";
 import type { Receiver, ReceiverOptions, ReceiverStatus, SyncTell } from "#lib/sync/receiver.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
+import { readStored } from "#lib/test-utils/read-stored.js";
 import { buildSavBytes } from "#lib/test-utils/sav.js";
 
 const PROGRESS_KEY = "mistria-fyi:progress";
@@ -225,6 +226,12 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
 
 const open: Receiver[] = [];
 
+const hydrateUserState = async () => {
+  const { userState } = await import("#lib/stores/user-state.svelte.js");
+  userState.loadFromStorage();
+  return userState;
+};
+
 const load = async (
   initial: string,
   relay: ReturnType<typeof fakeRelay>,
@@ -233,8 +240,7 @@ const load = async (
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: canonical(initial) }));
   const locks = options.locks?.() ?? queuedLocks();
   vi.stubGlobal("navigator", { locks });
-  const { userState } = await import("#lib/stores/user-state.svelte.js");
-  userState.loadFromStorage();
+  const userState = await hydrateUserState();
   const { createReceiver } = await import("#lib/sync/receiver.js");
   const statuses: ReceiverStatus[] = [];
   const tells: SyncTell[] = [];
@@ -260,6 +266,8 @@ const load = async (
   return { locks, make, receiver, statuses, tells, userState };
 };
 
+type TestStore = Awaited<ReturnType<typeof load>>["userState"];
+
 const stored = (): {
   lastImport: { farmName: null | string } | null;
   local: Local;
@@ -279,6 +287,9 @@ const appliedChanges = () => {
 };
 
 const NOTHING_APPLIED = { freshness: undefined, receipt: undefined, season: "spring" };
+
+const originalRead = (relay: ReturnType<typeof fakeRelay>) =>
+  relay.read.getMockImplementation() ?? (() => Promise.resolve({ kind: "empty" } as const));
 
 const countWrites = (): { count: () => number } => {
   const storage = localStorage;
@@ -302,6 +313,40 @@ const questionId = (status: ReceiverStatus): string => {
   }
   return status.questions[0].id;
 };
+
+const startAndWait = async (receiver: Receiver, kind: ReceiverStatus["kind"]) => {
+  receiver.start();
+  await untilKind(receiver, kind);
+};
+
+const refreshFromRelay = async (
+  receiver: Receiver,
+  relay: ReturnType<typeof fakeRelay>,
+  step: { result: ReadResult; status: ReceiverStatus["kind"] },
+) => {
+  relay.set(step.result);
+  receiver.refresh();
+  await untilKind(receiver, step.status);
+};
+
+const isAskingOrCurrent = (status: ReceiverStatus) =>
+  status.kind === "asking" || status.kind === "up-to-date";
+
+const startAndConfirmFarm = async (receiver: Receiver) => {
+  receiver.start();
+  await untilStatus(receiver, isAskingOrCurrent);
+  if (receiver.status.kind === "asking") {
+    await receiver.answer(questionId(receiver.status), "new-farm");
+  }
+};
+
+const rewriteOnAnotherTab = () => {
+  const current = localStorage.getItem(PROGRESS_KEY);
+  localStorage.setItem(PROGRESS_KEY, `${current ?? ""} `);
+};
+
+const answerIfQueued = (receiver: Receiver, asked: string, queued: boolean) =>
+  queued ? receiver.answer(asked, "keep") : Promise.resolve();
 
 const setUp = () => {
   vi.useRealTimers();
@@ -340,19 +385,51 @@ const OUTGOING_IMPORT = {
   playerName: "Priya",
 };
 
-describe("one tab leads", () => {
+const diagnosticDeadline = () => {
+  const late = Promise.withResolvers<string>();
+  const timer = setTimeout(() => {
+    late.resolve("timed-out");
+  }, 500);
+  return { late, timer };
+};
+
+const stallDiagnostics = () => {
+  const recorded = Promise.withResolvers<void>();
+  const diagnostics = vi.spyOn(syncDiagnostics, "record").mockReturnValue(recorded.promise);
+  return { diagnostics, recorded };
+};
+
+const readAppliedDiagnostic = async () => {
+  await vi.waitFor(() => {
+    expect(
+      syncDiagnostics
+        .snapshot("build-137", "following")
+        .events.some((event) => event.outcome === "applied"),
+    ).toBe(true);
+  });
+  const log = syncDiagnostics.snapshot("build-137", "following");
+  const applied = log.events.findLast((event) => event.outcome === "applied");
+  return { applied, log };
+};
+
+const expectPrivateDetailsRedacted = async (log: ReturnType<typeof syncDiagnostics.snapshot>) => {
+  const payload = JSON.stringify(log);
+  for (const secret of ["Rosewood", "Pat", "1315159680", KEY, await mailboxIdFor(KEY)]) {
+    expect(payload).not.toContain(secret);
+  }
+
+  expect(payload).not.toContain('"playtime":');
+};
+
+describe("receiver diagnostics & redaction", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
   it("does not wait for diagnostic hashing to finish before reporting an applied save", async () => {
-    const recorded = Promise.withResolvers<void>();
-    const diagnostics = vi.spyOn(syncDiagnostics, "record").mockReturnValue(recorded.promise);
+    const { recorded, diagnostics } = stallDiagnostics();
     const { receiver } = await load(blob({ syncLane: { kind: "computer" } }), fakeRelay());
-    const late = Promise.withResolvers<string>();
-    const timer = setTimeout(() => {
-      late.resolve("timed-out");
-    }, 500);
+    const { late, timer } = diagnosticDeadline();
     try {
       const result = await Promise.race([receiver.applyLocalSave(saveFile(SEASON)), late.promise]);
 
@@ -368,33 +445,13 @@ describe("one tab leads", () => {
   it("records received saves from the real apply path without names or relay credentials", async () => {
     const relay = fakeRelay(await envelope(1, saveBytes(SEASON, 137)));
     const { receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilStatus(
-      receiver,
-      (status) => status.kind === "asking" || status.kind === "up-to-date",
-    );
-    if (receiver.status.kind === "asking") {
-      await receiver.answer(questionId(receiver.status), "new-farm");
-    }
-    await vi.waitFor(() => {
-      expect(
-        syncDiagnostics
-          .snapshot("build-137", "following")
-          .events.some((event) => event.outcome === "applied"),
-      ).toBe(true);
-    });
-    const log = syncDiagnostics.snapshot("build-137", "following");
-    const applied = log.events.findLast((event) => event.outcome === "applied");
+    await startAndConfirmFarm(receiver);
+    const { log, applied } = await readAppliedDiagnostic();
 
     expect(applied).toMatchObject({ gameVersion: "1.2.3" });
     expect(applied?.farmHash).toMatch(/^[a-f0-9]{64}$/u);
 
-    const payload = JSON.stringify(log);
-    for (const secret of ["Rosewood", "Pat", "1315159680", KEY, await mailboxIdFor(KEY)]) {
-      expect(payload).not.toContain(secret);
-    }
-
-    expect(payload).not.toContain('"playtime":');
+    await expectPrivateDetailsRedacted(log);
   });
 
   it("redacts a follower's names & credentials from unknown IDs", async () => {
@@ -420,14 +477,7 @@ describe("one tab leads", () => {
       blob({ syncLane: FOLLOWING }, { lastImport: OUTGOING_IMPORT }),
       relay,
     );
-    receiver.start();
-    await untilStatus(
-      receiver,
-      (status) => status.kind === "asking" || status.kind === "up-to-date",
-    );
-    if (receiver.status.kind === "asking") {
-      await receiver.answer(questionId(receiver.status), "new-farm");
-    }
+    await startAndConfirmFarm(receiver);
 
     await expect(publishedIdsBeside("kept_id")).resolves.toStrictEqual(["kept_id", "[redacted]"]);
   });
@@ -463,28 +513,49 @@ describe("one tab leads", () => {
       "[redacted]",
     ]);
   });
+});
+
+const startWaitingTab = async (
+  make: Awaited<ReturnType<typeof load>>["make"],
+  relay: ReturnType<typeof fakeRelay>,
+) => {
+  const second = make();
+  second.start();
+  second.update();
+  await settle();
+
+  expect(relay.read).toHaveBeenCalledTimes(1);
+  expect(relay.subscribe).toHaveBeenCalledTimes(1);
+
+  return second;
+};
+
+const handOffReceiver = async (
+  receiver: Receiver,
+  second: Receiver,
+  relay: ReturnType<typeof fakeRelay>,
+) => {
+  receiver.stop();
+  await vi.waitFor(() => {
+    expect(relay.read).toHaveBeenCalledTimes(2);
+  });
+  await untilKind(second, "waiting");
+};
+
+describe("receiver leadership", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("only the lock's holder reads, & a queued tab takes over when it goes", async () => {
     const relay = fakeRelay({ kind: "empty" });
     const { make, receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "waiting");
+    await startAndWait(receiver, "waiting");
 
     expect(relay.read).toHaveBeenCalledTimes(1);
 
-    const second = make();
-    second.start();
-    second.update();
-    await settle();
-
-    expect(relay.read).toHaveBeenCalledTimes(1);
-    expect(relay.subscribe).toHaveBeenCalledTimes(1);
-
-    receiver.stop();
-    await vi.waitFor(() => {
-      expect(relay.read).toHaveBeenCalledTimes(2);
-    });
-    await untilKind(second, "waiting");
+    const second = await startWaitingTab(make, relay);
+    await handOffReceiver(receiver, second, relay);
 
     expect(second.status.kind).toBe("waiting");
   });
@@ -515,7 +586,30 @@ describe("one tab leads", () => {
   });
 });
 
-describe("applying", () => {
+const expectLiveSaveAndReceipt = (userState: TestStore) => {
+  expect(userState.syncReceipt?.counter).toBe(4);
+  expect(userState.state.progress.reachedSeason).toBe("summer");
+  expect(userState.state.lastImport?.farmName).toBe("Rosewood");
+};
+
+const expectStoredSaveAndReceipt = async () => {
+  const { local, progress, worldState } = stored();
+
+  expect(progress.reachedSeason).toBe("summer");
+  expect(worldState).toStrictEqual({ day: 14, season: "summer", weather: "calm" });
+  expect(local.syncReceipt).toStrictEqual({
+    counter: 4,
+    hash: expect.stringMatching(/^[\w-]{43}$/u) as string,
+    mailboxId: await mailboxIdFor(KEY),
+  });
+  expect(local.syncFreshness).toStrictEqual({
+    gameDate: { day: 14, season: "summer", year: 1 },
+    gaps: [],
+    modified: 1004,
+  });
+};
+
+describe("applied saves & receipts", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
@@ -524,29 +618,13 @@ describe("applying", () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON + 13 * GAME_DAY)));
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
     const writes = countWrites();
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(writes.count()).toBe(1);
     expect(receiver.status.kind).toBe("up-to-date");
 
-    const { local, progress, worldState } = stored();
-
-    expect(progress.reachedSeason).toBe("summer");
-    expect(worldState).toStrictEqual({ day: 14, season: "summer", weather: "calm" });
-    expect(local.syncReceipt).toStrictEqual({
-      counter: 4,
-      hash: expect.stringMatching(/^[\w-]{43}$/u) as string,
-      mailboxId: await mailboxIdFor(KEY),
-    });
-    expect(local.syncFreshness).toStrictEqual({
-      gameDate: { day: 14, season: "summer", year: 1 },
-      gaps: [],
-      modified: 1004,
-    });
-    expect(userState.syncReceipt?.counter).toBe(4);
-    expect(userState.state.progress.reachedSeason).toBe("summer");
-    expect(userState.state.lastImport?.farmName).toBe("Rosewood");
+    await expectStoredSaveAndReceipt();
+    expectLiveSaveAndReceipt(userState);
 
     // A later auto-save finds nothing left to write.
     await delay(350);
@@ -557,8 +635,7 @@ describe("applying", () => {
   it("keeps a backup out of the receipt: a backup never carries it", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(userState.exportBackup()).not.toContain("syncReceipt");
     expect(userState.exportBackup()).not.toContain("syncFreshness");
@@ -568,8 +645,7 @@ describe("applying", () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     // The envelope arrived last time, but the write never landed: no receipt.
     const { receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
   });
@@ -581,8 +657,7 @@ describe("applying", () => {
     const before = blob({ syncLane: FOLLOWING, syncReceipt: receipt });
     const { receiver } = await load(before, relay);
     const writes = countWrites();
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(writes.count()).toBe(0);
     expect(receiver.status.kind).toBe("up-to-date");
@@ -593,8 +668,7 @@ describe("applying", () => {
     const receipt = { counter: 4, hash: "h".repeat(43), mailboxId };
     const relay = fakeRelay(await envelope(3, saveBytes(SEASON)));
     const { receiver } = await load(blob({ syncLane: FOLLOWING, syncReceipt: receipt }), relay);
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(stored().local.syncReceipt).toStrictEqual(receipt);
 
@@ -608,20 +682,38 @@ describe("applying", () => {
     const receipt = { counter: 40, hash: "h".repeat(43), mailboxId: "A".repeat(22) };
     const relay = fakeRelay(await envelope(1, saveBytes(SEASON)));
     const { receiver } = await load(blob({ syncLane: FOLLOWING, syncReceipt: receipt }), relay);
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(stored().local.syncReceipt).toMatchObject({
       counter: 1,
       mailboxId: await mailboxIdFor(KEY),
     });
   });
+});
+
+const resetAndWaitForReapply = async (
+  receiver: Receiver,
+  statuses: ReceiverStatus[],
+  userState: TestStore,
+) => {
+  receiver.update();
+  const statusCount = statuses.length;
+  userState.resetProgress();
+  receiver.update();
+  await vi.waitFor(() => {
+    expect(statuses.slice(statusCount)).toContainEqual({ kind: "up-to-date" });
+  });
+};
+
+describe("applying after a lane change or reset", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("moves to the new mailbox when the followed code changes", async () => {
     const relay = fakeRelay({ kind: "empty" });
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "waiting");
+    await startAndWait(receiver, "waiting");
     relay.set(await envelope(1, saveBytes(SEASON), { key: OTHER_KEY }));
     await userState.switchFollowKey(OTHER_KEY);
     receiver.update();
@@ -637,15 +729,8 @@ describe("applying", () => {
   it("applies the latest save again after a reset removes the receipt", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, statuses, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
-    receiver.update();
-    const statusCount = statuses.length;
-    userState.resetProgress();
-    receiver.update();
-    await vi.waitFor(() => {
-      expect(statuses.slice(statusCount)).toContainEqual({ kind: "up-to-date" });
-    });
+    await startAndWait(receiver, "up-to-date");
+    await resetAndWaitForReapply(receiver, statuses, userState);
 
     expect(userState.syncLane).toStrictEqual(FOLLOWING);
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
@@ -655,12 +740,12 @@ describe("applying", () => {
   it("refuses a save for a lane that stopped while it was read", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
-    const read = relay.read.getMockImplementation();
+    const read = originalRead(relay);
     let queuedBarrier: ReturnType<Receiver["applyLocalSave"]> | undefined;
     relay.read.mockImplementationOnce(async () => {
       await userState.stopSyncing();
       queuedBarrier = receiver.applyLocalSave(saveFile(SEASON));
-      return read?.() ?? { kind: "empty" };
+      return read();
     });
     receiver.start();
     await vi.waitFor(() => {
@@ -668,11 +753,68 @@ describe("applying", () => {
     });
 
     await expect(queuedBarrier).resolves.toBe("stale");
-    expect(userState.syncLane).toBeUndefined();
-    expect(userState.syncReceipt).toBeUndefined();
+    expect({
+      syncLane: userState.syncLane,
+      syncReceipt: userState.syncReceipt,
+    }).toStrictEqual({
+      syncLane: undefined,
+      syncReceipt: undefined,
+    });
     expect(localStorage.getItem(PROGRESS_KEY)).not.toContain("syncReceipt");
   });
 });
+
+const pushWhileNewerProgressIsStored = async (
+  relay: ReturnType<typeof fakeRelay>,
+  userState: TestStore,
+) => {
+  const newer = blob({ syncLane: FOLLOWING }, { version: 99 });
+  localStorage.setItem(PROGRESS_KEY, newer);
+  relay.sockets[0].onpush(await envelope(4, saveBytes(SEASON)));
+  await vi.waitFor(() => {
+    expect(userState.syncBlocked).toBe(true);
+  });
+  return newer;
+};
+
+const resumeAfterNewerProgressIsCleared = async (
+  relay: ReturnType<typeof fakeRelay>,
+  receiver: Receiver,
+  userState: TestStore,
+) => {
+  // The newer data is gone, so the store resumes & the receiver listens again.
+  relay.set(await envelope(5, saveBytes(SEASON)));
+  localStorage.setItem(PROGRESS_KEY, canonical(blob({ syncLane: FOLLOWING })));
+  userState.loadFromStorage();
+  receiver.update();
+  await untilKind(receiver, "up-to-date");
+};
+
+const startWithNewerProgress = async () => {
+  const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
+  const newer = blob({ syncLane: FOLLOWING }, { version: 99 });
+  const { receiver, userState } = await load(newer, relay);
+  const writes = countWrites();
+  receiver.start();
+  await settle();
+  return { newer, receiver, relay, userState, writes };
+};
+
+const expectReceiverBlocksNewerProgress = (
+  receiver: Receiver,
+  relay: ReturnType<typeof fakeRelay>,
+  snapshot: { newer: string; userState: TestStore },
+) => {
+  const { newer, userState } = snapshot;
+
+  expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
+  expect(userState.syncBlocked).toBe(true);
+
+  receiver.update();
+
+  expect(receiver.status.kind).toBe("blocked");
+  expect(relay.sockets).toHaveLength(0);
+};
 
 describe("a store it must not touch", () => {
   beforeEach(setUp);
@@ -680,20 +822,17 @@ describe("a store it must not touch", () => {
   afterEach(tearDown);
 
   it("never applies after loading a newer build's data, & leaves the blob alone", async () => {
-    const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
-    const newer = blob({ syncLane: FOLLOWING }, { version: 99 });
-    const { receiver, userState } = await load(newer, relay);
-    const writes = countWrites();
-    receiver.start();
-    await settle();
+    const { newer, receiver, relay, userState, writes } = await startWithNewerProgress();
 
     expect(relay.read).not.toHaveBeenCalled();
     expect(writes.count()).toBe(0);
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
-    expect(userState.syncBlocked).toBe(true);
     // Its lane is in a blob this build can't read, so the persistence warning speaks for it.
-    expect(userState.syncLane).toBeUndefined();
-    expect(receiver.status.kind).toBe("idle");
+    expect({
+      blocked: userState.syncBlocked,
+      lane: userState.syncLane,
+      status: receiver.status.kind,
+    }).toStrictEqual({ blocked: true, lane: undefined, status: "idle" });
   });
 
   it("never applies after loading quarantined data, & never takes import's way out", async () => {
@@ -712,8 +851,7 @@ describe("a store it must not touch", () => {
   it("refuses when another tab left unreadable data since this one last read", async () => {
     const relay = fakeRelay();
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "waiting");
+    await startAndWait(receiver, "waiting");
     localStorage.setItem(PROGRESS_KEY, "{not json");
     relay.sockets[0].onpush(await envelope(4, saveBytes(SEASON)));
     await untilKind(receiver, "blocked");
@@ -727,34 +865,23 @@ describe("a store it must not touch", () => {
   it("stops at the newer-data state a newer tab wrote, & resumes when it clears", async () => {
     const relay = fakeRelay();
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "waiting");
-    const newer = blob({ syncLane: FOLLOWING }, { version: 99 });
-    localStorage.setItem(PROGRESS_KEY, newer);
-    relay.sockets[0].onpush(await envelope(4, saveBytes(SEASON)));
-    await vi.waitFor(() => {
-      expect(userState.syncBlocked).toBe(true);
-    });
-
-    expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
-    expect(userState.syncBlocked).toBe(true);
-
-    receiver.update();
-
-    expect(receiver.status.kind).toBe("blocked");
-    expect(relay.sockets).toHaveLength(0);
-
-    // The newer data is gone, so the store resumes & the receiver listens again.
-    relay.set(await envelope(5, saveBytes(SEASON)));
-    localStorage.setItem(PROGRESS_KEY, canonical(blob({ syncLane: FOLLOWING })));
-    userState.loadFromStorage();
-    receiver.update();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "waiting");
+    const newer = await pushWhileNewerProgressIsStored(relay, userState);
+    expectReceiverBlocksNewerProgress(receiver, relay, { newer, userState });
+    await resumeAfterNewerProgressIsCleared(relay, receiver, userState);
 
     expect(receiver.status.kind).toBe("up-to-date");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 5 });
   });
 });
+
+const closeSocketAndAdvanceToBeforeRetry = async (relay: ReturnType<typeof fakeRelay>) => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const [socket] = relay.sockets;
+  relay.sockets.splice(0, 1);
+  socket.onclose();
+  await vi.advanceTimersByTimeAsync(4000);
+};
 
 describe("a save it can't use", () => {
   beforeEach(setUp);
@@ -771,8 +898,7 @@ describe("a save it can't use", () => {
     async ({ kind, version }) => {
       const relay = fakeRelay(await envelope(4, saveBytes(SEASON), { version }));
       const { receiver } = await load(before, relay);
-      receiver.start();
-      await untilKind(receiver, kind);
+      await startAndWait(receiver, kind);
 
       expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
     },
@@ -782,8 +908,7 @@ describe("a save it can't use", () => {
     const garbage = Uint8Array.from([1, 2, 3, 4]);
     const relay = fakeRelay(await envelope(4, garbage));
     const { receiver } = await load(before, relay);
-    receiver.start();
-    await untilKind(receiver, "unreadable");
+    await startAndWait(receiver, "unreadable");
 
     expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
 
@@ -795,8 +920,7 @@ describe("a save it can't use", () => {
     const good = await envelope(4, saveBytes(SEASON));
     const relay = fakeRelay({ ...good, counter: 5 });
     const { receiver } = await load(before, relay);
-    receiver.start();
-    await untilKind(receiver, "unreadable");
+    await startAndWait(receiver, "unreadable");
 
     expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
@@ -804,8 +928,7 @@ describe("a save it can't use", () => {
   it("reports a retired code & stops listening", async () => {
     const relay = fakeRelay({ kind: "empty" });
     const { receiver } = await load(before, relay);
-    receiver.start();
-    await untilKind(receiver, "waiting");
+    await startAndWait(receiver, "waiting");
     relay.sockets[0].onpush({ kind: "retired" });
     await untilKind(receiver, "retired");
 
@@ -817,8 +940,7 @@ describe("a save it can't use", () => {
   it("treats a mailbox that's gone like a retired code", async () => {
     const relay = fakeRelay({ kind: "absent" });
     const { receiver } = await load(before, relay);
-    receiver.start();
-    await untilKind(receiver, "retired");
+    await startAndWait(receiver, "retired");
 
     expect(relay.sockets).toHaveLength(0);
 
@@ -828,8 +950,7 @@ describe("a save it can't use", () => {
   it.each(["paused", "unreachable"] as const)("reports %s & changes nothing", async (kind) => {
     const relay = fakeRelay({ kind });
     const { receiver } = await load(before, relay);
-    receiver.start();
-    await untilKind(receiver, kind);
+    await startAndWait(receiver, kind);
 
     expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
@@ -841,11 +962,7 @@ describe("a save it can't use", () => {
     await vi.waitFor(() => {
       expect(relay.read).toHaveBeenCalledTimes(1);
     });
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const [socket] = relay.sockets;
-    relay.sockets.splice(0, 1);
-    socket.onclose();
-    await vi.advanceTimersByTimeAsync(4000);
+    await closeSocketAndAdvanceToBeforeRetry(relay);
 
     expect(relay.read).toHaveBeenCalledTimes(1);
 
@@ -856,39 +973,42 @@ describe("a save it can't use", () => {
   });
 });
 
-describe("questions", () => {
+const LAST_IMPORT = {
+  farmName: "Rosewood",
+  identity: { creationVersion: null, saveNumber: "1315159680" },
+  importedAt: 1,
+  playerName: "Pat",
+};
+
+const SUMMER_BLOB = blob(
+  { syncLane: FOLLOWING },
+  {
+    lastImport: LAST_IMPORT,
+    progress: {
+      lastSavePlaytime: 50,
+      provenance: { reachedSeason: { playtime: 50, source: "save" } },
+      reachedSeason: "fall",
+    },
+  },
+);
+
+const expectPendingFactsQuestion = (receiver: Receiver, writes: ReturnType<typeof countWrites>) => {
+  expect(askedKinds(receiver.status)).toStrictEqual(["facts"]);
+  expect(writes.count()).toBe(0);
+  expect(stored().local.syncReceipt).toBeUndefined();
+};
+
+describe("answering progress questions", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
-
-  const LAST_IMPORT = {
-    farmName: "Rosewood",
-    identity: { creationVersion: null, saveNumber: "1315159680" },
-    importedAt: 1,
-    playerName: "Pat",
-  };
-  const SUMMER_BLOB = blob(
-    { syncLane: FOLLOWING },
-    {
-      lastImport: LAST_IMPORT,
-      progress: {
-        lastSavePlaytime: 50,
-        provenance: { reachedSeason: { playtime: 50, source: "save" } },
-        reachedSeason: "fall",
-      },
-    },
-  );
 
   it("asks before lowering a level, writes nothing until answered, then writes once", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
     const writes = countWrites();
-    receiver.start();
-    await untilKind(receiver, "asking");
-
-    expect(askedKinds(receiver.status)).toStrictEqual(["facts"]);
-    expect(writes.count()).toBe(0);
-    expect(stored().local.syncReceipt).toBeUndefined();
+    await startAndWait(receiver, "asking");
+    expectPendingFactsQuestion(receiver, writes);
 
     await receiver.answer(questionId(receiver.status), "accept");
 
@@ -901,8 +1021,7 @@ describe("questions", () => {
   it("remembers “keep mine” & advances the receipt", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     await receiver.answer(questionId(receiver.status), "keep");
 
     expect(userState.state.progress.reachedSeason).toBe("fall");
@@ -913,8 +1032,7 @@ describe("questions", () => {
   it("asks again when progress changed while the question waited", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     const asked = questionId(receiver.status);
 
     userState.setReachedSeason("winter");
@@ -929,13 +1047,12 @@ describe("questions", () => {
   it("settles against another tab's write, as an auto-save adopts it", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     const asked = questionId(receiver.status);
 
     // Unsaved here, then overtaken by another tab's write of the same progress.
     userState.setReachedSeason("winter");
-    localStorage.setItem(PROGRESS_KEY, `${localStorage.getItem(PROGRESS_KEY) ?? ""} `);
+    rewriteOnAnotherTab();
     await receiver.answer(asked, "accept");
 
     expect(receiver.status.kind).toBe("up-to-date");
@@ -945,8 +1062,7 @@ describe("questions", () => {
   it("asks again when another tab's write changed what it was about", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     const asked = questionId(receiver.status);
 
     localStorage.setItem(
@@ -969,12 +1085,17 @@ describe("questions", () => {
     expect(questionId(receiver.status)).not.toBe(asked);
     expect(userState.state.progress.reachedSeason).toBe("winter");
   });
+});
+
+describe("questions after new saves & reloads", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("replaces the save a question was about when a newer one arrives", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     relay.sockets[0].onpush(await envelope(5, saveBytes(2 * SEASON + GAME_DAY)));
     await untilKind(receiver, "up-to-date");
 
@@ -986,14 +1107,12 @@ describe("questions", () => {
   it("asks the same question after a reload, since nothing was written", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { make, receiver } = await load(SUMMER_BLOB, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     const asked = questionId(receiver.status);
     receiver.stop();
 
     const reopened = make();
-    reopened.start();
-    await untilKind(reopened, "asking");
+    await startAndWait(reopened, "asking");
 
     expect(questionId(reopened.status)).toBe(asked);
   });
@@ -1002,8 +1121,7 @@ describe("questions", () => {
     const unidentified = blob({ syncLane: FOLLOWING }, { progress: { renown: 3 } });
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, tells, userState } = await load(unidentified, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
 
     expect(askedKinds(receiver.status)).toStrictEqual(["farm"]);
 
@@ -1018,19 +1136,34 @@ describe("questions", () => {
   it("asks before rolling back to an older save", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(2 * SEASON, 10)));
     const { receiver, userState } = await load(SUMMER_BLOB, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
 
     expect(askedKinds(receiver.status)).toStrictEqual(["older-save"]);
 
     await receiver.answer(questionId(receiver.status), "keep");
 
     expect(receiver.status.kind).toBe("up-to-date");
-    expect(userState.lastSavePlaytime).toBe(50);
-    expect(userState.state.worldState.season).toBe("spring");
+    expect({
+      playtime: userState.lastSavePlaytime,
+      season: userState.state.worldState.season,
+    }).toStrictEqual({ playtime: 50, season: "spring" });
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
     expect(userState.state.lastImport?.identity.saveNumber).toBe("1315159680");
   });
+});
+
+const startLeaderAndFollower = async (make: Awaited<ReturnType<typeof load>>["make"]) => {
+  const leader = make();
+  const other = make();
+  await startAndWait(leader, "asking");
+  await startAndWait(other, "asking");
+  return { leader, other };
+};
+
+describe("manual edits & answers across tabs", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("tells when a newer save replaces a manual edit", async () => {
     const mine = blob(
@@ -1077,12 +1210,7 @@ describe("questions", () => {
   it("forwards an answer from a tab that isn't leading to the one that is", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { make, userState } = await load(SUMMER_BLOB, relay, { channel: linkedChannels() });
-    const leader = make();
-    const other = make();
-    leader.start();
-    await untilKind(leader, "asking");
-    other.start();
-    await untilKind(other, "asking");
+    const { leader, other } = await startLeaderAndFollower(make);
 
     expect(leader.status.kind).toBe("asking");
     expect(other.status.kind).toBe("asking");
@@ -1096,25 +1224,86 @@ describe("questions", () => {
   });
 });
 
-describe("switching farms", () => {
+const TRACKED = {
+  lastImport: {
+    farmName: "Rosewood",
+    identity: { creationVersion: null, saveNumber: "1315159680" },
+    importedAt: 1,
+    playerName: "Pat",
+  },
+  progress: { renown: 3 },
+};
+
+const earlier = {
+  backup: JSON.parse(blob({})) as unknown,
+  farmName: "Old Acres",
+  savedAt: 5,
+};
+
+const replaceBackupAndAnswerStaleQuestion = async (
+  receiver: Receiver,
+  asked: string,
+  labels: Pick<typeof earlier, "farmName" | "savedAt">,
+) => {
+  const replacement = {
+    backup: JSON.parse(blob({}, { progress: { renown: 12 } })) as unknown,
+    ...labels,
+  };
+  // Another tab's write, whose storage event has not reached this one.
+  const changed = readStored(localStorage, PROGRESS_KEY) as { local: Local };
+  changed.local.farmSwitchBackup = replacement;
+  const before = JSON.stringify(changed);
+  localStorage.setItem(PROGRESS_KEY, before);
+  await receiver.answer(asked, "accept");
+  return { before, replacement };
+};
+
+const expectChangedBackupQuestion = (
+  receiver: Receiver,
+  userState: TestStore,
+  change: { asked: string } & Awaited<ReturnType<typeof replaceBackupAndAnswerStaleQuestion>>,
+) => {
+  const { asked, before, replacement } = change;
+
+  expect(receiver.status).toMatchObject({
+    kind: "asking",
+    questions: [
+      { farmName: replacement.farmName, kind: "replace-backup", savedAt: replacement.savedAt },
+    ],
+  });
+
+  const nextQuestion = questionId(receiver.status);
+
+  expect(nextQuestion).not.toBe(asked);
+  expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
+  expect(userState.farmSwitchBackup?.backup.progress.renown).toBe(12);
+  expect(stored().local.syncReceipt).toBeUndefined();
+
+  return nextQuestion;
+};
+
+const answerUpdatedBackupQuestion = async (
+  receiver: Receiver,
+  nextQuestion: string,
+  userState: TestStore,
+) => {
+  // The new question stays stable until its effect changes, and its own answer can apply.
+  receiver.refresh();
+  await settle();
+
+  expect(questionId(receiver.status)).toBe(nextQuestion);
+
+  await receiver.answer(nextQuestion, "accept");
+
+  expect(receiver.status.kind).toBe("up-to-date");
+  expect(userState.farmSwitchBackup?.farmName).toBe("Rosewood");
+  expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
+};
+
+describe("clock & household after switching farms", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
-
-  const TRACKED = {
-    lastImport: {
-      farmName: "Rosewood",
-      identity: { creationVersion: null, saveNumber: "1315159680" },
-      importedAt: 1,
-      playerName: "Pat",
-    },
-    progress: { renown: 3 },
-  };
-  const earlier = {
-    backup: JSON.parse(blob({})) as unknown,
-    farmName: "Old Acres",
-    savedAt: 5,
-  };
 
   it("keeps the current weather when the new farm's save can't say it", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON), { fileName: OTHER_FARM_FILE }));
@@ -1125,8 +1314,7 @@ describe("switching farms", () => {
       ),
       relay,
     );
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(userState.farmSwitchBackup?.farmName).toBe("Rosewood");
     expect(userState.state.worldState).toStrictEqual({
@@ -1147,8 +1335,7 @@ describe("switching farms", () => {
       ),
       relay,
     );
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     const { local, worldState } = stored();
 
@@ -1156,16 +1343,18 @@ describe("switching farms", () => {
     expect(local.farmSwitchBackup).toMatchObject({ backup: { worldState: { day: 17 } } });
   });
 
-  it.each([true, false])(
+  it.each([
+    [true, { farmName: earlier.farmName, savedAt: earlier.savedAt }],
+    [false, { farmName: "Other Acres", savedAt: 999 }],
+  ] as const)(
     "asks again before replacing a changed backup, even with unchanged labels: %s (F14)",
-    async (sameLabels) => {
+    async (_sameLabels, labels) => {
       const relay = fakeRelay(await envelope(4, saveBytes(SEASON), { fileName: OTHER_FARM_FILE }));
       const { receiver, userState } = await load(
         blob({ farmSwitchBackup: earlier, syncLane: FOLLOWING }, TRACKED),
         relay,
       );
-      receiver.start();
-      await untilKind(receiver, "asking");
+      await startAndWait(receiver, "asking");
 
       expect(receiver.status).toMatchObject({
         kind: "asking",
@@ -1173,45 +1362,41 @@ describe("switching farms", () => {
       });
 
       const asked = questionId(receiver.status);
-      const replacement = {
-        backup: JSON.parse(blob({}, { progress: { renown: 12 } })) as unknown,
-        farmName: sameLabels ? earlier.farmName : "Other Acres",
-        savedAt: sameLabels ? earlier.savedAt : 999,
-      };
-      // Another tab's write, whose storage event has not reached this one.
-      const changed = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "null") as { local: Local };
-      changed.local.farmSwitchBackup = replacement;
-      const before = JSON.stringify(changed);
-      localStorage.setItem(PROGRESS_KEY, before);
-      await receiver.answer(asked, "accept");
-
-      expect(receiver.status).toMatchObject({
-        kind: "asking",
-        questions: [
-          { farmName: replacement.farmName, kind: "replace-backup", savedAt: replacement.savedAt },
-        ],
+      const { replacement, before } = await replaceBackupAndAnswerStaleQuestion(
+        receiver,
+        asked,
+        labels,
+      );
+      const nextQuestion = expectChangedBackupQuestion(receiver, userState, {
+        asked,
+        before,
+        replacement,
       });
-
-      const nextQuestion = questionId(receiver.status);
-
-      expect(nextQuestion).not.toBe(asked);
-      expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
-      expect(userState.farmSwitchBackup?.backup.progress.renown).toBe(12);
-      expect(stored().local.syncReceipt).toBeUndefined();
-
-      // The new question stays stable until its effect changes, and its own answer can apply.
-      receiver.refresh();
-      await settle();
-
-      expect(questionId(receiver.status)).toBe(nextQuestion);
-
-      await receiver.answer(nextQuestion, "accept");
-
-      expect(receiver.status.kind).toBe("up-to-date");
-      expect(userState.farmSwitchBackup?.farmName).toBe("Rosewood");
-      expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
+      await answerUpdatedBackupQuestion(receiver, nextQuestion, userState);
     },
   );
+});
+
+const expectOutgoingFarmRestores = (userState: TestStore) => {
+  expect(userState.restoreFarmSwitchBackup()).toStrictEqual({ ok: true });
+  expect(userState.state.progress.renown).toBe(3);
+  expect(userState.syncLane).toStrictEqual(FOLLOWING);
+};
+
+const failProgressWrites = () => {
+  const setItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = (name, value) => {
+    if (name === PROGRESS_KEY) {
+      throw new Error("quota");
+    }
+    setItem(name, value);
+  };
+};
+
+describe("farm switch confirmation & backups", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it.each([false, true])(
     "leaves no already-shown tell held in a hidden follower, deferred channel: %s (F16)",
@@ -1257,8 +1442,7 @@ describe("switching farms", () => {
       relay,
     );
     const writes = countWrites();
-    receiver.start();
-    await untilKind(receiver, "up-to-date");
+    await startAndWait(receiver, "up-to-date");
 
     expect(writes.count()).toBe(1);
     expect(userState.state.progress.renown).toBe(0);
@@ -1268,9 +1452,7 @@ describe("switching farms", () => {
     ]);
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
 
-    expect(userState.restoreFarmSwitchBackup()).toStrictEqual({ ok: true });
-    expect(userState.state.progress.renown).toBe(3);
-    expect(userState.syncLane).toStrictEqual(FOLLOWING);
+    expectOutgoingFarmRestores(userState);
   });
 
   it("says so before replacing an existing backup", async () => {
@@ -1279,8 +1461,7 @@ describe("switching farms", () => {
       blob({ farmSwitchBackup: earlier, syncLane: FOLLOWING }, TRACKED),
       relay,
     );
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
 
     expect(receiver.status).toMatchObject({
       kind: "asking",
@@ -1299,15 +1480,8 @@ describe("switching farms", () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON), { fileName: OTHER_FARM_FILE }));
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }, TRACKED), relay);
     const before = localStorage.getItem(PROGRESS_KEY);
-    const setItem = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = (name, value) => {
-      if (name === PROGRESS_KEY) {
-        throw new Error("quota");
-      }
-      setItem(name, value);
-    };
-    receiver.start();
-    await untilKind(receiver, "switch-failed");
+    failProgressWrites();
+    await startAndWait(receiver, "switch-failed");
 
     expect(receiver.status.kind).toBe("switch-failed");
     expect(userState.state.progress.renown).toBe(3);
@@ -1315,29 +1489,74 @@ describe("switching farms", () => {
   });
 });
 
+const computer = blob({ syncLane: { kind: "computer" } });
+
+const askAboutOlderComputerSave = async () => {
+  const { receiver, userState } = await load(computer, fakeRelay());
+  receiver.start();
+  const current = saveFile(2 * SEASON, 100);
+
+  await expect(receiver.applyLocalSave(current)).resolves.toBe("applied");
+  await expect(receiver.applyLocalSave(saveFile(SEASON, 10))).resolves.toBe("ask");
+
+  const asked = questionId(receiver.status);
+  return { asked, current, receiver, userState };
+};
+
+const expectStaleAnswerLeavesCurrentSave = async (
+  snapshot: Awaited<ReturnType<typeof askAboutOlderComputerSave>>,
+  before: null | string,
+  writes: ReturnType<typeof countWrites>,
+) => {
+  const { asked, receiver, userState } = snapshot;
+  await receiver.answer(asked, "accept");
+  receiver.refresh();
+
+  expect(receiver.status.kind).toBe("up-to-date");
+  expect(userState.lastSavePlaytime).toBe(100);
+  expect(userState.state.progress.reachedSeason).toBe("fall");
+  expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
+  expect(writes.count()).toBe(0);
+};
+
+const startComputerWithoutRelay = async () => {
+  const relay = fakeRelay();
+  const { receiver, userState } = await load(computer, relay);
+  const writes = countWrites();
+  receiver.start();
+  await settle();
+
+  expect(relay.subscribe).not.toHaveBeenCalled();
+
+  return { receiver, userState, writes };
+};
+
+const expectFirstLocalSaveApplied = async (
+  receiver: Receiver,
+  userState: TestStore,
+  writes: ReturnType<typeof countWrites>,
+) => {
+  await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("applied");
+  expect(writes.count()).toBe(1);
+  expect(userState.syncReceipt?.mailboxId).toBeUndefined();
+  expect(userState.syncReceipt?.hash).toMatch(/^[\w-]{43}$/u);
+};
+
 describe("the computer's own saves", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
-  const computer = blob({ syncLane: { kind: "computer" } });
-
   it.each([false, true])(
     "retires an obsolete question when the latest file matches the receipt, queued answer: %s (F15)",
     async (queuedAnswer) => {
-      const { receiver, userState } = await load(computer, fakeRelay());
-      receiver.start();
-      const current = saveFile(2 * SEASON, 100);
-
-      await expect(receiver.applyLocalSave(current)).resolves.toBe("applied");
-      await expect(receiver.applyLocalSave(saveFile(SEASON, 10))).resolves.toBe("ask");
-
-      const asked = questionId(receiver.status);
+      const snapshot = await askAboutOlderComputerSave();
+      const { asked, current, receiver } = snapshot;
       const before = localStorage.getItem(PROGRESS_KEY);
       const writes = countWrites();
       const skipped = receiver.applyLocalSave(current);
       // An answer already queued behind the newest file cannot resurrect the old save either.
-      const answering = queuedAnswer ? receiver.answer(asked, "keep") : Promise.resolve();
+      const answering = answerIfQueued(receiver, asked, queuedAnswer);
 
       await expect(skipped).resolves.toBe("skipped");
 
@@ -1345,30 +1564,13 @@ describe("the computer's own saves", () => {
 
       expect(receiver.status.kind).toBe("up-to-date");
 
-      await receiver.answer(asked, "accept");
-      receiver.refresh();
-
-      expect(receiver.status.kind).toBe("up-to-date");
-      expect(userState.lastSavePlaytime).toBe(100);
-      expect(userState.state.progress.reachedSeason).toBe("fall");
-      expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
-      expect(writes.count()).toBe(0);
+      await expectStaleAnswerLeavesCurrentSave(snapshot, before, writes);
     },
   );
 
   it("applies without the relay, then skips by the save's hash", async () => {
-    const relay = fakeRelay();
-    const { receiver, userState } = await load(computer, relay);
-    const writes = countWrites();
-    receiver.start();
-    await settle();
-
-    expect(relay.subscribe).not.toHaveBeenCalled();
-
-    await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("applied");
-    expect(writes.count()).toBe(1);
-    expect(userState.syncReceipt?.mailboxId).toBeUndefined();
-    expect(userState.syncReceipt?.hash).toMatch(/^[\w-]{43}$/u);
+    const { receiver, userState, writes } = await startComputerWithoutRelay();
+    await expectFirstLocalSaveApplied(receiver, userState, writes);
 
     await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("skipped");
     expect(writes.count()).toBe(1);
@@ -1400,48 +1602,53 @@ describe("the computer's own saves", () => {
   });
 });
 
-describe("what the review found", () => {
+const ASKED_FARM_IMPORT = {
+  farmName: "Rosewood",
+  identity: { creationVersion: null, saveNumber: "1315159680" },
+  importedAt: 1,
+  playerName: "Pat",
+};
+
+const ASKS = blob(
+  { syncLane: FOLLOWING },
+  {
+    lastImport: ASKED_FARM_IMPORT,
+    progress: {
+      lastSavePlaytime: 50,
+      provenance: { reachedSeason: { playtime: 50, source: "save" } },
+      reachedSeason: "fall",
+    },
+  },
+);
+
+const GARBAGE = Uint8Array.from([1, 2, 3, 4]);
+
+const pushUnreadableThenValid = async (socket: ReturnType<typeof fakeRelay>["sockets"][number]) => {
+  socket.onpush(await envelope(5, GARBAGE));
+  socket.onpush(await envelope(6, saveBytes(2 * SEASON + GAME_DAY)));
+};
+
+describe("status changes during questions", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
-
-  const LAST_IMPORT = {
-    farmName: "Rosewood",
-    identity: { creationVersion: null, saveNumber: "1315159680" },
-    importedAt: 1,
-    playerName: "Pat",
-  };
-  const ASKS = blob(
-    { syncLane: FOLLOWING },
-    {
-      lastImport: LAST_IMPORT,
-      progress: {
-        lastSavePlaytime: 50,
-        provenance: { reachedSeason: { playtime: 50, source: "save" } },
-        reachedSeason: "fall",
-      },
-    },
-  );
-  const GARBAGE = Uint8Array.from([1, 2, 3, 4]);
 
   it("says a save is unreadable again after a transient status (F1)", async () => {
     const unreadable = await envelope(4, GARBAGE);
     const relay = fakeRelay(unreadable);
     const { receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "unreadable");
+    await startAndWait(receiver, "unreadable");
 
     expect(receiver.status.kind).toBe("unreadable");
 
-    relay.set({ kind: "unreachable" });
-    receiver.refresh();
-    await untilKind(receiver, "unreachable");
+    await refreshFromRelay(receiver, relay, {
+      result: { kind: "unreachable" },
+      status: "unreachable",
+    });
 
     expect(receiver.status.kind).toBe("unreachable");
 
-    relay.set(unreadable);
-    receiver.refresh();
-    await untilKind(receiver, "unreadable");
+    await refreshFromRelay(receiver, relay, { result: unreadable, status: "unreadable" });
 
     expect(receiver.status.kind).toBe("unreadable");
   });
@@ -1449,8 +1656,7 @@ describe("what the review found", () => {
   it("keeps a question up when a newer save can't be read, then says so (F2)", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, statuses } = await load(ASKS, relay);
-    receiver.start();
-    await untilStatus(receiver, (status) => status.kind === "asking");
+    await startAndWait(receiver, "asking");
     const asked = questionId(receiver.status);
 
     const statusCount = statuses.length;
@@ -1465,8 +1671,7 @@ describe("what the review found", () => {
   it("keeps a question up when a newer version arrives, then says so (F2)", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, statuses } = await load(ASKS, relay);
-    receiver.start();
-    await untilStatus(receiver, (status) => status.kind === "asking");
+    await startAndWait(receiver, "asking");
     const asked = questionId(receiver.status);
 
     const statusCount = statuses.length;
@@ -1480,12 +1685,10 @@ describe("what the review found", () => {
   it("drops a newer save's trouble when a good one replaces it (F2)", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, statuses } = await load(ASKS, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     const [socket] = relay.sockets;
     const statusCount = statuses.length;
-    socket.onpush(await envelope(5, GARBAGE));
-    socket.onpush(await envelope(6, saveBytes(2 * SEASON + GAME_DAY)));
+    await pushUnreadableThenValid(socket);
     await untilKind(receiver, "up-to-date");
 
     expect(statuses.slice(statusCount)).toStrictEqual([{ kind: "up-to-date" }]);
@@ -1496,8 +1699,7 @@ describe("what the review found", () => {
   it("reports a retired code once a waiting question is answered (F3)", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver, statuses } = await load(ASKS, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
     const asked = questionId(receiver.status);
     const statusCount = statuses.length;
     relay.sockets[0].onpush({ kind: "retired" });
@@ -1507,18 +1709,52 @@ describe("what the review found", () => {
     expect(receiver.status.kind).toBe("retired");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
   });
+});
+
+const writeFarmBackupFromAnotherTab = (receipt: { counter: number; hash: string }) => {
+  const farmSwitchBackup = {
+    backup: JSON.parse(blob({})) as unknown,
+    farmName: "Kept",
+    savedAt: 5,
+  };
+  const syncPendingRetires = [{ mailboxId: "A".repeat(22), token: "t".repeat(43) }];
+  // Another tab's write, whose storage event hasn't reached this one.
+  localStorage.setItem(
+    PROGRESS_KEY,
+    canonical(
+      blob({ farmSwitchBackup, syncLane: FOLLOWING, syncPendingRetires, syncReceipt: receipt }),
+    ),
+  );
+  return syncPendingRetires;
+};
+
+const openTabsWithUnavailableRelay = async (make: Awaited<ReturnType<typeof load>>["make"]) => {
+  const leader = make();
+  const other = make();
+  await startAndWait(leader, "unreachable");
+  await startAndWait(other, "unreachable");
+  return { leader, other };
+};
+
+const blockStorageWrites = () => {
+  const setItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = () => {
+    throw new Error("quota");
+  };
+  return setItem;
+};
+
+describe("receiver retries & farm identity", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("retries from a tab that isn't leading (F4)", async () => {
     const relay = fakeRelay({ kind: "unreachable" });
     const { make } = await load(blob({ syncLane: FOLLOWING }), relay, {
       channel: linkedChannels(),
     });
-    const leader = make();
-    const other = make();
-    leader.start();
-    await untilKind(leader, "unreachable");
-    other.start();
-    await untilKind(other, "unreachable");
+    const { leader, other } = await openTabsWithUnavailableRelay(make);
 
     expect(other.status.kind).toBe("unreachable");
 
@@ -1535,8 +1771,7 @@ describe("what the review found", () => {
     const unidentified = blob({ syncLane: FOLLOWING }, { progress: { renown: 3 } });
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const { receiver } = await load(unidentified, relay);
-    receiver.start();
-    await untilKind(receiver, "asking");
+    await startAndWait(receiver, "asking");
 
     expect(receiver.status).toMatchObject({
       kind: "asking",
@@ -1550,10 +1785,7 @@ describe("what the review found", () => {
       fakeRelay(),
     );
     receiver.start();
-    const setItem = localStorage.setItem.bind(localStorage);
-    localStorage.setItem = () => {
-      throw new Error("quota");
-    };
+    const setItem = blockStorageWrites();
 
     await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("write-failed");
     expect(receiver.status.kind).toBe("write-failed");
@@ -1572,27 +1804,20 @@ describe("what the review found", () => {
       blob({ syncLane: FOLLOWING, syncReceipt: receipt }),
       fakeRelay(),
     );
-    const farmSwitchBackup = {
-      backup: JSON.parse(blob({})) as unknown,
-      farmName: "Kept",
-      savedAt: 5,
-    };
-    const syncPendingRetires = [{ mailboxId: "A".repeat(22), token: "t".repeat(43) }];
-    // Another tab's write, whose storage event hasn't reached this one.
-    localStorage.setItem(
-      PROGRESS_KEY,
-      canonical(
-        blob({ farmSwitchBackup, syncLane: FOLLOWING, syncPendingRetires, syncReceipt: receipt }),
-      ),
-    );
+    const syncPendingRetires = writeFarmBackupFromAnotherTab(receipt);
     userState.resetProgress();
     await vi.waitFor(() => {
       expect(stored().local.syncReceipt).toBeUndefined();
     });
     const { local } = stored();
 
-    expect(local.syncReceipt).toBeUndefined();
-    expect(local.syncLane).toStrictEqual(FOLLOWING);
+    expect({
+      syncLane: local.syncLane,
+      syncReceipt: local.syncReceipt,
+    }).toStrictEqual({
+      syncLane: FOLLOWING,
+      syncReceipt: undefined,
+    });
     expect(local.farmSwitchBackup).toMatchObject({ farmName: "Kept" });
     expect(local.syncPendingRetires).toStrictEqual(syncPendingRetires);
   });
@@ -1601,8 +1826,7 @@ describe("what the review found", () => {
     const relay = fakeRelay();
     relay.read.mockRejectedValueOnce(new Error("body failed"));
     const { receiver } = await load(blob({ syncLane: FOLLOWING }), relay);
-    receiver.start();
-    await untilKind(receiver, "unreachable");
+    await startAndWait(receiver, "unreachable");
 
     expect(receiver.status.kind).toBe("unreachable");
   });

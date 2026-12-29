@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasText } from "#lib/utils/has-text.js";
+import { requireKind } from "#lib/test-utils/require-kind.js";
 
 import { userState } from "./user-state.svelte.js";
 
@@ -9,6 +9,22 @@ const metadata = {
   identity: { creationVersion: null, saveNumber: "123" },
   importedAt: 1_792_531_800_000,
   playerName: "Ada",
+};
+
+const importTrackedFarm = async (trackedNumber: null | string, incomingNumber: null | string) => {
+  const creationVersion = { major: 1, minor: 0, patch: 8, pre: null };
+  const tracked = { ...metadata, identity: { creationVersion, saveNumber: trackedNumber } };
+  const incoming = {
+    ...metadata,
+    farmName: "Moss",
+    identity: { creationVersion: { ...creationVersion, patch: 9 }, saveNumber: incomingNumber },
+  };
+
+  await expect(
+    userState.mergeFromSave({ renown: 7 }, { metadata: tracked }),
+  ).resolves.toMatchObject({ kind: "applied" });
+
+  return { incoming, tracked };
 };
 
 describe("manual import metadata", () => {
@@ -61,12 +77,10 @@ describe("manual import metadata", () => {
       importedAt: metadata.importedAt + 60_000,
     };
     const prompt = await userState.mergeFromSave({ mineFloor: 10 }, { metadata: renamed });
-    if (prompt.kind !== "ask") {
-      throw new Error(`Import returned ${prompt.kind}`);
-    }
+    const farmPrompt = requireKind(prompt, "ask");
     const outcome = await userState.mergeFromSave(
       { mineFloor: 10 },
-      { confirmedFarm: prompt.farm, metadata: renamed },
+      { confirmedFarm: farmPrompt.farm, metadata: renamed },
     );
 
     expect(outcome.kind).toBe("applied");
@@ -103,44 +117,29 @@ describe("manual import metadata", () => {
   });
 
   it.each([
-    { incomingNumber: null, trackedNumber: null },
-    { incomingNumber: null, trackedNumber: "123" },
-    { incomingNumber: "456", trackedNumber: null },
-  ])(
+    { incomingNumber: null, retained: "incoming", trackedNumber: null },
+    { incomingNumber: null, retained: "tracked", trackedNumber: "123" },
+    { incomingNumber: "456", retained: "incoming", trackedNumber: null },
+  ] as const)(
     "asks when creation versions differ with an unnumbered farm ($trackedNumber, $incomingNumber)",
-    async ({ incomingNumber, trackedNumber }) => {
-      const creationVersion = { major: 1, minor: 0, patch: 8, pre: null };
-      const tracked = { ...metadata, identity: { creationVersion, saveNumber: trackedNumber } };
-      const incoming = {
-        ...metadata,
-        farmName: "Moss",
-        identity: { creationVersion: { ...creationVersion, patch: 9 }, saveNumber: incomingNumber },
-      };
-
-      await expect(
-        userState.mergeFromSave({ renown: 7 }, { metadata: tracked }),
-      ).resolves.toMatchObject({ kind: "applied" });
-
+    async ({ incomingNumber, retained, trackedNumber }) => {
+      const { incoming, tracked } = await importTrackedFarm(trackedNumber, incomingNumber);
       const before = userState.exportBackup();
       const prompt = await userState.mergeFromSave({ mineFloor: 10 }, { metadata: incoming });
 
       expect(prompt).toMatchObject({ kind: "ask", reason: "different" });
       expect(userState.exportBackup()).toBe(before);
 
-      if (prompt.kind !== "ask") {
-        throw new Error(`Import returned ${prompt.kind}`);
-      }
-
       await expect(
         userState.mergeFromSave(
           { mineFloor: 10 },
-          { confirmedFarm: prompt.farm, metadata: incoming },
+          { confirmedFarm: requireKind(prompt, "ask").farm, metadata: incoming },
         ),
       ).resolves.toMatchObject({ kind: "applied" });
       expect(userState.state.progress).toMatchObject({ mineFloor: 10, renown: 7 });
       expect(userState.state.lastImport).toStrictEqual({
         ...incoming,
-        identity: hasText(trackedNumber) ? tracked.identity : incoming.identity,
+        identity: { incoming: incoming.identity, tracked: tracked.identity }[retained],
       });
     },
   );

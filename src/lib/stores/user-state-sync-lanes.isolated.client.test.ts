@@ -73,39 +73,55 @@ const tearDown = async () => {
   vi.useRealTimers();
 };
 
+const openExistingLaneState = async () => {
+  const backup = { backup: {}, farmName: "Old Farm" };
+  const userState = await openStore(
+    blob({
+      farmSwitchBackup: backup,
+      syncPendingRetires: [RETIRE],
+      syncReceipt: { counter: 1, hash: "h".repeat(43) },
+    }),
+  );
+  return { backup, userState };
+};
+
+const recordProgressWrites = () => {
+  let writes = 0;
+  const setItem = storage.setItem.bind(storage);
+  storage.setItem = (key, value) => {
+    if (key === PROGRESS_KEY) {
+      writes++;
+    }
+    setItem(key, value);
+  };
+  return () => writes;
+};
+
 describe("starting a syncing lane", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
   it("erases progress & applies the first save in the write that records the lane", async () => {
-    const backup = { backup: {}, farmName: "Old Farm" };
-    const userState = await openStore(
-      blob({
-        farmSwitchBackup: backup,
-        syncPendingRetires: [RETIRE],
-        syncReceipt: { counter: 1, hash: "h".repeat(43) },
-      }),
-    );
-    let writes = 0;
-    const setItem = storage.setItem.bind(storage);
-    storage.setItem = (key, value) => {
-      if (key === PROGRESS_KEY) {
-        writes++;
-      }
-      setItem(key, value);
-    };
-
+    const { backup, userState } = await openExistingLaneState();
+    const countWrites = recordProgressWrites();
     await userState.startSyncLane({ key: KEY, kind: "following" }, SAVE);
 
-    expect(writes).toBe(1);
+    expect(countWrites()).toBe(1);
 
     const after = stored();
 
-    expect(after.progress.almanac).toStrictEqual([SAVED_ITEM]);
-    expect(after.progress.renown).toBe(0);
-    expect(after.worldState).toStrictEqual({ season: "fall", weather: "special" });
-    expect(after.lastImport?.farmName).toBe("Sunny Meadow");
+    expect({
+      almanac: after.progress.almanac,
+      farm: after.lastImport?.farmName,
+      renown: after.progress.renown,
+      worldState: after.worldState,
+    }).toStrictEqual({
+      almanac: [SAVED_ITEM],
+      farm: "Sunny Meadow",
+      renown: 0,
+      worldState: { season: "fall", weather: "special" },
+    });
     expect(after.local).toStrictEqual({
       farmSwitchBackup: backup,
       syncLane: { key: KEY, kind: "following" },
@@ -275,8 +291,10 @@ describe("writes that don't land, & other tabs", () => {
     storage.setItem = setItem;
 
     await expect(userState.stopSyncing()).resolves.toBe(true);
-    expect(stored().progress.renown).toBe(7);
-    expect(stored().progress.almanac).toStrictEqual([HAND_ITEM]);
+
+    const { almanac, renown } = stored().progress;
+
+    expect({ almanac, renown }).toStrictEqual({ almanac: [HAND_ITEM], renown: 7 });
   });
 
   it("starts no lane once the player has left, checked as the write runs", async () => {
@@ -329,40 +347,51 @@ describe("writes that don't land, & other tabs", () => {
   });
 });
 
+const queueLaneStart = async () => {
+  const gate = Promise.withResolvers<undefined>();
+  const userState = await openStore(blob());
+  await userState.startTrackingByHand();
+  vi.stubGlobal("navigator", {
+    locks: {
+      request: async (_name: string, task: () => unknown) => {
+        await gate.promise;
+        return task();
+      },
+    },
+  });
+  let wanted = true;
+  const started = userState.startSyncLane({ key: KEY, kind: "following" }, SAVE, {
+    stillWanted: () => wanted,
+  });
+  const cancel = () => {
+    wanted = false;
+    gate.resolve(undefined);
+  };
+  return { cancel, started, userState };
+};
+
+const liveLaneAndRenown = (userState: Awaited<ReturnType<typeof openStore>>) => ({
+  lane: userState.syncLane,
+  renown: userState.state.progress.renown,
+});
+
 describe("cancelled lane changes", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
   it("leaves live progress alone until the lane start's write lands", async () => {
-    const gate = Promise.withResolvers<undefined>();
-    const userState = await openStore(blob());
-    await userState.startTrackingByHand();
-    vi.stubGlobal("navigator", {
-      locks: {
-        request: async (_name: string, task: () => unknown) => {
-          await gate.promise;
-          return task();
-        },
-      },
-    });
-    let wanted = true;
-    const started = userState.startSyncLane({ key: KEY, kind: "following" }, SAVE, {
-      stillWanted: () => wanted,
-    });
+    const { cancel, started, userState } = await queueLaneStart();
 
     // While the write waits for the lock, the player leaves & edits progress by hand.
-    expect(userState.state.progress.renown).toBe(7);
-    expect(userState.syncLane).toBeUndefined();
+    expect(liveLaneAndRenown(userState)).toStrictEqual({ lane: undefined, renown: 7 });
 
     userState.setRenown(8);
-    wanted = false;
-    gate.resolve(undefined);
+    cancel();
 
     await expect(started).resolves.toBe(false);
-    expect(userState.state.progress.renown).toBe(8);
+    expect(liveLaneAndRenown(userState)).toStrictEqual({ lane: undefined, renown: 8 });
     expect(userState.state.progress.almanac.has(HAND_ITEM)).toBe(true);
-    expect(userState.syncLane).toBeUndefined();
     expect(stored().local).toStrictEqual({ trackingLane: "manual" });
   });
 

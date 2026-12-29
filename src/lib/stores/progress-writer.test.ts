@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
+import { requireKind } from "#lib/test-utils/require-kind.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import { planManualImport } from "./progress-import-write.js";
@@ -35,68 +36,75 @@ const concurrent = progressJson(6, 20);
 const unreadable = "{";
 const newer = JSON.stringify({ version: CURRENT_SERIALIZATION_VERSION + 1 });
 
+const rows = [
+  {
+    auto: { kind: "ready" },
+    explicit: { kind: "ready" },
+    mineFloor: 0,
+    name: "unchanged",
+    renown: 4,
+    stored: base,
+  },
+  {
+    auto: { kind: "ready" },
+    explicit: { kind: "ready" },
+    mineFloor: 0,
+    name: "cleared",
+    renown: 4,
+    stored: null,
+  },
+  {
+    auto: { kind: "adopt", newer: false, value: concurrent },
+    explicit: { kind: "ready" },
+    mineFloor: 20,
+    name: "another tab's write",
+    renown: 6,
+    stored: concurrent,
+  },
+  {
+    auto: { kind: "adopt", newer: false, value: unreadable },
+    explicit: { kind: "preserve", value: unreadable },
+    mineFloor: 0,
+    name: "unreadable",
+    renown: 4,
+    stored: unreadable,
+  },
+];
+
+const known = { known: base, liveLane: undefined };
+
 describe("progress write decisions", () => {
-  it.each([
-    { auto: "ready", explicit: "ready", mineFloor: 0, name: "unchanged", renown: 4, stored: base },
-    { auto: "ready", explicit: "ready", mineFloor: 0, name: "cleared", renown: 4, stored: null },
-    {
-      auto: "adopt",
-      explicit: "ready",
-      mineFloor: 20,
-      name: "another tab's write",
-      renown: 6,
-      stored: concurrent,
-    },
-    {
-      auto: "adopt",
-      explicit: "preserve",
-      mineFloor: 0,
-      name: "unreadable",
-      renown: 4,
-      stored: unreadable,
-    },
-  ])(
-    "decides each write against $name storage",
-    ({ auto, explicit, mineFloor, renown, stored }) => {
-      const autoSave = planStoredWrite("auto-save", stored, { known: base, liveLane: undefined });
-      const expectedAuto =
-        auto === "adopt" ? { kind: auto, newer: false, value: stored } : { kind: auto };
+  it.each(rows)("plans an automatic save against $name storage", ({ auto, stored }) => {
+    expect(planStoredWrite("auto-save", stored, known)).toMatchObject(auto);
+  });
 
-      expect(autoSave).toMatchObject(expectedAuto);
+  it.each(rows)("plans explicit writes against $name storage", ({ explicit, stored }) => {
+    expect(planStoredWrite("replace", stored, known)).toMatchObject(explicit);
+    expect(planStoredWrite("merge", stored, known)).toMatchObject(explicit);
+  });
 
-      const restore = planStoredWrite("replace", stored, { known: base, liveLane: undefined });
-      const merge = planStoredWrite("merge", stored, { known: base, liveLane: undefined });
-      const expectedExplicit =
-        explicit === "preserve" ? { kind: explicit, value: stored } : { kind: explicit };
+  it("plans the replacement once the adapter can write", () => {
+    const restored = planReplacement(
+      { dropReceipt: false, json: replacement, keepLocal: true },
+      undefined,
+    );
 
-      expect(restore).toMatchObject(expectedExplicit);
-      expect(merge).toMatchObject(expectedExplicit);
+    expect(restored.json).toBe(replacement);
+  });
 
-      // Once the adapter has preserved an unreadable value, explicit writes can proceed.
-      const restored = planReplacement(
-        { dropReceipt: false, json: replacement, keepLocal: true },
-        undefined,
-      );
-
-      expect(restored.json).toBe(replacement);
-
+  it.each(rows)(
+    "plans an additive import against $name storage",
+    ({ mineFloor, renown, stored }) => {
       const imported = planManualImport(
-        {
-          base,
-          before: base,
-          imported: { renown: 4 },
-          options: {},
-        },
+        { base, before: base, imported: { renown: 4 }, options: {} },
         stored,
       );
 
       expect(imported.kind).toBe("write");
 
-      if (imported.kind !== "write") {
-        throw new Error("Expected an additive write");
-      }
+      const written = requireKind(imported, "write");
 
-      expect(readProgressBlob(imported.json, "strict")).toMatchObject({
+      expect(readProgressBlob(written.json, "strict")).toMatchObject({
         kind: "ok",
         loaded: { progress: { mineFloor, renown } },
       });

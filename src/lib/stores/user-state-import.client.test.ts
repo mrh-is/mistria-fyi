@@ -4,6 +4,7 @@ import { trackerData } from "#lib/data/index.js";
 import { extractSaveProgress } from "#lib/engine/import-save.js";
 import { MAX_HEART_LEVEL, MAX_SKILL_LEVEL, getMaxRenownLevel } from "#lib/engine/progress.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
+import { requireKind } from "#lib/test-utils/require-kind.js";
 import type { SkillId, VillagerId } from "#lib/types/tracker-data.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
@@ -14,7 +15,7 @@ const setUp = async () => {
   await userState.startTrackingByHand();
 };
 
-describe("restoreBackup validation", () => {
+describe("backup format validation", () => {
   beforeEach(setUp);
 
   it("succeeds with a valid backup", () => {
@@ -39,23 +40,12 @@ describe("restoreBackup validation", () => {
     });
   });
 
-  it("rejects malformed JSON", () => {
-    const result = userState.restoreBackup("not json {{{");
-
-    expect(result).toStrictEqual({ error: "malformed-json", ok: false });
-  });
-
-  it("rejects non-object JSON", () => {
-    const result = userState.restoreBackup('"just a string"');
-
-    expect(result).toStrictEqual({ error: "malformed-json", ok: false });
-  });
-
-  it("rejects null JSON", () => {
-    const result = userState.restoreBackup("null");
-
-    expect(result).toStrictEqual({ error: "malformed-json", ok: false });
-  });
+  it.each(["not json {{{", '"just a string"', "null"])(
+    "rejects malformed backup input %s",
+    (json) => {
+      expect(userState.restoreBackup(json)).toStrictEqual({ error: "malformed-json", ok: false });
+    },
+  );
 
   it("rejects JSON without a version field", () => {
     const result = userState.restoreBackup(JSON.stringify({ progress: {} }));
@@ -112,153 +102,169 @@ describe("restoreBackup validation", () => {
 
     expect(afterFail).toStrictEqual(original);
   });
+});
 
-  it("rejects malformed required and nested fields atomically", () => {
+const malformedBackups: { mutate: (data: Record<string, unknown>) => void; name: string }[] = [
+  {
+    mutate: (data) => {
+      (data.worldState as Record<string, unknown>).season = "monsoon";
+    },
+    name: "worldState.season",
+  },
+  {
+    mutate: (data) => {
+      (data.worldState as Record<string, unknown>).weather = 42;
+    },
+    name: "worldState.weather",
+  },
+  {
+    mutate: (data) => {
+      delete (data.progress as Record<string, unknown>).almanac;
+    },
+    name: "progress.almanac",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).animalCosmetics = { chicken: "hat" };
+    },
+    name: "progress.animalCosmetics",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).animals = { chicken: [123] };
+    },
+    name: "progress.animals",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).cosmetics = "hat";
+    },
+    name: "progress.cosmetics",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).mineFloor = "deep";
+    },
+    name: "progress.mineFloor",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).spells = [1];
+    },
+    name: "progress.spells",
+  },
+  {
+    mutate: (data) => {
+      delete (data.progress as Record<string, unknown>).museum;
+    },
+    name: "progress.museum",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).renown = "max";
+    },
+    name: "progress.renown",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).skillLevels = { farming: "sixty" };
+    },
+    name: "progress.skillLevels",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).questStates = { intro: "finished" };
+    },
+    name: "progress.questStates",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).mineFloor = 1.5;
+    },
+    name: "progress.mineFloor (fractional)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).mineFloor = -1;
+    },
+    name: "progress.mineFloor (negative)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).mineFloor = MAX_MINE_FLOOR + 1;
+    },
+    name: "progress.mineFloor (above maximum)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).heartLevels = { adeline: 3.5 };
+    },
+    name: "progress.heartLevels (fractional)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).heartLevels = { adeline: -1 };
+    },
+    name: "progress.heartLevels (negative)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).heartLevels = {
+        adeline: 13,
+      };
+    },
+    name: "progress.heartLevels (above the legacy maximum)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).skillLevels = { farming: 3.5 };
+    },
+    name: "progress.skillLevels (fractional)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).skillLevels = { farming: -1 };
+    },
+    name: "progress.skillLevels (negative)",
+  },
+  {
+    mutate: (data) => {
+      (data.progress as Record<string, unknown>).skillLevels = {
+        farming: MAX_SKILL_LEVEL + 1,
+      };
+    },
+    name: "progress.skillLevels (above maximum)",
+  },
+];
+
+describe("atomic restore validation", () => {
+  beforeEach(setUp);
+
+  it.each(malformedBackups)("rejects malformed $name atomically", ({ mutate }) => {
     const original = userState.exportBackup();
-    const cases: { mutate: (data: Record<string, unknown>) => void; name: string }[] = [
-      {
-        mutate: (data) => {
-          (data.worldState as Record<string, unknown>).season = "monsoon";
-        },
-        name: "worldState.season",
-      },
-      {
-        mutate: (data) => {
-          (data.worldState as Record<string, unknown>).weather = 42;
-        },
-        name: "worldState.weather",
-      },
-      {
-        mutate: (data) => {
-          delete (data.progress as Record<string, unknown>).almanac;
-        },
-        name: "progress.almanac",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).animalCosmetics = { chicken: "hat" };
-        },
-        name: "progress.animalCosmetics",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).animals = { chicken: [123] };
-        },
-        name: "progress.animals",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).cosmetics = "hat";
-        },
-        name: "progress.cosmetics",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).mineFloor = "deep";
-        },
-        name: "progress.mineFloor",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).spells = [1];
-        },
-        name: "progress.spells",
-      },
-      {
-        mutate: (data) => {
-          delete (data.progress as Record<string, unknown>).museum;
-        },
-        name: "progress.museum",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).renown = "max";
-        },
-        name: "progress.renown",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).skillLevels = { farming: "sixty" };
-        },
-        name: "progress.skillLevels",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).questStates = { intro: "finished" };
-        },
-        name: "progress.questStates",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).mineFloor = 1.5;
-        },
-        name: "progress.mineFloor (fractional)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).mineFloor = -1;
-        },
-        name: "progress.mineFloor (negative)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).mineFloor = MAX_MINE_FLOOR + 1;
-        },
-        name: "progress.mineFloor (above maximum)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).heartLevels = { adeline: 3.5 };
-        },
-        name: "progress.heartLevels (fractional)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).heartLevels = { adeline: -1 };
-        },
-        name: "progress.heartLevels (negative)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).heartLevels = {
-            adeline: 13,
-          };
-        },
-        name: "progress.heartLevels (above the legacy maximum)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).skillLevels = { farming: 3.5 };
-        },
-        name: "progress.skillLevels (fractional)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).skillLevels = { farming: -1 };
-        },
-        name: "progress.skillLevels (negative)",
-      },
-      {
-        mutate: (data) => {
-          (data.progress as Record<string, unknown>).skillLevels = {
-            farming: MAX_SKILL_LEVEL + 1,
-          };
-        },
-        name: "progress.skillLevels (above maximum)",
-      },
-    ];
+    const data = JSON.parse(original) as Record<string, unknown>;
+    mutate(data);
 
-    for (const testCase of cases) {
-      const data = JSON.parse(original) as Record<string, unknown>;
-      testCase.mutate(data);
-
-      expect([testCase.name, userState.restoreBackup(JSON.stringify(data))]).toStrictEqual([
-        testCase.name,
-        { error: "invalid-fields", ok: false },
-      ]);
-      expect([testCase.name, userState.exportBackup()]).toStrictEqual([testCase.name, original]);
-    }
+    expect(userState.restoreBackup(JSON.stringify(data))).toStrictEqual({
+      error: "invalid-fields",
+      ok: false,
+    });
+    expect(userState.exportBackup()).toBe(original);
   });
+});
+
+const backupAtNumericLimits = () => {
+  const json = userState.exportBackup();
+  const data = JSON.parse(json) as Record<string, unknown>;
+  const progress = data.progress as Record<string, unknown>;
+  progress.mineFloor = MAX_MINE_FLOOR;
+  progress.heartLevels = { adeline: MAX_HEART_LEVEL };
+  progress.skillLevels = { farming: MAX_SKILL_LEVEL };
+  return data;
+};
+
+describe("restored progress & numeric limits", () => {
+  beforeEach(setUp);
 
   it("replaces state on successful import", () => {
     const json = userState.exportBackup();
@@ -281,12 +287,7 @@ describe("restoreBackup validation", () => {
   });
 
   it("restores boundary values for every numeric domain", () => {
-    const json = userState.exportBackup();
-    const data = JSON.parse(json) as Record<string, unknown>;
-    const progress = data.progress as Record<string, unknown>;
-    progress.mineFloor = MAX_MINE_FLOOR;
-    progress.heartLevels = { adeline: MAX_HEART_LEVEL };
-    progress.skillLevels = { farming: MAX_SKILL_LEVEL };
+    const data = backupAtNumericLimits();
 
     const result = userState.restoreBackup(JSON.stringify(data));
 
@@ -297,7 +298,7 @@ describe("restoreBackup validation", () => {
   });
 });
 
-describe("mergeFromSave day", () => {
+describe("dates from an imported save", () => {
   beforeEach(setUp);
 
   it("sets the date & weather from the save, and clears the day when the season changes", async () => {
@@ -337,7 +338,14 @@ describe("mergeFromSave day", () => {
   });
 });
 
-describe("mergeFromSave numeric domains", () => {
+const seedHigherProgress = () => {
+  userState.setHeartLevel("adeline" as VillagerId, 8);
+  userState.setSkillLevel("farming" as SkillId, 30);
+  userState.setRenown(5);
+  userState.setMineFloor(20);
+};
+
+describe("numeric limits during save import", () => {
   beforeEach(setUp);
 
   it("never installs out-of-domain levels from a native save", async () => {
@@ -371,10 +379,7 @@ describe("mergeFromSave numeric domains", () => {
   });
 
   it("preserves higher existing progress across an additive import", async () => {
-    userState.setHeartLevel("adeline" as VillagerId, 8);
-    userState.setSkillLevel("farming" as SkillId, 30);
-    userState.setRenown(5);
-    userState.setMineFloor(20);
+    seedHigherProgress();
 
     const { completed } = extractSaveProgress({
       gamedata: {
@@ -383,18 +388,28 @@ describe("mergeFromSave numeric domains", () => {
       },
     });
     const outcome = await userState.mergeFromSave(completed);
-    if (outcome.kind !== "applied") {
-      throw new Error(`Import returned ${outcome.kind}`);
-    }
-    const { counts } = outcome.result;
+    const applied = requireKind(outcome, "applied");
+    const { counts } = applied.result;
 
     expect(userState.state.progress.heartLevels["adeline" as VillagerId]).toBe(8);
     expect(userState.state.progress.skillLevels["farming" as SkillId]).toBe(30);
-    expect(userState.state.progress.renown).toBe(5);
-    expect(userState.state.progress.mineFloor).toBe(20);
-    expect(counts.heartLevels).toBe(0);
-    expect(counts.skillLevels).toBe(0);
-    expect(counts.renown).toBe(0);
-    expect(counts.mineFloor).toBe(0);
+    expect({
+      mineFloor: userState.state.progress.mineFloor,
+      renown: userState.state.progress.renown,
+    }).toStrictEqual({
+      mineFloor: 20,
+      renown: 5,
+    });
+    expect({
+      heartLevels: counts.heartLevels,
+      mineFloor: counts.mineFloor,
+      renown: counts.renown,
+      skillLevels: counts.skillLevels,
+    }).toStrictEqual({
+      heartLevels: 0,
+      mineFloor: 0,
+      renown: 0,
+      skillLevels: 0,
+    });
   });
 });
