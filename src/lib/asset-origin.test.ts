@@ -61,7 +61,7 @@ describe("one asset origin", () => {
         .map((name) => `src/lib/fonts/${name}`),
     ];
     for (const path of stylesheets) {
-      expect([...stylesheetOrigins(read(path))], path).toEqual([PRODUCTION_ASSET_ORIGIN]);
+      expect([path, [...stylesheetOrigins(read(path))]]).toEqual([path, [PRODUCTION_ASSET_ORIGIN]]);
     }
   });
 

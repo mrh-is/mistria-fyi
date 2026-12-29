@@ -70,8 +70,15 @@ describe("buildBaseSegmentLookups", () => {
     expect(sources.length).toBeGreaterThan(0);
 
     const lookups = buildBaseSegmentLookups(new Set(), locale);
-    for (const source of sources) {
-      expect(() => buildSourceSegments(source, lookups), JSON.stringify(source)).not.toThrow();
-    }
+    const failures = sources.flatMap((source) => {
+      try {
+        buildSourceSegments(source, lookups);
+        return [];
+      } catch (error) {
+        return [{ error, source }];
+      }
+    });
+
+    expect(failures).toEqual([]);
   });
 });

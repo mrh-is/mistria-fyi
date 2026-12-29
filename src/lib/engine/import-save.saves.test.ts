@@ -270,7 +270,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
       );
     });
     for (const [id] of reachedQuests) {
-      expect(completed.questStates?.[id], id).toBe("completed");
+      expect([id, completed.questStates?.[id]]).toEqual([id, "completed"]);
     }
   });
 
@@ -303,7 +303,7 @@ test("recovers the nine rank quests in the reported late-game save", async () =>
   expect(rankIds).toHaveLength(9);
 
   for (const id of rankIds) {
-    expect(completed.questStates?.[id], id).toBe("completed");
+    expect([id, completed.questStates?.[id]]).toEqual([id, "completed"]);
   }
 });
 
@@ -468,7 +468,7 @@ describe("fields mutated from a real save", () => {
 
     const imported = extractSave(bundle).fields.unlockedPerks.value ?? new Set();
     for (const id of switchedOff) {
-      expect(imported.has(id as never), id).toBe(true);
+      expect([id, imported.has(id as never)]).toEqual([id, true]);
     }
   });
 

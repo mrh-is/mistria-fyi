@@ -54,9 +54,9 @@ describe("category registry", () => {
       const definition: CategoryDefinition = CATEGORIES[key];
       const { totals } = definition.project(ctx);
 
-      expect(totals.total, key).toBeGreaterThan(0);
-      expect(getCategoryProgress(key, ctx), key).toEqual(totals);
-      expect(all[key], key).toEqual(totals);
+      expect([key, totals.total]).not.toEqual([key, 0]);
+      expect([key, getCategoryProgress(key, ctx)]).toEqual([key, totals]);
+      expect([key, all[key]]).toEqual([key, totals]);
     }
   });
 
@@ -77,10 +77,10 @@ describe("search capability", () => {
       }
       const candidates = [...definition.search(context)];
 
-      expect(candidates.length, key).toBeGreaterThan(0);
+      expect([key, candidates]).not.toEqual([key, []]);
 
       for (const candidate of candidates) {
-        expect(candidate.result().category, key).toBe(key);
+        expect([key, candidate.result().category]).toEqual([key, key]);
       }
     }
   });

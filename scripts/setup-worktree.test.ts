@@ -189,8 +189,7 @@ describe("setup-worktree", () => {
     const { log, main, run, worktree } = fixture();
     const result = run();
 
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stderr).toBe("");
+    expect(result).toMatchObject({ status: 0, stderr: "" });
     expect(readFileSync(join(worktree, "pipeline/input/assets/misc.toml"), "utf8")).toBe(
       "version = 1\n",
     );
@@ -215,7 +214,7 @@ describe("setup-worktree", () => {
 
     const result = run();
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
     expect(result.stderr).toContain("warning:");
     expect(result.stderr).toContain(".claude/settings.json");
     expect(result.stderr).toContain(".codex/hooks.json");
@@ -233,8 +232,7 @@ describe("setup-worktree", () => {
 
     const result = run();
 
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stderr).toBe("");
+    expect(result).toMatchObject({ status: 0, stderr: "" });
   });
 
   it("skips already-linked entries on a rerun", () => {
@@ -244,7 +242,7 @@ describe("setup-worktree", () => {
 
     const rerun = run();
 
-    expect(rerun.status, rerun.stderr).toBe(0);
+    expect([rerun.status, rerun.stderr]).toEqual([0, expect.any(String)]);
   });
 
   it("leaves the main checkout's inputs intact when the worktree is force-removed", () => {

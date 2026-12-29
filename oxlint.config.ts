@@ -102,14 +102,14 @@ export default defineConfig({
     "eslint/one-var": ["error", "never"], // One declaration per statement.
     "import/no-unassigned-import": [
       "error",
-      // The Node version guard, the theme store's startup, & jest-dom's matchers run on import.
+      // Each of these does its work on import & has no export to assign. The Node version guard must be
+      // an import, since those run before any other code in the file.
       {
         allow: [
-          "**/require-pinned-node",
-          "**/require-pinned-node.js",
+          "**/*.css",
+          "**/require-pinned-node*",
           "#lib/stores/theme.svelte.js",
           "@testing-library/jest-dom/vitest",
-          "**/*.css",
         ],
       },
     ],
@@ -199,7 +199,6 @@ export default defineConfig({
       rules: {
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // They reset shared fakes; `beforeAll` & `afterAll` let tests share state.
         "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }], // A `describe` title can start with a type or component name.
-        "vitest/valid-expect": ["error", { maxArgs: 2 }], // The second argument is the failure message.
 
         // 1. Conflicts, as in the main list.
         "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals.

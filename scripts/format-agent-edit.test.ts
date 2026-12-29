@@ -22,7 +22,7 @@ function fixture() {
   const git = (...args: string[]) => {
     const result = spawnSync("git", args, { cwd, encoding: "utf8" });
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
   };
   git("init");
   git("config", "user.name", "Test");
@@ -53,9 +53,7 @@ describe("format after agent edit", () => {
       },
     );
 
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toBe("");
-    expect(result.stderr).toBe("");
+    expect(result).toMatchObject({ status: 0, stderr: "", stdout: "" });
   });
 
   it("skips unrelated repositories", () => {
@@ -76,7 +74,7 @@ describe("format after agent edit", () => {
       encoding: "utf8",
     });
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
 
     writeFileSync(join(cwd, "new.md"), "new");
     const run = vi.fn(() => ({ output: "", status: 0 }));

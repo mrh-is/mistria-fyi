@@ -219,11 +219,11 @@ describe("restoreBackup validation", () => {
       const data = JSON.parse(original) as Record<string, unknown>;
       testCase.mutate(data);
 
-      expect(userState.restoreBackup(JSON.stringify(data)), testCase.name).toEqual({
-        error: "invalid-fields",
-        ok: false,
-      });
-      expect(userState.exportBackup(), `${testCase.name} should preserve state`).toBe(original);
+      expect([testCase.name, userState.restoreBackup(JSON.stringify(data))]).toEqual([
+        testCase.name,
+        { error: "invalid-fields", ok: false },
+      ]);
+      expect([testCase.name, userState.exportBackup()]).toEqual([testCase.name, original]);
     }
   });
 

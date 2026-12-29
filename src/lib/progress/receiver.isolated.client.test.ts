@@ -149,7 +149,7 @@ async function untilStatus(
 ): Promise<ReceiverStatus> {
   await vi.waitFor(
     () => {
-      expect(predicate(receiver.status), JSON.stringify(receiver.status)).toBe(true);
+      expect(receiver.status).toSatisfy(predicate);
     },
     { interval: 5, timeout },
   );

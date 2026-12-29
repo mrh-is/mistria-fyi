@@ -97,7 +97,7 @@ describe("page metadata", () => {
     for (const path of trackerPaths) {
       const toolbar = entries.find((entry) => entry.path === path)?.metadata.toolbar;
 
-      expect(toolbar, path).toMatchObject({ search: true });
+      expect([path, toolbar?.search]).toEqual([path, true]);
     }
   });
 

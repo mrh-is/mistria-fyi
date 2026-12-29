@@ -174,7 +174,7 @@ if (process.argv.at(-1) === "lint") {
     for (const args of [["--step=nope"], ["--assets", "--step=lint"]]) {
       const result = spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 
-      expect(result.status, args.join(" ")).toBe(2);
+      expect([args, result.status]).toEqual([args, 2]);
       expect(result.stderr).toContain("--step=<name>");
     }
   });
@@ -235,13 +235,11 @@ describe("the step catalog", () => {
   });
 
   it("runs only package scripts that exist", () => {
-    for (const { command, name } of STEPS) {
-      if (command.kind !== "pnpm" || command.args[0] !== "run") {
-        continue;
-      }
+    const scripts = STEPS.filter(
+      ({ command }) => command.kind === "pnpm" && command.args[0] === "run",
+    ).map(({ command }) => command.args[1]);
 
-      expect(packageScripts, name).toHaveProperty([command.args[1] ?? ""]);
-    }
+    expect(Object.keys(packageScripts)).toEqual(expect.arrayContaining(scripts));
   });
 
   it("runs only Node scripts that exist", () => {
@@ -250,7 +248,7 @@ describe("the step catalog", () => {
         continue;
       }
 
-      expect(existsSync(command.args[0] ?? ""), name).toBe(true);
+      expect([name, existsSync(command.args[0] ?? "")]).toEqual([name, true]);
     }
   });
 

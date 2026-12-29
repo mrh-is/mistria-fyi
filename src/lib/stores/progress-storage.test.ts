@@ -589,7 +589,10 @@ describe("readProgressBlob", () => {
 
       for (const id of platonic) {
         // oxlint-disable-next-line typescript/no-unnecessary-condition -- A missing key should fail the assertion, not throw.
-        expect(history.provenance[`villagerRelationships/${id}`]?.source, id).toBe("inferred");
+        expect([id, history.provenance[`villagerRelationships/${id}`]?.source]).toEqual([
+          id,
+          "inferred",
+        ]);
       }
     },
   );
@@ -689,10 +692,13 @@ describe("readProgressBlob", () => {
     ["null", null],
   ])("treats a %s version as unreadable", (_, version) => {
     for (const policy of POLICIES) {
-      expect(readProgressBlob(withVersion(version), policy), policy).toEqual({
-        error: "invalid-fields",
-        kind: "unreadable",
-      });
+      expect([policy, readProgressBlob(withVersion(version), policy)]).toEqual([
+        policy,
+        {
+          error: "invalid-fields",
+          kind: "unreadable",
+        },
+      ]);
     }
   });
 
@@ -825,10 +831,10 @@ describe("readProgressBlob", () => {
         progress: { ...(document.progress as object), ...levels },
       });
 
-      expect(readProgressBlob(json, "strict"), JSON.stringify(levels)).toEqual({
-        error: "invalid-fields",
-        kind: "unreadable",
-      });
+      expect([levels, readProgressBlob(json, "strict")]).toEqual([
+        levels,
+        { error: "invalid-fields", kind: "unreadable" },
+      ]);
     }
   });
 });

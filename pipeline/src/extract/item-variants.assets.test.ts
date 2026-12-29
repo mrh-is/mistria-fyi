@@ -69,14 +69,14 @@ describe("item variants — real assets", () => {
     for (const variant of ITEM_VARIANTS) {
       const { evidence, game, machine } = ITEM_VARIANT_TERMS[variant];
 
-      expect([...game, ...machine].toSorted(), variant).toEqual(translatedLocales);
+      expect([variant, [...game, ...machine].toSorted()]).toEqual([variant, translatedLocales]);
 
       if (game.length === 0) {
         continue;
       }
 
       // A “from game” term needs a row with this variant whose description that locale translates.
-      expect(evidence && variantByItem.get(evidence), variant).toBe(variant);
+      expect([variant, evidence && variantByItem.get(evidence)]).toEqual([variant, variant]);
 
       const { category, description } = items[evidence ?? ""];
       const { fallbackLocales } = localizer.localizeField({
@@ -89,10 +89,10 @@ describe("item variants — real assets", () => {
       });
       const gameLocales: readonly LocaleCode[] = game;
 
-      expect(
-        fallbackLocales.filter((locale) => gameLocales.includes(locale)),
+      expect([variant, fallbackLocales.filter((locale) => gameLocales.includes(locale))]).toEqual([
         variant,
-      ).toEqual([]);
+        [],
+      ]);
     }
   });
 });

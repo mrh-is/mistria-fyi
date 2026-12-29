@@ -28,7 +28,7 @@ test("loads the worktree tsconfig when an ancestor checkout has not run SvelteKi
       .filter((line) => line.length < 500)
       .join("\n");
 
-    expect(result.status, diagnostics).toBe(0);
+    expect([result.status, diagnostics]).toEqual([0, expect.any(String)]);
   } finally {
     rmSync(checkout, { recursive: true });
   }

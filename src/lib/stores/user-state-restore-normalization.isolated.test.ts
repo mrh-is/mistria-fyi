@@ -179,7 +179,7 @@ function expectUnknownIdsRetained(store: {
     "spells",
     "unlockedPerks",
   ]) {
-    expect(written.progress[field], field).toContain(UNKNOWN_ID);
+    expect([field, written.progress[field]]).toEqual([field, expect.arrayContaining([UNKNOWN_ID])]);
   }
   for (const field of [
     "animalCosmetics",
@@ -189,7 +189,10 @@ function expectUnknownIdsRetained(store: {
     "skillLevels",
     "villagerRelationships",
   ]) {
-    expect(written.progress[field], field).toHaveProperty(UNKNOWN_ID);
+    expect([field, Object.keys(written.progress[field] ?? {})]).toEqual([
+      field,
+      expect.arrayContaining([UNKNOWN_ID]),
+    ]);
   }
 
   expect(written.progress.animals).toHaveProperty(

@@ -6,7 +6,7 @@ import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
 import { buildSourceSegments } from "#lib/sources/source-segments.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
-import type { SourceSegment } from "#lib/sources/source-segments.js";
+import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
@@ -183,6 +183,15 @@ function segmentProblems(segments: SourceSegment[]): string[] {
   return problems;
 }
 
+/** What's wrong with a source's segments, including an error that stops them being built. */
+function renderProblems(source: Source, lookups: SegmentLookups): string[] {
+  try {
+    return segmentProblems(buildSourceSegments(source, lookups));
+  } catch (error) {
+    return [String(error)];
+  }
+}
+
 function lookupProblems(
   source: Source,
   baseLookups: ReturnType<typeof buildBaseSegmentLookups>,
@@ -223,17 +232,13 @@ describe("generated source rendering contract", () => {
     "trackerData.pets.cosmetics.",
     "trackerData.pets.skins.",
   ])("discovers source-bearing entities under %s", (prefix) => {
-    expect(
-      paths.some((path) => path.startsWith(prefix)),
-      paths.join("\n"),
-    ).toBe(true);
+    expect(paths).toContainEqual(
+      expect.stringMatching(new RegExp(`^${RegExp.escape(prefix)}`, "u")),
+    );
   });
 
   it("discovers animal cosmetics recursively", () => {
-    expect(
-      paths.some((path) => path.startsWith("trackerData.animals.") && path.includes(".cosmetics.")),
-      paths.join("\n"),
-    ).toBe(true);
+    expect(paths).toContainEqual(expect.stringMatching(/^trackerData\.animals\..*\.cosmetics\./u));
   });
 
   it("renders every generated source and resolves every formatter reference", () => {
@@ -241,17 +246,14 @@ describe("generated source rendering contract", () => {
       for (const [index, source] of entity.sources.entries()) {
         const context = `${path} source[${String(index)}] ${JSON.stringify(source)}`;
 
-        expect(lookupProblems(source, baseLookups), context).toStrictEqual([]);
+        expect([context, lookupProblems(source, baseLookups)]).toStrictEqual([context, []]);
 
-        let segments: SourceSegment[] = [];
+        const problems = renderProblems(source, {
+          ...baseLookups,
+          entityVisibility: entity.visibility,
+        });
 
-        expect(() => {
-          segments = buildSourceSegments(source, {
-            ...baseLookups,
-            entityVisibility: entity.visibility,
-          });
-        }, context).not.toThrow();
-        expect(segmentProblems(segments), context).toStrictEqual([]);
+        expect([context, problems]).toStrictEqual([context, []]);
       }
     }
   });
@@ -263,15 +265,12 @@ describe("generated source rendering contract", () => {
       for (const { entity, path } of sourcedEntities) {
         for (const [index, source] of entity.sources.entries()) {
           const context = `${locale} ${path} source[${String(index)}] ${JSON.stringify(source)}`;
-          let segments: SourceSegment[] = [];
+          const problems = renderProblems(source, {
+            ...lookups,
+            entityVisibility: entity.visibility,
+          });
 
-          expect(() => {
-            segments = buildSourceSegments(source, {
-              ...lookups,
-              entityVisibility: entity.visibility,
-            });
-          }, context).not.toThrow();
-          expect(segmentProblems(segments), context).toStrictEqual([]);
+          expect([context, problems]).toStrictEqual([context, []]);
         }
       }
     },
@@ -356,8 +355,7 @@ describe("generated source rendering contract", () => {
           left.entityId.localeCompare(right.entityId) ||
           left.sourceIndex - right.sourceIndex,
       );
-    const details = JSON.stringify(diagnostics, null, 2);
 
-    expect(diagnostics, details).toHaveLength(0);
+    expect(diagnostics).toEqual([]);
   });
 });

@@ -163,7 +163,7 @@ test.skipIf(onWindows)(
       timeout: 10_000,
     });
 
-    expect(result.signal, result.stderr).toBe("SIGTERM");
+    expect([result.signal, result.stderr]).toEqual(["SIGTERM", expect.any(String)]);
 
     // Probe/exit records can interleave between pipe chunks; compare only the emitted payload.
     const payload = fixture.read().replaceAll(/\{"elapsedMs":[^\n]*\}\n/gu, "");

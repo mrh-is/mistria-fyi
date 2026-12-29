@@ -167,7 +167,7 @@ function runDetector(event: string, files: string[], ageSeconds: number): Record
       },
     );
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
 
     return Object.fromEntries(
       readFileSync(output, "utf8")
@@ -219,10 +219,10 @@ describe("CI workflow jobs", () => {
       verifySteps(job).map((step) => [jobName, step] as const),
     );
     for (const step of STEPS.filter(({ job }) => job !== undefined)) {
-      expect(
-        allSteps.filter(([, name]) => name === step.name),
+      expect([step.name, allSteps.filter(([, name]) => name === step.name)]).toEqual([
         step.name,
-      ).toEqual([[step.job, step.name]]);
+        [[step.job, step.name]],
+      ]);
     }
     for (const [jobName, name] of allSteps) {
       const definition = STEPS.find((step) => step.name === name);
@@ -423,8 +423,11 @@ describe("CI workflow quiet nights", () => {
     expect(jobs.changes.outputs?.quiet).toBe("${{ steps.filter.outputs.quiet }}");
 
     for (const jobName of ["lint", "check", "test", "saves", "build"]) {
-      expect(jobs[jobName].needs, jobName).toBe("changes");
-      expect(jobs[jobName].if, jobName).toContain("needs.changes.outputs.quiet != 'true'");
+      expect([jobName, jobs[jobName].needs]).toEqual([jobName, "changes"]);
+      expect([jobName, jobs[jobName].if]).toEqual([
+        jobName,
+        expect.stringContaining("needs.changes.outputs.quiet != 'true'"),
+      ]);
     }
 
     // Forks & Dependabot can't read the saves' secrets, so that rule stays grouped on its own.
@@ -563,7 +566,7 @@ describe("CI workflow audit", () => {
       "pnpm-workspace.yaml",
       ".github/workflows/ci.yml",
     ]) {
-      expect(detectChanges(event, file).dependencies, file).toBe("true");
+      expect([file, detectChanges(event, file).dependencies]).toEqual([file, "true"]);
     }
 
     expect(detectChanges(event, "src/app.css", "docs/development-workflow.md").dependencies).toBe(
@@ -665,7 +668,7 @@ describe("CI workflow gate", () => {
     });
 
     expect(result.error).toBeUndefined();
-    expect(result.status, result.stderr).toBe(status);
+    expect([result.status, result.stderr]).toEqual([status, expect.any(String)]);
   });
 });
 

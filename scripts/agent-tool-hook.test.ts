@@ -153,9 +153,7 @@ describe("Shared agent tool upkeep", () => {
       input: JSON.stringify({ ...payload, cwd: root }),
     });
 
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toBe("");
-    expect(result.stderr).toBe("");
+    expect(result).toMatchObject({ status: 0, stderr: "", stdout: "" });
   });
 
   it("exits 2 with the formatter’s instructions when pnpm reports stale dependencies", () => {
