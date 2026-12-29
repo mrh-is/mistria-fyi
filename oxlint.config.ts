@@ -56,8 +56,6 @@ const backlog: Rules = {
 // 3. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the
 // goal is none.
 const preferences: Rules = {
-  // Short callback names (`c`, `x`) read fine in tight scopes.
-  "eslint/id-length": "off",
   // Game data and layout constants are self-describing in place.
   "eslint/no-magic-numbers": "off",
   // Exports sit beside their implementation.
@@ -81,6 +79,8 @@ const withOptions: Rules = {
     "always",
     { line: { ignoreConsecutiveComments: true, ignorePattern: "svelte-ignore" } },
   ],
+  // The DOM, Playwright, & canvas-confetti name coordinates `x` & `y`.
+  "eslint/id-length": ["error", { exceptions: ["x", "y"] }],
   // `import/consistent-type-specifier-style` splits `import type` out.
   "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
   // Vite & Wuchale only read these directives beside the code they mark.
