@@ -161,7 +161,7 @@ export function firstRequiredItemId(
     if (typeof stage !== "object" || stage === null) {
       continue;
     }
-    const requirements = (stage as Record<string, unknown>).requirements;
+    const { requirements } = stage as Record<string, unknown>;
     if (typeof requirements !== "object" || requirements === null) {
       continue;
     }

@@ -98,7 +98,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
         const window = await readPage(path);
         try {
           const { document } = window;
-          const title = document.title;
+          const { title } = document;
           if (HOME_PATH_PATTERN.test(path)) {
             assert.equal(title, SITE_NAME, path);
           } else {

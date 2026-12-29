@@ -45,7 +45,7 @@
   let { locale }: { locale: LocaleCode } = $props();
 
   function isItemSpoilered(itemId: ItemId): boolean {
-    const visibility = trackerData.items[itemId].visibility;
+    const { visibility } = trackerData.items[itemId];
     return !isConditionVisible(visibility, userState.progressionState);
   }
 

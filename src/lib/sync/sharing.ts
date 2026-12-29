@@ -51,7 +51,7 @@ export function relayClient(): RelayClient {
 /** Runs the invisible widget once & resolves with its token. */
 export async function syncTurnstileToken(): Promise<string> {
   await ensureTurnstileScript();
-  const turnstile = globalThis.turnstile;
+  const { turnstile } = globalThis;
   if (!turnstile) {
     throw new Error("Turnstile unavailable");
   }

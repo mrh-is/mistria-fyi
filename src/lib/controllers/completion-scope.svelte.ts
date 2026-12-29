@@ -62,7 +62,7 @@ export function registerCompletionSection(
       return;
     }
     const next = complete();
-    const progress = userState.state.progress;
+    const { progress } = userState.state;
     // Loaded or restored progress replaces the whole object. Nobody toggled anything, so nothing waits.
     if (progress !== lastProgress) {
       lastProgress = progress;

@@ -496,7 +496,7 @@ describe("extractSaveProgress", () => {
       },
     };
     const { completed, warnings } = extractSaveProgress(bundle);
-    const unlockedPerks = completed.unlockedPerks;
+    const { unlockedPerks } = completed;
     if (unlockedPerks === undefined) {
       throw new Error("unlockedPerks should be defined");
     }

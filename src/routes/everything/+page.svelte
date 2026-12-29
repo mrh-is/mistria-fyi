@@ -63,7 +63,7 @@
   let anchor = $derived(building ? "" : page.url.hash.slice(1));
 
   function changeGrouping(event: Event): void {
-    const value = (event.currentTarget as HTMLSelectElement).value;
+    const { value } = event.currentTarget as HTMLSelectElement;
     const next = value === "source" ? "source" : "category";
     userState.setEverythingGrouping(next);
     const url = new SvelteURL(page.url.href);

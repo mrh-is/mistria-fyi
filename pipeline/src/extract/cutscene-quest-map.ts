@@ -67,7 +67,7 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
         if (questId === "default" || typeof quest !== "object" || quest === null) {
           continue;
         }
-        const stages = (quest as Record<string, unknown>).stages;
+        const { stages } = quest as Record<string, unknown>;
         if (!Array.isArray(stages)) {
           continue;
         }
@@ -75,7 +75,7 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
           if (typeof stage !== "object" || stage === null) {
             continue;
           }
-          const queries = (stage as Record<string, unknown>).queries;
+          const { queries } = stage as Record<string, unknown>;
           if (!Array.isArray(queries)) {
             continue;
           }
@@ -255,7 +255,7 @@ function questStageCounts(fiddle: ParsedGameData): Map<string, number> {
       if (questId === "default" || typeof quest !== "object" || quest === null) {
         continue;
       }
-      const stages = (quest as Record<string, unknown>).stages;
+      const { stages } = quest as Record<string, unknown>;
       if (Array.isArray(stages)) {
         counts.set(questId, stages.length);
       }

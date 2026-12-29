@@ -274,7 +274,7 @@ describe("progress repository", () => {
     vi.useFakeTimers();
     const initial = blob(18);
     const tab = openRepository(memoryStorage({ [PROGRESS_STORAGE_KEY]: initial }));
-    const read = tab.environment.read;
+    const { read } = tab.environment;
     tab.environment.read = (key) => (key === PROGRESS_STORAGE_KEY ? { ok: false } : read(key));
     tab.repository.read();
     tab.loaded.progress.renown = 2;

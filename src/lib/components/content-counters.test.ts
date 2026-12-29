@@ -124,9 +124,9 @@ describe("subsection counters", () => {
     toolbarState.registerSourceFilters("test", SOURCE_FILTERS);
     toolbarState.hideAllSourceFilters();
 
-    const total = getCategoryProgress("mines", userState.progressContext, {
+    const { total } = getCategoryProgress("mines", userState.progressContext, {
       showsSource: toolbarState.showsSource,
-    }).total;
+    });
 
     expect(total).toBe(getCategoryProgress("mines", userState.progressContext).total);
   });

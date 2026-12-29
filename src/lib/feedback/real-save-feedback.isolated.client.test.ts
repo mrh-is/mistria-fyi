@@ -243,7 +243,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
       if (!call?.[1]) {
         throw new Error("Feedback did not reach mocked GitHub");
       }
-      const body = (JSON.parse(call[1].body as string) as { body: string }).body;
+      const { body } = JSON.parse(call[1].body as string) as { body: string };
 
       expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(65_536);
 

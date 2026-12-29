@@ -89,7 +89,7 @@ export function readGameLanguages(assetsDir: string): Record<GameLanguageCode, G
     };
   };
 
-  const languages = toml.asset_properties.languages;
+  const { languages } = toml.asset_properties;
   const result = {} as Record<GameLanguageCode, GameLanguageMeta>;
   for (const [code, meta] of Object.entries(languages)) {
     result[code as GameLanguageCode] = {

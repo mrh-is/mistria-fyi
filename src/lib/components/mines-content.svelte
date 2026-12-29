@@ -40,7 +40,7 @@
   });
 
   function isSpellSpoilered(spellId: SpellId): boolean {
-    const visibility = trackerData.mines.spells[spellId].visibility;
+    const { visibility } = trackerData.mines.spells[spellId];
     return !isConditionVisible(visibility, userState.progressionState);
   }
 
@@ -54,7 +54,7 @@
     locale: LocaleCode;
   } = $props();
 
-  const biomes = trackerData.mines.biomes;
+  const { biomes } = trackerData.mines;
   const maxFloors = getMaxMineFloor();
 
   function allSpellsComplete(): boolean {

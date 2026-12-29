@@ -51,8 +51,8 @@ describe("reviewed game facts against installed assets", () => {
 
   it("fails when a reviewed mount appearance becomes acquirable", () => {
     const data = installedFacts();
-    const horse = (data.ranching as Record<string, Record<string, Record<string, unknown>>>).animals
-      .horse;
+    const { horse } = (data.ranching as Record<string, Record<string, Record<string, unknown>>>)
+      .animals;
     (horse.variants as Record<string, Record<string, unknown>>).mistmare.acquirable = true;
 
     expect(() => {
@@ -112,7 +112,7 @@ describe("reviewed game facts against installed assets", () => {
 
   it("fails when an excluded item gains a native chicken statue reward", () => {
     const data = installedFacts();
-    const legendary = (data.chicken_statue as Record<string, Record<string, unknown[]>>).legendary;
+    const { legendary } = data.chicken_statue as Record<string, Record<string, unknown[]>>;
     legendary.large_roll.push({ item: "gold_chest" });
 
     expect(() => {

@@ -38,7 +38,7 @@ export function extractFestivals(
       continue;
     }
 
-    const name = (festival as Record<string, unknown>).name;
+    const { name } = festival as Record<string, unknown>;
     if (typeof name !== "string") {
       continue;
     }

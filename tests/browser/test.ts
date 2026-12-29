@@ -38,7 +38,7 @@ export async function isolateNetwork(
   baseURL: string,
   allowTurnstile = true,
 ): Promise<() => string[]> {
-  const origin = new URL(baseURL).origin;
+  const { origin } = new URL(baseURL);
   const external = new Map<Request, string>();
   const sockets = new Set<string>();
   const observe = (request: Request): void => {

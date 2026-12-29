@@ -1,8 +1,6 @@
 import { AlertDialog as AlertDialogPrimitive } from "bits-ui";
 
-const Root = AlertDialogPrimitive.Root;
-const Trigger = AlertDialogPrimitive.Trigger;
-const Portal = AlertDialogPrimitive.Portal;
+const { Portal, Root, Trigger } = AlertDialogPrimitive;
 
 export { default as Action, default as AlertDialogAction } from "./alert-dialog-action.svelte";
 export { default as AlertDialogCancel, default as Cancel } from "./alert-dialog-cancel.svelte";

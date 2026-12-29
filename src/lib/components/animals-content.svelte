@@ -54,7 +54,7 @@
   }
 
   function isSpeciesVisible(animalId: AnimalId): boolean {
-    const visibility = trackerData.animals[animalId].visibility;
+    const { visibility } = trackerData.animals[animalId];
     return isConditionVisible(visibility, userState.progressionState);
   }
 

@@ -68,7 +68,7 @@ function extractCompletedQuestId(requirements: unknown): QuestId | undefined {
     return completedQuest as QuestId;
   }
   if (typeof completedQuest === "object" && completedQuest !== null) {
-    const quest = (completedQuest as Record<string, unknown>).quest;
+    const { quest } = completedQuest as Record<string, unknown>;
     if (typeof quest === "string") {
       return quest as QuestId;
     }
@@ -96,7 +96,7 @@ function extractFetchChain(
       continue;
     }
 
-    const requirements = (entry as Record<string, unknown>).requirements;
+    const { requirements } = entry as Record<string, unknown>;
     const expression = parseRequirements(requirements, namedRequirements, primitivePredicates, {
       entityId: questId,
       fieldPath: "requirements",
@@ -130,7 +130,7 @@ function extractHeartChain(
         continue;
       }
 
-      const requirements = letter.requirements;
+      const { requirements } = letter;
       if (typeof requirements !== "object" || requirements === null) {
         continue;
       }
@@ -231,7 +231,7 @@ function extractRegistryOrder(
     return [];
   }
 
-  const order = registry.order;
+  const { order } = registry;
   if (!Array.isArray(order)) {
     return [];
   }
