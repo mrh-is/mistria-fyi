@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 
+import { applyEngagementCascade, mergeHousehold } from "./household-merge.js";
 import {
-  applyEngagementCascade,
   getPartnerId,
   getSpouseId,
   isRomantic,
-  mergeHousehold,
   relationshipPresentation,
 } from "./relationships.js";
 

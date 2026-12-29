@@ -1,6 +1,6 @@
 import { trackerData } from "#lib/data/index.js";
-import { planConditionMutations } from "#lib/engine/visibility.js";
-import type { ConditionMutation } from "#lib/engine/visibility.js";
+import { planConditionMutations } from "#lib/engine/visibility/condition-mutations.js";
+import type { ConditionMutation } from "#lib/engine/visibility/condition-mutations.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 

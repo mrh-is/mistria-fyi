@@ -18,7 +18,7 @@
   import { mineFloorProgress, sealsBefore } from "#lib/engine/projections/mines.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, rowShelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { trackerData, trackerIndex } from "#lib/data/index.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
 import { projectQuests } from "#lib/engine/projections/quests.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import type { ItemId, QuestId, Season, SkillId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";

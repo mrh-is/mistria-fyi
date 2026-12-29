@@ -292,6 +292,7 @@ export default defineConfig({
       // Stored progress & saved farm details contain `null`, and the sync log's schema requires it.
       files: [
         "src/lib/engine/{save-identity,sync-apply}.ts",
+        "src/lib/engine/sync-apply/*.ts",
         "src/lib/stores/progress-{import-write,repository,shell.svelte,storage,writer}.ts",
         "src/lib/stores/user-state.svelte.ts",
         "src/lib/sync/{diagnostics.svelte,read-save}.ts",

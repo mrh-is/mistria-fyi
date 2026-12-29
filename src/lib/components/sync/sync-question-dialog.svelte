@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from "$app/state";
 
-  import type { SyncAnswer } from "#lib/engine/sync-apply.js";
+  import type { SyncAnswer } from "#lib/engine/sync-apply/contract.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { SyncApplyQuestion } from "#lib/stores/user-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";

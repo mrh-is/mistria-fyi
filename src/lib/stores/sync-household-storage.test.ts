@@ -4,7 +4,7 @@ import { trackerData } from "#lib/data/index.js";
 import { extractSave } from "#lib/engine/import-save.js";
 import { progressFacts } from "#lib/engine/provenance.js";
 import { applySyncBundle } from "#lib/engine/sync-apply.js";
-import type { SyncAnswers, SyncState } from "#lib/engine/sync-apply.js";
+import type { SyncAnswers, SyncState } from "#lib/engine/sync-apply/contract.js";
 import { readProgressBlob, serializeProgress } from "#lib/stores/progress-storage.js";
 import type { LoadedProgress, StoredDocument } from "#lib/stores/progress-storage.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";

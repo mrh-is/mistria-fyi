@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DIAGNOSTIC_ID_SOURCES } from "#lib/engine/diagnostic-id-sources.js";
 import { extractSave } from "#lib/engine/import-save.js";
-import type { SaveImportWarning } from "#lib/engine/import-save.js";
+import type { SaveImportWarning } from "#lib/engine/import-save/extraction.js";
 import {
   MAX_SYNC_EVENTS,
   MAX_SYNC_LOG_BYTES,

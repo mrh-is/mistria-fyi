@@ -11,7 +11,7 @@
  * courier uploads is unaffected.
  */
 import { receiptCovers } from "#lib/engine/sync-apply.js";
-import type { SyncAnswer, SyncResult } from "#lib/engine/sync-apply.js";
+import type { SyncAnswer, SyncResult } from "#lib/engine/sync-apply/contract.js";
 import { progressImport, progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
 import { createDeferred } from "#lib/utils/deferred.js";

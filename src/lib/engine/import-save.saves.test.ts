@@ -13,14 +13,15 @@ import { recordEntries, recordValues } from "#lib/utils/record.js";
 
 import { isSourceDoable } from "./availability.js";
 import { extractSave, extractSaveProgress } from "./import-save.js";
-import type { SaveBundle, SaveExtraction } from "./import-save.js";
+import type { SaveBundle } from "./import-save.js";
 import { SAVE_OBSERVATIONS } from "./import-save.observations.js";
 import type { GameObservation } from "./import-save.observations.js";
+import type { SaveExtraction } from "./import-save/extraction.js";
 import { parseSavArchive } from "./parse-sav.js";
 import { createProgressContext } from "./progress.js";
 import { readSaveIdentity } from "./save-identity.js";
 import { applySyncBundle } from "./sync-apply.js";
-import type { SyncState } from "./sync-apply.js";
+import type { SyncState } from "./sync-apply/contract.js";
 import { deriveProgressionState } from "./visibility.js";
 import { applySaveDay } from "./world-state.js";
 

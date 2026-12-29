@@ -2,7 +2,7 @@ import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
 import type { SourceFilterId } from "#lib/data/source-filters.js";
 import { isDoableToday, isSourceVisible } from "#lib/engine/availability.js";
 import type { DayContext } from "#lib/engine/availability.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 

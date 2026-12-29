@@ -22,7 +22,7 @@
   import { Separator } from "#lib/components/ui/separator/index.js";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
   import { SavArchiveError, extractSaveProgress, unpackSavFile } from "#lib/engine/import-save.js";
-  import type { SaveImportReport, SaveImportWarning } from "#lib/engine/import-save.js";
+  import type { SaveImportReport, SaveImportWarning } from "#lib/engine/import-save/extraction.js";
   import { readSaveIdentity } from "#lib/engine/save-identity.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { describeErrorForReport } from "#lib/feedback/error-details.js";

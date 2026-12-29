@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { progressOfExtraction } from "#lib/engine/import-save.js";
-import type { ExtractedField, SaveExtraction, SaveFields } from "#lib/engine/import-save.js";
+import type {
+  ExtractedField,
+  SaveExtraction,
+  SaveFields,
+} from "#lib/engine/import-save/extraction.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import { applySyncBundle } from "#lib/engine/sync-apply.js";

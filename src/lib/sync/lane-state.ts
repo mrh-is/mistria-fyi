@@ -19,8 +19,9 @@ import {
 import type { InferOutput } from "valibot";
 
 import type { GameDate } from "#lib/engine/game-calendar.js";
-import type { SaveExtraction } from "#lib/engine/import-save.js";
-import type { SyncAnswers, SyncQuestion, SyncReceipt, SyncResult } from "#lib/engine/sync-apply.js";
+import type { SaveExtraction } from "#lib/engine/import-save/extraction.js";
+import type { SyncReceipt } from "#lib/engine/sync-apply.js";
+import type { SyncAnswers, SyncQuestion, SyncResult } from "#lib/engine/sync-apply/contract.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import { SEASONS } from "#lib/types/tracker-data.js";

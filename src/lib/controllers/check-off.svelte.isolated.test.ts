@@ -27,8 +27,10 @@ vi.mock(import("#lib/effects/undo-toast.js"), () => ({
 }));
 // A condition is visible once it's in `revealed`; no condition is always visible.
 const revealed = new Set<unknown>();
-vi.mock(import("#lib/engine/visibility.js"), () => ({
+vi.mock(import("#lib/engine/visibility/conditions.js"), () => ({
   isConditionVisible: (condition: unknown) => condition === undefined || revealed.has(condition),
+}));
+vi.mock(import("#lib/engine/visibility/condition-mutations.js"), () => ({
   planConditionMutations: () => [],
 }));
 

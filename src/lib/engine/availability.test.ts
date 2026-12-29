@@ -21,7 +21,7 @@ import {
   isSourceDoable,
 } from "./availability.js";
 import type { AvailabilityRow, DayContext } from "./availability.js";
-import type { UserProgressionState } from "./visibility.js";
+import type { UserProgressionState } from "./visibility/conditions.js";
 
 const repairQuest = "repair_the_general_store" as QuestId;
 

@@ -4,7 +4,7 @@
   // oxlint-disable-next-line import/no-self-import, import/no-cycle -- Svelte requires a recursive component to import itself
   import SourceSegmentText from "#lib/components/source-segment-text.svelte";
   import Spoiler from "#lib/components/spoiler.svelte";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import type { SourceSegment } from "#lib/sources/source-segments.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
 

@@ -12,7 +12,7 @@
   import { getName } from "#lib/data/names.js";
   import { perkUnlocksFor } from "#lib/engine/perk-unlocks.js";
   import { factKey } from "#lib/engine/provenance.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";

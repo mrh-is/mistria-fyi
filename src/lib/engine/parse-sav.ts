@@ -1,22 +1,15 @@
-import { BYTES_PER_KB, BYTES_PER_MB } from "#lib/utils/units.js";
-
+import { SavArchiveError, corrupt, formatSize } from "./sav-archive-error.js";
+import { encodeSavEntries, savEntries } from "./sav-entries.js";
+import type { SaveBundle } from "./save-bundle.js";
 import {
   hasProgressSection,
   isIdentitySection,
   isProgressSection,
   isSaveSection,
 } from "./save-bundle.js";
-import type { SaveBundle } from "./save-bundle.js";
 
 /** Maximum compressed input size: over 27x the measured 298,271-byte late-game fixture. */
 const MAX_COMPRESSED_SIZE = 8_388_608;
-const U32_BYTES = 4;
-const U64_BYTES = 8;
-/** How many values a u32 can hold. */
-const U32_RANGE = 0x1_00_00_00_00;
-/** Far more entries, & far longer names, than any real save has. */
-const MAX_ENTRIES = 10_000;
-const MAX_NAME_BYTES = 1000;
 
 /** Maximum output size: over 20x the measured 3,216,869-byte late-game fixture. */
 const MAX_DECOMPRESSED_SIZE = 67_108_864;
@@ -30,33 +23,6 @@ const DEFAULT_LIMITS: ParseSavLimits = {
   maxCompressedSize: MAX_COMPRESSED_SIZE,
   maxDecompressedSize: MAX_DECOMPRESSED_SIZE,
 };
-
-/**
- * Why a .sav file could not be read. The UI localizes the detail; the English message is for
- * debugging only.
- *
- * - `too-large`: the file exceeds the compressed size limit.
- * - `decompressed-too-large`: the decompressed data exceeds its size limit.
- * - `corrupt`: the file isn't valid compressed save data.
- * - `invalid-entry`: a recognized entry isn't a JSON object.
- * - `no-save-data`: the file has none of the player, gamedata, or quests entries.
- */
-type SavArchiveErrorDetail =
-  | { code: "corrupt" }
-  | { code: "decompressed-too-large"; maxBytes: number }
-  | { code: "invalid-entry"; entry: string }
-  | { code: "no-save-data" }
-  | { code: "too-large"; maxBytes: number; sizeBytes: number };
-
-class SavArchiveError extends Error {
-  readonly detail: SavArchiveErrorDetail;
-
-  constructor(detail: SavArchiveErrorDetail, message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "SavArchiveError";
-    this.detail = detail;
-  }
-}
 
 /**
  * Parse a Fields of Mistria .sav file entirely in the browser.
@@ -151,31 +117,6 @@ const decompressBlob = async (file: Blob, maxDecompressedSize: number): Promise<
   return decompressSave(compressed, maxDecompressedSize);
 };
 
-const writeSavBytes = (view: DataView, offset: number, bytes: Uint8Array): number => {
-  view.setBigUint64(offset, BigInt(bytes.length), true);
-  new Uint8Array(view.buffer).set(bytes, offset + U64_BYTES);
-  return offset + U64_BYTES + bytes.length;
-};
-
-const encodeSavEntries = (entries: SavEntry[]): Uint8Array<ArrayBuffer> => {
-  const length = entries.reduce(
-    (total, { data, nameBytes }) => total + 2 * U64_BYTES + nameBytes.length + data.length,
-    U64_BYTES,
-  );
-  const pruned = new Uint8Array(length);
-  const view = new DataView(pruned.buffer);
-  view.setBigUint64(0, BigInt(entries.length), true);
-  let offset = U64_BYTES;
-  for (const { data, nameBytes } of entries) {
-    offset = writeSavBytes(view, offset, nameBytes);
-    offset = writeSavBytes(view, offset, data);
-  }
-  return pruned;
-};
-
-const corrupt = (message: string, options?: ErrorOptions): SavArchiveError =>
-  new SavArchiveError({ code: "corrupt" }, message, options);
-
 const decompress = async (
   compressed: ArrayBuffer,
   maxDecompressedSize: number,
@@ -242,76 +183,6 @@ const drainDecompressed = async (
   }
 };
 
-/** One entry of the container, with its bytes unread. */
-interface SavEntry {
-  data: Uint8Array;
-  name: string;
-  nameBytes: Uint8Array;
-}
-
-/**
- * Walks the container's entries in order, throwing on anything that isn't one.
- *
- * @yields {SavEntry} Each entry in the file's order.
- */
-const savEntries = function* savEntries(data: Uint8Array): Generator<SavEntry> {
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  const decoder = new TextDecoder();
-
-  const entryCount = readEntryCount(view);
-  let offset = U64_BYTES;
-
-  for (let index = 0; index < entryCount; index++) {
-    const nameBytes = readEntryName(view, data, offset);
-    offset += U64_BYTES + nameBytes.length;
-    const entry = readEntryData(view, data, offset);
-
-    yield {
-      data: entry,
-      name: decoder.decode(nameBytes),
-      nameBytes,
-    };
-    offset += U64_BYTES + entry.length;
-  }
-};
-
-const readEntryCount = (view: DataView): number => {
-  if (view.byteLength < U64_BYTES) {
-    throw corrupt("Not a valid .sav file: too short");
-  }
-
-  const entryCount = u64(view, 0);
-  if (entryCount > MAX_ENTRIES) {
-    throw corrupt("Not a valid .sav file: implausible entry count");
-  }
-
-  return entryCount;
-};
-
-const readEntryName = (view: DataView, data: Uint8Array, offset: number): Uint8Array => {
-  if (offset + U64_BYTES > data.length) {
-    throw corrupt("Unexpected end of .sav file while reading entry name length");
-  }
-  const length = u64(view, offset);
-  const start = offset + U64_BYTES;
-  if (length > MAX_NAME_BYTES || start + length > data.length) {
-    throw corrupt("Not a valid .sav file: invalid entry name length");
-  }
-  return data.subarray(start, start + length);
-};
-
-const readEntryData = (view: DataView, data: Uint8Array, offset: number): Uint8Array => {
-  if (offset + U64_BYTES > data.length) {
-    throw corrupt("Unexpected end of .sav file while reading entry data length");
-  }
-  const length = u64(view, offset);
-  const start = offset + U64_BYTES;
-  if (start + length > data.length) {
-    throw corrupt("Unexpected end of .sav file: entry data extends past end");
-  }
-  return data.subarray(start, start + length);
-};
-
 const extractBundle = (data: Uint8Array): SaveBundle => {
   const decoder = new TextDecoder();
   const bundle: SaveBundle = {};
@@ -372,29 +243,4 @@ const tryParseJson = (text: string): unknown => {
   }
 };
 
-/** Format a byte count for the English debugging message; the UI formats sizes per locale. */
-const formatSize = (bytes: number): string => {
-  if (bytes < BYTES_PER_KB) {
-    return `${bytes} B`;
-  }
-  if (bytes < BYTES_PER_MB) {
-    return `${(bytes / BYTES_PER_KB).toFixed(1)} KB`;
-  }
-  return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
-};
-
-/** Read a u64 little-endian value as a JS number (safe for lengths up to 2^53). */
-const u64 = (view: DataView, offset: number): number => {
-  const lo = view.getUint32(offset, true);
-  const hi = view.getUint32(offset + U32_BYTES, true);
-  return lo + hi * U32_RANGE;
-};
-
-export {
-  MAX_COMPRESSED_SIZE,
-  MAX_DECOMPRESSED_SIZE,
-  parseSavArchive,
-  pruneSavArchive,
-  SavArchiveError,
-};
-export type { SavArchiveErrorDetail };
+export { MAX_COMPRESSED_SIZE, MAX_DECOMPRESSED_SIZE, parseSavArchive, pruneSavArchive };

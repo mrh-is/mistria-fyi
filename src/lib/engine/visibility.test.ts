@@ -17,13 +17,13 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { recordKeys } from "#lib/utils/record.js";
 
+import { deriveProgressionState } from "./visibility.js";
 import {
   canPlanConditionMutations,
-  deriveProgressionState,
-  isConditionVisible,
   planConditionMutations as planCondition,
-} from "./visibility.js";
-import type { UserProgressionState } from "./visibility.js";
+} from "./visibility/condition-mutations.js";
+import { isConditionVisible } from "./visibility/conditions.js";
+import type { UserProgressionState } from "./visibility/conditions.js";
 
 const makeState = (overrides: Partial<UserProgressionState> = {}): UserProgressionState => ({
   hasUpperFloor: false,

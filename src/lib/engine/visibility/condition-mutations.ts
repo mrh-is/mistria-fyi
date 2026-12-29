@@ -1,0 +1,306 @@
+import { seasonOrdinal } from "#lib/engine/domain-primitives.js";
+import { applyEngagementCascade } from "#lib/engine/household-merge.js";
+import { getSpouseId } from "#lib/engine/relationships.js";
+import type {
+  PerkId,
+  QuestId,
+  QuestType,
+  Season,
+  SkillId,
+  TrackerData,
+  VillagerId,
+} from "#lib/types/tracker-data.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
+import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordEntries } from "#lib/utils/record.js";
+
+import type { ConditionByType } from "./conditions.js";
+
+const canPlanConditionMutations = (condition: VisibilityCondition): boolean => {
+  switch (condition.type) {
+    case "always":
+    case "hasUpperFloor":
+    case "heartLevel":
+    case "married":
+    case "mineFloor":
+    case "perkUnlocked":
+    case "questAvailable":
+    case "questCompleted":
+    case "reachedSeason":
+    case "renownLevel":
+    case "skillLevel":
+    case "station": {
+      return true;
+    }
+    case "and":
+    case "or": {
+      return condition.conditions.every(canPlanConditionMutations);
+    }
+    case "isDating":
+    case "villagerKnown": {
+      return false;
+    }
+  }
+};
+
+type ConditionDraft = Pick<
+  ProgressState,
+  | "breakUpsDisabled"
+  | "hasUpperFloor"
+  | "heartLevels"
+  | "mineFloor"
+  | "questStates"
+  | "reachedSeason"
+  | "renown"
+  | "skillLevels"
+  | "unlockedPerks"
+  | "villagerRelationships"
+>;
+
+type ConditionMutation =
+  | { floor: number; type: "mineFloor" }
+  | { level: number; skillId: SkillId; type: "skillLevel" }
+  | { level: number; type: "heartLevel"; villagerId: VillagerId }
+  | { level: number; type: "renownLevel" }
+  | { perkId: PerkId; type: "perkUnlocked" }
+  | { questId: QuestId; type: "questCompleted" }
+  | { season: Season; type: "reachedSeason" }
+  | { type: "hasUpperFloor" }
+  | { type: "married"; villagerId: VillagerId };
+
+/** Plans intended progress changes without mutating the caller's state. Apply via store setters. */
+const planConditionMutations = (
+  condition: VisibilityCondition,
+  completed: DeepReadonly<ProgressState>,
+  trackerData: TrackerData,
+): ConditionMutation[] => {
+  // Only these fields can be touched by prerequisite traversal; all other progress is read-only.
+  const draft = {
+    ...completed,
+    heartLevels: { ...completed.heartLevels },
+    questStates: { ...completed.questStates },
+    skillLevels: { ...completed.skillLevels },
+    unlockedPerks: new Set(completed.unlockedPerks),
+    villagerRelationships: { ...completed.villagerRelationships },
+  };
+  planConditionMutationsInDraft(condition, draft, trackerData);
+  const mutations: ConditionMutation[] = [];
+  appendScalarMutations(draft, completed, mutations);
+  appendLevelMutations(draft, completed, mutations);
+  appendUnlockMutations(draft, completed, mutations);
+  const spouse = getSpouseId(draft.villagerRelationships);
+  if (spouse !== undefined && spouse !== getSpouseId(completed.villagerRelationships)) {
+    mutations.push({ type: "married", villagerId: spouse });
+  }
+  return mutations;
+};
+
+const appendScalarMutations = (
+  draft: ConditionDraft,
+  completed: DeepReadonly<ProgressState>,
+  mutations: ConditionMutation[],
+): void => {
+  if (draft.hasUpperFloor !== completed.hasUpperFloor) {
+    mutations.push({ type: "hasUpperFloor" });
+  }
+  if (draft.mineFloor !== completed.mineFloor) {
+    mutations.push({ floor: draft.mineFloor, type: "mineFloor" });
+  }
+  if (draft.renown !== completed.renown) {
+    mutations.push({ level: draft.renown, type: "renownLevel" });
+  }
+  if (draft.reachedSeason !== completed.reachedSeason) {
+    mutations.push({ season: draft.reachedSeason, type: "reachedSeason" });
+  }
+};
+
+const appendLevelMutations = (
+  draft: ConditionDraft,
+  completed: DeepReadonly<ProgressState>,
+  mutations: ConditionMutation[],
+): void => {
+  for (const [villagerId, level] of recordEntries(draft.heartLevels)) {
+    if (level !== completed.heartLevels[villagerId]) {
+      mutations.push({ level, type: "heartLevel", villagerId });
+    }
+  }
+  for (const [skillId, level] of recordEntries(draft.skillLevels)) {
+    if (level !== completed.skillLevels[skillId]) {
+      mutations.push({ level, skillId, type: "skillLevel" });
+    }
+  }
+};
+
+const appendUnlockMutations = (
+  draft: ConditionDraft,
+  completed: DeepReadonly<ProgressState>,
+  mutations: ConditionMutation[],
+): void => {
+  for (const perkId of draft.unlockedPerks) {
+    if (!completed.unlockedPerks.has(perkId)) {
+      mutations.push({ perkId, type: "perkUnlocked" });
+    }
+  }
+  for (const [questId, value] of recordEntries(draft.questStates)) {
+    if (value === "completed" && completed.questStates[questId] !== value) {
+      mutations.push({ questId, type: "questCompleted" });
+    }
+  }
+};
+
+interface DraftContext {
+  completed: ConditionDraft;
+  trackerData: TrackerData;
+}
+
+const planConditionMutationsInDraftByType = <Type extends keyof ConditionByType>(
+  type: Type,
+  condition: ConditionByType[Type],
+  context: DraftContext,
+): void => {
+  conditionPlanners[type](condition, context.completed, context.trackerData);
+};
+
+/** Mutates a private draft to preserve ordered prerequisite & OR-branch planning. */
+const planConditionMutationsInDraft = (
+  condition: VisibilityCondition,
+  completed: ConditionDraft,
+  trackerData: TrackerData,
+): void => {
+  planConditionMutationsInDraftByType(condition.type, condition, { completed, trackerData });
+};
+
+const conditionPlanners: {
+  [Type in keyof ConditionByType]: (
+    condition: ConditionByType[Type],
+    completed: ConditionDraft,
+    trackerData: TrackerData,
+  ) => void;
+} = {
+  always: () => {},
+  and: (condition, completed, trackerData) => {
+    for (const sub of condition.conditions) {
+      planConditionMutationsInDraft(sub, completed, trackerData);
+    }
+  },
+  hasUpperFloor: (_condition, completed) => {
+    completed.hasUpperFloor = true;
+  },
+  heartLevel: (condition, completed) => {
+    completed.heartLevels[condition.villagerId] = Math.max(
+      completed.heartLevels[condition.villagerId] ?? 0,
+      condition.level,
+    );
+  },
+  isDating: () => {},
+  married: (condition, completed) => {
+    if (getSpouseId(completed.villagerRelationships) === undefined) {
+      completed.villagerRelationships[condition.villagerId] = "married";
+      applyEngagementCascade(completed.villagerRelationships, completed.breakUpsDisabled);
+    }
+  },
+  mineFloor: (condition, completed) => {
+    completed.mineFloor = Math.max(completed.mineFloor, condition.floor);
+  },
+  or: (condition, completed, trackerData) => {
+    // The UI is expected to let the user pick a branch and call `planConditionMutations` with just
+    // that branch. If handed the whole `or`, fall back to the first invertible branch.
+    const branch =
+      condition.conditions.find(canPlanConditionMutations) ?? condition.conditions.at(0);
+    if (branch) {
+      planConditionMutationsInDraft(branch, completed, trackerData);
+    }
+  },
+  perkUnlocked: (condition, completed) => {
+    completed.unlockedPerks.add(condition.perkId);
+  },
+  questAvailable: (condition, completed, trackerData) => {
+    markQuestPrerequisitesCompleted(condition.questId, completed, trackerData);
+  },
+  questCompleted: (condition, completed, trackerData) => {
+    markQuestCompleted(condition.questId, completed, trackerData);
+  },
+  reachedSeason: (condition, completed) => {
+    if (seasonOrdinal(condition.season) > seasonOrdinal(completed.reachedSeason)) {
+      completed.reachedSeason = condition.season;
+    }
+  },
+  renownLevel: (condition, completed) => {
+    completed.renown = Math.max(completed.renown, condition.level);
+  },
+  skillLevel: (condition, completed) => {
+    completed.skillLevels[condition.skillId] = Math.max(
+      completed.skillLevels[condition.skillId] ?? 0,
+      condition.level,
+    );
+  },
+  station: (condition, completed, trackerData) => {
+    const questId = trackerData.stations[condition.stationId]?.unlockQuestId;
+    if (questId !== undefined) {
+      markQuestCompleted(questId, completed, trackerData);
+    }
+  },
+  villagerKnown: () => {},
+};
+
+const findQuestType = (questId: QuestId, trackerData: TrackerData): QuestType | undefined => {
+  for (const [questType, quests] of recordEntries(trackerData.quests)) {
+    if (questId in quests) {
+      return questType;
+    }
+  }
+  return undefined;
+};
+
+const markOrderedPredecessorsCompleted = (
+  order: QuestId[],
+  questId: QuestId,
+  { completed, trackerData }: { completed: ConditionDraft; trackerData: TrackerData },
+): void => {
+  const index = order.indexOf(questId);
+  if (index <= 0) {
+    return;
+  }
+  for (let earlier = 0; earlier < index; earlier++) {
+    markQuestCompleted(order[earlier], completed, trackerData);
+  }
+};
+
+/** Marks `questId` completed, first recursively completing everything it's chained behind. */
+const markQuestCompleted = (
+  questId: QuestId,
+  completed: ConditionDraft,
+  trackerData: TrackerData,
+): void => {
+  if (completed.questStates[questId] === "completed") {
+    return;
+  }
+  markQuestPrerequisitesCompleted(questId, completed, trackerData);
+  completed.questStates[questId] = "completed";
+};
+
+const markQuestPrerequisitesCompleted = (
+  questId: QuestId,
+  completed: ConditionDraft,
+  trackerData: TrackerData,
+): void => {
+  const questType = findQuestType(questId, trackerData);
+  if (!questType) {
+    return;
+  }
+
+  const order = trackerData.questOrder[questType];
+  if (order) {
+    markOrderedPredecessorsCompleted(order, questId, { completed, trackerData });
+    return;
+  }
+
+  const quest = trackerData.quests[questType][questId];
+  if (quest.visibility) {
+    planConditionMutationsInDraft(quest.visibility, completed, trackerData);
+  }
+};
+
+export { canPlanConditionMutations, planConditionMutations };
+export type { ConditionMutation };
