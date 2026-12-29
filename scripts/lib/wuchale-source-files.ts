@@ -82,5 +82,4 @@ export {
   sharedLocaleFiles,
   sharedScriptFiles,
   sharedSvelteFiles,
-  uiMessageHelperGlob,
 };

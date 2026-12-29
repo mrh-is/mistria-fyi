@@ -4,8 +4,6 @@ import { normalizePath } from "vite";
 import type { Plugin } from "vite";
 import type { CacheKeyIdGeneratorContext } from "vitest/node";
 
-import { uiMessageHelperGlob } from "./lib/wuchale-source-files.js";
-
 /**
  * Whether Vitest's fs module cache must skip a module: a Svelte component with a `<style>` block.
  *
@@ -22,10 +20,20 @@ const skipsFsModuleCache = ({
 }: Pick<CacheKeyIdGeneratorContext, "id" | "sourceCode">): boolean =>
   id.endsWith(".svelte") && sourceCode.includes("<style");
 
+/** Tests whether a module is one of `sources`: file paths, or globs where they hold a `*`. */
+const sourceMatcher = (sources: readonly string[]): ((id: string) => boolean) => {
+  const resolved = sources.map((source) => normalizePath(resolve(source)));
+  const files = new Set(resolved.filter((source) => !source.includes("*")));
+  const globs = resolved.filter((source) => source.includes("*"));
+  return (id) => {
+    const file = normalizePath(id);
+    return files.has(file) || globs.some((glob) => posix.matchesGlob(file, glob));
+  };
+};
+
 /** Keeps transforms that depend on plugin state out of Vitest's fs module cache. */
 const svelteCssCachePlugin = (wuchaleSources: readonly string[]): Plugin => {
-  const catalogSources = new Set(wuchaleSources.map((file) => normalizePath(resolve(file))));
-  const uiMessageHelpers = normalizePath(resolve(uiMessageHelperGlob));
+  const isCatalogSource = sourceMatcher(wuchaleSources);
   const appDirectory = `${normalizePath(resolve("src"))}/`;
   return {
     configureVitest({ defineCacheKeyGenerator }) {
@@ -33,8 +41,7 @@ const svelteCssCachePlugin = (wuchaleSources: readonly string[]): Plugin => {
       defineCacheKeyGenerator((context) =>
         skipsFsModuleCache(context) ||
         (context.id.startsWith(appDirectory) && context.id.endsWith(".svelte")) ||
-        posix.matchesGlob(normalizePath(context.id), uiMessageHelpers) ||
-        catalogSources.has(normalizePath(context.id))
+        isCatalogSource(context.id)
           ? false
           : undefined,
       );
@@ -43,4 +50,4 @@ const svelteCssCachePlugin = (wuchaleSources: readonly string[]): Plugin => {
   };
 };
 
-export { skipsFsModuleCache, svelteCssCachePlugin };
+export { skipsFsModuleCache, sourceMatcher, svelteCssCachePlugin };
