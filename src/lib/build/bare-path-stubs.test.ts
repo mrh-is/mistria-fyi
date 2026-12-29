@@ -37,7 +37,7 @@ describe("renderRedirectsFile", () => {
   it("lists exact rules before splat rules", () => {
     const sources = rules(renderRedirectsFile()).map(([source]) => source.endsWith("/*"));
 
-    expect(sources).toEqual(sources.toSorted((a, b) => Number(a) - Number(b)));
+    expect(sources).toStrictEqual(sources.toSorted((a, b) => Number(a) - Number(b)));
   });
 
   it("stays within Cloudflare's dynamic rule cap", () => {
@@ -73,7 +73,7 @@ describe("withBarePathStubs", () => {
     const projectDirectory = directory;
     let seenByAdapter: string | undefined;
     const inner: Adapter = {
-      adapt: vi.fn(() => {
+      adapt: vi.fn<() => void>(() => {
         seenByAdapter = readFileSync(path.join(projectDirectory, "_redirects"), "utf8");
       }),
       name: "inner",
@@ -125,8 +125,10 @@ describe("withBarePathStubs", () => {
     expect(readFileSync(path.join(output, "almanac.html"), "utf8")).toBe(
       renderBarePathStub("/almanac"),
     );
-    expect(written).toEqual(expect.arrayContaining(["en/data.html", "index.html", "almanac.html"]));
+    expect(written).toStrictEqual(
+      expect.arrayContaining(["en/data.html", "index.html", "almanac.html"]),
+    );
     // Listed as prerendered pages, so `withHeadersFile` gives each stub's script a CSP hash.
-    expect(pages).toEqual(["/en/data", ...BARE_PATHS]);
+    expect(pages).toStrictEqual(["/en/data", ...BARE_PATHS]);
   });
 });

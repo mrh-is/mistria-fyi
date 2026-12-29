@@ -68,7 +68,7 @@ const fakeHandle = (initial: Uint8Array<ArrayBuffer> = saveBytes()) => {
   let modified = 1000;
   let failure: "gone" | "locked" | undefined;
   const handle = {
-    getFile: vi.fn(() => {
+    getFile: vi.fn<() => Promise<File>>(() => {
       if (failure === "locked") {
         return Promise.reject(new DOMException("No access", "NotAllowedError"));
       }
@@ -78,7 +78,7 @@ const fakeHandle = (initial: Uint8Array<ArrayBuffer> = saveBytes()) => {
       return Promise.resolve(new File([bytes], FILE_NAME, { lastModified: modified }));
     }),
     kind: "file",
-    requestPermission: vi.fn(() => {
+    requestPermission: vi.fn<() => Promise<PermissionState>>(() => {
       failure = undefined;
       return Promise.resolve("granted" as PermissionState);
     }),
@@ -105,8 +105,8 @@ const fakeObservers = () => {
     observe: ReturnType<typeof vi.fn>;
   })[] = [];
   class Observer {
-    disconnect = vi.fn();
-    observe = vi.fn(() => Promise.resolve());
+    disconnect = vi.fn<() => void>();
+    observe = vi.fn<() => Promise<void>>(() => Promise.resolve());
     readonly #notify: (records: readonly { type: string }[]) => void;
     constructor(notify: (records: readonly { type: string }[]) => void) {
       this.#notify = notify;
@@ -127,14 +127,16 @@ const fakeRelay = () => ({
 });
 
 const memoryHandles = (initial?: SaveFileHandle): { current: unknown } & SaveHandleStore => {
-  const store = {
-    clear: vi.fn(() => {
+  const store: { current: unknown } & SaveHandleStore = {
+    clear: vi.fn<() => Promise<void>>(() => {
       store.current = undefined;
       return Promise.resolve();
     }),
-    current: initial as unknown,
-    load: vi.fn(() => Promise.resolve(store.current as SaveFileHandle | undefined)),
-    save: vi.fn((handle: SaveFileHandle) => {
+    current: initial,
+    load: vi.fn<() => Promise<SaveFileHandle | undefined>>(() =>
+      Promise.resolve(store.current as SaveFileHandle | undefined),
+    ),
+    save: vi.fn<(handle: SaveFileHandle) => Promise<void>>((handle) => {
       store.current = handle;
       return Promise.resolve();
     }),
@@ -550,7 +552,7 @@ describe("uploading", () => {
 
     const payload = await opened(sealed);
 
-    expect(payload.header).toEqual({ fileName: FILE_NAME, modified: 5000, playtime: 4321 });
+    expect(payload.header).toStrictEqual({ fileName: FILE_NAME, modified: 5000, playtime: 4321 });
 
     const text = inflateSync(payload.save).toString("utf8");
 
@@ -646,9 +648,9 @@ describe("uploading", () => {
     await until(() => relay.upload.mock.calls.length === 3);
     const counters = relay.upload.mock.calls.map((call) => call[2].counter);
 
-    expect(counters).toEqual([1, 2, 3]);
+    expect(counters).toStrictEqual([1, 2, 3]);
     expect(relay.upload.mock.calls[2]?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
-    await expect(opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).resolves.toBeTruthy();
+    await expect(opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).resolves.toBeDefined();
 
     // A new visit carries on from where it was, even with the progress key gone.
     storage.removeItem(PROGRESS_KEY);
@@ -729,7 +731,9 @@ describe("uploading", () => {
   it("makes a new code & says so when its own has been retired", async () => {
     const { last, make, relay, userState } = await load();
     relay.upload.mockResolvedValueOnce({ kind: "retired" });
-    const renewCode = vi.fn(async () => {
+    const renewCode = vi.fn<
+      () => Promise<{ code: { key: FollowKey; token: string }; kind: "shared" }>
+    >(async () => {
       const code = { key: OTHER_KEY, token: TOKEN };
       await userState.setSharedCode(code, {
         code: { key: KEY, token: TOKEN },
@@ -751,7 +755,7 @@ describe("uploading", () => {
     const { make, relay } = await load({ options: { holds } });
     const landing = Promise.withResolvers<{ kind: "stored" }>();
     relay.upload.mockReturnValue(landing.promise);
-    const released = vi.fn();
+    const released = vi.fn<() => void>();
     holds.onRelease(released);
     const courier = make();
     courier.start();
@@ -1062,7 +1066,9 @@ describe("races", () => {
     const { last, make, relay, userState } = await load();
     relay.upload.mockResolvedValueOnce({ kind: "retired" });
     const opening: { courier?: Courier } = {};
-    const renewCode = vi.fn(async () => {
+    const renewCode = vi.fn<
+      () => Promise<{ code: { key: FollowKey; token: string }; kind: "shared" }>
+    >(async () => {
       const code = { key: OTHER_KEY, token: TOKEN };
       await userState.setSharedCode(code, {
         code: { key: KEY, token: TOKEN },
@@ -1500,7 +1506,9 @@ describe("upload recovery across leadership & reloads", () => {
 
 describe("a store blocked while the page is open", () => {
   it("makes no new code it couldn't store", async () => {
-    const renewCode = vi.fn(() => Promise.resolve<ShareResult>({ kind: "unreachable" }));
+    const renewCode = vi.fn<() => Promise<ShareResult>>(() =>
+      Promise.resolve<ShareResult>({ kind: "unreachable" }),
+    );
     const { make, relay } = await load({
       options: { firstRetryMs: 60_000, renewCode },
     });
@@ -1549,7 +1557,7 @@ describe("the sync log", () => {
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => log.mock.calls.length === 3);
 
-    expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.map(([outcome]) => outcome)).toStrictEqual([
       "upload-unreachable",
       "upload-rate-limited",
       "uploaded",
@@ -1571,7 +1579,7 @@ describe("the sync log", () => {
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
     await until(() => log.mock.calls.length >= 3);
 
-    expect(log.mock.calls.slice(0, 3).map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.slice(0, 3).map(([outcome]) => outcome)).toStrictEqual([
       "upload-unreachable",
       "uploaded",
       "upload-unreachable",
@@ -1592,7 +1600,7 @@ describe("the sync log", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
 
-    expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.map(([outcome]) => outcome)).toStrictEqual([
       "upload-unreachable",
       "upload-unreachable",
     ]);
@@ -1705,7 +1713,7 @@ describe("the sync log", () => {
     await courier.take({ file: new File([saveBytes(100)], FILE_NAME), kind: "file" });
     await courier.take({ file: new File([saveBytes(200)], FILE_NAME), kind: "file" });
 
-    expect(log.mock.calls.map(([outcome]) => outcome)).toEqual([
+    expect(log.mock.calls.map(([outcome]) => outcome)).toStrictEqual([
       "upload-too-large",
       "upload-too-large",
     ]);
@@ -1743,7 +1751,9 @@ describe("the sync log", () => {
     relay.upload
       .mockResolvedValueOnce({ kind: "paused", until: Date.now() })
       .mockResolvedValueOnce({ kind: "retired" });
-    const renewCode = vi.fn(async () => {
+    const renewCode = vi.fn<
+      () => Promise<{ code: { key: FollowKey; token: string }; kind: "shared" }>
+    >(async () => {
       const code = { key: OTHER_KEY, token: TOKEN };
       await userState.setSharedCode(code, {
         code: { key: KEY, token: TOKEN },
@@ -1758,14 +1768,14 @@ describe("the sync log", () => {
     const { events } = syncDiagnostics.snapshot("build", "computer");
 
     // The renewal & the resend under the new code both land after the retire, in either order.
-    expect(events.map((event) => event.outcome).toSorted()).toEqual([
+    expect(events.map((event) => event.outcome).toSorted()).toStrictEqual([
       "code-renewed",
       "upload-paused",
       "uploaded",
     ]);
 
     for (const event of events) {
-      expect(event).toEqual({
+      expect(event).toStrictEqual({
         farmHash: null,
         gameVersion: null,
         outcome: event.outcome,

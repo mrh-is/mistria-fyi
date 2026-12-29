@@ -32,21 +32,21 @@ describe("crop acquisition with real assets", () => {
         .filter((source) => !source.greenhouse && !source.availability)
         .map((source) => source.seedItemId)
         .toSorted(),
-    ).toEqual(["seed_mystery_bag", "seed_temple_flower"]);
+    ).toStrictEqual(["seed_mystery_bag", "seed_temple_flower"]);
 
     const outdoor = crops.filter((source) => !source.greenhouse && source.availability);
 
     expect(outdoor).toHaveLength(53);
 
     for (const source of outdoor) {
-      expect(source.availability).toEqual({
+      expect(source.availability).toStrictEqual({
         seasons: [expect.stringMatching(/^(spring|summer|fall|winter)$/u)],
         type: "season",
       });
     }
     const greenhouses = crops.filter((source) => source.greenhouse);
     for (const source of greenhouses) {
-      expect(source.availability).toEqual({
+      expect(source.availability).toStrictEqual({
         questId: "upgrade_the_carpenters_shop",
         state: "completed",
         type: "quest",
@@ -59,7 +59,7 @@ describe("crop acquisition with real assets", () => {
 
     expect(
       Object.entries(prototypes).filter(([, crop]) => typeof crop.seasons === "number"),
-    ).toEqual([["default", expect.objectContaining({ seasons: -1 })]]);
+    ).toStrictEqual([["default", expect.objectContaining({ seasons: -1 })]]);
     expect(Object.values(prototypes).some((crop) => Array.isArray(crop.seasons))).toBe(true);
 
     const quests = fiddle.quests as { story_quests: Record<string, { rewards: unknown[] }> };

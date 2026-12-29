@@ -7,10 +7,9 @@ import { CURRENT_GAME_VERSION } from "./game-version.js";
 
 describe("parseCliOptions", () => {
   it("accepts the documented flags and one assets directory", () => {
-    expect(parseCliOptions(["--", "input/assets", "--version=2.3.4", "--sprites"])).toEqual({
+    expect(parseCliOptions(["--", "input/assets", "--version=2.3.4", "--sprites"])).toStrictEqual({
       assetsDir: "input/assets",
       parseOnly: false,
-      parseProfile: undefined,
       sprites: true,
       version: "2.3.4",
       villagerSpritesOnly: false,

@@ -23,12 +23,12 @@ const emulatePhone = (): void => {
   vi.spyOn(globalThis, "matchMedia").mockImplementation(
     (query: string) =>
       ({
-        addEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
+        addEventListener: vi.fn<() => void>(),
+        dispatchEvent: vi.fn<() => void>(),
         matches: true,
         media: query,
         onchange: null,
-        removeEventListener: vi.fn(),
+        removeEventListener: vi.fn<() => void>(),
       }) as unknown as MediaQueryList,
   );
 };
@@ -80,7 +80,7 @@ describe("<FilterPanel> interactions", () => {
   });
 
   it("labels source groups in the page locale and keys their state on IDs", async () => {
-    pageStub.data = { locale: "ja" };
+    pageStub.data = { ...pageStub.data, locale: "ja" };
     toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
     render(FilterPanel);
 
@@ -93,7 +93,7 @@ describe("<FilterPanel> interactions", () => {
     await fireEvent.click(gathering);
 
     expect(gathering).toHaveAttribute("aria-pressed", "false");
-    expect([...toolbarState.enabledSourceFilterIds]).toEqual(["stores"]);
+    expect([...toolbarState.enabledSourceFilterIds]).toStrictEqual(["stores"]);
 
     await fireEvent.click(gathering);
 
@@ -186,7 +186,7 @@ describe("<FilterPanel> interactions", () => {
       summaries.push(sourceTypes.textContent.replaceAll(/\s+/gu, " ").trim());
     }
 
-    expect(summaries).toEqual([
+    expect(summaries).toStrictEqual([
       "Source types 4 of 5",
       "Source types Gathering, museum, & stores",
       "Source types Museum & stores",

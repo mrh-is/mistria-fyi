@@ -25,7 +25,7 @@ describe("extractQuests", () => {
       },
     } as unknown as ParsedGameData;
 
-    expect(extractQuests(fiddle, localizer).quests).toEqual(emptyQuests);
+    expect(extractQuests(fiddle, localizer).quests).toStrictEqual(emptyQuests);
   });
 
   it("maps a populated tracked quest with its name, Villager, and itemId", () => {
@@ -44,7 +44,7 @@ describe("extractQuests", () => {
 
     const { localeNames, quests } = extractQuests(fiddle, localizer);
 
-    expect(quests).toEqual({
+    expect(quests).toStrictEqual({
       ...emptyQuests,
       fetch: {
         meet_juniper: {
@@ -60,7 +60,7 @@ describe("extractQuests", () => {
   it("does not log a summary when the quest root is absent", () => {
     const logSpy = vi.spyOn(console, "log").mockReturnValue(undefined);
 
-    expect(extractQuests({} as ParsedGameData, localizer).quests).toEqual(emptyQuests);
+    expect(extractQuests({} as ParsedGameData, localizer).quests).toStrictEqual(emptyQuests);
     expect(logSpy).not.toHaveBeenCalled();
   });
 
@@ -78,7 +78,7 @@ describe("extractQuests", () => {
       },
     });
 
-    expect(extractQuests(fiddle, localizer).quests).toEqual({
+    expect(extractQuests(fiddle, localizer).quests).toStrictEqual({
       ...emptyQuests,
       heart: {
         tall_dark_and_mysterious: {
@@ -103,7 +103,7 @@ describe("extractQuests", () => {
       },
     });
 
-    expect(extractQuests(fiddle, localizer).quests).toEqual({
+    expect(extractQuests(fiddle, localizer).quests).toStrictEqual({
       ...emptyQuests,
       heart: {
         adeline_pregnancy_request: {
@@ -132,7 +132,7 @@ describe("extractQuests", () => {
       ["crispy_fried_earthshroom", "crispy_fried_earthshroom" as RecipeId],
     ]);
 
-    expect(extractQuests(fiddle, localizer, recipeIdByItemId).quests).toEqual({
+    expect(extractQuests(fiddle, localizer, recipeIdByItemId).quests).toStrictEqual({
       ...emptyQuests,
       cooking: {
         crispy_fried_earthshroom_challenge: {

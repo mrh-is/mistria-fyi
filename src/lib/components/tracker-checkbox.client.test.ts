@@ -9,13 +9,19 @@ const renderBox = (
   provenance: FactProvenance | undefined,
   fact = "almanac/tomato",
 ): HTMLElement => {
-  render(TrackerCheckbox, { fact, label: "Tomato", onclick: vi.fn(), provenance, state });
+  render(TrackerCheckbox, {
+    fact,
+    label: "Tomato",
+    onclick: vi.fn<() => void>(),
+    provenance,
+    state,
+  });
   return screen.getByRole("button", { name: "Tomato" });
 };
 
 describe("<TrackerCheckbox>", () => {
   it("is a labelled button that forwards clicks", async () => {
-    const onclick = vi.fn();
+    const onclick = vi.fn<() => void>();
     render(TrackerCheckbox, {
       fact: "almanac/tomato",
       label: "Mark Tomato as complete",
@@ -64,14 +70,14 @@ describe("<TrackerCheckbox>", () => {
     render(TrackerCheckbox, {
       fact: "almanac/a",
       label: "A",
-      onclick: vi.fn(),
+      onclick: vi.fn<() => void>(),
       provenance: { source: "save" },
       state: "checked",
     });
     render(TrackerCheckbox, {
       fact: "almanac/b",
       label: "B",
-      onclick: vi.fn(),
+      onclick: vi.fn<() => void>(),
       provenance: { source: "save" },
       state: "checked",
     });

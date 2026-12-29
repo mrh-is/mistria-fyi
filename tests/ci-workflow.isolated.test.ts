@@ -164,7 +164,7 @@ const runDetector = (
       },
     );
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
 
     return Object.fromEntries(
       readFileSync(output, "utf8")
@@ -216,7 +216,7 @@ describe("workflow jobs", () => {
       verifySteps(job).map((step) => [jobName, step] as const),
     );
     for (const step of STEPS.filter(({ job }) => job !== undefined)) {
-      expect([step.name, allSteps.filter(([, name]) => name === step.name)]).toEqual([
+      expect([step.name, allSteps.filter(([, name]) => name === step.name)]).toStrictEqual([
         step.name,
         [[step.job, step.name]],
       ]);
@@ -248,7 +248,7 @@ describe("workflow jobs", () => {
         .map((line) => `${jobName}: ${line}`),
     );
 
-    expect(offenders).toEqual([]);
+    expect(offenders).toStrictEqual([]);
     // The guard catches what it claims to: a direct call on a later line of a block.
     expect(direct.test("pnpm test")).toBe(true);
     expect(direct.test("pnpm run check:i18n")).toBe(true);
@@ -393,7 +393,7 @@ describe("workflow jobs", () => {
       devEngines?: { runtime?: { name?: string; onFail?: string; version?: string } };
     };
 
-    expect(packageJson.devEngines?.runtime).toEqual({
+    expect(packageJson.devEngines?.runtime).toStrictEqual({
       name: "node",
       onFail: "download",
       version: readFileSync(".node-version", "utf8").trim(),
@@ -420,8 +420,8 @@ describe("workflow on quiet nights", () => {
     expect(jobs.changes.outputs?.quiet).toBe("${{ steps.filter.outputs.quiet }}");
 
     for (const jobName of ["lint", "check", "test", "saves", "build"]) {
-      expect([jobName, jobs[jobName].needs]).toEqual([jobName, "changes"]);
-      expect([jobName, jobs[jobName].if]).toEqual([
+      expect([jobName, jobs[jobName].needs]).toStrictEqual([jobName, "changes"]);
+      expect([jobName, jobs[jobName].if]).toStrictEqual([
         jobName,
         expect.stringContaining("needs.changes.outputs.quiet != 'true'"),
       ]);
@@ -434,7 +434,7 @@ describe("workflow on quiet nights", () => {
 
     const report = jobs["nightly-report"];
 
-    expect(report.needs).toEqual(["changes", "accessibility"]);
+    expect(report.needs).toStrictEqual(["changes", "accessibility"]);
     expect(report.if).toBe("${{ !cancelled() && github.event_name == 'schedule' }}");
 
     const step = report.steps?.find(({ run }) => run === "node scripts/nightly-report.ts");
@@ -506,7 +506,7 @@ describe("workflow browser suites", () => {
     const total = Number(shards[0]?.split("/")[1]);
 
     expect(total).toBeGreaterThan(0);
-    expect(shards.toSorted()).toEqual(
+    expect(shards.toSorted()).toStrictEqual(
       Array.from({ length: total }, (_, index) => `${String(index + 1)}/${String(total)}`),
     );
   });
@@ -526,13 +526,13 @@ describe("workflow browser suites", () => {
     const selected = listed.flat();
 
     expect(unsharded.length).toBeGreaterThan(0);
-    expect(selected.toSorted()).toEqual(unsharded.toSorted());
+    expect(selected.toSorted()).toStrictEqual(unsharded.toSorted());
     expect(new Set(selected).size).toBe(unsharded.length);
   }, 90_000);
 
   it("runs browser suites in the matching pinned image without browser or apt installation", () => {
     for (const jobName of browserJobs) {
-      expect(jobs[jobName].container).toEqual({
+      expect(jobs[jobName].container).toStrictEqual({
         image: `mcr.microsoft.com/playwright:v${playwrightPackage.version}-noble`,
         options: "--ipc=host",
       });
@@ -563,7 +563,7 @@ describe("workflow audit", () => {
       "pnpm-workspace.yaml",
       ".github/workflows/ci.yml",
     ]) {
-      expect([file, detectChanges(event, file).dependencies]).toEqual([file, "true"]);
+      expect([file, detectChanges(event, file).dependencies]).toStrictEqual([file, "true"]);
     }
 
     expect(detectChanges(event, "src/app.css", "docs/development-workflow.md").dependencies).toBe(
@@ -634,7 +634,7 @@ describe("workflow gate", () => {
       expect(jobs[jobName].if).toContain("github.event_name == 'schedule'");
     }
 
-    expect(jobs["ci-passed"].needs).toEqual(
+    expect(jobs["ci-passed"].needs).toStrictEqual(
       Object.keys(jobs).filter(
         (jobName) => !unrequiredJobs.includes(jobName) && jobName !== "ci-passed",
       ),
@@ -665,7 +665,7 @@ describe("workflow gate", () => {
     });
 
     expect(result.error).toBeUndefined();
-    expect([result.status, result.stderr]).toEqual([status, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([status, expect.any(String)]);
   });
 });
 

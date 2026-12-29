@@ -1,15 +1,21 @@
+import type { goto } from "$app/navigation";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ReadSave } from "#lib/sync/read-save.js";
+import type { retryPendingRetires, switchCode } from "#lib/sync/sharing.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
+const navigation = vi.hoisted(() => ({
+  afterNavigate: vi.fn<() => void>(),
+  goto: vi.fn<typeof goto>(),
+  replaceState: vi.fn<() => Promise<void>>(),
+}));
 const mocks = vi.hoisted(() => ({
-  goto: vi.fn(),
-  replaceState: vi.fn(),
-  retryPendingRetires: vi.fn(),
-  switchCode: vi.fn(),
+  retryPendingRetires: vi.fn<typeof retryPendingRetires>(),
+  switchCode: vi.fn<typeof switchCode>(),
 }));
 vi.mock(import("#lib/sync/sharing.js"), async (importOriginal) => {
   const sharing = await importOriginal();
@@ -19,12 +25,8 @@ vi.mock(import("#lib/sync/sharing.js"), async (importOriginal) => {
     switchCode: mocks.switchCode,
   };
 });
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({
-  afterNavigate: vi.fn(),
-  goto: mocks.goto,
-  replaceState: mocks.replaceState,
-}));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/navigation"), () => navigation);
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const CURRENT_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
@@ -52,8 +54,8 @@ beforeEach(() => {
   pageStub.reset();
   pageStub.navigate(`/en/sync#${SWITCH_KEY}`);
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-  mocks.goto.mockReset();
-  mocks.replaceState.mockReset();
+  navigation.goto.mockReset();
+  navigation.replaceState.mockReset();
   mocks.retryPendingRetires.mockReset();
   mocks.switchCode.mockReset();
   mocks.retryPendingRetires.mockResolvedValue(undefined);
@@ -68,9 +70,10 @@ afterEach(async () => {
 
 describe("switching to a code without a save", () => {
   it("retries the same code until a save applies without changing the current lane", async () => {
-    mocks.switchCode
-      .mockResolvedValueOnce({ kind: "empty" })
-      .mockResolvedValueOnce({ kind: "applied", save: { modified: 1_700_000_000_000 } });
+    mocks.switchCode.mockResolvedValueOnce({ kind: "empty" }).mockResolvedValueOnce({
+      kind: "applied",
+      save: { modified: 1_700_000_000_000 } as ReadSave,
+    });
     vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
 
     const [{ userState }, { default: SyncPage }] = await Promise.all([
@@ -85,7 +88,7 @@ describe("switching to a code without a save", () => {
     await tick();
 
     await expect(screen.findByRole("heading", { name: "Almost there" })).resolves.toBeVisible();
-    expect(userState.syncLane).toEqual({ key: CURRENT_KEY, kind: "following" });
+    expect(userState.syncLane).toStrictEqual({ key: CURRENT_KEY, kind: "following" });
     expect(userState.state.progress.renown).toBe(3);
     expect(mocks.switchCode).toHaveBeenCalledTimes(1);
 
@@ -93,10 +96,10 @@ describe("switching to a code without a save", () => {
     await tick();
 
     expect(mocks.switchCode).toHaveBeenCalledTimes(2);
-    expect(mocks.switchCode.mock.calls).toEqual([
+    expect(mocks.switchCode.mock.calls).toStrictEqual([
       [SWITCH_KEY, expect.any(Function)],
       [SWITCH_KEY, expect.any(Function)],
     ]);
-    expect(mocks.goto).toHaveBeenCalledWith("/en");
+    expect(navigation.goto).toHaveBeenCalledWith("/en");
   });
 });

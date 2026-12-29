@@ -1,16 +1,17 @@
 // Mocks `node:child_process`, so it runs in an isolated project (tests/vitest-isolation.test.ts).
 import { ChildProcess } from "node:child_process";
+import type { spawn } from "node:child_process";
 import { PassThrough } from "node:stream";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runWrangler } from "#scripts/lib/r2-upload";
 
-const spawnMock = vi.hoisted(() => vi.fn());
+const spawnMock = vi.hoisted(() => vi.fn<typeof spawn>());
 
 vi.mock(import("node:child_process"), async (importOriginal) => ({
   ...(await importOriginal()),
-  spawn: spawnMock,
+  spawn: spawnMock as unknown as typeof spawn,
 }));
 
 afterEach(() => {
@@ -31,7 +32,7 @@ describe("runWrangler", () => {
       return child;
     });
 
-    await expect(runWrangler(["r2", "bucket", "list"])).resolves.toEqual({
+    await expect(runWrangler(["r2", "bucket", "list"])).resolves.toStrictEqual({
       ok: true,
       output: "",
     });

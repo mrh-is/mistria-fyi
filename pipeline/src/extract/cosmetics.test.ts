@@ -44,12 +44,12 @@ describe("extractCosmetics sub-categories", () => {
       localizer,
     );
 
-    expect(cosmetics).toEqual({
+    expect(cosmetics).toStrictEqual({
       bob_cut: { slot: "hair", sources: [], subCategory: "medium_hair" },
     });
-    expect(Object.keys(cosmeticSlots)).toEqual(["hair", "eyes"]);
-    expect(cosmeticSlots.hair).toEqual({ subCategories: ["short_hair", "medium_hair"] });
-    expect(subCategoryLocaleNames.en).toEqual({
+    expect(Object.keys(cosmeticSlots)).toStrictEqual(["hair", "eyes"]);
+    expect(cosmeticSlots.hair).toStrictEqual({ subCategories: ["short_hair", "medium_hair"] });
+    expect(subCategoryLocaleNames.en).toStrictEqual({
       eyes: "Eyes",
       medium_hair: "Medium Hair",
       short_hair: "Short Hair",

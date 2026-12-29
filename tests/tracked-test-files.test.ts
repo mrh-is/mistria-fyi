@@ -40,20 +40,24 @@ const repository = (): string => {
 
 describe("tracked test files", () => {
   it("lists committed test files in every directory", () => {
-    expect(trackedTestFiles(repository())).toEqual(["a.test.ts", "b.test.ts", "src/c.test.ts"]);
+    expect(trackedTestFiles(repository())).toStrictEqual([
+      "a.test.ts",
+      "b.test.ts",
+      "src/c.test.ts",
+    ]);
   });
 
   it("drops a test file deleted from the working tree before the deletion is staged", () => {
     const cwd = repository();
     rmSync(join(cwd, "b.test.ts"));
 
-    expect(trackedTestFiles(cwd)).toEqual(["a.test.ts", "src/c.test.ts"]);
+    expect(trackedTestFiles(cwd)).toStrictEqual(["a.test.ts", "src/c.test.ts"]);
   });
 
   it("drops the old path of an unstaged rename & ignores the untracked new path", () => {
     const cwd = repository();
     renameSync(join(cwd, "a.test.ts"), join(cwd, "d.test.ts"));
 
-    expect(trackedTestFiles(cwd)).toEqual(["b.test.ts", "src/c.test.ts"]);
+    expect(trackedTestFiles(cwd)).toStrictEqual(["b.test.ts", "src/c.test.ts"]);
   });
 });

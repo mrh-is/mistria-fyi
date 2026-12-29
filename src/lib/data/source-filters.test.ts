@@ -22,11 +22,11 @@ describe("source filters", () => {
     const filteredTypes = SOURCE_FILTERS.flatMap((group) => group.types);
 
     expect(filteredTypes).toHaveLength(allSourceTypes.size);
-    expect(new Set(filteredTypes)).toEqual(allSourceTypes);
+    expect(new Set(filteredTypes)).toStrictEqual(allSourceTypes);
   });
 
   it("preserves the established source groups and order", () => {
-    expect(SOURCE_FILTERS.map(({ id }) => id)).toEqual([
+    expect(SOURCE_FILTERS.map(({ id }) => id)).toStrictEqual([
       "chests",
       "crafting",
       "dating",
@@ -66,17 +66,17 @@ describe("source filter labels", () => {
   it("orders filters by their label in the given locale", () => {
     const filters = [filter("stores"), filter("progress"), filter("chests")];
 
-    expect(sortSourceFiltersByLabel(filters, "en").map(({ id }) => id)).toEqual([
+    expect(sortSourceFiltersByLabel(filters, "en").map(({ id }) => id)).toStrictEqual([
       "chests",
       "progress",
       "stores",
     ]);
-    expect(sortSourceFiltersByLabel(filters, "es").map(({ id }) => id)).toEqual([
+    expect(sortSourceFiltersByLabel(filters, "es").map(({ id }) => id)).toStrictEqual([
       "chests",
       "progress",
       "stores",
     ]);
-    expect(sortSourceFiltersByLabel(filters, "fr").map(({ id }) => id)).toEqual([
+    expect(sortSourceFiltersByLabel(filters, "fr").map(({ id }) => id)).toStrictEqual([
       "stores",
       "chests",
       "progress",

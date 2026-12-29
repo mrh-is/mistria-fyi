@@ -73,7 +73,7 @@ describe("applyEngagementCascade", () => {
       const input = rels({ adeline: partner, balor: "romantic", celine: "undecided" });
       applyEngagementCascade(input, false);
 
-      expect(input).toEqual({ adeline: partner, balor: "platonic", celine: "undecided" });
+      expect(input).toStrictEqual({ adeline: partner, balor: "platonic", celine: "undecided" });
     },
   );
 
@@ -81,7 +81,7 @@ describe("applyEngagementCascade", () => {
     const input = rels({ adeline: "married", balor: "romantic" });
     applyEngagementCascade(input, true);
 
-    expect(input).toEqual({ adeline: "married", balor: "romantic" });
+    expect(input).toStrictEqual({ adeline: "married", balor: "romantic" });
   });
 
   it("prefers the spouse over a stale engagement", () => {
@@ -106,7 +106,7 @@ describe("relationshipPresentation", () => {
         villagerId,
       });
 
-      expect(presentation.actions).toEqual(
+      expect(presentation.actions).toStrictEqual(
         breakUpsDisabled ? ["platonic", "romantic"] : ["platonic"],
       );
       expect(presentation.status).toBe("path_not_chosen");
@@ -217,7 +217,7 @@ describe("relationshipPresentation", () => {
       });
 
       expect(presentation.status).toBe(status);
-      expect(presentation.actions).toEqual(actions);
+      expect(presentation.actions).toStrictEqual(actions);
     },
   );
 
@@ -232,7 +232,7 @@ describe("relationshipPresentation", () => {
     });
 
     expect(presentation.showsProposalWarning).toBe(true);
-    expect(presentation.actions).toEqual(["proposed"]);
+    expect(presentation.actions).toStrictEqual(["proposed"]);
   });
 
   it("closes romantic actions when another Villager is married", () => {
@@ -269,14 +269,14 @@ describe("mergeHousehold", () => {
       },
     );
 
-    expect(result.villagerRelationships).toEqual({
+    expect(result.villagerRelationships).toStrictEqual({
       adeline: "married",
       balor: "romantic",
       celine: "romantic",
     });
     expect(result.breakUpsDisabled).toBe(true);
     expect(result.counts.breakUpsDisabled).toBe(1);
-    expect(result.conflicts).toEqual([]);
+    expect(result.conflicts).toStrictEqual([]);
   });
 
   it("repairs old cascades only when the imported setting corrects an existing partner's household", () => {
@@ -310,7 +310,7 @@ describe("mergeHousehold", () => {
       { breakUpsDisabled: false },
     );
 
-    expect(result.villagerRelationships).toEqual({ adeline: "proposed", balor: "platonic" });
+    expect(result.villagerRelationships).toStrictEqual({ adeline: "proposed", balor: "platonic" });
     expect(result.counts.breakUpsDisabled).toBe(1);
   });
 
@@ -321,7 +321,7 @@ describe("mergeHousehold", () => {
       villagerRelationships: rels({ adeline: "married" }),
     };
 
-    expect(mergeHousehold(local, {})).toEqual({
+    expect(mergeHousehold(local, {})).toStrictEqual({
       breakUpsDisabled: false,
       childChoice: "yes",
       conflicts: [],
@@ -347,12 +347,12 @@ describe("mergeHousehold", () => {
     expect(result.villagerRelationships[ADELINE]).toBe("married");
     expect(result.villagerRelationships[CELINE]).toBe("platonic");
     expect(result.childChoice).toBe("no");
-    expect(result.counts).toEqual({
+    expect(result.counts).toStrictEqual({
       breakUpsDisabled: 0,
       childChoice: 1,
       villagerRelationships: 1,
     });
-    expect(result.conflicts).toEqual([]);
+    expect(result.conflicts).toStrictEqual([]);
   });
 
   it("reports one spouse conflict and skips the incoming child choice", () => {
@@ -369,7 +369,7 @@ describe("mergeHousehold", () => {
       },
     );
 
-    expect(result.conflicts).toEqual([
+    expect(result.conflicts).toStrictEqual([
       { incomingVillagerId: BALOR, kind: "spouse", localVillagerId: ADELINE },
     ]);
     expect(result.villagerRelationships[ADELINE]).toBe("married");
@@ -386,9 +386,9 @@ describe("mergeHousehold", () => {
       { villagerRelationships: rels({ adeline: "proposed", balor: "romantic" }) },
     );
 
-    expect(result.villagerRelationships).toEqual({ adeline: "proposed", balor: "platonic" });
+    expect(result.villagerRelationships).toStrictEqual({ adeline: "proposed", balor: "platonic" });
     expect(result.counts.villagerRelationships).toBe(1);
-    expect(result.conflicts).toEqual([
+    expect(result.conflicts).toStrictEqual([
       {
         incomingRelationship: "romantic",
         kind: "relationship",
@@ -410,6 +410,6 @@ describe("mergeHousehold", () => {
       { villagerRelationships: rels({ adeline: "married" }) },
     );
 
-    expect(localRelationships).toEqual({ celine: "proposed" });
+    expect(localRelationships).toStrictEqual({ celine: "proposed" });
   });
 });

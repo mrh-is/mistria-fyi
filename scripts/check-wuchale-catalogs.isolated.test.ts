@@ -79,7 +79,7 @@ test("discovers new components and requires translations again when their Englis
     const translated = `${JSON.stringify(rows, null, 2)}\n`;
     await writeFile(catalog, translated);
 
-    await expect(checkCatalogs(config, root)).resolves.toEqual([]);
+    await expect(checkCatalogs(config, root)).resolves.toStrictEqual([]);
 
     await writeFile(source, "<button>Close your notebook</button>\n");
     await Hub.create("build", config, root);

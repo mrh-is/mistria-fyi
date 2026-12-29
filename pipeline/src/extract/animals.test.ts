@@ -41,7 +41,7 @@ describe("extractAnimals", () => {
   it("returns empty record when ranching data is absent", () => {
     const fiddle = makeFiddle();
 
-    expect(extractAnimals(fiddle)).toEqual({});
+    expect(extractAnimals(fiddle)).toStrictEqual({});
   });
 
   it("extracts a basic animal with variants and cosmetics", () => {
@@ -62,7 +62,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       chicken: {
         cosmetics: {
           chicken_hat: { name: "Hat", sources: [] },
@@ -113,7 +113,7 @@ describe("extractAnimals", () => {
 
     const result = extractAnimals(fiddle);
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       cow: {
         cosmetics: {},
         name: "Cow",
@@ -143,7 +143,7 @@ describe("extractAnimals", () => {
 
     const result = extractAnimals(fiddle);
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       sheep: {
         cosmetics: {},
         name: "Sheep",
@@ -172,7 +172,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       duck: {
         cosmetics: {},
         name: "Duck",
@@ -197,7 +197,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       chicken: {
         cosmetics: {
           chicken_hat: { name: "Hat", sources: [] },
@@ -225,7 +225,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       goat: {
         cosmetics: {
           bell: { name: "Bell", sources: [] },
@@ -250,7 +250,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       cow: {
         cosmetics: {},
         name: "Cow",
@@ -273,7 +273,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       pig: {
         cosmetics: {},
         name: "Pig",
@@ -311,7 +311,7 @@ describe("extractAnimals", () => {
       },
     });
 
-    expect(extractAnimals(fiddle)).toEqual({
+    expect(extractAnimals(fiddle)).toStrictEqual({
       lonely: {
         cosmetics: {},
         name: "Lonely Animal",

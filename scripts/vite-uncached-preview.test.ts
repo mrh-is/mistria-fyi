@@ -11,7 +11,7 @@ describe("dropValidators", () => {
     };
     dropValidators(request);
 
-    expect(request).toEqual({
+    expect(request).toStrictEqual({
       headers: { accept: "*/*" },
       rawHeaders: ["Accept", "*/*", "X-Last", "If-None-Match"],
     });
@@ -23,7 +23,7 @@ describe("uncachedPreviewPlugin", () => {
     [{}, 0],
     [{ MISTRIA_PREVIEW_PERSIST_DIR: "/state" }, 1],
   ])("adds its middleware only to Playwright previews (%j)", (env, calls) => {
-    const use = vi.fn();
+    const use = vi.fn<() => void>();
     const { configurePreviewServer } = uncachedPreviewPlugin(env);
     if (typeof configurePreviewServer !== "function") {
       throw new TypeError("Expected a plain hook");

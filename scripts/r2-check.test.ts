@@ -26,7 +26,7 @@ describe("checkR2Upload", () => {
 
     await expect(checkR2Upload(run)).resolves.toBe(0);
 
-    expect(calls.map((args) => args.slice(0, 3))).toEqual([
+    expect(calls.map((args) => args.slice(0, 3))).toStrictEqual([
       ["r2", "object", "put"],
       ["r2", "object", "delete"],
     ]);
@@ -48,19 +48,19 @@ describe("checkR2Upload", () => {
   it("still deletes the probe when the put fails, since the put may have written it", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     quiet();
-    const run = vi.fn((_args: string[]) =>
+    const run = vi.fn<(_args: string[]) => Promise<WranglerResult>>((_args) =>
       Promise.resolve<WranglerResult>({ ok: false, output: "Authentication error" }),
     );
 
     await expect(checkR2Upload(run)).resolves.toBe(1);
 
-    expect(run.mock.calls.map(([args]) => args[2])).toEqual(["put", "delete"]);
+    expect(run.mock.calls.map(([args]) => args[2])).toStrictEqual(["put", "delete"]);
   });
 
   it("fails & names the probe when the put succeeds but the delete fails", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     const errors = quiet();
-    const run = vi.fn((args: string[]) =>
+    const run = vi.fn<(args: string[]) => Promise<WranglerResult>>((args) =>
       Promise.resolve<WranglerResult>({ ok: args[2] === "put", output: "" }),
     );
 

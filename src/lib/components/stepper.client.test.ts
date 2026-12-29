@@ -9,8 +9,8 @@ describe("<Stepper> accessibility", () => {
       decrementLabel: "Decrease Mining level",
       incrementLabel: "Increase Mining level",
       label: "Mining level",
-      onDecrement: vi.fn(),
-      onIncrement: vi.fn(),
+      onDecrement: vi.fn<() => void>(),
+      onIncrement: vi.fn<() => void>(),
       value: "12 of 60",
     });
 
@@ -24,8 +24,8 @@ describe("<Stepper> accessibility", () => {
       decrementLabel: "Go up a floor",
       incrementLabel: "Go down a floor",
       label: "Floor 12 of 100",
-      onDecrement: vi.fn(),
-      onIncrement: vi.fn(),
+      onDecrement: vi.fn<() => void>(),
+      onIncrement: vi.fn<() => void>(),
     });
 
     expect(screen.getByRole("group", { name: "Floor 12 of 100" })).toBeInTheDocument();
@@ -38,8 +38,8 @@ describe("<Stepper> appearance", () => {
       accentColor: "var(--color-category-mines)",
       decrementLabel: "Go up a floor",
       incrementLabel: "Go down a floor",
-      onDecrement: vi.fn(),
-      onIncrement: vi.fn(),
+      onDecrement: vi.fn<() => void>(),
+      onIncrement: vi.fn<() => void>(),
     });
 
     const root = screen.getByRole("button", { name: "Go up a floor" }).parentElement;
@@ -50,13 +50,13 @@ describe("<Stepper> appearance", () => {
   });
 
   it("marks both buttons as stepper targets and disables them independently", () => {
-    const onDecrement = vi.fn();
+    const onDecrement = vi.fn<() => void>();
     render(Stepper, {
       decrementDisabled: true,
       decrementLabel: "Decrease",
       incrementLabel: "Increase",
       onDecrement,
-      onIncrement: vi.fn(),
+      onIncrement: vi.fn<() => void>(),
     });
 
     const decrement = screen.getByRole("button", { name: "Decrease" });

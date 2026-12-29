@@ -25,7 +25,7 @@ describe("parsed field guards", () => {
   it("returns valid values", () => {
     expect(expectString("", context)).toBe("");
     expect(expectNumber(0, context)).toBe(0);
-    expect(expectNumberArray([0, 5], context)).toEqual([0, 5]);
+    expect(expectNumberArray([0, 5], context)).toStrictEqual([0, 5]);
 
     const record = { id: "axe" };
 
@@ -103,7 +103,7 @@ describe("tables", () => {
   const root = { items: { other: { carrot: { stars: 1 }, default: { stars: 0 } } } };
 
   it("reads a nested table, or undefined when a step is absent", () => {
-    expect(tableAt(root, "items", "other", "carrot")).toEqual({ stars: 1 });
+    expect(tableAt(root, "items", "other", "carrot")).toStrictEqual({ stars: 1 });
     expect(tableAt(root, "items", "tools", "axe")).toBeUndefined();
     expect(tableAt(undefined, "items")).toBeUndefined();
   });
@@ -116,13 +116,13 @@ describe("tables", () => {
   });
 
   it("lists entries without the default template, and rejects a stray value", () => {
-    expect(tableEntries(root.items.other)).toEqual([["carrot", { stars: 1 }]]);
-    expect(tableEntries(undefined)).toEqual([]);
+    expect(tableEntries(root.items.other)).toStrictEqual([["carrot", { stars: 1 }]]);
+    expect(tableEntries(undefined)).toStrictEqual([]);
     expect(() => tableEntries({ carrot: "orange" })).toThrow("Expected record for carrot");
   });
 
   it("lists child tables, skips single values, and rejects an array", () => {
-    expect(childTables({ carrot: { stars: 1 }, count: 2, empty: null })).toEqual([
+    expect(childTables({ carrot: { stars: 1 }, count: 2, empty: null })).toStrictEqual([
       ["carrot", { stars: 1 }],
     ]);
     expect(() => childTables({ carrot: [{ stars: 1 }] })).toThrow("Expected record for carrot");
@@ -131,10 +131,10 @@ describe("tables", () => {
 
 describe("arrays", () => {
   it("keeps only the matching entries when the others are allowed", () => {
-    expect(tablesIn([{ a: 1 }, "b", null])).toEqual([{ a: 1 }]);
-    expect(stringsIn(["a", 1, null])).toEqual(["a"]);
-    expect(tablesIn(undefined)).toEqual([]);
-    expect(stringsIn("a")).toEqual([]);
+    expect(tablesIn([{ a: 1 }, "b", null])).toStrictEqual([{ a: 1 }]);
+    expect(stringsIn(["a", 1, null])).toStrictEqual(["a"]);
+    expect(tablesIn(undefined)).toStrictEqual([]);
+    expect(stringsIn("a")).toStrictEqual([]);
   });
 
   it("throws for a mismatched entry when they must all match", () => {

@@ -15,11 +15,11 @@ describe("manual import metadata", () => {
     const backup = userState.exportBackup();
     userState.resetAll();
 
-    expect(userState.restoreBackup(backup)).toEqual({ ok: true });
+    expect(userState.restoreBackup(backup)).toStrictEqual({ ok: true });
 
     await userState.mergeFromSave({ renown: 4 });
 
-    expect(userState.state.lastImport).toEqual(metadata);
+    expect(userState.state.lastImport).toStrictEqual(metadata);
     expect(userState.state.progress.renown).toBe(4);
   });
 
@@ -68,7 +68,7 @@ describe("manual import metadata", () => {
     );
 
     expect(outcome.kind).toBe("applied");
-    expect(userState.state.lastImport).toEqual({ ...renamed, identity: metadata.identity });
+    expect(userState.state.lastImport).toStrictEqual({ ...renamed, identity: metadata.identity });
   });
 
   it("does not attach a renamed save’s creation version to a newly identified farm", async () => {
@@ -86,7 +86,7 @@ describe("manual import metadata", () => {
     );
     await userState.mergeFromSave({}, { metadata });
 
-    expect(userState.state.lastImport).toEqual(metadata);
+    expect(userState.state.lastImport).toStrictEqual(metadata);
 
     const identified = {
       ...metadata,
@@ -136,7 +136,7 @@ describe("manual import metadata", () => {
         ),
       ).resolves.toMatchObject({ kind: "applied" });
       expect(userState.state.progress).toMatchObject({ mineFloor: 10, renown: 7 });
-      expect(userState.state.lastImport).toEqual({
+      expect(userState.state.lastImport).toStrictEqual({
         ...incoming,
         identity: trackedNumber ? tracked.identity : incoming.identity,
       });

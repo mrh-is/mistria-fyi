@@ -13,7 +13,7 @@ describe("<SourceCard>", () => {
       },
     });
 
-    expect(queries.getByText("Catch fishing in Pond")).toBeTruthy();
+    expect(queries.getByText("Catch fishing in Pond")).not.toBeNull();
     expect(container.querySelector(".restriction-chip")?.textContent).toContain("Summer");
   });
 

@@ -100,7 +100,7 @@ describe("extractRecipes", () => {
 
     const { recipeIdByItemId, recipes } = extractRecipes(fiddle);
 
-    expect(Object.keys(recipes).toSorted()).toEqual(["chair", "drink", "food", "treat"]);
+    expect(Object.keys(recipes).toSorted()).toStrictEqual(["chair", "drink", "food", "treat"]);
     expect(recipeIdByItemId.get("chair_blue")).toBe("chair");
     expect(recipeIdByItemId.has("oil")).toBe(false);
 
@@ -148,16 +148,16 @@ describe("extractRecipes", () => {
     const recipe = recipes["sapling_chair" as RecipeId];
 
     expect(recipe).toBeDefined();
-    expect(recipeNameSources["sapling_chair" as RecipeId]).toEqual({
+    expect(recipeNameSources["sapling_chair" as RecipeId]).toStrictEqual({
       englishName: "Sapling Chair",
       itemId: "chair_blue",
     });
-    expect(recipeMemberItems.get("sapling_chair" as RecipeId)).toEqual([
+    expect(recipeMemberItems.get("sapling_chair" as RecipeId)).toStrictEqual([
       "chair_blue",
       "chair_green",
       "chair_purple",
     ]);
-    expect(recipe.sources).toEqual([]);
+    expect(recipe.sources).toStrictEqual([]);
     expect(recipeIdByItemId.get("chair_blue")).toBe("sapling_chair");
   });
 
@@ -187,7 +187,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["basic_table" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "default" }]);
+    expect(recipe.sources).toStrictEqual([{ type: "default" }]);
     expect(recipe).not.toHaveProperty("defaultUnlocked");
   });
 
@@ -243,7 +243,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["sapling_chair" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         questId: "green_sapling_surprise",
         questType: "mission",
@@ -280,7 +280,7 @@ describe("extractRecipes", () => {
     const recipe = recipes["vegetable_soup" as RecipeId];
 
     expect(recipe).toBeDefined();
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { questId: "cooking_101", questType: "story", trigger: "completion", type: "quest" },
     ]);
     expect(recipeNameSources["vegetable_soup" as RecipeId].englishName).toBe("Vegetable Soup");
@@ -309,7 +309,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
 
-    expect(recipes["heart_chair" as RecipeId].sources).toEqual([]);
+    expect(recipes["heart_chair" as RecipeId].sources).toStrictEqual([]);
   });
 
   it("excludes items without a recipe array or recipe_key", () => {
@@ -326,7 +326,7 @@ describe("extractRecipes", () => {
 
     const { recipes } = extractRecipes(fiddle);
 
-    expect(Object.keys(recipes)).toEqual([]);
+    expect(Object.keys(recipes)).toStrictEqual([]);
   });
 
   it("sorts recipeMemberItems alphabetically", () => {
@@ -352,7 +352,7 @@ describe("extractRecipes", () => {
 
     const { recipeMemberItems } = extractRecipes(fiddle);
 
-    expect(recipeMemberItems.get("widget" as RecipeId)).toEqual(["aaa_first", "zzz_last"]);
+    expect(recipeMemberItems.get("widget" as RecipeId)).toStrictEqual(["aaa_first", "zzz_last"]);
   });
 
   it("rejects unresolved scroll targets", () => {
@@ -423,7 +423,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["tomato_soup" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ triggerItemId: "tomato", type: "ship_item" }]);
+    expect(recipe.sources).toStrictEqual([{ triggerItemId: "tomato", type: "ship_item" }]);
   });
 
   it("maps store recipe_scroll via categories[] to store source", () => {
@@ -449,7 +449,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fancy_lamp" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ storeId: "furniture_store", type: "store" }]);
+    expect(recipe.sources).toStrictEqual([{ storeId: "furniture_store", type: "store" }]);
   });
 
   it("maps store include_recipe=true to store source", () => {
@@ -475,7 +475,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["bookshelf" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ storeId: "general_store", type: "store" }]);
+    expect(recipe.sources).toStrictEqual([{ storeId: "general_store", type: "store" }]);
   });
 
   it("maps store seasonal stock scrolls via categories[]", () => {
@@ -501,7 +501,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["summer_chair" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { seasons: ["summer"], type: "season" },
         storeId: "seasonal_store",
@@ -533,7 +533,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fossil_table" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { setCount: 1, type: "museum_donation", wingId: "archaeology" },
     ]);
   });
@@ -561,7 +561,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["egg_dish" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ cost: 10, type: "chicken_statue" }]);
+    expect(recipe.sources).toStrictEqual([{ cost: 10, type: "chicken_statue" }]);
   });
 
   it("rejects non-numeric chicken statue prices", () => {
@@ -618,7 +618,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fish_stew" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ tier: "bronze", type: "treasure_chest" }]);
+    expect(recipe.sources).toStrictEqual([{ tier: "bronze", type: "treasure_chest" }]);
   });
 
   it("maps wishing well recipe_scroll to wishing_well source", () => {
@@ -644,7 +644,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["wish_cake" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ cost: 500, type: "wishing_well" }]);
+    expect(recipe.sources).toStrictEqual([{ cost: 500, type: "wishing_well" }]);
   });
 
   it("rejects missing wishing well prices", () => {
@@ -701,7 +701,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["festival_treat" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { seasons: ["fall"], type: "season" },
         festivalId: "harvest",
@@ -740,7 +740,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["cave_stew" as RecipeId];
 
-    expect(recipe.sources).toEqual([]);
+    expect(recipe.sources).toStrictEqual([]);
   });
 
   it("maps taste_maker items to mines_chest source", () => {
@@ -772,7 +772,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["spicy_soup" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { biomeId: "biome_1", perkId: "taste_maker", type: "mines_chest" },
     ]);
   });
@@ -806,7 +806,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["cave_shelf" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { biomeId: "biome_1", perkId: "natural_beauty", type: "mines_dig_site" },
     ]);
   });
@@ -864,7 +864,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["inn_special" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { predicate: "repaired_inn", type: "gamePredicate", value: true },
         storeId: "sleeping_dragon_inn",
@@ -906,7 +906,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["espresso" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { perkId: "espresso_yourself", type: "perkUnlocked" },
         storeId: "darcy_stall",
@@ -938,10 +938,10 @@ describe("extractRecipes", () => {
     });
     const { recipes } = extractRecipes(fiddle);
 
-    expect(recipes["spouse_soup" as RecipeId].sources).toEqual([
+    expect(recipes["spouse_soup" as RecipeId].sources).toStrictEqual([
       { type: "spouseGift", villagerId: "juniper" },
     ]);
-    expect(recipes["first_year_soup" as RecipeId].sources).toEqual([
+    expect(recipes["first_year_soup" as RecipeId].sources).toStrictEqual([
       { triggerDate: { day: 5, season: "summer", year: 1 }, type: "reach_day" },
     ]);
   });
@@ -970,7 +970,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["seasonal_dish" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { triggerDate: { day: 15, season: "fall" }, type: "reach_day" },
     ]);
   });
@@ -1003,7 +1003,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["seasonal_dish" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { triggerDate: { day: 15, season: "fall" }, type: "reach_day" },
       { triggerDate: { day: 16, season: "fall" }, type: "reach_day" },
     ]);
@@ -1034,7 +1034,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["rare_fish" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { tier: "bronze", type: "treasure_chest" },
       { tier: "gold", type: "treasure_chest" },
       { tier: "silver", type: "treasure_chest" },
@@ -1076,8 +1076,8 @@ describe("extractRecipes", () => {
     const recipe = recipes["multi_source_item" as RecipeId];
 
     expect(recipe.sources[0].type).toBe("quest");
-    expect(recipe.sources[1]).toEqual({ storeId: "aaa_store", type: "store" });
-    expect(recipe.sources[2]).toEqual({ storeId: "zzz_store", type: "store" });
+    expect(recipe.sources[1]).toStrictEqual({ storeId: "aaa_store", type: "store" });
+    expect(recipe.sources[2]).toStrictEqual({ storeId: "zzz_store", type: "store" });
   });
 
   it("collapses single/double bed names into a unified bed name", () => {
@@ -1108,7 +1108,7 @@ describe("extractRecipes", () => {
 
     const { recipeNameSources } = extractRecipes(fiddle);
 
-    expect(recipeNameSources["mermaid_bed" as RecipeId]).toEqual({
+    expect(recipeNameSources["mermaid_bed" as RecipeId]).toStrictEqual({
       englishName: "Mermaid Bed",
       itemId: "mermaid_bed_single_blue",
     });
@@ -1133,7 +1133,7 @@ describe("extractRecipes", () => {
 
     const { recipeIdByItemId, recipes } = extractRecipes(fiddle);
 
-    expect(Object.keys(recipes)).toEqual([]);
+    expect(Object.keys(recipes)).toStrictEqual([]);
     expect(recipeIdByItemId.size).toBe(0);
   });
 
@@ -1164,7 +1164,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       { questId: "widget_quest", questType: "fetch", trigger: "completion", type: "quest" },
     ]);
   });
@@ -1193,7 +1193,9 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["rare_stew" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ triggerItemId: "ancient_fossil", type: "donate_item" }]);
+    expect(recipe.sources).toStrictEqual([
+      { triggerItemId: "ancient_fossil", type: "donate_item" },
+    ]);
   });
 
   it("emits an engagement source for the engagement ring", () => {
@@ -1214,7 +1216,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["engagement_ring" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "engagement" }]);
+    expect(recipe.sources).toStrictEqual([{ type: "engagement" }]);
   });
 
   it("resolves a scalar has_item fetch quest requirement to requestedItemId", () => {
@@ -1244,7 +1246,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         questId: "get_widget",
         questType: "fetch",
@@ -1282,7 +1284,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         questId: "get_widget",
         questType: "fetch",
@@ -1326,7 +1328,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         questId: "get_widget",
         questType: "fetch",
@@ -1368,7 +1370,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["widget" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         challengeRecipeId: "challenge_dish",
         questId: "challenge_one",
@@ -1431,7 +1433,7 @@ describe("extractRecipes — stock requirement metadata", () => {
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["general_dish" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { questId: "repair_the_general_store", state: "completed", type: "quest" },
         stockGate: { questId: "repair_the_general_store", type: "questCompleted" },
@@ -1482,7 +1484,7 @@ describe("extractRecipes — stock requirement metadata", () => {
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["deep_woods_dish" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { questId: "destroy_the_vines", state: "available", type: "quest" },
         stockGate: { questId: "destroy_the_vines", type: "questAvailable" },
@@ -1524,7 +1526,7 @@ describe("extractRecipes — stock requirement metadata", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["dated_dish" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: {
           predicate: "reached_date",
@@ -1583,7 +1585,7 @@ describe("extractRecipes — stock requirement metadata", () => {
     const { recipes } = extractRecipes(fiddle, cutsceneMap);
     const recipe = recipes["void_chair" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { questId: "repair_the_general_store", state: "completed", type: "quest" },
         bundleItemId: "void_bundle_scroll",
@@ -1604,7 +1606,7 @@ describe("extractRecipes — stock requirement metadata", () => {
         },
       });
 
-      expect(extractRecipes(fiddle).recipes["void_chair" as RecipeId].sources).toEqual([
+      expect(extractRecipes(fiddle).recipes["void_chair" as RecipeId].sources).toStrictEqual([
         { bundleItemId: "void_bundle_scroll", storeId: "general", type: "scroll_bundle" },
       ]);
     });
@@ -1654,7 +1656,7 @@ describe("extractRecipes — stock requirement metadata", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["espresso" as RecipeId];
 
-    expect(recipe.sources).toEqual([
+    expect(recipe.sources).toStrictEqual([
       {
         availability: { perkId: "espresso_yourself", type: "perkUnlocked" },
         storeId: "darcy_stall",

@@ -38,8 +38,8 @@ describe("extractUiStrings", () => {
 
     const { localeNames } = extractUiStrings(fiddle, localizer, ["tier_1", "crops", "crops"]);
 
-    expect(localeNames.en).toEqual({ crops: "Crops", tier_1: "Tier 1" });
-    expect(localeNames.ja).toEqual({ crops: "JA Crops", tier_1: "JA Tier 1" });
+    expect(localeNames.en).toStrictEqual({ crops: "Crops", tier_1: "Tier 1" });
+    expect(localeNames.ja).toStrictEqual({ crops: "JA Crops", tier_1: "JA Tier 1" });
     expect(localizeField).toHaveBeenCalledTimes(2);
     expect(localizeField).toHaveBeenCalledWith({
       category: "misc_local",
@@ -59,8 +59,8 @@ describe("extractUiStrings", () => {
       { id: "fish", miscLocalKey: "fishing_and_diving" },
     ]);
 
-    expect(localeNames.en).toEqual({ fish: "Fishing and Diving" });
-    expect(localeNames.ja).toEqual({ fish: "JA Fishing and Diving" });
+    expect(localeNames.en).toStrictEqual({ fish: "Fishing and Diving" });
+    expect(localeNames.ja).toStrictEqual({ fish: "JA Fishing and Diving" });
     expect(localizeField).toHaveBeenCalledWith({
       category: "misc_local",
       classification: "localizable",
@@ -136,7 +136,7 @@ describe("extractUiStrings", () => {
   });
 
   it("names tiers one-based", () => {
-    expect(tierKeys(3)).toEqual(["tier_1", "tier_2", "tier_3"]);
-    expect(tierKeys(0)).toEqual([]);
+    expect(tierKeys(3)).toStrictEqual(["tier_1", "tier_2", "tier_3"]);
+    expect(tierKeys(0)).toStrictEqual([]);
   });
 });

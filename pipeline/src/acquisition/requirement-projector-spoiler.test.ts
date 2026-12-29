@@ -26,7 +26,7 @@ describe("resolveToVisibility", () => {
       value: "repair_the_inn_pt_2",
     };
 
-    expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, cutsceneMap)).toStrictEqual({
       questId: "repair_the_inn",
       type: "questCompleted",
     });
@@ -41,7 +41,7 @@ describe("resolveToVisibility", () => {
       value: "quest_start",
     };
 
-    expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, cutsceneMap)).toStrictEqual({
       questId: "some_quest",
       type: "questAvailable",
     });
@@ -53,7 +53,7 @@ describe("resolveToVisibility", () => {
       value: { farming: 30 },
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({
       level: 30,
       skillId: "farming",
       type: "skillLevel",
@@ -66,7 +66,7 @@ describe("resolveToVisibility", () => {
       value: 41,
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({
       floor: 41,
       type: "mineFloor",
     });
@@ -78,7 +78,7 @@ describe("resolveToVisibility", () => {
       value: "repair_the_bridge",
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({
       questId: "repair_the_bridge",
       type: "questCompleted",
     });
@@ -90,7 +90,7 @@ describe("resolveToVisibility", () => {
       value: "stillwell",
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({
       type: "villagerKnown",
       villagerId: "stillwell",
     });
@@ -102,7 +102,7 @@ describe("resolveToVisibility", () => {
       value: "spring",
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({ type: "always" });
   });
 
   it("projects is_day_type to always", () => {
@@ -111,7 +111,7 @@ describe("resolveToVisibility", () => {
       value: "saturday",
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({ type: "always" });
   });
 
   it("projects reached_date to always", () => {
@@ -120,7 +120,7 @@ describe("resolveToVisibility", () => {
       value: { day: 1, season: "spring" },
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({ type: "always" });
   });
 
   it("projects acquired_item to always", () => {
@@ -129,7 +129,7 @@ describe("resolveToVisibility", () => {
       value: "copper_pickaxe",
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({ type: "always" });
   });
 
   it("projects invert (not) to always", () => {
@@ -137,7 +137,7 @@ describe("resolveToVisibility", () => {
       not: { predicate: "seen_cutscene", value: "some_cutscene" },
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({ type: "always" });
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({ type: "always" });
   });
 
   it("resolves all (and) composition", () => {
@@ -151,7 +151,7 @@ describe("resolveToVisibility", () => {
       ],
     };
 
-    expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, cutsceneMap)).toStrictEqual({
       conditions: [
         { questId: "repair_the_inn", type: "questCompleted" },
         { floor: 20, type: "mineFloor" },
@@ -168,7 +168,7 @@ describe("resolveToVisibility", () => {
       ],
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({
       conditions: [
         { questId: "quest_a", type: "questCompleted" },
         { questId: "quest_b", type: "questCompleted" },
@@ -183,7 +183,7 @@ describe("resolveToVisibility", () => {
       value: { ryis: 2 },
     };
 
-    expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
+    expect(resolveToVisibility(expr, emptyCutsceneMap)).toStrictEqual({
       level: 2,
       type: "heartLevel",
       villagerId: "ryis",
@@ -198,7 +198,7 @@ describe("simplifyCondition", () => {
         conditions: [{ type: "always" }, { questId: "q" as never, type: "questCompleted" }],
         type: "and",
       }),
-    ).toEqual({ questId: "q", type: "questCompleted" });
+    ).toStrictEqual({ questId: "q", type: "questCompleted" });
   });
 
   it("collapses or containing always to always", () => {
@@ -207,11 +207,13 @@ describe("simplifyCondition", () => {
         conditions: [{ type: "always" }, { questId: "q" as never, type: "questCompleted" }],
         type: "or",
       }),
-    ).toEqual({ type: "always" });
+    ).toStrictEqual({ type: "always" });
   });
 
   it("collapses empty and to always", () => {
-    expect(simplifyCondition({ conditions: [] as never, type: "and" })).toEqual({ type: "always" });
+    expect(simplifyCondition({ conditions: [] as never, type: "and" })).toStrictEqual({
+      type: "always",
+    });
   });
 
   it("unwraps single-element and", () => {
@@ -220,7 +222,7 @@ describe("simplifyCondition", () => {
         conditions: [{ questId: "q" as never, type: "questCompleted" }],
         type: "and",
       }),
-    ).toEqual({ questId: "q", type: "questCompleted" });
+    ).toStrictEqual({ questId: "q", type: "questCompleted" });
   });
 
   it("simplifies nested and-of-or with always", () => {
@@ -235,6 +237,6 @@ describe("simplifyCondition", () => {
         ],
         type: "and",
       }),
-    ).toEqual({ floor: 20, type: "mineFloor" });
+    ).toStrictEqual({ floor: 20, type: "mineFloor" });
   });
 });

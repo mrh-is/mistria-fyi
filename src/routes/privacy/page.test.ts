@@ -8,7 +8,7 @@ describe("privacy policy", () => {
   it("includes the AI in development section", () => {
     const { queries, text } = renderToFragment(PrivacyPage, { props: {} });
 
-    expect(queries.getByRole("heading", { name: "AI in development" })).toBeTruthy();
+    expect(queries.getByRole("heading", { name: "AI in development" })).not.toBeNull();
     expect(text).toContain("AI coding tools");
     expect(text).toContain("AI tools never get your email address");
     expect(text).toContain("save file sync log");
@@ -36,7 +36,7 @@ describe("privacy policy", () => {
 
     const bold = [...container.querySelectorAll("strong")].map((node) => node.textContent);
 
-    expect(bold).toEqual(expect.arrayContaining(["public issue", "publicly visible"]));
+    expect(bold).toStrictEqual(expect.arrayContaining(["public issue", "publicly visible"]));
     expect(text).toContain(
       "is used to create a public issue on the GitHub issue tracker so I can find",
     );

@@ -54,7 +54,7 @@ describe("<VillagersContent> localization", () => {
       const line = view.getByText("Break-ups enabled");
       const roster = view.getByTestId("villager-roster");
 
-      expect(roster.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(roster.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
 
       userState.setBreakUpsDisabled(true);
       await waitFor(() => {

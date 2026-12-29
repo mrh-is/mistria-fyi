@@ -83,7 +83,7 @@ tags = ["crop"]
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    expect(extractAlmanac(fiddle, localizer)).toEqual({
+    expect(extractAlmanac(fiddle, localizer)).toStrictEqual({
       almanac: {
         crops: {
           items: [{ itemIds: ["turnip"] }],
@@ -146,7 +146,11 @@ tags = ["furniture"]
     const cat = result.almanac["furniture" as AlmanacCategoryId];
     const [entry] = cat.items;
 
-    expect(entry.itemIds).toEqual(["basic_chest_black", "basic_chest_dark", "basic_chest_white"]);
+    expect(entry.itemIds).toStrictEqual([
+      "basic_chest_black",
+      "basic_chest_dark",
+      "basic_chest_white",
+    ]);
     expect(entry.recipeId).toBe("basic_chest");
     expect(cat.items).toHaveLength(1);
   });
@@ -198,7 +202,7 @@ tags = ["furniture"]
       },
     ]);
 
-    expect(result.almanac["furniture" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["furniture" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["cobweb_left"], variant: "white" },
       { itemIds: ["cobweb_left_dark"], variant: "purple" },
       { itemIds: ["lamp"] },
@@ -237,7 +241,9 @@ tags = ["furniture"]
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
 
-    expect(cat.items).toEqual([{ itemIds: ["bed_double_v1", "bed_single_v1"], recipeId: "bed" }]);
+    expect(cat.items).toStrictEqual([
+      { itemIds: ["bed_double_v1", "bed_single_v1"], recipeId: "bed" },
+    ]);
   });
 
   it("groups an item without recipe_key with items whose recipe_key is its ID", () => {
@@ -273,7 +279,7 @@ tags = ["furniture"]
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
 
-    expect(cat.items).toEqual([
+    expect(cat.items).toStrictEqual([
       { itemIds: ["lamp", "lamp_blue"], recipeId: "lamp" },
       { itemIds: ["stool"] },
     ]);
@@ -311,22 +317,22 @@ tags = ["material"]
 
     const result = extractAlmanac(fiddle, localizer);
 
-    expect(result.almanac["fish" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["fish" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["shell"] },
       { itemIds: ["wood"] },
     ]);
-    expect(result.almanac["forageables" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["forageables" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["shell"] },
     ]);
-    expect(result.almanac["materials" as AlmanacCategoryId].items).toEqual([
+    expect(result.almanac["materials" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["shell"] },
       { itemIds: ["wood"] },
     ]);
-    expect(result.items).toEqual({
+    expect(result.items).toStrictEqual({
       shell: { category: "forageables" },
       wood: { category: "materials" },
     });
-    expect(result.iconSpritesByItemId).toEqual({
+    expect(result.iconSpritesByItemId).toStrictEqual({
       shell: "spr_ui_item_shell",
       wood: "spr_ui_item_wood",
     });
@@ -354,7 +360,7 @@ tags = ["crop"]
     const result = extractAlmanac(fiddle, localizer);
     const [entry] = result.almanac["crops" as AlmanacCategoryId].items;
 
-    expect(entry.itemIds).toEqual(["turnip"]);
+    expect(entry.itemIds).toStrictEqual(["turnip"]);
     expect(entry.recipeId).toBeUndefined();
   });
 
@@ -398,7 +404,7 @@ local_key = "misc_local/fishing_and_diving"
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    expect(readAlmanacCategories(fiddle)).toEqual([
+    expect(readAlmanacCategories(fiddle)).toStrictEqual([
       { key: "crops", localKey: "crops", tags: ["crop"] },
       { key: "fish", localKey: "fishing_and_diving", tags: ["fishable", "dive"] },
     ]);

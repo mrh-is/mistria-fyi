@@ -54,8 +54,10 @@ describe("verify browser build reuse", () => {
     const { calls, status } = runVerify([flag]);
 
     expect(status).toBe(0);
-    expect(calls.filter((call) => call.startsWith("run build|"))).toEqual(["run build|false"]);
-    expect(calls.slice(-2)).toEqual(["run test:accessibility|true", "run test:pwa|true"]);
+    expect(calls.filter((call) => call.startsWith("run build|"))).toStrictEqual([
+      "run build|false",
+    ]);
+    expect(calls.slice(-2)).toStrictEqual(["run test:accessibility|true", "run test:pwa|true"]);
     expect(calls.indexOf("run build|false")).toBeLessThan(
       calls.indexOf("run test:accessibility|true"),
     );
@@ -152,16 +154,16 @@ if (process.argv.at(-1) === "lint") {
     const { calls, status } = runVerify(["--step=check:i18n"]);
 
     expect(status).toBe(0);
-    expect(calls).toEqual(["run check:i18n|false"]);
+    expect(calls).toStrictEqual(["run check:i18n|false"]);
 
     const forwarded = runVerify(["--step=test:accessibility", "--shard=1/2"]);
 
     expect(forwarded.status).toBe(0);
-    expect(forwarded.calls).toEqual(["run test:accessibility --shard=1/2|true"]);
+    expect(forwarded.calls).toStrictEqual(["run test:accessibility --shard=1/2|true"]);
 
     const audit = runVerify(["--step=audit"]);
 
-    expect(audit.calls).toEqual(["audit --audit-level=moderate|false"]);
+    expect(audit.calls).toStrictEqual(["audit --audit-level=moderate|false"]);
   });
 
   it("returns the failing step's status when a single step fails", () => {
@@ -175,7 +177,7 @@ if (process.argv.at(-1) === "lint") {
     for (const args of [["--step=nope"], ["--assets", "--step=lint"]]) {
       const result = spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 
-      expect([args, result.status]).toEqual([args, 2]);
+      expect([args, result.status]).toStrictEqual([args, 2]);
       expect(result.stderr).toContain("--step=<name>");
     }
   });
@@ -205,14 +207,14 @@ describe("stepProcess", () => {
     const direct = stepProcess(lint, ["--base", "HEAD^1"], { npm_execpath: "/pnpm.cjs" }, "win32");
 
     expect(direct.shell).toBe(false);
-    expect(direct.args).toEqual(["/pnpm.cjs", "run", "lint", "--base", "HEAD^1"]);
+    expect(direct.args).toStrictEqual(["/pnpm.cjs", "run", "lint", "--base", "HEAD^1"]);
     expect(stepProcess(lint, ["--x"], {}, "linux").shell).toBe(false);
   });
 
   it("starts a Node step under the running Node, even where pnpm would need a shell", () => {
     const spec = stepProcess(budgets, ["--x"], {}, "win32");
 
-    expect(spec).toEqual({
+    expect(spec).toStrictEqual({
       args: ["scripts/vitest-timings.ts", "--x"],
       command: process.execPath,
       shell: false,
@@ -240,7 +242,7 @@ describe("the step catalog", () => {
       ({ command }) => command.kind === "pnpm" && command.args[0] === "run",
     ).map(({ command }) => command.args[1]);
 
-    expect(Object.keys(packageScripts)).toEqual(expect.arrayContaining(scripts));
+    expect(Object.keys(packageScripts)).toStrictEqual(expect.arrayContaining(scripts));
   });
 
   it("runs only Node scripts that exist", () => {
@@ -249,12 +251,12 @@ describe("the step catalog", () => {
         continue;
       }
 
-      expect([name, existsSync(command.args[0] ?? "")]).toEqual([name, true]);
+      expect([name, existsSync(command.args[0] ?? "")]).toStrictEqual([name, true]);
     }
   });
 
   it("keeps the default matrix order, with the browser & asset steps opt-in", () => {
-    expect(planSteps([])?.map(({ name }) => name)).toEqual([
+    expect(planSteps([])?.map(({ name }) => name)).toStrictEqual([
       "lint",
       "check",
       "check:i18n",
@@ -264,7 +266,7 @@ describe("the step catalog", () => {
       "check:routes",
       "check:built",
     ]);
-    expect(planSteps(["--all"])?.map(({ name }) => name)).toEqual([
+    expect(planSteps(["--all"])?.map(({ name }) => name)).toStrictEqual([
       "lint",
       "check",
       "check:i18n",
@@ -281,8 +283,8 @@ describe("the step catalog", () => {
   });
 
   it("selects CI-only steps by name, outside the matrix", () => {
-    expect(planSteps(["--step=test:budgets"])).toEqual([{ args: [], name: "test:budgets" }]);
-    expect(planSteps(["--", "--step=audit"])).toEqual([{ args: [], name: "audit" }]);
+    expect(planSteps(["--step=test:budgets"])).toStrictEqual([{ args: [], name: "test:budgets" }]);
+    expect(planSteps(["--", "--step=audit"])).toStrictEqual([{ args: [], name: "audit" }]);
     expect(planSteps([])?.map(({ name }) => name)).not.toContain("audit");
   });
 });

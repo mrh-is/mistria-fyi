@@ -34,7 +34,7 @@ const searchContext = (progress: ProgressState, showSpoilers: boolean): SearchCo
 
 describe("category registry", () => {
   it("lists every category once, in key order", () => {
-    expect(CATEGORY_KEYS).toEqual(recordKeys(CATEGORIES).toSorted());
+    expect(CATEGORY_KEYS).toStrictEqual(recordKeys(CATEGORIES).toSorted());
     expect(CATEGORY_DEFINITIONS).toHaveLength(CATEGORY_KEYS.length);
   });
 
@@ -42,15 +42,15 @@ describe("category registry", () => {
     const ctx = progressContext();
     const all = getAllProgress(ctx);
 
-    expect(recordKeys(all)).toEqual(CATEGORY_KEYS);
+    expect(recordKeys(all)).toStrictEqual(CATEGORY_KEYS);
 
     for (const key of CATEGORY_KEYS) {
       const definition: CategoryDefinition = CATEGORIES[key];
       const { totals } = definition.project(ctx);
 
-      expect([key, totals.total > 0]).toEqual([key, true]);
-      expect([key, getCategoryProgress(key, ctx)]).toEqual([key, totals]);
-      expect([key, all[key]]).toEqual([key, totals]);
+      expect([key, totals.total > 0]).toStrictEqual([key, true]);
+      expect([key, getCategoryProgress(key, ctx)]).toStrictEqual([key, totals]);
+      expect([key, all[key]]).toStrictEqual([key, totals]);
     }
   });
 
@@ -71,10 +71,10 @@ describe("search capability", () => {
       }
       const candidates = [...definition.search(context)];
 
-      expect([key, candidates]).not.toEqual([key, []]);
+      expect([key, candidates]).not.toStrictEqual([key, []]);
 
       for (const candidate of candidates) {
-        expect([key, candidate.result().category]).toEqual([key, key]);
+        expect([key, candidate.result().category]).toStrictEqual([key, key]);
       }
     }
   });

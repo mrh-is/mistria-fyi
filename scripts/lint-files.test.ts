@@ -37,27 +37,27 @@ describe("changed-file lint", () => {
     ];
     const commands = lintCommands(files, false);
 
-    expect(commands.find((command) => command.includes("oxfmt"))?.slice(-files.length)).toEqual(
-      files,
-    );
-    expect(commands.find((command) => command.includes("oxlint"))?.slice(-4)).toEqual([
+    expect(
+      commands.find((command) => command.includes("oxfmt"))?.slice(-files.length),
+    ).toStrictEqual(files);
+    expect(commands.find((command) => command.includes("oxlint"))?.slice(-4)).toStrictEqual([
       "--",
       "scripts/a.ts",
       "src/a.svelte",
       "src/store.svelte.ts",
     ]);
-    expect(commands.find((command) => command.includes("eslint"))?.slice(-2)).toEqual([
+    expect(commands.find((command) => command.includes("eslint"))?.slice(-2)).toStrictEqual([
       "--",
       "src/a.svelte",
     ]);
-    expect(commands.find((command) => command.includes("stylelint"))?.slice(-3)).toEqual([
+    expect(commands.find((command) => command.includes("stylelint"))?.slice(-3)).toStrictEqual([
       "--",
       "src/a.svelte",
       "src/theme.css",
     ]);
     expect(
       commands.find((command) => command.includes("scripts/check-lint-directives.ts")),
-    ).toEqual([
+    ).toStrictEqual([
       "exec",
       "node",
       "scripts/check-lint-directives.ts",
@@ -77,8 +77,8 @@ describe("changed-file lint", () => {
   });
 
   it("never expands an empty changed-file set into whole-repository fixes", () => {
-    expect(lintCommands([], true)).toEqual([]);
-    expect(lintCommands(["README.md"], true)).toEqual([
+    expect(lintCommands([], true)).toStrictEqual([]);
+    expect(lintCommands(["README.md"], true)).toStrictEqual([
       ["exec", "oxfmt", "--no-error-on-unmatched-pattern", "--", "README.md"],
     ]);
   });

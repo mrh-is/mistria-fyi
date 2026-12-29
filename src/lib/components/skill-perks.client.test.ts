@@ -88,7 +88,7 @@ describe("<SkillPerks>", () => {
         name.textContent.trim(),
       );
 
-      expect(names).toEqual(tiers[index].map((perk) => getName("perks", perk, "en")));
+      expect(names).toStrictEqual(tiers[index].map((perk) => getName("perks", perk, "en")));
     }
   });
 
@@ -135,7 +135,7 @@ describe("<SkillPerks>", () => {
       (tier) => tier.dataset.reached,
     );
 
-    expect(reached).toEqual(["true", "true", "false", "false", "false"]);
+    expect(reached).toStrictEqual(["true", "true", "false", "false", "false"]);
     expect(screen.queryByRole("button", { name: `Check ${lockedPerkName}` })).toBeNull();
 
     const tier3 = screen.getByRole("list", { name: /Tier 3,/u });
@@ -144,7 +144,7 @@ describe("<SkillPerks>", () => {
     );
 
     expect(spoilerGuard.open).toBe(true);
-    expect(spoilerGuard.condition).toEqual({
+    expect(spoilerGuard.condition).toStrictEqual({
       level: trackerData.perkTierLevels[2],
       skillId,
       type: "skillLevel",

@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
+import type { toast as sonnerToast } from "svelte-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FeedbackPanel from "#lib/components/feedback-panel.svelte";
@@ -10,14 +11,19 @@ import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import { holdTurnstileScripts } from "#lib/test-utils/turnstile-script.js";
 
-const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), warning: vi.fn() }));
+const toast = vi.hoisted(() =>
+  Object.assign(vi.fn<typeof sonnerToast>(), {
+    error: vi.fn<typeof sonnerToast.error>(),
+    warning: vi.fn<typeof sonnerToast.warning>(),
+  }),
+);
 
-vi.mock("svelte-sonner", () => ({ toast }));
+vi.mock(import("svelte-sonner"), () => ({ toast: toast as unknown as typeof sonnerToast }));
 
 const mockTurnstile = () => {
   let widgetId = 0;
   (globalThis as unknown as Record<string, unknown>).turnstile = {
-    remove: vi.fn(),
+    remove: vi.fn<() => void>(),
     render: (
       _container: HTMLElement,
       options: { callback: (token: string) => void; sitekey: string },
@@ -25,7 +31,7 @@ const mockTurnstile = () => {
       options.callback("mock-turnstile-token");
       return String(++widgetId);
     },
-    reset: vi.fn(),
+    reset: vi.fn<() => void>(),
   };
 };
 
@@ -77,9 +83,9 @@ describe("<FeedbackPanel>", () => {
 
   it("only attaches the previewed sync log when opted in, and can undo the choice", async () => {
     syncDiagnostics.status("unreadable");
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     const checkbox = screen.getByRole("checkbox", { name: "Attach sync log" });
 
     expect(checkbox).not.toBeChecked();
@@ -117,9 +123,9 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("shows & sends sync events that arrive after opting in", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     await fireEvent.click(screen.getByRole("checkbox", { name: "Attach sync log" }));
     const sheet = await openSheet("Peek at my sync log", syncLogTitle());
     const before = outcomes(sheetText(sheet));
@@ -140,7 +146,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("redacts playtime values in both the progress preview & attachment", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
     const backup = vi.spyOn(userState, "exportBackup").mockReturnValue(
       JSON.stringify({
@@ -152,7 +158,7 @@ describe("<FeedbackPanel>", () => {
       }),
     );
     try {
-      renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+      renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
       const expected = {
         lastSavePlaytime: "[redacted]",
         provenance: { renown: { playtime: "[redacted]", source: "save" } },
@@ -181,7 +187,7 @@ describe("<FeedbackPanel>", () => {
 
       const { saveData } = JSON.parse(body) as { saveData: unknown };
 
-      expect(saveData).toEqual(expected);
+      expect(saveData).toStrictEqual(expected);
       expect(outlineText(saveData)).toBe(preview);
     } finally {
       backup.mockRestore();
@@ -189,7 +195,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("shows the same marked summary it submits for a large farm", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(userState, "exportBackup").mockReturnValue(
       JSON.stringify({
@@ -204,7 +210,7 @@ describe("<FeedbackPanel>", () => {
         },
       }),
     );
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     await fireEvent.click(screen.getByRole("checkbox", { name: "Attach progress" }));
     const sheet = await openSheet("Peek at my progress", progressTitle());
     const preview = sheetText(sheet);
@@ -223,9 +229,9 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("omits sync diagnostics unless chosen", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
     expect(screen.getByRole("checkbox", { name: "Attach sync log" })).toBeVisible();
 
@@ -238,7 +244,11 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("hides the sync log row & its card entry when the log isn't offered", async () => {
-    renderWithFeedback(FeedbackPanel, { allowSyncLog: false, onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, {
+      allowSyncLog: false,
+      onClose: vi.fn<() => void>(),
+      open: true,
+    });
 
     expect(screen.queryByRole("checkbox", { name: "Attach sync log" })).toBeNull();
 
@@ -251,7 +261,7 @@ describe("<FeedbackPanel>", () => {
 
   it("previews and attaches progress without player or farm names", async () => {
     const fetchMock = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockResolvedValue(Response.json({ issueUrl: "https://example.com/issues/1" }));
     vi.stubGlobal("fetch", fetchMock);
     userState.loadFromStorage();
@@ -266,7 +276,7 @@ describe("<FeedbackPanel>", () => {
         },
       },
     );
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     await fireEvent.click(screen.getByRole("checkbox", { name: "Attach progress" }));
     const sheet = await openSheet("Peek at my progress", progressTitle());
     const preview = sheetText(sheet);
@@ -292,7 +302,7 @@ describe("<FeedbackPanel>", () => {
   it("renders form fields when open", () => {
     renderWithFeedback(FeedbackPanel, {
       accentColor: "var(--color-category-museum)",
-      onClose: vi.fn(),
+      onClose: vi.fn<() => void>(),
       open: true,
     });
 
@@ -314,19 +324,19 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("renders nothing when closed", () => {
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: false });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: false });
 
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("sends nothing previewed from a row, the card, or the sheet unless it's switched on", async () => {
     syncDiagnostics.status("unreadable");
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(userState, "exportBackup").mockReturnValue(
       JSON.stringify({ progress: { renown: 7 } }),
     );
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     const progress = screen.getByRole("checkbox", { name: "Attach progress" });
     const syncLog = screen.getByRole("checkbox", { name: "Attach sync log" });
     const reply = screen.getByRole("checkbox", { name: "Email me back" });
@@ -383,7 +393,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("says who sees each extra before it's switched on", () => {
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
     expect(screen.getByRole("checkbox", { name: "Attach progress" })).toHaveAccessibleDescription(
       `Public What you’ve checked off & your skill levels, so we can see what you’re seeing.`,
@@ -394,7 +404,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("says a reply needs a private email, seen only by Michael, before opting in", async () => {
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     const reply = screen.getByRole("checkbox", { name: "Email me back" });
 
     expect(reply).not.toBeChecked();
@@ -417,7 +427,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("closes only the top layer on Escape, and returns focus to its opener", async () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     renderWithFeedback(FeedbackPanel, { onClose, open: true });
     const info = screen.getByRole("button", { name: "What the extras send" });
     info.focus();
@@ -452,7 +462,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("clears email validation when the reply is switched off", async () => {
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     const reply = screen.getByRole("checkbox", { name: "Email me back" });
     await fireEvent.click(reply);
     await fireEvent.blur(screen.getByRole("textbox", { name: "Your email" }));
@@ -485,7 +495,7 @@ describe("<FeedbackPanel>", () => {
     const view = renderWithFeedback(
       FeedbackPanel,
       {
-        onClose: vi.fn(),
+        onClose: vi.fn<() => void>(),
         open: true,
         pickerEnabled: true,
       },
@@ -523,7 +533,7 @@ describe("<FeedbackPanel>", () => {
 
   it("includes the selected element in the submission payload", async () => {
     const fetchMock = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockResolvedValue(Response.json({ issueUrl: "https://example.com/issues/1" }));
     vi.stubGlobal("fetch", fetchMock);
     const feedbackContext = new FeedbackContext();
@@ -538,7 +548,7 @@ describe("<FeedbackPanel>", () => {
     renderWithFeedback(
       FeedbackPanel,
       {
-        onClose: vi.fn(),
+        onClose: vi.fn<() => void>(),
         open: true,
         pickerEnabled: true,
       },
@@ -575,9 +585,9 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("prevents submission when the message is empty", async () => {
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchMock);
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
     const sendButton = screen.getByRole("button", { name: "Send" });
 
@@ -597,7 +607,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("exposes email purpose and validation relationship", async () => {
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
     await fireEvent.click(
       screen.getByRole("checkbox", {
@@ -624,7 +634,7 @@ describe("<FeedbackPanel>", () => {
     // One emoji is one character to a Unicode pattern, and a domain's last part needs two.
     ["me@example.😀", true],
   ])("checks the length of the last part of %s", async (address, invalid) => {
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     await fireEvent.click(
       screen.getByRole("checkbox", { name: (name) => name.includes("Email me back") }),
     );
@@ -637,20 +647,20 @@ describe("<FeedbackPanel>", () => {
 
   it("preserves a dismissed draft", async () => {
     const view = renderWithFeedback(FeedbackPanel, {
-      onClose: vi.fn(),
+      onClose: vi.fn<() => void>(),
       open: true,
     });
     const message = screen.getByRole("textbox", { name: "Message" });
     await fireEvent.input(message, { target: { value: "Draft feedback" } });
 
-    await view.rerender({ onClose: vi.fn(), open: false });
-    await view.rerender({ onClose: vi.fn(), open: true });
+    await view.rerender({ onClose: vi.fn<() => void>(), open: false });
+    await view.rerender({ onClose: vi.fn<() => void>(), open: true });
 
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Draft feedback");
   });
 
   it("closes on Escape even when focus is outside the dialog", async () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     renderWithFeedback(FeedbackPanel, { onClose, open: true });
 
     document.body.focus();
@@ -660,7 +670,7 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("contains keyboard focus within the open dialog", async () => {
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     await waitFor(() => {
       expect(screen.getByRole("dialog", { name: "Send feedback" })).toHaveFocus();
     });
@@ -681,14 +691,14 @@ describe("<FeedbackPanel>", () => {
 
     try {
       const view = renderWithFeedback(FeedbackPanel, {
-        onClose: vi.fn(),
+        onClose: vi.fn<() => void>(),
         open: true,
       });
       await waitFor(() => {
         expect(screen.getByRole("dialog", { name: "Send feedback" })).toHaveFocus();
       });
 
-      await view.rerender({ onClose: vi.fn(), open: false });
+      await view.rerender({ onClose: vi.fn<() => void>(), open: false });
 
       await waitFor(() => {
         expect(opener).toHaveFocus();
@@ -701,7 +711,7 @@ describe("<FeedbackPanel>", () => {
   it("cancels the validation shake timer on unmount", async () => {
     vi.useFakeTimers();
     try {
-      const view = renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+      const view = renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
       await vi.advanceTimersByTimeAsync(0);
       await fireEvent.click(screen.getByRole("button", { name: "Send" }));
       await vi.advanceTimersByTimeAsync(0);
@@ -721,14 +731,14 @@ describe("<FeedbackPanel>", () => {
     let resolveRequest: ((response: Response) => void) | undefined;
     vi.stubGlobal(
       "fetch",
-      vi.fn(
+      vi.fn<() => Promise<Response>>(
         () =>
           new Promise<Response>((resolve) => {
             resolveRequest = resolve;
           }),
       ),
     );
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
     await fireEvent.input(screen.getByRole("textbox", { name: "Message" }), {
       target: { value: "Something is wrong" },
@@ -746,9 +756,11 @@ describe("<FeedbackPanel>", () => {
   it("clears the form and closes after a successful submission", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(Response.json({ issueUrl: "https://example.com/issues/1" })),
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(Response.json({ issueUrl: "https://example.com/issues/1" })),
     );
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     renderWithFeedback(FeedbackPanel, { onClose, open: true });
 
     await fireEvent.input(screen.getByRole("textbox", { name: "Message" }), {
@@ -765,8 +777,11 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("says a preview build filed nothing, without an issue link", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ dryRun: true })));
-    const onClose = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true })),
+    );
+    const onClose = vi.fn<() => void>();
     renderWithFeedback(FeedbackPanel, { onClose, open: true });
 
     await fireEvent.input(screen.getByRole("textbox", { name: "Message" }), {
@@ -790,12 +805,12 @@ describe("<FeedbackPanel>", () => {
 
   it("treats partial submission as final without exposing or duplicating contact details", async () => {
     const fetchMock = vi
-      .fn()
+      .fn<typeof fetch>()
       .mockResolvedValue(
         Response.json({ emailSaved: false, issueUrl: "https://example.com/issues/1" }),
       );
     vi.stubGlobal("fetch", fetchMock);
-    const onClose = vi.fn();
+    const onClose = vi.fn<() => void>();
     renderWithFeedback(FeedbackPanel, { onClose, open: true });
 
     await fireEvent.click(
@@ -826,8 +841,8 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("shows the fallback copy action after a failed submission", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    vi.stubGlobal("fetch", vi.fn<() => Promise<never>>().mockRejectedValue(new Error("offline")));
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
     await fireEvent.input(screen.getByRole("textbox", { name: "Message" }), {
       target: { value: "Something is wrong" },
@@ -843,7 +858,7 @@ describe("<FeedbackPanel>", () => {
   it("downloads Turnstile again after a failed attempt, without a reload", async () => {
     vi.stubGlobal("turnstile", undefined);
     const held = holdTurnstileScripts();
-    const view = renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    const view = renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
     await waitFor(() => {
       expect(held.scripts()).toHaveLength(1);
     });
@@ -851,13 +866,13 @@ describe("<FeedbackPanel>", () => {
 
     await expect(screen.findByRole("link", { name: /GitHub/u })).resolves.toBeInTheDocument();
 
-    await view.rerender({ onClose: vi.fn(), open: false });
-    await view.rerender({ onClose: vi.fn(), open: true });
+    await view.rerender({ onClose: vi.fn<() => void>(), open: false });
+    await view.rerender({ onClose: vi.fn<() => void>(), open: true });
     await waitFor(() => {
       expect(held.scripts()).toHaveLength(1);
     });
-    const render = vi.fn(() => "1");
-    held.load({ remove: vi.fn(), render, reset: vi.fn() });
+    const render = vi.fn<() => string>(() => "1");
+    held.load({ remove: vi.fn<() => void>(), render, reset: vi.fn<() => void>() });
     await waitFor(() => {
       expect(render).toHaveBeenCalledTimes(1);
     });
@@ -867,14 +882,14 @@ describe("<FeedbackPanel>", () => {
 
   it("offers the GitHub fallback as a link when Turnstile fails", async () => {
     (globalThis as unknown as Record<string, unknown>).turnstile = {
-      remove: vi.fn(),
+      remove: vi.fn<() => void>(),
       render: (_container: HTMLElement, options: { "error-callback": () => void }) => {
         options["error-callback"]();
         return "1";
       },
-      reset: vi.fn(),
+      reset: vi.fn<() => void>(),
     };
-    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
     const link = await screen.findByRole("link", { name: /GitHub/u });
 

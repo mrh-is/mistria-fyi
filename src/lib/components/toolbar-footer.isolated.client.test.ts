@@ -1,3 +1,4 @@
+import type { AfterNavigate, afterNavigate } from "$app/navigation";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,11 +13,11 @@ import { userState } from "#lib/stores/user-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
 const navigation = vi.hoisted(() => ({
-  afterNavigate: vi.fn<(callback: (navigation: { shallow: boolean }) => void) => void>(),
+  afterNavigate: vi.fn<typeof afterNavigate>(),
 }));
-vi.mock("$app/navigation", () => navigation);
+vi.mock(import("$app/navigation"), () => navigation);
 
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
 
 const overlayState = () => screen.getByTestId("overlay-state").textContent;
 
@@ -40,9 +41,9 @@ beforeEach(() => {
   pageStub.reset();
   navigation.afterNavigate.mockClear();
   vi.stubGlobal("turnstile", {
-    remove: vi.fn(),
-    render: vi.fn(() => "test-widget"),
-    reset: vi.fn(),
+    remove: vi.fn<() => void>(),
+    render: vi.fn<() => string>(() => "test-widget"),
+    reset: vi.fn<() => void>(),
   });
 });
 
@@ -184,7 +185,7 @@ describe("<ToolbarFooter> panels", () => {
     await screen.findByRole("dialog", { name: "Quick settings" });
 
     pageStub.navigate("/en/museum");
-    navigation.afterNavigate.mock.calls[0]?.[0]({ shallow: false });
+    navigation.afterNavigate.mock.calls[0]?.[0]({ shallow: false } as AfterNavigate);
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -206,7 +207,7 @@ describe("<ToolbarFooter> panels", () => {
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Draft feedback");
 
     pageStub.navigate("/en/museum");
-    navigation.afterNavigate.mock.calls[0]?.[0]({ shallow: false });
+    navigation.afterNavigate.mock.calls[0]?.[0]({ shallow: false } as AfterNavigate);
     await tick();
     await fireEvent.click(feedbackButton);
 
@@ -398,7 +399,7 @@ describe("<ToolbarFooter> clock", () => {
 
     const buttons = within(screen.getByRole("navigation")).getAllByRole("button");
 
-    expect(buttons.slice(-3).map((button) => button.getAttribute("aria-label"))).toEqual([
+    expect(buttons.slice(-3).map((button) => button.getAttribute("aria-label"))).toStrictEqual([
       "Search",
       "Visibility filters",
       "Season & weather: Spring, Sun",

@@ -23,7 +23,9 @@ const catalog: Catalog = {
 
 describe("resolveUpdates", () => {
   it("resolves names without regard to case", () => {
-    expect(resolveUpdates(["status=in progress", "type=bug", "AGENT=codex"], catalog)).toEqual([
+    expect(
+      resolveUpdates(["status=in progress", "type=bug", "AGENT=codex"], catalog),
+    ).toStrictEqual([
       { kind: "status", statusId: "S_PROGRESS" },
       { kind: "type", typeId: "T_BUG" },
       { fieldId: "F_AGENT", kind: "field", optionId: "O_CODEX" },
@@ -31,7 +33,7 @@ describe("resolveUpdates", () => {
   });
 
   it("clears a type or field with a dash", () => {
-    expect(resolveUpdates(["type=-", "agent=-"], catalog)).toEqual([
+    expect(resolveUpdates(["type=-", "agent=-"], catalog)).toStrictEqual([
       { kind: "type", typeId: null },
       { fieldId: "F_AGENT", kind: "field", optionId: null },
     ]);

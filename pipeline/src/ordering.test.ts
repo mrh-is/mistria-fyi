@@ -8,7 +8,7 @@ describe("compareStrings", () => {
       throw new Error("Host collation must not be used");
     });
     try {
-      expect(["é", "z", "a_b", "a-b", "A", "a"].toSorted(compareStrings)).toEqual([
+      expect(["é", "z", "a_b", "a-b", "A", "a"].toSorted(compareStrings)).toStrictEqual([
         "A",
         "a",
         "a-b",

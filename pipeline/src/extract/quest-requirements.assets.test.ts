@@ -24,11 +24,11 @@ describe("quest requirements — real assets", () => {
       expect(quest.startCondition?.type).not.toBe("always");
     }
 
-    expect(quests.fetch["request_for_berries" as QuestId].startCondition).toEqual({
+    expect(quests.fetch["request_for_berries" as QuestId].startCondition).toStrictEqual({
       seasons: ["spring"],
       type: "season",
     });
-    expect(quests.fetch["request_for_catfish" as QuestId].startCondition).toEqual({
+    expect(quests.fetch["request_for_catfish" as QuestId].startCondition).toStrictEqual({
       conditions: [
         { level: 2, skillId: "fishing", type: "skillLevel" },
         { seasons: ["spring"], type: "season" },

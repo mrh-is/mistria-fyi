@@ -21,7 +21,7 @@ describe("generated locale chunks", () => {
     expect(englishKeys.length).toBeGreaterThan(0);
 
     for (const locale of nonEnglishLocales) {
-      expect([locale, Object.keys(getNameTable(category, locale)).toSorted()]).toEqual([
+      expect([locale, Object.keys(getNameTable(category, locale)).toSorted()]).toStrictEqual([
         locale,
         englishKeys,
       ]);

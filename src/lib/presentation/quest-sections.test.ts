@@ -40,7 +40,7 @@ describe("buildQuestSections", () => {
   const sections = buildQuestSections(makeCompletedState(), "en");
 
   it("returns one non-empty section per quest type, in display order", () => {
-    expect(sections.map((s) => s.questType)).toEqual(
+    expect(sections.map((s) => s.questType)).toStrictEqual(
       QUEST_TYPE_ORDER.filter((type) =>
         recordKeys(trackerData.quests[type]).some((id) => !PREGNANCY_QUEST_IDS.has(id)),
       ),
@@ -68,7 +68,7 @@ describe("buildQuestSections", () => {
       s.rows.filter((row) => row.kind === "quest").map((row) => row.id),
     );
 
-    expect(listed.toSorted()).toEqual(expected.toSorted());
+    expect(listed.toSorted()).toStrictEqual(expected.toSorted());
   });
 
   it("follows the game's chain order where one exists", () => {
@@ -79,8 +79,8 @@ describe("buildQuestSections", () => {
       }
       const chained = s.rows.map((row) => row.id).filter((id) => chain.includes(id));
 
-      expect(chained).toEqual(chain.filter((id) => chained.includes(id)));
-      expect(s.rows.slice(0, chained.length).map((row) => row.id)).toEqual(chained);
+      expect(chained).toStrictEqual(chain.filter((id) => chained.includes(id)));
+      expect(s.rows.slice(0, chained.length).map((row) => row.id)).toStrictEqual(chained);
     }
   });
 
@@ -88,7 +88,7 @@ describe("buildQuestSections", () => {
     const fetch = section(sections, "fetch").rows;
     const names = fetch.map((row) => row.displayName);
 
-    expect(names).toEqual(names.toSorted((a, b) => nameCollator("en").compare(a, b)));
+    expect(names).toStrictEqual(names.toSorted((a, b) => nameCollator("en").compare(a, b)));
 
     for (const row of fetch) {
       if (row.kind !== "quest") {
@@ -125,7 +125,7 @@ describe("buildQuestSections", () => {
       (a, b) => nameCollator("en").compare(a.villager, b.villager) || a.level - b.level,
     );
 
-    expect(keys).toEqual(sorted);
+    expect(keys).toStrictEqual(sorted);
   });
 });
 

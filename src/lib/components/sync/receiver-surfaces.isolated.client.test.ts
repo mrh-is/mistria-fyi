@@ -1,3 +1,4 @@
+import type { afterNavigate, goto } from "$app/navigation";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,8 +7,11 @@ import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
 // The receiver's surfaces, against a following device that has every reason to show them.
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/navigation"), () => ({
+  afterNavigate: vi.fn<typeof afterNavigate>(),
+  goto: vi.fn<typeof goto>(),
+}));
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";

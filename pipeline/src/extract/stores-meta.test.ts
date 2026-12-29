@@ -30,7 +30,7 @@ describe("extractStoresMeta", () => {
 
     const { localeNames, stores } = extractStoresMeta(fiddle, localizer);
 
-    expect(stores).toEqual({
+    expect(stores).toStrictEqual({
       general: { upgradeAction: "repair" },
       merri: {},
     });
@@ -50,7 +50,7 @@ describe("extractStoresMeta", () => {
       },
     });
 
-    expect(extractStoresMeta(fiddle, localizer).stores).toEqual({
+    expect(extractStoresMeta(fiddle, localizer).stores).toStrictEqual({
       general: { upgradeAction: "repair" },
     });
   });
@@ -64,7 +64,7 @@ describe("extractStoresMeta", () => {
       },
     });
 
-    expect(extractStoresMeta(fiddle, localizer).stores).toEqual({
+    expect(extractStoresMeta(fiddle, localizer).stores).toStrictEqual({
       blacksmith: {},
       darcy: {},
       inn: {},
@@ -81,8 +81,8 @@ describe("extractStoresMeta", () => {
 
     const { stores } = extractStoresMeta(fiddle, localizer);
 
-    expect(stores["general" as StoreId]).toEqual({ upgradeAction: "repair" });
-    expect(stores["inn" as StoreId]).toEqual({});
+    expect(stores["general" as StoreId]).toStrictEqual({ upgradeAction: "repair" });
+    expect(stores["inn" as StoreId]).toStrictEqual({});
   });
 
   it("throws on unknown store ID", () => {
@@ -113,6 +113,6 @@ describe("extractStoresMeta", () => {
     const fiddle = makeFiddle({ stores: undefined });
     const { stores } = extractStoresMeta(fiddle, localizer);
 
-    expect(Object.keys(stores)).toEqual([]);
+    expect(Object.keys(stores)).toStrictEqual([]);
   });
 });

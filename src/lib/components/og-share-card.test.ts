@@ -11,6 +11,6 @@ describe("<OgShareCard>", () => {
 
     expect(stripe.getAttribute("style")).toContain("--category-color: var(--color-brand-accent)");
     expect(stripe.querySelector(".category-count")?.textContent).toContain("??");
-    expect(container.querySelector("[data-category-ribbon]")).toBeTruthy();
+    expect(container.querySelector("[data-category-ribbon]")).not.toBeNull();
   });
 });

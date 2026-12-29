@@ -48,30 +48,30 @@ afterEach(() => {
 
 describe("retired Dates progress", () => {
   it.each([1, 2, 3])("drops version %i Dates without adding inspiration items", (version) => {
-    expect(userState.restoreBackup(legacyBackup(version))).toEqual({ ok: true });
+    expect(userState.restoreBackup(legacyBackup(version))).toStrictEqual({ ok: true });
 
     const exported = exportedState();
 
     expect(exported.version).toBe(CURRENT_SERIALIZATION_VERSION);
-    expect(exported.progress.almanac).toEqual(["inn_menu", "turnip"]);
+    expect(exported.progress.almanac).toStrictEqual(["inn_menu", "turnip"]);
     expect(exported.progress).not.toHaveProperty("dates");
     expect(exported.progress).not.toHaveProperty("legacyDates");
     expect(Object.keys(exported.progress.provenance ?? {})).not.toContain("dates/inn_meal");
     expect(Object.keys(exported.progress.resolutions ?? {})).not.toContain("dates/inn_meal");
-    expect(exported.worldState).toEqual({ season: "summer", weather: "inclement" });
+    expect(exported.worldState).toStrictEqual({ season: "summer", weather: "inclement" });
 
     const written = userState.exportBackup();
 
-    expect(userState.restoreBackup(written)).toEqual({ ok: true });
+    expect(userState.restoreBackup(written)).toStrictEqual({ ok: true });
     expect(userState.exportBackup()).toBe(written);
   });
 
   it("preserves canonical inspiration history while dropping retired history", () => {
-    expect(userState.restoreBackup(legacyBackup(3))).toEqual({ ok: true });
-    expect(exportedState().progress.provenance).toEqual({
+    expect(userState.restoreBackup(legacyBackup(3))).toStrictEqual({ ok: true });
+    expect(exportedState().progress.provenance).toStrictEqual({
       "almanac/inn_menu": { playtime: 123, source: "save" },
     });
-    expect(exportedState().progress.resolutions).toEqual({
+    expect(exportedState().progress.resolutions).toStrictEqual({
       "almanac/turnip": { saveValue: false },
     });
   });
@@ -79,8 +79,8 @@ describe("retired Dates progress", () => {
   it.each(["unknown_date", null, [42], ["constructor", "unknown_date"]])(
     "silently drops obsolete values, including malformed or unknown ones: %j",
     (dates) => {
-      expect(userState.restoreBackup(legacyBackup(1, dates))).toEqual({ ok: true });
-      expect(exportedState().progress.almanac).toEqual(["inn_menu", "turnip"]);
+      expect(userState.restoreBackup(legacyBackup(1, dates))).toStrictEqual({ ok: true });
+      expect(exportedState().progress.almanac).toStrictEqual(["inn_menu", "turnip"]);
       expect(exportedState().progress).not.toHaveProperty("dates");
       expect(exportedState().progress).not.toHaveProperty("legacyDates");
     },
@@ -90,8 +90,8 @@ describe("retired Dates progress", () => {
     const backup = legacyBackup(3);
     userState.toggleAlmanacItem("stone" as ItemId);
 
-    expect(userState.restoreBackup(backup)).toEqual({ ok: true });
-    expect(exportedState().progress.almanac).toEqual(["inn_menu", "turnip"]);
+    expect(userState.restoreBackup(backup)).toStrictEqual({ ok: true });
+    expect(exportedState().progress.almanac).toStrictEqual(["inn_menu", "turnip"]);
   });
 
   it("hydrates old progress, writes the new version, and reloads without quarantine", async () => {
@@ -126,12 +126,12 @@ describe("retired Dates progress", () => {
     const stored = JSON.parse(written) as SerializedState;
 
     expect(stored.version).toBe(CURRENT_SERIALIZATION_VERSION);
-    expect(stored.progress.almanac).toEqual(["inn_menu", "turnip"]);
+    expect(stored.progress.almanac).toStrictEqual(["inn_menu", "turnip"]);
     expect(stored.progress).not.toHaveProperty("dates");
 
     userState.loadFromStorage();
 
-    expect(exportedState().progress.almanac).toEqual(["inn_menu", "turnip"]);
+    expect(exportedState().progress.almanac).toStrictEqual(["inn_menu", "turnip"]);
     expect(storage.getItem(QUARANTINE_STORAGE_KEY)).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ interface Visit {
 /** Runs the stub's inline script against `visit` and returns the URL it replaced itself with. */
 const landingUrl = ({ cookie = "", languages = [], url }: Visit): string => {
   const { hash, pathname, search } = new URL(url, "https://mistria.fyi");
-  const replace = vi.fn();
+  const replace = vi.fn<(url: string) => void>();
   // The exact script text the stub ships, run with only the browser globals it reads.
   runInNewContext(BARE_PATH_STUB_SCRIPT, {
     document: { cookie },
@@ -34,12 +34,12 @@ const landingUrl = ({ cookie = "", languages = [], url }: Visit): string => {
 
   expect(replace).toHaveBeenCalledTimes(1);
 
-  return String(replace.mock.calls[0]?.[0]);
+  return replace.mock.calls[0]?.[0];
 };
 
 describe("bare paths", () => {
   it("covers the root and every prerendered route's bare slug", () => {
-    expect(BARE_PATHS).toEqual(["/", ...PRERENDERED_ROUTES.filter((route) => route !== "")]);
+    expect(BARE_PATHS).toStrictEqual(["/", ...PRERENDERED_ROUTES.filter((route) => route !== "")]);
   });
 
   it.each([
@@ -127,7 +127,7 @@ describe("renderBarePathStub", () => {
 
       expect(stubAlternates).toHaveLength(LOCALE_CODES.length + 1);
       expect(stubAlternates).toContain(`x-default ${new URL(barePath, SITE_ORIGIN).href}`);
-      expect(stubAlternates).toEqual(alternates(head));
+      expect(stubAlternates).toStrictEqual(alternates(head));
     },
   );
 
@@ -137,7 +137,7 @@ describe("renderBarePathStub", () => {
     );
 
     expect(hashes.size).toBe(1);
-    expect(inlineScriptHashes(renderBarePathStub("/"))).toEqual(
+    expect(inlineScriptHashes(renderBarePathStub("/"))).toStrictEqual(
       inlineScriptHashes(`<script>${BARE_PATH_STUB_SCRIPT}</script>`),
     );
   });

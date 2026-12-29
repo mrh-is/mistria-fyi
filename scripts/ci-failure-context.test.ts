@@ -13,7 +13,7 @@ const mainRuns = [
 
 const runner = (pr = jobs("Test"), main = jobs("Test"), runs = mainRuns) =>
   vi
-    .fn()
+    .fn<() => Promise<string>>()
     .mockResolvedValueOnce(JSON.stringify(pr))
     .mockResolvedValueOnce(JSON.stringify(runs))
     .mockResolvedValueOnce(JSON.stringify(main));
@@ -36,7 +36,7 @@ describe("failure context from CI", () => {
     expect(summary).not.toMatch(/CI passed|Lint|Accessibility \(2\/4\)/u);
     expect(summary).toContain("https://github.com/mrh-is/mistria-fyi/actions/runs/100");
     expect(summary).toContain("doesn’t establish a shared cause");
-    expect(run.mock.calls).toEqual([
+    expect(run.mock.calls).toStrictEqual([
       ["gh", ["run", "view", "200", "--repo", options.repository, "--json", "jobs"]],
       [
         "gh",
@@ -99,7 +99,7 @@ describe("failure context from CI", () => {
   it.each([0, 1, 2])("keeps API failure %i informational", async (failureIndex) => {
     const outputs = [jobs("Test"), mainRuns, jobs("Test")];
     let index = 0;
-    const run = vi.fn(() => {
+    const run = vi.fn<() => Promise<string>>(() => {
       if (index++ === failureIndex) {
         return Promise.reject(new Error("gh unavailable"));
       }

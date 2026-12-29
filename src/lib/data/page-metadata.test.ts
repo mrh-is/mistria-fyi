@@ -61,12 +61,12 @@ describe("page metadata", () => {
   it("resolves toolbar and accent defaults so consumers never see an absent field", () => {
     const base = { description: "A page.", title: "Page" };
 
-    expect(pageMetadata(base)).toEqual({
+    expect(pageMetadata(base)).toStrictEqual({
       ...base,
       accent: "var(--color-home-accent)",
       toolbar: { clock: false, filter: false, search: false },
     });
-    expect(pageMetadata({ ...base, toolbar: { search: true } }).toolbar).toEqual({
+    expect(pageMetadata({ ...base, toolbar: { search: true } }).toolbar).toStrictEqual({
       clock: false,
       filter: false,
       search: true,
@@ -96,7 +96,7 @@ describe("page metadata", () => {
     for (const path of trackerPaths) {
       const toolbar = entries.find((entry) => entry.path === path)?.metadata.toolbar;
 
-      expect([path, toolbar?.search]).toEqual([path, true]);
+      expect([path, toolbar?.search]).toStrictEqual([path, true]);
     }
   });
 
@@ -107,10 +107,10 @@ describe("page metadata", () => {
 
     expect(toolbarFor("about")).toBe("hidden");
     expect(toolbarFor("data")).toBe("hidden");
-    expect(toolbarFor("")).toEqual({ clock: true, filter: false, search: true });
-    expect(toolbarFor("mines")).toEqual({ clock: true, filter: true, search: true });
-    expect(toolbarFor("skills")).toEqual({ clock: false, filter: false, search: true });
-    expect(errorPageMetadata(404, "en").toolbar).toEqual({
+    expect(toolbarFor("")).toStrictEqual({ clock: true, filter: false, search: true });
+    expect(toolbarFor("mines")).toStrictEqual({ clock: true, filter: true, search: true });
+    expect(toolbarFor("skills")).toStrictEqual({ clock: false, filter: false, search: true });
+    expect(errorPageMetadata(404, "en").toolbar).toStrictEqual({
       clock: false,
       filter: false,
       search: false,
@@ -176,7 +176,7 @@ describe("crawler files", () => {
         locales.map((locale) => localizeUrl(new URL(path, SITE_ORIGIN), locale).href),
       );
 
-    expect(locations).toEqual(expected);
+    expect(locations).toStrictEqual(expected);
     expect(locations).not.toContain(new URL("/data", SITE_ORIGIN).href);
     expect(locations.some((loc) => loc.includes("[locale]"))).toBe(false);
   });

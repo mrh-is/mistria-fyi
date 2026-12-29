@@ -15,7 +15,7 @@ describe("localeNameChunks", () => {
       },
     };
 
-    expect(localeNameChunks(manifest)).toEqual({
+    expect(localeNameChunks(manifest)).toStrictEqual({
       en: ["/_app/immutable/chunks/Aa1.js", "/_app/immutable/chunks/Zz9.js"],
       "zh-Hans": ["/_app/immutable/chunks/Mm5.js"],
       "zh-Hant": ["/_app/immutable/chunks/Ui8.js"],

@@ -37,7 +37,7 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["repair_the_mill" as QuestId]).toEqual({
+    expect(result.story["repair_the_mill" as QuestId]).toStrictEqual({
       prerequisites: ["replenishing_mistrias_food_reserves_1"],
     });
   });
@@ -61,7 +61,7 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["repair_the_mill" as QuestId]).toEqual({
+    expect(result.story["repair_the_mill" as QuestId]).toStrictEqual({
       prerequisites: ["replenishing_mistrias_food_reserves_1"],
     });
   });
@@ -76,7 +76,7 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["crafting_tutorial" as QuestId]).toEqual({ prerequisites: [] });
+    expect(result.story["crafting_tutorial" as QuestId]).toStrictEqual({ prerequisites: [] });
   });
 
   it("extracts a story quest prerequisite from a cutscene's completed_quest requirement", () => {
@@ -97,7 +97,7 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["delivering_the_sealing_scroll" as QuestId]).toEqual({
+    expect(result.story["delivering_the_sealing_scroll" as QuestId]).toStrictEqual({
       prerequisites: ["procuring_the_sealing_scroll"],
     });
   });
@@ -120,8 +120,8 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["quest_a" as QuestId]).toEqual({ prerequisites: ["prereq_quest"] });
-    expect(result.story["quest_b" as QuestId]).toEqual({ prerequisites: ["prereq_quest"] });
+    expect(result.story["quest_a" as QuestId]).toStrictEqual({ prerequisites: ["prereq_quest"] });
+    expect(result.story["quest_b" as QuestId]).toStrictEqual({ prerequisites: ["prereq_quest"] });
   });
 
   it("applies hardcoded prerequisite overrides for cutscene-started quests", () => {
@@ -142,25 +142,25 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["breaking_the_fire_seal" as QuestId].prerequisites).toEqual([
+    expect(result.story["breaking_the_fire_seal" as QuestId].prerequisites).toStrictEqual([
       "the_fire_tablet",
     ]);
-    expect(result.story["delivering_the_sealing_scroll" as QuestId].prerequisites).toEqual([
+    expect(result.story["delivering_the_sealing_scroll" as QuestId].prerequisites).toStrictEqual([
       "procuring_the_sealing_scroll",
     ]);
-    expect(result.story["find_the_magic_key" as QuestId].prerequisites).toEqual([
+    expect(result.story["find_the_magic_key" as QuestId].prerequisites).toStrictEqual([
       "breaking_the_fire_seal",
     ]);
-    expect(result.story["creating_the_void_mass" as QuestId].prerequisites).toEqual([
+    expect(result.story["creating_the_void_mass" as QuestId].prerequisites).toStrictEqual([
       "find_the_magic_key",
     ]);
-    expect(result.story["breaking_the_ruins_seal" as QuestId].prerequisites).toEqual([
+    expect(result.story["breaking_the_ruins_seal" as QuestId].prerequisites).toStrictEqual([
       "creating_the_void_mass",
     ]);
-    expect(result.story["the_dragonsworn_tablet" as QuestId].prerequisites).toEqual([
+    expect(result.story["the_dragonsworn_tablet" as QuestId].prerequisites).toStrictEqual([
       "breaking_the_ruins_seal",
     ]);
-    expect(result.story["breaking_the_final_seal" as QuestId].prerequisites).toEqual([
+    expect(result.story["breaking_the_final_seal" as QuestId].prerequisites).toStrictEqual([
       "the_dragonsworn_tablet",
     ]);
   });
@@ -182,7 +182,7 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["breaking_the_fire_seal" as QuestId].prerequisites).toEqual([
+    expect(result.story["breaking_the_fire_seal" as QuestId].prerequisites).toStrictEqual([
       "the_fire_tablet",
     ]);
   });
@@ -204,7 +204,7 @@ describe("extractQuestChains — story chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.story["friday_at_the_sleeping_dragon_inn" as QuestId]).toEqual({
+    expect(result.story["friday_at_the_sleeping_dragon_inn" as QuestId]).toStrictEqual({
       prerequisites: [],
     });
   });
@@ -221,7 +221,7 @@ describe("extractQuestChains — registry ordering", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.crown).toEqual(["crown_request_crops", "crown_request_fish"]);
+    expect(result.crown).toStrictEqual(["crown_request_crops", "crown_request_fish"]);
   });
 
   it("extracts mission quest order from stillwell_registry", () => {
@@ -234,7 +234,7 @@ describe("extractQuestChains — registry ordering", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.mission).toEqual(["green_sapling_surprise", "rock_clod_catastrophe"]);
+    expect(result.mission).toStrictEqual(["green_sapling_surprise", "rock_clod_catastrophe"]);
   });
 
   it("extracts cooking quest order from tali_registry", () => {
@@ -247,16 +247,16 @@ describe("extractQuestChains — registry ordering", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.cooking).toEqual(["rice_ball_challenge", "crystal_berry_pie_challenge"]);
+    expect(result.cooking).toStrictEqual(["rice_ball_challenge", "crystal_berry_pie_challenge"]);
   });
 
   it("defaults registry order to an empty array when the registry is absent", () => {
     const fiddle = makeFiddle({});
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.crown).toEqual([]);
-    expect(result.mission).toEqual([]);
-    expect(result.cooking).toEqual([]);
+    expect(result.crown).toStrictEqual([]);
+    expect(result.mission).toStrictEqual([]);
+    expect(result.cooking).toStrictEqual([]);
   });
 });
 
@@ -281,7 +281,7 @@ describe("extractQuestChains — heart chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.heart["celine" as VillagerId]).toEqual([
+    expect(result.heart["celine" as VillagerId]).toStrictEqual([
       { heartLevel: 2, questId: "the_unusual_seed" },
       { heartLevel: 4, prerequisiteQuest: "the_unusual_seed", questId: "water_and_soil" },
     ]);
@@ -299,7 +299,7 @@ describe("extractQuestChains — heart chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.heart["march" as VillagerId]).toEqual([
+    expect(result.heart["march" as VillagerId]).toStrictEqual([
       { heartLevel: 2, questId: "surprise_me" },
     ]);
   });
@@ -323,7 +323,9 @@ describe("extractQuestChains — heart chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.heart["ryis" as VillagerId]).toEqual([{ heartLevel: 2, questId: "bird_song" }]);
+    expect(result.heart["ryis" as VillagerId]).toStrictEqual([
+      { heartLevel: 2, questId: "bird_song" },
+    ]);
     expect(result.heart["landen" as VillagerId]).toBeUndefined();
   });
 
@@ -352,7 +354,7 @@ describe("extractQuestChains — heart chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.heart["adeline" as VillagerId]).toEqual([
+    expect(result.heart["adeline" as VillagerId]).toStrictEqual([
       { heartLevel: 2, questId: "the_smell_of_drying_ink" },
       {
         heartLevel: 4,
@@ -384,7 +386,7 @@ describe("extractQuestChains — fetch chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.fetch["tall_dark_and_mysterious" as QuestId]).toEqual({
+    expect(result.fetch["tall_dark_and_mysterious" as QuestId]).toStrictEqual({
       all: [
         { predicate: "completed_quest", value: "repair_the_bridge" },
         { predicate: "reached_heart_level", value: { balor: 2 } },
@@ -402,7 +404,7 @@ describe("extractQuestChains — fetch chain", () => {
     });
     const result = extractQuestChains(fiddle as never);
 
-    expect(result.fetch["greet_the_townsfolk" as QuestId]).toEqual({ all: [] });
+    expect(result.fetch["greet_the_townsfolk" as QuestId]).toStrictEqual({ all: [] });
   });
 
   it("skips the default template entry", () => {
@@ -417,6 +419,6 @@ describe("extractQuestChains — fetch chain", () => {
     const result = extractQuestChains(fiddle as never);
 
     expect(result.fetch["default" as QuestId]).toBeUndefined();
-    expect(result.fetch["real_quest" as QuestId]).toEqual({ all: [] });
+    expect(result.fetch["real_quest" as QuestId]).toStrictEqual({ all: [] });
   });
 });

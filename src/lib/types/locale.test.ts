@@ -10,6 +10,6 @@ describe("locale list", () => {
   });
 
   it("matches the generated locales.json manifest", () => {
-    expect(localeManifest.map((entry) => entry.tag)).toEqual(LOCALE_CODES);
+    expect(localeManifest.map((entry) => entry.tag)).toStrictEqual(LOCALE_CODES);
   });
 });

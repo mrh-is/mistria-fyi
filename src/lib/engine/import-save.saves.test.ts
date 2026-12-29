@@ -124,7 +124,7 @@ describe.each(SAVE_OBSERVATIONS)(
         .filter(([, status]) => status === "married")
         .map(([id]) => id);
 
-      expect(spouses).toEqual(observed === null ? [] : [observed]);
+      expect(spouses).toStrictEqual(observed === null ? [] : [observed]);
     });
   },
 );
@@ -147,7 +147,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   });
 
   it("reads the native farm number and creation version without using display names as identity", () => {
-    expect(readSaveIdentity(bundle).identity).toEqual({
+    expect(readSaveIdentity(bundle).identity).toStrictEqual({
       creationVersion: bundle.info?.creation_version,
       saveNumber: /^game-(\d+)-/u.exec(name)?.[1],
     });
@@ -201,7 +201,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   it("holds no unrecognized IDs, so every field it fully records is complete", () => {
     const extraction = extractSave(bundle);
 
-    expect(unrecognized(extraction)).toEqual([]);
+    expect(unrecognized(extraction)).toStrictEqual([]);
 
     for (const [key, field] of Object.entries(extraction.fields)) {
       const expected = PARTIAL_KEYS.has(key) ? "unknown" : "complete";
@@ -243,7 +243,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
           }
         : {},
     });
-    expect(bundle.player?.children).toEqual([]);
+    expect(bundle.player?.children).toStrictEqual([]);
     expect(bundle.player?.pending_child).toBeNull();
     expect(facts.pending_stork_visit).toBe(0);
     expect(fields.childChoice).toMatchObject({ completeness: "unknown", value: "undeclared" });
@@ -268,7 +268,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
       );
     });
     for (const [id] of reachedQuests) {
-      expect([id, completed.questStates?.[id]]).toEqual([id, "completed"]);
+      expect([id, completed.questStates?.[id]]).toStrictEqual([id, "completed"]);
     }
   });
 
@@ -301,7 +301,7 @@ test("recovers the nine rank quests in the reported late-game save", async () =>
   expect(rankIds).toHaveLength(9);
 
   for (const id of rankIds) {
-    expect([id, completed.questStates?.[id]]).toEqual([id, "completed"]);
+    expect([id, completed.questStates?.[id]]).toStrictEqual([id, "completed"]);
   }
 });
 
@@ -375,8 +375,8 @@ test("keeps the many-removals household warning for a late save over pre-provena
       .filter(({ direction }) => direction === "backward")
       .map(({ key }) => key)
       .toSorted(),
-  ).toEqual(partners.map((id) => `villagerRelationships/${id}`).toSorted());
-  expect(new Set(question.differences.map(({ field }) => field))).toEqual(
+  ).toStrictEqual(partners.map((id) => `villagerRelationships/${id}`).toSorted());
+  expect(new Set(question.differences.map(({ field }) => field))).toStrictEqual(
     new Set(["villagerRelationships", "breakUpsDisabled"]),
   );
   expect(question.differences.every(({ reason }) => reason === "many-removals")).toBe(true);
@@ -390,7 +390,7 @@ test("keeps the many-removals household warning for a late save over pre-provena
       throw new Error("The household answer did not settle");
     }
 
-    expect(settled.result.state.progress.villagerRelationships).toEqual(
+    expect(settled.result.state.progress.villagerRelationships).toStrictEqual(
       answer === "keep"
         ? state.progress.villagerRelationships
         : incoming.extraction.fields.villagerRelationships.value,
@@ -466,7 +466,7 @@ describe("fields mutated from a real save", () => {
 
     const imported = extractSave(bundle).fields.unlockedPerks.value ?? new Set();
     for (const id of switchedOff) {
-      expect([id, imported.has(id as never)]).toEqual([id, true]);
+      expect([id, imported.has(id as never)]).toStrictEqual([id, true]);
     }
   });
 
@@ -480,7 +480,7 @@ describe("fields mutated from a real save", () => {
     const { fields } = extractSave(renamed);
 
     expect(fields.unlockedPerks.completeness).toBe("unknown");
-    expect(fields.unlockedPerks.diagnostics).toEqual([
+    expect(fields.unlockedPerks.diagnostics).toStrictEqual([
       { code: "unknown-id", id: `${renamedId}_renamed`, path: "player.perks" },
     ]);
     expect(fields.unlockedPerks.value?.size).toBe(original.size - 1);
@@ -488,7 +488,7 @@ describe("fields mutated from a real save", () => {
     // The additive import still merges every recognized value & warns about the renamed one.
     const { completed, warnings } = extractSaveProgress(renamed);
 
-    expect(completed.unlockedPerks).toEqual(fields.unlockedPerks.value);
+    expect(completed.unlockedPerks).toStrictEqual(fields.unlockedPerks.value);
     expect(warnings).toContainEqual(fields.unlockedPerks.diagnostics[0]);
   });
 

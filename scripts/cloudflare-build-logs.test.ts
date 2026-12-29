@@ -39,7 +39,9 @@ describe("buildLogsUrl", () => {
 
 describe("fetchBuildLogs", () => {
   it("sends a configured token without requiring one for a credential proxy", async () => {
-    const fetchMock = vi.fn(() => Promise.resolve(Response.json({ result: { lines: [] } })));
+    const fetchMock = vi.fn<() => Promise<Response>>(() =>
+      Promise.resolve(Response.json({ result: { lines: [] } })),
+    );
 
     await fetchBuildLogs("https://example.com/logs", "token", fetchMock);
 
@@ -58,17 +60,17 @@ describe("fetchBuildLogs", () => {
       { cursor: "c", lines: [[2, "two"]] },
       { cursor: "d", lines: [] },
     ];
-    const fetchMock = vi.fn((_url: string) =>
+    const fetchMock = vi.fn<(_url: string) => Promise<Response>>((_url) =>
       Promise.resolve(Response.json({ result: pages.shift() })),
     );
 
-    await expect(fetchBuildLogs("https://example.com/logs", undefined, fetchMock)).resolves.toEqual(
-      [
-        [1, "one"],
-        [2, "two"],
-      ],
-    );
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    await expect(
+      fetchBuildLogs("https://example.com/logs", undefined, fetchMock),
+    ).resolves.toStrictEqual([
+      [1, "one"],
+      [2, "two"],
+    ]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "https://example.com/logs",
       "https://example.com/logs?cursor=a%2Bb",
       "https://example.com/logs?cursor=c",
@@ -76,7 +78,7 @@ describe("fetchBuildLogs", () => {
   });
 
   it("stops when a cursor repeats", async () => {
-    const fetchMock = vi.fn(() =>
+    const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(Response.json({ result: { cursor: "same", lines: [[1, "one"]] } })),
     );
 
@@ -86,7 +88,9 @@ describe("fetchBuildLogs", () => {
   });
 
   it("surfaces the Cloudflare response when a request fails", async () => {
-    const fetchMock = vi.fn(() => Promise.resolve(new Response("forbidden", { status: 403 })));
+    const fetchMock = vi.fn<() => Promise<Response>>(() =>
+      Promise.resolve(new Response("forbidden", { status: 403 })),
+    );
 
     await expect(fetchBuildLogs("https://example.com/logs", undefined, fetchMock)).rejects.toThrow(
       "Cloudflare returned HTTP 403: forbidden",

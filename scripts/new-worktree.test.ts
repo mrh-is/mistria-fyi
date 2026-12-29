@@ -81,7 +81,7 @@ describe("new-worktree starting branch", () => {
     const latest = advance(upstream);
     const result = create(checkout, "123-test");
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
     expect(git(join(checkout, ".worktrees/123-test"), "rev-parse", "HEAD")).toBe(latest);
     expect(git(checkout, "rev-parse", "HEAD")).toBe(oldHead);
     expect(readFileSync(join(checkout, ".gitignore"), "utf8")).toContain("local-edit");
@@ -96,7 +96,7 @@ describe("new-worktree starting branch", () => {
     git(checkout, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
     const result = create(checkout, "124-test", "release/test");
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
     expect(git(join(checkout, ".worktrees/124-test"), "rev-parse", "HEAD")).toBe(latest);
   });
 

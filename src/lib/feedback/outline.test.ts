@@ -84,6 +84,6 @@ describe("outlineLines", () => {
       f: [],
     }).map((line) => line.value?.kind);
 
-    expect(kinds).toEqual(["number", "boolean", "redacted", "text", "null", "empty"]);
+    expect(kinds).toStrictEqual(["number", "boolean", "redacted", "text", "null", "empty"]);
   });
 });

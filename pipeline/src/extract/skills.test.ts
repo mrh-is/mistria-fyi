@@ -30,8 +30,8 @@ describe("extractSkills", () => {
     const fiddle = makeFiddleBase({});
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.skills).toEqual({});
-    expect(result.perkTierLevels).toEqual([0, 0, 0, 0, 0]);
+    expect(result.skills).toStrictEqual({});
+    expect(result.perkTierLevels).toStrictEqual([0, 0, 0, 0, 0]);
   });
 
   it("moves skill names from structural data into locale chunks", () => {
@@ -44,7 +44,7 @@ describe("extractSkills", () => {
 
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.skills).toEqual({
+    expect(result.skills).toStrictEqual({
       farming: { perkTiers: [{}, {}, {}, {}, {}] },
       mining: { perkTiers: [{}, {}, {}, {}, {}] },
     });
@@ -147,7 +147,7 @@ describe("extractSkills", () => {
 
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.perkTierLevels).toEqual([0, 5, 15, 30, 50]);
+    expect(result.perkTierLevels).toStrictEqual([0, 5, 15, 30, 50]);
   });
 
   it("defaults perkTierLevels to zeros when UI config is absent", () => {
@@ -157,7 +157,7 @@ describe("extractSkills", () => {
 
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.perkTierLevels).toEqual([0, 0, 0, 0, 0]);
+    expect(result.perkTierLevels).toStrictEqual([0, 0, 0, 0, 0]);
   });
 
   it("nests perks into tier arrays under each skill", () => {
@@ -184,7 +184,7 @@ describe("extractSkills", () => {
 
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.skills).toEqual({
+    expect(result.skills).toStrictEqual({
       farming: {
         perkTiers: [{ green_thumb: {} }, { harvest_moon: {} }, {}, {}, {}],
       },
@@ -233,7 +233,7 @@ describe("extractSkills", () => {
 
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.skills).toEqual({
+    expect(result.skills).toStrictEqual({
       mining: {
         perkTiers: [{}, {}, { perk_a: {}, perk_b: {} }, {}, {}],
       },
@@ -249,7 +249,7 @@ describe("extractSkills", () => {
 
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.skills).toEqual({
+    expect(result.skills).toStrictEqual({
       fishing: {
         perkTiers: [{}, {}, {}, {}, {}],
       },
@@ -275,7 +275,7 @@ describe("extractSkills", () => {
 
     const result = extractSkills(fiddle, localizer);
 
-    expect(result.skills).toEqual({
+    expect(result.skills).toStrictEqual({
       farming: {
         perkTiers: [{ real_perk: {} }, {}, {}, {}, {}],
       },

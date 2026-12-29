@@ -13,11 +13,11 @@ describe("data effects", () => {
       () => settled,
     );
 
-    expect(events).toEqual(["open"]);
+    expect(events).toStrictEqual(["open"]);
 
     release(undefined);
     await completed;
 
-    expect(events).toEqual(["open", "scroll"]);
+    expect(events).toStrictEqual(["open", "scroll"]);
   });
 });

@@ -97,7 +97,7 @@ describe("<CategoryCard>", () => {
       },
     });
 
-    expect(queries.getByRole("link", { name: "Almanac、20件中7件完了" })).toBeTruthy();
+    expect(queries.getByRole("link", { name: "Almanac、20件中7件完了" })).not.toBeNull();
   });
 
   it("localizes the accessible progress phrase for Russian", () => {
@@ -110,6 +110,6 @@ describe("<CategoryCard>", () => {
       },
     });
 
-    expect(queries.getByRole("link", { name: "Almanac, выполнено 7 из 20" })).toBeTruthy();
+    expect(queries.getByRole("link", { name: "Almanac, выполнено 7 из 20" })).not.toBeNull();
   });
 });

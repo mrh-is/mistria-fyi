@@ -10,7 +10,7 @@ describe("missingLabels", () => {
   });
 
   it("passes with the matching label", () => {
-    expect(missingLabels([{ filename: data }], ["generated-data"])).toEqual([]);
+    expect(missingLabels([{ filename: data }], ["generated-data"])).toStrictEqual([]);
   });
 
   it("does not accept the retired shadcn-update label", () => {
@@ -18,9 +18,9 @@ describe("missingLabels", () => {
   });
 
   it("leaves the project-owned ui components unguarded", () => {
-    expect(missingLabels([{ filename: "src/lib/components/ui/button/button.svelte" }], [])).toEqual(
-      [],
-    );
+    expect(
+      missingLabels([{ filename: "src/lib/components/ui/button/button.svelte" }], []),
+    ).toStrictEqual([]);
   });
 
   it("gates a rename out of the guarded path", () => {
@@ -45,7 +45,7 @@ describe("missingLabels", () => {
         ],
         [],
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 });
 
@@ -58,13 +58,13 @@ describe("missingDataDiff", () => {
   });
 
   it("accepts the data:diff summary line, inside a details block or not", () => {
-    expect(missingDataDiff([{ filename: data }], summary)).toEqual([]);
+    expect(missingDataDiff([{ filename: data }], summary)).toStrictEqual([]);
     expect(
       missingDataDiff([{ filename: data }], `<details>\n\n\`\`\`\n${summary}\n\`\`\`\n</details>`),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it("ignores PRs that leave the tracker data alone", () => {
-    expect(missingDataDiff([{ filename: "src/app.css" }], "")).toEqual([]);
+    expect(missingDataDiff([{ filename: "src/app.css" }], "")).toStrictEqual([]);
   });
 });

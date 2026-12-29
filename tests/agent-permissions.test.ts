@@ -75,31 +75,33 @@ describe.each(Object.entries(sources))("%s permission allowlist", (_name, allowe
       (script) => !allowed("run").includes(script) && !(script in NOT_ALLOWED),
     );
 
-    expect(missing).toEqual([]);
+    expect(missing).toStrictEqual([]);
   });
 
   it("names no script that package.json lacks, or that NOT_ALLOWED excludes", () => {
     const stale = allowed("run").filter((script) => !scripts.includes(script));
     const excluded = allowed("run").filter((script) => script in NOT_ALLOWED);
 
-    expect({ excluded, stale }).toEqual({ excluded: [], stale: [] });
+    expect({ excluded, stale }).toStrictEqual({ excluded: [], stale: [] });
   });
 
   it("allows the documented pnpm exec tools", () => {
-    expect(REQUIRED_EXEC.filter((tool) => !allowed("exec").includes(tool))).toEqual([]);
+    expect(REQUIRED_EXEC.filter((tool) => !allowed("exec").includes(tool))).toStrictEqual([]);
   });
 });
 
 describe("commands that aren't allowed", () => {
   it("lists only scripts that exist", () => {
-    expect(Object.keys(NOT_ALLOWED).filter((script) => !scripts.includes(script))).toEqual([]);
+    expect(Object.keys(NOT_ALLOWED).filter((script) => !scripts.includes(script))).toStrictEqual(
+      [],
+    );
   });
 });
 
 describe("the two allowlists", () => {
   it("agree on scripts & exec tools", () => {
-    expect(codexAllowed("run").toSorted()).toEqual(claudeAllowed("run").toSorted());
-    expect(codexAllowed("exec").toSorted()).toEqual(claudeAllowed("exec").toSorted());
+    expect(codexAllowed("run").toSorted()).toStrictEqual(claudeAllowed("run").toSorted());
+    expect(codexAllowed("exec").toSorted()).toStrictEqual(claudeAllowed("exec").toSorted());
   });
 });
 
@@ -119,8 +121,8 @@ describe("package-manager deny lists", () => {
     );
     const required = ["bun", "npm", "npx", "pnpx", "yarn"];
 
-    expect(claudeDenied.toSorted()).toEqual(required);
-    expect(codexDenied.toSorted()).toEqual(required);
+    expect(claudeDenied.toSorted()).toStrictEqual(required);
+    expect(codexDenied.toSorted()).toStrictEqual(required);
   });
 });
 
@@ -132,7 +134,7 @@ describe("file deny rules for Claude Code", () => {
       permissions: { deny: string[] };
     };
 
-    expect(permissions.deny).toEqual(
+    expect(permissions.deny).toStrictEqual(
       expect.arrayContaining([
         "Read(**/src/lib/data/tracker-data.json)",
         "Edit(**/src/lib/data/tracker-data.json)",
@@ -161,7 +163,7 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
   });
 
   it("registers only edit formatting & the cloud runtime, and never worktree setup", () => {
-    expect(Object.keys(hooks).toSorted()).toEqual(
+    expect(Object.keys(hooks).toSorted()).toStrictEqual(
       file.startsWith(".claude") ? ["PostToolUse", "SessionStart"] : ["PostToolUse"],
     );
     expect(JSON.stringify(hooks)).not.toContain("setup-worktree");

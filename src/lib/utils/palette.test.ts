@@ -68,6 +68,6 @@ describe("z-index tokens", () => {
     const values = order.map((name) => value(name));
 
     expect(values.every((number) => Number.isInteger(number))).toBe(true);
-    expect(values).toEqual(values.toSorted((a, b) => a - b));
+    expect(values).toStrictEqual(values.toSorted((a, b) => a - b));
   });
 });

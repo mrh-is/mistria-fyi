@@ -1,10 +1,13 @@
+import type confettiModule from "canvas-confetti";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { celebrate, celebrateCategory } from "#lib/effects/celebrate.js";
 
-const confetti = vi.hoisted(() => vi.fn());
+const confetti = vi.hoisted(() => vi.fn<typeof confettiModule>());
 
-vi.mock("canvas-confetti", () => ({ default: confetti }));
+vi.mock(import("canvas-confetti"), () => ({
+  default: confetti as unknown as typeof confettiModule,
+}));
 
 describe("confetti colors", () => {
   afterEach(() => {
@@ -27,8 +30,8 @@ describe("confetti colors", () => {
       ([options]) => options as { colors: string[] },
     );
 
-    expect(burst.colors).toEqual(["#000001", "#000002", "#000003", "#000004", "#000005"]);
-    expect(category[0].colors).toEqual([
+    expect(burst.colors).toStrictEqual(["#000001", "#000002", "#000003", "#000004", "#000005"]);
+    expect(category[0].colors).toStrictEqual([
       "#000001",
       "#000002",
       "#000003",

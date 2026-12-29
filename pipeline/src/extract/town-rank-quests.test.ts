@@ -22,7 +22,7 @@ describe("extractTownRankQuestLevels", () => {
       },
     });
 
-    expect(extractTownRankQuestLevels(fiddle, ranks)).toEqual(
+    expect(extractTownRankQuestLevels(fiddle, ranks)).toStrictEqual(
       new Map([["reach_example_town_rank", 20]]),
     );
   });

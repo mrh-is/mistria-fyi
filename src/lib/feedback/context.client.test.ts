@@ -16,12 +16,12 @@ describe("feedback context", () => {
     const element = document.createElement("div");
     const cleanup = context.reportableAttachment(metadata)(element);
 
-    expect(context.registrations.get(element)).toEqual(metadata);
+    expect(context.registrations.get(element)).toStrictEqual(metadata);
 
     const updated = { ...metadata, displayName: "Tomato Soup recipe" };
     const secondCleanup = context.reportableAttachment(updated)(element);
 
-    expect(context.registrations.get(element)).toEqual(updated);
+    expect(context.registrations.get(element)).toStrictEqual(updated);
 
     secondCleanup?.();
     cleanup?.();
@@ -31,8 +31,8 @@ describe("feedback context", () => {
 
   it("selects an element and finishes picker mode", async () => {
     const context = new FeedbackContext();
-    const onSelect = vi.fn();
-    const onFinish = vi.fn();
+    const onSelect = vi.fn<() => void>();
+    const onFinish = vi.fn<() => void>();
 
     context.startPicking(onSelect, onFinish);
     context.select(metadata);
@@ -47,8 +47,8 @@ describe("feedback context", () => {
 
   it("cancels without selecting", async () => {
     const context = new FeedbackContext();
-    const onSelect = vi.fn();
-    const onFinish = vi.fn();
+    const onSelect = vi.fn<() => void>();
+    const onFinish = vi.fn<() => void>();
 
     context.startPicking(onSelect, onFinish);
     context.cancel();

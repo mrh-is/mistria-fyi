@@ -22,7 +22,7 @@ describe("<MineFloorRecord>", () => {
       expect(segment).toHaveStyle("width: 33.33333333333333%");
     }
 
-    expect([...progress].map((segment) => (segment as HTMLElement).style.width)).toEqual([
+    expect([...progress].map((segment) => (segment as HTMLElement).style.width)).toStrictEqual([
       "100%",
       "5%",
       "0%",
@@ -33,7 +33,7 @@ describe("<MineFloorRecord>", () => {
     expect(
       view.getByText("The Tide Caverns").compareDocumentPosition(view.getByTestId("mine-survey")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).not.toBe(0);
     expect(view.queryByRole("slider")).not.toBeInTheDocument();
   });
 

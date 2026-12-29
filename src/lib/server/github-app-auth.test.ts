@@ -42,8 +42,8 @@ describe("createAppJwt", () => {
     const jwt = await createAppJwt("123456", privateKeyPem, NOW_MS);
     const [header, payload, signature] = jwt.split(".");
 
-    expect(decodeSegment(header)).toEqual({ alg: "RS256", typ: "JWT" });
-    expect(decodeSegment(payload)).toEqual({
+    expect(decodeSegment(header)).toStrictEqual({ alg: "RS256", typ: "JWT" });
+    expect(decodeSegment(payload)).toStrictEqual({
       exp: NOW_SECONDS + 9 * 60,
       iat: NOW_SECONDS - 60,
       iss: "123456",
@@ -98,7 +98,7 @@ describe("createAppJwt", () => {
 
 describe("createInstallationTokenProvider", () => {
   it("exchanges the App JWT for an installation token", async () => {
-    const fetchMock = vi.fn(() =>
+    const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(tokenResponse("ghs_installation_1", new Date(NOW_MS + 60 * 60 * 1000))),
     );
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
@@ -127,14 +127,14 @@ describe("createInstallationTokenProvider", () => {
     expect(decodeSegment(payload)).toMatchObject({ iss: "123456" });
     expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(headers.get("Content-Type")).toBe("application/json");
-    expect(JSON.parse(init.body as string)).toEqual({
+    expect(JSON.parse(init.body as string)).toStrictEqual({
       permissions: { issues: "write" },
       repositories: ["mistria-fyi"],
     });
   });
 
   it("encodes the installation ID into the request path", async () => {
-    const fetchMock = vi.fn(() =>
+    const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(tokenResponse("ghs_installation_1", new Date(NOW_MS + 60 * 60 * 1000))),
     );
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
@@ -150,7 +150,7 @@ describe("createInstallationTokenProvider", () => {
     let now = NOW_MS;
     const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
     const fetchMock = vi
-      .fn()
+      .fn<() => Promise<Response>>()
       .mockResolvedValueOnce(tokenResponse("ghs_first", expiresAt))
       .mockResolvedValueOnce(tokenResponse("ghs_second", new Date(NOW_MS + 2 * 60 * 60 * 1000)));
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => now });
@@ -177,7 +177,7 @@ describe("createInstallationTokenProvider", () => {
       // Workers can't share pending I/O across request contexts, so concurrent callers never await
       // one shared exchange; only a settled token is shared.
       const resolvers: ((response: Response) => void)[] = [];
-      const fetchMock = vi.fn(
+      const fetchMock = vi.fn<() => Promise<Response>>(
         () =>
           new Promise<Response>((resolve) => {
             resolvers.push(resolve);
@@ -202,7 +202,7 @@ describe("createInstallationTokenProvider", () => {
 
       const results = await Promise.all([first, second]);
 
-      expect(results.toSorted()).toEqual(tokens);
+      expect(results.toSorted()).toStrictEqual(tokens);
       await expect(provider.getToken(credentials())).resolves.toBe(tokens[lastSettled]);
       expect(fetchMock).toHaveBeenCalledTimes(2);
     },
@@ -211,7 +211,7 @@ describe("createInstallationTokenProvider", () => {
   it("does not reuse a token cached for another installation", async () => {
     const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
     const fetchMock = vi
-      .fn()
+      .fn<() => Promise<Response>>()
       .mockResolvedValueOnce(tokenResponse("ghs_first", expiresAt))
       .mockResolvedValueOnce(tokenResponse("ghs_other", expiresAt));
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
@@ -226,7 +226,7 @@ describe("createInstallationTokenProvider", () => {
   it("refreshes after the cache is cleared", async () => {
     const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
     const fetchMock = vi
-      .fn()
+      .fn<() => Promise<Response>>()
       .mockResolvedValueOnce(tokenResponse("ghs_first", expiresAt))
       .mockResolvedValueOnce(tokenResponse("ghs_second", expiresAt));
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
@@ -240,7 +240,7 @@ describe("createInstallationTokenProvider", () => {
   it("drops the cached token when the rejected token matches it", async () => {
     const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
     const fetchMock = vi
-      .fn()
+      .fn<() => Promise<Response>>()
       .mockResolvedValueOnce(tokenResponse("ghs_first", expiresAt))
       .mockResolvedValueOnce(tokenResponse("ghs_second", expiresAt));
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
@@ -254,7 +254,9 @@ describe("createInstallationTokenProvider", () => {
 
   it("keeps a fresher cached token when an older token is rejected", async () => {
     const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
-    const fetchMock = vi.fn().mockResolvedValueOnce(tokenResponse("ghs_fresh", expiresAt));
+    const fetchMock = vi
+      .fn<() => Promise<Response>>()
+      .mockResolvedValueOnce(tokenResponse("ghs_fresh", expiresAt));
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
 
     await provider.getToken(credentials());
@@ -265,7 +267,7 @@ describe("createInstallationTokenProvider", () => {
   });
 
   it("reports only status & request ID when GitHub refuses the exchange", async () => {
-    const fetchMock = vi.fn(() =>
+    const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(
         Response.json(
           { message: "A JSON web token could not be decoded" },
@@ -283,7 +285,7 @@ describe("createInstallationTokenProvider", () => {
 
   it("retries after a failed exchange instead of caching the failure", async () => {
     const fetchMock = vi
-      .fn()
+      .fn<() => Promise<Response>>()
       .mockResolvedValueOnce(Response.json({}, { status: 500 }))
       .mockResolvedValueOnce(tokenResponse("ghs_retry", new Date(NOW_MS + 60 * 60 * 1000)));
     const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
@@ -294,7 +296,7 @@ describe("createInstallationTokenProvider", () => {
 
   it("rejects a response without a usable token or expiry", async () => {
     const fetchMock = vi
-      .fn()
+      .fn<() => Promise<Response>>()
       .mockResolvedValueOnce(Response.json({ expires_at: "soon", token: "ghs_x" }, { status: 201 }))
       .mockResolvedValueOnce(
         Response.json({ expires_at: new Date(NOW_MS).toISOString() }, { status: 201 }),
@@ -308,8 +310,8 @@ describe("createInstallationTokenProvider", () => {
   it("aborts an exchange that outlives its timeout", async () => {
     vi.useFakeTimers();
     try {
-      const fetchMock = vi.fn(
-        (_url: string, init: RequestInit) =>
+      const fetchMock = vi.fn<(_url: string, init: RequestInit) => Promise<Response>>(
+        (_url, init) =>
           new Promise<Response>((_resolve, reject) => {
             init.signal?.addEventListener("abort", () => {
               reject(new DOMException("The operation was aborted.", "AbortError"));

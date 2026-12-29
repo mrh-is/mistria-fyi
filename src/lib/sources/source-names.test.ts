@@ -58,7 +58,7 @@ describe("buildLocationNames", () => {
 
 describe("buildWaterNames", () => {
   it("names each water body", () => {
-    expect(Object.keys(buildWaterNames("en")).toSorted()).toEqual(["ocean", "pond", "river"]);
+    expect(Object.keys(buildWaterNames("en")).toSorted()).toStrictEqual(["ocean", "pond", "river"]);
     expect(buildWaterNames("en").river).toBe("River");
   });
 });

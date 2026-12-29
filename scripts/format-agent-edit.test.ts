@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { formatEdit } from "./format-agent-edit.js";
+import type { RunCommand } from "./lib/agent-hook.js";
 
 const roots: string[] = [];
 
@@ -23,7 +24,7 @@ const fixture = () => {
   const git = (...args: string[]) => {
     const result = spawnSync("git", args, { cwd, encoding: "utf8" });
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
   };
   git("init");
   git("config", "user.name", "Test");
@@ -60,7 +61,7 @@ describe("format after agent edit", () => {
   it("skips unrelated repositories", () => {
     vi.stubEnv("CLAUDE_PROJECT_DIR", fixture());
     const cwd = fixture();
-    const run = vi.fn();
+    const run = vi.fn<RunCommand>();
 
     expect(formatEdit({ cwd, tool_input: { file_path: "a file.ts" } }, run)).toBeUndefined();
     expect(run).not.toHaveBeenCalled();
@@ -75,10 +76,10 @@ describe("format after agent edit", () => {
       encoding: "utf8",
     });
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
 
     writeFileSync(join(cwd, "new.md"), "new");
-    const run = vi.fn(() => ({ output: "", status: 0 }));
+    const run = vi.fn<() => { output: string; status: number }>(() => ({ output: "", status: 0 }));
     formatEdit({ cwd, tool_input: { file_path: "new.md" } }, run);
 
     expect(run).toHaveBeenCalledWith(
@@ -90,7 +91,7 @@ describe("format after agent edit", () => {
   it("uses the repository root when a file tool starts in a subdirectory", () => {
     const cwd = fixture();
     mkdirSync(join(cwd, "nested"));
-    const run = vi.fn(() => ({ output: "", status: 0 }));
+    const run = vi.fn<() => { output: string; status: number }>(() => ({ output: "", status: 0 }));
     formatEdit({ cwd: join(cwd, "nested"), tool_input: { file_path: "../a file.ts" } }, run);
 
     expect(run).toHaveBeenCalledWith(
@@ -101,7 +102,7 @@ describe("format after agent edit", () => {
 
   it("passes paths as separate arguments & formats each surviving patch target", () => {
     const cwd = fixture();
-    const run = vi.fn(() => ({ output: "", status: 0 }));
+    const run = vi.fn<() => { output: string; status: number }>(() => ({ output: "", status: 0 }));
     const message = formatEdit(
       {
         cwd,
@@ -160,7 +161,7 @@ describe("format after agent edit", () => {
 
     expect(git("merge", "other").status).not.toBe(0);
 
-    const run = vi.fn(() => ({ output: "", status: 0 }));
+    const run = vi.fn<() => { output: string; status: number }>(() => ({ output: "", status: 0 }));
 
     expect(formatEdit({ cwd, tool_input: { file_path: "list.md" } }, run)).toBeUndefined();
     expect(run).not.toHaveBeenCalled();
@@ -177,7 +178,7 @@ describe("format after agent edit", () => {
 
   it("ignores outside-worktree paths & nonexistent files", () => {
     const cwd = fixture();
-    const run = vi.fn();
+    const run = vi.fn<RunCommand>();
     formatEdit({ cwd, tool_input: { file_path: "../outside.ts" } }, run);
     formatEdit({ cwd, tool_input: { file_path: "deleted.ts" } }, run);
 

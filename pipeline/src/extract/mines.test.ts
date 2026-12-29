@@ -31,7 +31,7 @@ describe("extractMines", () => {
       }),
     );
 
-    expect(result.seals).toEqual([
+    expect(result.seals).toStrictEqual([
       { floor: 20, id: "water", questId: "the_water_tablet", stage: 1 },
       { floor: 40, id: "earth", questId: "the_earth_tablet", stage: 1 },
     ]);
@@ -70,7 +70,7 @@ describe("extractMines", () => {
 
     const { mines: result } = extractMines(fiddle, localizer);
 
-    expect(result.biomes).toEqual([
+    expect(result.biomes).toStrictEqual([
       { floors: { end: 20, start: 1 }, id: "upper_mines" },
       { floors: { end: 40, start: 21 }, id: "tide_caverns" },
       { floors: { end: 60, start: 41 }, id: "deep_earth" },
@@ -104,7 +104,7 @@ describe("extractMines", () => {
       }),
     );
 
-    expect(mines.monsters).toEqual({
+    expect(mines.monsters).toStrictEqual({
       griffin_statue: { biomes: ["ancient_ruins"] },
       mimic: { biomes: ["upper_mines", "ancient_ruins"] },
       mini_sapling: { biomes: ["upper_mines"] },
@@ -188,7 +188,7 @@ describe("extractMines", () => {
 
     const { mines: result, spellLocaleNames } = extractMines(fiddle, localizer);
 
-    expect(result.spells).toEqual({
+    expect(result.spells).toStrictEqual({
       fireball: { sources: [] },
       ice_lance: { sources: [] },
     });
@@ -230,7 +230,7 @@ describe("extractMines", () => {
     const fiddle = makeFiddle();
     const { mines: result } = extractMines(fiddle, localizer);
 
-    expect(result.spells).toEqual({});
+    expect(result.spells).toStrictEqual({});
   });
 
   it("uses the biome name as fallback ID when name is a single word", () => {

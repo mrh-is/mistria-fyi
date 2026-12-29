@@ -317,7 +317,7 @@ describe("generated source rendering contract", () => {
       }
     }
 
-    expect([...missing].toSorted()).toEqual([]);
+    expect([...missing].toSorted()).toStrictEqual([]);
   });
 
   it("has no unexpected unsupported predicate diagnostics", () => {
@@ -351,6 +351,6 @@ describe("generated source rendering contract", () => {
           left.sourceIndex - right.sourceIndex,
       );
 
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics).toStrictEqual([]);
   });
 });

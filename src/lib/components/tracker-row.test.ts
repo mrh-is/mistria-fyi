@@ -22,14 +22,14 @@ describe("<TrackerRow>", () => {
         display: { mode: "spoilered" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sprite: itemSprite("cherry_cobbler"),
       },
     });
     const cover = queries.getByRole("button", { name: "Reveal spoiler" });
 
     expect(cover.querySelector("[aria-hidden='true']")?.textContent).toContain("Cherry Cobbler");
-    expect(queries.getByRole("button", { name: "Check spoilered item" })).toBeTruthy();
+    expect(queries.getByRole("button", { name: "Check spoilered item" })).not.toBeNull();
     expect(container.querySelector<HTMLElement>("[data-sprite-slot]")?.dataset.spriteSlot).toBe(
       "spoilered",
     );
@@ -42,12 +42,12 @@ describe("<TrackerRow>", () => {
         display: { mode: "completed" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sprite: itemSprite("cherry_cobbler"),
       },
     });
 
-    expect(queries.getByText("Cherry Cobbler")).toBeTruthy();
+    expect(queries.getByText("Cherry Cobbler")).not.toBeNull();
     expect(queries.queryByRole("button", { name: "Reveal spoiler" })).toBeNull();
     expect(container.querySelector<HTMLElement>("[data-sprite-slot]")?.dataset.spriteSlot).toBe(
       "complete",
@@ -60,13 +60,13 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sprite: itemSprite("cherry_cobbler"),
       },
     });
 
-    expect(queries.getByText("Cherry Cobbler")).toBeTruthy();
-    expect(queries.getByRole("button", { name: "Check Cherry Cobbler" })).toBeTruthy();
+    expect(queries.getByText("Cherry Cobbler")).not.toBeNull();
+    expect(queries.getByRole("button", { name: "Check Cherry Cobbler" })).not.toBeNull();
     expect(container.querySelector<HTMLElement>("[data-sprite-slot]")?.dataset.spriteSlot).toBe(
       "ready",
     );
@@ -79,7 +79,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "completed" },
         fact: "questStates/a_new_friend",
         name: "A New Friend",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         reportCategory: "quest",
         reportEntityId: "a_new_friend",
         spritePlaceholder: true,
@@ -90,7 +90,7 @@ describe("<TrackerRow>", () => {
 
     expect(slot?.dataset.spriteSlot).toBe("complete");
     expect(slot?.dataset.spritePlaceholder).toBe("quests");
-    expect(slot?.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector("[data-sprite-slot] svg")).not.toBeNull();
     expect(slot?.querySelector("image")).toBeNull();
     // Nothing to preview in color.
     expect(container.querySelector(".sprite-preview-button")).toBeNull();
@@ -103,7 +103,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
       },
     });
 
@@ -116,12 +116,12 @@ describe("<TrackerRow>", () => {
         display: { mode: "completed" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
       },
     });
 
-    expect(queries.getByText("Cherry Cobbler")).toBeTruthy();
-    expect(queries.getByRole("button", { name: "Uncheck Cherry Cobbler" })).toBeTruthy();
+    expect(queries.getByText("Cherry Cobbler")).not.toBeNull();
+    expect(queries.getByRole("button", { name: "Uncheck Cherry Cobbler" })).not.toBeNull();
   });
 
   it("renders a clipped tracker paper and persistent source paper when sourced", () => {
@@ -130,7 +130,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sources: [{ type: "default" }],
       },
     });
@@ -161,7 +161,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
       },
     });
 

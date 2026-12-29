@@ -5,7 +5,9 @@ import QuickSettingsLanguagePicker from "#lib/components/quick-settings-language
 
 const { select } = vi.hoisted(() => ({ select: vi.fn<(locale: string) => Promise<boolean>>() }));
 
-vi.mock("#lib/stores/locale-preference.svelte.js", () => ({ localePreference: { select } }));
+vi.mock(import("#lib/stores/locale-preference.svelte.js"), () => ({
+  localePreference: { select },
+}));
 
 afterEach(() => {
   cleanup();

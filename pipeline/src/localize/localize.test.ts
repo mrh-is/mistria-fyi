@@ -37,7 +37,7 @@ describe("localizer key derivation & fallback", () => {
     expect(result.values.en).toBe("Balor");
     expect(result.values.ja).toBe("バロル");
     expect(result.values.fr).toBe("Balor");
-    expect(result.fallbackLocales).toEqual(["fr", "ko", "ru", "zh-Hans", "zh-Hant"]);
+    expect(result.fallbackLocales).toStrictEqual(["fr", "ko", "ru", "zh-Hans", "zh-Hant"]);
   });
 
   it("derives a key without a field segment", () => {
@@ -71,19 +71,19 @@ describe("localizer key derivation & fallback", () => {
   });
 
   it("uses the English value for every locale when the field is structural", () => {
-    const source = vi.fn(() => new Map<string, string>());
+    const source = vi.fn<() => Map<string, string>>(() => new Map<string, string>());
     const result = createLocalizer(source).localizeField({
       ...villagerName,
       classification: "structural",
     });
 
-    expect(new Set(Object.values(result.values))).toEqual(new Set(["Balor"]));
-    expect(result.fallbackLocales).toEqual([]);
+    expect(new Set(Object.values(result.values))).toStrictEqual(new Set(["Balor"]));
+    expect(result.fallbackLocales).toStrictEqual([]);
     expect(source).not.toHaveBeenCalled();
   });
 
   it("loads each table from its source once", () => {
-    const source = vi.fn(() => new Map<string, string>());
+    const source = vi.fn<() => Map<string, string>>(() => new Map<string, string>());
     const localizer = createLocalizer(source);
 
     localizer.localizeField({ ...villagerName, logMissing: false });

@@ -38,7 +38,7 @@ const before = (mineFloor: number, target: number, ...brokenSeals: string[]) =>
 
 describe("sealsBefore", () => {
   it("asks for the seal's quest when the next floor is past it", () => {
-    expect(before(20, 21)).toEqual(quest("water"));
+    expect(before(20, 21)).toStrictEqual(quest("water"));
   });
 
   it("lets a player walk up to a seal, and past a broken one", () => {
@@ -52,7 +52,7 @@ describe("sealsBefore", () => {
   });
 
   it("asks for every seal a jump crosses", () => {
-    expect(before(5, 50)).toEqual({
+    expect(before(5, 50)).toStrictEqual({
       conditions: [quest("water"), quest("earth")],
       type: "and",
     });

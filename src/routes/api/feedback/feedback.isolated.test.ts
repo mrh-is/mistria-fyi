@@ -22,7 +22,7 @@ const cloudflarePlatform = vi.hoisted(() => {
 /** The build-time deployment flag; tests run as production unless they opt into a preview build. */
 const deployment = vi.hoisted(() => ({ isProductionDeployment: true }));
 
-vi.mock("#lib/server/deployment.js", () => deployment);
+vi.mock(import("#lib/server/deployment.js"), () => deployment);
 
 const makeRequest = (
   body: unknown,
@@ -164,8 +164,8 @@ const mockPlatform = (overrides?: {
   env: {
     FEEDBACK_EMAIL_STORE: {
       put: overrides?.kvPutFail
-        ? vi.fn().mockRejectedValue(new Error("KV write failed"))
-        : vi.fn().mockResolvedValue(undefined),
+        ? vi.fn<() => Promise<never>>().mockRejectedValue(new Error("KV write failed"))
+        : vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined),
     } as unknown as { env: WorkerEnv }["env"]["FEEDBACK_EMAIL_STORE"],
     GITHUB_APP_ID: "123456",
     GITHUB_APP_INSTALLATION_ID: "7890",
@@ -178,7 +178,7 @@ const mockPlatform = (overrides?: {
 const routingFetchMock = (
   overrides: { github?: Response; installationToken?: Response; turnstile?: Response } = {},
 ): ReturnType<typeof vi.fn> =>
-  vi.fn((url: string) => {
+  vi.fn<(url: string) => Promise<Response>>((url) => {
     if (typeof url === "string" && url.includes("turnstile")) {
       return Promise.resolve(overrides.turnstile ?? turnstileSuccessResponse());
     }
@@ -234,7 +234,7 @@ describe("/api/feedback", () => {
       },
     });
 
-    expect(fenced(body, "<summary>Save data")).toEqual({
+    expect(fenced(body, "<summary>Save data")).toStrictEqual({
       provenance: { renown: { source: "save" } },
       renown: 7,
     });
@@ -291,7 +291,7 @@ describe("/api/feedback", () => {
 
       const body = await fileIssue({ message: "m".repeat(5000), saveData });
 
-      expect(fenced(body, "<summary>Save data")).toEqual({
+      expect(fenced(body, "<summary>Save data")).toStrictEqual({
         provenance: {
           byField: { almanac: { save: 1110 } },
           count: 1110,
@@ -319,8 +319,8 @@ describe("/api/feedback", () => {
       const body = await fileIssue({ message: "m".repeat(5000), saveData: data, syncLog: log });
 
       expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
-      expect(fenced(body, "<summary>Save data")).toEqual(data);
-      expect(fenced(body, "<summary>Sync log")).toEqual(log);
+      expect(fenced(body, "<summary>Save data")).toStrictEqual(data);
+      expect(fenced(body, "<summary>Sync log")).toStrictEqual(log);
     });
 
     it("redacts playtimes a tab on an older build still sends, & tolerates odd shapes", async () => {
@@ -333,7 +333,7 @@ describe("/api/feedback", () => {
       });
 
       expect(body).not.toContain("4321");
-      expect(fenced(body, "<summary>Save data")).toEqual({
+      expect(fenced(body, "<summary>Save data")).toStrictEqual({
         lastSavePlaytime: "[redacted]",
         provenance: { odd: {}, renown: { playtime: "[redacted]", source: "save" } },
         renown: 7,
@@ -362,8 +362,8 @@ describe("/api/feedback", () => {
 
       expect(bytes(body)).toBeLessThanOrEqual(MAX_BODY_BYTES);
       expect(body).not.toContain("left out");
-      expect(fenced(body, "<summary>Sync log")).toEqual(log);
-      expect(fenced(body, "<summary>Save data")).toEqual(progressAttachment(data));
+      expect(fenced(body, "<summary>Sync log")).toStrictEqual(log);
+      expect(fenced(body, "<summary>Save data")).toStrictEqual(progressAttachment(data));
     });
 
     it("gives up the oldest events when compacting isn't enough", async () => {
@@ -389,9 +389,9 @@ describe("/api/feedback", () => {
       const omitted = log.events.length - kept.events.length;
 
       expect(omitted).toBeGreaterThan(0);
-      expect(kept.events).toEqual(log.events.slice(omitted));
+      expect(kept.events).toStrictEqual(log.events.slice(omitted));
       expect(body).toContain(`Older events left out to fit the issue: ${String(omitted)}`);
-      expect(fenced(body, "<summary>Save data")).toEqual(progressAttachment(data));
+      expect(fenced(body, "<summary>Save data")).toStrictEqual(progressAttachment(data));
     });
   });
 
@@ -439,7 +439,7 @@ describe("/api/feedback", () => {
 
     const data = (await response.json()) as { issueUrl: string };
 
-    expect(data).toEqual({ issueUrl: "PR 99 (private beta)" });
+    expect(data).toStrictEqual({ issueUrl: "PR 99 (private beta)" });
 
     const [url, options] = getGitHubCall(fetchMock);
 
@@ -452,14 +452,14 @@ describe("/api/feedback", () => {
     };
 
     expect(body.title).toBe("[Feedback] The tomato soup recipe seems wrong");
-    expect(body.labels).toEqual(["user feedback"]);
+    expect(body.labels).toStrictEqual(["user feedback"]);
     expect(new Headers(options.headers).get("User-Agent")).toBe("Mistria-Field-Guide-Feedback");
   });
 
   it("includes email note in issue body when email provided", async () => {
     const fetchMock = mockGitHubSuccess();
     const request = makeRequest({ ...validPayload, email: "user@example.com" });
-    const kvPut = vi.fn().mockResolvedValue(undefined);
+    const kvPut = vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined);
     const platform = mockPlatform();
     (platform.env.FEEDBACK_EMAIL_STORE as unknown as { put: typeof kvPut }).put = kvPut;
     await callPost(request, { fetchMock, platform });
@@ -703,7 +703,7 @@ describe("/api/feedback", () => {
 
   it("returns 503 when the GitHub request fails", async () => {
     const request = makeRequest(validPayload);
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (typeof url === "string" && url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
@@ -816,7 +816,7 @@ describe("/api/feedback", () => {
   );
 
   it("returns 503 when Turnstile verification request fails", async () => {
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (typeof url === "string" && url.includes("turnstile")) {
         return Promise.reject(new TypeError("fetch failed"));
       }
@@ -938,7 +938,7 @@ describe("/api/feedback GitHub credentials", () => {
   });
 
   it("reuses the cached installation token across requests", async () => {
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
@@ -958,7 +958,7 @@ describe("/api/feedback GitHub credentials", () => {
   it("drops the cached installation token when GitHub rejects it", async () => {
     vi.spyOn(console, "error").mockReturnValue(undefined);
     let issueStatus = 401;
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
@@ -1092,7 +1092,7 @@ describe("/api/feedback GitHub credentials", () => {
 
   it("returns 503 without logging the error when the token exchange request throws", async () => {
     const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
@@ -1123,7 +1123,7 @@ describe("/api/feedback on a preview build", () => {
     });
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toStrictEqual({ dryRun: true });
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://mistria.fyi");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("turnstile");
@@ -1148,7 +1148,7 @@ describe("/api/feedback on a preview build", () => {
     });
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ dryRun: true });
+    await expect(response.json()).resolves.toStrictEqual({ dryRun: true });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -1210,7 +1210,7 @@ describe("/api/feedback on a production build", () => {
     }
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ issueUrl: "PR 99 (private beta)" });
+    await expect(response.json()).resolves.toStrictEqual({ issueUrl: "PR 99 (private beta)" });
     expect(countCalls(fetchMock, isIssue)).toBe(1);
   });
 });

@@ -24,7 +24,7 @@ describe("requirements — real assets", () => {
       { entityId: "test", fieldPath: "requirements", sourcePath: "stores.toml" },
     );
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       predicate: "seen_cutscene",
       value: "repair_the_general_store_pt_2",
     });

@@ -22,7 +22,7 @@ test("restores spies before a test runs", () => {
 });
 
 test("restores global stubs before a test runs", () => {
-  expect(Object.getOwnPropertyDescriptor(globalThis, "__vitestHygieneProbe")).toEqual(
+  expect(Object.getOwnPropertyDescriptor(globalThis, "__vitestHygieneProbe")).toStrictEqual(
     originals.global,
   );
 });

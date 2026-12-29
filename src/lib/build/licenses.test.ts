@@ -100,7 +100,7 @@ describe("readLicenseEntry", () => {
       "README.md": "Not a license",
     });
 
-    expect(readLicenseEntry(root)).toEqual({
+    expect(readLicenseEntry(root)).toStrictEqual({
       declared: "MIT",
       name: "has-license",
       texts: ["Full MIT text", "Attribution notice"],
@@ -130,13 +130,13 @@ describe("readLicenseEntry", () => {
       "licenses.json": "{}",
     });
 
-    expect(readLicenseEntry(root).texts).toEqual(["Apache text", "MIT text", "Plain text"]);
+    expect(readLicenseEntry(root).texts).toStrictEqual(["Apache text", "MIT text", "Plain text"]);
   });
 
   it("reports no texts for a package that ships none, or only blank ones", () => {
     const root = installPackage("bare", { LICENSE: "  \n" });
 
-    expect(readLicenseEntry(root).texts).toEqual([]);
+    expect(readLicenseEntry(root).texts).toStrictEqual([]);
   });
 });
 
@@ -144,21 +144,21 @@ describe("findMissingLicenses", () => {
   it("returns packages with no license text", () => {
     const bare = entry({ name: "bare", texts: [] });
 
-    expect(findMissingLicenses([entry(), bare], {})).toEqual([bare]);
+    expect(findMissingLicenses([entry(), bare], {})).toStrictEqual([bare]);
   });
 
   it("does not treat an inherited object key as an allowlist entry", () => {
     const bare = entry({ name: "constructor", texts: [] });
 
-    expect(findMissingLicenses([bare], {})).toEqual([bare]);
+    expect(findMissingLicenses([bare], {})).toStrictEqual([bare]);
   });
 
   it("skips packages on the reviewed allowlist", () => {
     const bare = entry({ name: "bare", texts: [] });
 
-    expect(findMissingLicenses([bare], { bare: "Public domain; reviewed 2026-10-20." })).toEqual(
-      [],
-    );
+    expect(
+      findMissingLicenses([bare], { bare: "Public domain; reviewed 2026-10-20." }),
+    ).toStrictEqual([]);
   });
 
   it("names each offending package & the remedy", () => {
@@ -198,7 +198,7 @@ describe("uniqueEntries", () => {
   it("collapses repeat copies of one package version but keeps distinct versions", () => {
     const entries = [entry(), entry(), entry({ version: "2.0.0" })];
 
-    expect(uniqueEntries(entries).map((item) => item.version)).toEqual(["1.0.0", "2.0.0"]);
+    expect(uniqueEntries(entries).map((item) => item.version)).toStrictEqual(["1.0.0", "2.0.0"]);
   });
 });
 
@@ -213,7 +213,7 @@ describe("cssImportedPackages", () => {
       '@import "tailwindcss/theme.css";',
     ].join("\n");
 
-    expect(cssImportedPackages(css)).toEqual(["@scope/pkg", "tailwindcss", "tw-animate-css"]);
+    expect(cssImportedPackages(css)).toStrictEqual(["@scope/pkg", "tailwindcss", "tw-animate-css"]);
   });
 
   it("skips comments & URL imports", () => {
@@ -225,7 +225,7 @@ describe("cssImportedPackages", () => {
       '@import "real-package";',
     ].join("\n");
 
-    expect(cssImportedPackages(css)).toEqual(["real-package"]);
+    expect(cssImportedPackages(css)).toStrictEqual(["real-package"]);
   });
 });
 
@@ -381,7 +381,7 @@ describe("licensesPlugin", () => {
     const plugin = configured({ allowlist: {} });
     const ids = [toPosixPath(path.join(root, "i.js"))];
 
-    expect(run(plugin, "ssr", ids)).toEqual([]);
-    expect(run(plugin, "serviceWorker", ids)).toEqual([]);
+    expect(run(plugin, "ssr", ids)).toStrictEqual([]);
+    expect(run(plugin, "serviceWorker", ids)).toStrictEqual([]);
   });
 });

@@ -91,7 +91,7 @@ describe("projects in Vitest", { timeout: 60_000 }, () => {
     const { files } = await getListing();
     const listedFiles = new Set(files.map((entry) => entry.file));
 
-    expect(trackedTestFiles().filter((file) => !listedFiles.has(file))).toEqual([]);
+    expect(trackedTestFiles().filter((file) => !listedFiles.has(file))).toStrictEqual([]);
   });
 
   // These load browser fixtures or app modules, which app & test changes
@@ -106,7 +106,9 @@ describe("projects in Vitest", { timeout: 60_000 }, () => {
       (file) => file.startsWith("relay/") || file.startsWith("scripts/"),
     );
 
-    expect(gatedTests).toEqual(expect.arrayContaining([...alwaysRun, "relay/worker.test.ts"]));
+    expect(gatedTests).toStrictEqual(
+      expect.arrayContaining([...alwaysRun, "relay/worker.test.ts"]),
+    );
 
     const kept = new Set(gated.map(({ file }) => file));
 
@@ -115,9 +117,9 @@ describe("projects in Vitest", { timeout: 60_000 }, () => {
         .filter(({ file }) => !kept.has(file))
         .map(({ file }) => file)
         .toSorted(),
-    ).toEqual(gatedTests.filter((file) => !alwaysRun.includes(file)).toSorted());
+    ).toStrictEqual(gatedTests.filter((file) => !alwaysRun.includes(file)).toSorted());
     // Every file the gated listing keeps stays in its project.
-    expect(gated.toSorted(byFile)).toEqual(
+    expect(gated.toSorted(byFile)).toStrictEqual(
       files.filter(({ file }) => kept.has(file)).toSorted(byFile),
     );
   });
@@ -129,7 +131,7 @@ describe("projects in Vitest", { timeout: 60_000 }, () => {
       .filter(([, entries]) => entries.length > 1)
       .map(([file, entries]) => `${file}: ${entries.map((entry) => entry.projectName).join(", ")}`);
 
-    expect(duplicates).toEqual([]);
+    expect(duplicates).toStrictEqual([]);
   });
 
   it("keep pipeline tests out of the app projects", async () => {
@@ -139,6 +141,6 @@ describe("projects in Vitest", { timeout: 60_000 }, () => {
         entry.file.startsWith("pipeline/") && !["assets", "pipeline"].includes(entry.projectName),
     );
 
-    expect(misplaced).toEqual([]);
+    expect(misplaced).toStrictEqual([]);
   });
 });
