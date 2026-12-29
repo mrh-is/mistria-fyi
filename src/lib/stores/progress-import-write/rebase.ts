@@ -9,7 +9,7 @@ import { isRecord } from "#lib/utils/record.js";
 
 /** Types progress by field, so {@link rebaseFields} can walk it by key. */
 const rebaseProgressFields = (
-  target: Readonly<Record<ProgressField, unknown>>,
+  target: Mutable<Record<ProgressField, unknown>>,
   before: Readonly<Record<ProgressField, unknown>>,
   after: Readonly<Record<ProgressField, unknown>>,
 ): void => {

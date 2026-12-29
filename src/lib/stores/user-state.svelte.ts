@@ -7,6 +7,7 @@ import { createSyncFacade } from "#lib/progress/sync.svelte.js";
 import { copyDeviceLocal } from "#lib/sync/lane-state.js";
 import type { TrackingReminders } from "#lib/sync/lane-state.js";
 import type { JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import type { Mutable } from "#lib/utils/mutable.js";
 
 import type { UserState } from "./progress-default-state.js";
@@ -146,7 +147,7 @@ const core = {
       shell.state.worldState.weather = weather;
     }
   },
-  get state(): UserState {
+  get state(): DeepReadonly<UserState> {
     return shell.state;
   },
   toggleShowSpoilers() {
