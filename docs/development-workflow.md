@@ -737,10 +737,10 @@ why.
 
 Suppressions follow the tool that owns the rule. Use `// oxlint-disable-next-line <rule> -- reason`
 for oxlint rules and `// eslint-disable-next-line svelte/<rule> -- reason` (or the
-`<!-- eslint-disable ... -->` form in templates) for ESLint rules. In `.svelte` files, ESLint
-reports an `eslint-disable` comment for a rule it doesn't run as unused, so use `oxlint-disable`
-there for oxlint's rules. In `.svelte.ts` files, every rule is oxlint's, including `svelte/*`. For
-ShellCheck, put `# shellcheck disable=SC<code> # reason` on the line above the finding.
+`<!-- eslint-disable ... -->` form in templates) for ESLint rules. Each linter reads only its own
+comments, & reports one that no longer suppresses anything as an error. In `.svelte.ts` files, every
+rule is oxlint's, including `svelte/*`. For ShellCheck, put `# shellcheck disable=SC<code> # reason`
+on the line above the finding.
 
 ### Full local matrix
 

@@ -151,7 +151,7 @@ describe("localized structural contracts", () => {
 });
 
 // ─── Source integrity ──────────────────────────────────────────────
-/* eslint-disable @typescript-eslint/no-unnecessary-condition -- These tests validate runtime JSON,
+/* oxlint-disable typescript/no-unnecessary-condition -- These tests validate runtime JSON,
    which is cast via `as unknown as TrackerData`. The type system says sources is always present,
    but these guards catch pipeline regressions. */
 
@@ -218,7 +218,7 @@ describe("source integrity", () => {
   });
 });
 
-/* eslint-enable @typescript-eslint/no-unnecessary-condition */
+/* oxlint-enable typescript/no-unnecessary-condition */
 
 // ─── Reference integrity ──────────────────────────────────────────
 
@@ -289,9 +289,6 @@ describe("reference integrity", () => {
     );
   });
 
-  /* eslint-disable @typescript-eslint/no-unnecessary-condition -- Runtime JSON is cast via
-     `as unknown as TrackerData`; the type system says these lookups always succeed, but these
-     guards catch pipeline regressions where a foreign key is stale. */
   it("every fetch quest references a valid item", () => {
     const invalid: string[] = [];
     for (const [id, quest] of recordEntries(trackerData.quests.fetch)) {
@@ -332,7 +329,6 @@ describe("reference integrity", () => {
       `Cooking quests referencing missing recipes: ${invalid.join(", ")}`,
     ).toStrictEqual([]);
   });
-  /* eslint-enable @typescript-eslint/no-unnecessary-condition */
 });
 
 // ─── No duplicate IDs ──────────────────────────────────────────────

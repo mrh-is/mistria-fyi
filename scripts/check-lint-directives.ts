@@ -10,8 +10,7 @@ import { hasErrorCode, number, object, string } from "#scripts/lib/check-json";
 
 /**
  * Every oxlint or ESLint disable directive states why, as `-- reason`, matching the Stylelint
- * setting. ESLint already reports unused directives; oxlint's equivalent flag can't run here
- * because it also reports ESLint-owned `svelte/*` directives in `.svelte` files as unused.
+ * setting. Each linter reports its own unused directives.
  *
  * Comments come from the TypeScript & Svelte parsers, not pattern matching, so directive-shaped
  * text in strings or templates never counts and comment delimiters parse as the linters see them.

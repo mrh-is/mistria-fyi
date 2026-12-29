@@ -53,7 +53,6 @@ class ReceiverTabs {
 
   post(message: ChannelMessage): void {
     try {
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel's `postMessage` has no target origin
       this.#channel?.postMessage(message);
     } catch {
       // A closed channel only costs other tabs a status they can read again.

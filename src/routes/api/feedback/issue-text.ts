@@ -118,8 +118,7 @@ const deriveTitle = (payload: FeedbackPayload): string => {
     return truncateTitle(title, MAX_ISSUE_TITLE_LENGTH);
   }
 
-  // eslint-disable-next-line no-control-regex -- stripping control characters from user input for issue title
-  const sanitized = payload.message.replaceAll(/[\n\r\u0000-\u001F]/gu, " ").trim();
+  const sanitized = sanitizeTitlePart(payload.message);
   if (sanitized.length <= MESSAGE_TITLE_LENGTH) {
     return `[Feedback] ${sanitized}`;
   }
@@ -140,7 +139,7 @@ const formatBodyValue = (value: string): string =>
   escapeMarkdown(value.replaceAll(/[\r\n]+/gu, " ").trim());
 
 const sanitizeTitlePart = (value: string): string =>
-  // eslint-disable-next-line no-control-regex -- stripping control characters from user input for issue title
+  // oxlint-disable-next-line no-control-regex -- stripping control characters from user input for issue title
   value.replaceAll(/[\n\r\u0000-\u001F]/gu, " ").trim();
 
 const truncateTitle = (value: string, maxLength: number): string => {

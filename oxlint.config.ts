@@ -181,7 +181,12 @@ export default defineConfig({
     "docs/design/*/generator/",
   ],
   jsPlugins: ["eslint-plugin-perfectionist", "eslint-plugin-playwright"],
-  options: { typeAware: true },
+  options: {
+    // `eslint-disable` comments are for ESLint, which reports its own unused ones.
+    reportUnusedDisableDirectives: "error",
+    respectEslintDisableDirectives: false,
+    typeAware: true,
+  },
   overrides: [
     {
       // These files have no template, so Oxlint can run the Svelte plugin on them.
@@ -242,9 +247,15 @@ export default defineConfig({
       },
     },
     {
-      // The function limits already keep tests short, & a test file follows the file it covers.
+      // A test file follows the file it covers, so its length & imports have no limit. Its functions
+      // can be longer, because setup & teardown take up room in a `describe` block, which counts as a
+      // function. The backlog below still turns that rule off, so it applies once that entry goes.
       files: ["**/*.test.ts", "src/vitest-setup-client-state.ts", "tests/**"],
-      rules: { "eslint/max-lines": "off", "import/max-dependencies": "off" },
+      rules: {
+        "eslint/max-lines": "off",
+        "eslint/max-lines-per-function": ["error", { max: 150 }],
+        "import/max-dependencies": "off",
+      },
     },
     {
       // Tables of data, with no logic to split.
@@ -262,12 +273,6 @@ export default defineConfig({
         "vite.config.ts",
       ],
       rules: { "import/max-dependencies": "off" },
-    },
-    {
-      // Setup & teardown take up room in a `describe` block, which this limit counts as a function.
-      // The backlog below still turns the rule off for tests, so this applies once that entry goes.
-      files: ["**/*.test.ts", "tests/**/*.ts"],
-      rules: { "eslint/max-lines-per-function": ["error", { max: 150 }] },
     },
     {
       // Backlog: the code whose long functions #812 still has to split. Remove an entry when its
@@ -334,8 +339,8 @@ export default defineConfig({
       rules: { "unicorn/no-null": "off" },
     },
     {
-      // Command-line tools print to the console.
-      files: ["pipeline/**/*.ts", "scripts/**/*.ts"],
+      // Command-line tools print to the console, & the feedback API logs its errors there.
+      files: ["pipeline/**/*.ts", "scripts/**/*.ts", "src/routes/api/feedback/*.ts"],
       rules: { "no-console": "off" },
     },
     {
@@ -354,10 +359,7 @@ export default defineConfig({
         "src/lib/test-utils/**",
         "tests/**",
       ],
-      rules: {
-        "import/no-nodejs-modules": "off",
-        "node/no-sync": "off",
-      },
+      rules: { "import/no-nodejs-modules": "off", "node/no-sync": "off" },
     },
     {
       // No type-aware rule runs in these files, so nothing conflicts with this one.
