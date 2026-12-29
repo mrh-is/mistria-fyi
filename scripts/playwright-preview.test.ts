@@ -159,7 +159,7 @@ const cliFixture = (source: string) => {
 // signal to relay, and a negative PID names no group.
 const onWindows = process.platform === "win32";
 
-describe("stopping the Playwright preview server", () => {
+describe("the Playwright preview server's restarts, shutdown, & settings", () => {
   afterEach(tearDown);
 
   it.skipIf(onWindows)(

@@ -88,7 +88,7 @@ describe(closeScanner, () => {
   });
 });
 
-describe("qR codes", () => {
+describe("follow-link QR codes", () => {
   afterEach(tearDown);
 
   it("keeps QR modules on whole pixels at a readable size", () => {

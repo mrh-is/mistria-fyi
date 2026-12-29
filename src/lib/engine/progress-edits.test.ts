@@ -178,7 +178,7 @@ const LEVEL_EDITS = [
   ["renown", (progress, value) => setRenown(progress, value).renown, getMaxRenownLevel()],
 ] satisfies [string, (progress: ProgressState, value: number) => number | undefined, number][];
 
-describe("edits to levels, floors, & seasons", () => {
+describe("edits to levels, floors, & seasons, & their provenance", () => {
   it.each(LEVEL_EDITS)("bounds the %s and leaves the input untouched", (_name, edit, max) => {
     const before = createDefaultProgress(Set, []);
 
