@@ -212,8 +212,6 @@ export default defineConfig({
         "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*"] }],
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // They reset shared fakes; `beforeAll` & `afterAll` let tests share state.
         "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }], // A `describe` title can start with a type or component name.
-        // ESLint's RuleTester registers its own `describe`/`it` blocks.
-        "vitest/require-hook": ["error", { allowedFunctionCalls: ["tester.run"] }],
         "vitest/valid-expect": ["error", { maxArgs: 2 }], // The second argument is the failure message.
 
         // 1. Conflicts, as in the main list.
