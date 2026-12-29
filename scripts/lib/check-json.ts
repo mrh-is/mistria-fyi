@@ -1,0 +1,96 @@
+/**
+ * Checks parsed JSON against the fields a script reads. A value of the wrong type throws an error
+ * that names where it is, such as `Expected a string for timings.json.files[0].file, got number`.
+ *
+ * This file imports nothing outside Node, because CI runs some scripts before `pnpm install`.
+ */
+
+/** Returns `value` typed as `T`, or throws an error that names `path`. */
+export type Check<T> = (value: unknown, path: string) => T;
+
+const typeName = (value: unknown): string => {
+  if (value === null) {
+    return "null";
+  }
+  return Array.isArray(value) ? "array" : typeof value;
+};
+
+const mismatch = (expected: string, value: unknown, path: string): TypeError =>
+  new TypeError(`Expected ${expected} for ${path}, got ${typeName(value)}`);
+
+export const string: Check<string> = (value, path) => {
+  if (typeof value !== "string") {
+    throw mismatch("a string", value, path);
+  }
+  return value;
+};
+
+export const number: Check<number> = (value, path) => {
+  if (typeof value !== "number") {
+    throw mismatch("a number", value, path);
+  }
+  return value;
+};
+
+/** Accepts anything, for a field that the script checks where it uses it. */
+export const anything: Check<unknown> = (value) => value;
+
+export const optional =
+  <T>(check: Check<T>): Check<T | undefined> =>
+  (value, path) =>
+    value === undefined ? undefined : check(value, path);
+
+export const nullable =
+  <T>(check: Check<T>): Check<null | T> =>
+  (value, path) =>
+    value === null ? null : check(value, path);
+
+export const arrayOf =
+  <T>(check: Check<T>): Check<T[]> =>
+  (value, path) => {
+    if (!Array.isArray(value)) {
+      throw mismatch("an array", value, path);
+    }
+    return value.map((entry, index) => check(entry, `${path}[${index}]`));
+  };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** An object used as a dictionary, with every value checked by `check`. */
+export const recordOf =
+  <T>(check: Check<T>): Check<Record<string, T>> =>
+  (value, path) => {
+    if (!isRecord(value)) {
+      throw mismatch("an object", value, path);
+    }
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, check(entry, `${path}.${key}`)]),
+    );
+  };
+
+/** An object with these fields. Any other field stays on the result, unchecked. */
+export const object =
+  <T extends object>(fields: { [K in keyof T]-?: Check<T[K]> }): Check<T> =>
+  (value, path) => {
+    if (!isRecord(value)) {
+      throw mismatch("an object", value, path);
+    }
+    const checked: Record<string, unknown> = { ...value };
+    for (const [key, check] of Object.entries<Check<unknown>>(fields)) {
+      const field = check(value[key], `${path}.${key}`);
+      if (key in value) {
+        checked[key] = field;
+      }
+    }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop checked every field of `T`
+    return checked as T;
+  };
+
+/** Parses `text` & checks the result. `source` names the text in an error, such as its file. */
+export const parseJson = <T>(text: string, source: string, check: Check<T>): T =>
+  check(JSON.parse(text), source);
+
+/** Whether `error` is a Node system error with this code, such as `ENOENT`. */
+export const hasErrorCode = (error: unknown, code: string): boolean =>
+  error instanceof Error && "code" in error && error.code === code;

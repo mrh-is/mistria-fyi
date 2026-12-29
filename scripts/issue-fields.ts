@@ -4,6 +4,16 @@ import "#scripts/lib/require-pinned-node";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
+import {
+  anything,
+  arrayOf,
+  nullable,
+  object,
+  optional,
+  parseJson,
+  string,
+} from "#scripts/lib/check-json";
+
 interface Option {
   id: string;
   name: string;
@@ -26,12 +36,54 @@ interface CatalogResponse {
 interface ShowResponse {
   repository: {
     issue: {
-      issueFieldValues: { nodes: { field?: { name: string }; name: string }[] };
+      issueFieldValues: { nodes: { field?: { name: string }; name?: string }[] };
       issueType: { name: string } | null;
       status: { name: string } | null;
     };
   };
 }
+
+const named = object<{ name: string }>({ name: string });
+const optionNode = object<Option>({ id: string, name: string });
+
+const catalogResponse = object<CatalogResponse>({
+  repository: object<CatalogResponse["repository"]>({
+    issueFields: object<CatalogResponse["repository"]["issueFields"]>({
+      nodes: arrayOf(
+        object<CatalogResponse["repository"]["issueFields"]["nodes"][number]>({
+          id: optional(string),
+          name: optional(string),
+          options: optional(arrayOf(optionNode)),
+        }),
+      ),
+    }),
+    issueTypes: object<{ nodes: Option[] }>({ nodes: arrayOf(optionNode) }),
+    planningStatuses: object<{ nodes: Option[] }>({ nodes: arrayOf(optionNode) }),
+  }),
+});
+
+const issueIdResponse = object<{ repository: { issue: { id: string } } }>({
+  repository: object<{ issue: { id: string } }>({ issue: object<{ id: string }>({ id: string }) }),
+});
+
+type ShownIssue = ShowResponse["repository"]["issue"];
+
+const showResponse = object<ShowResponse>({
+  repository: object<ShowResponse["repository"]>({
+    issue: object<ShownIssue>({
+      issueFieldValues: object<ShownIssue["issueFieldValues"]>({
+        nodes: arrayOf(
+          object<ShownIssue["issueFieldValues"]["nodes"][number]>({
+            field: optional(named),
+            name: optional(string),
+          }),
+        ),
+      }),
+      issueType: nullable(named),
+      status: nullable(named),
+    }),
+  }),
+});
 
 export type Update =
   | { fieldId: string; kind: "field"; optionId: null | string }
@@ -92,7 +144,7 @@ const graphql = (query: string, variables: Record<string, number | string> = {})
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   });
-  return (JSON.parse(output) as { data: unknown }).data;
+  return parseJson(output, "GitHub response", object<{ data: unknown }>({ data: anything })).data;
 };
 
 const repository = (): { name: string; owner: string } => {
@@ -108,7 +160,7 @@ const repository = (): { name: string; owner: string } => {
 };
 
 const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
-  const { repository: data } = graphql(
+  const response = graphql(
     `
       query ($o: String!, $n: String!) {
         repository(owner: $o, name: $n) {
@@ -141,7 +193,8 @@ const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
       }
     `,
     { n: repo.name, o: repo.owner },
-  ) as CatalogResponse;
+  );
+  const { repository: data } = catalogResponse(response, "GitHub response.data");
   return {
     fields: data.issueFields.nodes.flatMap((node) =>
       node.id && node.name && node.options
@@ -154,11 +207,11 @@ const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
 };
 
 const issueId = (repo: { name: string; owner: string }, number: string): string => {
-  const data = graphql(
+  const response = graphql(
     "query($o:String!,$n:String!,$i:Int!){repository(owner:$o,name:$n){issue(number:$i){id}}}",
     { i: Number(number), n: repo.name, o: repo.owner },
-  ) as { repository: { issue: { id: string } } };
-  return data.repository.issue.id;
+  );
+  return issueIdResponse(response, "GitHub response.data").repository.issue.id;
 };
 
 const apply = (id: string, updates: Update[]): void => {
@@ -201,9 +254,7 @@ export interface IssueState {
 
 export const readIssue = (number: string): IssueState => {
   const repo = repository();
-  const {
-    repository: { issue },
-  } = graphql(
+  const response = graphql(
     `
       query ($o: String!, $n: String!, $i: Int!) {
         repository(owner: $o, name: $n) {
@@ -231,10 +282,15 @@ export const readIssue = (number: string): IssueState => {
       }
     `,
     { i: Number(number), n: repo.name, o: repo.owner },
-  ) as ShowResponse;
-  const values = issue.issueFieldValues.nodes.filter((node) => node.field);
+  );
+  const { issue } = showResponse(response, "GitHub response.data").repository;
   return {
-    fields: Object.fromEntries(values.map((node) => [node.field?.name ?? "", node.name])),
+    // A value of another field type matches no fragment in the query, so its node is empty.
+    fields: Object.fromEntries(
+      issue.issueFieldValues.nodes.flatMap(({ field, name }) =>
+        field && name !== undefined ? [[field.name, name]] : [],
+      ),
+    ),
     status: issue.status?.name ?? null,
     type: issue.issueType?.name ?? null,
   };

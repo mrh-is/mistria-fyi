@@ -13,6 +13,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CURRENT_GAME_VERSION } from "#game-version";
+import { arrayOf, object, optional, parseJson, string } from "#scripts/lib/check-json";
 import { R2_UPLOAD_REFERENCES } from "#scripts/lib/op-agent";
 import { isInside } from "#scripts/lib/paths";
 
@@ -89,9 +90,25 @@ const installHint = (brew: string, winget: string, platform: NodeJS.Platform): s
 const compareVersions = (a: [number, number, number], b: [number, number, number]): number =>
   a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 
+interface Manifest {
+  engines?: { node?: string };
+}
+
+const packageManifest = object<Manifest>({
+  engines: optional(object<NonNullable<Manifest["engines"]>>({ node: optional(string) })),
+});
+
+interface BrowserList {
+  browsers: { name: string; revision: string }[];
+}
+
+const browserList = object<BrowserList>({
+  browsers: arrayOf(object<BrowserList["browsers"][number]>({ name: string, revision: string })),
+});
+
 const readEnginesNode = (manifest: string | undefined): string | undefined => {
   try {
-    return (JSON.parse(manifest ?? "{}") as { engines?: { node?: string } }).engines?.node;
+    return parseJson(manifest ?? "{}", "package.json", packageManifest).engines?.node;
   } catch {
     return undefined;
   }
@@ -350,9 +367,7 @@ export const playwrightRevisions = (machine: Environment): Map<string, string> |
   }
   const text = machine.read(join(folder, "browsers.json"));
   try {
-    const { browsers } = JSON.parse(text ?? "") as {
-      browsers: { name: string; revision: string }[];
-    };
+    const { browsers } = parseJson(text ?? "", "browsers.json", browserList);
     return new Map(browsers.map(({ name, revision }) => [name, revision]));
   } catch {
     return undefined;
@@ -724,7 +739,7 @@ if (process.argv[1] && import.meta.filename === process.argv[1]) {
   try {
     sections = parseSections(process.argv.slice(2));
   } catch (error) {
-    console.error((error as Error).message);
+    console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 2;
   }
   if (sections) {

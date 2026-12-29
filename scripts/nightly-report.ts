@@ -5,9 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
 import { defaultCommandRunner, findMarkedIssue } from "#scripts/lib/github-issue";
 import type { CommandRunner } from "#scripts/lib/github-issue";
-import { fileLimits } from "#scripts/vitest-timings";
+import { fileLimits, fileTimings } from "#scripts/vitest-timings";
 import type { FileTiming } from "#scripts/vitest-timings";
 
 // An accessibility regression is a product bug, so it keeps its own issue instead of a line here.
@@ -34,6 +35,18 @@ export interface TimingSample {
   elapsedMs: number;
   files: FileTiming[];
 }
+
+const timingSample = object<TimingSample>({ elapsedMs: number, files: fileTimings });
+
+interface ListedRun {
+  conclusion: string;
+  createdAt: string;
+  databaseId: number;
+}
+
+const listedRuns = arrayOf(
+  object<ListedRun>({ conclusion: string, createdAt: string, databaseId: number }),
+);
 
 const SEVERITIES = ["info", "low", "moderate", "high", "critical"] as const;
 
@@ -219,11 +232,7 @@ export const recentSamples = async (
     "--json=databaseId,conclusion,createdAt",
   ]);
   const oldestMs = Date.now() - TIMING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
-  const runs = JSON.parse(listing) as {
-    conclusion: string;
-    createdAt: string;
-    databaseId: number;
-  }[];
+  const runs = parseJson(listing, "gh run list", listedRuns);
   // Main always has past pushes, even when it's quiet, so an empty list means the query is wrong.
   if (runs.length === 0) {
     throw new Error("No pushes to main were listed for the timing report.");
@@ -246,7 +255,11 @@ export const recentSamples = async (
         `--dir=${directory}`,
       ]);
       samples.push(
-        JSON.parse(readFileSync(join(directory, "timings.json"), "utf8")) as TimingSample,
+        parseJson(
+          readFileSync(join(directory, "timings.json"), "utf8"),
+          "timings.json",
+          timingSample,
+        ),
       );
     } catch (error) {
       if (conclusion === "success") {
@@ -329,14 +342,13 @@ const collectErrors = (value: unknown, errors: string[]): void => {
     }
     return;
   }
-  if (typeof value !== "object" || value === null) {
+  if (!isRecord(value)) {
     return;
   }
-  const record = value as Record<string, unknown>;
-  if (typeof record.message === "string" && record.message.includes("Accessibility violations")) {
-    errors.push(record.message);
+  if (typeof value.message === "string" && value.message.includes("Accessibility violations")) {
+    errors.push(value.message);
   }
-  for (const nested of Object.values(record)) {
+  for (const nested of Object.values(value)) {
     collectErrors(nested, errors);
   }
 };

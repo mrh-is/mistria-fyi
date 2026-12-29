@@ -17,6 +17,7 @@ import { parseArgs } from "node:util";
 import * as fontkit from "fontkit";
 import subsetFont from "subset-font";
 
+import { arrayOf, object, parseJson, string } from "../lib/check-json.js";
 import { ASSET_ORIGIN, ASSET_PREFIX, FONTSOURCE_FONTS, SLICED_FONTS } from "./manifest.js";
 import type { FontLocale, FontsourceFont, SlicedFont } from "./manifest.js";
 
@@ -39,6 +40,15 @@ interface FontFace {
 interface UnicodeRangeTable {
   ranges: { id: number | string; range: string }[];
 }
+
+const unicodeRangeTable = object<UnicodeRangeTable>({
+  ranges: arrayOf(
+    object<UnicodeRangeTable["ranges"][number]>({
+      id: (value, location) => (typeof value === "number" ? value : string(value, location)),
+      range: string,
+    }),
+  ),
+});
 
 const { values: args } = parseArgs({
   options: {
@@ -78,7 +88,7 @@ const main = async (): Promise<void> => {
     add(font.locale, await stageFontsource(font));
   }
   if (!args["skip-sliced"]) {
-    const table = JSON.parse(await readFile(RANGES_FILE, "utf8")) as UnicodeRangeTable;
+    const table = parseJson(await readFile(RANGES_FILE, "utf8"), RANGES_FILE, unicodeRangeTable);
     for (const font of SLICED_FONTS) {
       // oxlint-disable-next-line no-await-in-loop -- Bound memory used by font parsing & subsetting.
       add(font.locale, await stageSliced(font, table));
@@ -112,9 +122,11 @@ const stageFile = async (key: string, write: (target: string) => Promise<void>):
 
 const stageFontsource = async (font: FontsourceFont): Promise<FontFace[]> => {
   const packageDir = path.join(TOOL_DIR, "node_modules", "@fontsource", font.package);
-  const { version } = JSON.parse(await readFile(path.join(packageDir, "package.json"), "utf8")) as {
-    version: string;
-  };
+  const { version } = parseJson(
+    await readFile(path.join(packageDir, "package.json"), "utf8"),
+    `@fontsource/${font.package}/package.json`,
+    object<{ version: string }>({ version: string }),
+  );
   const keyPrefix = `${ASSET_PREFIX}/${font.package}-${version}`;
   const faces: FontFace[] = [];
 

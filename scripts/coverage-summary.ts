@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { number, object, parseJson, recordOf } from "#scripts/lib/check-json";
 import { toPosixPath } from "#scripts/lib/paths";
 
 interface Metric {
@@ -25,6 +26,16 @@ export interface FileCoverage {
 }
 
 export type CoverageSummary = Record<string, FileCoverage>;
+
+const checkMetric = object<Metric>({ covered: number, pct: number, total: number });
+const coverageSummary = recordOf(
+  object<FileCoverage>({
+    branches: checkMetric,
+    functions: checkMetric,
+    lines: checkMetric,
+    statements: checkMetric,
+  }),
+);
 
 /** The areas `vite.config.ts` measures, in the order the table lists them. */
 const AREAS = ["src/lib/engine/", "src/lib/stores/", "pipeline/src/"] as const;
@@ -97,8 +108,10 @@ export const formatCoverageSummary = (summary: CoverageSummary, root: string): s
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(import.meta.dirname, "..");
-  const summary = JSON.parse(
+  const summary = parseJson(
     readFileSync(resolve(root, "coverage/coverage-summary.json"), "utf8"),
-  ) as CoverageSummary;
+    "coverage-summary.json",
+    coverageSummary,
+  );
   process.stdout.write(formatCoverageSummary(summary, root));
 }

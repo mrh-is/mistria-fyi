@@ -8,6 +8,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { WORKER_OUTPUT } from "#scripts/lib/build-output";
+import { arrayOf, object, optional, parseJson, string } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
 import { toPosixPath } from "#scripts/lib/paths";
 
 const WORKER_DIR = path.join(import.meta.dirname, "..", WORKER_OUTPUT);
@@ -21,6 +23,18 @@ type RunWorkerFirst = boolean | string[];
 interface WorkerConfig {
   assets?: { notFoundHandling?: string; runWorkerFirst?: RunWorkerFirst };
 }
+
+const runWorkerFirst: Check<RunWorkerFirst> = (value, location) =>
+  typeof value === "boolean" ? value : arrayOf(string)(value, location);
+
+const workerConfig = object<WorkerConfig>({
+  assets: optional(
+    object<NonNullable<WorkerConfig["assets"]>>({
+      notFoundHandling: optional(string),
+      runWorkerFirst: optional(runWorkerFirst),
+    }),
+  ),
+});
 
 export interface RoutesReport {
   assetCount: number;
@@ -41,7 +55,7 @@ export const servedPath = (asset: string): string => {
 
 export const checkRoutes = async (workerDir = WORKER_DIR): Promise<RoutesReport> => {
   const raw = await readFile(path.join(workerDir, "worker.config.json"), "utf8");
-  const { assets: config } = JSON.parse(raw) as WorkerConfig;
+  const { assets: config } = parseJson(raw, "worker.config.json", workerConfig);
   const assets = await listStaticAssets(path.join(workerDir, "assets"));
   return {
     assetCount: assets.length,

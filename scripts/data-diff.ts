@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { arrayOf, parseJson, recordOf } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
+
 /**
  * Semantic diff of the generated tracker data (#95), run as `pnpm run data:diff [base-ref]`.
  *
@@ -15,7 +18,18 @@ import { pathToFileURL } from "node:url";
 
 export const TRACKER_DATA_PATH = "src/lib/data/tracker-data.json";
 
-type Json = { [key: string]: Json } | boolean | Json[] | null | number | string;
+export type Json = { [key: string]: Json } | boolean | Json[] | null | number | string;
+
+/** Checks that a value holds only what JSON can. */
+const json: Check<Json> = (value, path) => {
+  if (value === null || typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "string" || typeof value === "number") {
+    return value;
+  }
+  return Array.isArray(value) ? arrayOf(json)(value, path) : recordOf(json)(value, path);
+};
 
 export type Change =
   | { from: Json; kind: "changed"; path: string; to: Json }
@@ -70,10 +84,11 @@ const diffMaps = (path: string, from: Map<string, Json>, to: Map<string, Json>, 
   }
   for (const [key, value] of to) {
     const child = keyPath(path, key);
-    if (from.has(key)) {
-      diffValue(child, from.get(key) as Json, value, out);
-    } else {
+    const before = from.get(key);
+    if (before === undefined) {
       out.push({ kind: "added", path: child, value });
+    } else {
+      diffValue(child, before, value, out);
     }
   }
 };
@@ -151,9 +166,9 @@ const diffValue = (path: string, from: Json, to: Json, out: Change[]) => {
  * unique string `id`s compare by id and arrays of unique scalars compare as sets, each with one
  * order line for a reorder,, and other arrays compare by index.
  */
-export const diffJson = (from: unknown, to: unknown): Change[] => {
+export const diffJson = (from: Json, to: Json): Change[] => {
   const out: Change[] = [];
-  diffValue("", from as Json, to as Json, out);
+  diffValue("", from, to, out);
   return out;
 };
 
@@ -179,20 +194,24 @@ export const formatSummary = (changes: Change[]): string => {
 };
 
 /** The tracker data at `ref`, read through Git so the working tree stays untouched. */
-export const readAtRef = (root: string, ref: string): unknown => {
+export const readAtRef = (root: string, ref: string): Json => {
   const text = execFileSync("git", ["show", `${ref}:${TRACKER_DATA_PATH}`], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
     stdio: ["ignore", "pipe", "pipe"],
   });
-  return JSON.parse(text) as unknown;
+  return parseJson(text, TRACKER_DATA_PATH, json);
 };
 
 /** The report lines for the working copy's tracker data against `baseRef`. */
 export const runDataDiff = (root: string, baseRef: string): string[] => {
   const base = readAtRef(root, baseRef);
-  const working = JSON.parse(readFileSync(join(root, TRACKER_DATA_PATH), "utf8")) as unknown;
+  const working = parseJson(
+    readFileSync(join(root, TRACKER_DATA_PATH), "utf8"),
+    TRACKER_DATA_PATH,
+    json,
+  );
   const changes = diffJson(base, working);
   if (changes.length === 0) {
     return [`No tracker data changes from ${baseRef}.`];

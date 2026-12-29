@@ -6,6 +6,8 @@
 // has to run synchronously while the config loads. See #330.
 import { execFileSync } from "node:child_process";
 
+import { anything, nullable, number, object, parseJson } from "#scripts/lib/check-json";
+
 /** Served from the preview root; lives only in the local build output, never in `static/`. */
 export const OWNER_FILE = "playwright-owner.json";
 
@@ -82,6 +84,10 @@ else {
 }
 `;
 
+const probeResult = nullable(
+  object<{ body: unknown; status: number }>({ body: anything, status: number }),
+);
+
 /** Synchronously checks who, if anyone, is serving the preview URL. */
 export const probePreviewOwner = (baseUrl: string): PreviewProbe => {
   const output = execFileSync(
@@ -89,7 +95,7 @@ export const probePreviewOwner = (baseUrl: string): PreviewProbe => {
     ["--input-type=module", "--eval", probeSource, `${baseUrl}/${OWNER_FILE}`],
     { encoding: "utf8", timeout: 5000 },
   );
-  const result = JSON.parse(output) as { body: unknown; status: number } | null;
+  const result = parseJson(output, "preview probe", probeResult);
   if (result === null) {
     return { kind: "unreachable" };
   }

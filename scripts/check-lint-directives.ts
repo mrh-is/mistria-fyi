@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 import { parse } from "svelte/compiler";
 import ts from "typescript";
 
+import { hasErrorCode, number, object, string } from "#scripts/lib/check-json";
+
 /**
  * Every oxlint or ESLint disable directive states why, as `-- reason`, matching the Stylelint
  * setting. ESLint already reports unused directives; oxlint's equivalent flag can't run here
@@ -21,6 +23,8 @@ interface Comment {
   /** The comment's text without its delimiters. */
   text: string;
 }
+
+const commentNode = object<{ data: string; start: number }>({ data: string, start: number });
 
 const DIRECTIVE = /^(?:eslint|oxlint)-disable(?:-next-line|-line)?(?:\s|$)/u;
 const REASON = /\s--\s+\S/u;
@@ -65,11 +69,11 @@ const svelteComments = (text: string): Comment[] => {
     if (typeof value !== "object" || value === null) {
       return;
     }
-    if ("type" in value && value.type === "Comment" && "start" in value && "data" in value) {
-      const start = value.start as number;
+    if ("type" in value && value.type === "Comment") {
+      const { data, start } = commentNode(value, "comment");
       comments.push({
         line: text.slice(0, start).split("\n").length,
-        text: value.data as string,
+        text: data,
       });
     }
     for (const child of Object.values(value)) {
@@ -113,7 +117,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       text = readFileSync(file, "utf8");
     } catch (error) {
       // An unstaged delete or rename leaves the old path in the index; the replacement is untracked.
-      if (fromGit && (error as NodeJS.ErrnoException).code === "ENOENT") {
+      if (fromGit && hasErrorCode(error, "ENOENT")) {
         continue;
       }
       throw error;

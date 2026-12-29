@@ -2,14 +2,16 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 
+import { anything, object, optional, parseJson, string } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 export interface HookInput {
   cwd?: string;
   hook_event_name?: string;
-  session_id?: string;
-  /** Copilot’s Claude-compatible events include a timestamp, but no stable `tool_use_id`. */
-  timestamp?: string;
+  /** Nothing here reads `session_id`, `timestamp`, or `tool_use_id`, & their types vary by client. */
+  session_id?: unknown;
+  timestamp?: unknown;
   tool_input?:
     | {
         command?: unknown;
@@ -25,10 +27,38 @@ export interface HookInput {
       }
     | string;
   tool_name?: string;
-  tool_use_id?: string;
+  tool_use_id?: unknown;
 }
 
-export const readHookInput = (): HookInput => JSON.parse(readFileSync(0, "utf8")) as HookInput;
+type ToolInput = NonNullable<HookInput["tool_input"]>;
+
+const toolFields = object<Exclude<ToolInput, string>>({
+  command: anything,
+  content: anything,
+  edits: anything,
+  file_path: anything,
+  glob: anything,
+  new_string: anything,
+  notebook_path: anything,
+  old_string: anything,
+  path: anything,
+});
+
+const toolInput: Check<ToolInput> = (value, path) =>
+  typeof value === "string" ? value : toolFields(value, path);
+
+const hookInput = object<HookInput>({
+  cwd: optional(string),
+  hook_event_name: optional(string),
+  session_id: anything,
+  timestamp: anything,
+  tool_input: optional(toolInput),
+  tool_name: optional(string),
+  tool_use_id: anything,
+});
+
+export const readHookInput = (): HookInput =>
+  parseJson(readFileSync(0, "utf8"), "hook input", hookInput);
 
 /** Resolve existing symlinks, including the parent of a file that hasn't been created yet. */
 export const canonicalPath = (cwd: string, target: string): string => {
