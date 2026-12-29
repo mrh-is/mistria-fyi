@@ -238,6 +238,7 @@
         // Assertion helpers are named `expect*`, like `expectDecodeError`.
         "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*"] }],
         "vitest/consistent-test-it": ["error", { "fn": "it", "withinDescribe": "it" }], // The default outside `describe` is `test`; the repo uses `it`.
+        "vitest/prefer-lowercase-title": ["error", { "ignore": ["describe"] }], // A `describe` title can start with a type or component name.
         "vitest/valid-expect": ["error", { "maxArgs": 2 }], // The second argument is the failure message.
 
         // 1. Conflicts, as in the main list.
@@ -251,7 +252,6 @@
         "vitest/max-expects": "off",
         "vitest/no-conditional-in-test": "off",
         "vitest/prefer-import-in-mock": "off",
-        "vitest/prefer-lowercase-title": "off",
         "vitest/prefer-mock-return-shorthand": "off",
         "vitest/prefer-strict-boolean-matchers": "off",
         "vitest/prefer-strict-equal": "off",

@@ -667,7 +667,6 @@ The backlog's counts are from December 28, 2026:
 | `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                                       |
 | `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided                        |
 | `jsdoc/require-param-type`                      | 5        | Same                                                                                       |
-| `vitest/prefer-lowercase-title`                 | 8        | Same, for `it` titles only                                                                 |
 | `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                                       |
 | `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                                               |
 | `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees                  |
