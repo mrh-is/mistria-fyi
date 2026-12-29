@@ -31,11 +31,18 @@ const probe = async (run: Run, target: string, file: string): Promise<string | u
     : `Put ${target} but could not delete it; remove it by hand:\n${removed.output}`;
 };
 
-const probeBucket = async (run: Run, bucket: string): Promise<string | undefined> => {
+/** Probes the bucket & logs the outcome. Returns whether the token can write to it. */
+const probeBucket = async (run: Run, bucket: string): Promise<boolean> => {
   const dir = await mkdtemp(path.join(tmpdir(), "r2-check-"));
   try {
     const target = `${bucket}/tmp/r2-check-${randomUUID()}.txt`;
-    return await probe(run, target, path.join(dir, "probe.txt"));
+    const problem = await probe(run, target, path.join(dir, "probe.txt"));
+    if (problem === undefined) {
+      console.log(`The R2 upload token can write ${bucket}.`);
+    } else {
+      console.error(problem);
+    }
+    return problem === undefined;
   } finally {
     await rm(dir, { force: true, recursive: true });
   }
@@ -49,13 +56,7 @@ const checkR2Upload = async (run: Run = runWrangler): Promise<number> => {
     );
     return 1;
   }
-  const problem = await probeBucket(run, bucket);
-  if (problem !== undefined) {
-    console.error(problem);
-    return 1;
-  }
-  console.log(`The R2 upload token can write ${bucket}.`);
-  return 0;
+  return (await probeBucket(run, bucket)) ? 0 : 1;
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

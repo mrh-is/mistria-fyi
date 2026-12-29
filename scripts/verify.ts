@@ -121,12 +121,12 @@ const planOneStep = (args: string[], stepFlag: number): undefined | VerifyStep[]
     : [toStep(definition, args.slice(stepFlag + 1))];
 };
 
-const MATRIX_FLAGS: Partial<Record<string, readonly Matrix[]>> = {
-  "--": [],
-  "--all": ["assets", "browser"],
-  "--assets": ["assets"],
-  "--browser": ["browser"],
-};
+const MATRIX_FLAGS = new Map<string, readonly Matrix[]>([
+  ["--", []],
+  ["--all", ["assets", "browser"]],
+  ["--assets", ["assets"]],
+  ["--browser", ["browser"]],
+]);
 
 /** The ordered steps for the given arguments, or `undefined` for an unknown flag or step. */
 const planSteps = (args: string[]): undefined | VerifyStep[] => {
@@ -134,7 +134,7 @@ const planSteps = (args: string[]): undefined | VerifyStep[] => {
   if (stepFlag !== -1) {
     return planOneStep(args, stepFlag);
   }
-  const matrices = args.map((arg) => MATRIX_FLAGS[arg]);
+  const matrices = args.map((arg) => MATRIX_FLAGS.get(arg));
   if (matrices.includes(undefined)) {
     return undefined;
   }
@@ -189,7 +189,7 @@ const runStep = (step: VerifyStep): Promise<number> => {
   const child = spawn(command, args, { env, shell, stdio: "inherit" });
   const { promise, resolve } = Promise.withResolvers<number>();
   child.on("error", (error) => {
-    console.error(`Could not start ${command}: ${error.message}`);
+    console.error(`Could not start ${step.name}: ${error.message}`);
     resolve(1);
   });
   child.on("close", (code) => {
