@@ -1,4 +1,4 @@
-// ESLint covers only what oxlint can't: Svelte templates. oxlint (`.oxlintrc.json`) lints every
+// ESLint covers only what oxlint can't: Svelte templates. oxlint (`oxlint.config.ts`) lints every
 // script, including `.svelte` `<script>` blocks; ESLint runs eslint-plugin-svelte, the template-aware
 // `no-unused-vars` on `.svelte` & `.svelte.{js,ts}` files,
 // without type information. See docs/development-workflow.md#linting--formatting.

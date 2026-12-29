@@ -548,7 +548,7 @@ merging.
 | Tool       | Config                | Covers                                                                                    |
 | ---------- | --------------------- | ----------------------------------------------------------------------------------------- |
 | oxfmt      | `.oxfmtrc.json`       | Formatting, import-statement sorting, & Tailwind class sorting, in every file type        |
-| oxlint     | `.oxlintrc.json`      | Every script, including `.svelte` `<script>` blocks; type-aware rules through tsgolint    |
+| oxlint     | `oxlint.config.ts`    | Every script, including `.svelte` `<script>` blocks; type-aware rules through tsgolint    |
 | ESLint     | `eslint.config.js`    | `.svelte` & `.svelte.{js,ts}` only: eslint-plugin-svelte, template-aware unused variables |
 | Stylelint  | `stylelint.config.js` | Scoped CSS; see [styling](styling.md#lint-rules)                                          |
 | ShellCheck | `.shellcheckrc`       | Every tracked `*.sh`, through `pnpm run lint:shell`, which uses the system `shellcheck`   |
@@ -561,10 +561,9 @@ keys, types, unions, & named imports and exports. An oxlint upgrade that adds a 
 category fails lint until its findings are fixed or the rule is turned off with a reason. New
 `nursery` & `restriction` rules stay off, so check the release notes for ones worth naming.
 
-Keep each tool's defaults. An override stays only when the default conflicts with another rule,
-breaks a tool, or works against a stated project need, and its reason goes next to it. Don't list a
-rule that its category already enables, an option that matches the default, or an ignore pattern
-that `.gitignore` covers. See [oxlint rule decisions](#oxlint-rule-decisions).
+Every tool starts from its defaults; the [Oxlint rule policy](#oxlint-rule-policy) says when to
+depart from them. Don't list a rule that its category already enables, an option that matches the
+default, or an ignore pattern that `.gitignore` covers.
 
 #### Test rules
 
@@ -582,8 +581,8 @@ Wait with `expect(...).toBeVisible()`, `expect.poll`, or `settledBox`, never a s
 `getByRole`, `getByLabel`, and `getByTestId`. Where a role can't express the query (an anchor id, a
 decorative `data-*` hook), put the raw locator in a helper or add a one-line
 `oxlint-disable-next-line playwright/no-raw-locators -- reason`. `geometry.spec.ts`, `seo.spec.ts`,
-and `support/geometry.ts` are exempt in `.oxlintrc.json`: they measure layout on `data-*` hooks and
-read `<meta>` tags, which have no role or accessible name.
+and `support/geometry.ts` are exempt in `oxlint.config.ts`: they measure layout on `data-*` hooks
+and read `<meta>` tags, which have no role or accessible name.
 
 TypeScript's `noImplicitReturns` stands in for oxlint's `typescript/consistent-return`, which can't
 see that an exhaustive `switch` returns on every path.
@@ -618,14 +617,37 @@ The local ESLint rule `no-raw-internal-href` rejects literal internal routes lik
 and accepts `localizedHref(...)` or any other expression. It replaces
 `svelte/no-navigation-without-resolve`, which needs type information to recognize `localizedHref()`.
 
-#### Oxlint rule decisions
+#### Oxlint rule policy
 
-Every category except `nursery` & `restriction` is on, `style` included. Strict rules settle a
-question once, so nobody has to ask whether an array type is `T[]` or `Array<T>`.
+Code style should never be a question, for people or for agents. Strict rules settle each one once,
+such as whether an array type is `T[]` or `Array<T>`. #805 tracks the work to bring the config in
+line with this policy.
 
-`restriction` is off because Oxlint's source says not to enable it as a whole: its rules ban
-reasonable code, such as optional chaining, & can contradict each other. A `restriction` rule needs
-a strong case, and then `.oxlintrc.json` lists it by name. These eight are on:
+For rules:
+
+1. **On, with default options,** is the starting point for every rule in an enabled category. That
+   includes the size limits, such as 10 statements per function.
+2. **A rule may be off** only when another rule, a tool, or a platform such as SvelteKit makes it
+   impossible to follow. The comment names the other side. If only some files conflict, the rule is
+   off only there. For example, `import/no-nodejs-modules` is off for tools & tests, so it still
+   guards the app.
+3. **A preference is the last resort.** The maintainer decides each one after seeing real examples
+   of the fix. The goal is none.
+4. **`restriction` stays off as a category,** because Oxlint's source says not to enable it whole:
+   its rules ban reasonable code, such as optional chaining, & can contradict each other. The eight
+   rules in the table below are on by name.
+5. **`nursery` stays off as a category,** because its rules are unfinished. Four are on by name.
+
+For tools:
+
+6. **Pick Ox over ES.** When Oxlint or oxfmt can do a job that ESLint or an ESLint plugin does, use
+   the Ox tool. ESLint stays only for Svelte templates, until Oxlint can read them.
+7. **Use one setup.** Sub-projects use the root config & the root lint command.
+   `scripts/locale-fonts/` still has its own until #807.
+8. **Fewer lines win.** Before adding an option or an override, look for a code change that makes it
+   unnecessary.
+
+These `restriction` rules are on:
 
 | Rule                                | Why it's on                                                     |
 | ----------------------------------- | --------------------------------------------------------------- |
@@ -638,38 +660,10 @@ a strong case, and then `.oxlintrc.json` lists it by name. These eight are on:
 | `typescript/no-non-null-assertion`  | `!` hides a missing value until it fails at runtime             |
 | `unicorn/no-abusive-eslint-disable` | A disable comment has to name its rules                         |
 
-`.oxlintrc.json` sorts every rule from the enabled categories that's off for all files into one of
-three sections. The Vitest override repeats them for the test rules.
-
-1. **Conflicts:** another rule that's on or in the backlog, oxfmt, TypeScript, or SvelteKit requires
-   what the rule forbids. The comment names the other side. If that side goes away, turn the rule
-   on.
-2. **Backlog:** the rule is wanted, but today's code breaks it. Fix the findings, then delete the
-   line.
-3. **Preferences:** nothing forces the exception; we don't want the rule. Keep this section as close
-   to empty as possible. Before adding to it, look for an option or a scoped override that lets the
-   rule stay on.
-
-A rule that suits only some files stays on, with an override that turns it off where it doesn't fit.
-For example, `import/no-nodejs-modules` is off for tools & tests, so it still guards the app.
-
-The backlog's counts are from December 28, 2026:
-
-| Rule                                            | Findings | What it's waiting for                                                                      |
-| ----------------------------------------------- | -------- | ------------------------------------------------------------------------------------------ |
-| `typescript/strict-boolean-expressions`         | 405      | The pipeline follows the assertion rule (#797); many hits are `string \| undefined` checks |
-| `typescript/strict-void-return`                 | 125      | Callback-typing cleanup is scoped                                                          |
-| `typescript/consistent-return`                  | 48       | tsgolint treats exhaustive `switch` statements as returning                                |
-| `promise/avoid-new`                             | 54       | `Promise.withResolvers` is safe in every supported browser                                 |
-| `eslint/prefer-named-capture-group`             | 91       | TypeScript types `match.groups` precisely                                                  |
-| `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                                        |
-| `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                                       |
-| `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided                        |
-| `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                                               |
-| `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees                  |
-| `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                                       |
-| `vitest/require-mock-type-parameters`           | 361      | Mocks are typed in a dedicated pass                                                        |
-| `vitest/prefer-import-in-mock`                  | 67       | Partial module mocks are typed (its `import()` form type-checks factories)                 |
+`oxlint.config.ts` sorts every rule that's off for all files into three sections: conflicts, the
+backlog, & preferences. The Vitest override repeats them for the test rules. A backlog rule is
+wanted, but today's code breaks it; the sub-issues of #805 cover each one. Fix the findings, then
+delete the line.
 
 `typescript/no-unsafe-type-assertion` is on for app & relay code. Check a value with a type guard or
 a helper, such as `hasKey` in `src/lib/utils/record.ts`. Where TypeScript can't follow the proof,
