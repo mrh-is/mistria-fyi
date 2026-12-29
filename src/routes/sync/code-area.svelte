@@ -35,8 +35,8 @@
 
   // svelte-ignore state_referenced_locally
   let codeState = $state<CodeState>(revealed ? "shown" : "covered");
-  let failure = $state<null | ShareFailureCopy>(null);
-  let qr = $state<FollowQr | null>(null);
+  let failure = $state<ShareFailureCopy>();
+  let qr = $state<FollowQr>();
   let copied = $state(false);
 
   const sharedKey = $derived.by(() => {
@@ -47,7 +47,7 @@
 
   $effect(() => {
     if (link === undefined) {
-      qr = null;
+      qr = undefined;
       return;
     }
     let current = true;
@@ -80,7 +80,7 @@
 
   const makeCode = async (): Promise<boolean> => {
     codeState = "making";
-    failure = null;
+    failure = undefined;
     const result = await shareCode();
     if (result.kind === "shared") {
       onshared?.();

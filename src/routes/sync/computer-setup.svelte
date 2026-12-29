@@ -23,9 +23,9 @@
 
   // A device already in the computer lane resumes at the code.
   let step = $state<Step>(userState.syncLane?.kind === "computer" ? "share" : "find");
-  let save = $state.raw<null | ReadSave>(null);
-  let source = $state.raw<null | SaveSource>(null);
-  let retryHint = $state<null | string>(null);
+  let save = $state.raw<ReadSave>();
+  let source = $state.raw<SaveSource>();
+  let retryHint = $state<string>();
   let paused = $state(false);
   let farmTitle = $state<HTMLElement>();
   let shareTitle = $state<HTMLElement>();
@@ -56,7 +56,7 @@
   const handleRead = (read: ReadSave, from: SaveSource): void => {
     save = read;
     source = from;
-    retryHint = null;
+    retryHint = undefined;
     step = "farm";
     void focusStep(() => farmTitle);
   };
@@ -81,8 +81,8 @@
   };
 
   const rejectFarm = (): void => {
-    save = null;
-    source = null;
+    save = undefined;
+    source = undefined;
     retryHint = "No worries! Pick the newest file that ends in “autosave”.";
     step = "find";
   };

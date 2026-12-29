@@ -112,11 +112,11 @@ test.describe("browser accessibility preferences", () => {
             return [];
           }
           const target =
-            animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+            animation.effect instanceof KeyframeEffect ? animation.effect.target : undefined;
           return [
             {
               activeDuration: timing?.activeDuration,
-              target: target instanceof Element ? target.outerHTML.slice(0, 200) : null,
+              target: target instanceof Element ? target.outerHTML.slice(0, 200) : undefined,
             },
           ];
         }),

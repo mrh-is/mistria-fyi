@@ -8,11 +8,10 @@ interface ClosableScanner {
   stop: () => void;
 }
 
-/** Stops & destroys `scanner` if one is running; returns `null` to clear the caller's reference. */
-const closeScanner = (scanner: ClosableScanner | null): null => {
+/** Stops & destroys `scanner` if one is running. */
+const closeScanner = (scanner: ClosableScanner | undefined): void => {
   scanner?.stop();
   scanner?.destroy();
-  return null;
 };
 
 /** Low error correction keeps follow links at the smallest QR version. */
@@ -112,6 +111,7 @@ const startQrCamera = async (
   return {
     destroy() {
       canvas.clear();
+      // oxlint-disable-next-line unicorn/no-null -- the DOM's way to detach a stream
       video.srcObject = null;
     },
     stop() {

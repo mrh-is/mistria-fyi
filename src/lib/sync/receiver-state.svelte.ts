@@ -24,7 +24,7 @@ const NEEDS_A_LOOK: ReadonlySet<ReceiverStatus["kind"]> = new Set<ReceiverStatus
 
 let status = $state.raw<ReceiverStatus>({ kind: "idle" });
 /** The questions the player cancelled; they keep the dot, & any change asks again. */
-let dismissed = $state<null | string>(null);
+let dismissed = $state<string>();
 let now = $state(Date.now());
 let tellListener: ((tell: SyncTell) => void) | undefined;
 let heldTells: SyncTell[] = [];
@@ -55,8 +55,8 @@ const retry = (): void => {
   receiver.refresh();
 };
 
-const questionsKey = (next: ReceiverStatus): null | string =>
-  next.kind === "asking" ? next.questions.map(({ id }) => id).join("\n") : null;
+const questionsKey = (next: ReceiverStatus): string | undefined =>
+  next.kind === "asking" ? next.questions.map(({ id }) => id).join("\n") : undefined;
 
 const receiver = createReceiver({
   onstatus: (next) => {
@@ -100,7 +100,7 @@ export const syncReceiver = {
   refresh: retry,
   /** Brings a cancelled question back. */
   reopenQuestion(): void {
-    dismissed = null;
+    dismissed = undefined;
   },
   /** Starts the receiver & keeps it fresh as the page comes & goes. Returns what stops it. */
   start(ontell: (tell: SyncTell) => void): () => void {

@@ -78,13 +78,16 @@ describe(closeScanner, () => {
   it("stops and destroys an active scanner", () => {
     const scanner = { destroy: vi.fn<() => void>(), stop: vi.fn<() => void>() };
 
-    expect(closeScanner(scanner)).toBeNull();
+    closeScanner(scanner);
+
     expect(scanner.stop).toHaveBeenCalledTimes(1);
     expect(scanner.destroy).toHaveBeenCalledTimes(1);
   });
 
   it("accepts an already cleared scanner", () => {
-    expect(closeScanner(null)).toBeNull();
+    expect(() => {
+      closeScanner(undefined);
+    }).not.toThrow();
   });
 });
 

@@ -16,9 +16,9 @@
   import SyncCard from "./sync-card.svelte";
   import TransferCard from "./transfer-card.svelte";
 
-  let importSection = $state<HTMLElement | null>(null);
-  let transferSection = $state<HTMLElement | null>(null);
-  let backupSection = $state<HTMLElement | null>(null);
+  let importSection = $state<HTMLElement>();
+  let transferSection = $state<HTMLElement>();
+  let backupSection = $state<HTMLElement>();
   let backupOpen = $state(false);
   // `?section=` opens a tool once the page is in the browser (the effect below). The page is
   // prerendered, and a prerendered page can't read its query on the server.

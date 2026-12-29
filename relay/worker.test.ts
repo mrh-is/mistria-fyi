@@ -174,7 +174,7 @@ const startRuntime = (persist?: string): Miniflare => {
       verifications++;
       const token = form.get("response");
       if (token === "unavailable") {
-        return new Response(null, { status: 503 });
+        return new Response(undefined, { status: 503 });
       }
       if (token === "invalid-input-secret" || token === "missing-input-secret") {
         return Response.json({ "error-codes": [token], success: false });

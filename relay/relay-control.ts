@@ -71,7 +71,7 @@ export class RelayControl implements DurableObject {
       : json("not-found", HTTP_NOT_FOUND);
   }
 
-  private async pause(body: null | Record<string, unknown>, now: number): Promise<Response> {
+  private async pause(body: Record<string, unknown> | undefined, now: number): Promise<Response> {
     if (!body) {
       return json("bad-request", HTTP_BAD_REQUEST);
     }
@@ -134,7 +134,7 @@ export class RelayControl implements DurableObject {
 
   /** Adds a batch of `{ kind: count }` to today, accepting only allowlisted kinds. */
   private async countFailures(
-    batch: null | Record<string, unknown>,
+    batch: Record<string, unknown> | undefined,
     now: number,
   ): Promise<Response> {
     // The allowlist is checked again here, so nothing else can reach storage under this key.
@@ -143,7 +143,7 @@ export class RelayControl implements DurableObject {
       return json("bad-request", HTTP_BAD_REQUEST);
     }
     await this.saveFailures(await this.addToday(entries, now));
-    return new Response(null, { status: 204 });
+    return new Response(undefined, { status: 204 });
   }
 
   /** The kept days' counts with a batch added to today's. */

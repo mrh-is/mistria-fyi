@@ -161,7 +161,7 @@ try {
       }
     }
   }
-  process.stdout.write(`${JSON.stringify({ offlineFill, samples }, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify({ offlineFill, samples }, undefined, 2)}\n`);
 } finally {
   await browser.close();
 }

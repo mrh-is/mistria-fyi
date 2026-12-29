@@ -111,7 +111,7 @@ try {
       route,
     });
   }
-  process.stdout.write(`${JSON.stringify(comparison, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(comparison, undefined, 2)}\n`);
 } finally {
   await browser.close();
 }

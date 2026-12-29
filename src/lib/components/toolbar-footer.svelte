@@ -32,7 +32,7 @@
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
   import { seasonLabel, weatherLabel } from "#lib/utils/format.js";
 
-  type ActivePanel = "clock" | "feedback" | "settings" | "sync" | "visibility" | null;
+  type ActivePanel = "clock" | "feedback" | "settings" | "sync" | "visibility" | undefined;
 
   // The root layout resolves `metadata` (including the error-page fallback) and passes it down, so
   // this never reads `page.data.metadata`, which is absent when no `+page.ts` load ran.
@@ -41,7 +41,7 @@
   const feedbackContext = getFeedbackContext();
   // Route matching below is keyed by the unprefixed route, not the locale-prefixed browser URL.
   let pathname = $derived(stripLocale(page.url.pathname));
-  let toolbar = $derived(metadata.toolbar === "hidden" ? null : metadata.toolbar);
+  let toolbar = $derived(metadata.toolbar === "hidden" ? undefined : metadata.toolbar);
   let toolbarAccent = $derived(metadata.accent);
 
   let syncing = $derived(userState.syncLane !== undefined);
@@ -73,14 +73,15 @@
       : /* @wc-include */ "up to date";
   });
 
-  let activePanel = $state<ActivePanel>(null);
-  let panelElement = $state<HTMLElement | null>(null);
-  let panelOpener: HTMLElement | null = null;
+  let activePanel = $state<ActivePanel>();
+  let panelElement = $state<HTMLElement>();
+  let panelOpener: HTMLElement | undefined;
 
   $effect(() => {
     if (feedbackContext.errorReportRequest) {
       untrack(() => {
-        panelOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        panelOpener =
+          document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
         activePanel = "feedback";
       });
     }
@@ -93,12 +94,13 @@
     };
   });
 
-  const togglePanel = (panel: Exclude<ActivePanel, null>): void => {
+  const togglePanel = (panel: Exclude<ActivePanel, undefined>): void => {
     if (activePanel === panel) {
       closePanel();
       return;
     }
-    panelOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panelOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     activePanel = panel;
     if (panel === "clock") {
       trackingReminders.clearClockHint();
@@ -118,15 +120,15 @@
   };
 
   const closePanel = (restoreFocus = true): void => {
-    if (activePanel === null) {
+    if (activePanel === undefined) {
       return;
     }
-    activePanel = null;
+    activePanel = undefined;
     const focusTarget = panelOpener;
-    panelOpener = null;
+    panelOpener = undefined;
     if (restoreFocus) {
       void afterTick(() => {
-        if (activePanel === null && !toolbarState.searchOpen && focusTarget?.isConnected) {
+        if (activePanel === undefined && !toolbarState.searchOpen && focusTarget?.isConnected) {
           focusTarget.focus();
         }
       });
@@ -182,10 +184,10 @@
     feedbackContext.reset();
   });
 
-  const isOverlayActive = (): boolean => activePanel !== null || feedbackContext.isPicking;
+  const isOverlayActive = (): boolean => activePanel !== undefined || feedbackContext.isPicking;
 
-  let searchInput = $state<HTMLInputElement | null>(null);
-  let searchOpener: HTMLElement | null = null;
+  let searchInput = $state<HTMLInputElement>();
+  let searchOpener: HTMLElement | undefined;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(debounceTimer));
 
@@ -193,7 +195,7 @@
     clearTimeout(debounceTimer);
     toolbarState.closeSearch();
     const focusTarget = searchOpener;
-    searchOpener = null;
+    searchOpener = undefined;
     void afterTick(() => {
       const restoredTarget = focusTarget?.isConnected
         ? focusTarget
@@ -215,7 +217,8 @@
 
   const openSearch = (): void => {
     closePanel();
-    searchOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    searchOpener =
+      document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     toolbarState.openSearch();
     flushSync();
     searchInput?.focus();
@@ -249,7 +252,7 @@
         open={activePanel === "feedback"}
         onClose={closePanel}
         pickerEnabled
-        restoreFocus={activePanel === null && !toolbarState.searchOpen}
+        restoreFocus={activePanel === undefined && !toolbarState.searchOpen}
       />
     {/key}
   {/key}

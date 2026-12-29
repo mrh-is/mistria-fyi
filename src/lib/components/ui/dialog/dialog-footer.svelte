@@ -7,7 +7,7 @@
   let {
     children,
     class: className,
-    ref = $bindable(null),
+    ref = $bindable(),
     ...restProps
   }: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 </script>

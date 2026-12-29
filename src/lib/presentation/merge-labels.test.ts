@@ -71,8 +71,8 @@ describe(totalMergeCounts, () => {
 });
 
 describe(formatMergeCount, () => {
-  it("returns null for zero count", () => {
-    expect(formatMergeCount("almanac", 0, "en")).toBeNull();
+  it("returns undefined for zero count", () => {
+    expect(formatMergeCount("almanac", 0, "en")).toBeUndefined();
   });
 
   it("formats a plain count field", () => {

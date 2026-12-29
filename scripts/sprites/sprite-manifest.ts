@@ -72,6 +72,7 @@ const buildSpriteManifest = async (
 /** The sprite's `<width>x<height>`, or null when it has no file. */
 const spriteSize = async (path: string): Promise<null | string> => {
   if (!existsSync(path)) {
+    // oxlint-disable-next-line unicorn/no-null -- the manifest is JSON, which would drop `undefined`
     return null;
   }
   const { height, width } = await sharp(readFileSync(path)).metadata();
@@ -90,7 +91,7 @@ const main = async (): Promise<void> => {
     spritesDir,
     spriteKeys(trackerData, everythingSpriteKeys()),
   );
-  writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, undefined, 2)}\n`);
   const missing = Object.values(manifest).filter((size) => size === null).length;
   console.log(
     `Wrote ${String(Object.keys(manifest).length)} entries (${String(missing)} without a sprite) to ${MANIFEST_PATH}`,

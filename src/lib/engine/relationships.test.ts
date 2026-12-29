@@ -18,14 +18,14 @@ const rels = (
 // ─── getSpouseId ────────────────────────────────────────────────
 
 describe(getSpouseId, () => {
-  it("returns null when no Villager is married", () => {
-    expect(getSpouseId({})).toBeNull();
+  it("returns undefined when no Villager is married", () => {
+    expect(getSpouseId({})).toBeUndefined();
   });
 
-  it("returns null when all relationships are non-married", () => {
+  it("returns undefined when all relationships are non-married", () => {
     expect(
       getSpouseId(rels({ adeline: "romantic", balor: "platonic", celine: "proposed" })),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
   it("returns the married Villager ID", () => {
@@ -87,7 +87,7 @@ describe(applyEngagementCascade, () => {
   it("prefers the spouse over a stale engagement", () => {
     expect(getPartnerId(rels({ adeline: "married", balor: "proposed" }))).toBe("adeline");
     expect(getPartnerId(rels({ balor: "proposed" }))).toBe("balor");
-    expect(getPartnerId(rels({ balor: "romantic" }))).toBeNull();
+    expect(getPartnerId(rels({ balor: "romantic" }))).toBeUndefined();
   });
 });
 
@@ -119,7 +119,7 @@ describe(relationshipPresentation, () => {
         breakUpsDisabled: true,
         childChoice: "undeclared",
         level: 10,
-        partnerVillager: null,
+        partnerVillager: undefined,
         relationship: "romantic",
         villagerId,
       }),
@@ -211,7 +211,7 @@ describe(relationshipPresentation, () => {
         breakUpsDisabled: false,
         childChoice,
         level,
-        partnerVillager: relationship === "married" ? villagerId : null,
+        partnerVillager: relationship === "married" ? villagerId : undefined,
         relationship,
         villagerId,
       });
@@ -226,7 +226,7 @@ describe(relationshipPresentation, () => {
       breakUpsDisabled: false,
       childChoice: "undeclared",
       level: 10,
-      partnerVillager: null,
+      partnerVillager: undefined,
       relationship: "romantic",
       villagerId,
     });

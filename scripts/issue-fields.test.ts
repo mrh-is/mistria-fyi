@@ -59,8 +59,8 @@ describe(resolveUpdates, () => {
 
   it("clears a type or field with a dash", () => {
     expect(resolveUpdates(["type=-", "agent=-"], catalog)).toStrictEqual([
-      { kind: "type", typeId: null },
-      { fieldId: "F_AGENT", kind: "field", optionId: null },
+      { kind: "type", typeId: undefined },
+      { fieldId: "F_AGENT", kind: "field", optionId: undefined },
     ]);
   });
 

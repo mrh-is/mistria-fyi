@@ -212,7 +212,7 @@ export class Mailbox implements DurableObject {
 
   /** Refuses a create whose Turnstile token is missing, malformed, or rejected. */
   private async checkTurnstile(
-    body: null | Record<string, unknown>,
+    body: Record<string, unknown> | undefined,
   ): Promise<Response | undefined> {
     const token = body?.turnstile;
     if (
@@ -334,7 +334,7 @@ export class Mailbox implements DurableObject {
       [SYNC_VERSION_HEADER]: String(FOLLOW_PROTOCOL_VERSION),
     };
     return request.headers.get("If-None-Match") === headers.ETag
-      ? new Response(null, { headers, status: 304 })
+      ? new Response(undefined, { headers, status: 304 })
       : new Response(bytes, { headers });
   }
 
@@ -352,7 +352,7 @@ export class Mailbox implements DurableObject {
     server.serializeAttachment({ openedAt: now } satisfies SocketAttachment);
     await this.alarmBy(now + SOCKET_LIFETIME);
     server.send(greeting());
-    return new Response(null, { status: 101, webSocket: client });
+    return new Response(undefined, { status: 101, webSocket: client });
   }
 
   /** Moves the alarm up to `deadline`, unless it's already due sooner. */

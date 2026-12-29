@@ -175,7 +175,7 @@ class TimingReporter implements Reporter {
       console.warn(hasText(process.env.CI) ? `::warning::${escaped}` : warning);
     }
     mkdirSync(artifactDirectory, { recursive: true });
-    writeFileSync(this.output, JSON.stringify({ files }, null, 2));
+    writeFileSync(this.output, JSON.stringify({ files }, undefined, 2));
   }
 }
 
@@ -204,7 +204,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     console.error("Missing or invalid Vitest timing report", error);
     succeeded = false;
   }
-  writeFileSync(reportPath, JSON.stringify({ coverage, cpus, elapsedMs, files }, null, 2));
+  writeFileSync(reportPath, JSON.stringify({ coverage, cpus, elapsedMs, files }, undefined, 2));
   const results = timingResults(files, parseTouchedFiles(process.env.VITEST_TOUCHED_TEST_FILES));
   const summary = timingSummary(files, elapsedMs, results);
   writeFileSync(resolve(artifactDirectory, "summary.md"), summary);
