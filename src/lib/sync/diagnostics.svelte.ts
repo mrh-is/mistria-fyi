@@ -16,7 +16,9 @@ import { HEX_RADIX } from "#lib/utils/units.js";
 
 import { createDiagnosticRedaction } from "./diagnostic-redaction.js";
 import type { PrivateValues } from "./diagnostic-redaction.js";
-import { FOLLOW_PROTOCOL_VERSION, isFollowKey, mailboxIdFor } from "./follow.js";
+import { FOLLOW_PROTOCOL_VERSION } from "./follow.js";
+import { isFollowKey } from "./follow/codes.js";
+import { mailboxIdFor } from "./follow/keys.js";
 import type { SyncApplyOutcome } from "./lane-state.js";
 import type { ReadSave } from "./read-save.js";
 

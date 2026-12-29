@@ -4,7 +4,8 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ReadSave } from "#lib/sync/read-save.js";
-import type { retryPendingRetires, switchCode } from "#lib/sync/sharing.js";
+import type { switchCode } from "#lib/sync/sharing.js";
+import type { retryPendingRetires } from "#lib/sync/sharing/retires.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 

@@ -9,59 +9,56 @@
  * Every read, apply, & upload attempt takes its turn on one queue, under an update hold, so a waiting
  * app update reloads the page right after an upload lands & never during one.
  */
-import { minValue, number, object, optional, pipe, safeInteger, safeParse, string } from "valibot";
-import type { InferOutput } from "valibot";
 
 import { pruneSavArchive } from "#lib/engine/parse-sav.js";
-import type { SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
 import { progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
-import type { UpdateHolds } from "#lib/pwa/update-holds.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { createDeferred } from "#lib/utils/deferred.js";
-import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
 import { MS_PER_SECOND } from "#lib/utils/units.js";
 
-import { syncDiagnostics } from "./diagnostics.svelte.js";
-import {
-  FOLLOW_PROTOCOL_VERSION,
-  deriveFollowKeys,
-  encodeSavePayload,
-  isFollowKey,
-  mailboxIdFor,
-  sealEnvelope,
-  toBase64url,
-} from "./follow.js";
+import { FIRST_RETRY_MS, IDLE_COURIER, MAX_RETRY_MS } from "./courier/contract.js";
 import type {
-  MailboxId,
-  RelayClient,
-  RelayFailure,
-  SavePayloadHeader,
-  SealedEnvelope,
-  ShareResult,
-} from "./follow.js";
+  Courier,
+  CourierOptions,
+  CourierStatus,
+  SaveObserver,
+  SaveObserverConstructor,
+  SaveRead,
+  UploadLogOutcome,
+} from "./courier/contract.js";
+import { mirrorCode, readLedger, sharedCode, writeLedger } from "./courier/ledger.js";
+import { syncDiagnostics } from "./diagnostics.svelte.js";
+import { FOLLOW_PROTOCOL_VERSION } from "./follow.js";
+import type { ShareResult } from "./follow.js";
+import { isFollowKey } from "./follow/codes.js";
+import { toBase64url } from "./follow/encoding.js";
+import { sealEnvelope } from "./follow/envelope.js";
+import type { MailboxId } from "./follow/keys.js";
+import { deriveFollowKeys, mailboxIdFor } from "./follow/keys.js";
+import type { SavePayloadHeader } from "./follow/payload.js";
+import { encodeSavePayload } from "./follow/payload.js";
+import type { RelayClient, RelayFailure, SealedEnvelope } from "./follow/relay-client.js";
 import { readSaveFile } from "./read-save.js";
-import type { LocalSaveResult } from "./receiver.js";
+import type { LocalSaveResult } from "./receiver/contract.js";
 import { fileOf, indexedDbHandleStore } from "./save-source.js";
-import type { SaveFileHandle, SaveHandleStore, SaveSource } from "./save-source.js";
-import { makeNewCode, relayClient } from "./sharing.js";
+import type { SaveFileHandle, SaveSource } from "./save-source.js";
+import { makeNewCode } from "./sharing.js";
+import { relayClient } from "./sharing/relay.js";
 
 /** Held for as long as a window is the profile's courier. */
 const COURIER_LOCK = "mistria-fyi:sync-courier";
 
-/** The upload ledger stays separate from progress, so resets never restart its counter. */
-const SYNC_UPLOADS_STORAGE_KEY = "mistria-fyi:sync-uploads";
-
 /** How often the courier checks a watched file, in case its observer missed something. */
 const BACKSTOP_POLL_MS = 60_000;
+
 /** How long a burst of observer records has to settle into one read. */
 const COALESCE_MS = 500;
+
 /** How many polls in a row must find no file before the player hears about it. */
 const MOVED_AFTER_FAILED_POLLS = 2;
+
 /** The longest any one step may hold up the queue, & an update's reload with it. */
 const TASK_TIMEOUT_MS = 60_000;
-const FIRST_RETRY_MS = 5000;
-const MAX_RETRY_MS = 300_000;
 
 /** How long to wait on a paused relay: until it lifts, within the usual shortest & longest gaps. */
 const pausedWait = (until: number | undefined, firstRetryMs: number): number => {
@@ -72,140 +69,12 @@ const pausedWait = (until: number | undefined, firstRetryMs: number): number => 
   return Math.max(firstRetryMs, left);
 };
 
-/** What the sync log records about an upload: the relay's answer, & nothing it was sent. */
-type UploadLogOutcome = Extract<
-  SyncLogEvent["outcome"],
-  | "code-renewed"
-  | "upload-paused"
-  | "upload-rate-limited"
-  | "upload-refused"
-  | "upload-too-large"
-  | "upload-unreachable"
-  | "upload-update-needed"
-  | "uploaded"
->;
-
 /** The results a retry can hit over & over while the relay is away, which are logged once a run. */
 const WAITS: ReadonlySet<UploadLogOutcome> = new Set<UploadLogOutcome>([
   "upload-paused",
   "upload-rate-limited",
   "upload-unreachable",
 ]);
-
-/** What needs the player. Only one thing at a time does. */
-type CourierTrouble = "moved" | "other-window" | "reallow" | "unreadable";
-
-interface CourierStatus {
-  /** Sharing's old code had expired, so the courier made a new one (`sync_link_expired`). */
-  codeRenewed: boolean;
-  /** The save file it last read. */
-  fileName: string | undefined;
-  /**
-   * `watched` is a held handle; `file` only lasts this visit; `none` waits for a save file; & `unknown`
-   * hasn't looked yet, or another window has it.
-   */
-  source: "file" | "none" | "unknown" | "watched";
-  trouble: CourierTrouble | undefined;
-  /** `refused` & `update` are answers no retry can change, unlike `paused` & `unreachable`. */
-  upload: "idle" | "paused" | "refused" | "unreachable" | "update";
-}
-
-const IDLE_COURIER: CourierStatus = {
-  codeRenewed: false,
-  fileName: undefined,
-  source: "unknown",
-  trouble: undefined,
-  upload: "idle",
-};
-
-/** The parts of `FileSystemObserver`, which TypeScript's DOM library doesn't have yet, that it uses. */
-interface SaveObserver {
-  disconnect: () => void;
-  observe: (handle: SaveFileHandle) => Promise<void>;
-}
-
-type SaveObserverConstructor = new (
-  callback: (records: readonly { type: string }[]) => void,
-) => SaveObserver;
-
-interface CourierOptions {
-  /** Applies a save to this device's own tracker. It must not throw. */
-  applyLocal: (file: File) => Promise<LocalSaveResult>;
-  coalesceMs?: number;
-  firstRetryMs?: number;
-  handles?: SaveHandleStore;
-  holds?: Pick<UpdateHolds, "hold">;
-  locks?: () => LockManager | undefined;
-  /** Records an upload's result in the sync log. */
-  log?: (outcome: UploadLogOutcome) => void;
-  observer?: () => SaveObserverConstructor | undefined;
-  onstatus?: (status: CourierStatus) => void;
-  pollMs?: number;
-  relay?: () => RelayClient;
-  /** Makes a new code once the old one turns out to be retired. */
-  renewCode?: () => Promise<ShareResult>;
-  taskTimeoutMs?: number;
-}
-
-interface Courier {
-  /** Reads the current save now, for showing a code: uploads it if it changed or the mailbox is empty. */
-  check: () => Promise<void>;
-  /** Asks the browser for read access again. Must run inside the player's click. */
-  reallow: () => Promise<void>;
-  /** Tries whatever's waiting again now, unless only the player can decide to, for coming back. */
-  resume: () => void;
-  /** Tries whatever's waiting again now, for “Try again”. */
-  retry: () => void;
-  /** Starts acting on the lane, which {@link Courier.update} keeps it told about. */
-  start: () => void;
-  readonly status: CourierStatus;
-  /** Lets go of the lock, the observer, & every timer. */
-  stop: () => void;
-  /**
-   * Takes a dropped, pasted, or chosen save file as the one to follow, leading from this window even
-   * if another one was. Resolves once it's been read, applied, & uploaded (or queued to retry).
-   */
-  take: (source: SaveSource) => Promise<void>;
-  /** Tells the courier the lane, its code, or the receipt may have changed. */
-  update: () => void;
-}
-
-const StoredCodeSchema = object({ key: string(), token: string() });
-const UploadLedgerSchema = object({
-  /**
-   * The shared code, copied from the lane. A store that loads quarantined or from a newer build can't
-   * show its lane, & this is what keeps uploads going until it's sorted out.
-   */
-  code: optional(StoredCodeSchema),
-  /** The highest counter ever reserved, in any mailbox. */
-  counter: pipe(number(), safeInteger(), minValue(0)),
-  hash: optional(string()),
-  mailboxId: optional(string()),
-});
-type UploadLedger = InferOutput<typeof UploadLedgerSchema>;
-
-const readLedger = (): UploadLedger => {
-  const stored = tryGetItem(SYNC_UPLOADS_STORAGE_KEY);
-  if (!stored.ok || stored.value === null) {
-    return { counter: 0 };
-  }
-  try {
-    const parsed = safeParse(UploadLedgerSchema, JSON.parse(stored.value));
-    return parsed.success ? parsed.output : { counter: 0 };
-  } catch {
-    return { counter: 0 };
-  }
-};
-
-const writeLedger = (ledger: UploadLedger): void => {
-  trySetItem(SYNC_UPLOADS_STORAGE_KEY, JSON.stringify(ledger));
-};
-
-/** A save file's bytes, pinned, so what's applied & what's uploaded can't differ. */
-interface SaveRead {
-  file: File;
-  hash: string;
-}
 
 /** A save on its way to the relay. A retry resends these exact bytes under the same counter. */
 interface PendingUpload {
@@ -231,29 +100,6 @@ const defaultLocks = (): LockManager | undefined => {
 const defaultObserver = (): SaveObserverConstructor | undefined =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript doesn't declare this new API; a browser without it returns undefined
   (globalThis as { FileSystemObserver?: SaveObserverConstructor }).FileSystemObserver;
-
-const sharedCode = (): DeepReadonly<{ key: string; token: string }> | undefined => {
-  const lane = progressSyncing.syncLane;
-  if (lane?.kind === "computer") {
-    return lane.code;
-  }
-  return progressSyncing.syncBlocked ? readLedger().code : undefined;
-};
-
-/** Keeps the ledger's copy of the code in step with the lane, while the lane can be read. */
-const mirrorCode = (): void => {
-  const lane = progressSyncing.syncLane;
-  if (lane?.kind !== "computer" && progressSyncing.syncBlocked) {
-    return;
-  }
-  const code = lane?.kind === "computer" ? lane.code : undefined;
-  const ledger = readLedger();
-  if (code?.key === ledger.code?.key && code?.token === ledger.code?.token) {
-    return;
-  }
-  const { code: _old, ...rest } = ledger;
-  writeLedger(code ? { ...rest, code: { key: code.key, token: code.token } } : rest);
-};
 
 /** `work`'s result, or `fallback` if it hasn't settled in time. Rejections pass through. */
 const within = async <Value>(work: Promise<Value>, fallback: Value, ms: number): Promise<Value> => {
@@ -1194,13 +1040,4 @@ const createCourier = ({
   };
 };
 
-export { BACKSTOP_POLL_MS, COURIER_LOCK, createCourier, IDLE_COURIER };
-export type {
-  Courier,
-  CourierOptions,
-  CourierStatus,
-  CourierTrouble,
-  SaveObserver,
-  SaveObserverConstructor,
-  UploadLogOutcome,
-};
+export { BACKSTOP_POLL_MS, COURIER_LOCK, createCourier };

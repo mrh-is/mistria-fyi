@@ -8,7 +8,7 @@ import { progressSyncing } from "#lib/progress/index.js";
 
 import type { SyncApplyQuestion } from "./lane-state.js";
 import { createReceiver } from "./receiver.js";
-import type { ReceiverStatus, SyncTell } from "./receiver.js";
+import type { ReceiverStatus, SyncTell } from "./receiver/contract.js";
 
 /** The statuses that need the player, which get the dot & a note. */
 const NEEDS_A_LOOK: ReadonlySet<ReceiverStatus["kind"]> = new Set<ReceiverStatus["kind"]>([

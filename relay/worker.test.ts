@@ -6,17 +6,12 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { Miniflare } from "miniflare";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  FOLLOW_PROTOCOL_VERSION,
-  createRelayClient,
-  deriveFollowKeys,
-  encodeSavePayload,
-  generateFollowKey,
-  generateWriteToken,
-  openFollowKey,
-  sealEnvelope,
-  shareNewCode,
-} from "#lib/sync/follow.js";
+import { FOLLOW_PROTOCOL_VERSION, openFollowKey, shareNewCode } from "#lib/sync/follow.js";
+import { generateFollowKey, generateWriteToken } from "#lib/sync/follow/codes.js";
+import { sealEnvelope } from "#lib/sync/follow/envelope.js";
+import { deriveFollowKeys } from "#lib/sync/follow/keys.js";
+import { encodeSavePayload } from "#lib/sync/follow/payload.js";
+import { createRelayClient } from "#lib/sync/follow/relay-client.js";
 import { hasText } from "#lib/utils/has-text.js";
 
 import {

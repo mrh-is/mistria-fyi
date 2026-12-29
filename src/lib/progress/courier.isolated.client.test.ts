@@ -5,28 +5,21 @@ import { safeParse } from "valibot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UpdateHolds } from "#lib/pwa/update-holds.js";
+import type { createCourier as CreateCourier } from "#lib/sync/courier.js";
 import type {
   Courier,
   CourierOptions,
   CourierStatus,
-  createCourier as CreateCourier,
   SaveObserver,
-} from "#lib/sync/courier.js";
+} from "#lib/sync/courier/contract.js";
 import type { syncDiagnostics as SyncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
-import {
-  decodeSavePayload,
-  deriveFollowKeys,
-  mailboxIdFor,
-  openEnvelope,
-} from "#lib/sync/follow.js";
-import type {
-  FollowKey,
-  RelayClient,
-  SealedEnvelope,
-  ShareResult,
-  UploadResult,
-} from "#lib/sync/follow.js";
-import type { LocalSaveResult } from "#lib/sync/receiver.js";
+import type { ShareResult } from "#lib/sync/follow.js";
+import type { FollowKey } from "#lib/sync/follow/codes.js";
+import { openEnvelope } from "#lib/sync/follow/envelope.js";
+import { deriveFollowKeys, mailboxIdFor } from "#lib/sync/follow/keys.js";
+import { decodeSavePayload } from "#lib/sync/follow/payload.js";
+import type { RelayClient, SealedEnvelope, UploadResult } from "#lib/sync/follow/relay-client.js";
+import type { LocalSaveResult } from "#lib/sync/receiver/contract.js";
 import type { SaveFileHandle, SaveHandleStore } from "#lib/sync/save-source.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { readStored } from "#lib/test-utils/read-stored.js";

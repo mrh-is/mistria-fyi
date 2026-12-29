@@ -7,14 +7,18 @@ import { readProgressBlob } from "#lib/stores/progress-storage.js";
 import { serializeStoredProgress } from "#lib/stores/progress-storage/serialize.js";
 import { QUARANTINE_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
-import {
-  deriveFollowKeys,
-  encodeSavePayload,
-  mailboxIdFor,
-  sealEnvelope,
-} from "#lib/sync/follow.js";
-import type { FollowKey, MailboxSubscriber, ReadResult } from "#lib/sync/follow.js";
-import type { Receiver, ReceiverOptions, ReceiverStatus, SyncTell } from "#lib/sync/receiver.js";
+import type { FollowKey } from "#lib/sync/follow/codes.js";
+import { sealEnvelope } from "#lib/sync/follow/envelope.js";
+import { deriveFollowKeys, mailboxIdFor } from "#lib/sync/follow/keys.js";
+import type { MailboxSubscriber } from "#lib/sync/follow/mailbox-socket.js";
+import { encodeSavePayload } from "#lib/sync/follow/payload.js";
+import type { ReadResult } from "#lib/sync/follow/relay-client.js";
+import type {
+  Receiver,
+  ReceiverOptions,
+  ReceiverStatus,
+  SyncTell,
+} from "#lib/sync/receiver/contract.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { readStored } from "#lib/test-utils/read-stored.js";
 import { buildSavBytes } from "#lib/test-utils/sav.js";

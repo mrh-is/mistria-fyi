@@ -5,7 +5,7 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
-  import type { SyncTell } from "#lib/sync/receiver.js";
+  import type { SyncTell } from "#lib/sync/receiver/contract.js";
 
   import SyncQuestionDialog from "./sync-question-dialog.svelte";
 
