@@ -10,36 +10,37 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { QuestVisibility } from "#lib/types/visibility.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 /** Each omitted fact, & each key a lookup doesn't answer, evaluates as "unknown". */
 interface AvailabilityContext {
-  acquiredItems?: Lookup<ItemId, boolean>;
-  hasUpperFloor?: boolean;
-  heartLevels?: Lookup<VillagerId, number>;
-  isDating?: boolean;
-  mineFloor?: number;
-  questStates?: Lookup<QuestId, QuestVisibility>;
+  readonly acquiredItems?: Lookup<ItemId, boolean>;
+  readonly hasUpperFloor?: boolean;
+  readonly heartLevels?: Lookup<VillagerId, number>;
+  readonly isDating?: boolean;
+  readonly mineFloor?: number;
+  readonly questStates?: Lookup<QuestId, QuestVisibility>;
   /** The latest season the player has reached. */
-  reachedSeason?: Season;
-  renown?: number;
-  season?: Season;
-  skillLevels?: Lookup<SkillId, number>;
-  time?: number;
-  unlockedPerks?: ReadonlySet<PerkId>;
-  weather?: Weather;
+  readonly reachedSeason?: Season;
+  readonly renown?: number;
+  readonly season?: Season;
+  readonly skillLevels?: Lookup<SkillId, number>;
+  readonly time?: number;
+  readonly unlockedPerks?: ReadonlySet<PerkId>;
+  readonly weather?: Weather;
 }
 
 type AvailabilityValue = "unknown" | boolean;
 
 interface DisplayBadges {
-  seasons?: Season[];
-  timeRange?: [number, number];
-  weathers?: Weather[];
+  readonly seasons?: readonly Season[];
+  readonly timeRange?: readonly [number, number];
+  readonly weathers?: readonly Weather[];
 }
 
 type ConditionByType = {
-  [Type in AvailabilityCondition["type"]]: Extract<AvailabilityCondition, { type: Type }>;
+  readonly [Type in AvailabilityCondition["type"]]: Extract<AvailabilityCondition, { type: Type }>;
 };
 
 const evaluateCondition = <Type extends keyof ConditionByType>(
@@ -106,8 +107,8 @@ const conditionEvaluators: {
     context.weather === undefined ? "unknown" : condition.weathers.includes(context.weather),
 };
 
-const extractDisplayBadges = (condition: AvailabilityCondition): DisplayBadges => {
-  const badges: DisplayBadges = {};
+const extractDisplayBadges = (condition: AvailabilityCondition): Mutable<DisplayBadges> => {
+  const badges: Mutable<DisplayBadges> = {};
   collectBadges(condition, badges);
   return badges;
 };
@@ -155,7 +156,7 @@ const simplifyNegation = (condition: ConditionByType["not"]): AvailabilityCondit
   return simplified.type === "not" ? simplified.condition : { condition: simplified, type: "not" };
 };
 
-const collectBadges = (condition: AvailabilityCondition, badges: DisplayBadges): void => {
+const collectBadges = (condition: AvailabilityCondition, badges: Mutable<DisplayBadges>): void => {
   if (condition.type === "all" || condition.type === "any") {
     for (const child of condition.conditions) {
       collectBadges(child, badges);
@@ -167,7 +168,10 @@ const collectBadges = (condition: AvailabilityCondition, badges: DisplayBadges):
   }
 };
 
-const collectLeafBadge = (condition: AvailabilityCondition, badges: DisplayBadges): void => {
+const collectLeafBadge = (
+  condition: AvailabilityCondition,
+  badges: Mutable<DisplayBadges>,
+): void => {
   if (condition.type === "season") {
     badges.seasons ??= condition.seasons;
   } else if (condition.type === "time") {
@@ -178,7 +182,7 @@ const collectLeafBadge = (condition: AvailabilityCondition, badges: DisplayBadge
 };
 
 const evaluateAll = (
-  conditions: AvailabilityCondition[],
+  conditions: readonly AvailabilityCondition[],
   context: AvailabilityContext,
 ): AvailabilityValue => {
   let hasUnknown = false;
@@ -195,7 +199,7 @@ const evaluateAll = (
 };
 
 const evaluateAny = (
-  conditions: AvailabilityCondition[],
+  conditions: readonly AvailabilityCondition[],
   context: AvailabilityContext,
 ): AvailabilityValue => {
   let hasUnknown = false;
@@ -248,7 +252,7 @@ const hasSelectiveSeasonConditionInSimplified = (condition?: AvailabilityConditi
 
 /** A keyed fact source; a `ReadonlyMap` is one, & so is a defaulting adapter over a record. */
 interface Lookup<Key, Value> {
-  get: (key: Key) => undefined | Value;
+  readonly get: (key: Key) => undefined | Value;
 }
 
 const timeMatches = (start: number, end: number, time: number): boolean =>

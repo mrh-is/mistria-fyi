@@ -1,5 +1,6 @@
 import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { MergeConflict } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import type { Household } from "./relationships.js";
@@ -7,8 +8,12 @@ import { getPartnerId, getSpouseId } from "./relationships.js";
 
 /** The merged household, with what changed and what was skipped as a conflict. */
 interface HouseholdMergeResult extends Household {
-  conflicts: MergeConflict[];
-  counts: { breakUpsDisabled: number; childChoice: number; villagerRelationships: number };
+  readonly conflicts: readonly MergeConflict[];
+  readonly counts: {
+    readonly breakUpsDisabled: number;
+    readonly childChoice: number;
+    readonly villagerRelationships: number;
+  };
 }
 
 /**
@@ -64,7 +69,7 @@ const startHouseholdMerge = (local: Readonly<Household>, incoming: Partial<House
 type HouseholdMerge = ReturnType<typeof startHouseholdMerge>;
 
 const mergeRelationships = (
-  merge: HouseholdMerge,
+  merge: Mutable<HouseholdMerge>,
   importedRelationships: Household["villagerRelationships"] | undefined,
 ): undefined | VillagerId => {
   const localMarried = getSpouseId(merge.villagerRelationships);
@@ -88,11 +93,11 @@ const mergeRelationships = (
 
 // The spouse whose household the incoming child choice may apply to, if that household is settled.
 const mergeSpouse = (
-  merge: HouseholdMerge,
+  merge: Mutable<HouseholdMerge>,
   {
     importedMarried,
     localMarried,
-  }: { importedMarried: undefined | VillagerId; localMarried: undefined | VillagerId },
+  }: Readonly<{ importedMarried: undefined | VillagerId; localMarried: undefined | VillagerId }>,
   importedRelationships: Household["villagerRelationships"],
 ): undefined | VillagerId => {
   if (localMarried === undefined && importedMarried !== undefined) {
@@ -110,7 +115,7 @@ const mergeSpouse = (
 };
 
 const addImportedSpouse = (
-  { breakUpsDisabled, counts, villagerRelationships }: HouseholdMerge,
+  { breakUpsDisabled, counts, villagerRelationships }: Mutable<HouseholdMerge>,
   spouse: VillagerId,
 ): void => {
   villagerRelationships[spouse] = "married";
@@ -119,11 +124,11 @@ const addImportedSpouse = (
 };
 
 const settleLocalSpouse = (
-  conflicts: MergeConflict[],
+  conflicts: Mutable<MergeConflict[]>,
   {
     importedMarried,
     localMarried,
-  }: { importedMarried: undefined | VillagerId; localMarried: VillagerId },
+  }: Readonly<{ importedMarried: undefined | VillagerId; localMarried: VillagerId }>,
   importedRelationships: Household["villagerRelationships"],
 ): undefined | VillagerId => {
   if (importedMarried !== undefined && importedMarried !== localMarried) {
@@ -148,7 +153,7 @@ const settleLocalSpouse = (
 };
 
 const mergeRelationship = (
-  merge: HouseholdMerge,
+  merge: Mutable<HouseholdMerge>,
   villagerId: VillagerId,
   importedRel: VillagerRelationship,
 ): void => {
@@ -183,7 +188,7 @@ const relationshipMovesForward = (
     relationshipRank(importedRel) > relationshipRank(localRel));
 
 const mergeChildChoice = (
-  { childChoice, conflicts, counts }: HouseholdMerge,
+  { childChoice, conflicts, counts }: Mutable<HouseholdMerge>,
   importedChoice: Household["childChoice"] | undefined,
   householdVillagerId: undefined | VillagerId,
 ): Household["childChoice"] => {
@@ -211,7 +216,7 @@ const mergeChildChoice = (
 
 /** Ends existing romances when a partner exists and break-ups are enabled. Mutates in place. */
 const applyEngagementCascade = (
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
+  villagerRelationships: Mutable<Partial<Record<VillagerId, VillagerRelationship>>>,
   breakUpsDisabled: boolean,
 ): void => {
   if (breakUpsDisabled) {

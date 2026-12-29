@@ -23,18 +23,18 @@ import { recordEntries } from "#lib/utils/record.js";
 
 /** One collectible on the animals page; `kind` says which progress set records it. */
 type AnimalsRow = (
-  | { animalId: AnimalId; cosmeticId: CosmeticId; kind: "cosmetic" }
-  | { animalId: AnimalId; kind: "variant"; variantId: AnimalVariantId }
-  | { id: MountAppearanceId; kind: "mountAppearance" }
-  | { id: PerkId; kind: "mountPerk" }
-  | { id: PetCosmeticSetId; kind: "petCosmetic" }
-  | { id: PetSkinId; kind: "petSkin" }
+  | { readonly animalId: AnimalId; readonly cosmeticId: CosmeticId; readonly kind: "cosmetic" }
+  | { readonly animalId: AnimalId; readonly kind: "variant"; readonly variantId: AnimalVariantId }
+  | { readonly id: MountAppearanceId; readonly kind: "mountAppearance" }
+  | { readonly id: PerkId; readonly kind: "mountPerk" }
+  | { readonly id: PetCosmeticSetId; readonly kind: "petCosmetic" }
+  | { readonly id: PetSkinId; readonly kind: "petSkin" }
 ) &
   ChecklistRow;
 
 interface AnimalsProjection extends CategoryProjection {
   /** Variants, then animal cosmetics, mount appearances & perks, pet cosmetics, & pet skins. */
-  rows: AnimalsRow[];
+  readonly rows: readonly AnimalsRow[];
 }
 
 /** Every variant, cosmetic, appearance, Mistmare perk, & skin is one step. */
@@ -60,9 +60,9 @@ const projectAnimals = (
 };
 
 interface ProjectedAnimal {
-  animal: (typeof trackerData.animals)[AnimalId];
-  animalId: AnimalId;
-  spoilered: boolean;
+  readonly animal: (typeof trackerData.animals)[AnimalId];
+  readonly animalId: AnimalId;
+  readonly spoilered: boolean;
 }
 
 type AnimalShelfFacts = (row: AvailabilityRow, completed: boolean) => ShelfRow;
@@ -73,11 +73,11 @@ const projectVariant = (
     completedVariants,
     variant,
     variantId,
-  }: {
+  }: Readonly<{
     completedVariants: ProgressContext["progress"]["animals"][AnimalId];
     variant: (typeof trackerData.animals)[AnimalId]["variantTiers"][number][AnimalVariantId];
     variantId: AnimalVariantId;
-  },
+  }>,
   facts: AnimalShelfFacts,
 ): AnimalsRow => {
   const row = facts(
@@ -101,7 +101,7 @@ const projectVariant = (
 };
 
 const projectVariants = (
-  animals: ProjectedAnimal[],
+  animals: readonly ProjectedAnimal[],
   progress: ProgressContext["progress"],
   facts: AnimalShelfFacts,
 ): AnimalsRow[] => {
@@ -123,7 +123,7 @@ const projectVariants = (
 };
 
 const projectAnimalCosmetics = (
-  animals: ProjectedAnimal[],
+  animals: readonly ProjectedAnimal[],
   progress: ProgressContext["progress"],
   facts: AnimalShelfFacts,
 ): AnimalsRow[] => {

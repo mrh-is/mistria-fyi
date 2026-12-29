@@ -22,7 +22,7 @@ import type { SectionReader } from "./section-reader.js";
 import { readScalar } from "./section-reader.js";
 
 const extractLevel = (
-  fact: { field: FieldKey; key: string; max: number; path: string; raw: unknown },
+  fact: Readonly<{ field: FieldKey; key: string; max: number; path: string; raw: unknown }>,
   collector: Collector,
 ): number | undefined => {
   // ── Numeric levels: mine floor, heart levels, skill levels, renown ──
@@ -66,7 +66,7 @@ const readMineFloor = (gamedata: SectionReader, collector: Collector) => {
 
 const readFactLevels = (
   facts: SaveSection,
-  levelType: { field: FieldKey; ids: string[]; max: number; suffix: string },
+  levelType: Readonly<{ field: FieldKey; ids: readonly string[]; max: number; suffix: string }>,
   collector: Collector,
 ) => {
   const { ids, suffix, max, field } = levelType;
@@ -157,7 +157,7 @@ const readWorldProgress = (
     player,
     gamedata,
     quests,
-  }: { gamedata: SectionReader; player: SectionReader; quests: SectionReader },
+  }: Readonly<{ gamedata: SectionReader; player: SectionReader; quests: SectionReader }>,
   facts: SaveSection | undefined,
   collector: Collector,
 ) => {

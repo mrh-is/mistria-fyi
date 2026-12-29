@@ -1,4 +1,5 @@
 import type { MergeCounts, MergeResult, ProgressState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { getOrCreate, hasKey } from "#lib/utils/record.js";
 
 import { emptyMergeCounts } from "./domain-primitives.js";
@@ -33,7 +34,11 @@ const factRank = (field: ProgressField, value: string | undefined): number => {
 };
 
 /** Sets one fact to a `progressFacts` value, or to its default for `undefined`. */
-const writeFact = (progress: ProgressState, key: string, value: string | undefined): void => {
+const writeFact = (
+  progress: Mutable<ProgressState>,
+  key: string,
+  value: string | undefined,
+): void => {
   const parts: readonly (string | undefined)[] = key.split("/");
   const [field = "", id = "", member = ""] = parts;
   if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
@@ -44,14 +49,14 @@ const writeFact = (progress: ProgressState, key: string, value: string | undefin
 };
 
 interface FactWrite {
-  field: ProgressField;
-  id: string;
-  member: string;
-  progress: ProgressState;
-  value: string | undefined;
+  readonly field: ProgressField;
+  readonly id: string;
+  readonly member: string;
+  readonly progress: Mutable<ProgressState>;
+  readonly value: string | undefined;
 }
 
-const updateFactSet = (ids: Set<string>, id: string, value: string | undefined): void => {
+const updateFactSet = (ids: Mutable<Set<string>>, id: string, value: string | undefined): void => {
   if (value === undefined) {
     ids.delete(id);
   } else {
@@ -60,10 +65,10 @@ const updateFactSet = (ids: Set<string>, id: string, value: string | undefined):
 };
 
 // The field spec describes the matching value's shape for this dynamic key.
-const fieldValues = (progress: ProgressState): Record<ProgressField, unknown> => progress;
+const fieldValues = (progress: Mutable<ProgressState>): Record<ProgressField, unknown> => progress;
 
 type SpecsByShape = {
-  [Shape in FieldSpec["shape"]]: Extract<
+  readonly [Shape in FieldSpec["shape"]]: Extract<
     (typeof PROGRESS_FIELD_SPECS)[ProgressField],
     { shape: Shape }
   >;
@@ -115,7 +120,7 @@ const factWriters: {
 const appliedFact = (
   previous: FactProvenance | undefined,
   source: ProvenanceSource,
-  { after, before, playtime }: { playtime: number | undefined } & FactChange,
+  { after, before, playtime }: FactChange & Readonly<{ playtime: number | undefined }>,
 ): FactProvenance => {
   const obtainedSource = obtainedSourceOf(previous, source, { after, before });
   return {
@@ -125,7 +130,10 @@ const appliedFact = (
   };
 };
 
-const recordSavePlaytime = (history: ProgressHistory, playtime: number | undefined): void => {
+const recordSavePlaytime = (
+  history: Mutable<ProgressHistory>,
+  playtime: number | undefined,
+): void => {
   if (playtime === undefined) {
     history.lastSaveUnordered = true;
   } else {
@@ -140,7 +148,10 @@ const isHouseholdField = (field: ProgressField): boolean => {
 };
 
 /** The additive policy, used for the import preview and again when reconciling storage. */
-const mergeProgress = (progress: ProgressState, imported: Partial<ProgressState>): MergeResult => {
+const mergeProgress = (
+  progress: Mutable<ProgressState>,
+  imported: Partial<ProgressState>,
+): MergeResult => {
   const counts = emptyMergeCounts();
   const before = progressFacts(progress);
   const mergeFact = (key: string, raw: string): void => {
@@ -164,7 +175,11 @@ const mergeProgress = (progress: ProgressState, imported: Partial<ProgressState>
   return mergeProgressHousehold(progress, imported, counts);
 };
 
-const incrementMergeCount = (counts: MergeCounts, field: ProgressField, increase: number): void => {
+const incrementMergeCount = (
+  counts: Mutable<MergeCounts>,
+  field: ProgressField,
+  increase: number,
+): void => {
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProgressFieldSpecs requires `mergeCount` on any field that isn't itself a count
   const count = spec.mergeCount ?? (field as keyof MergeCounts);
@@ -172,7 +187,7 @@ const incrementMergeCount = (counts: MergeCounts, field: ProgressField, increase
 };
 
 const mergeProgressHousehold = (
-  progress: ProgressState,
+  progress: Mutable<ProgressState>,
   imported: Partial<ProgressState>,
   counts: MergeCounts,
 ): MergeResult => {
@@ -185,7 +200,10 @@ const mergeProgressHousehold = (
 
 /** Apply a save additively, stamping changed facts & facts that confirm a guess. */
 const applyAdditiveSave = (
-  { history, progress }: { history: ProgressHistory; progress: ProgressState },
+  {
+    history,
+    progress,
+  }: Readonly<{ history: Mutable<ProgressHistory>; progress: Mutable<ProgressState> }>,
   imported: Partial<ProgressState>,
   playtime: number | undefined,
 ): MergeResult => {
@@ -205,8 +223,11 @@ const applyAdditiveSave = (
 };
 
 const confirmImportedGuesses = (
-  history: ProgressHistory,
-  { after, imported }: { after: ReadonlyMap<string, string>; imported: Partial<ProgressState> },
+  history: Mutable<ProgressHistory>,
+  {
+    after,
+    imported,
+  }: Readonly<{ after: ReadonlyMap<string, string>; imported: Partial<ProgressState> }>,
   playtime: number | undefined,
 ): void => {
   for (const [key, value] of progressFacts(imported)) {

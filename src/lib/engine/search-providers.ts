@@ -173,7 +173,12 @@ const simple = <Category extends "cosmetics" | "quests" | "recipes" | "villagers
     completed,
     id,
     sprite,
-  }: { category: Category; completed: boolean; id: LocalizedCategoryId[Category]; sprite?: ItemId },
+  }: Readonly<{
+    category: Category;
+    completed: boolean;
+    id: LocalizedCategoryId[Category];
+    sprite?: ItemId;
+  }>,
   locale: LocaleCode,
 ): SearchCandidate => {
   const name = getName(category, id, locale);

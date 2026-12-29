@@ -1,6 +1,7 @@
 import { trackerData } from "#lib/data/index.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId, PerkId, RecipeId, TrackerData } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 /**
@@ -8,9 +9,9 @@ import { recordEntries } from "#lib/utils/record.js";
  * their canonical item) it yields, & cosmetics it unlocks. Each list is in tracker-data order.
  */
 interface PerkUnlocks {
-  almanac: ItemId[];
-  cosmetics: CosmeticId[];
-  recipes: RecipeId[];
+  readonly almanac: readonly ItemId[];
+  readonly cosmetics: readonly CosmeticId[];
+  readonly recipes: readonly RecipeId[];
 }
 
 /**
@@ -40,8 +41,8 @@ const perkIdsOf = (sources: readonly Source[]): Set<PerkId> => {
 const buildPerkUnlocks = (
   data: Pick<TrackerData, "almanac" | "cosmetics" | "items" | "recipes">,
 ): Map<PerkId, PerkUnlocks> => {
-  const index = new Map<PerkId, PerkUnlocks>();
-  const entryFor = (perkId: PerkId): PerkUnlocks => {
+  const index = new Map<PerkId, Mutable<PerkUnlocks>>();
+  const entryFor = (perkId: PerkId): Mutable<PerkUnlocks> => {
     let unlocks = index.get(perkId);
     if (!unlocks) {
       unlocks = { almanac: [], cosmetics: [], recipes: [] };
@@ -85,7 +86,7 @@ const canonicalAlmanacIds = (almanac: TrackerData["almanac"]): Map<ItemId, ItemI
 
 const addRecipeAndCosmeticUnlocks = (
   data: Pick<TrackerData, "cosmetics" | "recipes">,
-  entryFor: (perkId: PerkId) => PerkUnlocks,
+  entryFor: (perkId: PerkId) => Mutable<PerkUnlocks>,
 ): void => {
   for (const [recipeId, recipe] of recordEntries(data.recipes)) {
     for (const perkId of perkIdsOf(recipe.sources)) {

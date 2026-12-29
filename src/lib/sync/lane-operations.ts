@@ -4,6 +4,7 @@ import { nextFreshness } from "#lib/engine/sync-freshness.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { copyDeviceLocal } from "./lane-state.js";
 import type {
@@ -38,9 +39,9 @@ const withRetire = (
 /** The first save for a lane starts from fresh progress, before anything is published. */
 const stageSyncSave = (
   staged: {
-    history: ProgressHistory;
+    history: Mutable<ProgressHistory>;
     lastImport: null | SaveImportMetadata;
-    progress: ProgressState;
+    progress: Mutable<ProgressState>;
   },
   save: SyncedSave,
 ): void => {

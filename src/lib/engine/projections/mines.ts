@@ -12,14 +12,14 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { isNonEmptyArray, recordEntries } from "#lib/utils/record.js";
 
 interface SpellRow extends ShelfRow {
-  id: SpellId;
+  readonly id: SpellId;
 }
 
 interface MinesProjection extends CategoryProjection {
   /** The deepest floor reached; each floor up to `maxFloor` is one step. */
-  floor: number;
-  maxFloor: number;
-  spells: SpellRow[];
+  readonly floor: number;
+  readonly maxFloor: number;
+  readonly spells: readonly SpellRow[];
 }
 
 /**

@@ -12,7 +12,7 @@
     sourceSegments,
   }: {
     sourceBadges: DisplayBadges[];
-    sources: Source[];
+    sources: readonly Source[];
     sourceSegments: SourceSegment[][];
   } = $props();
 

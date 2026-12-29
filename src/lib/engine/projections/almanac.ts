@@ -13,35 +13,35 @@ import type { AlmanacCategoryId, AlmanacEntry, Item, ItemId } from "#lib/types/t
 import { recordEntries } from "#lib/utils/record.js";
 
 interface AlmanacProjectionOptions extends CategoryProjectionOptions {
-  hideSpoilered?: boolean;
-  matchesEntry?: (entry: AlmanacEntry) => boolean;
-  showUnobtainable?: boolean;
+  readonly hideSpoilered?: boolean;
+  readonly matchesEntry?: (entry: AlmanacEntry) => boolean;
+  readonly showUnobtainable?: boolean;
 }
 
 interface AlmanacRow extends ShelfRow {
-  canonicalId: ItemId;
-  entry: AlmanacEntry;
-  item: Item;
+  readonly canonicalId: ItemId;
+  readonly entry: AlmanacEntry;
+  readonly item: Item;
   /** Passes the page's search & the unobtainable filter, whatever the source filters show. */
-  matchesSearch: boolean;
-  obtainable: boolean;
-  sources: Source[];
-  spoilered: boolean;
+  readonly matchesSearch: boolean;
+  readonly obtainable: boolean;
+  readonly sources: readonly Source[];
+  readonly spoilered: boolean;
   /** Passes every filter, so the page renders it. */
-  visible: boolean;
+  readonly visible: boolean;
 }
 
 interface AlmanacSection {
-  canonicalIds: ItemId[];
-  id: AlmanacCategoryId;
-  progress: CategoryProgress;
-  rows: AlmanacRow[];
-  visibleRows: AlmanacRow[];
+  readonly canonicalIds: readonly ItemId[];
+  readonly id: AlmanacCategoryId;
+  readonly progress: CategoryProgress;
+  readonly rows: readonly AlmanacRow[];
+  readonly visibleRows: readonly AlmanacRow[];
 }
 
 interface AlmanacProjection extends CategoryProjection {
-  rows: AlmanacRow[];
-  sections: AlmanacSection[];
+  readonly rows: readonly AlmanacRow[];
+  readonly sections: readonly AlmanacSection[];
 }
 
 /**

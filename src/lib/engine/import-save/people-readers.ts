@@ -2,6 +2,7 @@ import { trackerData } from "#lib/data/index.js";
 import { getSpouseId } from "#lib/engine/relationships.js";
 import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ChildChoice, QuestState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import type { SaveSection } from "../save-bundle.js";
@@ -18,7 +19,7 @@ const RELATIONSHIP_FACTS: readonly (readonly [string, VillagerRelationship])[] =
   ["best_friend", "platonic"],
 ];
 
-type SavedRelationships = Partial<Record<VillagerId, VillagerRelationship>>;
+type SavedRelationships = Readonly<Partial<Record<VillagerId, VillagerRelationship>>>;
 
 const readVillagerRelationship = (
   villagerId: VillagerId,
@@ -47,7 +48,10 @@ const readVillagerRelationship = (
 
 const creditPregnancySpouse = (
   pregnancyVillagerId: undefined | VillagerId,
-  { facts, relationships }: { facts: SaveSection | undefined; relationships: SavedRelationships },
+  {
+    facts,
+    relationships,
+  }: Readonly<{ facts: SaveSection | undefined; relationships: Mutable<SavedRelationships> }>,
   collector: Collector,
 ) => {
   if (pregnancyVillagerId === undefined) {
@@ -73,7 +77,7 @@ const readRelationships = (
   if (!facts && pregnancyVillagerId === undefined) {
     return;
   }
-  const relationships: SavedRelationships = {};
+  const relationships: Mutable<SavedRelationships> = {};
   if (facts) {
     readDateableRelationships(facts, relationships, collector);
   }
@@ -83,7 +87,7 @@ const readRelationships = (
 
 const readDateableRelationships = (
   facts: SaveSection,
-  relationships: SavedRelationships,
+  relationships: Mutable<SavedRelationships>,
   collector: Collector,
 ): void => {
   for (const [villagerId, villager] of recordEntries(trackerData.villagers)) {
@@ -98,7 +102,7 @@ const readDateableRelationships = (
 
 const reportChildFacts = (
   player: SectionReader,
-  validity: { children: boolean; hasPregnancyEvidence: boolean; pending: boolean },
+  validity: Readonly<{ children: boolean; hasPregnancyEvidence: boolean; pending: boolean }>,
   collector: Collector,
 ) => {
   for (const [key, valid] of [
@@ -122,7 +126,7 @@ const readChildChoice = (
   {
     hasPlayerSection,
     hasPregnancyEvidence,
-  }: { hasPlayerSection: boolean; hasPregnancyEvidence: boolean },
+  }: Readonly<{ hasPlayerSection: boolean; hasPregnancyEvidence: boolean }>,
   collector: Collector,
 ): ChildChoice | undefined => {
   // Only wanting children leaves evidence; a household that chose none reads as undeclared.
@@ -176,11 +180,11 @@ const readHousehold = (
     facts,
     foundQuests,
     hasPlayerSection,
-  }: {
+  }: Readonly<{
     facts: SaveSection | undefined;
-    foundQuests: Record<string, QuestState>;
+    foundQuests: Readonly<Record<string, QuestState>>;
     hasPlayerSection: boolean;
-  },
+  }>,
   collector: Collector,
 ) => {
   // ── Villager relationships (from gamedata.json → t2_world_facts → {villager}_status) ──

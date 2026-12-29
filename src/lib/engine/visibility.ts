@@ -1,7 +1,6 @@
 import { getSpouseId, isRomantic } from "#lib/engine/relationships.js";
 import type { QuestId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import type { ConditionContext, UserProgressionState } from "./visibility/conditions.js";
@@ -9,7 +8,7 @@ import { evaluateCondition } from "./visibility/conditions.js";
 import { deriveQuestVisibility, questProgressContext } from "./visibility/quests.js";
 
 const deriveProgressionState = (
-  completed: DeepReadonly<ProgressState>,
+  completed: ProgressState,
   trackerData: TrackerData,
   showSpoilers: boolean,
 ): UserProgressionState => {
@@ -63,7 +62,7 @@ const findKnownVillagers = (
 
 /** Scan completed story quests once, taking the maximum of all recorded & cascaded levels. */
 const computeStoredHeartLevels = (
-  completed: DeepReadonly<ProgressState>,
+  completed: ProgressState,
   trackerData: TrackerData,
 ): Partial<Record<VillagerId, number>> => {
   const levels = { ...completed.heartLevels };
@@ -87,7 +86,7 @@ const computeStoredHeartLevels = (
 
 /** Recorded category gates require acquired quests & raw heart levels, independent of display. */
 const recordedProgressContext = (
-  completed: DeepReadonly<ProgressState>,
+  completed: ProgressState,
   trackerData: TrackerData,
 ): ConditionContext => {
   const context: ConditionContext = {

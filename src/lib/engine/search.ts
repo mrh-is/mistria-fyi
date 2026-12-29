@@ -8,21 +8,21 @@ import type { WorldDay } from "#lib/engine/world-state.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { matchKey, matchesTerms } from "#lib/utils/name-match.js";
 
 interface SearchResult {
-  available: boolean;
-  category: SearchCategoryKey;
-  completed: boolean;
-  detail?: string;
-  fullName?: string;
-  id: string;
-  name: string;
+  readonly available: boolean;
+  readonly category: SearchCategoryKey;
+  readonly completed: boolean;
+  readonly detail?: string;
+  readonly fullName?: string;
+  readonly id: string;
+  readonly name: string;
   /** The item pictured on the result's category-page row; absent where that row has no picture. */
-  sprite?: ItemId;
+  readonly sprite?: ItemId;
   /** A word under the name that tells same-named rows apart, such as an almanac variant. */
-  subtitle?: string;
+  readonly subtitle?: string;
 }
 
 /**
@@ -31,17 +31,17 @@ interface SearchResult {
  * the displayed row only for a match.
  */
 interface SearchCandidate {
-  englishName: string;
-  localizedName: string;
+  readonly englishName: string;
+  readonly localizedName: string;
   /** Further names matched the same way, such as the other members of a merged almanac row. */
-  otherEnglishNames?: readonly string[];
-  otherLocalizedNames?: readonly string[];
-  result: () => SearchResult;
+  readonly otherEnglishNames?: readonly string[];
+  readonly otherLocalizedNames?: readonly string[];
+  readonly result: () => SearchResult;
   /**
    * Secondary terms, such as a variant word, matched per word with the names (“white window”).
    * A match only through them ranks below every name match.
    */
-  terms?: { english: readonly string[]; localized: readonly string[] };
+  readonly terms?: { readonly english: readonly string[]; readonly localized: readonly string[] };
 }
 
 /**
@@ -49,18 +49,18 @@ interface SearchCandidate {
  * flagged from `progressionState`, named in `locale`.
  */
 interface SearchContext {
-  locale: LocaleCode;
-  progressionState: UserProgressionState;
-  projectionContext: ProgressContext;
+  readonly locale: LocaleCode;
+  readonly progressionState: UserProgressionState;
+  readonly projectionContext: ProgressContext;
 }
 
 interface SearchInputs {
   /** What decides availability, which never knows about "Show spoilers". */
-  availabilityState?: UserProgressionState;
-  completed: DeepReadonly<ProgressState>;
-  locale: LocaleCode;
-  progressionState: UserProgressionState;
-  worldState: WorldDay;
+  readonly availabilityState?: UserProgressionState;
+  readonly completed: ProgressState;
+  readonly locale: LocaleCode;
+  readonly progressionState: UserProgressionState;
+  readonly worldState: WorldDay;
 }
 
 const searchAllCategories = (
@@ -96,10 +96,10 @@ const searchAllCategories = (
 };
 
 interface MatchQuery {
-  englishQ: string;
-  foldedQuery: string;
-  locale: LocaleCode;
-  query: string;
+  readonly englishQ: string;
+  readonly foldedQuery: string;
+  readonly locale: LocaleCode;
+  readonly query: string;
 }
 
 const collectCategoryMatches = (context: SearchContext, query: MatchQuery) => {
@@ -117,7 +117,10 @@ const collectCategoryMatches = (context: SearchContext, query: MatchQuery) => {
 const appendCategoryMatches = (
   candidates: Iterable<SearchCandidate>,
   query: MatchQuery,
-  { results, termMatches }: { results: SearchResult[]; termMatches: Set<SearchResult> },
+  {
+    results,
+    termMatches,
+  }: Readonly<{ results: Mutable<SearchResult[]>; termMatches: Mutable<Set<SearchResult>> }>,
 ): void => {
   for (const candidate of candidates) {
     const match = candidateMatch(candidate, query);
@@ -155,7 +158,7 @@ const candidateMatch = (
  * unavailable, then alphabetical. `foldedQuery` is already folded per `matchKey`.
  */
 const rankResults = (
-  results: SearchResult[],
+  results: readonly SearchResult[],
   termMatches: ReadonlySet<SearchResult>,
   { foldedQuery, locale }: Pick<MatchQuery, "foldedQuery" | "locale">,
 ): SearchResult[] => {

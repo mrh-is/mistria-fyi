@@ -7,6 +7,7 @@ import { deriveProgressionState } from "#lib/engine/visibility.js";
 import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import type { UserState } from "./progress-default-state.js";
 import { createDefaultState, emptyProgress } from "./progress-default-state.js";
@@ -18,7 +19,7 @@ import { emptyProgressHistory, emptyRetainedProgress } from "./progress-storage/
 interface ProgressShell {
   emptyProgress: () => Omit<LoadedProgress, "local">;
   readonly facts: ReadonlyMap<string, string>;
-  readonly history: ProgressHistory;
+  readonly history: Mutable<ProgressHistory>;
   local: DeviceLocalState;
   readonly persistence: Readonly<PersistenceStatus>;
   readonly progressContext: ProgressContext;
@@ -34,7 +35,7 @@ const createProgressShell = (): ProgressShell => {
   let state = $state<UserState>(createDefaultState());
   let retained = $state.raw<RetainedProgress>(emptyRetainedProgress());
   let local = $state.raw<DeviceLocalState>({});
-  let history = $state<ProgressHistory>(emptyProgressHistory());
+  let history = $state<Mutable<ProgressHistory>>(emptyProgressHistory());
 
   const snapshot = (): Omit<LoadedProgress, "local"> => ({
     history,
@@ -55,7 +56,7 @@ const createProgressShell = (): ProgressShell => {
     {
       emptyProgress,
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a snapshot copies the history as is; it's widened first because Svelte's types can't map the recursive JsonValue in resolutions
-      historySnapshot: () => $state.snapshot<object>(history) as ProgressHistory,
+      historySnapshot: () => $state.snapshot<object>(history) as Mutable<ProgressHistory>,
       get local() {
         return local;
       },

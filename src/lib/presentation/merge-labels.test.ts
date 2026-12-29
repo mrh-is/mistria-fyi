@@ -7,8 +7,9 @@ import {
 } from "#lib/presentation/merge-labels.js";
 import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type { MergeCounts } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
-const zeroCounts = (): MergeCounts => ({
+const zeroCounts = (): Mutable<MergeCounts> => ({
   almanac: 0,
   almanacRecipes: 0,
   animalCosmetics: 0,

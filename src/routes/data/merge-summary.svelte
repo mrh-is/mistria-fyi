@@ -21,7 +21,7 @@
     counts,
     filesUsed = [],
   }: {
-    conflicts?: MergeConflict[];
+    conflicts?: readonly MergeConflict[];
     counts: MergeCounts;
     filesUsed?: string[];
   } = $props();

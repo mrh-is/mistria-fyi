@@ -5,6 +5,7 @@ import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 type WorldState = WorldDay;
 
@@ -24,14 +25,14 @@ interface RetainedProgress {
   villagerRelationships: Record<string, VillagerRelationship>;
 }
 
-const emptyProgressHistory = (): ProgressHistory => ({ provenance: {}, resolutions: {} });
+const emptyProgressHistory = (): Mutable<ProgressHistory> => ({ provenance: {}, resolutions: {} });
 
 interface LoadedProgress {
-  history: ProgressHistory;
+  history: Mutable<ProgressHistory>;
   lastImport: null | SaveImportMetadata;
   /** This device's own section; always empty from a backup. */
   local: DeviceLocalState;
-  progress: ProgressState;
+  progress: Mutable<ProgressState>;
   retained: RetainedProgress;
   worldState: WorldState;
 }

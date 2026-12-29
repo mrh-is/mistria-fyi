@@ -1,5 +1,7 @@
 import { PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { mutableCopy } from "#lib/utils/mutable.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { hasMember } from "#lib/utils/set.js";
 
 import type { FieldSpec } from "../progress-fields.js";
@@ -45,7 +47,10 @@ const preserveHouseholdResolutions = ({
 };
 
 /** Preserve the strictest dependent decision; never synthesize cascades over manual facts. */
-const settleHousehold = (base: SyncState, differences: SyncDifference[]): void => {
+const settleHousehold = (
+  base: SyncState,
+  differences: readonly Mutable<SyncDifference>[],
+): void => {
   const household = differences.filter(({ field, key }) =>
     isHouseholdFact(field, key.split("/")[1]),
   );
@@ -62,8 +67,11 @@ const settleHousehold = (base: SyncState, differences: SyncDifference[]): void =
   setHouseholdPolicy(household, keep);
 };
 
-const householdIsInconsistent = (progress: ProgressState, household: SyncDifference[]): boolean => {
-  const candidate = structuredClone(progress);
+const householdIsInconsistent = (
+  progress: ProgressState,
+  household: readonly SyncDifference[],
+): boolean => {
+  const candidate = mutableCopy(progress);
   for (const difference of household) {
     writeFact(candidate, difference.key, difference.save);
   }
@@ -75,7 +83,7 @@ const householdIsInconsistent = (progress: ProgressState, household: SyncDiffere
   );
 };
 
-const setHouseholdPolicy = (household: SyncDifference[], keep: boolean): void => {
+const setHouseholdPolicy = (household: readonly Mutable<SyncDifference>[], keep: boolean): void => {
   const reason = household.some((difference) => difference.reason === "many-removals")
     ? "many-removals"
     : "local-disagrees";

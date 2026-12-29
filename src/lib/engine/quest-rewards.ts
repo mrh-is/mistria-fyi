@@ -42,7 +42,7 @@ const findRecipesForQuest = (questId: QuestId): RecipeId[] => {
  * Returns a deduplicated list of display names for the given recipe IDs,
  * using the first presentation name for each recipe.
  */
-const recipeDisplayNames = (recipeIds: RecipeId[], locale: LocaleCode): string[] => {
+const recipeDisplayNames = (recipeIds: readonly RecipeId[], locale: LocaleCode): string[] => {
   const names = recipeIds.map((id) => getName("recipes", id, locale));
   return [...new Set(names)];
 };

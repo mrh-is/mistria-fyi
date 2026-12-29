@@ -6,6 +6,7 @@ import type {
   TrackerData,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { hasKey, recordEntries, recordKeys } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
@@ -69,18 +70,18 @@ const addAnimalVariant = (variant: string, target: AnimalVariantTarget, collecto
 };
 
 interface AnimalVariantTarget {
-  matched: Set<AnimalVariantId>;
-  mountAppearances: Set<MountAppearanceId>;
-  path: DiagnosticIdSource;
-  validVariants: Set<AnimalVariantId>;
+  readonly matched: Mutable<Set<AnimalVariantId>>;
+  readonly mountAppearances: Mutable<Set<MountAppearanceId>>;
+  readonly path: DiagnosticIdSource;
+  readonly validVariants: ReadonlySet<AnimalVariantId>;
 }
 
 const readAnimalVariants = (
   animalId: keyof TrackerData["animals"],
-  inputs: {
-    byAnimal: Record<string, string[]> | undefined;
-    mountAppearances: Set<MountAppearanceId>;
-  },
+  inputs: Readonly<{
+    byAnimal: Readonly<Record<string, readonly string[]>> | undefined;
+    mountAppearances: Mutable<Set<MountAppearanceId>>;
+  }>,
   collector: Collector,
 ) => {
   const { byAnimal, mountAppearances } = inputs;
@@ -103,7 +104,7 @@ const readAnimalVariants = (
 
 const readAnimals = (
   player: SectionReader,
-  mountAppearances: Set<MountAppearanceId>,
+  mountAppearances: Mutable<Set<MountAppearanceId>>,
   collector: Collector,
 ) => {
   // ── Animal variants ──
@@ -113,7 +114,7 @@ const readAnimals = (
   // they're credited whether or not the save's lists are readable. They never make the field
   // complete on their own: an unread list still leaves it `unknown`.
   const byAnimal = player.stringListRecord("animal_variant_unlocks", variantFields);
-  const animals: ProgressState["animals"] = {};
+  const animals: Mutable<ProgressState["animals"]> = {};
   for (const animalId of recordKeys(trackerData.animals)) {
     animals[animalId] = readAnimalVariants(animalId, { byAnimal, mountAppearances }, collector);
   }
@@ -132,7 +133,7 @@ const readAnimalCosmetics = (player: SectionReader, collector: Collector) => {
   if (!byAnimal) {
     return;
   }
-  const animalCosmetics: ProgressState["animalCosmetics"] = {};
+  const animalCosmetics: Mutable<ProgressState["animalCosmetics"]> = {};
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     animalCosmetics[animalId] = readCosmeticsForAnimal({ animal, animalId, byAnimal }, collector);
   }
@@ -149,11 +150,11 @@ const readCosmeticsForAnimal = (
     animal,
     animalId,
     byAnimal,
-  }: {
+  }: Readonly<{
     animal: TrackerData["animals"][keyof TrackerData["animals"]];
     animalId: keyof TrackerData["animals"];
-    byAnimal: Record<string, string[]>;
-  },
+    byAnimal: Readonly<Record<string, readonly string[]>>;
+  }>,
   collector: Collector,
 ): Set<CosmeticId> => {
   const path = `player.animal_cosmetic_unlocks.${animalId}` as const;
@@ -171,8 +172,8 @@ const readCosmeticsForAnimal = (
 
 /** Reports each animal a per-animal record names that the tracker doesn't know. */
 const reportUnknownAnimals = (
-  byAnimal: Record<string, string[]>,
-  { fields, path }: { fields: readonly FieldKey[]; path: DiagnosticIdSource },
+  byAnimal: Readonly<Record<string, readonly string[]>>,
+  { fields, path }: Readonly<{ fields: readonly FieldKey[]; path: DiagnosticIdSource }>,
   collector: Collector,
 ): void => {
   for (const animalId of Object.keys(byAnimal)) {

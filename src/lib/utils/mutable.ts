@@ -1,0 +1,36 @@
+import type { JsonValue } from "#lib/types/acquisition.js";
+
+import type { Primitive } from "./deep-readonly.js";
+
+/**
+ * Undoes read-only types through objects. The items in an array, set, or map keep their types, and so
+ * does a whole JSON value, which code replaces instead of editing.
+ */
+type Writable<Value> = [JsonValue] extends [Value] ? Value : WritableMember<Value>;
+
+type WritableMember<Value> = Value extends Primitive
+  ? Value
+  : Value extends ReadonlySet<infer Item>
+    ? Set<Item>
+    : Value extends ReadonlyMap<infer MapKey, infer MapValue>
+      ? Map<MapKey, MapValue>
+      : Value extends readonly unknown[]
+        ? { -readonly [Key in keyof Value]: Value[Key] }
+        : Value extends object
+          ? { -readonly [Key in keyof Value]: Writable<Value[Key]> }
+          : Value;
+
+/**
+ * Marks a value that its holder changes on purpose, such as the parameter in
+ * `(draft: Mutable<ProgressState>)`. `typescript/prefer-readonly-parameter-types` allows this type
+ * by name. Without `& object`, TypeScript would replace the name with the type it stands for.
+ */
+type Mutable<Value> = object & Writable<Value>;
+
+/** A deep copy that the caller may change. */
+const mutableCopy = <Value>(value: Value): Mutable<Value> =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a structured clone is a new, mutable object; its type keeps the readonly modifiers
+  structuredClone(value) as Mutable<Value>;
+
+export { mutableCopy };
+export type { Mutable };

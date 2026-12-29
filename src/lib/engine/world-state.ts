@@ -9,9 +9,9 @@ interface WorldDay {
 
 /** What a save says about the day. A value it couldn't read is `undefined`, never a guess. */
 interface SaveDay {
-  day?: number;
-  season: Season | undefined;
-  weather: undefined | Weather;
+  readonly day?: number;
+  readonly season: Season | undefined;
+  readonly weather: undefined | Weather;
 }
 
 const withoutRecordedDay = ({ season, weather }: WorldDay): WorldDay => ({

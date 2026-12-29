@@ -1,3 +1,5 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { SavArchiveError, corrupt, formatSize } from "./sav-archive-error.js";
 import { encodeSavEntries, savEntries } from "./sav-entries.js";
 import type { SaveBundle } from "./save-bundle.js";
@@ -15,8 +17,8 @@ const MAX_COMPRESSED_SIZE = 8_388_608;
 const MAX_DECOMPRESSED_SIZE = 67_108_864;
 
 interface ParseSavLimits {
-  maxCompressedSize: number;
-  maxDecompressedSize: number;
+  readonly maxCompressedSize: number;
+  readonly maxDecompressedSize: number;
 }
 
 const DEFAULT_LIMITS: ParseSavLimits = {
@@ -140,7 +142,7 @@ const decompress = async (
   return joinChunks(chunks, totalLen);
 };
 
-const joinChunks = (chunks: Uint8Array[], totalLen: number): Uint8Array => {
+const joinChunks = (chunks: readonly Uint8Array[], totalLen: number): Uint8Array => {
   const result = new Uint8Array(totalLen);
   let pos = 0;
   for (const chunk of chunks) {
@@ -183,9 +185,9 @@ const drainDecompressed = async (
   }
 };
 
-const extractBundle = (data: Uint8Array): SaveBundle => {
+const extractBundle = (data: Uint8Array): Mutable<SaveBundle> => {
   const decoder = new TextDecoder();
-  const bundle: SaveBundle = {};
+  const bundle: Mutable<SaveBundle> = {};
 
   for (const { data: entry, name } of savEntries(data)) {
     if (isIdentitySection(name)) {
@@ -206,7 +208,11 @@ const extractBundle = (data: Uint8Array): SaveBundle => {
   return bundle;
 };
 
-const readIdentityEntry = (bundle: SaveBundle, name: "header" | "info", text: string): void => {
+const readIdentityEntry = (
+  bundle: Mutable<SaveBundle>,
+  name: "header" | "info",
+  text: string,
+): void => {
   // Identity sections only label the save, so an unreadable one never blocks the import:
   // it's left out, and extraction reports its fields absent.
   const parsed = tryParseJson(text);

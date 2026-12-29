@@ -18,7 +18,7 @@
     label: string;
     onToggle: () => void;
     sourceBadges: DisplayBadges[];
-    sources: Source[];
+    sources: readonly Source[];
     sourceSegments: SourceSegment[][];
   } = $props();
 

@@ -127,7 +127,7 @@ const unknownFieldsOf = (
     });
 };
 
-const differencesOf = (outcome: SyncApplyOutcome): SyncDifference[] => {
+const differencesOf = (outcome: SyncApplyOutcome): readonly SyncDifference[] => {
   if (outcome.kind === "applied") {
     return outcome.result.differences;
   }

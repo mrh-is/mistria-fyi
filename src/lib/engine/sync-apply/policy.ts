@@ -13,7 +13,7 @@ import type { SyncDirection, SyncPolicy } from "./contract.js";
  */
 type PolicyRule = "add-if-default" | "by-playtime" | SyncPolicy;
 
-type PolicyRow = Record<FactKind, Record<SyncDirection, PolicyRule>>;
+type PolicyRow = Readonly<Record<FactKind, Readonly<Record<SyncDirection, PolicyRule>>>>;
 
 const SAVE_AUTHORITY: PolicyRow = {
   level: { backward: "ask-first", forward: "apply-silently" },
@@ -45,10 +45,10 @@ const POLICY_TABLE: Readonly<Record<"none" | ProvenanceSource, PolicyRow>> = {
 };
 
 interface PolicyFacts {
-  direction: SyncDirection;
-  edited: number | undefined;
-  local: string | undefined;
-  playtime: number | undefined;
+  readonly direction: SyncDirection;
+  readonly edited: number | undefined;
+  readonly local: string | undefined;
+  readonly playtime: number | undefined;
 }
 
 const settleRule = (

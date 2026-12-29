@@ -2,6 +2,7 @@ import type { ProgressHistory } from "#lib/engine/provenance.js";
 import type { DeviceLocalState, SyncApplyOutcome, SyncApplyRequest } from "#lib/sync/lane-state.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import type { ManualImport, ManualImportOutcome } from "../progress-import-write.js";
 import type { LoadedProgress } from "../progress-storage/loaded-progress.js";
@@ -42,7 +43,7 @@ interface ProgressLocks {
 /** The shell supplies live values; the repository never holds a rune or reaches for window. */
 interface LiveProgress {
   emptyProgress: () => Omit<LoadedProgress, "local">;
-  historySnapshot: () => ProgressHistory;
+  historySnapshot: () => Mutable<ProgressHistory>;
   local: DeviceLocalState;
   preferences: SerializedPreferences;
   snapshot: () => Omit<LoadedProgress, "local">;

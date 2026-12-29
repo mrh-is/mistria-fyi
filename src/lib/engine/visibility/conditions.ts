@@ -10,27 +10,27 @@ import type {
 import type { QuestVisibility, VisibilityCondition } from "#lib/types/visibility.js";
 
 interface UserProgressionState {
-  hasUpperFloor: boolean;
-  heartLevels: Partial<Record<VillagerId, number>>;
-  isDating: boolean;
-  knownVillagers: Set<VillagerId>;
-  marriedVillager: undefined | VillagerId;
-  mineFloor: number;
-  questVisibility: Record<QuestId, QuestVisibility>;
-  reachedSeason: Season;
-  renown: number;
-  showSpoilers: boolean;
-  skillLevels: Readonly<Partial<Record<SkillId, number>>>;
-  stations?: TrackerData["stations"];
-  unlockedPerks: ReadonlySet<PerkId>;
+  readonly hasUpperFloor: boolean;
+  readonly heartLevels: Readonly<Partial<Record<VillagerId, number>>>;
+  readonly isDating: boolean;
+  readonly knownVillagers: ReadonlySet<VillagerId>;
+  readonly marriedVillager: undefined | VillagerId;
+  readonly mineFloor: number;
+  readonly questVisibility: Record<QuestId, QuestVisibility>;
+  readonly reachedSeason: Season;
+  readonly renown: number;
+  readonly showSpoilers: boolean;
+  readonly skillLevels: Readonly<Partial<Record<SkillId, number>>>;
+  readonly stations?: TrackerData["stations"];
+  readonly unlockedPerks: ReadonlySet<PerkId>;
 }
 
 type ConditionContext = Omit<
   UserProgressionState,
   "knownVillagers" | "questVisibility" | "showSpoilers"
 > & {
-  isVillagerKnown: (villagerId: VillagerId) => boolean;
-  questStatus: (questId: QuestId) => QuestVisibility | undefined;
+  readonly isVillagerKnown: (villagerId: VillagerId) => boolean;
+  readonly questStatus: (questId: QuestId) => QuestVisibility | undefined;
 };
 
 const isConditionVisible = (
@@ -45,7 +45,7 @@ const isConditionVisible = (
   });
 
 type ConditionByType = {
-  [Type in VisibilityCondition["type"]]: Extract<VisibilityCondition, { type: Type }>;
+  readonly [Type in VisibilityCondition["type"]]: Extract<VisibilityCondition, { type: Type }>;
 };
 
 const evaluateConditionByType = <Type extends keyof ConditionByType>(

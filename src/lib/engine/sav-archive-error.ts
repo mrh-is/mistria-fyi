@@ -11,23 +11,23 @@ import { BYTES_PER_KB, BYTES_PER_MB } from "#lib/utils/units.js";
  * - `no-save-data`: the file has none of the player, gamedata, or quests entries.
  */
 type SavArchiveErrorDetail =
-  | { code: "corrupt" }
-  | { code: "decompressed-too-large"; maxBytes: number }
-  | { code: "invalid-entry"; entry: string }
-  | { code: "no-save-data" }
-  | { code: "too-large"; maxBytes: number; sizeBytes: number };
+  | { readonly code: "corrupt" }
+  | { readonly code: "decompressed-too-large"; readonly maxBytes: number }
+  | { readonly code: "invalid-entry"; readonly entry: string }
+  | { readonly code: "no-save-data" }
+  | { readonly code: "too-large"; readonly maxBytes: number; readonly sizeBytes: number };
 
 class SavArchiveError extends Error {
   readonly detail: SavArchiveErrorDetail;
 
-  constructor(detail: SavArchiveErrorDetail, message: string, options?: ErrorOptions) {
+  constructor(detail: SavArchiveErrorDetail, message: string, options?: Readonly<ErrorOptions>) {
     super(message, options);
     this.name = "SavArchiveError";
     this.detail = detail;
   }
 }
 
-const corrupt = (message: string, options?: ErrorOptions): SavArchiveError =>
+const corrupt = (message: string, options?: Readonly<ErrorOptions>): SavArchiveError =>
   new SavArchiveError({ code: "corrupt" }, message, options);
 
 /** Format a byte count for the English debugging message; the UI formats sizes per locale. */

@@ -3,6 +3,7 @@ import type { WorldDay } from "#lib/engine/world-state.js";
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type { QuestId, QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { lookup, mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { evaluateAvailabilityCondition, extractDisplayBadges } from "./availability-condition.js";
@@ -19,30 +20,30 @@ for (const [type, quests] of recordEntries(trackerData.quests)) {
 
 /** What decides whether a row is doable: today's season & weather, & the player's recorded progress. */
 interface DayContext {
-  acquiredItems?: AvailabilityContext["acquiredItems"];
-  festivals?: Partial<TrackerData["festivals"]>;
-  mines?: {
-    biomes: TrackerData["mines"]["biomes"];
-    monsters: Partial<TrackerData["mines"]["monsters"]>;
+  readonly acquiredItems?: AvailabilityContext["acquiredItems"];
+  readonly festivals?: Partial<TrackerData["festivals"]>;
+  readonly mines?: {
+    readonly biomes: TrackerData["mines"]["biomes"];
+    readonly monsters: Partial<TrackerData["mines"]["monsters"]>;
   };
   /** Derived without "Show spoilers", which only changes what the spoiler UI reveals. */
-  progressionState: UserProgressionState;
-  replicatorUnlocked?: boolean;
-  worldState: WorldDay;
+  readonly progressionState: UserProgressionState;
+  readonly replicatorUnlocked?: boolean;
+  readonly worldState: WorldDay;
 }
 
 /** A row whose availability is decided by its sources & its own spoiler gate. */
 interface AvailabilityRow {
-  sources: readonly Source[];
-  visibility?: VisibilityCondition;
+  readonly sources: readonly Source[];
+  readonly visibility?: VisibilityCondition;
 }
 
 /** Which sources a page's filters show; omitted, every source shows. */
 type ShowsSource = (source: Source) => boolean;
 
 interface SourceDisclosure {
-  hiddenCount: number;
-  visibleSources: Source[];
+  readonly hiddenCount: number;
+  readonly visibleSources: readonly Source[];
 }
 
 /** Separate visible sources from spoiler-gated ones without consulting date or availability. */
@@ -203,8 +204,8 @@ const isAvailabilityDoable = (
 /**
  * Get a merged, deduplicated set of display badges from a list of sources.
  */
-const getDisplayBadges = (sources: Source[]): DisplayBadges => {
-  const merged: DisplayBadges = {};
+const getDisplayBadges = (sources: readonly Source[]): DisplayBadges => {
+  const merged: Mutable<DisplayBadges> = {};
   const mergeBadges = (source: Source): void => {
     const availability = getAvailabilityCondition(source);
     if (!availability) {

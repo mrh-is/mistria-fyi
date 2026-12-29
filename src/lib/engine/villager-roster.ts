@@ -5,8 +5,8 @@ import type { Villager, VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 export interface VillagerRosterEntry extends Villager {
-  id: VillagerId;
-  name: string;
+  readonly id: VillagerId;
+  readonly name: string;
 }
 
 export const buildVillagerRoster = (locale: LocaleCode): VillagerRosterEntry[] => {

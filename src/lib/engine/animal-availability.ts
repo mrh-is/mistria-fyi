@@ -16,7 +16,10 @@ const isAnimalVariantSpoilered = (
   {
     completedVariants,
     showSpoilers,
-  }: { completedVariants: ReadonlySet<AnimalVariantId> | undefined; showSpoilers: boolean },
+  }: Readonly<{
+    completedVariants: ReadonlySet<AnimalVariantId> | undefined;
+    showSpoilers: boolean;
+  }>,
 ): boolean => {
   if (showSpoilers || completedVariants?.has(variantId) === true) {
     return false;

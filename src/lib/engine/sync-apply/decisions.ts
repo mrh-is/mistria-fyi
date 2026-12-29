@@ -1,3 +1,5 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import type { SaveExtraction } from "../import-save/extraction.js";
 import { confirmedBySave } from "../provenance.js";
 import type { ProgressHistory } from "../provenance.js";
@@ -16,13 +18,13 @@ import { ownEntry, withoutKey } from "./entries.js";
 import { isHouseholdFact } from "./household.js";
 
 interface ApplyToFarmOptions {
-  answers: SyncAnswers;
-  farmSwitch: SyncResult["farmSwitch"];
-  unknownIds: SyncResult["unknownIds"];
+  readonly answers: SyncAnswers;
+  readonly farmSwitch: SyncResult["farmSwitch"];
+  readonly unknownIds: SyncResult["unknownIds"];
 }
 
 const applyFactDecisions = (
-  base: SyncState,
+  base: Mutable<SyncState>,
   extraction: SaveExtraction,
   {
     answers,
@@ -61,13 +63,13 @@ const applyFactDecisions = (
 };
 
 interface ApplyComparisonOptions {
-  accepted: ReadonlySet<string>;
-  playtime: number | undefined;
-  rolledBack: boolean;
+  readonly accepted: ReadonlySet<string>;
+  readonly playtime: number | undefined;
+  readonly rolledBack: boolean;
 }
 
 const applyComparison = (
-  base: SyncState,
+  base: Mutable<SyncState>,
   { differences, promotions, settled }: Comparison,
   { accepted, playtime, rolledBack }: ApplyComparisonOptions,
 ): void => {
@@ -88,8 +90,8 @@ const applyComparison = (
 };
 
 const applyDifference = (
-  { history, progress }: SyncState,
-  difference: SyncDifference,
+  { history, progress }: Mutable<SyncState>,
+  difference: Mutable<SyncDifference>,
   { accepted, playtime }: Pick<ApplyComparisonOptions, "accepted" | "playtime">,
 ): void => {
   const { key, policy, save } = difference;
@@ -112,7 +114,7 @@ const applyDifference = (
 
 // Edits stamped after the save rolled back to keep beating it (they survived it), but the next
 // save that disagrees with them wins.
-const capManualPlaytime = (history: ProgressHistory, playtime: number): void => {
+const capManualPlaytime = (history: Mutable<ProgressHistory>, playtime: number): void => {
   for (const record of Object.values(history.provenance)) {
     if (record.source === "manual" && record.playtime !== undefined) {
       record.playtime = Math.min(record.playtime, playtime);

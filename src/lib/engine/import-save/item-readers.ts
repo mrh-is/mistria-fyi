@@ -8,6 +8,7 @@ import type {
   RecipeId,
   SpellId,
 } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { hasKey, recordKeys, recordValues } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
@@ -20,7 +21,7 @@ import { knownIdSet } from "./section-reader.js";
 /** The almanac entry that lists an item, looked up by any string a save holds. */
 const CANONICAL_ALMANAC_IDS: ReadonlyMap<string, ItemId> = trackerIndex.memberToCanonicalAlmanacId;
 
-const addAlmanacItem = (id: string, almanac: Set<ItemId>, collector: Collector) => {
+const addAlmanacItem = (id: string, almanac: Mutable<Set<ItemId>>, collector: Collector) => {
   const canonical = CANONICAL_ALMANAC_IDS.get(id);
   if (canonical !== undefined) {
     almanac.add(canonical);
@@ -34,7 +35,7 @@ const addAlmanacItem = (id: string, almanac: Set<ItemId>, collector: Collector) 
   }
 };
 
-const readAlmanac = (itemsAcquired: string[] | undefined, collector: Collector) => {
+const readAlmanac = (itemsAcquired: readonly string[] | undefined, collector: Collector) => {
   if (!itemsAcquired) {
     return;
   }
@@ -45,7 +46,7 @@ const readAlmanac = (itemsAcquired: string[] | undefined, collector: Collector) 
   return almanac;
 };
 
-const addItemRecipeUnlock = (id: ItemId, recipes: Set<RecipeId>, collector: Collector) => {
+const addItemRecipeUnlock = (id: ItemId, recipes: Mutable<Set<RecipeId>>, collector: Collector) => {
   const recipeId = trackerData.items[id].sources.find(
     (source) => source.type === "recipe",
   )?.recipeId;
@@ -56,7 +57,7 @@ const addItemRecipeUnlock = (id: ItemId, recipes: Set<RecipeId>, collector: Coll
   }
 };
 
-const addRecipeUnlock = (id: string, recipes: Set<RecipeId>, collector: Collector) => {
+const addRecipeUnlock = (id: string, recipes: Mutable<Set<RecipeId>>, collector: Collector) => {
   if (hasKey(trackerData.recipes, id)) {
     recipes.add(id);
   } else if (hasKey(trackerData.items, id)) {
@@ -70,7 +71,7 @@ const addRecipeUnlock = (id: string, recipes: Set<RecipeId>, collector: Collecto
 
 const readRecipeUnlocks = (
   player: SectionReader,
-  itemsAcquired: string[] | undefined,
+  itemsAcquired: readonly string[] | undefined,
   collector: Collector,
 ) => {
   const almanacRecipes = new Set<RecipeId>();

@@ -108,11 +108,11 @@ const finishSaveExtraction = (
     collections,
     world,
     household,
-  }: {
+  }: Readonly<{
     collections: ReturnType<typeof readCollections>["values"];
     household: ReturnType<typeof readHousehold>;
     world: ReturnType<typeof readWorldProgress>;
-  },
+  }>,
   collector: Collector,
 ): SaveExtraction => {
   const { creationVersion, playtime } = readIdentity(bundle, collector);
@@ -197,7 +197,7 @@ const readCollections = (player: SectionReader, gamedata: SectionReader, collect
 };
 
 const finishSaveFields = (
-  values: { [Key in ExtractedProgressKey]: ProgressState[Key] | undefined },
+  values: { readonly [Key in ExtractedProgressKey]: ProgressState[Key] | undefined },
   collector: Collector,
 ): SaveFields => ({
   almanac: collector.finish("almanac", values.almanac),

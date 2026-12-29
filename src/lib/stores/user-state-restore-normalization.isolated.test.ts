@@ -5,7 +5,6 @@ import { MAX_HEART_LEVEL, MAX_SKILL_LEVEL, getMaxMineFloor } from "#lib/engine/p
 import { PREFERENCES_STORAGE_KEY, PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 const UNKNOWN_ID = "removed_from_tracker_data";
@@ -161,7 +160,7 @@ const buildStoredState = (
  */
 const expectUnknownIdsRetained = (store: {
   exportBackup: () => string;
-  state: { progress: DeepReadonly<ProgressState> };
+  state: { progress: ProgressState };
 }): void => {
   expectUnknownIdsOutOfProgress(store.state.progress);
   const written = JSON.parse(store.exportBackup()) as {
@@ -228,7 +227,7 @@ const ID_RECORD_FIELDS = [
   "animalCosmetics",
 ] as const;
 
-const expectUnknownIdsOutOfProgress = (completed: DeepReadonly<ProgressState>): void => {
+const expectUnknownIdsOutOfProgress = (completed: ProgressState): void => {
   expect(
     ID_SET_FIELDS.filter((field) => (completed[field] as ReadonlySet<unknown>).has(UNKNOWN_ID)),
   ).toStrictEqual([]);

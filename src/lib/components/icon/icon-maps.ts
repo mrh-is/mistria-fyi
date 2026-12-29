@@ -154,7 +154,7 @@ const SEASON_ICON: Record<Season, Icon> = {
 
 // ── Weather ─────────────────────────────────────────────────────────────────
 
-const restrictionWeatherIcon = (weather: Weather, seasons: Season[]): Icon => {
+const restrictionWeatherIcon = (weather: Weather, seasons: readonly Season[]): Icon => {
   if (weather === "calm") {
     return IconSunLow;
   }

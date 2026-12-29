@@ -16,19 +16,19 @@ import type { VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 interface VillagerRow {
-  completed: boolean;
-  dateable: boolean;
+  readonly completed: boolean;
+  readonly dateable: boolean;
   /** Heart level, capped at `MAX_HEART_LEVEL`. */
-  hearts: number;
-  id: VillagerId;
+  readonly hearts: number;
+  readonly id: VillagerId;
   /** The player hasn't met this Villager yet, whatever "Show spoilers" reveals. */
-  locked: boolean;
-  settled: boolean;
-  spoilered: boolean;
+  readonly locked: boolean;
+  readonly settled: boolean;
+  readonly spoilered: boolean;
 }
 
 interface VillagersProjection extends CategoryProjection {
-  rows: VillagerRow[];
+  readonly rows: readonly VillagerRow[];
 }
 
 /**

@@ -6,6 +6,7 @@ import type {
   SourceDisclosure,
 } from "#lib/engine/availability.js";
 import type { CategoryProgress } from "#lib/engine/progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 /**
  * Where a category, section, set, or row sits. Availability decides the shelf, source filters
@@ -16,23 +17,23 @@ type Shelf = (typeof SHELVES)[number];
 
 /** What the shelves need to know about one row. */
 interface ShelfRow {
-  completed: boolean;
+  readonly completed: boolean;
   /** Unfinished & doable today through a source the filters show. */
-  doable: boolean;
+  readonly doable: boolean;
   /** Unfinished & doable today through any source, whatever the filters show. */
-  doableAnywhere: boolean;
+  readonly doableAnywhere: boolean;
   /** Whether the row matches the page's filters. */
-  shown: boolean;
+  readonly shown: boolean;
   /** Visible sources & hidden-source count for shelf reasons and spoiler disclosure. */
-  sourceDisclosure: SourceDisclosure;
+  readonly sourceDisclosure: SourceDisclosure;
 }
 
 /** How many rows each shelf loses to the filters. */
-type FilteredCounts = Record<Shelf, number>;
+type FilteredCounts = Readonly<Record<Shelf, number>>;
 
 /** Sums `parts`, such as a section's sets. */
 const addProgress = (parts: readonly CategoryProgress[]): CategoryProgress => {
-  const sum = emptyProgress();
+  const sum: Mutable<CategoryProgress> = emptyProgress();
   for (const part of parts) {
     sum.completed += part.completed;
     sum.completedShown += part.completedShown;
@@ -54,7 +55,7 @@ const alwaysToDo = (completed: number, total: number): CategoryProgress => ({
 
 /** Each row is one step of `total`, whatever the filters show. */
 const countShelfRows = (rows: readonly ShelfRow[]): CategoryProgress => {
-  const progress = emptyProgress();
+  const progress: Mutable<CategoryProgress> = emptyProgress();
   for (const row of rows) {
     progress.total++;
     if (row.completed) {
@@ -81,7 +82,7 @@ const emptyProgress = (): CategoryProgress => ({
 
 /** What the filters took from each shelf: a row with no shelf, or a lower one than it could have. */
 const filteredCounts = (rows: readonly ShelfRow[]): FilteredCounts => {
-  const counts: FilteredCounts = { completed: 0, notNow: 0, todo: 0 };
+  const counts: Mutable<FilteredCounts> = { completed: 0, notNow: 0, todo: 0 };
   for (const row of rows) {
     if (row.completed) {
       if (!row.shown) {
@@ -124,8 +125,8 @@ const rowShelf = (row: ShelfRow): Shelf | undefined => {
 };
 
 interface ShelfOptions {
-  completed: boolean;
-  showsSource?: ShowsSource;
+  readonly completed: boolean;
+  readonly showsSource?: ShowsSource;
 }
 
 /** A row's shelf facts. A finished row skips the availability checks, since it can't need them. */

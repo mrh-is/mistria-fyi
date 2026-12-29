@@ -14,6 +14,7 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
 import {
@@ -61,8 +62,8 @@ const rel = (
 });
 
 const completedAnimals = () => {
-  const animals: ProgressState["animals"] = {};
-  const animalCosmetics: ProgressState["animalCosmetics"] = {};
+  const animals: Mutable<ProgressState["animals"]> = {};
+  const animalCosmetics: Mutable<ProgressState["animalCosmetics"]> = {};
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     animals[animalId] = new Set(animal.variantTiers.flatMap((tier) => recordKeys(tier)));
     animalCosmetics[animalId] = new Set(recordKeys(animal.cosmetics));
@@ -71,7 +72,7 @@ const completedAnimals = () => {
 };
 
 const completedQuests = () => {
-  const questStates: ProgressState["questStates"] = {};
+  const questStates: Mutable<ProgressState["questStates"]> = {};
   for (const byType of recordValues(trackerData.quests)) {
     for (const id of recordKeys(byType)) {
       questStates[id] = "completed";
@@ -81,8 +82,8 @@ const completedQuests = () => {
 };
 
 const settledRelationships = () => {
-  const heartLevels: ProgressState["heartLevels"] = {};
-  const villagerRelationships: ProgressState["villagerRelationships"] = {};
+  const heartLevels: Mutable<ProgressState["heartLevels"]> = {};
+  const villagerRelationships: Mutable<ProgressState["villagerRelationships"]> = {};
   for (const [id, villager] of recordEntries(trackerData.villagers)) {
     heartLevels[id] = MAX_HEART_LEVEL;
     if (villager.dateable) {

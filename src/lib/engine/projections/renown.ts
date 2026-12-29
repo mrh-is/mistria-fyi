@@ -5,8 +5,8 @@ import { alwaysToDo } from "#lib/engine/shelves.js";
 
 export interface RenownProjection extends CategoryProjection {
   /** Renown level, clamped to `[0, maxLevel]`. */
-  level: number;
-  maxLevel: number;
+  readonly level: number;
+  readonly maxLevel: number;
 }
 
 /** Each renown level is one step. */

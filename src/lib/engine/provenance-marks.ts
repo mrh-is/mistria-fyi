@@ -12,26 +12,32 @@ import { between, fixed, randomFrom } from "./mark-random.js";
 import type { ProvenanceSource } from "./provenance.js";
 
 type MarkElement =
-  | { animated?: boolean; kind: "stroke"; opacity?: number; path: string; width: string }
-  | { cx: string; cy: string; kind: "dot"; radius: string }
-  | { kind: "bar"; transform: string };
+  | {
+      readonly animated?: boolean;
+      readonly kind: "stroke";
+      readonly opacity?: number;
+      readonly path: string;
+      readonly width: string;
+    }
+  | { readonly cx: string; readonly cy: string; readonly kind: "dot"; readonly radius: string }
+  | { readonly kind: "bar"; readonly transform: string };
 
 /** Uneven stamp pressure: a white-to-grey ramp, as a mask, across the 28-unit box. */
 interface MarkPressure {
-  end: number;
-  x1: string;
-  x2: string;
-  y1: string;
-  y2: string;
+  readonly end: number;
+  readonly x1: string;
+  readonly x2: string;
+  readonly y1: string;
+  readonly y2: string;
 }
 
 interface MarkLayer {
-  elements: readonly MarkElement[];
-  filter: string;
-  opacity?: number;
-  pressure?: MarkPressure;
-  roundCaps?: boolean;
-  transform?: string;
+  readonly elements: readonly MarkElement[];
+  readonly filter: string;
+  readonly opacity?: number;
+  readonly pressure?: MarkPressure;
+  readonly roundCaps?: boolean;
+  readonly transform?: string;
 }
 
 /** Each tool's filter variations, so the app defines a few filters rather than one per mark. */
@@ -88,8 +94,8 @@ const TYPEWRITER = {
 } as const satisfies Record<string, Range>;
 
 interface Point {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 
 /** The pen's strokes before they vary: the slash, then the crossing one. */
@@ -128,17 +134,17 @@ const pressure = (random: Random): MarkPressure => {
 /** The moments of one tool's mark, each a layer or two. */
 interface ToolMark {
   /** The crossing stroke alone, landing later. */
-  cross: () => MarkLayer[];
+  readonly cross: () => MarkLayer[];
   /** Obtained, then done: the slash, then the crossing stroke a little out of register. */
-  quest: () => MarkLayer[];
-  slash: () => MarkLayer[];
+  readonly quest: () => MarkLayer[];
+  readonly slash: () => MarkLayer[];
   /** One moment: both strokes at once. */
-  x: () => MarkLayer[];
+  readonly x: () => MarkLayer[];
 }
 
 interface PenStrokeEnds {
-  end: Point;
-  start: Point;
+  readonly end: Point;
+  readonly start: Point;
 }
 
 const penControlPoints = (
@@ -301,13 +307,13 @@ const TOOLS: Readonly<Record<ProvenanceSource, (random: Random) => ToolMark>> = 
 
 interface MarkInput {
   /** Seeds the mark: the fact's key, so a row always draws the same one. */
-  fact: string;
+  readonly fact: string;
   /** See `FactProvenance.obtainedSource`. */
-  obtainedSource?: ProvenanceSource;
-  source: ProvenanceSource;
-  state: "checked" | "obtained";
+  readonly obtainedSource?: ProvenanceSource;
+  readonly source: ProvenanceSource;
+  readonly state: "checked" | "obtained";
   /** A quest: obtained, then finished, so its X takes two moments rather than one. */
-  twoMoments: boolean;
+  readonly twoMoments: boolean;
 }
 
 /** The layers of a checked box's mark, in paint order. */

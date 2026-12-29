@@ -6,6 +6,7 @@
 import { gameDateAt } from "#lib/engine/game-calendar.js";
 import type { GameDate } from "#lib/engine/game-calendar.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { MS_PER_DAY } from "#lib/utils/units.js";
 
 import type { SaveBundle } from "./save-bundle.js";
@@ -18,11 +19,11 @@ const MIN_ABNORMAL_GAP_DAYS = 3;
 const ABNORMAL_GAP_FACTOR = 2;
 
 interface SyncFreshness {
-  gameDate?: GameDate;
+  readonly gameDate?: GameDate;
   /** The gaps between recent saves' times, oldest first, in milliseconds. */
-  gaps: number[];
+  readonly gaps: readonly number[];
   /** The last save file's modification time, in Unix milliseconds. */
-  modified: number;
+  readonly modified: number;
 }
 
 /** The save's calendar date, or `undefined` when it holds no readable one. */
@@ -39,7 +40,7 @@ const nextFreshness = (
   previous: DeepReadonly<SyncFreshness> | undefined,
   modified: number,
   gameDate: GameDate | undefined,
-): SyncFreshness => {
+): Mutable<SyncFreshness> => {
   const gaps = previous ? [...previous.gaps] : [];
   if (previous && modified > previous.modified) {
     gaps.push(modified - previous.modified);

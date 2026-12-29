@@ -4,6 +4,7 @@ import { trackerData } from "#lib/data/index.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import type { SerializedPreferences } from "./progress-repository/contract.js";
@@ -17,7 +18,7 @@ import {
 
 interface UserState extends SerializedPreferences {
   lastImport: null | SaveImportMetadata;
-  progress: ProgressState;
+  progress: Mutable<ProgressState>;
   worldState: WorldState;
 }
 

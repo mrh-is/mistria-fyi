@@ -15,6 +15,7 @@ import type {
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { deriveProgressionState } from "./visibility.js";
@@ -715,7 +716,7 @@ type ScalarMutation = Extract<
   { type: "hasUpperFloor" | "mineFloor" | "reachedSeason" | "renownLevel" }
 >;
 
-const applyScalarMutation = (completed: ProgressState, mutation: ScalarMutation): void => {
+const applyScalarMutation = (completed: Mutable<ProgressState>, mutation: ScalarMutation): void => {
   switch (mutation.type) {
     case "hasUpperFloor": {
       completed.hasUpperFloor = true;
@@ -736,7 +737,7 @@ const applyScalarMutation = (completed: ProgressState, mutation: ScalarMutation)
 };
 
 const applyKeyedMutation = (
-  completed: ProgressState,
+  completed: Mutable<ProgressState>,
   mutation: Exclude<ConditionMutation, ScalarMutation>,
 ): void => {
   switch (mutation.type) {
@@ -768,7 +769,10 @@ const isScalarMutation = (mutation: ConditionMutation): mutation is ScalarMutati
   mutation.type === "reachedSeason" ||
   mutation.type === "renownLevel";
 
-const applyConditionMutation = (completed: ProgressState, mutation: ConditionMutation): void => {
+const applyConditionMutation = (
+  completed: Mutable<ProgressState>,
+  mutation: ConditionMutation,
+): void => {
   if (isScalarMutation(mutation)) {
     applyScalarMutation(completed, mutation);
   } else {
@@ -778,7 +782,7 @@ const applyConditionMutation = (completed: ProgressState, mutation: ConditionMut
 
 const planConditionMutations = (
   condition: VisibilityCondition,
-  completed: ProgressState,
+  completed: Mutable<ProgressState>,
   data: TrackerData,
 ): void => {
   for (const mutation of planCondition(condition, completed, data)) {

@@ -4,6 +4,7 @@ import type { FactProvenance, ProgressHistory } from "#lib/engine/provenance.js"
 import { editPlaytime } from "#lib/engine/provenance.js";
 import { getPartnerId, getSpouseId } from "#lib/engine/relationships.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 /** Types progress by field, so {@link rebaseFields} can walk it by key. */
@@ -17,7 +18,7 @@ const rebaseProgressFields = (
 
 /** Rebase only edits made after confirmation; unchanged fields retain concurrent stored progress. */
 const rebaseProgressEdits = (
-  target: ProgressState,
+  target: Mutable<ProgressState>,
   before: ProgressState,
   after: ProgressState,
 ): void => {
@@ -57,7 +58,7 @@ interface HistoryRebasePolicy {
  * save's baseline is whole too, and `appliedSave` says `after` applied a save.
  */
 const rebaseHistory = (
-  target: ProgressHistory,
+  target: Mutable<ProgressHistory>,
   { before, after }: HistoryChange,
   { keepTarget, appliedSave = false }: HistoryRebasePolicy = {},
 ): void => {
@@ -112,7 +113,7 @@ interface ImportEditTiming {
 
 /** Edits made after import confirmation carry the accepted save's playtime once it lands. */
 const rebaseImportEdits = (
-  target: ProgressHistory,
+  target: Mutable<ProgressHistory>,
   { before, after }: ImportHistoryChange,
   { changed, playtime }: ImportEditTiming,
 ): void => {

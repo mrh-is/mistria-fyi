@@ -5,28 +5,27 @@ import type { CategoryProjection } from "#lib/engine/projections/category-projec
 import { alwaysToDo } from "#lib/engine/shelves.js";
 import type { PerkId, SkillId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 interface SkillRow {
-  id: SkillId;
+  readonly id: SkillId;
   /** Skill level, capped at `MAX_SKILL_LEVEL`. */
-  level: number;
+  readonly level: number;
   /** Bought perks across the skill's tiers. */
-  perks: number;
+  readonly perks: number;
   /** Every perk across the skill's tiers. */
-  perkTotal: number;
+  readonly perkTotal: number;
 }
 
 interface SkillsProjection extends CategoryProjection {
-  rows: SkillRow[];
+  readonly rows: readonly SkillRow[];
 }
 
 /**
  * A skill is complete at `MAX_SKILL_LEVEL` with every perk bought. A bought perk counts even when
  * the player has switched it off; the game keeps it in `player.perks` either way.
  */
-const isSkillComplete = (id: SkillId, progress: DeepReadonly<ProgressState>): boolean =>
+const isSkillComplete = (id: SkillId, progress: ProgressState): boolean =>
   (progress.skillLevels[id] ?? 0) >= MAX_SKILL_LEVEL &&
   perksOfSkill(id).every((perkId) => progress.unlockedPerks.has(perkId));
 

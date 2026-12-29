@@ -10,10 +10,10 @@ const SEASONS_PER_YEAR = 4;
 /** A date on the game's calendar, as the save records it. */
 interface GameDate {
   /** 1 through 28. */
-  day: number;
-  season: Season;
+  readonly day: number;
+  readonly season: Season;
   /** From 1. */
-  year: number;
+  readonly year: number;
 }
 
 /** The date `seconds` falls on. */

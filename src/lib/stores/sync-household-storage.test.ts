@@ -11,6 +11,7 @@ import type { StoredDocument } from "#lib/stores/progress-storage/migrations.js"
 import { serializeProgress } from "#lib/stores/progress-storage/serialize.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
+import { mutableCopy } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 const FIXTURES = import.meta.glob<StoredDocument>("./progress-storage-fixtures/v*.json", {
@@ -27,8 +28,8 @@ const read = (json: string): LoadedProgress => {
   return result.loaded;
 };
 
-const incomingMarriage = () => ({
-  extraction: extractSave({
+const marriedSave = () =>
+  extractSave({
     gamedata: {
       t2_world_facts: {
         ...Object.fromEntries(
@@ -44,9 +45,9 @@ const incomingMarriage = () => ({
       disable_break_ups: true,
       pending_child: { due_date: 1000, utero: "ari" },
     },
-  }),
-  farm: FARM,
-});
+  });
+
+const incomingMarriage = () => ({ extraction: mutableCopy(marriedSave()), farm: FARM });
 
 const acceptQuestions = (state: SyncState, incoming: ReturnType<typeof incomingMarriage>) => {
   const answers: Record<string, "accept"> = {};
