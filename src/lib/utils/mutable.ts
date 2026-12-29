@@ -24,10 +24,13 @@ type WritableMember<Value> = Value extends Primitive
  * Marks a value that its holder changes on purpose, such as the parameter in
  * `(draft: Mutable<ProgressState>)`. `typescript/prefer-readonly-parameter-types` allows this type
  * by name. Without `& object`, TypeScript would replace the name with the type it stands for.
+ *
+ * TypeScript rejects a read-only array, set, or map here, but it accepts an object whose read-only
+ * members are all plain fields. Pass such an object only when changing it is intended.
  */
 type Mutable<Value> = object & Writable<Value>;
 
-/** A deep copy that the caller may change. */
+/** A deep copy of plain data that the caller may change. A class instance loses its prototype. */
 const mutableCopy = <Value>(value: Value): Mutable<Value> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a structured clone is a new, mutable object; its type keeps the readonly modifiers
   structuredClone(value) as Mutable<Value>;
