@@ -112,7 +112,7 @@ function consoleOutput(...spies: { mock: { calls: unknown[][] } }[]): string {
 }
 
 function expectNoSecrets(output: string): void {
-  const keyBody = testPrivateKeyPem.split("\n")[1];
+  const [, keyBody] = testPrivateKeyPem.split("\n");
 
   expect(output).not.toContain(keyBody);
   expect(output).not.toContain("-----BEGIN");

@@ -185,8 +185,8 @@ export function createProgressShell(): ProgressShell {
       state.lastImport = loaded.lastImport;
       state.progress = loaded.progress;
       state.worldState = loaded.worldState;
-      retained = loaded.retained;
-      history = loaded.history;
+      ({ retained } = loaded);
+      ({ history } = loaded);
     },
     repository,
     resetState() {

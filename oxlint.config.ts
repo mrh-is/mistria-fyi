@@ -100,14 +100,6 @@ export default defineConfig({
     "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Arrow functions are for callbacks & short helpers.
     "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // import/consistent-type-specifier-style splits `import type` out.
     "eslint/one-var": ["error", "never"], // One declaration per statement.
-    // Objects only: `const first = items[0]` reads better than `const [first] = items`.
-    "eslint/prefer-destructuring": [
-      "error",
-      {
-        AssignmentExpression: { array: false, object: false },
-        VariableDeclarator: { array: false, object: true },
-      },
-    ],
     "import/no-unassigned-import": [
       "error",
       // The Node version guard, the theme store's startup, & jest-dom's matchers run on import.

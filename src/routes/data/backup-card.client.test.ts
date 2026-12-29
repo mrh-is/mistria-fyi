@@ -29,7 +29,7 @@ describe("BackupCard export", () => {
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
 
-    const [blob] = createObjectURL.mock.calls[0];
+    const [[blob]] = createObjectURL.mock.calls;
     if (!(blob instanceof Blob)) {
       throw new TypeError("Expected the backup download to use a Blob");
     }
@@ -151,7 +151,7 @@ describe("BackupCard unreadable data", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Download unreadable data" }));
 
-    const [blob] = createObjectURL.mock.calls[0];
+    const [[blob]] = createObjectURL.mock.calls;
     if (!(blob instanceof Blob)) {
       throw new TypeError("Expected the unreadable download to use a Blob");
     }

@@ -459,7 +459,7 @@ export function checkPnpmStore(machine: Environment): CheckResult | undefined {
   }
   const effective = machine.run("pnpm", ["--dir", machine.root, "config", "get", "store-dir"]);
   if (!effective.ok) {
-    const reason = effective.stdout.trim().split("\n")[0];
+    const [reason] = effective.stdout.trim().split("\n");
     return check(
       "pnpm-store",
       label,

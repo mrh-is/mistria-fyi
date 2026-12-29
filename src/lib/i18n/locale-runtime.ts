@@ -4,7 +4,7 @@ import { localeFromPath } from "./locale-path.js";
 
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export const BASE_LOCALE = LOCALE_CODES[0];
+export const [BASE_LOCALE] = LOCALE_CODES;
 export const LOCALE_COOKIE = "mistria-fyi-locale";
 
 export function getTextDirection(_locale?: LocaleCode): "ltr" {

@@ -318,7 +318,7 @@ export function createProgressRepository(
         intent,
         read?.kind === "ok" ? read.loaded.local : undefined,
       );
-      json = replacement.json;
+      ({ json } = replacement);
       if (intent.sequence === explicitSequence) {
         if (
           snapshot().progress !== intent.progress ||

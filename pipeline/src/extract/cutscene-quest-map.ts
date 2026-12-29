@@ -113,7 +113,7 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
       if (!ptMatch) {
         continue;
       }
-      const baseId = ptMatch[1];
+      const [, baseId] = ptMatch;
       const partNumber = Math.trunc(Number(ptMatch[2]));
       if (allQuestIds.has(baseId)) {
         map[cutsceneId] = {

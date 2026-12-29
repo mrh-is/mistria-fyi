@@ -16,7 +16,7 @@ vi.mock("#lib/effects/celebrate.js", () => ({ celebrate: vi.fn(), celebrateCateg
 vi.mock("#lib/effects/undo-toast.js", () => ({ showUndoToast: vi.fn() }));
 
 const spellIds = recordKeys(trackerData.mines.spells);
-const lastSpell = spellIds[0];
+const [lastSpell] = spellIds;
 const lastSpellName = getName("spells", lastSpell, "en");
 
 beforeEach(async () => {

@@ -16,7 +16,7 @@ import type { StoreId } from "#lib/types/tracker-data.js";
 
 const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 
-const firstSkill = recordKeys(trackerData.skills)[0];
+const [firstSkill] = recordKeys(trackerData.skills);
 
 beforeEach(async () => {
   await userState.startTrackingByHand();

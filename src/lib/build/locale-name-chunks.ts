@@ -65,7 +65,7 @@ export function localeNameChunksPlugin(): Plugin {
   return {
     apply: "build",
     configResolved(config) {
-      root = config.root;
+      ({ root } = config);
     },
     generateBundle() {
       if (this.environment.name === "serviceWorker") {

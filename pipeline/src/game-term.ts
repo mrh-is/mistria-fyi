@@ -22,7 +22,7 @@ function newestVersionWithSourceCaches(): string {
     )
     .filter(({ parts }) => compareParts(parts, CURRENT_GAME_VERSION.split(".").map(Number)) <= 0)
     .toSorted((a, b) => compareParts(b.parts, a.parts));
-  const newest = candidates[0];
+  const [newest] = candidates;
   if (!newest) {
     throw new Error(`No release in ${INPUT_ROOT} has localization/source_caches/.`);
   }

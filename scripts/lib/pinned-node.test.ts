@@ -31,7 +31,7 @@ function commandTargets(command: string): string[] {
   for (const part of command.split(/&&|;|\n/u)) {
     const cd = /^\s*cd\s+(\S+)\s*$/u.exec(part);
     if (cd) {
-      cwd = cd[1];
+      [, cwd] = cd;
       continue;
     }
     for (const match of part.matchAll(

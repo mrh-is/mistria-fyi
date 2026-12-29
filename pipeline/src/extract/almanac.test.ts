@@ -144,7 +144,7 @@ tags = ["furniture"]
 
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
-    const entry = cat.items[0];
+    const [entry] = cat.items;
 
     expect(entry.itemIds).toEqual(["basic_chest_black", "basic_chest_dark", "basic_chest_white"]);
     expect(entry.recipeId).toBe("basic_chest");
@@ -352,7 +352,7 @@ tags = ["crop"]
     const fiddle = parseFiddle(assetsDir).data;
 
     const result = extractAlmanac(fiddle, localizer);
-    const entry = result.almanac["crops" as AlmanacCategoryId].items[0];
+    const [entry] = result.almanac["crops" as AlmanacCategoryId].items;
 
     expect(entry.itemIds).toEqual(["turnip"]);
     expect(entry.recipeId).toBeUndefined();

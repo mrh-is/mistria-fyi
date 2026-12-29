@@ -26,7 +26,7 @@ describe("SkillRecord", () => {
     await waitFor(() => {
       expect(feedbackContext.registrations.size).toBe(1);
     });
-    const registration = [...feedbackContext.registrations.values()][0];
+    const [registration] = [...feedbackContext.registrations.values()];
 
     expect(registration).toMatchObject({
       category: "skill",

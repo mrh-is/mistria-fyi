@@ -56,7 +56,7 @@ export function projectAlmanac(
 ): AlmanacProjection {
   const sections = recordEntries(trackerData.almanac).map(([id, category]) => {
     const rows = category.items.map((entry): AlmanacRow => {
-      const canonicalId = entry.itemIds[0];
+      const [canonicalId] = entry.itemIds;
       const item = trackerData.items[canonicalId];
       const sources = trackerIndex.getAggregatedAlmanacSources(canonicalId);
       const completed = ctx.progress.almanac.has(canonicalId);

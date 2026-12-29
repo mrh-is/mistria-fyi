@@ -801,7 +801,7 @@ describe("buildSourceSegments — mines_dig_site (worked example: Stalactite Arc
 
     expect(result).toHaveLength(1);
 
-    const outer = result[0];
+    const [outer] = result;
 
     expect(outer).toMatchObject({
       condition: { type: "perkUnlocked", perkId: "natural_beauty" },

@@ -406,10 +406,10 @@ describe("fields mutated from a real save", () => {
 
   beforeEach(async () => {
     // The largest save is the furthest-played, so it has an entry in every field.
-    const largest = SAVE_FILES.toSorted(
+    const [largest] = SAVE_FILES.toSorted(
       (a, b) =>
         readFileSync(path.join(SAVE_DIR, b)).length - readFileSync(path.join(SAVE_DIR, a)).length,
-    )[0];
+    );
     bundle = await readSave(largest);
   });
 
@@ -530,7 +530,7 @@ describe("fields mutated from a real save", () => {
   });
 
   it("marks levels unknown when a villager's heart level is missing", () => {
-    const villagerId = Object.keys(trackerData.villagers)[0];
+    const [villagerId] = Object.keys(trackerData.villagers);
     const { fields } = extractSave(
       mutated(bundle, (copy) => {
         const facts = copy.gamedata?.t2_world_facts as Record<string, unknown>;

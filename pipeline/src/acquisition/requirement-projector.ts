@@ -150,7 +150,7 @@ function projectSpoilerPredicate(
   if (predicate === "reached_skill_level" && typeof value === "object" && value !== null) {
     const entries = Object.entries(value as Record<string, number>);
     if (entries.length === 1) {
-      const [skillId, level] = entries[0];
+      const [[skillId, level]] = entries;
       return { type: "skillLevel", level, skillId: skillId as SkillId };
     }
     const conditions = entries.map(([skillId, level]) => ({
@@ -171,7 +171,7 @@ function projectSpoilerPredicate(
   if (predicate === "reached_heart_level" && typeof value === "object" && value !== null) {
     const entries = Object.entries(value as Record<string, number>);
     if (entries.length === 1) {
-      const [villagerId, level] = entries[0];
+      const [[villagerId, level]] = entries;
       return { type: "heartLevel", level, villagerId: villagerId as VillagerId };
     }
     const conditions = entries.map(([villagerId, level]) => ({

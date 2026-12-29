@@ -244,7 +244,7 @@ function artifactRunner(
         JSON.stringify(runIds.map((databaseId) => ({ conclusion, createdAt, databaseId }))),
       );
     }
-    const id = args[2];
+    const [id] = args.slice(2);
     downloaded.push(id);
     if (unreadable.includes(Number(id))) {
       return Promise.reject(new Error("no artifact"));

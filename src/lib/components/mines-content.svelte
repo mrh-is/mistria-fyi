@@ -65,7 +65,7 @@
 
   let currentBiome = $derived.by(() => {
     const floor = userState.state.progress.mineFloor;
-    let biome = trackerData.mines.biomes[0];
+    let [biome] = trackerData.mines.biomes;
     for (const b of trackerData.mines.biomes) {
       if (b.floors.start <= floor) {
         biome = b;

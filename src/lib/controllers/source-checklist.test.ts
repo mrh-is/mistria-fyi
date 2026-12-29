@@ -67,7 +67,7 @@ test("preserves variant discovery spoilers & species context outside the animalâ
     throw new Error("No multi-tier animal fixture");
   }
   const [animalId, animal] = fixture;
-  const variantId = recordKeys(animal.variantTiers[1])[0];
+  const [variantId] = recordKeys(animal.variantTiers[1]);
   const find = () =>
     buildSourceChecklist(userState.progressContext, "en", userState.state.showSpoilers).find(
       (row) => row.id === `${animalId}/${variantId}`,
@@ -109,7 +109,7 @@ test("labels animal cosmetics with their localized species", () => {
     throw new Error("No animal cosmetic fixture");
   }
   const [animalId, animal] = fixture;
-  const cosmeticId = recordKeys(animal.cosmetics)[0];
+  const [cosmeticId] = recordKeys(animal.cosmetics);
   const row = buildSourceChecklist(userState.progressContext, "en").find(
     (candidate) => candidate.id === `${animalId}/${cosmeticId}`,
   );

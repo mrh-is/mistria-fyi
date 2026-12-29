@@ -122,7 +122,7 @@ export function createSyncDiagnostics(): SyncDiagnostics {
         }
         let differences: SyncDifference[] = [];
         if (outcome.kind === "applied") {
-          differences = outcome.result.differences;
+          ({ differences } = outcome.result);
         } else if (outcome.kind === "ask") {
           differences = outcome.questions.flatMap((question) =>
             question.kind === "facts" ? question.differences : [],

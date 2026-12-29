@@ -175,7 +175,7 @@ describe("SearchResults completion dispatch", () => {
   });
 
   it("toggles and undoes a pet cosmetic without creating a bogus animal key", async () => {
-    const [id] = recordEntries(trackerData.pets.cosmetics)[0];
+    const [[id]] = recordEntries(trackerData.pets.cosmetics);
     const animalKeys = Object.keys(userState.state.progress.animalCosmetics);
 
     const name = getName("pets/cosmetic_sets", id, "en");
@@ -191,7 +191,7 @@ describe("SearchResults completion dispatch", () => {
   });
 
   it("toggles and undoes a pet skin without creating a bogus animal key", async () => {
-    const [id] = recordEntries(trackerData.pets.skins)[0];
+    const [[id]] = recordEntries(trackerData.pets.skins);
     const animalKeys = Object.keys(userState.state.progress.animalCosmetics);
     const name = getName("pets/skins", id, "en");
 

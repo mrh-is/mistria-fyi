@@ -194,10 +194,10 @@ function deriveRecipeNameSource(recipeId: string, group: RawRecipeEntry[]): Reci
     const doubleBed = uniqueNames.find((n) => n.endsWith(" Double Bed"));
     if (plainBed && doubleBed) {
       const prefix = doubleBed.slice(0, -" Double Bed".length);
-      const representative = group
+      const [representative] = group
         .filter(({ name }) => name === plainBed)
         .map(({ itemId }) => itemId)
-        .toSorted(compareStrings)[0];
+        .toSorted(compareStrings);
       return { englishName: `${prefix} Bed`, itemId: representative as ItemId };
     }
   }

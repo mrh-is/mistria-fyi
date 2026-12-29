@@ -608,7 +608,7 @@ export function createReceiver({
         if (pending || leading) {
           return;
         }
-        status = data.status;
+        ({ status } = data);
         onstatus?.(status);
         return;
       }

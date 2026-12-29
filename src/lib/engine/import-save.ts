@@ -714,7 +714,8 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
       const explicit = RELATIONSHIP_FACTS.find(([suffix]) => suffix === raw);
       if (raw === null || explicit) {
         if (explicit) {
-          villagerRelationships[villagerId] = explicit[1];
+          const [, relationship] = explicit;
+          villagerRelationships[villagerId] = relationship;
         }
         continue;
       }
@@ -730,7 +731,8 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
         return val === true || val === 1;
       });
       if (status) {
-        villagerRelationships[villagerId] = status[1];
+        const [, relationship] = status;
+        villagerRelationships[villagerId] = relationship;
       }
     }
     if (pregnancyVillagerId) {

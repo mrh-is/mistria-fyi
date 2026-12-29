@@ -175,7 +175,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   let succeeded = result.status === 0;
   let files: FileTiming[] = [];
   try {
-    files = (JSON.parse(readFileSync(reportPath, "utf8")) as { files: FileTiming[] }).files;
+    ({ files } = JSON.parse(readFileSync(reportPath, "utf8")) as { files: FileTiming[] });
   } catch (error) {
     console.error("Missing or invalid Vitest timing report", error);
     succeeded = false;

@@ -482,7 +482,7 @@ export async function offlinePageLocale(
 
 /** The locale a path is prefixed with, if any. */
 function localeOfPath(pathname: string): LocaleCode | undefined {
-  const segment = pathname.split("/")[1];
+  const [, segment] = pathname.split("/");
   return LOCALE_CODES.find((locale) => locale === segment);
 }
 

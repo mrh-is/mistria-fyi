@@ -150,7 +150,7 @@
     filesUsed = [];
 
     try {
-      const savFile = files[0];
+      const [savFile] = files;
       if (!savFile || files.some((file) => !isSavFile(file))) {
         importError = "Choose a .sav file.";
         return;

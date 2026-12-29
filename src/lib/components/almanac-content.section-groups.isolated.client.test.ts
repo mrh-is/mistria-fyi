@@ -44,7 +44,7 @@ test("moves a section finished by a row toggle under Completed once the row has 
     }
   }
   const sectionName = new RegExp(`^${RegExp.escape(getName("ui", section.id, "en"))},`, "u");
-  const lastRowName = getAlmanacEntryNames(lastRow.entry, "en")[0];
+  const [lastRowName] = getAlmanacEntryNames(lastRow.entry, "en");
 
   renderWithFeedback(AlmanacContent, { locale: "en" });
   await fireEvent.click(await screen.findByRole("button", { name: sectionName }));

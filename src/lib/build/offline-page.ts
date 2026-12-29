@@ -182,7 +182,7 @@ export function offlinePagePlugin(): Plugin {
   let root = process.cwd();
   return {
     configResolved(config) {
-      root = config.root;
+      ({ root } = config);
     },
     enforce: "pre",
     load(id) {

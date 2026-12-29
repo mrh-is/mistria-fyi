@@ -231,7 +231,7 @@ describe("save import", () => {
   });
 
   it("records what the save adds with the save's playtime", async () => {
-    const cosmeticId = recordKeys(trackerData.cosmetics)[0];
+    const [cosmeticId] = recordKeys(trackerData.cosmetics);
 
     await importFiles([
       buildSavFile({ header: { playtime: 3600.25 }, player: { cosmetic_unlocks: [cosmeticId] } }),
@@ -249,7 +249,7 @@ describe("save import", () => {
   });
 
   it("renders repeated warnings from the same save", async () => {
-    const cosmeticId = recordKeys(trackerData.cosmetics)[0];
+    const [cosmeticId] = recordKeys(trackerData.cosmetics);
     await importFiles([
       buildSavFile({
         player: { cosmetic_unlocks: [cosmeticId, "not_a_cosmetic", "not_a_cosmetic"] },

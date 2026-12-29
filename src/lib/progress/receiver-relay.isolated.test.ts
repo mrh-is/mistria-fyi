@@ -54,7 +54,7 @@ test("retries a refused follower socket, rereads the mailbox, & receives a relay
   let origin: string;
   try {
     const url = await mf.ready;
-    origin = url.origin;
+    ({ origin } = url);
 
     await expect(relay.create(mailboxId, token, "valid")).resolves.toEqual({ kind: "created" });
 
