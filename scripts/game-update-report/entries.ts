@@ -1,15 +1,3 @@
-/**
- * The game-update review report (#121), run as
- * `pnpm run game-update:report -- <baseline-ref> [--skip-sprites] [--out=<file>]`.
- *
- * It compares the tracker data at a baseline Git ref with the working copy & prints, as markdown
- * for the PR comment `docs/game-version-update-protocol.md` requires: the ID inventory by domain
- * (additions & removals), the contract-key changes (top-level keys & each domain's entity fields),
- * & the sprite deltas from the upload dry run. It exits 1 while that dry run lists pending
- * objects, so a report that exits 0 also proves production has every staged sprite. Renames are not
- * inferred: the protocol requires evidence, so the reviewer pairs removals with additions.
- */
-
 type Entries = ReadonlyMap<string, unknown>;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

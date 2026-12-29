@@ -42,7 +42,7 @@ const coverageSummary = recordOf(
   }),
 );
 
-/** The areas `vite.config.ts` measures, in the order the table lists them. */
+/** The areas `vite.config.vitest.ts` measures, in the order the table lists them. */
 const AREAS = ["src/lib/engine/", "src/lib/stores/", "pipeline/src/"] as const;
 const METRICS = ["lines", "branches", "functions", "statements"] as const;
 const LOWEST_FILE_COUNT = 10;

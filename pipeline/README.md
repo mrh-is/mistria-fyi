@@ -160,9 +160,10 @@ includes the metadata, while sorting preserves the previous gate ordering for ca
 
 ## Data flow
 
-`main.ts` is the CLI and owns every file read & write; `assemble.ts` (`assembleTrackerData`) owns
-the transformation from an evaluated fiddle to validated tracker data & locale chunks, and reads no
-files. A full run proceeds in these stages:
+`main.ts` is the CLI, and `runs/` holds what each mode does. A full run (`runs/full-run.ts`) orders
+the file reads & writes; `assemble.ts` (`assembleTrackerData`) owns the transformation from an
+evaluated fiddle to validated tracker data & locale chunks, and reads no files. A full run proceeds
+in these stages:
 
 ```text
 assets root
@@ -181,7 +182,7 @@ assets root
   → publish every staged file & sprite
 ```
 
-Nothing is written until the final step. `main.ts` stages every output it will write as in-memory
+Nothing is written until the final step. `pipeline-output.ts` stages the tracker files as in-memory
 content; with `--sprites`, sprite extraction (`emit/sprites.ts`) converts the needed item and
 villager sprites to webp in memory as well. Villager sprites resolve their source PNG from each
 NPC’s own `icon_sprite` field, the same way items do, under `animations/UI NEW/Generic/Icons/NPC/`.
@@ -257,7 +258,10 @@ spans several files, the row names the entry point, & its imports lead to the re
 
 | Module                     | Responsibility                                                                                                                                                          |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.ts`                  | CLI, asset-root resolution, stage order, staging, and publishing. `--parse-only` stops after parsing; `--villager-sprites-only` runs villager sprites alone.            |
+| `main.ts`                  | CLI: resolves the input, then starts one run.                                                                                                                           |
+| `runs/`                    | One file per mode. `full-run.ts` orders the stages & publishes; `--parse-only` stops after parsing; `--villager-sprites-only` runs villager sprites alone.              |
+| `pipeline-input.ts`        | Finds the assets root & reads its game data.                                                                                                                            |
+| `pipeline-output.ts`       | Stages the tracker data, locale chunks, & diagnostics.                                                                                                                  |
 | `cli-options.ts`           | Validates CLI arguments and rejects unknown or conflicting flags before asset reads.                                                                                    |
 | `parse/parse-smoke.ts`     | Checks generic parsed structure, with an explicit strict canonical fixture profile.                                                                                     |
 | `assemble.ts`              | `assembleTrackerData`: extraction, source attachment, visibility, & validation with an injected `Localizer`. Reviewed overrides & diagnostics are injectable for tests. |
