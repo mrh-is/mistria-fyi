@@ -10,7 +10,7 @@ import {
   withoutDefiniteArticle,
 } from "./en-grammar.js";
 
-describe("withIndefiniteArticle", () => {
+describe(withIndefiniteArticle, () => {
   it("uses 'an' for vowel-starting names", () => {
     expect(withIndefiniteArticle("Apple", "en")).toBe("an Apple");
   });
@@ -20,7 +20,7 @@ describe("withIndefiniteArticle", () => {
   });
 });
 
-describe("formatStoreName", () => {
+describe(formatStoreName, () => {
   it("prepends the article for common-noun stores", () => {
     const stores = { general: { name: "General Store" } } as Record<StoreId, { name: string }>;
 
@@ -40,7 +40,7 @@ describe("formatStoreName", () => {
   });
 });
 
-describe("formatBiomeName", () => {
+describe(formatBiomeName, () => {
   it("lowercases leading 'The' in biome names", () => {
     const biomes = [
       {
@@ -90,7 +90,7 @@ describe("non-English locales", () => {
   });
 });
 
-describe("displayQuestName", () => {
+describe(displayQuestName, () => {
   it("strips English fetch & crown request prefixes", () => {
     expect(displayQuestName("Request for an Apple", "fetch", "en")).toBe("Apple");
     expect(displayQuestName("Important Request for a Moon Fruit", "fetch", "en")).toBe(
@@ -100,7 +100,7 @@ describe("displayQuestName", () => {
   });
 });
 
-describe("withoutDefiniteArticle", () => {
+describe(withoutDefiniteArticle, () => {
   it("drops a leading The in English only", () => {
     expect(withoutDefiniteArticle("The Tower", "en")).toBe("Tower");
     expect(withoutDefiniteArticle("Tower", "en")).toBe("Tower");

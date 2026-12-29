@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { dropValidators, uncachedPreviewPlugin } from "./vite-uncached-preview.js";
 
-describe("dropValidators", () => {
+describe(dropValidators, () => {
   it("removes If-None-Match from both header forms & keeps the rest", () => {
     const request = {
       headers: { accept: "*/*", "if-none-match": '"abc"' },
@@ -18,7 +18,7 @@ describe("dropValidators", () => {
   });
 });
 
-describe("uncachedPreviewPlugin", () => {
+describe(uncachedPreviewPlugin, () => {
   it.each([
     [{}, 0],
     [{ MISTRIA_PREVIEW_PERSIST_DIR: "/state" }, 1],

@@ -23,13 +23,13 @@ import type { LicenseEntry } from "./licenses.js";
 
 let project: string;
 
-beforeEach(() => {
+const setUp = () => {
   project = mkdtempSync(path.join(tmpdir(), "mfg-licenses-"));
-});
+};
 
-afterEach(() => {
+const tearDown = () => {
   rmSync(project, { force: true, recursive: true });
-});
+};
 
 /** Writes a package under `<project>/node_modules/<name>` & returns its root. */
 const installPackage = (
@@ -64,7 +64,11 @@ const entry = (overrides: Partial<LicenseEntry> = {}): LicenseEntry => ({
   ...overrides,
 });
 
-describe("packageRootOf", () => {
+describe(packageRootOf, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("finds the package inside a pnpm store path", () => {
     expect(
       packageRootOf("/repo/node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs"),
@@ -92,7 +96,11 @@ describe("packageRootOf", () => {
   });
 });
 
-describe("readLicenseEntry", () => {
+describe(readLicenseEntry, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("reads the declared license & every license or notice file, not other documentation", () => {
     const root = installPackage("has-license", {
       "LICENSE.md": "  Full MIT text\n",
@@ -140,7 +148,11 @@ describe("readLicenseEntry", () => {
   });
 });
 
-describe("findMissingLicenses", () => {
+describe(findMissingLicenses, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("returns packages with no license text", () => {
     const bare = entry({ name: "bare", texts: [] });
 
@@ -171,7 +183,11 @@ describe("findMissingLicenses", () => {
   });
 });
 
-describe("renderLicenses", () => {
+describe(renderLicenses, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("lists every package with its license text, sorted by name", () => {
     const text = renderLicenses(
       [
@@ -194,7 +210,11 @@ describe("renderLicenses", () => {
   });
 });
 
-describe("uniqueEntries", () => {
+describe(uniqueEntries, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("collapses repeat copies of one package version but keeps distinct versions", () => {
     const entries = [entry(), entry(), entry({ version: "2.0.0" })];
 
@@ -202,7 +222,11 @@ describe("uniqueEntries", () => {
   });
 });
 
-describe("cssImportedPackages", () => {
+describe(cssImportedPackages, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("lists bare package imports, including scoped ones & subpaths", () => {
     const css = [
       '@import "tailwindcss";',
@@ -229,7 +253,11 @@ describe("cssImportedPackages", () => {
   });
 });
 
-describe("noticeBlock", () => {
+describe(noticeBlock, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const markdown =
     "# Notices\n\n## One\n\n```\nfirst text\n```\n\n## Two\n\n```\nsecond\ntext\n```\n";
 
@@ -243,7 +271,11 @@ describe("noticeBlock", () => {
   });
 });
 
-describe("licensesPlugin", () => {
+describe(licensesPlugin, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   type GenerateBundle = (
     this: {
       emitFile: (file: { fileName: string; source: string; type: string }) => void;

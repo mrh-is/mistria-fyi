@@ -38,12 +38,14 @@ const restoreWithUnknownProvenance = (
   expect(userState.restoreBackup(json)).toStrictEqual({ ok: true });
 };
 
-beforeEach(async () => {
+const setUp = async () => {
   // Hand edits wait for a tracking lane; these tests record them straight away.
   await userState.startTrackingByHand();
-});
+};
 
 describe("provenance", () => {
+  beforeEach(setUp);
+
   it("records a manual tick & untick, with no playtime before any save", async () => {
     userState.toggleAlmanacItem(TURNIP);
 
@@ -305,6 +307,8 @@ describe("provenance", () => {
 });
 
 describe("resolutions", () => {
+  beforeEach(setUp);
+
   it("holds “keep mine” until a manual edit of that fact clears it", () => {
     userState.keepMine("heartLevels/balor", 6);
 
@@ -331,6 +335,8 @@ describe("resolutions", () => {
 });
 
 describe("history in backups", () => {
+  beforeEach(setUp);
+
   it("round-trips provenance, unticks, resolutions, & the last save's playtime", async () => {
     await userState.mergeFromSave({ mineFloor: 10 }, { playtime: 7200.5 });
     userState.toggleAlmanacItem(TURNIP);

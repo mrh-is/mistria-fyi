@@ -5,7 +5,7 @@ import { getName } from "#lib/data/names.js";
 import { recipeForItem, recipePlacements } from "#lib/engine/projections/recipes.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-describe("recipePlacements", () => {
+describe(recipePlacements, () => {
   const placements = recipePlacements();
 
   it("places every counted recipe on the page", () => {

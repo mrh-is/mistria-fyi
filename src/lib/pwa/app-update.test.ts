@@ -11,14 +11,14 @@ import {
 
 const stops: (() => void)[] = [];
 
-beforeEach(() => vi.useFakeTimers());
+const setUp = () => vi.useFakeTimers();
 
-afterEach(() => {
+const tearDown = () => {
   for (const stop of stops.splice(0)) {
     stop();
   }
   vi.useRealTimers();
-});
+};
 
 type FakeVisibility = ReturnType<typeof fakeVisibility>;
 type FakeWorker = ReturnType<typeof fakeWorker>;
@@ -97,7 +97,11 @@ const watch = async ({ controlled = true, waiting = null as FakeWorker | null } 
   };
 };
 
-describe("watchForAppUpdate", () => {
+describe(watchForAppUpdate, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("announces once when a new version takes control", async () => {
     const { container, onUpdateReady } = await watch();
 
@@ -255,7 +259,11 @@ describe("watchForAppUpdate", () => {
   });
 });
 
-describe("reportClientVersion", () => {
+describe(reportClientVersion, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("tells the active worker which version the page runs", async () => {
     const registration = fakeRegistration();
     const active = fakeWorker();

@@ -6,18 +6,18 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { parseSkipBuild, runPreview } from "./playwright-preview.js";
 
 const directories: string[] = [];
 
-afterEach(() => {
+const tearDown = () => {
   process.exitCode = 0;
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
 const launch = (source: string) => {
   const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
@@ -39,88 +39,92 @@ const launch = (source: string) => {
   };
 };
 
-test("captures subprocess output, readiness transitions, & exit status", async () => {
-  const fetch = vi
-    .fn<() => Promise<Response>>()
-    .mockRejectedValueOnce(new Error("connection refused"))
-    .mockResolvedValue(new Response("ready", { status: 200 }));
-  vi.stubGlobal("fetch", fetch);
-  const preview = launch(
-    "console.log('preview output'); console.error('preview error'); setTimeout(() => process.exit(7), 100)",
-  );
-  await once(preview.child, "close");
+describe("the Playwright preview server", () => {
+  afterEach(tearDown);
 
-  expect(preview.read()).toContain("preview output");
-  expect(preview.read()).toContain("preview error");
-  expect(preview.read()).toContain("connection refused");
-  expect(preview.read()).toContain("HTTP 200");
-  expect(preview.read()).toContain('"code":7');
-  expect(preview.read()).not.toContain("build-start");
+  it("captures subprocess output, readiness transitions, & exit status", async () => {
+    const fetch = vi
+      .fn<() => Promise<Response>>()
+      .mockRejectedValueOnce(new Error("connection refused"))
+      .mockResolvedValue(new Response("ready", { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    const preview = launch(
+      "console.log('preview output'); console.error('preview error'); setTimeout(() => process.exit(7), 100)",
+    );
+    await once(preview.child, "close");
 
-  const probes = fetch.mock.calls.length;
-  await delay(30);
+    expect(preview.read()).toContain("preview output");
+    expect(preview.read()).toContain("preview error");
+    expect(preview.read()).toContain("connection refused");
+    expect(preview.read()).toContain("HTTP 200");
+    expect(preview.read()).toContain('"code":7');
+    expect(preview.read()).not.toContain("build-start");
 
-  expect(fetch).toHaveBeenCalledTimes(probes);
-});
+    const probes = fetch.mock.calls.length;
+    await delay(30);
 
-test("records the last failed probe on graceful termination of a stalled preview", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<() => Promise<never>>().mockRejectedValue(new Error("connection refused")),
-  );
-  const preview = launch("setInterval(() => {}, 1000)");
-  await once(preview.child, "spawn");
-  await delay(30);
-  process.emit("SIGTERM");
-  await once(preview.child, "close");
-
-  expect(preview.read()).toContain('"event":"shutdown"');
-  expect(preview.read()).toContain('"lastProbe":"connection refused"');
-  expect(preview.read()).toContain('"signal":"SIGTERM"');
-});
-
-test("records spawn failures and clears the probe timer", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<() => Promise<never>>().mockRejectedValue(new Error("connection refused")),
-  );
-  const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
-  directories.push(checkout);
-  const child = runPreview({
-    checkout,
-    command: join(checkout, "missing-command"),
-    port: "4188",
-    skipBuild: true,
+    expect(fetch).toHaveBeenCalledTimes(probes);
   });
-  if (!child) {
-    throw new Error("Expected a child handle");
-  }
-  const closed = Promise.withResolvers<void>();
-  child.on("close", () => {
-    closed.resolve();
+
+  it("records the last failed probe on graceful termination of a stalled preview", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<() => Promise<never>>().mockRejectedValue(new Error("connection refused")),
+    );
+    const preview = launch("setInterval(() => {}, 1000)");
+    await once(preview.child, "spawn");
+    await delay(30);
+    process.emit("SIGTERM");
+    await once(preview.child, "close");
+
+    expect(preview.read()).toContain('"event":"shutdown"');
+    expect(preview.read()).toContain('"lastProbe":"connection refused"');
+    expect(preview.read()).toContain('"signal":"SIGTERM"');
   });
-  await closed.promise;
 
-  expect(readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8")).toContain(
-    '"event":"spawn-error"',
-  );
-  expect(process.exitCode).toBe(1);
-});
+  it("records spawn failures and clears the probe timer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<() => Promise<never>>().mockRejectedValue(new Error("connection refused")),
+    );
+    const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
+    directories.push(checkout);
+    const child = runPreview({
+      checkout,
+      command: join(checkout, "missing-command"),
+      port: "4188",
+      skipBuild: true,
+    });
+    if (!child) {
+      throw new Error("Expected a child handle");
+    }
+    const closed = Promise.withResolvers<void>();
+    child.on("close", () => {
+      closed.resolve();
+    });
+    await closed.promise;
 
-test("records a failed build & does not start preview", () => {
-  const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
-  directories.push(checkout);
-  // A Node fake runs on every platform; the script launches pnpm through `npm_execpath`.
-  writeFileSync(join(checkout, "pnpm.cjs"), "process.exitCode = 9;\n");
-  vi.stubEnv("npm_execpath", join(checkout, "pnpm.cjs"));
+    expect(
+      readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8"),
+    ).toContain('"event":"spawn-error"');
+    expect(process.exitCode).toBe(1);
+  });
 
-  expect(runPreview({ checkout, port: "4188", skipBuild: false })).toBeUndefined();
+  it("records a failed build & does not start preview", () => {
+    const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
+    directories.push(checkout);
+    // A Node fake runs on every platform; the script launches pnpm through `npm_execpath`.
+    writeFileSync(join(checkout, "pnpm.cjs"), "process.exitCode = 9;\n");
+    vi.stubEnv("npm_execpath", join(checkout, "pnpm.cjs"));
 
-  const log = readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8");
+    expect(runPreview({ checkout, port: "4188", skipBuild: false })).toBeUndefined();
 
-  expect(log).toContain('"event":"build-exit","code":9');
-  expect(log).not.toContain('"event":"spawn"');
-  expect(process.exitCode).toBe(9);
+    const log = readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8");
+
+    expect(log).toContain('"event":"build-exit","code":9');
+    expect(log).not.toContain('"event":"spawn"');
+    expect(process.exitCode).toBe(9);
+  });
 });
 
 const cliFixture = (source: string) => {
@@ -155,99 +159,106 @@ const cliFixture = (source: string) => {
 // signal to relay, and a negative PID names no group.
 const onWindows = process.platform === "win32";
 
-test.skipIf(onWindows)(
-  "drains the complete subprocess crash tail before relaying its signal",
-  () => {
+describe("the Playwright preview server's restarts, shutdown, & settings", () => {
+  afterEach(tearDown);
+
+  it.skipIf(onWindows)(
+    "drains the complete subprocess crash tail before relaying its signal",
+    () => {
+      const fixture = cliFixture(
+        'const fs = require("node:fs"); const tail = Buffer.alloc(262144, 120); let offset = 0; while (offset < tail.length) offset += fs.writeSync(2, tail, offset, tail.length - offset); process.kill(process.pid, "SIGTERM")',
+      );
+      const result = spawnSync(process.execPath, fixture.args, {
+        ...fixture.options,
+        encoding: "utf8",
+        timeout: 10_000,
+      });
+
+      expect([result.signal, result.stderr]).toStrictEqual(["SIGTERM", expect.any(String)]);
+
+      // Probe/exit records can interleave between pipe chunks; compare only the emitted payload.
+      const payload = fixture.read().replaceAll(/\{"elapsedMs":[^\n]*\}\n/gu, "");
+
+      expect(payload).toBe("x".repeat(262_144));
+    },
+  );
+
+  it.skipIf(onWindows)(
+    "leaves diagnostics on disk after Playwright-style process-group force-kill",
+    async () => {
+      const fixture = cliFixture('console.error("stalled preview"); setInterval(() => {}, 1000)');
+      const child = spawn(process.execPath, fixture.args, {
+        ...fixture.options,
+        detached: true,
+        stdio: "ignore",
+      });
+      try {
+        await vi.waitFor(
+          () => {
+            const diagnostics = fixture.read();
+
+            expect(diagnostics).toContain("stalled preview");
+            expect(diagnostics).toContain('"event":"readiness-probe"');
+          },
+          { timeout: 10_000 },
+        );
+      } finally {
+        if (child.pid !== undefined) {
+          process.kill(-child.pid, "SIGKILL");
+        }
+        await once(child, "close");
+      }
+
+      expect(fixture.read()).toContain('"event":"readiness-probe"');
+      expect(fixture.read()).not.toContain('"event":"shutdown"');
+    },
+  );
+
+  it.each([
+    ["restarts a preview that stalled", "[preview-watchdog] stalled after 1 ms: []", 2],
+    ["doesn't restart one that crashed", "some other error", 1],
+  ])("%s", (_label, message, starts) => {
     const fixture = cliFixture(
-      'const fs = require("node:fs"); const tail = Buffer.alloc(262144, 120); let offset = 0; while (offset < tail.length) offset += fs.writeSync(2, tail, offset, tail.length - offset); process.kill(process.pid, "SIGTERM")',
+      `console.error(${JSON.stringify(message)}); console.error("limit=" + process.env.MISTRIA_PREVIEW_STALL_MS); process.exitCode = 3;`,
     );
     const result = spawnSync(process.execPath, fixture.args, {
       ...fixture.options,
-      encoding: "utf8",
       timeout: 10_000,
     });
+    const log = fixture.read();
 
-    expect([result.signal, result.stderr]).toStrictEqual(["SIGTERM", expect.any(String)]);
+    expect(result.status).toBe(3);
+    expect(log.match(/"event":"start"/gu)).toHaveLength(starts);
+    expect(log.match(/limit=\d+/gu)).toStrictEqual(["limit=40000", "limit=0"].slice(0, starts));
+  });
 
-    // Probe/exit records can interleave between pipe chunks; compare only the emitted payload.
-    const payload = fixture.read().replaceAll(/\{"elapsedMs":[^\n]*\}\n/gu, "");
+  it("gives each port its own Miniflare persistence directory (#19)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<() => Promise<Response>>().mockResolvedValue(new Response("ready", { status: 200 })),
+    );
+    const preview = launch("console.log('persist=' + process.env.MISTRIA_PREVIEW_PERSIST_DIR)");
+    await once(preview.child, "close");
+    const checkout = /"checkout":"(?<path>[^"]+)"/u.exec(preview.read())?.[1];
 
-    expect(payload).toBe("x".repeat(262_144));
-  },
-);
+    expect(checkout).toBeDefined();
+    expect(preview.read()).toContain(
+      `persist=${join(checkout ?? "", ".wrangler", "preview-state", "4188")}`,
+    );
+  });
 
-test.skipIf(onWindows)(
-  "leaves diagnostics on disk after Playwright-style process-group force-kill",
-  async () => {
-    const fixture = cliFixture('console.error("stalled preview"); setInterval(() => {}, 1000)');
-    const child = spawn(process.execPath, fixture.args, {
-      ...fixture.options,
-      detached: true,
-      stdio: "ignore",
-    });
-    try {
-      await vi.waitFor(
-        () => {
-          const diagnostics = fixture.read();
+  it.each([
+    [undefined, false],
+    ["", false],
+    ["false", false],
+    ["0", false],
+    ["true", true],
+    ["1", true],
+  ])("reads PLAYWRIGHT_SKIP_BUILD=%j as %s", (value, expected) => {
+    expect(parseSkipBuild(value)).toBe(expected);
+  });
 
-          expect(diagnostics).toContain("stalled preview");
-          expect(diagnostics).toContain('"event":"readiness-probe"');
-        },
-        { timeout: 10_000 },
-      );
-    } finally {
-      if (child.pid !== undefined) {
-        process.kill(-child.pid, "SIGKILL");
-      }
-      await once(child, "close");
-    }
-
-    expect(fixture.read()).toContain('"event":"readiness-probe"');
-    expect(fixture.read()).not.toContain('"event":"shutdown"');
-  },
-);
-
-test.each([
-  ["restarts a preview that stalled", "[preview-watchdog] stalled after 1 ms: []", 2],
-  ["doesn't restart one that crashed", "some other error", 1],
-])("%s", (_label, message, starts) => {
-  const fixture = cliFixture(
-    `console.error(${JSON.stringify(message)}); console.error("limit=" + process.env.MISTRIA_PREVIEW_STALL_MS); process.exitCode = 3;`,
-  );
-  const result = spawnSync(process.execPath, fixture.args, { ...fixture.options, timeout: 10_000 });
-  const log = fixture.read();
-
-  expect(result.status).toBe(3);
-  expect(log.match(/"event":"start"/gu)).toHaveLength(starts);
-  expect(log.match(/limit=\d+/gu)).toStrictEqual(["limit=40000", "limit=0"].slice(0, starts));
-});
-
-test("gives each port its own Miniflare persistence directory (#19)", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<() => Promise<Response>>().mockResolvedValue(new Response("ready", { status: 200 })),
-  );
-  const preview = launch("console.log('persist=' + process.env.MISTRIA_PREVIEW_PERSIST_DIR)");
-  await once(preview.child, "close");
-  const checkout = /"checkout":"(?<path>[^"]+)"/u.exec(preview.read())?.[1];
-
-  expect(checkout).toBeDefined();
-  expect(preview.read()).toContain(
-    `persist=${join(checkout ?? "", ".wrangler", "preview-state", "4188")}`,
-  );
-});
-
-test.each([
-  [undefined, false],
-  ["", false],
-  ["false", false],
-  ["0", false],
-  ["true", true],
-  ["1", true],
-])("reads PLAYWRIGHT_SKIP_BUILD=%j as %s", (value, expected) => {
-  expect(parseSkipBuild(value)).toBe(expected);
-});
-
-test.each(["yes", "TRUE", " true"])("refuses PLAYWRIGHT_SKIP_BUILD=%j", (value) => {
-  expect(() => parseSkipBuild(value)).toThrow(/PLAYWRIGHT_SKIP_BUILD must be/u);
+  it.each(["yes", "TRUE", " true"])("refuses PLAYWRIGHT_SKIP_BUILD=%j", (value) => {
+    expect(() => parseSkipBuild(value)).toThrow(/PLAYWRIGHT_SKIP_BUILD must be/u);
+  });
 });

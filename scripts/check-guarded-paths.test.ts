@@ -4,7 +4,7 @@ import { missingDataDiff, missingLabels } from "./check-guarded-paths.js";
 
 const data = "src/lib/data/tracker-data.json";
 
-describe("missingLabels", () => {
+describe(missingLabels, () => {
   it("requires generated-data for the tracker data", () => {
     expect(missingLabels([{ filename: data }], [])).toHaveLength(1);
   });
@@ -49,7 +49,7 @@ describe("missingLabels", () => {
   });
 });
 
-describe("missingDataDiff", () => {
+describe(missingDataDiff, () => {
   const summary =
     "Tracker data changes from origin/main to the working copy:\n3 added, 0 removed, 1 changed";
 

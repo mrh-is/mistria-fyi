@@ -17,7 +17,7 @@ const rels = (
 
 // ─── getSpouseId ────────────────────────────────────────────────
 
-describe("getSpouseId", () => {
+describe(getSpouseId, () => {
   it("returns null when no Villager is married", () => {
     expect(getSpouseId({})).toBeNull();
   });
@@ -35,7 +35,7 @@ describe("getSpouseId", () => {
 
 // ─── isRomantic ───────────────────────────────────────────────────
 
-describe("isRomantic", () => {
+describe(isRomantic, () => {
   const relationships = rels({
     adeline: "romantic",
     balor: "proposed",
@@ -66,7 +66,7 @@ describe("isRomantic", () => {
 
 // ─── applyEngagementCascade ───────────────────────────────────────
 
-describe("applyEngagementCascade", () => {
+describe(applyEngagementCascade, () => {
   it.each(["proposed", "married"] as const)(
     "ends other romances at %s without deciding missing paths",
     (partner) => {
@@ -91,7 +91,7 @@ describe("applyEngagementCascade", () => {
   });
 });
 
-describe("relationshipPresentation", () => {
+describe(relationshipPresentation, () => {
   const villagerId = "adeline" as VillagerId;
 
   it.each([false, true])(
@@ -251,7 +251,7 @@ describe("relationshipPresentation", () => {
 
 // ─── mergeHousehold ───────────────────────────────────────────────
 
-describe("mergeHousehold", () => {
+describe(mergeHousehold, () => {
   const ADELINE = "adeline" as VillagerId;
   const BALOR = "balor" as VillagerId;
   const CELINE = "celine" as VillagerId;

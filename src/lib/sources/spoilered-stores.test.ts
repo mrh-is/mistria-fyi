@@ -7,7 +7,7 @@ import { recordEntries } from "#lib/utils/record.js";
 
 import { computeSpoileredStoreIds } from "./spoilered-stores.js";
 
-describe("computeSpoileredStoreIds", () => {
+describe(computeSpoileredStoreIds, () => {
   afterEach(() => {
     userState.resetAll();
   });

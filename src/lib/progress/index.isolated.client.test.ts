@@ -40,16 +40,16 @@ const open = async (initial?: string) => {
   return { ...features, events, storage, userState };
 };
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
-
 describe("progress feature facades", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it("shares imports & strict backup restores with the compatibility API", async () => {
     const { progressBackup, progressImport, userState } = await open(blob(4));
     const metadata = {

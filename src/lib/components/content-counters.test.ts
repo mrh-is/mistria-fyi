@@ -14,13 +14,13 @@ import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
 import type { ItemId, SpellId } from "#lib/types/tracker-data.js";
 
-afterEach(() => {
-  userState.resetAll();
-  toolbarState.closeSearch();
-  toolbarState.unregisterSourceFilters("test");
-});
-
 describe("subsection counters", () => {
+  afterEach(() => {
+    userState.resetAll();
+    toolbarState.closeSearch();
+    toolbarState.unregisterSourceFilters("test");
+  });
+
   it("counts completed spells when completed rows are hidden", () => {
     const spellIds = Object.keys(trackerData.mines.spells) as SpellId[];
     userState.toggleSpell(spellIds[0]);

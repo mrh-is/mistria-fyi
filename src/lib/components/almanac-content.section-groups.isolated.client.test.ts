@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AlmanacContent from "#lib/components/almanac-content.svelte";
 import { getAlmanacEntryNames, getName } from "#lib/data/names.js";
@@ -15,60 +15,62 @@ vi.mock(import("#lib/effects/celebrate.js"), () => ({
   celebrateCategory: vi.fn<() => void>(),
 }));
 
-beforeEach(async () => {
-  userState.resetAll();
-  await userState.startTrackingByHand();
-  toolbarState.closeSearch();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
-test("moves a section finished by a row toggle under Completed once the row has left", async () => {
-  userState.toggleShowSpoilers();
-  const section = projectAlmanac(userState.progressContext, {
-    progressionState: userState.progressionState,
-  })
-    .sections.filter(({ rows }) => rows.length >= 2 && rows.every(({ obtainable }) => obtainable))
-    .filter(({ rows }) => rows.some(({ doable }) => doable))
-    .toSorted((left, right) => left.rows.length - right.rows.length)
-    .at(0);
-  if (!section) {
-    throw new Error("Expected an Almanac section with several entries");
-  }
-  const lastRow = section.rows.find(({ doable }) => doable);
-  if (!lastRow) {
-    throw new Error("Expected the section to have rows");
-  }
-  for (const { canonicalId } of section.rows) {
-    if (canonicalId !== lastRow.canonicalId) {
-      userState.toggleAlmanacItem(canonicalId);
-    }
-  }
-  const sectionName = new RegExp(`^${RegExp.escape(getName("ui", section.id, "en"))},`, "u");
-  const [lastRowName] = getAlmanacEntryNames(lastRow.entry, "en");
-
-  renderWithFeedback(AlmanacContent, { locale: "en" });
-  await fireEvent.click(await screen.findByRole("button", { name: sectionName }));
-  const toggle = await screen.findByRole("button", { name: `Check ${lastRowName}` });
-
-  vi.useFakeTimers();
-  await fireEvent.click(toggle);
-  await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 10);
-
-  expect(screen.queryByRole("heading", { level: 2, name: "Completed" })).toBeNull();
-
-  await vi.advanceTimersByTimeAsync(10);
-  const completedHeading = screen.getByRole("heading", {
-    level: 2,
-    name: "Completed",
+describe("<AlmanacContent> section groups", () => {
+  beforeEach(async () => {
+    userState.resetAll();
+    await userState.startTrackingByHand();
+    toolbarState.closeSearch();
   });
-  await fireEvent.click(within(completedHeading).getByRole("button"));
-  const sectionTrigger = screen.getByRole("button", { name: sectionName });
 
-  expect(
-    completedHeading.compareDocumentPosition(sectionTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).not.toBe(0);
-  expect(sectionTrigger).toHaveAttribute("aria-expanded", "true");
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("moves a section finished by a row toggle under Completed once the row has left", async () => {
+    userState.toggleShowSpoilers();
+    const section = projectAlmanac(userState.progressContext, {
+      progressionState: userState.progressionState,
+    })
+      .sections.filter(({ rows }) => rows.length >= 2 && rows.every(({ obtainable }) => obtainable))
+      .filter(({ rows }) => rows.some(({ doable }) => doable))
+      .toSorted((left, right) => left.rows.length - right.rows.length)
+      .at(0);
+    if (!section) {
+      throw new Error("Expected an Almanac section with several entries");
+    }
+    const lastRow = section.rows.find(({ doable }) => doable);
+    if (!lastRow) {
+      throw new Error("Expected the section to have rows");
+    }
+    for (const { canonicalId } of section.rows) {
+      if (canonicalId !== lastRow.canonicalId) {
+        userState.toggleAlmanacItem(canonicalId);
+      }
+    }
+    const sectionName = new RegExp(`^${RegExp.escape(getName("ui", section.id, "en"))},`, "u");
+    const [lastRowName] = getAlmanacEntryNames(lastRow.entry, "en");
+
+    renderWithFeedback(AlmanacContent, { locale: "en" });
+    await fireEvent.click(await screen.findByRole("button", { name: sectionName }));
+    const toggle = await screen.findByRole("button", { name: `Check ${lastRowName}` });
+
+    vi.useFakeTimers();
+    await fireEvent.click(toggle);
+    await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 10);
+
+    expect(screen.queryByRole("heading", { level: 2, name: "Completed" })).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(10);
+    const completedHeading = screen.getByRole("heading", {
+      level: 2,
+      name: "Completed",
+    });
+    await fireEvent.click(within(completedHeading).getByRole("button"));
+    const sectionTrigger = screen.getByRole("button", { name: sectionName });
+
+    expect(
+      completedHeading.compareDocumentPosition(sectionTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(sectionTrigger).toHaveAttribute("aria-expanded", "true");
+  });
 });

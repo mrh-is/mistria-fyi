@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { describeErrorForReport } from "./error-details.js";
 
-describe("describeErrorForReport", () => {
+describe(describeErrorForReport, () => {
   it("keeps the error's name & message", () => {
     expect(describeErrorForReport(new RangeError("offset is out of bounds"))).toBe(
       "RangeError: offset is out of bounds",

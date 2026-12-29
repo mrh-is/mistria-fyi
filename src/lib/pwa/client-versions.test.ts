@@ -30,7 +30,7 @@ const fakeCache = () => {
 
 const cacheName = (version: string) => `cache-${version}`;
 
-describe("parseClientVersionMessage", () => {
+describe(parseClientVersionMessage, () => {
   it("reads a page's reported version", () => {
     expect(parseClientVersionMessage({ type: CLIENT_VERSION_MESSAGE, version: "v2" })).toBe("v2");
   });
@@ -88,7 +88,7 @@ describe("client version record", () => {
   });
 });
 
-describe("cachesNoPageNeeds", () => {
+describe(cachesNoPageNeeds, () => {
   const older = ["cache-v1", "cache-v2"];
 
   it("keeps the cache of every version an open page runs", () => {

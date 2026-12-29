@@ -56,7 +56,7 @@ const machine = (
   return environment;
 };
 
-describe("parseVersion", () => {
+describe(parseVersion, () => {
   it("reads the first dotted triple", () => {
     expect(parseVersion("v24.21.0")).toStrictEqual([24, 21, 0]);
     expect(parseVersion("nope")).toBeUndefined();
@@ -69,7 +69,7 @@ const readMalformedManifest = (path: string): string | undefined =>
 const readCaretEngines = (path: string): string | undefined =>
   basename(path) === "package.json" ? '{"engines": {"node": "^24"}}' : files[basename(path)];
 
-describe("checkNode", () => {
+describe(checkNode, () => {
   it("passes any release within package.json engines, since pnpm runs the pinned one", () => {
     expect(checkNode(machine()).status).toBe("ok");
     expect(checkNode(machine({ nodeVersion: "24.15.0" })).status).toBe("ok");
@@ -110,7 +110,7 @@ describe("checkNode", () => {
   });
 });
 
-describe("checkPnpm", () => {
+describe(checkPnpm, () => {
   it("reports a missing pnpm with an install command for the pinned major", () => {
     expect(checkPnpm(machine())).toMatchObject({
       detail: "not found on PATH",
@@ -219,7 +219,7 @@ describe("pnpm probe on Windows", () => {
   });
 });
 
-describe("checkGit", () => {
+describe(checkGit, () => {
   it("checks long paths only on Windows", () => {
     const commands = { "git --version": "git version 2.50.0" };
 
@@ -289,7 +289,7 @@ describe("checkGit", () => {
   });
 });
 
-describe("checkGh", () => {
+describe(checkGh, () => {
   it("tells the user to log in rather than logging in", () => {
     const results = checkGh(machine({ commands: { "gh --version": "gh version 2" } }));
     const auth = results.find((result) => result.id === "gh-auth");
@@ -307,7 +307,7 @@ describe("checkGh", () => {
   });
 });
 
-describe("checkPlaywright", () => {
+describe(checkPlaywright, () => {
   const cache = "/home/test/Library/Caches/ms-playwright";
   // In pnpm's global virtual store, each package's dependencies sit beside it.
   const links = "/home/test/Library/pnpm/store/v11/links";
@@ -369,7 +369,7 @@ describe("checkPlaywright", () => {
   });
 });
 
-describe("checkGameAssets", () => {
+describe(checkGameAssets, () => {
   it("finds structured assets in versioned release folders", () => {
     const current = `v${CURRENT_GAME_VERSION}`;
     const result = checkGameAssets(
@@ -416,7 +416,7 @@ describe("checkGameAssets", () => {
   });
 });
 
-describe("checkPnpmStore", () => {
+describe(checkPnpmStore, () => {
   const store = "/Users/test/Library/pnpm/store";
   const getStore = "pnpm --dir /repo config get store-dir";
 
@@ -492,7 +492,7 @@ describe("checkPnpmStore", () => {
   });
 });
 
-describe("checkR2Token", () => {
+describe(checkR2Token, () => {
   const secret = "token-value-that-must-not-print";
 
   it("passes once the token & account ID are set, without printing either", () => {
@@ -553,7 +553,7 @@ describe("checkR2Token", () => {
   });
 });
 
-describe("parseSections", () => {
+describe(parseSections, () => {
   it("selects every section without a flag", () => {
     expect(parseSections([])).toStrictEqual(SECTION_NAMES);
     expect(SECTION_NAMES.toSorted()).toStrictEqual(Object.keys(SECTIONS).toSorted());

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDeferred } from "./deferred.js";
 
-describe("createDeferred", () => {
+describe(createDeferred, () => {
   it("resolves its promise with the given value", async () => {
     const { promise, resolve } = createDeferred<string>();
     resolve("saved");

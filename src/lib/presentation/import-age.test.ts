@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatImportAge } from "./import-age.js";
 
-describe("formatImportAge", () => {
+describe(formatImportAge, () => {
   it.each([
     [0, "now"],
     [30, "now"],

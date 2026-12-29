@@ -39,28 +39,6 @@ vi.mock(import("#lib/pwa/safe-reload.js"), async (importOriginal) => {
 const assign = vi.fn<() => void>();
 const pageReload = vi.fn<() => void>();
 
-beforeEach(() => {
-  isReachable.mockResolvedValue(true);
-  // No service worker: a detected deploy is ready to load from the network at once.
-  vi.stubGlobal("navigator", {});
-  vi.stubGlobal("location", {
-    assign,
-    href: "https://mistria.fyi/en/almanac",
-    pathname: "/en/almanac",
-    reload: pageReload,
-    search: "",
-  });
-});
-
-afterEach(() => {
-  cleanup();
-  document.body.replaceChildren();
-  pageStub.reset();
-  navigation.after.length = 0;
-  navigation.before.length = 0;
-  vi.unstubAllGlobals();
-});
-
 const linkTo = (href: string) => {
   const cancel = vi.fn<() => void>();
   const event = {
@@ -83,6 +61,28 @@ const landed = (type: AfterNavigate["type"]): void => {
 };
 
 describe("app updater", () => {
+  beforeEach(() => {
+    isReachable.mockResolvedValue(true);
+    // No service worker: a detected deploy is ready to load from the network at once.
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("location", {
+      assign,
+      href: "https://mistria.fyi/en/almanac",
+      pathname: "/en/almanac",
+      reload: pageReload,
+      search: "",
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    document.body.replaceChildren();
+    pageStub.reset();
+    navigation.after.length = 0;
+    navigation.before.length = 0;
+    vi.unstubAllGlobals();
+  });
+
   it("doesn't reload or redirect navigations without an update", async () => {
     render(AppUpdater);
     await tick();

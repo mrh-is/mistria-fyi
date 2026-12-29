@@ -1,6 +1,6 @@
 import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, test, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
@@ -18,12 +18,12 @@ import CompletionLists from "./completion-lists.test-harness.svelte";
 const celebration = await import("#lib/effects/celebrate.js");
 const questSections = await import("#lib/presentation/quest-sections.js");
 
-beforeEach(async () => {
+const setUp = async () => {
   await userState.startTrackingByHand();
   vi.spyOn(celebration, "celebrate").mockImplementation(() => {});
   vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => {});
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-});
+};
 
 const finishRowLeaving = async () => {
   await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS);
@@ -32,108 +32,114 @@ const finishRowLeaving = async () => {
   await tick();
 };
 
-test("opens incomplete categories, supports collapse, and resets after a fresh mount", async () => {
-  const view = renderWithFeedback(CompletionLists, { categories: ["almanac"] });
-  const trigger = view.getByRole("button", { name: "Almanac" });
+describe("completion lists", () => {
+  beforeEach(setUp);
 
-  expect(trigger.querySelector(".font-data")).not.toBeNull();
-  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  it("opens incomplete categories, supports collapse, and resets after a fresh mount", async () => {
+    const view = renderWithFeedback(CompletionLists, { categories: ["almanac"] });
+    const trigger = view.getByRole("button", { name: "Almanac" });
 
-  await fireEvent.click(trigger);
+    expect(trigger.querySelector(".font-data")).not.toBeNull();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
 
-  expect(trigger).toHaveAttribute("aria-expanded", "false");
-  expect(view.queryByRole("button", { name: /^Artifacts,/u })).not.toBeInTheDocument();
+    await fireEvent.click(trigger);
 
-  await fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(view.queryByRole("button", { name: /^Artifacts,/u })).not.toBeInTheDocument();
 
-  expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await fireEvent.click(trigger);
 
-  await fireEvent.click(trigger);
-  view.unmount();
-  const fresh = renderWithFeedback(CompletionLists, { categories: ["almanac"] });
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
 
-  expect(fresh.getByRole("button", { name: "Almanac" })).toHaveAttribute("aria-expanded", "true");
-});
+    await fireEvent.click(trigger);
+    view.unmount();
+    const fresh = renderWithFeedback(CompletionLists, { categories: ["almanac"] });
 
-test("gathers complete sections into the completed list and moves a reopened section back", async () => {
-  for (const id of Object.keys(trackerData.mines.spells)) {
-    userState.toggleSpell(id as SpellId);
-  }
-  userState.setRenown(getMaxRenownLevel());
-  userState.toggleAlmanacItem("acorn" as ItemId);
-  const view = renderWithFeedback(CompletionLists, { categories: ["almanac", "mines", "renown"] });
-  await tick();
+    expect(fresh.getByRole("button", { name: "Almanac" })).toHaveAttribute("aria-expanded", "true");
+  });
 
-  const completed = view.getByTestId("everything-completed");
+  it("gathers complete sections into the completed list and moves a reopened section back", async () => {
+    for (const id of Object.keys(trackerData.mines.spells)) {
+      userState.toggleSpell(id as SpellId);
+    }
+    userState.setRenown(getMaxRenownLevel());
+    userState.toggleAlmanacItem("acorn" as ItemId);
+    const view = renderWithFeedback(CompletionLists, {
+      categories: ["almanac", "mines", "renown"],
+    });
+    await tick();
 
-  // One completed item doesn't finish an almanac section or create an empty completed category.
-  expect(within(completed).queryByRole("button", { name: "Almanac" })).not.toBeInTheDocument();
+    const completed = view.getByTestId("everything-completed");
 
-  const finishedMines = within(completed).getByRole("button", { name: "Mines" });
+    // One completed item doesn't finish an almanac section or create an empty completed category.
+    expect(within(completed).queryByRole("button", { name: "Almanac" })).not.toBeInTheDocument();
 
-  expect(finishedMines).toHaveAttribute("aria-expanded", "false");
+    const finishedMines = within(completed).getByRole("button", { name: "Mines" });
 
-  const activeMines = view
-    .getAllByRole("button", { name: "Mines" })
-    .find((button) => !completed.contains(button));
+    expect(finishedMines).toHaveAttribute("aria-expanded", "false");
 
-  expect(activeMines).toHaveAttribute("aria-expanded", "true");
-  expect(view.getAllByRole("button", { name: "Renown" })).toHaveLength(1);
-  expect(completed.contains(view.getByRole("button", { name: "Renown" }))).toBe(true);
+    const activeMines = view
+      .getAllByRole("button", { name: "Mines" })
+      .find((button) => !completed.contains(button));
 
-  await fireEvent.click(finishedMines);
+    expect(activeMines).toHaveAttribute("aria-expanded", "true");
+    expect(view.getAllByRole("button", { name: "Renown" })).toHaveLength(1);
+    expect(completed.contains(view.getByRole("button", { name: "Renown" }))).toBe(true);
 
-  expect(within(completed).getByRole("button", { name: /^Magic Spells,/u })).toBeInTheDocument();
-  expect(within(completed).queryByText(/Current floor/u)).not.toBeInTheDocument();
+    await fireEvent.click(finishedMines);
 
-  userState.toggleSpell(Object.keys(trackerData.mines.spells)[0] as SpellId);
-  await finishRowLeaving();
+    expect(within(completed).getByRole("button", { name: /^Magic Spells,/u })).toBeInTheDocument();
+    expect(within(completed).queryByText(/Current floor/u)).not.toBeInTheDocument();
 
-  expect(within(completed).queryByRole("button", { name: "Mines" })).not.toBeInTheDocument();
-  expect(view.getByRole("button", { name: /^Magic Spells,/u })).toBeInTheDocument();
+    userState.toggleSpell(Object.keys(trackerData.mines.spells)[0] as SpellId);
+    await finishRowLeaving();
 
-  await tick();
+    expect(within(completed).queryByRole("button", { name: "Mines" })).not.toBeInTheDocument();
+    expect(view.getByRole("button", { name: /^Magic Spells,/u })).toBeInTheDocument();
 
-  expect(toolbarState.hasAlmanacFilters).toBe(true);
-});
+    await tick();
 
-test("partitions compact skill records only after both their level and perks are finished", async () => {
-  const id = Object.keys(trackerData.skills)[0] as SkillId;
-  const name = getName("skills", id, "en");
-  const perks = perksOfSkill(id);
+    expect(toolbarState.hasAlmanacFilters).toBe(true);
+  });
 
-  expect(perks.length).toBeGreaterThan(0);
+  it("partitions compact skill records only after both their level and perks are finished", async () => {
+    const id = Object.keys(trackerData.skills)[0] as SkillId;
+    const name = getName("skills", id, "en");
+    const perks = perksOfSkill(id);
 
-  userState.setSkillLevel(id, MAX_SKILL_LEVEL);
-  const view = renderWithFeedback(CompletionLists, { categories: ["skills"] });
-  const completed = view.getByTestId("everything-completed");
+    expect(perks.length).toBeGreaterThan(0);
 
-  expect(within(completed).queryByRole("button", { name: "Skills" })).not.toBeInTheDocument();
+    userState.setSkillLevel(id, MAX_SKILL_LEVEL);
+    const view = renderWithFeedback(CompletionLists, { categories: ["skills"] });
+    const completed = view.getByTestId("everything-completed");
 
-  for (const perk of perks) {
-    userState.togglePerk(perk);
-  }
-  await finishRowLeaving();
-  const finishedSkills = within(completed).getByRole("button", { name: "Skills" });
+    expect(within(completed).queryByRole("button", { name: "Skills" })).not.toBeInTheDocument();
 
-  expect(finishedSkills).toHaveAttribute("aria-expanded", "false");
+    for (const perk of perks) {
+      userState.togglePerk(perk);
+    }
+    await finishRowLeaving();
+    const finishedSkills = within(completed).getByRole("button", { name: "Skills" });
 
-  await fireEvent.click(finishedSkills);
+    expect(finishedSkills).toHaveAttribute("aria-expanded", "false");
 
-  expect(within(completed).getAllByRole("listitem")).toHaveLength(1);
-  expect(
-    within(within(completed).getByRole("listitem")).getByText(name, { exact: true }),
-  ).toBeInTheDocument();
+    await fireEvent.click(finishedSkills);
 
-  userState.togglePerk(perks[0]);
-  await finishRowLeaving();
+    expect(within(completed).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      within(within(completed).getByRole("listitem")).getByText(name, { exact: true }),
+    ).toBeInTheDocument();
 
-  expect(within(completed).queryByRole("button", { name: "Skills" })).not.toBeInTheDocument();
-  expect(
-    within(view.getByRole("list", { name: "Skills ledger" })).getByText(name, {
-      exact: true,
-    }),
-  ).toBeInTheDocument();
+    userState.togglePerk(perks[0]);
+    await finishRowLeaving();
+
+    expect(within(completed).queryByRole("button", { name: "Skills" })).not.toBeInTheDocument();
+    expect(
+      within(view.getByRole("list", { name: "Skills ledger" })).getByText(name, {
+        exact: true,
+      }),
+    ).toBeInTheDocument();
+  });
 });
 
 const nextFrame = async (): Promise<void> => {
@@ -174,6 +180,8 @@ const renderWithLastSpellOpen = async () => {
 };
 
 describe("while a section changes lists", () => {
+  beforeEach(setUp);
+
   it("holds a finished section until its row leaves, then keeps focus on a visible trigger", async () => {
     const { row, section } = await renderWithLastSpellOpen();
     row.focus();
@@ -272,6 +280,8 @@ const renderFinishedQuests = async () => {
 };
 
 describe("locked quest sections", () => {
+  beforeEach(setUp);
+
   it("moves a finished locked section to the completed list when it's revealed", async () => {
     vi.spyOn(questSections, "buildQuestSections").mockReturnValue([
       section("fetch", false),

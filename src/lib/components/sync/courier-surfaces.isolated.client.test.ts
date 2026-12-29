@@ -159,7 +159,7 @@ const renderCodeArea = async (local: Record<string, unknown>, overrides = {}) =>
   return relay;
 };
 
-beforeEach(async () => {
+const setUp = async () => {
   pageStub.reset();
   pageStub.navigate("/en/data");
   for (const mock of [
@@ -175,15 +175,19 @@ beforeEach(async () => {
   }
   await import("#lib/sync/courier-state.svelte.js");
   report({});
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   cleanup();
   await tick();
   vi.unstubAllGlobals();
-});
+};
 
 describe("the notes", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("says nothing while all is well", async () => {
     await renderNote();
 
@@ -345,6 +349,10 @@ describe("the notes", () => {
 });
 
 describe("the Data page's sync card", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("shows a stored retire as under way until the relay confirms, then announces it", async () => {
     const retire = { mailboxId: "AAAAAAAAAAAAAAAAAAAAAA", token: TOKEN };
     const answer = Promise.withResolvers<RetireResult>();
@@ -444,6 +452,10 @@ describe("the Data page's sync card", () => {
 });
 
 describe("the status panel", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("links to the drop box where the save file isn't watched", async () => {
     await loadStore({ syncLane: SHARING });
     const { default: Panel } = await import("./sync-status-panel.svelte");
@@ -457,6 +469,10 @@ describe("the status panel", () => {
 });
 
 describe("sharing", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("makes a code at the first “Show code”, & shows it only once that works", async () => {
     const created = Promise.withResolvers<{ kind: "created" }>();
     const relay = await renderCodeArea(
@@ -523,6 +539,10 @@ describe("sharing", () => {
 });
 
 describe("computer setup", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("creates nothing for “No thanks”, & hands the save file to the courier", async () => {
     const { relay, userState } = await renderSetup();
     await dropSave(saveFile(), "When you’ve found your autosave, drop it here.");
@@ -579,6 +599,10 @@ describe("computer setup", () => {
 });
 
 describe("the done screen", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("doesn't ask for the file again while another window may be watching it", async () => {
     await loadStore({ syncLane: { kind: "computer" } });
     await relayWith();

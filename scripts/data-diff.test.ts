@@ -13,7 +13,7 @@ import {
   runDataDiff,
 } from "./data-diff.js";
 
-describe("diffJson", () => {
+describe(diffJson, () => {
   it("reports nothing for equal data, regardless of key order", () => {
     expect(
       diffJson({ stock: 1, tiers: { floors: [1, 2] } }, { stock: 1, tiers: { floors: [1, 2] } }),
@@ -122,7 +122,7 @@ const repoWith = (committed: unknown): string => {
   return dir;
 };
 
-describe("runDataDiff", () => {
+describe(runDataDiff, () => {
   let root: string | undefined;
 
   afterEach(() => {

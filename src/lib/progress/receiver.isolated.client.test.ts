@@ -303,12 +303,12 @@ const questionId = (status: ReceiverStatus): string => {
   return status.questions[0].id;
 };
 
-beforeEach(() => {
+const setUp = () => {
   vi.useRealTimers();
   open.length = 0;
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   for (const receiver of open) {
     receiver.stop();
   }
@@ -318,7 +318,7 @@ afterEach(async () => {
   // test's storage, as if another tab had written it.
   globalThis.dispatchEvent(new Event("pagehide"));
   vi.unstubAllGlobals();
-});
+};
 
 /** The IDs published for the save holding `keptId`, which also holds what must be redacted. */
 const publishedIdsBeside = async (keptId: string): Promise<string[]> => {
@@ -341,6 +341,10 @@ const OUTGOING_IMPORT = {
 };
 
 describe("one tab leads", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("does not wait for diagnostic hashing to finish before reporting an applied save", async () => {
     const recorded = Promise.withResolvers<void>();
     const diagnostics = vi.spyOn(syncDiagnostics, "record").mockReturnValue(recorded.promise);
@@ -512,6 +516,10 @@ describe("one tab leads", () => {
 });
 
 describe("applying", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("lands the save, the receipt, & freshness in one write", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON + 13 * GAME_DAY)));
     const { receiver, userState } = await load(blob({ syncLane: FOLLOWING }), relay);
@@ -667,6 +675,10 @@ describe("applying", () => {
 });
 
 describe("a store it must not touch", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("never applies after loading a newer build's data, & leaves the blob alone", async () => {
     const relay = fakeRelay(await envelope(4, saveBytes(SEASON)));
     const newer = blob({ syncLane: FOLLOWING }, { version: 99 });
@@ -745,6 +757,10 @@ describe("a store it must not touch", () => {
 });
 
 describe("a save it can't use", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const before = blob({ syncLane: FOLLOWING });
 
   it.each([
@@ -841,6 +857,10 @@ describe("a save it can't use", () => {
 });
 
 describe("questions", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const LAST_IMPORT = {
     farmName: "Rosewood",
     identity: { creationVersion: null, saveNumber: "1315159680" },
@@ -1077,6 +1097,10 @@ describe("questions", () => {
 });
 
 describe("switching farms", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const TRACKED = {
     lastImport: {
       farmName: "Rosewood",
@@ -1292,6 +1316,10 @@ describe("switching farms", () => {
 });
 
 describe("the computer's own saves", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const computer = blob({ syncLane: { kind: "computer" } });
 
   it.each([false, true])(
@@ -1373,6 +1401,10 @@ describe("the computer's own saves", () => {
 });
 
 describe("what the review found", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const LAST_IMPORT = {
     farmName: "Rosewood",
     identity: { creationVersion: null, saveNumber: "1315159680" },

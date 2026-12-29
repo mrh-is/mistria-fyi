@@ -41,7 +41,7 @@ const context = () => {
   };
 };
 
-describe("projectAlmanac", () => {
+describe(projectAlmanac, () => {
   it("hides unobtainable rows by default and reveals them without changing progress totals", () => {
     const ctx = context();
     const hidden = projectAlmanac(ctx);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDefaultProgress, valueOfShape } from "./progress-fields.js";
 
-describe("valueOfShape", () => {
+describe(valueOfShape, () => {
   it("returns the field's own value", () => {
     const progress = createDefaultProgress();
 

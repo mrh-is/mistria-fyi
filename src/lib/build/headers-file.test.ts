@@ -20,7 +20,7 @@ const page = (pagePath: string, startScript: string) => ({
   path: pagePath,
 });
 
-describe("renderHeadersFile", () => {
+describe(renderHeadersFile, () => {
   it("applies the CSP and every security header to all routes", () => {
     expect(renderHeadersFile(CSP_DIRECTIVES).split("\n")).toStrictEqual([
       "# Generated at build time from src/lib/security/. Do not edit; it is not committed.",
@@ -118,7 +118,7 @@ describe("renderHeadersFile", () => {
   });
 });
 
-describe("withHeadersFile", () => {
+describe(withHeadersFile, () => {
   let directory: string | undefined;
 
   afterEach(() => {

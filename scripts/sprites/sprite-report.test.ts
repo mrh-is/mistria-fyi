@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatSpriteReport } from "./sprite-report.js";
 
-describe("formatSpriteReport", () => {
+describe(formatSpriteReport, () => {
   it("groups rows without a sprite by category & reason, & lists the Renown rewards", () => {
     const report = formatSpriteReport(
       [

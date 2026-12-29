@@ -85,11 +85,11 @@ const installationTokenResponse = () =>
 
 const { privateKeyPem: testPrivateKeyPem } = await generateTestRsaKey();
 
-beforeEach(() => {
+const setUp = () => {
   // The installation token cache is isolate-wide, so one test's token must not leak into the next.
   installationTokens.clear();
   deployment.isProductionDeployment = true;
-});
+};
 
 /** Every argument passed to the spied console methods, flattened for secret scanning. */
 const consoleOutput = (...spies: { mock: { calls: unknown[][] } }[]): string =>
@@ -226,6 +226,8 @@ const fenced = (body: string, heading: string): unknown => {
 };
 
 describe("/api/feedback", () => {
+  beforeEach(setUp);
+
   it("excludes unclassified progress and provenance fields from older clients", async () => {
     const body = await fileIssue({
       saveData: {
@@ -916,6 +918,8 @@ describe("/api/feedback", () => {
 });
 
 describe("/api/feedback GitHub credentials", () => {
+  beforeEach(setUp);
+
   it("files the issue with an App installation token when the App is configured", async () => {
     const fetchMock = routingFetchMock();
     const response = await callPost(makeRequest(validPayload), {
@@ -1120,6 +1124,7 @@ describe("/api/feedback GitHub credentials", () => {
 
 describe("/api/feedback on a preview build", () => {
   beforeEach(() => {
+    setUp();
     deployment.isProductionDeployment = false;
   });
 
@@ -1193,6 +1198,8 @@ describe("/api/feedback on a preview build", () => {
 });
 
 describe("/api/feedback on a production build", () => {
+  beforeEach(setUp);
+
   it("files the issue even when the request asks for a dry run or comes from a preview host", async () => {
     const fetchMock = routingFetchMock();
     const request = new Request("https://preview-mistria-fyi.example.workers.dev/api/feedback", {
@@ -1226,6 +1233,8 @@ describe("/api/feedback on a production build", () => {
 });
 
 describe("/api/feedback preflight requests", () => {
+  beforeEach(setUp);
+
   it("returns CORS headers", async () => {
     const request = new Request("https://mistria.fyi/api/feedback", {
       headers: { Origin: "https://mistria.fyi" },

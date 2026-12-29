@@ -87,9 +87,9 @@ const known = {
 };
 const knownAnimal = firstAnimalEntry();
 
-beforeEach(() => {
+const setUp = () => {
   vi.resetModules();
-});
+};
 
 const buildStoredState = (
   options: { invalidDomains?: boolean; malformedNumericScalars?: boolean } = {},
@@ -233,12 +233,16 @@ const expectUnknownIdsOutOfProgress = (completed: DeepReadonly<ProgressState>): 
 
 const makeStorage = (json: string): Storage => memoryStorage({ [PROGRESS_STORAGE_KEY]: json });
 
-afterEach(() => {
+const tearDown = () => {
   vi.unstubAllGlobals();
   vi.resetModules();
-});
+};
 
 describe("stored preferences", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it.each([undefined, "invalid", "category", "source"])(
     "loads grouping %s without changing progress",
     async (everythingGrouping) => {
@@ -278,6 +282,10 @@ describe("stored preferences", () => {
 });
 
 describe("persisted-state normalization", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("salvages local state when current domain limits reject individual values", async () => {
     vi.stubGlobal("window", {});
     vi.stubGlobal("localStorage", makeStorage(buildStoredState({ invalidDomains: true })));

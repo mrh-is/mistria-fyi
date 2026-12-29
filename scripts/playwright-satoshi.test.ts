@@ -16,13 +16,13 @@ const fontPath = (): string => {
 
 const rejectFetch = (): Promise<Response> => Promise.reject(new Error("unexpected fetch"));
 
-afterEach(() => {
-  for (const directory of directories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-});
-
 describe("browser-suite Satoshi", () => {
+  afterEach(() => {
+    for (const directory of directories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
   it("fails a download that doesn't match the pinned hash without writing it", async () => {
     const path = fontPath();
 

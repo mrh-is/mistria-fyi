@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { hasKey, lookup, mapNonEmpty, recordEntries, recordFromKeys } from "./record.js";
 
-describe("mapNonEmpty", () => {
+describe(mapNonEmpty, () => {
   it("maps every element in order, keeping the result non-empty", () => {
     const doubled = mapNonEmpty([1, 2, 3], (value, index) => value * 2 + index);
 
@@ -14,7 +14,7 @@ describe("mapNonEmpty", () => {
   });
 });
 
-describe("hasKey", () => {
+describe(hasKey, () => {
   it("accepts only the record's own keys", () => {
     const record = { iron: 1 };
 
@@ -24,7 +24,7 @@ describe("hasKey", () => {
   });
 });
 
-describe("recordFromKeys", () => {
+describe(recordFromKeys, () => {
   it("creates one entry per key", () => {
     expect(recordFromKeys(["iron", "wood"], (key) => key.toUpperCase())).toStrictEqual({
       iron: "IRON",
@@ -33,7 +33,7 @@ describe("recordFromKeys", () => {
   });
 });
 
-describe("recordEntries", () => {
+describe(recordEntries, () => {
   it("returns every defined entry", () => {
     expect(recordEntries({ iron: 1, wood: 2 })).toStrictEqual([
       ["iron", 1],
@@ -57,7 +57,7 @@ describe("recordEntries", () => {
   });
 });
 
-describe("lookup", () => {
+describe(lookup, () => {
   it("returns the entry, or undefined for a key the record lacks", () => {
     const floors: Record<string, number> = { ruins: 0 };
 

@@ -70,20 +70,24 @@ const renderCard = async (): Promise<void> => {
   await tick();
 };
 
-beforeEach(() => {
+const setUp = () => {
   vi.setSystemTime(NOW);
   pageStub.reset();
   pageStub.navigate("/en");
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   cleanup();
   await tick();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-});
+};
 
 describe("the status button", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("appears on a syncing device, with its dot & slip after a long gap", async () => {
     await loadStore();
     await renderToolbar();
@@ -126,6 +130,10 @@ describe("the status button", () => {
 });
 
 describe("the farm-switch backup", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("is offered by name, confirms, & restores", async () => {
     await loadStore();
     await renderCard();

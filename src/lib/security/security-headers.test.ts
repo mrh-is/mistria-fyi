@@ -90,7 +90,7 @@ describe("content security policy", () => {
   });
 });
 
-describe("inlineScriptHashes", () => {
+describe(inlineScriptHashes, () => {
   it("hashes the exact text of each executable inline script", () => {
     // `echo -n 'alert(1)' | openssl dgst -sha256 -binary | base64`
     expect(inlineScriptHashes("<script>alert(1)</script>")).toStrictEqual([
@@ -168,7 +168,7 @@ describe("inlineScriptHashes", () => {
   });
 });
 
-describe("withSecurityHeaders", () => {
+describe(withSecurityHeaders, () => {
   it("adds every security header", () => {
     const response = withSecurityHeaders(new Response("ok"));
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {

@@ -10,7 +10,7 @@ const localizer = stubLocalizer((input, locale) =>
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ fishing: {}, items: {}, ...overrides });
 
-describe("extractTreasureChestTiers", () => {
+describe(extractTreasureChestTiers, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });

@@ -5,7 +5,7 @@ import { forEachItem } from "../extractor-helpers.js";
 import { createAssetsFixture, writeStoredZipFixture } from "../test-helpers.js";
 import { parseFiddle, parseFiddleFromZip, sourceFileFor } from "./parse-fiddle.js";
 
-describe("parseFiddle", () => {
+describe(parseFiddle, () => {
   it("assembles nested TOML files and records source provenance", () => {
     const assetsDir = createAssetsFixture({
       "items/other/cooked_dishes.meta.toml": "ignored = true",
@@ -72,7 +72,7 @@ describe("parseFiddle", () => {
   });
 });
 
-describe("parseFiddleFromZip", () => {
+describe(parseFiddleFromZip, () => {
   it("terminates ancestor traversal for a repeated separator after the fiddle prefix", async () => {
     const parsed = await parseFiddleFromZip(
       writeStoredZipFixture({

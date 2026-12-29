@@ -20,7 +20,7 @@ const makeFiddle = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   });
 
-describe("extractDates", () => {
+describe(extractDates, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });

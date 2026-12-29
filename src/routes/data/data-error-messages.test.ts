@@ -4,11 +4,11 @@ import { overwriteGetLocale } from "#lib/i18n/locale-runtime.js";
 
 import { formatSavArchiveError, formatSaveImportWarning } from "./data-error-messages.js";
 
-afterEach(() => {
-  overwriteGetLocale();
-});
-
 describe("data error messages", () => {
+  afterEach(() => {
+    overwriteGetLocale();
+  });
+
   it("formats save import warnings with their save paths & IDs", () => {
     expect(
       formatSaveImportWarning({ code: "unknown-id", id: "hat", path: "player.cosmetic_unlocks" }),

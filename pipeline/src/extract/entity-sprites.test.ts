@@ -62,7 +62,7 @@ const trackerData = {
   },
 } as unknown as TrackerData;
 
-describe("extractEntitySpriteCandidates", () => {
+describe(extractEntitySpriteCandidates, () => {
   const candidates = extractEntitySpriteCandidates(fiddle, trackerData);
 
   it("tries a wardrobe look's own icon, then its icon drawn on a head", () => {
@@ -149,7 +149,7 @@ describe("extractEntitySpriteCandidates on unexpected data", () => {
   });
 });
 
-describe("renownRewardItemSprites", () => {
+describe(renownRewardItemSprites, () => {
   it("indexes the icon of each item reward", () => {
     expect(renownRewardItemSprites(fiddle, trackerData)).toStrictEqual({
       treasure_box_gold: "spr_ui_item_gold_chest",

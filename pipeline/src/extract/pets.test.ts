@@ -7,7 +7,7 @@ import { extractPetCosmetics, extractPetSkins } from "./pets.js";
 
 const localizer = stubLocalizer();
 
-describe("extractPetCosmetics", () => {
+describe(extractPetCosmetics, () => {
   it("extracts cosmetic sets with names and empty sources", () => {
     const fiddle = makeFiddle({
       pets: {
@@ -40,7 +40,7 @@ describe("extractPetCosmetics", () => {
   });
 });
 
-describe("extractPetSkins", () => {
+describe(extractPetSkins, () => {
   it("extracts structural skins and strips each locale's pet skin prefix", () => {
     const fiddle = makeFiddle({
       items: {

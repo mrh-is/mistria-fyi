@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
-describe("trackerRowDisplay", () => {
+describe(trackerRowDisplay, () => {
   it("defaults to a visible, undimmed row", () => {
     expect(trackerRowDisplay({ completed: false })).toStrictEqual({
       dimmed: false,

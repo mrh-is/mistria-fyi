@@ -22,13 +22,13 @@ const stagedSprites = (files: Record<string, string>): string => {
   return root;
 };
 
-afterEach(() => {
-  for (const directory of directories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-});
-
 describe("sprite manifest", () => {
+  afterEach(() => {
+    for (const directory of directories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
   it("lists every item & villager as a sorted sprite key", () => {
     expect(spriteKeys({ items: { acorn: {}, beet: {} }, villagers: { celine: {} } })).toStrictEqual(
       ["items/acorn", "items/beet", "villagers/celine"],

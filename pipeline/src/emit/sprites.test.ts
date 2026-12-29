@@ -15,12 +15,12 @@ import {
 
 const temporaryDirectories: string[] = [];
 
-afterEach(() => {
+const tearDown = () => {
   vi.restoreAllMocks();
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
 const makeTempDir = (): string => {
   const dir = mkdtempSync(join(tmpdir(), "mistria-fyi-sprites-"));
@@ -34,7 +34,9 @@ const TINY_PNG = Buffer.from(
   "base64",
 );
 
-describe("extractSprites", () => {
+describe(extractSprites, () => {
+  afterEach(tearDown);
+
   it("matches disk priority when duplicate zip filenames arrive in either order", async () => {
     const assetsDir = makeTempDir();
     const preferredDir = join(assetsDir, "animations", "Item Icons", "Crops");
@@ -262,7 +264,9 @@ describe("extractSprites", () => {
   });
 });
 
-describe("extractVillagerSprites", () => {
+describe(extractVillagerSprites, () => {
+  afterEach(tearDown);
+
   it("extracts sprites as webp keyed by villager ID under villagers/", async () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const assetsDir = makeTempDir();
@@ -373,7 +377,9 @@ const assetsWith = (files: Record<string, Buffer>): string => {
   return assetsDir;
 };
 
-describe("extractEntitySprites", () => {
+describe(extractEntitySprites, () => {
+  afterEach(tearDown);
+
   it("stages each entity's first available candidate under its kind, nesting slashed IDs", async () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const assetsDir = assetsWith({

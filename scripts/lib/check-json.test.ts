@@ -19,7 +19,7 @@ interface Run {
 
 const run = object<Run>({ id: number, name: optional(string) });
 
-describe("parseJson", () => {
+describe(parseJson, () => {
   it("returns the value, with any field it doesn't check", () => {
     expect(parseJson('[{"id":1,"extra":true}]', "runs", arrayOf(run))).toStrictEqual([
       { extra: true, id: 1 },
@@ -37,7 +37,7 @@ describe("parseJson", () => {
   });
 });
 
-describe("object", () => {
+describe(object, () => {
   it("reads only the value's own fields", () => {
     const check = object<{ toString?: string }>({ toString: optional(string) });
 
@@ -48,14 +48,14 @@ describe("object", () => {
   });
 });
 
-describe("nullable", () => {
+describe(nullable, () => {
   it("accepts null but not a missing value", () => {
     expect(nullable(string)(null, "cursor")).toBeNull();
     expect(() => nullable(string)(undefined, "cursor")).toThrow("Expected a string for cursor");
   });
 });
 
-describe("recordOf", () => {
+describe(recordOf, () => {
   it("checks every value", () => {
     expect(recordOf(number)({ iron: 1 }, "counts")).toStrictEqual({ iron: 1 });
     expect(() => recordOf(number)({ iron: "1" }, "counts")).toThrow(
@@ -64,7 +64,7 @@ describe("recordOf", () => {
   });
 });
 
-describe("hasErrorCode", () => {
+describe(hasErrorCode, () => {
   it("matches only an error with that code", () => {
     const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
 

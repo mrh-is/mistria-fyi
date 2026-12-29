@@ -24,7 +24,7 @@ const findItemWithSource = (
 
 // ─── isItemObtainable ─────────────────────────────────────────────
 
-describe("isItemObtainable", () => {
+describe(isItemObtainable, () => {
   it.each(["proposed", "married"] as const)(
     "suppresses another villager's proposal with a %s partner even when dating continues",
     (relationship) => {
@@ -131,7 +131,7 @@ describe("isItemObtainable", () => {
 
 // ─── isAlmanacEntryObtainable ───────────────────────────────────
 
-describe("isAlmanacEntryObtainable", () => {
+describe(isAlmanacEntryObtainable, () => {
   it("returns true when any member of the colorway group is completed", () => {
     const colorwayEntry = recordValues(trackerData.almanac)
       .flatMap(({ items }) => items)

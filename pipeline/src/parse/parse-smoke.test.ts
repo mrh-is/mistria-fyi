@@ -4,7 +4,7 @@ import { createAssetsFixture } from "../test-helpers.js";
 import { parseFiddle } from "./parse-fiddle.js";
 import { checkParseSmoke } from "./parse-smoke.js";
 
-describe("checkParseSmoke", () => {
+describe(checkParseSmoke, () => {
   it("accepts a structurally valid fixture of any version", () => {
     const parsed = parseFiddle(createAssetsFixture({ "future/new.toml": "enabled = true" }));
 

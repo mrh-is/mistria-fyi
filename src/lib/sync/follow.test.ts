@@ -500,7 +500,7 @@ describe("retiring", () => {
   });
 });
 
-describe("parseMailboxPush", () => {
+describe(parseMailboxPush, () => {
   it("reads each state the relay pushes", () => {
     expect(parseMailboxPush(JSON.stringify({ state: "empty" }))).toStrictEqual({ kind: "empty" });
     expect(parseMailboxPush(JSON.stringify({ state: "retired" }))).toStrictEqual({
@@ -537,7 +537,7 @@ describe("parseMailboxPush", () => {
   });
 });
 
-describe("subscribeToMailbox", () => {
+describe(subscribeToMailbox, () => {
   class FakeSocket extends EventTarget {
     static last: FakeSocket | undefined;
     closed = false;

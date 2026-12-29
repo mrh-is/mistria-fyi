@@ -36,7 +36,7 @@ const before = (mineFloor: number, target: number, ...brokenSeals: string[]) =>
     target,
   );
 
-describe("sealsBefore", () => {
+describe(sealsBefore, () => {
   it("asks for the seal's quest when the next floor is past it", () => {
     expect(before(20, 21)).toStrictEqual(quest("water"));
   });
@@ -59,7 +59,7 @@ describe("sealsBefore", () => {
   });
 });
 
-describe("mineFloorProgress", () => {
+describe(mineFloorProgress, () => {
   it("counts floors down to the first seal as doable", () => {
     expect(floors(5)).toMatchObject({ completed: 5, todo: 15, total: MAX_FLOOR, waiting: 80 });
   });

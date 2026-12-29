@@ -40,7 +40,7 @@ const fixture = {
   },
 } as unknown as TrackerData;
 
-describe("buildPerkUnlocks", () => {
+describe(buildPerkUnlocks, () => {
   const index = buildPerkUnlocks(fixture);
 
   it("indexes recipes, almanac entries, & cosmetics by the perk their sources name", () => {
@@ -60,7 +60,7 @@ describe("buildPerkUnlocks", () => {
   });
 });
 
-describe("perkUnlocksFor", () => {
+describe(perkUnlocksFor, () => {
   it("is undefined for a perk nothing links to", () => {
     expect(perkUnlocksFor(perk("nonexistent"))).toBeUndefined();
   });

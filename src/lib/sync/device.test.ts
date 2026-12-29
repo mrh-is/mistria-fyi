@@ -28,7 +28,7 @@ const signals = (
   };
 };
 
-describe("detectDevice", () => {
+describe(detectDevice, () => {
   it("finds a Windows computer by its client hints", () => {
     expect(detectDevice(signals({ userAgentData: { mobile: false } }))).toMatchObject({
       computer: true,
