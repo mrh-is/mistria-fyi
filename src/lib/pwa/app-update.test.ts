@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLIENT_VERSION_MESSAGE } from "#lib/pwa/client-versions.js";
 
 import {
-  reportClientVersion,
   UPDATE_CHECK_INTERVAL_MS,
   UPDATE_RETRY_INTERVAL_MS,
+  reportClientVersion,
   watchForAppUpdate,
 } from "./app-update.js";
 

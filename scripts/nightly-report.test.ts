@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import capturedAudit from "./fixtures/nightly-audit.json";
 import {
+  TIMING_RETENTION_DAYS,
   auditFindings,
   recentSamples,
   reportNightly,
@@ -11,7 +12,6 @@ import {
   summarizePlaywrightReport,
   synchronizeAccessibilityIssue,
   synchronizeNightlyIssue,
-  TIMING_RETENTION_DAYS,
   timingFindings,
 } from "./nightly-report.js";
 

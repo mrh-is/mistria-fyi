@@ -4,9 +4,9 @@ import { buildRawSav, u64LE } from "#lib/test-utils/sav.js";
 
 import {
   MAX_COMPRESSED_SIZE,
+  SavArchiveError,
   parseSavArchive,
   pruneSavArchive,
-  SavArchiveError,
 } from "./parse-sav.js";
 
 import type { SavArchiveErrorDetail } from "./parse-sav.js";

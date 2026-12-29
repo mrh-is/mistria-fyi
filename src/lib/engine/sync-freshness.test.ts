@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { GAME_DAY } from "./game-calendar.js";
 import {
-  abnormalGapDays,
   MIN_ABNORMAL_GAP_DAYS,
+  REMEMBERED_GAPS,
+  abnormalGapDays,
   nextFreshness,
   readGameDate,
-  REMEMBERED_GAPS,
 } from "./sync-freshness.js";
 
 const DAY = 86_400_000;

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build, createServer } from "vite";
 import { expect, test } from "vitest";
-import { getConfig, Hub } from "wuchale";
+import { Hub, getConfig } from "wuchale";
 
 import { wuchaleForVite } from "./vite-wuchale.js";
 

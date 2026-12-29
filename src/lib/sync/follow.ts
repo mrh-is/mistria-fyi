@@ -1,10 +1,10 @@
 import {
   ENVELOPE_CONTENT_TYPE,
-  envelopePath,
   FOLLOW_PROTOCOL_VERSION,
-  mailboxPath,
   SYNC_COUNTER_HEADER,
   SYNC_VERSION_HEADER,
+  envelopePath,
+  mailboxPath,
 } from "#relay/wire";
 /**
  * Following a save file through one long-lived code: the follow link, the keys it derives, the

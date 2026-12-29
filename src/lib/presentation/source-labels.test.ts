@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 
 import { buildSourceChecklist } from "#lib/controllers/source-checklist.js";
 import { trackerData } from "#lib/data/index.js";
-import { loadNames, NAME_CHUNKS } from "#lib/data/names.js";
+import { NAME_CHUNKS, loadNames } from "#lib/data/names.js";
 import { projectSourceGroups } from "#lib/presentation/source-groups.js";
 import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
 import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";

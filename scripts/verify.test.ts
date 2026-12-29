@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { planSteps, stepProcess, STEPS } from "./verify.js";
+import { STEPS, planSteps, stepProcess } from "./verify.js";
 
 const script = fileURLToPath(new URL("verify.ts", import.meta.url));
 

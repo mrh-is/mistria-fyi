@@ -2,8 +2,8 @@ import { recordEntries } from "#lib/utils/record.js";
 
 import {
   COSMETIC_OVERRIDES,
-  getItemOverrides,
   ITEM_SOURCE_REPLACEMENTS,
+  getItemOverrides,
 } from "../overrides/sources.js";
 import { canonicalSourceJson } from "./source-accumulator.js";
 

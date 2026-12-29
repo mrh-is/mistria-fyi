@@ -16,8 +16,8 @@ import { updateHolds } from "#lib/pwa/update-holds.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
 import {
-  deriveFollowKeys,
   FOLLOW_PROTOCOL_VERSION,
+  deriveFollowKeys,
   isFollowKey,
   openEnvelopeRead,
   subscribeToMailbox,

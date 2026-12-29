@@ -9,11 +9,11 @@
 // Wrangler itself gets R2_UPLOAD_TOKEN as its CLOUDFLARE_API_TOKEN (see `wranglerEnv`).
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { loadOpSecrets, R2_UPLOAD_REFERENCES } from "#scripts/lib/op-agent";
+import { R2_UPLOAD_REFERENCES, loadOpSecrets } from "#scripts/lib/op-agent";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 import type { OpAgentRead } from "#scripts/lib/op-agent";

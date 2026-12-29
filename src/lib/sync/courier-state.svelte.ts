@@ -4,7 +4,7 @@
  */
 import { pruneSavArchive } from "#lib/engine/parse-sav.js";
 
-import { createCourier, IDLE_COURIER } from "./courier.js";
+import { IDLE_COURIER, createCourier } from "./courier.js";
 import { syncReceiver } from "./receiver-state.svelte.js";
 import { fileOf } from "./save-source.js";
 

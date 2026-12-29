@@ -1,5 +1,5 @@
 import { encodeQR } from "qr";
-import { frameLoop, QRCamera, QRCanvas, svgToPng } from "qr/dom.js";
+import { QRCamera, QRCanvas, frameLoop, svgToPng } from "qr/dom.js";
 
 import type { QrOpts } from "qr";
 

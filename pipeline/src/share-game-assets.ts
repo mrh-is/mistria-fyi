@@ -15,8 +15,8 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   statSync,
@@ -27,7 +27,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { inflateSync } from "node:zlib";
 
-import { extractArchiveSubtrees, INPUT_ROOT } from "./parse/asset-input.js";
+import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
 
 /** The gaming PC's Google Drive for desktop folder that every development machine reads. */

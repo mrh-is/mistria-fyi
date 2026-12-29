@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  EnvelopeError,
+  FOLLOW_PROTOCOL_VERSION,
   buildFollowLink,
   createRelayClient,
   decodeSavePayload,
@@ -8,8 +10,6 @@ import {
   deriveFollowSecrets,
   encodeSavePayload,
   envelopeAdditionalData,
-  EnvelopeError,
-  FOLLOW_PROTOCOL_VERSION,
   generateFollowKey,
   generateWriteToken,
   isFollowKey,

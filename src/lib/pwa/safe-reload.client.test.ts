@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  SAFE_RELOAD_POLL_MS,
+  UNREACHABLE_RETRY_MS,
   createSafeReload,
   hasOpenDialog,
   isEditing,
-  SAFE_RELOAD_POLL_MS,
-  UNREACHABLE_RETRY_MS,
 } from "./safe-reload.js";
-import { holdUpdatesWhile, UpdateHolds } from "./update-holds.js";
+import { UpdateHolds, holdUpdatesWhile } from "./update-holds.js";
 
 import type { SafeReload } from "./safe-reload.js";
 

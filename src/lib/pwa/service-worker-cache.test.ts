@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   CACHE_LOCALES_MESSAGE,
+  MAX_SPRITE_ENTRIES,
+  SKIP_WAITING_MESSAGE,
+  SPRITE_CACHED_AT_HEADER,
   cacheLocaleChunks,
   cacheLocaleHome,
   cacheRuntimeResponse,
@@ -16,7 +19,6 @@ import {
   isSkipWaitingRequest,
   lastLocaleStore,
   localeFontStylesheetAsset,
-  MAX_SPRITE_ENTRIES,
   mayDeleteRetainedCaches,
   obsoleteCaches,
   offlinePageLocale,
@@ -28,8 +30,6 @@ import {
   readRetainedCaches,
   rememberOfflineLocales,
   rememberRetainedCaches,
-  SKIP_WAITING_MESSAGE,
-  SPRITE_CACHED_AT_HEADER,
 } from "./service-worker-cache.js";
 
 import type { LocaleCode } from "#lib/types/locale.js";

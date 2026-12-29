@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import { localizePath } from "./locale-path.js";
-import { PRERENDER_ENTRIES, PRERENDERED_ROUTES } from "./prerender-entries.js";
+import { PRERENDERED_ROUTES, PRERENDER_ENTRIES } from "./prerender-entries.js";
 
 /** Every page route on disk as its unprefixed path (`""` for the home page), groups dropped. */
 function pageRoutes(): string[] {

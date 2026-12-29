@@ -48,7 +48,6 @@ export default defineConfig({
     "eslint/init-declarations": "off", // `unicorn/no-useless-undefined` rejects `let x = undefined`, & `no-useless-assignment` rejects a placeholder.
     "eslint/no-ternary": "off", // `unicorn/prefer-ternary`.
     "eslint/require-await": "off", // `typescript/promise-function-async` makes a function that returns a promise `async`, & `typescript/return-await` rejects the `await`.
-    "eslint/sort-imports": "off", // The formatter sorts import statements; perfectionist sorts the names in them.
     "eslint/sort-keys": "off", // `perfectionist/sort-objects`, which allows domain groups.
     "import/no-named-export": "off", // A module has one default export, so a file with a function & its types needs names. SvelteKit reads route exports by name, too.
     "unicorn/number-literal-case": "off", // The formatter, oxfmt, writes hex digits in lowercase.
@@ -93,6 +92,7 @@ export default defineConfig({
     "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Trialed with no conflicts, so this is waiting on the maintainer. See #809.
     "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // `import/consistent-type-specifier-style` splits `import type` out.
     "eslint/one-var": ["error", "never"], // The default joins declarations, & `eslint/sort-vars` then wants them in alphabetical order.
+    "eslint/sort-imports": ["error", { ignoreDeclarationSort: true }], // The formatter, oxfmt, sorts the statements.
     "import/no-unassigned-import": [
       "error",
       // Each of these does its work on import & has no export to assign. The Node version guard must be
@@ -156,7 +156,6 @@ export default defineConfig({
     "perfectionist/sort-interfaces": "error",
     "perfectionist/sort-intersection-types": "error",
     "perfectionist/sort-named-exports": "error",
-    "perfectionist/sort-named-imports": "error",
     "perfectionist/sort-object-types": ["error", domainGroups],
     "perfectionist/sort-objects": ["error", { ...domainGroups, partitionByNewLine: true }],
     "perfectionist/sort-union-types": "error",

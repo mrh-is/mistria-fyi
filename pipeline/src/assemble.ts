@@ -53,7 +53,7 @@ import { extractPetCosmetics, extractPetSkins } from "./extract/pets.js";
 import { extractQuestChains } from "./extract/quest-chains.js";
 import { assignQuestRequirements } from "./extract/quest-requirements.js";
 import { extractQuests } from "./extract/quests.js";
-import { assignRecipeStations, CRAFTING_STATIONS } from "./extract/recipe-menus.js";
+import { CRAFTING_STATIONS, assignRecipeStations } from "./extract/recipe-menus.js";
 import { extractRecipeScrollUnlocks } from "./extract/recipe-scrolls.js";
 import { deriveRecipeLocaleNames, extractRecipes } from "./extract/recipes.js";
 import { extractRenownRewards, extractTownRanks } from "./extract/renown.js";

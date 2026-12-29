@@ -5,8 +5,8 @@
 import OFFLINE_PAGE from "virtual:mfg/offline-page";
 
 import {
-  cachesNoPageNeeds,
   CLIENT_VERSIONS_CACHE,
+  cachesNoPageNeeds,
   parseClientVersionMessage,
   readClientVersions,
   rememberClientVersion,
@@ -15,6 +15,7 @@ import {
 import { IMMUTABLE_DIRECTORY, VERSION_METADATA_PATH } from "#lib/pwa/config.js";
 import { offlinePageHtml } from "#lib/pwa/offline-page.js";
 import {
+  OFFLINE_LOCALES_CACHE,
   cacheLocaleChunks,
   cacheLocaleHome,
   fetchRuntimeRequest,
@@ -26,7 +27,6 @@ import {
   localeFontStylesheetAsset,
   mayDeleteRetainedCaches,
   obsoleteCaches,
-  OFFLINE_LOCALES_CACHE,
   offlinePagePaths,
   parseCacheLocalesMessage,
   parseCurrentLocale,

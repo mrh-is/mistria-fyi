@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  compareData,
   COVERAGE,
   DOMAINS,
+  compareData,
   parseArgs,
   renderReport,
   reportPasses,

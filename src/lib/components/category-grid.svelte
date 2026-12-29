@@ -3,7 +3,7 @@
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import { sortCategoryKeysByName } from "#lib/data/categories.js";
   import { CATEGORY_KEYS } from "#lib/engine/categories.js";
-  import { progressShelf, SHELVES } from "#lib/engine/shelves.js";
+  import { SHELVES, progressShelf } from "#lib/engine/shelves.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { page } from "$app/state";

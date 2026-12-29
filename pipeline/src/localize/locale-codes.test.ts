@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createAssetsFixture } from "../test-helpers.js";
-import { assertGameLanguageMapExhaustive, GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
+import { GAME_LANGUAGE_TO_LOCALE, assertGameLanguageMapExhaustive } from "./locale-codes.js";
 
 function languageAssets(codes: string[]): string {
   return createAssetsFixture({

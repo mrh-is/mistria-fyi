@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
-import { getName, loadNames, NAME_CHUNKS } from "#lib/data/names.js";
+import { NAME_CHUNKS, getName, loadNames } from "#lib/data/names.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import { buildBaseSegmentLookups } from "./segment-lookups.js";

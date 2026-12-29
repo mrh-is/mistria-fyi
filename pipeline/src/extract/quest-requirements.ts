@@ -3,7 +3,7 @@ import { SEASONS } from "#lib/types/tracker-data.js";
 
 import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
 import { expectNumber, expectRecord, expectString, expectStringArray } from "../data-shapes.js";
-import { forEachQuest, QUEST_TYPE_BY_GROUP, TRACKED_QUEST_GROUPS } from "../extractor-helpers.js";
+import { QUEST_TYPE_BY_GROUP, TRACKED_QUEST_GROUPS, forEachQuest } from "../extractor-helpers.js";
 import { getCutsceneRecords, sourceFileFor } from "../parse/parse-fiddle.js";
 import { createRequirementContext, parseRequirements } from "../parse/requirements.js";
 

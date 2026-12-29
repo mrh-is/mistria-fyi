@@ -1,7 +1,7 @@
 import { nameCollator } from "#lib/data/names.js";
 import { CATEGORY_DEFINITIONS } from "#lib/engine/categories.js";
 import { createProgressContext } from "#lib/engine/progress.js";
-import { matchesTerms, matchKey } from "#lib/utils/name-match.js";
+import { matchKey, matchesTerms } from "#lib/utils/name-match.js";
 
 import type { SearchCategoryKey } from "#lib/engine/categories.js";
 import type { ProgressContext } from "#lib/engine/progress.js";

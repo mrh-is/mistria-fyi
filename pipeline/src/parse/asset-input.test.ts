@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { writeStoredZipFixture } from "../test-helpers.js";
 import {
   DEFAULT_WINDOWS_GAME_ARCHIVE,
+  INPUT_ROOT,
   defaultAssetsDir,
   defaultGameAssetsInput,
-  INPUT_ROOT,
   prepareGameAssets,
   readCommittedGameVersion,
   resolveVersionedAssetsDir,

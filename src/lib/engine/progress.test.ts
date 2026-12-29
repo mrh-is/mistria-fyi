@@ -13,12 +13,12 @@ import {
 } from "./categories.js";
 import { trackedPerkIds } from "./perk-ids.js";
 import {
+  MAX_HEART_LEVEL,
+  MAX_SKILL_LEVEL,
   clampRenownLevel,
   getMaxMineFloor,
   getMaxRenownLevel,
   isVillagerComplete,
-  MAX_HEART_LEVEL,
-  MAX_SKILL_LEVEL,
 } from "./progress.js";
 import { isSkillComplete, perksOfSkill } from "./projections/skills.js";
 

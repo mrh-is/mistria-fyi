@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { DAYS_PER_SEASON, GAME_DAY } from "#lib/engine/game-calendar.js";
 import {
-  getMaxMineFloor,
-  getMaxRenownLevel,
   MAX_HEART_LEVEL,
   MAX_SKILL_LEVEL,
+  getMaxMineFloor,
+  getMaxRenownLevel,
 } from "#lib/engine/progress.js";
 import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 

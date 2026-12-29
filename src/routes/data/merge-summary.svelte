@@ -2,8 +2,8 @@
   import { getName } from "#lib/data/names.js";
   import { getAllProgress, getOverallProgress } from "#lib/engine/categories.js";
   import {
-    formatMergeCount,
     MERGE_COUNT_LABELS,
+    formatMergeCount,
     totalMergeCounts,
   } from "#lib/presentation/merge-labels.js";
   import { userState } from "#lib/stores/user-state.svelte.js";

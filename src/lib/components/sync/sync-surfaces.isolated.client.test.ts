@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-import { factsQuestionBody, FIELD_CATEGORIES } from "./sync-question-copy.js";
+import { FIELD_CATEGORIES, factsQuestionBody } from "./sync-question-copy.js";
 
 import type { FactsQuestion } from "#lib/engine/sync-apply.js";
 import type { ReceiverOptions, ReceiverStatus } from "#lib/sync/receiver.js";

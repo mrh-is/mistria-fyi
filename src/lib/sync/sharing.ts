@@ -21,8 +21,8 @@ import type {
   RelayFailure,
   RelayRefusal,
   RetireResult,
-  SharedCode,
   ShareResult,
+  SharedCode,
 } from "./follow.js";
 import type { ReadSave } from "./read-save.js";
 

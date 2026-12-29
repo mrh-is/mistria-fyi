@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { createAssetsFixture } from "../test-helpers.js";
-import { buildAtlas, extensionOf, ID_MAP_MIN_KEYS, shapeOf, topFolder } from "./inventory.js";
+import { ID_MAP_MIN_KEYS, buildAtlas, extensionOf, shapeOf, topFolder } from "./inventory.js";
 
 function writeAssetFiles(assetsDir: string, files: Record<string, string>): void {
   for (const [relativePath, contents] of Object.entries(files)) {

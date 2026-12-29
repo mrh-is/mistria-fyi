@@ -11,8 +11,8 @@ import type {
   SyncApplyOutcome,
   SyncApplyRequest,
   SyncApplyStamp,
-  SyncedSave,
   SyncLane,
+  SyncedSave,
   TrackingLane,
 } from "#lib/sync/lane-state.js";
 import type { FarmIdentity } from "#lib/types/save-identity.js";

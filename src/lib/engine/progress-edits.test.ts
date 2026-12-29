@@ -17,10 +17,10 @@ import {
 } from "./progress-edits.js";
 import { createDefaultProgress } from "./progress-fields.js";
 import {
-  getMaxMineFloor,
-  getMaxRenownLevel,
   MAX_HEART_LEVEL,
   MAX_SKILL_LEVEL,
+  getMaxMineFloor,
+  getMaxRenownLevel,
 } from "./progress.js";
 import { progressFacts } from "./provenance.js";
 

@@ -4,13 +4,13 @@ import { recordEntries } from "#lib/utils/record.js";
 
 import { makeFiddle } from "../test-helpers.js";
 import {
+  COSMETIC_OVERRIDES,
+  ITEM_SOURCE_REPLACEMENTS,
   applyReviewedOverrides,
   collectDefaultCosmeticSources,
   collectDefaultItemSources,
-  COSMETIC_OVERRIDES,
   getItemOverrides,
   getReviewedOverrides,
-  ITEM_SOURCE_REPLACEMENTS,
 } from "./reviewed-overrides.js";
 import { SourceAccumulator } from "./source-accumulator.js";
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  SEASON_ORDER,
   emptyMergeCounts,
   nextQuestState,
   questStateRank,
-  SEASON_ORDER,
   seasonFromOrdinal,
   seasonOrdinal,
 } from "./domain-primitives.js";

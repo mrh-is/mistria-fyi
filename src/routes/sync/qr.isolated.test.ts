@@ -2,9 +2,9 @@ import { encodeQR } from "qr";
 import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import {
+  QR_OPTIONS,
   closeScanner,
   generateFollowQr,
-  QR_OPTIONS,
   qrDisplayPixels,
   startQrCamera,
 } from "./qr.js";

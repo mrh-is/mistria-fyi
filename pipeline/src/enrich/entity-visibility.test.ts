@@ -2,8 +2,8 @@ import { assert, describe, expect, it } from "vitest";
 
 import { makeFiddle as makeFiddleWithProvenance } from "../test-helpers.js";
 import {
-  assignEntityVisibility,
   CROWN_QUEST_RENOWN_LEVEL,
+  assignEntityVisibility,
   extractCategoryVisibility,
   extractFetchQuestVisibility,
   extractHeartLevelChanges,

@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { toPosixPath } from "#scripts/lib/paths";
 
 import {
+  LICENSES_FILE_NAME,
   cssImportedPackages,
   describeMissingLicenses,
   findMissingLicenses,
-  LICENSES_FILE_NAME,
   licensesPlugin,
   noticeBlock,
   packageRootOf,

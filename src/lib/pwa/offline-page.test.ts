@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeHtml, OFFLINE_FONTS_SLOT, offlinePageHtml } from "./offline-page.js";
+import { OFFLINE_FONTS_SLOT, escapeHtml, offlinePageHtml } from "./offline-page.js";
 
 import type { OfflinePage } from "./offline-page.js";
 

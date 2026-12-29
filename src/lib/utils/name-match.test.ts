@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { foldName, matchesName, matchesTerms, matchKey } from "./name-match.js";
+import { foldName, matchKey, matchesName, matchesTerms } from "./name-match.js";
 
 describe("foldName", () => {
   it("preserves ASCII punctuation and spacing in every supported locale", () => {

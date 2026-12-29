@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  TRACKED_QUEST_GROUPS,
   appendToMultimap,
   buildQuestTypeIndex,
   firstRequiredItemId,
@@ -10,7 +11,6 @@ import {
   minesBiomeId,
   scrollTargetOf,
   titleCase,
-  TRACKED_QUEST_GROUPS,
 } from "./extractor-helpers.js";
 import { makeFiddle as makeFiddleBase } from "./test-helpers.js";
 

@@ -18,9 +18,9 @@ import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
 import {
+  FOLLOW_PROTOCOL_VERSION,
   deriveFollowKeys,
   encodeSavePayload,
-  FOLLOW_PROTOCOL_VERSION,
   isFollowKey,
   mailboxIdFor,
   sealEnvelope,

@@ -7,7 +7,7 @@
   import Stepper from "#lib/components/stepper.svelte";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
   import { getName } from "#lib/data/names.js";
-  import { isVillagerComplete, MAX_HEART_LEVEL } from "#lib/engine/progress.js";
+  import { MAX_HEART_LEVEL, isVillagerComplete } from "#lib/engine/progress.js";
   import { getPartnerId, relationshipPresentation } from "#lib/engine/relationships.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { villagerSpriteUrl } from "#lib/sprites/sprite-url.js";

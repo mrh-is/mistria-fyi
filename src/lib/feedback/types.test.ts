@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isReportCategory, REPORT_CATEGORIES } from "./types.js";
+import { REPORT_CATEGORIES, isReportCategory } from "./types.js";
 
 describe("report categories", () => {
   it("are unique, stable kebab-case keys", () => {

@@ -19,7 +19,7 @@
   import { Toaster } from "#lib/components/ui/sonner/index.js";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
   import { errorPageMetadata } from "#lib/data/page-metadata.js";
-  import { showStarterItemsToast, VISIBLE_TOASTS } from "#lib/effects/undo-toast.js";
+  import { VISIBLE_TOASTS, showStarterItemsToast } from "#lib/effects/undo-toast.js";
   import { FeedbackContext, setFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { localeFontStylesheet } from "#lib/fonts/locale-fonts.js";
   import { getTextDirection } from "#lib/i18n/locale-runtime.js";

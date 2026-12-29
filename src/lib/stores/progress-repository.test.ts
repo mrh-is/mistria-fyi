@@ -5,9 +5,9 @@ import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import {
+  PERSIST_DEBOUNCE_MS,
   createDefaultPreferences,
   createProgressRepository,
-  PERSIST_DEBOUNCE_MS,
 } from "./progress-repository.js";
 import {
   createDefaultWorldState,

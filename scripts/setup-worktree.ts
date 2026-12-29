@@ -17,8 +17,8 @@ import {
   linkSync,
   lstatSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   symlinkSync,
 } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";

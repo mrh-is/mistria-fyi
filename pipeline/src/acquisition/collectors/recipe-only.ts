@@ -2,9 +2,9 @@ import { expectStringArray } from "../../data-shapes.js";
 import { forEachItem } from "../../extractor-helpers.js";
 import {
   EXCEPTIONS,
-  isDragonForgedItem,
   PERK_BY_ITEM_ID,
   PERK_BY_SUBCATEGORY,
+  isDragonForgedItem,
 } from "../../overrides/game-facts.js";
 import { sourceFileFor } from "../../parse/parse-fiddle.js";
 import { canonicalSourceJson } from "../source-accumulator.js";

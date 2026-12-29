@@ -9,10 +9,10 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { MonsterId } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
-  MinesBiome,
-  MinesBiomeId,
   MineSeal,
   MineSealId,
+  MinesBiome,
+  MinesBiomeId,
   QuestId,
   Spell,
   SpellId,

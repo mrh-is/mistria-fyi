@@ -1,9 +1,9 @@
 import { expect, test } from "../browser/test.js";
 import { accessibilityRoutes } from "./routes.js";
 import {
+  HYDRATED_SELECTOR,
   expectResolvedTheme,
   gotoApplication,
-  HYDRATED_SELECTOR,
   initializeApplication,
 } from "./support/application-state.js";
 import { analyzeAccessibility, themeSensitiveRules } from "./support/axe.js";

@@ -1,6 +1,6 @@
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { isAvailabilityDoable } from "#lib/engine/availability.js";
-import { getCravingQuest, PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
+import { PREGNANCY_QUEST_IDS, getCravingQuest } from "#lib/engine/craving-quest.js";
 import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import { isConditionVisible } from "#lib/engine/visibility.js";

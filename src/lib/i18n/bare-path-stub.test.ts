@@ -3,12 +3,12 @@ import { render } from "svelte/server";
 import { describe, expect, it, vi } from "vitest";
 
 import SeoHead from "../components/seo-head.svelte";
-import { pageMetadata, SITE_ORIGIN } from "../data/page-metadata.js";
+import { SITE_ORIGIN, pageMetadata } from "../data/page-metadata.js";
 import { inlineScriptHashes } from "../security/inline-scripts.js";
 import { LOCALE_CODES } from "../types/locale.js";
 import {
-  BARE_PATH_STUB_SCRIPT,
   BARE_PATHS,
+  BARE_PATH_STUB_SCRIPT,
   barePathStubFile,
   renderBarePathStub,
 } from "./bare-path-stub.js";
