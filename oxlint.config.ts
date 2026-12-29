@@ -43,7 +43,6 @@ const backlog: Rules = {
   "import/max-dependencies": "off",
   "promise/avoid-new": "off",
   "typescript/strict-boolean-expressions": "off",
-  "typescript/strict-void-return": "off",
   "unicorn/max-nested-calls": "off",
 };
 

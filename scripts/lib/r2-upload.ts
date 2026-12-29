@@ -134,8 +134,12 @@ export const runWrangler = (
       windowsHide: true,
     });
     let output = "";
-    child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
-    child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    child.stdout.on("data", (chunk: Buffer) => {
+      output += chunk.toString();
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      output += chunk.toString();
+    });
     child.on("error", (error) => {
       resolve({ ok: false, output: `${output}${error.message}` });
     });

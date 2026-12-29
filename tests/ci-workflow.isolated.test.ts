@@ -1,8 +1,7 @@
-import { execFile, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 /* oxlint-disable no-template-curly-in-string -- these tests assert literal GitHub Actions `${{ }}` expression text */
 import playwrightPackage from "@playwright/test/package.json";
@@ -11,6 +10,7 @@ import { parse } from "yaml";
 
 import { TIMING_ARTIFACT, TIMING_RETENTION_DAYS } from "../scripts/nightly-report.js";
 import { STEPS } from "../scripts/verify.js";
+import { runNode } from "./run-node.js";
 
 /**
  * These tests hold what a broken workflow wouldn't otherwise reveal: a check that silently stops
@@ -95,11 +95,9 @@ const listedTestIds = (suite: PlaywrightSuite): string[] => [
 ];
 
 const listAccessibilityTests = async (args: string[] = []): Promise<string[]> => {
-  const { stdout } = await promisify(execFile)(
-    process.execPath,
-    [playwrightCli, "test", "--list", "--reporter=json", ...args],
-    { encoding: "utf8", env: { ...process.env, CI: "true" } },
-  );
+  const stdout = await runNode([playwrightCli, "test", "--list", "--reporter=json", ...args], {
+    env: { ...process.env, CI: "true" },
+  });
   return listedTestIds(JSON.parse(stdout) as PlaywrightSuite);
 };
 

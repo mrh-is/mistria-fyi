@@ -240,7 +240,9 @@ const load = async (
       onstatus: (status) => {
         statuses.push(status);
       },
-      ontell: (tell) => tells.push(tell),
+      ontell: (tell) => {
+        tells.push(tell);
+      },
       read: relay.read,
       subscribe: relay.subscribe,
       ...options,
@@ -1201,7 +1203,9 @@ describe("switching farms", () => {
         channel: linkedChannels(defer),
       });
       const held: SyncTell[] = [];
-      const received = vi.fn<(tell: SyncTell) => number>((tell) => held.push(tell));
+      const received = vi.fn<(tell: SyncTell) => void>((tell) => {
+        held.push(tell);
+      });
       const leader: Receiver = make({
         ontell: () => {
           leader.tellsShown();

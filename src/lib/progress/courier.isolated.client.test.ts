@@ -257,7 +257,9 @@ const load = async ({ code = true, options = {}, stored = {} }: Setup = {}) => {
       holds: new UpdateHolds(),
       locks: () => {},
       observer: () => observers.Observer as never,
-      onstatus: (status) => statuses.push(status),
+      onstatus: (status) => {
+        statuses.push(status);
+      },
       pollMs: POLL_MS,
       relay: () => relay,
       renewCode: () => Promise.resolve({ kind: "unreachable" }),

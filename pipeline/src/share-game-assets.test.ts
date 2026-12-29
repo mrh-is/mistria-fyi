@@ -63,7 +63,9 @@ const setup = (overrides: Partial<ShareOptions> = {}) => {
     driveDir,
     dryRun: false,
     force: false,
-    log: (message) => messages.push(message),
+    log: (message) => {
+      messages.push(message);
+    },
     savesDir,
     version: "1.0.6",
     ...overrides,

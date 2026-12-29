@@ -58,7 +58,9 @@ const collectActivities = (fiddle: ParsedGameData): string[] => {
 const collectQuests = (fiddle: ParsedGameData): string[] => {
   requireTable(fiddle, "quests");
   const ids: string[] = [];
-  forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (_group, questId) => ids.push(questId));
+  forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (_group, questId) => {
+    ids.push(questId);
+  });
   return ids;
 };
 

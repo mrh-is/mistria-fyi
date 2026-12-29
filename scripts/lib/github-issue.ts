@@ -26,7 +26,9 @@ export const defaultCommandRunner = async (
     const child = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
     let output = "";
     child.stdout.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => (output += chunk));
+    child.stdout.on("data", (chunk: string) => {
+      output += chunk;
+    });
     child.on("error", reject);
     child.on("close", (code) => {
       if (code !== null && acceptedExitCodes.includes(code)) {

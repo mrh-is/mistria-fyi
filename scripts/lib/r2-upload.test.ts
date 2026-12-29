@@ -65,8 +65,12 @@ const fakeIo = (
       );
     },
     lines: [],
-    log: (line) => io.lines.push(line),
-    logError: (line) => io.errors.push(line),
+    log: (line) => {
+      io.lines.push(line);
+    },
+    logError: (line) => {
+      io.errors.push(line);
+    },
     putObject: (args) => {
       io.puts.push(args);
       return Promise.resolve(results.shift() ?? { ok: true, output: "" });

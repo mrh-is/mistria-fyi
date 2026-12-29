@@ -71,7 +71,9 @@ const measureClick = async (target: Locator, pathname: string, selector: string)
       element.click();
       while (performance.now() - start < 20_000) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- Sample after each animation frame.
-        await new Promise(requestAnimationFrame);
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        });
         const content = document.querySelector(destination.selector);
         if (location.pathname === destination.pathname && content?.getClientRects().length) {
           return performance.now() - start;

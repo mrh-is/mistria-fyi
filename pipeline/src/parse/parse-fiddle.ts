@@ -41,7 +41,9 @@ export const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
   const data = attachProvenance({}, sourceFileByRootPath);
 
   const entries: TomlEntry[] = [];
-  walkDirectory(fiddleDir, fiddleDir, (entry) => entries.push(entry));
+  walkDirectory(fiddleDir, fiddleDir, (entry) => {
+    entries.push(entry);
+  });
   for (const entry of entries.toSorted((a, b) => compareStrings(a.relPath, b.relPath))) {
     processTomlEntry(data, sourceFileByRootPath, entry);
   }

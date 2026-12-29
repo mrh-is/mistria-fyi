@@ -28,7 +28,9 @@ describe("runWrangler", () => {
         stderr: new PassThrough(),
         stdout: new PassThrough(),
       });
-      queueMicrotask(() => child.emit("close", 0));
+      queueMicrotask(() => {
+        child.emit("close", 0);
+      });
       return child;
     });
 

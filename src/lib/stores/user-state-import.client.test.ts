@@ -115,101 +115,133 @@ describe("restoreBackup validation", () => {
     const original = userState.exportBackup();
     const cases: { mutate: (data: Record<string, unknown>) => void; name: string }[] = [
       {
-        mutate: (data) => ((data.worldState as Record<string, unknown>).season = "monsoon"),
+        mutate: (data) => {
+          (data.worldState as Record<string, unknown>).season = "monsoon";
+        },
         name: "worldState.season",
       },
       {
-        mutate: (data) => ((data.worldState as Record<string, unknown>).weather = 42),
+        mutate: (data) => {
+          (data.worldState as Record<string, unknown>).weather = 42;
+        },
         name: "worldState.weather",
       },
       {
-        mutate: (data) => delete (data.progress as Record<string, unknown>).almanac,
+        mutate: (data) => {
+          delete (data.progress as Record<string, unknown>).almanac;
+        },
         name: "progress.almanac",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).animalCosmetics = { chicken: "hat" }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).animalCosmetics = { chicken: "hat" };
+        },
         name: "progress.animalCosmetics",
       },
       {
-        mutate: (data) => ((data.progress as Record<string, unknown>).animals = { chicken: [123] }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).animals = { chicken: [123] };
+        },
         name: "progress.animals",
       },
       {
-        mutate: (data) => ((data.progress as Record<string, unknown>).cosmetics = "hat"),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).cosmetics = "hat";
+        },
         name: "progress.cosmetics",
       },
       {
-        mutate: (data) => ((data.progress as Record<string, unknown>).mineFloor = "deep"),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).mineFloor = "deep";
+        },
         name: "progress.mineFloor",
       },
       {
-        mutate: (data) => ((data.progress as Record<string, unknown>).spells = [1]),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).spells = [1];
+        },
         name: "progress.spells",
       },
       {
-        mutate: (data) => delete (data.progress as Record<string, unknown>).museum,
+        mutate: (data) => {
+          delete (data.progress as Record<string, unknown>).museum;
+        },
         name: "progress.museum",
       },
       {
-        mutate: (data) => ((data.progress as Record<string, unknown>).renown = "max"),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).renown = "max";
+        },
         name: "progress.renown",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).skillLevels = { farming: "sixty" }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).skillLevels = { farming: "sixty" };
+        },
         name: "progress.skillLevels",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).questStates = { intro: "finished" }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).questStates = { intro: "finished" };
+        },
         name: "progress.questStates",
       },
       {
-        mutate: (data) => ((data.progress as Record<string, unknown>).mineFloor = 1.5),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).mineFloor = 1.5;
+        },
         name: "progress.mineFloor (fractional)",
       },
       {
-        mutate: (data) => ((data.progress as Record<string, unknown>).mineFloor = -1),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).mineFloor = -1;
+        },
         name: "progress.mineFloor (negative)",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).mineFloor = MAX_MINE_FLOOR + 1),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).mineFloor = MAX_MINE_FLOOR + 1;
+        },
         name: "progress.mineFloor (above maximum)",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).heartLevels = { adeline: 3.5 }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).heartLevels = { adeline: 3.5 };
+        },
         name: "progress.heartLevels (fractional)",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).heartLevels = { adeline: -1 }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).heartLevels = { adeline: -1 };
+        },
         name: "progress.heartLevels (negative)",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).heartLevels = {
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).heartLevels = {
             adeline: 13,
-          }),
+          };
+        },
         name: "progress.heartLevels (above the legacy maximum)",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).skillLevels = { farming: 3.5 }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).skillLevels = { farming: 3.5 };
+        },
         name: "progress.skillLevels (fractional)",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).skillLevels = { farming: -1 }),
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).skillLevels = { farming: -1 };
+        },
         name: "progress.skillLevels (negative)",
       },
       {
-        mutate: (data) =>
-          ((data.progress as Record<string, unknown>).skillLevels = {
+        mutate: (data) => {
+          (data.progress as Record<string, unknown>).skillLevels = {
             farming: MAX_SKILL_LEVEL + 1,
-          }),
+          };
+        },
         name: "progress.skillLevels (above maximum)",
       },
     ];

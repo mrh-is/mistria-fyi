@@ -1,11 +1,9 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-
 import { expect, test } from "vitest";
 
+import { runNode } from "./run-node.js";
+
 test("keeps generated modules out of the dev config's restart dependencies", async () => {
-  const { stdout } = await promisify(execFile)(
-    process.execPath,
+  const stdout = await runNode(
     [
       "--input-type=module",
       "-e",
@@ -25,8 +23,7 @@ test("keeps generated modules out of the dev config's restart dependencies", asy
 });
 
 test("disables automatic dependency discovery only for dev SSR", async () => {
-  const { stdout } = await promisify(execFile)(
-    process.execPath,
+  const stdout = await runNode(
     [
       "--input-type=module",
       "-e",
