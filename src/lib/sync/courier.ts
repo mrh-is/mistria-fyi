@@ -63,6 +63,15 @@ const TASK_TIMEOUT_MS = 60_000;
 const FIRST_RETRY_MS = 5000;
 const MAX_RETRY_MS = 300_000;
 
+/** How long to wait on a paused relay: until it lifts, within the usual shortest & longest gaps. */
+const pausedWait = (until: number | undefined, firstRetryMs: number): number => {
+  if (until === undefined) {
+    return MAX_RETRY_MS;
+  }
+  const left = Math.min(until - Date.now(), MAX_RETRY_MS);
+  return Math.max(firstRetryMs, left);
+};
+
 /** What the sync log records about an upload: the relay's answer, & nothing it was sent. */
 type UploadLogOutcome = Extract<
   SyncLogEvent["outcome"],
@@ -583,11 +592,7 @@ const createCourier = ({
       case "paused": {
         setStatus({ upload: "paused" });
         // It lifts by itself, so the retry waits for that, or at most the usual longest gap.
-        const wait =
-          failure.until === undefined
-            ? MAX_RETRY_MS
-            : Math.min(failure.until - Date.now(), MAX_RETRY_MS);
-        scheduleRetry(Math.max(firstRetryMs, wait));
+        scheduleRetry(pausedWait(failure.until, firstRetryMs));
         return;
       }
       case "rate-limited": {
