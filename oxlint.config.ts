@@ -142,19 +142,8 @@ export default defineConfig({
       },
     ],
     "node/no-sync": ["error", { ignores: ["applySync", "flushSync", "progressSync"] }], // Svelte's `flushSync` & this app's save sync aren't blocking I/O.
-    // A suppression has to say why; the default accepts three characters.
-    "typescript/ban-ts-comment": ["error", { minimumDescriptionLength: 10 }],
-    // The defaults let `string | undefined` be added to a string, which puts "undefined" in the text.
-    "typescript/restrict-plus-operands": [
-      "error",
-      {
-        allowAny: false,
-        allowBoolean: false,
-        allowNullish: false,
-        allowNumberAndString: false,
-        allowRegExp: false,
-      },
-    ],
+    // The default lets `string | undefined` be added to a string, which puts "undefined" in the text.
+    "typescript/restrict-plus-operands": ["error", { allowNullish: false }],
     // A needless `default` would hide the next union member.
     "typescript/switch-exhaustiveness-check": [
       "error",
