@@ -27,6 +27,8 @@ import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
+import { mutableCopy } from "#lib/utils/mutable.js";
 
 const FiniteNumberSchema = pipe(number(), finite());
 
@@ -51,7 +53,7 @@ const SyncLaneSchema = variant("kind", [
   object({ code: optional(SharedCodeSchema), kind: literal("computer") }),
   object({ key: SyncSecretSchema, kind: literal("following") }),
 ]);
-type SyncLane = InferOutput<typeof SyncLaneSchema>;
+type SyncLane = DeepReadonly<InferOutput<typeof SyncLaneSchema>>;
 
 /** A code waiting for the relay to confirm its retirement: its mailbox & write token. */
 const PendingRetireSchema = object({
@@ -110,7 +112,7 @@ const TrackingRemindersSchema = object({
   // Keep the old field readable so opening unchanged progress doesn't rewrite it.
   lastOpenedAt: fallback(optional(TimestampSchema), undefined),
 });
-type TrackingReminders = InferOutput<typeof TrackingRemindersSchema>;
+type TrackingReminders = DeepReadonly<InferOutput<typeof TrackingRemindersSchema>>;
 
 /**
  * This device's own data under the progress key, which never leaves it: exports leave it out and
@@ -131,42 +133,52 @@ const DeviceLocalSchema = looseObject({
   syncReceipt: fallback(optional(SyncReceiptSchema), undefined),
   trackingLane: fallback(optional(TrackingLaneSchema), undefined),
 });
-type DeviceLocalState = InferOutput<typeof DeviceLocalSchema>;
+type DeviceLocalState = DeepReadonly<InferOutput<typeof DeviceLocalSchema>>;
 
 /** A copy of the stored `local` section that a patch can change. */
-const copyDeviceLocal = (stored: DeepReadonly<DeviceLocalState>): DeviceLocalState =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a structured clone is a new, mutable object; its type keeps the readonly modifiers
-  structuredClone(stored) as DeviceLocalState;
+const copyDeviceLocal = (stored: DeviceLocalState): Mutable<DeviceLocalState> =>
+  mutableCopy(stored);
+
+/** Keeps the tracking lane `local` has, or chooses the one its sync lane implies. */
+const withChosenLane = (local: DeviceLocalState): DeviceLocalState => ({
+  ...local,
+  trackingLane: local.trackingLane ?? (local.syncLane ? "sync" : "manual"),
+});
 
 /** A save file read for sync: the progress it records, its day, its farm, & its playtime. */
 interface SyncedSave {
-  completed: Partial<ProgressState>;
-  day: SaveDay;
-  metadata: SaveImportMetadata;
-  playtime: number | undefined;
+  readonly completed: Partial<ProgressState>;
+  readonly day: SaveDay;
+  readonly metadata: SaveImportMetadata;
+  readonly playtime: number | undefined;
 }
 
 /** What an applied save leaves in `local`: its receipt & when it came. */
 interface SyncApplyStamp {
-  gameDate: GameDate | undefined;
-  modified: number;
-  receipt: SyncReceipt;
+  readonly gameDate: GameDate | undefined;
+  readonly modified: number;
+  readonly receipt: SyncReceipt;
 }
 
 /** A save to apply through the single write path, with the answers given so far. */
 interface SyncApplyRequest extends SyncApplyStamp {
-  answers: SyncAnswers;
-  day: SaveDay;
-  extraction: SaveExtraction;
-  metadata: SaveImportMetadata;
+  readonly answers: SyncAnswers;
+  readonly day: SaveDay;
+  readonly extraction: SaveExtraction;
+  readonly metadata: SaveImportMetadata;
   /** The lane this save belongs to. Any other stored lane (stopped, or another code) refuses it. */
-  wantsLane: (lane: DeepReadonly<SyncLane> | undefined) => boolean;
+  readonly wantsLane: (lane: SyncLane | undefined) => boolean;
 }
 
 /** {@link SyncQuestion}s, & the one question the write itself asks before it replaces a backup. */
 type SyncApplyQuestion =
-  | { farmName: null | string; id: string; kind: "farm" }
-  | { farmName: null | string; id: string; kind: "replace-backup"; savedAt: number }
+  | { readonly farmName: null | string; readonly id: string; readonly kind: "farm" }
+  | {
+      readonly farmName: null | string;
+      readonly id: string;
+      readonly kind: "replace-backup";
+      readonly savedAt: number;
+    }
   | Exclude<SyncQuestion, { kind: "farm" }>;
 
 /**
@@ -180,9 +192,9 @@ type SyncApplyQuestion =
  * - `write-failed`: storage refused the write.
  */
 type SyncApplyOutcome =
-  | { kind: "applied"; result: SyncResult }
-  | { kind: "ask"; questions: SyncApplyQuestion[] }
-  | { kind: "blocked" | "skipped" | "stale" | "switch-failed" | "write-failed" };
+  | { readonly kind: "applied"; readonly result: SyncResult }
+  | { readonly kind: "ask"; readonly questions: readonly SyncApplyQuestion[] }
+  | { readonly kind: "blocked" | "skipped" | "stale" | "switch-failed" | "write-failed" };
 
 /** The code a computer lane shares: its key & the write token only that device holds. */
 type SharedCode = NonNullable<Extract<SyncLane, { kind: "computer" }>["code"]>;
@@ -190,7 +202,7 @@ type SharedCode = NonNullable<Extract<SyncLane, { kind: "computer" }>["code"]>;
 /** A code waiting for the relay to confirm it's retired. */
 type PendingRetire = NonNullable<DeviceLocalState["syncPendingRetires"]>[number];
 
-export { copyDeviceLocal, DeviceLocalSchema, TRACKING_LANES };
+export { copyDeviceLocal, DeviceLocalSchema, TRACKING_LANES, withChosenLane };
 export type {
   DeviceLocalState,
   PendingRetire,

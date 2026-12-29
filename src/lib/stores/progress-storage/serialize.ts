@@ -19,7 +19,7 @@ const sortedUnion = (known: Iterable<string>, retained: readonly string[] = []):
 
 /** Known entries that pass `keep`, then retained entries under keys the known side lacks. */
 const mergeRecord = <Value>(
-  known: Partial<Record<string, Value>>,
+  known: Readonly<Partial<Record<string, Value>>>,
   retained: Readonly<Record<string, Value>>,
   keep: (value: Value) => boolean,
 ): Record<string, Value> => {
@@ -58,22 +58,19 @@ const serializeProgress = (snapshot: ProgressSnapshot): string =>
 /** Everything a backup holds, as the store keeps it. */
 interface ProgressSnapshot {
   // Not DeepReadonly: its JsonValue resolutions are too deep for the compiler to map.
-  history: Readonly<ProgressHistory>;
+  readonly history: Readonly<ProgressHistory>;
   /** The last manual import; absent writes `null`. */
-  lastImport?: DeepReadonly<null | SaveImportMetadata>;
-  progress: ProgressState;
-  retained: DeepReadonly<RetainedProgress>;
-  worldState: Readonly<WorldState>;
+  readonly lastImport?: null | SaveImportMetadata;
+  readonly progress: ProgressState;
+  readonly retained: RetainedProgress;
+  readonly worldState: Readonly<WorldState>;
 }
 
 /**
  * The stored form: the backup plus this device's `local` section, which only storage holds. An
  * empty section is left out, so storage stays byte-identical to a backup until sync fills it.
  */
-const serializeStoredProgress = (
-  snapshot: ProgressSnapshot,
-  local: DeepReadonly<DeviceLocalState>,
-): string => {
+const serializeStoredProgress = (snapshot: ProgressSnapshot, local: DeviceLocalState): string => {
   const backup = serializedState(snapshot);
   const present = Object.values(local).some((value) => value !== undefined);
   return JSON.stringify(present ? { local, ...backup } : backup);

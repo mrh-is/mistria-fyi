@@ -9,6 +9,7 @@ import {
   MAX_SYNC_LOG_BYTES,
   SyncLogSchema,
 } from "#lib/feedback/sync-log-schema.js";
+import type { SyncLog } from "#lib/feedback/sync-log-schema.js";
 import type { Mutable } from "#lib/utils/mutable.js";
 import { mutableCopy } from "#lib/utils/mutable.js";
 
@@ -114,7 +115,7 @@ const publishedIds = async (
   ids: string[],
   names: ReadSave["names"],
   privateValues: PrivateValues = NOTHING_PRIVATE,
-): Promise<string[] | undefined> => {
+): Promise<readonly string[] | undefined> => {
   const log = createSyncDiagnostics();
   const save = {
     ...(await fixture()),
@@ -611,7 +612,7 @@ describe("public sync diagnostics: event delivery & validation", () => {
     expect(snapshot.events).toHaveLength(MAX_SYNC_EVENTS);
     expect(snapshot.events.every((event) => event.outcome === "waiting")).toBe(true);
 
-    snapshot.events.pop();
+    (snapshot as Mutable<SyncLog>).events.pop();
 
     expect(log.snapshot("build", "manual").events).toHaveLength(MAX_SYNC_EVENTS);
   });

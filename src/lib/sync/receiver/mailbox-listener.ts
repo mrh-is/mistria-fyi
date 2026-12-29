@@ -1,5 +1,6 @@
 import { receiptCovers } from "#lib/engine/sync-apply.js";
 import { progressSyncing } from "#lib/progress/index.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { FOLLOW_PROTOCOL_VERSION, openEnvelopeRead } from "../follow.js";
 import { isFollowKey } from "../follow/codes.js";
@@ -41,17 +42,17 @@ class MailboxListener {
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** An envelope that couldn't be read isn't read again until the page reloads with a new build. */
   #unreadable: string | undefined;
-  readonly #queue: TaskQueue;
+  readonly #queue: Stateful<TaskQueue>;
   readonly #readMailbox: (mailboxId: string) => Promise<ReadResult>;
   readonly #subscribe: typeof subscribeToMailbox;
-  readonly #waiting: WaitingSave;
+  readonly #waiting: Stateful<WaitingSave>;
 
   constructor(
     {
       read = (mailboxId) => relayClient().read(mailboxId),
       subscribe = subscribeToMailbox,
     }: ReceiverOptions,
-    { queue, waiting }: { queue: TaskQueue; waiting: WaitingSave },
+    { queue, waiting }: Readonly<{ queue: Stateful<TaskQueue>; waiting: Stateful<WaitingSave> }>,
   ) {
     this.#readMailbox = read;
     this.#subscribe = subscribe;
@@ -262,7 +263,10 @@ class MailboxListener {
     return undefined;
   }
 
-  async #apply(save: ReadSave, from: { counter: number; mailboxId: string }): Promise<void> {
+  async #apply(
+    save: ReadSave,
+    from: Readonly<{ counter: number; mailboxId: string }>,
+  ): Promise<void> {
     const followed = this.#key;
     this.#waiting.forgetTrouble();
     this.#waiting.replace({

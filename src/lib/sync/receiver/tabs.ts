@@ -7,12 +7,12 @@ import type { ReceiverOptions, ReceiverStatus, SyncTell } from "./contract.js";
 const RECEIVER_CHANNEL = "mistria-fyi:sync-receiver";
 
 type ChannelMessage =
-  | { answer: SyncAnswer; id: string; type: "answer" }
-  | { status: ReceiverStatus; type: "status" }
-  | { tell: SyncTell; type: "tell" }
-  | { type: "hello" }
-  | { type: "refresh" }
-  | { type: "tells-shown" };
+  | { readonly answer: SyncAnswer; readonly id: string; readonly type: "answer" }
+  | { readonly status: ReceiverStatus; readonly type: "status" }
+  | { readonly tell: SyncTell; readonly type: "tell" }
+  | { readonly type: "hello" }
+  | { readonly type: "refresh" }
+  | { readonly type: "tells-shown" };
 
 type ChannelListener = (event: MessageEvent<ChannelMessage>) => void;
 

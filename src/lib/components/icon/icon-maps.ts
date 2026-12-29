@@ -61,11 +61,11 @@ import type { QuestState } from "#lib/types/user-progress.js";
 type AppIcon = Icon;
 
 interface IconProps {
-  [key: string]: unknown;
-  class?: string;
-  color?: string;
-  size?: number | string;
-  stroke?: number | string;
+  readonly class?: string;
+  readonly color?: string;
+  readonly [key: string]: unknown;
+  readonly size?: number | string;
+  readonly stroke?: number | string;
 }
 
 // ── Source ──────────────────────────────────────────────────────────────────

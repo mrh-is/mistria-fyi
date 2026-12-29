@@ -75,7 +75,7 @@
       return condition ? extractDisplayBadges(condition) : {};
     }),
   );
-  let sourceSegments: SourceSegment[][] = $derived(
+  let sourceSegments: (readonly SourceSegment[])[] = $derived(
     segmentLookups ? sources.map((source) => buildSourceSegments(source, segmentLookups)) : [],
   );
 

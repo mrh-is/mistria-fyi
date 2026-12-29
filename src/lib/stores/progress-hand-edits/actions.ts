@@ -4,6 +4,7 @@ import type { CollectionItem } from "#lib/engine/progress-edits.js";
 import type { ProgressListField } from "#lib/engine/progress-fields.js";
 import { factKey } from "#lib/engine/provenance.js";
 import { findRecipesForQuest } from "#lib/engine/quest-rewards.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { HandEdit, HandEditActions, HandEditShell, ManualEdit } from "./contract.js";
 import type { EditTracker } from "./tracker.js";
@@ -46,7 +47,7 @@ const createLevelActions = (manual: ManualEdit) =>
     },
   }) satisfies Partial<HandEditActions>;
 
-const createAnimalActions = (shell: HandEditShell, manual: ManualEdit) =>
+const createAnimalActions = (shell: Stateful<HandEditShell>, manual: ManualEdit) =>
   ({
     toggleAnimalCosmetic(animalId, cosmeticId) {
       const wanted = shell.state.progress.animalCosmetics[animalId]?.has(cosmeticId) !== true;
@@ -62,7 +63,7 @@ const createAnimalActions = (shell: HandEditShell, manual: ManualEdit) =>
     },
   }) satisfies Partial<HandEditActions>;
 
-const createCollectionActions = (shell: HandEditShell, manual: ManualEdit) => {
+const createCollectionActions = (shell: Stateful<HandEditShell>, manual: ManualEdit) => {
   /** The toggle for one collection. */
   const toggle =
     <Field extends ProgressListField>(field: Field) =>
@@ -87,7 +88,7 @@ const createCollectionActions = (shell: HandEditShell, manual: ManualEdit) => {
 };
 
 const createQuestActions = (
-  shell: HandEditShell,
+  shell: Stateful<HandEditShell>,
   commit: EditTracker["commit"],
   handEdit: HandEdit,
 ) =>

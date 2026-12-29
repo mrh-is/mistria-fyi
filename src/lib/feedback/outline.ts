@@ -1,3 +1,5 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 /**
  * Lays out a feedback attachment as a plain outline for the preview sheet: `key: value` per line,
  * two-space nesting, `- ` for list items, & no quotes, braces, or commas between entries. This is
@@ -8,13 +10,13 @@ type OutlineValueKind = "boolean" | "empty" | "null" | "number" | "redacted" | "
 
 interface OutlineLine {
   /** Starts with `- `, as a list item. */
-  dash: boolean;
+  readonly dash: boolean;
   /** Column where a wrapped line continues: just past `key: `, or past the dash. */
-  hang: number;
-  key?: string;
+  readonly hang: number;
+  readonly key?: string;
   /** Column where the line starts. */
-  lead: number;
-  value?: { kind: OutlineValueKind; text: string };
+  readonly lead: number;
+  readonly value?: { readonly kind: OutlineValueKind; readonly text: string };
 }
 
 /** How `progressAttachment` marks a value it took out. */
@@ -93,17 +95,17 @@ const shownValue = (value: unknown): NonNullable<OutlineLine["value"]> => {
   return { kind: scalarKind(value), text: scalarText(value) };
 };
 
-type OutlineEntry = [key: string, value: unknown];
+type OutlineEntry = readonly [key: string, value: unknown];
 
 interface EntryPosition {
-  dash?: boolean;
-  lead: number;
+  readonly dash?: boolean;
+  readonly lead: number;
 }
 
 const entriesOf = (value: object): OutlineEntry[] => Object.entries(value);
 
 const pushEntry = (
-  out: OutlineLine[],
+  out: Mutable<OutlineLine[]>,
   [key, value]: OutlineEntry,
   { dash = false, lead }: EntryPosition,
 ) => {
@@ -118,7 +120,7 @@ const pushEntry = (
   }
 };
 
-const pushItem = (out: OutlineLine[], lead: number, item: unknown) => {
+const pushItem = (out: Mutable<OutlineLine[]>, lead: number, item: unknown) => {
   if (isScalar(item) || isEmpty(item)) {
     out.push({ dash: true, hang: lead + 2, lead, value: shownValue(item) });
   } else if (Array.isArray(item)) {
@@ -133,7 +135,7 @@ const pushItem = (out: OutlineLine[], lead: number, item: unknown) => {
   }
 };
 
-const pushChildren = (out: OutlineLine[], lead: number, value: object) => {
+const pushChildren = (out: Mutable<OutlineLine[]>, lead: number, value: object) => {
   if (Array.isArray(value)) {
     for (const item of value) {
       pushItem(out, lead, item);

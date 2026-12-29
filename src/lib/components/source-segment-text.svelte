@@ -8,7 +8,7 @@
   import type { SourceSegment } from "#lib/sources/source-segments/segments.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
 
-  let { segments }: { segments: SourceSegment[] } = $props();
+  let { segments }: { segments: readonly SourceSegment[] } = $props();
 
   const unspoileredSegments = new SvelteSet<number>();
 

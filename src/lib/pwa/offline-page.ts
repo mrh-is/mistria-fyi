@@ -10,11 +10,11 @@ const OFFLINE_FONTS_SLOT = "offline.fonts";
  */
 interface OfflinePage {
   /** Every locale's HTML-escaped value for each slot but {@link OFFLINE_FONTS_SLOT}. */
-  copy: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>;
+  readonly copy: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>;
   /** The page's HTML around its slots: one more part than there are slots. */
-  parts: readonly string[];
+  readonly parts: readonly string[];
   /** The slot between each pair of parts, in page order. */
-  slots: readonly string[];
+  readonly slots: readonly string[];
 }
 
 /** Escapes text for an HTML text node or a double-quoted attribute value. */

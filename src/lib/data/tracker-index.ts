@@ -4,19 +4,19 @@ import type { AlmanacEntry, ItemId, TrackerData } from "#lib/types/tracker-data.
 import { recordKeys } from "#lib/utils/record.js";
 
 interface TrackerIndex {
-  almanacCanonicalIds: ItemId[];
-  almanacEntries: AlmanacEntry[];
-  almanacEntryByCanonicalId: ReadonlyMap<ItemId, AlmanacEntry>;
-  categorySourceTypes: Readonly<Record<"all" | SourcedCategoryKey, readonly SourceType[]>>;
-  getAggregatedAlmanacSources: (almanacItemId: ItemId) => Source[];
-  memberToCanonicalAlmanacId: ReadonlyMap<ItemId, ItemId>;
-  uniqueAlmanacCanonicalIds: ItemId[];
+  readonly almanacCanonicalIds: readonly ItemId[];
+  readonly almanacEntries: readonly AlmanacEntry[];
+  readonly almanacEntryByCanonicalId: ReadonlyMap<ItemId, AlmanacEntry>;
+  readonly categorySourceTypes: Readonly<Record<"all" | SourcedCategoryKey, readonly SourceType[]>>;
+  readonly getAggregatedAlmanacSources: (almanacItemId: ItemId) => Source[];
+  readonly memberToCanonicalAlmanacId: ReadonlyMap<ItemId, ItemId>;
+  readonly uniqueAlmanacCanonicalIds: readonly ItemId[];
 }
 
 type SourceType = Source["type"];
 
 /** Each distinct source once, in the order it first appears. */
-const uniqueSources = (sources: Source[]): Source[] => {
+const uniqueSources = (sources: readonly Source[]): Source[] => {
   const seen = new Map<string, Source>();
   for (const source of sources) {
     const key = JSON.stringify(source);
@@ -27,7 +27,7 @@ const uniqueSources = (sources: Source[]): Source[] => {
   return [...seen.values()];
 };
 
-const sourceTypes = (entries: readonly { sources: readonly Source[] }[]): SourceType[] =>
+const sourceTypes = (entries: readonly { readonly sources: readonly Source[] }[]): SourceType[] =>
   entries.flatMap(({ sources }) => sources.map(({ type }) => type));
 
 const animalSourceTypes = ({ animals, mount, pets }: TrackerData): SourceType[] => [
@@ -75,7 +75,7 @@ const indexSourceTypes = (
     quests: questSourceTypes(trackerData),
     recipes: sourceTypes(Object.values(recipes)),
   };
-  const unique = (values: SourceType[]): SourceType[] => [...new Set(values)];
+  const unique = (values: readonly SourceType[]): SourceType[] => [...new Set(values)];
   return {
     all: unique(Object.values(types).flat()),
     almanac: unique(types.almanac),

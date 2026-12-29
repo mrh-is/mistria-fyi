@@ -1,4 +1,5 @@
 import { progressSyncing } from "#lib/progress/index.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { toBase64url } from "../follow/encoding.js";
 import type { LocalSaveResult } from "../receiver/contract.js";
@@ -30,15 +31,18 @@ const pinSave = async (source: SaveSource): Promise<SaveRead> => {
 class SaveReader {
   #lastHash: string | undefined;
   readonly #applyLocal: CourierOptions["applyLocal"];
-  readonly #session: CourierSession;
+  readonly #session: Stateful<CourierSession>;
   readonly #taskTimeoutMs: number;
-  readonly #uploads: SaveUploads;
-  readonly #watcher: SaveWatcher;
+  readonly #uploads: Stateful<SaveUploads>;
+  readonly #watcher: Stateful<SaveWatcher>;
 
   constructor(
-    session: CourierSession,
+    session: Stateful<CourierSession>,
     { applyLocal, taskTimeoutMs = TASK_TIMEOUT_MS }: CourierOptions,
-    { uploads, watcher }: { uploads: SaveUploads; watcher: SaveWatcher },
+    {
+      uploads,
+      watcher,
+    }: Readonly<{ uploads: Stateful<SaveUploads>; watcher: Stateful<SaveWatcher> }>,
   ) {
     this.#session = session;
     this.#applyLocal = applyLocal;

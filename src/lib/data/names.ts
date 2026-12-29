@@ -57,31 +57,31 @@ const NAME_CHUNKS = [
 type NameChunk = (typeof NAME_CHUNKS)[number];
 
 interface LocalizedCategoryId {
-  animals: AnimalNameId;
-  cosmetics: CosmeticId;
-  "cosmetics/subcategories": string;
-  dates: DateId;
-  festivals: FestivalId;
-  items: ItemId;
-  locations: LocationId;
-  mines: MinesBiomeId;
-  mount: MountAppearanceId;
-  museum_wings: string;
-  perks: PerkId;
-  "pets/cosmetic_sets": PetCosmeticSetId;
-  "pets/skins": PetSkinId;
-  quests: QuestId;
-  recipes: RecipeId;
-  skills: SkillId;
-  spells: SpellId;
-  stores: StoreId;
-  "town-ranks": string;
-  "treasure-chest-tiers": TreasureChestTierId;
+  readonly animals: AnimalNameId;
+  readonly cosmetics: CosmeticId;
+  readonly "cosmetics/subcategories": string;
+  readonly dates: DateId;
+  readonly festivals: FestivalId;
+  readonly items: ItemId;
+  readonly locations: LocationId;
+  readonly mines: MinesBiomeId;
+  readonly mount: MountAppearanceId;
+  readonly museum_wings: string;
+  readonly perks: PerkId;
+  readonly "pets/cosmetic_sets": PetCosmeticSetId;
+  readonly "pets/skins": PetSkinId;
+  readonly quests: QuestId;
+  readonly recipes: RecipeId;
+  readonly skills: SkillId;
+  readonly spells: SpellId;
+  readonly stores: StoreId;
+  readonly "town-ranks": string;
+  readonly "treasure-chest-tiers": TreasureChestTierId;
   /** Game UI vocabulary keyed by `misc_local` key: almanac categories, `tier_<n>`, etc. */
-  ui: string;
-  villagers: VillagerId;
+  readonly ui: string;
+  readonly villagers: VillagerId;
 }
-type NameChunkContents = Partial<Record<string, string>>;
+type NameChunkContents = Readonly<Partial<Record<string, string>>>;
 
 /**
  * Every generated chunk, keyed `./locales/<locale>/<category>.json`, as a lazy loader. Each chunk

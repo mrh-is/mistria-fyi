@@ -28,7 +28,7 @@ const cancelQuietly = async (reader: ReadableStreamDefaultReader<Uint8Array>): P
   }
 };
 
-const concatChunks = (chunks: Uint8Array[]): Uint8Array => {
+const concatChunks = (chunks: readonly Uint8Array[]): Uint8Array => {
   let totalLength = 0;
   for (const chunk of chunks) {
     totalLength += chunk.byteLength;

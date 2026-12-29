@@ -4,14 +4,14 @@ import type { FactProvenance, ProgressHistory } from "#lib/engine/provenance.js"
 import { editPlaytime } from "#lib/engine/provenance.js";
 import { getPartnerId, getSpouseId } from "#lib/engine/relationships.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { Mutable } from "#lib/utils/mutable.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 /** Types progress by field, so {@link rebaseFields} can walk it by key. */
 const rebaseProgressFields = (
-  target: Record<ProgressField, unknown>,
-  before: Record<ProgressField, unknown>,
-  after: Record<ProgressField, unknown>,
+  target: Mutable<Record<ProgressField, unknown>>,
+  before: Readonly<Record<ProgressField, unknown>>,
+  after: Readonly<Record<ProgressField, unknown>>,
 ): void => {
   rebaseFields(target, before, after);
 };
@@ -42,13 +42,13 @@ const rebaseProgressEdits = (
 };
 
 interface HistoryChange {
-  after: Readonly<ProgressHistory>;
-  before: Readonly<ProgressHistory>;
+  readonly after: Readonly<ProgressHistory>;
+  readonly before: Readonly<ProgressHistory>;
 }
 
 interface HistoryRebasePolicy {
-  appliedSave?: boolean;
-  keepTarget?: (key: string, entry: FactProvenance) => boolean;
+  readonly appliedSave?: boolean;
+  readonly keepTarget?: (key: string, entry: FactProvenance) => boolean;
 }
 
 /**
@@ -88,11 +88,8 @@ const rebaseHistory = (
   }
 };
 
-const withPlaytime = <Record extends { playtime?: number }>(
-  record: Record,
-  playtime: number | undefined,
-): Record => {
-  const copy = { ...record };
+const withPlaytime = (record: FactProvenance, playtime: number | undefined): FactProvenance => {
+  const copy: Mutable<FactProvenance> = { ...record };
   if (playtime === undefined) {
     delete copy.playtime;
   } else {
@@ -102,13 +99,13 @@ const withPlaytime = <Record extends { playtime?: number }>(
 };
 
 interface ImportHistoryChange {
-  after: ProgressHistory;
-  before: ProgressHistory;
+  readonly after: ProgressHistory;
+  readonly before: ProgressHistory;
 }
 
 interface ImportEditTiming {
-  changed: string[];
-  playtime: number | undefined;
+  readonly changed: readonly string[];
+  readonly playtime: number | undefined;
 }
 
 /** Edits made after import confirmation carry the accepted save's playtime once it lands. */
@@ -129,13 +126,13 @@ const rebaseImportEdits = (
 };
 
 interface EntryChanges<Value> {
-  after: Readonly<Record<string, Value>>;
-  before: Readonly<Record<string, Value>>;
+  readonly after: Readonly<Record<string, Value>>;
+  readonly before: Readonly<Record<string, Value>>;
 }
 
 /** As {@link rebaseHistory}, entry by entry; `keepTarget` keeps `target`'s for a changed entry. */
 const rebaseEntries = <Value>(
-  target: Record<string, Value>,
+  target: Stateful<Record<string, Value>>,
   { before, after }: EntryChanges<Value>,
   keepTarget?: (key: string, entry: Value) => boolean,
 ): void => {
@@ -158,7 +155,7 @@ const rebaseEntries = <Value>(
 };
 
 const rebaseSet = (
-  target: Set<unknown>,
+  target: Mutable<Set<unknown>>,
   before: ReadonlySet<unknown>,
   after: ReadonlySet<unknown>,
 ): void => {
@@ -175,9 +172,9 @@ const rebaseSet = (
 };
 
 const rebaseFields = (
-  target: Record<string, unknown>,
-  before: Record<string, unknown>,
-  after: Record<string, unknown>,
+  target: Mutable<Record<string, unknown>>,
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>,
 ): void => {
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const previous = before[key];

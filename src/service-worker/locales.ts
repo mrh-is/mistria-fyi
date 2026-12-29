@@ -50,7 +50,7 @@ const handleCurrentLocale = async (current: LocaleCode): Promise<void> => {
  * deleted.
  */
 const handleCacheLocales = async (
-  locales: string[],
+  locales: readonly string[],
   reply: MessagePort | undefined,
 ): Promise<void> => {
   // Answer even if caching throws, so a waiting page never stalls until its timeout.

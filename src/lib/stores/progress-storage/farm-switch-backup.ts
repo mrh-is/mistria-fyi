@@ -1,7 +1,6 @@
 import { looseObject, nullable, object, safeParse, string } from "valibot";
 
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 import { readProgressBlob } from "../progress-storage.js";
 import type { SerializedState } from "./schemas.js";
@@ -12,15 +11,15 @@ import { serializeStoredProgress, serializedState } from "./serialize.js";
 /** The outgoing farm's progress, kept in this device's `local` section when sync switches farms. */
 interface FarmSwitchBackup {
   /** A backup of the outgoing farm, restorable as is. It never holds a `local` section itself. */
-  backup: SerializedState;
-  farmName: null | string;
+  readonly backup: SerializedState;
+  readonly farmName: null | string;
   /** When the switch happened, in Unix milliseconds. */
-  savedAt: number;
+  readonly savedAt: number;
 }
 
 interface FarmSwitchMetadata {
-  local: DeepReadonly<DeviceLocalState>;
-  savedAt?: number;
+  readonly local: DeviceLocalState;
+  readonly savedAt?: number;
 }
 
 /**
@@ -56,9 +55,7 @@ const FarmSwitchBackupSchema = object({
  * The farm-switch backup in a `local` section, or `undefined` when it holds none it can offer. A
  * backup from a newer build still reads here; restoring it reports that it can't be restored.
  */
-const readFarmSwitchBackup = (
-  local: DeepReadonly<DeviceLocalState>,
-): FarmSwitchBackup | undefined => {
+const readFarmSwitchBackup = (local: DeviceLocalState): FarmSwitchBackup | undefined => {
   const parsed = safeParse(FarmSwitchBackupSchema, local.farmSwitchBackup);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring the backup runs the strict reader, which checks everything past its version
   return parsed.success ? (parsed.output as unknown as FarmSwitchBackup) : undefined;

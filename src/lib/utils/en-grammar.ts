@@ -63,7 +63,7 @@ const STORES_WITH_ARTICLE: ReadonlySet<string> = new Set([
 /** The store name with English's definite article where the store takes one; others as-is. */
 const formatStoreName = (
   storeId: StoreId,
-  stores: Partial<Record<StoreId, { name: string }>>,
+  stores: Readonly<Partial<Record<StoreId, { readonly name: string }>>>,
   locale: LocaleCode,
 ): string => {
   const { name } = requireEntry(stores, storeId, "stores");

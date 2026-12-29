@@ -5,20 +5,20 @@ import type { LocaleCode } from "#lib/types/locale.js";
 // for information about these interfaces
 
 interface Turnstile {
-  remove: (widgetId: string) => void;
-  render: (container: HTMLElement, options: TurnstileRenderOptions) => string;
-  reset: (widgetId: string) => void;
+  readonly remove: (widgetId: string) => void;
+  readonly render: (container: HTMLElement, options: TurnstileRenderOptions) => string;
+  readonly reset: (widgetId: string) => void;
 }
 
 interface TurnstileRenderOptions {
-  action?: string;
-  appearance?: "always" | "execute" | "interaction-only";
-  "before-interactive-callback"?: () => void;
-  callback?: (token: string) => void;
-  "error-callback"?: (errorCode: string) => void;
-  "expired-callback"?: () => void;
-  sitekey: string;
-  theme?: "auto" | "dark" | "light";
+  readonly action?: string;
+  readonly appearance?: "always" | "execute" | "interaction-only";
+  readonly "before-interactive-callback"?: () => void;
+  readonly callback?: (token: string) => void;
+  readonly "error-callback"?: (errorCode: string) => void;
+  readonly "expired-callback"?: () => void;
+  readonly sitekey: string;
+  readonly theme?: "auto" | "dark" | "light";
 }
 
 declare global {

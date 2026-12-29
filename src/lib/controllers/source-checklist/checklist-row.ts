@@ -27,31 +27,34 @@ const FACT_FIELDS = {
 /** One category row, with its original identity, presentation, & reversible store action. */
 interface SourceChecklistRow extends SourceGroupRow {
   /** The sprite slot's art, or the designed placeholder; undefined only for an unlisted gap. */
-  art?: RowArt;
-  category: CategoryKey;
+  readonly art?: RowArt;
+  readonly category: CategoryKey;
   /** The row's `factKey`, which picks its checkbox's mark. */
-  fact: string;
-  id: string;
-  name: string;
-  questState?: QuestState;
-  reportCategory: ReportCategory;
-  searchNames?: string[];
+  readonly fact: string;
+  readonly id: string;
+  readonly name: string;
+  readonly questState?: QuestState;
+  readonly reportCategory: ReportCategory;
+  readonly searchNames?: readonly string[];
   /** Secondary words matched with the names, such as an almanac variant (“white window”). */
-  searchTerms?: string[];
-  subtitle?: string;
+  readonly searchTerms?: readonly string[];
+  readonly subtitle?: string;
   /** Apply the category action and return its exact undo, including any recipe grants. */
-  toggle: () => () => void;
+  readonly toggle: () => () => void;
 }
 
 interface RowInput {
-  category: CategoryKey;
-  completed: boolean;
-  entity: { sources: readonly Source[]; visibility?: VisibilityCondition };
-  extra?: Partial<SourceChecklistRow>;
-  id: string;
-  name: string;
-  reportCategory: keyof typeof FACT_FIELDS;
-  toggle: () => void;
+  readonly category: CategoryKey;
+  readonly completed: boolean;
+  readonly entity: {
+    readonly sources: readonly Source[];
+    readonly visibility?: VisibilityCondition;
+  };
+  readonly extra?: Partial<SourceChecklistRow>;
+  readonly id: string;
+  readonly name: string;
+  readonly reportCategory: keyof typeof FACT_FIELDS;
+  readonly toggle: () => void;
 }
 
 const checklistRow = ({ entity, extra, toggle, ...row }: RowInput): SourceChecklistRow => {

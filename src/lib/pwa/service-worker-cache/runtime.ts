@@ -12,24 +12,24 @@ const MAX_RUNTIME_ENTRIES = 50;
 type RuntimeCache = Pick<Cache, "delete" | "keys" | "put">;
 
 interface RuntimeRequestDependencies {
-  assetPaths: ReadonlySet<string>;
-  cache: RuntimeCache;
-  fetcher: (request: Request) => Promise<Response>;
-  lastLocale: LastLocaleStore;
-  matchCache: (request: RequestInfo | URL) => Promise<Response | undefined>;
-  maxEntries?: number;
+  readonly assetPaths: ReadonlySet<string>;
+  readonly cache: RuntimeCache;
+  readonly fetcher: (request: Request) => Promise<Response>;
+  readonly lastLocale: LastLocaleStore;
+  readonly matchCache: (request: RequestInfo | URL) => Promise<Response | undefined>;
+  readonly maxEntries?: number;
   /** Builds the page, in `locale`, that an uncached navigation gets when the network fails. */
-  offlinePage: (locale: LocaleCode) => Response;
+  readonly offlinePage: (locale: LocaleCode) => Response;
   /** The pages {@link offlinePagePaths} lists for every locale, by path. */
-  pagePaths: ReadonlySet<string>;
+  readonly pagePaths: ReadonlySet<string>;
   /** Keeps the worker alive for cache writes that settle after the response is returned. */
-  waitUntil: (promise: Promise<unknown>) => void;
+  readonly waitUntil: (promise: Promise<unknown>) => void;
 }
 
 interface RuntimeCachePolicy {
-  assetPaths: ReadonlySet<string>;
-  maxEntries?: number;
-  pagePaths: ReadonlySet<string>;
+  readonly assetPaths: ReadonlySet<string>;
+  readonly maxEntries?: number;
+  readonly pagePaths: ReadonlySet<string>;
 }
 
 const cacheRuntimeResponse = async (

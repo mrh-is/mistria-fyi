@@ -17,7 +17,10 @@ import type { LocaleCode } from "#lib/types/locale.js";
  * resolve` rule recognize a call to this function as equivalent to a bare `resolve()` call, with
  * no per-call-site suppression needed.
  */
-export const localizedHref = (path: Path, options?: { locale: LocaleCode }): ResolvedPathname => {
+export const localizedHref = (
+  path: Path,
+  options?: Readonly<{ locale: LocaleCode }>,
+): ResolvedPathname => {
   // SvelteKit emits `./route` or `../route` during SSR. Locale URLs are origin-relative.
   const resolved = new URL(resolve(path), "https://mistria.invalid");
   const localized = localizePath(resolved.pathname, options?.locale ?? getLocale());

@@ -41,7 +41,7 @@ const jsonBlock = (value: unknown, indent?: number): string[] => [
 ];
 
 const saveDataSection = (
-  saveData: Record<string, unknown> | undefined,
+  saveData: Readonly<Record<string, unknown>> | undefined,
   indent?: number,
 ): string[] =>
   saveData

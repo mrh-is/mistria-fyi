@@ -22,17 +22,17 @@ const MAX_FILE_NAME_LENGTH = 255;
 /** What travels inside the ciphertext beside the save, never beside it. */
 interface SavePayloadHeader {
   /** The save file's name, e.g. `game-1315159680-autosave.sav`. */
-  fileName: string;
+  readonly fileName: string;
   /** The save file's modification time, in Unix milliseconds. */
-  modified: number;
+  readonly modified: number;
   /** The save's in-game playtime, when the courier could read it. */
-  playtime?: number;
+  readonly playtime?: number;
 }
 
 interface SavePayload {
-  header: SavePayloadHeader;
+  readonly header: SavePayloadHeader;
   /** The pruned save, in the save's own container format. */
-  save: Uint8Array<ArrayBuffer>;
+  readonly save: Uint8Array<ArrayBuffer>;
 }
 
 const PlaytimeSchema = pipe(number(), finite(), minValue(0));

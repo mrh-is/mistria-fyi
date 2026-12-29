@@ -6,8 +6,8 @@ import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 interface CompletionScope {
-  completed: boolean;
-  sections: SvelteMap<symbol, boolean>;
+  readonly completed: boolean;
+  readonly sections: SvelteMap<symbol, boolean>;
 }
 
 const COMPLETION_SCOPE = Symbol("completion-scope");

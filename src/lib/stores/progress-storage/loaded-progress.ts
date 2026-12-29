@@ -5,7 +5,7 @@ import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
-import type { Mutable } from "#lib/utils/mutable.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 
 type WorldState = WorldDay;
 
@@ -16,28 +16,35 @@ const createDefaultWorldState = (): WorldState => ({ season: "spring", weather: 
  * `ProgressState`, so counts & completion ignore them, and are written back unchanged.
  */
 interface RetainedProgress {
-  animalCosmetics: Record<string, string[]>;
-  animals: Record<string, string[]>;
-  heartLevels: Record<string, number>;
-  lists: Partial<Record<ProgressListField, string[]>>;
-  questStates: Record<string, QuestState>;
-  skillLevels: Record<string, number>;
-  villagerRelationships: Record<string, VillagerRelationship>;
+  readonly animalCosmetics: Readonly<Record<string, readonly string[]>>;
+  readonly animals: Readonly<Record<string, readonly string[]>>;
+  readonly heartLevels: Readonly<Record<string, number>>;
+  readonly lists: Readonly<Partial<Record<ProgressListField, readonly string[]>>>;
+  readonly questStates: Readonly<Record<string, QuestState>>;
+  readonly skillLevels: Readonly<Record<string, number>>;
+  readonly villagerRelationships: Readonly<Record<string, VillagerRelationship>>;
 }
 
 const emptyProgressHistory = (): Mutable<ProgressHistory> => ({ provenance: {}, resolutions: {} });
 
 interface LoadedProgress {
-  history: Mutable<ProgressHistory>;
-  lastImport: null | SaveImportMetadata;
+  readonly history: ProgressHistory;
+  readonly lastImport: null | SaveImportMetadata;
   /** This device's own section; always empty from a backup. */
-  local: DeviceLocalState;
-  progress: Mutable<ProgressState>;
-  retained: RetainedProgress;
-  worldState: WorldState;
+  readonly local: DeviceLocalState;
+  readonly progress: ProgressState;
+  readonly retained: RetainedProgress;
+  readonly worldState: WorldState;
 }
 
-const emptyRetainedProgress = (): RetainedProgress => ({
+/**
+ * Progress that becomes the live state, which edits it, & the device section that comes with it. The
+ * section is only ever replaced whole.
+ */
+type AdoptedProgress = Mutable<Omit<LoadedProgress, "local">> &
+  Stateful<Pick<LoadedProgress, "local">>;
+
+const emptyRetainedProgress = (): Mutable<RetainedProgress> => ({
   animalCosmetics: {},
   animals: {},
   heartLevels: {},
@@ -48,4 +55,4 @@ const emptyRetainedProgress = (): RetainedProgress => ({
 });
 
 export { createDefaultWorldState, emptyProgressHistory, emptyRetainedProgress };
-export type { LoadedProgress, RetainedProgress, WorldState };
+export type { AdoptedProgress, LoadedProgress, RetainedProgress, WorldState };

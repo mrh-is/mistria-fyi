@@ -1,5 +1,6 @@
 import { updateHolds } from "#lib/pwa/update-holds.js";
 import type { UpdateHolds } from "#lib/pwa/update-holds.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 /** Modal UI the player is in the middle of: dialogs, alert dialogs, & the app's panel overlays. */
 const OPEN_DIALOG = 'dialog[open], [role="dialog"], [role="alertdialog"]';
@@ -78,13 +79,13 @@ const pageIsReachable = async (): Promise<boolean> => {
 };
 
 interface SafeReloadOptions {
-  doc?: Document;
-  events?: Pick<Window, "addEventListener">;
-  holds?: UpdateHolds;
-  isReachable?: () => Promise<boolean>;
-  now?: () => number;
-  pollMs?: number;
-  reload?: () => void;
+  readonly doc?: Document;
+  readonly events?: Readonly<{ addEventListener: Window["addEventListener"] }>;
+  readonly holds?: Stateful<UpdateHolds>;
+  readonly isReachable?: () => Promise<boolean>;
+  readonly now?: () => number;
+  readonly pollMs?: number;
+  readonly reload?: () => void;
 }
 
 interface SafeReload {
@@ -92,21 +93,21 @@ interface SafeReload {
    * Re-checks a pending update after a client-side navigation. The destination must be reachable
    * before reloading it; otherwise the navigation stays client-side and the update stays pending.
    */
-  navigationCompleted: () => void;
+  readonly navigationCompleted: () => void;
   /** Whether a requested reload is still waiting for a safe moment. */
   readonly pending: boolean;
   /** An update is ready: reload now if the page isn't busy, or at its first safe moment. */
-  request: () => void;
-  stop: () => void;
+  readonly request: () => void;
+  readonly stop: () => void;
 }
 
 interface ReloadProbe {
   /** Whether a probe may start: none is running, & the last failure was long enough ago. */
-  canRun: (retryNow: boolean) => boolean;
+  readonly canRun: (retryNow: boolean) => boolean;
   /** Forgets the last failure, which says nothing about the destination of a navigation. */
-  navigated: () => void;
+  readonly navigated: () => void;
   /** Whether the page would load again, or `undefined` when it navigated during the probe. */
-  run: () => Promise<boolean | undefined>;
+  readonly run: () => Promise<boolean | undefined>;
 }
 
 const createReloadProbe = (isReachable: () => Promise<boolean>, now: () => number): ReloadProbe => {

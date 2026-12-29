@@ -5,7 +5,6 @@
  */
 import { gameDateAt } from "#lib/engine/game-calendar.js";
 import type { GameDate } from "#lib/engine/game-calendar.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import type { Mutable } from "#lib/utils/mutable.js";
 import { MS_PER_DAY } from "#lib/utils/units.js";
 
@@ -37,7 +36,7 @@ const readGameDate = (bundle: SaveBundle): GameDate | undefined => {
 
 /** The freshness after a save arrives. A save re-sent unchanged teaches nothing about gaps. */
 const nextFreshness = (
-  previous: DeepReadonly<SyncFreshness> | undefined,
+  previous: SyncFreshness | undefined,
   modified: number,
   gameDate: GameDate | undefined,
 ): Mutable<SyncFreshness> => {
@@ -56,10 +55,7 @@ const nextFreshness = (
  * How many whole days the device has gone without a save, when that's abnormally long for it, or
  * `undefined`. A clock behind the gaming computer's only makes the gap look shorter.
  */
-const abnormalGapDays = (
-  freshness: DeepReadonly<SyncFreshness> | undefined,
-  now: number,
-): number | undefined => {
+const abnormalGapDays = (freshness: SyncFreshness | undefined, now: number): number | undefined => {
   if (!freshness) {
     return undefined;
   }

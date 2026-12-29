@@ -24,7 +24,7 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
-import type { LoadedProgress, RetainedProgress } from "./loaded-progress.js";
+import type { AdoptedProgress, RetainedProgress } from "./loaded-progress.js";
 import type { ValidatedBlob } from "./schemas.js";
 import type { KnownIds } from "./split-known-ids.js";
 import {
@@ -65,7 +65,7 @@ type StoredProgress = ValidatedBlob["progress"];
 
 /** Splits every ID list into the IDs this build knows & the ones it only keeps. */
 const splitLists = (stored: StoredProgress) => {
-  const unknown: RetainedProgress["lists"] = {};
+  const unknown: Mutable<RetainedProgress["lists"]> = {};
   const known = recordFromKeys(PROGRESS_LIST_FIELDS, (field) => {
     const isKnown =
       field === "almanac"
@@ -121,7 +121,7 @@ const splitStoredProgress = (stored: StoredProgress) => {
   const skillLevels = splitLevels(stored.skillLevels, trackerData.skills, MAX_SKILL_LEVEL);
   const questStates = splitQuestStates(stored);
   const relationships = splitRelationships(stored);
-  const retained: RetainedProgress = {
+  const retained: Mutable<RetainedProgress> = {
     animalCosmetics: animalCosmetics.unknown,
     animals: animals.unknown,
     heartLevels: heartLevels.unknown,
@@ -186,7 +186,7 @@ const normalizeBlob = ({
   local,
   progress: stored,
   worldState,
-}: ValidatedBlob): LoadedProgress => {
+}: ValidatedBlob): AdoptedProgress => {
   const { known, retained } = splitStoredProgress(stored);
   const history = storedHistory(stored);
   const breakUpsDisabled = stored.breakUpsDisabled ?? false;

@@ -2,8 +2,8 @@ import type { FilteredCounts, Shelf } from "#lib/engine/shelves.js";
 
 /** What the page's one filter note reports: the most actionable shelf that lost anything. */
 interface FilterNote {
-  count: number;
-  shelf: Shelf;
+  readonly count: number;
+  readonly shelf: Shelf;
 }
 
 const filterNote = (counts: FilteredCounts): FilterNote | undefined => {

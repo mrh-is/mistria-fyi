@@ -3,11 +3,11 @@ import { SvelteSet } from "svelte/reactivity";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 export interface LeavingSet<Value> {
-  has: (id: Value) => boolean;
+  readonly has: (id: Value) => boolean;
   /** Reactive view of the ids still lingering, for availability checks. */
   readonly ids: ReadonlySet<Value>;
   /** Keep `id` alive while its row plays the leave animation, then drop it. */
-  markLeaving: (id: Value) => void;
+  readonly markLeaving: (id: Value) => void;
 }
 
 /** Tracks rows that just completed so they stay rendered for the leave animation. */

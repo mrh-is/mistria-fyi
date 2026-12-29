@@ -7,25 +7,25 @@ import { isIosDevice } from "#lib/utils/ios-device.js";
 
 /** The parts of `navigator` & `window` the checks read, so tests can pass their own. */
 interface DeviceSignals {
-  matchMedia: (query: string) => { matches: boolean };
-  maxTouchPoints: number;
-  platform: string;
+  readonly matchMedia: (query: string) => { matches: boolean };
+  readonly maxTouchPoints: number;
+  readonly platform: string;
   /** Safari's home screen flag. */
-  standalone?: boolean;
-  userAgent: string;
+  readonly standalone?: boolean;
+  readonly userAgent: string;
   /** User-Agent Client Hints, where the browser supports them. */
-  userAgentData?: { mobile: boolean };
+  readonly userAgentData?: { readonly mobile: boolean };
 }
 
 interface DeviceTraits {
   /** The browser's name, for “Sync in {browser}” on iOS. */
-  browserName: string;
+  readonly browserName: string;
   /** A computer rather than a phone or tablet. */
-  computer: boolean;
+  readonly computer: boolean;
   /** An iPhone or iPad browser, not the home screen app. */
-  iosBrowser: boolean;
+  readonly iosBrowser: boolean;
   /** A Mac, which gets its own wording for “on this computer” (#779). */
-  mac: boolean;
+  readonly mac: boolean;
 }
 
 const MOBILE_OS = /iPhone|iPad|iPod|Android/u;

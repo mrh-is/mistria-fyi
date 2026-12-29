@@ -10,9 +10,9 @@ interface MergeCountLabel {
    * When true, the field is boolean-like (0 or 1) and displays just the
    * localized label with no numeric prefix when non-zero.
    */
-  boolean?: boolean;
+  readonly boolean?: boolean;
   /** Localized display text for this entry, given its non-zero count. */
-  format: (count: number, countText: string) => string;
+  readonly format: (count: number, countText: string) => string;
 }
 
 /**

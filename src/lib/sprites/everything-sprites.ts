@@ -27,7 +27,9 @@ const EVERYTHING_ROW_CATEGORIES = {
 type EverythingRowKind = keyof typeof EVERYTHING_ROW_CATEGORIES;
 
 /** What a row's sprite slot shows: the game's art, or the designed placeholder & why. */
-type RowArt = { kind: "none"; reason: string } | { kind: "sprite"; sprite: SpriteRef };
+type RowArt =
+  | { readonly kind: "none"; readonly reason: string }
+  | { readonly kind: "sprite"; readonly sprite: SpriteRef };
 
 /** The sprite kind each row kind draws from, keyed by the row's own ID. */
 const ENTITY_SPRITE_KINDS = {
@@ -82,10 +84,10 @@ const everythingRowArt = (kind: EverythingRowKind, id: string): RowArt | undefin
 
 /** One Everything row's identity & art, for the coverage report. */
 interface EverythingSpriteRow {
-  art: RowArt | undefined;
-  category: CategoryKey;
-  id: string;
-  kind: EverythingRowKind;
+  readonly art: RowArt | undefined;
+  readonly category: CategoryKey;
+  readonly id: string;
+  readonly kind: EverythingRowKind;
 }
 
 type RowIdentity = Pick<EverythingSpriteRow, "id" | "kind">;
@@ -156,9 +158,9 @@ const everythingSpriteKeys = (): string[] => {
 };
 
 interface RenownRewardSprite {
-  id: string;
-  level: number;
-  sprite?: SpriteRef;
+  readonly id: string;
+  readonly level: number;
+  readonly sprite?: SpriteRef;
 }
 
 /** Each Renown level's non-money reward with the sprite it shows; levels count from 1. */

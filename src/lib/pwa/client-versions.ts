@@ -10,8 +10,8 @@
 const CLIENT_VERSION_MESSAGE = "mfg:client-version";
 
 interface ClientVersionMessage {
-  type: typeof CLIENT_VERSION_MESSAGE;
-  version: string;
+  readonly type: typeof CLIENT_VERSION_MESSAGE;
+  readonly version: string;
 }
 
 /** Persists across versions: the version each open page reported, keyed by client ID. */
@@ -54,8 +54,8 @@ const readClientVersions = async (cache: Pick<Cache, "match">): Promise<Record<s
 };
 
 interface ClientVersionUpdate {
-  openClientIds: ReadonlySet<string>;
-  version: string;
+  readonly openClientIds: ReadonlySet<string>;
+  readonly version: string;
 }
 
 /**
@@ -78,8 +78,8 @@ interface VersionsInUse {
    * Whether any open page hasn't reported its version: one still loading, or one from a release
    * before pages reported. Its version could be any, so no older cache is safe to delete yet.
    */
-  unknown: boolean;
-  versions: ReadonlySet<string>;
+  readonly unknown: boolean;
+  readonly versions: ReadonlySet<string>;
 }
 
 /** The versions the open pages run, from the recorded reports. */

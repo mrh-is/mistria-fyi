@@ -16,7 +16,9 @@ const WUCHALE_CATALOG_SOURCE =
  * service worker's `build` list. The grouping comes from each chunk's source module in the Vite
  * manifest, never from its hashed filename, which encodes nothing about the locale.
  */
-const localeNameChunks = (manifest: Manifest): Record<string, string[]> => {
+const localeNameChunks = (
+  manifest: Readonly<Record<string, ManifestChunk>>,
+): Record<string, string[]> => {
   const chunks: Record<string, Set<string>> = {};
   const addChunk = (source: string, chunk: ManifestChunk): void => {
     const locale = (LOCALE_NAME_SOURCE.exec(source) ?? WUCHALE_CATALOG_SOURCE.exec(source))?.[1];

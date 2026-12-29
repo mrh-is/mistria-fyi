@@ -67,8 +67,8 @@ const skin = (id: string): PetSkinId =>
  * kind, and three monsters have no variant at all. Every locale composes the name instead.
  */
 interface MonsterFamily {
-  family: PetSkinId;
-  variant?: keyof typeof VARIANT_MESSAGES;
+  readonly family: PetSkinId;
+  readonly variant?: keyof typeof VARIANT_MESSAGES;
 }
 
 const MONSTER_FAMILIES = {

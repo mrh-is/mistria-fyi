@@ -18,14 +18,14 @@ const STORE_ACTION_CLAUSES: Record<StoreUpgradeAction, LocalizedLabel> = {
  * locale's conjunction, so the message alone decides where the qualifier sits in the sentence.
  */
 const buildStoreQualifier = (
-  source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
+  source: Readonly<{ storeId: StoreId; type: "scroll_bundle" | "store" }> & Source,
   lookups: SegmentLookups,
 ): SourceSegment | undefined =>
   inLocale(lookups.locale, () => formatStoreQualifier(source, lookups));
 
 /** What the player does to the store itself, then what its stock needs. */
 const storeClauses = (
-  { availability, storeId }: { availability?: AvailabilityCondition; storeId: StoreId },
+  { availability, storeId }: Readonly<{ availability?: AvailabilityCondition; storeId: StoreId }>,
   sourceVisibility: VisibilityCondition,
   lookups: SegmentLookups,
 ): string[] => {
@@ -45,7 +45,7 @@ const storeClauses = (
 };
 
 const formatStoreQualifier = (
-  source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
+  source: Readonly<{ storeId: StoreId; type: "scroll_bundle" | "store" }> & Source,
   lookups: SegmentLookups,
 ): SourceSegment | undefined => {
   const { locale } = lookups;

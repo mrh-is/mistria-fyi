@@ -1,5 +1,6 @@
 import type { LocaleCode } from "#lib/types/locale.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 /** Persists across versions: which locales the player has asked to keep available offline. */
 const OFFLINE_LOCALES_CACHE = "offline-locales-v1";
@@ -11,9 +12,9 @@ const LAST_LOCALE_KEY = "/__last-locale";
 
 /** The locale the player last browsed in, which an offline launch at a bare path opens. */
 interface LastLocaleStore {
-  read: () => Promise<LocaleCode | undefined>;
+  readonly read: () => Promise<LocaleCode | undefined>;
   /** Best-effort: resolves once written, or once the write has failed, and never rejects. */
-  remember: (locale: LocaleCode) => Promise<void>;
+  readonly remember: (locale: LocaleCode) => Promise<void>;
 }
 
 /**
@@ -27,14 +28,14 @@ interface CacheLocalesMessage {
    * The locale the page is showing, when the page sends it. The worker records it as the
    * last-used locale and caches its home page for an offline launch (#728).
    */
-  current?: string;
-  locales: string[];
-  type: typeof CACHE_LOCALES_MESSAGE;
+  readonly current?: string;
+  readonly locales: readonly string[];
+  readonly type: typeof CACHE_LOCALES_MESSAGE;
 }
 
 /** The chunk paths still missing from the worker's cache after it tried to fetch them. */
 interface CacheLocalesReply {
-  failed: string[];
+  readonly failed: readonly string[];
 }
 
 /** Name-chunk paths per locale, as the build hands them to the service worker. */
@@ -77,7 +78,7 @@ const parseCacheLocalesMessage = (
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
-  const { locales, type } = data as Partial<CacheLocalesMessage>;
+  const { locales, type } = data as Partial<Mutable<CacheLocalesMessage>>;
   if (type !== CACHE_LOCALES_MESSAGE || !Array.isArray(locales)) {
     return undefined;
   }

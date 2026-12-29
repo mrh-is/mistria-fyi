@@ -15,18 +15,18 @@ import type {
   TrackingLane,
 } from "#lib/sync/lane-state.js";
 import type { FarmIdentity } from "#lib/types/save-identity.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 interface SyncShell {
   readonly canStartTrackingByHand: boolean;
-  chooseSync: () => void;
+  readonly chooseSync: () => void;
   readonly clockFarm: FarmIdentity | null;
-  emptyProgress: () => Omit<LoadedProgress, "local">;
+  readonly emptyProgress: () => Mutable<Omit<LoadedProgress, "local">>;
   readonly laneChoiceNeeded: boolean;
   readonly local: DeviceLocalState;
   readonly ready: boolean;
   readonly resetGeneration: number;
-  takePendingHandEdit: () => (() => void) | undefined;
+  readonly takePendingHandEdit: () => (() => void) | undefined;
   readonly worldState: WorldState;
 }
 
@@ -38,40 +38,44 @@ interface SyncFacade extends LaneOperations {
    * farm-switch backup land together or not at all, so the receipt advances only here. It never
    * unblocks a quarantined store or a newer build's data.
    */
-  applySyncedSave: (request: SyncApplyRequest) => Promise<SyncApplyOutcome>;
+  readonly applySyncedSave: (request: SyncApplyRequest) => Promise<SyncApplyOutcome>;
   /** Drops the hand edit waiting for a tracking lane, so nothing is recorded. */
-  cancelLaneChoice: () => void;
+  readonly cancelLaneChoice: () => void;
   /** Whether this guide still needs a choice between hand tracking & sync. */
   readonly canStartTrackingByHand: boolean;
   /** Keeps the first check-off while sync setup obtains the save that chooses its lane. */
-  chooseSyncTracking: () => void;
+  readonly chooseSyncTracking: () => void;
   /**
    * Starts a syncing lane: erases progress & history, applies the lane's first save, & records the
    * lane, all in one write, so a setup that never gets this far leaves nothing behind. Any old
    * receipt & lane go, replaced by `stamp`'s; the farm-switch backup & pending retires stay.
    * Resolves with whether the write landed.
    */
-  startSyncLane: (lane: SyncLane, save: SyncedSave, control?: SyncLaneStart) => Promise<boolean>;
+  readonly startSyncLane: (
+    lane: SyncLane,
+    save: SyncedSave,
+    control?: SyncLaneStart,
+  ) => Promise<boolean>;
   /**
    * Puts this device on the manual tracking lane, then runs the hand edit that was waiting for it.
    * Storage that can't keep the lane keeps nothing, so the edit is dropped; while persistence is
    * off, nothing is stored either way & the edit just runs. Resolves with whether the device may
    * now record by hand.
    */
-  startTrackingByHand: () => Promise<boolean>;
+  readonly startTrackingByHand: () => Promise<boolean>;
   /**
    * True while stored progress can't be written (quarantined, from a newer build, or not loaded),
    * so no syncing lane may start.
    */
   readonly syncBlocked: boolean;
   /** When the last save came & the gaps learned between saves, while syncing. */
-  readonly syncFreshness: DeepReadonly<SyncFreshness> | undefined;
+  readonly syncFreshness: SyncFreshness | undefined;
   /** This device's sync lane, or `undefined` while it tracks by hand. */
-  readonly syncLane: DeepReadonly<SyncLane> | undefined;
+  readonly syncLane: SyncLane | undefined;
   /** Codes this device stopped sharing that the relay hasn't confirmed retired yet. */
-  readonly syncPendingRetires: readonly DeepReadonly<PendingRetire>[];
+  readonly syncPendingRetires: readonly PendingRetire[];
   /** What this device last applied, which only `applySyncedSave` & a lane start advance. */
-  readonly syncReceipt: DeepReadonly<SyncReceipt> | undefined;
+  readonly syncReceipt: SyncReceipt | undefined;
   /**
    * How this device tracks, or `undefined` until it chooses. A sync lane always means syncing; a
    * stored `sync` without one can only be left over, and progress left behind is tracked by hand.
@@ -82,8 +86,8 @@ interface SyncFacade extends LaneOperations {
 }
 
 interface SyncLaneStart {
-  stamp?: SyncApplyStamp;
-  stillWanted?: () => boolean;
+  readonly stamp?: SyncApplyStamp;
+  readonly stillWanted?: () => boolean;
 }
 
 /** Replaces progress with a synced save's & starts following it, all in one write. */
@@ -170,16 +174,16 @@ export const createSyncFacade = (
   get syncBlocked(): boolean {
     return !shell.ready;
   },
-  get syncFreshness(): DeepReadonly<SyncFreshness> | undefined {
+  get syncFreshness(): SyncFreshness | undefined {
     return shell.local.syncFreshness;
   },
-  get syncLane(): DeepReadonly<SyncLane> | undefined {
+  get syncLane(): SyncLane | undefined {
     return shell.local.syncLane;
   },
-  get syncPendingRetires(): readonly DeepReadonly<PendingRetire>[] {
+  get syncPendingRetires(): readonly PendingRetire[] {
     return shell.local.syncPendingRetires ?? [];
   },
-  get syncReceipt(): DeepReadonly<SyncReceipt> | undefined {
+  get syncReceipt(): SyncReceipt | undefined {
     return shell.local.syncReceipt;
   },
   get trackingLane(): TrackingLane | undefined {

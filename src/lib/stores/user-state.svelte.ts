@@ -8,6 +8,7 @@ import { copyDeviceLocal } from "#lib/sync/lane-state.js";
 import type { TrackingReminders } from "#lib/sync/lane-state.js";
 import type { JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import type { UserState } from "./progress-default-state.js";
 import { createHandEdits } from "./progress-hand-edits.svelte.js";
@@ -20,7 +21,7 @@ const { persistence, repository } = shell;
 const hand = createHandEdits(shell);
 let resetGeneration = 0;
 
-const replaceProgress = (loaded: Omit<LoadedProgress, "local">): void => {
+const replaceProgress = (loaded: Mutable<Omit<LoadedProgress, "local">>): void => {
   hand.clearStarterItems();
   shell.replaceProgress(loaded);
 };
@@ -123,11 +124,11 @@ const core = {
     return shell.progressionState;
   },
   /** Where a fact came from, if it has been recorded; see `factKey`. */
-  provenanceOf(key: string): DeepReadonly<FactProvenance> | undefined {
+  provenanceOf(key: string): FactProvenance | undefined {
     return shell.history.provenance[key];
   },
   /** The data-loss reminders this device has shown; see `tracking-reminders.ts`. */
-  get reminders(): DeepReadonly<TrackingReminders> | undefined {
+  get reminders(): TrackingReminders | undefined {
     return shell.local.reminders;
   },
   /** The player's “keep mine” for a fact, if any; see `resolutionHolds`. */
@@ -154,7 +155,7 @@ const core = {
   },
   /** Records a reminder as a patch to the stored `local` section. */
   updateReminders(
-    change: (current: DeepReadonly<TrackingReminders> | undefined) => TrackingReminders,
+    change: (current: TrackingReminders | undefined) => TrackingReminders,
   ): Promise<boolean> {
     return repository.writeLocal((stored) => ({
       ...copyDeviceLocal(stored),

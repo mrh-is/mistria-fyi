@@ -21,7 +21,7 @@ import { safeParse } from "valibot";
 
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
-import type { LoadedProgress } from "./progress-storage/loaded-progress.js";
+import type { AdoptedProgress } from "./progress-storage/loaded-progress.js";
 import { isPlainObject, migrateDocument } from "./progress-storage/migrations.js";
 import type { StoredDocument } from "./progress-storage/migrations.js";
 import { normalizeBlob } from "./progress-storage/normalize.js";
@@ -32,9 +32,9 @@ import { EnvelopeSchema, SCHEMAS } from "./progress-storage/schemas.js";
 type UnreadableKind = "invalid-fields" | "malformed-json";
 
 type ProgressReadResult =
-  | { error: UnreadableKind; kind: "unreadable" }
-  | { kind: "newer"; version: number }
-  | { kind: "ok"; loaded: LoadedProgress };
+  | { readonly error: UnreadableKind; readonly kind: "unreadable" }
+  | { readonly kind: "newer"; readonly version: number }
+  | { readonly kind: "ok"; readonly loaded: AdoptedProgress };
 
 /**
  * Reads a stored blob or backup: parse, dispatch on its version, migrate it to this build's, then
@@ -80,7 +80,7 @@ const readMigrated = (migrated: StoredDocument, policy: IngressPolicy): Progress
 /** Keep validated local values in storage order so a key reorder alone cannot trigger auto-save. */
 const keepStoredKeyOrder = (
   stored: unknown,
-  validated: Record<string, unknown>,
+  validated: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> => {
   if (!isPlainObject(stored)) {
     return validated;

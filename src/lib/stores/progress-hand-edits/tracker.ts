@@ -1,6 +1,8 @@
 import { editProvenance } from "#lib/engine/progress-edits.js";
 import { editPlaytime } from "#lib/engine/provenance.js";
+import type { FactProvenance } from "#lib/engine/provenance.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { ProgressShell } from "../progress-shell.svelte.js";
 import type { HandEditShell } from "./contract.js";
@@ -8,7 +10,7 @@ import type { HandEditShell } from "./contract.js";
 /** Records what an edit changed, clearing the resolution of any fact set by hand. */
 const recordProvenance = (
   history: ProgressShell["history"],
-  changes: ReturnType<typeof editProvenance>,
+  changes: readonly (readonly [string, FactProvenance])[],
 ): void => {
   for (const [key, provenance] of changes) {
     history.provenance[key] = provenance;
@@ -20,13 +22,13 @@ const recordProvenance = (
 };
 
 interface EditTracker {
-  commit: (next: ProgressState) => void;
+  readonly commit: (next: ProgressState) => void;
   /** Runs an edit & records its provenance. Nested edits share the outermost one's diff. */
-  track: <Value>(run: () => Value, primary?: string) => Value;
+  readonly track: <Value>(run: () => Value, primary?: string) => Value;
   readonly tracking: boolean;
 }
 
-const createEditTracker = (shell: HandEditShell): EditTracker => {
+const createEditTracker = (shell: Stateful<HandEditShell>): EditTracker => {
   let tracking = false;
 
   const runTracked = <Value>(run: () => Value): Value => {

@@ -23,14 +23,14 @@ interface RowReveal {
   /** How many of the list's rows to render now. */
   readonly count: number;
   /** Estimate the reserved height from the rendered rows, applying it next frame. */
-  measure: (renderedHeight: number) => void;
+  readonly measure: (renderedHeight: number) => void;
   /** Height to reserve for the rows not yet rendered, so the page does not grow as they arrive. */
   readonly reservedHeight: number;
 }
 
 interface PendingList {
   /** Reveal one more step; returns whether rows remain. */
-  step: () => boolean;
+  readonly step: () => boolean;
 }
 
 // Lists waiting for rows. Each step goes to the list at the front, which then moves to the back,
@@ -103,10 +103,10 @@ const runFrame = (): void => {
 };
 
 interface RowHeight {
-  cancel: () => void;
+  readonly cancel: () => void;
   /** This list's row height, or the last one any list measured until it has its own. */
   readonly estimate: number;
-  measure: (renderedHeight: number) => void;
+  readonly measure: (renderedHeight: number) => void;
 }
 
 /**

@@ -6,16 +6,19 @@ const UPDATE_CHECK_INTERVAL_MS = 300_000;
 const UPDATE_RETRY_INTERVAL_MS = 3_600_000;
 
 interface AppUpdateOptions {
-  container?: UpdateContainer;
-  events?: Pick<Window, "addEventListener">;
-  now?: () => number;
+  readonly container?: UpdateContainer;
+  readonly events?: Pick<Window, "addEventListener">;
+  readonly now?: () => number;
   /**
    * Called once, when this page runs an older version than the newest one: a new worker has taken
    * control, or a deploy was detected with no worker to install it. Reloading then loads the new
    * version; the caller picks the moment.
    */
-  onUpdateReady: () => void;
-  visibility?: Pick<Document, "addEventListener" | "removeEventListener" | "visibilityState">;
+  readonly onUpdateReady: () => void;
+  readonly visibility?: Pick<
+    Document,
+    "addEventListener" | "removeEventListener" | "visibilityState"
+  >;
 }
 
 type UpdateContainer = Pick<
@@ -25,12 +28,12 @@ type UpdateContainer = Pick<
 
 interface UpdateInstaller {
   /** Notes that a worker failed to install, so the next event retries it. */
-  installFailed: () => void;
-  register: (registration: ServiceWorkerRegistration) => void;
-  retry: () => void;
+  readonly installFailed: () => void;
+  readonly register: (registration: ServiceWorkerRegistration) => void;
+  readonly retry: () => void;
   /** Installs the detected version, retrying hourly until it's on its way in. */
-  start: () => void;
-  stop: () => void;
+  readonly start: () => void;
+  readonly stop: () => void;
 }
 
 /** Asks the browser for the new version. Returns whether it still needs a retry. */
@@ -102,7 +105,7 @@ const createUpdateInstaller = (now: () => number): UpdateInstaller => {
 };
 
 /** Where the page hears that it woke up, until the signal aborts. */
-type WakeSources = { signal: AbortSignal } & Required<
+type WakeSources = { readonly signal: AbortSignal } & Required<
   Pick<AppUpdateOptions, "events" | "visibility">
 >;
 

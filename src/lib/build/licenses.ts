@@ -108,25 +108,25 @@ const noticeBlock = (markdown: string, heading: string): string => {
 
 /** Code copied into the project (not installed from npm) that carries its own license. */
 interface VendoredSource {
-  declared: string;
+  readonly declared: string;
   /** Resolved when the bundle is generated, so a missing source fails the build, not the config. */
-  licenseText: () => string;
-  name: string;
+  readonly licenseText: () => string;
+  readonly name: string;
   /** Project-relative directory (with a trailing `/`) holding the copied code. */
-  prefix: string;
+  readonly prefix: string;
 }
 
 interface LicensesPluginOptions {
-  allowlist?: Readonly<Record<string, string>>;
+  readonly allowlist?: Readonly<Record<string, string>>;
   /**
    * Project directories whose generated code comes from an installed package, keyed by prefix (for
    * example a generated dependency runtime). A bundled module under a prefix counts that package.
    */
-  generatedFrom?: Readonly<Record<string, string>>;
+  readonly generatedFrom?: Readonly<Record<string, string>>;
   /** Stylesheets (relative to the project root) whose bare `@import`s ship in the bundle. */
-  stylesheets?: readonly string[];
+  readonly stylesheets?: readonly string[];
   /** Copied code, listed when at least one of its modules rendered into the bundle. */
-  vendored?: readonly VendoredSource[];
+  readonly vendored?: readonly VendoredSource[];
 }
 
 /** The modules that rendered code into a chunk. */

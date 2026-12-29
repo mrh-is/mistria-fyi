@@ -17,13 +17,16 @@ const isInCompletedList = ({
   held,
   section,
   spoilered,
-}: {
+}: Readonly<{
   held: Shelf | undefined;
   section: Pick<Section, "state">;
   spoilered: boolean;
-}): boolean => !spoilered && (held ?? stateShelf(section.state)) === "completed";
+}>): boolean => !spoilered && (held ?? stateShelf(section.state)) === "completed";
 
-const rowShelfOf = ({ doable, entry }: { doable: boolean; entry: SourceChecklistRow }): Shelf => {
+const rowShelfOf = ({
+  doable,
+  entry,
+}: Readonly<{ doable: boolean; entry: SourceChecklistRow }>): Shelf => {
   if (entry.completed) {
     return "completed";
   }

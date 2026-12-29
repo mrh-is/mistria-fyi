@@ -6,11 +6,11 @@ import type { ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 type WithElementRef<Props, Ref extends HTMLElement = HTMLElement> = {
-  ref?: null | Ref;
+  readonly ref?: null | Ref;
 } & Props;
 
 type WithoutChildrenOrChild<Props> = Omit<Props, "child" | "children">;
-const cn = (...inputs: ClassValue[]): string => twMerge(clsx(inputs));
+const cn = (...inputs: readonly ClassValue[]): string => twMerge(clsx(inputs));
 
 export { cn };
 export type { WithElementRef, WithoutChildrenOrChild };
