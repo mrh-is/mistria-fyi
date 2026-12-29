@@ -7965,7 +7965,6 @@
       {
         "file": "src/lib/components/feedback-panel.svelte",
         "refs": [
-          null,
           null
         ]
       }

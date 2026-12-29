@@ -22,15 +22,12 @@
   import { UNSOURCED_CATEGORY_KEYS } from "#lib/engine/categories.js";
   import type { AllProgress } from "#lib/engine/categories.js";
   import { getMaxMineFloor, getMaxRenownLevel, isVillagerComplete } from "#lib/engine/progress.js";
-  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { sealsBefore } from "#lib/engine/projections/mines.js";
   import { isSkillComplete } from "#lib/engine/projections/skills.js";
-  import { emptyProgress, filteredCounts } from "#lib/engine/shelves.js";
-  import type { Shelf } from "#lib/engine/shelves.js";
+  import { filteredCounts } from "#lib/engine/shelves.js";
   import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { SOURCE_TYPE_ORDER, projectSourceGroups } from "#lib/presentation/source-groups.js";
-  import type { SourceSection } from "#lib/presentation/source-groups.js";
   import {
     compareSourceSections,
     sourceSectionLabel,
@@ -48,6 +45,7 @@
 
   import CategorySection from "./category-section.svelte";
   import GroupSection from "./group-section.svelte";
+  import { isInCompletedList, rowShelfOf, sectionProgress, stateShelf } from "./source-shelves.js";
 
   let {
     anchor,
@@ -153,23 +151,6 @@
     ),
   );
 
-  const isInCompletedList = ({
-    held,
-    section,
-    spoilered,
-  }: {
-    held: Shelf | undefined;
-    section: { state: SourceSection<SourceChecklistRow>["state"] };
-    spoilered: boolean;
-  }): boolean => !spoilered && (held ?? stateShelf(section.state)) === "completed";
-
-  const stateShelf = (state: SourceSection<SourceChecklistRow>["state"]): Shelf => {
-    if (state === /* @wc-ignore */ "done") {
-      return "completed";
-    }
-    return state === "now" ? "todo" : "notNow";
-  };
-
   let hasCompletedContent = $derived(
     (progressCompletions.includes(true) &&
       (!toolbarState.searchQuery || progressCategoryShown(true))) ||
@@ -218,33 +199,6 @@
       void restore();
     }
   });
-
-  const rowShelfOf = ({ doable, entry }: { doable: boolean; entry: SourceChecklistRow }): Shelf => {
-    if (entry.completed) {
-      return "completed";
-    }
-    return doable && entry.obtainable ? "todo" : "notNow";
-  };
-
-  /** A source's fraction, with the rest of the shelf counts its header reads. */
-  const sectionProgress = (
-    section: SourceSection<SourceChecklistRow>,
-  ): CategoryProgress | undefined => {
-    // Only revealed unobtainable rows: nothing to count, but the section stays for them.
-    if (section.total === 0) {
-      return undefined;
-    }
-    const remaining = section.rows.filter(({ entry }) => entry.obtainable && !entry.completed);
-    const todo = remaining.filter(({ doable }) => doable).length;
-    return {
-      ...emptyProgress(),
-      completed: section.completed,
-      completedShown: section.completed,
-      todo,
-      total: section.total,
-      waiting: remaining.length - todo,
-    };
-  };
 
   // A row can sit under several sources, but it's still one match.
   registerPageSearch(() => {

@@ -675,10 +675,14 @@ These `restriction` rules are on:
 | `typescript/no-non-null-assertion`  | `!` hides a missing value until it fails at runtime             |
 | `unicorn/no-abusive-eslint-disable` | A disable comment has to name its rules                         |
 
-`oxlint.config.ts` sorts every rule that's off for all files into three sections: conflicts, the
-backlog, & preferences. The Vitest override repeats them for the test rules. A backlog rule is
-wanted, but today's code breaks it; the sub-issues of #805 cover each one. Fix the findings, then
-delete the line.
+`oxlint.config.ts` sorts every rule that's off for all files into two sections: conflicts &
+preferences. The Vitest override repeats them for the test rules.
+
+`eslint/max-lines` allows 300 lines of code in a file, not counting comments & blank lines.
+`import/max-dependencies` allows 10 imports, not counting type imports. When a file goes over, split
+it where its subject changes. Put the pieces in a folder named after the file, & import each name
+from the module that defines it, since re-exports are banned. Exempt a file by name only when it's a
+table of data or exists to bring many modules together.
 
 `typescript/no-unsafe-type-assertion` is on outside tests. Check a value with a type guard or a
 helper, such as `hasKey` in `src/lib/utils/record.ts`. The pipeline reads game data with the helpers

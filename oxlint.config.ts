@@ -41,14 +41,7 @@ const conflicts: Rules = {
   "unicorn/number-literal-case": "off",
 };
 
-// 2. Backlog: wanted, but today's code breaks it. The sub-issues of #805 cover each one. Remove
-// the line when its findings are fixed.
-const backlog: Rules = {
-  "eslint/max-lines": "off",
-  "import/max-dependencies": "off",
-};
-
-// 3. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the
+// 2. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the
 // goal is none.
 const preferences: Rules = {
   // A named export keeps one name in every file that imports it.
@@ -68,6 +61,8 @@ const withOptions: Rules = {
   ],
   // The DOM, Playwright, & canvas-confetti name coordinates `x` & `y`.
   "eslint/id-length": ["error", { exceptions: ["x", "y"] }],
+  // Counting comments would reward deleting them, & counting blank lines would reward cramming.
+  "eslint/max-lines": ["error", { skipBlankLines: true, skipComments: true }],
   // `import/consistent-type-specifier-style` splits `import type` out.
   "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
   // Vite & Wuchale only read these directives beside the code they mark.
@@ -78,6 +73,8 @@ const withOptions: Rules = {
   "eslint/one-var": ["error", "never"],
   // The formatter, oxfmt, sorts the statements.
   "eslint/sort-imports": ["error", { ignoreDeclarationSort: true }],
+  // A type import adds no dependency when the code runs.
+  "import/max-dependencies": ["error", { ignoreTypeImports: true }],
   "import/no-unassigned-import": [
     "error",
     // Each of these does its work on import & has no export to assign. The Node version guard must be
@@ -136,7 +133,7 @@ const sorting: Rules = {
   "perfectionist/sort-union-types": "error",
 };
 
-// The same three groups, for the Vitest rules.
+// Conflicts among the Vitest rules. The Vitest override below holds the one preference.
 const vitestConflicts: Rules = {
   // `vitest/prefer-importing-vitest-globals`.
   "vitest/no-importing-vitest-globals": "off",
@@ -148,15 +145,19 @@ const vitestConflicts: Rules = {
   "vitest/prefer-to-be-truthy": "off",
 };
 
-const vitestBacklog: Rules = {
-  "vitest/max-expects": "off",
-  "vitest/no-conditional-in-test": "off",
-};
-
-const vitestPreferences: Rules = {
-  // Typed, synchronous assertions can't silently skip.
-  "vitest/prefer-expect-assertions": "off",
-};
+/**
+ * Stops a folder from importing the `src/lib/` layers above it. An override's options replace the
+ * base rule's, so the icon restriction is repeated here.
+ */
+const forbidLayers = (layers: string[], message: string): Rules => ({
+  "no-restricted-imports": [
+    "error",
+    {
+      paths: [iconPackageRoot],
+      patterns: [{ message, regex: String.raw`^(#lib/|(?:\.\./)+)(${layers.join("|")})/` }],
+    },
+  ],
+});
 
 const svelteRules: Rules = Object.fromEntries(
   svelte.configs.recommended.flatMap(({ rules }) => Object.entries(rules ?? {})),
@@ -228,14 +229,39 @@ export default defineConfig({
       plugins: ["vitest"],
       rules: {
         ...vitestConflicts,
-        ...vitestBacklog,
-        ...vitestPreferences,
+        // Backlog: #815 still has to turn on this rule & `vitest/no-conditional-in-test`.
+        "vitest/max-expects": "off",
+        "vitest/no-conditional-in-test": "off",
         // `vitest/require-hook` wants setup in a hook, so these two stay allowed. `beforeAll` &
         // `afterAll` let tests share state.
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }],
+        // A preference: typed, synchronous assertions can't silently skip.
+        "vitest/prefer-expect-assertions": "off",
         // `vitest/prefer-describe-function-title` passes the function itself as the title.
         "vitest/valid-title": ["error", { ignoreTypeOfDescribeName: true }],
       },
+    },
+    {
+      // The function limits already keep tests short, & a test file follows the file it covers.
+      files: ["**/*.test.ts", "src/vitest-setup-client-state.ts", "tests/**"],
+      rules: { "eslint/max-lines": "off", "import/max-dependencies": "off" },
+    },
+    {
+      // Tables of data, with no logic to split.
+      files: ["pipeline/src/overrides/{item-variants,sources}.ts"],
+      rules: { "eslint/max-lines": "off" },
+    },
+    {
+      // Each of these brings many modules together, so moving its imports would only hide them. A
+      // Svelte page is mostly a list of the components it uses.
+      files: [
+        "**/*.svelte",
+        "pipeline/src/assemble/{extract,sources}.ts",
+        "src/lib/components/icon/icon-maps.ts",
+        "src/lib/engine/categories.ts",
+        "vite.config.ts",
+      ],
+      rules: { "import/max-dependencies": "off" },
     },
     {
       // Setup & teardown take up room in a `describe` block, which this limit counts as a function.
@@ -288,8 +314,8 @@ export default defineConfig({
       rules: { "unicorn/no-null": "off" },
     },
     {
-      // Stored progress & saved farm details contain `null`, and the sync log's schema requires it.
       files: [
+        // Stored progress & saved farm details contain `null`, and the sync log's schema requires it.
         "src/lib/engine/{save-identity,sync-apply}.ts",
         "src/lib/engine/sync-apply/{compare,decisions,household}.ts",
         "src/lib/stores/progress-{default-state,import-write,shell.svelte,storage,writer}.ts",
@@ -298,18 +324,10 @@ export default defineConfig({
         "src/lib/stores/progress-storage/{farm-switch-backup,migrations,schemas,serialize}.ts",
         "src/lib/stores/user-state.svelte.ts",
         "src/lib/sync/{diagnostics.svelte,read-save}.ts",
-      ],
-      rules: { "unicorn/no-null": "off" },
-    },
-    {
-      // These wrap Bits UI, which gives `ref` a default, and Svelte throws when such a prop is bound
-      // to `undefined`.
-      files: ["src/lib/components/ui/**"],
-      rules: { "unicorn/no-null": "off" },
-    },
-    {
-      // Wuchale's file system, runtime, & AI options take `null` for “none”.
-      files: [
+        // These wrap Bits UI, which gives `ref` a default, and Svelte throws when such a prop is
+        // bound to `undefined`.
+        "src/lib/components/ui/**",
+        // Wuchale's file system, runtime, & AI options take `null` for “none”.
         "scripts/{check-wuchale-catalogs,compile-wuchale,vite-wuchale}.ts",
         "wuchale.config.ts",
       ],
@@ -349,68 +367,42 @@ export default defineConfig({
     {
       // The engine is pure domain logic: it must not reach up into stores, progress facades,
       // components, or messages, even for types. Shared domain types live in `src/lib/types/`.
-      // Options replace the base rule's, so each layer's list includes the icon restriction.
       files: ["src/lib/engine/**/*.ts"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            paths: [iconPackageRoot],
-            patterns: [
-              {
-                message:
-                  "The engine is pure domain logic; move shared types to src/lib/types/ and keep side effects and message lookups at store or component boundaries.",
-                regex: String.raw`^(#lib/|(?:\.\./)+)(stores|progress|components|i18n)/`,
-              },
-            ],
-          },
-        ],
-      },
+      rules: forbidLayers(
+        ["stores", "progress", "components", "i18n"],
+        "The engine is pure domain logic; move shared types to src/lib/types/ and keep side effects and message lookups at store or component boundaries.",
+      ),
     },
     {
       // Sync uses the progress facades; its transport & protocol modules do not import stores.
       files: ["src/lib/sync/**/*.ts"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            paths: [iconPackageRoot],
-            patterns: [
-              {
-                message:
-                  "Sync consumes the narrow progress facades; keep direct store access in the progress layer.",
-                regex: String.raw`^(#lib/|(?:\.\./)+)stores/`,
-              },
-            ],
-          },
-        ],
-      },
+      rules: forbidLayers(
+        ["stores"],
+        "Sync consumes the narrow progress facades; keep direct store access in the progress layer.",
+      ),
     },
     {
       // `utils/` holds low-level helpers that every layer may import, so it must not reach up into
       // the layers built on it, even for types.
       files: ["src/lib/utils/**/*.ts"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            paths: [iconPackageRoot],
-            patterns: [
-              {
-                message:
-                  "utils/ is for low-level helpers; code that needs components, stores, controllers, effects, sources, PWA, or presentation modules belongs in that layer instead.",
-                regex: String.raw`^(#lib/|(?:\.\./)+)(components|stores|progress|controllers|effects|sources|pwa|presentation)/`,
-              },
-            ],
-          },
+      rules: forbidLayers(
+        [
+          "components",
+          "stores",
+          "progress",
+          "controllers",
+          "effects",
+          "sources",
+          "pwa",
+          "presentation",
         ],
-      },
+        "utils/ is for low-level helpers; code that needs components, stores, controllers, effects, sources, PWA, or presentation modules belongs in that layer instead.",
+      ),
     },
   ],
   plugins: ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node"],
   rules: {
     ...conflicts,
-    ...backlog,
     ...preferences,
     ...withOptions,
     ...restriction,
