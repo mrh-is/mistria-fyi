@@ -124,7 +124,7 @@ describe("formatMergeCount", () => {
     for (const field of previouslyOmitted) {
       const result = formatMergeCount(field, 1, "en");
 
-      expect(result, `field "${field}" should produce a non-null label`).toBeTruthy();
+      expect(result, `field "${field}" should produce a non-null label`).toMatch(/\S/u);
       expect((result ?? "").length, `field "${field}" label should be non-empty`).toBeGreaterThan(
         0,
       );

@@ -69,6 +69,6 @@ test("moves a section finished by a row toggle under Completed once the row has 
 
   expect(
     completedHeading.compareDocumentPosition(sectionTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  ).not.toBe(0);
   expect(sectionTrigger).toHaveAttribute("aria-expanded", "true");
 });

@@ -48,7 +48,7 @@ describe("<MountAppearancesSection>", () => {
     for (const id of recordKeys(trackerData.mount.appearances)) {
       expect(
         screen.getByRole("button", { name: `Check ${getName("mount", id, "en")}` }),
-      ).toBeTruthy();
+      ).not.toBeNull();
     }
 
     expect(screen.queryByRole("button", { name: "Check Horsepower" })).toBeNull();
@@ -57,7 +57,7 @@ describe("<MountAppearancesSection>", () => {
     for (const id of recordKeys(trackerData.mount.perks)) {
       expect(
         screen.getByRole("button", { name: `Check ${getName("perks", id, "en")}` }),
-      ).toBeTruthy();
+      ).not.toBeNull();
     }
   });
 
@@ -69,15 +69,15 @@ describe("<MountAppearancesSection>", () => {
     await fireEvent.click(screen.getByRole("button", { name: `Check ${name}` }));
 
     expect(userState.state.progress.unlockedPerks.has(horsepower)).toBe(true);
-    expect(screen.getByRole("button", { name: "Perks, 1 of 3 completed" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mount, 1 of 6 completed" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Perks, 1 of 3 completed" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Mount, 1 of 6 completed" })).not.toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Completed" }));
     await fireEvent.click(await screen.findByRole("button", { name: `Uncheck ${name}` }));
 
     expect(userState.state.progress.unlockedPerks.has(horsepower)).toBe(false);
-    expect(screen.getByRole("button", { name: "Perks, 0 of 3 completed" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mount, 0 of 6 completed" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Perks, 0 of 3 completed" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Mount, 0 of 6 completed" })).not.toBeNull();
   });
 
   it("keeps a finished subsection beside an unfinished one", async () => {
@@ -86,8 +86,8 @@ describe("<MountAppearancesSection>", () => {
     }
     await openMountSection();
 
-    expect(screen.getByRole("button", { name: "Perks, 0 of 3 completed" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Mount, 3 of 6 completed" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Appearances, 3 of 3 completed" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Perks, 0 of 3 completed" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Mount, 3 of 6 completed" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Appearances, 3 of 3 completed" })).not.toBeNull();
   });
 });

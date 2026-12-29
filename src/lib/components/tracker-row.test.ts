@@ -29,7 +29,7 @@ describe("<TrackerRow>", () => {
     const cover = queries.getByRole("button", { name: "Reveal spoiler" });
 
     expect(cover.querySelector("[aria-hidden='true']")?.textContent).toContain("Cherry Cobbler");
-    expect(queries.getByRole("button", { name: "Check spoilered item" })).toBeTruthy();
+    expect(queries.getByRole("button", { name: "Check spoilered item" })).not.toBeNull();
     expect(container.querySelector<HTMLElement>("[data-sprite-slot]")?.dataset.spriteSlot).toBe(
       "spoilered",
     );
@@ -47,7 +47,7 @@ describe("<TrackerRow>", () => {
       },
     });
 
-    expect(queries.getByText("Cherry Cobbler")).toBeTruthy();
+    expect(queries.getByText("Cherry Cobbler")).not.toBeNull();
     expect(queries.queryByRole("button", { name: "Reveal spoiler" })).toBeNull();
     expect(container.querySelector<HTMLElement>("[data-sprite-slot]")?.dataset.spriteSlot).toBe(
       "complete",
@@ -65,8 +65,8 @@ describe("<TrackerRow>", () => {
       },
     });
 
-    expect(queries.getByText("Cherry Cobbler")).toBeTruthy();
-    expect(queries.getByRole("button", { name: "Check Cherry Cobbler" })).toBeTruthy();
+    expect(queries.getByText("Cherry Cobbler")).not.toBeNull();
+    expect(queries.getByRole("button", { name: "Check Cherry Cobbler" })).not.toBeNull();
     expect(container.querySelector<HTMLElement>("[data-sprite-slot]")?.dataset.spriteSlot).toBe(
       "ready",
     );
@@ -90,7 +90,7 @@ describe("<TrackerRow>", () => {
 
     expect(slot?.dataset.spriteSlot).toBe("complete");
     expect(slot?.dataset.spritePlaceholder).toBe("quests");
-    expect(slot?.querySelector("svg")).toBeTruthy();
+    expect(container.querySelector("[data-sprite-slot] svg")).not.toBeNull();
     expect(slot?.querySelector("image")).toBeNull();
     // Nothing to preview in color.
     expect(container.querySelector(".sprite-preview-button")).toBeNull();
@@ -120,8 +120,8 @@ describe("<TrackerRow>", () => {
       },
     });
 
-    expect(queries.getByText("Cherry Cobbler")).toBeTruthy();
-    expect(queries.getByRole("button", { name: "Uncheck Cherry Cobbler" })).toBeTruthy();
+    expect(queries.getByText("Cherry Cobbler")).not.toBeNull();
+    expect(queries.getByRole("button", { name: "Uncheck Cherry Cobbler" })).not.toBeNull();
   });
 
   it("renders a clipped tracker paper and persistent source paper when sourced", () => {

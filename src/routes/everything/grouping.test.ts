@@ -68,7 +68,7 @@ test("offers both grouping lenses and renders source anchors from the device pre
   userState.setEverythingGrouping("source");
   const view = renderToFragmentWithFeedback(AllPage, { props });
 
-  expect(view.queries.getByLabelText("Group by")).toBeTruthy();
+  expect(view.queries.getByLabelText("Group by")).not.toBeNull();
   expect(view.container.querySelector("#sources-stores")).not.toBeNull();
   expect(view.container.querySelector("#store-balor")).not.toBeNull();
   expect(view.container.querySelector("#fish-ocean")).not.toBeNull();

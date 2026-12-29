@@ -39,7 +39,7 @@ describe("<MinesContent> floor stepper", () => {
     flushSync();
     await stepDown();
 
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("alertdialog")).not.toBeNull();
     expect(userState.state.progress.mineFloor).toBe(20);
 
     await confirm("Never mind");
@@ -72,7 +72,7 @@ describe("<MinesContent> floor stepper", () => {
     await fireEvent.change(input, { target: { value: "30" } });
     await tick();
 
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("alertdialog")).not.toBeNull();
     expect(input.value).toBe("0");
 
     await confirm("Never mind");

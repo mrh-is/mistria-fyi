@@ -19,9 +19,9 @@ describe("<PageHeader>", () => {
 
     expect(header?.dataset.pageHeader).toBe("category");
     expect(header?.getAttribute("style")).toContain("--category-progress-percent: 35%");
-    expect(queries.getByRole("heading", { level: 1, name: "Almanac" })).toBeTruthy();
-    expect(queries.getByText("7 / 20")).toBeTruthy();
-    expect(queries.getByText("7 of 20 completed")).toBeTruthy();
+    expect(queries.getByRole("heading", { level: 1, name: "Almanac" })).not.toBeNull();
+    expect(queries.getByText("7 / 20")).not.toBeNull();
+    expect(queries.getByText("7 of 20 completed")).not.toBeNull();
     expect(header?.getAttribute("style")).toContain("--category-todo-percent: 15%");
     expect(header?.querySelector("[data-page-header-ribbon]")).not.toBeNull();
   });
@@ -33,7 +33,7 @@ describe("<PageHeader>", () => {
 
     expect(header?.dataset.pageHeader).toBe("generic");
     expect(header?.getAttribute("style")).toBeNull();
-    expect(queries.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+    expect(queries.getByRole("heading", { level: 1, name: "Settings" })).not.toBeNull();
     expect(container.querySelector("[data-page-header-ribbon]")).toBeNull();
   });
 

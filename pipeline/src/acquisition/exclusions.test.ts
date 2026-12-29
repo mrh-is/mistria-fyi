@@ -57,8 +57,8 @@ describe("cosmetic exclusions", () => {
 
     for (const entry of cosmeticExclusions(fiddle)) {
       expect(entry).toMatchObject({ value: true });
-      expect(entry.evidence).toBeTruthy();
-      expect(entry.reason).toBeTruthy();
+      expect(entry.evidence).toMatch(/\S/u);
+      expect(entry.reason).toMatch(/\S/u);
     }
   });
 

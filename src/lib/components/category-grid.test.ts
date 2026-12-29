@@ -91,10 +91,10 @@ describe("<CategoryGrid>", () => {
       props: { progress: oneActiveOneComplete },
     });
 
-    expect(queries.getByRole("list", { name: "To do categories" })).toBeTruthy();
-    expect(queries.getByRole("list", { name: "Completed categories" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "To do" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "Completed" })).toBeTruthy();
+    expect(queries.getByRole("list", { name: "To do categories" })).not.toBeNull();
+    expect(queries.getByRole("list", { name: "Completed categories" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "To do" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "Completed" })).not.toBeNull();
   });
 
   it.each([
@@ -121,8 +121,8 @@ describe("<CategoryGrid>", () => {
 
     const { queries } = renderToFragment(CategoryGrid, { props: { progress: allComplete } });
 
-    expect(queries.getByRole("list", { name: "完了済みのカテゴリー" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "完了済み" })).toBeTruthy();
+    expect(queries.getByRole("list", { name: "完了済みのカテゴリー" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "完了済み" })).not.toBeNull();
   });
 
   it("localizes the active and completed labels for Russian", () => {
@@ -132,8 +132,8 @@ describe("<CategoryGrid>", () => {
       props: { progress: oneActiveOneComplete },
     });
 
-    expect(queries.getByRole("list", { name: "Категории: Сделать" })).toBeTruthy();
-    expect(queries.getByRole("list", { name: "Категории: Выполнено" })).toBeTruthy();
-    expect(queries.getByRole("heading", { name: "Выполнено" })).toBeTruthy();
+    expect(queries.getByRole("list", { name: "Категории: Сделать" })).not.toBeNull();
+    expect(queries.getByRole("list", { name: "Категории: Выполнено" })).not.toBeNull();
+    expect(queries.getByRole("heading", { name: "Выполнено" })).not.toBeNull();
   });
 });

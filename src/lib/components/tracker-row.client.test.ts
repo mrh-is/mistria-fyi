@@ -129,11 +129,11 @@ describe("<TrackerRow> reportable metadata", () => {
       sprite: itemSprite("turnip"),
     });
 
-    expect(view.container.querySelector("[data-sprite-slot='spoilered']")).toBeTruthy();
+    expect(view.container.querySelector("[data-sprite-slot='spoilered']")).not.toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Reveal spoiler" }));
 
-    expect(view.container.querySelector("[data-sprite-slot='ready']")).toBeTruthy();
+    expect(view.container.querySelector("[data-sprite-slot='ready']")).not.toBeNull();
     expect(screen.getByText("Turnip")).toBeInTheDocument();
   });
 
@@ -187,12 +187,12 @@ describe("<TrackerRow> reportable metadata", () => {
     const row = view.container.querySelector<HTMLElement>("[data-tracker-row]");
     const contentId = sourceButton.getAttribute("aria-controls");
 
-    expect(sourcePaper).toBeTruthy();
+    expect(sourcePaper).not.toBeNull();
     expect(view.container.querySelector(".source-card")).toBeNull();
     expect(row?.dataset.sourceState).toBe("closed");
     expect(sourceButton.getAttribute("aria-expanded")).toBe("false");
-    expect(contentId).toBeTruthy();
-    expect(document.querySelector(`#${CSS.escape(contentId ?? "")}`)).toBeTruthy();
+    expect(contentId).toMatch(/\S/u);
+    expect(document.querySelector(`#${CSS.escape(contentId ?? "")}`)).not.toBeNull();
     expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
@@ -204,7 +204,7 @@ describe("<TrackerRow> reportable metadata", () => {
 
     const sourceCard = view.container.querySelector(".source-card");
 
-    expect(sourceCard).toBeTruthy();
+    expect(sourceCard).not.toBeNull();
     expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
       "false",
     );
@@ -216,7 +216,7 @@ describe("<TrackerRow> reportable metadata", () => {
       "[data-source-paper-stationary-control]",
     );
 
-    expect(stationaryControl).toBeTruthy();
+    expect(stationaryControl).not.toBeNull();
 
     if (!stationaryControl) {
       throw new Error("Expected stationary source control");
@@ -311,8 +311,8 @@ describe("<TrackerRow> reportable metadata", () => {
     const firstRow = first.container.firstElementChild;
     const secondRow = second.container.firstElementChild;
 
-    expect(firstRow).toBeTruthy();
-    expect(secondRow).toBeTruthy();
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
 
     list.dataset.trackerList = "";
     const firstStack = document.createElement("div");
@@ -351,12 +351,12 @@ describe("<TrackerRow> sprite preview", () => {
 
     await fireEvent.click(button);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
     expect(onToggle).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(SPRITE_PREVIEW_HOLD_MS - 1);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
 
     await vi.advanceTimersByTimeAsync(1 + SPRITE_PREVIEW_FADE_MS);
 
@@ -374,7 +374,7 @@ describe("<TrackerRow> sprite preview", () => {
     // Past where the first hold & its fade would have ended had the second click not restarted it.
     await vi.advanceTimersByTimeAsync(100 + SPRITE_PREVIEW_FADE_MS + 1);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
   });
 
   it("is a focusable native button, so Enter & Space activate it", async () => {
@@ -391,7 +391,7 @@ describe("<TrackerRow> sprite preview", () => {
     // A native button turns Enter & Space into click; the click is what reveals.
     await fireEvent.click(button);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
   });
 
   it("offers no preview on completed rows, which already show the sticker", () => {
@@ -419,6 +419,6 @@ describe("<TrackerRow> sprite preview", () => {
       screen.getByRole("button", { name: "Show Animated Clouds Window in color" }),
     );
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
   });
 });

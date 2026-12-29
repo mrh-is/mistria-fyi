@@ -31,7 +31,7 @@ describe("<OverallProgress>", () => {
       queries.getByRole("img", {
         name: new RegExp(`^0 of ${formatNumber(expectedTotal, "en")} completed overall, 0%$`, "u"),
       }),
-    ).toBeTruthy();
+    ).not.toBeNull();
   });
 
   it("raises the percent sign wherever the locale puts it", () => {
@@ -59,7 +59,7 @@ describe("<OverallProgress>", () => {
       queries.getByRole("img", {
         name: new RegExp(`^全体で${formatNumber(expectedTotal, "ja")}件中0件完了、0%$`, "u"),
       }),
-    ).toBeTruthy();
+    ).not.toBeNull();
   });
 
   it("localizes the overall progress label for Russian", () => {
@@ -80,6 +80,6 @@ describe("<OverallProgress>", () => {
           "u",
         ),
       }),
-    ).toBeTruthy();
+    ).not.toBeNull();
   });
 });

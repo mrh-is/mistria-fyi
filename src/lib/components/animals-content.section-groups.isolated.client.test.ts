@@ -71,9 +71,9 @@ test("holds a sub-section finished by a row toggle, then moves it under Complete
 
   expect(
     petSkinsTrigger.compareDocumentPosition(completedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  ).not.toBe(0);
   expect(
     completedHeading.compareDocumentPosition(mountTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  ).not.toBe(0);
   expect(mountTrigger).toHaveAttribute("aria-expanded", "true");
 });

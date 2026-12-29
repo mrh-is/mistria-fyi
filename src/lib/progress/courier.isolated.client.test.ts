@@ -648,7 +648,7 @@ describe("uploading", () => {
 
     expect(counters).toEqual([1, 2, 3]);
     expect(relay.upload.mock.calls[2]?.[0]).toBe(await mailboxIdFor(OTHER_KEY));
-    await expect(opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).resolves.toBeTruthy();
+    await expect(opened(relay.upload.mock.calls[2]?.[2], OTHER_KEY)).resolves.toBeDefined();
 
     // A new visit carries on from where it was, even with the progress key gone.
     storage.removeItem(PROGRESS_KEY);
