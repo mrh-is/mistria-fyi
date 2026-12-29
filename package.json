@@ -59,7 +59,6 @@
     "fonts:install": "pnpm --dir scripts/locale-fonts install --frozen-lockfile",
     "fonts:build": "pnpm --dir scripts/locale-fonts run build",
     "fonts:check": "pnpm --dir scripts/locale-fonts run check",
-    "fonts:lint": "pnpm --dir scripts/locale-fonts run lint",
     "fonts:upload": "node scripts/upload-locale-fonts.ts",
     "game-assets:share": "tsx pipeline/src/share-game-assets.ts",
     "game-term": "cd pipeline && tsx src/game-term.ts",
@@ -128,6 +127,9 @@
     "wrangler": "^4.169.0",
     "wuchale": "0.26.7",
     "yaml": "^2.9.1"
+  },
+  "lint-staged": {
+    "*": "node scripts/lint-files.ts --fix --files"
   },
   "devEngines": {
     "runtime": {

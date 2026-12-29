@@ -32,12 +32,8 @@ export default defineConfig({
   env: { browser: true, builtin: true, node: true },
   // Oxlint also skips everything in .gitignore.
   ignorePatterns: [
-    // Lint-ownership probes violate rules on purpose; tests/lint-ownership.test.ts lints them.
-    "tests/lint-probes/",
     // Throwaway mockup generators kept beside a design package for reference, not app code.
     "docs/design/*/generator/",
-    // A separate package with its own dependencies; `pnpm run fonts:lint` covers it.
-    "scripts/locale-fonts/**",
   ],
   jsPlugins: ["eslint-plugin-perfectionist", "eslint-plugin-playwright"],
   options: { typeAware: true },

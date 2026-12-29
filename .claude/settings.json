@@ -22,7 +22,6 @@
       "Bash(pnpm run test:coverage *)",
       "Bash(pnpm run build *)",
       "Bash(pnpm run fonts:check *)",
-      "Bash(pnpm run fonts:lint *)",
       "Bash(pnpm run messages:compile *)",
       "Bash(pnpm run messages:extract *)",
       "Bash(pnpm run sprites:manifest *)",

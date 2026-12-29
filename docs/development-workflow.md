@@ -589,8 +589,8 @@ see that an exhaustive `switch` returns on every path.
 
 #### Tool ownership
 
-`tests/lint-ownership.test.ts` lints the probes in `tests/lint-probes/` and pins this matrix, so a
-boundary change fails a test instead of silently dropping coverage:
+`tests/lint-ownership.test.ts` writes probe files, lints them, and pins this matrix, so a boundary
+change fails a test instead of silently dropping coverage:
 
 | Surface                    | Untyped oxlint rules | Type-aware oxlint rules | ESLint template rules |
 | -------------------------- | -------------------- | ----------------------- | --------------------- |
@@ -643,7 +643,6 @@ For tools:
 6. **Pick Ox over ES.** When Oxlint or oxfmt can do a job that ESLint or an ESLint plugin does, use
    the Ox tool. ESLint stays only for Svelte templates, until Oxlint can read them.
 7. **Use one setup.** Sub-projects use the root config & the root lint command.
-   `scripts/locale-fonts/` still has its own until #807.
 8. **Fewer lines win.** Before adding an option or an override, look for a code change that makes it
    unnecessary.
 
