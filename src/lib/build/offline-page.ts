@@ -29,7 +29,7 @@ const LOCALE_SLOT = /%(?<slot>copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))
 type LocaleMessages = Readonly<Record<LocaleCode, Readonly<Record<string, unknown>>>>;
 
 interface OfflineCatalogRow {
-  translations: Partial<Record<LocaleCode, string | string[]>>;
+  readonly translations: Readonly<Partial<Record<LocaleCode, readonly string[] | string>>>;
 }
 
 const offlineCatalogMessages = (catalog: string): LocaleMessages => {
@@ -149,8 +149,8 @@ const themeBootstrap = (appHtml: string): string => {
 };
 
 interface OfflinePageAssets {
-  appCss: string;
-  appHtml: string;
+  readonly appCss: string;
+  readonly appHtml: string;
 }
 
 /**

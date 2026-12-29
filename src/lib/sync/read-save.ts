@@ -16,20 +16,20 @@ import type { SyncApplyStamp, SyncedSave } from "./lane-state.js";
 
 /** A save file read for sync, with the file it came from. */
 interface ReadSave extends SyncedSave {
-  extraction: SaveExtraction;
-  fileName: string;
-  gameDate: GameDate | undefined;
+  readonly extraction: SaveExtraction;
+  readonly fileName: string;
+  readonly gameDate: GameDate | undefined;
   /** Numeric current version from `info.version`, rather than the farm's creation version. */
-  gameVersion: null | string;
+  readonly gameVersion: null | string;
   /** The SHA-256 of the file's bytes, in base64url; what a receipt remembers it by. */
-  hash: string;
+  readonly hash: string;
   /** The file's modification time, in Unix milliseconds. */
-  modified: number;
+  readonly modified: number;
   /** Every name the save holds, which can differ by section; only ever used to redact them. */
-  names: { farm: string[]; player: string[] };
+  readonly names: { readonly farm: readonly string[]; readonly player: readonly string[] };
 }
 
-const strings = (...values: unknown[]): string[] =>
+const strings = (...values: readonly unknown[]): string[] =>
   values.filter((value) => typeof value === "string");
 
 const hashFile = async (file: File): Promise<string> => {

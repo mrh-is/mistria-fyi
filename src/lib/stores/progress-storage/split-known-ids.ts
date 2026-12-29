@@ -30,7 +30,7 @@ const splitIds = <Id extends string>(
 
 /** Splits a record by key, keeping only entries `keep` accepts on either side. */
 const splitRecord = <Value>(
-  record: Partial<Record<string, Value>>,
+  record: Readonly<Partial<Record<string, Value>>>,
   knownIds: KnownIds,
   keep: (value: Value) => boolean,
 ): { known: Record<string, Value>; unknown: Record<string, Value> } => {
@@ -57,7 +57,7 @@ const splitRecord = <Value>(
  * as stored, since the build that knows the ID may allow a higher maximum.
  */
 const splitLevels = (
-  record: Partial<Record<string, number>> | undefined,
+  record: Readonly<Partial<Record<string, number>>> | undefined,
   knownIds: KnownIds,
   max: number,
 ): { known: Record<string, number>; unknown: Record<string, number> } => {
@@ -68,18 +68,18 @@ const splitLevels = (
   return { known: filterPositive(clamped), unknown };
 };
 
-const filterPositive = (record: Record<string, number>): Record<string, number> =>
+const filterPositive = (record: Readonly<Record<string, number>>): Record<string, number> =>
   Object.fromEntries(Object.entries(record).filter(([, level]) => level > 0));
 
 const splitAnimalIds = <Id extends string>(
-  record: Record<string, string[]>,
+  record: Readonly<Record<string, readonly string[]>>,
   knownIdsFor: (animalId: AnimalId) => KnownIds,
 ): { known: Partial<Record<AnimalId, Set<Id>>>; unknown: Record<string, string[]> } => {
   const known: Partial<Record<AnimalId, Set<Id>>> = {};
   const unknown: Record<string, string[]> = {};
-  const splitAnimal = (animalId: string, ids: string[]): void => {
+  const splitAnimal = (animalId: string, ids: readonly string[]): void => {
     if (!hasKey(trackerData.animals, animalId)) {
-      unknown[animalId] = ids;
+      unknown[animalId] = [...ids];
       return;
     }
     const knownIds = knownIdsFor(animalId);

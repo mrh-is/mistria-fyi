@@ -2,6 +2,7 @@ import { changedFacts, editPlaytime, progressFacts } from "#lib/engine/provenanc
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
 import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
+import { withChosenLane } from "#lib/sync/lane-state.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { MergeResult, ProgressState } from "#lib/types/user-progress.js";
@@ -15,7 +16,11 @@ import {
 import { mergeCapturedImport } from "./progress-import-write/merge-captured.js";
 import { rebaseImportEdits, rebaseProgressEdits } from "./progress-import-write/rebase.js";
 import { readProgressBlob } from "./progress-storage.js";
-import type { LoadedProgress, WorldState } from "./progress-storage/loaded-progress.js";
+import type {
+  AdoptedProgress,
+  LoadedProgress,
+  WorldState,
+} from "./progress-storage/loaded-progress.js";
 import {
   createDefaultWorldState,
   emptyProgressHistory,
@@ -23,60 +28,60 @@ import {
 import { serializeStoredProgress } from "./progress-storage/serialize.js";
 
 interface ManualImportOptions {
-  confirmedFarm?: string;
-  day?: SaveDay;
-  metadata?: SaveImportMetadata;
-  playtime?: number;
+  readonly confirmedFarm?: string;
+  readonly day?: SaveDay;
+  readonly metadata?: SaveImportMetadata;
+  readonly playtime?: number;
 }
 
 type ManualImportOutcome =
-  | { kind: "applied"; result: MergeResult }
-  | { kind: "busy" | "newer-data" | "sync-active" | "write-failed" }
+  | { readonly kind: "applied"; readonly result: MergeResult }
+  | { readonly kind: "busy" | "newer-data" | "sync-active" | "write-failed" }
   | ManualFarmQuestion;
 
 interface ManualImport {
-  base: null | string;
-  before: string;
-  fallbackClockBase?: null | string;
-  imported: Partial<ProgressState>;
-  options: ManualImportOptions;
+  readonly base: null | string;
+  readonly before: string;
+  readonly fallbackClockBase?: null | string;
+  readonly imported: Partial<ProgressState>;
+  readonly options: ManualImportOptions;
 }
 
 interface ManualImportEdits {
-  clock: WorldState;
+  readonly clock: WorldState;
   /** Set if the tab adopted a different progress object while the import waited. */
-  clockBase?: null | string;
-  progress?: Pick<LoadedProgress, "history" | "progress">;
+  readonly clockBase?: null | string;
+  readonly progress?: Pick<LoadedProgress, "history" | "progress">;
 }
 
 type ManualImportPlan =
   | {
-      json: string;
-      kind: "write";
-      live: LoadedProgress;
-      local: DeviceLocalState;
-      result: MergeResult;
+      readonly json: string;
+      readonly kind: "write";
+      readonly live: AdoptedProgress;
+      readonly local: DeviceLocalState;
+      readonly result: MergeResult;
     }
   | ManualFarmQuestion;
 
 interface ImportClocks {
-  captured: WorldState;
+  readonly captured: WorldState;
   /** The stored clock with the edits this tab made before the import. */
-  merged: WorldState;
-  stored: WorldState;
+  readonly merged: WorldState;
+  readonly stored: WorldState;
 }
 
 /** The confirmed import merged into stored progress, with what later live edits rebase against. */
 interface MergedImport {
-  clocks: ImportClocks;
-  farmChanged: boolean;
-  loaded: LoadedProgress;
+  readonly clocks: ImportClocks;
+  readonly farmChanged: boolean;
+  readonly loaded: AdoptedProgress;
   /** The playtime an edit made right after this import carries. */
-  playtime: number | undefined;
-  result: MergeResult;
+  readonly playtime: number | undefined;
+  readonly result: MergeResult;
 }
 
-const requireSnapshot = (json: string, message: string): LoadedProgress => {
+const requireSnapshot = (json: string, message: string): AdoptedProgress => {
   const snapshot = readImportSnapshot(json);
   if (!snapshot) {
     throw new Error(message);
@@ -122,8 +127,8 @@ const planManualImport = (
 
 const mergeManualImport = (
   request: ManualImport,
-  captured: LoadedProgress,
-  current: LoadedProgress | undefined,
+  captured: AdoptedProgress,
+  current: AdoptedProgress | undefined,
 ): MergedImport => {
   const { day, metadata, playtime } = request.options;
   const farms = importFarms(request, captured, current);
@@ -141,14 +146,14 @@ const mergeManualImport = (
   const { clocks, loaded } = mergeWithStored(request, captured, current);
   loaded.worldState = resolveImportDay(clocks.stored, clocks.merged, { day, farmChanged });
   // A manual import chooses its lane in the same durable write as its progress.
-  loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
+  loaded.local = withChosenLane(loaded.local);
   return { clocks, farmChanged, loaded, playtime: editPlaytime(captured.history), result };
 };
 
 const mergeWithStored = (
   { base, fallbackClockBase, options }: ManualImport,
-  captured: LoadedProgress,
-  current: LoadedProgress | undefined,
+  captured: AdoptedProgress,
+  current: AdoptedProgress | undefined,
 ): Pick<MergedImport, "clocks" | "loaded"> => {
   const { worldState } = captured;
   if (!current) {
@@ -169,13 +174,13 @@ const mergeWithStored = (
 };
 
 const rebaseLaterProgress = (
-  live: LoadedProgress,
+  live: AdoptedProgress,
   original: LoadedProgress,
   {
     history,
     playtime,
     progress,
-  }: { playtime: number | undefined } & Pick<LoadedProgress, "history" | "progress">,
+  }: Pick<LoadedProgress, "history" | "progress"> & Readonly<{ playtime: number | undefined }>,
 ): void => {
   rebaseProgressEdits(live.progress, original.progress, progress);
   const laterEdits = changedFacts(progressFacts(original.progress), progressFacts(progress));
@@ -193,8 +198,8 @@ const withLaterEdits = (
     edits,
     merged,
     request,
-  }: { edits: ManualImportEdits; merged: MergedImport; request: ManualImport },
-): LoadedProgress => {
+  }: Readonly<{ edits: ManualImportEdits; merged: MergedImport; request: ManualImport }>,
+): AdoptedProgress => {
   const live = requireSnapshot(json, "Invalid merged progress write");
   if (edits.progress) {
     const original = requireSnapshot(request.before, "Invalid captured progress write");
@@ -210,14 +215,14 @@ const withLaterEdits = (
   return live;
 };
 
-const readImportSnapshot = (json: null | string | undefined): LoadedProgress | undefined => {
+const readImportSnapshot = (json: null | string | undefined): AdoptedProgress | undefined => {
   const read = typeof json === "string" ? readProgressBlob(json, "repair") : undefined;
   return read?.kind === "ok" ? read.loaded : undefined;
 };
 
 interface ImportedDay {
-  day: SaveDay | undefined;
-  farmChanged: boolean;
+  readonly day: SaveDay | undefined;
+  readonly farmChanged: boolean;
 }
 
 /** Apply the save & normalize once, after all clock edits have been combined. */

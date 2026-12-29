@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import {
   createAnimalActions,
   createCollectionActions,
@@ -17,23 +19,23 @@ import type { EditTracker } from "./progress-hand-edits/tracker.js";
 import { createEditTracker } from "./progress-hand-edits/tracker.js";
 
 interface HandEditGate extends Omit<HandEdits, "actions" | "clearStarterItems"> {
-  handEdit: HandEdit;
+  readonly handEdit: HandEdit;
 }
 
 /** Whether nothing has been tracked or imported, & no sync lane chosen. */
-const isUntouched = (shell: HandEditShell): boolean =>
+const isUntouched = (shell: Stateful<HandEditShell>): boolean =>
   !shell.local.syncLane &&
   !shell.state.lastImport &&
   shell.facts.size === 0 &&
   Object.keys(shell.history.provenance).length === 0;
 
 /** Whether an edit must wait for the player to choose how to track. */
-const awaitsLane = ({ local, persistence }: HandEditShell): boolean =>
+const awaitsLane = ({ local, persistence }: Stateful<HandEditShell>): boolean =>
   persistence.ready && !local.syncLane && local.trackingLane === undefined;
 
 /** Holds the first edit until a tracking lane is chosen. Nested edits share one provenance diff. */
 const createHandEditGate = (
-  shell: HandEditShell,
+  shell: Stateful<HandEditShell>,
   tracker: EditTracker,
   starterItems: StarterItems,
 ): HandEditGate => {
@@ -80,7 +82,7 @@ const createHandEditGate = (
   };
 };
 
-export const createHandEdits = (shell: HandEditShell): HandEdits => {
+export const createHandEdits = (shell: Stateful<HandEditShell>): HandEdits => {
   const tracker = createEditTracker(shell);
   const starterItems = createStarterItems(shell, tracker);
   const gate = createHandEditGate(shell, tracker, starterItems);

@@ -1,4 +1,5 @@
 import { progressSyncing } from "#lib/progress/index.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 
 import type { ShareResult } from "../follow.js";
 import { isFollowKey } from "../follow/codes.js";
@@ -25,17 +26,21 @@ const REFUSALS = {
 /** Prunes, seals, & sends each save to the shared code's mailbox, & retries until it lands. */
 class SaveUploads {
   #codeKey: string | undefined;
-  #pending: PendingUpload | undefined;
+  #pending: Mutable<PendingUpload> | undefined;
   /** A look at the mailbox couldn't finish, so the retry looks again. */
   #recheck = false;
   readonly #checkSave: () => Promise<void>;
   readonly #relay: CourierRelay;
   readonly #retry: UploadRetry;
-  readonly #session: CourierSession;
+  readonly #session: Stateful<CourierSession>;
   readonly #sealer = new UploadSealer();
 
   /** `checkSave` reads the save file again, & looks in the mailbox. */
-  constructor(session: CourierSession, options: CourierOptions, checkSave: () => Promise<void>) {
+  constructor(
+    session: Stateful<CourierSession>,
+    options: CourierOptions,
+    checkSave: () => Promise<void>,
+  ) {
     this.#session = session;
     this.#relay = new CourierRelay(session, options);
     this.#checkSave = checkSave;
@@ -202,7 +207,7 @@ class SaveUploads {
     await this.#send(this.#pending);
   }
 
-  async #send(upload: PendingUpload): Promise<void> {
+  async #send(upload: Mutable<PendingUpload>): Promise<void> {
     const isCurrent = this.#session.checkpoint();
     const owns = (): boolean => this.#session.leading && isCurrent() && this.#pending === upload;
     if (!owns()) {
@@ -217,7 +222,7 @@ class SaveUploads {
   }
 
   async #sendSealed(
-    upload: PendingUpload,
+    upload: Mutable<PendingUpload>,
     sealed: SealedUpload,
     owns: () => boolean,
   ): Promise<void> {
@@ -239,7 +244,11 @@ class SaveUploads {
     await this.#settle(upload, sealed, result);
   }
 
-  async #settle(upload: PendingUpload, sealed: SealedUpload, result: UploadResult): Promise<void> {
+  async #settle(
+    upload: Mutable<PendingUpload>,
+    sealed: SealedUpload,
+    result: UploadResult,
+  ): Promise<void> {
     switch (result.kind) {
       case "stored": {
         this.#noteStored(upload, sealed);
@@ -286,7 +295,7 @@ class SaveUploads {
     this.#session.log(outcome);
   }
 
-  async #recoverCounter(upload: PendingUpload, sealed: SealedUpload): Promise<void> {
+  async #recoverCounter(upload: Mutable<PendingUpload>, sealed: SealedUpload): Promise<void> {
     if (upload.conflicted) {
       this.#retry.waitOut({ kind: "unreachable" });
       return;
@@ -297,7 +306,7 @@ class SaveUploads {
     await this.#send(upload);
   }
 
-  async #renewAndResend(upload: PendingUpload): Promise<void> {
+  async #renewAndResend(upload: Mutable<PendingUpload>): Promise<void> {
     // Only a store that can be written can hold a new code, so trying would just burn mailboxes.
     if (progressSyncing.syncLane?.kind !== "computer" || progressSyncing.syncBlocked) {
       this.#retry.waitOut({ kind: "unreachable" });
@@ -310,7 +319,7 @@ class SaveUploads {
     }
   }
 
-  async #resendUnder(renewed: ShareResult, upload: PendingUpload): Promise<void> {
+  async #resendUnder(renewed: ShareResult, upload: Mutable<PendingUpload>): Promise<void> {
     if (renewed.kind === "refused") {
       this.#giveUp("refused");
       return;

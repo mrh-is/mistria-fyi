@@ -8,7 +8,7 @@ import type { Primitive } from "./deep-readonly.js";
  */
 type Writable<Value> = [JsonValue] extends [Value] ? Value : WritableMember<Value>;
 
-type WritableMember<Value> = Value extends Primitive
+type WritableMember<Value> = Value extends ((...args: never) => unknown) | Primitive
   ? Value
   : Value extends ReadonlySet<infer Item>
     ? Set<Item>
@@ -30,10 +30,17 @@ type WritableMember<Value> = Value extends Primitive
  */
 type Mutable<Value> = object & Writable<Value>;
 
+/**
+ * Marks a stateful object, such as a store or a session, that its holder uses to change things: its
+ * fields can be reassigned, & its methods can change its state. What its fields hold keeps its own
+ * type, so this is the narrower choice when `Mutable` would reach too deep.
+ */
+type Stateful<Value> = { -readonly [Key in keyof Value]: Value[Key] } & object;
+
 /** A deep copy of plain data that the caller may change. A class instance loses its prototype. */
 const mutableCopy = <Value>(value: Value): Mutable<Value> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a structured clone is a new, mutable object; its type keeps the readonly modifiers
   structuredClone(value) as Mutable<Value>;
 
 export { mutableCopy };
-export type { Mutable };
+export type { Mutable, Stateful };

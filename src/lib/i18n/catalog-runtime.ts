@@ -4,9 +4,9 @@ import type { CatalogModule, Runtime } from "wuchale/runtime";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 interface CatalogRuntime {
-  has: (locale: LocaleCode) => boolean;
-  load: (locale: LocaleCode) => Promise<void>;
-  read: (locale: LocaleCode) => Runtime;
+  readonly has: (locale: LocaleCode) => boolean;
+  readonly load: (locale: LocaleCode) => Promise<void>;
+  readonly read: (locale: LocaleCode) => Runtime;
 }
 
 export const createCatalogRuntime = (

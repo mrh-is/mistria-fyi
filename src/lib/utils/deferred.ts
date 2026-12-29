@@ -1,7 +1,7 @@
 export interface Deferred<Value> {
-  promise: Promise<Value>;
-  reject: (reason: Error) => void;
-  resolve: (value: PromiseLike<Value> | Value) => void;
+  readonly promise: Promise<Value>;
+  readonly reject: (reason: Error) => void;
+  readonly resolve: (value: PromiseLike<Value> | Value) => void;
 }
 
 /**

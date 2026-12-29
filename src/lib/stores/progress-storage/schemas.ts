@@ -34,6 +34,7 @@ import { MAX_SKILL_LEVEL, getMaxMineFloor } from "#lib/engine/progress.js";
 import { PROVENANCE_SOURCES } from "#lib/engine/provenance.js";
 import { DeviceLocalSchema } from "#lib/sync/lane-state.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 /** The latest time a `Date` can hold. */
 const MAX_DATE_MS = 8_640_000_000_000_000;
@@ -132,7 +133,7 @@ const ReachedSeasonSchema = picklist(PROGRESS_FIELD_SPECS.reachedSeason.choices)
 
 const RelationshipSchema = picklist(PROGRESS_FIELD_SPECS.villagerRelationships.choices);
 
-type StoredProgressEntries = ObjectEntries & Record<ProgressField, ObjectEntries[string]>;
+type StoredProgressEntries = ObjectEntries & Readonly<Record<ProgressField, ObjectEntries[string]>>;
 
 const PlaytimeSchema = pipe(FiniteNumberSchema, minValue(0));
 
@@ -222,7 +223,7 @@ const RepairBlobSchema = object({
  */
 type SerializedState = InferInput<typeof StrictBlobSchema>;
 
-type ValidatedBlob = InferOutput<typeof RepairBlobSchema>;
+type ValidatedBlob = DeepReadonly<InferOutput<typeof RepairBlobSchema>>;
 
 /** How strictly an ingress path treats a malformed value; see `../progress-storage.ts`. */
 type IngressPolicy = "repair" | "strict";

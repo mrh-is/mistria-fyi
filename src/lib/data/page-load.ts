@@ -9,8 +9,8 @@ import type { LocaleCode } from "#lib/types/locale.js";
 
 /** The slice of a SvelteKit page `load` event that {@link localizedPageLoad} reads. */
 interface LocalizedPageLoadEvent {
-  parent: () => Promise<{ locale: LocaleCode }>;
-  url: URL;
+  readonly parent: () => Promise<{ locale: LocaleCode }>;
+  readonly url: URL;
 }
 
 /**

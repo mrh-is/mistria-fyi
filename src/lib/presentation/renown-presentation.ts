@@ -15,20 +15,20 @@ const getRankState = (level: number, rank: TownRank): RankState => {
 };
 
 interface RenownPresentation {
-  currentRank: TownRank;
-  currentRankIndex: number;
-  isMaxed: boolean;
+  readonly currentRank: TownRank;
+  readonly currentRankIndex: number;
+  readonly isMaxed: boolean;
   /** Levels the player has completed inside the current rank. */
-  levelsIntoRank: number;
-  maxLevel: number;
-  overallPercent: number;
-  rankColor: string;
+  readonly levelsIntoRank: number;
+  readonly maxLevel: number;
+  readonly overallPercent: number;
+  readonly rankColor: string;
   /** How many levels the current rank spans. */
-  rankLevelSpan: number;
-  rankPercent: number;
+  readonly rankLevelSpan: number;
+  readonly rankPercent: number;
 }
 
-const getRenownPresentation = (level: number, ranks: TownRank[]): RenownPresentation => {
+const getRenownPresentation = (level: number, ranks: readonly TownRank[]): RenownPresentation => {
   const maxLevel = ranks.at(-1)?.levels.end ?? 0;
   const currentRankIndex = Math.max(
     ranks.findLastIndex((rank) => getRankState(level, rank) === "current"),

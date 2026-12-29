@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import type { ShareResult } from "../follow.js";
 import type { MailboxId } from "../follow/keys.js";
 import type { ReadResult, RelayClient, UploadResult } from "../follow/relay-client.js";
@@ -12,11 +14,11 @@ import { TASK_TIMEOUT_MS, within } from "./within.js";
 class CourierRelay {
   readonly #client: () => RelayClient;
   readonly #renewCode: () => Promise<ShareResult>;
-  readonly #session: CourierSession;
+  readonly #session: Stateful<CourierSession>;
   readonly #timeoutMs: number;
 
   constructor(
-    session: CourierSession,
+    session: Stateful<CourierSession>,
     {
       relay = relayClient,
       renewCode = makeNewCode,

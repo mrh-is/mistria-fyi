@@ -33,8 +33,8 @@ type SpriteKind = (typeof SPRITE_KINDS)[number];
 
 /** One sprite: the entity kind's directory & the entity's own ID. */
 interface SpriteRef {
-  id: string;
-  kind: SpriteKind;
+  readonly id: string;
+  readonly kind: SpriteKind;
 }
 
 const spriteUrl = ({ id, kind }: SpriteRef): string =>

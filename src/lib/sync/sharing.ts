@@ -95,8 +95,8 @@ const shareFailureCopy = (failure: RelayFailure | RelayRefusal): ShareFailureCop
 
 /** What following a code did. Anything but `applied` changed nothing on this device. */
 type FollowOutcome =
-  | { kind: "applied"; save: ReadSave }
-  | { kind: "unreadable" }
+  | { readonly kind: "applied"; readonly save: ReadSave }
+  | { readonly kind: "unreadable" }
   | Exclude<OpenResult, { kind: "save" }>;
 
 type OpenedSave = Extract<OpenResult, { kind: "save" }>;

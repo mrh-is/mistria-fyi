@@ -21,45 +21,45 @@ import type { ChildChoice, ProgressState, QuestState } from "#lib/types/user-pro
 import type { ProgressShell } from "../progress-shell.svelte.js";
 
 interface StarterItemsNotice {
-  count: number;
-  dismiss: () => void;
-  undo: () => void;
+  readonly count: number;
+  readonly dismiss: () => void;
+  readonly undo: () => void;
 }
 
 interface HandEdits {
-  actions: {
-    completeQuestWithRecipes: (id: QuestId) => QuestCompletion | undefined;
-    markDefaultUnlocksComplete: () => void;
-    recordInferred: (mutations: () => void) => void;
-    setBreakUpsDisabled: (value: boolean) => void;
-    setChildChoice: (choice: ChildChoice) => void;
-    setHasUpperFloor: (value: boolean) => void;
-    setHeartLevel: (id: VillagerId, level: number) => void;
-    setMineFloor: (floor: number) => void;
-    setQuestState: (id: QuestId, state: QuestState) => void;
-    setReachedSeason: (season: Season) => void;
-    setRenown: (level: number) => void;
-    setSkillLevel: (id: SkillId, level: number) => void;
-    setVillagerRelationship: (id: VillagerId, relationship: VillagerRelationship) => void;
+  readonly actions: {
+    readonly completeQuestWithRecipes: (id: QuestId) => QuestCompletion | undefined;
+    readonly markDefaultUnlocksComplete: () => void;
+    readonly recordInferred: (mutations: () => void) => void;
+    readonly setBreakUpsDisabled: (value: boolean) => void;
+    readonly setChildChoice: (choice: ChildChoice) => void;
+    readonly setHasUpperFloor: (value: boolean) => void;
+    readonly setHeartLevel: (id: VillagerId, level: number) => void;
+    readonly setMineFloor: (floor: number) => void;
+    readonly setQuestState: (id: QuestId, state: QuestState) => void;
+    readonly setReachedSeason: (season: Season) => void;
+    readonly setRenown: (level: number) => void;
+    readonly setSkillLevel: (id: SkillId, level: number) => void;
+    readonly setVillagerRelationship: (id: VillagerId, relationship: VillagerRelationship) => void;
     readonly starterItems: Readonly<StarterItemsNotice> | undefined;
-    toggleAlmanacItem: (id: ItemId) => void;
-    toggleAlmanacRecipe: (id: RecipeId) => void;
-    toggleAnimalCosmetic: (animalId: AnimalId, cosmeticId: CosmeticId) => void;
-    toggleAnimalVariant: (animalId: AnimalId, variantId: AnimalVariantId) => void;
-    toggleCosmetic: (id: CosmeticId) => void;
-    toggleMountAppearance: (id: MountAppearanceId) => void;
-    toggleMuseumItem: (id: ItemId) => void;
-    togglePerk: (id: PerkId) => void;
-    togglePetCosmetic: (id: PetCosmeticSetId) => void;
-    togglePetSkin: (id: PetSkinId) => void;
-    toggleSpell: (id: SpellId) => void;
-    undoQuestWithRecipes: (id: QuestId, completion: QuestCompletion) => void;
+    readonly toggleAlmanacItem: (id: ItemId) => void;
+    readonly toggleAlmanacRecipe: (id: RecipeId) => void;
+    readonly toggleAnimalCosmetic: (animalId: AnimalId, cosmeticId: CosmeticId) => void;
+    readonly toggleAnimalVariant: (animalId: AnimalId, variantId: AnimalVariantId) => void;
+    readonly toggleCosmetic: (id: CosmeticId) => void;
+    readonly toggleMountAppearance: (id: MountAppearanceId) => void;
+    readonly toggleMuseumItem: (id: ItemId) => void;
+    readonly togglePerk: (id: PerkId) => void;
+    readonly togglePetCosmetic: (id: PetCosmeticSetId) => void;
+    readonly togglePetSkin: (id: PetSkinId) => void;
+    readonly toggleSpell: (id: SpellId) => void;
+    readonly undoQuestWithRecipes: (id: QuestId, completion: QuestCompletion) => void;
   };
   readonly canStartTrackingByHand: boolean;
-  chooseSync: () => void;
-  clearStarterItems: () => void;
+  readonly chooseSync: () => void;
+  readonly clearStarterItems: () => void;
   readonly laneChoiceNeeded: boolean;
-  takePendingHandEdit: () => (() => void) | undefined;
+  readonly takePendingHandEdit: () => (() => void) | undefined;
 }
 
 type HandEditShell = Pick<ProgressShell, "facts" | "history" | "local" | "persistence" | "state">;
@@ -71,8 +71,8 @@ type ManualEdit = (key: string, edit: (progress: ProgressState) => ProgressState
 
 interface HandEditOptions {
   /** Whether the first edit also checks off what every farm starts with. */
-  addDefaults?: boolean;
-  primary?: string;
+  readonly addDefaults?: boolean;
+  readonly primary?: string;
 }
 
 type HandEdit = <Value>(run: () => Value, options?: HandEditOptions) => undefined | Value;

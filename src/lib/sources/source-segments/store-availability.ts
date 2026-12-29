@@ -9,13 +9,13 @@ import { formatAlternatives } from "./segments.js";
 /** A condition clause in both of the forms a store qualifier renders it in. */
 interface StoreClause {
   /** Form inside an "after one of" list: "reaching Mines floor 20". */
-  branch: string;
+  readonly branch: string;
   /** Standalone form, appended after the store name: "after reaching Mines floor 20". */
-  clause: string;
+  readonly clause: string;
 }
 
 /** One "after one of" option: its first clause in branch form, any further ones appended. */
-const branchLabel = (clauses: StoreClause[]): string =>
+const branchLabel = (clauses: readonly StoreClause[]): string =>
   clauses
     .map(({ branch, clause }, index) => (index === 0 ? branch : /* @wc-include */ `, ${clause}`))
     .join("");
@@ -23,7 +23,7 @@ const branchLabel = (clauses: StoreClause[]): string =>
 const same = (text: string): StoreClause => ({ branch: text, clause: text });
 
 /** Each condition type's conditions, for the describers that read their fields. */
-type ConditionByType = { [Type in AvailabilityCondition as Type["type"]]: Type };
+type ConditionByType = { readonly [Type in AvailabilityCondition as Type["type"]]: Type };
 
 type AvailabilityDescriber<Type extends keyof ConditionByType> = (
   condition: ConditionByType[Type],

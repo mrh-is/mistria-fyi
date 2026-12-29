@@ -2,14 +2,16 @@ import { isRecord } from "#lib/utils/record.js";
 
 const CLIENT_TIMEOUT_MS = 15_000;
 
-type Receipt = { dryRun: true } | { dryRun?: undefined; emailSaved?: boolean; issueUrl: string };
+type Receipt =
+  | { readonly dryRun: true }
+  | { readonly dryRun?: undefined; readonly emailSaved?: boolean; readonly issueUrl: string };
 
 /** What the server said about a report it refused, or why no answer came. */
 type ReportFailure =
-  | { message: string | undefined; reason: "refused" }
-  | { reason: "offline" | "timeout" };
+  | { readonly message: string | undefined; readonly reason: "refused" }
+  | { readonly reason: "offline" | "timeout" };
 
-type ReportResult = { failure: ReportFailure } | { receipt: Receipt };
+type ReportResult = { readonly failure: ReportFailure } | { readonly receipt: Receipt };
 
 const postReport = async (body: string, signal: AbortSignal): Promise<ReportResult> => {
   try {

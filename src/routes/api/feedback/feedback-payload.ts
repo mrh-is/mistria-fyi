@@ -24,13 +24,13 @@ const MAX_EXTRA_KEYS = 10;
 const MAX_SAVE_DATA_BYTES = 51_200;
 
 interface FeedbackPayload {
-  appVersion: string;
-  email?: string;
-  gameDataVersion: string;
-  message: string;
-  saveData?: Record<string, unknown>;
-  selectedElement?: ReportTarget;
-  syncLog?: SyncLog;
+  readonly appVersion: string;
+  readonly email?: string;
+  readonly gameDataVersion: string;
+  readonly message: string;
+  readonly saveData?: Readonly<Record<string, unknown>>;
+  readonly selectedElement?: ReportTarget;
+  readonly syncLog?: SyncLog;
 }
 
 const validateElementString = (value: unknown): string => {
@@ -88,7 +88,7 @@ const validateSyncLog = (value: unknown): SyncLog | undefined => {
   return parsed.output;
 };
 
-const assertSaveDataFits = (saveData: Record<string, unknown>): void => {
+const assertSaveDataFits = (saveData: Readonly<Record<string, unknown>>): void => {
   if (new TextEncoder().encode(JSON.stringify(saveData)).byteLength > MAX_SAVE_DATA_BYTES) {
     httpError(HTTP_BAD_REQUEST, "Save data too large");
   }
@@ -133,7 +133,7 @@ const SELECTED_ELEMENT_KEYS = new Set(["category", "displayName", "entityId", "e
 const isEntityId = (value: unknown): value is string | undefined =>
   value === undefined || (typeof value === "string" && value.length <= MAX_ENTITY_ID_LENGTH);
 
-const isExtraEntry = (entry: [string, unknown]): entry is [string, number | string] => {
+const isExtraEntry = (entry: readonly [string, unknown]): entry is [string, number | string] => {
   const [key, value] = entry;
   return (
     key.length <= MAX_ELEMENT_STRING_LENGTH &&

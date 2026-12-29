@@ -1,5 +1,6 @@
 import { FEEDBACK_PROGRESS_FIELDS } from "#lib/engine/progress-fields.js";
 import { PROVENANCE_SOURCES } from "#lib/engine/provenance.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 /** Leaves room for a 24 KiB sync log, the maximum message, & issue formatting. */
 const MAX_PROGRESS_ATTACHMENT_BYTES = 32_768;
@@ -54,7 +55,9 @@ const projectSummary = (value: unknown, field: string): Record<string, unknown> 
   return summary;
 };
 
-const summarizeProvenance = (provenance: Record<string, unknown>): Record<string, unknown> => {
+const summarizeProvenance = (
+  provenance: Readonly<Record<string, unknown>>,
+): Record<string, unknown> => {
   const byField: Record<string, Partial<Record<(typeof PROVENANCE_SOURCES)[number], number>>> = {};
   const countProvenance = (key: string, fact: unknown): void => {
     const [field] = key.split("/");
@@ -75,7 +78,7 @@ const summarizeProvenance = (provenance: Record<string, unknown>): Record<string
   return { byField, count: Object.keys(provenance).length, summarized: true };
 };
 
-const fitAttachment = (attachment: Record<string, unknown>): Record<string, unknown> => {
+const fitAttachment = (attachment: Mutable<Record<string, unknown>>): Record<string, unknown> => {
   if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) {
     return attachment;
   }
@@ -143,7 +146,7 @@ const publicValue = (field: string, value: unknown): unknown => {
  * Closed public projection, shared by the preview, submission, & API. A newer build's backup may
  * contain unclassified fields; none become public by default. See “Diagnostics” in sync.md.
  */
-const progressAttachment = (progress: Record<string, unknown>): Record<string, unknown> =>
+const progressAttachment = (progress: Readonly<Record<string, unknown>>): Record<string, unknown> =>
   fitAttachment(
     Object.fromEntries(
       [...PUBLIC_PROGRESS_KEYS]

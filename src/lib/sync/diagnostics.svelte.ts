@@ -11,6 +11,7 @@ import {
   MAX_UNKNOWN_IDS,
 } from "#lib/feedback/sync-log-schema.js";
 import type { SyncLog, SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 import { HEX_RADIX } from "#lib/utils/units.js";
 
@@ -28,13 +29,13 @@ const METADATA_RESERVE_BYTES = 1024;
 const MAX_EVENT_IDS = 100;
 
 interface SyncDiagnostics {
-  record: (
+  readonly record: (
     save: ReadSave,
     outcome: SyncApplyOutcome,
     privateValues: PrivateValues,
   ) => Promise<void>;
-  snapshot: (appBuild: string, lane: SyncLog["lane"]) => SyncLog;
-  status: (outcome: SyncLogEvent["outcome"]) => void;
+  readonly snapshot: (appBuild: string, lane: SyncLog["lane"]) => SyncLog;
+  readonly status: (outcome: SyncLogEvent["outcome"]) => void;
 }
 
 type Redaction = ReturnType<typeof createDiagnosticRedaction>;
@@ -43,18 +44,23 @@ const isFirstOccurrence = (id: string, index: number, all: readonly string[]): b
   all.indexOf(id) === index;
 
 interface EventLog {
-  add: (event: SyncLogEvent, order?: number) => void;
+  readonly add: (event: SyncLogEvent, order?: number) => void;
   /** The retained events, oldest first. */
-  readonly events: SyncLogEvent[];
+  readonly events: readonly SyncLogEvent[];
   /** Redacts the retained events again, after a new name or credential is known. */
-  recheck: () => void;
+  readonly recheck: () => void;
   /** Holds an event's place in the log until its details are ready. */
-  reserve: () => number;
+  readonly reserve: () => number;
+}
+
+interface LogEntry {
+  readonly event: SyncLogEvent;
+  readonly order: number;
 }
 
 const createEventLog = (redaction: Redaction): EventLog => {
   // Replaced rather than mutated, so an open preview shows each new event.
-  let entries = $state.raw<{ event: SyncLogEvent; order: number }[]>([]);
+  let entries = $state.raw<readonly LogEntry[]>([]);
   let nextOrder = 0;
 
   const redactEvent = (event: SyncLogEvent): SyncLogEvent => ({
@@ -65,7 +71,7 @@ const createEventLog = (redaction: Redaction): EventLog => {
     })),
   });
 
-  const retain = (next: typeof entries): void => {
+  const retain = (next: Mutable<LogEntry[]>): void => {
     // Measure UTF-8 bytes rather than string length.
     while (
       next.length > MAX_SYNC_EVENTS ||
@@ -140,7 +146,7 @@ const differencesOf = (outcome: SyncApplyOutcome): readonly SyncDifference[] => 
 
 /** How many differences each policy settled, per field. */
 const policiesOf = (outcome: SyncApplyOutcome): SyncLogEvent["policies"] => {
-  const policies: SyncLogEvent["policies"] = [];
+  const policies: Mutable<SyncLogEvent["policies"][number]>[] = [];
   for (const { field, policy } of differencesOf(outcome)) {
     const existing = policies.find((entry) => entry.field === field && entry.policy === policy);
     if (existing) {

@@ -9,11 +9,11 @@ const MAX_SPRITE_ENTRIES = 400;
 type SpriteCache = Pick<Cache, "delete" | "keys" | "match" | "put">;
 
 interface SpriteRequestDependencies {
-  cache: SpriteCache;
-  fetcher: (request: Request) => Promise<Response>;
-  maxEntries?: number;
+  readonly cache: SpriteCache;
+  readonly fetcher: (request: Request) => Promise<Response>;
+  readonly maxEntries?: number;
   /** Keeps the worker alive for cache writes that settle after the response is returned. */
-  waitUntil: (promise: Promise<unknown>) => void;
+  readonly waitUntil: (promise: Promise<unknown>) => void;
 }
 
 /**

@@ -17,22 +17,22 @@ import type { LoadedProgress, RetainedProgress } from "./progress-storage/loaded
 import { emptyProgressHistory, emptyRetainedProgress } from "./progress-storage/loaded-progress.js";
 
 interface ProgressShell {
-  emptyProgress: () => Omit<LoadedProgress, "local">;
+  readonly emptyProgress: () => Mutable<Omit<LoadedProgress, "local">>;
   readonly facts: ReadonlyMap<string, string>;
   readonly history: Mutable<ProgressHistory>;
   local: DeviceLocalState;
   readonly persistence: Readonly<PersistenceStatus>;
   readonly progressContext: ProgressContext;
   readonly progressionState: UserProgressionState;
-  replaceProgress: (loaded: Omit<LoadedProgress, "local">) => void;
+  readonly replaceProgress: (loaded: Mutable<Omit<LoadedProgress, "local">>) => void;
   readonly repository: ProgressRepository;
-  resetState: () => void;
-  snapshot: () => Omit<LoadedProgress, "local">;
-  readonly state: UserState;
+  readonly resetState: () => void;
+  readonly snapshot: () => Omit<LoadedProgress, "local">;
+  readonly state: Mutable<UserState>;
 }
 
 const createProgressShell = (): ProgressShell => {
-  let state = $state<UserState>(createDefaultState());
+  let state = $state<Mutable<UserState>>(createDefaultState());
   let retained = $state.raw<RetainedProgress>(emptyRetainedProgress());
   let local = $state.raw<DeviceLocalState>({});
   let history = $state<Mutable<ProgressHistory>>(emptyProgressHistory());
@@ -139,7 +139,7 @@ const createProgressShell = (): ProgressShell => {
       return progressionState;
     },
     // Replacing the progress object identifies a new base to the repository.
-    replaceProgress(loaded: Omit<LoadedProgress, "local">) {
+    replaceProgress(loaded: Mutable<Omit<LoadedProgress, "local">>) {
       state.lastImport = loaded.lastImport;
       state.progress = loaded.progress;
       state.worldState = loaded.worldState;

@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { readProgressBlob } from "../progress-storage.js";
 import { planSyncApply } from "../progress-writer.js";
 import type { BackupReplacementQuestion } from "../progress-writer.js";
@@ -11,9 +13,9 @@ type SyncPlan = ReturnType<typeof planSyncApply>;
 class SyncWrites {
   /** A replacement answer belongs to this exact backup & incoming farm, never just their names. */
   #backupReplacementQuestion: BackupReplacementQuestion | undefined;
-  readonly #store: StoredProgress;
+  readonly #store: Stateful<StoredProgress>;
 
-  constructor(store: StoredProgress) {
+  constructor(store: Stateful<StoredProgress>) {
     this.#store = store;
   }
 

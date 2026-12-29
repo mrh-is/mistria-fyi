@@ -19,8 +19,8 @@ const VISIBLE_TOASTS = 3;
 const undoToasts = new Map<string, number | string>();
 
 interface QuestToastCopy {
-  locale: LocaleCode;
-  newlyAdded: readonly RecipeId[];
+  readonly locale: LocaleCode;
+  readonly newlyAdded: readonly RecipeId[];
 }
 
 /** The toast copy for a quest toggle that landed on `state`, unlocking `newlyAdded` recipes. */
@@ -55,7 +55,7 @@ const formatQuestToast = (
 };
 
 interface QuestToast extends QuestToastCopy {
-  onUndo: () => void;
+  readonly onUndo: () => void;
 }
 
 /**

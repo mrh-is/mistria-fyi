@@ -16,7 +16,10 @@ import {
   emptyProgressHistory,
   emptyRetainedProgress,
 } from "#lib/stores/progress-storage/loaded-progress.js";
-import type { LoadedProgress } from "#lib/stores/progress-storage/loaded-progress.js";
+import type {
+  AdoptedProgress,
+  LoadedProgress,
+} from "#lib/stores/progress-storage/loaded-progress.js";
 import { MIGRATIONS, migrateDocument } from "#lib/stores/progress-storage/migrations.js";
 import type { StoredDocument } from "#lib/stores/progress-storage/migrations.js";
 import type { IngressPolicy } from "#lib/stores/progress-storage/schemas.js";
@@ -39,7 +42,7 @@ const fixture = (version: number): StoredDocument => {
   return FIXTURES[path];
 };
 
-const readOk = (json: string, policy: IngressPolicy): LoadedProgress => {
+const readOk = (json: string, policy: IngressPolicy): AdoptedProgress => {
   const result = readProgressBlob(json, policy);
   if (result.kind !== "ok") {
     throw new Error(`Expected a readable blob, got ${result.kind}`);
@@ -47,7 +50,7 @@ const readOk = (json: string, policy: IngressPolicy): LoadedProgress => {
   return result.loaded;
 };
 
-const readStored = (stored: unknown, policy: IngressPolicy): LoadedProgress =>
+const readStored = (stored: unknown, policy: IngressPolicy): AdoptedProgress =>
   readOk(JSON.stringify(stored), policy);
 
 const extracted = <Value>(value: Value): ExtractedField<Value> => ({
@@ -896,7 +899,7 @@ describe("validating hydrated backups", () => {
   });
 });
 
-const currentFixture = (version = CURRENT_SERIALIZATION_VERSION): LoadedProgress =>
+const currentFixture = (version = CURRENT_SERIALIZATION_VERSION): AdoptedProgress =>
   readStored(fixture(version), "repair");
 
 const RECEIPT = { counter: 3, hash: "h".repeat(43) };

@@ -1,6 +1,7 @@
 import type { SyncAnswer, SyncResult } from "#lib/engine/sync-apply/contract.js";
 import { progressImport, progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { syncDiagnostics } from "../diagnostics.svelte.js";
 import type { SyncApplyOutcome, SyncApplyRequest } from "../lane-state.js";
@@ -10,8 +11,8 @@ import type { ReceiverTabs } from "./tabs.js";
 
 /** A read save waiting to apply, which a newer one replaces. */
 interface Pending {
-  request: Pick<SyncApplyRequest, "gameDate" | "modified" | "receipt" | "wantsLane">;
-  save: ReadSave;
+  readonly request: Pick<SyncApplyRequest, "gameDate" | "modified" | "receipt" | "wantsLane">;
+  readonly save: ReadSave;
 }
 
 type FarmName = null | string | undefined;
@@ -54,9 +55,9 @@ class WaitingSave {
   #afterQuestion: ReceiverStatus | undefined;
   #answers: Record<string, SyncAnswer> = {};
   #pending: Pending | undefined;
-  readonly #tabs: ReceiverTabs;
+  readonly #tabs: Stateful<ReceiverTabs>;
 
-  constructor(tabs: ReceiverTabs) {
+  constructor(tabs: Stateful<ReceiverTabs>) {
     this.#tabs = tabs;
   }
 

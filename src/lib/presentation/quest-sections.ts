@@ -10,6 +10,7 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { displayQuestName } from "#lib/utils/en-grammar.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 /** The quests page's section order. */
@@ -28,39 +29,39 @@ const CRAVING_PLACEHOLDER_ID = "craving_synthetic" as QuestId;
 
 /** One quest from tracker data. Its state comes from the store at render time. */
 interface QuestEntryRow {
-  displayName: string;
-  id: QuestId;
-  kind: "quest";
-  sources: Source[];
-  subtitle?: string;
-  visibility?: VisibilityCondition;
+  readonly displayName: string;
+  readonly id: QuestId;
+  readonly kind: "quest";
+  readonly sources: readonly Source[];
+  readonly subtitle?: string;
+  readonly visibility?: VisibilityCondition;
 }
 
 /** The craving quest, standing in for the spouse's pregnancy quest. */
 interface CravingQuestRow {
-  completed: boolean;
-  displayName: string;
+  readonly completed: boolean;
+  readonly displayName: string;
   /** The row's key: the spouse's pregnancy quest, or `CRAVING_PLACEHOLDER_ID` before marriage. */
-  id: QuestId;
-  kind: "craving";
+  readonly id: QuestId;
+  readonly kind: "craving";
   /** The pregnancy quest the row toggles; absent before marriage, when the row is inert. */
-  questId?: QuestId;
-  subtitle?: string;
-  villagerId?: VillagerId;
+  readonly questId?: QuestId;
+  readonly subtitle?: string;
+  readonly villagerId?: VillagerId;
 }
 
 type QuestRow = CravingQuestRow | QuestEntryRow;
 
 interface QuestSection {
-  questType: QuestType;
-  rows: QuestRow[];
+  readonly questType: QuestType;
+  readonly rows: readonly QuestRow[];
 }
 
 /** Sort keys that the section comparator reads but that the rendered rows don't need. */
 interface SortableRow {
-  heartLevel?: number;
-  row: QuestRow;
-  villager?: VillagerId;
+  readonly heartLevel?: number;
+  readonly row: CravingQuestRow | Stateful<QuestEntryRow>;
+  readonly villager?: VillagerId;
 }
 
 /**
@@ -163,7 +164,7 @@ const cravingRow = (completed: ProgressState, locale: LocaleCode): SortableRow |
   };
 };
 
-const findDuplicateNames = (names: string[]): Set<string> => {
+const findDuplicateNames = (names: readonly string[]): Set<string> => {
   const counts = new Map<string, number>();
   for (const name of names) {
     counts.set(name, (counts.get(name) ?? 0) + 1);
@@ -198,9 +199,9 @@ const questRow = (questType: QuestType, id: QuestId, locale: LocaleCode): Sortab
 };
 
 interface QuestSubtitleContext {
-  duplicateNames: Set<string>;
-  locale: LocaleCode;
-  questType: QuestType;
+  readonly duplicateNames: ReadonlySet<string>;
+  readonly locale: LocaleCode;
+  readonly questType: QuestType;
 }
 
 /**

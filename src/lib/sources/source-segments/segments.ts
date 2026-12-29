@@ -12,43 +12,45 @@ import type { BaseSegmentLookups, NameLookup } from "#lib/utils/format.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 type SegmentLookups = {
-  animalNames: NameLookup<TrackerData["animals"]>;
-  dateNames: NameLookup<TrackerData["dates"]>;
-  entityVisibility?: VisibilityCondition;
-  itemVisibility: VisibilityLookup<TrackerData["items"]>;
+  readonly animalNames: NameLookup<TrackerData["animals"]>;
+  readonly dateNames: NameLookup<TrackerData["dates"]>;
+  readonly entityVisibility?: VisibilityCondition;
+  readonly itemVisibility: VisibilityLookup<TrackerData["items"]>;
   /** The locale every message & name in these lookups renders in. */
-  locale: LocaleCode;
-  locationNames: Partial<Record<string, string>>;
-  monsterNames: Partial<Record<string, string>>;
-  mountNames: NameLookup<TrackerData["mount"]["appearances"]>;
-  museumWingNames: Partial<Record<string, string>>;
-  questTypes: Partial<Record<QuestId, QuestType>>;
-  questVillagerIds: Partial<Record<QuestId, VillagerId>>;
-  recipeStations: Partial<Record<keyof TrackerData["recipes"], CraftingStationId>>;
+  readonly locale: LocaleCode;
+  readonly locationNames: Readonly<Partial<Record<string, string>>>;
+  readonly monsterNames: Readonly<Partial<Record<string, string>>>;
+  readonly mountNames: NameLookup<TrackerData["mount"]["appearances"]>;
+  readonly museumWingNames: Readonly<Partial<Record<string, string>>>;
+  readonly questTypes: Readonly<Partial<Record<QuestId, QuestType>>>;
+  readonly questVillagerIds: Readonly<Partial<Record<QuestId, VillagerId>>>;
+  readonly recipeStations: Readonly<
+    Partial<Record<keyof TrackerData["recipes"], CraftingStationId>>
+  >;
   /** The game's season names in the active locale (`ui` chunk). */
-  seasonNames: Record<Season, string>;
-  stationNames: Partial<Record<string, string>>;
-  storeVisibility: VisibilityLookup<TrackerData["stores"]>;
-  villagerNames: NameLookup<TrackerData["villagers"]>;
-  villagerVisibility: VisibilityLookup<TrackerData["villagers"]>;
-  waterNames: Partial<Record<string, string>>;
+  readonly seasonNames: Readonly<Record<Season, string>>;
+  readonly stationNames: Readonly<Partial<Record<string, string>>>;
+  readonly storeVisibility: VisibilityLookup<TrackerData["stores"]>;
+  readonly villagerNames: NameLookup<TrackerData["villagers"]>;
+  readonly villagerVisibility: VisibilityLookup<TrackerData["villagers"]>;
+  readonly waterNames: Readonly<Partial<Record<string, string>>>;
 } & BaseSegmentLookups &
   Pick<TrackerData, "categoryVisibility">;
 
 type SourceSegment =
   | {
-      condition: VisibilityCondition;
-      spoilered?: [SourceSegment, ...SourceSegment[]];
-      unspoilered: [SourceSegment, ...SourceSegment[]];
+      readonly condition: VisibilityCondition;
+      readonly spoilered?: readonly [SourceSegment, ...SourceSegment[]];
+      readonly unspoilered: readonly [SourceSegment, ...SourceSegment[]];
     }
-  | { spoilered: true }
+  | { readonly spoilered: true }
   | string;
 
-type Segments = [SourceSegment, ...SourceSegment[]];
+type Segments = readonly [SourceSegment, ...SourceSegment[]];
 
-type Slot = SourceSegment | SourceSegment[];
+type Slot = readonly SourceSegment[] | SourceSegment;
 
-type VisibilityLookup<Names> = Partial<Record<keyof Names, VisibilityCondition>>;
+type VisibilityLookup<Names> = Readonly<Partial<Record<keyof Names, VisibilityCondition>>>;
 
 const SPOILERED: SourceSegment = { spoilered: true };
 
@@ -85,14 +87,16 @@ const fillMessage = (render: (slot: (value: Slot) => string) => string): Segment
 };
 
 /** Joins alternatives the way the locale writes "A, B, or C". */
-const formatAlternatives = (items: string[], locale: LocaleCode): string =>
+const formatAlternatives = (items: readonly string[], locale: LocaleCode): string =>
   new Intl.ListFormat(locale, { type: "disjunction" }).format(items);
 
 /** Joins required conditions the way the locale writes "A, B, and C". */
-const formatConjunction = (items: string[], locale: LocaleCode): string =>
+const formatConjunction = (items: readonly string[], locale: LocaleCode): string =>
   new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
 
-const joinSegments = (...parts: (SourceSegment | SourceSegment[])[]): Segments => {
+const joinSegments = (
+  ...parts: readonly (readonly SourceSegment[] | SourceSegment)[]
+): Segments => {
   const merged: SourceSegment[] = [];
   for (const segment of parts.flat()) {
     const last = merged.at(-1);

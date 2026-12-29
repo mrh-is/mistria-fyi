@@ -12,11 +12,11 @@ const defaultLocks = (): LockManager | undefined => {
 
 interface LeadEvents {
   /** Another window has the lead, so this one waits its turn. */
-  onbusy: () => void;
+  readonly onbusy: () => void;
   /** This window leads from now on. */
-  onlead: () => void;
+  readonly onlead: () => void;
   /** Another window stole the lead, or the lock failed. */
-  onlost: () => void;
+  readonly onlost: () => void;
 }
 
 /** Decides which window is the courier, through a Web Lock that a newer save file can steal. */

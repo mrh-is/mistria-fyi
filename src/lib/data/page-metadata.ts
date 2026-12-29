@@ -7,35 +7,35 @@ type PageAccent = "var(--color-home-accent)" | `var(--color-category-${CategoryK
 
 interface PageMetadata {
   /** Colors the page chrome. Category pages use their own token; everything else is the home accent. */
-  accent: PageAccent;
-  description: string;
+  readonly accent: PageAccent;
+  readonly description: string;
   /** Absent means indexable; the sitemap lists every page without a directive. */
-  robots?: RobotsDirective;
-  title: string;
+  readonly robots?: RobotsDirective;
+  readonly title: string;
   /** `"hidden"` removes the bottom toolbar entirely (legal & dev pages). */
-  toolbar: "hidden" | ToolbarConfig;
+  readonly toolbar: "hidden" | ToolbarConfig;
 }
 
 /** What a `+page.ts` load supplies; `pageMetadata` fills in the rest. */
 interface PageMetadataInput {
   /** Defaults to the home accent. */
-  accent?: PageAccent;
-  description: string;
-  robots?: RobotsDirective;
-  title: string;
+  readonly accent?: PageAccent;
+  readonly description: string;
+  readonly robots?: RobotsDirective;
+  readonly title: string;
   /** Defaults to a visible toolbar with every optional control off. */
-  toolbar?: "hidden" | Partial<ToolbarConfig>;
+  readonly toolbar?: "hidden" | Partial<ToolbarConfig>;
 }
 
 type RobotsDirective = "noindex, follow" | "noindex, nofollow";
 
 interface ToolbarConfig {
   /** Shows the clock, which sets the season & weather the page's shelves read. */
-  clock: boolean;
+  readonly clock: boolean;
   /** Shows the filter button, on pages with source type filters. */
-  filter: boolean;
+  readonly filter: boolean;
   /** Shows the toolbar's in-page name filter (`toolbarState.searchQuery`). */
-  search: boolean;
+  readonly search: boolean;
 }
 
 const DEFAULT_TOOLBAR: ToolbarConfig = { clock: false, filter: false, search: false };

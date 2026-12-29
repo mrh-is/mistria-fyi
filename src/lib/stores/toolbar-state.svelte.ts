@@ -8,9 +8,9 @@ import type { Mutable } from "#lib/utils/mutable.js";
 /** What one part of a page holds, given the current search & filters. */
 interface PageSearchCount {
   /** What the filters take from each shelf, among the rows that match any search. */
-  filtered: FilteredCounts;
+  readonly filtered: FilteredCounts;
   /** The matching rows on screen now. */
-  visible: number;
+  readonly visible: number;
 }
 
 /** The filter-panel sections that collapse into disclosures on phones. */

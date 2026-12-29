@@ -10,13 +10,13 @@ import type { OfflineLocalesCache } from "./locales.js";
 const SKIP_WAITING_MESSAGE = "mfg:skip-waiting";
 
 interface CacheVersions {
-  current: string;
-  older: readonly string[];
+  readonly current: string;
+  readonly older: readonly string[];
 }
 
 interface LocaleHome {
-  base: string;
-  lastLocale: LocaleCode | undefined;
+  readonly base: string;
+  readonly lastLocale: LocaleCode | undefined;
 }
 
 /**
@@ -27,7 +27,7 @@ interface LocaleHome {
  * older cache stays, chunks and all, until `current` has the page (#18).
  */
 const obsoleteCaches = async (
-  storage: { open: (name: string) => Promise<Pick<Cache, "match">> },
+  storage: Readonly<{ open: (name: string) => Promise<Pick<Cache, "match">> }>,
   { current, older }: CacheVersions,
   { lastLocale, base }: LocaleHome,
 ): Promise<string[]> => {
@@ -55,7 +55,7 @@ const obsoleteCaches = async (
  */
 const mayDeleteRetainedCaches = (
   state: ServiceWorkerState | undefined,
-  registration: { installing: unknown; waiting: unknown },
+  registration: Readonly<{ installing: unknown; waiting: unknown }>,
 ): boolean =>
   state === "activated" && registration.installing === null && registration.waiting === null;
 

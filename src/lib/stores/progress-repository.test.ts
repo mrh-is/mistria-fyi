@@ -5,6 +5,7 @@ import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { createProgressRepository } from "./progress-repository.js";
 import type { ProgressRepositoryEnvironment } from "./progress-repository/contract.js";
@@ -24,7 +25,7 @@ import {
   QUARANTINE_STORAGE_KEY,
 } from "./storage-keys.js";
 
-const fresh = (): Omit<LoadedProgress, "local"> => ({
+const fresh = (): Mutable<Omit<LoadedProgress, "local">> => ({
   history: emptyProgressHistory(),
   lastImport: null,
   progress: createDefaultProgress(Set, []),
@@ -88,7 +89,7 @@ const openRepository = (storage = memoryStorage(), locked = true) => {
   const gate = heldLocks();
   const events = new EventTarget();
   const writes: { held: boolean; key: string; value: string }[] = [];
-  const environment: ProgressRepositoryEnvironment = {
+  const environment: Mutable<ProgressRepositoryEnvironment> = {
     events,
     locks: () => (locked ? gate.locks : undefined),
     ownsStorage: (area) => area === storage,

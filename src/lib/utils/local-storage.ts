@@ -1,6 +1,8 @@
 const isBrowser = "window" in globalThis;
 
-type StorageReadResult = { ok: false } | { ok: true; value: null | string };
+type StorageReadResult =
+  | { readonly ok: false }
+  | { readonly ok: true; readonly value: null | string };
 
 /** Attempt to read localStorage while distinguishing a missing key from blocked storage access. */
 const tryGetItem = (key: string): StorageReadResult => {

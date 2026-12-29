@@ -7,10 +7,10 @@ import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 interface CategoryInfo {
-  color: string;
-  description: string;
-  href: Path;
-  name: string;
+  readonly color: string;
+  readonly description: string;
+  readonly href: Path;
+  readonly name: string;
 }
 
 /**

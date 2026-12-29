@@ -14,8 +14,8 @@ const prerender = true;
  * `_robots` export instead (SvelteKit reserves unprefixed `+page.ts` exports).
  */
 interface PageModule {
-  _robots?: RobotsDirective;
-  load: Load;
+  readonly _robots?: RobotsDirective;
+  readonly load: Load;
 }
 
 const pageComponents = import.meta.glob("/src/routes/**/+page.svelte");

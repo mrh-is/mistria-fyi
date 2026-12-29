@@ -1,6 +1,6 @@
 interface CacheExchange {
-  request: Request;
-  response: Response;
+  readonly request: Request;
+  readonly response: Response;
 }
 
 /** Runs a cache write that never affects the response, even when it fails (a full quota). */

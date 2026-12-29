@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { PREFERENCES_STORAGE_KEY } from "../storage-keys.js";
 import type { LiveProgress, ProgressRepositoryEnvironment } from "./contract.js";
 import type { PersistenceState } from "./persistence-state.js";
@@ -7,13 +9,13 @@ import { deserializePreferences, serializePreferences } from "./preferences.js";
 class StoredPreferences {
   readonly #environment: ProgressRepositoryEnvironment;
   #lastKnownValue: null | string = null;
-  readonly #live: LiveProgress;
-  readonly #persistence: PersistenceState;
+  readonly #live: Stateful<LiveProgress>;
+  readonly #persistence: Stateful<PersistenceState>;
 
   constructor(
-    live: LiveProgress,
+    live: Stateful<LiveProgress>,
     environment: ProgressRepositoryEnvironment,
-    persistence: PersistenceState,
+    persistence: Stateful<PersistenceState>,
   ) {
     this.#live = live;
     this.#environment = environment;

@@ -9,7 +9,7 @@ import { normalizeBlob } from "./normalize.js";
 import { RepairBlobSchema } from "./schemas.js";
 
 /** A parsed blob on its way up the migration chain. */
-type StoredDocument = Record<string, unknown>;
+type StoredDocument = Readonly<Record<string, unknown>>;
 
 type Migration = (document: StoredDocument) => StoredDocument;
 
@@ -121,8 +121,8 @@ const storesAnyFact = (document: StoredDocument): boolean => {
 };
 
 interface MigrationChain {
-  migrations?: Readonly<Partial<Record<number, Migration>>>;
-  to?: number;
+  readonly migrations?: Readonly<Partial<Record<number, Migration>>>;
+  readonly to?: number;
 }
 
 /**

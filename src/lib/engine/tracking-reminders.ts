@@ -1,5 +1,4 @@
 import type { TrackingLane, TrackingReminders } from "#lib/sync/lane-state.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { MS_PER_DAY } from "#lib/utils/units.js";
 
 /**
@@ -28,7 +27,7 @@ interface InstallNudgeContext {
   readonly iosBrowser: boolean;
   readonly lane: TrackingLane | undefined;
   readonly now: number;
-  readonly reminders: DeepReadonly<TrackingReminders> | undefined;
+  readonly reminders: TrackingReminders | undefined;
 }
 
 /**
@@ -69,7 +68,7 @@ interface BackupSuggestionContext {
   /** How many facts progress holds now. */
   readonly factCount: number;
   readonly lane: TrackingLane | undefined;
-  readonly reminders: DeepReadonly<TrackingReminders> | undefined;
+  readonly reminders: TrackingReminders | undefined;
 }
 
 /**

@@ -67,8 +67,8 @@ const formatPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments => {
 };
 
 interface DateLabelLocale {
-  locale: LocaleCode;
-  seasonNames: SegmentLookups["seasonNames"];
+  readonly locale: LocaleCode;
+  readonly seasonNames: SegmentLookups["seasonNames"];
 }
 
 const formatDateLabel = (
@@ -98,7 +98,7 @@ const buildCutsceneLabel = (cutsceneId: CutsceneSourceId, lookups: SegmentLookup
 };
 
 const buildLocationList = (
-  locationIds: LocationId[] | undefined,
+  locationIds: readonly LocationId[] | undefined,
   lookups: SegmentLookups,
 ): string =>
   formatAlternatives(
@@ -115,7 +115,10 @@ const buildStoreName = (storeId: StoreId, lookups: SegmentLookups): Segments => 
   return [{ condition: vis, unspoilered: [name] }];
 };
 
-const buildWaterList = (waterTypes: undefined | WaterType[], lookups: SegmentLookups): string =>
+const buildWaterList = (
+  waterTypes: readonly WaterType[] | undefined,
+  lookups: SegmentLookups,
+): string =>
   formatAlternatives(
     (waterTypes ?? []).map((waterType) =>
       requireEntry(lookups.waterNames, waterType, "waterNames"),

@@ -12,8 +12,8 @@ import { LOCALE_CODES } from "../types/locale.js";
 
 /** A prerendered page: its URL path & the HTML SvelteKit wrote for it. */
 interface PrerenderedPage {
-  html: string;
-  path: string;
+  readonly html: string;
+  readonly path: string;
 }
 
 /** Cloudflare's documented `_headers` caps: rules per file & characters per line. */

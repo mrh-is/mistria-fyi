@@ -30,15 +30,15 @@ const TOKEN_SCOPE = {
 
 interface GitHubAppCredentials {
   /** The App ID (or client ID), used as the JWT issuer. */
-  appId: string;
-  installationId: string;
+  readonly appId: string;
+  readonly installationId: string;
   /** A PKCS#8 PEM (`BEGIN PRIVATE KEY`). GitHub downloads PKCS#1, which must be converted first. */
-  privateKeyPem: string;
+  readonly privateKeyPem: string;
 }
 
 interface GitHubAppFailureDiagnostics {
-  requestId: null | string;
-  status: number;
+  readonly requestId: null | string;
+  readonly status: number;
 }
 
 /** A GitHub App authentication failure whose message & diagnostics are safe to log. */
@@ -53,9 +53,9 @@ class GitHubAppAuthError extends Error {
 }
 
 interface CachedToken {
-  key: string;
-  refreshAt: number;
-  token: string;
+  readonly key: string;
+  readonly refreshAt: number;
+  readonly token: string;
 }
 
 interface InstallationTokenProvider {
@@ -63,16 +63,16 @@ interface InstallationTokenProvider {
    * Drops the cached token after GitHub rejects `rejectedToken`, unless another request has already
    * cached a newer one. With no argument, drops whatever is cached.
    */
-  clear: (rejectedToken?: string) => void;
-  getToken: (credentials: GitHubAppCredentials) => Promise<string>;
+  readonly clear: (rejectedToken?: string) => void;
+  readonly getToken: (credentials: GitHubAppCredentials) => Promise<string>;
 }
 
 interface InstallationTokenProviderOptions {
   /** Defaults to the global `fetch`, looked up per call. */
-  fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  readonly fetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Milliseconds since the epoch. Defaults to `Date.now`. */
-  now?: () => number;
-  timeoutMs?: number;
+  readonly now?: () => number;
+  readonly timeoutMs?: number;
 }
 
 const base64UrlEncode = (bytes: Uint8Array): string => {

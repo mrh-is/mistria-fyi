@@ -155,7 +155,7 @@ const pathIdentity = (path: string): { entityId: string; entityKind: string } =>
   };
 };
 
-const segmentProblems = (segments: SourceSegment[]): string[] => {
+const segmentProblems = (segments: readonly SourceSegment[]): string[] => {
   const problems: string[] = [];
   if (segments.length === 0) {
     problems.push("empty segment list");

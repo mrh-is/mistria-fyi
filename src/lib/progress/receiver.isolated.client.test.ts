@@ -371,8 +371,8 @@ const tearDown = async () => {
 };
 
 /** The IDs published for the save holding `keptId`, which also holds what must be redacted. */
-const publishedIdsBeside = async (keptId: string): Promise<string[]> => {
-  let ids: string[] | undefined;
+const publishedIdsBeside = async (keptId: string): Promise<readonly string[]> => {
+  let ids: readonly string[] | undefined;
   await vi.waitFor(() => {
     ids = syncDiagnostics
       .snapshot("build", "manual")

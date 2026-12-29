@@ -65,7 +65,7 @@ const giverName = (source: Source, lookups: SegmentLookups): string | undefined 
 
 /** The segments as text, leaving out what the player hasn't reached. */
 const segmentText = (
-  segments: SourceSegment[],
+  segments: readonly SourceSegment[],
   progression: UserProgressionState,
 ): { hidden: boolean; text: string } => {
   const parts = segments.map((segment) => {
@@ -104,8 +104,8 @@ const sourceSectionLabel = (
 
 /** Completed sources sort last; festivals & biomes use game order, others localized names. */
 const compareSourceSections = (
-  left: { name: string; section: SourceSection<SourceChecklistRow> },
-  right: { name: string; section: SourceSection<SourceChecklistRow> },
+  left: Readonly<{ name: string; section: SourceSection<SourceChecklistRow> }>,
+  right: Readonly<{ name: string; section: SourceSection<SourceChecklistRow> }>,
   locale: LocaleCode,
 ): number => {
   const leftOrder = sourceGameOrder(left.section);

@@ -5,6 +5,7 @@ import type { SyncQuestion, SyncResult } from "#lib/engine/sync-apply/contract.j
 import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
 import { stampedLocal, startLaneLocal } from "#lib/sync/lane-operations.js";
+import { withChosenLane } from "#lib/sync/lane-state.js";
 import type {
   DeviceLocalState,
   SyncApplyOutcome,
@@ -14,7 +15,7 @@ import type {
   SyncLane,
 } from "#lib/sync/lane-state.js";
 import type { FarmIdentity } from "#lib/types/save-identity.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { readProgressBlob } from "./progress-storage.js";
 import type { ProgressReadResult } from "./progress-storage.js";
@@ -23,20 +24,24 @@ import {
   serializeFarmSwitch,
 } from "./progress-storage/farm-switch-backup.js";
 import { createDefaultWorldState } from "./progress-storage/loaded-progress.js";
-import type { LoadedProgress, RetainedProgress } from "./progress-storage/loaded-progress.js";
+import type {
+  AdoptedProgress,
+  LoadedProgress,
+  RetainedProgress,
+} from "./progress-storage/loaded-progress.js";
 import { serializeStoredProgress } from "./progress-storage/serialize.js";
 import type { ProgressSnapshot } from "./progress-storage/serialize.js";
 
 type StoredWrite =
-  | { kind: "adopt"; newer: boolean; value: string }
-  | { kind: "preserve"; read: ProgressReadResult; value: string }
-  | { kind: "quarantine"; value: string }
-  | { kind: "ready"; read: ProgressReadResult | undefined }
-  | { kind: "sync-active" };
+  | { readonly kind: "adopt"; readonly newer: boolean; readonly value: string }
+  | { readonly kind: "preserve"; readonly read: ProgressReadResult; readonly value: string }
+  | { readonly kind: "quarantine"; readonly value: string }
+  | { readonly kind: "ready"; readonly read: ProgressReadResult | undefined }
+  | { readonly kind: "sync-active" };
 
 interface StoredWriteBaseline {
-  known: null | string;
-  liveLane: SyncLane | undefined;
+  readonly known: null | string;
+  readonly liveLane: SyncLane | undefined;
 }
 
 /** Decides what must happen to the value re-read under the write lock before building a payload. */
@@ -66,7 +71,7 @@ const planStoredWrite = (
 const withoutReceipt = ({ syncReceipt: _receipt, ...kept }: DeviceLocalState): DeviceLocalState =>
   kept;
 
-const readCaptured = (json: string): LoadedProgress => {
+const readCaptured = (json: string): AdoptedProgress => {
   const captured = readProgressBlob(json, "repair");
   if (captured.kind !== "ok") {
     throw new Error("Invalid captured progress write");
@@ -87,15 +92,15 @@ const planReplacement = (
     dropReceipt,
     json,
     keepLocal,
-  }: { chooseManual?: boolean; dropReceipt: boolean; json: string; keepLocal: boolean },
+  }: Readonly<{ chooseManual?: boolean; dropReceipt: boolean; json: string; keepLocal: boolean }>,
   storedLocal: DeviceLocalState | undefined,
-): { json: string; loaded: LoadedProgress } => {
+): { json: string; loaded: AdoptedProgress } => {
   const loaded = readCaptured(json);
   if (keepLocal && storedLocal) {
     loaded.local = storedLocal;
   }
   if (chooseManual === true) {
-    loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
+    loaded.local = withChosenLane(loaded.local);
   }
   if (chooseManual === true || dropReceipt) {
     loaded.local = countBackedUpFacts(loaded);
@@ -107,20 +112,20 @@ const planReplacement = (
 };
 
 const planLocalPatch = (
-  base: { local: DeviceLocalState } & ProgressSnapshot,
-  update: (stored: DeepReadonly<DeviceLocalState>) => DeviceLocalState | undefined,
+  base: ProgressSnapshot & Readonly<{ local: DeviceLocalState }>,
+  update: (stored: DeviceLocalState) => DeviceLocalState | undefined,
 ): { json: string; local: DeviceLocalState } | undefined => {
   const local = update(base.local);
   return local && { json: serializeStoredProgress(base, local), local };
 };
 
 interface StagedLaneStart {
-  clockBase: null | string;
-  clockFarm: FarmIdentity | null;
-  day: SaveDay;
-  lane: SyncLane;
-  staged: Omit<LoadedProgress, "local">;
-  stamp?: SyncApplyStamp;
+  readonly clockBase: null | string;
+  readonly clockFarm: FarmIdentity | null;
+  readonly day: SaveDay;
+  readonly lane: SyncLane;
+  readonly staged: Mutable<Omit<LoadedProgress, "local">>;
+  readonly stamp?: SyncApplyStamp;
 }
 
 /** Layers the clock edits captured at lane start, then the save, over the stored clock. */
@@ -128,7 +133,7 @@ const planLaneStart = (
   { clockBase, clockFarm, day, lane, staged, stamp }: StagedLaneStart,
   stored: LoadedProgress | undefined,
   liveLocal: DeviceLocalState,
-): { json: string; loaded: LoadedProgress } => {
+): { json: string; loaded: AdoptedProgress } => {
   const baseline = clockBase === null ? undefined : readProgressBlob(clockBase, "repair");
   const baseClock =
     baseline?.kind === "ok" ? baseline.loaded.worldState : createDefaultWorldState();
@@ -150,21 +155,26 @@ const planLaneStart = (
 };
 
 interface BackupReplacementQuestion {
-  id: string;
-  snapshot: string;
+  readonly id: string;
+  readonly snapshot: string;
 }
 
 type SyncWriteFailure = "switch-failed" | "write-failed";
 type SyncWritePlan =
   | {
-      failure: SyncWriteFailure;
-      json: string;
-      kind: "write";
-      loaded: LoadedProgress;
-      result: SyncResult;
+      readonly failure: SyncWriteFailure;
+      readonly json: string;
+      readonly kind: "write";
+      readonly loaded: AdoptedProgress;
+      readonly result: SyncResult;
     }
-  | { farmName: null | string; kind: "replace-backup"; savedAt: number; snapshot: string }
-  | { kind: "outcome"; outcome: Exclude<SyncApplyOutcome, { kind: "applied" }> };
+  | {
+      readonly farmName: null | string;
+      readonly kind: "replace-backup";
+      readonly savedAt: number;
+      readonly snapshot: string;
+    }
+  | { readonly kind: "outcome"; readonly outcome: Exclude<SyncApplyOutcome, { kind: "applied" }> };
 
 type PlannedRequest = Omit<SyncApplyRequest, "wantsLane">;
 
@@ -216,7 +226,7 @@ const askToReplaceBackup = (
 
 const syncedProgress = (
   base: LoadedProgress,
-  { result, retained }: { result: SyncResult; retained: RetainedProgress },
+  { result, retained }: Readonly<{ result: SyncResult; retained: RetainedProgress }>,
   request: PlannedRequest,
 ): ProgressSnapshot => {
   const { history, progress } = result.state;
@@ -241,10 +251,10 @@ const syncedProgress = (
 };
 
 interface SyncWriteContext {
-  backupQuestion: BackupReplacementQuestion | undefined;
-  fresh: Omit<LoadedProgress, "local">;
-  local: DeviceLocalState;
-  now: number;
+  readonly backupQuestion: BackupReplacementQuestion | undefined;
+  readonly fresh: Omit<LoadedProgress, "local">;
+  readonly local: DeviceLocalState;
+  readonly now: number;
 }
 
 /** Plans a synced save, its receipt, & any farm-switch backup as one stored value. */
@@ -279,12 +289,12 @@ const syncedJson = (
     now,
     request,
     result,
-  }: {
+  }: Readonly<{
     fresh: Omit<LoadedProgress, "local">;
     now: number;
     request: PlannedRequest;
     result: SyncResult;
-  },
+  }>,
 ): null | string => {
   const { retained } = result.farmSwitch ? fresh : base;
   const next = syncedProgress(base, { result, retained }, request);
