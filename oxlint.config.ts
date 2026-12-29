@@ -46,9 +46,7 @@ const conflicts: Rules = {
 const backlog: Rules = {
   "eslint/max-depth": "off",
   "eslint/max-lines": "off",
-  "eslint/max-lines-per-function": "off",
   "eslint/max-params": "off",
-  "eslint/max-statements": "off",
   "import/max-dependencies": "off",
   "unicorn/max-nested-calls": "off",
 };
@@ -245,6 +243,18 @@ export default defineConfig({
         // `afterAll` let tests share state.
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }],
       },
+    },
+    {
+      // Setup & teardown take up room in a `describe` block, which this limit counts as a function.
+      // The backlog below still turns the rule off for tests, so this applies once that entry goes.
+      files: ["**/*.test.ts", "tests/**/*.ts"],
+      rules: { "eslint/max-lines-per-function": ["error", { max: 150 }] },
+    },
+    {
+      // Backlog: the code whose long functions #812 still has to split. Remove an entry when its
+      // folder passes.
+      files: ["**/*.test.ts", "pipeline/**", "scripts/**", "src/**", "tests/**", "vite.config.ts"],
+      rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },
     },
     {
       // Playwright rules (eslint-plugin-playwright, loaded as an oxlint JS plugin) cover the browser

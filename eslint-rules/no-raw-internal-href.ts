@@ -31,28 +31,45 @@ const isRawRoute = (text: string): boolean => {
   return !trimmed.startsWith("//") && !SCHEME.test(trimmed);
 };
 
-/** Returns the raw route literal an expression can evaluate to, if any. */
-const rawRouteIn = (expression: Expression): string | undefined => {
+/** The expressions whose text can start the URL, in the order they're read. */
+const leadingExpressions = (
+  expression: Expression,
+): ({ type: "PrivateIdentifier" } | Expression)[] => {
   // `"/villagers/" + id`: the leftmost operand decides where the URL points.
   if (expression.type === "BinaryExpression" && expression.operator === "+") {
-    return expression.left.type === "PrivateIdentifier" ? undefined : rawRouteIn(expression.left);
+    return [expression.left];
   }
   if (expression.type === "ConditionalExpression") {
-    return rawRouteIn(expression.consequent) ?? rawRouteIn(expression.alternate);
+    return [expression.consequent, expression.alternate];
   }
-  if (expression.type === "LogicalExpression") {
-    return rawRouteIn(expression.left) ?? rawRouteIn(expression.right);
+  return expression.type === "LogicalExpression" ? [expression.left, expression.right] : [];
+};
+
+/** The text an expression starts with, when that's written out in place. */
+const literalStart = (expression: Expression): string | undefined => {
+  if (expression.type === "Literal" && typeof expression.value === "string") {
+    return expression.value;
   }
-  if (expression.type === "Literal") {
-    return typeof expression.value === "string" && isRawRoute(expression.value)
-      ? expression.value
-      : undefined;
+  return expression.type === "TemplateLiteral"
+    ? (expression.quasis.at(0)?.value.cooked ?? undefined)
+    : undefined;
+};
+
+/**
+ * Returns the raw route literal an expression can evaluate to, if any. A call, an identifier, a
+ * member access, or anything else that isn't literal text counts as resolved.
+ */
+const rawRouteIn = (expression: Expression): string | undefined => {
+  const text = literalStart(expression);
+  if (text !== undefined) {
+    return isRawRoute(text) ? text : undefined;
   }
-  if (expression.type === "TemplateLiteral") {
-    const head = expression.quasis.at(0)?.value.cooked ?? "";
-    return isRawRoute(head) ? head : undefined;
+  for (const leading of leadingExpressions(expression)) {
+    const route = leading.type === "PrivateIdentifier" ? undefined : rawRouteIn(leading);
+    if (route !== undefined) {
+      return route;
+    }
   }
-  // Any other expression (a call, an identifier, a member access) counts as resolved.
   return undefined;
 };
 
@@ -66,6 +83,10 @@ const rawRouteInValue = (value: AST.SvelteAttribute["value"]): string | undefine
   }
   return value.length > 1 ? undefined : rawRouteIn(first.expression);
 };
+
+/** Whether the attribute is a link's destination, not a resource or SVG reference. */
+const isNavigationHref = (attribute: AST.SvelteAttribute): boolean =>
+  attribute.key.name === "href" && !NON_NAVIGATION_ELEMENTS.has(elementName(attribute) ?? "");
 
 const elementName = (attribute: AST.SvelteAttribute): string | undefined => {
   const element = attribute.parent.parent;
@@ -82,11 +103,7 @@ const rule: Rule.RuleModule = {
       SvelteAttribute(listenerNode: Rule.Node) {
         // Widen first: narrowing an ESTree node to a Svelte node directly yields `never`.
         const node: { type: string } = listenerNode;
-        if (!isSvelteAttribute(node) || node.key.name !== "href") {
-          return;
-        }
-        const name = elementName(node);
-        if (name !== undefined && NON_NAVIGATION_ELEMENTS.has(name)) {
+        if (!isSvelteAttribute(node) || !isNavigationHref(node)) {
           return;
         }
         const route = rawRouteInValue(node.value);

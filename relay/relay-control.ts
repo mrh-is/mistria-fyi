@@ -24,6 +24,17 @@ const ISO_DATE_LENGTH = 10;
 
 const utcDate = (time: number): string => new Date(time).toISOString().slice(0, ISO_DATE_LENGTH);
 
+const isFailureCount = (entry: [string, unknown]): entry is [FailureKind, number] => {
+  const [kind, count] = entry;
+  return (
+    isFailureKind(kind) &&
+    typeof count === "number" &&
+    Number.isSafeInteger(count) &&
+    count > 0 &&
+    count <= MAX_FAILURE_BATCH
+  );
+};
+
 /** One account-wide cap & expiring kill switch, with no mailbox inventory or raw addresses. */
 export class RelayControl implements DurableObject {
   private readonly ctx: DurableObjectState;
@@ -38,57 +49,80 @@ export class RelayControl implements DurableObject {
       // A read-only lookup needs no lock; Worker isolates cache its answer.
       return Response.json({ until: (await this.ctx.storage.get<number>("pausedUntil")) ?? 0 });
     }
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const now = Date.now();
-      if (path === "/failure") {
-        return this.countFailures(await smallJson(request), now);
-      }
-      if (path === "/failures") {
-        return Response.json({ failures: await this.failures(now) });
-      }
-      if (path === "/pause") {
-        const body = await smallJson(request);
-        if (!body) {
-          return json("bad-request", HTTP_BAD_REQUEST);
-        }
-        const until = body.until ?? now + DAY;
-        if (
-          typeof until !== "number" ||
-          !Number.isSafeInteger(until) ||
-          until < 0 ||
-          until > now + MAX_PAUSE_DAYS * DAY
-        ) {
-          return json("bad-request", HTTP_BAD_REQUEST);
-        }
-        await this.ctx.storage.put("pausedUntil", until);
-        return Response.json({ until });
-      }
-      const pausedUntil = await this.ctx.storage.get<number>("pausedUntil");
-      if (pausedUntil !== undefined && pausedUntil > now) {
-        return paused(pausedUntil);
-      }
-      if (path !== "/admit") {
-        return json("not-found", HTTP_NOT_FOUND);
-      }
-      const client = await request.text();
-      if (!/^[\da-f]{4}$/u.test(client)) {
-        return json("bad-request", HTTP_BAD_REQUEST);
-      }
-      const day = Math.floor(now / DAY);
-      const hour = Math.floor(now / HOUR);
-      const previous = await this.ctx.storage.get<Usage>("usage");
-      const clients = previous?.hour === hour ? previous.clients : {};
-      const count = previous?.day === day ? previous.count : 0;
-      if (count >= MAX_CREATES_PER_DAY || (clients[client] ?? 0) >= MAX_CLIENT_CREATES_PER_HOUR) {
-        return rateLimited(count >= MAX_CREATES_PER_DAY ? (day + 1) * DAY : (hour + 1) * HOUR);
-      }
-      clients[client] = (clients[client] ?? 0) + 1;
-      await this.ctx.storage.transaction(async (storage) => {
-        await storage.put("usage", { clients, count: count + 1, day, hour } satisfies Usage);
-        await storage.setAlarm((hour + 1) * HOUR);
-      });
-      return json("live");
+    return this.ctx.blockConcurrencyWhile(() => this.handle(path, request, Date.now()));
+  }
+
+  private async handle(path: string, request: Request, now: number): Promise<Response> {
+    if (path === "/failure") {
+      return this.countFailures(await smallJson(request), now);
+    }
+    if (path === "/failures") {
+      return Response.json({ failures: await this.failures(now) });
+    }
+    if (path === "/pause") {
+      return this.pause(await smallJson(request), now);
+    }
+    const pausedUntil = (await this.ctx.storage.get<number>("pausedUntil")) ?? 0;
+    if (pausedUntil > now) {
+      return paused(pausedUntil);
+    }
+    return path === "/admit"
+      ? this.admit(await request.text(), now)
+      : json("not-found", HTTP_NOT_FOUND);
+  }
+
+  private async pause(body: null | Record<string, unknown>, now: number): Promise<Response> {
+    if (!body) {
+      return json("bad-request", HTTP_BAD_REQUEST);
+    }
+    const until = body.until ?? now + DAY;
+    if (
+      typeof until !== "number" ||
+      !Number.isSafeInteger(until) ||
+      until < 0 ||
+      until > now + MAX_PAUSE_DAYS * DAY
+    ) {
+      return json("bad-request", HTTP_BAD_REQUEST);
+    }
+    await this.ctx.storage.put("pausedUntil", until);
+    return Response.json({ until });
+  }
+
+  /** Counts one creation against its client's hour & the account's day, if both have room. */
+  private async admit(client: string, now: number): Promise<Response> {
+    if (!/^[\da-f]{4}$/u.test(client)) {
+      return json("bad-request", HTTP_BAD_REQUEST);
+    }
+    const day = Math.floor(now / DAY);
+    const hour = Math.floor(now / HOUR);
+    const { clients, count } = await this.usage(day, hour);
+    const clientCount = clients[client] ?? 0;
+    if (count >= MAX_CREATES_PER_DAY || clientCount >= MAX_CLIENT_CREATES_PER_HOUR) {
+      return rateLimited(count >= MAX_CREATES_PER_DAY ? (day + 1) * DAY : (hour + 1) * HOUR);
+    }
+    await this.saveUsage({
+      clients: { ...clients, [client]: clientCount + 1 },
+      count: count + 1,
+      day,
+      hour,
     });
+    return json("live");
+  }
+
+  private async saveUsage(usage: Usage): Promise<void> {
+    await this.ctx.storage.transaction(async (storage) => {
+      await storage.put("usage", usage);
+      await storage.setAlarm((usage.hour + 1) * HOUR);
+    });
+  }
+
+  /** The counts so far this hour & day; a new hour or day starts from none. */
+  private async usage(day: number, hour: number): Promise<Pick<Usage, "clients" | "count">> {
+    const previous = await this.ctx.storage.get<Usage>("usage");
+    return {
+      clients: previous?.hour === hour ? previous.clients : {},
+      count: previous?.day === day ? previous.count : 0,
+    };
   }
 
   /** The kept days' counts, dropping any older than {@link FAILURE_DAYS}. */
@@ -103,30 +137,27 @@ export class RelayControl implements DurableObject {
     batch: null | Record<string, unknown>,
     now: number,
   ): Promise<Response> {
-    const entries: [FailureKind, number][] = [];
     // The allowlist is checked again here, so nothing else can reach storage under this key.
-    for (const [kind, count] of Object.entries(batch ?? {})) {
-      if (
-        !isFailureKind(kind) ||
-        typeof count !== "number" ||
-        !Number.isSafeInteger(count) ||
-        count <= 0 ||
-        count > MAX_FAILURE_BATCH
-      ) {
-        return json("bad-request", HTTP_BAD_REQUEST);
-      }
-      entries.push([kind, count]);
-    }
-    if (entries.length === 0) {
+    const entries = Object.entries(batch ?? {});
+    if (entries.length === 0 || !entries.every((entry) => isFailureCount(entry))) {
       return json("bad-request", HTTP_BAD_REQUEST);
     }
+    await this.saveFailures(await this.addToday(entries, now));
+    return new Response(null, { status: 204 });
+  }
+
+  /** The kept days' counts with a batch added to today's. */
+  private async addToday(entries: [FailureKind, number][], now: number): Promise<FailureCounts> {
     const failures = await this.failures(now);
     const today = utcDate(now);
     const counts = { ...failures[today] };
     for (const [kind, count] of entries) {
       counts[kind] = (counts[kind] ?? 0) + count;
     }
-    failures[today] = counts;
+    return { ...failures, [today]: counts };
+  }
+
+  private async saveFailures(failures: FailureCounts): Promise<void> {
     const pruneAt = RelayControl.pruneAt(failures);
     await this.ctx.storage.transaction(async (storage) => {
       await storage.put("failures", failures);
@@ -135,7 +166,6 @@ export class RelayControl implements DurableObject {
         await storage.setAlarm(pruneAt);
       }
     });
-    return new Response(null, { status: 204 });
   }
 
   /** When the oldest kept day's counts fall out of the {@link FAILURE_DAYS} window. */

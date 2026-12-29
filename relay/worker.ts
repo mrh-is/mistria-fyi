@@ -82,8 +82,15 @@ const recordFailure = (env: Env, ctx: ExecutionContext, kind: FailureKind): void
   if (scheduledFailureFlush && now < scheduledFailureFlush.due) {
     return;
   }
-  const elapsed = Math.max(0, now - lastFailureFlush);
-  const flush = { due: now + Math.max(0, FAILURE_FLUSH_INTERVAL - elapsed) };
+  // The clock can move back, so wait no longer than one interval.
+  const flush = {
+    due:
+      now +
+      Math.min(
+        FAILURE_FLUSH_INTERVAL,
+        Math.max(0, lastFailureFlush + FAILURE_FLUSH_INTERVAL - now),
+      ),
+  };
   scheduledFailureFlush = flush;
   ctx.waitUntil(flushFailures(env, flush));
 };
@@ -93,11 +100,14 @@ const flushFailures = async (env: Env, flush: { due: number }): Promise<void> =>
   if (delay > 0) {
     await scheduler.wait(delay);
   }
-  if (scheduledFailureFlush !== flush) {
-    return;
+  if (scheduledFailureFlush === flush) {
+    scheduledFailureFlush = undefined;
+    await sendFailures(env);
   }
+};
+
+const sendFailures = async (env: Env): Promise<void> => {
   lastFailureFlush = Date.now();
-  scheduledFailureFlush = undefined;
   const batch = JSON.stringify(Object.fromEntries(pendingFailures));
   pendingFailures.clear();
   try {
@@ -148,6 +158,22 @@ const IPV6_PREFIX_GROUPS = 4;
 const IPV4_MAPPED_ZERO_GROUPS = 5;
 const IPV4_MAPPED_MARKER = 0xff_ff;
 
+/** An IPv6 address's eight groups, or `undefined` when it isn't one. */
+const ipv6Groups = (ip: string): number[] | undefined => {
+  if (!/^[\da-f:.]+$/iu.test(ip)) {
+    return undefined;
+  }
+  let canonical: string;
+  try {
+    canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  } catch {
+    return undefined;
+  }
+  const [head = [], tail = []] = canonical.split("::").map((side) => (side ? side.split(":") : []));
+  const zeros = Array.from({ length: IPV6_GROUPS - head.length - tail.length }, () => "0");
+  return [...head, ...zeros, ...tail].map((group) => Number.parseInt(group, HEX_RADIX));
+};
+
 /** Canonical IPv4 address or IPv6 /64; temporary IPv6 addresses share one budget. */
 const clientPrefix = (ip: string): null | string => {
   if (!ip.includes(":")) {
@@ -157,23 +183,10 @@ const clientPrefix = (ip: string): null | string => {
       ? parts.map(Number).join(".")
       : null;
   }
-  if (!/^[\da-f:.]+$/iu.test(ip)) {
+  const groups = ipv6Groups(ip);
+  if (!groups) {
     return null;
   }
-  let canonical: string;
-  try {
-    canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
-  } catch {
-    return null;
-  }
-  const [left, right] = canonical.split("::");
-  const head = left ? left.split(":") : [];
-  const tail = right ? right.split(":") : [];
-  const groups = [
-    ...head,
-    ...Array.from({ length: IPV6_GROUPS - head.length - tail.length }, () => "0"),
-    ...tail,
-  ].map((group) => Number.parseInt(group, 16));
   if (
     groups.slice(0, IPV4_MAPPED_ZERO_GROUPS).every((group) => group === 0) &&
     groups[IPV4_MAPPED_ZERO_GROUPS] === IPV4_MAPPED_MARKER
@@ -207,6 +220,155 @@ const clientBucket = async (prefix: string, secret: string): Promise<string> => 
   return toHex(new Uint8Array(signature).subarray(0, 2));
 };
 
+type MailboxAction = "create" | "read" | "retire" | "upload";
+
+const ACTION_BY_METHOD: ReadonlyMap<string, MailboxAction> = new Map([
+  ["DELETE", "retire"],
+  ["GET", "read"],
+  ["POST", "create"],
+]);
+
+const mailboxAction = (method: string, suffix: string | undefined): MailboxAction | undefined => {
+  if (isEnvelopeSuffix(suffix)) {
+    return method === "PUT" ? "upload" : undefined;
+  }
+  return suffix === undefined ? ACTION_BY_METHOD.get(method) : undefined;
+};
+
+const setPause = async (request: Request, env: Env): Promise<Response> => {
+  const body = await bodyBytes(request, MAX_SMALL_BODY);
+  if (!body) {
+    return json("too-large", HTTP_CONTENT_TOO_LARGE);
+  }
+  const response = await control(env).fetch(
+    new Request("https://control/pause", { body, method: "PUT" }),
+  );
+  if (response.ok) {
+    // This isolate applies its own change at once; the others within the check interval.
+    const { until } = await response.clone().json<{ until: number }>();
+    pauseCheck = { checkedAt: Date.now(), until };
+  }
+  return response;
+};
+
+const readFailures = (_request: Request, env: Env): Promise<Response> =>
+  control(env).fetch("https://control/failures");
+
+const ADMIN_ROUTES: ReadonlyMap<string, (request: Request, env: Env) => Promise<Response>> =
+  new Map([
+    ["GET /v1/admin/failures", readFailures],
+    ["PUT /v1/admin/pause", setPause],
+  ]);
+
+/** Spends one request from the client's budget, or returns the refusal. */
+const limitClient = async (
+  action: "create" | "read",
+  prefix: string,
+  env: Env,
+): Promise<Response | undefined> => {
+  if (
+    action === "create" &&
+    (!env.IP_RATE_SECRET || !env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME)
+  ) {
+    return failed("secret-missing");
+  }
+  const limiter = action === "create" ? env.CREATE_RATE : env.READ_RATE;
+  const { success } = await limiter.limit({ key: prefix });
+  return success ? undefined : rateLimited(Date.now() + MINUTE);
+};
+
+const FORWARDED_HEADERS = [
+  "Authorization",
+  "Content-Type",
+  SYNC_VERSION_HEADER,
+  SYNC_COUNTER_HEADER,
+  "If-None-Match",
+  "Upgrade",
+];
+
+/** Never forward the client address, cookies, or incidental headers. */
+const forwardedHeaders = (request: Request): Headers => {
+  const headers = new Headers();
+  for (const name of FORWARDED_HEADERS) {
+    const value = request.headers.get(name);
+    if (value !== null) {
+      headers.set(name, value);
+    }
+  }
+  return headers;
+};
+
+/** The body an action sends, `undefined` when it sends none, or `null` when it's too large. */
+const actionBody = async (
+  action: MailboxAction,
+  request: Request,
+): Promise<ArrayBuffer | null | undefined> => {
+  if (action !== "create" && action !== "upload") {
+    return undefined;
+  }
+  return bodyBytes(request, action === "upload" ? MAX_ENVELOPE : MAX_SMALL_BODY);
+};
+
+/** Sends an allowed action to its mailbox. A create carries its client's rate-limit bucket. */
+const forward = async (
+  request: Request,
+  env: Env,
+  { action, id, prefix }: { action: MailboxAction; id: string; prefix: null | string },
+): Promise<Response> => {
+  const headers = forwardedHeaders(request);
+  if (action === "create" && prefix !== null) {
+    headers.set("X-Relay-Client", await clientBucket(prefix, env.IP_RATE_SECRET));
+  }
+  // Buffer bounded network input before any mailbox lock; a slow uplink cannot block followers.
+  const body = await actionBody(action, request);
+  if (body === null) {
+    return json("too-large", HTTP_CONTENT_TOO_LARGE);
+  }
+  // The URL names only the action, so no query string or other part of the client's URL goes along.
+  return env.MAILBOXES.get(env.MAILBOXES.idFromName(id)).fetch(
+    new Request(`https://mailbox/${action}`, { body, headers, method: request.method }),
+  );
+};
+
+/** Refuses a request over its client's budget, or any but a retire while the relay is paused. */
+const refuse = async (
+  action: MailboxAction,
+  prefix: null | string,
+  env: Env,
+): Promise<Response | undefined> => {
+  if (action === "create" || action === "read") {
+    const refusal =
+      prefix === null
+        ? json("bad-request", HTTP_BAD_REQUEST)
+        : await limitClient(action, prefix, env);
+    if (refusal) {
+      return refusal;
+    }
+  }
+  if (action === "retire") {
+    return undefined;
+  }
+  const until = await pauseEnd(env);
+  return until > Date.now() ? paused(until) : undefined;
+};
+
+const routeMailbox = async (
+  request: Request,
+  env: Env,
+  [, id, suffix]: RegExpExecArray,
+): Promise<Response> => {
+  const action = mailboxAction(request.method, suffix);
+  if (!action) {
+    return json("method-not-allowed", HTTP_METHOD_NOT_ALLOWED);
+  }
+  if (action !== "read" && bearer(request) === undefined) {
+    return json("unauthorized", HTTP_UNAUTHORIZED);
+  }
+  const prefix = clientPrefix(request.headers.get("CF-Connecting-IP") ?? "");
+  const refusal = await refuse(action, prefix, env);
+  return refusal ?? forward(request, env, { action, id, prefix });
+};
+
 const route = async (request: Request, env: Env): Promise<Response> => {
   const url = new URL(request.url);
   if (url.search) {
@@ -215,151 +377,66 @@ const route = async (request: Request, env: Env): Promise<Response> => {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204 });
   }
-  if (url.pathname === "/v1/admin/failures" && request.method === "GET") {
-    if (!(await isAdmin(request, env))) {
-      return json("forbidden", HTTP_FORBIDDEN);
-    }
-    return control(env).fetch("https://control/failures");
-  }
-  if (url.pathname === "/v1/admin/pause" && request.method === "PUT") {
-    if (!(await isAdmin(request, env))) {
-      return json("forbidden", HTTP_FORBIDDEN);
-    }
-    const body = await bodyBytes(request, MAX_SMALL_BODY);
-    if (!body) {
-      return json("too-large", HTTP_CONTENT_TOO_LARGE);
-    }
-    const response = await control(env).fetch(
-      new Request("https://control/pause", { body, method: "PUT" }),
-    );
-    if (response.ok) {
-      // This isolate applies its own change at once; the others within the check interval.
-      const { until } = await response.clone().json<{ until: number }>();
-      pauseCheck = { checkedAt: Date.now(), until };
-    }
-    return response;
+  const adminRoute = ADMIN_ROUTES.get(`${request.method} ${url.pathname}`);
+  if (adminRoute) {
+    return (await isAdmin(request, env))
+      ? adminRoute(request, env)
+      : json("forbidden", HTTP_FORBIDDEN);
   }
   const match = MAILBOX_ROUTE.exec(url.pathname);
-  if (!match) {
-    return json("not-found", HTTP_NOT_FOUND);
+  return match ? routeMailbox(request, env, match) : json("not-found", HTTP_NOT_FOUND);
+};
+
+const RESPONSE_HEADERS = {
+  "Access-Control-Allow-Headers": `Authorization, Content-Type, ${SYNC_VERSION_HEADER}, ${SYNC_COUNTER_HEADER}, If-None-Match`,
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Expose-Headers": `ETag, ${SYNC_VERSION_HEADER}, ${SYNC_COUNTER_HEADER}, Retry-After`,
+  "Access-Control-Max-Age": "7200",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+
+/** The response a client gets: the public headers on, & the failure kind off. */
+const publicResponse = (response: Response): Response => {
+  const headers = new Headers(response.headers);
+  headers.delete(FAILURE_HEADER);
+  for (const [name, value] of Object.entries(RESPONSE_HEADERS)) {
+    headers.set(name, value);
   }
-  const create = request.method === "POST" && !match[2];
-  const upload = request.method === "PUT" && isEnvelopeSuffix(match[2]);
-  const read = request.method === "GET" && !match[2];
-  const retire = request.method === "DELETE" && !match[2];
-  if (!create && !upload && !read && !retire) {
-    return json("method-not-allowed", HTTP_METHOD_NOT_ALLOWED);
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    webSocket: response.webSocket,
+  });
+};
+
+/** The route's response, with the kind of failure to count, if any. */
+const attempt = async (
+  request: Request,
+  env: Env,
+): Promise<{ failure: FailureKind | undefined; response: Response }> => {
+  try {
+    const response = await route(request, env);
+    const reported = response.headers.get(FAILURE_HEADER);
+    return { failure: isFailureKind(reported) ? reported : undefined, response };
+  } catch (error) {
+    // No request, error, address, token, or payload logging: only a fixed kind is counted.
+    return {
+      failure: failureKind(error),
+      response: json("unavailable", HTTP_SERVICE_UNAVAILABLE),
+    };
   }
-  if (!read && bearer(request) === undefined) {
-    return json("unauthorized", HTTP_UNAUTHORIZED);
-  }
-  const prefix =
-    create || read ? clientPrefix(request.headers.get("CF-Connecting-IP") ?? "") : null;
-  if ((create || read) && prefix === null) {
-    return json("bad-request", HTTP_BAD_REQUEST);
-  }
-  if (read && prefix !== null) {
-    const limit = await env.READ_RATE.limit({ key: prefix });
-    if (!limit.success) {
-      return rateLimited(Date.now() + MINUTE);
-    }
-  }
-  if (create && prefix !== null) {
-    if (!env.IP_RATE_SECRET || !env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) {
-      return failed("secret-missing");
-    }
-    const limit = await env.CREATE_RATE.limit({ key: prefix });
-    if (!limit.success) {
-      return rateLimited(Date.now() + MINUTE);
-    }
-  }
-  const headers = new Headers();
-  for (const name of [
-    "Authorization",
-    "Content-Type",
-    SYNC_VERSION_HEADER,
-    SYNC_COUNTER_HEADER,
-    "If-None-Match",
-    "Upgrade",
-  ]) {
-    const value = request.headers.get(name);
-    if (value !== null) {
-      headers.set(name, value);
-    }
-  }
-  if (create || upload || read) {
-    const until = await pauseEnd(env);
-    if (until > Date.now()) {
-      return paused(until);
-    }
-  }
-  if (create && prefix !== null) {
-    headers.set("X-Relay-Client", await clientBucket(prefix, env.IP_RATE_SECRET));
-  }
-  // Buffer bounded network input before any mailbox lock; a slow uplink cannot block followers.
-  const body =
-    create || upload ? await bodyBytes(request, upload ? MAX_ENVELOPE : MAX_SMALL_BODY) : undefined;
-  if (body === null) {
-    return json("too-large", HTTP_CONTENT_TOO_LARGE);
-  }
-  const stub = env.MAILBOXES.get(env.MAILBOXES.idFromName(match[1]));
-  // Never forward the client address, cookies, URLs with query strings, or incidental headers.
-  let action = "read";
-  if (create) {
-    action = "create";
-  }
-  if (upload) {
-    action = "upload";
-  }
-  if (retire) {
-    action = "retire";
-  }
-  return stub.fetch(
-    new Request(`https://mailbox/${action}`, {
-      body,
-      headers,
-      method: request.method,
-    }),
-  );
 };
 
 export { Mailbox } from "./mailbox.js";
 export { RelayControl } from "./relay-control.js";
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    let response: Response;
-    let failure: FailureKind | undefined;
-    try {
-      response = await route(request, env);
-    } catch (error) {
-      // No request, error, address, token, or payload logging: only a fixed kind is counted.
-      failure = failureKind(error);
-      response = json("unavailable", HTTP_SERVICE_UNAVAILABLE);
-    }
-    const headers = new Headers(response.headers);
-    const reported = headers.get(FAILURE_HEADER);
-    headers.delete(FAILURE_HEADER);
-    failure ??= isFailureKind(reported) ? reported : undefined;
+    const { failure, response } = await attempt(request, env);
     if (failure) {
       recordFailure(env, ctx, failure);
     }
-    headers.set("Cache-Control", "no-store");
-    headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("Access-Control-Allow-Origin", "*");
-    headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    headers.set("Access-Control-Max-Age", "7200");
-    headers.set(
-      "Access-Control-Allow-Headers",
-      `Authorization, Content-Type, ${SYNC_VERSION_HEADER}, ${SYNC_COUNTER_HEADER}, If-None-Match`,
-    );
-    headers.set(
-      "Access-Control-Expose-Headers",
-      `ETag, ${SYNC_VERSION_HEADER}, ${SYNC_COUNTER_HEADER}, Retry-After`,
-    );
-    return new Response(response.body, {
-      headers,
-      status: response.status,
-      webSocket: response.webSocket,
-    });
+    return publicResponse(response);
   },
 } satisfies ExportedHandler<Env>;
