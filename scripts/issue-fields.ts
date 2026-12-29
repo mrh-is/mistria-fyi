@@ -338,6 +338,11 @@ const commandAssignments = (command: string, rest: string[]): string[] => {
   return agent && extra.length === 0 ? ["status=In progress", `agent=${agent}`] : [];
 };
 
+/** Prints an unset status or type as `null`; JSON would leave out the key. */
+const nullWhenMissing = (_key: string, value: unknown): unknown =>
+  // oxlint-disable-next-line unicorn/no-null -- the printed JSON needs it
+  value === undefined ? null : value;
+
 const issueFields = (args: string[]): void => {
   const [command = "", number = "", ...rest] = args;
   if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command)) {
@@ -350,7 +355,7 @@ const issueFields = (args: string[]): void => {
     }
     updateIssue(number, assignments);
   }
-  console.log(JSON.stringify(readIssue(number), undefined, 2));
+  console.log(JSON.stringify(readIssue(number), nullWhenMissing, 2));
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
