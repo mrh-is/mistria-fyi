@@ -40,6 +40,45 @@ const renderDrop = (
   return onsource;
 };
 
+const renderCopyAndDropStep = () => {
+  vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  render(FindSaveStep, { onread: vi.fn<() => void>() });
+  const box = screen.getByRole("group");
+  const copyHalf = screen.getByRole("button", { name: "Copy" }).closest(".find__half");
+  const dropHalf = box.closest(".find__half");
+  return { box, copyHalf, dropHalf };
+};
+
+const expectCopyGuidanceBeforeCopying = (
+  box: HTMLElement,
+  copyHalf: Element | null,
+  dropHalf: Element | null,
+) => {
+  expect(copyHalf).toHaveClass("find__half--active");
+  expect(dropHalf).not.toHaveClass("find__half--active");
+  expect(box).not.toHaveClass("save-drop--emphasized");
+  expect(box).not.toHaveAttribute("aria-disabled");
+  expect(box).toHaveAccessibleName("When you’ve found your autosave, drop it here.");
+};
+
+const copySavePath = async (dropHalf: Element | null) => {
+  await fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+  await waitFor(() => {
+    expect(dropHalf).toHaveClass("find__half--active");
+  });
+};
+
+const copySelectedSavePath = async () => {
+  const path = screen.getByText(/%LOCALAPPDATA%/u);
+  const selection = document.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(path);
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  await fireEvent.copy(document);
+  return selection;
+};
+
 describe("dropping", () => {
   it("hands over a real handle when the browser gives one", async () => {
     const onsource = renderDrop();
@@ -63,22 +102,9 @@ describe("dropping", () => {
   });
 
   it("guides toward copying first, then emphasizes the drop box without disabling it", async () => {
-    vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    render(FindSaveStep, { onread: vi.fn<() => void>() });
-    const box = screen.getByRole("group");
-    const copyHalf = screen.getByRole("button", { name: "Copy" }).closest(".find__half");
-    const dropHalf = box.closest(".find__half");
-
-    expect(copyHalf).toHaveClass("find__half--active");
-    expect(dropHalf).not.toHaveClass("find__half--active");
-    expect(box).not.toHaveClass("save-drop--emphasized");
-    expect(box).not.toHaveAttribute("aria-disabled");
-    expect(box).toHaveAccessibleName("When you’ve found your autosave, drop it here.");
-
-    await fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-    await waitFor(() => {
-      expect(dropHalf).toHaveClass("find__half--active");
-    });
+    const { box, copyHalf, dropHalf } = renderCopyAndDropStep();
+    expectCopyGuidanceBeforeCopying(box, copyHalf, dropHalf);
+    await copySavePath(dropHalf);
 
     expect(copyHalf).not.toHaveClass("find__half--active");
     expect(box).toHaveClass("save-drop--emphasized");
@@ -88,13 +114,7 @@ describe("dropping", () => {
 
   it("also advances the guidance when the path is copied by hand", async () => {
     render(FindSaveStep, { onread: vi.fn<() => void>() });
-    const path = screen.getByText(/%LOCALAPPDATA%/u);
-    const selection = document.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(path);
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-    await fireEvent.copy(document);
+    const selection = await copySelectedSavePath();
 
     expect(screen.getByRole("group")).toHaveClass("save-drop--emphasized");
     expect(screen.getByRole("button", { name: "Copied!" })).toBeVisible();

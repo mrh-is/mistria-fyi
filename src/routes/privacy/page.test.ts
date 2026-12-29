@@ -5,14 +5,23 @@ import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 import PrivacyPage from "./+page.svelte";
 
 describe("privacy policy", () => {
-  it("includes the AI in development section", () => {
+  it("describes ai use in development & what data it receives", () => {
     const { queries, text } = renderToFragment(PrivacyPage, { props: {} });
 
     expect(queries.getByRole("heading", { name: "AI in development" })).not.toBeNull();
+
     expect(text).toContain("AI coding tools");
+
     expect(text).toContain("AI tools never get your email address");
+
     expect(text).toContain("save file sync log");
+
     expect(text).not.toContain("any information about how you use the app");
+  });
+
+  it("links back to the localized homepage", () => {
+    const { queries } = renderToFragment(PrivacyPage, { props: {} });
+
     expect(queries.getByRole("link", { name: "Back to home" }).getAttribute("href")).toBe("/en");
   });
 

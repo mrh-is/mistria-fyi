@@ -29,7 +29,7 @@ const renderPerks = (locale: "en" | "ja" = "en") =>
 
 const toggle = () => screen.getByRole("button", { name: /^Mining perks, /u });
 
-describe("<SkillPerks>", () => {
+describe("<SkillPerks> tier counts & names", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     spoilerGuard = createSpoilerGuard();
@@ -91,6 +91,39 @@ describe("<SkillPerks>", () => {
       expect(names).toStrictEqual(tiers[index].map((perk) => getName("perks", perk, "en")));
     }
   });
+});
+
+const expectUnreachedPerksHidden = async () => {
+  userState.setSkillLevel(skillId, tier2Level);
+  const view = renderPerks();
+  await fireEvent.click(toggle());
+
+  const reached = [...view.container.querySelectorAll<HTMLElement>("[data-perk-tier]")].map(
+    (tier) => tier.dataset.reached,
+  );
+
+  expect(reached).toStrictEqual(["true", "true", "false", "false", "false"]);
+  expect(screen.queryByRole("button", { name: `Check ${lockedPerkName}` })).toBeNull();
+};
+
+const expectSpoilerGuardForLockedPerk = async () => {
+  const tier3 = screen.getByRole("list", { name: /Tier 3,/u });
+  await fireEvent.click(within(tier3).getAllByRole("button", { name: "Check spoilered item" })[0]);
+
+  expect(spoilerGuard.open).toBe(true);
+  expect(spoilerGuard.condition).toStrictEqual({
+    level: trackerData.perkTierLevels[2],
+    skillId,
+    type: "skillLevel",
+  });
+  expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(false);
+};
+
+describe("<SkillPerks> checking, disclosures, & spoilers", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+    spoilerGuard = createSpoilerGuard();
+  });
 
   it("checks a perk off & unchecks it again", async () => {
     userState.setSkillLevel(skillId, 60);
@@ -127,29 +160,8 @@ describe("<SkillPerks>", () => {
   });
 
   it("spoilers perks in unreached tiers & guards checking them", async () => {
-    userState.setSkillLevel(skillId, tier2Level);
-    const view = renderPerks();
-    await fireEvent.click(toggle());
-
-    const reached = [...view.container.querySelectorAll<HTMLElement>("[data-perk-tier]")].map(
-      (tier) => tier.dataset.reached,
-    );
-
-    expect(reached).toStrictEqual(["true", "true", "false", "false", "false"]);
-    expect(screen.queryByRole("button", { name: `Check ${lockedPerkName}` })).toBeNull();
-
-    const tier3 = screen.getByRole("list", { name: /Tier 3,/u });
-    await fireEvent.click(
-      within(tier3).getAllByRole("button", { name: "Check spoilered item" })[0],
-    );
-
-    expect(spoilerGuard.open).toBe(true);
-    expect(spoilerGuard.condition).toStrictEqual({
-      level: trackerData.perkTierLevels[2],
-      skillId,
-      type: "skillLevel",
-    });
-    expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(false);
+    await expectUnreachedPerksHidden();
+    await expectSpoilerGuardForLockedPerk();
 
     spoilerGuard.proceed();
 
@@ -181,6 +193,13 @@ describe("<SkillPerks>", () => {
     expect(spoilerGuard.open).toBe(false);
     expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(true);
   });
+});
+
+describe("<SkillPerks> localization", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+    spoilerGuard = createSpoilerGuard();
+  });
 
   it("renders perk names in the active locale", async () => {
     userState.setSkillLevel(skillId, 60);
@@ -189,73 +208,78 @@ describe("<SkillPerks>", () => {
 
     expect(screen.getByText(getName("perks", firstPerk, "ja"))).toBeInTheDocument();
   });
+});
 
-  describe("unlock notes", () => {
-    const archaeology = "archaeology" as SkillId;
-    const linkedPerk = "natural_beauty" as PerkId;
-    const linkedUnlocks = perkUnlocksFor(linkedPerk);
-    const linkedName = getName("perks", linkedPerk, "en");
+describe("unlock notes", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+    spoilerGuard = createSpoilerGuard();
+  });
 
-    const renderArchaeology = () =>
-      render(SkillPerks, {
-        id: archaeology,
-        locale: "en",
-        name: "Archaeology",
-        spoilerGuard,
-      });
+  const archaeology = "archaeology" as SkillId;
+  const linkedPerk = "natural_beauty" as PerkId;
+  const linkedUnlocks = perkUnlocksFor(linkedPerk);
+  const linkedName = getName("perks", linkedPerk, "en");
 
-    it("notes how many recipes a perk unlocks, as text rather than a link", async () => {
-      userState.setSkillLevel(archaeology, 60);
-      renderArchaeology();
-      await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
-
-      expect(linkedUnlocks?.recipes.length).toBeGreaterThan(1);
-
-      const note = screen.getByText(`unlocks ${String(linkedUnlocks?.recipes.length)} recipes`);
-
-      expect(note.closest("a")).toBeNull();
-      expect(note.closest("li")).toHaveTextContent(linkedName);
-      expect(screen.queryByRole("link", { name: /^unlocks /u })).toBeNull();
+  const renderArchaeology = () =>
+    render(SkillPerks, {
+      id: archaeology,
+      locale: "en",
+      name: "Archaeology",
+      spoilerGuard,
     });
 
-    it("annotates only perks whose sources link to something", async () => {
-      userState.setSkillLevel(archaeology, 60);
-      renderArchaeology();
-      await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
+  it("notes how many recipes a perk unlocks, as text rather than a link", async () => {
+    userState.setSkillLevel(archaeology, 60);
+    renderArchaeology();
+    await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
 
-      const annotated = [...document.querySelectorAll(".skill-perks__perk")].filter(
-        (item) => item.querySelector(".skill-perks__unlocks") !== null,
-      );
-      const expected = trackerData.skills[archaeology].perkTiers
-        .flatMap((tier) => recordKeys(tier))
-        .filter((perkId) => perkUnlocksFor(perkId) !== undefined);
+    expect(linkedUnlocks?.recipes.length).toBeGreaterThan(1);
 
-      expect(annotated).toHaveLength(expected.length);
-      expect(annotated.length).toBeLessThan(
-        trackerData.skills[archaeology].perkTiers.flatMap((tier) => recordKeys(tier)).length,
-      );
-    });
+    const note = screen.getByText(`unlocks ${String(linkedUnlocks?.recipes.length)} recipes`);
 
-    it("keeps the note hidden until a spoilered perk is revealed", async () => {
-      renderArchaeology();
-      await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
+    expect(note.closest("a")).toBeNull();
+    expect(note.closest("li")).toHaveTextContent(linkedName);
+    expect(screen.queryByRole("link", { name: /^unlocks /u })).toBeNull();
+  });
 
-      expect(document.querySelectorAll(".skill-perks__unlocks")).toHaveLength(0);
+  it("annotates only perks whose sources link to something", async () => {
+    userState.setSkillLevel(archaeology, 60);
+    renderArchaeology();
+    await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
 
-      const tier3 = screen.getByRole("list", { name: /Tier 3,/u });
-      const revealButtons = within(tier3).getAllByRole("button", { name: "Reveal spoiler" });
-      await Promise.all(revealButtons.map((button) => fireEvent.click(button)));
+    const annotated = [...document.querySelectorAll(".skill-perks__perk")].filter(
+      (item) => item.querySelector(".skill-perks__unlocks") !== null,
+    );
+    const expected = trackerData.skills[archaeology].perkTiers
+      .flatMap((tier) => recordKeys(tier))
+      .filter((perkId) => perkUnlocksFor(perkId) !== undefined);
 
-      await expect(screen.findByText(/^unlocks \d+ recipes$/u)).resolves.toBeVisible();
-    });
+    expect(annotated).toHaveLength(expected.length);
+    expect(annotated.length).toBeLessThan(
+      trackerData.skills[archaeology].perkTiers.flatMap((tier) => recordKeys(tier)).length,
+    );
+  });
 
-    it("notes a perk's almanac & cosmetics unlocks separately", async () => {
-      userState.toggleShowSpoilers();
-      renderArchaeology();
-      await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
+  it("keeps the note hidden until a spoilered perk is revealed", async () => {
+    renderArchaeology();
+    await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
 
-      expect(screen.getByText(/^unlocks \d+ almanac items?$/u)).toBeVisible();
-      expect(screen.getByText(/^unlocks \d+ cosmetics?$/u)).toBeVisible();
-    });
+    expect(document.querySelectorAll(".skill-perks__unlocks")).toHaveLength(0);
+
+    const tier3 = screen.getByRole("list", { name: /Tier 3,/u });
+    const revealButtons = within(tier3).getAllByRole("button", { name: "Reveal spoiler" });
+    await Promise.all(revealButtons.map((button) => fireEvent.click(button)));
+
+    await expect(screen.findByText(/^unlocks \d+ recipes$/u)).resolves.toBeVisible();
+  });
+
+  it("notes a perk's almanac & cosmetics unlocks separately", async () => {
+    userState.toggleShowSpoilers();
+    renderArchaeology();
+    await fireEvent.click(screen.getByRole("button", { name: /^Archaeology perks, /u }));
+
+    expect(screen.getByText(/^unlocks \d+ almanac items?$/u)).toBeVisible();
+    expect(screen.getByText(/^unlocks \d+ cosmetics?$/u)).toBeVisible();
   });
 });

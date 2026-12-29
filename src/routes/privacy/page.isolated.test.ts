@@ -28,27 +28,61 @@ describe("privacy page sync sections", () => {
     expect(queries.getByRole("heading", { level: 3, name: "The short version" })).not.toBeNull();
   });
 
-  it("covers each sync disclosure", () => {
+  it("describes opting in, save file scope, & encryption", () => {
     const { text } = renderPage();
 
     expect(text).toContain("opt-in");
+
     expect(text).toContain("Only the game’s save file gets synced");
+
     expect(text).toContain("end-to-end encrypted");
+
     expect(text).toContain("the server that passes it along");
+  });
+
+  it("describes which save is kept, code expiry, & streaming", () => {
+    const { text } = renderPage();
+
     expect(text).toContain("only the latest save file for each code");
+
     expect(text).toContain("30 days after it was sent");
+
     expect(text).toContain("until that code stops working");
+
     expect(text).toContain("off stream");
+  });
+
+  it("explains ip address processing & request limits", () => {
+    const { text } = renderPage();
+
     expect(text).toContain("Cloudflare processes IP addresses");
+
     expect(text).toContain("we don’t log them");
+
     expect(text).toContain("how often one address can ask for it");
+
     expect(text).toContain("without saving the address in our storage");
+  });
+
+  it("explains account-free sync & recovery copies", () => {
+    const { text } = renderPage();
+
     expect(text).toContain("There’s no account");
+
     expect(text).toContain("recovery copy");
+
     expect(text).toContain("a replaced or deleted save file");
+
     expect(text).toContain("up to 30 more days");
+  });
+
+  it("explains which code metadata stays unencrypted", () => {
+    const { text } = renderPage();
+
     expect(text).toContain("a small record for each code");
+
     expect(text).toContain("one-way fingerprints");
+
     expect(text).toContain("That record isn’t encrypted");
   });
 
@@ -76,7 +110,9 @@ describe("privacy page sync sections", () => {
         ?.textContent.trim(),
     ).toMatch(/\S/u);
   });
+});
 
+describe("privacy page feedback disclosures", () => {
   it("links Cloudflare’s Turnstile Privacy Addendum", () => {
     const { queries } = renderPage();
 

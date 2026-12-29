@@ -3,6 +3,20 @@ import { describe, expect, it, vi } from "vitest";
 
 import DialogForm from "./dialog-form.test-harness.svelte";
 
+const openDetailsDialog = async () => {
+  const onsubmit = vi.fn<(event: SubmitEvent) => void>((event) => {
+    event.preventDefault();
+  });
+  render(DialogForm, { onsubmit });
+  const trigger = screen.getByRole("button", { name: "Open details" });
+
+  expect(trigger).toHaveAttribute("type", "button");
+
+  await fireEvent.click(trigger);
+  const dialog = await screen.findByRole("dialog", { name: "Details" });
+  return { dialog, onsubmit };
+};
+
 describe("a dialog that holds a form", () => {
   it.each([
     { name: "Done", submissions: 0, type: "button" },
@@ -11,16 +25,7 @@ describe("a dialog that holds a form", () => {
   ])(
     "opens and closes the dialog with $name as a $type button",
     async ({ name, submissions, type }) => {
-      const onsubmit = vi.fn<(event: SubmitEvent) => void>((event) => {
-        event.preventDefault();
-      });
-      render(DialogForm, { onsubmit });
-      const trigger = screen.getByRole("button", { name: "Open details" });
-
-      expect(trigger).toHaveAttribute("type", "button");
-
-      await fireEvent.click(trigger);
-      const dialog = await screen.findByRole("dialog", { name: "Details" });
+      const { dialog, onsubmit } = await openDetailsDialog();
       const close = within(dialog).getByRole("button", { name });
 
       expect(close).toHaveAttribute("type", type);

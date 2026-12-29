@@ -6,7 +6,14 @@ import ExpandableSectionHarness from "#lib/components/expandable-section.test-ha
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
 import { hasText } from "#lib/utils/has-text.js";
 
-describe("<ExpandableSection>", () => {
+const requireText = (value: null | string | undefined, message: string): string => {
+  if (!hasText(value)) {
+    throw new Error(message);
+  }
+  return value;
+};
+
+describe("<ExpandableSection> trigger & progress", () => {
   it("connects the disclosure trigger to its controlled content", async () => {
     const feedbackContext = new FeedbackContext();
     const view = render(ExpandableSectionHarness, {
@@ -15,10 +22,10 @@ describe("<ExpandableSection>", () => {
     });
 
     const trigger = view.getByRole("button", { name: "Spells" });
-    const contentId = trigger.getAttribute("aria-controls");
-    if (!hasText(contentId)) {
-      throw new Error("Expected disclosure trigger to control section content");
-    }
+    const contentId = requireText(
+      trigger.getAttribute("aria-controls"),
+      "Expected disclosure trigger to control section content",
+    );
 
     expect(contentId).toMatch(/^expandable-.+-spells$/u);
 
@@ -100,7 +107,9 @@ describe("<ExpandableSection>", () => {
     );
     expect(view.queryByText("Test content")).not.toBeInTheDocument();
   });
+});
 
+describe("<ExpandableSection> open & empty sections", () => {
   it("preserves default-open, forced-open, and empty-section behavior", () => {
     const defaultOpen = render(ExpandableSectionHarness, {
       defaultOpen: true,
@@ -130,7 +139,9 @@ describe("<ExpandableSection>", () => {
     // A section with nothing to count sits on no shelf, so it leaves the page.
     expect(empty.queryByRole("button", { name: /^Empty/u })).toBeNull();
   });
+});
 
+describe("<ExpandableSection> reporting & heading semantics", () => {
   it("registers when reportCategory is provided", async () => {
     const feedbackContext = new FeedbackContext();
     const view = render(ExpandableSectionHarness, {

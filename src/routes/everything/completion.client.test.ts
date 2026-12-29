@@ -19,6 +19,29 @@ const props = {
   params: {},
 };
 
+const finishRenownAndFindCompletedFold = async (view: ReturnType<typeof renderWithFeedback>) => {
+  userState.setRenown(getMaxRenownLevel());
+  await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS);
+  await tick();
+
+  const completed = view.getByTestId("everything-completed");
+  const fold = within(completed).getByRole("button", {
+    expanded: false,
+    name: "Completed",
+  });
+  return { completed, fold };
+};
+
+const expectSearchOpensCompletedFold = async (completed: HTMLElement) => {
+  toolbarState.setSearchQuery("restore");
+  await tick();
+
+  expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+};
+
 describe("the Completed fold", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
@@ -31,15 +54,7 @@ describe("the Completed fold", () => {
 
     expect(view.queryByTestId("everything-completed")).toBeNull();
 
-    userState.setRenown(getMaxRenownLevel());
-    await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS);
-    await tick();
-
-    const completed = view.getByTestId("everything-completed");
-    const fold = within(completed).getByRole("button", {
-      expanded: false,
-      name: "Completed",
-    });
+    const { completed, fold } = await finishRenownAndFindCompletedFold(view);
 
     expect(within(completed).queryByRole("button", { name: "Renown" })).toBeNull();
 
@@ -59,13 +74,7 @@ describe("the Completed fold", () => {
       "false",
     );
 
-    toolbarState.setSearchQuery("restore");
-    await tick();
-
-    expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expectSearchOpensCompletedFold(completed);
 
     toolbarState.setSearchQuery("");
     await tick();

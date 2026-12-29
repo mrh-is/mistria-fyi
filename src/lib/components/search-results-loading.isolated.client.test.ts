@@ -34,6 +34,46 @@ const holdLoads =
     return promise;
   };
 
+const holdInitialJapaneseNames = async () => {
+  const pending: PendingLoad[] = [];
+  names.loadNames.mockImplementation(holdLoads(pending));
+
+  const view = renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
+  await waitFor(() => {
+    expect(pending).toHaveLength(2);
+  });
+  const [firstJa] = pending;
+  return { firstJa, pending, view };
+};
+
+const resolveReplacementNames = async (pending: PendingLoad[]) => {
+  for (const { resolve } of pending.slice(2)) {
+    resolve();
+  }
+  await waitFor(() => {
+    expect(screen.queryByText("Loading search…")).not.toBeInTheDocument();
+  });
+};
+
+const finishJapaneseNames = async () => {
+  const pending: PendingLoad[] = [];
+  names.loadNames.mockImplementation(holdLoads(pending));
+
+  const view = renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
+  await waitFor(() => {
+    expect(pending).toHaveLength(2);
+  });
+  for (const { resolve } of pending) {
+    resolve();
+  }
+  await waitFor(() => {
+    expect(screen.getAllByRole("button", { name: /カブ/u }).length).toBeGreaterThan(0);
+  });
+
+  names.loadNames.mockClear();
+  return { pending, view };
+};
+
 describe("<SearchResults> chunk loading", () => {
   afterEach(() => {
     names.hasNames.mockReset().mockReturnValue(false);
@@ -84,14 +124,7 @@ describe("<SearchResults> chunk loading", () => {
   });
 
   it("ignores a stale rejection once a locale change has superseded it", async () => {
-    const pending: PendingLoad[] = [];
-    names.loadNames.mockImplementation(holdLoads(pending));
-
-    const view = renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
-    await waitFor(() => {
-      expect(pending).toHaveLength(2);
-    });
-    const [firstJa] = pending;
+    const { firstJa, pending, view } = await holdInitialJapaneseNames();
 
     // A locale change before the first attempt settles must cancel it: its eventual rejection
     // must not surface an error for the load that superseded it.
@@ -104,32 +137,13 @@ describe("<SearchResults> chunk loading", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
-    for (const { resolve } of pending.slice(2)) {
-      resolve();
-    }
-    await waitFor(() => {
-      expect(screen.queryByText("Loading search…")).not.toBeInTheDocument();
-    });
+    await resolveReplacementNames(pending);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("reloads names when the locale changes", async () => {
-    const pending: PendingLoad[] = [];
-    names.loadNames.mockImplementation(holdLoads(pending));
-
-    const view = renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
-    await waitFor(() => {
-      expect(pending).toHaveLength(2);
-    });
-    for (const { resolve } of pending) {
-      resolve();
-    }
-    await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /カブ/u }).length).toBeGreaterThan(0);
-    });
-
-    names.loadNames.mockClear();
+    const { pending, view } = await finishJapaneseNames();
     await view.rerender({ locale: "fr", query: "カブ" });
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading search…");

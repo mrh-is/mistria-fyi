@@ -115,6 +115,24 @@ const tearDown = async () => {
   vi.unstubAllGlobals();
 };
 
+const queueTellWhileHidden = async () => {
+  await renderHost();
+  toast.mockClear();
+  fake.tellsShown.mockClear();
+  const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  fake.options?.ontell?.({ applied: false, kept: false, switchedFrom: { farmName: "Old" } });
+  return hidden;
+};
+
+const expectTellWhenVisible = (hidden: ReturnType<typeof vi.fn<() => DocumentVisibilityState>>) => {
+  hidden.mockReturnValue("visible");
+  document.dispatchEvent(new Event("visibilitychange"));
+
+  expect(toast).toHaveBeenCalledTimes(1);
+  expect(toast).toHaveBeenCalledWith(expect.stringContaining("Old"));
+  expect(fake.tellsShown).toHaveBeenCalledTimes(1);
+};
+
 describe("the question dialog", () => {
   beforeEach(setUp);
 
@@ -149,20 +167,11 @@ describe("the question dialog", () => {
   });
 
   it("holds a tell while no tab is showing, then says it once (F6)", async () => {
-    await renderHost();
-    toast.mockClear();
-    fake.tellsShown.mockClear();
-    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    fake.options?.ontell?.({ applied: false, kept: false, switchedFrom: { farmName: "Old" } });
+    const hidden = await queueTellWhileHidden();
 
     expect(toast).not.toHaveBeenCalled();
 
-    hidden.mockReturnValue("visible");
-    document.dispatchEvent(new Event("visibilitychange"));
-
-    expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining("Old"));
-    expect(fake.tellsShown).toHaveBeenCalledTimes(1);
+    expectTellWhenVisible(hidden);
 
     document.dispatchEvent(new Event("visibilitychange"));
 

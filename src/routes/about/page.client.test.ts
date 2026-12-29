@@ -26,12 +26,17 @@ describe("about page navigation and disclosures", () => {
     );
   });
 
-  it("opens the AI disclosure from the About footer", async () => {
+  const openAiDisclosureFromAbout = async () => {
     render(AboutPage, { data: { aboutCatalog, locale: "en", metadata } });
 
     await fireEvent.click(screen.getByRole("button", { name: "AI disclosure" }));
 
     const dialog = await screen.findByRole("dialog", { name: "Built with AI assistance" });
+    return dialog;
+  };
+
+  it("opens the AI disclosure from the About footer", async () => {
+    const dialog = await openAiDisclosureFromAbout();
     const repo = within(dialog).getByRole("link", { name: "the GitHub repo" });
 
     expect(repo).toHaveAttribute("href", "https://github.com/mrh-is/mistria-fyi");

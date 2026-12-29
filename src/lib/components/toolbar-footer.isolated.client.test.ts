@@ -60,14 +60,41 @@ const tearDown = async () => {
   await tick();
 };
 
-describe("<ToolbarFooter> panels", () => {
+const openSettingsAndCheckOverlay = async () => {
+  renderToolbar();
+
+  await fireEvent.click(settingsButton());
+
+  expect(settingsButton()).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    screen.findByRole("dialog", { name: "Quick settings" }),
+  ).resolves.toBeInTheDocument();
+  expect(overlayState()).toBe("active");
+};
+
+const replaceSettingsWithFilters = async () => {
+  await fireEvent.click(visibilityButton());
+
+  await expect(screen.findByRole("dialog", { name: "Filters" })).resolves.toBeInTheDocument();
+  expect(settingsButton()).toHaveAttribute("aria-expanded", "false");
+  expect(visibilityButton()).toHaveAttribute("aria-expanded", "true");
+
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog", { name: "Quick settings" })).toBeNull();
+  });
+};
+
+describe("<ToolbarFooter> panels panel focus & dismissal", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
-  it.each(["Search", "Quick settings"])(
-    "keeps replacement %s focus when feedback closes",
-    async (replacement) => {
+  it.each([
+    { name: "Search items", replacement: "Search", role: "textbox" },
+    { name: "Close Quick settings", replacement: "Quick settings", role: "button" },
+  ])(
+    "keeps replacement $replacement focus when feedback closes",
+    async ({ replacement, role, name }) => {
       renderToolbar();
       const feedback = screen.getByRole("button", { name: "Send feedback" });
       feedback.focus();
@@ -82,34 +109,13 @@ describe("<ToolbarFooter> panels", () => {
         expect(screen.queryByRole("dialog", { name: "Send feedback" })).toBeNull();
       });
 
-      expect(
-        screen.getByRole(replacement === "Search" ? "textbox" : "button", {
-          name: replacement === "Search" ? "Search items" : "Close Quick settings",
-        }),
-      ).toHaveFocus();
+      expect(screen.getByRole(role, { name })).toHaveFocus();
     },
   );
 
   it("opens one panel at a time and reflects the open panel in aria-expanded", async () => {
-    renderToolbar();
-
-    await fireEvent.click(settingsButton());
-
-    expect(settingsButton()).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      screen.findByRole("dialog", { name: "Quick settings" }),
-    ).resolves.toBeInTheDocument();
-    expect(overlayState()).toBe("active");
-
-    await fireEvent.click(visibilityButton());
-
-    await expect(screen.findByRole("dialog", { name: "Filters" })).resolves.toBeInTheDocument();
-    expect(settingsButton()).toHaveAttribute("aria-expanded", "false");
-    expect(visibilityButton()).toHaveAttribute("aria-expanded", "true");
-
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Quick settings" })).toBeNull();
-    });
+    await openSettingsAndCheckOverlay();
+    await replaceSettingsWithFilters();
 
     await fireEvent.click(visibilityButton());
     await waitFor(() => {
@@ -181,6 +187,24 @@ describe("<ToolbarFooter> panels", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
+});
+
+const reopenFeedbackWithDraft = async () => {
+  renderToolbar();
+  const feedbackButton = screen.getByRole("button", { name: "Send feedback" });
+  await fireEvent.click(feedbackButton);
+  await fireEvent.input(screen.getByRole("textbox", { name: "Message" }), {
+    target: { value: "Draft feedback" },
+  });
+  await fireEvent.click(screen.getByRole("button", { name: "Close Send feedback" }));
+  await fireEvent.click(feedbackButton);
+  return feedbackButton;
+};
+
+describe("<ToolbarFooter> panels navigation & visibility", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("closes an open panel when the route changes", async () => {
     renderToolbar();
@@ -199,14 +223,7 @@ describe("<ToolbarFooter> panels", () => {
   });
 
   it("preserves a feedback draft on dismiss but remounts it on navigation", async () => {
-    renderToolbar();
-    const feedbackButton = screen.getByRole("button", { name: "Send feedback" });
-    await fireEvent.click(feedbackButton);
-    await fireEvent.input(screen.getByRole("textbox", { name: "Message" }), {
-      target: { value: "Draft feedback" },
-    });
-    await fireEvent.click(screen.getByRole("button", { name: "Close Send feedback" }));
-    await fireEvent.click(feedbackButton);
+    const feedbackButton = await reopenFeedbackWithDraft();
 
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Draft feedback");
 
@@ -346,6 +363,15 @@ describe("<ToolbarFooter> search", () => {
   });
 });
 
+const openFiltersWithTwoSourceTypes = async () => {
+  const [first, second] = SOURCE_FILTERS;
+  toolbarState.registerSourceFilters("test", [first, second]);
+  renderToolbar();
+  await fireEvent.click(visibilityButton());
+  const dialog = await screen.findByRole("dialog", { name: "Filters" });
+  return { dialog, first };
+};
+
 describe("<ToolbarFooter> filters", () => {
   beforeEach(setUp);
 
@@ -368,11 +394,7 @@ describe("<ToolbarFooter> filters", () => {
   });
 
   it("shows a reset action once a source filter narrows & clears it", async () => {
-    const [first, second] = SOURCE_FILTERS;
-    toolbarState.registerSourceFilters("test", [first, second]);
-    renderToolbar();
-    await fireEvent.click(visibilityButton());
-    const dialog = await screen.findByRole("dialog", { name: "Filters" });
+    const { dialog, first } = await openFiltersWithTwoSourceTypes();
 
     expect(within(dialog).queryByRole("button", { name: "Reset" })).toBeNull();
     expect(visibilityButton()).not.toHaveClass("floating-tool--filtered");
@@ -458,23 +480,28 @@ describe("<ToolbarFooter> clock", () => {
   });
 });
 
+const startToolbarFeedbackPicker = async () => {
+  const { feedbackContext } = renderToolbar();
+  const target = document.createElement("div");
+  document.body.append(target);
+  feedbackContext.reportableAttachment({
+    category: "recipe",
+    displayName: "Tomato Soup",
+    page: "/recipes",
+  })(target);
+
+  await fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+  await fireEvent.click(await screen.findByRole("button", { name: "Point at something" }));
+  return { feedbackContext, target };
+};
+
 describe("<ToolbarFooter> picker state", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
   it("hides the toolbar & marks the page overlay-active while the panel's picker runs", async () => {
-    const { feedbackContext } = renderToolbar();
-    const target = document.createElement("div");
-    document.body.append(target);
-    feedbackContext.reportableAttachment({
-      category: "recipe",
-      displayName: "Tomato Soup",
-      page: "/recipes",
-    })(target);
-
-    await fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
-    await fireEvent.click(await screen.findByRole("button", { name: "Point at something" }));
+    const { feedbackContext, target } = await startToolbarFeedbackPicker();
 
     // `FeedbackPanel` starts picking; the toolbar and the root layout's `inert` (mirrored by the
     // harness through `isOverlayActive`) are other components reading the same context.

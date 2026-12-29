@@ -60,6 +60,62 @@ const landed = (type: AfterNavigate["type"]): void => {
   }
 };
 
+const openDialogAndDetectUpdate = async () => {
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  document.body.append(dialog);
+  render(AppUpdater);
+  await tick();
+
+  updated.current = true;
+  await tick();
+  return dialog;
+};
+
+const landAfterClosingDialog = async (dialog: HTMLDivElement) => {
+  dialog.remove();
+  location.href = "https://mistria.fyi/en/recipes";
+  landed("link");
+  await vi.waitFor(() => {
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+};
+
+const detectUpdateWithUnreachableDestination = async () => {
+  isReachable.mockResolvedValue(false);
+  const release = updateHolds.hold();
+  render(AppUpdater);
+  await tick();
+  updated.current = true;
+  await tick();
+  release();
+};
+
+const landWhileOffline = async (type: "goto" | "link" | "popstate") => {
+  const cancel = linkTo("https://mistria.fyi/en/recipes");
+  location.href = "https://mistria.fyi/en/recipes";
+  landed(type);
+  await vi.waitFor(() => {
+    expect(isReachable).toHaveBeenCalledWith();
+  });
+  return cancel;
+};
+
+const reconnectAndWaitForReload = async () => {
+  isReachable.mockResolvedValue(true);
+  globalThis.dispatchEvent(new Event("online"));
+  await vi.waitFor(() => {
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+};
+
+const detectUpdate = async () => {
+  render(AppUpdater);
+  await tick();
+  updated.current = true;
+  await tick();
+};
+
 describe("app updater", () => {
   beforeEach(() => {
     isReachable.mockResolvedValue(true);
@@ -109,14 +165,7 @@ describe("app updater", () => {
   });
 
   it("finishes a busy page's next link client-side, then probes before reloading", async () => {
-    const dialog = document.createElement("div");
-    dialog.setAttribute("role", "dialog");
-    document.body.append(dialog);
-    render(AppUpdater);
-    await tick();
-
-    updated.current = true;
-    await tick();
+    const dialog = await openDialogAndDetectUpdate();
 
     expect(reload).not.toHaveBeenCalled();
 
@@ -125,12 +174,7 @@ describe("app updater", () => {
     expect(cancel).not.toHaveBeenCalled();
     expect(assign).not.toHaveBeenCalled();
 
-    dialog.remove();
-    location.href = "https://mistria.fyi/en/recipes";
-    landed("link");
-    await vi.waitFor(() => {
-      expect(reload).toHaveBeenCalledTimes(1);
-    });
+    await landAfterClosingDialog(dialog);
 
     expect(isReachable).toHaveBeenCalledTimes(1);
   });
@@ -138,10 +182,7 @@ describe("app updater", () => {
   it("lets a held task's navigation run on the old version", async () => {
     const release = updateHolds.hold();
     try {
-      render(AppUpdater);
-      await tick();
-      updated.current = true;
-      await tick();
+      await detectUpdate();
 
       const cancel = linkTo("https://mistria.fyi/en/recipes");
       landed("goto");
@@ -157,31 +198,15 @@ describe("app updater", () => {
   it.each(["link", "popstate", "goto"] as const)(
     "keeps an unreachable %s destination client-side and applies the update when online",
     async (type) => {
-      isReachable.mockResolvedValue(false);
-      const release = updateHolds.hold();
-      render(AppUpdater);
-      await tick();
-      updated.current = true;
-      await tick();
-      release();
-
-      const cancel = linkTo("https://mistria.fyi/en/recipes");
-      location.href = "https://mistria.fyi/en/recipes";
-      landed(type);
-      await vi.waitFor(() => {
-        expect(isReachable).toHaveBeenCalledWith();
-      });
+      await detectUpdateWithUnreachableDestination();
+      const cancel = await landWhileOffline(type);
 
       expect(cancel).not.toHaveBeenCalled();
       expect(assign).not.toHaveBeenCalled();
       expect(pageReload).not.toHaveBeenCalled();
       expect(reload).not.toHaveBeenCalled();
 
-      isReachable.mockResolvedValue(true);
-      globalThis.dispatchEvent(new Event("online"));
-      await vi.waitFor(() => {
-        expect(reload).toHaveBeenCalledTimes(1);
-      });
+      await reconnectAndWaitForReload();
     },
   );
 

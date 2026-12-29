@@ -15,7 +15,7 @@ interface Section {
   waiting?: boolean;
 }
 
-describe("<SectionGroups>", () => {
+describe("<SectionGroups> shelves & focus", () => {
   it("sorts sections onto their shelves", async () => {
     renderGroups([
       { count: 1, id: "Artifacts", total: 3 },
@@ -141,25 +141,50 @@ describe("<SectionGroups>", () => {
 
     expect(headingOrder()).toStrictEqual(["To do", "Bugs", "Completed", "Artifacts"]);
   });
+});
 
-  it("moves a section finished by a toggle only after the row-leaving window", async () => {
-    vi.useFakeTimers();
-    const { grouping, view } = renderGroups([
-      { count: 1, id: "Artifacts", total: 2 },
+const holdFinishedArtifacts = async () => {
+  vi.useFakeTimers();
+  const { grouping, view } = renderGroups([
+    { count: 1, id: "Artifacts", total: 2 },
+    { count: 0, id: "Bugs", total: 2 },
+  ]);
+  await tick();
+  await fireEvent.click(screen.getByRole("button", { name: /^Artifacts,/u }));
+  const row = screen.getByRole("button", { name: "Row in Artifacts" });
+  row.focus();
+
+  grouping.hold("Artifacts");
+  await view.rerender({
+    sections: [
+      { count: 2, id: "Artifacts", total: 2 },
       { count: 0, id: "Bugs", total: 2 },
-    ]);
-    await tick();
-    await fireEvent.click(screen.getByRole("button", { name: /^Artifacts,/u }));
-    const row = screen.getByRole("button", { name: "Row in Artifacts" });
-    row.focus();
+    ],
+  });
+  return row;
+};
 
-    grouping.hold("Artifacts");
-    await view.rerender({
-      sections: [
-        { count: 2, id: "Artifacts", total: 2 },
-        { count: 0, id: "Bugs", total: 2 },
-      ],
-    });
+const beginArtifactCompletionHold = async () => {
+  vi.useFakeTimers();
+  const { grouping, view } = renderGroups([
+    { count: 1, id: "Artifacts", total: 2 },
+    { count: 0, id: "Bugs", total: 2 },
+  ]);
+  await tick();
+
+  grouping.hold("Artifacts");
+  await view.rerender({
+    sections: [
+      { count: 2, id: "Artifacts", total: 2 },
+      { count: 0, id: "Bugs", total: 2 },
+    ],
+  });
+  return grouping;
+};
+
+describe("<SectionGroups> toggle timing", () => {
+  it("moves a section finished by a toggle only after the row-leaving window", async () => {
+    const row = await holdFinishedArtifacts();
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
 
     expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Bugs"]);
@@ -202,20 +227,7 @@ describe("<SectionGroups>", () => {
   });
 
   it("restarts the window when a held section is toggled again", async () => {
-    vi.useFakeTimers();
-    const { grouping, view } = renderGroups([
-      { count: 1, id: "Artifacts", total: 2 },
-      { count: 0, id: "Bugs", total: 2 },
-    ]);
-    await tick();
-
-    grouping.hold("Artifacts");
-    await view.rerender({
-      sections: [
-        { count: 2, id: "Artifacts", total: 2 },
-        { count: 0, id: "Bugs", total: 2 },
-      ],
-    });
+    const grouping = await beginArtifactCompletionHold();
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
     grouping.hold("Artifacts");
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);

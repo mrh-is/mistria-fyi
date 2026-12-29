@@ -55,6 +55,18 @@ const setup = (options: { animateLeaving?: boolean } = {}) => {
 const row = { id: "a", name: "Apple", sectionKey: "s", visibility: undefined };
 const spoilered = { ...row, visibility: hidden };
 
+const expectSpoilerGuardBeforeCheckOff = () => {
+  const { checkOff, toggle } = setup();
+  checkOff.onToggle(spoilered, false);
+
+  expect(toggle).not.toHaveBeenCalled();
+  expect(checkOff.guard.open).toBe(true);
+  expect(checkOff.guard.condition).toBe(hidden);
+  expect(checkOff.guard.subject).toStrictEqual({ name: "Apple" });
+
+  return { checkOff, toggle };
+};
+
 describe(createCheckOff, () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -113,15 +125,21 @@ describe(createCheckOff, () => {
 
     expect(checkOff.isLeaving("a")).toBe(false);
   });
+});
+
+describe("check-off spoiler guard & row display", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    revealed.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("holds a spoilered check-off behind the guard until it proceeds", () => {
-    const { checkOff, toggle } = setup();
-    checkOff.onToggle(spoilered, false);
-
-    expect(toggle).not.toHaveBeenCalled();
-    expect(checkOff.guard.open).toBe(true);
-    expect(checkOff.guard.condition).toBe(hidden);
-    expect(checkOff.guard.subject).toStrictEqual({ name: "Apple" });
+    const { checkOff, toggle } = expectSpoilerGuardBeforeCheckOff();
 
     checkOff.guard.proceed();
 
@@ -205,39 +223,57 @@ describe(createCheckOff, () => {
   });
 });
 
+const runGuardedQuestCheckOff = (completed: boolean) => {
+  const checkOff = createRowCheckOff<string>();
+  const order: string[] = [];
+  const result = { undo: vi.fn<() => void>() };
+  const finish = vi.fn<() => boolean>(() => {
+    order.push("finish");
+    return completed;
+  });
+
+  checkOff.run({
+    category: "quests",
+    covered: true,
+    finish,
+    hold: () => {
+      order.push("hold");
+      return [];
+    },
+    id: "quest",
+    name: "Quest",
+    needsGuard: true,
+    toggle: () => {
+      order.push("toggle");
+      return result;
+    },
+    visibility: hidden,
+  });
+
+  return { checkOff, finish, order, result };
+};
+
+const expectQuestStillGuarded = (
+  checkOff: ReturnType<typeof runGuardedQuestCheckOff>["checkOff"],
+  order: string[],
+) => {
+  expect(checkOff.guard.open).toBe(true);
+  expect(order).toStrictEqual([]);
+  expect(checkOff.isLeaving("quest")).toBe(false);
+};
+
+const expectQuestRowSettled = (checkOff: ReturnType<typeof createRowCheckOff<string>>) => {
+  vi.advanceTimersByTime(ROW_LEAVE_MS);
+
+  expect(checkOff.isLeaving("quest")).toBe(false);
+};
+
 describe(createRowCheckOff, () => {
   it.each([false, true])("waits for confirmation and uses the finish result (%s)", (completed) => {
     vi.useFakeTimers();
     try {
-      const checkOff = createRowCheckOff<string>();
-      const order: string[] = [];
-      const result = { undo: vi.fn<() => void>() };
-      const finish = vi.fn<() => boolean>(() => {
-        order.push("finish");
-        return completed;
-      });
-
-      checkOff.run({
-        category: "quests",
-        covered: true,
-        finish,
-        hold: () => {
-          order.push("hold");
-          return [];
-        },
-        id: "quest",
-        name: "Quest",
-        needsGuard: true,
-        toggle: () => {
-          order.push("toggle");
-          return result;
-        },
-        visibility: hidden,
-      });
-
-      expect(checkOff.guard.open).toBe(true);
-      expect(order).toStrictEqual([]);
-      expect(checkOff.isLeaving("quest")).toBe(false);
+      const { checkOff, finish, order, result } = runGuardedQuestCheckOff(completed);
+      expectQuestStillGuarded(checkOff, order);
 
       checkOff.guard.proceed();
 
@@ -245,9 +281,7 @@ describe(createRowCheckOff, () => {
       expect(finish).toHaveBeenCalledExactlyOnceWith(result);
       expect(checkOff.isLeaving("quest")).toBe(completed);
 
-      vi.advanceTimersByTime(ROW_LEAVE_MS);
-
-      expect(checkOff.isLeaving("quest")).toBe(false);
+      expectQuestRowSettled(checkOff);
     } finally {
       vi.useRealTimers();
     }

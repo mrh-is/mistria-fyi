@@ -34,6 +34,19 @@ const startComputer = async () => {
   await tick();
 };
 
+const expectChromeTipAboveFirstStep = async () => {
+  await startComputer();
+  const dialog = await screen.findByRole("dialog", { name: TITLE });
+
+  expect(dialog).toHaveTextContent(
+    "In Chrome or Edge, we can sync your save file every time you sleep, no dropping it in again.",
+  );
+  expect(dialog).toHaveTextContent("Copy this page’s link, then paste it into Chrome or Edge.");
+  expect(within(dialog).getByRole("button", { name: "Copy this page’s link" })).toBeVisible();
+
+  return dialog;
+};
+
 describe("the Chrome tip", () => {
   beforeEach(async () => {
     pageStub.reset();
@@ -51,14 +64,7 @@ describe("the Chrome tip", () => {
   });
 
   it("opens over the first computer step in a browser without drop handles", async () => {
-    await startComputer();
-    const dialog = await screen.findByRole("dialog", { name: TITLE });
-
-    expect(dialog).toHaveTextContent(
-      "In Chrome or Edge, we can sync your save file every time you sleep, no dropping it in again.",
-    );
-    expect(dialog).toHaveTextContent("Copy this page’s link, then paste it into Chrome or Edge.");
-    expect(within(dialog).getByRole("button", { name: "Copy this page’s link" })).toBeVisible();
+    const dialog = await expectChromeTipAboveFirstStep();
 
     await fireEvent.click(
       within(dialog).getByRole("button", { name: "I’ll stick with this browser" }),

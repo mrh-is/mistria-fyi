@@ -20,60 +20,79 @@ const setUp = async () => {
   vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => {});
 };
 
+const renderFinishedStoreAndOpenCompleted = async () => {
+  vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
+    {
+      category: "almanac",
+      completed: true,
+      fact: factKey("almanac", "acorn"),
+      id: "acorn",
+      key: "acorn",
+      name: "Acorn",
+      obtainable: true,
+      reportCategory: "almanac-item",
+      sources: [{ storeId: "balor" as StoreId, type: "store" }],
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
+    },
+    {
+      category: "almanac",
+      completed: false,
+      fact: factKey("almanac", "anchovy"),
+      id: "anchovy",
+      key: "anchovy",
+      name: "Anchovy",
+      obtainable: true,
+      reportCategory: "almanac-item",
+      sources: [{ type: "fish", waterTypes: ["ocean" as WaterType] }],
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
+    },
+  ]);
+  const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
+  await tick();
+  const completed = view.getByTestId("everything-completed");
+  await fireEvent.click(within(completed).getByRole("button", { name: "Completed" }));
+  const finishedType = within(completed).getByRole("button", { name: "Stores" });
+  return { completed, finishedType, view };
+};
+
+const expectSplitSourceTypes = async (
+  view: ReturnType<typeof renderWithFeedback>,
+  completed: HTMLElement,
+  finishedType: HTMLElement,
+) => {
+  expect(finishedType).toHaveAttribute("aria-expanded", "false");
+  expect(view.getByRole("button", { name: "Fishing" })).toHaveAttribute("aria-expanded", "true");
+  expect(within(completed).queryByRole("button", { name: /Balor/u })).not.toBeInTheDocument();
+  expect(completed.querySelector("#sources-stores")).not.toBeNull();
+
+  await fireEvent.click(finishedType);
+
+  expect(within(completed).getByRole("button", { name: /Balor/u })).toBeInTheDocument();
+};
+
+const openFinishedSourceByAnchor = async (
+  view: ReturnType<typeof renderWithFeedback>,
+  finishedType: HTMLElement,
+) => {
+  await fireEvent.click(finishedType);
+  await view.rerender({ anchor: "sources-stores" });
+
+  expect(finishedType).toHaveAttribute("aria-expanded", "true");
+
+  await fireEvent.click(finishedType);
+  await view.rerender({ anchor: "store-balor" });
+
+  expect(finishedType).toHaveAttribute("aria-expanded", "true");
+};
+
 describe("source sections", () => {
   beforeEach(setUp);
 
   it("splits source types around a single Completed divider and opens an anchored finished source", async () => {
-    vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
-      {
-        category: "almanac",
-        completed: true,
-        fact: factKey("almanac", "acorn"),
-        id: "acorn",
-        key: "acorn",
-        name: "Acorn",
-        obtainable: true,
-        reportCategory: "almanac-item",
-        sources: [{ storeId: "balor" as StoreId, type: "store" }],
-        toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
-      },
-      {
-        category: "almanac",
-        completed: false,
-        fact: factKey("almanac", "anchovy"),
-        id: "anchovy",
-        key: "anchovy",
-        name: "Anchovy",
-        obtainable: true,
-        reportCategory: "almanac-item",
-        sources: [{ type: "fish", waterTypes: ["ocean" as WaterType] }],
-        toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
-      },
-    ]);
-    const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
-    await tick();
-    const completed = view.getByTestId("everything-completed");
-    await fireEvent.click(within(completed).getByRole("button", { name: "Completed" }));
-    const finishedType = within(completed).getByRole("button", { name: "Stores" });
+    const { completed, finishedType, view } = await renderFinishedStoreAndOpenCompleted();
+    await expectSplitSourceTypes(view, completed, finishedType);
+    await openFinishedSourceByAnchor(view, finishedType);
 
-    expect(finishedType).toHaveAttribute("aria-expanded", "false");
-    expect(view.getByRole("button", { name: "Fishing" })).toHaveAttribute("aria-expanded", "true");
-    expect(within(completed).queryByRole("button", { name: /Balor/u })).not.toBeInTheDocument();
-    expect(completed.querySelector("#sources-stores")).not.toBeNull();
-
-    await fireEvent.click(finishedType);
-
-    expect(within(completed).getByRole("button", { name: /Balor/u })).toBeInTheDocument();
-
-    await fireEvent.click(finishedType);
-    await view.rerender({ anchor: "sources-stores" });
-
-    expect(finishedType).toHaveAttribute("aria-expanded", "true");
-
-    await fireEvent.click(finishedType);
-    await view.rerender({ anchor: "store-balor" });
-
-    expect(finishedType).toHaveAttribute("aria-expanded", "true");
     expect(within(completed).getByRole("button", { name: "Uncheck Acorn" })).toBeInTheDocument();
     expect(view.container.querySelectorAll("#store-balor")).toHaveLength(1);
 
@@ -146,6 +165,29 @@ const openFishing = async (view: ReturnType<typeof renderWithFeedback>) => {
   return view.getByRole("button", { name: "Check Anchovy" });
 };
 
+const finishFishingWithFocus = async () => {
+  mockChecklist();
+  const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
+  await tick();
+  const row = await openFishing(view);
+  row.focus();
+  await fireEvent.click(row);
+  await tick();
+  return view;
+};
+
+const finishFishingBeforeHoldEnds = async () => {
+  mockChecklist();
+  const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
+  await tick();
+  const completed = view.getByTestId("everything-completed");
+  const row = await openFishing(view);
+  row.focus();
+  await fireEvent.click(row);
+  await tick();
+  return completed;
+};
+
 describe("while a source section changes lists", () => {
   beforeEach(async () => {
     await setUp();
@@ -153,13 +195,7 @@ describe("while a source section changes lists", () => {
   });
 
   it("holds a finished source section, then keeps focus on a visible trigger", async () => {
-    mockChecklist();
-    const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
-    await tick();
-    const row = await openFishing(view);
-    row.focus();
-    await fireEvent.click(row);
-    await tick();
+    const view = await finishFishingWithFocus();
 
     expect(view.queryByRole("button", { name: "Fishing" })).toBeInTheDocument();
 
@@ -173,14 +209,7 @@ describe("while a source section changes lists", () => {
   });
 
   it("moves a finished source section to the completed list only after the hold", async () => {
-    mockChecklist();
-    const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
-    await tick();
-    const completed = view.getByTestId("everything-completed");
-    const row = await openFishing(view);
-    row.focus();
-    await fireEvent.click(row);
-    await tick();
+    const completed = await finishFishingBeforeHoldEnds();
 
     expect(within(completed).queryByRole("button", { name: "Fishing" })).toBeNull();
 

@@ -13,20 +13,25 @@ const skillId = "mining" as SkillId;
 
 const miningRecord = () => screen.queryByRole("button", { name: /^Edit Mining level/u });
 
+const completeMiningExceptLastPerk = () => {
+  renderWithFeedback(SkillsContent, { locale: "en" });
+  const [lastPerk, ...otherPerks] = perksOfSkill(skillId).toReversed();
+
+  userState.setSkillLevel(skillId, MAX_SKILL_LEVEL);
+  for (const perkId of otherPerks) {
+    userState.togglePerk(perkId);
+  }
+  flushSync();
+  return lastPerk;
+};
+
 describe("<SkillsContent>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
 
   it("keeps a maxed skill visible until every perk is bought", () => {
-    renderWithFeedback(SkillsContent, { locale: "en" });
-    const [lastPerk, ...otherPerks] = perksOfSkill(skillId).toReversed();
-
-    userState.setSkillLevel(skillId, MAX_SKILL_LEVEL);
-    for (const perkId of otherPerks) {
-      userState.togglePerk(perkId);
-    }
-    flushSync();
+    const lastPerk = completeMiningExceptLastPerk();
 
     expect(miningRecord()).not.toBeNull();
 

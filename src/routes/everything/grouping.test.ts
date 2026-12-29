@@ -19,6 +19,13 @@ const props = {
   params: {},
 };
 
+const renderWithSourceGrouping = () => {
+  userState.setEverythingGrouping("source");
+
+  const view = renderToFragmentWithFeedback(AllPage, { props });
+  return view;
+};
+
 describe("grouping", () => {
   beforeEach(() => {
     userState.resetAll();
@@ -65,15 +72,23 @@ describe("grouping", () => {
     ]);
   });
 
-  it("offers both grouping lenses and renders source anchors from the device preference", () => {
-    userState.setEverythingGrouping("source");
-    const view = renderToFragmentWithFeedback(AllPage, { props });
+  it("offers a grouping control when source grouping is saved", () => {
+    const view = renderWithSourceGrouping();
 
     expect(view.queries.getByLabelText("Group by")).not.toBeNull();
+  });
+
+  it("renders source anchors in place of category anchors", () => {
+    const view = renderWithSourceGrouping();
+
     expect(view.container.querySelector("#sources-stores")).not.toBeNull();
+
     expect(view.container.querySelector("#store-balor")).not.toBeNull();
+
     expect(view.container.querySelector("#fish-ocean")).not.toBeNull();
+
     expect(view.container.querySelector("#source-progress")).not.toBeNull();
+
     expect(view.container.querySelector("#category-almanac")).toBeNull();
   });
 

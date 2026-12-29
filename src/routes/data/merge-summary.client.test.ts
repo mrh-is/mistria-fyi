@@ -9,6 +9,13 @@ import { formatNumber, formatPercent } from "#lib/utils/format.js";
 
 import MergeSummary from "./merge-summary.svelte";
 
+const appliedResult = (outcome: Awaited<ReturnType<typeof userState.mergeFromSave>>) => {
+  if (outcome.kind !== "applied") {
+    throw new Error(`Import returned ${outcome.kind}`);
+  }
+  return outcome.result;
+};
+
 const CASES: { expected: string; imported: Partial<ProgressState>; setup?: () => void }[] = [
   {
     expected: "Child choice updated",
@@ -39,14 +46,12 @@ describe("merge summary integration", () => {
 
   it("leads with overall progress, separately from import deltas", async () => {
     const outcome = await userState.mergeFromSave({ renown: 7 });
-    if (outcome.kind !== "applied") {
-      throw new Error(`Import returned ${outcome.kind}`);
-    }
+    const result = appliedResult(outcome);
     const overall = getOverallProgress(getAllProgress(userState.progressContext));
     const percent = formatPercent(Math.round((overall.completed / overall.total) * 100), "en");
     const remaining = formatNumber(overall.total - overall.completed, "en");
     const view = render(MergeSummary, {
-      counts: { ...outcome.result.counts, almanac: 1737 },
+      counts: { ...result.counts, almanac: 1737 },
       filesUsed: ["player.json"],
     });
 
@@ -65,10 +70,8 @@ describe("merge summary integration", () => {
     async ({ expected, imported, setup }) => {
       setup?.();
       const outcome = await userState.mergeFromSave(imported);
-      if (outcome.kind !== "applied") {
-        throw new Error(`Import returned ${outcome.kind}`);
-      }
-      const { counts } = outcome.result;
+      const result = appliedResult(outcome);
+      const { counts } = result;
 
       const { container } = render(MergeSummary, {
         props: { counts, filesUsed: ["player.json"] },
@@ -88,10 +91,8 @@ describe("merge summary household conflicts", () => {
     const outcome = await userState.mergeFromSave({
       villagerRelationships: { ["balor" as VillagerId]: "married" },
     });
-    if (outcome.kind !== "applied") {
-      throw new Error(`Import returned ${outcome.kind}`);
-    }
-    const { conflicts, counts } = outcome.result;
+    const result = appliedResult(outcome);
+    const { conflicts, counts } = result;
 
     const { container } = render(MergeSummary, {
       props: { conflicts, counts },
@@ -112,10 +113,8 @@ describe("merge summary household conflicts", () => {
       childChoice: "no",
       villagerRelationships: { ["adeline" as VillagerId]: "married" },
     });
-    if (outcome.kind !== "applied") {
-      throw new Error(`Import returned ${outcome.kind}`);
-    }
-    const { conflicts, counts } = outcome.result;
+    const result = appliedResult(outcome);
+    const { conflicts, counts } = result;
 
     const { container } = render(MergeSummary, {
       props: { conflicts, counts },

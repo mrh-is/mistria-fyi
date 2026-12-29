@@ -14,6 +14,8 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import type { ItemId, QuestId, VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
+const questState = (id: QuestId) => userState.state.progress.questStates[id] ?? "none";
+
 const showUndoToast = vi.hoisted(() => vi.fn<typeof undoToast>());
 const showQuestToast = vi.hoisted(() => vi.fn<typeof questToast>());
 
@@ -99,6 +101,30 @@ describe("<SearchResults> pictures", () => {
     expect(resultRow("Quests", name).querySelector("[data-sprite-slot]")).toBeNull();
   });
 });
+
+const checkQuestSearchResult = async () => {
+  const { id, name } = questFixture();
+
+  renderWithFeedback(SearchResults, { locale: "en", query: name });
+  await fireEvent.click(rowToggle("Quests", name));
+  return { id, name };
+};
+
+const expectSharedQuestToast = (
+  name: string,
+  nextState: "completed" | "none" | "obtained" | undefined,
+) => {
+  expect(showUndoToast).not.toHaveBeenCalled();
+
+  const recipeMatcher: unknown = expect.any(Array);
+  const undoMatcher: unknown = expect.any(Function);
+
+  expect(showQuestToast).toHaveBeenCalledExactlyOnceWith(name, nextState, {
+    locale: "en",
+    newlyAdded: recipeMatcher,
+    onUndo: undoMatcher,
+  });
+};
 
 describe("<SearchResults> completion dispatch", () => {
   afterEach(tearDown);
@@ -216,29 +242,18 @@ describe("<SearchResults> completion dispatch", () => {
   });
 
   it("advances a quest result through the shared quest toast and undoes it", async () => {
-    const { id, name } = questFixture();
-
-    renderWithFeedback(SearchResults, { locale: "en", query: name });
-    await fireEvent.click(rowToggle("Quests", name));
+    const { id, name } = await checkQuestSearchResult();
 
     const nextState = userState.state.progress.questStates[id];
 
     expect(nextState).toBeDefined();
-    expect(showUndoToast).not.toHaveBeenCalled();
 
-    const recipeMatcher: unknown = expect.any(Array);
-    const undoMatcher: unknown = expect.any(Function);
-
-    expect(showQuestToast).toHaveBeenCalledExactlyOnceWith(name, nextState, {
-      locale: "en",
-      newlyAdded: recipeMatcher,
-      onUndo: undoMatcher,
-    });
+    expectSharedQuestToast(name, nextState);
 
     const undo = showQuestToast.mock.calls[0]?.[2].onUndo;
     undo();
 
-    expect(userState.state.progress.questStates[id] ?? "none").toBe("none");
+    expect(questState(id)).toBe("none");
   });
 });
 
