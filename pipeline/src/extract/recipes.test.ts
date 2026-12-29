@@ -5,7 +5,8 @@ import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 import { makeFiddle as makeFiddleBase } from "../test-helpers.js";
 import type { CutsceneQuestMap } from "./cutscene-quest-entry.js";
 import { assignRecipeStations } from "./recipe-menus.js";
-import { deriveRecipeLocaleNames, extractRecipes } from "./recipes.js";
+import { deriveRecipeLocaleNames } from "./recipe-names.js";
+import { extractRecipes } from "./recipes.js";
 
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({

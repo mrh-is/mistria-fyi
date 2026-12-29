@@ -14,12 +14,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import {
-  listFiles,
-  loadR2UploadSecrets,
-  r2UploadOptionsFromEnv,
-  r2UploadTree,
-} from "#scripts/lib/r2-upload";
+import { listFiles, r2UploadOptionsFromEnv, r2UploadTree } from "#scripts/lib/r2-upload";
+import { loadR2UploadSecrets } from "#scripts/lib/r2-upload/wrangler";
 
 const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 

@@ -37,9 +37,11 @@ let caseIndex: number;
 const testCount = { value: 0 };
 
 // Only the local test module has this storage/clock control. Public routing never exposes it.
-// It shares the Worker's isolate & module scope, so it can reset or age the cached pause check.
+// It shares the Worker's isolate, & the hooks below reset or age the state its modules cache.
 const testSubclass = `
 import { Mailbox } from "./mailbox.js";
+import { ageFailureFlush, resetFailures } from "./failures.js";
+import { agePauseCheck, resetPause } from "./pause.js";
 import { RelayControl } from "./relay-control.js";
 let mailboxRequests = 0;
 let gateRequests = 0;
@@ -101,18 +103,17 @@ export class TestControl extends RelayControl {
         mailboxRequests = 0;
         gateRequests = 0;
         failureReports = 0;
-        pauseCheck = undefined;
+        resetPause();
         throwNext = undefined;
         nextReadDelay = undefined;
-        pendingFailures.clear();
-        lastFailureFlush = 0;
+        resetFailures();
       }
       if (action.pausedUntil) await this.ctx.storage.put("pausedUntil", action.pausedUntil);
-      if (action.pauseCheckAge && pauseCheck) pauseCheck.checkedAt = Date.now() - action.pauseCheckAge;
+      if (action.pauseCheckAge) agePauseCheck(action.pauseCheckAge);
       if (action.requests) return Response.json({ mailboxRequests, gateRequests });
       if (action.usage) await this.ctx.storage.put("usage", action.usage);
       if (action.failures) await this.ctx.storage.put("failures", action.failures);
-      if (action.failureFlushAge) lastFailureFlush = Date.now() - action.failureFlushAge;
+      if (action.failureFlushAge) ageFailureFlush(action.failureFlushAge);
       if (action.failureReports) return Response.json({ failureReports });
       if (action.alarmAt) return Response.json({ alarm: await this.ctx.storage.getAlarm() });
       if (action.alarm) await this.alarm();
@@ -125,7 +126,30 @@ export class TestControl extends RelayControl {
 }
 `;
 
-const modules = await relayTestModules(testSubclass);
+// Each module's state is private to it, so the hooks that reset & age it go in the same module.
+const failuresHooks = `
+export const resetFailures = () => {
+  pendingFailures.clear();
+  lastFailureFlush = 0;
+};
+export const ageFailureFlush = (age) => {
+  lastFailureFlush = Date.now() - age;
+};
+`;
+const pauseHooks = `
+export const resetPause = () => {
+  pauseCheck = undefined;
+};
+export const agePauseCheck = (age) => {
+  if (pauseCheck) pauseCheck.checkedAt = Date.now() - age;
+};
+`;
+
+const modules = await relayTestModules({
+  failures: failuresHooks,
+  pause: pauseHooks,
+  worker: testSubclass,
+});
 
 const setUp = async () => {
   verifications = 0;

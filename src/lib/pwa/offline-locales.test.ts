@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache.js";
+import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache/locales.js";
 
 import { ensureLocaleCachedOffline, keepLocaleOffline } from "./offline-locales.js";
 

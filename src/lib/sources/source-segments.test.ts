@@ -26,14 +26,10 @@ import type {
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
-import {
-  buildBiomeLabel,
-  buildPerkLabel,
-  buildSourceSegments,
-  buildStoreQualifier,
-  formatDateLabel,
-} from "./source-segments.js";
-import type { SegmentLookups } from "./source-segments.js";
+import { buildSourceSegments } from "./source-segments.js";
+import { buildBiomeLabel, buildPerkLabel, formatDateLabel } from "./source-segments/labels.js";
+import type { SegmentLookups } from "./source-segments/segments.js";
+import { buildStoreQualifier } from "./source-segments/store-qualifier.js";
 
 const BASE_LOOKUPS: SegmentLookups = {
   animalNames: {},

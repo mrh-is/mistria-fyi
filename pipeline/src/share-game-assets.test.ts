@@ -18,10 +18,10 @@ import { INPUT_ROOT } from "./parse/asset-input.js";
 import {
   DEFAULT_WINDOWS_DRIVE_DIR,
   defaultShareLocations,
-  readSaveGameVersion,
   shareGameAssets,
 } from "./share-game-assets.js";
 import type { ShareOptions } from "./share-game-assets.js";
+import { readSaveGameVersion } from "./share-game-assets/save-version.js";
 import { writeStoredZipFixture } from "./test-helpers.js";
 
 /** A `.sav`: raw-deflated u64 LE entry count, then u64 LE length-prefixed names & JSON payloads. */

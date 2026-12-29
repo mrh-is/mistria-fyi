@@ -9,17 +9,13 @@ import {
   IMMUTABLE_CACHE_CONTROL,
   findPendingUploads,
   listFiles,
-  loadR2UploadSecrets,
   r2UploadOptionsFromEnv,
   r2UploadTree,
-  wranglerEnv,
 } from "#scripts/lib/r2-upload";
-import type {
-  R2UploadIo,
-  R2UploadOptions,
-  R2UploadTree,
-  WranglerResult,
-} from "#scripts/lib/r2-upload";
+import type { R2UploadOptions, R2UploadTree } from "#scripts/lib/r2-upload";
+import type { R2UploadIo } from "#scripts/lib/r2-upload/remote-status";
+import { loadR2UploadSecrets, wranglerEnv } from "#scripts/lib/r2-upload/wrangler";
+import type { WranglerResult } from "#scripts/lib/r2-upload/wrangler";
 
 const directories: string[] = [];
 

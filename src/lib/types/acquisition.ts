@@ -2,7 +2,8 @@ import type { Brand, InferOutput } from "valibot";
 
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
-import type { AvailabilityLeafSchema, SourceSchema } from "./tracker-data-schema.js";
+import type { AvailabilityLeafSchema } from "./tracker-data-schema/conditions.js";
+import type { SourceSchema } from "./tracker-data-schema/sources.js";
 import type { SourcedEntity } from "./tracker-data.js";
 
 type ActivityId = Brand<"ActivityId"> & string;

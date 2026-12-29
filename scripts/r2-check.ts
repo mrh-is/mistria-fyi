@@ -11,8 +11,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { loadR2UploadSecrets, r2UploadOptionsFromEnv, runWrangler } from "#scripts/lib/r2-upload";
-import type { WranglerResult } from "#scripts/lib/r2-upload";
+import { r2UploadOptionsFromEnv } from "#scripts/lib/r2-upload";
+import { loadR2UploadSecrets, runWrangler } from "#scripts/lib/r2-upload/wrangler";
+import type { WranglerResult } from "#scripts/lib/r2-upload/wrangler";
 
 type Run = (args: string[]) => Promise<WranglerResult>;
 

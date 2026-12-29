@@ -26,10 +26,10 @@ recording before any planner work starts.
   steps.
 - **The pack stays out of the service worker’s precache (a requirement for #4).** Today the worker
   precaches every build asset except those `isLazyAsset` matches (in
-  `src/lib/pwa/service-worker-cache.ts`: the per-locale font stylesheets & locale name chunks). A
-  pack emitted as a build asset would be precached unless that function is extended, so building the
-  planner needs that worker change; without it the pack is not lazy in the sense this record depends
-  on.
+  `src/lib/pwa/service-worker-cache/asset-kinds.ts`: the per-locale font stylesheets & locale name
+  chunks). A pack emitted as a build asset would be precached unless that function is extended, so
+  building the planner needs that worker change; without it the pack is not lazy in the sense this
+  record depends on.
 
 ## Alternatives
 

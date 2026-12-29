@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { namedFields, resolveUpdates, showResponse } from "#scripts/issue-fields";
-import type { Catalog } from "#scripts/issue-fields";
+import { namedFields } from "#scripts/issue-fields";
+import { showResponse } from "#scripts/issue-fields/catalog";
+import type { Catalog } from "#scripts/issue-fields/catalog";
+import { resolveUpdates } from "#scripts/issue-fields/resolve-updates";
 
 const catalog: Catalog = {
   fields: [

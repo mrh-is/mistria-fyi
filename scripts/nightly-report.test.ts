@@ -7,18 +7,14 @@ import { hasText } from "#lib/utils/has-text.ts";
 
 import capturedAudit from "./fixtures/nightly-audit.json";
 import type { CommandRunner } from "./lib/github-issue.js";
+import { reportNightly, synchronizeNightlyIssue } from "./nightly-report.js";
 import {
-  TIMING_RETENTION_DAYS,
-  auditFindings,
-  recentSamples,
-  reportNightly,
-  retryFindings,
   summarizePlaywrightReport,
   synchronizeAccessibilityIssue,
-  synchronizeNightlyIssue,
-  timingFindings,
-} from "./nightly-report.js";
-import type { TimingSample } from "./nightly-report.js";
+} from "./nightly-report/accessibility.js";
+import { auditFindings, retryFindings, timingFindings } from "./nightly-report/findings.js";
+import { TIMING_RETENTION_DAYS, recentSamples } from "./nightly-report/samples.js";
+import type { TimingSample } from "./nightly-report/samples.js";
 
 // Captured with pnpm 11.28.2 on October 31, 2026, in a temporary copy of the workspace with
 // auditConfig removed: pnpm audit --audit-level=low --json. Higher severities below are synthetic.

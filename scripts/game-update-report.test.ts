@@ -9,15 +9,11 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  COVERAGE,
-  DOMAINS,
-  compareData,
-  parseArgs,
-  renderReport,
-  reportPasses,
-} from "./game-update-report.js";
-import type { SpriteCheck } from "./game-update-report.js";
+import { parseArgs, reportPasses } from "./game-update-report.js";
+import { compareData } from "./game-update-report/compare-data.js";
+import { COVERAGE, DOMAINS } from "./game-update-report/domains.js";
+import { renderReport } from "./game-update-report/render.js";
+import type { SpriteCheck } from "./game-update-report/sprites.js";
 
 const script = fileURLToPath(new URL("game-update-report.ts", import.meta.url));
 

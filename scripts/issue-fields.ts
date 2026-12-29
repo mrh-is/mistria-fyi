@@ -1,151 +1,16 @@
 // Reads & writes an issue's status, type, & custom fields (Agent, Area, ...) through `gh api graphql`.
 // `gh issue edit` can't set these yet. Delete this script once it can.
+
 import "#scripts/lib/require-pinned-node";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 import { hasText } from "#lib/utils/has-text.ts";
-import {
-  anything,
-  arrayOf,
-  nullable,
-  object,
-  optional,
-  parseJson,
-  string,
-} from "#scripts/lib/check-json";
-
-interface Option {
-  id: string;
-  name: string;
-}
-
-interface Catalog {
-  fields: { id: string; name: string; options: Option[] }[];
-  statuses: Option[];
-  types: Option[];
-}
-
-interface CatalogResponse {
-  repository: {
-    issueFields: { nodes: { id?: string; name?: string; options?: Option[] }[] };
-    issueTypes: { nodes: Option[] };
-    planningStatuses: { nodes: Option[] };
-  };
-}
-
-interface ShowResponse {
-  repository: {
-    issue: {
-      issueFieldValues: { nodes: { field?: { name: string } | null; name?: string }[] };
-      issueType: { name: string } | null;
-      status: { name: string } | null;
-    };
-  };
-}
-
-const named = object<{ name: string }>({ name: string });
-const optionNode = object<Option>({ id: string, name: string });
-
-const optionNodes = arrayOf(optionNode);
-const optionList = object<{ nodes: Option[] }>({ nodes: optionNodes });
-
-type IssueFields = CatalogResponse["repository"]["issueFields"];
-
-const issueField = object<IssueFields["nodes"][number]>({
-  id: optional(string),
-  name: optional(string),
-  options: optional(optionNodes),
-});
-
-const fieldList = object<IssueFields>({ nodes: arrayOf(issueField) });
-
-const catalogResponse = object<CatalogResponse>({
-  repository: object<CatalogResponse["repository"]>({
-    issueFields: fieldList,
-    issueTypes: optionList,
-    planningStatuses: optionList,
-  }),
-});
-
-const issueIdResponse = object<{ repository: { issue: { id: string } } }>({
-  repository: object<{ issue: { id: string } }>({ issue: object<{ id: string }>({ id: string }) }),
-});
-
-type ShownIssue = ShowResponse["repository"]["issue"];
-
-const fieldValue = object<ShownIssue["issueFieldValues"]["nodes"][number]>({
-  // GitHub's schema lets a value have no field.
-  field: optional(nullable(named)),
-  name: optional(string),
-});
-
-const shownIssue = object<ShownIssue>({
-  issueFieldValues: object<ShownIssue["issueFieldValues"]>({ nodes: arrayOf(fieldValue) }),
-  issueType: nullable(named),
-  status: nullable(named),
-});
-
-const showResponse = object<ShowResponse>({
-  repository: object<ShowResponse["repository"]>({ issue: shownIssue }),
-});
-
-type Update =
-  | { fieldId: string; kind: "field"; optionId: string | undefined }
-  | { kind: "status"; statusId: string }
-  | { kind: "type"; typeId: string | undefined };
-
-const USAGE =
-  "Usage: issue-fields get <number> | set <number> <name=value>... | claim <number> <agent> | release <number>\n" +
-  "Names: status, type, or a field such as agent or area. Use name=- to clear a type or field.";
-
-const find = (options: Option[], wanted: string, label: string): Option => {
-  const match = options.find((option) => option.name.toLowerCase() === wanted.toLowerCase());
-  if (!match) {
-    throw new Error(
-      `Unknown ${label} "${wanted}". Choose one of: ${options.map((option) => option.name).join(", ")}.`,
-    );
-  }
-  return match;
-};
-
-/** The mutation that sets `name` to `value`. A value of `-` clears it. */
-const resolveUpdate = (name: string, value: string, catalog: Catalog): Update => {
-  const key = name.toLowerCase();
-  if (key === "status") {
-    return { kind: "status", statusId: find(catalog.statuses, value, "status").id };
-  }
-  if (key === "type") {
-    return {
-      kind: "type",
-      typeId: value === "-" ? undefined : find(catalog.types, value, "type").id,
-    };
-  }
-  const field = catalog.fields.find((candidate) => candidate.name.toLowerCase() === key);
-  if (!field) {
-    const known = ["status", "type", ...catalog.fields.map((candidate) => candidate.name)];
-    throw new Error(`Unknown name "${name}". Choose one of: ${known.join(", ")}.`);
-  }
-  return {
-    fieldId: field.id,
-    kind: "field",
-    optionId: value === "-" ? undefined : find(field.options, value, field.name).id,
-  };
-};
-
-/** Turns `name=value` pairs into mutations, resolving every name against the catalog. */
-const resolveUpdates = (assignments: string[], catalog: Catalog): Update[] =>
-  assignments.map((assignment) => {
-    const [name = "", ...rest] = assignment.split("=");
-    const value = rest.join("=");
-    if (!name || rest.length === 0 || !value) {
-      throw new Error(`Expected name=value, got "${assignment}".`);
-    }
-    if (name.toLowerCase() === "status" && value === "-") {
-      throw new Error("A status can't be cleared; set another one.");
-    }
-    return resolveUpdate(name, value, catalog);
-  });
+import type { Catalog, ShownIssue } from "#scripts/issue-fields/catalog";
+import { catalogResponse, issueIdResponse, showResponse } from "#scripts/issue-fields/catalog";
+import type { Update } from "#scripts/issue-fields/resolve-updates";
+import { USAGE, resolveUpdates } from "#scripts/issue-fields/resolve-updates";
+import { anything, object, parseJson } from "#scripts/lib/check-json";
 
 const graphql = (query: string, variables: Record<string, number | string> = {}): unknown => {
   const args = ["api", "graphql", "-f", `query=${query}`];
@@ -366,14 +231,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
-
-export {
-  checkAssignments,
-  issueFields,
-  namedFields,
-  readIssue,
-  resolveUpdates,
-  showResponse,
-  updateIssue,
-};
-export type { Catalog, IssueState, Update };
+export { checkAssignments, issueFields, namedFields, readIssue, updateIssue };
+export type { IssueState };

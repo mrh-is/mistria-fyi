@@ -16,7 +16,7 @@
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import type { ReportCategory } from "#lib/feedback/types.js";
   import { buildSourceSegments } from "#lib/sources/source-segments.js";
-  import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
+  import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments/segments.js";
   import type { SpriteRef } from "#lib/sprites/sprite-url.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { Source } from "#lib/types/acquisition.js";

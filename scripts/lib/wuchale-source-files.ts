@@ -33,7 +33,7 @@ const acquisitionFiles = [
   "src/lib/data/item-variants.ts",
   "src/lib/presentation/source-labels.ts",
   "src/lib/sources/source-names.ts",
-  "src/lib/sources/source-segments.ts",
+  "src/lib/sources/source-segments/*.ts",
 ];
 
 const routeSvelteFiles = ROUTE_UI_GROUPS.map(({ pattern }) => pattern);
@@ -82,5 +82,4 @@ export {
   sharedLocaleFiles,
   sharedScriptFiles,
   sharedSvelteFiles,
-  uiMessageHelperGlob,
 };

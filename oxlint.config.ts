@@ -324,7 +324,7 @@ export default defineConfig({
       // Node programs: tools, tests, & build steps. They need Node's modules, and a program that runs
       // once has nothing for blocking I/O to hold up. The app & relay code can't use these APIs.
       files: [
-        "*.config.{js,ts}",
+        "*.config{,.vitest}.{js,ts}",
         "**/*.test.ts",
         "pipeline/**",
         "relay/test-runtime.ts",

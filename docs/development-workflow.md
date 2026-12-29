@@ -234,7 +234,8 @@ Tests sit next to the module they cover, so moving or deleting a module takes it
 - **Runtime or requirement variants** use a suffix, not a directory: `foo.client.test.ts` for
   browser-only tests, `foo.cold.test.ts` for tests that need an unloaded names cache,
   `foo.isolated.test.ts` & `foo.isolated.client.test.ts` for tests that mock or reset modules, and
-  `foo.assets.test.ts` for tests that need game assets. `vite.config.ts` selects them by glob.
+  `foo.assets.test.ts` for tests that need game assets. `vite.config.vitest.ts` selects them by
+  glob.
 - **Large test files** split by suffix so they sort beside their source: `progress.test.ts` &
   `progress.renown.test.ts`. Two suffixes name a kind of check rather than a slice:
   `.invariants.test.ts` asserts properties every record of a data set must hold (for example
@@ -324,9 +325,9 @@ The shared inputs are `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `
 pipeline code imports from `scripts/`. The `playwright-satoshi` & `sprites/sprite-manifest` tests
 load browser fixtures or app modules, so they always run too. Main pushes, scheduled runs (except on
 [quiet nights](#nightly-report)), & manual dispatches run both groups. The change detector sets
-`VITEST_RELAY_CHANGED` & `VITEST_SCRIPTS_CHANGED`, and `vite.config.ts` drops a group only when its
-variable is `false`. A new `scripts/` test that reads app or test files needs those paths in the
-filter or a place in the always-run list.
+`VITEST_RELAY_CHANGED` & `VITEST_SCRIPTS_CHANGED`, and `vite.config.vitest.ts` drops a group only
+when its variable is `false`. A new `scripts/` test that reads app or test files needs those paths
+in the filter or a place in the always-run list.
 
 Direct local runs include every gated test, so test-only edits can be verified with the focused
 command. The `test:budgets` step publishes all per-file test & hook durations, slowest first, in the
@@ -418,7 +419,7 @@ runs when the other fails.
 
 ### Test projects
 
-`vite.config.ts` splits Vitest into projects by what each test needs to run.
+`vite.config.vitest.ts` splits Vitest into projects by what each test needs to run.
 [Focused checks](agent-verification.md#focused-checks) covers passing `--project` for focused runs.
 Select a whole project with `pnpm exec vitest run --project=<name>`.
 

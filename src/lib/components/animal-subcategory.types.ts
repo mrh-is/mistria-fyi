@@ -1,7 +1,7 @@
 import type { CategoryProgress } from "#lib/engine/progress.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
 import type { ReportCategory } from "#lib/feedback/types.js";
-import type { SegmentLookups } from "#lib/sources/source-segments.js";
+import type { SegmentLookups } from "#lib/sources/source-segments/segments.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { AnimalId, AnyId } from "#lib/types/tracker-data.js";

@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";
 
+import { packageRootOf, readLicenseEntry, uniqueEntries } from "./license-entries.js";
+import type { LicenseEntry } from "./license-entries.js";
 import {
   LICENSES_FILE_NAME,
   cssImportedPackages,
@@ -14,12 +16,8 @@ import {
   findMissingLicenses,
   licensesPlugin,
   noticeBlock,
-  packageRootOf,
-  readLicenseEntry,
   renderLicenses,
-  uniqueEntries,
 } from "./licenses.js";
-import type { LicenseEntry } from "./licenses.js";
 
 let project: string;
 
