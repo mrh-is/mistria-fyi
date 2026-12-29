@@ -8,6 +8,15 @@ import { resolveToVisibility } from "./requirement-projector.js";
 const emptyCutsceneMap: CutsceneQuestMap = {};
 
 describe("resolveToVisibility", () => {
+  it.each(["reached_heart_level", "reached_skill_level"])(
+    "throws for a %s that isn't a table instead of dropping the spoiler gate",
+    (predicate) => {
+      expect(() => resolveToVisibility({ predicate, value: [{ hayden: 4 }] }, {})).toThrow(
+        `Expected record for requirements.${predicate}`,
+      );
+    },
+  );
+
   it("maps seen_cutscene via cutscene-quest map to questCompleted", () => {
     const cutsceneMap: CutsceneQuestMap = {
       repair_the_inn_pt_2: { phase: "completed", questId: "repair_the_inn" as never },

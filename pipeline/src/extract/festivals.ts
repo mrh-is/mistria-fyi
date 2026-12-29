@@ -5,7 +5,7 @@ import type { FestivalId, Season, TrackerData } from "#lib/types/tracker-data.js
 import { isRecord, recordFromKeys } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
-import { tableAt } from "../data-shapes.js";
+import { childTables, tableAt } from "../data-shapes.js";
 import { toFestivalId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { compareStrings } from "../ordering.js";
@@ -30,13 +30,9 @@ export const extractFestivals = (
   }
 
   const result = {} as TrackerData["festivals"];
-  for (const festivalId of Object.keys(festivals).toSorted(compareStrings)) {
+  const sortedFestivals = childTables(festivals).toSorted(([a], [b]) => compareStrings(a, b));
+  for (const [festivalId, festival] of sortedFestivals) {
     if (festivalId === "default") {
-      continue;
-    }
-
-    const festival = festivals[festivalId];
-    if (!isRecord(festival)) {
       continue;
     }
 

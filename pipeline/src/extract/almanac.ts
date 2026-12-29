@@ -14,6 +14,7 @@ import {
   expectRecordArray,
   expectString,
   expectStringArray,
+  optionalBoolean,
   optionalString,
   stringsIn,
   tableAt,
@@ -324,7 +325,7 @@ const buildChestIdSet = (fiddle: ParsedGameData): Set<string> => {
 
   const ids = new Set<string>();
   for (const [, data] of tableEntries(fish)) {
-    if (data.is_chest === true) {
+    if (optionalBoolean(data, "is_chest")) {
       const itemId = optionalString(data, "item") ?? "";
       if (itemId) {
         ids.add(itemId);

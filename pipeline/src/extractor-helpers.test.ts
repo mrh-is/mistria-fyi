@@ -17,6 +17,10 @@ import { makeFiddle as makeFiddleBase } from "./test-helpers.js";
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ items: {}, quests: {}, ...overrides });
 
+const visitStoryQuests = (quests: unknown): void => {
+  forEachQuest(makeFiddle({ quests }), ["story_quests"], () => {});
+};
+
 describe("forEachItem", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -41,6 +45,14 @@ describe("forEachItem", () => {
     forEachItem(fiddle, (...args) => calls.push(args));
 
     expect(calls).toHaveLength(0);
+  });
+
+  it("rejects an array in place of an item", () => {
+    const fiddle = makeFiddle({ items: { cooking: { meals: { soup: [{ name: "Soup" }] } } } });
+
+    expect(() => {
+      forEachItem(fiddle, () => {});
+    }).toThrow("Expected record for soup");
   });
 
   it("skips default entries", () => {
@@ -270,6 +282,15 @@ describe("forEachQuest", () => {
     forEachQuest(fiddle, ["fetch_quests", "story_quests"], (type) => types.push(type));
 
     expect(types).toEqual(["fetch_quests", "story_quests"]);
+  });
+
+  it("rejects an array in place of a quest or a quest group", () => {
+    expect(() => {
+      visitStoryQuests({ story_quests: { mill: [{ name: "Mill" }] } });
+    }).toThrow("Expected record for mill");
+    expect(() => {
+      visitStoryQuests({ story_quests: [{ name: "Mill" }] });
+    }).toThrow("Expected record for story_quests");
   });
 
   it("skips quest groups not present in fiddle", () => {

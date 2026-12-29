@@ -1,9 +1,9 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { StoreId, TrackerData } from "#lib/types/tracker-data.js";
-import { isRecord, lookup, recordFromKeys } from "#lib/utils/record.js";
+import { lookup, recordFromKeys } from "#lib/utils/record.js";
 
-import { tableAt } from "../data-shapes.js";
+import { childTables, tableAt } from "../data-shapes.js";
 import { toStoreId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { compareStrings } from "../ordering.js";
@@ -22,12 +22,9 @@ export const extractStoresMeta = (
 
   const result = {} as TrackerData["stores"];
 
-  for (const storeId of Object.keys(stores).toSorted(compareStrings)) {
+  const sortedStores = childTables(stores).toSorted(([a], [b]) => compareStrings(a, b));
+  for (const [storeId, store] of sortedStores) {
     if (storeId === "default") {
-      continue;
-    }
-    const store = stores[storeId];
-    if (!isRecord(store)) {
       continue;
     }
 

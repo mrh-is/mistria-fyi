@@ -7,9 +7,11 @@ import type { NonEmptyArray } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
 import {
+  childTables,
   expectNumberArray,
   expectOneOf,
-  optional,
+  optionalBoolean,
+  optionalField,
   optionalString,
   stringsIn,
   tableAt,
@@ -136,8 +138,8 @@ const collectBugSources = (
     return;
   }
 
-  for (const [bugId, data] of Object.entries(bugs)) {
-    if (bugId === "default" || !isRecord(data)) {
+  for (const [bugId, data] of childTables(bugs)) {
+    if (bugId === "default") {
       continue;
     }
 
@@ -164,8 +166,8 @@ const collectCropSources = (
 
   const cropPrototypes = tableAt(fiddle, "object_prototypes", "crop");
 
-  for (const [itemId, item] of Object.entries(cropsAndForage)) {
-    if (itemId === "default" || !isRecord(item)) {
+  for (const [itemId, item] of childTables(cropsAndForage)) {
+    if (itemId === "default") {
       continue;
     }
 
@@ -290,10 +292,7 @@ export const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
   }
 
   const ranges: BaitRange[] = [];
-  for (const [itemId, item] of Object.entries(baits)) {
-    if (!isRecord(item)) {
-      continue;
-    }
+  for (const [itemId, item] of childTables(baits)) {
     const tags = stringsIn(item.tags);
     if (!tags.includes("fish_bait")) {
       continue;
@@ -368,16 +367,16 @@ const collectFishSources = (
   const baitRanges = buildBaitRanges(fiddle);
   const fishBiomeMap = buildFishBiomeMap(fiddle);
 
-  for (const [fishId, data] of Object.entries(fish)) {
-    if (fishId === "default" || !isRecord(data)) {
+  for (const [fishId, data] of childTables(fish)) {
+    if (fishId === "default") {
       continue;
     }
 
-    if (data.is_chest === true) {
+    if (optionalBoolean(data, "is_chest")) {
       continue;
     }
 
-    const targetId = toItemId(data.item ?? fishId);
+    const targetId = optionalField(data, "item", toItemId) ?? toItemId(fishId);
 
     const { retrieval } = data;
     const retrievalArr = stringOrStringArray(retrieval);
@@ -626,13 +625,9 @@ const collectMonsterDropSources = (
     throw new Error("No monster IDs found in dungeons.dungeons.biomes");
   }
 
-  for (const [, monstersOfType] of Object.entries(monsters)) {
-    if (!isRecord(monstersOfType)) {
-      continue;
-    }
-
-    for (const [monsterId, monster] of Object.entries(monstersOfType)) {
-      if (monsterId === "default" || !isRecord(monster)) {
+  for (const [, monstersOfType] of childTables(monsters)) {
+    for (const [monsterId, monster] of childTables(monstersOfType)) {
+      if (monsterId === "default") {
         continue;
       }
       if (!spawnedMonsterIds.has(monsterId)) {
@@ -645,21 +640,21 @@ const collectMonsterDropSources = (
         if (!isRecord(drop)) {
           continue;
         }
-        const itemId = optional(drop.item, toItemId);
+        const itemId = optionalField(drop, "item", toItemId);
         if (itemId) {
           accumulator.add(itemId, {
             monsterId: toMonsterId(monsterId),
             type: "monster",
           });
         }
-        const cosmeticId = optional(drop.cosmetic, toCosmeticId);
+        const cosmeticId = optionalField(drop, "cosmetic", toCosmeticId);
         if (cosmeticId && cosmeticAccumulator) {
           cosmeticAccumulator.add(cosmeticId, {
             monsterId: toMonsterId(monsterId),
             type: "monster",
           });
         }
-        const petCosmeticId = optional(drop.pet_cosmetic, toPetCosmeticSetId);
+        const petCosmeticId = optionalField(drop, "pet_cosmetic", toPetCosmeticSetId);
         if (petCosmeticId && petCosmeticAccumulator) {
           petCosmeticAccumulator.add(petCosmeticId, {
             monsterId: toMonsterId(monsterId),
@@ -685,7 +680,7 @@ const collectPumpkinPatchSources = (
     if (!isRecord(entry)) {
       continue;
     }
-    const itemId = optional(entry.item, toItemId);
+    const itemId = optionalField(entry, "item", toItemId);
     if (itemId) {
       accumulator.add(itemId, {
         activityId: toActivityId("pumpkin_patch"),
@@ -706,15 +701,15 @@ const collectTreeSources = (
     return;
   }
 
-  for (const [itemId, item] of Object.entries(cropsAndForage)) {
-    if (itemId === "default" || !isRecord(item)) {
+  for (const [itemId, item] of childTables(cropsAndForage)) {
+    if (itemId === "default") {
       continue;
     }
 
     const tags = stringsIn(item.tags);
 
     if (tags.includes("sapling")) {
-      const treeProduct = optional(item.tree_product, toItemId);
+      const treeProduct = optionalField(item, "tree_product", toItemId);
       if (treeProduct) {
         accumulator.add(treeProduct, {
           saplingItemId: toItemId(itemId),

@@ -6,19 +6,60 @@ export interface SourceFieldLocation {
   sourcePath: string;
 }
 
-const location = (context: SourceFieldLocation): string =>
+/** Where each parsed table came from, so an error can name the entity & file without a caller's help. */
+const TABLE_SOURCES = new WeakMap<object, { path: string; sourcePath: string }>();
+
+/**
+ * Records `path` & `sourcePath` for a parsed table and every table & array inside it. `path` is the
+ * dotted path from the data root, such as `items.cooking.meals`.
+ */
+export const recordTableSource = (value: unknown, path: string, sourcePath: string): void => {
+  if (Array.isArray(value)) {
+    for (const [index, entry] of value.entries()) {
+      recordTableSource(entry, `${path}[${index}]`, sourcePath);
+    }
+  } else if (isRecord(value)) {
+    TABLE_SOURCES.set(value, { path, sourcePath });
+    for (const [key, entry] of Object.entries(value)) {
+      recordTableSource(entry, `${path}.${key}`, sourcePath);
+    }
+  }
+};
+
+/** The location of `table[key]`. A table that no parsed file holds, such as a root, has only the key. */
+const fieldLocation = (
+  table: Record<string, unknown> | undefined,
+  key: string,
+): SourceFieldLocation => {
+  const source = table && TABLE_SOURCES.get(table);
+  return source
+    ? { fieldPath: `${source.path}.${key}`, sourcePath: source.sourcePath }
+    : { fieldPath: key, sourcePath: "fiddle" };
+};
+
+/** The `field in file` part of an error message. */
+export const describeLocation = (context: SourceFieldLocation): string =>
   `${context.entityId ? `${context.entityId}.` : ""}${context.fieldPath} in ${context.sourcePath}`;
 
 export const expectString = (value: unknown, context: SourceFieldLocation): string => {
   if (typeof value !== "string") {
-    throw new TypeError(`Expected string for ${location(context)}, got ${typeof value}`);
+    throw new TypeError(`Expected string for ${describeLocation(context)}, got ${typeof value}`);
   }
   return value;
 };
 
 export const expectNumber = (value: unknown, context: SourceFieldLocation): number => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new TypeError(`Expected finite number for ${location(context)}, got ${String(value)}`);
+    throw new TypeError(
+      `Expected finite number for ${describeLocation(context)}, got ${String(value)}`,
+    );
+  }
+  return value;
+};
+
+export const expectBoolean = (value: unknown, context: SourceFieldLocation): boolean => {
+  if (typeof value !== "boolean") {
+    throw new TypeError(`Expected boolean for ${describeLocation(context)}, got ${String(value)}`);
   }
   return value;
 };
@@ -28,7 +69,7 @@ export const expectRecord = (
   context: SourceFieldLocation,
 ): Record<string, unknown> => {
   if (!isRecord(value)) {
-    throw new TypeError(`Expected record for ${location(context)}, got ${typeof value}`);
+    throw new TypeError(`Expected record for ${describeLocation(context)}, got ${typeof value}`);
   }
   return value;
 };
@@ -74,23 +115,36 @@ export const expectNonEmptyString = (value: unknown, context: SourceFieldLocatio
   return value;
 };
 
-/** `parse(value)`, or `undefined` for a field the game data leaves out. */
-export const optional = <T>(value: unknown, parse: (value: unknown) => T): T | undefined =>
-  value === undefined ? undefined : parse(value);
+/**
+ * `table[key]` read by `parse`, or `undefined` when the field is absent. `parse` gets the field's
+ * location for its error message.
+ */
+export const optionalField = <T>(
+  table: Record<string, unknown> | undefined,
+  key: string,
+  parse: (value: unknown, context: SourceFieldLocation) => T,
+): T | undefined => {
+  const value = table?.[key];
+  return value === undefined ? undefined : parse(value, fieldLocation(table, key));
+};
 
 /** The string at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
 export const optionalString = (
   table: Record<string, unknown> | undefined,
   key: string,
-): string | undefined =>
-  optional(table?.[key], (value) => expectString(value, { fieldPath: key, sourcePath: "fiddle" }));
+): string | undefined => optionalField(table, key, expectString);
 
 /** The number at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
 export const optionalNumber = (
   table: Record<string, unknown> | undefined,
   key: string,
-): number | undefined =>
-  optional(table?.[key], (value) => expectNumber(value, { fieldPath: key, sourcePath: "fiddle" }));
+): number | undefined => optionalField(table, key, expectNumber);
+
+/** The boolean at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
+export const optionalBoolean = (
+  table: Record<string, unknown> | undefined,
+  key: string,
+): boolean | undefined => optionalField(table, key, expectBoolean);
 
 /**
  * The table at a path such as `tableAt(fiddle, "ranching", "animals")`, or `undefined` when any step
@@ -106,10 +160,12 @@ export const tableAt = (
     if (next === undefined) {
       return undefined;
     }
-    table = expectRecord(next, {
-      fieldPath: path.slice(0, index + 1).join("."),
-      sourcePath: "fiddle",
-    });
+    table = expectRecord(
+      next,
+      table && TABLE_SOURCES.has(table)
+        ? fieldLocation(table, key)
+        : { fieldPath: path.slice(0, index + 1).join("."), sourcePath: "fiddle" },
+    );
   }
   return table;
 };
@@ -123,7 +179,22 @@ export const tableEntries = (
 ): [key: string, entry: Record<string, unknown>][] =>
   Object.entries(table ?? {})
     .filter(([key]) => key !== "default")
-    .map(([key, entry]) => [key, expectRecord(entry, { fieldPath: key, sourcePath: "fiddle" })]);
+    .map(([key, entry]) => [key, expectRecord(entry, fieldLocation(table, key))]);
+
+/**
+ * The tables directly inside a table, skipping text, numbers, & other single values. An array throws:
+ * it means the game now stores `[[stores.inn]]` where it stored `[stores.inn]`, and skipping it would
+ * lose the entity.
+ */
+export const childTables = (
+  table: Record<string, unknown>,
+): [key: string, entry: Record<string, unknown>][] =>
+  Object.entries(table).flatMap(([key, entry]) => {
+    if (Array.isArray(entry)) {
+      expectRecord(entry, fieldLocation(table, key));
+    }
+    return isRecord(entry) ? [[key, entry]] : [];
+  });
 
 /** The tables in an array. Anything but an array holds none. */
 export const tablesIn = (value: unknown): Record<string, unknown>[] =>

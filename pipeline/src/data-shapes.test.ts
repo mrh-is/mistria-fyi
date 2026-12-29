@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  childTables,
   expectNumber,
   expectNumberArray,
   expectOneOf,
@@ -8,8 +9,10 @@ import {
   expectRecordArray,
   expectString,
   expectStringArray,
+  optionalBoolean,
   optionalNumber,
   optionalString,
+  recordTableSource,
   stringsIn,
   tableAt,
   tableEntries,
@@ -64,6 +67,35 @@ describe("optional fields", () => {
   it("throws for a field of the wrong type", () => {
     expect(() => optionalString({ name: 5 }, "name")).toThrow("Expected string for name");
     expect(() => optionalNumber({ tier: "5" }, "tier")).toThrow("Expected finite number for tier");
+    expect(() => optionalBoolean({ is_chest: 1 }, "is_chest")).toThrow(
+      "Expected boolean for is_chest in fiddle, got 1",
+    );
+  });
+
+  it("keeps an absent flag apart from a false one", () => {
+    expect(optionalBoolean({}, "is_chest")).toBeUndefined();
+    expect(optionalBoolean({ is_chest: false }, "is_chest")).toBe(false);
+  });
+});
+
+describe("errors for a parsed table", () => {
+  it("name the entity, field, & file", () => {
+    const soup = { name: 5, recipe: [{ item: 5 }], value: "free" };
+    const meals = { bread: "stale", soup };
+    recordTableSource(meals, "items.cooking.meals", "items/cooking/meals.toml");
+
+    expect(() => optionalString(soup, "name")).toThrow(
+      "Expected string for items.cooking.meals.soup.name in items/cooking/meals.toml",
+    );
+    expect(() => optionalString(soup.recipe[0], "item")).toThrow(
+      "items.cooking.meals.soup.recipe[0].item in items/cooking/meals.toml",
+    );
+    expect(() => tableAt({ meals }, "meals", "soup", "value")).toThrow(
+      "items.cooking.meals.soup.value in items/cooking/meals.toml",
+    );
+    expect(() => tableEntries(meals)).toThrow(
+      "items.cooking.meals.bread in items/cooking/meals.toml",
+    );
   });
 });
 
@@ -87,6 +119,13 @@ describe("tables", () => {
     expect(tableEntries(root.items.other)).toEqual([["carrot", { stars: 1 }]]);
     expect(tableEntries(undefined)).toEqual([]);
     expect(() => tableEntries({ carrot: "orange" })).toThrow("Expected record for carrot");
+  });
+
+  it("lists child tables, skips single values, and rejects an array", () => {
+    expect(childTables({ carrot: { stars: 1 }, count: 2, empty: null })).toEqual([
+      ["carrot", { stars: 1 }],
+    ]);
+    expect(() => childTables({ carrot: [{ stars: 1 }] })).toThrow("Expected record for carrot");
   });
 });
 

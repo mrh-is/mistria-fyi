@@ -15,6 +15,7 @@ import {
   expectArray,
   expectNonEmptyString,
   expectRecord,
+  optionalBoolean,
   optionalString,
   tableAt,
   tableEntries,
@@ -99,7 +100,7 @@ export const extractCosmetics = (
     const cosmeticId = toCosmeticId(id);
     result[cosmeticId] = {
       slot,
-      sources: asset.default_unlocked === true ? [{ type: "default" }] : [],
+      sources: optionalBoolean(asset, "default_unlocked") ? [{ type: "default" }] : [],
       subCategory,
     };
     const { values } = localizer.localizeField({

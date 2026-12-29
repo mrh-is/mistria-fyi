@@ -1,7 +1,7 @@
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
 import { isRecord, lookup } from "#lib/utils/record.js";
 
-import { stringsIn, tableAt } from "../data-shapes.js";
+import { childTables, stringsIn, tableAt } from "../data-shapes.js";
 import { toQuestId, toVillagerId } from "../ids.js";
 import { STORY_PREREQUISITE_OVERRIDES } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -93,8 +93,8 @@ const extractFetchChain = (
     ? buildRequirementDefinitions(requirementsData)
     : { namedRequirements: {}, primitivePredicates: new Set<string>() };
 
-  for (const [questId, entry] of Object.entries(requestBoard)) {
-    if (questId === "default" || !isRecord(entry)) {
+  for (const [questId, entry] of childTables(requestBoard)) {
+    if (questId === "default") {
       continue;
     }
 
@@ -122,8 +122,8 @@ const extractHeartChain = (
   const entriesByVillager = new Map<VillagerId, HeartChainEntry[]>();
 
   if (letters) {
-    for (const [letterId, letter] of Object.entries(letters)) {
-      if (letterId === "default" || !isRecord(letter)) {
+    for (const [letterId, letter] of childTables(letters)) {
+      if (letterId === "default") {
         continue;
       }
 
@@ -158,8 +158,8 @@ const extractHeartChain = (
 
   const requestBoard = tableAt(questGroups, "request_board");
   if (requestBoard) {
-    for (const [questId, entry] of Object.entries(requestBoard)) {
-      if (questId === "default" || !isRecord(entry)) {
+    for (const [questId, entry] of childTables(requestBoard)) {
+      if (questId === "default") {
         continue;
       }
 

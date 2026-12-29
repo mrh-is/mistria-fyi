@@ -1,7 +1,13 @@
 import type { MinesBiomeId, QuestId, QuestType } from "#lib/types/tracker-data.js";
 import { isRecord } from "#lib/utils/record.js";
 
-import { optionalString, tableAt } from "./data-shapes.js";
+import {
+  childTables,
+  expectRecord,
+  optionalField,
+  optionalString,
+  tableAt,
+} from "./data-shapes.js";
 import { toMinesBiomeId, toQuestId } from "./ids.js";
 import { compareStrings } from "./ordering.js";
 import type { ParsedGameData } from "./parse/parse-fiddle.js";
@@ -53,7 +59,8 @@ export const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestT
  * Structural guards applied:
  * - absent `fiddle.items` root → no callbacks;
  * - `default` entries are skipped;
- * - null or non-object records are skipped.
+ * - null or non-object records are skipped;
+ * - an array in place of a table throws.
  */
 export const forEachItem = (
   fiddle: ParsedGameData,
@@ -69,16 +76,10 @@ export const forEachItem = (
     return;
   }
 
-  for (const [topCat, subCategories] of Object.entries(items)) {
-    if (!isRecord(subCategories)) {
-      continue;
-    }
-    for (const [subCat, categoryItems] of Object.entries(subCategories)) {
-      if (!isRecord(categoryItems)) {
-        continue;
-      }
-      for (const [itemId, item] of Object.entries(categoryItems)) {
-        if (itemId === "default" || !isRecord(item)) {
+  for (const [topCat, subCategories] of childTables(items)) {
+    for (const [subCat, categoryItems] of childTables(subCategories)) {
+      for (const [itemId, item] of childTables(categoryItems)) {
+        if (itemId === "default") {
           continue;
         }
         onItem(itemId, item, topCat, subCat);
@@ -93,9 +94,10 @@ export const forEachItem = (
  *
  * Structural guards applied:
  * - absent `fiddle.quests` root → no callbacks;
- * - missing or non-object group entries are skipped;
+ * - missing groups are skipped, and a group that isn't a table throws;
  * - `default` entries are skipped;
- * - null or non-object quest records are skipped.
+ * - null or non-object quest records are skipped;
+ * - an array in place of a quest record throws.
  */
 export const forEachQuest = <Group extends string>(
   fiddle: ParsedGameData,
@@ -108,13 +110,10 @@ export const forEachQuest = <Group extends string>(
   }
 
   for (const questType of questGroups) {
-    const questGroup = quests[questType];
-    if (!isRecord(questGroup)) {
-      continue;
-    }
-
-    for (const [questId, quest] of Object.entries(questGroup)) {
-      if (questId === "default" || !isRecord(quest)) {
+    for (const [questId, quest] of childTables(
+      optionalField(quests, questType, expectRecord) ?? {},
+    )) {
+      if (questId === "default") {
         continue;
       }
       onQuest(questType, questId, quest);
@@ -179,8 +178,8 @@ export const forEachStockEntry = (
     return;
   }
 
-  for (const [storeId, store] of Object.entries(stores)) {
-    if (storeId === "default" || !isRecord(store)) {
+  for (const [storeId, store] of childTables(stores)) {
+    if (storeId === "default") {
       continue;
     }
     const categories = Array.isArray(store.categories) ? (store.categories as unknown[]) : [];

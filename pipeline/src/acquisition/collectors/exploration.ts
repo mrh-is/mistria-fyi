@@ -1,8 +1,9 @@
 import { isNonEmptyArray, isRecord } from "#lib/utils/record.js";
 
 import {
+  childTables,
   expectString,
-  optional,
+  optionalField,
   optionalString,
   stringsIn,
   tableAt,
@@ -134,7 +135,7 @@ const collectFishingChestSources = (
       const kind = optionalString(entry, "kind");
 
       if (kind === "cosmetic") {
-        const cosmeticId = optional(entry.cosmetic, toCosmeticId);
+        const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
         if (cosmeticId) {
           cosmeticAccumulator.add(cosmeticId, {
             tier: toTreasureChestTierId(tier),
@@ -311,11 +312,7 @@ const collectWishingWellSources = (
     ["large_roll", requireNumber(wellMisc?.high_price, "misc.wishing_well.high_price")],
   ];
 
-  for (const [, tierData] of Object.entries(wishingWell)) {
-    if (!isRecord(tierData)) {
-      continue;
-    }
-
+  for (const [, tierData] of childTables(wishingWell)) {
     for (const [rollKey, cost] of rollCosts) {
       const roll = tierData[rollKey];
       if (!Array.isArray(roll)) {
@@ -338,7 +335,7 @@ const collectWishingWellSources = (
         if (typeof entry.cosmetic === "string") {
           cosmeticAccumulator.add(toCosmeticId(entry.cosmetic), { cost, type: "wishing_well" });
         }
-        const itemId = optional(entry.item, toItemId);
+        const itemId = optionalField(entry, "item", toItemId);
         if (itemId) {
           accumulator.add(itemId, {
             cost,

@@ -16,6 +16,7 @@ import type { SourceDraft } from "../acquisition/required-sources.js";
 import {
   expectNonEmptyString,
   expectRecord,
+  optionalBoolean,
   optionalNumber,
   optionalString,
   tableAt,
@@ -74,7 +75,7 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
           skippedVariants++;
           continue;
         }
-        const isDefaultUnlocked = v.default_unlocked === true;
+        const isDefaultUnlocked = optionalBoolean(v, "default_unlocked") ?? false;
         const tier = isDefaultUnlocked ? 1 : (optionalNumber(v, "tier") ?? 1);
         const source: Extract<Source, { type: "breed" | "default" }> = isDefaultUnlocked
           ? { type: "default" }

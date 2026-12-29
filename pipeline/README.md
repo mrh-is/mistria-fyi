@@ -263,7 +263,7 @@ Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most mo
 | `parse/requirements.ts`    | Normalizes native requirement objects into requirement expressions and expands named requirements.                                                                      |
 | `parse/assets-zip.ts`      | Locates `assets.zip`, the default Steam install, and the installed executable’s version for `main.ts`.                                                                  |
 | `parse/asset-input.ts`     | Materializes only `fiddle/` and `localization/` from `assets.zip` for the real-asset test suite (`assets-test-setup.ts`).                                               |
-| `data-shapes.ts`           | Array guards that throw with field and source-file context.                                                                                                             |
+| `data-shapes.ts`           | Readers for game-data fields that throw with the entity, field, & source file.                                                                                          |
 | `extractor-helpers.ts`     | Shared traversals & parsers: `forEachItem`, `forEachQuest`, `forEachStockEntry`, `firstRequiredItemId`, `minesBiomeId`, `scrollTargetOf`, and the tracked quest groups. |
 | `localize/localize.ts`     | The `Localizer` extractors receive: resolves a classified text field to every locale through translation tables; falls back to English.                                 |
 | `localize/locale-codes.ts` | Maps game language codes to BCP 47 tags and throws when the game adds or drops a language.                                                                              |

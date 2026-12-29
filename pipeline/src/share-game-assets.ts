@@ -88,8 +88,11 @@ export interface ShareOptions {
   version: string;
 }
 
-/** Reads the game version that last wrote a `.sav` file, from its `info` entry. */
-export const readSaveGameVersion = (sav: Uint8Array): string | undefined => {
+/**
+ * The game version that last wrote a `.sav` file, from its `info` entry, or `undefined` when the save
+ * has none. `sourcePath` names the file in an error.
+ */
+export const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string | undefined => {
   const data = Buffer.from(inflateSync(sav));
   let offset = 0;
   const readLength = () => {
@@ -106,14 +109,16 @@ export const readSaveGameVersion = (sav: Uint8Array): string | undefined => {
     if (name === "info") {
       const info = expectRecord(JSON.parse(data.toString("utf8", offset, offset + length)), {
         fieldPath: "info",
-        sourcePath: "save",
+        sourcePath,
       });
-      if (info.version === undefined) {
+      if (info.version === undefined || info.version === null) {
         return undefined;
       }
-      const version = expectRecord(info.version, { fieldPath: "version", sourcePath: "save" });
+      const version = expectRecord(info.version, { fieldPath: "info.version", sourcePath });
       return ["major", "minor", "patch"]
-        .map((part) => expectNumber(version[part], { fieldPath: part, sourcePath: "save" }))
+        .map((part) =>
+          expectNumber(version[part], { fieldPath: `info.version.${part}`, sourcePath }),
+        )
         .join(".");
     }
     offset += length;
@@ -177,7 +182,7 @@ const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
   for (const name of autosaves) {
     const source = join(savesDir, name);
     const contents = readFileSync(source);
-    const saveVersion = readSaveGameVersion(contents);
+    const saveVersion = readSaveGameVersion(contents, name);
     if (!saveVersion) {
       log(`Saves: ${name} has no game version; skipping.`);
       continue;

@@ -2,6 +2,7 @@ import type { QuestId } from "#lib/types/tracker-data.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import {
+  childTables,
   expectNumber,
   expectRecord,
   expectString,
@@ -41,8 +42,8 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   // Source 1: Explicit quest_to_start / quest_to_progress on cutscene entries
   const cutscenes = getCutsceneRecords(fiddle);
 
-  for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-    if (cutsceneId === "default" || !isRecord(cutscene)) {
+  for (const [cutsceneId, cutscene] of childTables(cutscenes)) {
+    if (cutsceneId === "default") {
       continue;
     }
 
@@ -70,6 +71,7 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
       if (!isRecord(group)) {
         continue;
       }
+      // Registry groups also hold an `order` array, which is no quest.
       for (const [questId, quest] of Object.entries(group)) {
         if (questId === "default" || !isRecord(quest)) {
           continue;
@@ -136,8 +138,8 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   // imply the quest. Native links from sources 1–4 win; a reviewed entry or two quests claiming
   // one setup scene throw, so a game update can't silently remap either.
   const setupQuests = new Map<string, QuestId>();
-  for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-    if (cutsceneId === "default" || !isRecord(cutscene)) {
+  for (const [cutsceneId, cutscene] of childTables(cutscenes)) {
+    if (cutsceneId === "default") {
       continue;
     }
     if (typeof cutscene.quest_to_start !== "string") {
@@ -254,6 +256,7 @@ const questStageCounts = (fiddle: ParsedGameData): Map<string, number> => {
     if (!isRecord(group)) {
       continue;
     }
+    // Registry groups also hold an `order` array, which is no quest.
     for (const [questId, quest] of Object.entries(group)) {
       if (questId === "default" || !isRecord(quest)) {
         continue;

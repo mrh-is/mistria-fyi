@@ -31,16 +31,20 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 
+import { describeLocation } from "./data-shapes.js";
+import type { SourceFieldLocation } from "./data-shapes.js";
+
 /**
  * Makes the function that turns a game-data value into one kind of ID. It throws on anything but a
  * nonempty string. It doesn't check that the entity exists: `validateSources` & the tracker data
- * schema do that once every entity is extracted.
+ * schema do that once every entity is extracted. Pass `context` to name the field in the error.
  */
 const idParser =
   <Id extends AnyId | WaterType>(kind: string) =>
-  (value: unknown): Id => {
+  (value: unknown, context?: SourceFieldLocation): Id => {
     if (typeof value !== "string" || value === "") {
-      throw new TypeError(`Expected ${kind} ID, got ${JSON.stringify(value)}`);
+      const where = context ? ` for ${describeLocation(context)}` : "";
+      throw new TypeError(`Expected ${kind} ID${where}, got ${JSON.stringify(value)}`);
     }
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a brand exists only in types, so any nonempty string can carry it
     return value as Id;

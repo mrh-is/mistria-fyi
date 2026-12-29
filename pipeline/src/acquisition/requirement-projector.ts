@@ -6,7 +6,7 @@ import { isNonEmptyArray, lookup } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
-import { expectNumber } from "../data-shapes.js";
+import { expectNumber, expectRecord } from "../data-shapes.js";
 import type { SourceFieldLocation } from "../data-shapes.js";
 import { ALWAYS_VISIBLE, visibilityOf } from "../enrich/visibility-condition.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
@@ -71,7 +71,7 @@ export const projectRequirements = (
   }
   return {
     availability: projectPredicate(expression.predicate, expression.value, context, sourceLocation),
-    spoilerVisibility: projectSpoilerPredicate(expression, context.cutsceneMap),
+    spoilerVisibility: projectSpoilerPredicate(expression, context.cutsceneMap, sourceLocation),
   };
 };
 
@@ -94,6 +94,7 @@ export const resolveToVisibility = (
 const projectSpoilerPredicate = (
   expression: Extract<RequirementExpression, { predicate: string }>,
   cutsceneMap: CutsceneQuestMap,
+  sourceLocation: SourceFieldLocation,
 ): VisibilityCondition => {
   // Predicate leaf
   const { predicate, value } = expression;
@@ -130,8 +131,8 @@ const projectSpoilerPredicate = (
     return ALWAYS_VISIBLE;
   }
 
-  if (predicate === "reached_skill_level" && isRecord(value)) {
-    const entries = levelEntries(value, predicate);
+  if (predicate === "reached_skill_level" && value !== null && value !== undefined) {
+    const entries = levelEntries(value, predicate, sourceLocation);
     if (entries.length === 1) {
       const [[skillId, level]] = entries;
       return { level, skillId: toSkillId(skillId), type: "skillLevel" };
@@ -148,8 +149,8 @@ const projectSpoilerPredicate = (
     return { floor: value, type: "mineFloor" };
   }
 
-  if (predicate === "reached_heart_level" && isRecord(value)) {
-    const entries = levelEntries(value, predicate);
+  if (predicate === "reached_heart_level" && value !== null && value !== undefined) {
+    const entries = levelEntries(value, predicate, sourceLocation);
     if (entries.length === 1) {
       const [[villagerId, level]] = entries;
       return { level, type: "heartLevel", villagerId: toVillagerId(villagerId) };
@@ -166,12 +167,22 @@ const projectSpoilerPredicate = (
   return ALWAYS_VISIBLE;
 };
 
-/** Each skill or villager with the level it needs. A level that isn't a number throws. */
-const levelEntries = (value: Record<string, unknown>, predicate: string): [string, number][] =>
-  Object.entries(value).map(([id, level]) => [
+/**
+ * Each skill or villager with the level it needs. Anything but a table of numbers throws, because
+ * ignoring it would show the player a spoiler.
+ */
+const levelEntries = (
+  value: unknown,
+  predicate: string,
+  sourceLocation: SourceFieldLocation,
+): [string, number][] => {
+  const fieldPath = `${sourceLocation.fieldPath}.${predicate}`;
+  const levels = expectRecord(value, { ...sourceLocation, fieldPath });
+  return Object.entries(levels).map(([id, level]) => [
     id,
-    expectNumber(level, { fieldPath: `${predicate}.${id}`, sourcePath: "requirements" }),
+    expectNumber(level, { ...sourceLocation, fieldPath: `${fieldPath}.${id}` }),
   ]);
+};
 
 const closedStringValues = <T extends string>(
   value: unknown,

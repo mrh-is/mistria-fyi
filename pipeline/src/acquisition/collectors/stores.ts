@@ -5,7 +5,7 @@ import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { isRecord } from "#lib/utils/record.js";
 
-import { expectOneOf, expectStringArray, optional } from "../../data-shapes.js";
+import { expectOneOf, expectStringArray, optionalField } from "../../data-shapes.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
 import { forEachItem, forEachStockEntry } from "../../extractor-helpers.js";
 import { toAnimalId, toCosmeticId, toItemId, toStoreId } from "../../ids.js";
@@ -200,8 +200,8 @@ const processStoreEntry = (
     }
   }
 
-  const animalCosmeticId = optional(entry.animal_cosmetic, toCosmeticId);
-  const animalId = optional(entry.animal, toAnimalId);
+  const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
+  const animalId = optionalField(entry, "animal", toAnimalId);
   if (animalCosmeticId && animalId) {
     const requirementAvailability = projectStockRequirements(
       entry.requirements,
@@ -214,8 +214,8 @@ const processStoreEntry = (
     return;
   }
 
-  const itemId = optional(entry.item, toItemId);
-  const cosmeticId = optional(entry.cosmetic, toCosmeticId);
+  const itemId = optionalField(entry, "item", toItemId);
+  const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
   const targetId = itemId ?? cosmeticId;
   if (!targetId) {
     return;

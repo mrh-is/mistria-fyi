@@ -7,7 +7,7 @@ import { open } from "yauzl-promise";
 import { isRecord } from "#lib/utils/record.js";
 
 import { toPosixPath } from "../../../scripts/lib/paths.js";
-import { expectRecord } from "../data-shapes.js";
+import { expectRecord, recordTableSource } from "../data-shapes.js";
 import { compareStrings } from "../ordering.js";
 
 const SOURCE_FILE_BY_ROOT_PATH: unique symbol = Symbol("sourceFileByRootPath");
@@ -175,6 +175,7 @@ const registerSource = (
 ): void => {
   setNestedValue(data, keyPath, parsed, relPath);
   sourceFileByRootPath.set(keyPath.join("."), relPath);
+  recordTableSource(parsed, keyPath.join("."), relPath);
 };
 
 const setNestedValue = (
