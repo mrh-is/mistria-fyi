@@ -212,7 +212,7 @@ describe("workflow jobs", () => {
     );
   });
 
-  // scripts/verify.ts is the one list of steps: each step that names a job runs in exactly that job,
+  // `scripts/verify.ts` is the one list of steps: each step that names a job runs in exactly that job,
   // & every step a job runs is in the list. The commands themselves live in verify.ts.
   it("runs each verify step with a job exactly once, in that job", () => {
     const allSteps = Object.entries(jobs).flatMap(([jobName, job]) =>

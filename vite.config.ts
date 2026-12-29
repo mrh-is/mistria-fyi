@@ -156,7 +156,7 @@ const alwaysRunScriptTests = [
 
 export default defineConfig(({ command }) => ({
   build: {
-    // tracker-data.json is the largest chunk: ~844 kB minified, ~75 kB gzipped as of the 1.0.5
+    // `tracker-data.json` is the largest chunk: ~844 kB minified, ~75 kB gzipped as of the 1.0.5
     // data. Lazy-loading isn't viable because the user-state store and engine layer import it
     // synchronously at initialization; Vite emits it as a JSON.parse() string, the cheapest form
     // to parse. Nothing in the browser or service worker caps chunk size, so this is a tripwire:

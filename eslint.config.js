@@ -80,7 +80,7 @@ export default defineConfig(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      // docs/agent-reference.md, code conventions: destructure `$props()` with `let` so the bindings
+      // `docs/agent-reference.md`, code conventions: destructure `$props()` with `let` so the bindings
       // stay reassignable.
       "no-restricted-syntax": [
         "error",

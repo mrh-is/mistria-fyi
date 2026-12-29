@@ -162,7 +162,7 @@ export function collectDefaultCosmeticSources(
   }
 }
 
-// misc.ari_stats.starting_inventory and misc.ari_stats.starting_armor provide evidence that
+// `misc.ari_stats.starting_inventory` and misc.ari_stats.starting_armor provide evidence that
 // these items are available from the start of the game.
 export function collectDefaultItemSources(
   fiddle: ParsedGameData,

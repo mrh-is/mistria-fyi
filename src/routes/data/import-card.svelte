@@ -51,7 +51,7 @@
       globalThis.matchMedia("(min-width: 768px)").matches,
   );
 
-  // iOS has no registered type for .sav, so any `accept` filter greys those files out in the Files
+  // On iOS, `.sav` has no registered type, so any `accept` filter greys those files out in the Files
   // sheet. Drop the filter there; the importer validates the contents either way.
   // Narrowing it again isn't possible: iOS maps `accept` to UTIs, and an unregistered extension
   // only conforms to public.data, which every file does. So iOS gets a hint instead.

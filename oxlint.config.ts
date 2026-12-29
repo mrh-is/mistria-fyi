@@ -45,11 +45,11 @@ export default defineConfig({
 
     // 1. Conflicts: another rule, a tool, or a platform such as SvelteKit makes the rule impossible to
     // follow. The comment names the other side.
-    "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
-    "eslint/no-ternary": "off", // unicorn/prefer-ternary.
-    "eslint/require-await": "off", // typescript/promise-function-async makes a function that returns a promise `async`, & typescript/return-await rejects the `await`.
+    "eslint/init-declarations": "off", // `unicorn/no-useless-undefined` rejects `let x = undefined`, & `no-useless-assignment` rejects a placeholder.
+    "eslint/no-ternary": "off", // `unicorn/prefer-ternary`.
+    "eslint/require-await": "off", // `typescript/promise-function-async` makes a function that returns a promise `async`, & `typescript/return-await` rejects the `await`.
     "eslint/sort-imports": "off", // The formatter sorts import statements; perfectionist sorts the names in them.
-    "eslint/sort-keys": "off", // perfectionist/sort-objects, which allows domain groups.
+    "eslint/sort-keys": "off", // `perfectionist/sort-objects`, which allows domain groups.
     "import/no-named-export": "off", // A module has one default export, so a file with a function & its types needs names. SvelteKit reads route exports by name, too.
     "unicorn/number-literal-case": "off", // The formatter, oxfmt, writes hex digits in lowercase.
 
@@ -84,21 +84,14 @@ export default defineConfig({
 
     // On, with an option that differs from the rule's default. Each option needs a reason, too.
 
-    // A comment can continue the one above it, sit inside an expression, or start with a code name:
-    // a path, file name, or identifier (`docs/sync.md`, `void_stone`, `localStorage`). Without the
-    // pattern, the automatic fix capitalizes those names & the `svelte-ignore` directive. It also lets
-    // through a first word with a period or slash inside, such as “e.g.” or “and/or”.
+    // A long comment wraps onto more lines, & Svelte only reads its directive in lowercase.
     "eslint/capitalized-comments": [
       "error",
       "always",
-      {
-        ignoreConsecutiveComments: true,
-        ignoreInlineComments: true,
-        ignorePattern: String.raw`svelte-ignore\b|\S*[._/]\w|[a-z]+[A-Z]`,
-      },
+      { ignoreConsecutiveComments: true, ignorePattern: "svelte-ignore" },
     ],
     "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Arrow functions are for callbacks & short helpers.
-    "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // import/consistent-type-specifier-style splits `import type` out.
+    "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // `import/consistent-type-specifier-style` splits `import type` out.
     "eslint/one-var": ["error", "never"], // One declaration per statement.
     "import/no-unassigned-import": [
       "error",
@@ -200,9 +193,9 @@ export default defineConfig({
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // They reset shared fakes; `beforeAll` & `afterAll` let tests share state.
 
         // 1. Conflicts, as in the main list.
-        "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals.
-        "vitest/prefer-called-once": "off", // vitest/prefer-called-times states every count the same way.
-        "vitest/prefer-to-be-falsy": "off", // vitest/prefer-strict-boolean-matchers (in the backlog) & the `toBe(false)` it keeps.
+        "vitest/no-importing-vitest-globals": "off", // `vitest/prefer-importing-vitest-globals`.
+        "vitest/prefer-called-once": "off", // `vitest/prefer-called-times` states every count the same way.
+        "vitest/prefer-to-be-falsy": "off", // `vitest/prefer-strict-boolean-matchers` (in the backlog) & the `toBe(false)` it keeps.
         "vitest/prefer-to-be-truthy": "off", // Same.
 
         // 2. Backlog.

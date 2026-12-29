@@ -263,7 +263,7 @@ export function checkGit(machine: Environment): CheckResult[] {
           "Configure a local SSH signing key per docs/agent-workflow.md, git identity (gpg.format = ssh, gpg.ssh.program = ssh-keygen)",
         ),
   );
-  // tag.gpgsign turns every `git tag` into a signed annotated tag, which needs a message & a key.
+  // `tag.gpgsign` turns every `git tag` into a signed annotated tag, which needs a message & a key.
   const tagSigning = machine.run("git", ["config", "--get", "tag.gpgsign"]);
   if (tagSigning.stdout.trim() === "true") {
     results.push(
@@ -696,7 +696,7 @@ export function realEnvironment(
       };
       const windowsPnpm = platform === "win32" && command === "pnpm";
       if (windowsPnpm) {
-        // cmd.exe starts successfully even when pnpm is absent. Check PATH before invoking the
+        // `cmd.exe` starts successfully even when pnpm is absent. Check PATH before invoking the
         // shim so a shell-level failure cannot disguise a missing pnpm installation.
         const located = runProcess("where.exe", ["pnpm"], options);
         if (located.status === 1) {

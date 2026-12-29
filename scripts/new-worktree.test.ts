@@ -37,7 +37,7 @@ function fixture(setupExitCode = 0) {
   git(upstream, "config", "commit.gpgsign", "false");
   mkdirSync(join(upstream, "scripts/lib"), { recursive: true });
   writeFileSync(join(upstream, "scripts/new-worktree.ts"), script);
-  // new-worktree.ts imports the pinned-Node guard first, so the fixture carries it.
+  // `new-worktree.ts` imports the pinned-Node guard first, so the fixture carries it.
   for (const file of [
     ".node-version",
     "scripts/lib/pinned-node.ts",

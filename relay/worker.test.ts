@@ -792,7 +792,7 @@ describe("sync relay in the local Workers runtime", () => {
         method: "PUT",
       },
     );
-    // dispatchFetch resolves after headers arrive; let the chunk reach the Worker before reading.
+    // `dispatchFetch` resolves after headers arrive; let the chunk reach the Worker before reading.
     await new Promise((resolve) => {
       setTimeout(resolve, 50);
     });

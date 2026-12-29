@@ -202,15 +202,15 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
         festivalId: "spring" as FestivalId,
       },
     ],
-    // haydens_weathervane: Quest reward from "Find the Weathervane"
+    // `haydens_weathervane`: Quest reward from "Find the Weathervane"
     ["haydens_weathervane" as ItemId]: [
       { type: "quest", questId: "find_the_weathervane" as QuestId, trigger: "completion" as const },
     ],
-    // heros_ring: Given in Adeline's 8-heart cutscene
+    // `heros_ring`: Given in Adeline's 8-heart cutscene
     ["heros_ring" as ItemId]: [{ type: "proposal" as const, villagerId: "adeline" as VillagerId }],
-    // mistril_star_trophy: Given in mistril_rank cutscene
+    // `mistril_star_trophy`: Given in mistril_rank cutscene
     ["mistril_star_trophy" as ItemId]: [{ type: "renown" as const, level: 10 }],
-    // star_brooch: Given in shooting_star_morning cutscene
+    // `star_brooch`: Given in shooting_star_morning cutscene
     ["star_brooch" as ItemId]: [
       {
         type: "festival" as const,
@@ -218,7 +218,7 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
         festivalId: "shooting_star" as FestivalId,
       },
     ],
-    // star_shaped_cookie: Given in shooting_star_reina cutscene
+    // `star_shaped_cookie`: Given in shooting_star_reina cutscene
     ["star_shaped_cookie" as ItemId]: [
       {
         type: "festival" as const,
@@ -289,14 +289,14 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
       ].map((id) => [id as ItemId, [{ type: "store" as const, storeId: "inn" as StoreId }]]),
     ),
 
-    // dragon_horn_mushroom: Mine forageable in the Ancient Ruins biome
+    // `dragon_horn_mushroom`: Mine forageable in the Ancient Ruins biome
     ["dragon_horn_mushroom" as ItemId]: [
       { type: "mine" as const, biomeId: "ancient_ruins" as MinesBiomeId },
     ],
-    // void_powder: Dropped by void monsters in the Ancient Ruins biome. The native monster is
+    // `void_powder`: Dropped by void monsters in the Ancient Ruins biome. The native monster is
     // `monsters.cat.cat_void`; `void_cat` is its pet skin, not a monster ID.
     ["void_powder" as ItemId]: [{ type: "monster" as const, monsterId: "cat_void" as MonsterId }],
-    // void_stone: Mine drop from the Ancient Ruins biome, also quest item
+    // `void_stone`: Mine drop from the Ancient Ruins biome, also quest item
     ["void_stone" as ItemId]: [{ type: "mine" as const, biomeId: "ancient_ruins" as MinesBiomeId }],
     // --- Mine & exploration items ---
     // dungeons/dungeons.toml spawns both Voidite breakables in the Ancient Ruins.
@@ -313,7 +313,7 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
     ),
     // `bomb`: Dropped by monsters and craftable
     ["bomb" as ItemId]: [{ type: "monster" as const, monsterId: "any" as MonsterId }],
-    // pet_skin_mimic: Dropped by mimics in the mines
+    // `pet_skin_mimic`: Dropped by mimics in the mines
     ["pet_skin_mimic" as ItemId]: [{ type: "monster" as const, monsterId: "mimic" as MonsterId }],
 
     // --- Quest-specific items ---
@@ -337,7 +337,7 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
       { type: "secret_chest" as const, locationId: "bell_tower_f2" as LocationId },
     ],
 
-    // magic_key: Grown from seed_magic_key
+    // `magic_key`: Grown from seed_magic_key
     ["magic_key" as ItemId]: [{ type: "crop" as const, seedItemId: "seed_magic_key" as ItemId }],
     // --- Miscellaneous items ---
     // seed_magic_key: Quest-specific seed planted in the Priestess Chamber Field
@@ -348,9 +348,9 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
         trigger: "completion" as const,
       },
     ],
-    // void_newt: Material from the Ancient Ruins biome
+    // `void_newt`: Material from the Ancient Ruins biome
     ["void_newt" as ItemId]: [{ type: "mine" as const, biomeId: "ancient_ruins" as MinesBiomeId }],
-    // void_set_scroll_bundle: Obtained from void monsters in Ancient Ruins
+    // `void_set_scroll_bundle`: Obtained from void monsters in Ancient Ruins
     ["void_set_scroll_bundle" as ItemId]: [
       { type: "monster" as const, monsterId: "any" as MonsterId },
     ],
@@ -379,7 +379,7 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
         festivalId: "harvest" as FestivalId,
       },
     ],
-    // lopsided_animal: Festival activity prize (animal contest consolation)
+    // `lopsided_animal`: Festival activity prize (animal contest consolation)
     ["lopsided_animal" as ItemId]: [
       {
         type: "festival_activity" as const,

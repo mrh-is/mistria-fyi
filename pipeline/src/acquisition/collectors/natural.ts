@@ -212,7 +212,7 @@ function parseCropSeasons(
   seedId: string,
   cropId: string,
 ): NonEmptyArray<Season> | undefined {
-  // crop.toml's default -1 is a required-field sentinel, not all seasons.
+  // `crop.toml`'s default -1 is a required-field sentinel, not all seasons.
   // Crops.gml passes explicit season names through wrap_in_array & deserialize_array_bool.
   const values = typeof value === "string" ? [value] : value;
   if (
