@@ -9,7 +9,7 @@ const TEST_ORIGIN = "https://relay.mistria.fyi";
 
 const relayTestModules = (workerSuffix = ""): Promise<V4ModuleDefinition[]> =>
   Promise.all(
-    ["worker", "mailbox", "relay-control", "shared", "wire"].map(async (name) => {
+    ["worker", "mailbox", "relay-control", "shared", "http-status", "wire"].map(async (name) => {
       const source = await readFile(new URL(`${name}.ts`, import.meta.url), "utf8");
       const { outputText } = ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2024 },
