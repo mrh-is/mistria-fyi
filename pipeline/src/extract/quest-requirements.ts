@@ -168,8 +168,6 @@ const specializeQuestPredicate = (
   if (predicate === "reached_renown_level") {
     return { level: expectNumber(value, location), type: "renownLevel" };
   }
-  // A setup scene can map to the very quest we're unlocking. Follow its own native gates,
-  // rather than requiring that quest to already be available to start itself.
   if (predicate === "seen_cutscene") {
     return projectSeen(value);
   }
@@ -218,6 +216,8 @@ const projectSeenCutscene = (
   return combine(
     "all",
     ids.map((id) => {
+      // A setup scene can map to the very quest we're unlocking. Follow its own native gates,
+      // rather than requiring that quest to already be available to start itself.
       if (
         questId !== undefined &&
         lookup(cutsceneMap, id)?.questId === questId &&

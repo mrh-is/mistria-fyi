@@ -268,12 +268,6 @@ const extractRegistryOrder = (
   return (order ?? []).map((id) => toQuestId(id));
 };
 
-/**
- * Hardcoded story-quest prerequisites for quests whose triggering mechanism (cutscene, quest
- * reward, or location gate) can't be extracted from letters or cutscene `completed_quest` fields.
- * Each entry maps a quest to the quest(s) that must be completed before it becomes available.
- */
-
 const storyQuestsFromTrigger = (
   entry: Record<string, unknown>,
   story: QuestChainData["story"],
@@ -330,6 +324,11 @@ const collectStoryPrerequisites = (
   }
 };
 
+/**
+ * Hardcoded story-quest prerequisites for quests whose triggering mechanism (cutscene, quest
+ * reward, or location gate) can't be extracted from letters or cutscene `completed_quest` fields.
+ * Each entry maps a quest to the quest(s) that must be completed before it becomes available.
+ */
 const applyStoryPrerequisiteOverrides = (story: QuestChainData["story"]): void => {
   const addPrerequisiteOverride = (questId: string, prerequisites: QuestId[]): void => {
     const chainEntry = lookup(story, toQuestId(questId));

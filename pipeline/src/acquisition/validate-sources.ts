@@ -2573,24 +2573,33 @@ const validateVisibilitySkillLevel = (
   );
 };
 
-const VISIBILITY_VALIDATORS = new Map<
-  string,
-  (value: Record<string, unknown>, context: ConditionValidationContext<object | undefined>) => void
->([
-  ["and", validateVisibilityAnd],
-  ["or", validateVisibilityAnd],
-  ["heartLevel", validateVisibilityHeartLevel],
-  ["married", validateVisibilityMarried],
-  ["villagerKnown", validateVisibilityMarried],
-  ["mineFloor", validateVisibilityMineFloor],
-  ["perkUnlocked", validateVisibilityPerkUnlocked],
-  ["questAvailable", validateVisibilityQuestAvailable],
-  ["questCompleted", validateVisibilityQuestAvailable],
-  ["station", validateVisibilityStation],
-  ["reachedSeason", validateVisibilityReachedSeason],
-  ["renownLevel", validateVisibilityRenownLevel],
-  ["skillLevel", validateVisibilitySkillLevel],
-]);
+type VisibilityValidator = (
+  value: Record<string, unknown>,
+  context: ConditionValidationContext<object | undefined>,
+) => void;
+
+/** For the types that hold no data, so there's nothing to check. */
+const noVisibilityFields: VisibilityValidator = () => {};
+
+/** Every visibility type needs an entry, so a new one can't skip validation unnoticed. */
+const VISIBILITY_VALIDATORS: Record<keyof typeof VISIBILITY_FIELDS, VisibilityValidator> = {
+  always: noVisibilityFields,
+  and: validateVisibilityAnd,
+  hasUpperFloor: noVisibilityFields,
+  heartLevel: validateVisibilityHeartLevel,
+  isDating: noVisibilityFields,
+  married: validateVisibilityMarried,
+  mineFloor: validateVisibilityMineFloor,
+  or: validateVisibilityAnd,
+  perkUnlocked: validateVisibilityPerkUnlocked,
+  questAvailable: validateVisibilityQuestAvailable,
+  questCompleted: validateVisibilityQuestAvailable,
+  reachedSeason: validateVisibilityReachedSeason,
+  renownLevel: validateVisibilityRenownLevel,
+  skillLevel: validateVisibilitySkillLevel,
+  station: validateVisibilityStation,
+  villagerKnown: validateVisibilityMarried,
+};
 
 const runVisibilityValidator = (
   type: keyof typeof VISIBILITY_FIELDS,
@@ -2599,7 +2608,7 @@ const runVisibilityValidator = (
 ): void => {
   context.active.add(value);
   try {
-    VISIBILITY_VALIDATORS.get(type)?.(value, context);
+    VISIBILITY_VALIDATORS[type](value, context);
   } finally {
     context.active.delete(value);
   }

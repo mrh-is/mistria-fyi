@@ -493,8 +493,6 @@ const finalizeItemSources = (
   { recipeIdByItemId, itemMetadata }: AssemblyData,
   itemSources: SourceAccumulators["itemSources"],
 ): TrackerData["items"] => {
-  // Every kind below promises a non-empty `SourceTuple`, so finalizing throws on the first entity
-  // that has no sources rather than emitting an empty list under that type.
   const scrollUnlocks = extractRecipeScrollUnlocks(fiddle, recipeIdByItemId);
   return recordMap(itemMetadata, ({ category }, rawItemId) => {
     const itemId = toItemId(rawItemId);
@@ -558,6 +556,8 @@ const finalizeAcquisition = (
   extracted: AssemblyData,
   itemSources: SourceAccumulators["itemSources"],
 ): FinalizedAcquisition => {
+  // Every kind below promises a non-empty `SourceTuple`, so finalizing throws on the first entity
+  // that has no sources rather than emitting an empty list under that type.
   const items = finalizeItemSources(fiddle, extracted, itemSources);
   const cosmetics = finalizeSources("cosmetics", extracted.cosmeticDrafts);
   const recipes = finalizeRecipes(fiddle, extracted);
