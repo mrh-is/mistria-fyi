@@ -19,13 +19,17 @@ describe("name chunk loading", () => {
     expect(() => getName("villagers", balor, "en")).toThrow(/"en\/villagers" is not loaded/u);
   });
 
-  it("loads only the requested categories in the requested locale, with no English chunk", async () => {
+  it("loads the requested locale with no English chunk", async () => {
     await loadNames("ja", ["villagers"]);
 
     expect(hasNames("ja", ["villagers"])).toBe(true);
     expect(hasNames("en", ["villagers"])).toBe(false);
     expect(getName("villagers", balor, "ja")).toBe("バロル");
     expect(() => getName("villagers", balor, "en")).toThrow(/"en\/villagers" is not loaded/u);
+  });
+
+  it("leaves unrequested name categories unloaded", async () => {
+    await loadNames("ja", ["villagers"]);
 
     expect(hasNames("ja", ["items"])).toBe(false);
     expect(() => getName("items", turnip, "ja")).toThrow(/not loaded/u);

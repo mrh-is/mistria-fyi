@@ -36,16 +36,25 @@ describe("install reminders", () => {
   });
 
   it.each(["open", "milestone"] as const)(
-    "requires both cooldown and changed progress on %s",
+    "allows changed progress after cooldown for either lane on %s",
     (moment) => {
       expect(shouldNudgeInstall(moment, context)).toBe(true);
       expect(shouldNudgeInstall(moment, { ...context, lane: "sync" })).toBe(true);
+    },
+  );
+
+  it.each(["open", "milestone"] as const)(
+    "requires cooldown, changed progress, & existing progress on %s",
+    (moment) => {
       expect(shouldNudgeInstall(moment, { ...context, now: context.now - 1 })).toBe(false);
       expect(shouldNudgeInstall(moment, { ...context, fingerprint: "old" })).toBe(false);
       expect(shouldNudgeInstall(moment, { ...context, hasAnyProgress: false })).toBe(false);
-      expect(shouldNudgeInstall(moment, { ...context, reminders: undefined })).toBe(true);
     },
   );
+
+  it.each(["open", "milestone"] as const)("allows a first reminder on %s", (moment) => {
+    expect(shouldNudgeInstall(moment, { ...context, reminders: undefined })).toBe(true);
+  });
 });
 
 describe("backup reminders", () => {

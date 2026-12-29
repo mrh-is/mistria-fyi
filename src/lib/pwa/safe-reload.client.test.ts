@@ -87,7 +87,7 @@ describe("busy detection", () => {
   });
 });
 
-describe(createSafeReload, () => {
+describe("createSafeReload: busy pages", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
@@ -172,6 +172,18 @@ describe(createSafeReload, () => {
 
     expect(reload).toHaveBeenCalledTimes(1);
   });
+});
+
+const requestAfterNavigation = async () => {
+  scheduler.request();
+  scheduler.navigationCompleted();
+  await advance(0);
+};
+
+describe("createSafeReload: network availability & navigation", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   // Reloading onto a 5xx mid-deploy, or offline onto a page no cache holds, would swap a working
   // page for an error. The page stays until the reload would load it.
@@ -220,9 +232,7 @@ describe(createSafeReload, () => {
 
   it("probes after navigation and still waits for a held task", async () => {
     const release = holds.hold();
-    scheduler.request();
-    scheduler.navigationCompleted();
-    await advance(0);
+    await requestAfterNavigation();
 
     expect(isReachable).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
@@ -236,11 +246,27 @@ describe(createSafeReload, () => {
     expect(reload).toHaveBeenCalledTimes(1);
     expect(scheduler.pending).toBe(false);
   });
+});
+
+const navigateToReachablePage = async () => {
+  isReachable.mockResolvedValue(true);
+  scheduler.navigationCompleted();
+  await advance(0);
+};
+
+const requestInitialProbe = async () => {
+  scheduler.request();
+  await advance(0);
+};
+
+describe("createSafeReload: superseded probes & stopping", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("keeps an unreachable destination pending and re-probes a later navigation immediately", async () => {
     isReachable.mockResolvedValue(false);
-    scheduler.request();
-    await advance(0);
+    await requestInitialProbe();
 
     expect(isReachable).toHaveBeenCalledTimes(1);
 
@@ -251,9 +277,7 @@ describe(createSafeReload, () => {
     expect(reload).not.toHaveBeenCalled();
     expect(scheduler.pending).toBe(true);
 
-    isReachable.mockResolvedValue(true);
-    scheduler.navigationCompleted();
-    await advance(0);
+    await navigateToReachablePage();
 
     expect(reload).toHaveBeenCalledTimes(1);
   });
@@ -261,9 +285,7 @@ describe(createSafeReload, () => {
   it("discards a previous route's successful probe when navigation overtakes it", async () => {
     const probe = Promise.withResolvers<boolean>();
     isReachable.mockReturnValueOnce(probe.promise).mockResolvedValue(false);
-    scheduler.request();
-    scheduler.navigationCompleted();
-    await advance(0);
+    await requestAfterNavigation();
 
     expect(isReachable).toHaveBeenCalledTimes(1);
 

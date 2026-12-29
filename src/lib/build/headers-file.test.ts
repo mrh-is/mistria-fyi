@@ -5,6 +5,8 @@ import path from "node:path";
 import type { Adapter, Builder } from "@sveltejs/kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
+
 import { CSP_DIRECTIVES } from "../security/csp-directives.js";
 import { serializeCsp } from "../security/security-headers.js";
 import { HEADERS_LINE_LIMIT, renderHeadersFile, withHeadersFile } from "./headers-file.js";
@@ -48,7 +50,10 @@ describe(renderHeadersFile, () => {
     expect(rule).toBeGreaterThan(0);
     expect(lines[rule + 1]).toBe("  ! Content-Security-Policy");
 
-    const policy = lines[rule + 2]?.replace("  Content-Security-Policy: ", "") ?? "";
+    const policy = requireFixture(lines[rule + 2], "Missing per-route CSP").replace(
+      "  Content-Security-Policy: ",
+      "",
+    );
 
     expect(policy).toBe(
       PRODUCTION_CSP.replace(
@@ -118,6 +123,28 @@ describe(renderHeadersFile, () => {
   });
 });
 
+const adapterWithPrerenderedPage = (directory: string) => {
+  const outputDirectory = directory;
+  let seenByAdapter: string | undefined;
+  const inner: Adapter = {
+    adapt: vi.fn<() => void>(() => {
+      seenByAdapter = readFileSync(path.join(outputDirectory, "_headers"), "utf8");
+    }),
+    name: "inner",
+  };
+  const builder = {
+    prerendered: { pages: new Map([["/en/data", { file: "en/data.html" }]]) },
+    writePrerendered(dest: string) {
+      mkdirSync(path.join(dest, "en"), { recursive: true });
+      writeFileSync(path.join(dest, "en", "data.html"), page("/en/data", 'start("en")').html);
+      return [];
+    },
+  } as unknown as Builder;
+
+  const adapter = withHeadersFile(inner, CSP_DIRECTIVES, outputDirectory);
+  return { adapter, builder, inner, readSeenHeaders: () => seenByAdapter };
+};
+
 describe(withHeadersFile, () => {
   let directory: string | undefined;
 
@@ -129,33 +156,16 @@ describe(withHeadersFile, () => {
 
   it("writes _headers from the prerendered pages before the adapter reads it", async () => {
     directory = mkdtempSync(path.join(tmpdir(), "headers-file-"));
-    const outputDirectory = directory;
-    let seenByAdapter: string | undefined;
-    const inner: Adapter = {
-      adapt: vi.fn<() => void>(() => {
-        seenByAdapter = readFileSync(path.join(outputDirectory, "_headers"), "utf8");
-      }),
-      name: "inner",
-    };
-    const builder = {
-      prerendered: { pages: new Map([["/en/data", { file: "en/data.html" }]]) },
-      writePrerendered(dest: string) {
-        mkdirSync(path.join(dest, "en"), { recursive: true });
-        writeFileSync(path.join(dest, "en", "data.html"), page("/en/data", 'start("en")').html);
-        return [];
-      },
-    } as unknown as Builder;
-
-    const adapter = withHeadersFile(inner, CSP_DIRECTIVES, outputDirectory);
+    const { adapter, builder, inner, readSeenHeaders } = adapterWithPrerenderedPage(directory);
 
     expect(adapter.name).toBe("inner");
 
     await adapter.adapt(builder);
 
     expect(inner.adapt).toHaveBeenCalledWith(builder);
-    expect(seenByAdapter).toBe(
+    expect(readSeenHeaders()).toBe(
       renderHeadersFile(CSP_DIRECTIVES, [page("/en/data", 'start("en")')]),
     );
-    expect(seenByAdapter).toContain(START_EN);
+    expect(readSeenHeaders()).toContain(START_EN);
   });
 });

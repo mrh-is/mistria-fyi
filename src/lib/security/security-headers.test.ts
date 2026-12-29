@@ -30,6 +30,11 @@ const PRODUCTION_CSP = [
   "worker-src 'self' blob:",
 ].join("; ");
 
+const serviceWorkerAssetOrigins = () =>
+  [...(CSP_DIRECTIVES["font-src"] ?? []), ...(CSP_DIRECTIVES["img-src"] ?? [])].filter((source) =>
+    source.startsWith("http"),
+  );
+
 describe("content security policy", () => {
   it("serializes the production policy", () => {
     expect(serializeCsp(CSP_DIRECTIVES)).toBe(PRODUCTION_CSP);
@@ -59,10 +64,7 @@ describe("content security policy", () => {
   // `font-src` or `img-src`. A gap here breaks those assets on every controlled page (#226).
   it("lets the service worker fetch every font & image origin", () => {
     const connect = new Set(CSP_DIRECTIVES["connect-src"]);
-    const remote = [
-      ...(CSP_DIRECTIVES["font-src"] ?? []),
-      ...(CSP_DIRECTIVES["img-src"] ?? []),
-    ].filter((source) => source.startsWith("http"));
+    const remote = serviceWorkerAssetOrigins();
 
     expect(remote.length).toBeGreaterThan(0);
 

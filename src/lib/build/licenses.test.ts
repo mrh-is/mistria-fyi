@@ -269,39 +269,39 @@ describe(noticeBlock, () => {
   });
 });
 
+type GenerateBundle = (
+  this: {
+    emitFile: (file: { fileName: string; source: string; type: string }) => void;
+    environment: { name: string };
+    error: (message: string) => never;
+  },
+  options: object,
+  bundle: Record<string, unknown>,
+) => void;
+
+const run = (plugin: Plugin, environment: string, ids: string[]) => {
+  const emitted: { fileName: string; source: string }[] = [];
+  const context = {
+    emitFile: (file: { fileName: string; source: string; type: string }) => emitted.push(file),
+    environment: { name: environment },
+    error: (message: string): never => {
+      throw new Error(message);
+    },
+  };
+  const bundle = {
+    "chunk.js": {
+      modules: Object.fromEntries(ids.map((id) => [id, { renderedLength: 10 }])),
+      type: "chunk",
+    },
+  };
+  (plugin.generateBundle as GenerateBundle).call(context, {}, bundle);
+  return emitted;
+};
+
 describe(licensesPlugin, () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
-
-  type GenerateBundle = (
-    this: {
-      emitFile: (file: { fileName: string; source: string; type: string }) => void;
-      environment: { name: string };
-      error: (message: string) => never;
-    },
-    options: object,
-    bundle: Record<string, unknown>,
-  ) => void;
-
-  const run = (plugin: Plugin, environment: string, ids: string[]) => {
-    const emitted: { fileName: string; source: string }[] = [];
-    const context = {
-      emitFile: (file: { fileName: string; source: string; type: string }) => emitted.push(file),
-      environment: { name: environment },
-      error: (message: string): never => {
-        throw new Error(message);
-      },
-    };
-    const bundle = {
-      "chunk.js": {
-        modules: Object.fromEntries(ids.map((id) => [id, { renderedLength: 10 }])),
-        type: "chunk",
-      },
-    };
-    (plugin.generateBundle as GenerateBundle).call(context, {}, bundle);
-    return emitted;
-  };
 
   it("emits licenses.txt for the packages a client chunk rendered", () => {
     const root = installPackage("bundled", { LICENSE: "Bundled license text" });
@@ -333,6 +333,12 @@ describe(licensesPlugin, () => {
 
     expect(file.source).toContain("Reviewed.");
   });
+});
+
+describe("licensesPlugin: CSS, bundled code, & build targets", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("includes packages a listed stylesheet imports", () => {
     installPackage("css-lib", { LICENSE: "CSS lib license" });

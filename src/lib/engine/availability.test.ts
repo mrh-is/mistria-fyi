@@ -88,7 +88,7 @@ const repairVisibility: VisibilityCondition = { questId: repairQuest, type: "que
 const springSource = src(seasonCondition(["spring"]));
 const winterSource = src(seasonCondition(["winter"]));
 
-describe(isSourceDoable, () => {
+describe("isSourceDoable: disclosure & progress", () => {
   describe("rule 1: a locked source isn't doable", () => {
     it("classifies a source whose visibility is unmet as later", () => {
       expect(isSourceDoable(src(undefined, repairVisibility), spring)).toBe(false);
@@ -216,7 +216,9 @@ describe(isSourceDoable, () => {
       expect(isSourceDoable(src(either), context("summer", { mineFloor: 20 }))).toBe(true);
     });
   });
+});
 
+describe("isSourceDoable: season, weather, & time", () => {
   describe("ignored leaves never hide a met alternative to a season", () => {
     const springOrFloor: AvailabilityCondition = {
       conditions: [seasonCondition(["spring"]), { floor: 20, type: "mineFloor" }],

@@ -41,20 +41,56 @@ const context = () => {
   };
 };
 
+const projectUnobtainableAlmanac = () => {
+  const ctx = context();
+  const hidden = projectAlmanac(ctx);
+  const shown = projectAlmanac(ctx, { showUnobtainable: true });
+  const unobtainable = shown.sections.flatMap(({ rows }) => rows).filter((row) => !row.obtainable);
+  return { ctx, hidden, shown, unobtainable };
+};
+
+const generatedProjection = (sample: number, random: () => number) => {
+  const ctx = context();
+  for (const id of trackerIndex.almanacCanonicalIds) {
+    if (random() < 0.3) {
+      ctx.progress.almanac.add(id);
+    }
+  }
+  for (const id of recordKeys(ctx.progress.villagerRelationships)) {
+    ctx.progress.villagerRelationships[id] = random() < 0.5 ? "platonic" : "undecided";
+  }
+  const projectionContext = {
+    ...ctx,
+    worldState: {
+      season: (["spring", "summer", "fall", "winter"] as const)[sample % 4],
+      weather: (["calm", "inclement", "heavy_inclement", "special"] as const)[sample % 4],
+    },
+  };
+  const showsSource = (): boolean => sample % 2 === 0;
+  const projection = projectAlmanac(projectionContext, {
+    showUnobtainable: random() < 0.5,
+    showsSource,
+  });
+  return { projection, projectionContext, showsSource };
+};
+
+const isTurnipAlmanacResult = (result: ReturnType<typeof searchAllCategories>[number]): boolean =>
+  result.category === "almanac" && result.id === "turnip";
+
 describe(projectAlmanac, () => {
-  it("hides unobtainable rows by default and reveals them without changing progress totals", () => {
-    const ctx = context();
-    const hidden = projectAlmanac(ctx);
-    const shown = projectAlmanac(ctx, { showUnobtainable: true });
-    const unobtainable = shown.sections
-      .flatMap(({ rows }) => rows)
-      .filter((row) => !row.obtainable);
+  it("hides unobtainable rows by default and reveals them on request", () => {
+    const { hidden, unobtainable } = projectUnobtainableAlmanac();
 
     expect(unobtainable.length).toBeGreaterThan(0);
     expect(unobtainable.every((row) => row.visible)).toBe(true);
     expect(
       hidden.sections.flatMap(({ visibleRows }) => visibleRows).every((row) => row.obtainable),
     ).toBe(true);
+  });
+
+  it("reveals unobtainable rows without changing section or overall totals", () => {
+    const { hidden, shown } = projectUnobtainableAlmanac();
+
     expect(shown.totals).toStrictEqual(hidden.totals);
     // Revealed rows render but never count, so section totals match too.
     expect(shown.sections.map(({ progress }) => progress.total)).toStrictEqual(
@@ -63,6 +99,10 @@ describe(projectAlmanac, () => {
     expect(
       shown.sections.some(({ progress, visibleRows }) => visibleRows.length > progress.total),
     ).toBe(true);
+  });
+
+  it("shows a completed row even when its source is unobtainable", () => {
+    const { ctx, unobtainable } = projectUnobtainableAlmanac();
 
     const id = unobtainable[0].canonicalId;
     ctx.progress.almanac.add(id);
@@ -99,7 +139,7 @@ describe(projectAlmanac, () => {
         locale: "en",
         progressionState,
         worldState,
-      }).filter((result) => result.category === "almanac" && result.id === "turnip");
+      }).filter((result) => isTurnipAlmanacResult(result));
 
     expect(search()).toHaveLength(0);
 
@@ -144,27 +184,7 @@ describe(projectAlmanac, () => {
       return seed / 2 ** 32;
     };
     for (let sample = 0; sample < 48; sample++) {
-      const ctx = context();
-      for (const id of trackerIndex.almanacCanonicalIds) {
-        if (random() < 0.3) {
-          ctx.progress.almanac.add(id);
-        }
-      }
-      for (const id of recordKeys(ctx.progress.villagerRelationships)) {
-        ctx.progress.villagerRelationships[id] = random() < 0.5 ? "platonic" : "undecided";
-      }
-      const projectionContext = {
-        ...ctx,
-        worldState: {
-          season: (["spring", "summer", "fall", "winter"] as const)[sample % 4],
-          weather: (["calm", "inclement", "heavy_inclement", "special"] as const)[sample % 4],
-        },
-      };
-      const showsSource = (): boolean => sample % 2 === 0;
-      const projection = projectAlmanac(projectionContext, {
-        showUnobtainable: random() < 0.5,
-        showsSource,
-      });
+      const { projection, projectionContext, showsSource } = generatedProjection(sample, random);
       const sum = addProgress(projection.sections.map(({ progress }) => progress));
 
       expect(sum).toStrictEqual(projection.totals);

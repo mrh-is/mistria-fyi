@@ -15,6 +15,24 @@ const load = async () => {
   return import("./turnstile.js");
 };
 
+const waitForTurnstileTimeout = async (
+  ensureTurnstileScript: Awaited<ReturnType<typeof load>>["ensureTurnstileScript"],
+) => {
+  const attempt = Promise.allSettled([ensureTurnstileScript()]);
+  await vi.advanceTimersByTimeAsync(10_000);
+  const [result] = await attempt;
+  return result;
+};
+
+const failTurnstileDownload = (
+  ensureTurnstileScript: Awaited<ReturnType<typeof load>>["ensureTurnstileScript"],
+) => {
+  const failed = ensureTurnstileScript();
+  const [element] = held.scripts();
+  held.fail();
+  return { element, failed };
+};
+
 describe("ensureTurnstileScript", () => {
   beforeEach(() => {
     vi.stubGlobal("turnstile", undefined);
@@ -46,9 +64,7 @@ describe("ensureTurnstileScript", () => {
 
   it("removes a failed script, then downloads it again on the next attempt", async () => {
     const { ensureTurnstileScript } = await load();
-    const failed = ensureTurnstileScript();
-    const [element] = held.scripts();
-    held.fail();
+    const { element, failed } = failTurnstileDownload(ensureTurnstileScript);
 
     await expect(failed).rejects.toThrow("failed to load");
     expect(held.scripts()).toStrictEqual([]);
@@ -93,9 +109,7 @@ describe("ensureTurnstileScript", () => {
   it("gives up on a download that never finishes, & starts over next time", async () => {
     vi.useFakeTimers();
     const { ensureTurnstileScript } = await load();
-    const attempt = Promise.allSettled([ensureTurnstileScript()]);
-    await vi.advanceTimersByTimeAsync(10_000);
-    const [result] = await attempt;
+    const result = await waitForTurnstileTimeout(ensureTurnstileScript);
 
     expect(result.status).toBe("rejected");
     expect(held.scripts()).toStrictEqual([]);

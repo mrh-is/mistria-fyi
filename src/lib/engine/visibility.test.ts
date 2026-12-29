@@ -22,6 +22,7 @@ import {
   canPlanConditionMutations,
   planConditionMutations as planCondition,
 } from "./visibility/condition-mutations.js";
+import type { ConditionMutation } from "./visibility/condition-mutations.js";
 import { isConditionVisible } from "./visibility/conditions.js";
 import type { UserProgressionState } from "./visibility/conditions.js";
 
@@ -85,7 +86,7 @@ const makeTrackerData = (overrides: DeepPartial<TrackerData> = {}): TrackerData 
   return deepMerge(defaults, overrides);
 };
 
-describe(isConditionVisible, () => {
+describe("isConditionVisible: quest gates", () => {
   it.each([
     ["stone_refinery", "stone_refinery"],
     ["dragon_forge", "find_the_magic_key"],
@@ -189,7 +190,9 @@ describe(isConditionVisible, () => {
       ),
     ).toBe(false);
   });
+});
 
+describe("isConditionVisible: villager & progress gates", () => {
   it("villagerKnown checks knownVillagers set", () => {
     const state = makeState({ knownVillagers: new Set(["holt" as VillagerId]) });
 
@@ -261,7 +264,9 @@ describe(isConditionVisible, () => {
       false,
     );
   });
+});
 
+describe("isConditionVisible: combined conditions & spoilers", () => {
   it("and requires all sub-conditions", () => {
     const state = makeState({ mineFloor: 20, renown: 30 });
     const condition: VisibilityCondition = {
@@ -375,7 +380,7 @@ const seridia = "seridia" as VillagerId;
 const caldarus = "caldarus" as VillagerId;
 const holt = "holt" as VillagerId;
 
-describe(deriveProgressionState, () => {
+describe("deriveProgressionState: quest & Villager visibility", () => {
   it("marks completed quests as completed", () => {
     const trackerData = makeTrackerData({
       quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },
@@ -481,7 +486,58 @@ describe(deriveProgressionState, () => {
     expect(state.knownVillagers.has(holt)).toBe(true);
     expect(state.heartLevels[holt]).toBe(5);
   });
+});
 
+const cascadedHeartGateFixture = () => {
+  const ordered = "ordered" as QuestId;
+  const dependent = "dependent" as QuestId;
+  const secondCascade = "second_cascade" as QuestId;
+  const condition: VisibilityCondition = { level: 3, type: "heartLevel", villagerId: holt };
+  const data = makeTrackerData({
+    categoryVisibility: { crown: condition },
+    questOrder: { crown: [ordered] },
+    quests: {
+      crown: { [ordered]: {} },
+      story: {
+        [breakingTheFireSeal]: {
+          heartLevelChanges: [{ level: 4, villagerId: holt }],
+        },
+        [dependent]: { visibility: condition },
+        [secondCascade]: {
+          heartLevelChanges: [{ level: 2, villagerId: holt }],
+        },
+      },
+    },
+    villagers: { [holt]: { birthday: { day: 1, season: "spring" } } },
+  });
+  const completed = makeCompletedState({
+    heartLevels: { [holt]: 1 },
+    questStates: { [breakingTheFireSeal]: "completed", [secondCascade]: "completed" },
+  });
+  return { completed, condition, data, dependent, ordered };
+};
+
+const orderedQuestGateFixture = () => {
+  const prerequisite = "prerequisite" as QuestId;
+  const ordered = "ordered" as QuestId;
+  const dependent = "dependent" as QuestId;
+  const condition: VisibilityCondition = { questId: prerequisite, type: "questAvailable" };
+  const data = makeTrackerData({
+    categoryVisibility: { crown: condition },
+    questOrder: { crown: [ordered] },
+    quests: {
+      crown: { [ordered]: {} },
+      story: {
+        [dependent]: { visibility: condition },
+        [prerequisite]: {},
+      },
+    },
+  });
+  const completed = makeCompletedState();
+  return { completed, condition, data, dependent, ordered, prerequisite };
+};
+
+describe("deriveProgressionState: recorded progress & derived gates", () => {
   it("cascades heart level from heartLevelChanges once the triggering quest is completed", () => {
     const trackerData = makeTrackerData({
       quests: {
@@ -510,22 +566,8 @@ describe(deriveProgressionState, () => {
   });
 
   it("uses recorded quest acquisition for ordered gates & derived availability for display", () => {
-    const prerequisite = "prerequisite" as QuestId;
-    const ordered = "ordered" as QuestId;
-    const dependent = "dependent" as QuestId;
-    const condition: VisibilityCondition = { questId: prerequisite, type: "questAvailable" };
-    const data = makeTrackerData({
-      categoryVisibility: { crown: condition },
-      questOrder: { crown: [ordered] },
-      quests: {
-        crown: { [ordered]: {} },
-        story: {
-          [dependent]: { visibility: condition },
-          [prerequisite]: {},
-        },
-      },
-    });
-    const completed = makeCompletedState();
+    const { completed, condition, data, dependent, ordered, prerequisite } =
+      orderedQuestGateFixture();
     const state = deriveProgressionState(completed, data, false);
 
     expect(state.questVisibility[prerequisite]).toBe("available");
@@ -541,31 +583,7 @@ describe(deriveProgressionState, () => {
   });
 
   it("uses raw heart levels for quest gates & maximum cascaded levels for display", () => {
-    const ordered = "ordered" as QuestId;
-    const dependent = "dependent" as QuestId;
-    const secondCascade = "second_cascade" as QuestId;
-    const condition: VisibilityCondition = { level: 3, type: "heartLevel", villagerId: holt };
-    const data = makeTrackerData({
-      categoryVisibility: { crown: condition },
-      questOrder: { crown: [ordered] },
-      quests: {
-        crown: { [ordered]: {} },
-        story: {
-          [breakingTheFireSeal]: {
-            heartLevelChanges: [{ level: 4, villagerId: holt }],
-          },
-          [dependent]: { visibility: condition },
-          [secondCascade]: {
-            heartLevelChanges: [{ level: 2, villagerId: holt }],
-          },
-        },
-      },
-      villagers: { [holt]: { birthday: { day: 1, season: "spring" } } },
-    });
-    const completed = makeCompletedState({
-      heartLevels: { [holt]: 1 },
-      questStates: { [breakingTheFireSeal]: "completed", [secondCascade]: "completed" },
-    });
+    const { completed, condition, data, dependent, ordered } = cascadedHeartGateFixture();
     const state = deriveProgressionState(completed, data, false);
 
     expect(state.heartLevels[holt]).toBe(4);
@@ -603,88 +621,160 @@ describe(deriveProgressionState, () => {
       "available",
     );
   });
+});
 
-  describe("prerequisites on quests later in key order", () => {
-    const summitStairs = "repair_the_summit_stairs" as QuestId;
-    const generalStore = "repair_the_general_store" as QuestId;
-    const signScroll = "crop_sign_scroll_bundle" as QuestId;
-    const mission = "mission" as QuestType;
+const summitStairs = "repair_the_summit_stairs" as QuestId;
 
-    // Dependents first, so a single pass in key order reads prerequisites it hasn't evaluated yet.
-    const storyQuests: [QuestId, Partial<StoryQuest>][] = [
-      [signScroll, { visibility: { questId: generalStore, type: "questAvailable" } }],
-      [generalStore, { visibility: { questId: summitStairs, type: "questCompleted" } }],
-    ];
-    const missionQuests: [QuestId, Partial<StoryQuest>][] = [[summitStairs, {}]];
+const generalStore = "repair_the_general_store" as QuestId;
 
-    const makeOrderedTrackerData = (
-      questTypeOrder: QuestType[],
-      storyEntries: typeof storyQuests,
-    ): TrackerData => {
-      const trackerData = makeTrackerData();
-      const byType: Partial<Record<QuestType, typeof storyQuests>> = {
-        [mission]: missionQuests,
-        [story]: storyEntries,
-      };
-      const quests = Object.fromEntries(
-        questTypeOrder.map((questType) => [questType, Object.fromEntries(byType[questType] ?? [])]),
-      ) as TrackerData["quests"];
-      return { ...trackerData, quests };
-    };
+const signScroll = "crop_sign_scroll_bundle" as QuestId;
 
-    const allTypes = recordKeys(makeTrackerData().quests);
+const mission = "mission" as QuestType;
 
-    it("resolves a chain whose prerequisites come later in key order", () => {
-      const trackerData = makeOrderedTrackerData(
-        [story, ...allTypes.filter((questType) => questType !== story)],
-        storyQuests,
-      );
-      const completed = makeCompletedState({ questStates: { [summitStairs]: "completed" } });
+// Dependents first, so a single pass in key order reads prerequisites it hasn't evaluated yet.
+const storyQuests: [QuestId, Partial<StoryQuest>][] = [
+  [signScroll, { visibility: { questId: generalStore, type: "questAvailable" } }],
+  [generalStore, { visibility: { questId: summitStairs, type: "questCompleted" } }],
+];
 
-      const state = deriveProgressionState(completed, trackerData, false);
+const missionQuests: [QuestId, Partial<StoryQuest>][] = [[summitStairs, {}]];
 
-      expect(state.questVisibility[generalStore]).toBe("available");
-      expect(state.questVisibility[signScroll]).toBe("available");
-    });
+const makeOrderedTrackerData = (
+  questTypeOrder: QuestType[],
+  storyEntries: typeof storyQuests,
+): TrackerData => {
+  const trackerData = makeTrackerData();
+  const byType: Partial<Record<QuestType, typeof storyQuests>> = {
+    [mission]: missionQuests,
+    [story]: storyEntries,
+  };
+  const quests = Object.fromEntries(
+    questTypeOrder.map((questType) => [questType, Object.fromEntries(byType[questType] ?? [])]),
+  ) as TrackerData["quests"];
+  return { ...trackerData, quests };
+};
 
-    it("produces identical visibility for every quest key order", () => {
-      const completed = makeCompletedState({ questStates: { [summitStairs]: "completed" } });
-      const typeOrders = [allTypes, [...allTypes].toReversed()];
-      const storyOrders = [storyQuests, [...storyQuests].toReversed()];
+const allTypes = recordKeys(makeTrackerData().quests);
 
-      const results = typeOrders.flatMap((typeOrder) =>
-        storyOrders.map(
-          (storyOrder) =>
-            deriveProgressionState(completed, makeOrderedTrackerData(typeOrder, storyOrder), false)
-              .questVisibility,
-        ),
-      );
-      for (const result of results) {
-        expect(result).toStrictEqual(results[0]);
-      }
+describe("deriveProgressionState: prerequisites on quests later in key order", () => {
+  it("resolves a chain whose prerequisites come later in key order", () => {
+    const trackerData = makeOrderedTrackerData(
+      [story, ...allTypes.filter((questType) => questType !== story)],
+      storyQuests,
+    );
+    const completed = makeCompletedState({ questStates: { [summitStairs]: "completed" } });
 
-      expect(results[0][signScroll]).toBe("available");
-    });
+    const state = deriveProgressionState(completed, trackerData, false);
 
-    it("leaves a prerequisite cycle unavailable", () => {
-      const cycleA = "cycle_a" as QuestId;
-      const cycleB = "cycle_b" as QuestId;
-      const trackerData = makeTrackerData({
-        quests: {
-          [story]: {
-            [cycleA]: { name: "A", visibility: { questId: cycleB, type: "questAvailable" } },
-            [cycleB]: { name: "B", visibility: { questId: cycleA, type: "questAvailable" } },
-          },
-        },
-      });
+    expect(state.questVisibility[generalStore]).toBe("available");
+    expect(state.questVisibility[signScroll]).toBe("available");
+  });
 
-      const state = deriveProgressionState(makeCompletedState(), trackerData, false);
+  it("produces identical visibility for every quest key order", () => {
+    const completed = makeCompletedState({ questStates: { [summitStairs]: "completed" } });
+    const typeOrders = [allTypes, [...allTypes].toReversed()];
+    const storyOrders = [storyQuests, [...storyQuests].toReversed()];
 
-      expect(state.questVisibility[cycleA]).toBe("unavailable");
-      expect(state.questVisibility[cycleB]).toBe("unavailable");
-    });
+    const results = typeOrders.flatMap((typeOrder) =>
+      storyOrders.map(
+        (storyOrder) =>
+          deriveProgressionState(completed, makeOrderedTrackerData(typeOrder, storyOrder), false)
+            .questVisibility,
+      ),
+    );
+    for (const result of results) {
+      expect(result).toStrictEqual(results[0]);
+    }
+
+    expect(results[0][signScroll]).toBe("available");
   });
 });
+
+describe("deriveProgressionState: prerequisites on quests later in key order: cycles", () => {
+  it("leaves a prerequisite cycle unavailable", () => {
+    const cycleA = "cycle_a" as QuestId;
+    const cycleB = "cycle_b" as QuestId;
+    const trackerData = makeTrackerData({
+      quests: {
+        [story]: {
+          [cycleA]: { name: "A", visibility: { questId: cycleB, type: "questAvailable" } },
+          [cycleB]: { name: "B", visibility: { questId: cycleA, type: "questAvailable" } },
+        },
+      },
+    });
+
+    const state = deriveProgressionState(makeCompletedState(), trackerData, false);
+
+    expect(state.questVisibility[cycleA]).toBe("unavailable");
+    expect(state.questVisibility[cycleB]).toBe("unavailable");
+  });
+});
+
+type ScalarMutation = Extract<
+  ConditionMutation,
+  { type: "hasUpperFloor" | "mineFloor" | "reachedSeason" | "renownLevel" }
+>;
+
+const applyScalarMutation = (completed: ProgressState, mutation: ScalarMutation): void => {
+  switch (mutation.type) {
+    case "hasUpperFloor": {
+      completed.hasUpperFloor = true;
+      return;
+    }
+    case "mineFloor": {
+      completed.mineFloor = mutation.floor;
+      return;
+    }
+    case "reachedSeason": {
+      completed.reachedSeason = mutation.season;
+      return;
+    }
+    case "renownLevel": {
+      completed.renown = mutation.level;
+    }
+  }
+};
+
+const applyKeyedMutation = (
+  completed: ProgressState,
+  mutation: Exclude<ConditionMutation, ScalarMutation>,
+): void => {
+  switch (mutation.type) {
+    case "heartLevel": {
+      completed.heartLevels[mutation.villagerId] = mutation.level;
+      return;
+    }
+    case "married": {
+      completed.villagerRelationships[mutation.villagerId] = "married";
+      return;
+    }
+    case "perkUnlocked": {
+      completed.unlockedPerks.add(mutation.perkId);
+      return;
+    }
+    case "questCompleted": {
+      completed.questStates[mutation.questId] = "completed";
+      return;
+    }
+    case "skillLevel": {
+      completed.skillLevels[mutation.skillId] = mutation.level;
+    }
+  }
+};
+
+const isScalarMutation = (mutation: ConditionMutation): mutation is ScalarMutation =>
+  mutation.type === "hasUpperFloor" ||
+  mutation.type === "mineFloor" ||
+  mutation.type === "reachedSeason" ||
+  mutation.type === "renownLevel";
+
+const applyConditionMutation = (completed: ProgressState, mutation: ConditionMutation): void => {
+  if (isScalarMutation(mutation)) {
+    applyScalarMutation(completed, mutation);
+  } else {
+    applyKeyedMutation(completed, mutation);
+  }
+};
 
 const planConditionMutations = (
   condition: VisibilityCondition,
@@ -692,48 +782,11 @@ const planConditionMutations = (
   data: TrackerData,
 ): void => {
   for (const mutation of planCondition(condition, completed, data)) {
-    switch (mutation.type) {
-      case "hasUpperFloor": {
-        completed.hasUpperFloor = true;
-        break;
-      }
-      case "heartLevel": {
-        completed.heartLevels[mutation.villagerId] = mutation.level;
-        break;
-      }
-      case "married": {
-        completed.villagerRelationships[mutation.villagerId] = "married";
-        break;
-      }
-      case "mineFloor": {
-        completed.mineFloor = mutation.floor;
-        break;
-      }
-      case "perkUnlocked": {
-        completed.unlockedPerks.add(mutation.perkId);
-        break;
-      }
-      case "questCompleted": {
-        completed.questStates[mutation.questId] = "completed";
-        break;
-      }
-      case "reachedSeason": {
-        completed.reachedSeason = mutation.season;
-        break;
-      }
-      case "renownLevel": {
-        completed.renown = mutation.level;
-        break;
-      }
-      case "skillLevel": {
-        completed.skillLevels[mutation.skillId] = mutation.level;
-        break;
-      }
-    }
+    applyConditionMutation(completed, mutation);
   }
 };
 
-describe("planConditionMutations", () => {
+describe("planConditionMutations: non-invertible conditions & progress fields", () => {
   it("returns mutations without changing nested records or sets", () => {
     const completed = makeCompletedState();
     const before = makeCompletedState();
@@ -831,7 +884,9 @@ describe("planConditionMutations", () => {
 
     expect(completed.heartLevels[holt]).toBe(8);
   });
+});
 
+describe("planConditionMutations: perks, dating, & marriage", () => {
   it("adds perkUnlocked", () => {
     const completed = makeCompletedState();
     const perkId = "magic_design" as PerkId;
@@ -853,7 +908,9 @@ describe("planConditionMutations", () => {
 
     expect(completed.villagerRelationships[holt]).toBe("married");
   });
+});
 
+describe("planConditionMutations: quests & combined conditions", () => {
   it("marks quest as completed for questCompleted", () => {
     const trackerData = makeTrackerData({
       quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },
@@ -942,6 +999,19 @@ describe("planConditionMutations", () => {
   });
 });
 
+const disclosureThresholds = () => {
+  const trackerData = makeTrackerData({
+    quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },
+  });
+  const entityCondition: VisibilityCondition = {
+    questId: repairTheInn,
+    type: "questCompleted",
+  };
+  const sourceCondition: VisibilityCondition = { floor: 20, type: "mineFloor" };
+
+  return { entityCondition, sourceCondition, trackerData };
+};
+
 describe("planConditionMutations → deriveProgressionState round-trips", () => {
   it("hides then reveals an entity after satisfying its condition", () => {
     const trackerData = makeTrackerData({
@@ -963,33 +1033,29 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
     expect(isConditionVisible(entityCondition, stateAfter)).toBe(true);
   });
 
-  it("reveals source detail and entity name at their separate thresholds", () => {
-    const trackerData = makeTrackerData({
-      quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },
-    });
-    const entityCondition: VisibilityCondition = {
-      questId: repairTheInn,
-      type: "questCompleted",
-    };
-    const sourceCondition: VisibilityCondition = { floor: 20, type: "mineFloor" };
-
+  it("reveals source detail at its floor threshold before revealing the entity name", () => {
+    const { entityCondition, sourceCondition, trackerData } = disclosureThresholds();
     const completed = makeCompletedState();
-    const state1 = deriveProgressionState(completed, trackerData, false);
+    const before = deriveProgressionState(completed, trackerData, false);
 
-    expect(isConditionVisible(entityCondition, state1)).toBe(false);
-    expect(isConditionVisible(sourceCondition, state1)).toBe(false);
+    expect(isConditionVisible(entityCondition, before)).toBe(false);
+    expect(isConditionVisible(sourceCondition, before)).toBe(false);
 
     completed.mineFloor = 20;
-    const state2 = deriveProgressionState(completed, trackerData, false);
+    const reachedFloor = deriveProgressionState(completed, trackerData, false);
 
-    expect(isConditionVisible(entityCondition, state2)).toBe(false);
-    expect(isConditionVisible(sourceCondition, state2)).toBe(true);
+    expect(isConditionVisible(entityCondition, reachedFloor)).toBe(false);
+    expect(isConditionVisible(sourceCondition, reachedFloor)).toBe(true);
+  });
 
+  it("reveals the entity name after completing its quest & retains source detail", () => {
+    const { entityCondition, sourceCondition, trackerData } = disclosureThresholds();
+    const completed = makeCompletedState({ mineFloor: 20 });
     planConditionMutations(entityCondition, completed, trackerData);
-    const state3 = deriveProgressionState(completed, trackerData, false);
+    const finishedQuest = deriveProgressionState(completed, trackerData, false);
 
-    expect(isConditionVisible(entityCondition, state3)).toBe(true);
-    expect(isConditionVisible(sourceCondition, state3)).toBe(true);
+    expect(isConditionVisible(entityCondition, finishedQuest)).toBe(true);
+    expect(isConditionVisible(sourceCondition, finishedQuest)).toBe(true);
   });
 
   it("satisfying a quest reveals Villager-gated content", () => {

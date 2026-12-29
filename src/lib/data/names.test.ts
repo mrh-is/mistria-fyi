@@ -56,7 +56,7 @@ describe(getName, () => {
     expect("name" in trackerData.pets.cosmetics[halo]).toBe(false);
   });
 
-  it("resolves item-derived names without retaining structural display fields", () => {
+  it("resolves localized item, recipe, & pet skin names", () => {
     expect(getName("items", turnip, "en")).toBe("Turnip");
     expect(getName("items", turnip, "ja")).not.toBe("Turnip");
     expect(getName("recipes", "vegetable_soup" as RecipeId, "ja").length).toBeGreaterThan(0);
@@ -64,6 +64,11 @@ describe(getName, () => {
     const [petSkinId] = recordKeys(trackerData.pets.skins);
 
     expect(getName("pets/skins", petSkinId, "ja")).not.toMatch(/^Pet Skin:/iu);
+  });
+
+  it("omits derived display names from structural data", () => {
+    const [petSkinId] = recordKeys(trackerData.pets.skins);
+
     expect("name" in trackerData.items[turnip]).toBe(false);
     expect("name" in trackerData.recipes["vegetable_soup" as RecipeId]).toBe(false);
     expect("name" in trackerData.pets.skins[petSkinId]).toBe(false);

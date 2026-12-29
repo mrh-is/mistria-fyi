@@ -8,14 +8,15 @@ import type { ItemId, Source, TrackerData } from "./tracker-data.js";
 
 describe("tracker data schema", () => {
   it("preserves fixed-scroll grants while allowing items without them", () => {
-    for (const recipeUnlocks of [undefined, ["engagement_ring"], ["chair", "table"]]) {
-      const item = {
-        category: "misc",
-        sources: [{ type: "default" }],
-        ...(recipeUnlocks ? { recipeUnlocks } : {}),
-      };
+    const item = { category: "misc", sources: [{ type: "default" }] };
+    const items = [
+      item,
+      { ...item, recipeUnlocks: ["engagement_ring"] },
+      { ...item, recipeUnlocks: ["chair", "table"] },
+    ];
 
-      expect(parse(ItemSchema, item)).toStrictEqual(item);
+    for (const fixture of items) {
+      expect(parse(ItemSchema, fixture)).toStrictEqual(fixture);
     }
   });
 

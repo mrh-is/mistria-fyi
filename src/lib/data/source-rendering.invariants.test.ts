@@ -216,8 +216,112 @@ const lookupProblems = (
   return problems;
 };
 
+const sourcedEntities = collectSourcedEntities(trackerData);
+
+const checkSourceName = (
+  source: (typeof sourcedEntities)[number]["entity"]["sources"][number],
+  lookups: ReturnType<typeof buildBaseSegmentLookups>,
+  check: (table: Partial<Record<string, string>>, kind: string, id: string) => void,
+): void => {
+  if (source.type === "animal_product" && source.animalId !== undefined) {
+    check(lookups.animalNames, "animal", source.animalId);
+    return;
+  }
+
+  checkSourceLocations(source, lookups, check);
+  checkSpecialSourceName(source, lookups, check);
+};
+
+const checkSourceLocations = (
+  source: Parameters<typeof checkSourceName>[0],
+  lookups: Parameters<typeof checkSourceName>[1],
+  check: Parameters<typeof checkSourceName>[2],
+): void => {
+  if (source.type === "artifact_dig" || source.type === "bug_catch" || source.type === "forage") {
+    for (const id of source.locationIds ?? []) {
+      check(lookups.locationNames, "location", id);
+    }
+  }
+
+  if (source.type === "dive" || source.type === "fish") {
+    for (const id of source.waterTypes ?? []) {
+      check(lookups.waterNames, "water", id);
+    }
+  }
+};
+
+const missingSourceNames = (locale: (typeof LOCALE_CODES)[number]): Set<string> => {
+  const lookups = buildBaseSegmentLookups(new Set(), locale);
+  const missing = new Set<string>();
+  const check = (table: Partial<Record<string, string>>, kind: string, id: string) => {
+    if (table[id] === undefined) {
+      missing.add(`${kind}:${id}`);
+    }
+  };
+
+  for (const { entity } of sourcedEntities) {
+    for (const source of entity.sources) {
+      checkSourceName(source, lookups, check);
+    }
+  }
+
+  return missing;
+};
+
+const checkSpecialSourceName = (
+  source: Parameters<typeof checkSourceName>[0],
+  lookups: Parameters<typeof checkSourceName>[1],
+  check: Parameters<typeof checkSourceName>[2],
+): void => {
+  if ((source.type === "monster" || source.type === "monster_feed") && source.monsterId !== "any") {
+    check(lookups.monsterNames, "monster", source.monsterId);
+  }
+  if (source.type === "museum_donation") {
+    check(lookups.museumWingNames, "wing", source.wingId);
+  }
+  if (source.type === "scroll_bundle") {
+    check(lookups.itemNames, "item", source.bundleItemId);
+  }
+  if (source.type === "station") {
+    check(lookups.stationNames, "station", source.stationId);
+  }
+};
+
+const unsupportedSourcePredicates = (): UnsupportedPredicateDiagnostic[] => {
+  // Native letter requirements that the app cannot evaluate remain explicit unknown gates.
+  const preservedLetterPredicates = new Set([
+    "acquired_item",
+    "baby_is_due",
+    "completed_quest",
+    "is_player_birthday",
+    "is_spouse",
+    "reached_renown_level",
+    "world_fact_is",
+  ]);
+  const diagnostics: UnsupportedPredicateDiagnostic[] = sourcedEntities
+    .flatMap(({ entity, path }) => {
+      const { entityId, entityKind } = pathIdentity(path);
+      return entity.sources.flatMap((source, sourceIndex) =>
+        collectGamePredicates("availability" in source ? source.availability : undefined)
+          .filter(
+            ({ predicate }) =>
+              source.type !== "letter" || !preservedLetterPredicates.has(predicate),
+          )
+          .map(({ predicate }) => ({ entityId, entityKind, predicate, sourceIndex })),
+      );
+    })
+    .toSorted(
+      (left, right) =>
+        left.predicate.localeCompare(right.predicate) ||
+        left.entityKind.localeCompare(right.entityKind) ||
+        left.entityId.localeCompare(right.entityId) ||
+        left.sourceIndex - right.sourceIndex,
+    );
+
+  return diagnostics;
+};
+
 describe("generated source rendering contract", () => {
-  const sourcedEntities = collectSourcedEntities(trackerData);
   const paths = sourcedEntities.map(({ path }) => path);
   const baseLookups = buildBaseSegmentLookups(new Set(), "en");
 
@@ -275,84 +379,13 @@ describe("generated source rendering contract", () => {
   );
 
   it.each(LOCALE_CODES)("resolves every source name reference in %s", (locale) => {
-    const lookups = buildBaseSegmentLookups(new Set(), locale);
-    const missing = new Set<string>();
-    const check = (table: Partial<Record<string, string>>, kind: string, id: string) => {
-      if (table[id] === undefined) {
-        missing.add(`${kind}:${id}`);
-      }
-    };
-
-    for (const { entity } of sourcedEntities) {
-      for (const source of entity.sources) {
-        if (source.type === "animal_product" && source.animalId !== undefined) {
-          check(lookups.animalNames, "animal", source.animalId);
-        }
-        if (
-          source.type === "artifact_dig" ||
-          source.type === "bug_catch" ||
-          source.type === "forage"
-        ) {
-          for (const id of source.locationIds ?? []) {
-            check(lookups.locationNames, "location", id);
-          }
-        }
-        if (source.type === "dive" || source.type === "fish") {
-          for (const id of source.waterTypes ?? []) {
-            check(lookups.waterNames, "water", id);
-          }
-        }
-        if (
-          (source.type === "monster" || source.type === "monster_feed") &&
-          source.monsterId !== "any"
-        ) {
-          check(lookups.monsterNames, "monster", source.monsterId);
-        }
-        if (source.type === "museum_donation") {
-          check(lookups.museumWingNames, "wing", source.wingId);
-        }
-        if (source.type === "scroll_bundle") {
-          check(lookups.itemNames, "item", source.bundleItemId);
-        }
-        if (source.type === "station") {
-          check(lookups.stationNames, "station", source.stationId);
-        }
-      }
-    }
+    const missing = missingSourceNames(locale);
 
     expect([...missing].toSorted()).toStrictEqual([]);
   });
 
   it("has no unexpected unsupported predicate diagnostics", () => {
-    // Native letter requirements that the app cannot evaluate remain explicit unknown gates.
-    const preservedLetterPredicates = new Set([
-      "acquired_item",
-      "baby_is_due",
-      "completed_quest",
-      "is_player_birthday",
-      "is_spouse",
-      "reached_renown_level",
-      "world_fact_is",
-    ]);
-    const diagnostics: UnsupportedPredicateDiagnostic[] = sourcedEntities
-      .flatMap(({ entity, path }) => {
-        const { entityId, entityKind } = pathIdentity(path);
-        return entity.sources.flatMap((source, sourceIndex) =>
-          collectGamePredicates("availability" in source ? source.availability : undefined)
-            .filter(
-              ({ predicate }) =>
-                source.type !== "letter" || !preservedLetterPredicates.has(predicate),
-            )
-            .map(({ predicate }) => ({ entityId, entityKind, predicate, sourceIndex })),
-        );
-      })
-      .toSorted(
-        (left, right) =>
-          left.predicate.localeCompare(right.predicate) ||
-          left.entityKind.localeCompare(right.entityKind) ||
-          left.entityId.localeCompare(right.entityId) ||
-          left.sourceIndex - right.sourceIndex,
-      );
+    const diagnostics = unsupportedSourcePredicates();
 
     expect(diagnostics).toStrictEqual([]);
   });

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { requireKind } from "#lib/test-utils/require-kind.js";
+
 import {
   FOLLOW_PROTOCOL_VERSION,
   openFollowKey,
@@ -199,7 +201,10 @@ describe("the follow link", () => {
   });
 });
 
-describe("the relay client", () => {
+const relayReply = (next: Error | Response): Promise<Response> =>
+  next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+
+describe("the relay client: wire methods & response mapping", () => {
   it("maps the wire contract's answers", async () => {
     const responses: Response[] = [
       Response.json({ state: "live" }, { status: 201 }),
@@ -300,13 +305,22 @@ describe("the relay client", () => {
       relay.upload("id", "token", { counter: 1, envelope: new Uint8Array(), version: 1 }),
     ).resolves.toStrictEqual({ kind });
   });
+});
 
+const timedOutRelay = () => {
+  const signals: (AbortSignal | null | undefined)[] = [];
+  const relay = createRelayClient("https://relay.test", (_url, init) => {
+    signals.push(init?.signal);
+    return Promise.reject(new DOMException("Timed out", "TimeoutError"));
+  });
+  const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
+  return { relay, sealed, signals };
+};
+
+describe("the relay client: failures, deadlines, & independent requests", () => {
   it("counts a 410 as a confirmed retire & a network failure as unreachable", async () => {
     const responses: (Error | Response)[] = [new Response(null, { status: 410 }), new Error("x")];
-    const relay = createRelayClient("https://relay.test", () => {
-      const next = dequeue(responses);
-      return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
-    });
+    const relay = createRelayClient("https://relay.test", () => relayReply(dequeue(responses)));
 
     await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "retired" });
     await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "unreachable" });
@@ -329,20 +343,20 @@ describe("the relay client", () => {
 
   it("gives every request a deadline, & reads one that passes as unreachable", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
-    const signals: (AbortSignal | null | undefined)[] = [];
-    const relay = createRelayClient("https://relay.test", (_url, init) => {
-      signals.push(init?.signal);
-      return Promise.reject(new DOMException("Timed out", "TimeoutError"));
-    });
-    const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
+    const { relay, sealed, signals } = timedOutRelay();
 
-    await expect(relay.create("id", "token", "challenge")).resolves.toStrictEqual({
-      kind: "unreachable",
-    });
-    await expect(relay.read("id")).resolves.toStrictEqual({ kind: "unreachable" });
-    await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "unreachable" });
-    await expect(relay.upload("id", "token", sealed)).resolves.toStrictEqual({
-      kind: "unreachable",
+    const outcomes = {
+      create: await relay.create("id", "token", "challenge"),
+      read: await relay.read("id"),
+      retire: await relay.retire("id", "token"),
+      upload: await relay.upload("id", "token", sealed),
+    };
+
+    expect(outcomes).toStrictEqual({
+      create: { kind: "unreachable" },
+      read: { kind: "unreachable" },
+      retire: { kind: "unreachable" },
+      upload: { kind: "unreachable" },
     });
     expect(signals).toHaveLength(4);
     expect(signals.every((signal) => signal instanceof AbortSignal)).toBe(true);
@@ -354,13 +368,7 @@ describe("the relay client", () => {
       Response.json({ state: "unsupported-version" }, { status: 400 }),
       Response.json({ state: "bad-request" }, { status: 400 }),
     ];
-    const relay = createRelayClient("https://relay.test", () => {
-      const answer = answers.shift();
-      if (!answer) {
-        throw new Error("No answer left");
-      }
-      return Promise.resolve(answer);
-    });
+    const relay = createRelayClient("https://relay.test", () => Promise.resolve(dequeue(answers)));
     const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
 
     await expect(relay.upload("id", "token", sealed)).resolves.toStrictEqual({
@@ -401,15 +409,9 @@ describe("sharing a code", () => {
 
     expect(result.kind).toBe("shared");
 
-    if (result.kind !== "shared") {
-      return;
-    }
+    const { code } = requireKind(result, "shared");
 
-    expect(create).toHaveBeenCalledWith(
-      await mailboxIdFor(result.code.key),
-      result.code.token,
-      "challenge",
-    );
+    expect(create).toHaveBeenCalledWith(await mailboxIdFor(code.key), code.token, "challenge");
   });
 
   it("makes a fresh key when the mailbox ID belongs to someone else", async () => {
@@ -538,6 +540,11 @@ describe(parseMailboxPush, () => {
   });
 });
 
+const dispatchMailboxMessages = (socket: EventTarget | undefined) => {
+  socket?.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ state: "empty" }) }));
+  socket?.dispatchEvent(new MessageEvent("message", { data: "not a push" }));
+};
+
 describe(subscribeToMailbox, () => {
   class FakeSocket extends EventTarget {
     static last: FakeSocket | undefined;
@@ -562,10 +569,7 @@ describe(subscribeToMailbox, () => {
 
     expect(socket?.url).toBe("wss://relay.test/v1/mailboxes/box");
 
-    socket?.dispatchEvent(
-      new MessageEvent("message", { data: JSON.stringify({ state: "empty" }) }),
-    );
-    socket?.dispatchEvent(new MessageEvent("message", { data: "not a push" }));
+    dispatchMailboxMessages(socket);
 
     expect(onpush.mock.calls).toStrictEqual([[{ kind: "empty" }]]);
 

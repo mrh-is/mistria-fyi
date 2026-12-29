@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { generateTestRsaKey } from "#lib/test-utils/rsa-test-key.js";
 
 import {
@@ -96,29 +97,48 @@ describe(createAppJwt, () => {
   });
 });
 
-describe(createInstallationTokenProvider, () => {
+const installationRequest = async () => {
+  const { fetchMock, provider } = createExchangeFixture();
+  await provider.getToken(credentials());
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+  return { headers: new Headers(init.headers), init, url };
+};
+
+const createExchangeFixture = () => {
+  const fetchMock = vi.fn<() => Promise<Response>>(() =>
+    Promise.resolve(tokenResponse("ghs_installation_1", new Date(NOW_MS + 60 * 60 * 1000))),
+  );
+  const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
+  return { fetchMock, provider };
+};
+
+describe("createInstallationTokenProvider: installation token exchange", () => {
   it("exchanges the App JWT for an installation token", async () => {
-    const fetchMock = vi.fn<() => Promise<Response>>(() =>
-      Promise.resolve(tokenResponse("ghs_installation_1", new Date(NOW_MS + 60 * 60 * 1000))),
-    );
-    const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
+    const { fetchMock, provider } = createExchangeFixture();
 
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_installation_1");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+  it("sends the GitHub installation token request with the expected API headers", async () => {
+    const { headers, init, url } = await installationRequest();
 
     expect(url).toBe("https://api.github.com/app/installations/7890/access_tokens");
     expect(init.method).toBe("POST");
 
-    const headers = new Headers(init.headers);
-
     expect(headers.get("Accept")).toBe("application/vnd.github+json");
     expect(headers.get("X-GitHub-Api-Version")).toBe("2022-11-28");
     expect(headers.get("User-Agent")).toBe("Mistria-Field-Guide-Feedback");
+  });
 
-    const authorization = headers.get("Authorization") ?? "";
+  it("sends the App JWT, requested permissions, & abort signal to GitHub", async () => {
+    const { headers, init } = await installationRequest();
+
+    const authorization = requireFixture(
+      headers.get("Authorization"),
+      "Missing GitHub authorization header",
+    );
 
     expect(authorization).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/u);
 
@@ -145,24 +165,62 @@ describe(createInstallationTokenProvider, () => {
 
     expect(url).toBe("https://api.github.com/app/installations/..%2F..%2Fuser/access_tokens");
   });
+});
 
+const startConcurrentTokenExchanges = async () => {
+  // Workers can't share pending I/O across request contexts, so concurrent callers never await
+  // one shared exchange; only a settled token is shared.
+  const resolvers: ((response: Response) => void)[] = [];
+  const fetchMock = vi.fn<() => Promise<Response>>(() => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    resolvers.push(resolve);
+    return promise;
+  });
+  const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
+
+  const first = provider.getToken(credentials());
+  const second = provider.getToken(credentials());
+  await vi.waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  return { fetchMock, first, provider, resolvers, second };
+};
+
+const sortedTokens = async (first: Promise<string>, second: Promise<string>): Promise<string[]> => {
+  const results = await Promise.all([first, second]);
+  return results.toSorted();
+};
+
+const providerWithExpiringToken = () => {
+  let now = NOW_MS;
+  const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
+  const fetchMock = vi
+    .fn<() => Promise<Response>>()
+    .mockResolvedValueOnce(tokenResponse("ghs_first", expiresAt))
+    .mockResolvedValueOnce(tokenResponse("ghs_second", new Date(NOW_MS + 2 * 60 * 60 * 1000)));
+  const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => now });
+  return {
+    expiresAt,
+    fetchMock,
+    provider,
+    setTime: (value: number) => {
+      now = value;
+    },
+  };
+};
+
+describe("createInstallationTokenProvider: token caching & concurrent exchanges", () => {
   it("reuses the cached token until five minutes before it expires", async () => {
-    let now = NOW_MS;
-    const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
-    const fetchMock = vi
-      .fn<() => Promise<Response>>()
-      .mockResolvedValueOnce(tokenResponse("ghs_first", expiresAt))
-      .mockResolvedValueOnce(tokenResponse("ghs_second", new Date(NOW_MS + 2 * 60 * 60 * 1000)));
-    const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => now });
+    const { expiresAt, fetchMock, provider, setTime } = providerWithExpiringToken();
 
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_first");
 
-    now = expiresAt.getTime() - 5 * 60 * 1000 - 1;
+    setTime(expiresAt.getTime() - 5 * 60 * 1000 - 1);
 
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_first");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    now = expiresAt.getTime() - 5 * 60 * 1000;
+    setTime(expiresAt.getTime() - 5 * 60 * 1000);
 
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_second");
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -176,19 +234,8 @@ describe(createInstallationTokenProvider, () => {
     async (firstSettled, lastSettled) => {
       // Workers can't share pending I/O across request contexts, so concurrent callers never await
       // one shared exchange; only a settled token is shared.
-      const resolvers: ((response: Response) => void)[] = [];
-      const fetchMock = vi.fn<() => Promise<Response>>(() => {
-        const { promise, resolve } = Promise.withResolvers<Response>();
-        resolvers.push(resolve);
-        return promise;
-      });
-      const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
-
-      const first = provider.getToken(credentials());
-      const second = provider.getToken(credentials());
-      await vi.waitFor(() => {
-        expect(fetchMock).toHaveBeenCalledTimes(2);
-      });
+      const { fetchMock, first, provider, resolvers, second } =
+        await startConcurrentTokenExchanges();
       const expiresAt = new Date(NOW_MS + 60 * 60 * 1000);
       const tokens = ["ghs_exchange_0", "ghs_exchange_1"];
       // JWT signing can reorder fetch arrival, so identify exchanges by fetch order, not caller order.
@@ -199,9 +246,7 @@ describe(createInstallationTokenProvider, () => {
 
       resolvers[lastSettled]?.(tokenResponse(tokens[lastSettled], expiresAt));
 
-      const results = await Promise.all([first, second]);
-
-      expect(results.toSorted()).toStrictEqual(tokens);
+      await expect(sortedTokens(first, second)).resolves.toStrictEqual(tokens);
       await expect(provider.getToken(credentials())).resolves.toBe(tokens[lastSettled]);
       expect(fetchMock).toHaveBeenCalledTimes(2);
     },
@@ -264,7 +309,26 @@ describe(createInstallationTokenProvider, () => {
     await expect(provider.getToken(credentials())).resolves.toBe("ghs_fresh");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+});
 
+const abortableFetch = () => {
+  const fetchMock = vi.fn<(_url: string, init: RequestInit) => Promise<Response>>((_url, init) => {
+    const { promise, reject } = Promise.withResolvers<Response>();
+    init.signal?.addEventListener("abort", () => {
+      reject(new DOMException("The operation was aborted.", "AbortError"));
+    });
+    return promise;
+  });
+
+  return fetchMock;
+};
+
+const advanceExchangeTimeout = async (settled: Promise<unknown>): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(1000);
+  await settled;
+};
+
+describe("createInstallationTokenProvider: failed & timed-out exchanges", () => {
   it("reports only status & request ID when GitHub refuses the exchange", async () => {
     const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(
@@ -309,15 +373,7 @@ describe(createInstallationTokenProvider, () => {
   it("aborts an exchange that outlives its timeout", async () => {
     vi.useFakeTimers();
     try {
-      const fetchMock = vi.fn<(_url: string, init: RequestInit) => Promise<Response>>(
-        (_url, init) => {
-          const { promise, reject } = Promise.withResolvers<Response>();
-          init.signal?.addEventListener("abort", () => {
-            reject(new DOMException("The operation was aborted.", "AbortError"));
-          });
-          return promise;
-        },
-      );
+      const fetchMock = abortableFetch();
       const provider = createInstallationTokenProvider({
         fetch: fetchMock,
         now: () => NOW_MS,
@@ -331,9 +387,7 @@ describe(createInstallationTokenProvider, () => {
       await vi.waitFor(() => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
       });
-      await vi.advanceTimersByTimeAsync(1000);
-
-      await settled;
+      await advanceExchangeTimeout(settled);
 
       await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     } finally {

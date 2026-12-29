@@ -18,7 +18,7 @@ import {
 
 const summer = { season: "summer" as const, weather: "calm" as const };
 
-describe(evaluateAvailabilityCondition, () => {
+describe("evaluateAvailabilityCondition: world state & predicates", () => {
   it("evaluates acquisition history & renown", () => {
     const itemId = "lilac" as ItemId;
     const acquired: AvailabilityCondition = { itemId, type: "itemAcquired" };
@@ -123,7 +123,9 @@ describe(evaluateAvailabilityCondition, () => {
       ),
     ).toBe("unknown");
   });
+});
 
+describe("evaluateAvailabilityCondition: dates & progression gates", () => {
   it("leaves a date-unlock window unknown, since no world state tracks dates", () => {
     const window: AvailabilityCondition = {
       conditions: [

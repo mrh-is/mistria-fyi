@@ -14,18 +14,21 @@ const pageRoutes = (): string[] =>
       .replaceAll(/\/\([^)]+\)/gu, ""),
   );
 
+const isPublicRoute = (route: string): boolean => route !== "/dev" && !route.startsWith("/dev/");
+const unprefixedPath = (route: string): string => route || "/";
+
 describe("prerender entries", () => {
   it("prerenders every page route except the development-only tools", () => {
     expect([...PRERENDERED_ROUTES].toSorted()).toStrictEqual(
       pageRoutes()
-        .filter((route) => route !== "/dev" && !route.startsWith("/dev/"))
+        .filter((value) => isPublicRoute(value))
         .toSorted(),
     );
   });
 
   it("lists every prerendered route at its prefixed path in every locale", () => {
     const localized = LOCALE_CODES.flatMap((locale) =>
-      PRERENDERED_ROUTES.map((route) => localizePath(route || "/", locale)),
+      PRERENDERED_ROUTES.map((route) => localizePath(unprefixedPath(route), locale)),
     );
 
     expect(PRERENDER_ENTRIES.filter((entry) => entry !== "/sitemap.xml").toSorted()).toStrictEqual(
@@ -35,7 +38,7 @@ describe("prerender entries", () => {
 
   it("never lists an unprefixed page, which would prerender a locale redirect", () => {
     for (const route of PRERENDERED_ROUTES) {
-      expect(PRERENDER_ENTRIES).not.toContain(route || "/");
+      expect(PRERENDER_ENTRIES).not.toContain(unprefixedPath(route));
     }
   });
 

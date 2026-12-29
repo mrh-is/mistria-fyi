@@ -90,12 +90,18 @@ describe(applyEngagementCascade, () => {
   });
 });
 
-describe(relationshipPresentation, () => {
-  const villagerId = "adeline" as VillagerId;
+const villagerId = "adeline" as VillagerId;
 
-  it.each([false, true])(
+const partnerFor = (relationship: VillagerRelationship): undefined | VillagerId =>
+  relationship === "married" ? villagerId : undefined;
+
+describe("relationshipPresentation: available actions", () => {
+  it.each([
+    [false, ["platonic"]],
+    [true, ["platonic", "romantic"]],
+  ])(
     "keeps undecided paths available with another partner (disabled=%s)",
-    (breakUpsDisabled) => {
+    (breakUpsDisabled, actions) => {
       const presentation = relationshipPresentation({
         breakUpsDisabled,
         childChoice: "undeclared",
@@ -105,9 +111,7 @@ describe(relationshipPresentation, () => {
         villagerId,
       });
 
-      expect(presentation.actions).toStrictEqual(
-        breakUpsDisabled ? ["platonic", "romantic"] : ["platonic"],
-      );
+      expect(presentation.actions).toStrictEqual(actions);
       expect(presentation.status).toBe("path_not_chosen");
     },
   );
@@ -124,7 +128,9 @@ describe(relationshipPresentation, () => {
       }),
     ).toMatchObject({ actions: ["proposed"], showsProposalWarning: false });
   });
+});
 
+describe("relationshipPresentation: relationship statuses", () => {
   it.each([
     {
       actions: [],
@@ -210,7 +216,7 @@ describe(relationshipPresentation, () => {
         breakUpsDisabled: false,
         childChoice,
         level,
-        partnerVillager: relationship === "married" ? villagerId : undefined,
+        partnerVillager: partnerFor(relationship),
         relationship,
         villagerId,
       });
@@ -219,7 +225,9 @@ describe(relationshipPresentation, () => {
       expect(presentation.actions).toStrictEqual(actions);
     },
   );
+});
 
+describe("relationshipPresentation: proposal & marriage constraints", () => {
   it("associates a warning with the proposal action", () => {
     const presentation = relationshipPresentation({
       breakUpsDisabled: false,
@@ -250,11 +258,13 @@ describe(relationshipPresentation, () => {
 
 // ─── mergeHousehold ───────────────────────────────────────────────
 
-describe(mergeHousehold, () => {
-  const ADELINE = "adeline" as VillagerId;
-  const BALOR = "balor" as VillagerId;
-  const CELINE = "celine" as VillagerId;
+const ADELINE = "adeline" as VillagerId;
 
+const BALOR = "balor" as VillagerId;
+
+const CELINE = "celine" as VillagerId;
+
+describe("mergeHousehold: break-ups & existing households", () => {
   it("preserves romances alongside a newly imported spouse when break-ups are disabled", () => {
     const result = mergeHousehold(
       {
@@ -328,7 +338,9 @@ describe(mergeHousehold, () => {
       villagerRelationships: { adeline: "married" },
     });
   });
+});
 
+describe("mergeHousehold: incoming spouses & relationship branches", () => {
   it("applies an incoming marriage and its child choice when no local spouse exists", () => {
     const result = mergeHousehold(
       {

@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { messageParts } from "./message-parts.js";
 
+const missingSecondSlot: Parameters<typeof messageParts>[0] = (slot) => {
+  const first = slot("a");
+  slot("b");
+  return `Only ${first}.`;
+};
+
 describe(messageParts, () => {
   it("splits a rendered message at its slots, in the locale's word order", () => {
     const english = messageParts((slot) => `By ${slot("a")}, for ${slot("b")}.`);
@@ -16,8 +22,6 @@ describe(messageParts, () => {
   });
 
   it("throws when a message drops a slot it was given", () => {
-    expect(() => messageParts((slot) => `Only ${slot("a")}.${slot("b") && ""}`)).toThrow(
-      /dropped.*b/u,
-    );
+    expect(() => messageParts(missingSecondSlot)).toThrow(/dropped.*b/u);
   });
 });

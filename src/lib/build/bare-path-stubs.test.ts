@@ -59,6 +59,22 @@ const fakeBuilder = (): Builder =>
     },
   }) as unknown as Builder;
 
+const writeStubsThroughAdapter = async (directory: string) => {
+  const output = path.join(directory, "output");
+  let written: string[] = [];
+  let pages: string[] = [];
+  const inner: Adapter = {
+    adapt(builder) {
+      written = builder.writePrerendered(output);
+      pages = [...builder.prerendered.pages.keys()];
+    },
+    name: "inner",
+  };
+
+  await withBarePathStubs(inner, directory).adapt(fakeBuilder());
+  return { output, pages, written };
+};
+
 describe(withBarePathStubs, () => {
   let directory: string | undefined;
 
@@ -107,18 +123,7 @@ describe(withBarePathStubs, () => {
 
   it("writes a stub per bare path wherever the adapter writes prerendered pages", async () => {
     directory = mkdtempSync(path.join(tmpdir(), "bare-path-stubs-"));
-    const output = path.join(directory, "output");
-    let written: string[] = [];
-    let pages: string[] = [];
-    const inner: Adapter = {
-      adapt(builder) {
-        written = builder.writePrerendered(output);
-        pages = [...builder.prerendered.pages.keys()];
-      },
-      name: "inner",
-    };
-
-    await withBarePathStubs(inner, directory).adapt(fakeBuilder());
+    const { output, pages, written } = await writeStubsThroughAdapter(directory);
 
     expect(readFileSync(path.join(output, "en", "data.html"), "utf8")).toBe("<p>data</p>");
     expect(readFileSync(path.join(output, "index.html"), "utf8")).toBe(renderBarePathStub("/"));
