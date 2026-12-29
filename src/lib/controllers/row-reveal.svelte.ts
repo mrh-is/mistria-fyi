@@ -124,7 +124,7 @@ export function createRowReveal(
   let identity = untrack(getIdentity);
   let revealed = $state(claimInitialRows(untrack(getTotal)));
   let rowHeight = $state<number | undefined>(undefined);
-  let count = $derived(Math.min(getTotal(), revealed));
+  const count = $derived(Math.min(getTotal(), revealed));
   let measurementFrame: number | undefined;
   let measuredRowHeight: number | undefined;
 

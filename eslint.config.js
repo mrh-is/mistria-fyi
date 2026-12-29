@@ -64,8 +64,7 @@ export default defineConfig(
       // Makes the browser-only `globals` meaningful: `process` & `Buffer` in client code are flagged.
       "no-undef": "error",
       "svelte/no-navigation-without-resolve": "off",
-      // Oxlint's `prefer-const` is off for these files because it can't tell runes from
-      // reassignable bindings; the Svelte-aware version exempts `$props()` & friends.
+      // Oxlint skips `prefer-const` in `.svelte` files; the Svelte-aware version exempts `$props()`.
       "svelte/prefer-const": "error",
     },
   },

@@ -272,13 +272,6 @@ export default defineConfig({
       rules: { "no-undef": "error" },
     },
     {
-      files: ["**/*.svelte", "**/*.svelte.ts"],
-      rules: {
-        // `$props()` is destructured with `let`; ESLint's `svelte/prefer-const` knows the runes.
-        "prefer-const": "off",
-      },
-    },
-    {
       // Pipeline & scripts are CLI tools: console output is intentional, and game data is loosely
       // typed, so defensive checks against `unknown` casts are valid
       files: ["pipeline/**/*.ts", "scripts/**/*.ts"],
