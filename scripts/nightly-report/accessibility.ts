@@ -1,5 +1,6 @@
 import { glob, readFile } from "node:fs/promises";
 
+import type { Mutable } from "#lib/utils/mutable.js";
 import type { CommandRunner } from "#scripts/lib/github-issue";
 import { defaultCommandRunner, findMarkedIssue } from "#scripts/lib/github-issue";
 import { isRecord } from "#scripts/nightly-report/findings";
@@ -10,7 +11,11 @@ const ACCESSIBILITY_MARKER = "<!-- mistria-accessibility-monitor -->";
 const ACCESSIBILITY_TITLE = "Automated accessibility regression detected";
 
 /** Comments on the issue that its checks recovered, then closes it. */
-const closeIssue = async (run: CommandRunner, issue: number, lines: string[]): Promise<void> => {
+const closeIssue = async (
+  run: CommandRunner,
+  issue: number,
+  lines: readonly string[],
+): Promise<void> => {
   await run("gh", ["issue", "comment", String(issue), "--body-file", "-"], {
     input: lines.join("\n"),
   });
@@ -27,7 +32,7 @@ const summarizePlaywrightReport = (report: unknown): string[] => {
   return [...new Set(errors)].slice(0, MAX_ERRORS).map((error) => error.slice(0, MAX_ERROR_LENGTH));
 };
 
-const collectErrors = (value: unknown, errors: string[]): void => {
+const collectErrors = (value: unknown, errors: Mutable<string[]>): void => {
   if (Array.isArray(value)) {
     for (const entry of value) {
       collectErrors(entry, errors);
@@ -57,7 +62,7 @@ const accessibilityFailures = (result: string, report: unknown): string[] => {
   return failures;
 };
 
-const accessibilityBody = (failures: string[], workflowUrl: string): string =>
+const accessibilityBody = (failures: readonly string[], workflowUrl: string): string =>
   [
     ACCESSIBILITY_MARKER,
     "The scheduled browser accessibility suite found a regression.",
@@ -71,14 +76,16 @@ const accessibilityBody = (failures: string[], workflowUrl: string): string =>
     "Agent: codex",
   ].join("\n");
 
-const synchronizeAccessibilityIssue = async (options: {
-  /** CI skipped the suites on purpose, because main's latest commit already ran them. */
-  quiet?: boolean;
-  report?: unknown;
-  result: string;
-  run?: CommandRunner;
-  workflowUrl: string;
-}): Promise<void> => {
+const synchronizeAccessibilityIssue = async (
+  options: Readonly<{
+    /** CI skipped the suites on purpose, because main's latest commit already ran them. */
+    quiet?: boolean;
+    report?: unknown;
+    result: string;
+    run?: CommandRunner;
+    workflowUrl: string;
+  }>,
+): Promise<void> => {
   const { result, run = defaultCommandRunner, workflowUrl } = options;
   // With nothing new to report, an open issue stays as it is.
   if (options.quiet === true && result === "skipped") {

@@ -31,27 +31,29 @@ const DEFAULT_BUCKET = "mistria-fyi-assets";
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 interface R2UploadOptions {
-  bucket: string;
-  dryRun: boolean;
-  force: boolean;
+  readonly bucket: string;
+  readonly dryRun: boolean;
+  readonly force: boolean;
   /** Whether `R2_UPLOAD_TOKEN` is set; never its value. */
-  hasUploadToken: boolean;
-  origin: string;
-  parallel: number;
+  readonly hasUploadToken: boolean;
+  readonly origin: string;
+  readonly parallel: number;
 }
 
 interface R2UploadTree {
-  cacheControl?: string;
-  contentType: string;
+  readonly cacheControl?: string;
+  readonly contentType: string;
   /** Directory whose files are uploaded, keyed by their path relative to it. */
-  dir: string;
+  readonly dir: string;
   /** File extension to upload, such as `.webp`. */
-  extension: string;
-  keyPrefix: string;
-  skipMode: SkipMode;
+  readonly extension: string;
+  readonly keyPrefix: string;
+  readonly skipMode: SkipMode;
 }
 
-const r2UploadOptionsFromEnv = (env: NodeJS.ProcessEnv = process.env): R2UploadOptions => {
+const r2UploadOptionsFromEnv = (
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
+): R2UploadOptions => {
   const parallel = Number(env.PARALLEL ?? DEFAULT_PARALLEL);
   return {
     bucket: env.R2_BUCKET ?? DEFAULT_BUCKET,
@@ -106,8 +108,8 @@ const forEachPooled = async (
 
 /** A file whose public object is absent, differs, or could not be checked. */
 interface PendingUpload {
-  key: string;
-  status: Exclude<RemoteStatus, "current">;
+  readonly key: string;
+  readonly status: Exclude<RemoteStatus, "current">;
 }
 
 /**
@@ -142,7 +144,7 @@ const findPendingUploads = async (
 };
 
 /** Puts one object. Wrangler occasionally fails with a transient "fetch failed", so it retries. */
-const putWithRetries = async (args: string[], io: R2UploadIo): Promise<WranglerResult> => {
+const putWithRetries = async (args: readonly string[], io: R2UploadIo): Promise<WranglerResult> => {
   let result: WranglerResult = { ok: false, output: "" };
   for (let attempt = 1; attempt <= MAX_PUT_ATTEMPTS && !result.ok; attempt += 1) {
     if (attempt > 1) {
@@ -170,8 +172,8 @@ const putArgs = (object: string, file: string, tree: R2UploadTree): string[] => 
 ];
 
 interface UploadContext {
-  io: R2UploadIo;
-  options: R2UploadOptions;
+  readonly io: R2UploadIo;
+  readonly options: R2UploadOptions;
 }
 
 const uploadOne = async (
@@ -205,8 +207,8 @@ const logPut = (key: string, { ok, output }: WranglerResult, io: R2UploadIo): vo
 };
 
 interface UploadTotals {
-  failed: number;
-  total: number;
+  readonly failed: number;
+  readonly total: number;
 }
 
 const logTree = ({ total, failed }: UploadTotals, bucket: string, io: R2UploadIo): void => {

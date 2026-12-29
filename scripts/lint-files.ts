@@ -5,10 +5,10 @@ import { pathToFileURL } from "node:url";
 import { runPnpm } from "#scripts/lib/agent-hook";
 
 interface LintTools {
-  eslint: string[];
-  format: string[];
-  oxlint: string[];
-  stylelint: string[];
+  readonly eslint: readonly string[];
+  readonly format: readonly string[];
+  readonly oxlint: readonly string[];
+  readonly stylelint: readonly string[];
 }
 
 const DIRECTIVES = ["exec", "node", "scripts/check-lint-directives.ts"];
@@ -35,7 +35,7 @@ const lintTools = (fix: boolean): LintTools => ({
   stylelint: ["exec", "stylelint", fix ? "--fix" : "--max-warnings=0"],
 });
 
-const fileCommands = (files: string[], fix: boolean): string[][] => {
+const fileCommands = (files: readonly string[], fix: boolean): (readonly string[])[] => {
   const { eslint, format, oxlint, stylelint } = lintTools(fix);
   const scriptFiles = files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
   const svelteFiles = files.filter((file) => file.endsWith(".svelte"));
@@ -58,7 +58,10 @@ const fileCommands = (files: string[], fix: boolean): string[][] => {
  * Decides which files go to which lint tool, for `pnpm run lint`, the pre-commit hook, & a named set
  * of changed files. Paths are relative to the repository root.
  */
-const lintCommands = (files: string[] | undefined, fix: boolean): string[][] => {
+const lintCommands = (
+  files: readonly string[] | undefined,
+  fix: boolean,
+): (readonly string[])[] => {
   if (files !== undefined) {
     return files.length === 0 ? [] : fileCommands(files, fix);
   }

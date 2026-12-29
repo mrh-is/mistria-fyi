@@ -11,12 +11,12 @@ import {
 } from "#scripts/game-update-report/entries";
 
 interface Domain {
-  entries: (data: Record<string, unknown>) => Entries;
-  name: string;
+  readonly entries: (data: Readonly<Record<string, unknown>>) => Entries;
+  readonly name: string;
 }
 
 /** Mines biomes by ID; an older version without biomes has none. */
-const minesBiomes = (data: Record<string, unknown>): Entries => {
+const minesBiomes = (data: Readonly<Record<string, unknown>>): Entries => {
   const { biomes } = record(data.mines, "mines");
   if (biomes === undefined) {
     return new Map();
@@ -31,7 +31,7 @@ const minesBiomes = (data: Record<string, unknown>): Entries => {
 };
 
 /** `skill/perk` for every perk in every tier of every skill. */
-const perks = (data: Record<string, unknown>): Entries =>
+const perks = (data: Readonly<Record<string, unknown>>): Entries =>
   uniqueEntries(
     Object.entries(record(data.skills, "skills")).flatMap(([skillId, skill]) =>
       arrayOf(
@@ -47,7 +47,7 @@ const perks = (data: Record<string, unknown>): Entries =>
   );
 
 /** `wing/set/item` for every item in every museum set. */
-const museumSetMembers = (data: Record<string, unknown>): Entries =>
+const museumSetMembers = (data: Readonly<Record<string, unknown>>): Entries =>
   uniqueEntries(
     [...nested(data.museum, "museum", (wing) => record(wing, "wing").sets)].flatMap(
       ([setPath, set]) =>
@@ -62,9 +62,9 @@ const museumSetMembers = (data: Record<string, unknown>): Entries =>
   );
 
 interface AlmanacItem {
-  category: string;
-  entry: Record<string, unknown>;
-  itemIds: string[];
+  readonly category: string;
+  readonly entry: Readonly<Record<string, unknown>>;
+  readonly itemIds: readonly string[];
 }
 
 const almanacItem = (category: string, item: unknown, label: string): AlmanacItem => {

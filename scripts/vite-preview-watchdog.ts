@@ -15,7 +15,7 @@ const activeHandles = (): string => {
  * Stops a Playwright preview that never starts listening, and logs what it was waiting on. On CI,
  * the preview occasionally hangs before it opens its port (#630).
  */
-const previewWatchdogPlugin = (env: NodeJS.ProcessEnv = process.env): Plugin => {
+const previewWatchdogPlugin = (env: Readonly<NodeJS.ProcessEnv> = process.env): Plugin => {
   const stallMs = Number(env.MISTRIA_PREVIEW_STALL_MS ?? 0);
   let timer: NodeJS.Timeout | undefined;
   return {

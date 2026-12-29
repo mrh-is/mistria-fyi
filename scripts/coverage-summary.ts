@@ -15,20 +15,20 @@ import type { Check } from "#scripts/lib/check-json";
 import { toPosixPath } from "#scripts/lib/paths";
 
 interface Metric {
-  covered: number;
+  readonly covered: number;
   /** Istanbul writes "Unknown" when there was nothing to measure. */
-  pct: "Unknown" | number;
-  total: number;
+  readonly pct: "Unknown" | number;
+  readonly total: number;
 }
 
 interface FileCoverage {
-  branches: Metric;
-  functions: Metric;
-  lines: Metric;
-  statements: Metric;
+  readonly branches: Metric;
+  readonly functions: Metric;
+  readonly lines: Metric;
+  readonly statements: Metric;
 }
 
-type CoverageSummary = Record<string, FileCoverage>;
+type CoverageSummary = Readonly<Record<string, FileCoverage>>;
 
 const percentage: Check<Metric["pct"]> = (value, path) =>
   value === "Unknown" ? value : number(value, path);
@@ -53,7 +53,7 @@ const percent = (covered: number, total: number): string =>
 const cell = ({ covered, total }: Pick<Metric, "covered" | "total">): string =>
   `${percent(covered, total)} (${covered}/${total})`;
 
-const sumMetrics = (files: FileCoverage[]): Record<(typeof METRICS)[number], Metric> => {
+const sumMetrics = (files: readonly FileCoverage[]): Record<(typeof METRICS)[number], Metric> => {
   const sum = (metric: (typeof METRICS)[number]) => {
     const covered = files.reduce((total, file) => total + file[metric].covered, 0);
     const total = files.reduce((count, file) => count + file[metric].total, 0);
@@ -70,7 +70,7 @@ const sumMetrics = (files: FileCoverage[]): Record<(typeof METRICS)[number], Met
 /** Nothing to cover counts as fully covered, as it does in `percent`. */
 const sortValue = ({ pct }: Metric): number => (pct === "Unknown" ? FULL_PERCENT : pct);
 
-const row = (label: string, coverage: Record<(typeof METRICS)[number], Metric>): string =>
+const row = (label: string, coverage: Readonly<Record<(typeof METRICS)[number], Metric>>): string =>
   `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;
 
 const formatCoverageSummary = (summary: CoverageSummary, root: string): string => {

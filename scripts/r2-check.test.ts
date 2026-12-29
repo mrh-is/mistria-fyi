@@ -18,8 +18,8 @@ describe(checkR2Upload, () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     vi.stubEnv("R2_BUCKET", "staging");
     quiet();
-    const calls: string[][] = [];
-    const run = (args: string[]): Promise<WranglerResult> => {
+    const calls: (readonly string[])[] = [];
+    const run = (args: readonly string[]): Promise<WranglerResult> => {
       calls.push(args);
       return Promise.resolve({ ok: true, output: "" });
     };
@@ -37,7 +37,7 @@ describe(checkR2Upload, () => {
   it("fails without a token & never runs Wrangler", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "");
     const errors = quiet();
-    const run = vi.fn<(args: string[]) => Promise<WranglerResult>>();
+    const run = vi.fn<(args: readonly string[]) => Promise<WranglerResult>>();
 
     await expect(checkR2Upload(run)).resolves.toBe(1);
 
@@ -48,7 +48,7 @@ describe(checkR2Upload, () => {
   it("still deletes the probe when the put fails, since the put may have written it", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     quiet();
-    const run = vi.fn<(_args: string[]) => Promise<WranglerResult>>((_args) =>
+    const run = vi.fn<(_args: readonly string[]) => Promise<WranglerResult>>((_args) =>
       Promise.resolve<WranglerResult>({ ok: false, output: "Authentication error" }),
     );
 
@@ -60,7 +60,7 @@ describe(checkR2Upload, () => {
   it("fails & names the probe when the put succeeds but the delete fails", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     const errors = quiet();
-    const run = vi.fn<(args: string[]) => Promise<WranglerResult>>((args) =>
+    const run = vi.fn<(args: readonly string[]) => Promise<WranglerResult>>((args) =>
       Promise.resolve<WranglerResult>({ ok: args[2] === "put", output: "" }),
     );
 

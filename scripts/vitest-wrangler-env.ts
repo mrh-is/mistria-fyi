@@ -3,10 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 /** Choose where Wrangler's platform proxy stores its local bindings. */
 const resolvePlatformProxyPersistence = (
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
 ): { path: string } | undefined => {
   // Playwright preview servers need persistent state, isolated by port (#19).
   const previewDirectory = env.MISTRIA_PREVIEW_PERSIST_DIR;
@@ -20,7 +21,7 @@ const resolvePlatformProxyPersistence = (
  */
 const configureLocalWranglerEnv = (
   checkout: string,
-  env: NodeJS.ProcessEnv = process.env,
+  env: Mutable<NodeJS.ProcessEnv> = process.env,
 ): void => {
   if (env.VITEST === "true") {
     return;
@@ -30,7 +31,9 @@ const configureLocalWranglerEnv = (
 };
 
 /** Keep Vitest's Cloudflare proxy writes out of the user's preferences directory (#659). */
-const configureVitestWranglerEnv = (env: NodeJS.ProcessEnv = process.env): string | undefined => {
+const configureVitestWranglerEnv = (
+  env: Mutable<NodeJS.ProcessEnv> = process.env,
+): string | undefined => {
   if (
     env.VITEST !== "true" ||
     (env.XDG_CONFIG_HOME !== undefined && env.WRANGLER_LOG_PATH !== undefined)

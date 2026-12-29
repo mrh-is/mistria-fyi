@@ -7,8 +7,13 @@ import { SPRITE_CACHE_CONTROL } from "#scripts/sprites/upload-sprites";
 
 /** The sprite check: skipped on request, or the objects the upload dry run would still send. */
 type SpriteCheck =
-  | { kind: "checked"; pending: PendingUpload[]; staged: number; unstaged: string[] }
-  | { kind: "skipped" };
+  | {
+      readonly kind: "checked";
+      readonly pending: readonly PendingUpload[];
+      readonly staged: number;
+      readonly unstaged: readonly string[];
+    }
+  | { readonly kind: "skipped" };
 
 const SPRITE_KINDS = ["items", "villagers"] as const;
 

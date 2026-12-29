@@ -1,10 +1,12 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { HOUR } from "./shared.js";
 import { FOLLOW_PROTOCOL_VERSION } from "./wire.js";
 import type { MailboxPushMessage } from "./wire.js";
 
 /** What each follower socket carries through hibernation. */
 interface SocketAttachment {
-  openedAt: number;
+  readonly openedAt: number;
 }
 
 /** Followers one mailbox holds at once; a player's own devices fit well under it. */
@@ -50,9 +52,9 @@ const envelopeMessage = (counter: number, bytes: ArrayBuffer): string => {
 
 /** One mailbox's follower sockets, which outlive the object's memory through hibernation. */
 class Followers {
-  readonly #ctx: DurableObjectState;
+  readonly #ctx: Stateful<DurableObjectState>;
 
-  constructor(ctx: DurableObjectState) {
+  constructor(ctx: Stateful<DurableObjectState>) {
     this.#ctx = ctx;
   }
 
@@ -88,7 +90,7 @@ class Followers {
       .getWebSockets()
       .filter((socket) => socket.readyState === WebSocket.READY_STATE_OPEN)
       .map((socket) => ({ deadline: socketDeadline(socket), socket }));
-    const isExpired = ({ deadline }: { deadline: number }): boolean => now >= deadline;
+    const isExpired = ({ deadline }: Readonly<{ deadline: number }>): boolean => now >= deadline;
     for (const { socket } of sockets.filter((entry) => isExpired(entry))) {
       closeExpired(socket);
     }

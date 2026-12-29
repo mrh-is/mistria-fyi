@@ -73,7 +73,7 @@ const rawRouteIn = (expression: Expression): string | undefined => {
   return undefined;
 };
 
-const rawRouteInValue = (value: AST.SvelteAttribute["value"]): string | undefined => {
+const rawRouteInValue = ({ value }: AST.SvelteAttribute): string | undefined => {
   const first = value.at(0);
   if (first === undefined) {
     return undefined;
@@ -94,7 +94,7 @@ const elementName = (attribute: AST.SvelteAttribute): string | undefined => {
 };
 
 // ESLint's listener types only know ESTree nodes; svelte-eslint-parser adds the Svelte ones.
-const isSvelteAttribute = (node: { type: string }): node is AST.SvelteAttribute =>
+const isSvelteAttribute = (node: Readonly<{ type: string }>): node is AST.SvelteAttribute =>
   node.type === "SvelteAttribute";
 
 const rule: Rule.RuleModule = {
@@ -106,7 +106,7 @@ const rule: Rule.RuleModule = {
         if (!isSvelteAttribute(node) || !isNavigationHref(node)) {
           return;
         }
-        const route = rawRouteInValue(node.value);
+        const route = rawRouteInValue(node);
         if (route === undefined) {
           return;
         }

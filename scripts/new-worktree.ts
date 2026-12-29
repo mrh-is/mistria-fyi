@@ -12,16 +12,16 @@ import { pathToFileURL } from "node:url";
 const USAGE = "Usage: pnpm run worktree:new <slug> [starting-branch]";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
-const git = (args: string[], inherit = false): number => {
+const git = (args: readonly string[], inherit = false): number => {
   const result = spawnSync("git", args, { stdio: inherit ? "inherit" : "ignore" });
   return result.status ?? 1;
 };
 
-const gitOutput = (args: string[]): string =>
+const gitOutput = (args: readonly string[]): string =>
   spawnSync("git", args, { encoding: "utf8" }).stdout.trim();
 
 /** What's wrong with the arguments, or `undefined` when they're usable. */
-const argumentError = (args: string[]): string | undefined => {
+const argumentError = (args: readonly string[]): string | undefined => {
   const [slug = "", startingBranch = "main"] = args;
   if (args.length === 0 || args.length > 2) {
     return USAGE;
@@ -35,9 +35,9 @@ const argumentError = (args: string[]): string | undefined => {
 };
 
 interface Worktree {
-  repoRoot: string;
-  slug: string;
-  worktreeDir: string;
+  readonly repoRoot: string;
+  readonly slug: string;
+  readonly worktreeDir: string;
 }
 
 /** Why the clone can't take this worktree, or `undefined` when it can. */
@@ -107,7 +107,7 @@ const createWorktree = (slug: string, startingBranch: string): number => {
   return added === 0 ? setUpWorktree(worktree) : added;
 };
 
-const main = (args: string[]): number => {
+const main = (args: readonly string[]): number => {
   const problem = argumentError(args);
   if (problem !== undefined) {
     console.error(problem);

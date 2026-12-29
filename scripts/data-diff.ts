@@ -18,7 +18,7 @@ import type { Check } from "#scripts/lib/check-json";
 
 const TRACKER_DATA_PATH = "src/lib/data/tracker-data.json";
 
-type Json = { [key: string]: Json } | boolean | Json[] | null | number | string;
+type Json = { readonly [key: string]: Json } | boolean | null | number | readonly Json[] | string;
 
 /** Checks that a value holds only what JSON can. */
 const json: Check<Json> = (value, path) => {
@@ -32,9 +32,9 @@ const json: Check<Json> = (value, path) => {
 };
 
 type Change =
-  | { from: Json; kind: "changed"; path: string; to: Json }
-  | { kind: "added"; path: string; value: Json }
-  | { kind: "removed"; path: string; value: Json };
+  | { readonly from: Json; readonly kind: "changed"; readonly path: string; readonly to: Json }
+  | { readonly kind: "added"; readonly path: string; readonly value: Json }
+  | { readonly kind: "removed"; readonly path: string; readonly value: Json };
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
 
@@ -52,13 +52,13 @@ const idPath = (parent: string, id: string): string =>
   `${parent}[id=${IDENTIFIER.test(id) ? id : JSON.stringify(id)}]`;
 
 /** The order change between the elements both sides share, keyed or valued alike, if there is one. */
-const diffOrder = (path: string, kept: Json[], keptAfter: Json[]): Change[] =>
+const diffOrder = (path: string, kept: readonly Json[], keptAfter: readonly Json[]): Change[] =>
   kept.some((element, index) => element !== keptAfter[index])
     ? [{ from: kept, kind: "changed", path: `${path || "(root)"} (order)`, to: keptAfter }]
     : [];
 
 /** The array's elements keyed by their unique string `id`, or undefined if they don't all have one. */
-const idKeyed = (array: Json[]): Map<string, Json> | undefined => {
+const idKeyed = (array: readonly Json[]): Map<string, Json> | undefined => {
   const byId = new Map<string, Json>();
   for (const element of array) {
     const id = isObject(element) ? element.id : undefined;
@@ -71,14 +71,14 @@ const idKeyed = (array: Json[]): Map<string, Json> | undefined => {
 };
 
 /** True when every element is a scalar and none repeats, so the array reads as an ordered set. */
-const isScalarSet = (array: Json[]): boolean =>
+const isScalarSet = (array: readonly Json[]): boolean =>
   array.every((element) => element === null || typeof element !== "object") &&
   new Set(array).size === array.length;
 
 /** Removals, then additions & changes, each side in its own order. `childPath` names an entry. */
 const diffMaps = (
-  from: Map<string, Json>,
-  to: Map<string, Json>,
+  from: ReadonlyMap<string, Json>,
+  to: ReadonlyMap<string, Json>,
   childPath: (key: string) => string,
 ): Change[] => [
   ...[...from]
@@ -92,7 +92,7 @@ const diffMaps = (
   }),
 ];
 
-const diffScalarSets = (path: string, from: Json[], to: Json[]): Change[] => {
+const diffScalarSets = (path: string, from: readonly Json[], to: readonly Json[]): Change[] => {
   const before = new Set(from);
   const after = new Set(to);
   const removed = from.filter((element) => !after.has(element));
@@ -108,7 +108,7 @@ const diffScalarSets = (path: string, from: Json[], to: Json[]): Change[] => {
   ];
 };
 
-const diffByIndex = (path: string, from: Json[], to: Json[]): Change[] => {
+const diffByIndex = (path: string, from: readonly Json[], to: readonly Json[]): Change[] => {
   const shared = Math.min(from.length, to.length);
   const childPath = (index: number): string => `${path}[${index}]`;
   return [
@@ -124,7 +124,7 @@ const diffByIndex = (path: string, from: Json[], to: Json[]): Change[] => {
   ];
 };
 
-const diffArrays = (path: string, from: Json[], to: Json[]): Change[] => {
+const diffArrays = (path: string, from: readonly Json[], to: readonly Json[]): Change[] => {
   const fromIds = idKeyed(from);
   const toIds = idKeyed(to);
   if (fromIds && toIds) {
@@ -177,7 +177,7 @@ const formatChange = (change: Change): string => {
   }
 };
 
-const formatSummary = (changes: Change[]): string => {
+const formatSummary = (changes: readonly Change[]): string => {
   const count = (kind: Change["kind"]) => changes.filter((change) => change.kind === kind).length;
   return `${count("added")} added, ${count("removed")} removed, ${count("changed")} changed`;
 };

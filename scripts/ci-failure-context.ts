@@ -8,12 +8,12 @@ import { defaultCommandRunner } from "#scripts/lib/github-issue";
 import type { CommandRunner } from "#scripts/lib/github-issue";
 
 interface RunJobs {
-  jobs: { conclusion: string; name: string }[];
+  readonly jobs: readonly { readonly conclusion: string; readonly name: string }[];
 }
 
 interface MainRun {
-  conclusion: string;
-  databaseId: number;
+  readonly conclusion: string;
+  readonly databaseId: number;
 }
 
 const runJobs = object<RunJobs>({
@@ -46,7 +46,7 @@ const failedMainRun = async (
   return latest?.conclusion === "failure" ? latest : undefined;
 };
 
-const sharedFailureReport = (repository: string, main: MainRun, names: string[]): string =>
+const sharedFailureReport = (repository: string, main: MainRun, names: readonly string[]): string =>
   [
     "## Shared CI failures",
     "",
@@ -77,11 +77,13 @@ const compareWithMain = async (
 };
 
 /** A job name match is context for an investigation, never evidence that a PR is safe. */
-const summarizeFailureContext = async (options: {
-  repository: string;
-  run?: CommandRunner;
-  runId: string;
-}): Promise<string> => {
+const summarizeFailureContext = async (
+  options: Readonly<{
+    repository: string;
+    run?: CommandRunner;
+    runId: string;
+  }>,
+): Promise<string> => {
   try {
     return await compareWithMain(
       options.run ?? defaultCommandRunner,

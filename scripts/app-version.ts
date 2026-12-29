@@ -15,11 +15,12 @@ const formatAppVersion = (commitDate: string, commit: string): string => {
   return `${normalizedDate.replaceAll("-", ".")} (${normalizedCommit.slice(0, SHORT_COMMIT_LENGTH)})`;
 };
 
-const readGit = (args: string[]): string => execFileSync("git", args, { encoding: "utf8" });
+const readGit = (args: readonly string[]): string =>
+  execFileSync("git", args, { encoding: "utf8" });
 
 const getAppVersion = (
   environment: string | undefined = process.env.NODE_ENV,
-  readGitValue: (args: string[]) => string = readGit,
+  readGitValue: (args: readonly string[]) => string = readGit,
 ): string => {
   if (environment !== "production") {
     return "dev";

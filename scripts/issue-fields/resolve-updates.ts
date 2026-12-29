@@ -1,15 +1,15 @@
 import type { Catalog, Option } from "#scripts/issue-fields/catalog";
 
 type Update =
-  | { fieldId: string; kind: "field"; optionId: string | undefined }
-  | { kind: "status"; statusId: string }
-  | { kind: "type"; typeId: string | undefined };
+  | { readonly fieldId: string; readonly kind: "field"; readonly optionId: string | undefined }
+  | { readonly kind: "status"; readonly statusId: string }
+  | { readonly kind: "type"; readonly typeId: string | undefined };
 
 const USAGE =
   "Usage: issue-fields get <number> | set <number> <name=value>... | claim <number> <agent> | release <number>\n" +
   "Names: status, type, or a field such as agent or area. Use name=- to clear a type or field.";
 
-const find = (options: Option[], wanted: string, label: string): Option => {
+const find = (options: readonly Option[], wanted: string, label: string): Option => {
   const match = options.find((option) => option.name.toLowerCase() === wanted.toLowerCase());
   if (!match) {
     throw new Error(
@@ -44,7 +44,7 @@ const resolveUpdate = (name: string, value: string, catalog: Catalog): Update =>
 };
 
 /** Turns `name=value` pairs into mutations, resolving every name against the catalog. */
-const resolveUpdates = (assignments: string[], catalog: Catalog): Update[] =>
+const resolveUpdates = (assignments: readonly string[], catalog: Catalog): Update[] =>
   assignments.map((assignment) => {
     const [name = "", ...rest] = assignment.split("=");
     const value = rest.join("=");

@@ -12,7 +12,10 @@ import type { Update } from "#scripts/issue-fields/resolve-updates";
 import { USAGE, resolveUpdates } from "#scripts/issue-fields/resolve-updates";
 import { anything, object, parseJson } from "#scripts/lib/check-json";
 
-const graphql = (query: string, variables: Record<string, number | string> = {}): unknown => {
+const graphql = (
+  query: string,
+  variables: Readonly<Record<string, number | string>> = {},
+): unknown => {
   const args = ["api", "graphql", "-f", `query=${query}`];
   for (const [key, value] of Object.entries(variables)) {
     // -F coerces numbers, booleans, null, & @files, so only numbers use it; strings stay literal.
@@ -37,7 +40,7 @@ const repository = (): { name: string; owner: string } => {
   return { name, owner };
 };
 
-const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
+const loadCatalog = (repo: Readonly<{ name: string; owner: string }>): Catalog => {
   const response = graphql(
     `
       query ($owner: String!, $name: String!) {
@@ -84,7 +87,7 @@ const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
   };
 };
 
-const issueId = (repo: { name: string; owner: string }, number: string): string => {
+const issueId = (repo: Readonly<{ name: string; owner: string }>, number: string): string => {
   const response = graphql(
     "query($owner:String!,$name:String!,$issue:Int!){repository(owner:$owner,name:$name){issue(number:$issue){id}}}",
     { issue: Number(number), name: repo.name, owner: repo.owner },
@@ -92,7 +95,7 @@ const issueId = (repo: { name: string; owner: string }, number: string): string 
   return issueIdResponse(response, "GitHub response.data").repository.issue.id;
 };
 
-const apply = (id: string, updates: Update[]): void => {
+const apply = (id: string, updates: readonly Update[]): void => {
   const fields = updates.filter((update) => update.kind === "field");
   for (const update of updates) {
     if (update.kind === "status") {
@@ -125,9 +128,9 @@ const apply = (id: string, updates: Update[]): void => {
 };
 
 interface IssueState {
-  fields: Partial<Record<string, string>>;
-  status: string | undefined;
-  type: string | undefined;
+  readonly fields: Readonly<Partial<Record<string, string>>>;
+  readonly status: string | undefined;
+  readonly type: string | undefined;
 }
 
 /**
@@ -181,18 +184,18 @@ const readIssue = (number: string): IssueState => {
 };
 
 /** Throws when a name or value in `assignments` doesn't exist, without changing anything. */
-const checkAssignments = (assignments: string[]): void => {
+const checkAssignments = (assignments: readonly string[]): void => {
   resolveUpdates(assignments, loadCatalog(repository()));
 };
 
-const updateIssue = (number: string, assignments: string[]): void => {
+const updateIssue = (number: string, assignments: readonly string[]): void => {
   const repo = repository();
   const updates = resolveUpdates(assignments, loadCatalog(repo));
   apply(issueId(repo, number), updates);
 };
 
 /** The `name=value` pairs a command sets, or none when its arguments are wrong. */
-const commandAssignments = (command: string, rest: string[]): string[] => {
+const commandAssignments = (command: string, rest: readonly string[]): readonly string[] => {
   if (command === "release") {
     return ["status=Todo", "agent=-"];
   }
@@ -208,7 +211,7 @@ const nullWhenMissing = (_key: string, value: unknown): unknown =>
   // oxlint-disable-next-line unicorn/no-null -- the printed JSON needs it
   value === undefined ? null : value;
 
-const issueFields = (args: string[]): void => {
+const issueFields = (args: readonly string[]): void => {
   const [command = "", number = "", ...rest] = args;
   if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command)) {
     throw new Error(USAGE);

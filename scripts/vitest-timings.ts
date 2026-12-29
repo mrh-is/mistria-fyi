@@ -8,21 +8,22 @@ import { pathToFileURL } from "node:url";
 import type { Reporter, TestModule } from "vitest/node";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { MS_PER_SECOND } from "#lib/utils/units.ts";
 import { arrayOf, number, object, optional, parseJson, string } from "#scripts/lib/check-json";
 
 interface FileTiming {
-  durationMs: number;
-  file: string;
-  project: string;
+  readonly durationMs: number;
+  readonly file: string;
+  readonly project: string;
   // Optional so the nightly report can still read artifacts from before retries were recorded.
-  retries?: TestRetry[];
+  readonly retries?: readonly TestRetry[];
 }
 
 interface TestRetry {
-  name: string;
-  retryCount: number;
-  state: string;
+  readonly name: string;
+  readonly retryCount: number;
+  readonly state: string;
 }
 
 const testRetries = arrayOf(object<TestRetry>({ name: string, retryCount: number, state: string }));
@@ -36,7 +37,7 @@ const fileTimings = arrayOf(
   }),
 );
 
-const retryWarnings = (files: FileTiming[]): string[] =>
+const retryWarnings = (files: readonly FileTiming[]): string[] =>
   files.flatMap(({ file, project, retries = [] }) =>
     retries
       .filter(({ state }) => state === "passed")
@@ -49,14 +50,14 @@ const retryWarnings = (files: FileTiming[]): string[] =>
 interface FileLimits {
   // Over this, a pull request that changes the file fails. Vitest's durations vary up to about 2×
   // between runners (5.1-11.4 s for one file in #13), so the line sits well clear of that noise.
-  failMs: number;
+  readonly failMs: number;
   // Over this, a run warns. A slow file costs time, not correctness, so this never fails a run.
-  warnMs: number;
+  readonly warnMs: number;
 }
 
 interface TimingResults {
-  failures: string[];
-  warnings: string[];
+  readonly failures: readonly string[];
+  readonly warnings: readonly string[];
 }
 
 // Real workerd eviction waits for in-flight events (5 s), and WebSocket close can wait another
@@ -72,7 +73,11 @@ const MAX_WORKERS = 4;
 /** Shows seconds down to the millisecond. */
 const MS_DIGITS = 3;
 
-const vitestArguments = (coverage: boolean, cpus: number, filters: string[] = []): string[] => [
+const vitestArguments = (
+  coverage: boolean,
+  cpus: number,
+  filters: readonly string[] = [],
+): string[] => [
   "exec",
   "vitest",
   "run",
@@ -106,7 +111,10 @@ const timingResult = (
   return durationMs > warnMs ? { warnings: `${took}, over the ${warnMs} ms warning line` } : {};
 };
 
-const timingResults = (files: FileTiming[], touched: ReadonlySet<string>): TimingResults => {
+const timingResults = (
+  files: readonly FileTiming[],
+  touched: ReadonlySet<string>,
+): TimingResults => {
   if (files.length === 0) {
     return { failures: ["Vitest reported no test files"], warnings: [] };
   }
@@ -118,7 +126,7 @@ const timingResults = (files: FileTiming[], touched: ReadonlySet<string>): Timin
 };
 
 const timingSummary = (
-  files: FileTiming[],
+  files: readonly FileTiming[],
   elapsedMs: number,
   { failures, warnings }: TimingResults,
 ): string => {
@@ -154,7 +162,7 @@ const reportPath = resolve(artifactDirectory, "timings.json");
 class TimingReporter implements Reporter {
   private readonly output = reportPath;
 
-  onTestRunEnd(modules: readonly TestModule[]): void {
+  onTestRunEnd(modules: readonly Stateful<TestModule>[]): void {
     const files: FileTiming[] = modules.map((module) => ({
       durationMs: module.diagnostic().duration,
       file: module.relativeModuleId,

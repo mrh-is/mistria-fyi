@@ -7,15 +7,15 @@ import { anything, isRecord, object, optional, parseJson, string } from "#script
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 interface HookInput {
-  cwd?: string;
-  hook_event_name?: string;
+  readonly cwd?: string;
+  readonly hook_event_name?: string;
   /** Nothing here reads `session_id`, `timestamp`, or `tool_use_id`, & their types vary by client. */
-  session_id?: unknown;
-  timestamp?: unknown;
+  readonly session_id?: unknown;
+  readonly timestamp?: unknown;
   /** Its shape depends on the tool, so each reader narrows the parts it needs. */
-  tool_input?: unknown;
-  tool_name?: string;
-  tool_use_id?: unknown;
+  readonly tool_input?: unknown;
+  readonly tool_name?: string;
+  readonly tool_use_id?: unknown;
 }
 
 const hookInput = object<HookInput>({
@@ -62,13 +62,13 @@ const editPaths = (input: HookInput): string[] => {
 };
 
 interface CommandResult {
-  output: string;
-  status: number;
+  readonly output: string;
+  readonly status: number;
 }
 
-type RunCommand = (args: string[], cwd: string) => CommandResult;
+type RunCommand = (args: readonly string[], cwd: string) => CommandResult;
 
-const runPnpm = (args: string[], cwd: string): CommandResult => {
+const runPnpm = (args: readonly string[], cwd: string): CommandResult => {
   const command = pnpmCommand(args);
   const result = spawnSync(command.command, command.args, {
     cwd,

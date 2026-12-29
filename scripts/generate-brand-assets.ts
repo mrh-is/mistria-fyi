@@ -8,6 +8,8 @@ import { chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
+import type { Stateful } from "#lib/utils/mutable.js";
+
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const STATIC = join(ROOT, "static");
 
@@ -77,7 +79,7 @@ const waitForServer = async (url: string): Promise<void> => {
   }
 };
 
-const screenshotOgImage = async (page: Page, url: string): Promise<void> => {
+const screenshotOgImage = async (page: Stateful<Page>, url: string): Promise<void> => {
   await page.goto(url, { waitUntil: "networkidle" });
   await page.screenshot({ path: join(STATIC, "og-image.png") });
 };

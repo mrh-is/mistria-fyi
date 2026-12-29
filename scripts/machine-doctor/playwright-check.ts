@@ -6,7 +6,7 @@ import type { CheckResult, Environment } from "#scripts/machine-doctor/check";
 import { check } from "#scripts/machine-doctor/check";
 
 interface BrowserList {
-  browsers: { name: string; revision: string }[];
+  readonly browsers: readonly { readonly name: string; readonly revision: string }[];
 }
 
 const browserList = object<BrowserList>({

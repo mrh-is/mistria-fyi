@@ -27,7 +27,7 @@ describe(getAppVersion, () => {
 
   it("reads deterministic metadata from the production commit", () => {
     const readGit = vi
-      .fn<(args: string[]) => string>()
+      .fn<(args: readonly string[]) => string>()
       .mockReturnValueOnce("2026-10-04\n")
       .mockReturnValueOnce("abcdef1234567890abcdef1234567890abcdef12\n");
 

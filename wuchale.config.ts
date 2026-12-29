@@ -26,7 +26,7 @@ const errorStorage = partitionedStorage(["errors"], () => "errors");
 const sharedStorage = partitionedStorage(["shared"], () => "shared");
 const instanceRuntime = {
   // A module script can run before the route loads its catalog. Only instances read it.
-  initReactive: (_scope: unknown, _file: string, context: { module: boolean }) =>
+  initReactive: (_scope: unknown, _file: string, context: Readonly<{ module: boolean }>) =>
     context.module ? null : false,
 };
 const routeStorage = partitionedStorage(
@@ -103,7 +103,7 @@ export default defineConfig({
       files: sharedSvelteFiles,
       loader: "custom",
       runtime: {
-        initReactive: (scope, file, context: RuntimeCtxSv) =>
+        initReactive: (scope, file, context: Readonly<RuntimeCtxSv>) =>
           context.module ? null : defaultArgs.runtime.initReactive(scope, file, context),
       },
       storage: sharedStorage,

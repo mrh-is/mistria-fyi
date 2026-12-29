@@ -19,16 +19,16 @@ const TIMING_ARTIFACT = "vitest-timings";
 const TIMING_RETENTION_DAYS = 14;
 
 interface TimingSample {
-  elapsedMs: number;
-  files: FileTiming[];
+  readonly elapsedMs: number;
+  readonly files: readonly FileTiming[];
 }
 
 const timingSample = object<TimingSample>({ elapsedMs: number, files: fileTimings });
 
 interface ListedRun {
-  conclusion: string;
-  createdAt: string;
-  databaseId: number;
+  readonly conclusion: string;
+  readonly createdAt: string;
+  readonly databaseId: number;
 }
 
 const listedRuns = arrayOf(

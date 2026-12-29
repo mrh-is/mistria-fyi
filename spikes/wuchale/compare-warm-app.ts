@@ -8,6 +8,8 @@ import { gzipSync } from "node:zlib";
 import { chromium, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 
 const HTTP_OK = 200;
@@ -31,7 +33,7 @@ const builds = [baseline, candidate];
 const browser = await chromium.launch();
 
 /** Times one visit to the Almanac from the home page, then goes back. */
-const measureAlmanac = async (page: Page) => {
+const measureAlmanac = async (page: Stateful<Page>) => {
   const almanac = page.locator('a[href="/en/almanac"]').first();
   const elapsed = await measureClick(almanac, "/en/almanac", "h1");
   await page.goBack();
@@ -39,7 +41,7 @@ const measureAlmanac = async (page: Page) => {
   return elapsed;
 };
 
-const measureSwitchToSpanish = async (page: Page) => {
+const measureSwitchToSpanish = async (page: Stateful<Page>) => {
   await page.getByRole("button", { name: "Quick settings" }).click();
   await page.getByRole("button", { name: "Choose language" }).click();
   const elapsed = await measureClick(
@@ -51,13 +53,16 @@ const measureSwitchToSpanish = async (page: Page) => {
   return elapsed;
 };
 
-const watchErrors = (page: Page): string[] => {
+const watchErrors = (page: Stateful<Page>): string[] => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   return errors;
 };
 
-const measureWarm = async (build: (typeof builds)[number], serviceWorkers: "allow" | "block") => {
+const measureWarm = async (
+  build: Readonly<(typeof builds)[number]>,
+  serviceWorkers: "allow" | "block",
+) => {
   const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers });
   const errors = watchErrors(page);
   try {
@@ -78,7 +83,7 @@ const measureWarm = async (build: (typeof builds)[number], serviceWorkers: "allo
 };
 
 /** Time from the DOM click to a rendered destination, using the browser clock. */
-const measureClick = async (target: Locator, pathname: string, selector: string) =>
+const measureClick = async (target: Stateful<Locator>, pathname: string, selector: string) =>
   target.evaluate(
     async (element: HTMLElement, destination) => {
       const isRendered = (): boolean =>
@@ -107,7 +112,7 @@ const localeAssets = (client: string, locale: "en" | "es") => {
   return chunks;
 };
 
-const waitForOfflineAssets = async (page: Page, assets: string[]) => {
+const waitForOfflineAssets = async (page: Stateful<Page>, assets: readonly string[]) => {
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, {
     timeout: 15_000,
   });
@@ -121,13 +126,13 @@ const waitForOfflineAssets = async (page: Page, assets: string[]) => {
   );
 };
 
-const loadHome = async (page: Page, origin: string, locale: "en" | "es") => {
+const loadHome = async (page: Stateful<Page>, origin: string, locale: "en" | "es") => {
   const response = await page.goto(new URL(`/${locale}`, origin).href);
   assert.equal(response?.status(), HTTP_OK);
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
 };
 
-const measureOfflineFill = async (build: (typeof builds)[number]) => {
+const measureOfflineFill = async (build: Readonly<(typeof builds)[number]>) => {
   const assets = [
     ...new Set([...localeAssets(build.client, "en"), ...localeAssets(build.client, "es")]),
   ];

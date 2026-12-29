@@ -18,9 +18,9 @@ import { hasErrorCode, number, object, string } from "#scripts/lib/check-json";
 
 interface Comment {
   /** 1-based line of the comment's start. */
-  line: number;
+  readonly line: number;
   /** The comment's text without its delimiters. */
-  text: string;
+  readonly text: string;
 }
 
 const commentNode = object<{ data: string; start: number }>({ data: string, start: number });
@@ -45,7 +45,7 @@ const scriptComments = (file: string, text: string): Comment[] => {
         kind === ts.SyntaxKind.SingleLineCommentTrivia ? raw.slice(2) : raw.slice(2, -"*/".length),
     });
   };
-  const collect = (ranges: ts.CommentRange[] | undefined) => {
+  const collect = (ranges: readonly Readonly<ts.CommentRange>[] | undefined) => {
     for (const { end, kind, pos } of ranges ?? []) {
       addComment(end, kind, pos);
     }
@@ -99,7 +99,7 @@ const unjustifiedDirectives = (file: string, text: string): number[] => {
 };
 
 /** The files oxlint or ESLint lint, so the directives that can appear in them. */
-const lintedFiles = (files: string[]): string[] =>
+const lintedFiles = (files: readonly string[]): string[] =>
   files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

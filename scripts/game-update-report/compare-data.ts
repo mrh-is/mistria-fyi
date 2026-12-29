@@ -2,31 +2,31 @@ import { CONTAINERS, DOMAINS } from "#scripts/game-update-report/domains";
 import { difference, fieldNames, isRecord, record } from "#scripts/game-update-report/entries";
 
 interface ContainerKeyDiff {
-  added: string[];
-  name: string;
-  removed: string[];
+  readonly added: readonly string[];
+  readonly name: string;
+  readonly removed: readonly string[];
 }
 
 interface DomainDiff {
-  added: string[];
-  baseCount: number;
-  fieldsAdded: string[];
-  fieldsRemoved: string[];
-  headCount: number;
-  name: string;
-  removed: string[];
+  readonly added: readonly string[];
+  readonly baseCount: number;
+  readonly fieldsAdded: readonly string[];
+  readonly fieldsRemoved: readonly string[];
+  readonly headCount: number;
+  readonly name: string;
+  readonly removed: readonly string[];
 }
 
 interface DataComparison {
-  baseVersion: string;
-  containers: ContainerKeyDiff[];
-  domains: DomainDiff[];
-  headVersion: string;
-  topLevelAdded: string[];
-  topLevelRemoved: string[];
+  readonly baseVersion: string;
+  readonly containers: readonly ContainerKeyDiff[];
+  readonly domains: readonly DomainDiff[];
+  readonly headVersion: string;
+  readonly topLevelAdded: readonly string[];
+  readonly topLevelRemoved: readonly string[];
 }
 
-const versionOf = (data: Record<string, unknown>): string =>
+const versionOf = (data: Readonly<Record<string, unknown>>): string =>
   typeof data.version === "string" ? data.version : "unknown";
 
 const asRecord = (data: unknown, label: string): Record<string, unknown> => {

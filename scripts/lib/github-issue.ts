@@ -3,19 +3,19 @@ import { spawn } from "node:child_process";
 import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
 
 interface CommandExecution {
-  acceptedExitCodes?: readonly number[];
-  input?: string;
+  readonly acceptedExitCodes?: readonly number[];
+  readonly input?: string;
 }
 
 type CommandRunner = (
   command: string,
-  args: string[],
+  args: readonly string[],
   execution?: CommandExecution,
 ) => Promise<string>;
 
 interface IssueSummary {
-  body: string;
-  number: number;
+  readonly body: string;
+  readonly number: number;
 }
 
 const issueSummaries = arrayOf(object<IssueSummary>({ body: string, number }));
@@ -48,7 +48,7 @@ const defaultCommandRunner: CommandRunner = async (
 // query only narrows candidates; the exact marker in the body is what identifies a report issue.
 const findMarkedIssue = async (
   run: CommandRunner,
-  { marker, title, type }: { marker: string; title: string; type: string },
+  { marker, title, type }: Readonly<{ marker: string; title: string; type: string }>,
 ): Promise<IssueSummary | undefined> => {
   const output = await run("gh", [
     "issue",

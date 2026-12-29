@@ -1,9 +1,9 @@
 import { hasText } from "#lib/utils/has-text.ts";
 /** A process to spawn that runs pnpm with the given arguments. */
 export interface PnpmCommand {
-  args: string[];
-  command: string;
-  shell: boolean;
+  readonly args: readonly string[];
+  readonly command: string;
+  readonly shell: boolean;
 }
 
 /**
@@ -15,8 +15,8 @@ export interface PnpmCommand {
  * to its `.ts` source, so `package.json`'s `#scripts/*` entry maps to the `.ts` file directly.
  */
 export const pnpmCommand = (
-  args: string[],
-  env: NodeJS.ProcessEnv = process.env,
+  args: readonly string[],
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
   platform: NodeJS.Platform = process.platform,
 ): PnpmCommand => {
   const execPath = env.npm_execpath;

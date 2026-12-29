@@ -15,7 +15,7 @@ import { r2UploadOptionsFromEnv } from "#scripts/lib/r2-upload";
 import { loadR2UploadSecrets, runWrangler } from "#scripts/lib/r2-upload/wrangler";
 import type { WranglerResult } from "#scripts/lib/r2-upload/wrangler";
 
-type Run = (args: string[]) => Promise<WranglerResult>;
+type Run = (args: readonly string[]) => Promise<WranglerResult>;
 
 /** Puts & deletes the probe object. Returns what went wrong, or `undefined` when both worked. */
 const probe = async (run: Run, target: string, file: string): Promise<string | undefined> => {

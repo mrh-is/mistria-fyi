@@ -20,7 +20,7 @@ const browser = await chromium.launch();
 
 /**
  * Records the app scripts a page requests from its own origin.
- * @param {import("@playwright/test").Page} page - The page to watch.
+ * @param {import("#lib/utils/mutable.js").Stateful<import("@playwright/test").Page>} page - The page to watch.
  * @param {string} origin - The preview server's origin.
  */
 const watchScripts = (page, origin) => {
@@ -41,7 +41,7 @@ const watchScripts = (page, origin) => {
 
 /**
  * Records the uncaught errors on a page.
- * @param {import("@playwright/test").Page} page - The page to watch.
+ * @param {import("#lib/utils/mutable.js").Stateful<import("@playwright/test").Page>} page - The page to watch.
  */
 const watchErrors = (page) => {
   /** @type {string[]} */
@@ -53,7 +53,7 @@ const watchErrors = (page) => {
 /**
  * Adds up the emitted files' compressed sizes.
  * @param {string} clientDir - The emitted client files.
- * @param {Set<string>} assets - The files' URL paths.
+ * @param {ReadonlySet<string>} assets - The files' URL paths.
  */
 const gzipBytes = async (clientDir, assets) => {
   const files = await Promise.all(
@@ -64,7 +64,7 @@ const gzipBytes = async (clientDir, assets) => {
 
 /**
  * Loads a localized page & waits for hydration.
- * @param {import("@playwright/test").Page} page - The page to load it in.
+ * @param {import("#lib/utils/mutable.js").Stateful<import("@playwright/test").Page>} page - The page to load it in.
  * @param {string} href - The page's URL.
  */
 const loadHydrated = async (page, href) => {

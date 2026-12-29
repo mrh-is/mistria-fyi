@@ -1,18 +1,20 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { HTTP_BAD_REQUEST, HTTP_NOT_FOUND } from "./http-status.js";
 import { DAY, HOUR, isFailureKind, json, paused, rateLimited, smallJson } from "./shared.js";
 import type { FailureKind } from "./shared.js";
 
 /** UTC date (`YYYY-MM-DD`) → counts per kind, for the last {@link FAILURE_DAYS} days. */
-type FailureCounts = Record<string, Partial<Record<FailureKind, number>>>;
+type FailureCounts = Readonly<Record<string, Readonly<Partial<Record<FailureKind, number>>>>>;
 const FAILURE_DAYS = 14;
 /** The most one batch may add to a kind; an isolate can't plausibly fail more in one interval. */
 const MAX_FAILURE_BATCH = 1_000_000;
 
 interface Usage {
-  clients: Record<string, number>;
-  count: number;
-  day: number;
-  hour: number;
+  readonly clients: Readonly<Record<string, number>>;
+  readonly count: number;
+  readonly day: number;
+  readonly hour: number;
 }
 
 /** The longest an admin can pause the relay. */
@@ -24,7 +26,7 @@ const ISO_DATE_LENGTH = 10;
 
 const utcDate = (time: number): string => new Date(time).toISOString().slice(0, ISO_DATE_LENGTH);
 
-const isFailureCount = (entry: [string, unknown]): entry is [FailureKind, number] => {
+const isFailureCount = (entry: readonly [string, unknown]): entry is [FailureKind, number] => {
   const [kind, count] = entry;
   return (
     isFailureKind(kind) &&
@@ -37,9 +39,9 @@ const isFailureCount = (entry: [string, unknown]): entry is [FailureKind, number
 
 /** One account-wide cap & expiring kill switch, with no mailbox inventory or raw addresses. */
 export class RelayControl implements DurableObject {
-  private readonly ctx: DurableObjectState;
+  private readonly ctx: Stateful<DurableObjectState>;
 
-  constructor(ctx: DurableObjectState) {
+  constructor(ctx: Stateful<DurableObjectState>) {
     this.ctx = ctx;
   }
 
@@ -71,7 +73,10 @@ export class RelayControl implements DurableObject {
       : json("not-found", HTTP_NOT_FOUND);
   }
 
-  private async pause(body: Record<string, unknown> | undefined, now: number): Promise<Response> {
+  private async pause(
+    body: Readonly<Record<string, unknown>> | undefined,
+    now: number,
+  ): Promise<Response> {
     if (!body) {
       return json("bad-request", HTTP_BAD_REQUEST);
     }
@@ -134,7 +139,7 @@ export class RelayControl implements DurableObject {
 
   /** Adds a batch of `{ kind: count }` to today, accepting only allowlisted kinds. */
   private async countFailures(
-    batch: Record<string, unknown> | undefined,
+    batch: Readonly<Record<string, unknown>> | undefined,
     now: number,
   ): Promise<Response> {
     // The allowlist is checked again here, so nothing else can reach storage under this key.
@@ -147,7 +152,10 @@ export class RelayControl implements DurableObject {
   }
 
   /** The kept days' counts with a batch added to today's. */
-  private async addToday(entries: [FailureKind, number][], now: number): Promise<FailureCounts> {
+  private async addToday(
+    entries: readonly (readonly [FailureKind, number])[],
+    now: number,
+  ): Promise<FailureCounts> {
     const failures = await this.failures(now);
     const today = utcDate(now);
     const counts = { ...failures[today] };

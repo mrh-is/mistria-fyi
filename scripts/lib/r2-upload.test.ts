@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { Stateful } from "#lib/utils/mutable.js";
 import {
   IMMUTABLE_CACHE_CONTROL,
   findPendingUploads,
@@ -41,7 +42,7 @@ const md5 = (contents: string): string => createHash("md5").update(contents).dig
 interface FakeIo extends R2UploadIo {
   errors: string[];
   lines: string[];
-  puts: string[][];
+  puts: (readonly string[])[];
 }
 
 /**
@@ -51,8 +52,8 @@ interface FakeIo extends R2UploadIo {
 const fakeIo = (
   remote: Partial<Record<string, Response>> = {},
   results: WranglerResult[] = [],
-): FakeIo => {
-  const io: FakeIo = {
+): Stateful<FakeIo> => {
+  const io: Stateful<FakeIo> = {
     errors: [],
     fetch: (input) => {
       const url = new URL(input instanceof Request ? input.url : input.toString());

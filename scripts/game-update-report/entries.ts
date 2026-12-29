@@ -72,7 +72,7 @@ const difference = (from: ReadonlySet<string>, other: ReadonlySet<string>): stri
  * The union of the field names of every entry that is an object. A field already present on any
  * baseline entry never shows as added, even when it spreads to more entries.
  */
-const fieldNames = (entries: Entries): Set<string> => {
+const fieldNames = (entries: ReadonlyMap<string, unknown>): Set<string> => {
   const names = new Set<string>();
   for (const value of entries.values()) {
     if (isRecord(value)) {

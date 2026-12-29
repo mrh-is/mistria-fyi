@@ -231,7 +231,7 @@ interface RunOverrides {
   conclusion?: string;
   createdAt?: string;
 }
-const writeDownloadedTimingSample = (args: string[], id: string) => {
+const writeDownloadedTimingSample = (args: readonly string[], id: string) => {
   const directory = args.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "";
   const timings = Number(id) === -1 ? retriedSample : sample(Number(id));
   writeFileSync(join(directory, "timings.json"), JSON.stringify(timings));
@@ -244,8 +244,8 @@ const artifactRunner = (
   { conclusion = "success", createdAt = daysAgo(1) }: RunOverrides = {},
 ) => {
   const downloaded: string[] = [];
-  const listings: string[][] = [];
-  const run = (_command: string, args: string[]) => {
+  const listings: (readonly string[])[] = [];
+  const run = (_command: string, args: readonly string[]) => {
     if (args[1] === "list") {
       listings.push(args);
       return Promise.resolve(
@@ -263,7 +263,7 @@ const artifactRunner = (
 };
 
 const recorder = (issues: { body: string; number: number }[]) => {
-  const calls: { args: string[]; input?: string }[] = [];
+  const calls: { args: readonly string[]; input?: string }[] = [];
   const run: CommandRunner = (_command, args, { input } = {}) => {
     calls.push({ args, input });
     return Promise.resolve(args[1] === "list" ? JSON.stringify(issues) : "");
@@ -285,7 +285,7 @@ const nightlyRunner = (
   { audit = clearAudit, issues = [], overrides = {} }: NightlyScenario = {},
 ) => {
   const artifacts = artifactRunner(runIds, unreadable, overrides);
-  const writes: string[][] = [];
+  const writes: (readonly string[])[] = [];
   const bodies: string[] = [];
   const run: CommandRunner = (command, args, { input } = {}) => {
     if (command === "pnpm") {
@@ -637,10 +637,10 @@ const UNRELATED_ACCESSIBILITY_ISSUE = JSON.stringify([
   { body: "Track the accessibility monitor rollout.", number: 687 },
 ]);
 
-const rejectMutations = (_command: string, args: string[]): Promise<string> =>
+const rejectMutations = (_command: string, args: readonly string[]): Promise<string> =>
   args[1] === "list" ? Promise.resolve("[]") : Promise.reject(new Error("unexpected mutation"));
 
-const accessibilityIssueList = (args: string[], issueList: string): Promise<string> =>
+const accessibilityIssueList = (args: readonly string[], issueList: string): Promise<string> =>
   Promise.resolve(args[1] === "list" ? issueList : "");
 
 describe("accessibility issue sync", () => {
@@ -651,7 +651,7 @@ describe("accessibility issue sync", () => {
   });
 
   it("creates one attributed issue using argument arrays and stdin", async () => {
-    const calls: { args: string[]; input?: string }[] = [];
+    const calls: { args: readonly string[]; input?: string }[] = [];
     const run: CommandRunner = (_command, args, { input } = {}) => {
       calls.push({ args, input });
       return accessibilityIssueList(args, "[]");
@@ -670,8 +670,8 @@ describe("accessibility issue sync", () => {
   });
 
   it("comments on an existing issue instead of duplicating it", async () => {
-    const calls: string[][] = [];
-    const run = (_command: string, args: string[]): Promise<string> => {
+    const calls: (readonly string[])[] = [];
+    const run = (_command: string, args: readonly string[]): Promise<string> => {
       calls.push(args);
       return accessibilityIssueList(args, MARKED_ACCESSIBILITY_ISSUE);
     };
@@ -686,8 +686,8 @@ describe("accessibility issue sync", () => {
   });
 
   it("comments and closes an existing issue after recovery", async () => {
-    const calls: string[][] = [];
-    const run = (_command: string, args: string[]): Promise<string> => {
+    const calls: (readonly string[])[] = [];
+    const run = (_command: string, args: readonly string[]): Promise<string> => {
       calls.push(args);
       return accessibilityIssueList(args, MARKED_ACCESSIBILITY_ISSUE);
     };
@@ -701,8 +701,8 @@ describe("accessibility issue sync", () => {
   });
 
   it("ignores search matches without the exact marker after recovery", async () => {
-    const calls: string[][] = [];
-    const run = (_command: string, args: string[]): Promise<string> => {
+    const calls: (readonly string[])[] = [];
+    const run = (_command: string, args: readonly string[]): Promise<string> => {
       calls.push(args);
       return accessibilityIssueList(args, UNRELATED_ACCESSIBILITY_ISSUE);
     };
@@ -716,8 +716,8 @@ describe("accessibility issue sync", () => {
   });
 
   it("creates a new issue when only unmarked issues match the search", async () => {
-    const calls: string[][] = [];
-    const run = (_command: string, args: string[]): Promise<string> => {
+    const calls: (readonly string[])[] = [];
+    const run = (_command: string, args: readonly string[]): Promise<string> => {
       calls.push(args);
       return accessibilityIssueList(args, UNRELATED_ACCESSIBILITY_ISSUE);
     };

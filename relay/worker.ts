@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { clientBucket, clientPrefix } from "./client-address.js";
 import { failureKind, recordFailure } from "./failures.js";
 import {
@@ -109,7 +111,11 @@ const BODY_LIMITS: Partial<Record<MailboxAction, number>> = {
 const forward = async (
   request: Request,
   env: Env,
-  { action, id, prefix }: { action: MailboxAction; id: string; prefix: string | undefined },
+  {
+    action,
+    id,
+    prefix,
+  }: Readonly<{ action: MailboxAction; id: string; prefix: string | undefined }>,
 ): Promise<Response> => {
   const headers = forwardedHeaders(request);
   if (action === "create" && prefix !== undefined) {
@@ -152,7 +158,7 @@ const refuse = async (
 const routeMailbox = async (
   request: Request,
   env: Env,
-  [, id, suffix]: RegExpExecArray,
+  [, id, suffix]: readonly string[],
 ): Promise<Response> => {
   const action = mailboxAction(request.method, suffix);
   if (!action) {
@@ -229,7 +235,7 @@ const attempt = async (
 export { Mailbox } from "./mailbox.js";
 export { RelayControl } from "./relay-control.js";
 export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: Stateful<ExecutionContext>): Promise<Response> {
     const { failure, response } = await attempt(request, env);
     if (failure) {
       recordFailure(env, ctx, failure);

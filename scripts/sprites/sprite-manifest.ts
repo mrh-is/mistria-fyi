@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 import { everythingSpriteKeys } from "#lib/sprites/everything-sprites.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import trackerData from "../../src/lib/data/tracker-data.json" with { type: "json" };
 
@@ -24,17 +25,17 @@ const MANIFEST_PATH = join(REPO_ROOT, "tests/browser/fixtures/sprite-dimensions.
 const FIXTURE_DIR = join(REPO_ROOT, "tests/browser/fixtures");
 const SPRITE_KINDS = ["items", "villagers"] as const;
 
-type SpriteManifest = Record<string, null | string>;
+type SpriteManifest = Readonly<Record<string, null | string>>;
 
 /**
  * Every sprite key the app can request, sorted: `items/<id>` & `villagers/<id>` for each tracker
  * item & villager, plus `extraKeys` (Everything's other kinds & the Renown rewards).
  */
 const spriteKeys = (
-  data: {
-    items: Record<string, unknown>;
-    villagers: Record<string, unknown>;
-  },
+  data: Readonly<{
+    items: Readonly<Record<string, unknown>>;
+    villagers: Readonly<Record<string, unknown>>;
+  }>,
   extraKeys: readonly string[] = [],
 ): string[] =>
   [
@@ -61,7 +62,7 @@ const buildSpriteManifest = async (
       `No staged ${missing} sprites in ${join(spritesDir, missing)}; run pnpm run pipeline -- <path> --sprites first.`,
     );
   }
-  const manifest: SpriteManifest = {};
+  const manifest: Mutable<SpriteManifest> = {};
   for (const key of keys) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- sequential reads keep peak memory flat across ~2,700 files
     manifest[key] = await spriteSize(join(spritesDir, `${key}.webp`));

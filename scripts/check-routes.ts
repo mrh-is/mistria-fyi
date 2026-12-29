@@ -20,10 +20,13 @@ const WORKER_DIR = path.join(import.meta.dirname, "..", WORKER_OUTPUT);
 const INTERNAL_FILES = new Set(["404.html", ".assetsignore", "_headers", "_redirects"]);
 
 /** `assets.runWorkerFirst`: every path, no path, or patterns, where `!` marks an exception. */
-type RunWorkerFirst = boolean | string[];
+type RunWorkerFirst = boolean | readonly string[];
 
 interface WorkerConfig {
-  assets?: { notFoundHandling?: string; runWorkerFirst?: RunWorkerFirst };
+  readonly assets?: {
+    readonly notFoundHandling?: string;
+    readonly runWorkerFirst?: RunWorkerFirst;
+  };
 }
 
 const runWorkerFirst: Check<RunWorkerFirst> = (value, location) =>
@@ -37,10 +40,10 @@ const workerAssets = object<NonNullable<WorkerConfig["assets"]>>({
 const workerConfig = object<WorkerConfig>({ assets: optional(workerAssets) });
 
 interface RoutesReport {
-  assetCount: number;
-  notFoundHandling: string | undefined;
+  readonly assetCount: number;
+  readonly notFoundHandling: string | undefined;
   /** URL paths of static assets that would invoke the Worker script. */
-  workerFirstAssets: string[];
+  readonly workerFirstAssets: readonly string[];
 }
 
 /** The path Cloudflare serves an asset at: `/en/data.html` at `/en/data`, `/a/index.html` at `/a`. */

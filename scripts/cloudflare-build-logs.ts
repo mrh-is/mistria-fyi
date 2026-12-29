@@ -8,10 +8,13 @@ import { arrayOf, nullable, number, object, optional, string } from "#scripts/li
 import type { Check } from "#scripts/lib/check-json";
 
 /** A log line's Unix timestamp & its text. */
-type BuildLogLine = [timestamp: number, message: string];
+type BuildLogLine = readonly [timestamp: number, message: string];
 
 interface BuildLogPage {
-  result: { cursor?: null | string; lines?: BuildLogLine[] | null };
+  readonly result: {
+    readonly cursor?: null | string;
+    readonly lines?: null | readonly BuildLogLine[];
+  };
 }
 
 const buildLogLine: Check<BuildLogLine> = (value, path) => {
@@ -31,8 +34,8 @@ const buildLogPage = object<BuildLogPage>({
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 interface BuildLogRequest {
-  cursor?: string;
-  fetchImpl?: FetchLike;
+  readonly cursor?: string;
+  readonly fetchImpl?: FetchLike;
 }
 
 /**
@@ -43,7 +46,7 @@ const fetchBuildLogs = async (
   url: string,
   apiToken: string | undefined,
   { fetchImpl = fetch, cursor }: BuildLogRequest = {},
-): Promise<BuildLogLine[]> => {
+): Promise<readonly BuildLogLine[]> => {
   const query = hasText(cursor) ? `?${new URLSearchParams({ cursor }).toString()}` : "";
   const response = await fetchImpl(
     `${url}${query}`,
@@ -62,7 +65,7 @@ const fetchBuildLogs = async (
 };
 
 /** `pnpm run cloudflare:logs -- <id>` passes the `--` through, so parse it as a separator. */
-const buildIdFromArgs = (args: string[]): string => {
+const buildIdFromArgs = (args: readonly string[]): string => {
   const { positionals } = parseArgs({ allowPositionals: true, args });
   const [buildId] = positionals;
   if (positionals.length !== 1 || !buildId) {
@@ -74,7 +77,7 @@ const buildIdFromArgs = (args: string[]): string => {
 /** The API sends milliseconds, but its reference shows seconds; accept both. */
 const EARLIEST_MILLISECONDS = 1e11;
 
-const formatBuildLogs = (lines: BuildLogLine[]): string =>
+const formatBuildLogs = (lines: readonly BuildLogLine[]): string =>
   lines
     .map(([timestamp, message]) => {
       const milliseconds =

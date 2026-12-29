@@ -14,7 +14,7 @@ import {
 import type { HookInput, RunCommand } from "#scripts/lib/agent-hook";
 
 /** Formatting a file mid-conflict rewrites its markers, so those wait until they're staged. */
-const formatFiles = (cwd: string, targets: string[]): string[] => {
+const formatFiles = (cwd: string, targets: readonly string[]): string[] => {
   const root = canonicalPath(cwd, ".");
   const unmerged = unmergedFiles(cwd);
   return [...new Set(targets)].filter((file) => {

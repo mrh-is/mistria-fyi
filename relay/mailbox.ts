@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import {
   CLOSE_INTERNAL_ERROR,
   CLOSE_NORMAL,
@@ -52,17 +54,17 @@ const retiresAt = ({ createdAt, lastUpload }: LiveMailbox): number =>
   Math.max(lastUpload, createdAt) + MAILBOX_TTL;
 
 interface EnvelopeUpload {
-  counter: number;
-  now: number;
+  readonly counter: number;
+  readonly now: number;
 }
 
 /** SQLite-backed, one object per public mailbox ID; no schema initialization on reads. */
 export class Mailbox implements DurableObject {
-  protected readonly ctx: DurableObjectState;
+  protected readonly ctx: Stateful<DurableObjectState>;
   private readonly env: Env;
   private readonly followers: Followers;
 
-  constructor(ctx: DurableObjectState, env: Env) {
+  constructor(ctx: Stateful<DurableObjectState>, env: Env) {
     this.ctx = ctx;
     this.env = env;
     this.followers = new Followers(ctx);

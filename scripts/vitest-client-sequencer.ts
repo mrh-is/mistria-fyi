@@ -4,7 +4,10 @@ import path from "node:path";
 import { BaseSequencer } from "vitest/node";
 import type { TestSpecification } from "vitest/node";
 
-const isSharedClient = (file: { project: { name: string } }) => file.project.name === "client";
+import type { Stateful } from "#lib/utils/mutable.js";
+
+const isSharedClient = (file: Readonly<{ project: Readonly<{ name: string }> }>) =>
+  file.project.name === "client";
 
 /**
  * Varies which shared client file follows which while preserving Vitest’s order for other
@@ -32,9 +35,8 @@ export const shuffleSharedClientFiles = <
 };
 
 export default class SharedClientSequencer extends BaseSequencer {
-  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-    // oxlint-disable-next-line unicorn/no-array-sort -- Vitest's sequencer API names this method sort; it is not Array.sort.
-    const ordered = await super.sort(files);
+  override async sort(files: readonly Stateful<TestSpecification>[]): Promise<TestSpecification[]> {
+    const ordered = await super.sort([...files]);
     if (files.filter((file) => isSharedClient(file)).length < 2) {
       return ordered;
     }

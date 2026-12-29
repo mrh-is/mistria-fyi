@@ -14,26 +14,26 @@ type FontLocale = "ja" | "ko" | "ru" | "zh-Hans" | "zh-Hant";
 
 interface FontsourceFont {
   /** Fontsource CSS entry points, e.g. `400` or `400-italic`. */
-  faces: readonly string[];
-  locale: FontLocale;
+  readonly faces: readonly string[];
+  readonly locale: FontLocale;
   /** The npm package name under `@fontsource/`. */
-  package: string;
+  readonly package: string;
 }
 
 interface SlicedFace {
   /** File name inside the `--input` directory. */
-  file: string;
-  style: "italic" | "normal";
-  weight: number;
+  readonly file: string;
+  readonly style: "italic" | "normal";
+  readonly weight: number;
 }
 
 interface SlicedFont {
-  faces: readonly SlicedFace[];
-  family: string;
-  locale: FontLocale;
-  slug: string;
+  readonly faces: readonly SlicedFace[];
+  readonly family: string;
+  readonly locale: FontLocale;
+  readonly slug: string;
   /** Upstream release; becomes part of the R2 key. */
-  version: string;
+  readonly version: string;
 }
 
 const FONTSOURCE_FONTS: readonly FontsourceFont[] = [
