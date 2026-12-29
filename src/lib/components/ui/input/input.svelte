@@ -7,8 +7,8 @@
   type InputType = Exclude<HTMLInputTypeAttribute, "file">;
 
   type Props = WithElementRef<
-    ({ files?: FileList; type: "file" } | { files?: undefined; type?: InputType }) &
-      Omit<HTMLInputAttributes, "type">
+    ({ files?: FileList | null; type: "file" } | { files?: undefined; type?: InputType }) &
+      Omit<HTMLInputAttributes, "files" | "type">
   >;
 
   let {
