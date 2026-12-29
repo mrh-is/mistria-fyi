@@ -88,6 +88,28 @@ const markDocument = async (page: Page): Promise<void> => {
 const stillSameDocument = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.dataset.beforeUpdate === "true");
 
+/** DevTools interception can make Chromium activate an identical worker and reload again. */
+const retryAfterNavigation = async <T>(operation: () => Promise<T>): Promise<T> => {
+  const result = Promise.withResolvers<T>();
+  await expect
+    .poll(
+      async () => {
+        try {
+          result.resolve(await operation());
+          return true;
+        } catch (error) {
+          if (error instanceof Error && error.message.includes("Execution context was destroyed")) {
+            return false;
+          }
+          throw error;
+        }
+      },
+      { message: "Complete the browser evaluation after navigation" },
+    )
+    .toBe(true);
+  return result.promise;
+};
+
 test("keeps offline navigation to an unopened category working while an update waits", async ({
   context,
   page,
@@ -172,20 +194,12 @@ test("activates a new version on its own, reloading idle tabs at once & a busy o
     const idleReload = page.waitForEvent("load");
     await page.clock.runFor(600_001);
     await idleReload;
-    await waitForControl(page);
-    const takenOver = await page.evaluate(async () => {
-      const registration = await navigator.serviceWorker.ready;
-      return registration.waiting === null && registration.active?.state === "activated";
-    });
-    expect(takenOver).toBe(true);
-    const names = await cacheNames(page);
+    await waitForTakeover(context, newCache);
+    await retryAfterNavigation(() => waitForControl(page));
     // The busy tab still runs the old version, so its cache stays.
+    const names = await cacheNames(busyTab);
     expect(names).toEqual(expect.arrayContaining([oldCache, newCache]));
-    const homeInNewCache = await page.evaluate(async (name) => {
-      const cache = await caches.open(name);
-      return (await cache.match("/en")) !== undefined;
-    }, newCache);
-    expect(homeInNewCache).toBe(true);
+    expect(await cacheHolds(busyTab, newCache, "/en")).toBe(true);
 
     // The busy tab stays put, dialog and all, past several of its safe-moment checks.
     await busyTab.waitForTimeout(2500);
@@ -196,18 +210,25 @@ test("activates a new version on its own, reloading idle tabs at once & a busy o
     const busyReload = busyTab.waitForEvent("load");
     await busyTab.keyboard.press("Escape");
     await busyReload;
-    await waitForControl(busyTab);
-    expect(await stillSameDocument(busyTab)).toBe(false);
+    await retryAfterNavigation(() => waitForControl(busyTab));
+    expect(await retryAfterNavigation(() => stillSameDocument(busyTab))).toBe(false);
 
     // Once no open page runs the old version, its cache goes.
-    expect(await cacheNames(page)).toContain(oldCache);
-    await expect.poll(() => reportedVersions(page).then((versions) => versions.length)).toBe(2);
-    for (const tab of [page, busyTab]) {
-      // Reports are sent one tab at a time.
-      await reportVersion(tab, newVersion);
-    }
-    await expect.poll(() => cacheNames(page)).not.toContain(oldCache);
-    expect(await cacheNames(page)).toContain(newCache);
+    expect(await retryAfterNavigation(() => cacheNames(page))).toContain(oldCache);
+    await expect
+      .poll(() =>
+        retryAfterNavigation(() => reportedVersions(page)).then((versions) => versions.length),
+      )
+      .toBe(2);
+    await expect
+      .poll(async () => {
+        // A reload can replace a client after its report, so repeat both reports until cleanup.
+        await retryAfterNavigation(() => reportVersion(page, newVersion));
+        await retryAfterNavigation(() => reportVersion(busyTab, newVersion));
+        return retryAfterNavigation(() => cacheNames(page));
+      })
+      .not.toContain(oldCache);
+    expect(await retryAfterNavigation(() => cacheNames(page))).toContain(newCache);
   } finally {
     restore();
   }
@@ -517,6 +538,12 @@ test("relaunches offline in a language chosen while a new version was installing
     await relaunched.goto("/");
     await expect(relaunched).toHaveURL(/\/ja$/u);
     await expect(relaunched.getByRole("main")).toBeVisible();
+    await waitForHydration(relaunched);
+    // The Japanese CSS includes M PLUS 1p's Greek subset for shared characters such as spaces.
+    // Let the offline font requests fail before the network fixture checks for unhandled requests.
+    await relaunched.evaluate(async () => {
+      await document.fonts.ready;
+    });
   } finally {
     restore();
   }
