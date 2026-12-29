@@ -42,8 +42,10 @@ const loadOpSecrets = async (
 ): Promise<void> => {
   await Promise.all(
     Object.entries(values).map(async ([name, reference]) => {
-      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- Empty shell values are unset in this project.
-      env[name] ||= await read(reference);
+      // This project treats an empty shell value as unset.
+      if (env[name] === undefined || env[name] === "") {
+        env[name] = await read(reference);
+      }
     }),
   );
 };
