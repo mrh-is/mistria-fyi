@@ -58,8 +58,7 @@ const matchesName = (name: string, query: string, locale: LocaleCode): boolean =
 const matchesTerms = (
   names: readonly string[],
   terms: readonly string[],
-  query: string,
-  locale: LocaleCode,
+  { locale, query }: { locale: LocaleCode; query: string },
 ): boolean => {
   const words = foldName(query, locale).split(WORD_SEPARATORS).filter(Boolean);
   if (words.length === 0 || terms.length === 0) {

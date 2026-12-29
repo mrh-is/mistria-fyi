@@ -72,7 +72,13 @@ const projectMines = (
 ): MinesProjection => {
   const maxFloor = getMaxMineFloor();
   const spells = recordEntries(trackerData.mines.spells).map(([id, spell]): SpellRow =>
-    Object.assign(shelfFacts(spell, ctx.progress.spells.has(id), ctx, options.showsSource), { id }),
+    Object.assign(
+      shelfFacts(spell, ctx, {
+        completed: ctx.progress.spells.has(id),
+        showsSource: options.showsSource,
+      }),
+      { id },
+    ),
   );
   return {
     floor: ctx.progress.mineFloor,

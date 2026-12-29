@@ -434,13 +434,11 @@ const applyDifference = (
     (policy === "ask-first" && accepted.has(key));
   if (difference.applied) {
     writeFact(progress, key, save);
-    history.provenance[key] = appliedFact(
-      ownEntry(history.provenance, key),
-      "save",
+    history.provenance[key] = appliedFact(ownEntry(history.provenance, key), "save", {
+      after: save,
+      before: difference.local,
       playtime,
-      difference.local,
-      save,
-    );
+    });
     history.resolutions = withoutKey(history.resolutions, key);
   } else if (policy === "ask-first") {
     history.resolutions[key] = { saveValue: save ?? null };
@@ -619,7 +617,12 @@ const describeDifference = (
   direction: SyncDirection,
 ): SyncDifference => {
   const rule = POLICY_TABLE[provenance?.source ?? "none"][kind][direction];
-  let policy = settleRule(rule, localValue, provenance?.playtime, playtime, direction);
+  let policy = settleRule(rule, {
+    direction,
+    edited: provenance?.playtime,
+    local: localValue,
+    playtime,
+  });
   // Guardrail: whatever the table says, a level is never lowered without asking.
   const decrease = kind === "level" && direction === "backward";
   if (decrease && policy !== "keep-local-and-tell") {
@@ -726,12 +729,16 @@ const setHouseholdPolicy = (household: SyncDifference[], keep: boolean): void =>
   }
 };
 
+interface PolicyFacts {
+  direction: SyncDirection;
+  edited: number | undefined;
+  local: string | undefined;
+  playtime: number | undefined;
+}
+
 const settleRule = (
   rule: PolicyRule,
-  local: string | undefined,
-  edited: number | undefined,
-  playtime: number | undefined,
-  direction: SyncDirection,
+  { direction, edited, local, playtime }: PolicyFacts,
 ): SyncPolicy => {
   if (rule === "add-if-default") {
     return local === undefined ? "apply-silently" : "ask-first";

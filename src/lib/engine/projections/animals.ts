@@ -44,7 +44,7 @@ const projectAnimals = (
 ): AnimalsProjection => {
   const { progress } = ctx;
   const facts = (row: AvailabilityRow, completed: boolean): ShelfRow =>
-    shelfFacts(row, completed, ctx, options.showsSource);
+    shelfFacts(row, ctx, { completed, showsSource: options.showsSource });
   const animals = recordEntries(trackerData.animals).map(([animalId, animal]) => ({
     animal,
     animalId,
@@ -85,7 +85,10 @@ const projectVariant = (
     completedVariants?.has(variantId) ?? false,
   );
   // A tier opens only once the tier before it is found, whatever "Show spoilers" reveals.
-  const locked = isAnimalVariantSpoilered(animalId, variantId, completedVariants, false);
+  const locked = isAnimalVariantSpoilered(animalId, variantId, {
+    completedVariants,
+    showSpoilers: false,
+  });
   return {
     ...row,
     animalId,

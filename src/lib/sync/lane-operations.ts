@@ -45,7 +45,11 @@ const stageSyncSave = (
   save: SyncedSave,
 ): void => {
   staged.lastImport = save.metadata;
-  applyAdditiveSave(staged.progress, staged.history, save.completed, save.playtime);
+  applyAdditiveSave(
+    { history: staged.history, progress: staged.progress },
+    save.completed,
+    save.playtime,
+  );
 };
 
 /**

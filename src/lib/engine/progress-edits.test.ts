@@ -44,8 +44,8 @@ describe("progress edits", () => {
     const animal = "chicken" as AnimalId;
     const variant = "red" as AnimalVariantId;
     const before = createDefaultProgress(Set, [animal]);
-    const after = setAnimalVariant(before, animal, variant, true);
-    const removed = setAnimalVariant(after, animal, variant, false);
+    const after = setAnimalVariant(before, animal, { included: true, variant });
+    const removed = setAnimalVariant(after, animal, { included: false, variant });
 
     expect(before.animals[animal]).toStrictEqual(new Set());
     expect(after.animals[animal]).toStrictEqual(new Set([variant]));
@@ -226,7 +226,7 @@ describe("edits to levels, floors, & seasons, & their provenance", () => {
       ]);
 
       expect(
-        Object.fromEntries(editProvenance(history, before, after, primary, 120)),
+        Object.fromEntries(editProvenance(history, { after, before }, { playtime: 120, primary })),
       ).toStrictEqual({
         [quest]: { obtainedSource: "save", playtime: 120, source },
         [removed]: { playtime: 120, source: "inferred" },

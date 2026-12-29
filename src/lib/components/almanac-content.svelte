@@ -53,7 +53,7 @@
     const variant = getAlmanacEntryVariant(entry, locale);
     return (
       names.some((name) => matchesName(name, nameFilter, locale)) ||
-      matchesTerms(names, variant ? [variant] : [], nameFilter, locale)
+      matchesTerms(names, variant ? [variant] : [], { locale, query: nameFilter })
     );
   };
 

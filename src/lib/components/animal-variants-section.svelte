@@ -95,12 +95,10 @@
   };
 
   const isVariantSpoilered = (animalId: AnimalId, variantId: AnimalVariantId): boolean =>
-    isAnimalVariantSpoilered(
-      animalId,
-      variantId,
-      userState.state.progress.animals[animalId],
-      userState.state.showSpoilers,
-    );
+    isAnimalVariantSpoilered(animalId, variantId, {
+      completedVariants: userState.state.progress.animals[animalId],
+      showSpoilers: userState.state.showSpoilers,
+    });
 
   const sectionConfig = (animalId: AnimalId): AnimalSubcategorySectionConfig<AnimalVariantId> => {
     const everyRow: ShelfRow[] = [];

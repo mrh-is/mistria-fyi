@@ -71,7 +71,7 @@ const projectQuest = (
 ): QuestRow => {
   const completed = ctx.progress.questStates[id] === "completed";
   const row = { sources: questSources(questType, id), visibility: quest.visibility };
-  const facts = shelfFacts(row, completed, ctx, options.showsSource);
+  const facts = shelfFacts(row, ctx, { completed, showsSource: options.showsSource });
   // Obtained quests have already passed their start gate, including seasonal board posting.
   const canStart =
     ctx.progress.questStates[id] === "obtained" ||
@@ -97,7 +97,7 @@ const cravingFacts = (
   { completed, questId }: Pick<CravingQuest, "completed" | "questId">,
   ctx: ProgressContext,
 ): ShelfRow => {
-  const facts = shelfFacts({ sources: [] }, completed, ctx);
+  const facts = shelfFacts({ sources: [] }, ctx, { completed });
   return questId === undefined ? { ...facts, doable: false, doableAnywhere: false } : facts;
 };
 

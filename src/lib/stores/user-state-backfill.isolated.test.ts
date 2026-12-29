@@ -212,7 +212,12 @@ describe("downstream consumers after backfill", () => {
     const progression = deriveProgressionState(completed, trackerData, false);
 
     expect(() =>
-      searchAllCategories("a", completed, { season: "spring", weather: "calm" }, progression, "en"),
+      searchAllCategories("a", {
+        completed,
+        locale: "en",
+        progressionState: progression,
+        worldState: { season: "spring", weather: "calm" },
+      }),
     ).not.toThrow();
   });
 });

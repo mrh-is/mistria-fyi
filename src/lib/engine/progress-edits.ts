@@ -47,8 +47,7 @@ type CollectionItem<Field extends ProgressListField> =
 const setCollectionMember = <Field extends ProgressListField>(
   progress: ProgressState,
   field: Field,
-  id: CollectionItem<Field>,
-  included: boolean,
+  { id, included }: { id: CollectionItem<Field>; included: boolean },
 ): ProgressState => {
   const items: Set<string> = progress[field];
   return { ...progress, [field]: withMembership(items, id, included) };
@@ -63,8 +62,7 @@ const setSimpleProgress = <Field extends "childChoice" | "hasUpperFloor">(
 const setAnimalCosmetic = (
   progress: ProgressState,
   animal: AnimalId,
-  cosmetic: CosmeticId,
-  included: boolean,
+  { cosmetic, included }: { cosmetic: CosmeticId; included: boolean },
 ): ProgressState => {
   const items = withMembership(progress.animalCosmetics[animal] ?? new Set(), cosmetic, included);
   return { ...progress, animalCosmetics: { ...progress.animalCosmetics, [animal]: items } };
@@ -73,8 +71,7 @@ const setAnimalCosmetic = (
 const setAnimalVariant = (
   progress: ProgressState,
   animal: AnimalId,
-  variant: AnimalVariantId,
-  included: boolean,
+  { included, variant }: { included: boolean; variant: AnimalVariantId },
 ): ProgressState => {
   const items = withMembership(progress.animals[animal] ?? new Set(), variant, included);
   return { ...progress, animals: { ...progress.animals, [animal]: items } };
@@ -263,16 +260,18 @@ const removeStarterItems = (progress: ProgressState, keys: readonly string[]): P
 /** Diff the entire edit, including cascades, reversals, and inferred batches. */
 const editProvenance = (
   history: Readonly<ProgressHistory>,
-  before: ReadonlyMap<string, string>,
-  after: ReadonlyMap<string, string>,
-  primary: string | undefined,
-  playtime: number | undefined,
+  { after, before }: { after: ReadonlyMap<string, string>; before: ReadonlyMap<string, string> },
+  { playtime, primary }: { playtime: number | undefined; primary: string | undefined },
 ): [string, FactProvenance][] =>
   changedFacts(before, after).map((key) => {
     const source = key === primary ? "manual" : "inferred";
     return [
       key,
-      appliedFact(history.provenance[key], source, playtime, before.get(key), after.get(key)),
+      appliedFact(history.provenance[key], source, {
+        after: after.get(key),
+        before: before.get(key),
+        playtime,
+      }),
     ];
   });
 

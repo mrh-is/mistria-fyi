@@ -35,7 +35,10 @@ const projectMuseum = (
     for (const [setId, set] of recordEntries(wing.sets)) {
       for (const id of set.items) {
         const item = trackerData.items[id];
-        const facts = shelfFacts(item, ctx.progress.museum.has(id), ctx, options.showsSource);
+        const facts = shelfFacts(item, ctx, {
+          completed: ctx.progress.museum.has(id),
+          showsSource: options.showsSource,
+        });
         const obtainable = isItemObtainable(id, ctx.progress);
         rows.push({
           ...facts,

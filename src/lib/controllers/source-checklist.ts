@@ -192,7 +192,10 @@ const animalVariantRow = (
   const species = getName("animals", animalNameId(animalId, "core"), locale);
   const tier = variantTiers.findIndex((variants) => variantId in variants);
   const isSpoilered = (shown: boolean): boolean =>
-    isAnimalVariantSpoilered(animalId, variantId, ctx.progress.animals[animalId], shown);
+    isAnimalVariantSpoilered(animalId, variantId, {
+      completedVariants: ctx.progress.animals[animalId],
+      showSpoilers: shown,
+    });
   const tierName = variantTiers.length > 1 ? getName("ui", `tier_${tier + 1}`, locale) : undefined;
   return checklistRow({
     category: "animals",

@@ -123,12 +123,16 @@ const rowShelf = (row: ShelfRow): Shelf | undefined => {
   return row.doable ? "todo" : "notNow";
 };
 
+interface ShelfOptions {
+  completed: boolean;
+  showsSource?: ShowsSource;
+}
+
 /** A row's shelf facts. A finished row skips the availability checks, since it can't need them. */
 const shelfFacts = (
   row: AvailabilityRow,
-  completed: boolean,
   ctx: DayContext,
-  showsSource?: ShowsSource,
+  { completed, showsSource }: ShelfOptions,
 ): ShelfRow => {
   const shown = isRowShown(row.sources, showsSource);
   const sourceDisclosure = getSourceDisclosure(row.sources, ctx.progressionState);

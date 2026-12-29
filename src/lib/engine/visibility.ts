@@ -532,9 +532,15 @@ const updatePendingQuests = (
 const evaluateOrderedChain = (
   order: QuestId[],
   questId: QuestId,
-  completed: DeepReadonly<ProgressState>,
-  recorded: ConditionContext,
-  baseCondition: VisibilityCondition,
+  {
+    baseCondition,
+    completed,
+    recorded,
+  }: {
+    baseCondition: VisibilityCondition;
+    completed: DeepReadonly<ProgressState>;
+    recorded: ConditionContext;
+  },
 ): QuestVisibility => {
   const index = order.indexOf(questId);
   if (index === -1) {
@@ -558,7 +564,11 @@ const evaluateQuestPrerequisites = (
   const order = trackerData.questOrder[questType];
   if (order) {
     const categoryVis = trackerData.categoryVisibility[questType] ?? { type: "always" as const };
-    return evaluateOrderedChain(order, questId, completed, recorded, categoryVis);
+    return evaluateOrderedChain(order, questId, {
+      baseCondition: categoryVis,
+      completed,
+      recorded,
+    });
   }
 
   const quest = trackerData.quests[questType][questId];
@@ -583,8 +593,7 @@ const findQuestType = (questId: QuestId, trackerData: TrackerData): QuestType | 
 const markOrderedPredecessorsCompleted = (
   order: QuestId[],
   questId: QuestId,
-  completed: ConditionDraft,
-  trackerData: TrackerData,
+  { completed, trackerData }: { completed: ConditionDraft; trackerData: TrackerData },
 ): void => {
   const index = order.indexOf(questId);
   if (index <= 0) {
@@ -620,7 +629,7 @@ const markQuestPrerequisitesCompleted = (
 
   const order = trackerData.questOrder[questType];
   if (order) {
-    markOrderedPredecessorsCompleted(order, questId, completed, trackerData);
+    markOrderedPredecessorsCompleted(order, questId, { completed, trackerData });
     return;
   }
 

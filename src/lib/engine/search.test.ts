@@ -87,13 +87,12 @@ const overlappingFixture = () => {
 const namesOak = (result: SearchResult): boolean => result.name.toLowerCase().includes("oak");
 
 const search = (query: string, completed?: Partial<ProgressState>) =>
-  searchAllCategories(
-    query,
-    makeCompletedState(completed),
-    defaultWorld,
-    makeProgressionState({ showSpoilers: true }),
-    "en",
-  );
+  searchAllCategories(query, {
+    completed: makeCompletedState(completed),
+    locale: "en",
+    progressionState: makeProgressionState({ showSpoilers: true }),
+    worldState: defaultWorld,
+  });
 
 // ─── Empty & whitespace queries ────────────────────────────────────
 
@@ -179,13 +178,12 @@ describe("basic matching", () => {
     const [[animalId, animal]] = recordEntries(trackerData.animals);
     const [[cosmeticId]] = recordEntries(animal.cosmetics);
     const englishFullName = `${getName("animals", animalNameId(animalId, "core"), "en")} ${getName("animals", animalNameId(animalId, "cosmetics", cosmeticId), "en")}`;
-    const results = searchAllCategories(
-      englishFullName,
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "ja",
-    );
+    const results = searchAllCategories(englishFullName, {
+      completed: makeCompletedState(),
+      locale: "ja",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
 
     expect(
       results.some(
@@ -197,13 +195,12 @@ describe("basic matching", () => {
   it("matches a translated query across categories with localized result names", () => {
     // "ベジタブルスープ" (vegetable soup) is both an almanac item and a recipe in Japanese, so a
     // single non-English query must surface localized names from two categories at once.
-    const results = searchAllCategories(
-      "ベジタブルスープ",
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "ja",
-    );
+    const results = searchAllCategories("ベジタブルスープ", {
+      completed: makeCompletedState(),
+      locale: "ja",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
 
     const categories = new Set(results.map((result) => result.category));
 
@@ -246,13 +243,12 @@ describe("basic matching", () => {
   });
 
   it("finds a merged almanac row by a noncanonical member's localized name", () => {
-    const results = searchAllCategories(
-      getName("items", "emerald_double_bed_v1" as ItemId, "ja"),
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "ja",
-    );
+    const results = searchAllCategories(getName("items", "emerald_double_bed_v1" as ItemId, "ja"), {
+      completed: makeCompletedState(),
+      locale: "ja",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
 
     expect(
       results.some((result) => result.category === "almanac" && result.id === "emerald_bed_v1"),
@@ -260,13 +256,12 @@ describe("basic matching", () => {
   });
 
   it("matches the English fallback term while reporting the localized name", () => {
-    const results = searchAllCategories(
-      "Vegetable Soup",
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "ja",
-    );
+    const results = searchAllCategories("Vegetable Soup", {
+      completed: makeCompletedState(),
+      locale: "ja",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
 
     const recipe = results.find((result) => result.category === "recipes");
 
@@ -274,13 +269,12 @@ describe("basic matching", () => {
   });
 
   it("matches a hiragana query against a katakana name", () => {
-    const results = searchAllCategories(
-      "べじたぶるすーぷ",
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "ja",
-    );
+    const results = searchAllCategories("べじたぶるすーぷ", {
+      completed: makeCompletedState(),
+      locale: "ja",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
 
     expect(results.some((result) => result.name === "ベジタブルスープ")).toBe(true);
   });
@@ -383,13 +377,12 @@ describe("complete results", () => {
 
 describe("cross-category ranking", () => {
   it("includes later-category prefix matches for a broad query", () => {
-    const results = searchAllCategories(
-      "a",
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "en",
-    );
+    const results = searchAllCategories("a", {
+      completed: makeCompletedState(),
+      locale: "en",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
 
     const categories = new Set(results.map((result) => result.category));
 
@@ -442,13 +435,12 @@ describe("cross-category ranking", () => {
   });
 
   it("collects every category for a very broad query", () => {
-    const results = searchAllCategories(
-      "e",
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "en",
-    );
+    const results = searchAllCategories("e", {
+      completed: makeCompletedState(),
+      locale: "en",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
 
     expect(results.length).toBeGreaterThan(50);
 
@@ -465,13 +457,12 @@ describe("cross-category ranking", () => {
 
 describe("cross-category coverage", () => {
   it("searches across multiple categories", () => {
-    const results = searchAllCategories(
-      "e",
-      makeCompletedState(),
-      defaultWorld,
-      makeProgressionState({ showSpoilers: true }),
-      "en",
-    );
+    const results = searchAllCategories("e", {
+      completed: makeCompletedState(),
+      locale: "en",
+      progressionState: makeProgressionState({ showSpoilers: true }),
+      worldState: defaultWorld,
+    });
     const categories = new Set(results.map((result) => result.category));
 
     expect(
@@ -507,13 +498,12 @@ describe("recipe visibility", () => {
     const completed = makeCompletedState();
     const progression = deriveProgressionState(completed, trackerData, false);
 
-    const results = searchAllCategories(
-      "Strawberry Shortcake",
+    const results = searchAllCategories("Strawberry Shortcake", {
       completed,
-      defaultWorld,
-      progression,
-      "en",
-    );
+      locale: "en",
+      progressionState: progression,
+      worldState: defaultWorld,
+    });
     const recipeResults = results.filter((result) => result.category === "recipes");
 
     expect(recipeResults).toHaveLength(0);
@@ -525,13 +515,12 @@ describe("recipe visibility", () => {
     } as Partial<ProgressState>);
     const progression = deriveProgressionState(completed, trackerData, false);
 
-    const results = searchAllCategories(
-      "Strawberry Shortcake",
+    const results = searchAllCategories("Strawberry Shortcake", {
       completed,
-      defaultWorld,
-      progression,
-      "en",
-    );
+      locale: "en",
+      progressionState: progression,
+      worldState: defaultWorld,
+    });
     const recipeResults = results.filter((result) => result.category === "recipes");
 
     expect(recipeResults).toHaveLength(1);
@@ -542,13 +531,12 @@ describe("recipe visibility", () => {
     const completed = makeCompletedState();
     const progression = deriveProgressionState(completed, trackerData, true);
 
-    const results = searchAllCategories(
-      "Strawberry Shortcake",
+    const results = searchAllCategories("Strawberry Shortcake", {
       completed,
-      defaultWorld,
-      progression,
-      "en",
-    );
+      locale: "en",
+      progressionState: progression,
+      worldState: defaultWorld,
+    });
     const recipeResults = results.filter((result) => result.category === "recipes");
 
     expect(recipeResults).toHaveLength(1);
@@ -562,13 +550,12 @@ describe("recipe visibility", () => {
     } as Partial<ProgressState>);
     const progression = deriveProgressionState(completed, trackerData, false);
 
-    const results = searchAllCategories(
-      "Strawberry Shortcake",
+    const results = searchAllCategories("Strawberry Shortcake", {
       completed,
-      defaultWorld,
-      progression,
-      "en",
-    );
+      locale: "en",
+      progressionState: progression,
+      worldState: defaultWorld,
+    });
     const recipeResult = results.find((result) => result.category === "recipes");
 
     expect(recipeResult?.completed).toBe(true);
@@ -723,13 +710,12 @@ describe("pet cosmetic and skin result IDs", () => {
       ["animals", `pet-cosmetic:${cosmeticId}`, getName("pets/cosmetic_sets", cosmeticId, "en")],
       ["quests", questId, getName("quests", questId, "en")],
     ] as const) {
-      const results = searchAllCategories(
-        name,
-        makeCompletedState(),
-        defaultWorld,
-        makeProgressionState({ showSpoilers: true }),
-        "ja",
-      );
+      const results = searchAllCategories(name, {
+        completed: makeCompletedState(),
+        locale: "ja",
+        progressionState: makeProgressionState({ showSpoilers: true }),
+        worldState: defaultWorld,
+      });
 
       expect(results.some((result) => result.category === category && result.id === id)).toBe(true);
     }
