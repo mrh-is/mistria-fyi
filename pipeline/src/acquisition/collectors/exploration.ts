@@ -24,16 +24,18 @@ import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-const collectExplorationSources = (
-  fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  recipes: RecipeAcquisitionContext,
-): void => {
-  collectMineBiomeSources(fiddle, accumulator, cosmeticAccumulator, recipes);
+interface ExplorationTargets {
+  accumulator: SourceAccumulator<"items">;
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">;
+  recipes: RecipeAcquisitionContext;
+}
+
+const collectExplorationSources = (fiddle: ParsedGameData, targets: ExplorationTargets): void => {
+  const { accumulator, cosmeticAccumulator } = targets;
+  collectMineBiomeSources(fiddle, targets);
   collectPerfectOreSources(fiddle, accumulator);
-  collectWishingWellSources(fiddle, accumulator, cosmeticAccumulator, recipes);
-  collectFishingChestSources(fiddle, accumulator, cosmeticAccumulator, recipes);
+  collectWishingWellSources(fiddle, targets);
+  collectFishingChestSources(fiddle, targets);
   collectArtifactDigSources(fiddle, accumulator);
   collectArtifactReplicaSources(fiddle, accumulator);
   collectEquipmentCosmeticSources(fiddle, cosmeticAccumulator);
@@ -138,8 +140,7 @@ const addChestRecipe = (
     addRecipeScrollSource(
       entry.value,
       { tier: toTreasureChestTierId(tier), type: "treasure_chest" },
-      recipes,
-      `fishing/chest_tables/${tier}`,
+      { context: recipes, sourcePath: `fishing/chest_tables/${tier}` },
     );
   }
 };
@@ -179,9 +180,7 @@ const collectFishingChestTier = (
 
 const collectFishingChestSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  recipes: RecipeAcquisitionContext,
+  { accumulator, cosmeticAccumulator, recipes }: ExplorationTargets,
 ): void => {
   const chestTables = tableAt(fiddle, "fishing", "chest_tables");
   if (!chestTables) {
@@ -242,9 +241,7 @@ const readExplorationBiomes = (fiddle: ParsedGameData): undefined | unknown[] =>
 
 const collectMineBiomeSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  recipes: RecipeAcquisitionContext,
+  { accumulator, cosmeticAccumulator, recipes }: ExplorationTargets,
 ): void => {
   const biomes = readExplorationBiomes(fiddle);
   if (!biomes) {
@@ -337,7 +334,11 @@ const collectWishingWellEntry = (
 ): void => {
   const scrollTarget = scrollTargetOf(entry);
   if (scrollTarget !== undefined) {
-    addRecipeScrollSource(scrollTarget, { cost, type: "wishing_well" }, recipes, "wishing_well");
+    addRecipeScrollSource(
+      scrollTarget,
+      { cost, type: "wishing_well" },
+      { context: recipes, sourcePath: "wishing_well" },
+    );
   }
   if (typeof entry.cosmetic === "string") {
     cosmeticAccumulator.add(toCosmeticId(entry.cosmetic), { cost, type: "wishing_well" });
@@ -368,9 +369,7 @@ const collectWishingWellRolls = (
 
 const collectWishingWellSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  recipes: RecipeAcquisitionContext,
+  { accumulator, cosmeticAccumulator, recipes }: ExplorationTargets,
 ): void => {
   const wishingWell = tableAt(fiddle, "wishing_well");
   if (!wishingWell) {

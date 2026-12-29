@@ -154,6 +154,11 @@ const extractMountAppearances = (
   return appearances;
 };
 
+interface MountRequirements {
+  requirementContext: RequirementContext;
+  skillPerkIds: ReadonlySet<string>;
+}
+
 /**
  * The Mistmare's appearances are the horse variants the game marks `acquirable = false`: the
  * player never breeds them, and the mount menu lists them by ID (`AnimalMenu.gml`). Names come from
@@ -163,8 +168,7 @@ const extractMountAppearances = (
 const extractMount = (
   fiddle: ParsedGameData,
   localizer: Localizer,
-  requirementContext: RequirementContext,
-  skillPerkIds: ReadonlySet<string>,
+  { requirementContext, skillPerkIds }: MountRequirements,
 ): MountExtraction => {
   const localeNames = recordFromKeys<LocaleCode, Record<MountAppearanceId, string>>(
     LOCALE_CODES,
@@ -176,12 +180,10 @@ const extractMount = (
     localeNames,
   );
 
-  const { perkLocaleNames, perks } = extractMountPerks(
-    fiddle,
-    localizer,
-    horseStatueMount(appearances),
+  const { perkLocaleNames, perks } = extractMountPerks(fiddle, localizer, {
+    mountAppearanceId: horseStatueMount(appearances),
     skillPerkIds,
-  );
+  });
 
   console.log(
     `  Mount: ${Object.keys(appearances).length} appearances, ${Object.keys(perks).length} perks`,
@@ -309,6 +311,11 @@ const collectMountPerks = (
   return perks;
 };
 
+interface MountPerkContext {
+  mountAppearanceId: MountAppearanceId;
+  skillPerkIds: ReadonlySet<string>;
+}
+
 /**
  * The Mistmare's perks are the Horse Statue's menu, `ui/skill_menu/mount.toml`: one tier of perks,
  * each bought with essence once the player has the mount. Names come from `perks/<id>/name`, like
@@ -319,8 +326,7 @@ const collectMountPerks = (
 const extractMountPerks = (
   fiddle: ParsedGameData,
   localizer: Localizer,
-  mountAppearanceId: MountAppearanceId,
-  skillPerkIds: ReadonlySet<string>,
+  { mountAppearanceId, skillPerkIds }: MountPerkContext,
 ): { perks: Mount["perks"] } & Pick<MountExtraction, "perkLocaleNames"> => {
   const perkLocaleNames = recordFromKeys<LocaleCode, Record<PerkId, string>>(
     LOCALE_CODES,
@@ -345,12 +351,7 @@ const horseStatueQuest = (context: RequirementContext): QuestId => {
     fieldPath: HORSE_STATUE_REQUIREMENT,
     sourcePath: "fiddle/requirements.toml",
   };
-  const expression = parseRequirements(
-    { [HORSE_STATUE_REQUIREMENT]: true },
-    context.namedRequirements,
-    context.primitivePredicates,
-    location,
-  );
+  const expression = parseRequirements({ [HORSE_STATUE_REQUIREMENT]: true }, context, location);
   const availability = projectRequirementExpressionToAvailability(expression, context, location);
   if (availability.type !== "quest" || availability.state !== "available") {
     throw new Error(

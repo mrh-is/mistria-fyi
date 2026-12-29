@@ -153,17 +153,16 @@ const projectReachedDate = (
   ]);
 };
 
+interface QuestPredicateProjection {
+  projectCompleted: (value: unknown) => AvailabilityCondition;
+  projected: AvailabilityCondition;
+  projectSeen: (value: unknown) => AvailabilityCondition;
+}
+
 const specializeQuestPredicate = (
   { predicate, value }: QuestPredicate,
   location: SourceFieldLocation,
-  projected: AvailabilityCondition,
-  {
-    projectSeen,
-    projectCompleted,
-  }: {
-    projectCompleted: (value: unknown) => AvailabilityCondition;
-    projectSeen: (value: unknown) => AvailabilityCondition;
-  },
+  { projectCompleted, projectSeen, projected }: QuestPredicateProjection,
 ): AvailabilityCondition => {
   if (predicate === "reached_renown_level") {
     return { level: expectNumber(value, location), type: "renownLevel" };
@@ -185,15 +184,18 @@ const specializeQuestPredicate = (
 type VisitQuestRequirement = (
   expression: RequirementExpression,
   location: SourceFieldLocation,
-  questId: string | undefined,
-  scenes: string[],
+  path: QuestProjectionPath,
 ) => AvailabilityCondition;
+
+interface QuestProjectionStart {
+  questId: string | undefined;
+  scenes?: string[];
+}
 
 type ProjectQuestRequirement = (
   raw: unknown,
   location: SourceFieldLocation,
-  questId: string | undefined,
-  scenes?: string[],
+  start: QuestProjectionStart,
 ) => AvailabilityCondition;
 
 interface CutsceneProjectionContext {
@@ -234,8 +236,7 @@ const projectSeenCutscene = (
             fieldPath: "requirements",
             sourcePath: sourceFileFor(fiddle, "cutscenes"),
           },
-          questId,
-          [...scenes, id],
+          { questId, scenes: [...scenes, id] },
         );
       }
       return projectRequirementExpressionToAvailability(
@@ -251,7 +252,7 @@ const projectCompletedQuests = (
   value: unknown,
   location: SourceFieldLocation,
   {
-    path: { questId, scenes },
+    path,
     projected,
     visit,
   }: { path: QuestProjectionPath; projected: AvailabilityCondition; visit: VisitQuestRequirement },
@@ -259,9 +260,7 @@ const projectCompletedQuests = (
   if (Array.isArray(value)) {
     return combine(
       "all",
-      value.map((entry) =>
-        visit({ predicate: "completed_quest", value: entry }, location, questId, scenes),
-      ),
+      value.map((entry) => visit({ predicate: "completed_quest", value: entry }, location, path)),
     );
   }
   const record = expectRecord(value, location);
@@ -269,37 +268,37 @@ const projectCompletedQuests = (
   return combine("all", [{ questId: id, state: "completed", type: "quest" }, projected]);
 };
 
+interface QuestRequirementTraversal {
+  path: QuestProjectionPath;
+  projectPredicate: (
+    expression: QuestPredicate,
+    location: SourceFieldLocation,
+    path: QuestProjectionPath,
+  ) => AvailabilityCondition;
+  visit: VisitQuestRequirement;
+}
+
 const visitQuestRequirement = (
   expression: RequirementExpression,
-  { location, questId, scenes }: { location: SourceFieldLocation } & QuestProjectionPath,
-  {
-    projectPredicate,
-    visit,
-  }: {
-    projectPredicate: (
-      expression: QuestPredicate,
-      location: SourceFieldLocation,
-      path: QuestProjectionPath,
-    ) => AvailabilityCondition;
-    visit: VisitQuestRequirement;
-  },
+  location: SourceFieldLocation,
+  { path, projectPredicate, visit }: QuestRequirementTraversal,
 ): AvailabilityCondition => {
   if ("all" in expression) {
     return combine(
       "all",
-      expression.all.map((child) => visit(child, location, questId, scenes)),
+      expression.all.map((child) => visit(child, location, path)),
     );
   }
   if ("any" in expression) {
     return combine(
       "any",
-      expression.any.map((child) => visit(child, location, questId, scenes)),
+      expression.any.map((child) => visit(child, location, path)),
     );
   }
   if ("not" in expression) {
-    return { condition: visit(expression.not, location, questId, scenes), type: "not" };
+    return { condition: visit(expression.not, location, path), type: "not" };
   }
-  return projectPredicate(expression, location, { questId, scenes });
+  return projectPredicate(expression, location, path);
 };
 
 const requireQuestPredicate = (predicate: string, location: SourceFieldLocation): void => {
@@ -321,16 +320,10 @@ const createQuestStartProjector = (
   const project = (
     raw: unknown,
     location: SourceFieldLocation,
-    questId: string | undefined,
-    scenes: string[] = [],
+    { questId, scenes = [] }: QuestProjectionStart,
   ): AvailabilityCondition => {
-    const expression = parseRequirements(
-      raw,
-      context.namedRequirements,
-      context.primitivePredicates,
-      location,
-    );
-    return visit(expression, location, questId, scenes);
+    const expression = parseRequirements(raw, context, location);
+    return visit(expression, location, { questId, scenes });
   };
 
   const projectPredicate = (
@@ -341,7 +334,7 @@ const createQuestStartProjector = (
     requireQuestPredicate(expression.predicate, location);
     const projected = projectRequirementExpressionToAvailability(expression, context, location);
 
-    return specializeQuestPredicate(expression, location, projected, {
+    return specializeQuestPredicate(expression, location, {
       projectCompleted: (value) =>
         projectCompletedQuests(value, location, { path, projected, visit }),
       projectSeen: (value) =>
@@ -350,11 +343,12 @@ const createQuestStartProjector = (
           { location, path },
           { context, cutsceneMap, cutscenes, fiddle, project },
         ),
+      projected,
     });
   };
 
-  const visit: VisitQuestRequirement = (expression, location, questId, scenes) =>
-    visitQuestRequirement(expression, { location, questId, scenes }, { projectPredicate, visit });
+  const visit: VisitQuestRequirement = (expression, location, path) =>
+    visitQuestRequirement(expression, location, { path, projectPredicate, visit });
 
   return project;
 };
@@ -377,7 +371,7 @@ const assignQuestRequirements = (
 
   const addStart = (id: string, raw: unknown, location: SourceFieldLocation): void => {
     const entries = starts.get(id) ?? [];
-    entries.push(project(raw, location, id));
+    entries.push(project(raw, location, { questId: id }));
     starts.set(id, entries);
   };
 

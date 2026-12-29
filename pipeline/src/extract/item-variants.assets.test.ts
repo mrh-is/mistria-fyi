@@ -23,7 +23,7 @@ describe("item variants — real assets", () => {
     const localizer = createAssetsLocalizer(assetsDir);
     vi.spyOn(console, "log").mockReturnValue(undefined);
     // Throws on any set the table doesn’t cover, or any review that no longer matches.
-    const { almanac } = extractAlmanac(fiddle, localizer, undefined, ITEM_VARIANT_SETS);
+    const { almanac } = extractAlmanac(fiddle, localizer, { reviewedVariants: ITEM_VARIANT_SETS });
     vi.restoreAllMocks();
 
     const variantByItem = new Map<string, ItemVariant>();
@@ -40,7 +40,7 @@ describe("item variants — real assets", () => {
     const items: Record<string, { category: string; description: string }> = {};
     const onItem = vi.fn<Parameters<typeof forEachItem>[1]>();
     forEachItem(fiddle, onItem);
-    for (const [id, item, topCategory, subCategory] of onItem.mock.calls) {
+    for (const [id, item, { subCategory, topCategory }] of onItem.mock.calls) {
       items[id] = {
         category: `items/${topCategory}/${subCategory}`,
         description: String(item.description),

@@ -33,11 +33,15 @@ const resolveRecipeTarget = (
   return undefined;
 };
 
+interface RecipeScrollLocation {
+  context: RecipeAcquisitionContext;
+  sourcePath: string;
+}
+
 const addRecipeScrollSource = (
   target: string,
   source: Source,
-  context: RecipeAcquisitionContext,
-  sourcePath: string,
+  { context, sourcePath }: RecipeScrollLocation,
 ): void => {
   const recipeId = resolveRecipeTarget(target, context, sourcePath);
   if (recipeId !== undefined) {

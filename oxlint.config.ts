@@ -185,12 +185,6 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     {
-      // Backlog: #811 tracks these limits for the pipeline outside its tests.
-      excludeFiles: ["**/*.test.ts"],
-      files: ["pipeline/**"],
-      rules: { "eslint/max-depth": "off", "eslint/max-params": "off" },
-    },
-    {
       // These files have no template, so Oxlint can run the Svelte plugin on them.
       files: ["**/*.svelte.{js,ts}"],
       jsPlugins: ["eslint-plugin-svelte"],

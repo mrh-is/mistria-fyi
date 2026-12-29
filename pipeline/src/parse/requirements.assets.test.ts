@@ -19,8 +19,7 @@ describe("requirements — real assets", () => {
 
     const result = parseRequirements(
       { repaired_general_store: true },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       { entityId: "test", fieldPath: "requirements", sourcePath: "stores.toml" },
     );
 

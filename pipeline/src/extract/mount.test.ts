@@ -55,7 +55,10 @@ const extract = (fiddle: ReturnType<typeof makeMountFiddle>) => {
     fiddle.requirements as Record<string, unknown>,
     buildCutsceneQuestMap(fiddle),
   );
-  return extractMount(fiddle, stubLocalizer(), context, new Set(["mining_1"]));
+  return extractMount(fiddle, stubLocalizer(), {
+    requirementContext: context,
+    skillPerkIds: new Set(["mining_1"]),
+  });
 };
 
 describe(extractMount, () => {
@@ -133,7 +136,7 @@ describe(extractMount, () => {
       fiddle.requirements as Record<string, unknown>,
       buildCutsceneQuestMap(fiddle),
     );
-    extractMount(fiddle, localizer, context, new Set());
+    extractMount(fiddle, localizer, { requirementContext: context, skillPerkIds: new Set() });
 
     expect(localizer.localizeField).toHaveBeenCalledWith(
       expect.objectContaining({ category: "perks", field: "name", id: "horsepower" }),

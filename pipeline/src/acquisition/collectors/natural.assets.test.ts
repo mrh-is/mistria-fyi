@@ -20,7 +20,7 @@ describe("crop acquisition with real assets", () => {
     const { data: fiddle } = parseFiddle(requireGameAssetsDir());
     evaluateExpressions(fiddle);
     const items = new SourceAccumulator("items");
-    collectNaturalSources(fiddle, items, undefined, undefined, new PipelineDiagnostics());
+    collectNaturalSources(fiddle, items, { sharedDiagnostics: new PipelineDiagnostics() });
     const crops = items
       .entries()
       .flatMap(([, sources]) => sources.filter((source) => source.type === "crop"));
@@ -118,14 +118,16 @@ describe("crop acquisition with real assets", () => {
         fiddle.requirements as Record<string, unknown>,
         buildCutsceneQuestMap(fiddle),
       ),
-      items,
-      new SourceAccumulator("cosmetics"),
-      new AnimalCosmeticSourceAccumulator(),
       {
-        diagnostics: new PipelineDiagnostics(),
-        knownRecipeIds: new Set(),
-        recipeIdByItemId: new Map(),
-        sources: new SourceAccumulator("recipes"),
+        accumulator: items,
+        animalCosmeticAccumulator: new AnimalCosmeticSourceAccumulator(),
+        cosmeticAccumulator: new SourceAccumulator("cosmetics"),
+        recipes: {
+          diagnostics: new PipelineDiagnostics(),
+          knownRecipeIds: new Set(),
+          recipeIdByItemId: new Map(),
+          sources: new SourceAccumulator("recipes"),
+        },
       },
     );
     for (const itemId of ["carrot", "seed_carrot"]) {

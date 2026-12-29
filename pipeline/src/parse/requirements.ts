@@ -72,8 +72,7 @@ const createRequirementContext = (
 
 const parseRequirements = (
   value: unknown,
-  namedRequirements: NamedRequirementDefinitions,
-  primitivePredicates: Set<string>,
+  { namedRequirements, primitivePredicates }: RequirementDefinitions,
   context: SourceFieldLocation,
 ): RequirementExpression => {
   if (value === undefined || value === null) {
@@ -92,42 +91,28 @@ const parseRequirements = (
     resolutionStateByName: new Map(),
   };
 
-  return parseRequirementObject(value, requirementResolutionContext, context, []);
+  return parseRequirementObject(value, {
+    context,
+    namedRequirementStack: [],
+    requirementResolutionContext,
+  });
 };
 
-const parseInvert = (
-  val: unknown,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
-): RequirementExpression => {
+const parseInvert = (val: unknown, state: RequirementEntryContext): RequirementExpression => {
+  const { context } = state;
   if (!isRecord(val)) {
     throw new Error(`Expected object for "invert" in ${context.sourcePath}, got ${typeof val}`);
   }
-  const inner = parseRequirementObject(
-    val,
-    requirementResolutionContext,
-    context,
-    namedRequirementStack,
-  );
+  const inner = parseRequirementObject(val, state);
   return { not: inner };
 };
 
-const parseOr = (
-  val: unknown,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
-): RequirementExpression => {
+const parseOr = (val: unknown, state: RequirementEntryContext): RequirementExpression => {
+  const { context } = state;
   if (Array.isArray(val)) {
     const alternatives: RequirementExpression[] = val.map((entry) => {
       if (isRecord(entry)) {
-        return parseRequirementObject(
-          entry,
-          requirementResolutionContext,
-          context,
-          namedRequirementStack,
-        );
+        return parseRequirementObject(entry, state);
       }
       throw new Error(`Expected object in or-array in ${context.sourcePath}, got ${typeof entry}`);
     });
@@ -135,12 +120,7 @@ const parseOr = (
   }
   if (isRecord(val)) {
     // Single-entry or (e.g., or = { ... })
-    return parseRequirementObject(
-      val,
-      requirementResolutionContext,
-      context,
-      namedRequirementStack,
-    );
+    return parseRequirementObject(val, state);
   }
   throw new Error(`Expected array or object for "or" in ${context.sourcePath}, got ${typeof val}`);
 };
@@ -153,8 +133,9 @@ interface RequirementEntryContext {
 
 const parseNamedOrPrimitive = (
   [key, val]: [string, unknown],
-  { context, namedRequirementStack, requirementResolutionContext }: RequirementEntryContext,
+  state: RequirementEntryContext,
 ): RequirementExpression => {
+  const { context, requirementResolutionContext } = state;
   if (
     !requirementResolutionContext.primitivePredicates.has(key) &&
     Object.hasOwn(requirementResolutionContext.namedRequirements, key)
@@ -164,7 +145,7 @@ const parseNamedOrPrimitive = (
         `Named requirement "${key}" must be true (boolean), got ${typeof val} in ${context.sourcePath}`,
       );
     }
-    return resolveNamed(key, requirementResolutionContext, context, namedRequirementStack);
+    return resolveNamed(key, state);
   }
   // Dotted keys can be predicates with nested values (e.g., reached_skill_level.ranching = 20),
   // and all otherwise-unknown keys become predicate leaves.
@@ -175,12 +156,11 @@ const parseRequirementEntry = (
   [key, val]: [string, unknown],
   state: RequirementEntryContext,
 ): RequirementExpression => {
-  const { context, namedRequirementStack, requirementResolutionContext } = state;
   if (key === "or") {
-    return parseOr(val, requirementResolutionContext, context, namedRequirementStack);
+    return parseOr(val, state);
   }
   if (key === "invert") {
-    return parseInvert(val, requirementResolutionContext, context, namedRequirementStack);
+    return parseInvert(val, state);
   }
   return parseNamedOrPrimitive([key, val], state);
 };
@@ -192,11 +172,8 @@ const parseRequirementEntry = (
  */
 const parseRequirementObject = (
   obj: Record<string, unknown>,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
+  state: RequirementEntryContext,
 ): RequirementExpression => {
-  const state = { context, namedRequirementStack, requirementResolutionContext };
   const conjuncts = Object.entries(obj).map((entry) => parseRequirementEntry(entry, state));
   return conjuncts.length === 1 ? conjuncts[0] : { all: conjuncts };
 };
@@ -220,25 +197,19 @@ const requireNamedBody = (
   return body;
 };
 
-const resolveNamed = (
-  name: string,
-  requirementResolutionContext: RequirementResolutionContext,
-  context: SourceFieldLocation,
-  namedRequirementStack: string[],
-): RequirementExpression => {
+const resolveNamed = (name: string, state: RequirementEntryContext): RequirementExpression => {
+  const { namedRequirementStack, requirementResolutionContext } = state;
   const cached = requirementResolutionContext.cache.get(name);
   if (cached) {
     return cached;
   }
 
-  const body = requireNamedBody(name, {
-    context,
-    namedRequirementStack,
-    requirementResolutionContext,
-  });
+  const body = requireNamedBody(name, state);
   requirementResolutionContext.resolutionStateByName.set(name, "visiting");
-  const newStack = [...namedRequirementStack, name];
-  const resolved = parseRequirementObject(body, requirementResolutionContext, context, newStack);
+  const resolved = parseRequirementObject(body, {
+    ...state,
+    namedRequirementStack: [...namedRequirementStack, name],
+  });
   requirementResolutionContext.resolutionStateByName.set(name, "resolved");
   requirementResolutionContext.cache.set(name, resolved);
   return resolved;

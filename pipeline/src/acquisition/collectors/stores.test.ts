@@ -19,19 +19,17 @@ const collectStoreSources = (
   context: Parameters<typeof collectStoreSourcesImpl>[1],
   { items, cosmetics = new SourceAccumulator("cosmetics") }: StoreSources,
 ): void => {
-  collectStoreSourcesImpl(
-    fiddle,
-    context,
-    items,
-    cosmetics,
-    new AnimalCosmeticSourceAccumulator(),
-    {
+  collectStoreSourcesImpl(fiddle, context, {
+    accumulator: items,
+    animalCosmeticAccumulator: new AnimalCosmeticSourceAccumulator(),
+    cosmeticAccumulator: cosmetics,
+    recipes: {
       diagnostics: new PipelineDiagnostics(),
       knownRecipeIds: new Set(),
       recipeIdByItemId: new Map(),
       sources: new SourceAccumulator("recipes"),
     },
-  );
+  });
 };
 
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>

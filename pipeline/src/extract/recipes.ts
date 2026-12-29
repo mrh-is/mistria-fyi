@@ -165,16 +165,25 @@ const collectStandaloneRecipeSources = (
   recipes: ReturnType<typeof buildRecipeDrafts>["recipes"],
 ): void => {
   const requirements = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);
-  collectRecipeAcquisitionSources(fiddle, context, requirements, {
-    animalCosmeticSources: new AnimalCosmeticSourceAccumulator(),
-    cosmeticSources: new SourceAccumulator("cosmetics"),
-    itemSources: new SourceAccumulator("items"),
-    petCosmeticSources: new SourceAccumulator("petCosmetics"),
-  });
+  collectRecipeAcquisitionSources(
+    fiddle,
+    { recipes: context, requirements },
+    {
+      animalCosmeticSources: new AnimalCosmeticSourceAccumulator(),
+      cosmeticSources: new SourceAccumulator("cosmetics"),
+      itemSources: new SourceAccumulator("items"),
+      petCosmeticSources: new SourceAccumulator("petCosmetics"),
+    },
+  );
   for (const recipeId of recordKeys(recipes)) {
     recipes[recipeId].sources = context.sources.get(recipeId);
   }
 };
+
+interface RecipeExtractionContext {
+  sharedDiagnostics?: PipelineDiagnostics;
+  sharedSources?: SourceAccumulator<"recipes">;
+}
 
 /**
  * Extracts recipe identity, names, & native defaults. In assembly, pass the shared accumulator
@@ -183,8 +192,7 @@ const collectStandaloneRecipeSources = (
 const extractRecipes = (
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap = {},
-  sharedDiagnostics?: PipelineDiagnostics,
-  sharedSources?: SourceAccumulator<"recipes">,
+  { sharedDiagnostics, sharedSources }: RecipeExtractionContext = {},
 ): {
   recipeIdByItemId: Map<string, RecipeId>;
   recipeMemberItems: Map<RecipeId, ItemId[]>;
@@ -237,7 +245,7 @@ const readRecipeFlag = (itemId: string, item: Record<string, unknown>): boolean 
 const collectRecipeEntries = (fiddle: ParsedGameData): RawRecipeEntry[] => {
   const entries: RawRecipeEntry[] = [];
 
-  forEachItem(fiddle, (itemId, item, _topCat, subCatKey) => {
+  forEachItem(fiddle, (itemId, item, { subCategory: subCatKey }) => {
     if (subCatKey === "unreviewed_new_items") {
       return;
     }

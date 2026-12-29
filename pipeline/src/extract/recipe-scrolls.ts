@@ -13,7 +13,7 @@ export const extractRecipeScrollUnlocks = (
   recipeIdByItemId: ReadonlyMap<string, RecipeId>,
 ): Partial<Record<ItemId, RecipeId[]>> => {
   const recipesByTag = new Map<string, Set<RecipeId>>();
-  forEachItem(fiddle, (itemId, item, category, subcategory) => {
+  forEachItem(fiddle, (itemId, item, { subCategory: subcategory, topCategory: category }) => {
     const recipeId = recipeIdByItemId.get(itemId);
     if (recipeId === undefined || item.tags === undefined) {
       return;
@@ -31,7 +31,7 @@ export const extractRecipeScrollUnlocks = (
   });
 
   const unlocks: Partial<Record<ItemId, RecipeId[]>> = {};
-  forEachItem(fiddle, (itemId, item, category, subcategory) => {
+  forEachItem(fiddle, (itemId, item, { subCategory: subcategory, topCategory: category }) => {
     if (item.set_unlock === undefined) {
       return;
     }

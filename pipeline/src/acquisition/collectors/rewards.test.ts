@@ -16,15 +16,17 @@ const collectRewardSources = (
 ): void => {
   collectRewardSourcesImpl(
     fiddle,
-    items,
-    cosmetics,
-    new AnimalCosmeticSourceAccumulator(),
-    new SourceAccumulator("petCosmetics"),
     {
-      diagnostics: new PipelineDiagnostics(),
-      knownRecipeIds: new Set(),
-      recipeIdByItemId: new Map(),
-      sources: new SourceAccumulator("recipes"),
+      accumulator: items,
+      animalCosmeticAccumulator: new AnimalCosmeticSourceAccumulator(),
+      cosmeticAccumulator: cosmetics,
+      petCosmeticAccumulator: new SourceAccumulator("petCosmetics"),
+      recipes: {
+        diagnostics: new PipelineDiagnostics(),
+        knownRecipeIds: new Set(),
+        recipeIdByItemId: new Map(),
+        sources: new SourceAccumulator("recipes"),
+      },
     },
     createRequirementContext(fiddle.requirements as Record<string, unknown> | undefined),
   );
@@ -271,15 +273,17 @@ describe("collectRewardSources", () => {
       const recipeSources = new SourceAccumulator("recipes");
       collectRewardSourcesImpl(
         fiddle,
-        items,
-        new SourceAccumulator("cosmetics"),
-        new AnimalCosmeticSourceAccumulator(),
-        new SourceAccumulator("petCosmetics"),
         {
-          diagnostics,
-          knownRecipeIds: new Set(["soup"]),
-          recipeIdByItemId: new Map([["soup", "soup" as RecipeId]]),
-          sources: recipeSources,
+          accumulator: items,
+          animalCosmeticAccumulator: new AnimalCosmeticSourceAccumulator(),
+          cosmeticAccumulator: new SourceAccumulator("cosmetics"),
+          petCosmeticAccumulator: new SourceAccumulator("petCosmetics"),
+          recipes: {
+            diagnostics,
+            knownRecipeIds: new Set(["soup"]),
+            recipeIdByItemId: new Map([["soup", "soup" as RecipeId]]),
+            sources: recipeSources,
+          },
         },
         createRequirementContext({}),
       );
@@ -307,15 +311,17 @@ describe("collectRewardSources", () => {
       const items = new SourceAccumulator("items");
       collectRewardSourcesImpl(
         fiddle,
-        items,
-        new SourceAccumulator("cosmetics"),
-        new AnimalCosmeticSourceAccumulator(),
-        new SourceAccumulator("petCosmetics"),
         {
-          diagnostics,
-          knownRecipeIds: new Set(),
-          recipeIdByItemId: new Map(),
-          sources: new SourceAccumulator("recipes"),
+          accumulator: items,
+          animalCosmeticAccumulator: new AnimalCosmeticSourceAccumulator(),
+          cosmeticAccumulator: new SourceAccumulator("cosmetics"),
+          petCosmeticAccumulator: new SourceAccumulator("petCosmetics"),
+          recipes: {
+            diagnostics,
+            knownRecipeIds: new Set(),
+            recipeIdByItemId: new Map(),
+            sources: new SourceAccumulator("recipes"),
+          },
         },
         createRequirementContext({}),
       );
