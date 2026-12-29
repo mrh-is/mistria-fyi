@@ -11,7 +11,6 @@ import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 const navigation = vi.hoisted(() => ({
   afterNavigate: vi.fn<() => void>(),
   goto: vi.fn<typeof goto>(),
-  replaceState: vi.fn<() => Promise<void>>(),
 }));
 const mocks = vi.hoisted(() => ({
   retryPendingRetires: vi.fn<typeof retryPendingRetires>(),
@@ -55,7 +54,6 @@ beforeEach(() => {
   pageStub.navigate(`/en/sync#${SWITCH_KEY}`);
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   navigation.goto.mockReset();
-  navigation.replaceState.mockReset();
   mocks.retryPendingRetires.mockReset();
   mocks.switchCode.mockReset();
   mocks.retryPendingRetires.mockResolvedValue(undefined);
@@ -84,6 +82,13 @@ describe("switching to a code without a save", () => {
     render(SyncPage);
     await tick();
     await tick();
+
+    expect(navigation.goto).toHaveBeenNthCalledWith(1, "/en/sync", {
+      replace: true,
+      shallow: true,
+      state: pageStub.state,
+    });
+
     await fireEvent.click(screen.getByRole("button", { name: "Switch it" }));
     await tick();
 

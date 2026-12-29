@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { goto, replaceState } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import IconDeviceDesktop from "@tabler/icons-svelte-runes/icons/device-desktop";
   import IconDeviceMobile from "@tabler/icons-svelte-runes/icons/device-mobile";
@@ -226,7 +226,11 @@
     // Opening a code strips its fragment, so the key never lingers in the address bar or history.
     const fromLink = parseFollowLink(page.url.href);
     if (page.url.hash !== "") {
-      replaceState(page.url.pathname + page.url.search, page.state);
+      void goto(page.url.pathname + page.url.search, {
+        replace: true,
+        shallow: true,
+        state: page.state,
+      });
     }
     void retryPendingRetires();
     const current = userState.syncLane;
