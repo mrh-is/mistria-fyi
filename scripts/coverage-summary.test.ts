@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCoverageSummary } from "./coverage-summary.js";
+import { coverageSummary, formatCoverageSummary } from "./coverage-summary.js";
 import type { CoverageSummary, FileCoverage } from "./coverage-summary.js";
 
 const root = "/repo";
@@ -47,6 +47,23 @@ describe("formatCoverageSummary", () => {
     expect(lowest.indexOf("src/lib/engine/search.ts")).toBeLessThan(
       lowest.indexOf("src/lib/stores/user-state.svelte.ts"),
     );
+  });
+
+  it("accepts the percentage Istanbul writes when no files were covered, & sorts it last", () => {
+    const empty = { covered: 0, pct: "Unknown", total: 0 };
+    const unmeasured = { branches: empty, functions: empty, lines: empty, statements: empty };
+    const report = coverageSummary(
+      {
+        [`${root}/src/lib/engine/empty.ts`]: unmeasured,
+        [`${root}/src/lib/engine/search.ts`]: file([50, 100]),
+        total: unmeasured,
+      },
+      "coverage-summary.json",
+    );
+    const markdown = formatCoverageSummary(report, root);
+
+    expect(markdown).toContain("| **Total** | 100% (0/0) |");
+    expect(markdown.indexOf("engine/search.ts")).toBeLessThan(markdown.indexOf("engine/empty.ts"));
   });
 
   it("states that coverage is reported, not enforced", () => {

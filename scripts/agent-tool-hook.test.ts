@@ -201,6 +201,21 @@ describe("shared agent tool upkeep", () => {
     expect(result.stdout).toBe("");
   });
 
+  it.each([null, 5, ["a.ts"]])("does nothing for a tool whose input is %j", (tool_input) => {
+    const result = spawnSync(process.execPath, [hookScript], {
+      encoding: "utf8",
+      input: JSON.stringify({
+        cwd: dirname(hookScript),
+        hook_event_name: "PostToolUse",
+        tool_input,
+        tool_name: "report_intent",
+      }),
+    });
+
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  });
+
   it("still rejects a named event it doesn’t handle", () => {
     const { root, worktree } = fixture();
 

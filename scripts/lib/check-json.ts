@@ -54,7 +54,8 @@ export const arrayOf =
     return value.map((entry, index) => check(entry, `${path}[${index}]`));
   };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+/** Whether `value` is an object that isn't null or an array. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** An object used as a dictionary, with every value checked by `check`. */
@@ -78,8 +79,10 @@ export const object =
     }
     const checked: Record<string, unknown> = { ...value };
     for (const [key, check] of Object.entries<Check<unknown>>(fields)) {
-      const field = check(value[key], `${path}.${key}`);
-      if (key in value) {
+      // `value.toString` finds the method every object inherits, so read only the JSON's own fields.
+      const present = Object.hasOwn(value, key);
+      const field = check(present ? value[key] : undefined, `${path}.${key}`);
+      if (present) {
         checked[key] = field;
       }
     }

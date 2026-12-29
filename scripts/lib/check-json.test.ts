@@ -37,6 +37,17 @@ describe("parseJson", () => {
   });
 });
 
+describe("object", () => {
+  it("reads only the value's own fields", () => {
+    const check = object<{ toString?: string }>({ toString: optional(string) });
+
+    expect(check({}, "run")).toStrictEqual({});
+    expect(() => check({ toString: 1 }, "run")).toThrow(
+      "Expected a string for run.toString, got number",
+    );
+  });
+});
+
 describe("nullable", () => {
   it("accepts null but not a missing value", () => {
     expect(nullable(string)(null, "cursor")).toBeNull();
