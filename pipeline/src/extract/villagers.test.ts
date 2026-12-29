@@ -61,6 +61,16 @@ describe("extractVillagers", () => {
     expect(iconSpritesByVillagerId).toStrictEqual({});
     expect(villagers).toStrictEqual({});
   });
+
+  it.each([
+    { day: 3, season: "" },
+    { day: 3, season: 1 },
+    { day: "3", season: "spring" },
+  ])("rejects a malformed birthday instead of dropping the villager: %j", (birthday) => {
+    const fiddle = makeFiddle({ npcs: { adeline: { birthday, name: "Adeline" } } });
+
+    expect(() => extractVillagers(fiddle, stubLocalizer())).toThrow(/season|day/u);
+  });
 });
 
 describe("extractVillagerIconSprites", () => {

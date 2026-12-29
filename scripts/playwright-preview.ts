@@ -8,6 +8,7 @@ import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { ASSETS_OUTPUT } from "#scripts/lib/build-output";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
@@ -50,7 +51,7 @@ export const runPreview = (options: PreviewOptions): ChildProcess | undefined =>
   const started = Date.now();
   const logFile = logPath(checkout, port);
   mkdirSync(path.dirname(logFile), { recursive: true });
-  if (!options.keepLog) {
+  if (options.keepLog !== true) {
     writeFileSync(logFile, "");
   }
   const log = (event: string, details: object = {}): void => {
@@ -81,7 +82,7 @@ export const runPreview = (options: PreviewOptions): ChildProcess | undefined =>
   const owner: PreviewOwner = { checkout, startedAt: new Date().toISOString() };
   writeFileSync(path.join(assetsDir, OWNER_FILE), JSON.stringify(owner));
 
-  const { args, command, shell } = options.command
+  const { args, command, shell } = hasText(options.command)
     ? { args: options.args ?? [], command: options.command, shell: false }
     : pnpmCommand(["run", "preview", "--host", "127.0.0.1", "--port", port]);
   // Miniflare keeps KV & cache state in SQLite files under `.cloudflare/state` by default. Two

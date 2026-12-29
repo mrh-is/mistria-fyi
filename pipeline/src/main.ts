@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 
 import { NO_ART_ENTITIES } from "#lib/sprites/no-art.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 import { assembleTrackerData } from "./assemble.js";
 import type { LocaleChunk } from "./assemble.js";
@@ -94,7 +95,7 @@ const main = async (): Promise<void> => {
   const inputDir =
     (callerAssetsDir === undefined ? undefined : resolveCallerPath(callerAssetsDir)) ??
     installedAssetsDir();
-  if (!inputDir) {
+  if (!hasText(inputDir)) {
     fail(
       "Usage: pnpm run pipeline -- <assets-dir | game-files-root> [--version=X.Y.Z|current]",
       "  Or set the MISTRIA_ASSETS environment variable",
@@ -121,7 +122,7 @@ const main = async (): Promise<void> => {
     fiddleSource = { kind: "disk" };
   } else {
     const zipPath = resolveAssetsZipPath(assetsDir);
-    if (!zipPath) {
+    if (!hasText(zipPath)) {
       fail(
         `❌ Missing input: no fiddle/ directory and no assets.zip found under ${assetsDir}`,
         "   Pass the path to the assets directory containing fiddle/, or to a directory",
@@ -178,11 +179,11 @@ const main = async (): Promise<void> => {
     options.version ??
     optionalString(misc, "version") ??
     readInstalledGameVersion(resolveAssetsZipPath(assetsDir));
-  if (!version) {
+  if (!hasText(version)) {
     const committedVersion = readCommittedGameVersion();
     fail(
       "❌ No game version found. Pass --version=X.Y.Z (or --version=current) or ensure misc.version exists.",
-      ...(committedVersion
+      ...(hasText(committedVersion)
         ? [`  The committed ${OUTPUT_FILE} was generated from ${committedVersion}.`]
         : []),
     );

@@ -17,8 +17,8 @@ const makeCutsceneFiddle = (overrides: {
 
 describe("buildCutsceneQuestMap", () => {
   beforeEach(() => {
-    vi.spyOn(console, "log").mockImplementation(vi.fn());
-    vi.spyOn(console, "warn").mockImplementation(vi.fn());
+    vi.spyOn(console, "log").mockImplementation(vi.fn<() => void>());
+    vi.spyOn(console, "warn").mockImplementation(vi.fn<() => void>());
   });
 
   afterEach(() => vi.restoreAllMocks());

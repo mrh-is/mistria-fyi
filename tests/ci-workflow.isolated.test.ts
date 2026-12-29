@@ -1,8 +1,7 @@
-import { execFile, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 /* oxlint-disable no-template-curly-in-string -- these tests assert literal GitHub Actions `${{ }}` expression text */
 import playwrightPackage from "@playwright/test/package.json";
@@ -11,6 +10,7 @@ import { parse } from "yaml";
 
 import { TIMING_ARTIFACT, TIMING_RETENTION_DAYS } from "../scripts/nightly-report.js";
 import { STEPS } from "../scripts/verify.js";
+import { runNode } from "./run-node.js";
 
 /**
  * These tests hold what a broken workflow wouldn't otherwise reveal: a check that silently stops
@@ -95,11 +95,9 @@ const listedTestIds = (suite: PlaywrightSuite): string[] => [
 ];
 
 const listAccessibilityTests = async (args: string[] = []): Promise<string[]> => {
-  const { stdout } = await promisify(execFile)(
-    process.execPath,
-    [playwrightCli, "test", "--list", "--reporter=json", ...args],
-    { encoding: "utf8", env: { ...process.env, CI: "true" } },
-  );
+  const stdout = await runNode([playwrightCli, "test", "--list", "--reporter=json", ...args], {
+    env: { ...process.env, CI: "true" },
+  });
   return listedTestIds(JSON.parse(stdout) as PlaywrightSuite);
 };
 
@@ -261,6 +259,7 @@ describe("workflow jobs", () => {
     [["relay/worker.ts"], true, false],
     [["relay/wrangler.toml"], true, false],
     [["src/lib/sync/follow.ts"], true, false],
+    [["src/lib/utils/has-text.ts"], true, true],
     [["scripts/verify.ts"], false, true],
     [["scripts/sprites/sprite-manifest.ts"], false, true],
     [["pipeline/src/main.ts"], false, true],
@@ -373,7 +372,7 @@ describe("workflow jobs", () => {
 
     for (const job of Object.values(jobs)) {
       const steps = job.steps ?? [];
-      const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@"));
+      const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@") === true);
       if (pnpmIndex === -1) {
         continue;
       }
@@ -381,7 +380,9 @@ describe("workflow jobs", () => {
       expect(steps[pnpmIndex].with?.version).toBeUndefined();
       expect(steps[pnpmIndex].with?.runtime).toBeUndefined();
 
-      const nodeIndex = steps.findIndex((entry) => entry.uses?.startsWith("actions/setup-node@"));
+      const nodeIndex = steps.findIndex(
+        (entry) => entry.uses?.startsWith("actions/setup-node@") === true,
+      );
 
       expect(nodeIndex).toBeGreaterThan(-1);
       expect(steps[nodeIndex].with?.["node-version-file"]).toBe(".node-version");
@@ -592,7 +593,7 @@ describe("workflow audit", () => {
 
   it("sets up pnpm before the install-free nightly audit", () => {
     const steps = jobs["nightly-report"].steps ?? [];
-    const setup = steps.findIndex((step) => step.uses?.startsWith("pnpm/setup@"));
+    const setup = steps.findIndex((step) => step.uses?.startsWith("pnpm/setup@") === true);
 
     expect(setup).toBeGreaterThan(-1);
     expect(steps[setup].with?.install).toBe(false);

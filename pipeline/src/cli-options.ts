@@ -1,5 +1,7 @@
 import { resolve } from "node:path";
 
+import { hasText } from "#lib/utils/has-text.js";
+
 import { CURRENT_GAME_VERSION } from "./game-version.js";
 
 export interface CliOptions {
@@ -69,7 +71,7 @@ export const parseCliOptions = (args: readonly string[]): CliOptions => {
         break;
       }
       case "--version": {
-        if (!value) {
+        if (!hasText(value)) {
           throw new Error("Pass --version=X.Y.Z or --version=current.");
         }
         options.version = value === "current" ? CURRENT_GAME_VERSION : value;

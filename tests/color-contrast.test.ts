@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 const css = readFileSync(new URL("../src/app.css", import.meta.url), "utf8");
 
 type Rgb = [number, number, number];
@@ -29,7 +31,7 @@ const luminance = (rgb: Rgb): number => {
 
 const parseBlock = (selector: string): Record<string, string> => {
   const block = new RegExp(`${selector}\\s*\\{([\\s\\S]*?)\\n\\}`, "u").exec(css)?.[1];
-  if (!block) {
+  if (!hasText(block)) {
     throw new Error(`Theme not found: ${selector}`);
   }
 

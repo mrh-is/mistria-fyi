@@ -92,7 +92,9 @@ export const showStarterItemsToast = (
     onAutoClose: dismiss,
     onDismiss: dismiss,
   });
-  return () => toast.dismiss(id);
+  return () => {
+    toast.dismiss(id);
+  };
 };
 
 /** Dismiss every undo toast and forget them, as a fresh page would. */

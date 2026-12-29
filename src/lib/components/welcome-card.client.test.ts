@@ -50,7 +50,9 @@ describe("<WelcomeCard>", () => {
     expect([...userState.state.progress.almanacRecipes]).toStrictEqual([STARTER_RECIPE]);
     expect(userState.state.progress.cosmetics.size).toBe(0);
     expect(
-      Object.values(userState.state.progress.animals).every((variants) => !variants?.size),
+      Object.values(userState.state.progress.animals).every(
+        (variants) => variants === undefined || variants.size === 0,
+      ),
     ).toBe(true);
   });
 

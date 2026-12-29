@@ -4,6 +4,8 @@
 import type { Rule } from "eslint";
 import type { AST } from "svelte-eslint-parser";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 type Expression = AST.SvelteMustacheTagText["expression"];
 
 interface ClassText {
@@ -79,7 +81,7 @@ const rule: Rule.RuleModule = {
     const reportClasses = ({ loc, text }: ClassText, fallback: Rule.Node): void => {
       for (const className of text.split(/\s+/u)) {
         const messageId = className === "" ? undefined : classMessageId(className);
-        if (!messageId) {
+        if (!hasText(messageId)) {
           continue;
         }
         const data = { className: JSON.stringify(className) };

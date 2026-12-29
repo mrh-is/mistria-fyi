@@ -4,6 +4,7 @@ import "#scripts/lib/require-pinned-node";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import {
   anything,
   arrayOf,
@@ -198,7 +199,7 @@ const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
   const { repository: data } = catalogResponse(response, "GitHub response.data");
   return {
     fields: data.issueFields.nodes.flatMap((node) =>
-      node.id && node.name && node.options
+      hasText(node.id) && hasText(node.name) && node.options
         ? [{ id: node.id, name: node.name, options: node.options }]
         : [],
     ),
@@ -225,17 +226,17 @@ const apply = (id: string, updates: Update[]): void => {
       );
     } else if (update.kind === "type") {
       graphql(
-        update.typeId
+        hasText(update.typeId)
           ? "mutation($i:ID!,$t:ID){updateIssueIssueType(input:{issueId:$i,issueTypeId:$t}){clientMutationId}}"
           : "mutation($i:ID!){updateIssueIssueType(input:{issueId:$i,issueTypeId:null}){clientMutationId}}",
-        update.typeId ? { i: id, t: update.typeId } : { i: id },
+        hasText(update.typeId) ? { i: id, t: update.typeId } : { i: id },
       );
     }
   }
   if (fields.length > 0) {
     const entries = fields
       .map((field) =>
-        field.optionId
+        hasText(field.optionId)
           ? `{fieldId:${JSON.stringify(field.fieldId)},singleSelectOptionId:${JSON.stringify(field.optionId)}}`
           : `{fieldId:${JSON.stringify(field.fieldId)},delete:true}`,
       )

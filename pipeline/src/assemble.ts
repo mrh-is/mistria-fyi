@@ -4,6 +4,7 @@ import { skillPerkIds } from "#lib/engine/perk-ids.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { TrackerDataSchema } from "#lib/types/tracker-data-schema.js";
 import type { Item, ItemId, QuestId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 /**
  * Assembles `tracker-data.json` and its locale chunks from an evaluated fiddle. Reads no files and
  * writes none: localization arrives through an injected {@link Localizer}, and `main.ts` owns
@@ -304,13 +305,13 @@ export const assembleTrackerData = (
   const petSkinItemMap = new Map<string, string>();
   forEachItem(fiddle, (itemId, item) => {
     const skinUnlock = optionalString(item, "pet_skin_unlock");
-    if (skinUnlock) {
+    if (hasText(skinUnlock)) {
       petSkinItemMap.set(skinUnlock, itemId);
     }
   });
   for (const [skinId, skin] of Object.entries(petSkinDrafts)) {
     const itemId = petSkinItemMap.get(skinId);
-    if (itemId) {
+    if (hasText(itemId)) {
       const itemSrc = itemSources.get(toItemId(itemId));
       if (isNonEmptyArray(itemSrc)) {
         skin.sources = itemSrc;
@@ -417,7 +418,10 @@ export const assembleTrackerData = (
   assignEntityVisibility(trackerData, cutsceneQuestMap, fiddle, questChainsRaw);
   assignQuestRequirements(fiddle, trackerData.quests, cutsceneQuestMap);
   for (const [stationId, station] of Object.entries(trackerData.stations)) {
-    if (station.unlockQuestId && !Object.hasOwn(trackerData.quests.story, station.unlockQuestId)) {
+    if (
+      station.unlockQuestId !== undefined &&
+      !Object.hasOwn(trackerData.quests.story, station.unlockQuestId)
+    ) {
       throw new Error(`Unknown unlock quest "${station.unlockQuestId}" for station "${stationId}"`);
     }
   }

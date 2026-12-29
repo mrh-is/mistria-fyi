@@ -4,6 +4,7 @@ import { join, posix, relative } from "node:path";
 import { parse } from "smol-toml";
 import { open } from "yauzl-promise";
 
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { toPosixPath } from "../../../scripts/lib/paths.js";
@@ -41,7 +42,9 @@ export const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
   const data = attachProvenance({}, sourceFileByRootPath);
 
   const entries: TomlEntry[] = [];
-  walkDirectory(fiddleDir, fiddleDir, (entry) => entries.push(entry));
+  walkDirectory(fiddleDir, fiddleDir, (entry) => {
+    entries.push(entry);
+  });
   for (const entry of entries.toSorted((a, b) => compareStrings(a.relPath, b.relPath))) {
     processTomlEntry(data, sourceFileByRootPath, entry);
   }
@@ -114,7 +117,7 @@ export const sourceFileFor = (data: ParsedGameData, dottedPath: string): string 
   let candidate = dottedPath;
   while (candidate.length > 0) {
     const sourceFile = data[SOURCE_FILE_BY_ROOT_PATH].get(candidate);
-    if (sourceFile) {
+    if (hasText(sourceFile)) {
       return sourceFile;
     }
     const separator = candidate.lastIndexOf(".");
@@ -135,7 +138,7 @@ const assertNoCollision = (
       existing.startsWith(`${sourceKey}.`) ||
       sourceKey.startsWith(`${existing}.`),
   );
-  if (conflictingKey) {
+  if (hasText(conflictingKey)) {
     throw new Error(
       `Duplicate or colliding TOML destinations "${conflictingKey}" and "${sourceKey}" from ${sourceFileByRootPath.get(conflictingKey)} and ${relPath}`,
     );

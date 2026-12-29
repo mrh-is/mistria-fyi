@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { open } from "yauzl-promise";
 
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { DEFAULT_WINDOWS_STEAM_ASSETS_DIR } from "./assets-zip.js";
@@ -49,7 +50,7 @@ export const readCommittedGameVersion = (): string | undefined => {
 
 /** The local assets for the committed tracker data's release, `pipeline/input/vX.Y.Z/assets`. */
 export const defaultAssetsDir = (version = readCommittedGameVersion()): string => {
-  if (!version) {
+  if (!hasText(version)) {
     throw new Error(`No game version in ${COMMITTED_TRACKER_DATA}. Set MISTRIA_ASSETS.`);
   }
   return versionedAssetsDir(INPUT_ROOT, version);
@@ -69,7 +70,7 @@ export const resolveVersionedAssetsDir = (dir: string, version: string | undefin
   if (!readdirSync(dir).some((name) => VERSION_FOLDER.test(name))) {
     return dir;
   }
-  if (!version) {
+  if (!hasText(version)) {
     throw new Error(`${dir} holds versioned game files. Pass --version=X.Y.Z to pick one.`);
   }
   const versioned = versionedAssetsDir(dir, version);
@@ -96,7 +97,7 @@ export const prepareGameAssets = async (input?: string): Promise<GameAssetsInput
     );
   }
   const archivePath = resolveArchivePath(selected);
-  if (!archivePath) {
+  if (!hasText(archivePath)) {
     const assetsDir = resolve(selected);
     if (existsSync(join(assetsDir, "fiddle"))) {
       return { assetsDir };

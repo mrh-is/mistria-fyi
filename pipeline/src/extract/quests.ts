@@ -1,6 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { QuestId, RecipeId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import { expectRecordArray, optionalString, tableAt, tablesIn } from "../data-shapes.js";
@@ -69,7 +70,7 @@ export const extractQuests = (
       result.fetch[toQuestId(questId)] = {
         itemId: toItemId(itemId),
         villager,
-        ...(rewardRecipeId ? { rewardRecipeId } : {}),
+        ...(rewardRecipeId === undefined ? {} : { rewardRecipeId }),
         sources: [],
       };
     } else if (outputType === "heart") {
@@ -109,11 +110,11 @@ const extractCookingQuestRecipeId = (
   recipeIdByItemId: Map<string, RecipeId> | undefined,
 ): RecipeId => {
   const itemId = firstRequiredItemId(questId, quest);
-  if (!itemId) {
+  if (!hasText(itemId)) {
     throw new Error(`Cooking quest "${questId}" has no has_item requirement in any stage`);
   }
   const recipeId = recipeIdByItemId?.get(itemId);
-  if (recipeId) {
+  if (recipeId !== undefined) {
     return recipeId;
   }
   throw new Error(
@@ -123,7 +124,7 @@ const extractCookingQuestRecipeId = (
 
 const extractFetchQuestItemId = (questId: string, quest: Record<string, unknown>): string => {
   const itemId = firstRequiredItemId(questId, quest);
-  if (itemId) {
+  if (hasText(itemId)) {
     return itemId;
   }
   throw new Error(`Fetch quest "${questId}" has no has_item requirement in any stage`);
@@ -157,7 +158,7 @@ const extractRewardRecipeId = (
       throw new TypeError(`Fetch quest "${questId}" has invalid ${field} in ${sourceFile}`);
     }
     const recipeId = recipeIdByItemId?.get(itemId);
-    if (!recipeId) {
+    if (recipeId === undefined) {
       throw new Error(
         `Fetch quest "${questId}" rewards ${field} "${itemId}" with no matching recipe in ${sourceFile}`,
       );

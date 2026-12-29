@@ -12,6 +12,7 @@ import type { SearchCandidate, SearchContext } from "#lib/engine/search.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 import { composeDescriptorName } from "#lib/utils/format.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 /*
  * Each searchable category turns its own projection into candidates. Search's context projects
@@ -47,9 +48,9 @@ export const searchAlmanac = function* searchAlmanac({
         id: row.canonicalId,
         name,
         sprite: row.canonicalId,
-        ...(variant ? { subtitle: variant } : {}),
+        ...(hasText(variant) ? { subtitle: variant } : {}),
       }),
-      ...(variant && englishVariant
+      ...(hasText(variant) && hasText(englishVariant)
         ? { terms: { english: [englishVariant], localized: [variant] } }
         : {}),
     };

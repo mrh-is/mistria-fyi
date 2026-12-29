@@ -2,6 +2,7 @@ import "#scripts/lib/require-pinned-node";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { arrayOf, nullable, number, object, optional, string } from "#scripts/lib/check-json";
 import type { Check } from "#scripts/lib/check-json";
 
@@ -36,8 +37,10 @@ export const fetchBuildLogs = async (
   fetchImpl: FetchLike = fetch,
   cursor?: string,
 ): Promise<BuildLogLine[]> => {
-  const options: RequestInit = apiToken ? { headers: { Authorization: `Bearer ${apiToken}` } } : {};
-  const query = cursor ? `?${new URLSearchParams({ cursor }).toString()}` : "";
+  const options: RequestInit = hasText(apiToken)
+    ? { headers: { Authorization: `Bearer ${apiToken}` } }
+    : {};
+  const query = hasText(cursor) ? `?${new URLSearchParams({ cursor }).toString()}` : "";
   const response = await fetchImpl(`${url}${query}`, options);
 
   if (!response.ok) {
@@ -47,7 +50,7 @@ export const fetchBuildLogs = async (
 
   const { result } = buildLogPage(await response.json(), "build logs");
   const lines = result.lines ?? [];
-  if (lines.length === 0 || !result.cursor || result.cursor === cursor) {
+  if (lines.length === 0 || !hasText(result.cursor) || result.cursor === cursor) {
     return lines;
   }
   return [...lines, ...(await fetchBuildLogs(url, apiToken, fetchImpl, result.cursor))];
@@ -81,7 +84,7 @@ const main = async (): Promise<void> => {
   const buildId = buildIdFromArgs(process.argv.slice(2));
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 
-  if (!accountId) {
+  if (!hasText(accountId)) {
     throw new Error("CLOUDFLARE_ACCOUNT_ID is not configured");
   }
 

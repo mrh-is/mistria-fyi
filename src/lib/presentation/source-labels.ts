@@ -44,7 +44,7 @@ export const sourceSectionLabel = (
     name = lookups.stores[source.storeId]?.name;
   } else if ("festivalId" in source) {
     name = lookups.festivals[source.festivalId]?.name;
-  } else if ("biomeId" in source && source.biomeId) {
+  } else if ("biomeId" in source && source.biomeId !== undefined) {
     name = lookups.biomes.find(({ id }) => id === source.biomeId)?.name;
   } else if ("locationIds" in source && source.locationIds) {
     name = lookups.locationNames[source.locationIds[0]];
@@ -105,7 +105,7 @@ const sourceGameOrder = (section: SourceSection<SourceChecklistRow>): number | u
     const { date } = trackerData.festivals[source.festivalId];
     return ["spring", "summer", "fall", "winter"].indexOf(date.season) * 28 + date.day;
   }
-  if (source && "biomeId" in source && source.biomeId) {
+  if (source && "biomeId" in source && source.biomeId !== undefined) {
     return trackerData.mines.biomes.findIndex(({ id }) => id === source.biomeId);
   }
   return undefined;

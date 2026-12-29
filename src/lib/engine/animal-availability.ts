@@ -16,13 +16,13 @@ export const isAnimalVariantSpoilered = (
   completedVariants: ReadonlySet<AnimalVariantId> | undefined,
   showSpoilers: boolean,
 ): boolean => {
-  if (showSpoilers || completedVariants?.has(variantId)) {
+  if (showSpoilers || completedVariants?.has(variantId) === true) {
     return false;
   }
   const tiers = trackerData.animals[animalId].variantTiers;
   const variantTier = tiers.findIndex((tier) => variantId in tier);
   const highestFoundTier = tiers.findLastIndex((tier) =>
-    recordKeys(tier).some((id) => completedVariants?.has(id)),
+    recordKeys(tier).some((id) => completedVariants?.has(id) === true),
   );
   return variantTier > highestFoundTier + 1;
 };

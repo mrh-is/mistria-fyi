@@ -6,6 +6,7 @@ import type {
   PetSkin,
   PetSkinId,
 } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { SourceDraft } from "../acquisition/required-sources.js";
@@ -73,7 +74,7 @@ export const extractPetSkins = (
 
   forEachItem(fiddle, (itemId, item) => {
     const skinUnlock = optionalString(item, "pet_skin_unlock");
-    if (!skinUnlock) {
+    if (!hasText(skinUnlock)) {
       return;
     }
 

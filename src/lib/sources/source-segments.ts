@@ -30,6 +30,7 @@ import {
 } from "#lib/utils/en-grammar.js";
 import { requireBiome, requireEntry } from "#lib/utils/format.js";
 import type { BaseSegmentLookups, NameLookup } from "#lib/utils/format.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 export type SegmentLookups = {
@@ -262,12 +263,14 @@ const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments
       const date = festivalDate
         ? formatDate(festivalDate.season, festivalDate.day, lookups.seasonNames)
         : undefined;
-      if (!source.storeId) {
-        return [date ? `Obtain at the ${festival} (${date})` : `Obtain at the ${festival}`];
+      if (source.storeId === undefined) {
+        return [
+          hasText(date) ? `Obtain at the ${festival} (${date})` : `Obtain at the ${festival}`,
+        ];
       }
       const store = formatStoreName(source.storeId, lookups.stores, lookups.locale);
       return [
-        date
+        hasText(date)
           ? `Purchase from ${store} at the ${festival} (${date})`
           : `Purchase from ${store} at the ${festival}`,
       ];
@@ -298,7 +301,7 @@ const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments
       return fillMessage((slot) => `Mine in ${slot(biomeLabel)}`);
     }
     case "mine_fish": {
-      if (!source.biomeId) {
+      if (source.biomeId === undefined) {
         return ["Fish in the Mines"];
       }
       const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
@@ -306,7 +309,7 @@ const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments
     }
     case "mines_chest": {
       const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
-      if (!source.perkId) {
+      if (source.perkId === undefined) {
         return fillMessage((slot) => `Find in a Treasure Chest in ${slot(biomeLabel)}`);
       }
       const perkLabel = formatPerkLabel(source.perkId, lookups);
@@ -363,9 +366,10 @@ const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments
     }
     case "reach_day": {
       const { day, season, year } = source.triggerDate;
-      const date = year
-        ? `${lookups.seasonNames[season]} ${String(day)}, Year ${String(year)}`
-        : formatDate(season, day, lookups.seasonNames);
+      const date =
+        year !== undefined && year !== 0
+          ? `${lookups.seasonNames[season]} ${String(day)}, Year ${String(year)}`
+          : formatDate(season, day, lookups.seasonNames);
       return [`Receive in a letter after reaching ${date}`];
     }
     case "recipe": {
@@ -390,9 +394,9 @@ const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments
           ? { condition: lookups.entityVisibility, unspoilered: [bundleName] }
           : bundleName;
       return fillMessage((slot) =>
-        qualifier
-          ? `Purchase the ${slot(bundleSegment)} from ${slot(storeName)} (${slot(qualifier)})`
-          : `Purchase the ${slot(bundleSegment)} from ${slot(storeName)}`,
+        qualifier === undefined
+          ? `Purchase the ${slot(bundleSegment)} from ${slot(storeName)}`
+          : `Purchase the ${slot(bundleSegment)} from ${slot(storeName)} (${slot(qualifier)})`,
       );
     }
     case "spouseGift": {
@@ -407,9 +411,9 @@ const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments
       const storeName = buildStoreName(source.storeId, lookups);
       const qualifier = formatStoreQualifier(source, lookups);
       return fillMessage((slot) =>
-        qualifier
-          ? `Purchase from ${slot(storeName)} (${slot(qualifier)})`
-          : `Purchase from ${slot(storeName)}`,
+        qualifier === undefined
+          ? `Purchase from ${slot(storeName)}`
+          : `Purchase from ${slot(storeName)} (${slot(qualifier)})`,
       );
     }
     case "secret_chest": {
@@ -478,7 +482,7 @@ const formatStoreQualifier = (
     : [];
 
   const clauses = [
-    ...(storeAction ? [storeAction] : []),
+    ...(hasText(storeAction) ? [storeAction] : []),
     ...(stockClauses ?? []).map(({ clause }) => clause),
   ];
   if (clauses.length === 0) {
@@ -520,9 +524,10 @@ const buildCookingChallengeSegments = (
   source: { type: "quest" } & Source,
   lookups: SegmentLookups,
 ): Segments => {
-  const recipeName = source.challengeRecipeId
-    ? requireEntry(lookups.recipeNames, source.challengeRecipeId, "recipeNames")
-    : requireEntry(lookups.questNames, source.questId, "questNames");
+  const recipeName =
+    source.challengeRecipeId === undefined
+      ? requireEntry(lookups.questNames, source.questId, "questNames")
+      : requireEntry(lookups.recipeNames, source.challengeRecipeId, "recipeNames");
   const questVis = source.visibility;
   const categoryVis = lookups.categoryVisibility.cooking;
 
@@ -566,10 +571,11 @@ const buildFetchQuestSegments = (
   lookups: SegmentLookups,
 ): Segments => {
   const villagerId = lookups.questVillagerIds[source.questId];
-  const villagerName = villagerId
-    ? requireEntry(lookups.villagerNames, villagerId, "villagerNames")
-    : "???";
-  const villagerVis = villagerId ? lookups.villagerVisibility[villagerId] : undefined;
+  const villagerName =
+    villagerId === undefined
+      ? "???"
+      : requireEntry(lookups.villagerNames, villagerId, "villagerNames");
+  const villagerVis = villagerId === undefined ? undefined : lookups.villagerVisibility[villagerId];
   const questVis = source.visibility;
 
   const villagerSegment: SourceSegment =
@@ -578,7 +584,8 @@ const buildFetchQuestSegments = (
       : villagerName;
 
   const itemId = source.requestedItemId;
-  const itemName = itemId ? requireEntry(lookups.itemNames, itemId, "itemNames") : "???";
+  const itemName =
+    itemId === undefined ? "???" : requireEntry(lookups.itemNames, itemId, "itemNames");
   const itemSegment: SourceSegment =
     questVis && questVis.type !== "always"
       ? { condition: questVis, unspoilered: [itemName] }
@@ -597,10 +604,11 @@ const buildHeartQuestSegments = (
   const questVis = source.visibility;
 
   const villagerId = lookups.questVillagerIds[source.questId];
-  const villagerName = villagerId
-    ? requireEntry(lookups.villagerNames, villagerId, "villagerNames")
-    : "???";
-  const villagerVis = villagerId ? lookups.villagerVisibility[villagerId] : undefined;
+  const villagerName =
+    villagerId === undefined
+      ? "???"
+      : requireEntry(lookups.villagerNames, villagerId, "villagerNames");
+  const villagerVis = villagerId === undefined ? undefined : lookups.villagerVisibility[villagerId];
 
   const villagerSegment: SourceSegment =
     villagerVis && villagerVis.type !== "always"

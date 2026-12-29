@@ -5,6 +5,7 @@ import { buffer } from "node:stream/consumers";
 import sharp from "sharp";
 import { open } from "yauzl-promise";
 
+import { hasText } from "#lib/utils/has-text.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import type { EntitySpriteCandidates, EntitySpriteKind } from "../extract/entity-sprites.js";
@@ -142,7 +143,7 @@ export const extractEntitySprites = async (
 ): Promise<EntitySpriteExtractionResult> => {
   const wanted = new Set(Object.values(candidates).flatMap((map) => Object.values(map).flat()));
   const resolvedZipPath = zipPath ?? resolveAssetsZipPath(assetsDir);
-  const pngs = resolvedZipPath
+  const pngs = hasText(resolvedZipPath)
     ? await readZipSprites(ENTITY_SPRITE_KIND, resolvedZipPath, wanted)
     : readFilesystemSprites(ENTITY_SPRITE_KIND, assetsDir, wanted);
 
@@ -164,12 +165,12 @@ export const extractEntitySprites = async (
     )) {
       const name = names.find((candidate) => pngs.has(candidate));
       if (Object.hasOwn(listed, id)) {
-        if (name) {
+        if (hasText(name)) {
           staleNoArt.push(`${kind}/${id} (has ${name})`);
         }
         continue;
       }
-      if (!name) {
+      if (!hasText(name)) {
         missing.push(`${kind}/${id} (${names.length > 0 ? names.join(" | ") : "no art named"})`);
         continue;
       }
@@ -198,7 +199,7 @@ export const extractEntitySprites = async (
     missing,
     overridden: 0,
     skipped,
-    source: resolvedZipPath ? "zip" : "filesystem",
+    source: hasText(resolvedZipPath) ? "zip" : "filesystem",
     staged,
     staleNoArt,
     total,
@@ -252,7 +253,7 @@ const extractSpritesForKind = async (
   const overriddenEntityIds: string[] = [];
   for (const [entityId, iconSprite] of Object.entries(iconSpritesByEntityId)) {
     const reason = applyOverrides ? MISSING_SPRITE_OVERRIDES[iconSprite] : undefined;
-    if (reason) {
+    if (hasText(reason)) {
       overriddenEntityIds.push(entityId);
     } else {
       const entityIds = entityIdsBySprite.get(iconSprite);
@@ -273,7 +274,7 @@ const extractSpritesForKind = async (
 
   const kindOutputDir = join(outputDir, kind.outputSubdir);
   const zipPath = zipPathOverride ?? resolveAssetsZipPath(assetsDir);
-  const result = zipPath
+  const result = hasText(zipPath)
     ? await extractSpritesFromZip(kind, zipPath, entityIdsBySprite, kindOutputDir)
     : await extractSpritesFromFilesystem(kind, assetsDir, entityIdsBySprite, kindOutputDir);
   result.overridden = overriddenEntityIds.length;
@@ -315,7 +316,7 @@ const extractSpritesFromFilesystem = async (
   for (const spriteName of [...entityIdsBySprite.keys()].toSorted(compareStrings)) {
     const entityIds = entityIdsBySprite.get(spriteName) ?? [];
     const sourcePath = spriteIndex.get(spriteName);
-    if (!sourcePath) {
+    if (!hasText(sourcePath)) {
       missing.push(spriteName);
       continue;
     }
@@ -462,7 +463,7 @@ const readFilesystemSprites = (
   const result = new Map<string, Buffer>();
   for (const name of wanted) {
     const path = index.get(name);
-    if (path) {
+    if (hasText(path)) {
       result.set(name, readFileSync(path));
     }
   }

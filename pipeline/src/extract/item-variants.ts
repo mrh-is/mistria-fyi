@@ -131,7 +131,7 @@ export const proposeItemVariants = (
   const phrases = differingTokens(set.ids.map((id) => id.split("_"))).map((tokens) =>
     tokens.join(" "),
   );
-  if (phrases.every((phrase) => phrase && !/^v\d+$/u.test(phrase))) {
+  if (phrases.every((phrase) => phrase !== "" && !/^v\d+$/u.test(phrase))) {
     return {
       from: "id",
       kind: "named",

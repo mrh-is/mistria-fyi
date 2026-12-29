@@ -3,6 +3,8 @@ import { isAbsolute, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 import {
   configureLocalWranglerEnv,
   configureVitestWranglerEnv,
@@ -19,7 +21,7 @@ afterEach(() => {
 
 const configure = (env: NodeJS.ProcessEnv): string | undefined => {
   const directory = configureVitestWranglerEnv(env);
-  if (directory) {
+  if (hasText(directory)) {
     directories.push(directory);
   }
   return directory;

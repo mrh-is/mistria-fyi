@@ -6,6 +6,7 @@ import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 afterEach(() => {
   toolbarState.unregisterSourceFilters("test");
@@ -26,7 +27,7 @@ describe("source-filtered content", () => {
       throw new Error("Expected a cosmetic slot with covered source types");
     }
     const slotLabel = { back: "Back", eyes: "Eyes", facial_hair: "Facial Hair" }[coveredSlot[0]];
-    if (!slotLabel) {
+    if (!hasText(slotLabel)) {
       throw new Error(`Add a heading for slot "${coveredSlot[0]}" to this test`);
     }
 

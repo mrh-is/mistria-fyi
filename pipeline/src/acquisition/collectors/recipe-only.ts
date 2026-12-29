@@ -2,7 +2,7 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { RecipeId } from "#lib/types/tracker-data.js";
 import { lookup } from "#lib/utils/record.js";
 
-import { expectStringArray } from "../../data-shapes.js";
+import { expectStringArray, optionalBoolean } from "../../data-shapes.js";
 import { forEachItem } from "../../extractor-helpers.js";
 import { toPerkId } from "../../ids.js";
 import {
@@ -28,7 +28,7 @@ export const collectRecipeOnlySources = (
     ]),
   );
   const addReviewed = (recipeId: RecipeId, source: Source): void => {
-    if (nativeSources.get(recipeId)?.includes(canonicalSourceJson(source))) {
+    if (nativeSources.get(recipeId)?.includes(canonicalSourceJson(source)) === true) {
       throw new Error(
         `Obsolete reviewed recipe source for ${recipeId}: native data now encodes ${canonicalSourceJson(source)}`,
       );
@@ -37,7 +37,7 @@ export const collectRecipeOnlySources = (
   };
   forEachItem(fiddle, (itemId, item, category, subcategory) => {
     const recipeId = recipes.recipeIdByItemId.get(itemId);
-    if (!recipeId) {
+    if (recipeId === undefined) {
       return;
     }
 
@@ -46,7 +46,7 @@ export const collectRecipeOnlySources = (
       addReviewed(recipeId, { perkId: toPerkId(perkId), type: "perk" });
     }
 
-    if (!item.recipe_is_default && isDragonForgedItem(itemId)) {
+    if (optionalBoolean(item, "recipe_is_default") !== true && isDragonForgedItem(itemId)) {
       const tags =
         item.tags === undefined
           ? []

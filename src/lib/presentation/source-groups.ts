@@ -69,7 +69,7 @@ export const sourceInstances = (source: Source): SourceInstance[] => {
   if ("festivalId" in source) {
     return [instance(`festival-${source.festivalId}`, "festivals")];
   }
-  if ("biomeId" in source && source.biomeId) {
+  if ("biomeId" in source && source.biomeId !== undefined) {
     return [instance(`mine-${source.biomeId}`, "mines")];
   }
   if ("locationIds" in source && source.locationIds) {
@@ -154,7 +154,8 @@ export const projectSourceGroups = <Row extends SourceGroupRow>(
   }
   return [...sections.values()].flatMap(({ placements, ...instance }) => {
     const rows = [...placements.values()].map(({ entry, sources }) => ({
-      doable: !entry.locked && isDoableToday({ sources, visibility: entry.visibility }, ctx),
+      doable:
+        entry.locked !== true && isDoableToday({ sources, visibility: entry.visibility }, ctx),
       entry,
       sources,
     }));

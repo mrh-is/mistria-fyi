@@ -1,3 +1,4 @@
+import { hasText } from "#lib/utils/has-text.js";
 import { isNonEmptyArray, isRecord } from "#lib/utils/record.js";
 
 import {
@@ -100,7 +101,7 @@ const collectEquipmentCosmeticSources = (
 ): void => {
   forEachItem(fiddle, (itemId, item) => {
     const cosmeticToUnlock = optionalString(item, "cosmetic_to_unlock");
-    if (cosmeticToUnlock) {
+    if (hasText(cosmeticToUnlock)) {
       cosmeticAccumulator.add(toCosmeticId(cosmeticToUnlock), {
         itemId: toItemId(itemId),
         type: "equipment",
@@ -136,7 +137,7 @@ const collectFishingChestSources = (
 
       if (kind === "cosmetic") {
         const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
-        if (cosmeticId) {
+        if (cosmeticId !== undefined) {
           cosmeticAccumulator.add(cosmeticId, {
             tier: toTreasureChestTierId(tier),
             type: "treasure_chest",
@@ -158,7 +159,7 @@ const collectFishingChestSources = (
       }
 
       const value = optionalString(entry, "value");
-      if (value && kind === "item") {
+      if (hasText(value) && kind === "item") {
         accumulator.add(toItemId(value), {
           tier: toTreasureChestTierId(tier),
           type: "treasure_chest",
@@ -203,7 +204,7 @@ const collectMineBiomeSources = (
           continue;
         }
         const recipeId = recipes.recipeIdByItemId.get(product);
-        if (recipeId) {
+        if (recipeId !== undefined) {
           recipes.sources.add(recipeId, source);
         }
       }
@@ -279,7 +280,7 @@ const collectPerfectOreSources = (
     const biomeId = minesBiomeId(name);
 
     for (const mineralKey of [optionalString(biome, "ore"), optionalString(biome, "gem")]) {
-      if (!mineralKey) {
+      if (!hasText(mineralKey)) {
         continue;
       }
       const base = mineralKey.replace("ore_", "");
@@ -324,7 +325,7 @@ const collectWishingWellSources = (
           continue;
         }
         const scrollTarget = scrollTargetOf(entry);
-        if (scrollTarget) {
+        if (scrollTarget !== undefined) {
           addRecipeScrollSource(
             scrollTarget,
             { cost, type: "wishing_well" },
@@ -336,7 +337,7 @@ const collectWishingWellSources = (
           cosmeticAccumulator.add(toCosmeticId(entry.cosmetic), { cost, type: "wishing_well" });
         }
         const itemId = optionalField(entry, "item", toItemId);
-        if (itemId) {
+        if (itemId !== undefined) {
           accumulator.add(itemId, {
             cost,
             type: "wishing_well",

@@ -1,3 +1,5 @@
+import { hasText } from "#lib/utils/has-text.js";
+
 import { TRACKED_QUEST_GROUPS, forEachQuest } from "../extractor-helpers.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { AcquisitionReferenceRegistries } from "./reference-index.js";
@@ -58,7 +60,9 @@ const collectActivities = (fiddle: ParsedGameData): string[] => {
 const collectQuests = (fiddle: ParsedGameData): string[] => {
   requireTable(fiddle, "quests");
   const ids: string[] = [];
-  forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (_group, questId) => ids.push(questId));
+  forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (_group, questId) => {
+    ids.push(questId);
+  });
   return ids;
 };
 
@@ -115,7 +119,7 @@ const requireTable = (
   parentPath?: string,
 ): Record<string, unknown> => {
   const value = parent[key];
-  const path = parentPath ? `${parentPath}.${key}` : key;
+  const path = hasText(parentPath) ? `${parentPath}.${key}` : key;
   if (!isRecord(value)) {
     throw new TypeError(`Expected game table ${path} to be a table, got ${describe(value)}`);
   }

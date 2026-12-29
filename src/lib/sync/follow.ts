@@ -521,7 +521,7 @@ export const createRelayClient = (
       if (response.status !== 200) {
         return failureOf(response);
       }
-      if (response.headers.get("Content-Type")?.startsWith(ENVELOPE_CONTENT_TYPE)) {
+      if (response.headers.get("Content-Type")?.startsWith(ENVELOPE_CONTENT_TYPE) === true) {
         const counter = Number(response.headers.get(SYNC_COUNTER_HEADER));
         const version = Number(response.headers.get(SYNC_VERSION_HEADER));
         if (!Number.isSafeInteger(counter) || counter < 1 || !Number.isInteger(version)) {

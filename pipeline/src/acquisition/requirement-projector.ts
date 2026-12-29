@@ -2,6 +2,7 @@ import { simplifyAvailabilityCondition } from "#lib/engine/availability-conditio
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import type { AvailabilityCondition, JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isNonEmptyArray, lookup } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
@@ -380,7 +381,7 @@ const projectPredicate = (
 };
 
 const sourceFieldPath = (sourceLocation: SourceFieldLocation, predicate: string): string => {
-  const prefix = sourceLocation.entityId ? `${sourceLocation.entityId}.` : "";
+  const prefix = hasText(sourceLocation.entityId) ? `${sourceLocation.entityId}.` : "";
   return `${prefix}${sourceLocation.fieldPath}.${predicate}`;
 };
 

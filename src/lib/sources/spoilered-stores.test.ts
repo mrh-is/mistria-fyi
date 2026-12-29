@@ -17,7 +17,9 @@ describe("computeSpoileredStoreIds", () => {
     const state = userState.progressionState;
     const spoilered = computeSpoileredStoreIds(state);
     const expected = recordEntries(trackerData.stores)
-      .filter(([, { visibility }]) => visibility && !isConditionVisible(visibility, state))
+      .filter(
+        ([, { visibility }]) => visibility !== undefined && !isConditionVisible(visibility, state),
+      )
       .map(([id]) => id);
 
     expect(expected.length).toBeGreaterThan(0);

@@ -2,9 +2,16 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { Season, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
-import { expectOneOf, optionalString, tableAt, tableEntries } from "../data-shapes.js";
+import {
+  expectOneOf,
+  optionalNumber,
+  optionalString,
+  tableAt,
+  tableEntries,
+} from "../data-shapes.js";
 import { toVillagerId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -42,7 +49,7 @@ interface RawVillagerRecord {
 export const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIconSpriteIndex => {
   const iconSpritesByVillagerId: VillagerIconSpriteIndex = {};
   for (const record of collectVillagerRecords(fiddle)) {
-    if (!record.iconSprite) {
+    if (!hasText(record.iconSprite)) {
       throw new Error(`Missing icon_sprite for villager "${record.id}"`);
     }
     iconSpritesByVillagerId[record.id] = record.iconSprite;
@@ -75,7 +82,7 @@ export const extractVillagers = (
       birthday: record.birthday,
       ...(record.dateable ? { dateable: record.dateable } : {}),
     };
-    if (record.iconSprite) {
+    if (hasText(record.iconSprite)) {
       iconSpritesByVillagerId[record.id] = record.iconSprite;
     }
 
@@ -114,24 +121,26 @@ const collectVillagerRecords = (
   const records: RawVillagerRecord[] = [];
   for (const [id, rawVillager] of tableEntries(npcs)) {
     const name = optionalString(rawVillager, "name");
-    if (!name) {
+    if (!hasText(name)) {
       continue;
     }
 
     const birthday = tableAt(rawVillager, "birthday");
-    if (!birthday?.season || typeof birthday.day !== "number") {
+    const season = optionalString(birthday, "season");
+    const day = optionalNumber(birthday, "day");
+    if (season === undefined || day === undefined) {
       continue;
     }
 
     const iconSprite = optionalString(rawVillager, "icon_sprite");
-    if (requireIconSprite && !iconSprite) {
+    if (requireIconSprite && !hasText(iconSprite)) {
       throw new Error(`Missing icon_sprite for villager "${id}"`);
     }
 
     records.push({
       birthday: {
-        day: birthday.day,
-        season: expectOneOf(SEASONS, birthday.season, `npcs.${id}.birthday.season`),
+        day,
+        season: expectOneOf(SEASONS, season, `npcs.${id}.birthday.season`),
       },
       dateable: rawVillager.dateable === true,
       iconSprite,

@@ -130,6 +130,21 @@ describe("collectRewardSources", () => {
       ]);
     });
 
+    it.each([
+      { tiers: {} },
+      { tiers: ["planter"] },
+      { tiers: [{ rewards: "planter" }] },
+      { tiers: [{ rewards: ["planter"] }] },
+    ])("rejects malformed reward tiers: %j", (reward) => {
+      const fiddle = makeFiddle({
+        quests: { story_quests: { the_spring_festival: { rewards: [reward] } } },
+      });
+
+      expect(() => {
+        collectRewardSources(fiddle, new SourceAccumulator("items"));
+      }).toThrow(/Expected (?:array|record) for/u);
+    });
+
     it("handles staged quest rewards", () => {
       const fiddle = makeFiddle({
         quests: {

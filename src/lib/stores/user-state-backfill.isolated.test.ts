@@ -98,7 +98,7 @@ describe("animal map backfill on deserialization", () => {
     const progressAnimal = KEPT_ANIMALS.find(
       (id) => recordKeys(trackerData.animals[id].cosmetics).length > 0,
     );
-    if (!progressAnimal) {
+    if (progressAnimal === undefined) {
       throw new Error("tracker data must contain an animal cosmetic");
     }
     const [progressVariant] = trackerData.animals[progressAnimal].variantTiers.flatMap(recordKeys);

@@ -225,21 +225,21 @@ const route = async (request: Request, env: Env): Promise<Response> => {
   if (!create && !upload && !read && !retire) {
     return json("method-not-allowed", 405);
   }
-  if (!read && !bearer(request)) {
+  if (!read && bearer(request) === undefined) {
     return json("unauthorized", 401);
   }
   const prefix =
     create || read ? clientPrefix(request.headers.get("CF-Connecting-IP") ?? "") : null;
-  if ((create || read) && !prefix) {
+  if ((create || read) && prefix === null) {
     return json("bad-request", 400);
   }
-  if (read && prefix) {
+  if (read && prefix !== null) {
     const limit = await env.READ_RATE.limit({ key: prefix });
     if (!limit.success) {
       return rateLimited(Date.now() + MINUTE);
     }
   }
-  if (create && prefix) {
+  if (create && prefix !== null) {
     if (!env.IP_RATE_SECRET || !env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) {
       return failed("secret-missing");
     }
@@ -268,7 +268,7 @@ const route = async (request: Request, env: Env): Promise<Response> => {
       return paused(until);
     }
   }
-  if (create && prefix) {
+  if (create && prefix !== null) {
     headers.set("X-Relay-Client", await clientBucket(prefix, env.IP_RATE_SECRET));
   }
   // Buffer bounded network input before any mailbox lock; a slow uplink cannot block followers.

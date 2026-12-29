@@ -7,6 +7,8 @@ import { Hub, generatedDir, getConfig } from "wuchale";
 import type { FS } from "wuchale";
 import { toViteError, trimViteQueries, wuchale } from "wuchale/vite";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 const viteQueryParams = new Set(["v", "t", "sentry-auto-wrap", "tsr-split"]);
 const routeCatalogsModule = "virtual:mistria-route-catalogs";
 const routeCatalogPrefix = `${routeCatalogsModule}/`;
@@ -127,10 +129,12 @@ export const wuchaleForVite = (configPath: string, snapshot: boolean): Plugin[] 
     },
     name: "mistria:wuchale-snapshot",
     resolveId(source, importer) {
-      if (!path.isAbsolute(source) && (!importer || !source.startsWith("."))) {
+      if (!path.isAbsolute(source) && (!hasText(importer) || !source.startsWith("."))) {
         return;
       }
-      const file = importer ? path.resolve(path.dirname(importer), source) : path.normalize(source);
+      const file = hasText(importer)
+        ? path.resolve(path.dirname(importer), source)
+        : path.normalize(source);
       return modules.has(file) ? normalizePath(file) : undefined;
     },
     transform: {

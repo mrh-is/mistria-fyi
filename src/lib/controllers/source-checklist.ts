@@ -21,6 +21,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 /** The progress field each row kind records its fact under. */
@@ -112,7 +113,7 @@ export const buildSourceChecklist = (
       {
         obtainable: row.obtainable,
         searchNames: getAlmanacEntryNames(row.entry, locale),
-        ...(variant ? { searchTerms: [variant], subtitle: variant } : {}),
+        ...(hasText(variant) ? { searchTerms: [variant], subtitle: variant } : {}),
       },
     );
   }
@@ -143,7 +144,7 @@ export const buildSourceChecklist = (
     add(
       "recipes",
       id,
-      itemId ? getName("items", itemId, locale) : getName("recipes", id, locale),
+      itemId === undefined ? getName("recipes", id, locale) : getName("items", itemId, locale),
       recipe,
       ctx.progress.almanacRecipes.has(id),
       "recipe",
@@ -289,7 +290,7 @@ export const buildSourceChecklist = (
   for (const section of buildQuestSections(ctx.progress, locale)) {
     for (const row of section.rows) {
       const questId = row.kind === "craving" ? row.questId : row.id;
-      if (!questId) {
+      if (questId === undefined) {
         continue;
       }
       const visibility = row.kind === "quest" ? row.visibility : undefined;

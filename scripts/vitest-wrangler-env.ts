@@ -2,13 +2,15 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 /** Choose where Wrangler's platform proxy stores its local bindings. */
 export const resolvePlatformProxyPersistence = (
   env: NodeJS.ProcessEnv = process.env,
 ): { path: string } | undefined => {
   // Playwright preview servers need persistent state, isolated by port (#19).
   const previewDirectory = env.MISTRIA_PREVIEW_PERSIST_DIR;
-  return previewDirectory ? { path: previewDirectory } : undefined;
+  return hasText(previewDirectory) ? { path: previewDirectory } : undefined;
 };
 
 /**

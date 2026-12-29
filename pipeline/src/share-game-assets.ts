@@ -26,6 +26,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { inflateSync } from "node:zlib";
 
+import { hasText } from "#lib/utils/has-text.js";
+
 import { expectNumber, expectRecord } from "./data-shapes.js";
 import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
@@ -49,8 +51,9 @@ export const defaultShareLocations = (
   home = homedir(),
 ): ShareDefaults => {
   const assetsDir = defaultSteamAssetsDir(platform, home);
-  const archivePath =
-    assetsDir && (platform === "win32" ? win32 : posix).join(assetsDir, "assets.zip");
+  const archivePath = hasText(assetsDir)
+    ? (platform === "win32" ? win32 : posix).join(assetsDir, "assets.zip")
+    : undefined;
   if (platform === "darwin") {
     return {
       archivePath,
@@ -61,7 +64,9 @@ export const defaultShareLocations = (
   return {
     archivePath,
     driveDir: DEFAULT_WINDOWS_DRIVE_DIR,
-    savesDir: env.LOCALAPPDATA && win32.join(env.LOCALAPPDATA, "FieldsOfMistria", "saves"),
+    savesDir: hasText(env.LOCALAPPDATA)
+      ? win32.join(env.LOCALAPPDATA, "FieldsOfMistria", "saves")
+      : undefined,
   };
 };
 
@@ -171,7 +176,7 @@ const replaceWithExtraction = async (
 };
 
 const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
-  if (!savesDir || !existsSync(savesDir)) {
+  if (!hasText(savesDir) || !existsSync(savesDir)) {
     log(`Saves: no save folder at ${savesDir ?? "(unset)"}; skipping.`);
     return;
   }
@@ -183,7 +188,7 @@ const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
     const source = join(savesDir, name);
     const contents = readFileSync(source);
     const saveVersion = readSaveGameVersion(contents, name);
-    if (!saveVersion) {
+    if (!hasText(saveVersion)) {
       log(`Saves: ${name} has no game version; skipping.`);
       continue;
     }
@@ -249,18 +254,18 @@ const main = async () => {
     ...locations,
     driveDir: process.env.MISTRIA_DRIVE_DIR ?? locations.driveDir,
   };
-  if (values.help) {
+  if (values.help === true) {
     console.log(shareHelp(defaults));
     return;
   }
   const archivePath = values.archive ?? defaults.archivePath;
-  if (!archivePath || !existsSync(archivePath)) {
+  if (!hasText(archivePath) || !existsSync(archivePath)) {
     throw new Error(
       `assets.zip not found at ${archivePath ?? "(no default)"}. Pass --archive=<path>.`,
     );
   }
   const version = values.version ?? readInstalledGameVersion(archivePath);
-  if (!version) {
+  if (!hasText(version)) {
     throw new Error("Couldn't read the installed game's version. Pass --version=X.Y.Z.");
   }
   await shareGameAssets({

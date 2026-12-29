@@ -587,7 +587,8 @@ and `support/geometry.ts` are exempt in `oxlint.config.ts`: they measure layout 
 and read `<meta>` tags, which have no role or accessible name.
 
 TypeScript's `noImplicitReturns` stands in for oxlint's `typescript/consistent-return`, which can't
-see that an exhaustive `switch` returns on every path.
+see that an exhaustive `switch` returns on every path. It also wants `return undefined` in a
+function that returns a value elsewhere, and `unicorn/no-useless-undefined` removes that.
 
 #### Tool ownership
 

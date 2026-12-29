@@ -77,7 +77,7 @@ export class Mailbox implements DurableObject {
         return this.read(request, meta);
       }
       const token = bearer(request);
-      if (!token || !(await sameSecret(await hash(token), meta.tokenHash))) {
+      if (token === undefined || !(await sameSecret(await hash(token), meta.tokenHash))) {
         return json("forbidden", 403);
       }
       if (path === "/retire") {
@@ -93,7 +93,7 @@ export class Mailbox implements DurableObject {
 
   private async create(request: Request, existing: LiveMailbox | undefined): Promise<Response> {
     const token = bearer(request);
-    if (!token) {
+    if (token === undefined) {
       return json("unauthorized", 401);
     }
     const tokenHash = await hash(token);
@@ -133,7 +133,7 @@ export class Mailbox implements DurableObject {
     if (
       result["error-codes"]?.some(
         (code) => code === "invalid-input-secret" || code === "missing-input-secret",
-      )
+      ) === true
     ) {
       return failed("siteverify-secret-rejected");
     }

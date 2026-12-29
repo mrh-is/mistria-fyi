@@ -1,5 +1,6 @@
 import type { SpriteKind } from "#lib/sprites/sprite-url.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 import { expectArray, expectNonEmptyString, expectRecord, tableAt } from "../data-shapes.js";
 import { forEachItem } from "../extractor-helpers.js";
@@ -113,7 +114,7 @@ const animalVariantCandidates = (
     for (const tier of animal.variantTiers) {
       for (const variantId of Object.keys(tier)) {
         const uiKey = variantUiKey(fiddle, animalId, variants, variantId);
-        result[`${animalId}/${variantId}`] = uiKey
+        result[`${animalId}/${variantId}`] = hasText(uiKey)
           ? [`spr_ui_icon_animal_${animalId}_${uiKey}`]
           : [];
       }
@@ -130,7 +131,7 @@ const mountAppearanceCandidates = (
   const result: Record<string, readonly string[]> = {};
   for (const id of Object.keys(trackerData.mount.appearances)) {
     const uiKey = variantUiKey(fiddle, "horse", variants, id);
-    if (!uiKey) {
+    if (!hasText(uiKey)) {
       throw new Error(`Mount appearance "${id}" has no male or female look in its horse variant`);
     }
     result[id] = [`spr_ui_icon_animal_horse_${uiKey}`];
@@ -175,7 +176,7 @@ const mountPerkCandidates = (
   return Object.fromEntries(
     Object.keys(trackerData.mount.perks).map((id) => {
       const icon = icons.get(id);
-      if (!icon) {
+      if (!hasText(icon)) {
         throw new Error(`Mount perk "${id}" has no icon in ${sourcePath}`);
       }
       return [id, [icon]];

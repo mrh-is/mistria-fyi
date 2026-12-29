@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { hasText } from "#lib/utils/has-text.js";
+
 import { userState } from "./user-state.svelte.js";
 
 const metadata = {
@@ -138,7 +140,7 @@ describe("manual import metadata", () => {
       expect(userState.state.progress).toMatchObject({ mineFloor: 10, renown: 7 });
       expect(userState.state.lastImport).toStrictEqual({
         ...incoming,
-        identity: trackedNumber ? tracked.identity : incoming.identity,
+        identity: hasText(trackedNumber) ? tracked.identity : incoming.identity,
       });
     },
   );

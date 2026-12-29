@@ -75,7 +75,7 @@ export const cravingFacts = (
   ctx: ProgressContext,
 ): ShelfRow => {
   const facts = shelfFacts({ sources: [] }, completed, ctx);
-  return questId ? facts : { ...facts, doable: false, doableAnywhere: false };
+  return questId === undefined ? { ...facts, doable: false, doableAnywhere: false } : facts;
 };
 
 export const questSources = (questType: QuestType, questId: QuestId): Source[] => {

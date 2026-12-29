@@ -1,6 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { DateId, VillagerDate } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { optionalString, tableAt, tableEntries } from "../data-shapes.js";
@@ -32,12 +33,12 @@ export const extractDates = (
     }
 
     const name = optionalString(date, "name");
-    if (!name) {
+    if (!hasText(name)) {
       throw new Error(`Date "${id}" is missing a name`);
     }
 
     const unlockItemId = unlockItems.get(id);
-    if (!unlockItemId) {
+    if (!hasText(unlockItemId)) {
       throw new Error(`Date "${id}" has no matching date_unlock item in fiddle.items`);
     }
 
@@ -64,7 +65,7 @@ const buildDateUnlockMap = (fiddle: ParsedGameData): Map<string, string> => {
   const map = new Map<string, string>();
   forEachItem(fiddle, (itemId, item) => {
     const dateUnlock = optionalString(item, "date_unlock");
-    if (dateUnlock) {
+    if (hasText(dateUnlock)) {
       map.set(dateUnlock, itemId);
     }
   });

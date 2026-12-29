@@ -11,7 +11,7 @@ export const registerSourceFilters = (
 ): void => {
   // Everything keeps its outstanding copy mounted. It owns this registration even when empty;
   // removing the completed copy must not unregister the outstanding copy's toolbar controls.
-  if (getCompletionScope()?.completed) {
+  if (getCompletionScope()?.completed === true) {
     return;
   }
   $effect(() => {

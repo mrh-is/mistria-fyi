@@ -1,3 +1,4 @@
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { expectRecord, optionalString, tableAt } from "../data-shapes.js";
@@ -41,7 +42,7 @@ export const evaluateExpressions = (fiddle: ParsedGameData): void => {
       )) {
         if (isRecord(item)) {
           const priorRoot = itemRootPathById.get(itemId);
-          if (priorRoot) {
+          if (hasText(priorRoot)) {
             throw new Error(
               `Duplicate item ID "${itemId}" in ${sourceFile} and ${sourceFileFor(fiddle, priorRoot)}`,
             );
@@ -112,7 +113,7 @@ const calculateRecipeCost = (
       throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
     }
     const ingredientItemId = optionalString(ingredient, "item");
-    if (!ingredientItemId) {
+    if (!hasText(ingredientItemId)) {
       // Skip non-item recipe costs (time, essence)
       if (typeof ingredient.hours === "number" || typeof ingredient.essence === "number") {
         continue;
@@ -157,7 +158,7 @@ const calculateRecipeCost = (
 
 const itemError = (context: ValueEvaluationContext, itemId: string, message: string): Error => {
   const itemRoot = context.itemRootPathById.get(itemId);
-  if (!itemRoot) {
+  if (!hasText(itemRoot)) {
     return new Error(message);
   }
   return new Error(`${message} in ${sourceFileFor(context.fiddle, itemRoot)}`);

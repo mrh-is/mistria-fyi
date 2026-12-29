@@ -56,7 +56,7 @@ export const partitionedStorage =
     const files = shards.map((shard) => path.join(directory, `${shard}.json`));
     const identity = (item: Item) => {
       const source = item.translations.get(sourceLocale);
-      if (!source?.length) {
+      if (source === undefined || source.length === 0) {
         throw new Error(`Missing source message in ${directory}`);
       }
       return getKey(source, item.context);

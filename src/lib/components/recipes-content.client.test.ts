@@ -44,7 +44,7 @@ const findRecipeItem = (spoilered: boolean): ItemId => {
       const recipeId = trackerData.items[itemIds[0]].sources.find(
         (source) => source.type === "recipe",
       )?.recipeId;
-      if (!recipeId) {
+      if (recipeId === undefined) {
         continue;
       }
       const visible = isConditionVisible(

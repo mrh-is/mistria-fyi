@@ -17,6 +17,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { SAVE_OBSERVATIONS } from "#lib/engine/import-save.observations.ts";
+import { hasText } from "#lib/utils/has-text.ts";
 import { loadR2UploadSecrets, runWrangler } from "#scripts/lib/r2-upload";
 
 export const SAVES_BUCKET = "mistria-fyi-private";
@@ -62,7 +63,7 @@ const forEachFixture = async (
 };
 
 export const uploadSaves = async (): Promise<number> => {
-  if (!process.env.R2_UPLOAD_TOKEN) {
+  if (!hasText(process.env.R2_UPLOAD_TOKEN)) {
     console.error("R2_UPLOAD_TOKEN is not set; see docs/game-version-update-protocol.md.");
     return 1;
   }
@@ -90,7 +91,7 @@ export const uploadSaves = async (): Promise<number> => {
 
 export const fetchSaves = async (): Promise<number> => {
   const token = process.env.R2_SAVES_READ_TOKEN;
-  if (!token || !process.env.CLOUDFLARE_ACCOUNT_ID) {
+  if (!hasText(token) || !hasText(process.env.CLOUDFLARE_ACCOUNT_ID)) {
     console.error("R2_SAVES_READ_TOKEN & CLOUDFLARE_ACCOUNT_ID must both be set.");
     return 1;
   }

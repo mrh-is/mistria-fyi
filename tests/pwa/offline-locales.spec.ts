@@ -32,7 +32,7 @@ test("keeps the visited locale offline and leaves other locales to download on d
   await page.evaluate(async (paths) => {
     const cacheKeys = await caches.keys();
     const version = cacheKeys.find((name) => name.startsWith("cache-"));
-    if (!version) {
+    if (version === undefined) {
       throw new Error("The service worker has no versioned cache");
     }
     const cache = await caches.open(version);

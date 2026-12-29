@@ -5,6 +5,7 @@ import { NO_ART_ROW_KINDS, noArtEntityReason } from "#lib/sprites/no-art.js";
 import { itemSprite } from "#lib/sprites/sprite-url.js";
 import type { SpriteKind, SpriteRef } from "#lib/sprites/sprite-url.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { hasKey, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 /** The report category of each Everything row kind, with the category it's listed under. */
@@ -69,11 +70,11 @@ export const everythingRowArt = (kind: EverythingRowKind, id: string): RowArt | 
   }
   if (kind === "recipe") {
     const itemId = recipeItem(id);
-    return itemId ? { kind: "sprite", sprite: itemSprite(itemId) } : undefined;
+    return itemId === undefined ? undefined : { kind: "sprite", sprite: itemSprite(itemId) };
   }
   const spriteKind = ENTITY_SPRITE_KINDS[kind];
   const reason = noArtEntityReason(spriteKind, id);
-  if (reason) {
+  if (hasText(reason)) {
     return { kind: "none", reason };
   }
   return { kind: "sprite", sprite: { id, kind: spriteKind } };

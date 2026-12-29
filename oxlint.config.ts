@@ -26,6 +26,7 @@ const conflicts: Rules = {
   "eslint/no-ternary": "off", // `unicorn/prefer-ternary`.
   "eslint/require-await": "off", // `typescript/promise-function-async` makes a function that returns a promise `async`, & `typescript/return-await` rejects the `await`.
   "import/no-named-export": "off", // A module has one default export, so a file with a function & its types needs names. SvelteKit reads route exports by name, too.
+  "typescript/consistent-return": "off", // `typescript/switch-exhaustiveness-check` rejects the `default` it wants in an exhaustive `switch`, & `unicorn/no-useless-undefined` rejects `return undefined`. TypeScript’s `noImplicitReturns` checks for a missing return.
   "unicorn/number-literal-case": "off", // The formatter, oxfmt, writes hex digits in lowercase.
 };
 
@@ -41,9 +42,6 @@ const backlog: Rules = {
   "eslint/prefer-named-capture-group": "off",
   "import/max-dependencies": "off",
   "promise/avoid-new": "off",
-  "typescript/consistent-return": "off",
-  "typescript/strict-boolean-expressions": "off",
-  "typescript/strict-void-return": "off",
   "unicorn/max-nested-calls": "off",
 };
 

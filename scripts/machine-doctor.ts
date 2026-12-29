@@ -13,6 +13,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CURRENT_GAME_VERSION } from "#game-version";
+import { hasText } from "#lib/utils/has-text.ts";
 import { arrayOf, object, optional, parseJson, string } from "#scripts/lib/check-json";
 import { R2_UPLOAD_REFERENCES } from "#scripts/lib/op-agent";
 import { isInside } from "#scripts/lib/paths";
@@ -135,12 +136,12 @@ export const checkNode = (machine: Environment): CheckResult => {
       "node",
       "Node.js",
       "wrong",
-      `package.json engines.node is ${range ? `"${range}"` : "missing"}, not ">=X.Y.Z <X.Y.Z"`,
+      `package.json engines.node is ${hasText(range) ? `"${range}"` : "missing"}, not ">=X.Y.Z <X.Y.Z"`,
       "Declare engines.node in package.json as a >= & < pair",
     );
   }
   // The unversioned Homebrew & winget packages track Node's newest major, which can leave engines.
-  const major = pinned ? parseVersion(pinned)?.[0] : undefined;
+  const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
   const installers: Partial<Record<NodeJS.Platform, string>> = {
     darwin: `${brewVersioned(`node@${major ?? "<major>"}`)} (brew unlink node first if Homebrew's newer node is linked)`,
     win32: "winget install OpenJS.NodeJS.LTS",
@@ -161,7 +162,7 @@ export const checkNode = (machine: Environment): CheckResult => {
 export const checkPnpm = (machine: Environment): CheckResult => {
   const manifest = machine.read(join(machine.root, "package.json"));
   const pinned = /"packageManager":\s*"pnpm@([^"]+)"/u.exec(manifest ?? "")?.[1];
-  const major = pinned ? parseVersion(pinned)?.[0] : undefined;
+  const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
   // Homebrew's unversioned pnpm formula tracks pnpm's newest major, so name the pinned one.
   const version = major === undefined ? "pnpm" : `pnpm ${major}`;
   const brew = brewVersioned(`pnpm@${major ?? "<major>"}`);
@@ -329,7 +330,7 @@ export const checkDependencies = (machine: Environment): CheckResult =>
 
 export const playwrightCacheDirectory = (machine: Environment): string => {
   const override = machine.env.PLAYWRIGHT_BROWSERS_PATH;
-  if (override && override !== "0") {
+  if (hasText(override) && override !== "0") {
     return override;
   }
   if (machine.platform === "win32") {
@@ -433,17 +434,17 @@ export const checkGameAssets = (machine: Environment): CheckResult => {
 };
 
 export const checkPnpmStore = (machine: Environment): CheckResult | undefined => {
-  if (!machine.env.CODEX_THREAD_ID && !machine.env.CODEX_SANDBOX) {
+  if (!hasText(machine.env.CODEX_THREAD_ID) && !hasText(machine.env.CODEX_SANDBOX)) {
     return undefined;
   }
   const label = "pnpm store outside the repo";
   const fix =
     "Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells";
   const configured = machine.env.pnpm_config_store_dir;
-  if (!configured) {
+  if (!hasText(configured)) {
     // Version 11 of pnpm reads only pnpm_config_* variables, so the npm_config_* spelling is silently
     // ignored.
-    const detail = machine.env.npm_config_store_dir
+    const detail = hasText(machine.env.npm_config_store_dir)
       ? "only the legacy npm_config_store_dir is set, which pnpm 11 ignores"
       : "pnpm_config_store_dir is unset; pnpm may create a repo-local .pnpm-store";
     return check("pnpm-store", label, "wrong", detail, fix);
@@ -455,7 +456,7 @@ export const checkPnpmStore = (machine: Environment): CheckResult | undefined =>
   const unwritable = [configured, ...(machine.exists(database) ? [database] : [])].find(
     (path) => !machine.writable(path),
   );
-  if (unwritable) {
+  if (hasText(unwritable)) {
     return check(
       "pnpm-store",
       label,
@@ -501,7 +502,9 @@ export const checkOpAgent = (machine: Environment): CheckResult => {
  * only, never prints or validates secret values.
  */
 export const checkR2Token = (machine: Environment): CheckResult => {
-  const missing = Object.entries(R2_UPLOAD_REFERENCES).filter(([name]) => !machine.env[name]);
+  const missing = Object.entries(R2_UPLOAD_REFERENCES).filter(
+    ([name]) => !hasText(machine.env[name]),
+  );
   if (missing.length === 0) {
     return check(
       "r2-token",
@@ -633,7 +636,7 @@ export const formatReport = (reports: SectionReport[]): string => {
     `${SECTIONS[section].title}:`,
     ...results.flatMap((result) => [
       `${marks[result.status]} ${result.label}: ${result.detail}`,
-      ...(result.status !== "ok" && result.fix ? [`          fix: ${result.fix}`] : []),
+      ...(result.status !== "ok" && hasText(result.fix) ? [`          fix: ${result.fix}`] : []),
     ]),
   ]);
   if (skipped.length > 0) {

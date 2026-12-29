@@ -2,6 +2,8 @@ import type { IncomingMessage } from "node:http";
 
 import type { Plugin } from "vite";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 /** Makes a request unconditional, so the server answers with the file rather than a 304. */
 export const dropValidators = (request: Pick<IncomingMessage, "headers" | "rawHeaders">): void => {
   delete request.headers["if-none-match"];
@@ -20,7 +22,7 @@ export const dropValidators = (request: Pick<IncomingMessage, "headers" | "rawHe
  */
 export const uncachedPreviewPlugin = (env: NodeJS.ProcessEnv = process.env): Plugin => ({
   configurePreviewServer(server) {
-    if (!env.MISTRIA_PREVIEW_PERSIST_DIR) {
+    if (!hasText(env.MISTRIA_PREVIEW_PERSIST_DIR)) {
       return;
     }
     server.middlewares.use((request, _response, next) => {

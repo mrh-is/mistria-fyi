@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { anything, isRecord, object, optional, parseJson, string } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
@@ -122,7 +123,7 @@ export const hookRepositoryRoot = (cwd: string): string | undefined => {
   }
   const root = canonicalPath(cwd, result.stdout.trim());
   const project = process.env.CLAUDE_PROJECT_DIR;
-  if (project) {
+  if (hasText(project)) {
     const commonDirectory = (directory: string): string => {
       const common = spawnSync("git", ["rev-parse", "--git-common-dir"], {
         cwd: directory,

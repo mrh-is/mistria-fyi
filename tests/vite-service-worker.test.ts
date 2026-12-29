@@ -1,7 +1,6 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-
 import { describe, expect, it } from "vitest";
+
+import { runNode } from "./run-node.js";
 
 describe("service worker registration", () => {
   it.each([
@@ -14,8 +13,7 @@ describe("service worker registration", () => {
     async (command, mode, expected) => {
       // Resolve the real config in a separate process: SvelteKit’s config hooks set globals under
       // Vitest, which must not leak into other files in the shared Node test project.
-      const { stdout } = await promisify(execFile)(
-        process.execPath,
+      const stdout = await runNode(
         [
           "--input-type=module",
           "-e",

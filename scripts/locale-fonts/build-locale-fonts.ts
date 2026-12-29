@@ -139,7 +139,13 @@ const stageFontsource = async (font: FontsourceFont): Promise<FontFace[]> => {
       const weight = /font-weight:\s*([\d ]+)/u.exec(block)?.[1];
       const unicodeRange = /unicode-range:\s*([^;]+);/u.exec(block)?.[1];
       const file = /url\(\.\/files\/([^)]+\.woff2)\)/u.exec(block)?.[1];
-      if (!family || !style || !weight || !unicodeRange || !file) {
+      if (
+        family === undefined ||
+        style === undefined ||
+        weight === undefined ||
+        unicodeRange === undefined ||
+        file === undefined
+      ) {
         throw new Error(
           `Unrecognized @font-face block in @fontsource/${font.package}/${entry}.css`,
         );

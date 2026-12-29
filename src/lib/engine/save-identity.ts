@@ -1,4 +1,5 @@
 import type { FarmIdentity, SaveImportMetadata } from "#lib/types/save-identity.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 import { isSaveSection } from "./save-bundle.js";
 import type { SaveBundle } from "./save-bundle.js";
@@ -36,7 +37,7 @@ export const readSaveIdentity = (bundle: SaveBundle): Omit<SaveImportMetadata, "
 export type FarmMatch = "different" | "same" | "unidentified";
 
 export const compareFarms = (tracked: FarmIdentity | null, incoming: FarmIdentity): FarmMatch => {
-  if (!tracked?.saveNumber || !incoming.saveNumber) {
+  if (!hasText(tracked?.saveNumber) || !hasText(incoming.saveNumber)) {
     return "unidentified";
   }
   if (tracked.saveNumber !== incoming.saveNumber) {

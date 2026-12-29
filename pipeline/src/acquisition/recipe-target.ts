@@ -18,7 +18,7 @@ export const resolveRecipeTarget = (
   sourcePath: string,
 ): RecipeId | undefined => {
   const recipeId = context.recipeIdByItemId.get(target);
-  if (recipeId) {
+  if (recipeId !== undefined) {
     return recipeId;
   }
   if (context.knownRecipeIds.has(target)) {
@@ -40,7 +40,7 @@ export const addRecipeScrollSource = (
   sourcePath: string,
 ): void => {
   const recipeId = resolveRecipeTarget(target, context, sourcePath);
-  if (recipeId) {
+  if (recipeId !== undefined) {
     context.sources.add(recipeId, source);
   }
 };

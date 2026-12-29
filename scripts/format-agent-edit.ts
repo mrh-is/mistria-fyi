@@ -2,6 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import {
   canonicalPath,
   editPaths,
@@ -57,7 +58,7 @@ export const formatEdit = (input: HookInput, run: RunCommand = runPnpm): string 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const message = formatEdit(readHookInput());
-    if (message) {
+    if (hasText(message)) {
       console.error(message);
       process.exitCode = 2;
     }

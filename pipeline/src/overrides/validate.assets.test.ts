@@ -91,7 +91,7 @@ describe("reviewed game facts against installed assets", () => {
       } else if (encoding === "equipment") {
         let changed = false;
         forEachItem(data, (_id, item) => {
-          if (!changed && item.cosmetic_to_unlock) {
+          if (!changed && item.cosmetic_to_unlock !== undefined) {
             item.cosmetic_to_unlock = "head_flower_hat";
             changed = true;
           }

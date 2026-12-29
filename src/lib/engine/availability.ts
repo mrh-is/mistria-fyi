@@ -61,7 +61,7 @@ export const isSourceVisible = (source: Source, state: UserProgressionState): bo
   }
   if (
     "storeId" in source &&
-    source.storeId &&
+    source.storeId !== undefined &&
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- IDs are branded strings, so the lookup can miss.
     !isConditionVisible(trackerData.stores[source.storeId]?.visibility, state)
   ) {

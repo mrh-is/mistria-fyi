@@ -10,6 +10,8 @@ import { svelteTesting } from "@testing-library/svelte/vite";
 import { defineConfig, loadEnv } from "vite";
 import { configDefaults } from "vitest/config";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 import { getAppVersion } from "./scripts/app-version.js";
 import {
   aboutMetadataFile,
@@ -43,7 +45,7 @@ import { cspDirectives } from "./src/lib/security/csp-directives.js";
 
 configureLocalWranglerEnv(import.meta.dirname);
 const wranglerTestDirectory = configureVitestWranglerEnv();
-if (wranglerTestDirectory) {
+if (hasText(wranglerTestDirectory)) {
   process.once("exit", () => {
     rmSync(wranglerTestDirectory, { force: true, recursive: true });
   });
@@ -97,7 +99,7 @@ const sharedTestExcludes = [
  */
 const loadTolerantTimeoutMs = 30_000;
 // Recover once from a CI flake; the timing reporter keeps every retry visible (#329).
-const retry = process.env.CI ? 1 : 0;
+const retry = hasText(process.env.CI) ? 1 : 0;
 
 /**
  * The root test options a plain-Node project would otherwise inherit with `extends: true`. Those
@@ -440,7 +442,7 @@ export default defineConfig(({ command }) => ({
     restoreMocks: true,
     retry,
     // Outside CI, the CLI can select Vitest’s built-in shuffle sequencer.
-    sequence: { sequencer: process.env.CI ? SharedClientSequencer : undefined },
+    sequence: { sequencer: hasText(process.env.CI) ? SharedClientSequencer : undefined },
     testTimeout: loadTolerantTimeoutMs,
     unstubEnvs: true,
     unstubGlobals: true,

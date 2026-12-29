@@ -167,17 +167,18 @@ export const synchronizeNightlyIssue = async (options: {
   const issueNumber = issue?.number;
   // Reports have a flat bullet list. Refresh advisories & status notes, retaining the other
   // findings only when timing data is incomplete. A complete timing check replaces them normally.
-  const retainedTimingFindings = options.preserveTimingFindings
-    ? (issue?.body ?? "")
-        .split(/\r?\n/u)
-        .filter(
-          (line) =>
-            line.startsWith("- ") &&
-            !line.startsWith("- Dependency audit:") &&
-            !line.startsWith("- Timing report "),
-        )
-        .map((line) => line.slice(2))
-    : [];
+  const retainedTimingFindings =
+    options.preserveTimingFindings === true
+      ? (issue?.body ?? "")
+          .split(/\r?\n/u)
+          .filter(
+            (line) =>
+              line.startsWith("- ") &&
+              !line.startsWith("- Dependency audit:") &&
+              !line.startsWith("- Timing report "),
+          )
+          .map((line) => line.slice(2))
+      : [];
   const reportFindings = [...new Set([...findings, ...retainedTimingFindings])];
 
   if (reportFindings.length === 0) {
@@ -362,7 +363,7 @@ export const synchronizeAccessibilityIssue = async (options: {
   workflowUrl: string;
 }): Promise<void> => {
   // With nothing new to report, an open issue stays as it is.
-  if (options.quiet && options.result === "skipped") {
+  if (options.quiet === true && options.result === "skipped") {
     return;
   }
   const run = options.run ?? defaultCommandRunner;

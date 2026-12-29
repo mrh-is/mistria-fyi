@@ -69,7 +69,7 @@ export const projectAlmanac = (
       const spoilered = isSpoilered(item.visibility, options.progressionState);
       const matchesSearch =
         (obtainable || options.showUnobtainable === true) &&
-        (!options.hideSpoilered || !spoilered) &&
+        (options.hideSpoilered !== true || !spoilered) &&
         (options.matchesEntry?.(entry) ?? true);
       return {
         ...facts,

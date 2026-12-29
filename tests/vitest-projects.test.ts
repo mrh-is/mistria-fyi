@@ -1,13 +1,12 @@
-import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { promisify } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";
 
+import { runNode } from "./run-node.js";
 import { trackedTestFiles as trackedTestFilesIn } from "./tracked-test-files.js";
 
 /**
@@ -47,8 +46,7 @@ const listProjectFiles = async (
       // The two list subprocesses initialize Vite concurrently. Each needs its own cache.
       MISTRIA_VITEST_LIST_CACHE_DIR: join(outputDirectory, "vite-cache"),
     };
-    await promisify(execFile)(
-      process.execPath,
+    await runNode(
       [join(root, "node_modules/vitest/vitest.mjs"), "list", "--filesOnly", `--json=${outputFile}`],
       { cwd: root, env },
     );

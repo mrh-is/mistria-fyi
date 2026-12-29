@@ -14,6 +14,7 @@ import type { SaveDay } from "#lib/engine/world-state.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import type { FarmIdentity, SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { MergeResult, ProgressState } from "#lib/types/user-progress.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord, recordEntries } from "#lib/utils/record.js";
 
 import {
@@ -200,7 +201,7 @@ const importMetadata = (
   metadata: SaveImportMetadata,
 ): SaveImportMetadata => {
   const { identity } = metadata;
-  if (identity.saveNumber === null && tracked?.saveNumber) {
+  if (identity.saveNumber === null && hasText(tracked?.saveNumber)) {
     return { ...metadata, identity: tracked };
   }
   return {
@@ -372,7 +373,7 @@ const rebaseEntries = <V>(
     if (JSON.stringify(before[key]) === JSON.stringify(after[key])) {
       continue;
     }
-    if (Object.hasOwn(after, key) && keepTarget?.(key, after[key])) {
+    if (Object.hasOwn(after, key) && keepTarget?.(key, after[key]) === true) {
       continue;
     }
     if (Object.hasOwn(after, key)) {

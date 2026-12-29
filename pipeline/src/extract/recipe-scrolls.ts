@@ -15,7 +15,7 @@ export const extractRecipeScrollUnlocks = (
   const recipesByTag = new Map<string, Set<RecipeId>>();
   forEachItem(fiddle, (itemId, item, category, subcategory) => {
     const recipeId = recipeIdByItemId.get(itemId);
-    if (!recipeId || item.tags === undefined) {
+    if (recipeId === undefined || item.tags === undefined) {
       return;
     }
     const tags = expectStringArray(item.tags, {
@@ -42,7 +42,7 @@ export const extractRecipeScrollUnlocks = (
       sourcePath,
     });
     const recipes = recipesByTag.get(tag);
-    if (!recipes?.size) {
+    if (recipes === undefined || recipes.size === 0) {
       throw new Error(
         `Recipe scroll "${itemId}" set_unlock "${tag}" has no matching recipe in ${sourcePath}`,
       );

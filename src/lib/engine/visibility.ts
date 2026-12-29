@@ -300,7 +300,7 @@ const planConditionMutationsInDraft = (
       return;
     }
     case "married": {
-      if (!getSpouseId(completed.villagerRelationships)) {
+      if (getSpouseId(completed.villagerRelationships) === null) {
         completed.villagerRelationships[condition.villagerId] = "married";
         applyEngagementCascade(completed.villagerRelationships, completed.breakUpsDisabled);
       }
@@ -351,7 +351,7 @@ const planConditionMutationsInDraft = (
     }
     case "station": {
       const questId = trackerData.stations[condition.stationId]?.unlockQuestId;
-      if (questId) {
+      if (questId !== undefined) {
         markQuestCompleted(questId, completed, trackerData);
       }
     }

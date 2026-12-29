@@ -16,6 +16,7 @@ import {
   sealEnvelope,
   shareNewCode,
 } from "#lib/sync/follow.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 import {
   TEST_ADMIN,
@@ -148,7 +149,7 @@ afterAll(async () => {
 
 /** The runtime every test shares, started on first use, or a new one that persists to a folder. */
 const runtime = (persist?: string): Miniflare => {
-  if (persist) {
+  if (hasText(persist)) {
     return startRuntime(persist);
   }
   shared ??= startRuntime();
@@ -199,7 +200,7 @@ const request = (mf: Miniflare, method: string, route: string, token?: string, b
     body,
     headers: {
       "CF-Connecting-IP": `192.0.2.${caseIndex}`,
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(hasText(token) ? { Authorization: `Bearer ${token}` } : {}),
     },
     method,
   });

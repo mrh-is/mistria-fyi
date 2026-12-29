@@ -235,7 +235,7 @@ const acquisitionSourceCondition = (
     }
     case "secret_chest": {
       const questId = SECRET_CHEST_UNLOCK_QUESTS.get(source.locationId);
-      if (!questId) {
+      if (questId === undefined) {
         throw new Error(`No reviewed secret chest gate for location ${source.locationId}`);
       }
       return { questId, type: "questCompleted" };
@@ -253,13 +253,13 @@ const acquisitionSourceCondition = (
         : ALWAYS_VISIBLE;
     }
     case "festival": {
-      return source.storeId
-        ? storeGateCondition(source.storeId, ctx.storeVisibility)
-        : ALWAYS_VISIBLE;
+      return source.storeId === undefined
+        ? ALWAYS_VISIBLE
+        : storeGateCondition(source.storeId, ctx.storeVisibility);
     }
     case "mine":
     case "mine_fish": {
-      const floor = source.biomeId ? ctx.biomeFloor(source.biomeId) : undefined;
+      const floor = source.biomeId === undefined ? undefined : ctx.biomeFloor(source.biomeId);
       return floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
     }
     case "mine_floor": {
@@ -270,9 +270,10 @@ const acquisitionSourceCondition = (
       const floor = ctx.biomeFloor(source.biomeId);
       const minesCondition: VisibilityCondition =
         floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
-      const perkCondition: VisibilityCondition = source.perkId
-        ? { perkId: source.perkId, type: "perkUnlocked" }
-        : ALWAYS_VISIBLE;
+      const perkCondition: VisibilityCondition =
+        source.perkId === undefined
+          ? ALWAYS_VISIBLE
+          : { perkId: source.perkId, type: "perkUnlocked" };
       return andSimplify([minesCondition, perkCondition]);
     }
     case "perk":
@@ -428,7 +429,7 @@ const assignQuestVisibility = (
         { type: "villagerKnown", villagerId: toVillagerId(villagerId) },
         { level: entry.heartLevel, type: "heartLevel", villagerId: toVillagerId(villagerId) },
       ];
-      if (entry.prerequisiteQuest) {
+      if (entry.prerequisiteQuest !== undefined) {
         conditions.push({ questId: entry.prerequisiteQuest, type: "questCompleted" });
       }
       quest.visibility = andSimplify(conditions);
@@ -448,7 +449,7 @@ const assignQuestVisibility = (
 const assignRecipeVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   for (const recipe of Object.values(trackerData.recipes)) {
     assignSourcedEntityVisibility(recipe, ctx);
-    if (ctx.stations[recipe.stationId]?.unlockQuestId) {
+    if (ctx.stations[recipe.stationId]?.unlockQuestId !== undefined) {
       recipe.visibility = andSimplify([
         recipe.visibility ?? ALWAYS_VISIBLE,
         { stationId: recipe.stationId, type: "station" },

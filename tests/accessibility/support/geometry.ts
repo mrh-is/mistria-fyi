@@ -38,7 +38,7 @@ export const collectVisibleElementBoxes = async (page: Page): Promise<ElementBox
         return `#${CSS.escape(element.id)}`;
       }
       const label = element.getAttribute("aria-label");
-      if (label) {
+      if (label !== null && label !== "") {
         return `${element.tagName.toLowerCase()}[aria-label=${JSON.stringify(label)}]`;
       }
       return element.tagName.toLowerCase();

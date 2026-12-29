@@ -1,3 +1,4 @@
+import { hasText } from "#lib/utils/has-text.ts";
 /** A process to spawn that runs pnpm with the given arguments. */
 export interface PnpmCommand {
   args: string[];
@@ -19,7 +20,7 @@ export const pnpmCommand = (
   platform: NodeJS.Platform = process.platform,
 ): PnpmCommand => {
   const execPath = env.npm_execpath;
-  if (!execPath) {
+  if (!hasText(execPath)) {
     return { args, command: "pnpm", shell: platform === "win32" };
   }
   if (/\.[cm]?js$/u.test(execPath)) {

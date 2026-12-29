@@ -222,7 +222,7 @@ export const applyEngagementCascade = (
     return;
   }
   const partnerVillager = getPartnerId(villagerRelationships);
-  if (!partnerVillager) {
+  if (partnerVillager === null) {
     return;
   }
   for (const [villagerId, rel] of recordEntries(villagerRelationships)) {

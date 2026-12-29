@@ -25,7 +25,7 @@ const perkIdsOf = (sources: readonly Source[]): Set<PerkId> => {
   const ids = new Set<PerkId>();
   for (const source of sources) {
     const perkId = sourcePerkId(source);
-    if (perkId) {
+    if (perkId !== undefined) {
       ids.add(perkId);
     }
   }
@@ -71,7 +71,7 @@ export const buildPerkUnlocks = (
   }
   for (const [itemId, item] of recordEntries(data.items)) {
     const canonicalId = canonicalByItem.get(itemId);
-    if (!canonicalId) {
+    if (canonicalId === undefined) {
       continue;
     }
     for (const perkId of perkIdsOf(item.sources)) {

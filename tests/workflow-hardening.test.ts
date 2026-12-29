@@ -146,7 +146,9 @@ describe("workflow hardening", () => {
     for (const [jobName, job] of Object.entries(ci?.jobs ?? {})) {
       expect([jobName, job.permissions]).toStrictEqual([jobName, elevated[jobName]]);
 
-      const checkoutSteps = job.steps?.filter((step) => step.uses?.startsWith("actions/checkout@"));
+      const checkoutSteps = job.steps?.filter(
+        (step) => step.uses?.startsWith("actions/checkout@") === true,
+      );
       for (const step of checkoutSteps ?? []) {
         expect([jobName, step.with?.["persist-credentials"]]).toStrictEqual([jobName, false]);
       }

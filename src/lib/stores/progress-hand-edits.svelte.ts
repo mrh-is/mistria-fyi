@@ -277,13 +277,13 @@ export const createHandEdits = (
         toggleFact("almanacRecipes", id);
       },
       toggleAnimalCosmetic(animalId: AnimalId, cosmeticId: CosmeticId) {
-        const wanted = !shell.state.progress.animalCosmetics[animalId]?.has(cosmeticId);
+        const wanted = shell.state.progress.animalCosmetics[animalId]?.has(cosmeticId) !== true;
         manual(factKey("animalCosmetics", animalId, cosmeticId), (progress) =>
           edits.setAnimalCosmetic(progress, animalId, cosmeticId, wanted),
         );
       },
       toggleAnimalVariant(animalId: AnimalId, variantId: AnimalVariantId) {
-        const wanted = !shell.state.progress.animals[animalId]?.has(variantId);
+        const wanted = shell.state.progress.animals[animalId]?.has(variantId) !== true;
         manual(factKey("animals", animalId, variantId), (progress) =>
           edits.setAnimalVariant(progress, animalId, variantId, wanted),
         );
