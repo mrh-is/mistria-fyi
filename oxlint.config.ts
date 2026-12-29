@@ -253,7 +253,13 @@ export default defineConfig({
     {
       // Backlog: the code whose long functions #812 still has to split. Remove an entry when its
       // folder passes.
-      files: ["**/*.test.ts", "pipeline/**", "src/lib/{stores,sync}/**", "tests/**"],
+      files: [
+        "**/*.test.ts",
+        "pipeline/**",
+        "src/lib/stores/{progress-repository,progress-shell.svelte}.ts",
+        "src/lib/sync/{courier,receiver}.ts",
+        "tests/**",
+      ],
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },
     },
     {

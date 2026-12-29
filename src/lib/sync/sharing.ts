@@ -46,23 +46,17 @@ const setRelayClient = (client: RelayClient): void => {
 /** The relay client sharing & following use, which the receiver reads through too. */
 const relayClient = (): RelayClient => relay;
 
-/** Runs the invisible widget once & resolves with its token. */
-const syncTurnstileToken = async (): Promise<string> => {
-  await ensureTurnstileScript();
-  const { turnstile } = globalThis;
-  if (!turnstile) {
-    throw new Error("Turnstile unavailable");
-  }
-  const container = document.createElement("div");
-  container.hidden = true;
-  document.body.append(container);
+/** Renders the invisible widget in `container`, waits for its token, & removes it. */
+const solveWidget = async (
+  turnstile: NonNullable<typeof globalThis.turnstile>,
+  container: HTMLElement,
+): Promise<string> => {
+  const { promise, reject, resolve } = createDeferred<string>();
+  const deadline = setTimeout(() => {
+    reject(new Error("Turnstile timed out"));
+  }, SYNC_TURNSTILE_TIMEOUT_MS);
   let widgetId: string | undefined;
-  let deadline: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { promise, reject, resolve } = createDeferred<string>();
-    deadline = setTimeout(() => {
-      reject(new Error("Turnstile timed out"));
-    }, SYNC_TURNSTILE_TIMEOUT_MS);
     widgetId = turnstile.render(container, {
       action: SYNC_TURNSTILE_ACTION,
       callback: resolve,
@@ -80,6 +74,22 @@ const syncTurnstileToken = async (): Promise<string> => {
     if (widgetId !== undefined) {
       turnstile.remove(widgetId);
     }
+  }
+};
+
+/** Runs the invisible widget once & resolves with its token. */
+const syncTurnstileToken = async (): Promise<string> => {
+  await ensureTurnstileScript();
+  const { turnstile } = globalThis;
+  if (!turnstile) {
+    throw new Error("Turnstile unavailable");
+  }
+  const container = document.createElement("div");
+  container.hidden = true;
+  document.body.append(container);
+  try {
+    return await solveWidget(turnstile, container);
+  } finally {
     container.remove();
   }
 };
@@ -134,6 +144,20 @@ const clearRetireTimer = (mailboxId: MailboxId): void => {
   retireTimers.delete(mailboxId);
 };
 
+const startRetireTimer = (pending: DeepReadonly<PendingRetire>, wait: number): void => {
+  const { mailboxId } = pending;
+  clearRetireTimer(mailboxId);
+  retireTimers.set(
+    mailboxId,
+    setTimeout(() => {
+      retireTimers.delete(mailboxId);
+      if (isPending(mailboxId)) {
+        void retireOne(pending);
+      }
+    }, wait),
+  );
+};
+
 /** A leaked code keeps working until its retire lands, so it retries like an upload does. */
 const scheduleRetire = (pending: DeepReadonly<PendingRetire>, result: RetireResult): void => {
   const { mailboxId } = pending;
@@ -147,16 +171,21 @@ const scheduleRetire = (pending: DeepReadonly<PendingRetire>, result: RetireResu
     return;
   }
   retireDelays.set(mailboxId, Math.min(delay * 2, MAX_RETIRE_RETRY_MS));
-  clearRetireTimer(mailboxId);
-  retireTimers.set(
-    mailboxId,
-    setTimeout(() => {
-      retireTimers.delete(mailboxId);
-      if (isPending(mailboxId)) {
-        void retireOne(pending);
-      }
-    }, wait),
-  );
+  startRetireTimer(pending, wait);
+};
+
+/** Records how an attempt that began in `generation` ended, & schedules the next one. */
+const settleAttempt = (
+  pending: DeepReadonly<PendingRetire>,
+  result: RetireResult,
+  generation: number,
+): void => {
+  retiring.delete(pending.mailboxId);
+  retireStatus.note(pending.mailboxId, result.kind === "refused");
+  knownPending = pendingIds();
+  if (generation === retireGeneration) {
+    scheduleRetire(pending, result);
+  }
 };
 
 /** Retires, confirms, & reschedules one code, whatever the others are doing. Never rejects. */
@@ -172,12 +201,8 @@ const retireOne = async (pending: DeepReadonly<PendingRetire>): Promise<void> =>
   } catch {
     result = { kind: "unreachable" };
   }
-  retiring.delete(pending.mailboxId);
-  retireStatus.note(pending.mailboxId, result.kind === "refused");
-  knownPending = pendingIds();
-  if (generation === retireGeneration) {
-    scheduleRetire(pending, result);
-  }
+  // In the same step as the answer: a retry that comes in between would skip this mailbox.
+  settleAttempt(pending, result, generation);
 };
 
 /**
@@ -287,13 +312,18 @@ const shareCode = async (): Promise<ShareResult> => {
   return { kind: "unreachable" };
 };
 
+/** The code this device shares, if it's in the computer lane & has one. */
+const sharedCodeNow = () => {
+  const lane = progressSyncing.syncLane;
+  return lane?.kind === "computer" ? lane.code : undefined;
+};
+
 /**
  * “Make a new code”: creates & stores the new code first, then retires the old one. If the new
  * one can't be made, the old one keeps working.
  */
 const makeNewCode = async (): Promise<ShareResult> => {
-  const lane = progressSyncing.syncLane;
-  const old = lane?.kind === "computer" ? lane.code : undefined;
+  const old = sharedCodeNow();
   const result = await shareNewCode(relay, turnstileToken);
   if (result.kind !== "shared") {
     return result;
@@ -314,8 +344,7 @@ const makeNewCode = async (): Promise<ShareResult> => {
  * in that same write & retired after it.
  */
 const stopSyncing = async (): Promise<void> => {
-  const lane = progressSyncing.syncLane;
-  const code = lane?.kind === "computer" ? lane.code : undefined;
+  const code = sharedCodeNow();
   const stopped = code ? { code, retire: await pendingRetireFor(code) } : undefined;
   if (await progressSyncing.stopSyncing(stopped)) {
     await retryPendingRetires();
@@ -344,6 +373,25 @@ type FollowOutcome =
   | { kind: "unreadable" }
   | Exclude<OpenResult, { kind: "save" }>;
 
+type OpenedSave = Extract<OpenResult, { kind: "save" }>;
+
+/** Opens a code & reads its latest save, changing nothing on this device. */
+const readFollowedSave = async (
+  key: FollowKey,
+): Promise<
+  { kind: "read"; opened: OpenedSave; save: ReadSave } | Exclude<FollowOutcome, { kind: "applied" }>
+> => {
+  const opened = await openFollowKey(relay, key);
+  if (opened.kind !== "save") {
+    return opened;
+  }
+  try {
+    return { kind: "read", opened, save: await readSavePayload(opened.payload) };
+  } catch {
+    return { kind: "unreadable" };
+  }
+};
+
 /**
  * Follows a code: reads its latest save &, only if one is there & readable, starts the following
  * lane with it in one write that erases progress. Until then the key lives only in the page, so a
@@ -354,16 +402,11 @@ const followCode = async (
   key: FollowKey,
   stillWanted: () => boolean = () => true,
 ): Promise<FollowOutcome> => {
-  const opened = await openFollowKey(relay, key);
-  if (opened.kind !== "save") {
-    return opened;
+  const read = await readFollowedSave(key);
+  if (read.kind !== "read") {
+    return read;
   }
-  let save: ReadSave;
-  try {
-    save = await readSavePayload(opened.payload);
-  } catch {
-    return { kind: "unreadable" };
-  }
+  const { opened, save } = read;
   // A player who left setup while the fetch ran never sees their progress erased.
   if (!stillWanted()) {
     return { kind: "unreachable" };
@@ -385,21 +428,15 @@ const switchCode = async (
   key: FollowKey,
   stillWanted: () => boolean = () => true,
 ): Promise<FollowOutcome> => {
-  const opened = await openFollowKey(relay, key);
-  if (opened.kind !== "save") {
-    return opened;
-  }
-  let save: ReadSave;
-  try {
-    save = await readSavePayload(opened.payload);
-  } catch {
-    return { kind: "unreadable" };
+  const read = await readFollowedSave(key);
+  if (read.kind !== "read") {
+    return read;
   }
   // Checked again inside the write lock, so leaving while it waits switches nothing.
   if (!stillWanted() || !(await progressSyncing.switchFollowKey(key, stillWanted))) {
     return { kind: "unreachable" };
   }
-  return { kind: "applied", save };
+  return { kind: "applied", save: read.save };
 };
 
 export {
