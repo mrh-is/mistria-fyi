@@ -16,19 +16,18 @@ import type { PageMetadata } from "./page-metadata.js";
  * Runs every rendered page's `load()` as the base locale would render it, with the minimal event
  * the loads read: the destination URL and the root layout's resolved locale.
  */
-function pageMetadataEntries() {
-  return _pageEntries().then((pageEntries) =>
-    Promise.all(
-      pageEntries.map(async (entry) => {
-        const data = (await entry.pageModule.load({
-          parent: () => Promise.resolve({ locale: "en" }),
-          url: new URL(entry.path ? `/en/${entry.path}` : "/en", SITE_ORIGIN),
-        } as never)) as { metadata: PageMetadata };
-        return { ...entry, metadata: data.metadata };
-      }),
-    ),
+const pageMetadataEntries = async () => {
+  const pageEntries = await _pageEntries();
+  return Promise.all(
+    pageEntries.map(async (entry) => {
+      const data = (await entry.pageModule.load({
+        parent: () => Promise.resolve({ locale: "en" }),
+        url: new URL(entry.path ? `/en/${entry.path}` : "/en", SITE_ORIGIN),
+      } as never)) as { metadata: PageMetadata };
+      return { metadata: data.metadata, pageModule: entry.pageModule, path: entry.path };
+    }),
   );
-}
+};
 
 describe("page metadata", () => {
   it("is provided by every rendered page", async () => {

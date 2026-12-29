@@ -30,46 +30,44 @@ import {
   stampVillagerVisibility,
 } from "./entity-visibility.js";
 
-function assertSourceWithDetails(
+// TypeScript only narrows after an assertion function whose variable has a written type.
+const assertSourceWithDetails: (
   source: Source,
-): asserts source is Exclude<Source, { type: "default" }> {
+) => asserts source is Exclude<Source, { type: "default" }> = (source) => {
   assert(source.type !== "default", "expected a source with details, got { type: 'default' }");
-}
+};
 
 const emptyCutsceneMap: CutsceneQuestMap = {};
 
 // Minimal fiddle factory, following the pattern established in quest-chains.test.ts.
-function makeFiddle(overrides: {
+const makeFiddle = (overrides: {
   cutscenes?: Record<string, Record<string, unknown>>;
   quests?: Record<string, Record<string, unknown>>;
   ranching?: Record<string, unknown>;
   requirements?: Record<string, unknown>;
   stores?: Record<string, unknown>;
-}) {
-  return makeFiddleWithProvenance({
+}) =>
+  makeFiddleWithProvenance({
     cutscenes: overrides.cutscenes ?? {},
     quests: overrides.quests ?? {},
     ranching: overrides.ranching ?? { animals: {} },
     requirements: overrides.requirements ?? {},
     stores: overrides.stores ?? {},
   });
-}
 
-function makeQuestChains(overrides: Partial<QuestChainData>): QuestChainData {
-  return {
-    cooking: [],
-    crown: [],
-    fetch: {},
-    heart: {},
-    mission: [],
-    story: {},
-    ...overrides,
-  };
-}
+const makeQuestChains = (overrides: Partial<QuestChainData>): QuestChainData => ({
+  cooking: [],
+  crown: [],
+  fetch: {},
+  heart: {},
+  mission: [],
+  story: {},
+  ...overrides,
+});
 
 const DEFAULT_QUESTS = { cooking: {}, crown: {}, fetch: {}, heart: {}, mission: {}, story: {} };
 
-function makeTrackerData(overrides: Record<string, unknown>): TrackerData {
+const makeTrackerData = (overrides: Record<string, unknown>): TrackerData => {
   const { quests: questOverrides, ...rest } = overrides;
   return {
     almanac: { ["song_crystal" as AlmanacCategoryId]: { items: [] } },
@@ -98,7 +96,7 @@ function makeTrackerData(overrides: Record<string, unknown>): TrackerData {
     villagers: {},
     ...rest,
   };
-}
+};
 
 describe("stampStoreVisibility", () => {
   it("does not stamp starter stores", () => {

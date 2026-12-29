@@ -10,17 +10,23 @@ import {
 } from "./qr.js";
 
 const svgToPng = vi.hoisted(() => vi.fn(() => Promise.resolve("data:image/png;base64,QUJD")));
-const camera = vi.hoisted(() => ({
-  cancel: vi.fn(),
-  clear: vi.fn(),
-  frame: undefined as (() => void) | undefined,
-  readFrame: vi.fn(),
-  stop: vi.fn(),
-}));
-/** Not a class, so the file has only one. `new` returns the object. */
-function QRCanvas() {
-  return { clear: camera.clear };
-}
+const { camera, createCanvas } = vi.hoisted(() => {
+  const clear = vi.fn();
+  // Not a class, so the file has only one, & not an arrow function, so `new` can call it.
+  const canvas = function canvas() {
+    return { clear };
+  };
+  return {
+    camera: {
+      cancel: vi.fn(),
+      clear,
+      frame: undefined as (() => void) | undefined,
+      readFrame: vi.fn(),
+      stop: vi.fn(),
+    },
+    createCanvas: canvas,
+  };
+});
 
 vi.mock("qr/dom.js", () => {
   class QRCamera {
@@ -29,7 +35,7 @@ vi.mock("qr/dom.js", () => {
   }
   return {
     QRCamera,
-    QRCanvas,
+    QRCanvas: createCanvas,
     frameLoop: (frame: () => void) => {
       camera.frame = frame;
       return camera.cancel;

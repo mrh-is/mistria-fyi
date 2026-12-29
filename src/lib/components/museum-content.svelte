@@ -43,16 +43,19 @@
 
   let { locale }: { locale: LocaleCode } = $props();
 
-  function isItemSpoilered(itemId: ItemId): boolean {
+  const isItemSpoilered = (itemId: ItemId): boolean => {
     const { visibility } = trackerData.items[itemId];
     return !isConditionVisible(visibility, userState.progressionState);
-  }
+  };
 
   let spoileredStoreIds = $derived(computeSpoileredStoreIds(userState.progressionState));
 
   let baseLookups = $derived(buildBaseSegmentLookups(spoileredStoreIds, locale));
 
   const sectionGrouping = createSectionGrouping<MuseumWingId>();
+
+  const isItemComplete = (itemId: ItemId): boolean => userState.state.progress.museum.has(itemId);
+
   const checkOff = createCheckOff<ItemId, MuseumWingId>({
     category: "museum",
     grouping: sectionGrouping,
@@ -62,21 +65,13 @@
     },
   });
 
-  function isItemComplete(itemId: ItemId): boolean {
-    return userState.state.progress.museum.has(itemId);
-  }
+  const isMuseumComplete = (): boolean => isCategoryComplete("museum", userState.progressContext);
 
-  function isMuseumComplete(): boolean {
-    return isCategoryComplete("museum", userState.progressContext);
-  }
+  const isSetComplete = (set: MuseumWingSet): boolean =>
+    set.items.every((itemId) => isItemComplete(itemId));
 
-  function isSetComplete(set: MuseumWingSet): boolean {
-    return set.items.every((itemId) => isItemComplete(itemId));
-  }
-
-  function isWingComplete(wing: MuseumWing): boolean {
-    return recordValues(wing.sets).every((set) => isSetComplete(set));
-  }
+  const isWingComplete = (wing: MuseumWing): boolean =>
+    recordValues(wing.sets).every((set) => isSetComplete(set));
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
@@ -102,7 +97,7 @@
     }),
   );
 
-  function matchesFilter(itemId: ItemId): boolean {
+  const matchesFilter = (itemId: ItemId): boolean => {
     if (!nameFilter) {
       return true;
     }
@@ -110,9 +105,9 @@
       return false;
     }
     return matchesName(getName("items", itemId, locale), nameFilter, locale);
-  }
+  };
 
-  function setConfig(wingId: MuseumWingId, setId: MuseumWingSetId): SetConfig {
+  const setConfig = (wingId: MuseumWingId, setId: MuseumWingSetId): SetConfig => {
     const rows = projection.rows.filter((row) => row.wingId === wingId && row.setId === setId);
     return {
       name: getName("museum_wings", `${wingId}/sets/${setId}`, locale),
@@ -121,9 +116,9 @@
       setId,
       visibleRows: rows.filter((row) => row.shown && matchesFilter(row.id)),
     };
-  }
+  };
 
-  function wingConfig(wingId: MuseumWingId, wing: MuseumWing): WingConfig {
+  const wingConfig = (wingId: MuseumWingId, wing: MuseumWing): WingConfig => {
     const allSets = recordEntries(wing.sets).map(([id]) => setConfig(wingId, id));
     const setConfigs = allSets.filter(({ progress, visibleRows }) =>
       nameFilter ? visibleRows.length > 0 : progressShelf(progress) !== undefined,
@@ -133,7 +128,7 @@
       progress: addProgress(allSets.map(({ progress }) => progress)),
       setConfigs,
     };
-  }
+  };
 
   let wingViews = $derived(
     recordEntries(trackerData.museum).map(([wingId, wing]) => ({

@@ -32,6 +32,41 @@
   /** Perks whose spoiler cover the player has tapped away, for this drawer's lifetime. */
   const revealed = new SvelteSet<PerkId>();
 
+  /** What a perk unlocks, one note per kind. Plain text until rows can be linked directly. */
+  const unlocksOf = (perkId: PerkId): { count: number; id: string; label: string }[] => {
+    const unlocks = perkUnlocksFor(perkId);
+    if (!unlocks) {
+      return [];
+    }
+    const { almanac, cosmetics, recipes } = unlocks;
+    return [
+      {
+        count: recipes.length,
+        id: "recipes",
+        label: plural(recipes.length, [
+          `unlocks ${recipes.length} recipe`,
+          `unlocks ${recipes.length} recipes`,
+        ]),
+      },
+      {
+        count: almanac.length,
+        id: "almanac",
+        label: plural(almanac.length, [
+          `unlocks ${almanac.length} almanac item`,
+          `unlocks ${almanac.length} almanac items`,
+        ]),
+      },
+      {
+        count: cosmetics.length,
+        id: "cosmetics",
+        label: plural(cosmetics.length, [
+          `unlocks ${cosmetics.length} cosmetic`,
+          `unlocks ${cosmetics.length} cosmetics`,
+        ]),
+      },
+    ].filter(({ count }) => count > 0);
+  };
+
   /**
    * The skill's perk tiers in game order. A tier opens at its skill level; until then its unbought
    * perks are spoilered, & checking one asks the spoiler guard first.
@@ -74,42 +109,7 @@
     return `${name} perks, ${unlocked} of ${available} unlocked, ${locked} more locked`;
   });
 
-  /** What a perk unlocks, one note per kind. Plain text until rows can be linked directly. */
-  function unlocksOf(perkId: PerkId): { count: number; id: string; label: string }[] {
-    const unlocks = perkUnlocksFor(perkId);
-    if (!unlocks) {
-      return [];
-    }
-    const { almanac, cosmetics, recipes } = unlocks;
-    return [
-      {
-        count: recipes.length,
-        id: "recipes",
-        label: plural(recipes.length, [
-          `unlocks ${recipes.length} recipe`,
-          `unlocks ${recipes.length} recipes`,
-        ]),
-      },
-      {
-        count: almanac.length,
-        id: "almanac",
-        label: plural(almanac.length, [
-          `unlocks ${almanac.length} almanac item`,
-          `unlocks ${almanac.length} almanac items`,
-        ]),
-      },
-      {
-        count: cosmetics.length,
-        id: "cosmetics",
-        label: plural(cosmetics.length, [
-          `unlocks ${cosmetics.length} cosmetic`,
-          `unlocks ${cosmetics.length} cosmetics`,
-        ]),
-      },
-    ].filter(({ count }) => count > 0);
-  }
-
-  function togglePerk(perk: (typeof perks)[number]): void {
+  const togglePerk = (perk: (typeof perks)[number]): void => {
     const toggle = (): void => {
       celebrateProgress("skills", () => {
         userState.togglePerk(perk.id);
@@ -121,7 +121,7 @@
     } else {
       toggle();
     }
-  }
+  };
 </script>
 
 <div class="skill-perks" data-skill-perks data-expanded={expanded}>

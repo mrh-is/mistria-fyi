@@ -63,7 +63,7 @@
   const checkOff = createRowCheckOff<string>();
   const { guard } = checkOff;
 
-  function requestFloor(floor: number): void {
+  const requestFloor = (floor: number): void => {
     const seals = sealsBefore(userState.state.progress, floor);
     if (seals) {
       guard.requestGuardedAction(
@@ -76,14 +76,13 @@
     } else {
       userState.setMineFloor(floor);
     }
-  }
+  };
   // Which Progress categories show, per list, so a search can hide the group when none does. A list
   // that unmounts leaves its keys; they're rewritten on remount, and only read while it's mounted.
   const progressShown: Record<string, boolean> = $state({});
 
-  function progressCategoryShown(completed: boolean): boolean {
-    return UNSOURCED_CATEGORY_KEYS.some((category) => progressShown[`${completed}:${category}`]);
-  }
+  const progressCategoryShown = (completed: boolean): boolean =>
+    UNSOURCED_CATEGORY_KEYS.some((category) => progressShown[`${completed}:${category}`]);
   const sectionGrouping = createSectionGrouping<string>();
   registerSourceFilters("almanac", () => trackerIndex.categorySourceTypes.almanac);
   let entries = $derived(
@@ -112,6 +111,16 @@
       userState.progressionState,
     ),
   );
+
+  const matchesSearch = (entry: SourceChecklistRow): boolean => {
+    const names = [entry.name, ...(entry.searchNames ?? [])];
+    const query = toolbarState.searchQuery;
+    return (
+      names.some((name) => matchesName(name, query, locale)) ||
+      matchesTerms(names, entry.searchTerms ?? [], query, locale)
+    );
+  };
+
   let groups = $derived(
     SOURCE_TYPE_ORDER.map((group) => ({
       group,
@@ -143,6 +152,24 @@
       ({ group, sections: groupSections }) => group === "progress" || groupSections.length > 0,
     ),
   );
+
+  const isInCompletedList = ({
+    held,
+    section,
+    spoilered,
+  }: {
+    held: Shelf | undefined;
+    section: { state: SourceSection<SourceChecklistRow>["state"] };
+    spoilered: boolean;
+  }): boolean => !spoilered && (held ?? stateShelf(section.state)) === "completed";
+
+  const stateShelf = (state: SourceSection<SourceChecklistRow>["state"]): Shelf => {
+    if (state === /* @wc-ignore */ "done") {
+      return "completed";
+    }
+    return state === "now" ? "todo" : "notNow";
+  };
+
   let hasCompletedContent = $derived(
     (progressCompletions.includes(true) &&
       (!toolbarState.searchQuery || progressCategoryShown(true))) ||
@@ -192,29 +219,17 @@
     }
   });
 
-  function isInCompletedList({
-    held,
-    section,
-    spoilered,
-  }: {
-    held: Shelf | undefined;
-    section: { state: SourceSection<SourceChecklistRow>["state"] };
-    spoilered: boolean;
-  }): boolean {
-    return !spoilered && (held ?? stateShelf(section.state)) === "completed";
-  }
-
-  function rowShelfOf({ doable, entry }: { doable: boolean; entry: SourceChecklistRow }): Shelf {
+  const rowShelfOf = ({ doable, entry }: { doable: boolean; entry: SourceChecklistRow }): Shelf => {
     if (entry.completed) {
       return "completed";
     }
     return doable && entry.obtainable ? "todo" : "notNow";
-  }
+  };
 
   /** A source's fraction, with the rest of the shelf counts its header reads. */
-  function sectionProgress(
+  const sectionProgress = (
     section: SourceSection<SourceChecklistRow>,
-  ): CategoryProgress | undefined {
+  ): CategoryProgress | undefined => {
     // Only revealed unobtainable rows: nothing to count, but the section stays for them.
     if (section.total === 0) {
       return undefined;
@@ -229,23 +244,7 @@
       total: section.total,
       waiting: remaining.length - todo,
     };
-  }
-
-  function stateShelf(state: SourceSection<SourceChecklistRow>["state"]): Shelf {
-    if (state === /* @wc-ignore */ "done") {
-      return "completed";
-    }
-    return state === "now" ? "todo" : "notNow";
-  }
-
-  function matchesSearch(entry: SourceChecklistRow): boolean {
-    const names = [entry.name, ...(entry.searchNames ?? [])];
-    const query = toolbarState.searchQuery;
-    return (
-      names.some((name) => matchesName(name, query, locale)) ||
-      matchesTerms(names, entry.searchTerms ?? [], query, locale)
-    );
-  }
+  };
 
   // A row can sit under several sources, but it's still one match.
   registerPageSearch(() => {
@@ -292,7 +291,7 @@
     return { filtered: filteredCounts([...rows.values()]), visible: visibleKeys.size };
   });
 
-  function toggle(entry: SourceChecklistRow, covered: boolean): void {
+  const toggle = (entry: SourceChecklistRow, covered: boolean): void => {
     checkOff.run({
       category: entry.category,
       covered,
@@ -338,7 +337,7 @@
       },
       visibility: entry.visibility,
     });
-  }
+  };
 </script>
 
 <SpoilerGuardDialog {guard} />

@@ -42,7 +42,7 @@ export interface LicenseEntry {
  * package. Module ids use `/` on every platform, so this stays on `path.posix`. Returns `undefined`
  * for modules outside `node_modules`.
  */
-export function packageRootOf(moduleId: string): string | undefined {
+export const packageRootOf = (moduleId: string): string | undefined => {
   const file = cleanModuleId(moduleId);
   let directory = path.posix.dirname(file);
   while (directory !== path.posix.dirname(directory)) {
@@ -59,14 +59,13 @@ export function packageRootOf(moduleId: string): string | undefined {
     directory = parent;
   }
   return undefined;
-}
+};
 
 /** A module id without the virtual-module marker or a query/fragment suffix. */
-function cleanModuleId(moduleId: string): string {
-  return moduleId.replace(/^\0/u, "").replace(/[?#].*$/u, "");
-}
+const cleanModuleId = (moduleId: string): string =>
+  moduleId.replace(/^\0/u, "").replace(/[?#].*$/u, "");
 
-function declaredLicense(manifest: Record<string, unknown>): string | undefined {
+const declaredLicense = (manifest: Record<string, unknown>): string | undefined => {
   const { license, licenses } = manifest;
   if (typeof license === "string") {
     return license;
@@ -81,10 +80,10 @@ function declaredLicense(manifest: Record<string, unknown>): string | undefined 
     return types.filter(Boolean).join(" OR ") || undefined;
   }
   return undefined;
-}
+};
 
 /** Reads one package's name, version, declared license, & license files from its root. */
-export function readLicenseEntry(root: string): LicenseEntry {
+export const readLicenseEntry = (root: string): LicenseEntry => {
   const manifestPath = path.join(root, "package.json");
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
   if (!isRecord(manifest)) {
@@ -101,32 +100,29 @@ export function readLicenseEntry(root: string): LicenseEntry {
     texts,
     version: typeof manifest.version === "string" ? manifest.version : "0.0.0",
   };
-}
+};
 
 /** Code-unit order, so the output never depends on the build machine's locale. */
-function compareText(a: string, b: string): number {
+const compareText = (a: string, b: string): number => {
   if (a < b) {
     return -1;
   }
   return a > b ? 1 : 0;
-}
+};
 
 /** Drops repeat copies of one package version (pnpm can install the same version twice). */
-export function uniqueEntries(entries: readonly LicenseEntry[]): LicenseEntry[] {
-  return [...new Map(entries.map((entry) => [`${entry.name}@${entry.version}`, entry])).values()];
-}
+export const uniqueEntries = (entries: readonly LicenseEntry[]): LicenseEntry[] => [
+  ...new Map(entries.map((entry) => [`${entry.name}@${entry.version}`, entry])).values(),
+];
 
 /** Entries with no license text whose package the allowlist does not cover. */
-export function findMissingLicenses(
+export const findMissingLicenses = (
   entries: readonly LicenseEntry[],
   allowlist: Readonly<Record<string, string>> = LICENSE_ALLOWLIST,
-): LicenseEntry[] {
-  return entries.filter(
-    (entry) => entry.texts.length === 0 && !Object.hasOwn(allowlist, entry.name),
-  );
-}
+): LicenseEntry[] =>
+  entries.filter((entry) => entry.texts.length === 0 && !Object.hasOwn(allowlist, entry.name));
 
-export function describeMissingLicenses(missing: readonly LicenseEntry[]): string {
+export const describeMissingLicenses = (missing: readonly LicenseEntry[]): string => {
   const list = missing
     .map((entry) => `  ${entry.name}@${entry.version} (declares ${entry.declared ?? "no license"})`)
     .join("\n");
@@ -135,13 +131,13 @@ export function describeMissingLicenses(missing: readonly LicenseEntry[]): strin
     "Add a license file upstream, or list the package in LICENSE_ALLOWLIST " +
     "(src/lib/build/licenses.ts) with the reason it was reviewed."
   );
-}
+};
 
 /** The `licenses.txt` body: one block per package, sorted by name & version. */
-export function renderLicenses(
+export const renderLicenses = (
   entries: readonly LicenseEntry[],
   allowlist: Readonly<Record<string, string>> = LICENSE_ALLOWLIST,
-): string {
+): string => {
   const rule = "=".repeat(72);
   const blocks = entries
     .toSorted((a, b) => compareText(a.name, b.name) || compareText(a.version, b.version))
@@ -159,14 +155,14 @@ export function renderLicenses(
     "Open-source licenses for the packages bundled into the Mistria Field Guide client.\n\n" +
     `${rule}\n\n${blocks.join(`\n\n${rule}\n\n`)}\n`
   );
-}
+};
 
 /**
  * Packages a stylesheet pulls in with a bare `@import "name"`. Tailwind & friends inline their CSS
  * into the client stylesheet without adding a JavaScript module, so the chunk scan never sees them.
  * Comments, relative paths, & URL imports (`https:`, `//host`) are not packages.
  */
-export function cssImportedPackages(css: string): string[] {
+export const cssImportedPackages = (css: string): string[] => {
   const code = css.replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   const names = new Set<string>();
   for (const match of code.matchAll(
@@ -175,14 +171,14 @@ export function cssImportedPackages(css: string): string[] {
     names.add(match[1]);
   }
   return [...names].toSorted(compareText);
-}
+};
 
 /**
  * The first fenced code block under a Markdown heading, which is how `THIRD-PARTY-NOTICES.md` holds
  * a license text. Throws when the heading or its block is missing, so a reworded notice fails the
  * build instead of silently shipping without the text.
  */
-export function noticeBlock(markdown: string, heading: string): string {
+export const noticeBlock = (markdown: string, heading: string): string => {
   const start = markdown.indexOf(`\n${heading}\n`);
   const fence = start === -1 ? -1 : markdown.indexOf("```\n", start);
   const end = fence === -1 ? -1 : markdown.indexOf("\n```", fence + 4);
@@ -190,7 +186,7 @@ export function noticeBlock(markdown: string, heading: string): string {
     throw new Error(`No fenced license text under "${heading}".`);
   }
   return markdown.slice(fence + 4, end).trim();
-}
+};
 
 /** Code copied into the project (not installed from npm) that carries its own license. */
 export interface VendoredSource {
@@ -229,13 +225,17 @@ export interface LicensesPluginOptions {
  * the service worker bundle imports nothing from `node_modules` today, & the server bundle is never
  * sent to players.
  */
-export function licensesPlugin({
+export const licensesPlugin = ({
   allowlist = LICENSE_ALLOWLIST,
   generatedFrom = {},
   stylesheets = [],
   vendored = [],
-}: LicensesPluginOptions = {}): Plugin {
+}: LicensesPluginOptions = {}): Plugin => {
   let projectRoot = process.cwd();
+
+  const installedRoot = (name: string): string =>
+    realpathSync(path.join(projectRoot, "node_modules", name));
+
   return {
     apply: "build",
     configResolved(config) {
@@ -301,8 +301,4 @@ export function licensesPlugin({
     },
     name: "mfg:licenses",
   };
-
-  function installedRoot(name: string): string {
-    return realpathSync(path.join(projectRoot, "node_modules", name));
-  }
-}
+};

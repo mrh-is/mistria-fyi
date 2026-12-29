@@ -15,24 +15,6 @@ assert.ok(
 
 const routes = ["/es", "/es/almanac", "/es/data", "/es/about"];
 const browser = await chromium.launch();
-try {
-  const comparison = [];
-  for (const route of routes) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- Isolate each cold page load from the other measurements.
-    const baseline = await measure(baselineOrigin, baselineClient, route);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- Keep both builds on the same sequential browser schedule.
-    const candidate = await measure(candidateOrigin, candidateClient, route);
-    comparison.push({
-      baseline,
-      candidate,
-      jsGzipDelta: candidate.jsGzipBytes - baseline.jsGzipBytes,
-      route,
-    });
-  }
-  process.stdout.write(`${JSON.stringify(comparison, null, 2)}\n`);
-} finally {
-  await browser.close();
-}
 
 /**
  * Counts production app JS requested through hydration in a fresh browser context.
@@ -42,7 +24,7 @@ try {
  * @param {string} clientDir - The emitted client files.
  * @param {string} route - The path to open.
  */
-async function measure(origin, clientDir, route) {
+const measure = async (origin, clientDir, route) => {
   const url = new URL(route, origin);
   const page = await browser.newPage({ reducedMotion: "reduce", serviceWorkers: "block" });
   /** @type {Set<string>} */
@@ -77,4 +59,23 @@ async function measure(origin, clientDir, route) {
   } finally {
     await page.close();
   }
+};
+
+try {
+  const comparison = [];
+  for (const route of routes) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Isolate each cold page load from the other measurements.
+    const baseline = await measure(baselineOrigin, baselineClient, route);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Keep both builds on the same sequential browser schedule.
+    const candidate = await measure(candidateOrigin, candidateClient, route);
+    comparison.push({
+      baseline,
+      candidate,
+      jsGzipDelta: candidate.jsGzipBytes - baseline.jsGzipBytes,
+      route,
+    });
+  }
+  process.stdout.write(`${JSON.stringify(comparison, null, 2)}\n`);
+} finally {
+  await browser.close();
 }

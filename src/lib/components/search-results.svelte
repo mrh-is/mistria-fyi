@@ -40,6 +40,12 @@
 
   let { locale, query }: { locale: LocaleCode; query: string } = $props();
 
+  const hasSearchCopy = (searchLocale: LocaleCode): boolean =>
+    hasNames(searchLocale, NAME_CHUNKS) &&
+    hasNames("en", NAME_CHUNKS) &&
+    hasAcquisitionUi(searchLocale) &&
+    hasAcquisitionUi("en");
+
   // Search matches game names and item variants in both the current locale and English.
   // Wait for both before projecting results. Seed from the cache to avoid a loading flash
   // when reopening search.
@@ -50,18 +56,9 @@
   let retryToken = $state(0);
   let searchReady = $derived(readyLocale === locale);
 
-  function hasSearchCopy(searchLocale: LocaleCode): boolean {
-    return (
-      hasNames(searchLocale, NAME_CHUNKS) &&
-      hasNames("en", NAME_CHUNKS) &&
-      hasAcquisitionUi(searchLocale) &&
-      hasAcquisitionUi("en")
-    );
-  }
-
-  function retrySearchLoad(): void {
+  const retrySearchLoad = (): void => {
     retryToken += 1;
-  }
+  };
 
   $effect(() => {
     const targetLocale = locale;
@@ -133,7 +130,7 @@
 
   let baseLookups = $derived(buildBaseSegmentLookups(spoileredStoreIds, locale));
 
-  function getSources(result: SearchResult): Source[] {
+  const getSources = (result: SearchResult): Source[] => {
     if (result.category === "almanac" || result.category === "museum") {
       return trackerData.items[result.id as ItemId].sources;
     }
@@ -144,9 +141,9 @@
       return trackerData.recipes[result.id as RecipeId].sources;
     }
     return [];
-  }
+  };
 
-  function handleQuestToggle(result: SearchResult): void {
+  const handleQuestToggle = (result: SearchResult): void => {
     const questId = result.id as QuestId;
     const completion = userState.completeQuestWithRecipes(questId);
     if (!completion) {
@@ -156,10 +153,10 @@
     showQuestToast(result.name, newState, completion.newlyAdded, locale, () => {
       userState.undoQuestWithRecipes(questId, completion);
     });
-  }
+  };
 
   /** The `factKey` a result toggles, mirroring {@link toggleResult}. */
-  function resultFact(result: SearchResult): string {
+  const resultFact = (result: SearchResult): string => {
     switch (result.category) {
       case "almanac": {
         return factKey("almanac", result.id);
@@ -196,9 +193,9 @@
         return factKey("villagerRelationships", result.id);
       }
     }
-  }
+  };
 
-  function toggleAnimalResult(result: SearchResult): void {
+  const toggleAnimalResult = (result: SearchResult): void => {
     if (result.id.startsWith("pet-cosmetic:")) {
       const petCosmeticId = result.id.slice("pet-cosmetic:".length);
       userState.togglePetCosmetic(petCosmeticId as PetCosmeticSetId);
@@ -219,7 +216,7 @@
         userState.toggleAnimalVariant(animalId as AnimalId, subId as AnimalVariantId);
       }
     }
-  }
+  };
 
   /** How each category's result toggles, keyed so a new searchable category can't be left out. */
   const TOGGLE_RESULT: Record<SearchCategoryKey, (result: SearchResult) => void> = {
@@ -242,9 +239,9 @@
     villagers: () => {},
   };
 
-  function toggleResult(result: SearchResult): void {
+  const toggleResult = (result: SearchResult): void => {
     TOGGLE_RESULT[result.category](result);
-  }
+  };
 
   /** Search results report under the stable key of their row's own category, not a localized name. */
   const SEARCH_REPORT_CATEGORY = {

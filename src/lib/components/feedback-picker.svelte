@@ -19,7 +19,7 @@
   let highlights = $state<Highlight[]>([]);
   let wasPicking = false;
 
-  function updateHighlights(): void {
+  const updateHighlights = (): void => {
     const viewportHeight = window.innerHeight;
     const viewportWidth = window.innerWidth;
 
@@ -38,7 +38,12 @@
 
       return [{ height: bottom - top, left, metadata, top, width: right - left }];
     });
-  }
+  };
+
+  const afterTick = async (run: () => void): Promise<void> => {
+    await tick();
+    run();
+  };
 
   $effect(() => {
     if (!active) {
@@ -67,12 +72,7 @@
     };
   });
 
-  async function afterTick(run: () => void): Promise<void> {
-    await tick();
-    run();
-  }
-
-  function handleKeydown(event: KeyboardEvent): void {
+  const handleKeydown = (event: KeyboardEvent): void => {
     if (!active) {
       return;
     }
@@ -101,7 +101,7 @@
       currentIndex === -1 ? 0 : (currentIndex + direction + focusable.length) % focusable.length;
     event.preventDefault();
     focusable[nextIndex]?.focus();
-  }
+  };
 </script>
 
 <svelte:window onkeydown={handleKeydown} onresize={updateHighlights} onscroll={updateHighlights} />
