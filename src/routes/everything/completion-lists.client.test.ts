@@ -136,12 +136,13 @@ test("partitions compact skill records only after both their level and perks are
   ).toBeInTheDocument();
 });
 
-const nextFrame = () =>
-  new Promise<void>((resolve) => {
-    requestAnimationFrame(() => {
-      resolve();
-    });
+const nextFrame = async (): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  requestAnimationFrame(() => {
+    resolve();
   });
+  await promise;
+};
 
 const expectFocusOnRenderedTrigger = () => {
   const active = document.activeElement;

@@ -61,7 +61,7 @@ const listProjectFiles = async (
 
 const trackedTestFiles = () => trackedTestFilesIn(root);
 
-const byFile = (a: ListedFile, b: ListedFile) => a.file.localeCompare(b.file);
+const byFile = (left: ListedFile, right: ListedFile) => left.file.localeCompare(right.file);
 
 // Both listings load the full Vite config; running them together halves the probe's wall time.
 // Each extra listing costs about 3 s on CI's two cores, so one listing covers every gate.

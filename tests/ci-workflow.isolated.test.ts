@@ -107,9 +107,11 @@ const verifyCommand = (name: string): string => `pnpm run verify -- --step=${nam
 /** The verify step names a job runs: `pnpm run verify -- --step=<name>` or the `node` form. */
 const verifySteps = (job: undefined | WorkflowJob): string[] =>
   runCommands(job).flatMap((command) =>
-    [...command.matchAll(/(?:pnpm run verify --|node scripts\/verify\.ts) --step=([\w:-]+)/gu)].map(
-      (match) => match[1],
-    ),
+    [
+      ...command.matchAll(
+        /(?:pnpm run verify --|node scripts\/verify\.ts) --step=(?<step>[\w:-]+)/gu,
+      ),
+    ].map((match) => match[1]),
   );
 
 /** Runs the workflow's real change detector over `files`, returning its outputs. */
@@ -194,6 +196,24 @@ describe("workflow triggers", () => {
     expect(workflow.concurrency?.group).toContain("github.event_name");
   });
 });
+
+const expectPinnedSetup = (job: WorkflowJob): void => {
+  const steps = job.steps ?? [];
+  const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@") === true);
+  if (pnpmIndex === -1) {
+    return;
+  }
+
+  expect(steps[pnpmIndex].with?.version).toBeUndefined();
+  expect(steps[pnpmIndex].with?.runtime).toBeUndefined();
+
+  const nodeIndex = steps.findIndex(
+    (entry) => entry.uses?.startsWith("actions/setup-node@") === true,
+  );
+
+  expect(nodeIndex).toBeGreaterThan(-1);
+  expect(steps[nodeIndex].with?.["node-version-file"]).toBe(".node-version");
+};
 
 describe("workflow jobs", () => {
   // Lint runs on a separate runner from `check`, which is the only script that generates
@@ -371,21 +391,7 @@ describe("workflow jobs", () => {
     expect(readFileSync(".node-version", "utf8").trim()).toMatch(/^\d+\.\d+\.\d+$/u);
 
     for (const job of Object.values(jobs)) {
-      const steps = job.steps ?? [];
-      const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@") === true);
-      if (pnpmIndex === -1) {
-        continue;
-      }
-
-      expect(steps[pnpmIndex].with?.version).toBeUndefined();
-      expect(steps[pnpmIndex].with?.runtime).toBeUndefined();
-
-      const nodeIndex = steps.findIndex(
-        (entry) => entry.uses?.startsWith("actions/setup-node@") === true,
-      );
-
-      expect(nodeIndex).toBeGreaterThan(-1);
-      expect(steps[nodeIndex].with?.["node-version-file"]).toBe(".node-version");
+      expectPinnedSetup(job);
     }
   });
 
@@ -508,7 +514,7 @@ describe("workflow browser suites", () => {
 
     expect(total).toBeGreaterThan(0);
     expect(shards.toSorted()).toStrictEqual(
-      Array.from({ length: total }, (_, index) => `${String(index + 1)}/${String(total)}`),
+      Array.from({ length: total }, (_value, index) => `${String(index + 1)}/${String(total)}`),
     );
   });
 

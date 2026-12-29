@@ -68,10 +68,10 @@ export const extractMount = (
   };
 
   const appearances: Mount["appearances"] = {};
-  for (const [id, variant] of tableEntries(variants)) {
-    if (variant.acquirable !== false) {
-      continue;
-    }
+  const unacquirableVariants = tableEntries(variants).filter(
+    ([, variant]) => variant.acquirable === false,
+  );
+  for (const [id] of unacquirableVariants) {
     const unlock = Object.hasOwn(MOUNT_APPEARANCE_UNLOCKS, id)
       ? MOUNT_APPEARANCE_UNLOCKS[id]
       : undefined;

@@ -48,15 +48,18 @@ export const buildRequirementDefinitions = (
   const primitivePredicates = new Set<string>();
   const namedRequirements: NamedRequirementDefinitions = {};
 
-  for (const [key, value] of Object.entries(requirementsData)) {
+  const addRequirement = (key: string, value: unknown): void => {
     if (!isRecord(value)) {
-      continue;
+      return;
     }
     if (Object.keys(value).length === 0) {
       primitivePredicates.add(key);
     } else {
       namedRequirements[key] = value;
     }
+  };
+  for (const [key, value] of Object.entries(requirementsData)) {
+    addRequirement(key, value);
   }
 
   return { namedRequirements, primitivePredicates };

@@ -73,8 +73,10 @@ const FRESH: SyncState = {
   progress: progress({ spells: new Set(["default"]) }),
 };
 
-const field = <T>(value: T | undefined, completeness: "complete" | "unknown" = "complete") =>
-  ({ completeness, diagnostics: [], untracked: [], value }) satisfies ExtractedField<T>;
+const field = <Value>(
+  value: undefined | Value,
+  completeness: "complete" | "unknown" = "complete",
+) => ({ completeness, diagnostics: [], untracked: [], value }) satisfies ExtractedField<Value>;
 
 /** A save whose listed fields are complete; every other field is absent (unknown, no value). */
 const bundle = (
@@ -1094,7 +1096,8 @@ const random = (): number => {
   seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
   return seed / 2 ** 32;
 };
-const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)];
+const pick = <Value>(values: readonly Value[]): Value =>
+  values[Math.floor(random() * values.length)];
 const some = (values: readonly string[], density = 0.5) =>
   set(...values.filter(() => random() < density));
 const levels = () =>
@@ -1147,7 +1150,7 @@ const randomBundle = (): SyncBundle => {
 };
 
 const SAMPLES = 200;
-const LEVEL_KEY = /^(heartLevels|mineFloor)/u;
+const LEVEL_KEY = /^(?:heartLevels|mineFloor)/u;
 const fitting = (question: SyncQuestion): SyncAnswer =>
   question.kind === "farm" ? pick(["same-farm", "new-farm"]) : pick(["accept", "keep"]);
 const QUEST_RANK: Record<string, number> = { completed: 2, obtained: 1 };

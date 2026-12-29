@@ -1,6 +1,11 @@
-export type DeepPartial<T> = T extends object ? { [P in keyof T]?: DeepPartial<T[P]> } : T;
+export type DeepPartial<Value> = Value extends object
+  ? { [Key in keyof Value]?: DeepPartial<Value[Key]> }
+  : Value;
 
-export const deepMerge = <T extends object>(target: T, source?: DeepPartial<T>): T => {
+export const deepMerge = <Value extends object>(
+  target: Value,
+  source?: DeepPartial<Value>,
+): Value => {
   if (!source) {
     return target;
   }
@@ -9,15 +14,15 @@ export const deepMerge = <T extends object>(target: T, source?: DeepPartial<T>):
 
   for (const key of Object.keys(source) as (keyof typeof source)[]) {
     const sourceVal = source[key];
-    const targetVal = target[key as unknown as keyof T];
+    const targetVal = target[key as unknown as keyof Value];
 
     if (isObject(sourceVal) && isObject(targetVal)) {
-      output[key as unknown as keyof T] = deepMerge(
+      output[key as unknown as keyof Value] = deepMerge(
         targetVal,
         sourceVal as DeepPartial<typeof targetVal>,
       );
     } else if (sourceVal !== undefined) {
-      output[key as unknown as keyof T] = sourceVal as T[keyof T];
+      output[key as unknown as keyof Value] = sourceVal as Value[keyof Value];
     }
   }
 

@@ -23,7 +23,7 @@ const RESOLVED_OFFLINE_PAGE_MODULE = `\0${OFFLINE_PAGE_MODULE}`;
  * `%offline.lang%` & `%offline.dir%` for `<html>`, and the font stylesheet's link. Captured, so
  * splitting the template on it alternates parts & slots.
  */
-const LOCALE_SLOT = /%(copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))%/u;
+const LOCALE_SLOT = /%(?<slot>copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))%/u;
 
 /** Localized copy for the offline template slots. */
 export type LocaleMessages = Readonly<Record<LocaleCode, Readonly<Record<string, unknown>>>>;
@@ -163,9 +163,9 @@ export const renderOfflinePage = (
   // Split before the theme goes in, so nothing in app.css or app.html can read as a slot.
   const pieces = template.split(LOCALE_SLOT);
   const parts = pieces
-    .filter((_, index) => index % 2 === 0)
+    .filter((_value, index) => index % 2 === 0)
     .map((part) => part.replace(OFFLINE_PAGE_SLOT, () => `${style}\n${bootstrap}`));
-  const slots = pieces.filter((_, index) => index % 2 === 1);
+  const slots = pieces.filter((_value, index) => index % 2 === 1);
   return { copy: localeCopy(slots, messages), parts, slots };
 };
 

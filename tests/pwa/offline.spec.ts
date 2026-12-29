@@ -9,30 +9,30 @@ test("registers, activates, and precaches static & build assets", async ({ page 
   const serviceWorker = await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
-      await new Promise<void>((resolve) => {
-        navigator.serviceWorker.addEventListener(
-          "controllerchange",
-          () => {
-            resolve();
-          },
-          {
-            once: true,
-          },
-        );
-      });
+      const { promise, resolve } = Promise.withResolvers<void>();
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        () => {
+          resolve();
+        },
+        {
+          once: true,
+        },
+      );
+      await promise;
     }
     const activeWorker = registration.active;
     if (activeWorker && activeWorker.state !== "activated") {
-      await new Promise<void>((resolve) => {
-        const handleStateChange = () => {
-          if (activeWorker.state === "activated") {
-            activeWorker.removeEventListener("statechange", handleStateChange);
-            resolve();
-          }
-        };
-        activeWorker.addEventListener("statechange", handleStateChange);
-        handleStateChange();
-      });
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const handleStateChange = () => {
+        if (activeWorker.state === "activated") {
+          activeWorker.removeEventListener("statechange", handleStateChange);
+          resolve();
+        }
+      };
+      activeWorker.addEventListener("statechange", handleStateChange);
+      handleStateChange();
+      await promise;
     }
     return {
       activeState: registration.active?.state,

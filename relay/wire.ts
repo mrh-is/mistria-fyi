@@ -20,7 +20,7 @@ const MAILBOXES_PATH = "/v1/mailboxes";
 const ENVELOPE_SUFFIX = "/envelope";
 
 /** Captures the mailbox ID, then the envelope suffix when the path has one. */
-export const MAILBOX_ROUTE = /^\/v1\/mailboxes\/([A-Za-z0-9_-]{22})(\/envelope)?$/u;
+export const MAILBOX_ROUTE = /^\/v1\/mailboxes\/(?<id>[A-Za-z0-9_-]{22})(?<suffix>\/envelope)?$/u;
 
 /** Whether a {@link MAILBOX_ROUTE} match named the envelope. */
 export const isEnvelopeSuffix = (suffix: string | undefined): boolean => suffix === ENVELOPE_SUFFIX;

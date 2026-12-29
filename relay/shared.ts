@@ -63,7 +63,7 @@ export const isFailureKind = (value: null | string): value is FailureKind =>
   FAILURE_KINDS.some((kind) => kind === value);
 
 export const bearer = (request: Request): string | undefined =>
-  /^Bearer ([A-Za-z0-9_-]{43})$/u.exec(request.headers.get("Authorization") ?? "")?.[1];
+  /^Bearer (?<token>[A-Za-z0-9_-]{43})$/u.exec(request.headers.get("Authorization") ?? "")?.[1];
 
 export const hash = async (value: ArrayBuffer | string): Promise<string> => {
   const digest = await crypto.subtle.digest(
@@ -75,10 +75,10 @@ export const hash = async (value: ArrayBuffer | string): Promise<string> => {
 
 /** Compare fixed-size secrets without a content-dependent early return. */
 export const sameSecret = async (left: string, right: string): Promise<boolean> => {
-  const [a, b] = await Promise.all([hash(left), hash(right)]);
+  const [leftHash, rightHash] = await Promise.all([hash(left), hash(right)]);
   let difference = 0;
-  for (let index = 0; index < a.length; index++) {
-    difference |= (a.codePointAt(index) ?? 0) ^ (b.codePointAt(index) ?? 0);
+  for (let index = 0; index < leftHash.length; index++) {
+    difference |= (leftHash.codePointAt(index) ?? 0) ^ (rightHash.codePointAt(index) ?? 0);
   }
   return difference === 0;
 };

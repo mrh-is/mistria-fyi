@@ -94,7 +94,7 @@
             {#if element.kind === "stroke"}
               <path
                 class={{ "tracker-checkbox__crossing-stroke": element.animated }}
-                d={element.d}
+                d={element.path}
                 opacity={element.opacity}
                 pathLength={element.animated ? 1 : undefined}
                 stroke="currentColor"
@@ -103,7 +103,7 @@
                 stroke-dashoffset={element.animated ? 1 : undefined}
               />
             {:else if element.kind === "dot"}
-              <circle cx={element.cx} cy={element.cy} r={element.r} fill="currentColor" />
+              <circle cx={element.cx} cy={element.cy} r={element.radius} fill="currentColor" />
             {:else}
               <rect
                 x="5.6"

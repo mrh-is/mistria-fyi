@@ -12,7 +12,7 @@ const row = createRawSnippet<[string]>((item) => ({
 describe("<TrackerRowList> on the server", () => {
   it("prerenders every row, with no reserved space or busy state", () => {
     const total = INITIAL_ROW_BUDGET * 4;
-    const items = Array.from({ length: total }, (_, index) => `Row ${index}`);
+    const items = Array.from({ length: total }, (_value, index) => `Row ${index}`);
     const { container } = renderToFragment(TrackerRowList<string>, {
       props: { getKey: (item: string) => item, items, row },
     });

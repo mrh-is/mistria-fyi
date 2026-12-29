@@ -135,11 +135,11 @@
       return { duration: 0 };
     }
     return {
-      css: (t: number) => `opacity: ${t}; pointer-events: none;`,
+      css: (fraction: number) => `opacity: ${fraction}; pointer-events: none;`,
       delay: ROW_LEAVE_DELAY_MS,
       duration: ROW_LEAVE_FADE_MS,
-      tick: (t: number) => {
-        if (t === 0) {
+      tick: (fraction: number) => {
+        if (fraction === 0) {
           node.style.height = "0";
           node.style.overflow = "hidden";
         }

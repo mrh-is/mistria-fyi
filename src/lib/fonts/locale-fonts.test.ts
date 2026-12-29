@@ -23,18 +23,20 @@ const declaredFamilies = (locale: string): Set<string> => {
     resolve(repositoryRoot, `src/lib/fonts/locale-fonts-${locale}.css`),
     "utf8",
   );
-  return new Set([...css.matchAll(/font-family:"([^"]+)"/gu)].map(([, family]) => family));
+  return new Set([...css.matchAll(/font-family:"(?<family>[^"]+)"/gu)].map(([, family]) => family));
 };
 
 /** Collects the `--font-*` declarations from every `html:lang(<locale>)` block that names the locale. */
 const localeFontRoles = (locale: string): Map<string, string> => {
   const roles = new Map<string, string>();
-  const blocks = appCss.matchAll(/((?:html:lang\([\w-]+\),?\s*)+)\{([^}]*)\}/gu);
-  for (const [, selectors, body] of blocks) {
-    if (!selectors.includes(`html:lang(${locale})`)) {
-      continue;
-    }
-    for (const [, role, value] of body.matchAll(/--font-([\w-]+):\s*([^;]+);/gu)) {
+  const blocks = appCss.matchAll(/(?<selectors>(?:html:lang\([\w-]+\),?\s*)+)\{(?<body>[^}]*)\}/gu);
+  const localeBlocks = [...blocks].filter(([, selectors]) =>
+    selectors.includes(`html:lang(${locale})`),
+  );
+  for (const block of localeBlocks) {
+    for (const [, role, value] of block[2].matchAll(
+      /--font-(?<role>[\w-]+):\s*(?<value>[^;]+);/gu,
+    )) {
       roles.set(role, value);
     }
   }
@@ -55,15 +57,14 @@ describe("locale font stacks", () => {
 
   it.each(FONT_LOCALES)("%s only names families its generated stylesheet declares", (locale) => {
     const declared = declaredFamilies(locale);
-    for (const [role, stack] of localeFontRoles(locale)) {
-      if (!FONT_ROLES.includes(role as (typeof FONT_ROLES)[number])) {
-        continue;
-      }
-      for (const [, family] of stack.matchAll(/"([^"]+)"/gu)) {
-        if (BASE_FAMILIES.has(family)) {
-          continue;
-        }
-
+    const fontRoles = [...localeFontRoles(locale)].filter(([role]) =>
+      FONT_ROLES.includes(role as (typeof FONT_ROLES)[number]),
+    );
+    for (const [role, stack] of fontRoles) {
+      const localeFamilies = [...stack.matchAll(/"(?<family>[^"]+)"/gu)].filter(
+        ([, family]) => !BASE_FAMILIES.has(family),
+      );
+      for (const [, family] of localeFamilies) {
         expect(declared.has(family), `${family} in --font-${role} for ${locale}`).toBe(true);
       }
     }
@@ -98,13 +99,13 @@ describe("locale font stacks", () => {
       resolve(repositoryRoot, `src/lib/fonts/locale-fonts-${locale}.css`),
       "utf8",
     );
-    const urls = [...css.matchAll(/url\(([^)]+)\)/gu)].map(([, url]) => url);
+    const urls = [...css.matchAll(/url\((?<url>[^)]+)\)/gu)].map(([, url]) => url);
 
     expect(urls.length).toBeGreaterThan(0);
 
     for (const url of urls) {
       expect(url).toMatch(
-        /^https:\/\/assets\.mistria\.fyi\/fonts\/[\w-]+-\d+(\.\d+)*\/[^/]+\.woff2$/u,
+        /^https:\/\/assets\.mistria\.fyi\/fonts\/[\w-]+-\d+(?:\.\d+)*\/[^/]+\.woff2$/u,
       );
     }
   });

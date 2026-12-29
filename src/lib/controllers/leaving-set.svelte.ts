@@ -2,19 +2,19 @@ import { SvelteSet } from "svelte/reactivity";
 
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
-export interface LeavingSet<T> {
-  has: (id: T) => boolean;
+export interface LeavingSet<Value> {
+  has: (id: Value) => boolean;
   /** Reactive view of the ids still lingering, for availability checks. */
-  readonly ids: ReadonlySet<T>;
+  readonly ids: ReadonlySet<Value>;
   /** Keep `id` alive while its row plays the leave animation, then drop it. */
-  markLeaving: (id: T) => void;
+  markLeaving: (id: Value) => void;
 }
 
 /** Tracks rows that just completed so they stay rendered for the leave animation. */
-export const createLeavingSet = <T>(durationMs: number = ROW_LEAVE_MS): LeavingSet<T> => {
-  const ids = new SvelteSet<T>();
+export const createLeavingSet = <Value>(durationMs: number = ROW_LEAVE_MS): LeavingSet<Value> => {
+  const ids = new SvelteSet<Value>();
   // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
-  const timers = new Map<T, ReturnType<typeof setTimeout>>();
+  const timers = new Map<Value, ReturnType<typeof setTimeout>>();
   $effect(() => () => {
     for (const timer of timers.values()) {
       clearTimeout(timer);

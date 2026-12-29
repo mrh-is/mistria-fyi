@@ -49,7 +49,8 @@ describe("isItemObtainable", () => {
 
   it("returns true for items with no marriage-exclusive sources", () => {
     const nonMarriageItem = Object.entries(trackerData.items).find(
-      ([, item]) => !item.sources.some((s) => s.type === "proposal" || s.type === "spouseGift"),
+      ([, item]) =>
+        !item.sources.some((source) => source.type === "proposal" || source.type === "spouseGift"),
     );
     if (!nonMarriageItem) {
       return;
@@ -146,7 +147,8 @@ describe("isAlmanacEntryObtainable", () => {
 
   it("delegates to isItemObtainable when no member is completed", () => {
     const nonMarriageItem = Object.entries(trackerData.items).find(
-      ([, item]) => !item.sources.some((s) => s.type === "proposal" || s.type === "spouseGift"),
+      ([, item]) =>
+        !item.sources.some((source) => source.type === "proposal" || source.type === "spouseGift"),
     );
     if (!nonMarriageItem) {
       return;

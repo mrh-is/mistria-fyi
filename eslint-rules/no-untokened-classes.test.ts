@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import rule from "./no-untokened-classes.js";
 
 // Vitest names & runs each case, so RuleTester's own blocks only call their callbacks.
-const runNow = (_: string, run: () => void) => {
+const runNow = (_name: string, run: () => void) => {
   run();
 };
 RuleTester.describe = runNow;

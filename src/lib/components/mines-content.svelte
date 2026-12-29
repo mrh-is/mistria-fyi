@@ -64,9 +64,9 @@
   let currentBiome = $derived.by(() => {
     const floor = userState.state.progress.mineFloor;
     let [biome] = trackerData.mines.biomes;
-    for (const b of trackerData.mines.biomes) {
-      if (b.floors.start <= floor) {
-        biome = b;
+    for (const mineBiome of trackerData.mines.biomes) {
+      if (mineBiome.floors.start <= floor) {
+        biome = mineBiome;
       }
     }
     return biome;
@@ -107,7 +107,7 @@
           sources: spell.sources,
         }),
       )
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   );
 
   registerSourceFilters("mines", () => trackerIndex.categorySourceTypes.mines);

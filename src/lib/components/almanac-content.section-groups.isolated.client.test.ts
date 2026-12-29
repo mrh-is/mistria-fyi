@@ -32,7 +32,7 @@ test("moves a section finished by a row toggle under Completed once the row has 
   })
     .sections.filter(({ rows }) => rows.length >= 2 && rows.every(({ obtainable }) => obtainable))
     .filter(({ rows }) => rows.some(({ doable }) => doable))
-    .toSorted((a, b) => a.rows.length - b.rows.length)
+    .toSorted((left, right) => left.rows.length - right.rows.length)
     .at(0);
   if (!section) {
     throw new Error("Expected an Almanac section with several entries");

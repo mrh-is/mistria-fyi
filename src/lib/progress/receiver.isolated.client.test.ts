@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GAME_DAY } from "#lib/engine/game-calendar.js";
@@ -91,33 +93,33 @@ const queuedLocks = () => {
     ...args: [() => unknown] | [{ signal?: AbortSignal }, () => unknown]
   ): Promise<unknown> => {
     const [options, task] = args.length === 2 ? args : [{}, args[0]];
-    return new Promise((resolve, reject) => {
-      const hold = async (): Promise<void> => {
-        held.add(name);
-        try {
-          resolve(await task());
-        } catch (error) {
-          reject(error instanceof Error ? error : new Error(String(error)));
-        } finally {
-          held.delete(name);
-          pump(name);
-        }
-      };
-      const run = (): void => {
-        void hold();
-      };
-      const queue = queues.get(name) ?? [];
-      queues.set(name, queue);
-      queue.push(run);
-      options.signal?.addEventListener("abort", () => {
-        const index = queue.indexOf(run);
-        if (index !== -1) {
-          queue.splice(index, 1);
-          reject(new DOMException("Aborted", "AbortError"));
-        }
-      });
-      pump(name);
+    const { promise, reject, resolve } = Promise.withResolvers<unknown>();
+    const hold = async (): Promise<void> => {
+      held.add(name);
+      try {
+        resolve(await task());
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      } finally {
+        held.delete(name);
+        pump(name);
+      }
+    };
+    const run = (): void => {
+      void hold();
+    };
+    const queue = queues.get(name) ?? [];
+    queues.set(name, queue);
+    queue.push(run);
+    options.signal?.addEventListener("abort", () => {
+      const index = queue.indexOf(run);
+      if (index !== -1) {
+        queue.splice(index, 1);
+        reject(new DOMException("Aborted", "AbortError"));
+      }
     });
+    pump(name);
+    return promise;
   };
   return { request } as unknown as LockManager;
 };
@@ -166,9 +168,7 @@ const untilKind = async (receiver: Receiver, kind: ReceiverStatus["kind"], timeo
  * hide a regression, never fail a correct receiver.
  */
 const settle = async (): Promise<void> => {
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, 40);
-  });
+  await delay(40);
 };
 
 const file = (bytes: Uint8Array<ArrayBuffer>): File =>
@@ -187,7 +187,7 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
   return () => {
     const own = new Set<Listener>();
     return {
-      addEventListener: (_: string, listener: Listener) => {
+      addEventListener: (_type: string, listener: Listener) => {
         own.add(listener);
         listeners.add(listener);
       },
@@ -197,9 +197,9 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
         }
       },
       postMessage: (data: unknown) => {
-        for (const listener of listeners) {
+        const deliver = (listener: Listener): void => {
           if (own.has(listener)) {
-            continue;
+            return;
           }
           if (defer) {
             queueMicrotask(() => {
@@ -208,9 +208,12 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
           } else {
             listener({ data });
           }
+        };
+        for (const listener of listeners) {
+          deliver(listener);
         }
       },
-      removeEventListener: (_: string, listener: Listener) => {
+      removeEventListener: (_type: string, listener: Listener) => {
         own.delete(listener);
         listeners.delete(listener);
       },
@@ -337,30 +340,24 @@ const OUTGOING_IMPORT = {
 
 describe("one tab leads", () => {
   it("does not wait for diagnostic hashing to finish before reporting an applied save", async () => {
-    let finish: (() => void) | undefined;
-    const diagnostics = vi.spyOn(syncDiagnostics, "record").mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
+    const recorded = Promise.withResolvers<void>();
+    const diagnostics = vi.spyOn(syncDiagnostics, "record").mockReturnValue(recorded.promise);
     const { receiver } = await load(blob({ syncLane: { kind: "computer" } }), fakeRelay());
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = Promise.withResolvers<string>();
+    const timer = setTimeout(() => {
+      late.resolve("timed-out");
+    }, 500);
     try {
       const result = await Promise.race([
         receiver.applyLocalSave(file(saveBytes(SEASON))),
-        new Promise<string>((resolve) => {
-          timer = setTimeout(() => {
-            resolve("timed-out");
-          }, 500);
-        }),
+        late.promise,
       ]);
 
       expect(result).toBe("applied");
       expect(receiver.status.kind).toBe("up-to-date");
     } finally {
       clearTimeout(timer);
-      finish?.();
+      recorded.resolve();
       diagnostics.mockRestore();
     }
   });
@@ -545,9 +542,7 @@ describe("applying", () => {
     expect(userState.state.lastImport?.farmName).toBe("Rosewood");
 
     // A later auto-save finds nothing left to write.
-    await new Promise((resolve) => {
-      setTimeout(resolve, 350);
-    });
+    await delay(350);
 
     expect(writes.count()).toBe(1);
   });

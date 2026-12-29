@@ -49,7 +49,7 @@
           },
         ),
       )
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   );
 
   let petSkinEntries = $derived(
@@ -60,7 +60,7 @@
           { id: id as PetSkinId, name: getName("pets/skins", id as PetSkinId, locale), sources },
         ),
       )
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   );
 
   let nameFilter = $derived(toolbarState.searchQuery);
@@ -90,8 +90,8 @@
   });
 
   const arePetsComplete = (): boolean =>
-    petCosmeticEntries.every((e) => userState.state.progress.petCosmetics.has(e.id)) &&
-    petSkinEntries.every((e) => userState.state.progress.petSkins.has(e.id));
+    petCosmeticEntries.every((entry) => userState.state.progress.petCosmetics.has(entry.id)) &&
+    petSkinEntries.every((entry) => userState.state.progress.petSkins.has(entry.id));
 </script>
 
 {#if collection === "cosmetics" && (!nameFilter || visibleCosmeticEntries.length > 0)}

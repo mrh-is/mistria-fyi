@@ -85,10 +85,12 @@ export const partitionedStorage =
       },
       async save(items) {
         const partitions = new Map<string, Row[]>(shards.map((shard) => [shard, []]));
-        for (const item of items.toSorted((a, b) => compare(identity(a), identity(b)))) {
+        for (const item of items.toSorted((left, right) =>
+          compare(identity(left), identity(right)),
+        )) {
           partitions.get(shardFor(item))?.push({
             ...item,
-            references: item.references.toSorted((a, b) => compare(a.file, b.file)),
+            references: item.references.toSorted((left, right) => compare(left.file, right.file)),
             translations: Object.fromEntries(item.translations),
           });
         }

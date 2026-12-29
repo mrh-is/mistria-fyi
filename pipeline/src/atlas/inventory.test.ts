@@ -35,16 +35,16 @@ describe("shapeOf", () => {
 
   it("collapses a large table of tables to an ID-keyed map", () => {
     const entries = Object.fromEntries(
-      Array.from({ length: 8 }, (_, index) => [`id_${index}`, { value: index }]),
+      Array.from({ length: 8 }, (_value, index) => [`id_${index}`, { value: index }]),
     );
 
     expect(shapeOf(entries)).toBe("map<{value: number}>");
-    expect(shapeOf({ a: { value: 1 } })).toBe("{a: {value: number}}");
+    expect(shapeOf({ iron: { value: 1 } })).toBe("{iron: {value: number}}");
   });
 
   it("spells out a table of tables below the map threshold, key by key", () => {
     const entries = Object.fromEntries(
-      Array.from({ length: ID_MAP_MIN_KEYS - 1 }, (_, index) => [`id_${index}`, { value: 1 }]),
+      Array.from({ length: ID_MAP_MIN_KEYS - 1 }, (_value, index) => [`id_${index}`, { value: 1 }]),
     );
 
     expect(shapeOf(entries)).toMatch(/^\{id_0: \{value: number\}, id_1: /u);

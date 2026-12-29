@@ -39,22 +39,20 @@ describe("<RecipesContent>", () => {
 });
 
 const findRecipeItem = (spoilered: boolean): ItemId => {
-  for (const category of recordValues(trackerData.almanac)) {
-    for (const { itemIds } of category.items) {
-      const recipeId = trackerData.items[itemIds[0]].sources.find(
+  const itemId = recordValues(trackerData.almanac)
+    .flatMap(({ items }) => items.map(({ itemIds }) => itemIds[0]))
+    .find((id) => {
+      const recipeId = trackerData.items[id].sources.find(
         (source) => source.type === "recipe",
       )?.recipeId;
-      if (recipeId === undefined) {
-        continue;
-      }
-      const visible = isConditionVisible(
-        trackerData.recipes[recipeId].visibility,
-        userState.progressionState,
+      return (
+        recipeId !== undefined &&
+        isConditionVisible(trackerData.recipes[recipeId].visibility, userState.progressionState) !==
+          spoilered
       );
-      if (visible !== spoilered) {
-        return itemIds[0];
-      }
-    }
+    });
+  if (itemId === undefined) {
+    throw new Error(`Expected a ${spoilered ? "spoilered" : "visible"} recipe`);
   }
-  throw new Error(`Expected a ${spoilered ? "spoilered" : "visible"} recipe`);
+  return itemId;
 };

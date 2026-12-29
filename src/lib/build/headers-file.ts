@@ -30,7 +30,7 @@ const ADAPTER_HEADER_RULES = 2;
 const CHARSET_RULES = ["", "/licenses.txt", "  Content-Type: text/plain; charset=utf-8"];
 
 const LOCALE_SET: ReadonlySet<string> = new Set(LOCALE_CODES);
-const LOCALIZED_PATH = /^\/([^/]+)(\/.+)$/u;
+const LOCALIZED_PATH = /^\/(?<locale>[^/]+)(?<rest>\/.+)$/u;
 
 /**
  * The `_headers` pattern covering `pagePath` and its other locales' copies: `/en/data` becomes
@@ -78,7 +78,7 @@ const prerenderedCspRules = (
     hashesByPattern.set(pattern, hashes);
   }
   return [...hashesByPattern]
-    .toSorted(([a], [b]) => a.localeCompare(b))
+    .toSorted(([left], [right]) => left.localeCompare(right))
     .flatMap(([pattern, hashes]) => {
       const policy = serializeCsp(withScriptHashes(directives, hashes));
       return ["", pattern, "  ! Content-Security-Policy", `  Content-Security-Policy: ${policy}`];

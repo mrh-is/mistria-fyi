@@ -161,14 +161,14 @@ export const mergeHousehold = (
       skipVillagerIds.add(localMarried);
     }
 
-    for (const [villagerId, importedRel] of recordEntries(importedRelationships)) {
+    const mergeRelationship = (villagerId: VillagerId, importedRel: VillagerRelationship): void => {
       if (importedRel === "undecided" || skipVillagerIds.has(villagerId)) {
-        continue;
+        return;
       }
 
       const localRel = villagerRelationships[villagerId] ?? "undecided";
       if (localRel === importedRel) {
-        continue;
+        return;
       }
 
       const movesForward =
@@ -187,6 +187,9 @@ export const mergeHousehold = (
           villagerId,
         });
       }
+    };
+    for (const [villagerId, importedRel] of recordEntries(importedRelationships)) {
+      mergeRelationship(villagerId, importedRel);
     }
   }
 

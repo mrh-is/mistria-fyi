@@ -62,22 +62,22 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
 
     const tierBuckets = new Map<number, Record<AnimalVariantId, AnimalVariant>>();
     if (rawVariants) {
-      for (const [vid, rawVariant] of Object.entries(rawVariants)) {
-        if (vid === "default") {
-          skippedVariants++;
-          continue;
-        }
-        const v = expectRecord(rawVariant, {
-          entityId: id,
-          fieldPath: `variants.${vid}`,
-          sourcePath,
-        });
-        if (v.acquirable === false) {
-          skippedVariants++;
-          continue;
-        }
-        const isDefaultUnlocked = optionalBoolean(v, "default_unlocked") ?? false;
-        const tier = isDefaultUnlocked ? 1 : (optionalNumber(v, "tier") ?? 1);
+      const variants = Object.entries(rawVariants);
+      const acquirableVariants = variants
+        .filter(([vid]) => vid !== "default")
+        .map(([vid, rawVariant]) => ({
+          variant: expectRecord(rawVariant, {
+            entityId: id,
+            fieldPath: `variants.${vid}`,
+            sourcePath,
+          }),
+          vid,
+        }))
+        .filter(({ variant }) => variant.acquirable !== false);
+      skippedVariants += variants.length - acquirableVariants.length;
+      for (const { variant, vid } of acquirableVariants) {
+        const isDefaultUnlocked = optionalBoolean(variant, "default_unlocked") ?? false;
+        const tier = isDefaultUnlocked ? 1 : (optionalNumber(variant, "tier") ?? 1);
         const source: Extract<Source, { type: "breed" | "default" }> = isDefaultUnlocked
           ? { type: "default" }
           : { type: "breed" };
@@ -86,7 +86,7 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
         if (!tierBuckets.has(tier)) {
           tierBuckets.set(tier, bucket);
         }
-        const name = expectNonEmptyString(v.name, {
+        const name = expectNonEmptyString(variant.name, {
           entityId: `ranching.animals.${id}.variants.${vid}`,
           fieldPath: "name",
           sourcePath,
@@ -96,7 +96,7 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
       }
     }
 
-    const sortedTiers = [...tierBuckets.entries()].toSorted(([a], [b]) => a - b);
+    const sortedTiers = [...tierBuckets.entries()].toSorted(([left], [right]) => left - right);
     const variantTiers: AnimalVariantTier[] = sortedTiers.map(([, bucket]) => bucket);
 
     const speciesName = expectNonEmptyString(core?.name, {
@@ -107,8 +107,8 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
     localizeAnimalName(localeNames, localizer, id, "core", undefined, speciesName);
     const breedCosmetics = new Set<string>();
     if (rawVariants) {
-      for (const [, v] of tableEntries(rawVariants)) {
-        const defaultCosmetic = optionalString(v, "default_cosmetic");
+      for (const [, variant] of tableEntries(rawVariants)) {
+        const defaultCosmetic = optionalString(variant, "default_cosmetic");
         if (hasText(defaultCosmetic)) {
           breedCosmetics.add(defaultCosmetic);
         }
@@ -117,8 +117,8 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
 
     const cosmetics: Record<CosmeticId, SourceDraft<AnimalCosmetic>> = {};
     if (rawCosmetics) {
-      for (const [cid, c] of tableEntries(rawCosmetics)) {
-        const rawName = expectNonEmptyString(c.name, {
+      for (const [cid, cosmetic] of tableEntries(rawCosmetics)) {
+        const rawName = expectNonEmptyString(cosmetic.name, {
           entityId: `ranching.animals.${id}.cosmetics.${cid}`,
           fieldPath: "name",
           sourcePath,
@@ -137,14 +137,15 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
   }
 
   const totalVariants = Object.values(result).reduce(
-    (n, a) => n + a.variantTiers.reduce((m, t) => m + Object.keys(t).length, 0),
+    (total, animal) =>
+      total + animal.variantTiers.reduce((count, tier) => count + Object.keys(tier).length, 0),
     0,
   );
   console.log(
     `  Animals: ${Object.keys(result).length} types, ` +
       `${totalVariants} variants ` +
       `(${skippedVariants} template/unacquirable variants skipped), ` +
-      `${Object.values(result).reduce((n, a) => n + Object.keys(a.cosmetics).length, 0)} cosmetics`,
+      `${Object.values(result).reduce((total, animal) => total + Object.keys(animal.cosmetics).length, 0)} cosmetics`,
   );
   return { animals: result, localeNames };
 };

@@ -39,7 +39,7 @@ import type { VisibilityCondition } from "./visibility.js";
 
 const id = <const Name extends string>(name: Name) => pipe(string(), brand(name));
 const finiteNumber = pipe(number(), finite());
-const nonEmpty = <T extends GenericSchema>(schema: T) => tupleWithRest([schema], schema);
+const nonEmpty = <Schema extends GenericSchema>(schema: Schema) => tupleWithRest([schema], schema);
 const season = picklist(SEASONS);
 const weather = picklist(WEATHERS);
 const questType = picklist(["cooking", "crown", "fetch", "heart", "mission", "story"]);

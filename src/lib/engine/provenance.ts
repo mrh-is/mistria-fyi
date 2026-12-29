@@ -89,10 +89,10 @@ export const progressFacts = (
   progress: DeepReadonly<Partial<ProgressState>>,
 ): Map<string, string> => {
   const facts = new Map<string, string>();
-  for (const field of PROGRESS_FIELDS) {
+  const addFieldFacts = (field: keyof ProgressState): void => {
     const value = progress[field];
     if (value === undefined) {
-      continue;
+      return;
     }
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
     switch (spec.shape) {
@@ -145,6 +145,9 @@ export const progressFacts = (
         break;
       }
     }
+  };
+  for (const field of PROGRESS_FIELDS) {
+    addFieldFacts(field);
   }
   return facts;
 };
@@ -229,6 +232,8 @@ export const resolutionHolds = (
 const canonicalJson = (value: JsonValue): string =>
   JSON.stringify(value, (_key, entry: unknown) =>
     entry !== null && typeof entry === "object" && !Array.isArray(entry)
-      ? Object.fromEntries(Object.entries(entry).toSorted(([a], [b]) => a.localeCompare(b, "en")))
+      ? Object.fromEntries(
+          Object.entries(entry).toSorted(([left], [right]) => left.localeCompare(right, "en")),
+        )
       : entry,
   );

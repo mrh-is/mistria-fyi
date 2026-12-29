@@ -45,7 +45,7 @@ const readSave = async (name: string, version = trackerData.version): Promise<Sa
   return bundle;
 };
 
-const confirmedValue = <T>(observation: GameObservation<T>): T => {
+const confirmedValue = <Value>(observation: GameObservation<Value>): Value => {
   if (observation.status !== "confirmed") {
     throw new Error("Game observation is still pending");
   }
@@ -150,7 +150,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   it("reads the native farm number and creation version without using display names as identity", () => {
     expect(readSaveIdentity(bundle).identity).toStrictEqual({
       creationVersion: bundle.info?.creation_version,
-      saveNumber: /^game-(\d+)-/u.exec(name)?.[1],
+      saveNumber: /^game-(?<saveNumber>\d+)-/u.exec(name)?.[1],
     });
   });
 
@@ -406,8 +406,9 @@ describe("fields mutated from a real save", () => {
   beforeEach(async () => {
     // The largest save is the furthest-played, so it has an entry in every field.
     const [largest] = SAVE_FILES.toSorted(
-      (a, b) =>
-        readFileSync(path.join(SAVE_DIR, b)).length - readFileSync(path.join(SAVE_DIR, a)).length,
+      (left, right) =>
+        readFileSync(path.join(SAVE_DIR, right)).length -
+        readFileSync(path.join(SAVE_DIR, left)).length,
     );
     bundle = await readSave(largest);
   });

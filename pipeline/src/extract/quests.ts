@@ -96,9 +96,12 @@ export const extractQuests = (
     }
   });
 
-  const total = Object.values(result).reduce((n, g) => n + Object.keys(g).length, 0);
+  const total = Object.values(result).reduce(
+    (count, group) => count + Object.keys(group).length,
+    0,
+  );
   const breakdown = recordKeys(result)
-    .map((t) => `${t}: ${Object.keys(result[t]).length}`)
+    .map((questType) => `${questType}: ${Object.keys(result[questType]).length}`)
     .join(", ");
   console.log(`  Quests: ${total} (${breakdown})`);
   return { localeNames, quests: result };
@@ -140,32 +143,26 @@ const extractRewardRecipeId = (
   if (!Array.isArray(rewards)) {
     return undefined;
   }
-  for (const reward of expectRecordArray(rewards, {
+  const scrollReward = expectRecordArray(rewards, {
     entityId: questId,
     fieldPath: "rewards",
     sourcePath: sourceFile,
-  })) {
-    let field: "crafting_scroll" | "recipe_scroll";
-    if ("recipe_scroll" in reward) {
-      field = "recipe_scroll";
-    } else if ("crafting_scroll" in reward) {
-      field = "crafting_scroll";
-    } else {
-      continue;
-    }
-    const itemId = reward[field];
-    if (typeof itemId !== "string" || itemId.length === 0) {
-      throw new TypeError(`Fetch quest "${questId}" has invalid ${field} in ${sourceFile}`);
-    }
-    const recipeId = recipeIdByItemId?.get(itemId);
-    if (recipeId === undefined) {
-      throw new Error(
-        `Fetch quest "${questId}" rewards ${field} "${itemId}" with no matching recipe in ${sourceFile}`,
-      );
-    }
-    return recipeId;
+  }).find((reward) => "recipe_scroll" in reward || "crafting_scroll" in reward);
+  if (!scrollReward) {
+    return undefined;
   }
-  return undefined;
+  const field = "recipe_scroll" in scrollReward ? "recipe_scroll" : "crafting_scroll";
+  const itemId = scrollReward[field];
+  if (typeof itemId !== "string" || itemId.length === 0) {
+    throw new TypeError(`Fetch quest "${questId}" has invalid ${field} in ${sourceFile}`);
+  }
+  const recipeId = recipeIdByItemId?.get(itemId);
+  if (recipeId === undefined) {
+    throw new Error(
+      `Fetch quest "${questId}" rewards ${field} "${itemId}" with no matching recipe in ${sourceFile}`,
+    );
+  }
+  return recipeId;
 };
 
 const extractQuestVillager = (

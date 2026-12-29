@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { inflateSync } from "node:zlib";
 
 import { safeParse } from "valibot";
@@ -155,61 +156,59 @@ const fakeLocks = () => {
   };
   const manager = {
     request(_name: string, options: LockOptions, task: (lock: Lock | null) => unknown) {
-      return new Promise((resolve, reject) => {
-        const grant = (): void => {
-          let ended = false;
-          const end = (): void => {
-            if (ended) {
-              return;
-            }
-            ended = true;
-            holder = undefined;
-            pump();
-          };
-          holder = {
-            end,
-            steal: (error) => {
-              ended = true;
-              reject(error);
-            },
-          };
-          void (async () => {
-            resolve(await task({ name: "lock" } as Lock));
-            end();
-          })();
-        };
-        if (options.steal === true) {
-          holder?.steal(new DOMException("Stolen", "AbortError"));
+      const { promise, reject, resolve } = Promise.withResolvers<unknown>();
+      const grant = (): void => {
+        let ended = false;
+        const end = (): void => {
+          if (ended) {
+            return;
+          }
+          ended = true;
           holder = undefined;
-          grant();
-          return;
-        }
-        if (options.ifAvailable === true && holder) {
-          void (async () => {
-            resolve(await task(null));
-          })();
-          return;
-        }
-        if (!holder) {
-          grant();
-          return;
-        }
-        const entry = { grant, signal: options.signal };
-        queue.push(entry);
-        options.signal?.addEventListener("abort", () => {
-          queue.splice(queue.indexOf(entry), 1);
-          reject(new DOMException("Aborted", "AbortError"));
-        });
+          pump();
+        };
+        holder = {
+          end,
+          steal: (error) => {
+            ended = true;
+            reject(error);
+          },
+        };
+        void (async () => {
+          resolve(await task({ name: "lock" } as Lock));
+          end();
+        })();
+      };
+      if (options.steal === true) {
+        holder?.steal(new DOMException("Stolen", "AbortError"));
+        holder = undefined;
+        grant();
+        return promise;
+      }
+      if (options.ifAvailable === true && holder) {
+        void (async () => {
+          resolve(await task(null));
+        })();
+        return promise;
+      }
+      if (!holder) {
+        grant();
+        return promise;
+      }
+      const entry = { grant, signal: options.signal };
+      queue.push(entry);
+      options.signal?.addEventListener("abort", () => {
+        queue.splice(queue.indexOf(entry), 1);
+        reject(new DOMException("Aborted", "AbortError"));
       });
+      return promise;
     },
   };
   return manager as unknown as LockManager;
 };
 
 const settle = async (ms = 20): Promise<void> => {
-  await new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+  await delay(ms);
 };
 
 const until = async (check: () => boolean): Promise<void> => {
@@ -1622,13 +1621,9 @@ describe("the sync log", () => {
     expect(last()?.upload).toBe(upload);
     expect(log).toHaveBeenLastCalledWith(outcome);
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
+    await delay(50);
     courier.resume();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
+    await delay(50);
 
     expect(relay.upload).toHaveBeenCalledTimes(1);
 
@@ -1681,9 +1676,7 @@ describe("the sync log", () => {
 
       expect(relay.upload).toHaveBeenCalledTimes(2);
 
-      await new Promise((resolve) => {
-        setTimeout(resolve, 100);
-      });
+      await delay(100);
 
       expect(relay.upload).toHaveBeenCalledTimes(2);
 

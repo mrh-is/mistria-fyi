@@ -63,9 +63,9 @@ export const searchAllCategories = (
   /** What decides availability, which never knows about "Show spoilers". */
   availabilityState: UserProgressionState = progressionState,
 ): SearchResult[] => {
-  const q = matchKey(query, locale);
+  const foldedQuery = matchKey(query, locale);
   const englishQ = matchKey(query, "en");
-  if (!q) {
+  if (!foldedQuery) {
     return [];
   }
 
@@ -78,15 +78,15 @@ export const searchAllCategories = (
   };
   const results: SearchResult[] = [];
   const termMatches = new Set<SearchResult>();
-  for (const { search } of CATEGORY_DEFINITIONS) {
+  const searchCategory = (search: (typeof CATEGORY_DEFINITIONS)[number]["search"]): void => {
     if (!search) {
-      continue;
+      return;
     }
     for (const candidate of search(context)) {
       const localizedNames = [candidate.localizedName, ...(candidate.otherLocalizedNames ?? [])];
       const englishNames = [candidate.englishName, ...(candidate.otherEnglishNames ?? [])];
       if (
-        localizedNames.some((name) => matchKey(name, locale).includes(q)) ||
+        localizedNames.some((name) => matchKey(name, locale).includes(foldedQuery)) ||
         englishNames.some((name) => matchKey(name, "en").includes(englishQ))
       ) {
         results.push(candidate.result());
@@ -100,9 +100,12 @@ export const searchAllCategories = (
         results.push(result);
       }
     }
+  };
+  for (const { search } of CATEGORY_DEFINITIONS) {
+    searchCategory(search);
   }
 
-  return rankResults(results, termMatches, q, locale);
+  return rankResults(results, termMatches, foldedQuery, locale);
 };
 
 /**
@@ -126,17 +129,17 @@ const rankResults = (
     };
   });
   return ranked
-    .toSorted((a, b) => {
-      if (a.term !== b.term) {
-        return a.term ? 1 : -1;
+    .toSorted((left, right) => {
+      if (left.term !== right.term) {
+        return left.term ? 1 : -1;
       }
-      if (a.prefix !== b.prefix) {
-        return a.prefix ? -1 : 1;
+      if (left.prefix !== right.prefix) {
+        return left.prefix ? -1 : 1;
       }
-      if (a.result.available !== b.result.available) {
-        return a.result.available ? -1 : 1;
+      if (left.result.available !== right.result.available) {
+        return left.result.available ? -1 : 1;
       }
-      return collator.compare(a.name, b.name);
+      return collator.compare(left.name, right.name);
     })
     .map(({ result }) => result);
 };

@@ -53,7 +53,7 @@ const run = (command: string, args: string[]): void => {
   execFileSync(command, args, { stdio: "inherit" });
 };
 
-const ghJson = <T>(args: string[], check: Check<T>): T =>
+const ghJson = <Value>(args: string[], check: Check<Value>): Value =>
   parseJson(read("gh", args), `gh ${args.slice(0, 2).join(" ")}`, check);
 
 const issueView = (number: string): Issue =>
@@ -156,7 +156,7 @@ const linkedIssue = (pr: PullRequest, repositoryUrl: string): string | undefined
       issues.add(url.slice(`${repositoryUrl}/issues/`.length));
     }
   }
-  for (const match of pr.body.matchAll(/^\s*(?:Closes|Refs) #([1-9]\d*)\s*$/gimu)) {
+  for (const match of pr.body.matchAll(/^\s*(?:Closes|Refs) #(?<issue>[1-9]\d*)\s*$/gimu)) {
     if (match[1]) {
       issues.add(match[1]);
     }
@@ -178,7 +178,7 @@ const setupExisting = (): void => {
 
 export const startWork = (args: string[]): void => {
   const [mode, target = "", detail = "", agent = "", owner, ...extra] = args;
-  const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
+  const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
   const number = /^[1-9]\d*$/u;
   if (mode === "task" && args.length === 2 && (slug.test(target) || target === "--current")) {
     if (target === "--current") {

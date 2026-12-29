@@ -363,24 +363,27 @@ const rebaseImportEdits = (
 };
 
 /** As {@link rebaseHistory}, entry by entry; `keepTarget` keeps `target`'s for a changed entry. */
-const rebaseEntries = <V>(
-  target: Record<string, V>,
-  before: Readonly<Record<string, V>>,
-  after: Readonly<Record<string, V>>,
-  keepTarget?: (key: string, entry: V) => boolean,
+const rebaseEntries = <Value>(
+  target: Record<string, Value>,
+  before: Readonly<Record<string, Value>>,
+  after: Readonly<Record<string, Value>>,
+  keepTarget?: (key: string, entry: Value) => boolean,
 ): void => {
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+  const mergeKey = (key: string): void => {
     if (JSON.stringify(before[key]) === JSON.stringify(after[key])) {
-      continue;
+      return;
     }
     if (Object.hasOwn(after, key) && keepTarget?.(key, after[key]) === true) {
-      continue;
+      return;
     }
     if (Object.hasOwn(after, key)) {
       target[key] = after[key];
     } else {
       Reflect.deleteProperty(target, key);
     }
+  };
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    mergeKey(key);
   }
 };
 

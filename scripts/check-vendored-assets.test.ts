@@ -58,12 +58,12 @@ describe("vendored asset check", () => {
     ["TrueType", "AAEAAA"],
     ["Apple TrueType", "dHJ1ZQ"],
     ["font collection", "dHRjZg"],
-  ])("rejects a raw base64 %s body", (_, magic) => {
+  ])("rejects a raw base64 %s body", (_label, magic) => {
     expect(check({ "fonts.json": JSON.stringify({ font: body(magic, 200) }) })).toHaveLength(1);
   });
 
   it("rejects long base64 sprites without a data: prefix", () => {
-    const sprites = `const SPRS = ${JSON.stringify({ a: { c: body("UklGRoAAAABXRUJQ", 400) } })};`;
+    const sprites = `const SPRS = ${JSON.stringify({ adeline: { idle: body("UklGRoAAAABXRUJQ", 400) } })};`;
 
     expect(check({ "round-ten.html": sprites })).toStrictEqual([
       expect.objectContaining({ line: 1, problem: expect.stringMatching(/image/u) as unknown }),

@@ -19,6 +19,7 @@ import {
   stringsIn,
   tableAt,
   tableEntries,
+  tablesIn,
 } from "../../data-shapes.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
 import { PipelineDiagnostics } from "../../diagnostics.js";
@@ -114,10 +115,10 @@ const collectAnimalProductSources = (
   for (const [animalId, animal] of tableEntries(animals)) {
     const production = tableAt(animal, "production");
     for (const [group, products] of tableEntries(production)) {
-      for (const field of ["normal_product", "golden_product"]) {
+      const addProduct = (field: string): void => {
         const itemId = products[field];
         if (itemId === undefined) {
-          continue;
+          return;
         }
         if (typeof itemId !== "string" || !itemIds.has(itemId)) {
           throw new Error(
@@ -128,6 +129,9 @@ const collectAnimalProductSources = (
           animalId: toAnimalId(animalId),
           type: "animal_product",
         });
+      };
+      for (const field of ["normal_product", "golden_product"]) {
+        addProduct(field);
       }
     }
   }
@@ -142,14 +146,11 @@ const collectBugSources = (
     return;
   }
 
-  for (const [bugId, data] of childTables(bugs)) {
-    if (bugId === "default") {
-      continue;
-    }
-
+  const realBugs = childTables(bugs).filter(([bugId]) => bugId !== "default");
+  for (const [bugId, data] of realBugs) {
     const availability = buildNaturalAvailability(data);
     const locations = parseLimit(data, "locations");
-    const locationIds = locations?.map((l) => toLocationId(l));
+    const locationIds = locations?.map((location) => toLocationId(location));
 
     accumulator.add(toItemId(bugId), {
       ...(availability ? { availability } : {}),
@@ -170,15 +171,11 @@ const collectCropSources = (
 
   const cropPrototypes = tableAt(fiddle, "object_prototypes", "crop");
 
-  for (const [itemId, item] of childTables(cropsAndForage)) {
-    if (itemId === "default") {
-      continue;
-    }
-
+  const addCrop = (itemId: string, item: Record<string, unknown>): void => {
     const tags = stringsIn(item.tags);
 
     if (!tags.includes("seed") || typeof item.sapling === "string" || tags.includes("sapling")) {
-      continue;
+      return;
     }
     const cropObject = item.crop_object;
     if (typeof cropObject !== "string" || cropObject.length === 0) {
@@ -207,6 +204,10 @@ const collectCropSources = (
       seedItemId: toItemId(itemId),
       type: "crop",
     });
+  };
+  const realItems = childTables(cropsAndForage).filter(([itemId]) => itemId !== "default");
+  for (const [itemId, item] of realItems) {
+    addCrop(itemId, item);
   }
 };
 
@@ -247,14 +248,7 @@ const collectEarthlyEssenceCosmeticSources = (
   }
 
   for (const [season, entries] of Object.entries(earthlyEssence)) {
-    if (!Array.isArray(entries)) {
-      continue;
-    }
-
-    for (const entry of entries) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    for (const entry of tablesIn(entries)) {
       if (entry.item_id === "cosmetic" && typeof entry.inner_data === "string") {
         cosmeticAccumulator.add(toCosmeticId(entry.inner_data), {
           activity: "crop_harvest" as const,
@@ -298,27 +292,30 @@ export const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
   }
 
   const ranges: BaitRange[] = [];
-  for (const [itemId, item] of childTables(baits)) {
+  const addBaitRange = (itemId: string, item: Record<string, unknown>): void => {
     const tags = stringsIn(item.tags);
     if (!tags.includes("fish_bait")) {
-      continue;
+      return;
     }
 
     const attract = tableAt(item, "attract");
     if (!attract) {
-      continue;
+      return;
     }
 
     const minRarity = attract.min_rarity;
     const maxRarity = attract.max_rarity;
     if (typeof maxRarity !== "string") {
-      continue;
+      return;
     }
 
     const minIdx = typeof minRarity === "number" ? 0 : rarityIndex(minRarity);
     const maxIdx = rarityIndex(maxRarity);
 
     ranges.push({ itemId: toItemId(itemId), maxIdx, minIdx });
+  };
+  for (const [itemId, item] of childTables(baits)) {
+    addBaitRange(itemId, item);
   }
   return ranges;
 };
@@ -332,31 +329,25 @@ export const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiom
   }
 
   const map = new Map<string, MinesBiomeId>();
-  for (const biome of rawBiomes) {
-    if (!isRecord(biome)) {
-      continue;
-    }
+  const addBiomeFish = (biome: Record<string, unknown>): void => {
     const name = optionalString(biome, "name");
     if (!hasText(name)) {
-      continue;
+      return;
     }
 
     const biomeId = minesBiomeId(name);
 
     const votes = tableAt(biome, "votes");
     const fishEntries = votes?.fish;
-    if (!Array.isArray(fishEntries)) {
-      continue;
-    }
-    for (const entry of fishEntries) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    for (const entry of tablesIn(fishEntries)) {
       const fishObj = optionalString(entry, "object");
       if (hasText(fishObj)) {
         map.set(fishObj, biomeId);
       }
     }
+  };
+  for (const biome of tablesIn(rawBiomes)) {
+    addBiomeFish(biome);
   }
   return map;
 };
@@ -373,15 +364,7 @@ const collectFishSources = (
   const baitRanges = buildBaitRanges(fiddle);
   const fishBiomeMap = buildFishBiomeMap(fiddle);
 
-  for (const [fishId, data] of childTables(fish)) {
-    if (fishId === "default") {
-      continue;
-    }
-
-    if (optionalBoolean(data, "is_chest") === true) {
-      continue;
-    }
-
+  const addFish = (fishId: string, data: Record<string, unknown>): void => {
     const targetId = optionalField(data, "item", toItemId) ?? toItemId(fishId);
 
     const methods = new Set(parseLimit(data, "retrieval") ?? ["fishing"]);
@@ -405,7 +388,7 @@ const collectFishSources = (
         baitItemIds,
         type: "bait_fish",
       });
-      continue;
+      return;
     }
 
     if (methods.has("fish_trap")) {
@@ -425,7 +408,7 @@ const collectFishSources = (
         baitItemIds,
         type: "fish_trap",
       });
-      continue;
+      return;
     }
 
     if (methods.has("mines")) {
@@ -439,7 +422,7 @@ const collectFishSources = (
         type: "mine_fish",
         ...(biomeId === undefined ? {} : { biomeId }),
       });
-      continue;
+      return;
     }
 
     const waterTypes = parseWaterTypes(data);
@@ -460,12 +443,20 @@ const collectFishSources = (
       });
     }
 
-    const unknownMethods = [...methods].filter((m) => m !== "fishing" && m !== "divespot");
+    const unknownMethods = [...methods].filter(
+      (method) => method !== "fishing" && method !== "divespot",
+    );
     if (unknownMethods.length > 0) {
       throw new Error(
         `fish "${fishId}" has unknown retrieval methods: [${unknownMethods.join(", ")}]`,
       );
     }
+  };
+  const catchableFish = childTables(fish).filter(
+    ([fishId, data]) => fishId !== "default" && optionalBoolean(data, "is_chest") !== true,
+  );
+  for (const [fishId, data] of catchableFish) {
+    addFish(fishId, data);
   }
 };
 
@@ -480,12 +471,12 @@ const collectForageSources = (
 
   const seasons = new Set<string>(SEASONS);
 
-  for (const [key, data] of Object.entries(forageables)) {
+  const addUnseasonedForage = (key: string, data: unknown): void => {
     if (seasons.has(key)) {
-      continue;
+      return;
     }
     if (!Array.isArray(data)) {
-      continue;
+      return;
     }
     for (const entry of data) {
       const itemId = typeof entry === "string" ? entry : undefined;
@@ -493,18 +484,21 @@ const collectForageSources = (
         accumulator.add(toItemId(itemId), { type: "forage" });
       }
     }
+  };
+  for (const [key, data] of Object.entries(forageables)) {
+    addUnseasonedForage(key, data);
   }
 
-  for (const season of SEASONS) {
+  const addSeasonForage = (season: Season): void => {
     const seasonData = tableAt(forageables, season);
     if (!seasonData) {
-      continue;
+      return;
     }
 
-    for (const rarityGroup of Object.values(seasonData)) {
-      if (!Array.isArray(rarityGroup)) {
-        continue;
-      }
+    const rarityGroups = Object.values(seasonData).filter((rarityGroup) =>
+      Array.isArray(rarityGroup),
+    );
+    for (const rarityGroup of rarityGroups) {
       for (const entry of rarityGroup) {
         const itemId = forageEntryItemId(entry);
         if (hasText(itemId)) {
@@ -515,6 +509,9 @@ const collectForageSources = (
         }
       }
     }
+  };
+  for (const season of SEASONS) {
+    addSeasonForage(season);
   }
 };
 
@@ -556,11 +553,7 @@ const collectMistSightSources = (
     return;
   }
 
-  for (const entry of table) {
-    if (!isRecord(entry)) {
-      continue;
-    }
-
+  for (const entry of tablesIn(table)) {
     if (entry.item_id === "cosmetic" && typeof entry.inner_data === "string") {
       cosmeticAccumulator?.add(toCosmeticId(entry.inner_data), {
         perkId: toPerkId("mist_sight"),
@@ -598,30 +591,24 @@ const collectMonsterDropSources = (
 
   const spawnedMonsterIds = new Set<string>();
 
-  for (const rawBiome of rawBiomes) {
-    if (!isRecord(rawBiome)) {
-      continue;
-    }
+  const addBiomeSpawns = (rawBiome: Record<string, unknown>): void => {
     const { votes } = rawBiome;
     if (!isRecord(votes)) {
-      continue;
+      return;
     }
 
-    for (const [voteKind, candidates] of Object.entries(votes)) {
-      if (!voteKind.endsWith("enemy") || !Array.isArray(candidates)) {
-        continue;
-      }
-
-      for (const candidate of candidates) {
-        if (!isRecord(candidate)) {
-          continue;
-        }
+    const enemyVotes = Object.entries(votes).filter(([voteKind]) => voteKind.endsWith("enemy"));
+    for (const [, candidates] of enemyVotes) {
+      for (const candidate of tablesIn(candidates)) {
         const monsterId = candidate.object;
         if (typeof monsterId === "string") {
           spawnedMonsterIds.add(monsterId);
         }
       }
     }
+  };
+  for (const rawBiome of tablesIn(rawBiomes)) {
+    addBiomeSpawns(rawBiome);
   }
 
   if (spawnedMonsterIds.size === 0) {
@@ -629,20 +616,13 @@ const collectMonsterDropSources = (
   }
 
   for (const [, monstersOfType] of childTables(monsters)) {
-    for (const [monsterId, monster] of childTables(monstersOfType)) {
-      if (monsterId === "default") {
-        continue;
-      }
-      if (!spawnedMonsterIds.has(monsterId)) {
-        continue;
-      }
-
+    const spawnedMonsters = childTables(monstersOfType).filter(
+      ([monsterId]) => monsterId !== "default" && spawnedMonsterIds.has(monsterId),
+    );
+    for (const [monsterId, monster] of spawnedMonsters) {
       const drops = Array.isArray(monster.drops) ? monster.drops : [];
 
-      for (const drop of drops) {
-        if (!isRecord(drop)) {
-          continue;
-        }
+      for (const drop of tablesIn(drops)) {
         const itemId = optionalField(drop, "item", toItemId);
         if (itemId !== undefined) {
           accumulator.add(itemId, {
@@ -679,10 +659,7 @@ const collectPumpkinPatchSources = (
     return;
   }
 
-  for (const entry of options) {
-    if (!isRecord(entry)) {
-      continue;
-    }
+  for (const entry of tablesIn(options)) {
     const itemId = optionalField(entry, "item", toItemId);
     if (itemId !== undefined) {
       accumulator.add(itemId, {
@@ -704,11 +681,8 @@ const collectTreeSources = (
     return;
   }
 
-  for (const [itemId, item] of childTables(cropsAndForage)) {
-    if (itemId === "default") {
-      continue;
-    }
-
+  const realItems = childTables(cropsAndForage).filter(([itemId]) => itemId !== "default");
+  for (const [itemId, item] of realItems) {
     const tags = stringsIn(item.tags);
 
     if (tags.includes("sapling")) {
@@ -725,7 +699,9 @@ const collectTreeSources = (
 
 const matchingBaitItemIds = (rarity: string, baitRanges: BaitRange[]): ItemId[] => {
   const idx = rarityIndex(rarity);
-  return baitRanges.filter((b) => idx >= b.minIdx && idx <= b.maxIdx).map((b) => b.itemId);
+  return baitRanges
+    .filter((range) => idx >= range.minIdx && idx <= range.maxIdx)
+    .map((range) => range.itemId);
 };
 
 /** The start & end hours at `data.hours`, or `undefined` when it's absent or `false`. */

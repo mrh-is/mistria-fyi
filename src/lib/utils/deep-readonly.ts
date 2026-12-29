@@ -1,5 +1,5 @@
 /** A compile-time read-only view, including collections and nested records. */
-export type DeepReadonly<T> = T extends
+export type DeepReadonly<Value> = Value extends
   | bigint
   | boolean
   | null
@@ -7,11 +7,11 @@ export type DeepReadonly<T> = T extends
   | string
   | symbol
   | undefined
-  ? T
-  : T extends ReadonlySet<infer Item>
+  ? Value
+  : Value extends ReadonlySet<infer Item>
     ? ReadonlySet<DeepReadonly<Item>>
-    : T extends ReadonlyMap<infer Key, infer Value>
-      ? ReadonlyMap<DeepReadonly<Key>, DeepReadonly<Value>>
-      : T extends object
-        ? { readonly [Key in keyof T]: DeepReadonly<T[Key]> }
-        : T;
+    : Value extends ReadonlyMap<infer MapKey, infer MapValue>
+      ? ReadonlyMap<DeepReadonly<MapKey>, DeepReadonly<MapValue>>
+      : Value extends object
+        ? { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
+        : Value;

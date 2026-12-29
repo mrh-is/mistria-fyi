@@ -5,8 +5,8 @@
  * This file imports nothing outside Node, because CI runs some scripts before `pnpm install`.
  */
 
-/** Returns `value` typed as `T`, or throws an error that names `path`. */
-export type Check<T> = (value: unknown, path: string) => T;
+/** Returns `value` typed as `Value`, or throws an error that names `path`. */
+export type Check<Value> = (value: unknown, path: string) => Value;
 
 const typeName = (value: unknown): string => {
   if (value === null) {
@@ -36,17 +36,17 @@ export const number: Check<number> = (value, path) => {
 export const anything: Check<unknown> = (value) => value;
 
 export const optional =
-  <T>(check: Check<T>): Check<T | undefined> =>
+  <Value>(check: Check<Value>): Check<undefined | Value> =>
   (value, path) =>
     value === undefined ? undefined : check(value, path);
 
 export const nullable =
-  <T>(check: Check<T>): Check<null | T> =>
+  <Value>(check: Check<Value>): Check<null | Value> =>
   (value, path) =>
     value === null ? null : check(value, path);
 
 export const arrayOf =
-  <T>(check: Check<T>): Check<T[]> =>
+  <Value>(check: Check<Value>): Check<Value[]> =>
   (value, path) => {
     if (!Array.isArray(value)) {
       throw mismatch("an array", value, path);
@@ -60,7 +60,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /** An object used as a dictionary, with every value checked by `check`. */
 export const recordOf =
-  <T>(check: Check<T>): Check<Record<string, T>> =>
+  <Value>(check: Check<Value>): Check<Record<string, Value>> =>
   (value, path) => {
     if (!isRecord(value)) {
       throw mismatch("an object", value, path);
@@ -72,7 +72,7 @@ export const recordOf =
 
 /** An object with these fields. Any other field stays on the result, unchecked. */
 export const object =
-  <T extends object>(fields: { [K in keyof T]-?: Check<T[K]> }): Check<T> =>
+  <Value extends object>(fields: { [Key in keyof Value]-?: Check<Value[Key]> }): Check<Value> =>
   (value, path) => {
     if (!isRecord(value)) {
       throw mismatch("an object", value, path);
@@ -86,12 +86,12 @@ export const object =
         checked[key] = field;
       }
     }
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop checked every field of `T`
-    return checked as T;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop checked every field of `Value`
+    return checked as Value;
   };
 
 /** Parses `text` & checks the result. `source` names the text in an error, such as its file. */
-export const parseJson = <T>(text: string, source: string, check: Check<T>): T =>
+export const parseJson = <Value>(text: string, source: string, check: Check<Value>): Value =>
   check(JSON.parse(text), source);
 
 /** Whether `error` is a Node system error with this code, such as `ENOENT`. */

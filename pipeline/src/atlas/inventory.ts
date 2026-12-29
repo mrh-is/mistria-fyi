@@ -61,10 +61,8 @@ export const buildAtlas = (
 const inventoryFolders = (assetsDir: string): FolderInventory[] => {
   const folders = new Map<string, FolderInventory>();
   const entries = readdirSync(assetsDir, { recursive: true, withFileTypes: true });
-  for (const entry of entries) {
-    if (!entry.isFile() || SYSTEM_FILES.has(entry.name)) {
-      continue;
-    }
+  const assetFiles = entries.filter((entry) => entry.isFile() && !SYSTEM_FILES.has(entry.name));
+  for (const entry of assetFiles) {
     const file = toPosixPath(relative(assetsDir, join(entry.parentPath, entry.name)));
     const name = topFolder(file);
     const folder = folders.get(name) ?? { extensions: {}, files: [], name };
@@ -79,7 +77,7 @@ const inventoryFolders = (assetsDir: string): FolderInventory[] => {
       files: files.toSorted(compareStrings),
       name,
     }))
-    .toSorted((a, b) => compareStrings(a.name, b.name));
+    .toSorted((left, right) => compareStrings(left.name, right.name));
 };
 
 /** The top-level folder holding an assets-relative POSIX path, or {@link ROOT_FOLDER}. */
@@ -119,7 +117,7 @@ const inventoryFiddle = (
       }
       return { claims: claimsFor(rootPath, references), keys, rootPath, sourceFile };
     })
-    .toSorted((a, b) => compareStrings(a.rootPath, b.rootPath));
+    .toSorted((left, right) => compareStrings(left.rootPath, right.rootPath));
 };
 
 const valueAt = (
@@ -197,4 +195,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
 
 const sortedRecord = (record: Record<string, number>): Record<string, number> =>
-  Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => compareStrings(a, b)));
+  Object.fromEntries(
+    Object.entries(record).toSorted(([left], [right]) => compareStrings(left, right)),
+  );

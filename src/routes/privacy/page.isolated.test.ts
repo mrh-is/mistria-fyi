@@ -114,7 +114,9 @@ describe("privacy page sync sections", () => {
 
       expect(feedbackHeading).toMatch(/\S/u);
       expect(
-        queries.getAllByRole("paragraph").some((p) => p.textContent.includes(feedbackHeading)),
+        queries
+          .getAllByRole("paragraph")
+          .some((paragraph) => paragraph.textContent.includes(feedbackHeading)),
       ).toBe(true);
     }
   });

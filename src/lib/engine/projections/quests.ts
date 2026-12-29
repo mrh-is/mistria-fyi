@@ -37,10 +37,8 @@ export const projectQuests = (
       trackerData.categoryVisibility[questType],
       ctx.progressionState,
     );
-    for (const [id, quest] of recordEntries(byType)) {
-      if (PREGNANCY_QUEST_IDS.has(id)) {
-        continue;
-      }
+    const listedQuests = recordEntries(byType).filter(([id]) => !PREGNANCY_QUEST_IDS.has(id));
+    for (const [id, quest] of listedQuests) {
       const completed = ctx.progress.questStates[id] === "completed";
       const row = { sources: questSources(questType, id), visibility: quest.visibility };
       const facts = shelfFacts(row, completed, ctx, options.showsSource);

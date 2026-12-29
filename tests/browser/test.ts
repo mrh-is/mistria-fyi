@@ -18,7 +18,9 @@ const fallbackFonts = new Set([
     .filter((name) => name.endsWith(".css"))
     .flatMap((name) =>
       [
-        ...readFileSync(new URL(name, fontDirectory), "utf8").matchAll(/url\((https:[^)]+)\)/gu),
+        ...readFileSync(new URL(name, fontDirectory), "utf8").matchAll(
+          /url\((?<url>https:[^)]+)\)/gu,
+        ),
       ].map(([, url]) => url),
     )
     .filter((url) => new URL(url).origin === PRODUCTION_ASSET_ORIGIN),
@@ -71,7 +73,7 @@ export const isolateNetwork = async (
     }
     if (url.origin === PRODUCTION_ASSET_ORIGIN) {
       // `<kind>/<id>`, where an ID may nest (`animal-variants/alpaca/gold`).
-      const key = /^\/sprites\/([a-z-]+\/.+)\.webp$/u.exec(url.pathname);
+      const key = /^\/sprites\/(?<key>[a-z-]+\/.+)\.webp$/u.exec(url.pathname);
       const size = key ? spriteDimensions[key[1]] : undefined;
       if (size !== undefined) {
         await route.fulfill({

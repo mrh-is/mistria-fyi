@@ -128,7 +128,7 @@ describe("<SearchResults> completion dispatch", () => {
     const categories = [...feedbackContext.registrations.values()].map(({ category }) => category);
 
     expect(categories).toContain("museum-item");
-    expect(categories.every((category) => /^[a-z]+(-[a-z]+)*$/u.test(category))).toBe(true);
+    expect(categories.every((category) => /^[a-z]+(?:-[a-z]+)*$/u.test(category))).toBe(true);
   });
 
   it("toggles and undoes a museum result only in completed.museum", async () => {
@@ -258,10 +258,8 @@ const museumOnlyFixture = (): { id: ItemId; name: string } => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
-      for (const id of set.items) {
-        if (canonicalIds.has(id)) {
-          continue;
-        }
+      const otherIds = set.items.filter((id) => !canonicalIds.has(id));
+      for (const id of otherIds) {
         const name = getName("items", id, "en");
         const results = searchAllCategories(
           name,
@@ -284,10 +282,8 @@ const overlappingFixture = (): { id: ItemId; name: string } => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
-      for (const id of set.items) {
-        if (!canonicalIds.has(id)) {
-          continue;
-        }
+      const canonicalSetIds = set.items.filter((id) => canonicalIds.has(id));
+      for (const id of canonicalSetIds) {
         const name = getName("items", id, "en");
         const results = searchAllCategories(
           name,

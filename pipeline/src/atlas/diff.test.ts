@@ -22,8 +22,8 @@ const before = atlas(
   ["fiddle/kept.toml", "fiddle/gone.toml"],
   [
     fiddleFile("kept", { dropped: "string", same: "number", widened: "{name: string}" }),
-    fiddleFile("gone", { a: "string" }),
-    fiddleFile("steady", { a: "string" }),
+    fiddleFile("gone", { name: "string" }),
+    fiddleFile("steady", { name: "string" }),
   ],
 );
 const after = atlas(
@@ -35,8 +35,8 @@ const after = atlas(
       same: "number",
       widened: "{gold: boolean, name: string}",
     }),
-    fiddleFile("new", { a: "string" }),
-    fiddleFile("steady", { a: "string" }),
+    fiddleFile("new", { name: "string" }),
+    fiddleFile("steady", { name: "string" }),
   ],
 );
 

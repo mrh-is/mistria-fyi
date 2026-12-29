@@ -327,7 +327,9 @@ describe("recentSamples", () => {
   });
 
   it("stops downloading once it has enough samples", async () => {
-    const { downloaded, run } = artifactRunner(Array.from({ length: 20 }, (_, index) => index));
+    const { downloaded, run } = artifactRunner(
+      Array.from({ length: 20 }, (_value, index) => index),
+    );
     const { samples } = await recentSamples(run);
 
     expect(samples).toHaveLength(10);

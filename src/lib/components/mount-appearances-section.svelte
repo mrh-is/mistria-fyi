@@ -52,7 +52,7 @@
         sources: appearance.sources,
         visibility: appearance.visibility,
       }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
     ...recordEntries(trackerData.mount.perks)
       .map(([id, perk]) => ({
         id,
@@ -61,7 +61,7 @@
         sources: perk.sources,
         visibility: perk.visibility,
       }))
-      .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
   ]);
 
   let nameFilter = $derived(toolbarState.searchQuery);

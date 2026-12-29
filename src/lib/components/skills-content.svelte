@@ -24,7 +24,7 @@
     return recordKeys(trackerData.skills)
       .map((id) => ({ id, name: getName("skills", id, locale) }))
       .filter(({ name }) => matchesName(name, toolbarState.searchQuery, locale))
-      .toSorted((a, b) => collator.compare(a.name, b.name));
+      .toSorted((left, right) => collator.compare(left.name, right.name));
   });
 
   registerPageSearch(() => ({

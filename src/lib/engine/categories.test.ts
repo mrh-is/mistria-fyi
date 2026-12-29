@@ -65,9 +65,9 @@ describe("search capability", () => {
   it("offers candidates in each searchable category's own key", () => {
     const progress = makeCompletedState();
     const context = searchContext(progress, true);
-    for (const [key, definition] of recordEntries<Record<string, CategoryDefinition>>(CATEGORIES)) {
+    const expectCandidates = (key: string, definition: CategoryDefinition): void => {
       if (!definition.search) {
-        continue;
+        return;
       }
       const candidates = [...definition.search(context)];
 
@@ -76,6 +76,9 @@ describe("search capability", () => {
       for (const candidate of candidates) {
         expect([key, candidate.result().category]).toStrictEqual([key, key]);
       }
+    };
+    for (const [key, definition] of recordEntries<Record<string, CategoryDefinition>>(CATEGORIES)) {
+      expectCandidates(key, definition);
     }
   });
 

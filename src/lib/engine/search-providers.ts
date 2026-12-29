@@ -27,10 +27,10 @@ export const searchAlmanac = function* searchAlmanac({
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectAlmanac(projectionContext, { progressionState }).rows) {
-    if (!row.obtainable || row.spoilered) {
-      continue;
-    }
+  const searchableRows = projectAlmanac(projectionContext, { progressionState }).rows.filter(
+    (row) => row.obtainable && !row.spoilered,
+  );
+  for (const row of searchableRows) {
     const [name, ...otherLocalizedNames] = getAlmanacEntryNames(row.entry, locale);
     const [englishName, ...otherEnglishNames] = getAlmanacEntryNames(row.entry, "en");
     const variant = getAlmanacEntryVariant(row.entry, locale);
@@ -62,10 +62,10 @@ export const searchAnimals = function* searchAnimals({
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectAnimals(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) {
-      continue;
-    }
+  const searchableRows = projectAnimals(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
     switch (row.kind) {
       case "cosmetic": {
         const nameId = animalNameId(row.animalId, "cosmetics", row.cosmeticId);
@@ -142,10 +142,10 @@ export const searchCosmetics = function* searchCosmetics({
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectCosmetics(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) {
-      continue;
-    }
+  const searchableRows = projectCosmetics(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
     yield simple("cosmetics", row.id, row.completed, locale);
   }
 };
@@ -159,10 +159,10 @@ export const searchMuseum = function* searchMuseum({
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectMuseum(projectionContext, { progressionState }).rows) {
-    if (!row.obtainable || row.spoilered) {
-      continue;
-    }
+  const searchableRows = projectMuseum(projectionContext, { progressionState }).rows.filter(
+    (row) => row.obtainable && !row.spoilered,
+  );
+  for (const row of searchableRows) {
     const name = getName("items", row.id, locale);
     yield {
       englishName: getName("items", row.id, "en"),
@@ -185,10 +185,10 @@ export const searchQuests = function* searchQuests({
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectQuests(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) {
-      continue;
-    }
+  const searchableRows = projectQuests(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
     yield simple("quests", row.id, row.completed, locale);
   }
 };
@@ -202,10 +202,10 @@ export const searchRecipes = function* searchRecipes({
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectRecipes(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) {
-      continue;
-    }
+  const searchableRows = projectRecipes(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
     yield simple("recipes", row.id, row.completed, locale, recipeSprite(row.id));
   }
 };
@@ -215,10 +215,10 @@ export const searchVillagers = function* searchVillagers({
   progressionState,
   projectionContext,
 }: SearchContext): Iterable<SearchCandidate> {
-  for (const row of projectVillagers(projectionContext, { progressionState }).rows) {
-    if (row.spoilered) {
-      continue;
-    }
+  const searchableRows = projectVillagers(projectionContext, { progressionState }).rows.filter(
+    (row) => !row.spoilered,
+  );
+  for (const row of searchableRows) {
     yield simple("villagers", row.id, row.completed, locale);
   }
 };

@@ -119,17 +119,17 @@ const collectVillagerRecords = (
   }
 
   const records: RawVillagerRecord[] = [];
-  for (const [id, rawVillager] of tableEntries(npcs)) {
+  const addVillager = (id: string, rawVillager: Record<string, unknown>): void => {
     const name = optionalString(rawVillager, "name");
     if (!hasText(name)) {
-      continue;
+      return;
     }
 
     const birthday = tableAt(rawVillager, "birthday");
     const season = optionalString(birthday, "season");
     const day = optionalNumber(birthday, "day");
     if (season === undefined || day === undefined) {
-      continue;
+      return;
     }
 
     const iconSprite = optionalString(rawVillager, "icon_sprite");
@@ -147,6 +147,9 @@ const collectVillagerRecords = (
       id,
       name,
     });
+  };
+  for (const [id, rawVillager] of tableEntries(npcs)) {
+    addVillager(id, rawVillager);
   }
   return records;
 };

@@ -16,7 +16,7 @@ export const isItemObtainable = (
   const item = trackerData.items[itemId];
 
   const hasMarriageExclusiveSource = item.sources.some(
-    (s) => s.type === "proposal" || s.type === "spouseGift",
+    (source) => source.type === "proposal" || source.type === "spouseGift",
   );
   if (!hasMarriageExclusiveSource) {
     return true;
@@ -24,7 +24,7 @@ export const isItemObtainable = (
 
   const partnerVillager = getPartnerId(completed.villagerRelationships);
   return item.sources.some(
-    (s) => !isSourceSuppressed(s, completed.villagerRelationships, partnerVillager),
+    (source) => !isSourceSuppressed(source, completed.villagerRelationships, partnerVillager),
   );
 };
 

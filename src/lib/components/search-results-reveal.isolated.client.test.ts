@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,7 +29,7 @@ const finishReveal = async (): Promise<void> => {
 describe("<SearchResults> progressive reveal", () => {
   beforeEach(() => {
     frames = [];
-    fixtures.rows = Array.from({ length: 120 }, (_, index) => ({
+    fixtures.rows = Array.from({ length: 120 }, (_value, index) => ({
       available: true,
       category: "animals",
       completed: false,
@@ -43,9 +45,7 @@ describe("<SearchResults> progressive reveal", () => {
 
   afterEach(async () => {
     vi.unstubAllGlobals();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await delay(0);
   });
 
   it("shows the total immediately and reveals every match over frames", async () => {

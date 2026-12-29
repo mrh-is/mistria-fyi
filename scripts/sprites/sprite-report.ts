@@ -42,8 +42,8 @@ export const formatSpriteReport = (
   if (byCategory.size === 0) {
     lines.push("None.", "");
   }
-  for (const [category, categoryRows] of [...byCategory].toSorted(([a], [b]) =>
-    a.localeCompare(b),
+  for (const [category, categoryRows] of [...byCategory].toSorted(([left], [right]) =>
+    left.localeCompare(right),
   )) {
     lines.push(`### ${category} (${String(categoryRows.length)})`, "");
     const byReason = Map.groupBy(categoryRows, ({ art }) =>

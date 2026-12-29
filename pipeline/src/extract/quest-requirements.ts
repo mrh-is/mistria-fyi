@@ -186,10 +186,10 @@ export const assignQuestRequirements = (
   };
 
   const groups = tableAt(fiddle, "quests");
-  for (const [id, raw] of Object.entries(groups?.request_board ?? {})) {
-    if (id === "default") {
-      continue;
-    }
+  const boardRequests = Object.entries(groups?.request_board ?? {}).filter(
+    ([id]) => id !== "default",
+  );
+  for (const [id, raw] of boardRequests) {
     const location = {
       entityId: id,
       fieldPath: "requirements",
@@ -201,7 +201,7 @@ export const assignQuestRequirements = (
     ["letters", tableAt(fiddle, "letters")],
     ["cutscenes", cutscenes],
   ] as const) {
-    for (const [id, raw] of tableEntries(records)) {
+    const addEntryStarts = (id: string, raw: Record<string, unknown>): void => {
       const location = {
         entityId: id,
         fieldPath: "requirements",
@@ -209,7 +209,7 @@ export const assignQuestRequirements = (
       };
       const entry = expectRecord(raw, location);
       if (entry.quest_to_start === undefined) {
-        continue;
+        return;
       }
       const ids =
         typeof entry.quest_to_start === "string"
@@ -218,6 +218,9 @@ export const assignQuestRequirements = (
       for (const questId of ids) {
         addStart(questId, entry.requirements, location);
       }
+    };
+    for (const [id, raw] of tableEntries(records)) {
+      addEntryStarts(id, raw);
     }
   }
 

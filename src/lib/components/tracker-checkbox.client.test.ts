@@ -95,7 +95,9 @@ describe("<TrackerCheckbox>", () => {
       "questStates/tomato",
     );
 
-    const filters = [...button.querySelectorAll("[filter]")].map((g) => g.getAttribute("filter"));
+    const filters = [...button.querySelectorAll("[filter]")].map((element) =>
+      element.getAttribute("filter"),
+    );
 
     expect(filters[0]).toContain("mark-stamp-");
     expect(filters[1]).toContain("mark-pen-");

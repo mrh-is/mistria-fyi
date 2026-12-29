@@ -222,7 +222,9 @@ describe("validateAcquisitionSources", () => {
       native: { stores: { general: {} } },
     });
 
-    expect(captureDiagnostics(trackerData, references).map((d) => d.message)).toContain(message);
+    expect(
+      captureDiagnostics(trackerData, references).map((diagnostic) => diagnostic.message),
+    ).toContain(message);
   });
 
   it("accepts an assembled fixture with emitted and non-emitted native references", () => {

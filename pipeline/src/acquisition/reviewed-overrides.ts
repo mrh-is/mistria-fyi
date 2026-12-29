@@ -51,7 +51,7 @@ export const applyReviewedOverrides = (
 ): OverrideDiagnostic[] => {
   const diagnostics: OverrideDiagnostic[] = [];
 
-  for (const [targetId, sources] of recordEntries(overrides.items)) {
+  const applyItemOverride = (targetId: ItemId, sources: Source[]): void => {
     if (!(targetId in items)) {
       diagnostics.push({
         kind: "missing-target",
@@ -59,29 +59,35 @@ export const applyReviewedOverrides = (
         namespace: "items",
         targetId,
       });
-      continue;
+      return;
     }
 
-    for (const source of sources) {
+    const applyItemSource = (source: Source): void => {
       const identity = canonicalSourceJson(source);
       const existing = itemAccumulator.get(targetId);
-      if (existing.some((s) => canonicalSourceJson(s) === identity)) {
+      if (existing.some((candidate) => canonicalSourceJson(candidate) === identity)) {
         diagnostics.push({
           kind: "obsolete-override",
           message: `reviewed item override for "${targetId}" matches an existing native source — remove the override`,
           namespace: "items",
           targetId,
         });
-        continue;
+        return;
       }
       itemAccumulator.add(targetId, source, {
         fieldPath: `reviewed-overrides.items.${targetId}`,
         sourcePath: "pipeline/src/overrides/sources.ts",
       });
+    };
+    for (const source of sources) {
+      applyItemSource(source);
     }
+  };
+  for (const [targetId, sources] of recordEntries(overrides.items)) {
+    applyItemOverride(targetId, sources);
   }
 
-  for (const [targetId, sources] of recordEntries(overrides.itemReplacements)) {
+  const applyItemReplacement = (targetId: ItemId, sources: Source[]): void => {
     if (!(targetId in items)) {
       diagnostics.push({
         kind: "missing-target",
@@ -89,7 +95,7 @@ export const applyReviewedOverrides = (
         namespace: "items",
         targetId,
       });
-      continue;
+      return;
     }
 
     const native = itemAccumulator.get(targetId);
@@ -105,15 +111,18 @@ export const applyReviewedOverrides = (
         namespace: "items",
         targetId,
       });
-      continue;
+      return;
     }
     itemAccumulator.replace(targetId, sources, {
       fieldPath: `reviewed-overrides.items.${targetId}`,
       sourcePath: "pipeline/src/overrides/sources.ts",
     });
+  };
+  for (const [targetId, sources] of recordEntries(overrides.itemReplacements)) {
+    applyItemReplacement(targetId, sources);
   }
 
-  for (const [targetId, sources] of recordEntries(overrides.cosmetics)) {
+  const applyCosmeticOverride = (targetId: CosmeticId, sources: Source[]): void => {
     if (!(targetId in cosmetics)) {
       diagnostics.push({
         kind: "missing-target",
@@ -121,26 +130,32 @@ export const applyReviewedOverrides = (
         namespace: "cosmetics",
         targetId,
       });
-      continue;
+      return;
     }
 
-    for (const source of sources) {
+    const applyCosmeticSource = (source: Source): void => {
       const identity = canonicalSourceJson(source);
       const existing = cosmeticAccumulator.get(targetId);
-      if (existing.some((s) => canonicalSourceJson(s) === identity)) {
+      if (existing.some((candidate) => canonicalSourceJson(candidate) === identity)) {
         diagnostics.push({
           kind: "obsolete-override",
           message: `reviewed cosmetic override for "${targetId}" matches an existing native source — remove the override`,
           namespace: "cosmetics",
           targetId,
         });
-        continue;
+        return;
       }
       cosmeticAccumulator.add(targetId, source, {
         fieldPath: `reviewed-overrides.cosmetics.${targetId}`,
         sourcePath: "pipeline/src/overrides/sources.ts",
       });
+    };
+    for (const source of sources) {
+      applyCosmeticSource(source);
     }
+  };
+  for (const [targetId, sources] of recordEntries(overrides.cosmetics)) {
+    applyCosmeticOverride(targetId, sources);
   }
 
   return diagnostics;

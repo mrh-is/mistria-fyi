@@ -14,6 +14,7 @@ import {
   optionalNumber,
   optionalString,
   tableAt,
+  tablesIn,
 } from "../../data-shapes.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
 import { errorMessage } from "../../error-message.js";
@@ -258,13 +259,10 @@ const collectAnimalFestivalRewardSources = (
       return;
     }
 
-    for (const entry of rewards) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    const addAnimalFurniture = (entry: Record<string, unknown>): void => {
       const template = optionalString(entry, "placeable");
       if (!hasText(template)) {
-        continue;
+        return;
       }
 
       for (const kind of animalKinds) {
@@ -278,6 +276,9 @@ const collectAnimalFestivalRewardSources = (
           animalCosmeticAccumulator.add(toAnimalId(kind), cosmeticId, festivalSource);
         }
       }
+    };
+    for (const entry of tablesIn(rewards)) {
+      addAnimalFurniture(entry);
     }
   };
 
@@ -316,14 +317,7 @@ const collectChickenStatueLootSources = (
     for (const rollKey of ["small_roll", "large_roll"]) {
       const cost = rollKey === "small_roll" ? lowCost : highCost;
       const rolls = tier[rollKey];
-      if (!Array.isArray(rolls)) {
-        continue;
-      }
-
-      for (const entry of rolls) {
-        if (!isRecord(entry)) {
-          continue;
-        }
+      for (const entry of tablesIn(rolls)) {
         const scrollTarget = scrollTargetOf(entry);
         if (scrollTarget !== undefined) {
           addRecipeScrollSource(
@@ -369,11 +363,8 @@ const collectDateSources = (
     return;
   }
 
-  for (const [dateId, dateData] of childTables(dates)) {
-    if (dateId === "default") {
-      continue;
-    }
-
+  const realDates = childTables(dates).filter(([dateId]) => dateId !== "default");
+  for (const [dateId, dateData] of realDates) {
     const photoItem = optionalField(dateData, "photo_item", toItemId);
     if (photoItem !== undefined && photoItem !== "<n/a>") {
       accumulator.add(photoItem, {
@@ -396,10 +387,7 @@ const collectEngagementSources = (
   const engagement = tableAt(cutscenes, "engagement_tutorial");
   if (engagement) {
     const givenItems = Array.isArray(engagement.given_items) ? engagement.given_items : [];
-    for (const entry of givenItems) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    for (const entry of tablesIn(givenItems)) {
       const itemId = optionalField(entry, "item_id", toItemId);
       if (itemId !== undefined) {
         accumulator.add(itemId, { type: "engagement" });
@@ -410,10 +398,7 @@ const collectEngagementSources = (
   const wedding = tableAt(cutscenes, "wedding");
   if (wedding) {
     const givenItems = Array.isArray(wedding.given_items) ? wedding.given_items : [];
-    for (const entry of givenItems) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    for (const entry of tablesIn(givenItems)) {
       const itemId = optionalField(entry, "item_id", toItemId);
       if (itemId !== undefined) {
         accumulator.add(itemId, { type: "wedding" });
@@ -434,28 +419,17 @@ const collectFestivalStockSources = (
     return;
   }
 
-  for (const [festivalId, fest] of childTables(festivals)) {
-    if (festivalId === "default") {
-      continue;
-    }
-
+  const addFestivalStock = (festivalId: string, fest: Record<string, unknown>): void => {
     const stocks = tableAt(fest, "stocks");
     if (!stocks) {
-      continue;
+      return;
     }
 
     const season = lookup(FESTIVAL_SEASON_MAP, festivalId);
 
-    for (const [storeId, stockData] of Object.entries(stocks)) {
-      if (storeId === "default" || !Array.isArray(stockData)) {
-        continue;
-      }
-
-      for (const entry of stockData) {
-        if (!isRecord(entry)) {
-          continue;
-        }
-
+    const realStores = Object.entries(stocks).filter(([storeId]) => storeId !== "default");
+    for (const [storeId, stockData] of realStores) {
+      const addStockEntry = (entry: Record<string, unknown>): void => {
         const source: Source = {
           ...(season ? { availability: { seasons: [season], type: "season" as const } } : {}),
           festivalId: toFestivalId(festivalId),
@@ -470,21 +444,21 @@ const collectFestivalStockSources = (
             recipes,
             `festivals/${festivalId}/${storeId}`,
           );
-          continue;
+          return;
         }
 
         const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
         const animalId = optionalField(entry, "animal", toAnimalId);
         if (animalCosmeticId !== undefined && animalId !== undefined) {
           animalCosmeticAccumulator.add(animalId, animalCosmeticId, source);
-          continue;
+          return;
         }
 
         const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
         const itemId = optionalField(entry, "item", toItemId);
         const targetId = cosmeticId ?? itemId;
         if (targetId === undefined) {
-          continue;
+          return;
         }
 
         if (cosmeticId === undefined) {
@@ -492,8 +466,15 @@ const collectFestivalStockSources = (
         } else {
           cosmeticAccumulator.add(cosmeticId, source);
         }
+      };
+      for (const entry of tablesIn(stockData)) {
+        addStockEntry(entry);
       }
     }
+  };
+  const realFestivals = childTables(festivals).filter(([festivalId]) => festivalId !== "default");
+  for (const [festivalId, fest] of realFestivals) {
+    addFestivalStock(festivalId, fest);
   }
 };
 
@@ -508,10 +489,10 @@ const collectLetterRewardSources = (
     return;
   }
 
-  for (const [letterId, letter] of childTables(letters)) {
+  const addLetterItems = (letterId: string, letter: Record<string, unknown>): void => {
     const items = Array.isArray(letter.items) ? letter.items : [];
     if (items.length === 0) {
-      continue;
+      return;
     }
 
     const reqs = tableAt(letter, "requirements");
@@ -526,25 +507,27 @@ const collectLetterRewardSources = (
       requirementContext,
     );
     if (!source) {
-      continue;
+      return;
     }
 
-    for (const entry of items) {
-      if (!isRecord(entry)) {
-        continue;
-      }
-
+    const addLetterEntry = (entry: Record<string, unknown>): void => {
       const scrollTarget = scrollTargetOf(entry);
       if (scrollTarget !== undefined) {
         addRecipeScrollSource(scrollTarget, source, recipes, `letters/${letterId}`);
-        continue;
+        return;
       }
 
       const itemId = optionalField(entry, "item_name", toItemId);
       if (itemId !== undefined) {
         accumulator.add(itemId, source);
       }
+    };
+    for (const entry of tablesIn(items)) {
+      addLetterEntry(entry);
     }
+  };
+  for (const [letterId, letter] of childTables(letters)) {
+    addLetterItems(letterId, letter);
   }
 };
 
@@ -562,20 +545,15 @@ const collectMuseumDonationRewardSources = (
   for (const [wingId, wing] of childTables(wings)) {
     const rewards: unknown[] = Array.isArray(wing.rewards) ? wing.rewards : [];
 
-    for (let i = 0; i < rewards.length; i++) {
-      const reward = rewards[i];
+    const addDonationReward = (index: number, reward: unknown): void => {
       if (!isRecord(reward)) {
-        continue;
+        return;
       }
 
       const entries = Array.isArray(reward.entries) ? reward.entries : [];
-      const setCount = i + 1;
+      const setCount = index + 1;
 
-      for (const entry of entries) {
-        if (!isRecord(entry)) {
-          continue;
-        }
-
+      const addDonationEntry = (entry: Record<string, unknown>): void => {
         const scrollTarget = scrollTargetOf(entry);
         if (scrollTarget !== undefined) {
           addRecipeScrollSource(
@@ -588,14 +566,14 @@ const collectMuseumDonationRewardSources = (
             recipes,
             `museum_wings/${wingId}`,
           );
-          continue;
+          return;
         }
 
         const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
         const itemId = optionalField(entry, "item", toItemId);
         const targetId = cosmeticId ?? itemId;
         if (targetId === undefined) {
-          continue;
+          return;
         }
 
         const source: Source = {
@@ -609,7 +587,13 @@ const collectMuseumDonationRewardSources = (
         } else {
           cosmeticAccumulator.add(cosmeticId, source);
         }
+      };
+      for (const entry of tablesIn(entries)) {
+        addDonationEntry(entry);
       }
+    };
+    for (const [index, reward] of rewards.entries()) {
+      addDonationReward(index, reward);
     }
   }
 };
@@ -623,18 +607,14 @@ const collectProposalSources = (
     return;
   }
 
-  for (const [sceneId, scene] of childTables(cutscenes)) {
-    if (!sceneId.endsWith(TEN_HEART_SUFFIX)) {
-      continue;
-    }
-
+  const tenHeartScenes = childTables(cutscenes).filter(([sceneId]) =>
+    sceneId.endsWith(TEN_HEART_SUFFIX),
+  );
+  for (const [sceneId, scene] of tenHeartScenes) {
     const villagerId = toVillagerId(sceneId.slice(0, -TEN_HEART_SUFFIX.length));
     const givenItems = Array.isArray(scene.given_items) ? scene.given_items : [];
 
-    for (const entry of givenItems) {
-      if (!isRecord(entry)) {
-        continue;
-      }
+    for (const entry of tablesIn(givenItems)) {
       const itemId = optionalField(entry, "item_id", toItemId);
       if (itemId !== undefined) {
         accumulator.add(itemId, {
@@ -660,10 +640,9 @@ const collectQuestRewardSources = (
 
   const questTypeIndex = buildQuestTypeIndex(fiddle);
   for (const [nativeQuestGroup, questGroup] of childTables(quests)) {
-    // Registry groups also hold an `order` array, which is no quest.
-    for (const [questId, quest] of Object.entries(questGroup)) {
+    const addQuestSources = (questId: string, quest: unknown): void => {
       if (questId === "default" || !isRecord(quest)) {
-        continue;
+        return;
       }
 
       const rewards: unknown[] = Array.isArray(quest.rewards) ? quest.rewards : [];
@@ -680,10 +659,7 @@ const collectQuestRewardSources = (
       );
 
       const stages = Array.isArray(quest.stages) ? quest.stages : [];
-      for (const stage of stages) {
-        if (!isRecord(stage)) {
-          continue;
-        }
+      for (const stage of tablesIn(stages)) {
         const stageRewards = Array.isArray(stage.rewards) ? stage.rewards : [];
         processQuestRewards(
           stageRewards,
@@ -697,6 +673,10 @@ const collectQuestRewardSources = (
           questTypeIndex.get(toQuestId(questId)),
         );
       }
+    };
+    // Registry groups also hold an `order` array, which is no quest.
+    for (const [questId, quest] of Object.entries(questGroup)) {
+      addQuestSources(questId, quest);
     }
   }
 };
@@ -714,26 +694,25 @@ const collectRenownRewardSources = (
 
   const rewards: unknown[] = Array.isArray(renown.rewards) ? renown.rewards : [];
 
-  for (let i = 0; i < rewards.length; i++) {
-    const reward = rewards[i];
+  const addRenownReward = (index: number, reward: unknown): void => {
     if (!isRecord(reward)) {
-      continue;
+      return;
     }
     if (typeof reward.item === "string") {
       const recipeId = recipes.recipeIdByItemId.get(reward.item);
       if (recipeId !== undefined) {
-        recipes.sources.add(recipeId, { level: i + 1, type: "renown" });
+        recipes.sources.add(recipeId, { level: index + 1, type: "renown" });
       }
     }
     const cosmeticId = optionalField(reward, "cosmetic", toCosmeticId);
     const itemId = optionalField(reward, "item", toItemId);
     const targetId = cosmeticId ?? itemId;
     if (targetId === undefined) {
-      continue;
+      return;
     }
 
     const source: Source = {
-      level: i + 1,
+      level: index + 1,
       type: "renown",
     };
 
@@ -742,6 +721,9 @@ const collectRenownRewardSources = (
     } else {
       cosmeticAccumulator.add(cosmeticId, source);
     }
+  };
+  for (const [index, reward] of rewards.entries()) {
+    addRenownReward(index, reward);
   }
 };
 
@@ -777,10 +759,7 @@ const processQuestRewards = (
   quest: Record<string, unknown>,
   questType: QuestType | undefined,
 ): void => {
-  for (const reward of rewards) {
-    if (!isRecord(reward)) {
-      continue;
-    }
+  for (const reward of tablesIn(rewards)) {
     const scrollTarget = scrollTargetOf(reward);
     if (
       scrollTarget !== undefined &&

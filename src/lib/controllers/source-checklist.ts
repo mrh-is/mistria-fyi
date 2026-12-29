@@ -12,6 +12,7 @@ import { recipePlacements } from "#lib/engine/projections/recipes.js";
 import { factKey } from "#lib/engine/provenance.js";
 import type { ReportCategory } from "#lib/feedback/types.js";
 import { buildQuestSections } from "#lib/presentation/quest-sections.js";
+import type { QuestRow } from "#lib/presentation/quest-sections.js";
 import type { SourceGroupRow } from "#lib/presentation/source-groups.js";
 import { everythingRowArt } from "#lib/sprites/everything-sprites.js";
 import type { RowArt } from "#lib/sprites/everything-sprites.js";
@@ -171,7 +172,7 @@ export const buildSourceChecklist = (
       case "variant": {
         const animal = trackerData.animals[row.animalId];
         const species = getName("animals", animalNameId(row.animalId, "core"), locale);
-        const tier = animal.variantTiers.findIndex((t) => row.variantId in t);
+        const tier = animal.variantTiers.findIndex((variants) => row.variantId in variants);
         const variant = animal.variantTiers[tier][row.variantId];
         add(
           "animals",
@@ -288,10 +289,10 @@ export const buildSourceChecklist = (
     projectQuests(ctx).rows.map((row) => [row.id, row.doableAnywhere]),
   );
   for (const section of buildQuestSections(ctx.progress, locale)) {
-    for (const row of section.rows) {
+    const addQuestRow = (row: QuestRow): void => {
       const questId = row.kind === "craving" ? row.questId : row.id;
       if (questId === undefined) {
-        continue;
+        return;
       }
       const visibility = row.kind === "quest" ? row.visibility : undefined;
       const categoryVisibility = trackerData.categoryVisibility[section.questType];
@@ -325,6 +326,9 @@ export const buildSourceChecklist = (
           },
         },
       );
+    };
+    for (const row of section.rows) {
+      addQuestRow(row);
     }
   }
   for (const [id, spell] of recordEntries(trackerData.mines.spells)) {

@@ -64,7 +64,7 @@ export interface Environment {
 }
 
 export const parseVersion = (text: string): [number, number, number] | undefined => {
-  const match = /(\d+)\.(\d+)\.(\d+)/u.exec(text);
+  const match = /(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)/u.exec(text);
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
 };
 
@@ -88,8 +88,8 @@ const installHint = (brew: string, winget: string, platform: NodeJS.Platform): s
     : `Install ${brew} with your package manager`;
 };
 
-const compareVersions = (a: [number, number, number], b: [number, number, number]): number =>
-  a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const compareVersions = (left: [number, number, number], right: [number, number, number]): number =>
+  left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 
 interface Manifest {
   engines?: { node?: string };
@@ -128,7 +128,9 @@ export const checkNode = (machine: Environment): CheckResult => {
   const pinned = machine.read(join(machine.root, ".node-version"))?.trim();
   const manifest = machine.read(join(machine.root, "package.json"));
   const range = readEnginesNode(manifest);
-  const bounds = /^>=\s*(\d+\.\d+\.\d+)\s+<\s*(\d+\.\d+\.\d+)$/u.exec(range?.trim() ?? "");
+  const bounds = /^>=\s*(?<min>\d+\.\d+\.\d+)\s+<\s*(?<max>\d+\.\d+\.\d+)$/u.exec(
+    range?.trim() ?? "",
+  );
   const min = bounds ? parseVersion(bounds[1]) : undefined;
   const max = bounds ? parseVersion(bounds[2]) : undefined;
   if (!min || !max) {
@@ -161,7 +163,7 @@ export const checkNode = (machine: Environment): CheckResult => {
 
 export const checkPnpm = (machine: Environment): CheckResult => {
   const manifest = machine.read(join(machine.root, "package.json"));
-  const pinned = /"packageManager":\s*"pnpm@([^"]+)"/u.exec(manifest ?? "")?.[1];
+  const pinned = /"packageManager":\s*"pnpm@(?<version>[^"]+)"/u.exec(manifest ?? "")?.[1];
   const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
   // Homebrew's unversioned pnpm formula tracks pnpm's newest major, so name the pinned one.
   const version = major === undefined ? "pnpm" : `pnpm ${major}`;
@@ -643,8 +645,10 @@ export const formatReport = (reports: SectionReport[]): string => {
     lines.push("", `Skipped: ${skipped.join(", ")}. Name a section in --for to check it.`);
   }
   const results = checked.flatMap((report) => report.results);
-  const problems = results.filter((r) => r.status === "missing" || r.status === "wrong").length;
-  const todo = results.some((r) => r.status === "manual")
+  const problems = results.filter(
+    (result) => result.status === "missing" || result.status === "wrong",
+  ).length;
+  const todo = results.some((result) => result.status === "manual")
     ? " Steps marked [todo] are manual; see docs/machine-setup.md."
     : "";
   lines.push(

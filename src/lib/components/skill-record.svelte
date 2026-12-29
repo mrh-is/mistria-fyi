@@ -17,7 +17,7 @@
   /** The level bar's quarters, each spanning an equal share of `MAX_SKILL_LEVEL`. */
   const SEGMENT_COUNT = 4;
   const SEGMENT_SPAN = MAX_SKILL_LEVEL / SEGMENT_COUNT;
-  const SEGMENTS = Array.from({ length: SEGMENT_COUNT }, (_, index) => ({
+  const SEGMENTS = Array.from({ length: SEGMENT_COUNT }, (_value, index) => ({
     end: (index + 1) * SEGMENT_SPAN,
     start: index * SEGMENT_SPAN,
   }));

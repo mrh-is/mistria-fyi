@@ -19,9 +19,9 @@ describe("mine seal floors", () => {
       "utf8",
     );
     const rooms = new Map(
-      [...script.matchAll(/case (\d+):\s+impl = [\w.]+;\s+gm_room = (rm_\w+);/gu)].map(
-        ([, floor, room]) => [Number(floor), room],
-      ),
+      [
+        ...script.matchAll(/case (?<floor>\d+):\s+impl = [\w.]+;\s+gm_room = (?<room>rm_\w+);/gu),
+      ].map(([, floor, room]) => [Number(floor), room]),
     );
 
     expect(Object.fromEntries(rooms)).toStrictEqual({

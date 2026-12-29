@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { render, screen } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +12,7 @@ const row = createRawSnippet<[string]>((item) => ({
 }));
 
 const names = (count: number): string[] =>
-  Array.from({ length: count }, (_, index) => `Row ${index}`);
+  Array.from({ length: count }, (_value, index) => `Row ${index}`);
 
 const renderList = (props: { items: string[]; showEmpty?: boolean }) =>
   render(TrackerRowList<string>, { getKey: (item: string) => item, row, ...props });
@@ -22,9 +24,7 @@ let queuedFrames: FrameRequestCallback[];
 
 /** Lets the current task finish, which refills the shared rows-at-once budget. */
 const nextTask = async (): Promise<void> => {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await delay(0);
 };
 
 /** Runs queued animation frames, including those they queue, until none remain. */

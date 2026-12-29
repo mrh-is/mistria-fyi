@@ -92,19 +92,18 @@ export const auditFindings = async (run: CommandRunner): Promise<string[]> => {
     ) {
       throw new Error("Dependency audit returned an unrecognized advisory.");
     }
-    if (advisory.severity === "info" || advisory.severity === "low") {
-      continue;
+    if (advisory.severity !== "info" && advisory.severity !== "low") {
+      findings.push(
+        `Dependency audit: \`${advisory.module_name}\` has a ${advisory.severity} advisory, ` +
+          `[${advisory.github_advisory_id}](${advisory.url}): ${advisory.title}.`,
+      );
     }
-    findings.push(
-      `Dependency audit: \`${advisory.module_name}\` has a ${advisory.severity} advisory, ` +
-        `[${advisory.github_advisory_id}](${advisory.url}): ${advisory.title}.`,
-    );
   }
   return findings;
 };
 
 const median = (values: number[]): number => {
-  const sorted = values.toSorted((a, b) => a - b);
+  const sorted = values.toSorted((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
@@ -144,7 +143,9 @@ export const timingFindings = (samples: TimingSample[]): string[] => {
       file,
       medianMs: median(timings.map(({ durationMs }) => durationMs)),
     }));
-  for (const { file, medianMs } of medians.toSorted((a, b) => b.medianMs - a.medianMs)) {
+  for (const { file, medianMs } of medians.toSorted(
+    (left, right) => right.medianMs - left.medianMs,
+  )) {
     const { warnMs } = fileLimits(file);
     if (medianMs > warnMs) {
       findings.push(

@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 
 import type { BrowserContext, Page } from "@playwright/test";
 
@@ -91,8 +92,8 @@ const stillSameDocument = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.dataset.beforeUpdate === "true");
 
 /** DevTools interception can make Chromium activate an identical worker and reload again. */
-const retryAfterNavigation = async <T>(operation: () => Promise<T>): Promise<T> => {
-  const result = Promise.withResolvers<T>();
+const retryAfterNavigation = async <Value>(operation: () => Promise<Value>): Promise<Value> => {
+  const result = Promise.withResolvers<Value>();
   await expect
     .poll(
       async () => {
@@ -327,9 +328,7 @@ test("reloads an uncontrolled page from the network even with an old active work
   // the wait for hydration below stays necessary.
   const hydrationEntry = /\/_app\/immutable\/entry\/start\./u;
   await context.route(hydrationEntry, async (route) => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
+    await delay(500);
     await route.fallback();
   });
 

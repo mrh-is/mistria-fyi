@@ -47,7 +47,7 @@ export const searchGameTerms = (
     target: loadTable(language, "translations"),
   }));
   return [...englishByKey]
-    .toSorted(([a], [b]) => (a < b ? -1 : Number(a > b)))
+    .toSorted(([left], [right]) => (left < right ? -1 : Number(left > right)))
     .map(([key, english]) => {
       const text = recordFromKeys<LocaleCode, null | string>(LOCALE_CODES, () => null);
       text.en = english;

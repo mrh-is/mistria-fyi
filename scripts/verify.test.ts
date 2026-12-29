@@ -246,11 +246,8 @@ describe("the step catalog", () => {
   });
 
   it("runs only Node scripts that exist", () => {
-    for (const { command, name } of STEPS) {
-      if (command.kind !== "node") {
-        continue;
-      }
-
+    const nodeSteps = STEPS.filter(({ command }) => command.kind === "node");
+    for (const { command, name } of nodeSteps) {
       expect([name, existsSync(command.args[0] ?? "")]).toStrictEqual([name, true]);
     }
   });

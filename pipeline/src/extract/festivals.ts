@@ -30,15 +30,17 @@ export const extractFestivals = (
   }
 
   const result = {} as TrackerData["festivals"];
-  const sortedFestivals = childTables(festivals).toSorted(([a], [b]) => compareStrings(a, b));
-  for (const [festivalId, festival] of sortedFestivals) {
+  const sortedFestivals = childTables(festivals).toSorted(([left], [right]) =>
+    compareStrings(left, right),
+  );
+  const addFestival = (festivalId: string, festival: Record<string, unknown>): void => {
     if (festivalId === "default") {
-      continue;
+      return;
     }
 
     const { name } = festival;
     if (typeof name !== "string") {
-      continue;
+      return;
     }
 
     const dateObj = festival.date;
@@ -68,6 +70,9 @@ export const extractFestivals = (
     for (const locale of LOCALE_CODES) {
       localeNames[locale][toFestivalId(festivalId)] = values[locale];
     }
+  };
+  for (const [festivalId, festival] of sortedFestivals) {
+    addFestival(festivalId, festival);
   }
 
   console.log(`  Festivals: ${Object.keys(result).length}`);

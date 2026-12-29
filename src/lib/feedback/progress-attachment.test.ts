@@ -5,10 +5,13 @@ import { progressAttachment } from "./progress-attachment.js";
 describe("feedback progress redaction", () => {
   it("summarizes a large farm, marks replaced fields, & projects the same summary again", () => {
     const progress = {
-      almanac: Array.from({ length: 4000 }, (_, i) => `long_game_item_identifier_${String(i)}`),
+      almanac: Array.from(
+        { length: 4000 },
+        (_value, index) => `long_game_item_identifier_${String(index)}`,
+      ),
       provenance: Object.fromEntries(
-        Array.from({ length: 4000 }, (_, i) => [
-          `almanac/long_game_item_identifier_${String(i)}`,
+        Array.from({ length: 4000 }, (_value, index) => [
+          `almanac/long_game_item_identifier_${String(index)}`,
           { playtime: 42, source: "save" },
         ]),
       ),

@@ -185,10 +185,10 @@ const levelEntries = (
   ]);
 };
 
-const closedStringValues = <T extends string>(
+const closedStringValues = <Value extends string>(
   value: unknown,
-  allowed: ReadonlySet<T>,
-): NonEmptyArray<T> | undefined => {
+  allowed: ReadonlySet<Value>,
+): NonEmptyArray<Value> | undefined => {
   const values = stringValues(value);
   const known = values?.filter((entry) => hasMember(allowed, entry));
   if (

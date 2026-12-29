@@ -15,14 +15,14 @@ import { INPUT_ROOT, versionedAssetsDir } from "./parse/asset-input.js";
  */
 const newestVersionWithSourceCaches = (): string => {
   const candidates = readdirSync(INPUT_ROOT)
-    .map((name) => /^v(\d+)\.(\d+)\.(\d+)$/u.exec(name))
+    .map((name) => /^v(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$/u.exec(name))
     .filter((match) => match !== null)
     .map((match) => ({ parts: match.slice(1).map(Number), version: match[0].slice(1) }))
     .filter(({ version }) =>
       existsSync(join(versionedAssetsDir(INPUT_ROOT, version), "localization", "source_caches")),
     )
     .filter(({ parts }) => compareParts(parts, CURRENT_GAME_VERSION.split(".").map(Number)) <= 0)
-    .toSorted((a, b) => compareParts(b.parts, a.parts));
+    .toSorted((left, right) => compareParts(right.parts, left.parts));
   const newest = candidates.at(0);
   if (!newest) {
     throw new Error(`No release in ${INPUT_ROOT} has localization/source_caches/.`);
@@ -30,9 +30,9 @@ const newestVersionWithSourceCaches = (): string => {
   return newest.version;
 };
 
-const compareParts = (a: readonly number[], b: readonly number[]): number => {
+const compareParts = (left: readonly number[], right: readonly number[]): number => {
   for (let index = 0; index < 3; index++) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    const difference = (left[index] ?? 0) - (right[index] ?? 0);
     if (difference !== 0) {
       return difference;
     }

@@ -3,7 +3,7 @@ export type MessagePart<Slot extends string = string> = { slot: Slot } | string;
 
 const SLOT_OPEN = "";
 const SLOT_CLOSE = "";
-const SLOT_PATTERN = /([^]*)/u;
+const SLOT_PATTERN = /(?<slot>[^]*)/u;
 
 /**
  * Renders a localized message whose placeholders hold markup (a link, an icon) rather than text.

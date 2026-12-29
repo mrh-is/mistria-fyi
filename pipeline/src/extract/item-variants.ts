@@ -37,7 +37,7 @@ export const findSameNameRowSets = (
   return [...byName]
     .filter(([, ids]) => ids.length > 1)
     .map(([name, ids]) => ({ ids: ids.toSorted(compareStrings), name }))
-    .toSorted((a, b) => compareStrings(a.name, b.name));
+    .toSorted((left, right) => compareStrings(left.name, right.name));
 };
 
 /**
@@ -56,14 +56,14 @@ export const resolveItemVariants = (
   const variants = new Map<ItemId, ItemVariant>();
   const errors: string[] = [];
 
-  for (const set of sets) {
+  const reviewSet = (set: SameNameRowSet): void => {
     const key = setKey(set.ids);
     const review = reviewByKey.get(key);
     if (!review) {
       errors.push(
         `Same-name almanac rows “${set.name}” (${set.ids.join(", ")}) aren’t in the reviewed table; proposal: ${JSON.stringify(proposeItemVariants(set, descriptions))}`,
       );
-      continue;
+      return;
     }
     unmatched.delete(key);
     if (review.name !== set.name) {
@@ -87,6 +87,9 @@ export const resolveItemVariants = (
       }
       variants.set(itemId, variant);
     }
+  };
+  for (const set of sets) {
+    reviewSet(set);
   }
 
   for (const key of unmatched) {
@@ -171,7 +174,7 @@ const sharesInnerToken = (diffs: readonly string[][]): boolean => {
 /** Drops leading articles & trailing punctuation: “An orange” → “orange”. */
 const toPhrase = (tokens: readonly string[]): string => {
   const words = [...tokens];
-  while (words.length > 0 && /^(a|an)$/iu.test(words[0])) {
+  while (words.length > 0 && /^(?:a|an)$/iu.test(words[0])) {
     words.shift();
   }
   while (words.length > 0 && /^[^\w]+$/u.test(words.at(-1) ?? "")) {

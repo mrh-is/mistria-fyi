@@ -320,11 +320,11 @@ export interface DataComparison {
 
 /** Code-unit order, so the report never depends on the machine's locale. */
 const sorted = (values: Iterable<string>): string[] =>
-  [...values].toSorted((a, b) => {
-    if (a < b) {
+  [...values].toSorted((left, right) => {
+    if (left < right) {
       return -1;
     }
-    return a > b ? 1 : 0;
+    return left > right ? 1 : 0;
   });
 
 const difference = (from: ReadonlySet<string>, other: ReadonlySet<string>): string[] =>
@@ -441,7 +441,9 @@ export const renderReport = (
       `| ${domain.name} | ${String(domain.baseCount)} | ${String(domain.headCount)} | ${String(domain.added.length)} | ${String(domain.removed.length)} |`,
     );
   }
-  const changed = comparison.domains.filter((d) => d.added.length > 0 || d.removed.length > 0);
+  const changed = comparison.domains.filter(
+    (domain) => domain.added.length > 0 || domain.removed.length > 0,
+  );
   if (changed.length === 0) {
     lines.push("", "No IDs were added or removed in any domain.");
   }
@@ -506,25 +508,28 @@ export const renderReport = (
       "| Kind | New | Changed |",
       "| --- | ---: | ---: |",
     );
-    for (const kind of [...SPRITE_KINDS, "other"]) {
-      const ofKind = sprites.pending.filter((p) => spriteKind(p.key) === kind);
+    const addKindRow = (kind: string): void => {
+      const ofKind = sprites.pending.filter((sprite) => spriteKind(sprite.key) === kind);
       if (ofKind.length === 0) {
-        continue;
+        return;
       }
       lines.push(
-        `| ${kind} | ${String(ofKind.filter((p) => p.status === "missing").length)} | ${String(ofKind.filter((p) => p.status === "changed").length)} |`,
+        `| ${kind} | ${String(ofKind.filter((sprite) => sprite.status === "missing").length)} | ${String(ofKind.filter((sprite) => sprite.status === "changed").length)} |`,
       );
+    };
+    for (const kind of [...SPRITE_KINDS, "other"]) {
+      addKindRow(kind);
     }
     lines.push(
       "",
       detail(
         "New (no object in production)",
-        sprites.pending.filter((p) => p.status === "missing").map((p) => p.key),
+        sprites.pending.filter((sprite) => sprite.status === "missing").map((sprite) => sprite.key),
       ),
       "",
       detail(
         "Changed (ETag differs; bump `spriteGeneration` in the same PR)",
-        sprites.pending.filter((p) => p.status === "changed").map((p) => p.key),
+        sprites.pending.filter((sprite) => sprite.status === "changed").map((sprite) => sprite.key),
       ),
     );
   }
@@ -583,7 +588,7 @@ const checkSprites = async (
   const stagedSet = new Set(stagedFiles);
   const unstaged = expectedSprites(comparison).filter((file) => !stagedSet.has(file));
   const pending = await findPendingUploads(spriteTree(directory), r2UploadOptionsFromEnv());
-  const unreachable = pending.filter((p) => p.status === "unreachable");
+  const unreachable = pending.filter((sprite) => sprite.status === "unreachable");
   if (unreachable.length > 0) {
     throw new Error(
       `Could not check ${String(unreachable.length)} sprite objects against production (for example ${unreachable[0]?.key ?? ""}); check the network & retry.`,
@@ -598,10 +603,8 @@ export const parseArgs = (argv: readonly string[], root: string): ReportOptions 
   let out: string | undefined;
   let skipSprites = false;
   let spritesDirectory = path.join(root, "pipeline", "output", "sprites");
-  for (const arg of argv) {
-    if (arg === "--") {
-      continue;
-    }
+  const passedArguments = argv.filter((arg) => arg !== "--");
+  for (const arg of passedArguments) {
     if (arg === "--skip-sprites") {
       skipSprites = true;
     } else if (arg.startsWith("--out=")) {

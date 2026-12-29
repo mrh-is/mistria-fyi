@@ -43,11 +43,11 @@ const nativeGate = (
   questId: string | undefined,
 ): boolean => questId !== undefined && record(target?.requirements).completed_quest === questId;
 
-const validate = <T>(
+const validate = <Value>(
   label: string,
-  entries: readonly ReviewedEntry<T>[],
+  entries: readonly ReviewedEntry<Value>[],
   targets: ReadonlySet<string>,
-  obsolete: (entry: ReviewedEntry<T>) => boolean = () => false,
+  obsolete: (entry: ReviewedEntry<Value>) => boolean = () => false,
 ): void => {
   validateReviewedEntries(label, entries, targets, obsolete);
 };

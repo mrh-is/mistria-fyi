@@ -17,7 +17,7 @@ export const builtLocaleChunks = (clientDir = CLIENT_OUTPUT): Record<string, str
       const property = `[{,]\\s*["']?${locale}["']?\\s*:\\s*`;
       const list = new RegExp(`${property}\\[([^\\]]*)\\]`, "u").exec(worker)?.[1];
       if (list !== undefined) {
-        return [locale, [...list.matchAll(/["'`]([^"'`]+)["'`]/gu)].map(([, path]) => path)];
+        return [locale, [...list.matchAll(/["'`](?<path>[^"'`]+)["'`]/gu)].map(([, path]) => path)];
       }
       // The minifier also represents longer arrays as a string followed by .split(",").
       const packed = new RegExp(

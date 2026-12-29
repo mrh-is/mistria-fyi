@@ -22,12 +22,23 @@ type Rules = NonNullable<OxlintConfig["rules"]>;
 // 1. Conflicts: another rule, a tool, or a platform such as SvelteKit makes the rule impossible to
 // follow. The comment names the other side.
 const conflicts: Rules = {
-  "eslint/init-declarations": "off", // `unicorn/no-useless-undefined` rejects `let x = undefined`, & `no-useless-assignment` rejects a placeholder.
-  "eslint/no-ternary": "off", // `unicorn/prefer-ternary`.
-  "eslint/require-await": "off", // `typescript/promise-function-async` makes a function that returns a promise `async`, & `typescript/return-await` rejects the `await`.
-  "import/no-named-export": "off", // A module has one default export, so a file with a function & its types needs names. SvelteKit reads route exports by name, too.
-  "typescript/consistent-return": "off", // `typescript/switch-exhaustiveness-check` rejects the `default` it wants in an exhaustive `switch`, & `unicorn/no-useless-undefined` rejects `return undefined`. TypeScript’s `noImplicitReturns` checks for a missing return.
-  "unicorn/number-literal-case": "off", // The formatter, oxfmt, writes hex digits in lowercase.
+  // `unicorn/no-useless-undefined` rejects `let x = undefined`, & `no-useless-assignment` rejects a
+  // placeholder.
+  "eslint/init-declarations": "off",
+  // `unicorn/prefer-ternary`.
+  "eslint/no-ternary": "off",
+  // `typescript/promise-function-async` makes a function that returns a promise `async`, &
+  // `typescript/return-await` rejects the `await`.
+  "eslint/require-await": "off",
+  // A module has one default export, so a file with a function & its types needs names. SvelteKit
+  // reads route exports by name, too.
+  "import/no-named-export": "off",
+  // `typescript/switch-exhaustiveness-check` rejects the `default` it wants in an exhaustive
+  // `switch`, & `unicorn/no-useless-undefined` rejects `return undefined`. TypeScript’s
+  // `noImplicitReturns` checks for a missing return.
+  "typescript/consistent-return": "off",
+  // The formatter, oxfmt, writes hex digits in lowercase.
+  "unicorn/number-literal-case": "off",
 };
 
 // 2. Backlog: wanted, but today's code breaks it. The sub-issues of #805 cover each one. Remove
@@ -38,24 +49,25 @@ const backlog: Rules = {
   "eslint/max-lines-per-function": "off",
   "eslint/max-params": "off",
   "eslint/max-statements": "off",
-  "eslint/no-inline-comments": "off",
-  "eslint/prefer-named-capture-group": "off",
   "import/max-dependencies": "off",
-  "promise/avoid-new": "off",
   "unicorn/max-nested-calls": "off",
 };
 
 // 3. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the
 // goal is none.
 const preferences: Rules = {
-  "eslint/id-length": "off", // Short callback names (`c`, `x`) read fine in tight scopes.
-  "eslint/no-continue": "off", // Guard-clause `continue` beats nested loop bodies.
-  "eslint/no-magic-numbers": "off", // Game data and layout constants are self-describing in place.
-  "import/exports-last": "off", // Exports sit beside their implementation.
-  "import/group-exports": "off", // Same.
-  "import/prefer-default-export": "off", // A named export keeps one name in every file that imports it.
-  "typescript/prefer-readonly-parameter-types": "off", // Deep-readonly props & DOM types are impractical.
-  "unicorn/no-null": "off", // DOM, JSON, and Svelte APIs speak `null`.
+  // Game data and layout constants are self-describing in place.
+  "eslint/no-magic-numbers": "off",
+  // Exports sit beside their implementation.
+  "import/exports-last": "off",
+  // Same.
+  "import/group-exports": "off",
+  // A named export keeps one name in every file that imports it.
+  "import/prefer-default-export": "off",
+  // Deep-readonly props & DOM types are impractical.
+  "typescript/prefer-readonly-parameter-types": "off",
+  // DOM, JSON, and Svelte APIs speak `null`.
+  "unicorn/no-null": "off",
 };
 
 // On, with an option that differs from the rule's default. Each option needs a reason, too.
@@ -67,9 +79,16 @@ const withOptions: Rules = {
     "always",
     { line: { ignoreConsecutiveComments: true, ignorePattern: "svelte-ignore" } },
   ],
-  "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // `import/consistent-type-specifier-style` splits `import type` out.
-  "eslint/one-var": ["error", "never"], // The default joins declarations, & `eslint/sort-vars` then wants them in alphabetical order.
-  "eslint/sort-imports": ["error", { ignoreDeclarationSort: true }], // The formatter, oxfmt, sorts the statements.
+  // The DOM, Playwright, & canvas-confetti name coordinates `x` & `y`.
+  "eslint/id-length": ["error", { exceptions: ["x", "y"] }],
+  // `import/consistent-type-specifier-style` splits `import type` out.
+  "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
+  // Vite & Wuchale only read these directives beside the code they mark.
+  "eslint/no-inline-comments": ["error", { ignorePattern: "@(?:vite-ignore|wc-)" }],
+  // The default joins declarations, & `eslint/sort-vars` then wants them in alphabetical order.
+  "eslint/one-var": ["error", "never"],
+  // The formatter, oxfmt, sorts the statements.
+  "eslint/sort-imports": ["error", { ignoreDeclarationSort: true }],
   "import/no-unassigned-import": [
     "error",
     // Each of these does its work on import & has no export to assign. The Node version guard must be
@@ -83,7 +102,8 @@ const withOptions: Rules = {
       ],
     },
   ],
-  "node/no-sync": ["error", { ignores: ["flushSync"] }], // Svelte's `flushSync` isn't blocking I/O.
+  // Svelte's `flushSync` isn't blocking I/O.
+  "node/no-sync": ["error", { ignores: ["flushSync"] }],
   // The default lets `string | undefined` be added to a string, which puts "undefined" in the text.
   "typescript/restrict-plus-operands": ["error", { allowNullish: false }],
   // A needless `default` would hide the next union member.
@@ -91,7 +111,8 @@ const withOptions: Rules = {
     "error",
     { allowDefaultCaseForExhaustiveSwitch: false },
   ],
-  "unicorn/no-useless-undefined": ["error", { checkArguments: false }], // TypeScript rejects a call that omits a required `T | undefined` parameter.
+  // TypeScript rejects a call that omits a required `T | undefined` parameter.
+  "unicorn/no-useless-undefined": ["error", { checkArguments: false }],
 };
 
 // `restriction` rules, which no category turns on. Oxlint says not to enable that category as a
@@ -99,7 +120,8 @@ const withOptions: Rules = {
 const restriction: Rules = {
   "eslint/no-console": "error",
   "eslint/no-param-reassign": "error",
-  "import/extensions": ["error", "always", { ignorePackages: true }], // Node's ESM loader needs file extensions; package imports don't take them.
+  // Node's ESM loader needs file extensions; package imports don't take them.
+  "import/extensions": ["error", "always", { ignorePackages: true }],
   "import/no-cycle": "error",
   "no-restricted-imports": ["error", { paths: [iconPackageRoot] }],
   "typescript/no-explicit-any": "error",
@@ -127,10 +149,14 @@ const sorting: Rules = {
 
 // The same three groups, for the Vitest rules.
 const vitestConflicts: Rules = {
-  "vitest/no-importing-vitest-globals": "off", // `vitest/prefer-importing-vitest-globals`.
-  "vitest/prefer-called-once": "off", // `vitest/prefer-called-times` states every count the same way.
-  "vitest/prefer-to-be-falsy": "off", // `vitest/prefer-strict-boolean-matchers` & the `toBe(false)` it keeps.
-  "vitest/prefer-to-be-truthy": "off", // Same.
+  // `vitest/prefer-importing-vitest-globals`.
+  "vitest/no-importing-vitest-globals": "off",
+  // `vitest/prefer-called-times` states every count the same way.
+  "vitest/prefer-called-once": "off",
+  // `vitest/prefer-strict-boolean-matchers` & the `toBe(false)` it keeps.
+  "vitest/prefer-to-be-falsy": "off",
+  // Same.
+  "vitest/prefer-to-be-truthy": "off",
 };
 
 const vitestBacklog: Rules = {
@@ -139,9 +165,12 @@ const vitestBacklog: Rules = {
 };
 
 const vitestPreferences: Rules = {
-  "vitest/prefer-describe-function-title": "off", // Describe titles name behaviors, not only functions.
-  "vitest/prefer-expect-assertions": "off", // Typed, synchronous assertions can't silently skip.
-  "vitest/require-top-level-describe": "off", // Small test files don't need a wrapper.
+  // Describe titles name behaviors, not only functions.
+  "vitest/prefer-describe-function-title": "off",
+  // Typed, synchronous assertions can't silently skip.
+  "vitest/prefer-expect-assertions": "off",
+  // Small test files don't need a wrapper.
+  "vitest/require-top-level-describe": "off",
 };
 
 const svelteRules: Rules = Object.fromEntries(
@@ -175,7 +204,8 @@ export default defineConfig({
       rules: {
         ...svelteRules,
         "eslint/no-restricted-globals": ["error", ...nodeOnlyGlobals],
-        "svelte/no-navigation-without-resolve": "off", // It can't see that `localizedHref()` returns a resolved path.
+        // It can't see that `localizedHref()` returns a resolved path.
+        "svelte/no-navigation-without-resolve": "off",
       },
     },
     {
@@ -204,7 +234,9 @@ export default defineConfig({
         ...vitestConflicts,
         ...vitestBacklog,
         ...vitestPreferences,
-        "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // `vitest/require-hook` wants setup in a hook, so these two stay allowed. `beforeAll` & `afterAll` let tests share state.
+        // `vitest/require-hook` wants setup in a hook, so these two stay allowed. `beforeAll` &
+        // `afterAll` let tests share state.
+        "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }],
       },
     },
     {

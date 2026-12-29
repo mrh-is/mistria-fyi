@@ -34,17 +34,20 @@ const scriptComments = (file: string, text: string): Comment[] => {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const seen = new Set<number>();
   const comments: Comment[] = [];
+  const addComment = (end: number, kind: ts.CommentKind, pos: number): void => {
+    if (seen.has(pos)) {
+      return;
+    }
+    seen.add(pos);
+    const raw = text.slice(pos, end);
+    comments.push({
+      line: source.getLineAndCharacterOfPosition(pos).line + 1,
+      text: kind === ts.SyntaxKind.SingleLineCommentTrivia ? raw.slice(2) : raw.slice(2, -2),
+    });
+  };
   const collect = (ranges: ts.CommentRange[] | undefined) => {
     for (const { end, kind, pos } of ranges ?? []) {
-      if (seen.has(pos)) {
-        continue;
-      }
-      seen.add(pos);
-      const raw = text.slice(pos, end);
-      comments.push({
-        line: source.getLineAndCharacterOfPosition(pos).line + 1,
-        text: kind === ts.SyntaxKind.SingleLineCommentTrivia ? raw.slice(2) : raw.slice(2, -2),
-      });
+      addComment(end, kind, pos);
     }
   };
   const visit = (node: ts.Node) => {
@@ -55,7 +58,7 @@ const scriptComments = (file: string, text: string): Comment[] => {
     }
   };
   visit(source);
-  return comments.toSorted((a, b) => a.line - b.line);
+  return comments.toSorted((left, right) => left.line - right.line);
 };
 
 /** Every script & template comment in a Svelte component, in source order. */
@@ -81,7 +84,7 @@ const svelteComments = (text: string): Comment[] => {
     }
   };
   visit(root.fragment);
-  return comments.toSorted((a, b) => a.line - b.line);
+  return comments.toSorted((left, right) => left.line - right.line);
 };
 
 /** The 1-based line numbers of disable directives without a `-- reason`. */
@@ -110,15 +113,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         }).split("\0"),
   );
   const fromGit = args.length === 0;
-  let failed = false;
-  for (const file of new Set(files)) {
+  const unjustified: string[] = [];
+  const checkFile = (file: string): void => {
     let text: string;
     try {
       text = readFileSync(file, "utf8");
     } catch (error) {
       // An unstaged delete or rename leaves the old path in the index; the replacement is untracked.
       if (fromGit && hasErrorCode(error, "ENOENT")) {
-        continue;
+        return;
       }
       throw error;
     }
@@ -126,8 +129,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.error(
         `${file}:${line}: give this disable directive a reason ("-- why"), and keep it to the narrowest rule & line.`,
       );
-      failed = true;
+      unjustified.push(`${file}:${line}`);
     }
+  };
+  for (const file of new Set(files)) {
+    checkFile(file);
   }
-  process.exitCode = failed ? 1 : 0;
+  process.exitCode = unjustified.length > 0 ? 1 : 0;
 }

@@ -367,7 +367,7 @@ describe("no duplicate IDs", () => {
     for (const questType of recordValues(trackerData.quests)) {
       allIds.push(...recordKeys(questType));
     }
-    const dupes = allIds.filter((id, i) => allIds.indexOf(id) !== i);
+    const dupes = allIds.filter((id, index) => allIds.indexOf(id) !== index);
 
     expect(dupes, `Duplicate quest IDs: ${dupes.join(", ")}`).toStrictEqual([]);
   });
@@ -375,7 +375,7 @@ describe("no duplicate IDs", () => {
   it("no duplicate almanac canonical IDs within a category", () => {
     for (const [catId, cat] of recordEntries(trackerData.almanac)) {
       const canonicalIds = cat.items.map((entry) => entry.itemIds[0]);
-      const dupes = canonicalIds.filter((id, i) => canonicalIds.indexOf(id) !== i);
+      const dupes = canonicalIds.filter((id, index) => canonicalIds.indexOf(id) !== index);
 
       expect(
         dupes,
@@ -387,7 +387,7 @@ describe("no duplicate IDs", () => {
   it("no duplicate museum item IDs within a wing set", () => {
     for (const [wingId, wing] of recordEntries(trackerData.museum)) {
       for (const [setId, set] of recordEntries(wing.sets)) {
-        const dupes = set.items.filter((id, i) => set.items.indexOf(id) !== i);
+        const dupes = set.items.filter((id, index) => set.items.indexOf(id) !== index);
 
         expect(
           dupes,
@@ -408,9 +408,9 @@ describe("town ranks", () => {
   });
 
   it("ranks are in ascending order", () => {
-    for (let i = 1; i < trackerData.renown.townRanks.length; i++) {
-      expect(trackerData.renown.townRanks[i].levels.start).toBeGreaterThanOrEqual(
-        trackerData.renown.townRanks[i - 1].levels.end,
+    for (let index = 1; index < trackerData.renown.townRanks.length; index++) {
+      expect(trackerData.renown.townRanks[index].levels.start).toBeGreaterThanOrEqual(
+        trackerData.renown.townRanks[index - 1].levels.end,
       );
     }
   });
@@ -459,8 +459,10 @@ describe("skills structural integrity", () => {
   });
 
   it("perkTierLevels are in ascending order", () => {
-    for (let i = 1; i < trackerData.perkTierLevels.length; i++) {
-      expect(trackerData.perkTierLevels[i]).toBeGreaterThan(trackerData.perkTierLevels[i - 1]);
+    for (let index = 1; index < trackerData.perkTierLevels.length; index++) {
+      expect(trackerData.perkTierLevels[index]).toBeGreaterThan(
+        trackerData.perkTierLevels[index - 1],
+      );
     }
   });
 });
@@ -469,9 +471,9 @@ describe("skills structural integrity", () => {
 
 describe("mine biomes structural integrity", () => {
   it("biome floors are in ascending order", () => {
-    for (let i = 1; i < trackerData.mines.biomes.length; i++) {
-      expect(trackerData.mines.biomes[i].floors.start).toBeGreaterThanOrEqual(
-        trackerData.mines.biomes[i - 1].floors.end,
+    for (let index = 1; index < trackerData.mines.biomes.length; index++) {
+      expect(trackerData.mines.biomes[index].floors.start).toBeGreaterThanOrEqual(
+        trackerData.mines.biomes[index - 1].floors.end,
       );
     }
   });

@@ -20,14 +20,14 @@ const defined = (name: string): boolean => new RegExp(`^\\s*--${name}:`, "mu").t
 
 describe("palette tokens", () => {
   it("defines every level, rank, & confetti token in app.css", () => {
-    for (let n = 1; n <= RELATIONSHIP_LEVEL_COLOR_COUNT; n += 1) {
-      expect(defined(`color-relationship-level-${n}`)).toBe(true);
+    for (let level = 1; level <= RELATIONSHIP_LEVEL_COLOR_COUNT; level += 1) {
+      expect(defined(`color-relationship-level-${level}`)).toBe(true);
     }
-    for (let n = 1; n <= TOWN_RANK_COLOR_COUNT; n += 1) {
-      expect(defined(`color-town-rank-${n}`)).toBe(true);
+    for (let level = 1; level <= TOWN_RANK_COLOR_COUNT; level += 1) {
+      expect(defined(`color-town-rank-${level}`)).toBe(true);
     }
-    for (let n = 1; n <= CONFETTI_COLOR_COUNT; n += 1) {
-      expect(defined(`color-confetti-${n}`)).toBe(true);
+    for (let level = 1; level <= CONFETTI_COLOR_COUNT; level += 1) {
+      expect(defined(`color-confetti-${level}`)).toBe(true);
     }
   });
 
@@ -68,6 +68,6 @@ describe("z-index tokens", () => {
     const values = order.map((name) => value(name));
 
     expect(values.every((number) => Number.isInteger(number))).toBe(true);
-    expect(values).toStrictEqual(values.toSorted((a, b) => a - b));
+    expect(values).toStrictEqual(values.toSorted((left, right) => left - right));
   });
 });

@@ -118,8 +118,8 @@ describe("extractEntitySpriteCandidates on unexpected data", () => {
       items: {
         other: {
           monster_drops: {
-            a: { icon_sprite: "spr_a", pet_skin_unlock: "sapling" },
-            b: { icon_sprite: "spr_b", pet_skin_unlock: "sapling" },
+            bat: { icon_sprite: "spr_a", pet_skin_unlock: "sapling" },
+            slime: { icon_sprite: "spr_b", pet_skin_unlock: "sapling" },
           },
         },
       },

@@ -23,9 +23,11 @@ import type {
   PerkId,
   PetCosmeticSetId,
   PetSkinId,
+  QuestId,
   RecipeId,
   Season,
   SpellId,
+  TrackerData,
   VillagerId,
   VillagerRelationship,
   Weather,
@@ -115,19 +117,19 @@ export type SaveDiagnostic =
   | SaveImportWarning;
 
 /** One fact extracted from a save. */
-export interface ExtractedField<T> {
+export interface ExtractedField<Value> {
   completeness: FieldCompleteness;
   /** The diagnostics that concern this field, in extraction order. */
   diagnostics: SaveDiagnostic[];
   /** Game IDs the save lists that the tracker deliberately doesn't track; never a problem. */
   untracked: string[];
   /** What the save records, or `undefined` when nothing could be read: never an invented empty. */
-  value: T | undefined;
+  value: undefined | Value;
 }
 
 /** The progress facts a save holds. */
 export type ExtractedProgressKey = keyof ProgressState;
-export type SaveFields = { [K in ExtractedProgressKey]: ExtractedField<ProgressState[K]> };
+export type SaveFields = { [Key in ExtractedProgressKey]: ExtractedField<ProgressState[Key]> };
 
 /** A game version as `info` records it (`{ major, minor, patch, pre }`). */
 export interface GameVersion {
@@ -191,7 +193,7 @@ const createCollector = () => {
 
   return {
     diagnostics,
-    finish<T>(field: FieldKey, value: T | undefined): ExtractedField<T> {
+    finish<Value>(field: FieldKey, value: undefined | Value): ExtractedField<Value> {
       const { diagnostics: fieldDiagnostics, untracked } = recordFor(field);
       const complete =
         value !== undefined &&
@@ -352,10 +354,8 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
 
   // Fixed scrolls can grant recipes absent from recipe_unlocks (notably the Engagement Ring).
   // Their pipeline mapping follows set_unlock tags; generic scrolls have a runtime target instead.
-  for (const id of itemsAcquired ?? []) {
-    if (!hasKey(trackerData.items, id)) {
-      continue;
-    }
+  const knownItemIds = (itemsAcquired ?? []).filter((id) => hasKey(trackerData.items, id));
+  for (const id of knownItemIds) {
     for (const recipeId of trackerData.items[id].recipeUnlocks ?? []) {
       almanacRecipes.add(recipeId);
     }
@@ -666,9 +666,12 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
   // Rank quests arrived after older saves had already passed their targets. Their native stage
   // thresholds recover those completions; explicit journal/fact evidence stays additive.
   let readRankCompletion = renown !== undefined;
-  for (const [questId, quest] of recordEntries(trackerData.quests.story)) {
+  const readTownRankQuest = (
+    questId: QuestId,
+    quest: TrackerData["quests"]["story"][QuestId],
+  ): void => {
     if (quest.townRankLevel === undefined) {
-      continue;
+      return;
     }
     const key = `quest_${questId}_complete`;
     const completedFact = facts?.[key];
@@ -691,6 +694,9 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
         "questStates",
       ]);
     }
+  };
+  for (const [questId, quest] of recordEntries(trackerData.quests.story)) {
+    readTownRankQuest(questId, quest);
   }
   const questStates = readCompleted || readActive || readRankCompletion ? foundQuests : undefined;
   for (const id of availableDefaultRecipeIds((questId) => foundQuests[questId] === "completed")) {
@@ -705,10 +711,14 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
   )?.[0];
   let villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>> | undefined;
   if (facts || pregnancyVillagerId !== undefined) {
-    villagerRelationships = {};
-    for (const [villagerId, villager] of recordEntries(trackerData.villagers)) {
+    const relationships: Partial<Record<VillagerId, VillagerRelationship>> = {};
+    villagerRelationships = relationships;
+    const readRelationship = (
+      villagerId: VillagerId,
+      villager: TrackerData["villagers"][VillagerId],
+    ): void => {
       if (villager.dateable !== true || !facts) {
-        continue;
+        return;
       }
       const key = `${villagerId}_status`;
       const raw = facts[key];
@@ -716,9 +726,9 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
       if (raw === null || explicit) {
         if (explicit) {
           const [, relationship] = explicit;
-          villagerRelationships[villagerId] = relationship;
+          relationships[villagerId] = relationship;
         }
-        continue;
+        return;
       }
       collector.report(
         {
@@ -733,8 +743,11 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
       });
       if (status) {
         const [, relationship] = status;
-        villagerRelationships[villagerId] = relationship;
+        relationships[villagerId] = relationship;
       }
+    };
+    for (const [villagerId, villager] of recordEntries(trackerData.villagers)) {
+      readRelationship(villagerId, villager);
     }
     if (pregnancyVillagerId !== undefined) {
       const key = `${pregnancyVillagerId}_status`;
@@ -744,8 +757,8 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
         collector.report({ code: "invalid-value", path: `gamedata.t2_world_facts.${key}` }, [
           "villagerRelationships",
         ]);
-      } else if (!explicit && getSpouseId(villagerRelationships) === null) {
-        villagerRelationships[pregnancyVillagerId] = "married";
+      } else if (!explicit && getSpouseId(relationships) === null) {
+        relationships[pregnancyVillagerId] = "married";
       }
     }
   }
@@ -935,18 +948,18 @@ const createSectionReader = (
  * The tracked IDs in `ids`, or `undefined` when the list couldn't be read. Every other ID is
  * untracked when `isUntracked` knows it, and otherwise reported as unrecognized.
  */
-const knownIdSet = <T extends string>(
+const knownIdSet = <Value extends string>(
   ids: string[] | undefined,
   path: DiagnosticIdSource,
   field: FieldKey,
-  isTracked: (id: string) => id is T,
+  isTracked: (id: string) => id is Value,
   collector: Collector,
   isUntracked: (id: string) => boolean = () => false,
-): Set<T> | undefined => {
+): Set<Value> | undefined => {
   if (!ids) {
     return undefined;
   }
-  const result = new Set<T>();
+  const result = new Set<Value>();
   for (const id of ids) {
     if (isTracked(id)) {
       result.add(id);
@@ -974,13 +987,13 @@ const reportUnknownAnimals = (
 };
 
 /** A scalar fact, or `undefined` with an `absent` or `invalid-value` diagnostic. */
-const readScalar = <T>(
+const readScalar = <Value>(
   raw: unknown,
   path: string,
   field: FieldKey,
-  isValid: (raw: unknown) => raw is T,
+  isValid: (raw: unknown) => raw is Value,
   collector: Collector,
-): T | undefined => {
+): undefined | Value => {
   if (raw === undefined) {
     collector.report({ code: "absent", path }, [field]);
     return undefined;

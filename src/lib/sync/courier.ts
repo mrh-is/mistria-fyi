@@ -18,6 +18,7 @@ import { progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
 import type { UpdateHolds } from "#lib/pwa/update-holds.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { createDeferred } from "#lib/utils/deferred.js";
 import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
@@ -244,17 +245,13 @@ const mirrorCode = (): void => {
 };
 
 /** `work`'s result, or `fallback` if it hasn't settled in time. Rejections pass through. */
-const within = async <T>(work: Promise<T>, fallback: T, ms: number): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+const within = async <Value>(work: Promise<Value>, fallback: Value, ms: number): Promise<Value> => {
+  const late = createDeferred<Value>();
+  const timer = setTimeout(() => {
+    late.resolve(fallback);
+  }, ms);
   try {
-    return await Promise.race([
-      work,
-      new Promise<T>((resolve) => {
-        timer = setTimeout(() => {
-          resolve(fallback);
-        }, ms);
-      }),
-    ]);
+    return await Promise.race([work, late.promise]);
   } finally {
     clearTimeout(timer);
   }
@@ -978,9 +975,9 @@ export const createCourier = ({
         return;
       }
       begin();
-      return new Promise<void>((resolve) => {
-        release = resolve;
-      });
+      const held = createDeferred<void>();
+      release = held.resolve;
+      return held.promise;
     });
     return denied;
   };
@@ -1040,9 +1037,8 @@ export const createCourier = ({
     seeking = true;
     // A take already waiting gives way to this one, which is newer.
     leadArrived?.();
-    const arrived = new Promise<void>((resolve) => {
-      leadArrived = resolve;
-    });
+    const arrived = createDeferred<void>();
+    leadArrived = arrived.resolve;
     void (async () => {
       try {
         await requestLead(locks, { steal: true });
@@ -1050,7 +1046,7 @@ export const createCourier = ({
         lostLead(attempt);
       }
     })();
-    return arrived;
+    return arrived.promise;
   };
 
   const letGo = (): void => {

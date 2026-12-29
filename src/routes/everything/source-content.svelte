@@ -140,14 +140,16 @@
                 }
                 return entry.obtainable || toolbarState.showUnobtainable;
               })
-              .toSorted((a, b) => nameCollator(locale).compare(a.entry.name, b.entry.name)),
+              .toSorted((left, right) =>
+                nameCollator(locale).compare(left.entry.name, right.entry.name),
+              ),
           }),
         )
         .filter(
           ({ spoilered, visibleRows }) =>
             !toolbarState.searchQuery || (!spoilered && visibleRows.length > 0),
         )
-        .toSorted((a, b) => compareSourceSections(a, b, locale)),
+        .toSorted((left, right) => compareSourceSections(left, right, locale)),
     })).filter(
       ({ group, sections: groupSections }) => group === "progress" || groupSections.length > 0,
     ),
@@ -315,10 +317,10 @@
       },
       hold: () => {
         const sectionChecks: (() => boolean)[] = [];
-        for (const { id, rows } of sections) {
-          if (!rows.some(({ entry: row }) => row.key === entry.key)) {
-            continue;
-          }
+        const entrySections = sections.filter(({ rows }) =>
+          rows.some(({ entry: row }) => row.key === entry.key),
+        );
+        for (const { id } of entrySections) {
           sectionGrouping.hold(id);
           sectionChecks.push(
             () => sections.find((section) => section.id === id)?.state === /* @wc-ignore */ "done",

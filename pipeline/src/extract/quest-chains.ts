@@ -1,7 +1,13 @@
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
 import { isRecord, lookup } from "#lib/utils/record.js";
 
-import { childTables, expectStringArray, optionalField, tableAt } from "../data-shapes.js";
+import {
+  childTables,
+  expectStringArray,
+  optionalField,
+  tableAt,
+  tablesIn,
+} from "../data-shapes.js";
 import { toQuestId, toVillagerId } from "../ids.js";
 import { STORY_PREREQUISITE_OVERRIDES } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -93,11 +99,8 @@ const extractFetchChain = (
     ? buildRequirementDefinitions(requirementsData)
     : { namedRequirements: {}, primitivePredicates: new Set<string>() };
 
-  for (const [questId, entry] of childTables(requestBoard)) {
-    if (questId === "default") {
-      continue;
-    }
-
+  const realRequests = childTables(requestBoard).filter(([questId]) => questId !== "default");
+  for (const [questId, entry] of realRequests) {
     const { requirements } = entry;
     const expression = parseRequirements(requirements, namedRequirements, primitivePredicates, {
       entityId: questId,
@@ -122,28 +125,28 @@ const extractHeartChain = (
   const entriesByVillager = new Map<VillagerId, HeartChainEntry[]>();
 
   if (letters) {
-    for (const [letterId, letter] of childTables(letters)) {
+    const addLetterQuest = (letterId: string, letter: Record<string, unknown>): void => {
       if (letterId === "default") {
-        continue;
+        return;
       }
 
       const questId = letter.quest_to_start;
       if (typeof questId !== "string") {
-        continue;
+        return;
       }
 
       const { requirements } = letter;
       if (!isRecord(requirements)) {
-        continue;
+        return;
       }
       const reachedHeartLevel = requirements.reached_heart_level;
       if (!isRecord(reachedHeartLevel)) {
-        continue;
+        return;
       }
 
       const [villagerId, level] = Object.entries(reachedHeartLevel).at(0) ?? [];
       if (villagerId === undefined || typeof level !== "number") {
-        continue;
+        return;
       }
 
       const entries = entriesByVillager.get(toVillagerId(villagerId)) ?? [];
@@ -153,28 +156,31 @@ const extractHeartChain = (
         villagerId: toVillagerId(villagerId),
       });
       entriesByVillager.set(toVillagerId(villagerId), entries);
+    };
+    for (const [letterId, letter] of childTables(letters)) {
+      addLetterQuest(letterId, letter);
     }
   }
 
   const requestBoard = tableAt(questGroups, "request_board");
   if (requestBoard) {
-    for (const [questId, entry] of childTables(requestBoard)) {
+    const addRequestQuest = (questId: string, entry: Record<string, unknown>): void => {
       if (questId === "default") {
-        continue;
+        return;
       }
 
       const requirements = tableAt(entry, "requirements");
       if (!requirements) {
-        continue;
+        return;
       }
       const reachedHeartLevel = requirements.reached_heart_level;
       if (!isRecord(reachedHeartLevel)) {
-        continue;
+        return;
       }
 
       const [villagerId, level] = Object.entries(reachedHeartLevel).at(0) ?? [];
       if (villagerId === undefined || typeof level !== "number") {
-        continue;
+        return;
       }
 
       const entries = entriesByVillager.get(toVillagerId(villagerId)) ?? [];
@@ -184,6 +190,9 @@ const extractHeartChain = (
         villagerId: toVillagerId(villagerId),
       });
       entriesByVillager.set(toVillagerId(villagerId), entries);
+    };
+    for (const [questId, entry] of childTables(requestBoard)) {
+      addRequestQuest(questId, entry);
     }
   }
 
@@ -204,7 +213,7 @@ const extractHeartChain = (
       seen.add(key);
       return true;
     });
-    entries.sort((a, b) => a.heartLevel - b.heartLevel);
+    entries.sort((left, right) => left.heartLevel - right.heartLevel);
     heart[villagerId] = entries.map((entry, index) => {
       if (entry.heartLevel < 4 || index === 0) {
         return { heartLevel: entry.heartLevel, questId: entry.questId };
@@ -251,22 +260,15 @@ const extractStoryChain = (
 ): Record<QuestId, { prerequisites: QuestId[] }> => {
   const story: Record<QuestId, { prerequisites: QuestId[] }> = {};
 
-  for (const questId of Object.keys(tableAt(questGroups, "story_quests") ?? {})) {
-    if (questId === "default") {
-      continue;
-    }
+  const storyQuestIds = Object.keys(tableAt(questGroups, "story_quests") ?? {}).filter(
+    (questId) => questId !== "default",
+  );
+  for (const questId of storyQuestIds) {
     story[toQuestId(questId)] = { prerequisites: [] };
   }
 
-  for (const source of [letters, cutscenes]) {
-    if (!source) {
-      continue;
-    }
-    for (const entry of Object.values(source)) {
-      if (!isRecord(entry)) {
-        continue;
-      }
-
+  for (const source of [letters, cutscenes].filter((table) => table !== undefined)) {
+    const addPrerequisites = (entry: Record<string, unknown>): void => {
       const questToStart = entry.quest_to_start;
       const questToProgress = entry.quest_to_progress;
       const candidates = Array.isArray(questToStart)
@@ -277,12 +279,12 @@ const extractStoryChain = (
         (id): id is string => typeof id === "string" && id in story,
       );
       if (triggeredQuestIds.length === 0) {
-        continue;
+        return;
       }
 
       const prerequisiteId = extractCompletedQuestId(entry.requirements);
       if (prerequisiteId === undefined) {
-        continue;
+        return;
       }
 
       for (const questId of triggeredQuestIds) {
@@ -291,19 +293,25 @@ const extractStoryChain = (
           chainEntry.prerequisites.push(prerequisiteId);
         }
       }
+    };
+    for (const entry of tablesIn(Object.values(source))) {
+      addPrerequisites(entry);
     }
   }
 
-  for (const [questId, prerequisites] of Object.entries(STORY_PREREQUISITE_OVERRIDES)) {
+  const addPrerequisiteOverride = (questId: string, prerequisites: QuestId[]): void => {
     const chainEntry = lookup(story, toQuestId(questId));
     if (!chainEntry) {
-      continue;
+      return;
     }
     for (const prereq of prerequisites) {
       if (!chainEntry.prerequisites.includes(prereq)) {
         chainEntry.prerequisites.push(prereq);
       }
     }
+  };
+  for (const [questId, prerequisites] of Object.entries(STORY_PREREQUISITE_OVERRIDES)) {
+    addPrerequisiteOverride(questId, prerequisites);
   }
 
   return story;

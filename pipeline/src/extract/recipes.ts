@@ -41,10 +41,8 @@ export const deriveRecipeLocaleNames = (
   );
   for (const [recipeId, source] of recordEntries(sources)) {
     localeNames.en[recipeId] = source.englishName;
-    for (const locale of LOCALE_CODES) {
-      if (locale === "en") {
-        continue;
-      }
+    const translatedLocales = LOCALE_CODES.filter((locale) => locale !== "en");
+    for (const locale of translatedLocales) {
       const name = itemLocaleNames[locale][source.itemId];
       if (!name) {
         throw new Error(`Recipe "${recipeId}" has no "${locale}" item name for "${source.itemId}"`);
@@ -80,10 +78,10 @@ export const extractRecipes = (
     );
   const itemIdToRecipeId = new Map<string, string>();
   const grouped = new Map<string, RawRecipeEntry[]>();
-  for (const entry of entries) {
-    if (menuRecipeIds && !menuRecipeIds.has(entry.recipeId)) {
-      continue;
-    }
+  const menuEntries = entries.filter(
+    (entry) => !menuRecipeIds || menuRecipeIds.has(entry.recipeId),
+  );
+  for (const entry of menuEntries) {
     itemIdToRecipeId.set(entry.itemId, entry.recipeId);
     appendToMultimap(grouped, entry.recipeId, entry);
   }
@@ -177,7 +175,7 @@ const collectRecipeEntries = (fiddle: ParsedGameData): RawRecipeEntry[] => {
 };
 
 const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): RecipeNameSource => {
-  const uniqueNames = [...new Set(group.map((e) => e.name))].toSorted(compareStrings);
+  const uniqueNames = [...new Set(group.map((entry) => entry.name))].toSorted(compareStrings);
   if (uniqueNames.length === 1) {
     return {
       englishName: uniqueNames[0],
@@ -190,7 +188,7 @@ const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): Reci
       (name) =>
         name.endsWith(" Single Bed") || (name.endsWith(" Bed") && !name.endsWith(" Double Bed")),
     );
-    const doubleBed = uniqueNames.find((n) => n.endsWith(" Double Bed"));
+    const doubleBed = uniqueNames.find((name) => name.endsWith(" Double Bed"));
     if (hasText(plainBed) && hasText(doubleBed)) {
       const prefix = doubleBed.slice(0, -" Double Bed".length);
       const [representative] = group
@@ -211,10 +209,8 @@ const validateRecipeIdCollisions = (
   grouped: Map<string, RawRecipeEntry[]>,
   diagnostics: PipelineDiagnostics,
 ): void => {
-  for (const [itemId, recipeId] of itemIdToRecipeId) {
-    if (itemId === recipeId) {
-      continue;
-    }
+  const renamedRecipes = [...itemIdToRecipeId].filter(([itemId, recipeId]) => itemId !== recipeId);
+  for (const [itemId, recipeId] of renamedRecipes) {
     if (grouped.has(itemId) && itemId !== recipeId) {
       diagnostics.add({
         fieldPath: `recipes.${itemId}`,

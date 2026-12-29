@@ -16,17 +16,17 @@ const REDACTED = "[redacted]";
 const MIN_SUBSTRING_NAME = 3;
 /** Separate from the public event budget; private patterns live only in this tab's closure. */
 const MAX_PRIVATE_PATTERN_BYTES = 16 * 1024;
-const ROMANIZED: Readonly<Record<string, string>> = {
-  ß: "ss",
-  æ: "ae",
-  ð: "d",
-  ø: "o",
-  þ: "th",
-  đ: "d",
-  ı: "i",
-  ł: "l",
-  œ: "oe",
-};
+const ROMANIZED: ReadonlyMap<string, string> = new Map([
+  ["ß", "ss"],
+  ["æ", "ae"],
+  ["ð", "d"],
+  ["ø", "o"],
+  ["þ", "th"],
+  ["đ", "d"],
+  ["ı", "i"],
+  ["ł", "l"],
+  ["œ", "oe"],
+]);
 
 /** Fold names on both sides; keep acronym boundaries too, as in `BONote` → `BO Note`. */
 const nameWords = (value: string): string[] =>
@@ -38,7 +38,7 @@ const nameWords = (value: string): string[] =>
       " ",
     )
     .toLowerCase()
-    .replaceAll(/[æðđıłøœßþ]/gu, (letter) => ROMANIZED[letter])
+    .replaceAll(/[æðđıłøœßþ]/gu, (letter) => ROMANIZED.get(letter) ?? letter)
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 

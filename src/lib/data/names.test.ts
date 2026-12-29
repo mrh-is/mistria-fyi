@@ -96,7 +96,9 @@ describe("getName", () => {
     for (const order of [
       pairs,
       [...pairs].toReversed(),
-      [...pairs].toSorted((a, b) => (a.id + a.locale).localeCompare(b.locale + b.id)),
+      [...pairs].toSorted((left, right) =>
+        (left.id + left.locale).localeCompare(right.locale + right.id),
+      ),
     ]) {
       for (const { expected, id, locale } of order) {
         expect(getName("villagers", id, locale)).toBe(expected);

@@ -8,7 +8,7 @@ export const simplifyCondition = (condition: VisibilityCondition): VisibilityCon
   if (condition.type === "and") {
     const simplified = condition.conditions
       .map(simplifyCondition)
-      .filter((c) => c.type !== "always");
+      .filter((nested) => nested.type !== "always");
     if (!isNonEmptyArray(simplified)) {
       return ALWAYS_VISIBLE;
     }
@@ -22,7 +22,7 @@ export const simplifyCondition = (condition: VisibilityCondition): VisibilityCon
   }
   if (condition.type === "or") {
     const simplified = condition.conditions.map(simplifyCondition);
-    if (simplified.some((c) => c.type === "always")) {
+    if (simplified.some((nested) => nested.type === "always")) {
       return ALWAYS_VISIBLE;
     }
     if (!isNonEmptyArray(simplified)) {

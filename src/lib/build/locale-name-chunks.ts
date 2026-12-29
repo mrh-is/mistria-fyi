@@ -1,15 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Manifest, Plugin } from "vite";
+import type { Manifest, ManifestChunk, Plugin } from "vite";
 
 /** The global the service worker reads its per-locale asset paths from. */
 export const LOCALE_NAME_CHUNKS_DEFINE = "INLINED_LOCALE_NAME_CHUNKS";
 
 /** Source modules `names.ts` code-splits into one chunk per locale & category. */
-const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/([^/]+)\/.+\.json$/u;
+const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/(?<locale>[^/]+)\/.+\.json$/u;
 const WUCHALE_CATALOG_SOURCE =
-  /^src\/lib\/i18n\/catalogs\/\.wuchale\/[\w-]+\.\d+\.([^.]+)\.compiled\.js$/u;
+  /^src\/lib\/i18n\/catalogs\/\.wuchale\/[\w-]+\.\d+\.(?<locale>[^.]+)\.compiled\.js$/u;
 
 /**
  * Groups the client build's game-name and Wuchale catalog chunks by locale, as paths matching the
@@ -18,12 +18,15 @@ const WUCHALE_CATALOG_SOURCE =
  */
 export const localeNameChunks = (manifest: Manifest): Record<string, string[]> => {
   const chunks: Record<string, Set<string>> = {};
-  for (const [source, chunk] of Object.entries(manifest)) {
+  const addChunk = (source: string, chunk: ManifestChunk): void => {
     const locale = (LOCALE_NAME_SOURCE.exec(source) ?? WUCHALE_CATALOG_SOURCE.exec(source))?.[1];
     if (locale === undefined) {
-      continue;
+      return;
     }
     (chunks[locale] ??= new Set()).add(`/${chunk.file}`);
+  };
+  for (const [source, chunk] of Object.entries(manifest)) {
+    addChunk(source, chunk);
   }
   if (Object.keys(chunks).length === 0) {
     // An empty map would make the service worker precache every locale's chunks (~2.4 MB) with no
@@ -34,7 +37,7 @@ export const localeNameChunks = (manifest: Manifest): Record<string, string[]> =
   }
   return Object.fromEntries(
     Object.entries(chunks)
-      .toSorted(([a], [b]) => a.localeCompare(b))
+      .toSorted(([left], [right]) => left.localeCompare(right))
       .map(([locale, files]) => [locale, [...files].toSorted()]),
   );
 };

@@ -16,10 +16,10 @@ describe("confetti colors", () => {
   });
 
   it("reads the burst palette from the --color-confetti-* tokens", () => {
-    for (let n = 1; n <= 7; n += 1) {
+    for (let count = 1; count <= 7; count += 1) {
       document.documentElement.style.setProperty(
-        `--color-confetti-${n.toString()}`,
-        `#00000${n.toString()}`,
+        `--color-confetti-${count.toString()}`,
+        `#00000${count.toString()}`,
       );
     }
 

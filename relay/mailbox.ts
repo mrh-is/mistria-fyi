@@ -298,11 +298,11 @@ export class Mailbox implements DurableObject {
   private sweepSockets(now: number, close: boolean): { next: number; open: number } {
     let next = Number.POSITIVE_INFINITY;
     let open = 0;
-    for (const socket of this.ctx.getWebSockets()) {
-      // A socket already closing, such as after a failed send, no longer holds a place.
-      if (socket.readyState !== WebSocket.READY_STATE_OPEN) {
-        continue;
-      }
+    // A socket already closing, such as after a failed send, no longer holds a place.
+    const openSockets = this.ctx
+      .getWebSockets()
+      .filter((socket) => socket.readyState === WebSocket.READY_STATE_OPEN);
+    for (const socket of openSockets) {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only this class writes attachments, as SocketAttachment
       const attachment = socket.deserializeAttachment() as null | SocketAttachment;
       const deadline = (attachment?.openedAt ?? 0) + SOCKET_LIFETIME;

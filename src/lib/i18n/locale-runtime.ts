@@ -32,10 +32,10 @@ let localeOverride: LocaleCode | undefined;
 let testLocale: (() => LocaleCode) | undefined;
 
 /** Overrides message lookup for one synchronous call, including any nested lookups. */
-export const inLocale = <T>(
+export const inLocale = <Value>(
   locale: LocaleCode,
-  read: () => T & (T extends PromiseLike<unknown> ? never : unknown),
-): T => {
+  read: () => Value & (Value extends PromiseLike<unknown> ? never : unknown),
+): Value => {
   const previous = localeOverride;
   localeOverride = locale;
   try {

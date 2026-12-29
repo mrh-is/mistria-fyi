@@ -126,14 +126,14 @@ test("projects tracked categories once per completion identity and includes ever
 
   const sections = projectSourceGroups(rows, userState.progressContext);
 
-  expect(sections.find((s) => s.id === "store-balor")?.rows.length).toBeGreaterThan(0);
-  expect(sections.find((s) => s.id === "fish-ocean")?.rows.length).toBeGreaterThan(0);
+  expect(sections.find((section) => section.id === "store-balor")?.rows.length).toBeGreaterThan(0);
+  expect(sections.find((section) => section.id === "fish-ocean")?.rows.length).toBeGreaterThan(0);
 
   for (const { id } of trackerData.mines.biomes) {
-    expect(sections.find((s) => s.id === `mine-${id}`)?.rows.length).toBeGreaterThan(0);
+    expect(sections.find((section) => section.id === `mine-${id}`)?.rows.length).toBeGreaterThan(0);
   }
 
-  expect(sections.some((s) => s.id.startsWith("festival-"))).toBe(true);
+  expect(sections.some((section) => section.id.startsWith("festival-"))).toBe(true);
 });
 
 test("writes through the category’s existing toggle and returns an exact undo", () => {
@@ -142,7 +142,7 @@ test("writes through the category’s existing toggle and returns an exact undo"
     (row) =>
       row.category === "almanac" &&
       !row.completed &&
-      row.sources.some((s) => s.type === "store" && s.storeId === "balor"),
+      row.sources.some((source) => source.type === "store" && source.storeId === "balor"),
   );
 
   expect(candidate).toBeDefined();
@@ -152,7 +152,7 @@ test("writes through the category’s existing toggle and returns an exact undo"
   }
   const undo = candidate.toggle();
   const after = buildSourceChecklist(userState.progressContext, "en").find(
-    (r) => r.key === candidate.key,
+    (row) => row.key === candidate.key,
   );
 
   expect(after?.completed).toBe(true);
@@ -160,7 +160,7 @@ test("writes through the category’s existing toggle and returns an exact undo"
   undo();
 
   expect(
-    buildSourceChecklist(userState.progressContext, "en").find((r) => r.key === candidate.key)
+    buildSourceChecklist(userState.progressContext, "en").find((row) => row.key === candidate.key)
       ?.completed,
   ).toBe(false);
 });

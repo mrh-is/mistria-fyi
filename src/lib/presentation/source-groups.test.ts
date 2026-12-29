@@ -22,11 +22,13 @@ describe("source instances", () => {
   it("splits locations and water types, and keeps named instances stable across facets", () => {
     expect(
       sourceInstances(source({ locationIds: ["beach", "narrows"], type: "forage" })).map(
-        (s) => s.id,
+        (section) => section.id,
       ),
     ).toStrictEqual(["forage-beach", "forage-narrows"]);
     expect(
-      sourceInstances(source({ type: "fish", waterTypes: ["ocean", "river"] })).map((s) => s.id),
+      sourceInstances(source({ type: "fish", waterTypes: ["ocean", "river"] })).map(
+        (instance) => instance.id,
+      ),
     ).toStrictEqual(["fish-ocean", "fish-river"]);
     expect(
       sourceInstances(
@@ -68,7 +70,10 @@ describe("source projection", () => {
     ];
     const sections = projectSourceGroups(rows, userState.progressContext);
 
-    expect(sections.map((s) => s.id)).toStrictEqual(["store-balor", "store-unlisted_store"]);
+    expect(sections.map((section) => section.id)).toStrictEqual([
+      "store-balor",
+      "store-unlisted_store",
+    ]);
     expect(sections[0].rows).toHaveLength(1);
     expect(sections[0].rows[0].doable).toBe(false);
     expect(sections[0].state).toBe("later");
@@ -78,7 +83,10 @@ describe("source projection", () => {
     rows[0].completed = true;
 
     expect(
-      projectSourceGroups(rows, userState.progressContext).map((s) => [s.state, s.completed]),
+      projectSourceGroups(rows, userState.progressContext).map((section) => [
+        section.state,
+        section.completed,
+      ]),
     ).toStrictEqual([
       ["done", 1],
       ["done", 1],
@@ -134,9 +142,9 @@ describe("source projection", () => {
       ]),
     ];
     const sections = projectSourceGroups(rows, userState.progressContext, (sources) =>
-      sources.every((s) => s.type !== "store"),
+      sources.every((candidate) => candidate.type !== "store"),
     );
 
-    expect(sections.map((s) => s.id)).toStrictEqual(["progress", "fish-ocean"]);
+    expect(sections.map((section) => section.id)).toStrictEqual(["progress", "fish-ocean"]);
   });
 });

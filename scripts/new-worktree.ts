@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const USAGE = "Usage: pnpm run worktree:new <slug> [starting-branch]";
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 const git = (args: string[], inherit = false): number => {
   const result = spawnSync("git", args, { stdio: inherit ? "inherit" : "ignore" });

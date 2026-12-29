@@ -51,22 +51,22 @@ describe("parseClientVersionMessage", () => {
 describe("client version record", () => {
   it("records each open page's version and forgets closed pages", async () => {
     const cache = fakeCache();
-    await rememberClientVersion(cache, "a", "v1", new Set(["a"]));
-    await rememberClientVersion(cache, "b", "v2", new Set(["a", "b"]));
+    await rememberClientVersion(cache, "first", "v1", new Set(["first"]));
+    await rememberClientVersion(cache, "second", "v2", new Set(["first", "second"]));
 
-    await expect(readClientVersions(cache)).resolves.toStrictEqual({ a: "v1", b: "v2" });
+    await expect(readClientVersions(cache)).resolves.toStrictEqual({ first: "v1", second: "v2" });
 
-    await rememberClientVersion(cache, "c", "v2", new Set(["b", "c"]));
+    await rememberClientVersion(cache, "third", "v2", new Set(["second", "third"]));
 
-    await expect(readClientVersions(cache)).resolves.toStrictEqual({ b: "v2", c: "v2" });
+    await expect(readClientVersions(cache)).resolves.toStrictEqual({ second: "v2", third: "v2" });
   });
 
   it("updates a page that reports a new version after reloading", async () => {
     const cache = fakeCache();
-    await rememberClientVersion(cache, "a", "v1", new Set(["a"]));
-    await rememberClientVersion(cache, "a", "v2", new Set(["a"]));
+    await rememberClientVersion(cache, "first", "v1", new Set(["first"]));
+    await rememberClientVersion(cache, "first", "v2", new Set(["first"]));
 
-    await expect(readClientVersions(cache)).resolves.toStrictEqual({ a: "v2" });
+    await expect(readClientVersions(cache)).resolves.toStrictEqual({ first: "v2" });
   });
 
   it("reads a missing or corrupt record as none", async () => {
@@ -82,9 +82,9 @@ describe("client version record", () => {
 
     await expect(readClientVersions(cache)).resolves.toStrictEqual({});
 
-    await cache.put("/__client-versions", Response.json({ a: "v1", b: 2 }));
+    await cache.put("/__client-versions", Response.json({ first: "v1", second: 2 }));
 
-    await expect(readClientVersions(cache)).resolves.toStrictEqual({ a: "v1" });
+    await expect(readClientVersions(cache)).resolves.toStrictEqual({ first: "v1" });
   });
 });
 
@@ -92,20 +92,20 @@ describe("cachesNoPageNeeds", () => {
   const older = ["cache-v1", "cache-v2"];
 
   it("keeps the cache of every version an open page runs", () => {
-    const inUse = versionsInUse({ a: "v1", b: "v3" }, ["a", "b"]);
+    const inUse = versionsInUse({ first: "v1", second: "v3" }, ["first", "second"]);
 
     expect(cachesNoPageNeeds(older, inUse, cacheName)).toStrictEqual(["cache-v2"]);
   });
 
   it("frees every older cache once no open page runs its version", () => {
-    const inUse = versionsInUse({ a: "v1", b: "v3" }, ["b"]);
+    const inUse = versionsInUse({ first: "v1", second: "v3" }, ["second"]);
 
     expect(cachesNoPageNeeds(older, inUse, cacheName)).toStrictEqual(older);
     expect(cachesNoPageNeeds(older, versionsInUse({}, []), cacheName)).toStrictEqual(older);
   });
 
   it("keeps everything while an open page hasn't reported its version", () => {
-    const inUse = versionsInUse({ a: "v3" }, ["a", "unreported"]);
+    const inUse = versionsInUse({ first: "v3" }, ["first", "unreported"]);
 
     expect(inUse.unknown).toBe(true);
     expect(cachesNoPageNeeds(older, inUse, cacheName)).toStrictEqual([]);

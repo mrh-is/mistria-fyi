@@ -79,7 +79,9 @@ const renderKeys = (keys: Record<string, string>): string[] => {
   for (const [key, shape] of Object.entries(keys)) {
     keysByShape.set(shape, [...(keysByShape.get(shape) ?? []), key]);
   }
-  const groups = [...keysByShape].toSorted(([, a], [, b]) => compareStrings(a[0], b[0]));
+  const groups = [...keysByShape].toSorted(([, left], [, right]) =>
+    compareStrings(left[0], right[0]),
+  );
   if (groups.length === 0) {
     return ["(empty)"];
   }

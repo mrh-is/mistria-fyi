@@ -87,9 +87,9 @@ describe("renderHeadersFile", () => {
     // Workers applies matching rules in byte order, so a rule before `/*` couldn't detach its CSP.
     const patterns = lines.filter((line) => line.startsWith("/"));
 
-    expect(patterns.toSorted((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)))[0]).toBe(
-      "/*",
-    );
+    expect(
+      patterns.toSorted((left, right) => Buffer.compare(Buffer.from(left), Buffer.from(right)))[0],
+    ).toBe("/*");
     expect(lines[lines.indexOf("/en") + 2]).not.toContain(START_EN);
   });
 
@@ -102,7 +102,7 @@ describe("renderHeadersFile", () => {
   });
 
   it("refuses a line Cloudflare would reject", () => {
-    const pages = Array.from({ length: 80 }, (_, index) =>
+    const pages = Array.from({ length: 80 }, (_value, index) =>
       page(`/en/route${index % 2}`, `start(${index})`),
     );
 
@@ -112,7 +112,7 @@ describe("renderHeadersFile", () => {
   });
 
   it("refuses more rules than Cloudflare allows", () => {
-    const pages = Array.from({ length: 100 }, (_, index) => page(`/en/route${index}`, ""));
+    const pages = Array.from({ length: 100 }, (_value, index) => page(`/en/route${index}`, ""));
 
     expect(() => renderHeadersFile(CSP_DIRECTIVES, pages)).toThrow(/caps it at 100/u);
   });

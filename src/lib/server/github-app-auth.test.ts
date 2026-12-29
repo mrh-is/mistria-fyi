@@ -177,12 +177,11 @@ describe("createInstallationTokenProvider", () => {
       // Workers can't share pending I/O across request contexts, so concurrent callers never await
       // one shared exchange; only a settled token is shared.
       const resolvers: ((response: Response) => void)[] = [];
-      const fetchMock = vi.fn<() => Promise<Response>>(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolvers.push(resolve);
-          }),
-      );
+      const fetchMock = vi.fn<() => Promise<Response>>(() => {
+        const { promise, resolve } = Promise.withResolvers<Response>();
+        resolvers.push(resolve);
+        return promise;
+      });
       const provider = createInstallationTokenProvider({ fetch: fetchMock, now: () => NOW_MS });
 
       const first = provider.getToken(credentials());
@@ -311,12 +310,13 @@ describe("createInstallationTokenProvider", () => {
     vi.useFakeTimers();
     try {
       const fetchMock = vi.fn<(_url: string, init: RequestInit) => Promise<Response>>(
-        (_url, init) =>
-          new Promise<Response>((_resolve, reject) => {
-            init.signal?.addEventListener("abort", () => {
-              reject(new DOMException("The operation was aborted.", "AbortError"));
-            });
-          }),
+        (_url, init) => {
+          const { promise, reject } = Promise.withResolvers<Response>();
+          init.signal?.addEventListener("abort", () => {
+            reject(new DOMException("The operation was aborted.", "AbortError"));
+          });
+          return promise;
+        },
       );
       const provider = createInstallationTokenProvider({
         fetch: fetchMock,

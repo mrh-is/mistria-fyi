@@ -1,35 +1,35 @@
-export type NonEmptyArray<T> = [T, ...T[]];
+export type NonEmptyArray<Value> = [Value, ...Value[]];
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** `Object.hasOwn`, narrowing `key` to the record's own key type, such as an ID from a save file. */
-export const hasKey = <R extends object>(record: R, key: PropertyKey): key is keyof R =>
+export const hasKey = <Shape extends object>(record: Shape, key: PropertyKey): key is keyof Shape =>
   Object.hasOwn(record, key);
 
 /**
  * `record[key]`, typed as possibly missing. TypeScript types an index into a record as always
  * found, so use this for an ID that the record may not hold.
  */
-export const lookup = <K extends string, V>(
-  record: Readonly<Partial<Record<K, V>>>,
-  key: NoInfer<K>,
-): undefined | V => (Object.hasOwn(record, key) ? record[key] : undefined);
+export const lookup = <Key extends string, Value>(
+  record: Readonly<Partial<Record<Key, Value>>>,
+  key: NoInfer<Key>,
+): undefined | Value => (Object.hasOwn(record, key) ? record[key] : undefined);
 
 /** A record with one entry per key, each from `create`. */
-export const recordFromKeys = <K extends string, V>(
-  keys: readonly K[],
-  create: (key: K) => V,
-): Record<K, V> =>
+export const recordFromKeys = <Key extends string, Value>(
+  keys: readonly Key[],
+  create: (key: Key) => Value,
+): Record<Key, Value> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entries hold every key in `keys`; Object.fromEntries widens them to string
-  Object.fromEntries(keys.map((key) => [key, create(key)])) as Record<K, V>;
+  Object.fromEntries(keys.map((key) => [key, create(key)])) as Record<Key, Value>;
 
 /** Returns `record[key]`, first storing `create()` there when the key is unset. */
-export const getOrCreate = <K extends PropertyKey, V>(
-  record: Partial<Record<K, V>>,
-  key: K,
-  create: () => V,
-): V => {
+export const getOrCreate = <Key extends PropertyKey, Value>(
+  record: Partial<Record<Key, Value>>,
+  key: Key,
+  create: () => Value,
+): Value => {
   const existing = record[key];
   if (existing !== undefined) {
     return existing;
@@ -39,41 +39,43 @@ export const getOrCreate = <K extends PropertyKey, V>(
   return created;
 };
 
-export const isNonEmptyArray = <T>(arr: T[]): arr is NonEmptyArray<T> => arr.length > 0;
+export const isNonEmptyArray = <Value>(arr: Value[]): arr is NonEmptyArray<Value> => arr.length > 0;
 
 /** `Array.prototype.map` for a non-empty array, keeping the non-empty guarantee in the type. */
-export const mapNonEmpty = <T, U>(
-  arr: NonEmptyArray<T>,
-  callbackfn: (value: T, index: number) => U,
-): NonEmptyArray<U> => {
+export const mapNonEmpty = <Value, Mapped>(
+  arr: NonEmptyArray<Value>,
+  callbackfn: (value: Value, index: number) => Mapped,
+): NonEmptyArray<Mapped> => {
   const [first, ...rest] = arr;
   return [callbackfn(first, 0), ...rest.map((value, index) => callbackfn(value, index + 1))];
 };
 
-export function recordEntries<R extends object>(
-  record: R,
-): { [K in keyof R]-?: [K, Exclude<R[K], undefined>] }[keyof R][];
+export function recordEntries<Shape extends object>(
+  record: Shape,
+): { [Key in keyof Shape]-?: [Key, Exclude<Shape[Key], undefined>] }[keyof Shape][];
 export function recordEntries(record: object): [string, unknown][] {
   return Object.entries(record).filter(([, value]) => value !== undefined);
 }
 
-export const recordKeys = <K extends string, T>(record: Record<K, T>): K[] =>
+export const recordKeys = <Key extends string, Value>(record: Record<Key, Value>): Key[] =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys widens keys to string; callers pass records typed by exactly the keys they hold
-  Object.keys(record) as K[];
-export const recordMap = <K extends string, T, U>(
-  record: Record<K, T>,
-  callbackfn: (value: T, key: K, index: number, record: Record<K, T>) => U,
+  Object.keys(record) as Key[];
+export const recordMap = <Key extends string, Value, Mapped>(
+  record: Record<Key, Value>,
+  callbackfn: (value: Value, key: Key, index: number, record: Record<Key, Value>) => Mapped,
   thisArg?: unknown,
-): Record<K, U> => {
+): Record<Key, Mapped> => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop below fills every key before this returns
-  const result = {} as Record<K, U>;
+  const result = {} as Record<Key, Mapped>;
   for (const [index, key] of recordKeys(record).entries()) {
     result[key] = callbackfn.call(thisArg, record[key], key, index, record);
   }
   return result;
 };
 /** The defined values of a record; entries a `Partial` record leaves `undefined` are skipped. */
-export function recordValues<R extends object>(record: R): Exclude<R[keyof R], undefined>[];
+export function recordValues<Shape extends object>(
+  record: Shape,
+): Exclude<Shape[keyof Shape], undefined>[];
 export function recordValues(record: object): unknown[] {
   const values: unknown[] = Object.values(record);
   return values.filter((value) => value !== undefined);

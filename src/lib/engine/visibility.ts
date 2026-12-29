@@ -134,7 +134,7 @@ const evaluateCondition = (
       return true;
     }
     case "and": {
-      return condition.conditions.every((c) => evaluateCondition(c, state));
+      return condition.conditions.every((nested) => evaluateCondition(nested, state));
     }
     case "hasUpperFloor": {
       return state.hasUpperFloor;
@@ -152,7 +152,7 @@ const evaluateCondition = (
       return state.mineFloor >= condition.floor;
     }
     case "or": {
-      return condition.conditions.some((c) => evaluateCondition(c, state));
+      return condition.conditions.some((nested) => evaluateCondition(nested, state));
     }
     case "perkUnlocked": {
       return state.unlockedPerks.has(condition.perkId);
@@ -364,17 +364,20 @@ const computeStoredHeartLevels = (
   trackerData: TrackerData,
 ): Partial<Record<VillagerId, number>> => {
   const levels = { ...completed.heartLevels };
-  for (const [questId, state] of recordEntries(completed.questStates)) {
+  const raiseHeartLevels = (questId: QuestId, state: QuestState): void => {
     if (state !== "completed") {
-      continue;
+      return;
     }
     if (!(questId in trackerData.quests.story)) {
-      continue;
+      return;
     }
     const quest = trackerData.quests.story[questId];
     for (const change of quest.heartLevelChanges ?? []) {
       levels[change.villagerId] = Math.max(levels[change.villagerId] ?? 0, change.level);
     }
+  };
+  for (const [questId, state] of recordEntries(completed.questStates)) {
+    raiseHeartLevels(questId, state);
   }
   return levels;
 };
@@ -459,17 +462,17 @@ const deriveQuestVisibility = (
   while (changed) {
     changed = false;
     for (const [questId, questType] of pending) {
-      if (questVisibility[questId] === "available") {
-        continue;
-      }
-      const visibility = evaluateQuestPrerequisites(
-        questId,
-        questType,
-        completed,
-        trackerData,
-        recorded,
-        derived,
-      );
+      const visibility =
+        questVisibility[questId] === "available"
+          ? "available"
+          : evaluateQuestPrerequisites(
+              questId,
+              questType,
+              completed,
+              trackerData,
+              recorded,
+              derived,
+            );
       if (visibility !== questVisibility[questId]) {
         questVisibility[questId] = visibility;
         changed = true;
@@ -543,8 +546,8 @@ const markOrderedPredecessorsCompleted = (
   if (index <= 0) {
     return;
   }
-  for (let i = 0; i < index; i++) {
-    markQuestCompleted(order[i], completed, trackerData);
+  for (let earlier = 0; earlier < index; earlier++) {
+    markQuestCompleted(order[earlier], completed, trackerData);
   }
 };
 

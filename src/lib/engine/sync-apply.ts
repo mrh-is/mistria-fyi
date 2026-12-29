@@ -392,12 +392,12 @@ const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
   const resolved = Object.keys(history.resolutions);
   const comparison: Comparison = { differences: [], promotions: [], settled: [] };
   // A household “keep mine” lapses when any fact it covered changes its save value, even to local.
-  let householdLapsed = false;
+  const lapsedHouseholdFacts = new Set<string>();
 
-  for (const field of PROGRESS_FIELDS) {
+  const compareField = (field: ExtractedProgressKey): void => {
     const extracted = extraction.fields[field];
     if (extracted.value === undefined) {
-      continue;
+      return;
     }
     const kind = fieldFactKind(PROGRESS_FIELD_SPECS[field]);
     const save = progressFacts({ [field]: extracted.value });
@@ -414,7 +414,7 @@ const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
           ]
         : []),
     ]);
-    for (const key of keys) {
+    const compareFact = (key: string): void => {
       const [, id] = key.split("/");
       const [localValue, saveValue] = [local.get(key), save.get(key)];
       const resolution = ownEntry(history.resolutions, key);
@@ -426,19 +426,19 @@ const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
         if (resolution) {
           comparison.settled.push(key);
           if (isHouseholdFact(field, id) && !resolutionHolds(resolution, saveValue ?? null)) {
-            householdLapsed = true;
+            lapsedHouseholdFacts.add(key);
           }
         }
-        continue;
+        return;
       }
       const direction =
         factRank(field, saveValue) > factRank(field, localValue) ? "forward" : "backward";
       // Only a complete field removes or lowers, and only quests the game reliably lists.
       if (direction === "backward" && (!complete || !questReplaceable(field, id))) {
-        continue;
+        return;
       }
       if (!isHouseholdFact(field, id) && resolutionHolds(resolution, saveValue ?? null)) {
-        continue;
+        return;
       }
       if (resolution) {
         comparison.settled.push(key);
@@ -467,7 +467,13 @@ const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
         ...(reason ? { reason } : {}),
         save: saveValue,
       });
+    };
+    for (const key of keys) {
+      compareFact(key);
     }
+  };
+  for (const field of PROGRESS_FIELDS) {
+    compareField(field);
   }
 
   const removals = comparison.differences.filter(
@@ -485,7 +491,7 @@ const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
     isHouseholdFact(field, key.split("/")[1]),
   );
   if (
-    !householdLapsed &&
+    lapsedHouseholdFacts.size === 0 &&
     household.length > 0 &&
     household.every(({ key, save }) =>
       resolutionHolds(ownEntry(history.resolutions, key), save ?? null),
@@ -574,13 +580,16 @@ const questReplaceable = (field: SyncField, id: string | undefined): boolean => 
 /** One question per field & reason; the dependent household has its own field identity. */
 const factQuestions = (differences: readonly SyncDifference[]): FactsQuestion[] => {
   const groups = new Map<string, SyncDifference[]>();
-  for (const difference of differences) {
+  const addToGroup = (difference: SyncDifference): void => {
     if (difference.policy !== "ask-first" || !difference.reason) {
-      continue;
+      return;
     }
     const household = isHouseholdFact(difference.field, difference.key.split("/")[1]);
     const group = `${household ? "household" : difference.field}:${difference.reason}`;
     groups.set(group, [...(groups.get(group) ?? []), difference]);
+  };
+  for (const difference of differences) {
+    addToGroup(difference);
   }
   return [...groups].map(([group, grouped]) => ({
     differences: grouped,
@@ -626,10 +635,13 @@ const unknownSaveIds = (extraction: SaveExtraction): SyncResult["unknownIds"] =>
 
 const cloneState = (state: SyncState): SyncState => structuredClone(state);
 
-const ownEntry = <V>(record: Readonly<Record<string, V>>, key: string): undefined | V =>
+const ownEntry = <Value>(record: Readonly<Record<string, Value>>, key: string): undefined | Value =>
   Object.hasOwn(record, key) ? record[key] : undefined;
 
-const withoutKey = <V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> => {
+const withoutKey = <Value>(
+  record: Readonly<Record<string, Value>>,
+  key: string,
+): Record<string, Value> => {
   const { [key]: _removed, ...kept } = record;
   return kept;
 };

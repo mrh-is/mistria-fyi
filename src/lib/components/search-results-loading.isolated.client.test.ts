@@ -28,10 +28,11 @@ interface PendingLoad {
 /** A `loadNames` whose every call stays open until the test settles it through `pending`. */
 const holdLoads =
   (pending: PendingLoad[]): (() => Promise<void>) =>
-  () =>
-    new Promise<void>((resolve, reject) => {
-      pending.push({ reject, resolve });
-    });
+  () => {
+    const { promise, reject, resolve } = Promise.withResolvers<void>();
+    pending.push({ reject, resolve });
+    return promise;
+  };
 
 describe("<SearchResults> chunk loading", () => {
   afterEach(() => {
@@ -40,12 +41,8 @@ describe("<SearchResults> chunk loading", () => {
   });
 
   it("fetches every category for the locale and English on open, and searches once they land", async () => {
-    let release: (() => void) | undefined;
-    names.loadNames.mockReturnValue(
-      new Promise<void>((resolve) => {
-        release = resolve;
-      }),
-    );
+    const loaded = Promise.withResolvers<void>();
+    names.loadNames.mockReturnValue(loaded.promise);
 
     renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
 
@@ -58,7 +55,7 @@ describe("<SearchResults> chunk loading", () => {
 
     expect(screen.queryAllByRole("button", { name: /カブ/u })).toHaveLength(0);
 
-    release?.();
+    loaded.resolve();
     await waitFor(() => {
       expect(screen.getAllByRole("button", { name: /カブ/u }).length).toBeGreaterThan(0);
     });

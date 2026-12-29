@@ -50,7 +50,11 @@ export const createSyncDiagnostics = (): SyncDiagnostics => {
 
   const add = (event: SyncLogEvent, order = nextOrder++): void => {
     // Recheck here too: another record can reveal a name while this event's hashing is pending.
-    retain([...events, { event: redactEvent(event), order }].toSorted((a, b) => a.order - b.order));
+    retain(
+      [...events, { event: redactEvent(event), order }].toSorted(
+        (left, right) => left.order - right.order,
+      ),
+    );
   };
 
   const retain = (next: typeof events): void => {
@@ -92,10 +96,10 @@ export const createSyncDiagnostics = (): SyncDiagnostics => {
         const unknownFields: SyncLogEvent["unknownFields"] = [];
         let remainingIds = 100;
         const fields = { ...save.extraction.fields, ...save.extraction.identity };
-        for (const [field, extracted] of recordEntries(fields)) {
-          if (extracted.completeness !== "unknown") {
-            continue;
-          }
+        const incompleteFields = recordEntries(fields).filter(
+          ([, extracted]) => extracted.completeness === "unknown",
+        );
+        for (const [field, extracted] of incompleteFields) {
           const ids = extracted.diagnostics
             .flatMap((diagnostic) =>
               diagnostic.code === "unknown-id"

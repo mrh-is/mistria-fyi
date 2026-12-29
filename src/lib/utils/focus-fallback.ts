@@ -15,10 +15,10 @@ export const captureFocusFallback = (): (() => Promise<void>) => {
   }
   const following: HTMLElement[] = [];
   const preceding: HTMLElement[] = [];
-  for (const trigger of document.querySelectorAll<HTMLElement>("button[data-section-trigger]")) {
-    if (trigger.contains(focused)) {
-      continue;
-    }
+  const otherTriggers = [
+    ...document.querySelectorAll<HTMLElement>("button[data-section-trigger]"),
+  ].filter((trigger) => !trigger.contains(focused));
+  for (const trigger of otherTriggers) {
     const isFollowing = focused.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING;
     if (isFollowing) {
       following.push(trigger);

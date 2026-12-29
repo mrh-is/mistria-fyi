@@ -75,11 +75,8 @@ export const extractCosmetics = (
   const result: Record<CosmeticId, SourceDraft<Cosmetic>> = {};
   const excluded = getExcludedCosmeticIds(fiddle);
 
-  for (const [id, asset] of tableEntries(assets)) {
-    if (excluded.has(toCosmeticId(id))) {
-      continue;
-    }
-
+  const includedAssets = tableEntries(assets).filter(([id]) => !excluded.has(toCosmeticId(id)));
+  for (const [id, asset] of includedAssets) {
     const rawSlot = asset.ui_slot;
     if (!isCosmeticSlot(rawSlot) || !Object.hasOwn(cosmeticSlots, rawSlot)) {
       throw new Error(

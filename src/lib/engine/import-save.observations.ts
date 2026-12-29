@@ -1,6 +1,6 @@
 import type { VillagerId } from "#lib/types/tracker-data.js";
 
-export type GameObservation<T> =
+export type GameObservation<Value> =
   | {
       source: {
         evidence: string;
@@ -8,7 +8,7 @@ export type GameObservation<T> =
         observer: string;
       };
       status: "confirmed";
-      value: T;
+      value: Value;
     }
   | { source: null; status: "pending"; value: null };
 

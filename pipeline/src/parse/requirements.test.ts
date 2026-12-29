@@ -93,8 +93,8 @@ describe("parseRequirements", () => {
 
     expect(all).toHaveLength(2);
 
-    const predicateEntry = all.find((e) => "predicate" in e);
-    const notEntry = all.find((e) => "not" in e);
+    const predicateEntry = all.find((entry) => "predicate" in entry);
+    const notEntry = all.find((entry) => "not" in entry);
 
     expect(predicateEntry).toStrictEqual({
       predicate: "seen_cutscene",

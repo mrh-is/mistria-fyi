@@ -69,7 +69,7 @@ const requestBody = (fetchMock: ReturnType<typeof vi.fn>): Record<string, unknow
 };
 
 const outcomes = (outline: string): string[] =>
-  [...outline.matchAll(/outcome: (\S+)/gu)].map((match) => match[1]);
+  [...outline.matchAll(/outcome: (?<outcome>\S+)/gu)].map((match) => match[1]);
 
 describe("<FeedbackPanel>", () => {
   beforeEach(() => {
@@ -200,10 +200,13 @@ describe("<FeedbackPanel>", () => {
     vi.spyOn(userState, "exportBackup").mockReturnValue(
       JSON.stringify({
         progress: {
-          almanac: Array.from({ length: 5000 }, (_, i) => `long_game_item_identifier_${String(i)}`),
+          almanac: Array.from(
+            { length: 5000 },
+            (_value, index) => `long_game_item_identifier_${String(index)}`,
+          ),
           provenance: Object.fromEntries(
-            Array.from({ length: 4000 }, (_, i) => [
-              `almanac/${String(i)}`,
+            Array.from({ length: 4000 }, (_value, index) => [
+              `almanac/${String(index)}`,
               { playtime: 42, source: "save" },
             ]),
           ),
@@ -728,15 +731,10 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("disables submission while the request is in flight", async () => {
-    let resolveRequest: ((response: Response) => void) | undefined;
+    const request = Promise.withResolvers<Response>();
     vi.stubGlobal(
       "fetch",
-      vi.fn<() => Promise<Response>>(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolveRequest = resolve;
-          }),
-      ),
+      vi.fn<() => Promise<Response>>(() => request.promise),
     );
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
@@ -747,7 +745,7 @@ describe("<FeedbackPanel>", () => {
 
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
 
-    resolveRequest?.(Response.json({ issueUrl: "https://example.com/issues/1" }));
+    request.resolve(Response.json({ issueUrl: "https://example.com/issues/1" }));
     await waitFor(() => {
       expect(toast).toHaveBeenCalledTimes(1);
     });

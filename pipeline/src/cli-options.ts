@@ -23,16 +23,13 @@ export const parseCliOptions = (args: readonly string[]): CliOptions => {
     villagerSpritesOnly: false,
   };
   const seen = new Set<string>();
-  for (const arg of args) {
-    if (arg === "--") {
-      continue;
-    }
+  const readArgument = (arg: string): void => {
     if (!arg.startsWith("-")) {
       if (options.assetsDir !== undefined) {
         throw new Error("Pass at most one assets directory.");
       }
       options.assetsDir = arg;
-      continue;
+      return;
     }
     const parts = arg.split("=", 2);
     const [name] = parts;
@@ -88,6 +85,10 @@ export const parseCliOptions = (args: readonly string[]): CliOptions => {
         throw new Error(`Unknown option: ${arg}`);
       }
     }
+  };
+  const passedArguments = args.filter((arg) => arg !== "--");
+  for (const arg of passedArguments) {
+    readArgument(arg);
   }
   if (options.help) {
     return options;

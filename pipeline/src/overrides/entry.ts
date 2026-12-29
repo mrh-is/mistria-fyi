@@ -1,17 +1,17 @@
 /** One human-reviewed fact, including the evidence needed to revisit it. */
-export interface ReviewedEntry<T> {
+export interface ReviewedEntry<Value> {
   evidence: string;
   id: string;
   reason: string;
-  value: T;
+  value: Value;
 }
 
 /** Validate against the parsed game tables, before any filtering or emitted registry is built. */
-export const validateReviewedEntries = <T>(
+export const validateReviewedEntries = <Value>(
   label: string,
-  entries: readonly ReviewedEntry<T>[],
+  entries: readonly ReviewedEntry<Value>[],
   nativeIds: ReadonlySet<string>,
-  isNative: (entry: ReviewedEntry<T>) => boolean,
+  isNative: (entry: ReviewedEntry<Value>) => boolean,
 ): void => {
   const seen = new Set<string>();
   for (const entry of entries) {
@@ -32,12 +32,13 @@ export const validateReviewedEntries = <T>(
   }
 };
 
-export const entriesToRecord = <T>(entries: readonly ReviewedEntry<T>[]): Record<string, T> =>
-  Object.fromEntries(entries.map(({ id, value }) => [id, value]));
+export const entriesToRecord = <Value>(
+  entries: readonly ReviewedEntry<Value>[],
+): Record<string, Value> => Object.fromEntries(entries.map(({ id, value }) => [id, value]));
 
-export const entriesFromRecord = <T>(
-  values: Record<string, T>,
+export const entriesFromRecord = <Value>(
+  values: Record<string, Value>,
   evidence: string,
   reason: string,
-): ReviewedEntry<T>[] =>
+): ReviewedEntry<Value>[] =>
   Object.entries(values).map(([id, value]) => ({ evidence, id, reason, value }));

@@ -201,7 +201,7 @@ const syncEvent = (id: string) => ({
 });
 const longSyncLog = (events: number) => ({
   appBuild: "build",
-  events: Array.from({ length: events }, (_, i) => syncEvent(`event_${String(i)}`)),
+  events: Array.from({ length: events }, (_value, index) => syncEvent(`event_${String(index)}`)),
   lane: "manual",
   protocolVersion: 1,
 });
@@ -281,8 +281,8 @@ describe("/api/feedback", () => {
     it("summarizes an older client’s provenance when redaction would exceed the byte limit", async () => {
       const saveData = {
         provenance: Object.fromEntries(
-          Array.from({ length: 1110 }, (_, i) => [
-            `almanac/${String(i)}`,
+          Array.from({ length: 1110 }, (_value, index) => [
+            `almanac/${String(index)}`,
             { playtime: 0, source: "save" },
           ]),
         ),
@@ -303,10 +303,19 @@ describe("/api/feedback", () => {
 
     it("fits summarized progress, a maximum message, & a full sync log together", async () => {
       const data = progressAttachment({
-        almanac: Array.from({ length: 5000 }, (_, i) => `long_game_item_identifier_${String(i)}`),
-        museum: Array.from({ length: 800 }, (_, i) => `museum_item_identifier_${String(i)}`),
+        almanac: Array.from(
+          { length: 5000 },
+          (_value, index) => `long_game_item_identifier_${String(index)}`,
+        ),
+        museum: Array.from(
+          { length: 800 },
+          (_value, index) => `museum_item_identifier_${String(index)}`,
+        ),
         provenance: Object.fromEntries(
-          Array.from({ length: 4000 }, (_, i) => [`almanac/${String(i)}`, { source: "save" }]),
+          Array.from({ length: 4000 }, (_value, index) => [
+            `almanac/${String(index)}`,
+            { source: "save" },
+          ]),
         ),
       });
       const log = longSyncLog(20);
@@ -540,7 +549,9 @@ describe("/api/feedback", () => {
       {
         category: "recipe",
         displayName: "Tomato Soup",
-        extra: Object.fromEntries(Array.from({ length: 11 }, (_, index) => [`key${index}`, index])),
+        extra: Object.fromEntries(
+          Array.from({ length: 11 }, (_value, index) => [`key${index}`, index]),
+        ),
         page: "/recipes",
       },
     ],
@@ -789,7 +800,7 @@ describe("/api/feedback", () => {
   });
 
   it("returns 400 when turnstileToken is missing", async () => {
-    const { turnstileToken: _, ...payloadWithoutToken } = validPayload;
+    const { turnstileToken: _turnstileToken, ...payloadWithoutToken } = validPayload;
     const request = makeRequest(payloadWithoutToken);
 
     await expect(callPost(request)).rejects.toMatchObject({ status: 400 });

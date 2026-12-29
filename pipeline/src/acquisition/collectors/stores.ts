@@ -103,15 +103,13 @@ export const collectStoreSources = (
       recipes,
     );
   });
-  for (const [itemId, tags] of recipeProductTags) {
+  const addBundleSources = (itemId: string, tags: string[]): void => {
     const recipeId = recipes.recipeIdByItemId.get(itemId);
     if (recipeId === undefined) {
-      continue;
+      return;
     }
-    for (const [setTag, listing] of bundleListings) {
-      if (!tags.includes(setTag)) {
-        continue;
-      }
+    const bundledListings = [...bundleListings].filter(([setTag]) => tags.includes(setTag));
+    for (const [, listing] of bundledListings) {
       recipes.sources.add(recipeId, {
         bundleItemId: listing.bundleItemId,
         storeId: listing.storeId,
@@ -120,6 +118,9 @@ export const collectStoreSources = (
         ...(listing.stockGate ? { stockGate: listing.stockGate } : {}),
       });
     }
+  };
+  for (const [itemId, tags] of recipeProductTags) {
+    addBundleSources(itemId, tags);
   }
 };
 

@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { describe, expect, it, vi } from "vitest";
 
 import type { LocaleCode } from "#lib/types/locale.js";
@@ -623,9 +625,7 @@ describe("service-worker last-used locale", () => {
     const put = vi.spyOn(cache, "put");
     // The first write is slow; without ordering it would land after the second.
     put.mockImplementationOnce(async (request, response) => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 20);
-      });
+      await delay(20);
       await MemoryCache.prototype.put.call(cache, request, response);
     });
     const store = lastLocaleStore(() => Promise.resolve(cache));
@@ -711,7 +711,7 @@ describe("service-worker locale home pages", () => {
   it.each([
     ["a failed", () => new Response("bad", { status: 500 })],
     ["a redirected", () => redirectedResponse("elsewhere", "/en")],
-  ])("doesn't store %s response", async (_, response) => {
+  ])("doesn't store %s response", async (_label, response) => {
     const cache = new MemoryCache();
 
     await expect(
@@ -869,7 +869,7 @@ describe("service-worker obsolete caches", () => {
     ["without self.serviceWorker", undefined, {}, false],
     ["with a version installing", "activated", { installing: {} }, false],
     ["with a version waiting", "activated", { waiting: {} }, false],
-  ])("deletes kept caches only when %s", (_, state, others, expected) => {
+  ])("deletes kept caches only when %s", (_label, state, others, expected) => {
     const registration = { installing: null, waiting: null, ...others };
 
     expect(mayDeleteRetainedCaches(state, registration)).toBe(expected);
@@ -882,7 +882,7 @@ describe("service-worker eviction path", () => {
     await cache.put(`${ORIGIN}/favicon.png`, new Response("asset"));
     // `MemoryCache.put` records insertion order synchronously, so the order below is the LRU order.
     await Promise.all(
-      Array.from({ length: 50 }, (_, index) =>
+      Array.from({ length: 50 }, (_value, index) =>
         cache.put(`${ORIGIN}/page-${String(index)}`, new Response(String(index))),
       ),
     );
@@ -1262,7 +1262,7 @@ describe("service-worker sprite asset handling", () => {
   it("evicts the oldest sprite once the 400-entry cap is exceeded", async () => {
     const cache = new MemoryCache();
     await Promise.all(
-      Array.from({ length: MAX_SPRITE_ENTRIES }, (_, index) =>
+      Array.from({ length: MAX_SPRITE_ENTRIES }, (_value, index) =>
         cache.put(spriteUrl(`spr_${String(index)}`), new Response(String(index))),
       ),
     );
@@ -1306,7 +1306,7 @@ describe("service-worker sprite asset handling", () => {
   it("never evicts a newer generation to make room for an older one", async () => {
     const cache = new MemoryCache();
     await Promise.all(
-      Array.from({ length: MAX_SPRITE_ENTRIES }, (_, index) =>
+      Array.from({ length: MAX_SPRITE_ENTRIES }, (_value, index) =>
         cache.put(spriteUrl(`spr_${String(index)}`, 2), new Response(String(index))),
       ),
     );

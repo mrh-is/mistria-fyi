@@ -84,7 +84,7 @@ export const parseSavArchive = async (
     throw corrupt("Save file is not valid compressed data", { cause: error });
   }
   const bundle = extractBundle(decompressed);
-  const saveNumber = /^game-(\d+)-(?:autosave|\d+)\.sav$/iu.exec(file.name)?.[1];
+  const saveNumber = /^game-(?<saveNumber>\d+)-(?:autosave|\d+)\.sav$/iu.exec(file.name)?.[1];
   if (saveNumber !== undefined) {
     bundle.saveNumber = saveNumber;
   }
@@ -229,7 +229,7 @@ const savEntries = function* savEntries(data: Uint8Array): Generator<SavEntry> {
 
   let offset = 8;
 
-  for (let i = 0; i < entryCount; i++) {
+  for (let index = 0; index < entryCount; index++) {
     if (offset + 8 > data.length) {
       throw corrupt("Unexpected end of .sav file while reading entry name length");
     }

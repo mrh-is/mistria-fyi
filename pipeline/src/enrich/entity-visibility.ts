@@ -3,16 +3,17 @@ import type {
   QuestId,
   SkillId,
   SourcedEntity,
+  SpellId,
   StoreId,
   TrackerData,
   VillagerId,
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import { isRecord, lookup, mapNonEmpty } from "#lib/utils/record.js";
+import { lookup, mapNonEmpty } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
 import { resolveToVisibility } from "../acquisition/requirement-projector.js";
-import { tableAt, tableEntries } from "../data-shapes.js";
+import { tableAt, tableEntries, tablesIn } from "../data-shapes.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
 import type { QuestChainData } from "../extract/quest-chains.js";
 import { toAlmanacCategoryId, toQuestId, toSkillId, toStoreId, toVillagerId } from "../ids.js";
@@ -72,7 +73,8 @@ export const assignEntityVisibility = (
   questChains: QuestChainData,
 ): void => {
   const ctx: SourceVisibilityContext = {
-    biomeFloor: (biomeId) => trackerData.mines.biomes.find((b) => b.id === biomeId)?.floors.start,
+    biomeFloor: (biomeId) =>
+      trackerData.mines.biomes.find((biome) => biome.id === biomeId)?.floors.start,
     perkTierLevels: trackerData.perkTierLevels,
     perks: buildFlatPerks(trackerData.skills),
     recipes: trackerData.recipes,
@@ -135,35 +137,38 @@ export const extractHeartLevelChanges = (
   const cutscenes = getCutsceneRecords(fiddle);
   const result: Record<QuestId, { level: number; villagerId: VillagerId }[]> = {};
 
-  for (const [cutsceneId, cutscene] of tableEntries(cutscenes)) {
+  const addHeartBumps = (cutsceneId: string, cutscene: Record<string, unknown>): void => {
     const changes = cutscene.heart_level_changes;
     if (!Array.isArray(changes) || changes.length === 0) {
-      continue;
+      return;
     }
 
     const entry = lookup(cutsceneMap, cutsceneId);
     if (!entry) {
-      continue;
+      return;
     }
 
     const bumps: { level: number; villagerId: VillagerId }[] = [];
-    for (const change of changes) {
-      if (!isRecord(change)) {
-        continue;
-      }
+    const addBump = (change: Record<string, unknown>): void => {
       const villagerId = change.npc_id;
       const level = change.heart_level;
       if (typeof villagerId !== "string" || typeof level !== "number") {
-        continue;
+        return;
       }
       bumps.push({ level, villagerId: toVillagerId(villagerId) });
+    };
+    for (const change of tablesIn(changes)) {
+      addBump(change);
     }
     if (bumps.length === 0) {
-      continue;
+      return;
     }
 
     const existing = result[entry.questId] ?? [];
     result[entry.questId] = [...existing, ...bumps];
+  };
+  for (const [cutsceneId, cutscene] of tableEntries(cutscenes)) {
+    addHeartBumps(cutsceneId, cutscene);
   }
 
   return result;
@@ -350,10 +355,8 @@ const assignMountVisibility = (trackerData: TrackerData, ctx: SourceVisibilityCo
       .filter((appearance) => isMount(appearance))
       .map((appearance) => appearance.visibility ?? ALWAYS_VISIBLE),
   );
-  for (const appearance of appearances) {
-    if (isMount(appearance)) {
-      continue;
-    }
+  const petAppearances = appearances.filter((appearance) => !isMount(appearance));
+  for (const appearance of petAppearances) {
     appearance.visibility = andSimplify([appearance.visibility ?? ALWAYS_VISIBLE, mountGate]);
   }
   // The Horse Statue sells a perk only to a player who has the mount its source names.
@@ -379,15 +382,18 @@ const assignOrderedChain = (
   if (!questGroup) {
     return;
   }
-  for (let i = 0; i < order.length; i++) {
-    const quest = lookup(questGroup, order[i]);
+  const gateQuest = (index: number, questId: QuestId): void => {
+    const quest = lookup(questGroup, questId);
     if (!quest) {
-      continue;
+      return;
     }
     quest.visibility =
-      i === 0
+      index === 0
         ? baseCondition
-        : andSimplify([baseCondition, { questId: order[i - 1], type: "questCompleted" }]);
+        : andSimplify([baseCondition, { questId: order[index - 1], type: "questCompleted" }]);
+  };
+  for (const [index, questId] of order.entries()) {
+    gateQuest(index, questId);
   }
 };
 
@@ -419,10 +425,14 @@ const assignQuestVisibility = (
   }
 
   for (const [villagerId, entries] of Object.entries(chains.heart)) {
-    for (const entry of entries) {
+    const gateHeartQuest = (entry: {
+      heartLevel: number;
+      prerequisiteQuest?: QuestId | undefined;
+      questId: QuestId;
+    }): void => {
       const quest = lookup(trackerData.quests.heart, entry.questId);
       if (!quest) {
-        continue;
+        return;
       }
       quest.heartLevel = entry.heartLevel;
       const conditions: VisibilityCondition[] = [
@@ -433,6 +443,9 @@ const assignQuestVisibility = (
         conditions.push({ questId: entry.prerequisiteQuest, type: "questCompleted" });
       }
       quest.visibility = andSimplify(conditions);
+    };
+    for (const entry of entries) {
+      gateHeartQuest(entry);
     }
   }
 
@@ -580,14 +593,17 @@ const assignSourcedEntityVisibility = (
 };
 
 const assignSpellVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
-  for (const [spellId, spell] of Object.entries(trackerData.mines.spells)) {
+  const setSpellSource = (
+    spellId: string,
+    spell: TrackerData["mines"]["spells"][SpellId],
+  ): void => {
     const floor = lookup(SPELL_MINE_FLOORS, spellId);
     if (floor !== undefined) {
       const source: AcquisitionSource = { floor, type: "mine_floor" };
       const conditions = computeSourceConditions(source, ctx);
       spell.sources = [{ ...source, visibility: conditions.source }];
       spell.visibility = conditions.entity;
-      continue;
+      return;
     }
 
     const questId = SPELL_SOURCES[spellId];
@@ -595,6 +611,9 @@ const assignSpellVisibility = (trackerData: TrackerData, ctx: SourceVisibilityCo
       spell.visibility = { questId, type: "questCompleted" };
       spell.sources = [{ questId, questType: "story", trigger: "completion", type: "quest" }];
     }
+  };
+  for (const [spellId, spell] of Object.entries(trackerData.mines.spells)) {
+    setSpellSource(spellId, spell);
   }
 };
 
@@ -638,8 +657,8 @@ const computeSourceConditions = (
   };
 };
 
-const isAlwaysVisible = (v: undefined | VisibilityCondition): boolean =>
-  v === undefined || v.type === "always";
+const isAlwaysVisible = (visibility: undefined | VisibilityCondition): boolean =>
+  visibility === undefined || visibility.type === "always";
 
 const orSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 0) {

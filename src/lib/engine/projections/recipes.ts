@@ -64,13 +64,16 @@ export const recipePlacements = (): {
     if (categoryId === "ranching") {
       itemIds.push(...PET_TREAT_ITEMS.filter((id) => Object.hasOwn(trackerData.items, id)));
     }
-    for (const itemId of itemIds) {
+    const addRecipe = (itemId: ItemId): void => {
       const recipeId = recipeForItem(trackerData.items[itemId]);
       if (recipeId === undefined || seen.has(recipeId)) {
-        continue;
+        return;
       }
       seen.add(recipeId);
       recipes.push({ itemId, recipeId });
+    };
+    for (const itemId of itemIds) {
+      addRecipe(itemId);
     }
     return recipes.length > 0 ? [{ categoryId, recipes }] : [];
   });

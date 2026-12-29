@@ -68,7 +68,7 @@ test.each(LOCALE_CODES)(
 
     expect(labels.every(({ name }) => name.length > 0)).toBe(true);
 
-    const wheedle = sections.find((s) => s.id === "store-wheedle");
+    const wheedle = sections.find((candidate) => candidate.id === "store-wheedle");
 
     expect(wheedle).toBeDefined();
 
@@ -86,7 +86,7 @@ test("orders festivals by calendar, biomes by depth, and completed sources last"
     userState.progressContext,
   );
   const wrap = (id: string) => {
-    const section = sections.find((s) => s.id === id);
+    const section = sections.find((candidate) => candidate.id === id);
     if (!section) {
       throw new Error(`Missing section ${id}`);
     }
@@ -94,9 +94,9 @@ test("orders festivals by calendar, biomes by depth, and completed sources last"
   };
   const biomes = trackerData.mines.biomes.map(({ id }) => wrap(`mine-${id}`));
 
-  expect(biomes.toReversed().toSorted((a, b) => compareSourceSections(a, b, "en"))).toStrictEqual(
-    biomes,
-  );
+  expect(
+    biomes.toReversed().toSorted((left, right) => compareSourceSections(left, right, "en")),
+  ).toStrictEqual(biomes);
 
   const [first, second] = biomes;
 

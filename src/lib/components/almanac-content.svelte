@@ -83,7 +83,7 @@
           name: getAlmanacEntryNames(row.entry, locale)[0],
           variant: getAlmanacEntryVariant(row.entry, locale),
         }))
-        .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
+        .toSorted((left, right) => nameCollator(locale).compare(left.name, right.name)),
     })),
   );
 </script>

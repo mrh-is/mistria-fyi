@@ -35,7 +35,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
       });
       assert.ok(response.ok);
       const sitemap = await response.text();
-      paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/gu)].map(
+      paths = [...sitemap.matchAll(/<loc>(?<url>.*?)<\/loc>/gu)].map(
         ([, location]) => new URL(location).pathname,
       );
       process.stderr.write(

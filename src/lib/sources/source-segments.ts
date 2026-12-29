@@ -77,7 +77,7 @@ interface StoreClause {
   clause: string;
 }
 
-type VisibilityLookup<T> = Partial<Record<keyof T, VisibilityCondition>>;
+type VisibilityLookup<Names> = Partial<Record<keyof Names, VisibilityCondition>>;
 
 const SPOILERED: SourceSegment = { spoilered: true };
 
@@ -104,7 +104,7 @@ const STORE_ACTION_CLAUSES: Record<StoreUpgradeAction, LocalizedLabel> = {
   repair: () => /* @wc-include */ "after repairing",
 };
 
-const SLOT_MARKER = /(\d+)/u;
+const SLOT_MARKER = /(?<slot>\d+)/u;
 
 export const buildBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segments =>
   inLocale(lookups.locale, () => formatBiomeLabel(biomeId, lookups));
@@ -750,7 +750,9 @@ const buildStoryQuestSegments = (
 
 const buildWaterList = (waterTypes: undefined | WaterType[], lookups: SegmentLookups): string =>
   formatAlternatives(
-    (waterTypes ?? []).map((w) => requireEntry(lookups.waterNames, w, "waterNames")),
+    (waterTypes ?? []).map((waterType) =>
+      requireEntry(lookups.waterNames, waterType, "waterNames"),
+    ),
     lookups.locale,
   );
 

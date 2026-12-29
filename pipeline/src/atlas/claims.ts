@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
+import type { Dirent } from "node:fs";
 import { join, relative } from "node:path";
 
 import ts from "typescript";
@@ -24,7 +25,7 @@ export interface PipelineClaim {
 
 const DOTTED_PATH = /^[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)+$/u;
 const PATH_SEGMENTS = /^[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*$/u;
-const TEMPLATE_HEAD = /^([a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*)\.$/u;
+const TEMPLATE_HEAD = /^(?<path>[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*)\.$/u;
 // A dotted literal ending in one of these names a file (`"player_assets.toml"`), not a fiddle path.
 const FILE_EXTENSIONS = new Set([
   "cjs",
@@ -71,15 +72,18 @@ export const referencesInSource = function referencesInSource(source: string): s
       references.add(path);
     }
     if (ts.isCallExpression(node)) {
-      for (const [index, argument] of node.arguments.entries()) {
+      const addPathArgument = (index: number, argument: ts.Expression): void => {
         const next = node.arguments.at(index + 1);
         if (!isFiddle(argument) || next === undefined) {
-          continue;
+          return;
         }
         const named = literalPath(next, PATH_SEGMENTS);
         if (named !== undefined) {
           references.add(named);
         }
+      };
+      for (const [index, argument] of node.arguments.entries()) {
+        addPathArgument(index, argument);
       }
     }
     const literal = literalPath(node, DOTTED_PATH);
@@ -139,21 +143,23 @@ const literalPath = (node: ts.Node, pattern: RegExp): string | undefined => {
 export const scanPipelineReferences = (srcDir: string): PipelineReference[] => {
   const references: PipelineReference[] = [];
   const entries = readdirSync(srcDir, { recursive: true, withFileTypes: true });
-  for (const entry of entries) {
-    if (!entry.isFile() || !isScannedModule(entry.name)) {
-      continue;
-    }
+  const addModuleReferences = (entry: Dirent): void => {
     const module = toPosixPath(relative(srcDir, join(entry.parentPath, entry.name)));
     if (module.startsWith("atlas/")) {
-      continue;
+      return;
     }
     const source = readFileSync(join(entry.parentPath, entry.name), "utf8");
     for (const reference of referencesInSource(source)) {
       references.push({ module, reference });
     }
+  };
+  const moduleFiles = entries.filter((entry) => entry.isFile() && isScannedModule(entry.name));
+  for (const entry of moduleFiles) {
+    addModuleReferences(entry);
   }
   return references.toSorted(
-    (a, b) => compareStrings(a.module, b.module) || compareStrings(a.reference, b.reference),
+    (left, right) =>
+      compareStrings(left.module, right.module) || compareStrings(left.reference, right.reference),
   );
 };
 
@@ -174,19 +180,23 @@ export const claimsFor = (
   references: readonly PipelineReference[],
 ): PipelineClaim[] => {
   const claims = new Map<string, PipelineClaim>();
-  for (const { module, reference } of references) {
+  const addClaim = (module: string, reference: string): void => {
     let via: ClaimVia;
     if (reference === rootPath || isAncestor(rootPath, reference)) {
       via = "path";
     } else if (isAncestor(reference, rootPath)) {
       via = "ancestor";
     } else {
-      continue;
+      return;
     }
     claims.set(`${module}\n${reference}`, { module, reference, via });
+  };
+  for (const { module, reference } of references) {
+    addClaim(module, reference);
   }
   return [...claims.values()].toSorted(
-    (a, b) => compareStrings(a.module, b.module) || compareStrings(a.reference, b.reference),
+    (left, right) =>
+      compareStrings(left.module, right.module) || compareStrings(left.reference, right.reference),
   );
 };
 

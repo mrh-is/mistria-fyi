@@ -103,11 +103,11 @@ export const readLicenseEntry = (root: string): LicenseEntry => {
 };
 
 /** Code-unit order, so the output never depends on the build machine's locale. */
-const compareText = (a: string, b: string): number => {
-  if (a < b) {
+const compareText = (left: string, right: string): number => {
+  if (left < right) {
     return -1;
   }
-  return a > b ? 1 : 0;
+  return left > right ? 1 : 0;
 };
 
 /** Drops repeat copies of one package version (pnpm can install the same version twice). */
@@ -140,7 +140,10 @@ export const renderLicenses = (
 ): string => {
   const rule = "=".repeat(72);
   const blocks = entries
-    .toSorted((a, b) => compareText(a.name, b.name) || compareText(a.version, b.version))
+    .toSorted(
+      (left, right) =>
+        compareText(left.name, right.name) || compareText(left.version, right.version),
+    )
     .map((entry) => {
       const heading = `${entry.name} ${entry.version}`.trim();
       const declared = entry.declared === undefined ? "" : `License: ${entry.declared}\n`;
@@ -166,7 +169,7 @@ export const cssImportedPackages = (css: string): string[] => {
   const code = css.replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   const names = new Set<string>();
   for (const match of code.matchAll(
-    /@import\s+["'](?![a-z][a-z0-9+.-]*:)(@[^/"'\s]+\/[^/"'\s]+|[^@./"'\s][^/"'\s]*)/giu,
+    /@import\s+["'](?![a-z][a-z0-9+.-]*:)(?<name>@[^/"'\s]+\/[^/"'\s]+|[^@./"'\s][^/"'\s]*)/giu,
   )) {
     names.add(match[1]);
   }
@@ -248,18 +251,13 @@ export const licensesPlugin = ({
       const posixRoot = projectRoot.replaceAll("\\", "/");
       const roots = new Set<string>();
       const copied = new Set<VendoredSource>();
-      for (const output of Object.values(bundle)) {
-        if (output.type !== "chunk") {
-          continue;
-        }
-        for (const [id, rendered] of Object.entries(output.modules)) {
-          if (rendered.renderedLength === 0) {
-            continue;
-          }
+      const chunks = Object.values(bundle).filter((output) => output.type === "chunk");
+      for (const output of chunks) {
+        const addModule = (id: string): void => {
           const root = packageRootOf(id);
           if (root !== undefined) {
             roots.add(root);
-            continue;
+            return;
           }
           const projectPath = path.posix.relative(posixRoot, cleanModuleId(id));
           for (const source of vendored) {
@@ -272,6 +270,12 @@ export const licensesPlugin = ({
               roots.add(installedRoot(name));
             }
           }
+        };
+        const renderedModules = Object.entries(output.modules).filter(
+          ([, rendered]) => rendered.renderedLength !== 0,
+        );
+        for (const [id] of renderedModules) {
+          addModule(id);
         }
       }
       for (const stylesheet of stylesheets) {

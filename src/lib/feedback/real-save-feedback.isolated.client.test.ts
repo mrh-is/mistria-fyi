@@ -183,8 +183,8 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         playtime: saved.playtime,
         worldName: facts.ari_name,
         ...Object.fromEntries(
-          daycare.map((animal, i) => [
-            `animalName${String(i)}`,
+          daycare.map((animal, index) => [
+            `animalName${String(index)}`,
             isSaveSection(animal) ? animal.name : undefined,
           ]),
         ),
@@ -246,7 +246,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
 
       expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(65_536);
 
-      const jsonBlocks = [...body.matchAll(/```json\n([\s\S]*?)\n```/gu)].map(
+      const jsonBlocks = [...body.matchAll(/```json\n(?<json>[\s\S]*?)\n```/gu)].map(
         (match) => JSON.parse(match[1]) as unknown,
       );
 

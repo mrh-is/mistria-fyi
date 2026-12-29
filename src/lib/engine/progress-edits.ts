@@ -28,7 +28,7 @@ export interface QuestCompletion {
   previousState: QuestState;
 }
 
-const withMembership = <T>(items: Set<T>, id: T, included: boolean): Set<T> => {
+const withMembership = <Id>(items: Set<Id>, id: Id, included: boolean): Set<Id> => {
   if (items.has(id) === included) {
     return items;
   }
@@ -185,7 +185,7 @@ export const addStarterItems = (
   progress: ProgressState;
 } => {
   const keys: string[] = [];
-  const add = <T>(items: Set<T>, id: T, key: string): void => {
+  const add = <Id>(items: Set<Id>, id: Id, key: string): void => {
     if (items.has(id)) {
       return;
     }

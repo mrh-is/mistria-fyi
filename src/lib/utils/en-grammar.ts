@@ -22,9 +22,9 @@ export const displayQuestName = (
     // "Request for a {item}" / "Request for {item}" → "{item}"
     // "Important Request for a Moon Fruit" → "Moon Fruit (Important)"
     if (name.startsWith("Important ")) {
-      return `${name.replace(/^Important Request [Ff]or (an? )?/u, "")} (Important)`;
+      return `${name.replace(/^Important Request [Ff]or (?:an? )?/u, "")} (Important)`;
     }
-    return name.replace(/^Request [Ff]or (an? )?/u, "");
+    return name.replace(/^Request [Ff]or (?:an? )?/u, "");
   }
   if (questType === "crown") {
     // "Crown Request: {item}" or "Crown Request {item}" → "{item}"

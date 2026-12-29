@@ -24,7 +24,7 @@
     | { kind: "time"; label: string };
 
   const isAllSeasons = (seasons: Season[]): boolean =>
-    ALL_SEASONS.every((s) => seasons.includes(s));
+    ALL_SEASONS.every((season) => seasons.includes(season));
 
   const isAllWeathers = (weathers: Weather[], seasons?: Season[]): boolean => {
     const availableWeathers = seasons?.length
@@ -46,12 +46,14 @@
 
     if (badges.weathers && !isAllWeathers(badges.weathers, badges.seasons)) {
       const seasons = badges.seasons ?? [];
-      const weathers = ALL_WEATHERS.filter((w) => badges.weathers?.includes(w));
+      const weathers = ALL_WEATHERS.filter((weather) => badges.weathers?.includes(weather));
       result.push({
-        icons: weathers.map((w) => restrictionWeatherIcon(w, seasons)),
+        icons: weathers.map((weather) => restrictionWeatherIcon(weather, seasons)),
         kind: "weathers",
         label: weathers
-          .map((w) => weatherLabel(w, badges.seasons?.length === 1 ? badges.seasons[0] : undefined))
+          .map((weather) =>
+            weatherLabel(weather, badges.seasons?.length === 1 ? badges.seasons[0] : undefined),
+          )
           .join(", "),
       });
     }

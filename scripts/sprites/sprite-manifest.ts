@@ -66,13 +66,13 @@ export const buildSpriteManifest = async (
   const manifest: SpriteManifest = {};
   for (const key of keys) {
     const path = join(spritesDir, `${key}.webp`);
-    if (!existsSync(path)) {
+    if (existsSync(path)) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential reads keep peak memory flat across ~2,700 files
+      const { height, width } = await sharp(readFileSync(path)).metadata();
+      manifest[key] = `${String(width)}x${String(height)}`;
+    } else {
       manifest[key] = null;
-      continue;
     }
-    // oxlint-disable-next-line eslint/no-await-in-loop -- sequential reads keep peak memory flat across ~2,700 files
-    const { height, width } = await sharp(readFileSync(path)).metadata();
-    manifest[key] = `${String(width)}x${String(height)}`;
   }
   return manifest;
 };

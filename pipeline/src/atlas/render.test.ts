@@ -10,7 +10,13 @@ const atlas: AssetAtlas = {
         { module: "extract/gifts.ts", reference: "npcs.holt.loved_gifts", via: "path" },
         { module: "extract/villagers.ts", reference: "npcs", via: "ancestor" },
       ],
-      keys: { a: "string", b: "string", c: "string", d: "string", name: "{first: string}" },
+      keys: {
+        age: "string",
+        birthday: "string",
+        color: "string",
+        home: "string",
+        name: "{first: string}",
+      },
       rootPath: "npcs.holt",
       sourceFile: "npcs/holt.toml",
     },
@@ -32,7 +38,7 @@ describe("renderAtlas", () => {
     expect(markdown).toContain(
       "Claimed by: `extract/gifts.ts` (path `npcs.holt.loved_gifts`), `extract/villagers.ts` (ancestor `npcs`)",
     );
-    expect(markdown).toContain("- 4 keys (`a`, `b`, `c`, …): `string`");
+    expect(markdown).toContain("- 4 keys (`age`, `birthday`, `color`, …): `string`");
     expect(markdown).toContain("- `name`: `{first: string}`");
   });
 });

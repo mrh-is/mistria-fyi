@@ -39,15 +39,15 @@ export const extractMuseum = (
 
   const result: Record<MuseumWingId, MuseumWing> = {};
 
-  for (const wingId of orderedWingIds) {
+  const addWing = (wingId: string): void => {
     const wing = tableAt(wings, wingId);
     if (!wing) {
-      continue;
+      return;
     }
 
     const rawSets = tableAt(wing, "sets");
     if (!rawSets) {
-      continue;
+      return;
     }
 
     const setOrder = lookup(setOrders, wingId);
@@ -56,10 +56,10 @@ export const extractMuseum = (
     const sourceFile = sourceFileFor(fiddle, `museum_wings.${wingId}`);
 
     const sets: Record<MuseumWingSetId, MuseumWingSet> = {};
-    for (const setId of orderedSetIds) {
+    const addSet = (setId: string): void => {
       const set = tableAt(rawSets, setId);
       if (!set) {
-        continue;
+        return;
       }
 
       const items = expectStringArray(set.items, {
@@ -85,6 +85,9 @@ export const extractMuseum = (
       for (const locale of LOCALE_CODES) {
         localeNames[locale][key] = values[locale];
       }
+    };
+    for (const setId of orderedSetIds) {
+      addSet(setId);
     }
 
     result[toMuseumWingId(wingId)] = { sets };
@@ -103,11 +106,18 @@ export const extractMuseum = (
     for (const locale of LOCALE_CODES) {
       localeNames[locale][wingId] = values[locale];
     }
+  };
+  for (const wingId of orderedWingIds) {
+    addWing(wingId);
   }
 
-  const totalSets = Object.values(result).reduce((n, w) => n + Object.keys(w.sets).length, 0);
+  const totalSets = Object.values(result).reduce(
+    (total, wing) => total + Object.keys(wing.sets).length,
+    0,
+  );
   const totalItems = Object.values(result).reduce(
-    (n, w) => n + Object.values(w.sets).reduce((m, s) => m + s.items.length, 0),
+    (total, wing) =>
+      total + Object.values(wing.sets).reduce((count, set) => count + set.items.length, 0),
     0,
   );
   console.log(

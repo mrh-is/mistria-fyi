@@ -38,15 +38,18 @@ export const diffAtlases = (before: AssetAtlas, after: AssetAtlas): AtlasDiff =>
   const afterRoots = new Map(after.fiddle.map((file) => [file.rootPath, file]));
 
   const changed: FiddleFileDiff[] = [];
-  for (const [rootPath, afterFile] of afterRoots) {
+  const addDiff = (rootPath: string, afterFile: FiddleFileInventory): void => {
     const beforeFile = beforeRoots.get(rootPath);
     if (!beforeFile) {
-      continue;
+      return;
     }
     const diff = diffFiddleFile(beforeFile, afterFile);
     if (diff) {
       changed.push(diff);
     }
+  };
+  for (const [rootPath, afterFile] of afterRoots) {
+    addDiff(rootPath, afterFile);
   }
 
   return {
@@ -54,7 +57,7 @@ export const diffAtlases = (before: AssetAtlas, after: AssetAtlas): AtlasDiff =>
     before: before.version,
     fiddle: {
       added: missingFrom(afterRoots.keys(), beforeRoots),
-      changed: changed.toSorted((a, b) => compareStrings(a.rootPath, b.rootPath)),
+      changed: changed.toSorted((left, right) => compareStrings(left.rootPath, right.rootPath)),
       removed: missingFrom(beforeRoots.keys(), afterRoots),
     },
     files: {
@@ -80,7 +83,7 @@ const diffFiddleFile = (
   const diff = {
     addedKeys: missingFrom(afterKeys.keys(), beforeKeys),
     removedKeys: missingFrom(beforeKeys.keys(), afterKeys),
-    reshapedKeys: reshapedKeys.toSorted((a, b) => compareStrings(a.key, b.key)),
+    reshapedKeys: reshapedKeys.toSorted((left, right) => compareStrings(left.key, right.key)),
     rootPath: after.rootPath,
   };
   const unchanged =

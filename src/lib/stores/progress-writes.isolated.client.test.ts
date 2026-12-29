@@ -86,9 +86,9 @@ const sharedLocks = () => {
 };
 
 const nextTask = async (): Promise<void> => {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  const { promise, resolve } = Promise.withResolvers<void>();
+  setTimeout(resolve, 0);
+  await promise;
 };
 
 /** Records every progress write & whether the shared lock was held when it happened. */

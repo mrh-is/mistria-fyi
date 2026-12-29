@@ -14,6 +14,7 @@ import { receiptCovers } from "#lib/engine/sync-apply.js";
 import type { SyncAnswer, SyncResult } from "#lib/engine/sync-apply.js";
 import { progressImport, progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
+import { createDeferred } from "#lib/utils/deferred.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
 import {
@@ -578,9 +579,9 @@ export const createReceiver = ({
         }
         leading = true;
         update();
-        return new Promise<void>((resolve) => {
-          release = resolve;
-        });
+        const held = createDeferred<void>();
+        release = held.resolve;
+        return held.promise;
       });
     } catch {
       // Aborted by `stop` while queued, or the lock isn't available in this frame.

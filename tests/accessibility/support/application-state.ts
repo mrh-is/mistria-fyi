@@ -123,11 +123,11 @@ export const waitForRendering = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     await document.fonts.ready;
     // Let hydration and state changes reach the next painted frame before inspecting animations.
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
+    const painted = Promise.withResolvers<void>();
+    requestAnimationFrame(() => {
+      painted.resolve();
     });
+    await painted.promise;
   });
   await page.waitForFunction(() =>
     [...document.images].every((image) => {

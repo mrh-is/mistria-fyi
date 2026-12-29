@@ -40,7 +40,7 @@ const WEATHER_LABEL: Record<Weather, () => string> = {
   special: () => "Breeze",
 };
 
-export type NameLookup<T> = Partial<Record<keyof T, string>>;
+export type NameLookup<Value> = Partial<Record<keyof Value, string>>;
 
 export type BaseSegmentLookups = {
   biomes: ({ name: string } & MinesBiome)[];
@@ -60,7 +60,7 @@ export const requireBiome = <Biome extends { id: MinesBiomeId }>(
   biomeId: MinesBiomeId,
   biomes: readonly Biome[],
 ): Biome => {
-  const biome = biomes.find((b) => b.id === biomeId);
+  const biome = biomes.find((candidate) => candidate.id === biomeId);
   if (!biome) {
     throw new Error(`No biome for id "${biomeId}"`);
   }
@@ -72,11 +72,11 @@ export const requireBiome = <Biome extends { id: MinesBiomeId }>(
  * interim message table (see `getName`), so a missing entry is a data bug and throws rather than
  * rendering an untranslated ID.
  */
-export const requireEntry = <K extends string, T>(
-  table: Partial<Record<K, T>>,
-  id: K,
+export const requireEntry = <Key extends string, Value>(
+  table: Partial<Record<Key, Value>>,
+  id: Key,
   tableName: string,
-): T => {
+): Value => {
   const entry = table[id];
   if (entry === undefined) {
     throw new Error(`No "${tableName}" entry for id "${id}"`);
