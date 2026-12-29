@@ -141,7 +141,8 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     () => record(record(fiddle.quests).crown_quests).renown_level !== undefined,
   );
   validate("barn gate", [HAYDENS_BARN_GATE], questIds);
-  const horseVariants = records(record(record(record(fiddle.ranching).animals).horse).variants);
+  const animals = record(record(fiddle.ranching).animals);
+  const horseVariants = records(record(animals.horse).variants);
   validate(
     "mount appearance",
     MOUNT_APPEARANCE_UNLOCK_ENTRIES,

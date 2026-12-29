@@ -312,10 +312,8 @@ describe("almanac progress", () => {
       throw new Error("Expected the Date Inspiration category");
     }
     const itemIds = category.items.map((entry) => entry.itemIds[0]);
-    const progress = getCategoryProgress(
-      "almanac",
-      ctx({ completed: { almanac: new Set(itemIds.slice(0, 2)) } }),
-    );
+    const almanac = new Set(itemIds.slice(0, 2));
+    const progress = getCategoryProgress("almanac", ctx({ completed: { almanac } }));
 
     expect(progress.completed).toBe(2);
   });
@@ -519,11 +517,10 @@ describe("skills progress", () => {
     );
 
     const complete = makeCompletedState({ skillLevels, unlockedPerks: new Set(perkIds) });
+    const perksOnly = makeCompletedState({ unlockedPerks: new Set(perkIds) });
 
     expect(isSkillComplete(skillId, complete)).toBe(true);
-    expect(isSkillComplete(skillId, makeCompletedState({ unlockedPerks: new Set(perkIds) }))).toBe(
-      false,
-    );
+    expect(isSkillComplete(skillId, perksOnly)).toBe(false);
   });
 
   it("caps individual skill levels at MAX_SKILL_LEVEL", () => {

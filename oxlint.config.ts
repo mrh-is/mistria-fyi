@@ -263,11 +263,6 @@ export default defineConfig({
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },
     },
     {
-      // Backlog: the tests & the one pipeline file whose nested calls #811 still has to split.
-      files: ["**/*.test.ts", "pipeline/src/overrides/validate.ts", "tests/**"],
-      rules: { "unicorn/max-nested-calls": "off" },
-    },
-    {
       // Playwright rules (eslint-plugin-playwright, loaded as an oxlint JS plugin) cover the browser
       // suites. Sleeps are never allowed; raw CSS & XPath locators are, only where a role or label
       // can't express the query.

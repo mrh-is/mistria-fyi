@@ -91,11 +91,8 @@ describe("parseFiddleFromZip", () => {
       ["alpha/ant.toml", "value = 3"],
     ]);
     const disk = parseFiddle(createAssetsFixture(files));
-    const zip = await parseFiddleFromZip(
-      writeStoredZipFixture(
-        Object.fromEntries(Object.entries(files).map(([path, text]) => [`fiddle/${path}`, text])),
-      ),
-    );
+    const entries = Object.entries(files).map(([path, text]) => [`fiddle/${path}`, text] as const);
+    const zip = await parseFiddleFromZip(writeStoredZipFixture(Object.fromEntries(entries)));
 
     expect([...zip.sourceFileByRootPath.keys()]).toStrictEqual([
       "alpha.ant",

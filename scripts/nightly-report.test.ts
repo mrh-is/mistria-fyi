@@ -256,10 +256,8 @@ const artifactRunner = (
       return Promise.reject(new Error("no artifact"));
     }
     const directory = args.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "";
-    writeFileSync(
-      join(directory, "timings.json"),
-      JSON.stringify(Number(id) === -1 ? retriedSample : sample(Number(id))),
-    );
+    const timings = Number(id) === -1 ? retriedSample : sample(Number(id));
+    writeFileSync(join(directory, "timings.json"), JSON.stringify(timings));
     return Promise.resolve("");
   };
   return { downloaded, listings, run };

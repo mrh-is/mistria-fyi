@@ -244,6 +244,7 @@ describe("/api/feedback", () => {
   describe("fitting GitHub's issue body limit", () => {
     it("rejects unbounded selected-element extras before contacting GitHub", async () => {
       const fetchMock = mockGitHubSuccess();
+      const detail = "x".repeat(70_000);
 
       await expect(
         callPost(
@@ -252,7 +253,7 @@ describe("/api/feedback", () => {
             selectedElement: {
               category: "almanac-item",
               displayName: "Turnip",
-              extra: { detail: "x".repeat(70_000) },
+              extra: { detail },
               page: "/almanac",
             },
           }),
@@ -265,16 +266,13 @@ describe("/api/feedback", () => {
     it("rejects a final oversized body even when an attachment has an unexpected scalar shape", async () => {
       const fetchMock = mockGitHubSuccess();
 
-      await expect(
-        callPost(
-          makeRequest({
-            ...validPayload,
-            message: "漢".repeat(5000),
-            saveData: { almanac: "x".repeat(50 * 1024 - 32) },
-          }),
-          { fetchMock },
-        ),
-      ).rejects.toMatchObject({ status: 400 });
+      const request = makeRequest({
+        ...validPayload,
+        message: "漢".repeat(5000),
+        saveData: { almanac: "x".repeat(50 * 1024 - 32) },
+      });
+
+      await expect(callPost(request, { fetchMock })).rejects.toMatchObject({ status: 400 });
       expect(countCalls(fetchMock, isIssue)).toBe(0);
     });
 

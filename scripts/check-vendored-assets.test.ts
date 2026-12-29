@@ -59,7 +59,9 @@ describe("vendored asset check", () => {
     ["Apple TrueType", "dHJ1ZQ"],
     ["font collection", "dHRjZg"],
   ])("rejects a raw base64 %s body", (_label, magic) => {
-    expect(check({ "fonts.json": JSON.stringify({ font: body(magic, 200) }) })).toHaveLength(1);
+    const json = JSON.stringify({ font: body(magic, 200) });
+
+    expect(check({ "fonts.json": json })).toHaveLength(1);
   });
 
   it("rejects long base64 sprites without a data: prefix", () => {
@@ -71,7 +73,9 @@ describe("vendored asset check", () => {
   });
 
   it("rejects line-wrapped & URL-safe base64 images", () => {
-    expect(check({ "wrapped.txt": `header\n${wrap(body("iVBORw0KGgo", 3000))}\n` })).toStrictEqual([
+    const wrapped = wrap(body("iVBORw0KGgo", 3000));
+
+    expect(check({ "wrapped.txt": `header\n${wrapped}\n` })).toStrictEqual([
       expect.objectContaining({ line: 2 }),
     ]);
     expect(check({ "url-safe.json": `"${body("_9j_", 400).replaceAll("+", "-")}"` })).toHaveLength(

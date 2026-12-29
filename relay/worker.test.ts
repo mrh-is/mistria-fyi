@@ -191,6 +191,9 @@ const startRuntime = (persist?: string): Miniflare => {
   return mf;
 };
 
+const pauseUntil = (mf: Miniflare, until: number) =>
+  request(mf, "PUT", "admin/pause", ADMIN, JSON.stringify({ until }));
+
 const status = async (pending: Promise<{ status: number }>): Promise<number> => {
   const response = await pending;
   return response.status;
@@ -380,7 +383,10 @@ describe("sync relay in the local Workers runtime", () => {
     await expect(status(upload(mf, 10))).resolves.toBe(200);
     await expect(inspect(mf)).resolves.toStrictEqual(saved);
     await expect(status(upload(mf, 9))).resolves.toBe(409);
-    await expect(status(upload(mf, 10, TOKEN, new Uint8Array(32).fill(8)))).resolves.toBe(409);
+
+    const changed = new Uint8Array(32).fill(8);
+
+    await expect(status(upload(mf, 10, TOKEN, changed))).resolves.toBe(409);
     await expect(status(upload(mf, 11))).resolves.toBe(429);
 
     const read = await request(mf, "GET", `mailboxes/${mailboxId}`);
@@ -428,9 +434,10 @@ describe("sync relay in the local Workers runtime", () => {
     ).resolves.toBe(503);
     await expect(status(request(mf, "DELETE", `mailboxes/${mailboxId}`, TOKEN))).resolves.toBe(200);
     await expect(status(create(mf))).resolves.toBe(503);
-    await expect(
-      status(request(mf, "PUT", "admin/pause", ADMIN, JSON.stringify({ until: Date.now() - 1 }))),
-    ).resolves.toBe(200);
+
+    const past = Date.now() - 1;
+
+    await expect(status(pauseUntil(mf, past))).resolves.toBe(200);
     await expect(status(create(mf, mailboxId, TOKEN, "valid", "198.51.100.1"))).resolves.toBe(410);
   });
 
@@ -511,11 +518,13 @@ describe("sync relay in the local Workers runtime", () => {
   it("limits envelopes even without Content-Length and rejects malformed protocol metadata", async () => {
     const mf = runtime();
     await create(mf);
+    const largest = new Uint8Array(256 * 1024);
+    const tooLarge = new Uint8Array(256 * 1024 + 1);
 
-    await expect(status(upload(mf, 1, TOKEN, new Uint8Array(256 * 1024 + 1)))).resolves.toBe(413);
+    await expect(status(upload(mf, 1, TOKEN, tooLarge))).resolves.toBe(413);
     await expect(status(upload(mf, -1))).resolves.toBe(400);
     await expect(status(upload(mf, Number.MAX_SAFE_INTEGER + 1))).resolves.toBe(400);
-    await expect(status(upload(mf, 1, TOKEN, new Uint8Array(256 * 1024)))).resolves.toBe(200);
+    await expect(status(upload(mf, 1, TOKEN, largest))).resolves.toBe(200);
   });
 
   it("tombstones a never-uploaded mailbox a year after creation", async () => {
@@ -535,11 +544,13 @@ describe("sync relay in the local Workers runtime", () => {
     const saved = await inspect(mf);
     const minuteLimited = await upload(mf, 2);
 
+    const empty = new Uint8Array(0);
+
     expect(minuteLimited.status).toBe(429);
     expect(Number(minuteLimited.headers.get("Retry-After"))).toBeGreaterThan(0);
     expect(Number(minuteLimited.headers.get("Retry-After"))).toBeLessThanOrEqual(60);
     // A new counter must be rejected before digesting or validating the buffered envelope.
-    await expect(status(upload(mf, 2, TOKEN, new Uint8Array(0)))).resolves.toBe(429);
+    await expect(status(upload(mf, 2, TOKEN, empty))).resolves.toBe(429);
     await expect(status(upload(mf, 2, OTHER_TOKEN))).resolves.toBe(403);
     await expect(inspect(mf)).resolves.toStrictEqual(saved);
 
@@ -741,15 +752,11 @@ describe("sync relay in the local Workers runtime", () => {
 
     const until = Date.now() + 7 * DAY;
 
-    await expect(
-      status(request(mf, "PUT", "admin/pause", ADMIN, JSON.stringify({ until }))),
-    ).resolves.toBe(200);
+    await expect(status(pauseUntil(mf, until))).resolves.toBe(200);
 
     const before = await inspectControl(mf);
 
-    await expect(
-      status(request(mf, "PUT", "admin/pause", ADMIN, JSON.stringify({ until: until + DAY }))),
-    ).resolves.toBe(400);
+    await expect(status(pauseUntil(mf, until + DAY))).resolves.toBe(400);
     await expect(inspectControl(mf)).resolves.toStrictEqual(before);
   });
 
@@ -1027,14 +1034,10 @@ describe("sync relay in the local Workers runtime", () => {
     }
 
     await expect(inspectControl(mf)).resolves.toStrictEqual({});
-    await expect(
-      status(
-        stub.fetch("https://control/failure", {
-          body: JSON.stringify({ "code-error": 1 }),
-          method: "POST",
-        }),
-      ),
-    ).resolves.toBe(204);
+
+    const report = { body: JSON.stringify({ "code-error": 1 }), method: "POST" };
+
+    await expect(status(stub.fetch("https://control/failure", report))).resolves.toBe(204);
     // Counting schedules the alarm that drops today's counts once they leave the window.
     await expect(inspectControl(mf, { alarmAt: true })).resolves.toStrictEqual({
       alarm: Date.parse(today()) + 14 * DAY,

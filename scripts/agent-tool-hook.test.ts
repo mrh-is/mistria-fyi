@@ -18,8 +18,13 @@ afterEach(() => {
   }
 });
 
+const temporaryFolder = (prefix: string): string => {
+  const path = join(tmpdir(), prefix);
+  return realpathSync(mkdtempSync(path));
+};
+
 const fixture = () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "agent-tool-hook-")));
+  const root = temporaryFolder("agent-tool-hook-");
   roots.push(root);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "pipe" });
   git("init");
