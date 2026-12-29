@@ -45,11 +45,11 @@ export default defineConfig({
 
     // 1. Conflicts: another rule, a tool, or a platform such as SvelteKit makes the rule impossible to
     // follow. The comment names the other side.
-    "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
-    "eslint/no-ternary": "off", // unicorn/prefer-ternary.
-    "eslint/require-await": "off", // typescript/promise-function-async makes a function that returns a promise `async`, & typescript/return-await rejects the `await`.
+    "eslint/init-declarations": "off", // `unicorn/no-useless-undefined` rejects `let x = undefined`, & `no-useless-assignment` rejects a placeholder.
+    "eslint/no-ternary": "off", // `unicorn/prefer-ternary`.
+    "eslint/require-await": "off", // `typescript/promise-function-async` makes a function that returns a promise `async`, & `typescript/return-await` rejects the `await`.
     "eslint/sort-imports": "off", // The formatter sorts import statements; perfectionist sorts the names in them.
-    "eslint/sort-keys": "off", // perfectionist/sort-objects, which allows domain groups.
+    "eslint/sort-keys": "off", // `perfectionist/sort-objects`, which allows domain groups.
     "import/no-named-export": "off", // A module has one default export, so a file with a function & its types needs names. SvelteKit reads route exports by name, too.
     "unicorn/number-literal-case": "off", // The formatter, oxfmt, writes hex digits in lowercase.
 
@@ -84,42 +84,26 @@ export default defineConfig({
 
     // On, with an option that differs from the rule's default. Each option needs a reason, too.
 
-    // A comment can continue the one above it, sit inside an expression, or start with a code name:
-    // a path, file name, or identifier (`docs/sync.md`, `void_stone`, `localStorage`). Without the
-    // pattern, the automatic fix capitalizes those names & the `svelte-ignore` directive. It also lets
-    // through a first word with a period or slash inside, such as “e.g.” or “and/or”.
+    // A `//` comment often continues on the next line, & Svelte only reads its directive in lowercase.
+    // Block comments use the defaults.
     "eslint/capitalized-comments": [
       "error",
       "always",
-      {
-        ignoreConsecutiveComments: true,
-        ignoreInlineComments: true,
-        ignorePattern: String.raw`svelte-ignore\b|\S*[._/]\w|[a-z]+[A-Z]`,
-      },
+      { line: { ignoreConsecutiveComments: true, ignorePattern: "svelte-ignore" } },
     ],
-    "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Arrow functions are for callbacks & short helpers.
-    "eslint/max-classes-per-file": ["error", { max: 7 }], // Error classes & test fakes live beside their users.
-    "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // import/consistent-type-specifier-style splits `import type` out.
-    "eslint/one-var": ["error", "never"], // One declaration per statement.
-    // Objects only: `const first = items[0]` reads better than `const [first] = items`.
-    "eslint/prefer-destructuring": [
-      "error",
-      {
-        AssignmentExpression: { array: false, object: false },
-        VariableDeclarator: { array: false, object: true },
-      },
-    ],
-    "import/no-namespace": ["error", { ignore: ["#lib/components/ui/**", "valibot"] }], // Component families, such as `Dialog.Root`; Valibot documents `* as v`.
+    "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Backlog: the default, arrow functions, changes about 1,000 functions, so it gets its own PR. See #809.
+    "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // `import/consistent-type-specifier-style` splits `import type` out.
+    "eslint/one-var": ["error", "never"], // The default joins declarations, & `eslint/sort-vars` then wants them in alphabetical order.
     "import/no-unassigned-import": [
       "error",
-      // The Node version guard, the theme store's startup, & jest-dom's matchers run on import.
+      // Each of these does its work on import & has no export to assign. The Node version guard must be
+      // an import, since those run before any other code in the file.
       {
         allow: [
-          "**/require-pinned-node",
-          "**/require-pinned-node.js",
+          "**/*.css",
+          "**/require-pinned-node*",
           "#lib/stores/theme.svelte.js",
           "@testing-library/jest-dom/vitest",
-          "**/*.css",
         ],
       },
     ],
@@ -141,20 +125,9 @@ export default defineConfig({
         ],
       },
     ],
-    "node/no-sync": ["error", { ignores: ["applySync", "flushSync", "progressSync"] }], // Svelte's `flushSync` & this app's save sync aren't blocking I/O.
-    // A suppression has to say why; the default accepts three characters.
-    "typescript/ban-ts-comment": ["error", { minimumDescriptionLength: 10 }],
-    // The defaults let `string | undefined` be added to a string, which puts "undefined" in the text.
-    "typescript/restrict-plus-operands": [
-      "error",
-      {
-        allowAny: false,
-        allowBoolean: false,
-        allowNullish: false,
-        allowNumberAndString: false,
-        allowRegExp: false,
-      },
-    ],
+    "node/no-sync": ["error", { ignores: ["flushSync"] }], // Svelte's `flushSync` isn't blocking I/O.
+    // The default lets `string | undefined` be added to a string, which puts "undefined" in the text.
+    "typescript/restrict-plus-operands": ["error", { allowNullish: false }],
     // A needless `default` would hide the next union member.
     "typescript/switch-exhaustiveness-check": [
       "error",
@@ -218,19 +191,12 @@ export default defineConfig({
       files: ["**/*.test.ts"],
       plugins: ["vitest"],
       rules: {
-        "vitest/consistent-test-it": ["error", { fn: "it", withinDescribe: "it" }], // The default outside `describe` is `test`; the repo uses `it`.
-        // Assertion helpers are named `expect*`, like `expectDecodeError`.
-        "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*"] }],
-        "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // They reset shared fakes; `beforeAll` & `afterAll` let tests share state.
-        "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }], // A `describe` title can start with a type or component name.
-        // ESLint's RuleTester registers its own `describe`/`it` blocks.
-        "vitest/require-hook": ["error", { allowedFunctionCalls: ["tester.run"] }],
-        "vitest/valid-expect": ["error", { maxArgs: 2 }], // The second argument is the failure message.
+        "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // `vitest/require-hook` wants setup in a hook, so these two stay allowed. `beforeAll` & `afterAll` let tests share state.
 
         // 1. Conflicts, as in the main list.
-        "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals.
-        "vitest/prefer-called-once": "off", // vitest/prefer-called-times states every count the same way.
-        "vitest/prefer-to-be-falsy": "off", // vitest/prefer-strict-boolean-matchers (in the backlog) & the `toBe(false)` it keeps.
+        "vitest/no-importing-vitest-globals": "off", // `vitest/prefer-importing-vitest-globals`.
+        "vitest/prefer-called-once": "off", // `vitest/prefer-called-times` states every count the same way.
+        "vitest/prefer-to-be-falsy": "off", // `vitest/prefer-strict-boolean-matchers` (in the backlog) & the `toBe(false)` it keeps.
         "vitest/prefer-to-be-truthy": "off", // Same.
 
         // 2. Backlog.

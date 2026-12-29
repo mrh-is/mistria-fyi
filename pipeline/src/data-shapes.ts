@@ -1,5 +1,5 @@
 /**
- * expectArray<T>() checks only the outer array shape. Its type parameter describes the caller's
+ * `expectArray<T>()` checks only the outer array shape. Its type parameter describes the caller's
  * expected elements and is not runtime validation.
  */
 export interface SourceFieldLocation {

@@ -1,6 +1,6 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import AlmanacContent from "#lib/components/almanac-content.svelte";
 import FilterPanel from "#lib/components/filter-panel.svelte";
@@ -28,7 +28,7 @@ afterEach(() => {
   userState.resetAll();
 });
 
-it("reveals an unobtainable row with the filter and hides it again", async () => {
+test("reveals an unobtainable row with the filter and hides it again", async () => {
   userState.resetAll();
   userState.setVillagerRelationship("adeline" as VillagerId, "platonic");
   toolbarState.setSearchQuery("Turnip");

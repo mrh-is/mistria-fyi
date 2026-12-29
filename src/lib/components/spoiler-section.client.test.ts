@@ -8,7 +8,7 @@ const children = createRawSnippet(() => ({
   render: () => `<p data-testid="revealed-section">Revealed section</p>`,
 }));
 
-describe("SpoilerSection", () => {
+describe("<SpoilerSection>", () => {
   it("makes the spoiler mask, not the header row, the one reveal button", () => {
     const view = render(SpoilerSection, { children, name: "Town Quests", spoilered: true });
 

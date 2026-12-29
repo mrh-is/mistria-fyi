@@ -143,11 +143,11 @@ describe("workflow hardening", () => {
     expect(ci?.permissions).toEqual({ contents: "read" });
 
     for (const [jobName, job] of Object.entries(ci?.jobs ?? {})) {
-      expect(job.permissions, jobName).toEqual(elevated[jobName]);
+      expect([jobName, job.permissions]).toEqual([jobName, elevated[jobName]]);
 
       const checkoutSteps = job.steps?.filter((step) => step.uses?.startsWith("actions/checkout@"));
       for (const step of checkoutSteps ?? []) {
-        expect(step.with?.["persist-credentials"], jobName).toBe(false);
+        expect([jobName, step.with?.["persist-credentials"]]).toEqual([jobName, false]);
       }
     }
   });

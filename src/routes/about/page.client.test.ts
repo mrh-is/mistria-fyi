@@ -8,7 +8,7 @@ import AboutPage from "./+page.svelte";
 
 const aboutCatalog = await loadAboutCatalog("en");
 
-describe("About page navigation and disclosures", () => {
+describe("about page navigation and disclosures", () => {
   const metadata = pageMetadata({ description: "About the Field Guide", title: "About" });
 
   it("links the header arrow to home", () => {

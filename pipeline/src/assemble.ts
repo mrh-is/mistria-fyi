@@ -9,6 +9,7 @@ import { TrackerDataSchema } from "#lib/types/tracker-data-schema.js";
  */
 import { isNonEmptyArray, recordEntries, recordMap } from "#lib/utils/record.js";
 
+import { AnimalCosmeticSourceAccumulator } from "./acquisition/animal-cosmetic-source-accumulator.js";
 import { collectNaturalSources } from "./acquisition/collectors/natural.js";
 import { collectRecipeAcquisitionSources } from "./acquisition/collectors/recipe-acquisition.js";
 import { getExcludedCosmeticIds } from "./acquisition/exclusions.js";
@@ -24,13 +25,7 @@ import {
   getReviewedOverrides,
 } from "./acquisition/reviewed-overrides.js";
 import { REVIEWED_NON_NATIVE_REFERENCES } from "./acquisition/reviewed-references.js";
-import {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "./acquisition/source-accumulator.js";
+import { SourceAccumulator } from "./acquisition/source-accumulator.js";
 import { validateAcquisitionSources } from "./acquisition/validate-sources.js";
 import { PipelineDiagnostics } from "./diagnostics.js";
 import {
@@ -134,7 +129,7 @@ export function assembleTrackerData(
   console.log("Step 3: Extracting tracker data...");
   const { localeNames: museumLocaleNames, museum } = extractMuseum(fiddle, localizer);
   const cutsceneQuestMap = buildCutsceneQuestMap(fiddle);
-  const recipeSources = new RecipeSourceAccumulator();
+  const recipeSources = new SourceAccumulator("recipes");
   const {
     recipeIdByItemId,
     recipeMemberItems,
@@ -236,10 +231,10 @@ export function assembleTrackerData(
     ...mountPerkLocaleNames[locale],
   }));
 
-  const itemSources = new ItemSourceAccumulator();
-  const cosmeticSources = new CosmeticSourceAccumulator();
+  const itemSources = new SourceAccumulator("items");
+  const cosmeticSources = new SourceAccumulator("cosmetics");
   const animalCosmeticSources = new AnimalCosmeticSourceAccumulator();
-  const petCosmeticSources = new PetCosmeticSourceAccumulator();
+  const petCosmeticSources = new SourceAccumulator("petCosmetics");
   const recipeContext = {
     diagnostics,
     knownRecipeIds: new Set(Object.keys(recipeDrafts)),

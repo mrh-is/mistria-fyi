@@ -35,7 +35,7 @@ export function readDataErrorRuntime(): Runtime {
 }
 
 export async function loadRouteUi(locale: LocaleCode, pathname: string): Promise<void> {
-  const route = stripLocale(pathname).split("/")[1];
+  const [, route] = stripLocale(pathname).split("/");
   const loads = groups.flatMap(({ paths, runtime }) =>
     paths.some((path) => path === route) ? [runtime.load(locale)] : [],
   );

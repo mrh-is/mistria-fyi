@@ -1,14 +1,14 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build, createServer } from "vite";
-import { expect, it } from "vitest";
+import { expect, test } from "vitest";
 import { getConfig, Hub } from "wuchale";
 
 import { wuchaleForVite } from "./vite-wuchale.js";
 
 import type routeCatalogsModule from "virtual:mistria-route-catalogs";
 
-it("requires every configured route catalog at build time and ignores extra files", async () => {
+test("requires every configured route catalog at build time and ignores extra files", async () => {
   const root = await mkdtemp(path.resolve("node_modules/.wuchale-test-"));
   try {
     const configPath = path.join(root, "wuchale.config.mjs");
@@ -75,7 +75,7 @@ it("requires every configured route catalog at build time and ignores extra file
   }
 });
 
-it("transforms messages against the current catalog while another process owns the disk catalog", async () => {
+test("transforms messages against the current catalog while another process owns the disk catalog", async () => {
   const root = await mkdtemp(path.resolve("node_modules/.wuchale-test-"));
   const configPath = path.join(root, "wuchale.config.mjs");
   const catalogPath = path.join(root, "messages.json");

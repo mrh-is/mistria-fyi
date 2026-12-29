@@ -6,7 +6,7 @@ import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 // Interaction coverage (source groups, the explainer dialog, & the unobtainable switch) lives in
 // filter-panel.client.test.ts.
 
-describe("FilterPanel", () => {
+describe("<FilterPanel>", () => {
   it("omits source & show controls when they are inapplicable", () => {
     const { queries } = renderToFragment(FilterPanel, { props: {} });
 

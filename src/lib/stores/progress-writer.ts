@@ -1,6 +1,6 @@
 import { progressFacts } from "#lib/engine/provenance.js";
 import { compareFarms } from "#lib/engine/save-identity.js";
-import { applySync, receiptCovers } from "#lib/engine/sync-apply.js";
+import { applySyncBundle, receiptCovers } from "#lib/engine/sync-apply.js";
 import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
 import { stampedLocal, startLaneLocal } from "#lib/sync/lane-operations.js";
 
@@ -164,7 +164,7 @@ export function planSyncApply(
   if (receiptCovers(local.syncReceipt, request.receipt)) {
     return { kind: "outcome", outcome: { kind: "skipped" } };
   }
-  const outcome = applySync(
+  const outcome = applySyncBundle(
     { farm: base.lastImport?.identity ?? null, history: base.history, progress: base.progress },
     { extraction: request.extraction, farm: request.metadata.identity },
     {

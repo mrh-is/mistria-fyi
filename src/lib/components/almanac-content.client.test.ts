@@ -13,7 +13,7 @@ import { recordEntries } from "#lib/utils/record.js";
 
 import type { ItemId, QuestId } from "#lib/types/tracker-data.js";
 
-describe("AlmanacContent", () => {
+describe("<AlmanacContent>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });

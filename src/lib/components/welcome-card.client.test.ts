@@ -10,7 +10,7 @@ import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 const STARTER_RECIPE = "basic_wood_chest" as RecipeId;
 const STARTER_COUNT = 266;
 
-describe("WelcomeCard", () => {
+describe("<WelcomeCard>", () => {
   it("asks how to work, with sync or by hand", async () => {
     render(WelcomeCard);
 

@@ -37,7 +37,25 @@ import type { LocaleCode } from "#lib/types/locale.js";
 const ORIGIN = "https://mistria.fyi";
 
 class MemoryCache {
+  readonly added: string[] = [];
   readonly entries = new Map<string, Response>();
+  private readonly failing: ReadonlySet<string>;
+
+  /** `add` rejects for the `failing` paths, as a dropped connection does. */
+  constructor(failing: ReadonlySet<string> = new Set()) {
+    this.failing = failing;
+  }
+
+  add(request: RequestInfo | URL): Promise<void> {
+    const url = requestUrl(request);
+    const { pathname } = new URL(url);
+    this.added.push(pathname);
+    if (this.failing.has(pathname)) {
+      return Promise.reject(new TypeError("Failed to fetch"));
+    }
+    this.entries.set(url, new Response("chunk"));
+    return Promise.resolve();
+  }
 
   delete(request: RequestInfo | URL): Promise<boolean> {
     return Promise.resolve(this.entries.delete(requestUrl(request)));
@@ -62,13 +80,13 @@ class MemoryCache {
 /** Runtime dependencies whose deferred cache writes a test can await with `settled()`. */
 function dependencies(cache: MemoryCache, fetcher: (request: Request) => Promise<Response>) {
   const pending: Promise<unknown>[] = [];
-  const lastLocaleCache = new MemoryCache();
+  const lastMemoryCache = new MemoryCache();
   return {
     assetPaths: new Set(["/favicon.png"]),
     cache,
     fetcher,
-    lastLocale: lastLocaleStore(() => Promise.resolve(lastLocaleCache)),
-    lastLocaleCache,
+    lastLocale: lastLocaleStore(() => Promise.resolve(lastMemoryCache)),
+    lastMemoryCache,
     matchCache: (request: RequestInfo | URL) => cache.match(request),
     offlinePage: vi.fn((_locale: LocaleCode) => new Response("offline page")),
     pagePaths: new Set(["/", "/en", "/en/data"]),
@@ -503,7 +521,7 @@ describe("service-worker offline launch from start_url", () => {
     await deps.settled();
 
     // A fresh store reads what was persisted, as a restarted worker would.
-    await expect(lastLocaleStore(() => Promise.resolve(deps.lastLocaleCache)).read()).resolves.toBe(
+    await expect(lastLocaleStore(() => Promise.resolve(deps.lastMemoryCache)).read()).resolves.toBe(
       "zh-Hans",
     );
   });
@@ -1248,26 +1266,6 @@ describe("service-worker locale name chunks", () => {
     ja: ["/_app/immutable/chunks/ja-a.js"],
   };
 
-  class LocaleCache extends MemoryCache {
-    readonly added: string[] = [];
-    private readonly failing: ReadonlySet<string>;
-
-    constructor(failing: ReadonlySet<string> = new Set()) {
-      super();
-      this.failing = failing;
-    }
-
-    add(request: RequestInfo | URL): Promise<void> {
-      const url = requestUrl(request);
-      this.added.push(new URL(url).pathname);
-      if (this.failing.has(new URL(url).pathname)) {
-        return Promise.reject(new TypeError("Failed to fetch"));
-      }
-      this.entries.set(url, new Response("chunk"));
-      return Promise.resolve();
-    }
-  }
-
   it("marks only the build's locale name chunks as lazy", () => {
     const chunkPaths = new Set(Object.values(CHUNKS).flat());
 
@@ -1292,7 +1290,7 @@ describe("service-worker locale name chunks", () => {
   });
 
   it("caches every chunk of the requested locales and nothing else", async () => {
-    const cache = new LocaleCache();
+    const cache = new MemoryCache();
 
     await expect(cacheLocaleChunks(cache, ["en"], CHUNKS)).resolves.toEqual([]);
 
@@ -1301,7 +1299,7 @@ describe("service-worker locale name chunks", () => {
   });
 
   it("skips chunks that are already cached", async () => {
-    const cache = new LocaleCache();
+    const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/_app/immutable/chunks/en-a.js`, new Response("chunk"));
 
     await cacheLocaleChunks(cache, ["en"], CHUNKS);
@@ -1310,7 +1308,7 @@ describe("service-worker locale name chunks", () => {
   });
 
   it("keeps the chunks that arrived when one fails, and reports the failure", async () => {
-    const cache = new LocaleCache(new Set(["/_app/immutable/chunks/en-a.js"]));
+    const cache = new MemoryCache(new Set(["/_app/immutable/chunks/en-a.js"]));
 
     await expect(cacheLocaleChunks(cache, ["en", "ja"], CHUNKS)).resolves.toEqual([
       "/_app/immutable/chunks/en-a.js",

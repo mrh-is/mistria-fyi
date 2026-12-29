@@ -4,7 +4,7 @@ import { skipsFsModuleCache } from "./vitest-svelte-css-cache.js";
 
 const styled = '<script lang="ts"></script>\n<p>Hi</p>\n<style>\n  p { margin: 0; }\n</style>\n';
 
-describe("Svelte CSS & the fs module cache", () => {
+describe("the fs module cache & Svelte CSS", () => {
   it("skips a styled component, whose CSS module needs its in-process compile", () => {
     expect(skipsFsModuleCache({ id: "/src/card.svelte", sourceCode: styled })).toBe(true);
   });

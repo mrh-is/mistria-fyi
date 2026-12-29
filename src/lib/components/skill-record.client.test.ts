@@ -10,7 +10,7 @@ import type { SkillId } from "#lib/types/tracker-data.js";
 
 const skillId = "mining" as SkillId;
 
-describe("SkillRecord", () => {
+describe("<SkillRecord>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
@@ -26,7 +26,7 @@ describe("SkillRecord", () => {
     await waitFor(() => {
       expect(feedbackContext.registrations.size).toBe(1);
     });
-    const registration = [...feedbackContext.registrations.values()][0];
+    const [registration] = [...feedbackContext.registrations.values()];
 
     expect(registration).toMatchObject({
       category: "skill",

@@ -11,7 +11,7 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
 
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
-import type { CosmeticSourceAccumulator, ItemSourceAccumulator } from "./source-accumulator.js";
+import type { SourceAccumulator } from "./source-accumulator.js";
 
 export interface OverrideDiagnostic {
   kind: "missing-target" | "obsolete-override";
@@ -45,8 +45,8 @@ export function getReviewedOverrides(fiddle: ParsedGameData): ReviewedOverrides 
 export function applyReviewedOverrides(
   items: Readonly<Record<string, unknown>>,
   cosmetics: Readonly<Record<string, unknown>>,
-  itemAccumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  itemAccumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   overrides: ReviewedOverrides,
 ): OverrideDiagnostic[] {
   const diagnostics: OverrideDiagnostic[] = [];
@@ -150,7 +150,7 @@ const DEFAULT_SOURCE: Source = { type: "default" };
 
 export function collectDefaultCosmeticSources(
   cosmetics: Readonly<Record<CosmeticId, { readonly sources: readonly Source[] }>>,
-  accumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"cosmetics">,
 ): void {
   for (const [id, cosmetic] of recordEntries(cosmetics)) {
     if (cosmetic.sources.some((src) => src.type === "default")) {
@@ -162,11 +162,11 @@ export function collectDefaultCosmeticSources(
   }
 }
 
-// misc.ari_stats.starting_inventory and misc.ari_stats.starting_armor provide evidence that
+// `misc.ari_stats.starting_inventory` and misc.ari_stats.starting_armor provide evidence that
 // these items are available from the start of the game.
 export function collectDefaultItemSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
   items: Readonly<Record<string, unknown>>,
 ): void {
   const misc = fiddle.misc as Record<string, unknown> | undefined;

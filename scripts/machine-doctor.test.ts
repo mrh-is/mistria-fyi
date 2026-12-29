@@ -168,7 +168,7 @@ describe("checkPnpm", () => {
   });
 });
 
-describe("Windows pnpm probe", () => {
+describe("pnpm probe on Windows", () => {
   it("detects a missing pnpm before cmd.exe can hide the missing executable", () => {
     const spawn = vi.fn<ProcessRunner>();
     spawn.mockReturnValueOnce({
@@ -577,7 +577,7 @@ describe("parseSections", () => {
   });
 });
 
-describe("Git hooks setup", () => {
+describe("setup of Git hooks", () => {
   it("reports an unset hooks path as a manual step", () => {
     const results = checkGit(machine({ commands: { "git --version": "git version 2.50.0" } }));
 

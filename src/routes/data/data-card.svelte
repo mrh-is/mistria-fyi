@@ -1,6 +1,10 @@
 <script lang="ts">
   import { Icon } from "#lib/components/icon/index.js";
-  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
+  import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+  } from "#lib/components/ui/collapsible/index.js";
 
   import type { Snippet } from "svelte";
 
@@ -19,10 +23,10 @@
   } = $props();
 </script>
 
-<Collapsible.Root bind:open>
+<Collapsible bind:open>
   <div class={["data-card", { "data-card--danger": variant === "danger" }]}>
     <div>
-      <Collapsible.Trigger class="data-card__trigger">
+      <CollapsibleTrigger class="data-card__trigger">
         <span class="flex min-w-0 flex-1 flex-col gap-0">
           <span class="data-card__title leading-none font-semibold">
             {title}
@@ -42,9 +46,9 @@
             ? 'rotate-90'
             : ''}"
         />
-      </Collapsible.Trigger>
+      </CollapsibleTrigger>
     </div>
-    <Collapsible.Content
+    <CollapsibleContent
       forceMount
       aria-hidden={!open}
       inert={!open}
@@ -57,9 +61,9 @@
           {@render children()}
         </div>
       </div>
-    </Collapsible.Content>
+    </CollapsibleContent>
   </div>
-</Collapsible.Root>
+</Collapsible>
 
 <style>
   .data-card {

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import QuickSettingsPanel from "#lib/components/quick-settings-panel.svelte";
 import { userState } from "#lib/stores/user-state.svelte.js";
 
-describe("QuickSettingsPanel", () => {
+describe("<QuickSettingsPanel>", () => {
   it("groups compact links to the data and About pages", () => {
     const { container } = render(QuickSettingsPanel);
 

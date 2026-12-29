@@ -7,7 +7,7 @@ function iconStroke(container: HTMLElement): null | string {
   return container.querySelector("svg")?.getAttribute("stroke") ?? null;
 }
 
-describe("IconCategory", () => {
+describe("<IconCategory>", () => {
   it("colors the completed-categories icon with the completion role token", () => {
     const { container } = render(IconCategory, { category: "complete", useCategoryColor: true });
 

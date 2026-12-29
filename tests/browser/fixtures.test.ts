@@ -20,7 +20,7 @@ describe("browser network fixtures", () => {
         readFileSync(new URL(`fixtures/${size}.webp`, import.meta.url)),
       ).metadata();
 
-      expect([metadata.width, metadata.height], size).toEqual([width, height]);
+      expect([size, [metadata.width, metadata.height]]).toEqual([size, [width, height]]);
     }
   });
 

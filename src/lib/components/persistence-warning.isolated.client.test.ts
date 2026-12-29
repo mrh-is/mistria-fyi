@@ -50,7 +50,7 @@ beforeEach(() => {
   dismissPersistenceWarning.mockClear();
 });
 
-describe("PersistenceWarning", () => {
+describe("<PersistenceWarning>", () => {
   it("offers a backup right in the toast when a save fails", async () => {
     const [title, options] = await shownToast("unavailable");
 

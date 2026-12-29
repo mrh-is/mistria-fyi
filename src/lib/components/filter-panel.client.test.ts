@@ -34,7 +34,7 @@ function emulatePhone(): void {
   );
 }
 
-describe("FilterPanel interactions", () => {
+describe("<FilterPanel> interactions", () => {
   it("offers the unobtainable filter only while the almanac is mounted", async () => {
     render(FilterPanel);
 

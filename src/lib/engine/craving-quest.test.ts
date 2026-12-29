@@ -14,7 +14,7 @@ function married(villager: string): Partial<Record<VillagerId, VillagerRelations
   return { [villager as VillagerId]: "married" };
 }
 
-describe("PREGNANCY_QUEST_IDS", () => {
+describe("pregnancy quest IDs", () => {
   it("holds every mapped pregnancy quest", () => {
     const mapped = recordValues(trackerData.pregnancyQuestByVillager);
 

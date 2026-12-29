@@ -135,7 +135,7 @@ describe("forEachItem", () => {
   });
 });
 
-describe("TRACKED_QUEST_GROUPS", () => {
+describe("tracked quest groups", () => {
   it("contains exactly the six tracked quest group keys", () => {
     expect(TRACKED_QUEST_GROUPS).toEqual([
       "story_quests",

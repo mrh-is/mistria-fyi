@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { makeFiddle } from "../test-helpers.js";
@@ -144,7 +144,7 @@ tags = ["furniture"]
 
     const result = extractAlmanac(fiddle, localizer);
     const cat = result.almanac["furniture" as AlmanacCategoryId];
-    const entry = cat.items[0];
+    const [entry] = cat.items;
 
     expect(entry.itemIds).toEqual(["basic_chest_black", "basic_chest_dark", "basic_chest_white"]);
     expect(entry.recipeId).toBe("basic_chest");
@@ -352,7 +352,7 @@ tags = ["crop"]
     const fiddle = parseFiddle(assetsDir).data;
 
     const result = extractAlmanac(fiddle, localizer);
-    const entry = result.almanac["crops" as AlmanacCategoryId].items[0];
+    const [entry] = result.almanac["crops" as AlmanacCategoryId].items;
 
     expect(entry.itemIds).toEqual(["turnip"]);
     expect(entry.recipeId).toBeUndefined();
@@ -433,6 +433,6 @@ function createAssetsFixture(files: Record<string, string>): string {
   return assetsDir;
 }
 
-it("rejects an empty almanac instead of emitting empty registries", () => {
+test("rejects an empty almanac instead of emitting empty registries", () => {
   expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/u);
 });

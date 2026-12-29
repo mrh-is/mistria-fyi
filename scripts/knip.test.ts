@@ -3,9 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, it } from "vitest";
+import { expect, test } from "vitest";
 
-it("loads the worktree tsconfig when an ancestor checkout has not run SvelteKit sync", () => {
+test("loads the worktree tsconfig when an ancestor checkout has not run SvelteKit sync", () => {
   const checkout = mkdtempSync(join(tmpdir(), "mistria-knip-"));
   try {
     const worktree = join(checkout, "worktree");
@@ -28,7 +28,7 @@ it("loads the worktree tsconfig when an ancestor checkout has not run SvelteKit 
       .filter((line) => line.length < 500)
       .join("\n");
 
-    expect(result.status, diagnostics).toBe(0);
+    expect([result.status, diagnostics]).toEqual([0, expect.any(String)]);
   } finally {
     rmSync(checkout, { recursive: true });
   }

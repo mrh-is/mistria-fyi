@@ -203,7 +203,7 @@ test("speaks the uncached URL's locale on the offline page", async ({ context, p
   }));
   expect(documentState).toEqual({
     dir: "ltr",
-    // app.css's `html:lang(ja)` stack: Petrona for Latin, then the Japanese face.
+    // `app.css`'s `html:lang(ja)` stack: Petrona for Latin, then the Japanese face.
     font: expect.stringMatching(/^"?Petrona"?, "?BIZ UDPMincho"?,/u) as unknown,
     // Its faces, which apply once the stylesheet is cached from an online visit in Japanese.
     fontStylesheet: expect.stringMatching(/\/locale-fonts-ja\.[^/.]+\.css$/u) as unknown,

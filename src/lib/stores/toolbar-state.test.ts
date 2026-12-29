@@ -18,7 +18,7 @@ const storeFilter: SourceFilter = {
   types: ["store"],
 };
 
-describe("ToolbarState source filters", () => {
+describe("source filters in ToolbarState", () => {
   it("unions contextual filters from every mounted owner", () => {
     const state = new ToolbarState();
     state.registerSourceFilters("museum", [storeFilter]);

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { extractSave } from "#lib/engine/import-save.js";
 import { progressFacts } from "#lib/engine/provenance.js";
-import { applySync } from "#lib/engine/sync-apply.js";
+import { applySyncBundle } from "#lib/engine/sync-apply.js";
 import { readProgressBlob, serializeProgress } from "#lib/stores/progress-storage.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 import { recordEntries } from "#lib/utils/record.js";
@@ -50,13 +50,13 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
       farm: FARM,
     };
     const answers: Record<string, "accept"> = {};
-    const first = applySync(state, incoming, { fresh: state });
+    const first = applySyncBundle(state, incoming, { fresh: state });
     if (first.kind === "ask") {
       for (const q of first.questions) {
         answers[q.id] = "accept";
       }
     }
-    const accepted = applySync(state, incoming, { answers, fresh: state });
+    const accepted = applySyncBundle(state, incoming, { answers, fresh: state });
 
     expect(accepted.kind).toBe("applied");
 
@@ -83,7 +83,7 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
       progress: restored.progress,
     };
     incoming.extraction.fields.breakUpsDisabled.value = false;
-    const question = applySync(edited, incoming, { fresh: state });
+    const question = applySyncBundle(edited, incoming, { fresh: state });
 
     expect(question.kind).toBe("ask");
 
@@ -91,12 +91,12 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
       throw new Error("Expected a manual household disagreement");
     }
     const keep: SyncAnswers = Object.fromEntries(question.questions.map(({ id }) => [id, "keep"]));
-    const kept = applySync(edited, incoming, { answers: keep, fresh: state });
+    const kept = applySyncBundle(edited, incoming, { answers: keep, fresh: state });
     if (kept.kind !== "applied") {
       throw new Error("Keep did not settle");
     }
     const reloaded = read(serializeProgress({ ...restored, ...kept.result.state }));
-    const repeated = applySync(
+    const repeated = applySyncBundle(
       { farm: FARM, history: reloaded.history, progress: reloaded.progress },
       incoming,
       { fresh: state },

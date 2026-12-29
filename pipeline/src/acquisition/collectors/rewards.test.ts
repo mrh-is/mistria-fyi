@@ -3,23 +3,18 @@ import { describe, expect, it } from "vitest";
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { createRequirementContext } from "../../parse/requirements.js";
 import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
-import {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "../source-accumulator.js";
+import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
+import { SourceAccumulator } from "../source-accumulator.js";
 import { collectRewardSources as collectRewardSourcesImpl } from "./rewards.js";
 
 import type { CosmeticId, ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
 function collectRewardSources(
   fiddle: Parameters<typeof collectRewardSourcesImpl>[0],
-  items: ItemSourceAccumulator,
-  cosmetics = new CosmeticSourceAccumulator(),
+  items: SourceAccumulator<"items">,
+  cosmetics = new SourceAccumulator("cosmetics"),
   animalCosmetics = new AnimalCosmeticSourceAccumulator(),
-  petCosmetics = new PetCosmeticSourceAccumulator(),
+  petCosmetics = new SourceAccumulator("petCosmetics"),
 ): void {
   collectRewardSourcesImpl(
     fiddle,
@@ -31,7 +26,7 @@ function collectRewardSources(
       diagnostics: new PipelineDiagnostics(),
       knownRecipeIds: new Set(),
       recipeIdByItemId: new Map(),
-      sources: new RecipeSourceAccumulator(),
+      sources: new SourceAccumulator("recipes"),
     },
     createRequirementContext(fiddle.requirements as Record<string, unknown> | undefined),
   );
@@ -61,7 +56,7 @@ describe("collectRewardSources", () => {
       });
 
       expect(() => {
-        collectRewardSources(fiddle, new ItemSourceAccumulator());
+        collectRewardSources(fiddle, new SourceAccumulator("items"));
       }).toThrow("spring_gift.requirements.reached_date");
     },
   );
@@ -78,7 +73,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("axe" as ItemId)).toEqual([
@@ -97,8 +92,8 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosmeticAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosmeticAcc = new SourceAccumulator("cosmetics");
       collectRewardSources(fiddle, acc, cosmeticAcc);
 
       expect(cosmeticAcc.get("head_special_flower_crown" as CosmeticId)).toEqual([
@@ -124,8 +119,8 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosmeticAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosmeticAcc = new SourceAccumulator("cosmetics");
       collectRewardSources(fiddle, acc, cosmeticAcc);
 
       expect(acc.get("spring_planter" as ItemId)).toEqual([
@@ -151,7 +146,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("stage_1_reward" as ItemId)).toEqual([
@@ -171,7 +166,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("skip_this" as ItemId)).toEqual([]);
@@ -190,7 +185,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("flower_crown" as ItemId)).toEqual([
@@ -214,8 +209,8 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosmetics = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosmetics = new SourceAccumulator("cosmetics");
       collectRewardSources(fiddle, acc, cosmetics);
 
       expect(cosmetics.get("sun_hat" as CosmeticId)).toEqual([
@@ -237,8 +232,8 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosmetics = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosmetics = new SourceAccumulator("cosmetics");
       collectRewardSources(fiddle, acc, cosmetics);
 
       expect(acc.get("bronze_medal" as ItemId)).toEqual([{ type: "renown", level: 1 }]);
@@ -258,14 +253,14 @@ describe("collectRewardSources", () => {
         },
       });
       const diagnostics = new PipelineDiagnostics();
-      const items = new ItemSourceAccumulator();
-      const recipeSources = new RecipeSourceAccumulator();
+      const items = new SourceAccumulator("items");
+      const recipeSources = new SourceAccumulator("recipes");
       collectRewardSourcesImpl(
         fiddle,
         items,
-        new CosmeticSourceAccumulator(),
+        new SourceAccumulator("cosmetics"),
         new AnimalCosmeticSourceAccumulator(),
-        new PetCosmeticSourceAccumulator(),
+        new SourceAccumulator("petCosmetics"),
         {
           diagnostics,
           knownRecipeIds: new Set(["soup"]),
@@ -295,18 +290,18 @@ describe("collectRewardSources", () => {
         },
       });
       const diagnostics = new PipelineDiagnostics();
-      const items = new ItemSourceAccumulator();
+      const items = new SourceAccumulator("items");
       collectRewardSourcesImpl(
         fiddle,
         items,
-        new CosmeticSourceAccumulator(),
+        new SourceAccumulator("cosmetics"),
         new AnimalCosmeticSourceAccumulator(),
-        new PetCosmeticSourceAccumulator(),
+        new SourceAccumulator("petCosmetics"),
         {
           diagnostics,
           knownRecipeIds: new Set(),
           recipeIdByItemId: new Map(),
-          sources: new RecipeSourceAccumulator(),
+          sources: new SourceAccumulator("recipes"),
         },
         createRequirementContext({}),
       );
@@ -328,7 +323,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("baked_potato" as ItemId)).toEqual([]);
@@ -344,7 +339,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("miners_mushroom_stew" as ItemId)).toEqual([]);
@@ -360,7 +355,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("gift_box" as ItemId)).toEqual([
@@ -388,7 +383,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("juniper_desk" as ItemId)).toEqual([
@@ -415,7 +410,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       const source = {
@@ -443,7 +438,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.entries()).toHaveLength(0);
@@ -463,8 +458,8 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosmetics = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosmetics = new SourceAccumulator("cosmetics");
       collectRewardSources(fiddle, acc, cosmetics);
 
       expect(acc.get("treasure_box_wood" as ItemId)).toEqual([
@@ -491,7 +486,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       const all = acc.entries();
@@ -512,7 +507,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("arch_reward" as ItemId)).toEqual([
@@ -539,7 +534,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("adelines_lifetime_planner" as ItemId)).toEqual([
@@ -559,7 +554,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("random_item" as ItemId)).toEqual([]);
@@ -579,7 +574,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("date_photo_inn" as ItemId)).toEqual([{ type: "date", dateId: "inn_meal" }]);
@@ -600,7 +595,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.entries()).toHaveLength(0);
@@ -617,7 +612,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("engagement_ring_recipe_scroll" as ItemId)).toEqual([{ type: "engagement" }]);
@@ -630,7 +625,7 @@ describe("collectRewardSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.entries()).toHaveLength(0);
@@ -647,7 +642,7 @@ describe("collectRewardSources", () => {
         },
         misc: { chicken_statue: { high_price: 50, low_price: 10 } },
       });
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("golden_fence" as ItemId)).toEqual([{ type: "chicken_statue", cost: 50 }]);

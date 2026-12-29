@@ -1,5 +1,5 @@
 import { encodeQR } from "qr";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import {
   closeScanner,
@@ -17,20 +17,26 @@ const camera = vi.hoisted(() => ({
   readFrame: vi.fn(),
   stop: vi.fn(),
 }));
-vi.mock("qr/dom.js", () => ({
-  frameLoop: (frame: () => void) => {
-    camera.frame = frame;
-    return camera.cancel;
-  },
-  QRCamera: class {
+/** Not a class, so the file has only one. `new` returns the object. */
+function QRCanvas() {
+  return { clear: camera.clear };
+}
+
+vi.mock("qr/dom.js", () => {
+  class QRCamera {
     readFrame = camera.readFrame;
     stop = camera.stop;
-  },
-  QRCanvas: class {
-    clear = camera.clear;
-  },
-  svgToPng,
-}));
+  }
+  return {
+    frameLoop: (frame: () => void) => {
+      camera.frame = frame;
+      return camera.cancel;
+    },
+    QRCamera,
+    QRCanvas,
+    svgToPng,
+  };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -69,12 +75,12 @@ describe("closeScanner", () => {
   });
 });
 
-it("keeps QR modules on whole pixels at a readable size", () => {
+test("keeps QR modules on whole pixels at a readable size", () => {
   expect(qrDisplayPixels(25)).toBe(200);
   expect(qrDisplayPixels(101)).toBe(505);
 });
 
-it("scans a follow link once and releases the camera", async () => {
+test("scans a follow link once and releases the camera", async () => {
   const getUserMedia = vi.fn().mockResolvedValue({});
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "green" }));

@@ -8,7 +8,16 @@
   import DialogCloseButton from "#lib/components/dialog-close-button.svelte";
   import StatusNote from "#lib/components/status-note.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+  } from "#lib/components/ui/dialog/index.js";
   import { Separator } from "#lib/components/ui/separator/index.js";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
   import { extractSaveProgress, SavArchiveError, unpackSavFile } from "#lib/engine/import-save.js";
@@ -42,7 +51,7 @@
       globalThis.matchMedia("(min-width: 768px)").matches,
   );
 
-  // iOS has no registered type for .sav, so any `accept` filter greys those files out in the Files
+  // On iOS, `.sav` has no registered type, so any `accept` filter greys those files out in the Files
   // sheet. Drop the filter there; the importer validates the contents either way.
   // Narrowing it again isn't possible: iOS maps `accept` to UTIs, and an unregistered extension
   // only conforms to public.data, which every file does. So iOS gets a hint instead.
@@ -141,7 +150,7 @@
     filesUsed = [];
 
     try {
-      const savFile = files[0];
+      const [savFile] = files;
       if (!savFile || files.some((file) => !isSavFile(file))) {
         importError = "Choose a .sav file.";
         return;
@@ -334,15 +343,15 @@
     {/if}
 
     <p class="mt-1.5 text-center text-xs text-muted-foreground">
-      <Dialog.Root>
-        <Dialog.Trigger class="underline decoration-dotted">Where is my save file?</Dialog.Trigger>
-        <Dialog.Content class="max-w-sm" showCloseButton={false}>
-          <Dialog.Header>
-            <Dialog.Title>Finding your save file</Dialog.Title>
-            <Dialog.Description>
+      <Dialog>
+        <DialogTrigger class="underline decoration-dotted">Where is my save file?</DialogTrigger>
+        <DialogContent class="max-w-sm" showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Finding your save file</DialogTitle>
+            <DialogDescription>
               Fields of Mistria saves are stored in your Windows user folder.
-            </Dialog.Description>
-          </Dialog.Header>
+            </DialogDescription>
+          </DialogHeader>
           <ol class="mt-2 list-decimal space-y-2 pl-5 text-sm marker:text-muted-foreground">
             <li>
               Press
@@ -372,16 +381,16 @@
               onto the drop zone above.
             </li>
           </ol>
-          <Dialog.Footer class="mt-2">
-            <Dialog.Close>
+          <DialogFooter class="mt-2">
+            <DialogClose>
               {#snippet child({ props })}
                 <Button variant="outline" {...props}>Got it</Button>
               {/snippet}
-            </Dialog.Close>
-          </Dialog.Footer>
+            </DialogClose>
+          </DialogFooter>
           <DialogCloseButton />
-        </Dialog.Content>
-      </Dialog.Root>
+        </DialogContent>
+      </Dialog>
     </p>
 
     {#if importError}
@@ -415,35 +424,35 @@
       </StatusNote>
     {/if}
 
-    <Dialog.Root
+    <Dialog
       open={farmPrompt !== null}
       onOpenChange={(open) => {
         if (!open) farmPrompt = null;
       }}
     >
-      <Dialog.Content class="sm:max-w-sm" showCloseButton={false}>
-        <Dialog.Header>
-          <Dialog.Title>
+      <DialogContent class="sm:max-w-sm" showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>
             {unnumberedFarmPrompt
               ? "Is this the farm you’ve been tracking?"
               : "This save is for a different farm"}
-          </Dialog.Title>
-          <Dialog.Description>
+          </DialogTitle>
+          <DialogDescription>
             {unnumberedFarmPrompt
               ? "We can’t tell which farm this save belongs to. If you merge it, we’ll add its progress to what you’ve already tracked."
               : "If you merge it, we’ll mix its progress in with what you’ve already tracked here. Nothing you’ve tracked gets removed."}
-          </Dialog.Description>
-        </Dialog.Header>
-        <Dialog.Footer>
-          <Dialog.Close>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose>
             {#snippet child({ props })}
               <Button variant="outline" {...props}>Cancel</Button>
             {/snippet}
-          </Dialog.Close>
+          </DialogClose>
           <Button onclick={() => void confirmFarm()}>Merge progress</Button>
-        </Dialog.Footer>
-      </Dialog.Content>
-    </Dialog.Root>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     {#if importResult}
       <StatusNote class="mt-3" tone="success">

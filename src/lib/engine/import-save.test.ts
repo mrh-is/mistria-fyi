@@ -606,7 +606,7 @@ describe("extractSaveProgress", () => {
     });
 
     it("names the spouse from a listed pregnancy quest when no spouse fact does", () => {
-      const [villagerId, questId] = recordEntries(trackerData.pregnancyQuestByVillager)[0];
+      const [[villagerId, questId]] = recordEntries(trackerData.pregnancyQuestByVillager);
       const { completed } = extractSaveProgress({
         gamedata: { t2_world_facts: { [`${villagerId}_is_dating`]: 1 } },
         quests: { active_quests: [], completed_quests: [questId] },
@@ -894,7 +894,7 @@ describe("isPlayerSaveSection rejections", () => {
 });
 
 describe("malformed save fields", () => {
-  const perkId = recordKeys(recordValues(trackerData.skills)[0].perkTiers[0])[0];
+  const [perkId] = recordKeys(recordValues(trackerData.skills)[0].perkTiers[0]);
 
   it("drops a string list field with a warning instead of iterating its characters", () => {
     const { completed, warnings } = extractSaveProgress({
@@ -928,7 +928,7 @@ describe("malformed save fields", () => {
   });
 
   it("drops null and array records with a warning", () => {
-    const animalId = recordKeys(trackerData.animals)[0];
+    const [animalId] = recordKeys(trackerData.animals);
     const { completed, warnings } = extractSaveProgress({
       gamedata: { t2_world_facts: null },
       player: {
@@ -1025,8 +1025,8 @@ describe("quest import", () => {
 });
 
 describe("extractSave", () => {
-  const cosmeticId = recordKeys(trackerData.cosmetics)[0];
-  const spellId = recordKeys(trackerData.mines.spells)[0];
+  const [cosmeticId] = recordKeys(trackerData.cosmetics);
+  const [spellId] = recordKeys(trackerData.mines.spells);
   const villagerIds = recordKeys(trackerData.villagers);
   const skillIds = recordKeys(trackerData.skills);
   const factKeys = [

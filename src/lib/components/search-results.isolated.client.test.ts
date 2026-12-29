@@ -23,7 +23,7 @@ afterEach(() => {
   showQuestToast.mockReset();
 });
 
-describe("SearchResults category tags", () => {
+describe("<SearchResults> category tags", () => {
   it("pairs each tag's category name with a decorative icon for narrow screens", () => {
     const { name } = overlappingFixture();
 
@@ -39,7 +39,7 @@ describe("SearchResults category tags", () => {
   });
 });
 
-describe("SearchResults pictures", () => {
+describe("<SearchResults> pictures", () => {
   it("pictures almanac and museum rows with their item under their category's accent", () => {
     const { id, name } = overlappingFixture();
 
@@ -93,7 +93,7 @@ describe("SearchResults pictures", () => {
   });
 });
 
-describe("SearchResults completion dispatch", () => {
+describe("<SearchResults> completion dispatch", () => {
   it("names the Almanac variant in search checkbox labels", async () => {
     userState.toggleShowSpoilers();
     const view = renderWithFeedback(SearchResults, { locale: "en", query: "oak window" });
@@ -175,7 +175,7 @@ describe("SearchResults completion dispatch", () => {
   });
 
   it("toggles and undoes a pet cosmetic without creating a bogus animal key", async () => {
-    const [id] = recordEntries(trackerData.pets.cosmetics)[0];
+    const [[id]] = recordEntries(trackerData.pets.cosmetics);
     const animalKeys = Object.keys(userState.state.progress.animalCosmetics);
 
     const name = getName("pets/cosmetic_sets", id, "en");
@@ -191,7 +191,7 @@ describe("SearchResults completion dispatch", () => {
   });
 
   it("toggles and undoes a pet skin without creating a bogus animal key", async () => {
-    const [id] = recordEntries(trackerData.pets.skins)[0];
+    const [[id]] = recordEntries(trackerData.pets.skins);
     const animalKeys = Object.keys(userState.state.progress.animalCosmetics);
     const name = getName("pets/skins", id, "en");
 

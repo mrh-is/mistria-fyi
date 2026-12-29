@@ -118,7 +118,7 @@ describe("shelves across the real tracker data", () => {
 
     expect(isSourceDoable(replica, originalOnly)).toBe(false);
 
-    const set = recordValues(trackerData.museum["archaeology" as MuseumWingId].sets)[0];
+    const [set] = recordValues(trackerData.museum["archaeology" as MuseumWingId].sets);
     const museum = new Set(set.items);
     const unlocked = context("fall", { museum });
 

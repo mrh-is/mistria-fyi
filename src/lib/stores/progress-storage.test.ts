@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import { progressOfExtraction } from "#lib/engine/import-save.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
-import { applySync } from "#lib/engine/sync-apply.js";
+import { applySyncBundle } from "#lib/engine/sync-apply.js";
 import {
   emptyProgressHistory,
   emptyRetainedProgress,
@@ -51,7 +51,7 @@ function extracted<T>(value: T): ExtractedField<T> {
   return { completeness: "complete", diagnostics: [], untracked: [], value };
 }
 
-it("carries a non-default value for every progress field through sync, import, & backup", () => {
+test("carries a non-default value for every progress field through sync, import, & backup", () => {
   // Use real game IDs so a strict restore must recognize every value as live progress.
   const incoming = {
     almanac: new Set(["turnip"]),
@@ -92,7 +92,7 @@ it("carries a non-default value for every progress field through sync, import, &
     ) as unknown as SaveFields,
     identity: { creationVersion: extracted(creationVersion), playtime: extracted(30) },
   };
-  const outcome = applySync(blank(), { extraction, farm }, { fresh: blank() });
+  const outcome = applySyncBundle(blank(), { extraction, farm }, { fresh: blank() });
   if (outcome.kind !== "applied") {
     throw new Error(`Expected sync to apply, got ${outcome.kind}`);
   }
@@ -589,7 +589,10 @@ describe("readProgressBlob", () => {
 
       for (const id of platonic) {
         // oxlint-disable-next-line typescript/no-unnecessary-condition -- A missing key should fail the assertion, not throw.
-        expect(history.provenance[`villagerRelationships/${id}`]?.source, id).toBe("inferred");
+        expect([id, history.provenance[`villagerRelationships/${id}`]?.source]).toEqual([
+          id,
+          "inferred",
+        ]);
       }
     },
   );
@@ -689,10 +692,13 @@ describe("readProgressBlob", () => {
     ["null", null],
   ])("treats a %s version as unreadable", (_, version) => {
     for (const policy of POLICIES) {
-      expect(readProgressBlob(withVersion(version), policy), policy).toEqual({
-        error: "invalid-fields",
-        kind: "unreadable",
-      });
+      expect([policy, readProgressBlob(withVersion(version), policy)]).toEqual([
+        policy,
+        {
+          error: "invalid-fields",
+          kind: "unreadable",
+        },
+      ]);
     }
   });
 
@@ -825,10 +831,10 @@ describe("readProgressBlob", () => {
         progress: { ...(document.progress as object), ...levels },
       });
 
-      expect(readProgressBlob(json, "strict"), JSON.stringify(levels)).toEqual({
-        error: "invalid-fields",
-        kind: "unreadable",
-      });
+      expect([levels, readProgressBlob(json, "strict")]).toEqual([
+        levels,
+        { error: "invalid-fields", kind: "unreadable" },
+      ]);
     }
   });
 });

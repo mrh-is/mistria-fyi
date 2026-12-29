@@ -6,7 +6,7 @@ import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 
 const children = createRawSnippet(() => ({ render: () => "<p>Result details</p>" }));
 
-describe("StatusNote", () => {
+describe("<StatusNote>", () => {
   it("announces errors & warnings as alerts and keeps nested content", () => {
     for (const tone of ["error", "warning"] as const) {
       const { container, queries } = renderToFragment(StatusNote, {

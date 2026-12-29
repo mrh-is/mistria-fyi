@@ -69,7 +69,7 @@ function outcomes(outline: string): string[] {
   return [...outline.matchAll(/outcome: (\S+)/gu)].map((match) => match[1]);
 }
 
-describe("FeedbackPanel", () => {
+describe("<FeedbackPanel>", () => {
   beforeEach(() => {
     toast.mockClear();
     toast.error.mockClear();

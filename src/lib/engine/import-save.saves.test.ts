@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
@@ -14,7 +14,7 @@ import { SAVE_OBSERVATIONS } from "./import-save.observations.js";
 import { parseSavArchive } from "./parse-sav.js";
 import { createProgressContext } from "./progress.js";
 import { readSaveIdentity } from "./save-identity.js";
-import { applySync } from "./sync-apply.js";
+import { applySyncBundle } from "./sync-apply.js";
 import { deriveProgressionState } from "./visibility.js";
 import { applySaveDay } from "./world-state.js";
 
@@ -270,7 +270,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
       );
     });
     for (const [id] of reachedQuests) {
-      expect(completed.questStates?.[id], id).toBe("completed");
+      expect([id, completed.questStates?.[id]]).toEqual([id, "completed"]);
     }
   });
 
@@ -287,7 +287,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   });
 });
 
-it("recovers the nine rank quests in the reported late-game save", async () => {
+test("recovers the nine rank quests in the reported late-game save", async () => {
   const bundle = await readSave("game-1315159680-autosave.sav");
   const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
@@ -303,11 +303,11 @@ it("recovers the nine rank quests in the reported late-game save", async () => {
   expect(rankIds).toHaveLength(9);
 
   for (const id of rankIds) {
-    expect(completed.questStates?.[id], id).toBe("completed");
+    expect([id, completed.questStates?.[id]]).toEqual([id, "completed"]);
   }
 });
 
-it("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
+test("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
   const bundle = await readSave("game-1315159680-autosave.sav");
   const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
@@ -325,7 +325,7 @@ it("reads Ryis as the spouse in the reported married save, over its other dating
   expect(completed.childChoice).toBe("undeclared");
 });
 
-it("keeps the many-removals household warning for a late save over pre-provenance progress", async () => {
+test("keeps the many-removals household warning for a late save over pre-provenance progress", async () => {
   const bundle = await readSave("game-1315159680-autosave.sav");
   const partners = ["adeline", "balor", "eiland", "hayden", "juniper", "march", "reina"];
   const fresh: SyncState = {
@@ -352,7 +352,7 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
     }),
   };
   const incoming = { extraction: extractSave(bundle), farm: readSaveIdentity(bundle).identity };
-  const outcome = applySync(state, incoming, { fresh });
+  const outcome = applySyncBundle(state, incoming, { fresh });
 
   expect(outcome.kind).toBe("ask");
 
@@ -384,7 +384,7 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
   expect(question.differences.every(({ reason }) => reason === "many-removals")).toBe(true);
 
   for (const answer of ["keep", "accept"] as const) {
-    const settled = applySync(state, incoming, { answers: { [question.id]: answer }, fresh });
+    const settled = applySyncBundle(state, incoming, { answers: { [question.id]: answer }, fresh });
 
     expect(settled.kind).toBe("applied");
 
@@ -406,10 +406,10 @@ describe("fields mutated from a real save", () => {
 
   beforeEach(async () => {
     // The largest save is the furthest-played, so it has an entry in every field.
-    const largest = SAVE_FILES.toSorted(
+    const [largest] = SAVE_FILES.toSorted(
       (a, b) =>
         readFileSync(path.join(SAVE_DIR, b)).length - readFileSync(path.join(SAVE_DIR, a)).length,
-    )[0];
+    );
     bundle = await readSave(largest);
   });
 
@@ -468,7 +468,7 @@ describe("fields mutated from a real save", () => {
 
     const imported = extractSave(bundle).fields.unlockedPerks.value ?? new Set();
     for (const id of switchedOff) {
-      expect(imported.has(id as never), id).toBe(true);
+      expect([id, imported.has(id as never)]).toEqual([id, true]);
     }
   });
 
@@ -530,7 +530,7 @@ describe("fields mutated from a real save", () => {
   });
 
   it("marks levels unknown when a villager's heart level is missing", () => {
-    const villagerId = Object.keys(trackerData.villagers)[0];
+    const [villagerId] = Object.keys(trackerData.villagers);
     const { fields } = extractSave(
       mutated(bundle, (copy) => {
         const facts = copy.gamedata?.t2_world_facts as Record<string, unknown>;

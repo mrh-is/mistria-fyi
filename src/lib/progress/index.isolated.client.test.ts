@@ -85,10 +85,10 @@ describe("progress feature facades", () => {
   });
 
   it("keeps feature & compatibility getters live across external writes & quarantine", async () => {
-    const { events, progressBackup, progressSync, storage, userState } = await open(blob(4));
+    const { events, progressBackup, progressSyncing, storage, userState } = await open(blob(4));
 
     expect(userState.syncLane).toBeUndefined();
-    expect(progressSync.syncLane).toBeUndefined();
+    expect(progressSyncing.syncLane).toBeUndefined();
 
     const synced = blob(9, { syncLane: { kind: "computer" }, trackingLane: "sync" });
     storage.setItem(PROGRESS_KEY, synced);
@@ -96,10 +96,10 @@ describe("progress feature facades", () => {
       Object.assign(new Event("storage"), { key: PROGRESS_KEY, newValue: synced }),
     );
 
-    expect(progressSync.syncLane).toEqual({ kind: "computer" });
+    expect(progressSyncing.syncLane).toEqual({ kind: "computer" });
     expect(userState.syncLane).toEqual({ kind: "computer" });
     expect(userState.trackingLane).toBe("sync");
-    expect(progressSync.syncBlocked).toBe(false);
+    expect(progressSyncing.syncBlocked).toBe(false);
 
     storage.setItem(PROGRESS_KEY, "broken");
     events.dispatchEvent(
@@ -108,30 +108,30 @@ describe("progress feature facades", () => {
 
     expect(progressBackup.unreadableData).toBe("broken");
     expect(userState.unreadableData).toBe("broken");
-    expect(progressSync.syncBlocked).toBe(true);
+    expect(progressSyncing.syncBlocked).toBe(true);
     expect(userState.syncBlocked).toBe(true);
   });
 
   it("replays or cancels pending edits through the sync facade & preserves the lane on reset", async () => {
-    const { progressBackup, progressSync, userState } = await open();
+    const { progressBackup, progressSyncing, userState } = await open();
     userState.toggleMuseumItem(TURNIP);
 
-    expect(progressSync.trackingLaneNeeded).toBe(true);
+    expect(progressSyncing.trackingLaneNeeded).toBe(true);
     expect(userState.trackingLaneNeeded).toBe(true);
 
-    progressSync.chooseSyncTracking();
+    progressSyncing.chooseSyncTracking();
 
     expect(userState.trackingLaneNeeded).toBe(false);
 
-    progressSync.cancelLaneChoice();
+    progressSyncing.cancelLaneChoice();
 
     expect(userState.state.progress.museum.has(TURNIP)).toBe(false);
 
     userState.toggleMuseumItem(TURNIP);
 
-    await expect(progressSync.startTrackingByHand()).resolves.toBe(true);
+    await expect(progressSyncing.startTrackingByHand()).resolves.toBe(true);
     expect(userState.state.progress.museum.has(TURNIP)).toBe(true);
-    expect(progressSync.trackingLane).toBe("manual");
+    expect(progressSyncing.trackingLane).toBe("manual");
 
     progressBackup.resetProgress();
 

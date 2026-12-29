@@ -1,6 +1,6 @@
 import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { pageMetadata } from "#lib/data/page-metadata.js";
 import { getMaxRenownLevel } from "#lib/engine/progress.js";
@@ -24,7 +24,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
 
-it("offers one closed Completed fold, only once something's finished", async () => {
+test("offers one closed Completed fold, only once something's finished", async () => {
   const view = renderWithFeedback(AllPage, props);
   await tick();
 
@@ -47,7 +47,7 @@ it("offers one closed Completed fold, only once something's finished", async () 
   expect(within(completed).getByRole("button", { name: "Renown" })).toBeInTheDocument();
 });
 
-it("opens the Completed fold for a search, then closes it again", async () => {
+test("opens the Completed fold for a search, then closes it again", async () => {
   userState.setRenown(getMaxRenownLevel());
   const view = renderWithFeedback(AllPage, props);
   await tick();

@@ -11,7 +11,7 @@
  * courier uploads is unaffected.
  */
 import { receiptCovers } from "#lib/engine/sync-apply.js";
-import { progressImport, progressSync } from "#lib/progress/index.js";
+import { progressImport, progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
@@ -299,7 +299,7 @@ export function createReceiver({
     const { counter } = envelope;
     const { mailboxId } = opening;
     const placeholder = { counter, hash: "", mailboxId };
-    if (receiptCovers(progressSync.syncReceipt, placeholder)) {
+    if (receiptCovers(progressSyncing.syncReceipt, placeholder)) {
       if (!pending) {
         setStatus({ kind: "up-to-date" });
       }
@@ -358,7 +358,7 @@ export function createReceiver({
     const { request, save } = pending;
     const outgoingFarm = progressImport.lastImport?.farmName ?? null;
     const outgoingPlayer = progressImport.lastImport?.playerName;
-    const lane = progressSync.syncLane;
+    const lane = progressSyncing.syncLane;
     const privateValues = {
       credentials: [
         request.receipt.mailboxId,
@@ -373,7 +373,7 @@ export function createReceiver({
     // An app update's reload waits until the apply has landed.
     const releaseHold = updateHolds.hold();
     try {
-      outcome = await progressSync.applySyncedSave({
+      outcome = await progressSyncing.applySyncedSave({
         ...request,
         answers,
         day: save.day,
@@ -507,8 +507,8 @@ export function createReceiver({
   }
 
   function update(): void {
-    const lane = progressSync.syncLane;
-    const receipt = progressSync.syncReceipt;
+    const lane = progressSyncing.syncLane;
+    const receipt = progressSyncing.syncReceipt;
     const receiptCleared = lastReceipt !== undefined && receipt === undefined;
     lastReceipt = receipt;
     if (!leading) {
@@ -529,7 +529,7 @@ export function createReceiver({
       }
       return;
     }
-    if (progressSync.syncBlocked) {
+    if (progressSyncing.syncBlocked) {
       stopListening();
       setStatus({ kind: "blocked" });
       return;
@@ -608,7 +608,7 @@ export function createReceiver({
         if (pending || leading) {
           return;
         }
-        status = data.status;
+        ({ status } = data);
         onstatus?.(status);
         return;
       }

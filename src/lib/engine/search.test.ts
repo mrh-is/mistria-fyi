@@ -116,7 +116,7 @@ describe("empty and whitespace queries", () => {
   });
 
   it("trims surrounding whitespace before matching", () => {
-    const [firstItemId] = recordEntries(trackerData.items)[0];
+    const [[firstItemId]] = recordEntries(trackerData.items);
     const name = getName("items", firstItemId, "en");
 
     expect(search(`  ${name}  `)).toEqual(search(name));
@@ -137,7 +137,7 @@ describe("spaces & hyphens", () => {
 
 describe("basic matching", () => {
   it("finds items by name substring", () => {
-    const [firstItemId] = recordEntries(trackerData.items)[0];
+    const [[firstItemId]] = recordEntries(trackerData.items);
     const firstItemName = getName("items", firstItemId, "en");
     const results = search(firstItemName);
 
@@ -146,7 +146,7 @@ describe("basic matching", () => {
   });
 
   it("is case-insensitive", () => {
-    const [firstItemId] = recordEntries(trackerData.items)[0];
+    const [[firstItemId]] = recordEntries(trackerData.items);
     const firstItemName = getName("items", firstItemId, "en");
     const lower = search(firstItemName.toLowerCase());
     const upper = search(firstItemName.toUpperCase());
@@ -155,7 +155,7 @@ describe("basic matching", () => {
   });
 
   it("finds Villagers by name", () => {
-    const [villagerId] = recordEntries(trackerData.villagers)[0];
+    const [[villagerId]] = recordEntries(trackerData.villagers);
     const villagerName = getName("villagers", villagerId, "en");
     const results = search(villagerName);
 
@@ -171,7 +171,7 @@ describe("basic matching", () => {
   });
 
   it("finds cosmetics by name", () => {
-    const [cosmeticId] = recordEntries(trackerData.cosmetics)[0];
+    const [[cosmeticId]] = recordEntries(trackerData.cosmetics);
     const name = getName("cosmetics", cosmeticId, "en");
     const results = search(name);
 
@@ -179,8 +179,8 @@ describe("basic matching", () => {
   });
 
   it("finds an animal cosmetic by its full English name in another locale", () => {
-    const [animalId, animal] = recordEntries(trackerData.animals)[0];
-    const [cosmeticId] = recordEntries(animal.cosmetics)[0];
+    const [[animalId, animal]] = recordEntries(trackerData.animals);
+    const [[cosmeticId]] = recordEntries(animal.cosmetics);
     const englishFullName = `${getName("animals", animalNameId(animalId, "core"), "en")} ${getName("animals", animalNameId(animalId, "cosmetics", cosmeticId), "en")}`;
     const results = searchAllCategories(
       englishFullName,
@@ -296,7 +296,7 @@ describe("basic matching", () => {
 
 describe("completion status", () => {
   it("marks completed items as completed", () => {
-    const [itemId] = recordEntries(trackerData.items)[0];
+    const [[itemId]] = recordEntries(trackerData.items);
     const itemName = getName("items", itemId, "en");
     const results = search(itemName, { almanac: new Set([itemId]) });
     const match = results.find((r) => r.name === itemName && r.category === "almanac");
@@ -305,7 +305,7 @@ describe("completion status", () => {
   });
 
   it("marks incomplete items as not completed", () => {
-    const [itemId] = recordEntries(trackerData.items)[0];
+    const [[itemId]] = recordEntries(trackerData.items);
     const itemName = getName("items", itemId, "en");
     const results = search(itemName);
     const match = results.find((r) => r.name === itemName && r.category === "almanac");
@@ -692,7 +692,7 @@ describe("items in both the almanac and the museum", () => {
 
 describe("pet cosmetic and skin result IDs", () => {
   it("prefixes pet cosmetic IDs with 'pet-cosmetic:'", () => {
-    const [firstId] = recordEntries(trackerData.pets.cosmetics)[0];
+    const [[firstId]] = recordEntries(trackerData.pets.cosmetics);
     const results = search(getName("pets/cosmetic_sets", firstId, "en"));
     const match = results.find(
       (r) => r.category === "animals" && r.id === `pet-cosmetic:${firstId}`,
@@ -703,8 +703,8 @@ describe("pet cosmetic and skin result IDs", () => {
   });
 
   it("finds a pet cosmetic and a quest by English name in another locale", () => {
-    const [cosmeticId] = recordEntries(trackerData.pets.cosmetics)[0];
-    const [questId] = recordEntries(Object.values(trackerData.quests)[0])[0];
+    const [[cosmeticId]] = recordEntries(trackerData.pets.cosmetics);
+    const [[questId]] = recordEntries(Object.values(trackerData.quests)[0]);
     for (const [category, id, name] of [
       ["animals", `pet-cosmetic:${cosmeticId}`, getName("pets/cosmetic_sets", cosmeticId, "en")],
       ["quests", questId, getName("quests", questId, "en")],
@@ -722,7 +722,7 @@ describe("pet cosmetic and skin result IDs", () => {
   });
 
   it("marks pet cosmetics as completed when in completed.petCosmetics", () => {
-    const [firstId] = recordEntries(trackerData.pets.cosmetics)[0];
+    const [[firstId]] = recordEntries(trackerData.pets.cosmetics);
     const results = search(getName("pets/cosmetic_sets", firstId, "en"), {
       petCosmetics: new Set([firstId]),
     });
@@ -734,7 +734,7 @@ describe("pet cosmetic and skin result IDs", () => {
   });
 
   it("prefixes pet skin IDs with 'pet-skin:'", () => {
-    const [firstId] = recordEntries(trackerData.pets.skins)[0];
+    const [[firstId]] = recordEntries(trackerData.pets.skins);
     const results = search(getName("pets/skins", firstId, "en"));
     const match = results.find((r) => r.category === "animals" && r.id === `pet-skin:${firstId}`);
 
@@ -743,7 +743,7 @@ describe("pet cosmetic and skin result IDs", () => {
   });
 
   it("marks pet skins as completed when in completed.petSkins", () => {
-    const [firstId] = recordEntries(trackerData.pets.skins)[0];
+    const [[firstId]] = recordEntries(trackerData.pets.skins);
     const results = search(getName("pets/skins", firstId, "en"), {
       petSkins: new Set([firstId]),
     });

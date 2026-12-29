@@ -15,13 +15,13 @@ import type { PerkId, SkillId } from "#lib/types/tracker-data.js";
 const skillId = "mining" as SkillId;
 const tiers = trackerData.skills[skillId].perkTiers.map((tier) => recordKeys(tier));
 const total = tiers.flat().length;
-const firstPerk = tiers[0][0];
+const [[firstPerk]] = tiers;
 const firstPerkName = getName("perks", firstPerk, "en");
-const lockedPerk = tiers[2][0];
+const [[lockedPerk]] = tiers.slice(2);
 const lockedPerkName = getName("perks", lockedPerk, "en");
 /** Perks in tiers 1 & 2, the ones a player at the tier-2 gate can have. */
 const reachedCount = tiers[0].length + tiers[1].length;
-const tier2Level = trackerData.perkTierLevels[1];
+const [, tier2Level] = trackerData.perkTierLevels;
 
 let spoilerGuard: SpoilerGuard;
 
@@ -33,7 +33,7 @@ function toggle() {
   return screen.getByRole("button", { name: /^Mining perks, /u });
 }
 
-describe("SkillPerks", () => {
+describe("<SkillPerks>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     spoilerGuard = createSpoilerGuard();

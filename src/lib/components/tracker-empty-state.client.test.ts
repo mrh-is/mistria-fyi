@@ -9,7 +9,7 @@ afterEach(() => {
   toolbarState.reset();
 });
 
-describe("TrackerEmptyState", () => {
+describe("<TrackerEmptyState>", () => {
   it("links the filters to the filter panel when the toolbar offers one", async () => {
     toolbarState.filterPanelAvailable = true;
     render(TrackerEmptyState);

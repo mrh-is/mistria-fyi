@@ -80,7 +80,7 @@ describe("household save facts", () => {
     ["dating", "romantic"],
     ["fiance", "proposed"],
   ])("preserves explicit status %s when a pregnancy quest contradicts it", (status, expected) => {
-    const [villagerId, questId] = recordEntries(trackerData.pregnancyQuestByVillager)[0];
+    const [[villagerId, questId]] = recordEntries(trackerData.pregnancyQuestByVillager);
     const { fields } = extractSave({
       gamedata: { t2_world_facts: { ...statuses, [`${villagerId}_status`]: status } },
       quests: { active_quests: [], completed_quests: [questId] },
@@ -95,7 +95,7 @@ describe("household save facts", () => {
   });
 
   it("keeps an explicit spouse complete when a pregnancy quest agrees", () => {
-    const [villagerId, questId] = recordEntries(trackerData.pregnancyQuestByVillager)[0];
+    const [[villagerId, questId]] = recordEntries(trackerData.pregnancyQuestByVillager);
     const { fields } = extractSave({
       gamedata: { t2_world_facts: { ...statuses, [`${villagerId}_status`]: "spouse" } },
       quests: { active_quests: [], completed_quests: [questId] },

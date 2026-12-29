@@ -8,7 +8,7 @@ import SeoHead from "./seo-head.svelte";
 
 // These assertions stay on the raw `head` string: SSR `<svelte:head>` output is serialized markup
 // with no body to query by role, so the exact tags are the contract.
-describe("SEO head", () => {
+describe("<SeoHead>", () => {
   it("renders one complete set of text and share-image metadata", () => {
     const metadata = pageMetadata({
       description: "Track every museum collection and donation in Fields of Mistria.",

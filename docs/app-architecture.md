@@ -125,7 +125,7 @@ these paths with fake storage & locks, without `window` or Svelte runes.
 
 - `progressBackup` handles strict restores, exports, resets, & recovery downloads.
 - `progressImport` exposes save-import metadata & the additive import write.
-- `progressSync` handles applying saves, tracking-lane choices, & device-local sync operations.
+- `progressSyncing` handles applying saves, tracking-lane choices, & device-local sync operations.
 
 For example, the Data page’s importer calls `progressImport.mergeFromSave`, while its backup card
 calls `progressBackup.restoreBackup`. `src/lib/stores/user-state.svelte.ts` composes the shell, hand

@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import AlmanacContent from "#lib/components/almanac-content.svelte";
 import { getAlmanacEntryNames, getName } from "#lib/data/names.js";
@@ -22,7 +22,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("moves a section finished by a row toggle under Completed once the row has left", async () => {
+test("moves a section finished by a row toggle under Completed once the row has left", async () => {
   userState.toggleShowSpoilers();
   const section = projectAlmanac(userState.progressContext, {
     progressionState: userState.progressionState,
@@ -44,7 +44,7 @@ it("moves a section finished by a row toggle under Completed once the row has le
     }
   }
   const sectionName = new RegExp(`^${RegExp.escape(getName("ui", section.id, "en"))},`, "u");
-  const lastRowName = getAlmanacEntryNames(lastRow.entry, "en")[0];
+  const [lastRowName] = getAlmanacEntryNames(lastRow.entry, "en");
 
   renderWithFeedback(AlmanacContent, { locale: "en" });
   await fireEvent.click(await screen.findByRole("button", { name: sectionName }));

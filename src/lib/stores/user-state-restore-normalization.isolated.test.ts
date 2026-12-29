@@ -17,8 +17,8 @@ function firstAnimalEntry(): {
   variantId: string;
 } {
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
-    const cosmeticId = recordKeys(animal.cosmetics)[0];
-    const variantId = animal.variantTiers.flatMap(recordKeys)[0];
+    const [cosmeticId] = recordKeys(animal.cosmetics);
+    const [variantId] = animal.variantTiers.flatMap(recordKeys);
     if (cosmeticId && variantId) {
       return { animalId, cosmeticId, variantId };
     }
@@ -29,7 +29,7 @@ function firstAnimalEntry(): {
 function firstMuseumItemId(): string {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
-      const id = set.items[0];
+      const [id] = set.items;
       if (id) {
         return id;
       }
@@ -41,7 +41,7 @@ function firstMuseumItemId(): string {
 function firstPerkId(): string {
   for (const skill of Object.values(trackerData.skills)) {
     for (const tier of skill.perkTiers) {
-      const id = Object.keys(tier)[0];
+      const [id] = Object.keys(tier);
       if (id) {
         return id;
       }
@@ -52,7 +52,7 @@ function firstPerkId(): string {
 
 function firstQuestId(): string {
   for (const quests of Object.values(trackerData.quests)) {
-    const id = Object.keys(quests)[0];
+    const [id] = Object.keys(quests);
     if (id) {
       return id;
     }
@@ -61,7 +61,7 @@ function firstQuestId(): string {
 }
 
 function secondQuestId(): string {
-  const id = Object.values(trackerData.quests).flatMap((quests) => Object.keys(quests))[1];
+  const [, id] = Object.values(trackerData.quests).flatMap((quests) => Object.keys(quests));
   if (id) {
     return id;
   }
@@ -179,7 +179,7 @@ function expectUnknownIdsRetained(store: {
     "spells",
     "unlockedPerks",
   ]) {
-    expect(written.progress[field], field).toContain(UNKNOWN_ID);
+    expect([field, written.progress[field]]).toEqual([field, expect.arrayContaining([UNKNOWN_ID])]);
   }
   for (const field of [
     "animalCosmetics",
@@ -189,7 +189,10 @@ function expectUnknownIdsRetained(store: {
     "skillLevels",
     "villagerRelationships",
   ]) {
-    expect(written.progress[field], field).toHaveProperty(UNKNOWN_ID);
+    expect([field, Object.keys(written.progress[field] ?? {})]).toEqual([
+      field,
+      expect.arrayContaining([UNKNOWN_ID]),
+    ]);
   }
 
   expect(written.progress.animals).toHaveProperty(

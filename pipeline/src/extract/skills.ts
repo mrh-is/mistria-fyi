@@ -10,7 +10,7 @@ import type { PerkId, PerkTier, Skill, SkillId, TrackerData } from "#lib/types/t
 import type { LocalizeFieldInput, Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-// v1.0.5 skills.toml has no name fields. These are the exact English source-cache values, checked
+// `skills.toml` in v1.0.5 has no name fields. These are the exact English source-cache values, checked
 // against each locale's English baseline by expectedEnglishValue below.
 
 export function readSkillEntries(fiddle: ParsedGameData): [string, Record<string, unknown>][] {

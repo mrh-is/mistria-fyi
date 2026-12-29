@@ -167,7 +167,7 @@ function runDetector(event: string, files: string[], ageSeconds: number): Record
       },
     );
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
 
     return Object.fromEntries(
       readFileSync(output, "utf8")
@@ -183,7 +183,7 @@ function runDetector(event: string, files: string[], ageSeconds: number): Record
   }
 }
 
-describe("CI workflow triggers", () => {
+describe("workflow triggers", () => {
   // Losing one of these stops its checks without failing anything: the schedule runs the nightly
   // jobs, & pushes to main run the full suite & produce the nightly report's samples.
   it("runs for pull requests, main pushes, & the nightly schedule", () => {
@@ -200,7 +200,7 @@ describe("CI workflow triggers", () => {
   });
 });
 
-describe("CI workflow jobs", () => {
+describe("workflow jobs", () => {
   // Lint runs on a separate runner from `check`, which is the only script that generates
   // .svelte-kit/tsconfig.json (required by oxlint's type-aware rules).
   it("generates SvelteKit's config before linting", () => {
@@ -212,17 +212,17 @@ describe("CI workflow jobs", () => {
     );
   });
 
-  // scripts/verify.ts is the one list of steps: each step that names a job runs in exactly that job,
+  // `scripts/verify.ts` is the one list of steps: each step that names a job runs in exactly that job,
   // & every step a job runs is in the list. The commands themselves live in verify.ts.
   it("runs each verify step with a job exactly once, in that job", () => {
     const allSteps = Object.entries(jobs).flatMap(([jobName, job]) =>
       verifySteps(job).map((step) => [jobName, step] as const),
     );
     for (const step of STEPS.filter(({ job }) => job !== undefined)) {
-      expect(
-        allSteps.filter(([, name]) => name === step.name),
+      expect([step.name, allSteps.filter(([, name]) => name === step.name)]).toEqual([
         step.name,
-      ).toEqual([[step.job, step.name]]);
+        [[step.job, step.name]],
+      ]);
     }
     for (const [jobName, name] of allSteps) {
       const definition = STEPS.find((step) => step.name === name);
@@ -404,7 +404,7 @@ describe("CI workflow jobs", () => {
   });
 });
 
-describe("CI workflow quiet nights", () => {
+describe("workflow on quiet nights", () => {
   it("runs everything until main's latest commit is over two days old", () => {
     expect(detectNight(47 * HOUR_SECONDS)).toMatchObject({ browser: "true", quiet: "false" });
     expect(detectNight(49 * HOUR_SECONDS)).toMatchObject({ browser: "false", quiet: "true" });
@@ -423,8 +423,11 @@ describe("CI workflow quiet nights", () => {
     expect(jobs.changes.outputs?.quiet).toBe("${{ steps.filter.outputs.quiet }}");
 
     for (const jobName of ["lint", "check", "test", "saves", "build"]) {
-      expect(jobs[jobName].needs, jobName).toBe("changes");
-      expect(jobs[jobName].if, jobName).toContain("needs.changes.outputs.quiet != 'true'");
+      expect([jobName, jobs[jobName].needs]).toEqual([jobName, "changes"]);
+      expect([jobName, jobs[jobName].if]).toEqual([
+        jobName,
+        expect.stringContaining("needs.changes.outputs.quiet != 'true'"),
+      ]);
     }
 
     // Forks & Dependabot can't read the saves' secrets, so that rule stays grouped on its own.
@@ -443,7 +446,7 @@ describe("CI workflow quiet nights", () => {
   });
 });
 
-describe("CI workflow browser suites", () => {
+describe("workflow browser suites", () => {
   it("preserves hidden static assets in the build artifact served by browser suites", () => {
     const upload = jobs.build.steps?.find((step) => step.with?.name === "build-output");
 
@@ -555,7 +558,7 @@ describe("CI workflow browser suites", () => {
   });
 });
 
-describe("CI workflow audit", () => {
+describe("workflow audit", () => {
   it.each(["pull_request", "push"])("detects dependency changes on %s", (event) => {
     for (const file of [
       "package.json",
@@ -563,7 +566,7 @@ describe("CI workflow audit", () => {
       "pnpm-workspace.yaml",
       ".github/workflows/ci.yml",
     ]) {
-      expect(detectChanges(event, file).dependencies, file).toBe("true");
+      expect([file, detectChanges(event, file).dependencies]).toEqual([file, "true"]);
     }
 
     expect(detectChanges(event, "src/app.css", "docs/development-workflow.md").dependencies).toBe(
@@ -603,7 +606,7 @@ describe("CI workflow audit", () => {
   });
 });
 
-describe("CI workflow gate", () => {
+describe("workflow gate", () => {
   it("keeps failure context best-effort & preserves the final result check", () => {
     const steps = jobs["ci-passed"].steps ?? [];
     const contextIndex = steps.findIndex(
@@ -665,11 +668,11 @@ describe("CI workflow gate", () => {
     });
 
     expect(result.error).toBeUndefined();
-    expect(result.status, result.stderr).toBe(status);
+    expect([result.status, result.stderr]).toEqual([status, expect.any(String)]);
   });
 });
 
-describe("Guarded paths workflow", () => {
+describe("guarded paths workflow", () => {
   const source = readFileSync(".github/workflows/guarded-paths.yml", "utf8");
 
   // `opened` & multiple `labeled` events can arrive together. Even cancel-in-progress: false

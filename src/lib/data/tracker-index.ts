@@ -22,7 +22,7 @@ export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
   const memberToCanonicalAlmanacId = new Map<ItemId, ItemId>();
 
   for (const entry of almanacEntries) {
-    const canonicalId = entry.itemIds[0];
+    const [canonicalId] = entry.itemIds;
     almanacEntryByCanonicalId.set(canonicalId, entry);
     for (const memberId of entry.itemIds) {
       memberToCanonicalAlmanacId.set(memberId, canonicalId);

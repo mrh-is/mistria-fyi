@@ -4,7 +4,7 @@ import { validateCosmeticExclusionSources } from "../overrides/exclusions.js";
 import { makeFiddle } from "../test-helpers.js";
 import { collectNaturalSources } from "./collectors/natural.js";
 import { cosmeticExclusions, getExcludedCosmeticIds } from "./exclusions.js";
-import { CosmeticSourceAccumulator, ItemSourceAccumulator } from "./source-accumulator.js";
+import { SourceAccumulator } from "./source-accumulator.js";
 
 import type { CosmeticId } from "#lib/types/tracker-data.js";
 
@@ -15,13 +15,13 @@ describe("cosmetic exclusions", () => {
         earthly_essence: { spring: [{ inner_data: "head_flower_hat", item_id: "cosmetic" }] },
       },
     });
-    const cosmetics = new CosmeticSourceAccumulator();
+    const cosmetics = new SourceAccumulator("cosmetics");
 
     expect(() => {
       validateCosmeticExclusionSources(fiddle, cosmetics);
     }).not.toThrow();
 
-    collectNaturalSources(fiddle, new ItemSourceAccumulator(), cosmetics);
+    collectNaturalSources(fiddle, new SourceAccumulator("items"), cosmetics);
 
     expect(cosmetics.get("head_flower_hat" as CosmeticId)).toEqual([
       {

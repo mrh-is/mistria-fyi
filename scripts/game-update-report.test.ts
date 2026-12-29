@@ -71,14 +71,6 @@ function row(comparison: ReturnType<typeof compareData>, name: string) {
 describe("domains", () => {
   it("covers every top-level key of the tracker data contract by naming real domains", () => {
     const names = new Set(DOMAINS.map(({ name }) => name));
-    for (const covered of Object.values(COVERAGE)) {
-      if (covered === "none") {
-        continue;
-      }
-      for (const name of covered) {
-        expect(names, name).toContain(name);
-      }
-    }
     const claimed = Object.values(COVERAGE).flatMap((value) => (value === "none" ? [] : value));
 
     expect(new Set(claimed)).toEqual(names);
@@ -380,7 +372,7 @@ describe("command line", () => {
   it("prints the report from a baseline ref & exits 0 with the sprite check skipped", async () => {
     const result = await run(["base", "--skip-sprites"]);
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
     expect(result.stdout).toContain("`1.0.0` (`base`) to `1.1.0`");
     expect(result.stdout).toContain("| items | 2 | 2 | 1 | 1 |");
   });
@@ -389,7 +381,7 @@ describe("command line", () => {
     const out = path.join(repository, "update-report.md");
     const result = await run(["base", "--skip-sprites", `--out=${out}`]);
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
     expect(result.stdout).toBe("");
     expect(readFileSync(out, "utf8")).toContain("## Game update review report");
   });
@@ -454,7 +446,7 @@ describe("command line", () => {
       present.add("/sprites/items/trout.webp");
       const clean = await run(["base", `--sprites=${sprites}`], { ASSET_ORIGIN: origin });
 
-      expect(clean.status, clean.stderr).toBe(0);
+      expect([clean.status, clean.stderr]).toEqual([0, expect.any(String)]);
       expect(clean.stdout).toContain("production has all 1 staged sprites");
     } finally {
       server.close();

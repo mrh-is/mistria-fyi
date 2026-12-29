@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 
@@ -27,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("holds the first edit until a manual lane is durable, then survives a fresh load", async () => {
+test("holds the first edit until a manual lane is durable, then survives a fresh load", async () => {
   const store = await openStore();
   store.toggleAlmanacItem(item);
 
@@ -46,7 +46,7 @@ it("holds the first edit until a manual lane is durable, then survives a fresh l
   expect(fresh.state.progress.almanac.has(item)).toBe(true);
 });
 
-it("discards a cancelled edit", async () => {
+test("discards a cancelled edit", async () => {
   const store = await openStore();
   store.toggleAlmanacItem(item);
 
@@ -61,7 +61,7 @@ it("discards a cancelled edit", async () => {
   expect(store.state.progress.almanac.has(item)).toBe(false);
 });
 
-it("does not apply an edit if storing the lane fails", async () => {
+test("does not apply an edit if storing the lane fails", async () => {
   const store = await openStore();
   store.toggleAlmanacItem(item);
   storage.setItem = () => {
@@ -73,7 +73,7 @@ it("does not apply an edit if storing the lane fails", async () => {
   expect(storage.getItem(key)).toBeNull();
 });
 
-it("allows in-memory edits when persistence is unavailable", async () => {
+test("allows in-memory edits when persistence is unavailable", async () => {
   storage.getItem = () => {
     throw new DOMException("Denied", "SecurityError");
   };
@@ -84,7 +84,7 @@ it("allows in-memory edits when persistence is unavailable", async () => {
   expect(store.state.progress.almanac.has(item)).toBe(true);
 });
 
-it("replays a held edit against another tab’s latest progress", async () => {
+test("replays a held edit against another tab’s latest progress", async () => {
   const store = await openStore();
   store.toggleAlmanacItem(item);
   const concurrent = JSON.parse(store.exportBackup()) as { progress: { renown: number } };
@@ -96,7 +96,7 @@ it("replays a held edit against another tab’s latest progress", async () => {
   expect(store.state.progress.almanac.has(item)).toBe(true);
 });
 
-it("records a manual import and its lane together", async () => {
+test("records a manual import and its lane together", async () => {
   const store = await openStore();
   const result = await store.mergeFromSave({ renown: 3 });
 
@@ -111,7 +111,7 @@ it("records a manual import and its lane together", async () => {
   expect(fresh.trackingLane).toBe("manual");
 });
 
-it.each([false, true])(
+test.each([false, true])(
   "preserves the first check-off through sync even when already saved: %s",
   async (alreadySaved) => {
     const store = await openStore();
@@ -142,7 +142,7 @@ it.each([false, true])(
   },
 );
 
-it("drops the held check-off when sync setup is cancelled", async () => {
+test("drops the held check-off when sync setup is cancelled", async () => {
   const store = await openStore();
   store.toggleAlmanacItem(item);
   store.chooseSyncTracking();

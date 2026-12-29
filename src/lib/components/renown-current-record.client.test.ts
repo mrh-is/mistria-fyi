@@ -6,7 +6,7 @@ import { getName } from "#lib/data/names.js";
 import { getMaxRenownLevel } from "#lib/engine/progress.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 
-describe("RenownCurrentRecord", () => {
+describe("<RenownCurrentRecord>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });

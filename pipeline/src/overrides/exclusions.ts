@@ -1,9 +1,6 @@
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
 
-import type {
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-} from "../acquisition/source-accumulator.js";
+import type { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { ReviewedEntry } from "./entry.js";
 
@@ -58,7 +55,7 @@ export function getExcludedCosmeticIds(fiddle: ParsedGameData): ReadonlySet<Cosm
 /** Native acquisition collectors define the encodings; validate before excluded drafts are skipped. */
 export function validateCosmeticExclusionSources(
   fiddle: ParsedGameData,
-  nativeSources: CosmeticSourceAccumulator,
+  nativeSources: SourceAccumulator<"cosmetics">,
 ): void {
   for (const entry of cosmeticExclusions(fiddle)) {
     if (nativeSources.get(entry.id as CosmeticId).length > 0) {
@@ -100,7 +97,7 @@ export const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
  * Assembly keeps sources only for extracted items, so a source collected for an excluded item would
  * vanish silently. Fail instead, so the exclusion is re-reviewed once the game gives it a path.
  */
-export function validateItemExclusionSources(nativeSources: ItemSourceAccumulator): void {
+export function validateItemExclusionSources(nativeSources: SourceAccumulator<"items">): void {
   for (const { id } of ITEM_EXCLUSION_ENTRIES) {
     if (nativeSources.get(id as ItemId).length > 0) {
       throw new Error(

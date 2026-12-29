@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { animalNameId, getName } from "#lib/data/names.js";
@@ -25,7 +25,7 @@ function fennelPlacements() {
     .filter(({ entry }) => entry.category === "quests" && entry.id === "request_for_fennel");
 }
 
-it("keeps quest start gates in every source placement", () => {
+test("keeps quest start gates in every source placement", () => {
   const before = fennelPlacements();
 
   expect(before.length).toBeGreaterThan(0);
@@ -40,7 +40,7 @@ it("keeps quest start gates in every source placement", () => {
   expect(fennelPlacements().every(({ doable }) => !doable)).toBe(true);
 });
 
-it("hides Song Crystals until the vendor introduction in Everything by source", () => {
+test("hides Song Crystals until the vendor introduction in Everything by source", () => {
   const crystal = "song_crystal_reinas_theme";
   const hasCrystal = (showSpoilers = false) =>
     buildSourceChecklist(userState.progressContext, "en", showSpoilers).some(
@@ -59,7 +59,7 @@ it("hides Song Crystals until the vendor introduction in Everything by source", 
   expect(hasCrystal()).toBe(true);
 });
 
-it("preserves variant discovery spoilers & species context outside the animal’s section", () => {
+test("preserves variant discovery spoilers & species context outside the animal’s section", () => {
   const fixture = recordEntries(trackerData.animals).find(
     ([, animal]) => animal.variantTiers.length > 2,
   );
@@ -67,7 +67,7 @@ it("preserves variant discovery spoilers & species context outside the animal’
     throw new Error("No multi-tier animal fixture");
   }
   const [animalId, animal] = fixture;
-  const variantId = recordKeys(animal.variantTiers[1])[0];
+  const [variantId] = recordKeys(animal.variantTiers[1]);
   const find = () =>
     buildSourceChecklist(userState.progressContext, "en", userState.state.showSpoilers).find(
       (row) => row.id === `${animalId}/${variantId}`,
@@ -101,7 +101,7 @@ it("preserves variant discovery spoilers & species context outside the animal’
   expect(find()?.spoilered).toBe(false);
 });
 
-it("labels animal cosmetics with their localized species", () => {
+test("labels animal cosmetics with their localized species", () => {
   const fixture = recordEntries(trackerData.animals).find(
     ([, animal]) => recordKeys(animal.cosmetics).length > 0,
   );
@@ -109,7 +109,7 @@ it("labels animal cosmetics with their localized species", () => {
     throw new Error("No animal cosmetic fixture");
   }
   const [animalId, animal] = fixture;
-  const cosmeticId = recordKeys(animal.cosmetics)[0];
+  const [cosmeticId] = recordKeys(animal.cosmetics);
   const row = buildSourceChecklist(userState.progressContext, "en").find(
     (candidate) => candidate.id === `${animalId}/${cosmeticId}`,
   );
@@ -117,7 +117,7 @@ it("labels animal cosmetics with their localized species", () => {
   expect(row?.subtitle).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
 });
 
-it("projects tracked categories once per completion identity and includes every named source", () => {
+test("projects tracked categories once per completion identity and includes every named source", () => {
   const rows = buildSourceChecklist(userState.progressContext, "en");
 
   expect(rows.length).toBeGreaterThan(1000);
@@ -138,7 +138,7 @@ it("projects tracked categories once per completion identity and includes every 
   expect(sections.some((s) => s.id.startsWith("festival-"))).toBe(true);
 });
 
-it("writes through the category’s existing toggle and returns an exact undo", () => {
+test("writes through the category’s existing toggle and returns an exact undo", () => {
   const rows = buildSourceChecklist(userState.progressContext, "en");
   const candidate = rows.find(
     (row) =>
@@ -167,7 +167,7 @@ it("writes through the category’s existing toggle and returns an exact undo", 
   ).toBe(false);
 });
 
-it("carries an almanac row’s variant as its subtitle & a search term", () => {
+test("carries an almanac row’s variant as its subtitle & a search term", () => {
   const rows = buildSourceChecklist(userState.progressContext, "en");
 
   expect(rows.find((row) => row.id === "animated_cloud_window_v1_oak")).toMatchObject({
@@ -223,7 +223,7 @@ describe("sprite coverage", () => {
   });
 });
 
-it("lists rows for exactly the categories the registry marks as sourced", () => {
+test("lists rows for exactly the categories the registry marks as sourced", () => {
   const listed = new Set(
     buildSourceChecklist(userState.progressContext, "en", true).map(({ category }) => category),
   );

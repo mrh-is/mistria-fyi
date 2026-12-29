@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import {
   fileLimits,
@@ -19,7 +19,7 @@ const timing = (durationMs: number, file = "scripts/example.test.ts") => ({
 });
 const touched = (...files: string[]) => new Set(files);
 
-describe("Vitest timing limits", () => {
+describe("timing limits for Vitest", () => {
   it("says nothing about a file at the warning line", () => {
     expect(timingResults([timing(5000)], touched())).toEqual({ failures: [], warnings: [] });
   });
@@ -137,7 +137,7 @@ describe("parseTouchedFiles", () => {
   });
 });
 
-it("leaves CPU headroom for CLI subprocesses without selecting zero workers", () => {
+test("leaves CPU headroom for CLI subprocesses without selecting zero workers", () => {
   expect(vitestArguments(false, 1)).toContain("--maxWorkers=1");
   expect(vitestArguments(false, 2)).toContain("--maxWorkers=1");
   expect(vitestArguments(false, 4)).toContain("--maxWorkers=2");

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
-import { ItemSourceAccumulator } from "../source-accumulator.js";
+import { SourceAccumulator } from "../source-accumulator.js";
 import { buildBaitRanges, buildFishBiomeMap, collectNaturalSources } from "./natural.js";
 
 import type { ItemId } from "#lib/types/tracker-data.js";
@@ -35,7 +35,7 @@ describe("collectNaturalSources", () => {
     });
 
     expect(() => {
-      collectNaturalSources(fiddle, new ItemSourceAccumulator());
+      collectNaturalSources(fiddle, new SourceAccumulator("items"));
     }).toThrow(/biome-less-forageable.*mystery_herb/u);
   });
 
@@ -53,7 +53,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("bass" as ItemId)).toEqual([
@@ -82,7 +82,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("bass" as ItemId)).toHaveLength(1);
@@ -98,7 +98,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("sea_urchin" as ItemId)).toEqual([{ type: "dive", waterTypes: ["ocean"] }]);
@@ -128,7 +128,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("crab" as ItemId)).toEqual([
@@ -147,7 +147,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("salmon" as ItemId)).toEqual([
@@ -183,7 +183,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("massive_minnow" as ItemId)).toEqual([
@@ -212,7 +212,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("cave_eel" as ItemId)).toEqual([{ type: "mine_fish", biomeId: "deep_earth" }]);
@@ -239,7 +239,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
 
       expect(() => {
         collectNaturalSources(fiddle, acc);
@@ -256,7 +256,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("mystery_fish" as ItemId)).toEqual([{ type: "mine_fish" }]);
@@ -282,7 +282,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
 
       expect(() => {
         collectNaturalSources(fiddle, acc);
@@ -298,7 +298,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
 
       expect(() => {
         collectNaturalSources(fiddle, acc);
@@ -314,7 +314,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("treasure_chest" as ItemId)).toEqual([]);
@@ -334,7 +334,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("butterfly" as ItemId)).toEqual([
@@ -362,7 +362,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("mushroom" as ItemId)).toEqual([{ type: "forage" }]);
@@ -377,7 +377,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("dandelion" as ItemId)).toEqual([
@@ -394,7 +394,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("truffle" as ItemId)).toEqual([
@@ -427,7 +427,7 @@ describe("collectNaturalSources", () => {
         object_prototypes: { crop: { tomato: { seasons: "summer" } } },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("tomato" as ItemId)).toHaveLength(2);
@@ -456,7 +456,7 @@ describe("collectNaturalSources", () => {
       { expected: { type: "season", seasons: ["spring", "fall"] }, seasons: ["spring", "fall"] },
       { expected: undefined, seasons: ["spring", "summer", "fall", "winter"] },
     ])("handles prototype season arrays: $seasons", ({ expected, seasons }) => {
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(cropFixture({ seasons }), acc);
       const sources = acc.get("carrot" as ItemId);
 
@@ -472,7 +472,7 @@ describe("collectNaturalSources", () => {
       "rejects a missing or invalid crop prototype: %j",
       (prototype) => {
         expect(() => {
-          collectNaturalSources(cropFixture(prototype), new ItemSourceAccumulator());
+          collectNaturalSources(cropFixture(prototype), new SourceAccumulator("items"));
         }).toThrow(/seed_carrot.*carrot.*prototype/u);
       },
     );
@@ -489,7 +489,7 @@ describe("collectNaturalSources", () => {
       ["spring", "spring", "spring", "spring"],
     ])("rejects missing, sentinel, or malformed prototype seasons: %j", (seasons) => {
       expect(() => {
-        collectNaturalSources(cropFixture({ seasons }), new ItemSourceAccumulator());
+        collectNaturalSources(cropFixture({ seasons }), new SourceAccumulator("items"));
       }).toThrow(/seed_carrot.*carrot.*seasons/u);
     });
 
@@ -499,7 +499,7 @@ describe("collectNaturalSources", () => {
       });
 
       expect(() => {
-        collectNaturalSources(fiddle, new ItemSourceAccumulator());
+        collectNaturalSources(fiddle, new SourceAccumulator("items"));
       }).toThrow(/seed_carrot.*crop_object/u);
     });
 
@@ -513,7 +513,7 @@ describe("collectNaturalSources", () => {
           },
         },
       });
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.entries()).toEqual([]);
@@ -537,7 +537,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("apple" as ItemId)).toEqual([
@@ -563,7 +563,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("slime_goo" as ItemId)).toEqual([
@@ -585,7 +585,7 @@ describe("collectNaturalSources", () => {
       });
 
       expect(() => {
-        collectNaturalSources(fiddle, new ItemSourceAccumulator());
+        collectNaturalSources(fiddle, new SourceAccumulator("items"));
       }).toThrow("Expected dungeons.dungeons.biomes to be an array");
     });
 
@@ -604,7 +604,7 @@ describe("collectNaturalSources", () => {
       });
 
       expect(() => {
-        collectNaturalSources(fiddle, new ItemSourceAccumulator());
+        collectNaturalSources(fiddle, new SourceAccumulator("items"));
       }).toThrow("No monster IDs found in dungeons.dungeons.biomes");
     });
 
@@ -630,7 +630,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("slime_goo" as ItemId)).toEqual([
@@ -657,7 +657,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("should_skip" as ItemId)).toEqual([]);
@@ -669,7 +669,7 @@ describe("collectNaturalSources", () => {
       const fiddle = makeFiddle({
         items: { other: { ranching: { animal_currency: { tags: ["animal_product"] } } } },
       });
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("animal_currency" as ItemId)).toEqual([{ type: "animal_product" }]);
@@ -701,7 +701,7 @@ describe("collectNaturalSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
+      const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
       for (const itemId of ["egg", "golden_egg", "feather", "golden_feather"]) {
@@ -721,7 +721,7 @@ describe("collectNaturalSources", () => {
       });
 
       expect(() => {
-        collectNaturalSources(fiddle, new ItemSourceAccumulator());
+        collectNaturalSources(fiddle, new SourceAccumulator("items"));
       }).toThrow(
         'ranching.animals.cow.production.male.golden_product references unknown item "unknown_horn"',
       );

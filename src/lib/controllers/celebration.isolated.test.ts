@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { celebrate, celebrateCategory } from "#lib/effects/celebrate.js";
 import { getMaxRenownLevel } from "#lib/engine/progress.js";
@@ -14,7 +14,7 @@ beforeEach(() => {
   vi.mocked(celebrateCategory).mockClear();
 });
 
-it("celebrates a category the action finishes, & nothing smaller with it", () => {
+test("celebrates a category the action finishes, & nothing smaller with it", () => {
   let sectionDone = false;
   celebrateProgress(
     "renown",
@@ -29,7 +29,7 @@ it("celebrates a category the action finishes, & nothing smaller with it", () =>
   expect(celebrate).not.toHaveBeenCalled();
 });
 
-it("celebrates a section the action finishes when the category stays open", () => {
+test("celebrates a section the action finishes when the category stays open", () => {
   let sectionDone = false;
   celebrateProgress(
     "renown",
@@ -43,7 +43,7 @@ it("celebrates a section the action finishes when the category stays open", () =
   expect(celebrateCategory).not.toHaveBeenCalled();
 });
 
-it("doesn't celebrate what was already finished before the action", () => {
+test("doesn't celebrate what was already finished before the action", () => {
   userState.setRenown(getMaxRenownLevel());
   celebrateProgress(
     "renown",
@@ -57,7 +57,7 @@ it("doesn't celebrate what was already finished before the action", () => {
   expect(celebrateCategory).not.toHaveBeenCalled();
 });
 
-it("doesn't celebrate an action that undoes progress", () => {
+test("doesn't celebrate an action that undoes progress", () => {
   userState.setRenown(getMaxRenownLevel());
   let sectionDone = true;
   celebrateProgress(
@@ -73,6 +73,6 @@ it("doesn't celebrate an action that undoes progress", () => {
   expect(celebrateCategory).not.toHaveBeenCalled();
 });
 
-it("returns the action’s result", () => {
+test("returns the action’s result", () => {
   expect(celebrateProgress("renown", () => 42)).toBe(42);
 });

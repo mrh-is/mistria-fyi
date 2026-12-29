@@ -34,7 +34,7 @@ function zeroCounts(): MergeCounts {
   };
 }
 
-describe("MERGE_COUNT_LABELS", () => {
+describe("merge count labels", () => {
   it("covers every key in MergeCounts", () => {
     const labelKeys = Object.keys(MERGE_COUNT_LABELS).toSorted();
     const countKeys = Object.keys(zeroCounts()).toSorted();

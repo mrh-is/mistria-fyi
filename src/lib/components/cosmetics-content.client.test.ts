@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import CosmeticsContent from "#lib/components/cosmetics-content.svelte";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
-describe("CosmeticsContent", () => {
+describe("<CosmeticsContent>", () => {
   // Its section progress is a new object on every render, which once made sections re-report their
   // shelf forever & froze the page.
   it("settles after sorting sections whose progress is rebuilt on each render", async () => {

@@ -17,7 +17,7 @@ beforeEach(async () => {
   await userState.startTrackingByHand();
 });
 
-describe("BackupCard export", () => {
+describe("<BackupCard> export", () => {
   it("downloads the serialized state as a dated JSON file", async () => {
     enableSpoilers();
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mistria/backup");
@@ -29,7 +29,7 @@ describe("BackupCard export", () => {
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
 
-    const [blob] = createObjectURL.mock.calls[0];
+    const [[blob]] = createObjectURL.mock.calls;
     if (!(blob instanceof Blob)) {
       throw new TypeError("Expected the backup download to use a Blob");
     }
@@ -47,7 +47,7 @@ describe("BackupCard export", () => {
   });
 });
 
-describe("BackupCard restore", () => {
+describe("<BackupCard> restore", () => {
   it("replaces the current state from a valid backup and announces success", async () => {
     userState.setRenown(7);
     const backup = userState.exportBackup();
@@ -131,7 +131,7 @@ describe("BackupCard restore", () => {
   });
 });
 
-describe("BackupCard unreadable data", () => {
+describe("<BackupCard> unreadable data", () => {
   it("hides the download action when nothing was quarantined", () => {
     render(BackupCard, { open: true });
 
@@ -151,7 +151,7 @@ describe("BackupCard unreadable data", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Download unreadable data" }));
 
-    const [blob] = createObjectURL.mock.calls[0];
+    const [[blob]] = createObjectURL.mock.calls;
     if (!(blob instanceof Blob)) {
       throw new TypeError("Expected the unreadable download to use a Blob");
     }

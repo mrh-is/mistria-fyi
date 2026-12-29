@@ -1,5 +1,5 @@
-import * as v from "valibot";
-import { describe, expect, it, vi } from "vitest";
+import { safeParse } from "valibot";
+import { describe, expect, it, test, vi } from "vitest";
 
 import { DIAGNOSTIC_ID_SOURCES } from "#lib/engine/diagnostic-id-sources.js";
 import { extractSave } from "#lib/engine/import-save.js";
@@ -59,7 +59,7 @@ async function fixture(): Promise<ReadSave> {
 
 const NOTHING_PRIVATE = { credentials: [], farmNames: [], farmNumbers: [], playerNames: [] };
 
-it("withholds an ID from an unclassified source even when its text looks harmless", async () => {
+test("withholds an ID from an unclassified source even when its text looks harmless", async () => {
   const save = await fixture();
   save.extraction.fields.almanac = {
     completeness: "unknown",
@@ -82,7 +82,7 @@ it("withholds an ID from an unclassified source even when its text looks harmles
   ).toEqual(["[redacted]"]);
 });
 
-it.each([
+test.each([
   ...DIAGNOSTIC_ID_SOURCES,
   "player.animal_variant_unlocks.cow",
   "player.animal_cosmetic_unlocks.cow",
@@ -159,7 +159,7 @@ describe("public sync diagnostics", () => {
     await log.record(save, ASK, { ...NOTHING_PRIVATE, credentials: [KEY, TOKEN] });
     const snapshot = log.snapshot("build-123", "following");
 
-    expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);
+    expect(safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(snapshot).toMatchObject({
       appBuild: "build-123",
       events: [
@@ -217,7 +217,7 @@ describe("public sync diagnostics", () => {
     // Naming `playtime` as an unknown field is fine: that says it couldn't be read, not its value.
     expect(JSON.stringify(events)).not.toContain('"playtime":');
     expect(
-      v.safeParse(SyncLogSchema, {
+      safeParse(SyncLogSchema, {
         appBuild: "build",
         events: [{ ...events[0], playtime: 123 }],
         lane: "manual",
@@ -310,7 +310,7 @@ describe("public sync diagnostics", () => {
     await pending;
     const snapshot = log.snapshot("build", "manual");
 
-    expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);
+    expect(safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(snapshot.events).toHaveLength(2);
     expect(
       snapshot.events.every(({ unknownFields }) =>
@@ -485,7 +485,7 @@ describe("public sync diagnostics", () => {
     const before = log.snapshot("build", "manual");
 
     expect(before.events.length).toBeGreaterThan(0);
-    expect(v.safeParse(SyncLogSchema, before).success).toBe(true);
+    expect(safeParse(SyncLogSchema, before).success).toBe(true);
 
     const pending = log.record(
       { ...save, names: { farm: [], player: ["a"] } },
@@ -500,7 +500,7 @@ describe("public sync diagnostics", () => {
       expect(new TextEncoder().encode(JSON.stringify(during)).byteLength).toBeLessThanOrEqual(
         MAX_SYNC_LOG_BYTES,
       );
-      expect(v.safeParse(SyncLogSchema, during).success).toBe(true);
+      expect(safeParse(SyncLogSchema, during).success).toBe(true);
     } finally {
       await pending;
     }
@@ -549,7 +549,7 @@ describe("public sync diagnostics", () => {
     }
     const snapshot = log.snapshot("build", "computer");
 
-    expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);
+    expect(safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(snapshot.events).toEqual(
       uploads.map((outcome) => ({
         farmHash: null,
@@ -564,7 +564,7 @@ describe("public sync diagnostics", () => {
     const [event] = snapshot.events;
     for (const extra of [{ counter: 3 }, { mailboxId: "m" }, { hash: "h" }, { size: 10 }]) {
       expect(
-        v.safeParse(SyncLogSchema, { ...snapshot, events: [{ ...event, ...extra }] }).success,
+        safeParse(SyncLogSchema, { ...snapshot, events: [{ ...event, ...extra }] }).success,
       ).toBe(false);
     }
   });
@@ -592,9 +592,9 @@ describe("public sync diagnostics", () => {
     expect(new TextEncoder().encode(JSON.stringify(snapshot)).byteLength).toBeLessThanOrEqual(
       MAX_SYNC_LOG_BYTES,
     );
-    expect(v.safeParse(SyncLogSchema, snapshot).success).toBe(true);
+    expect(safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(
-      v.safeParse(SyncLogSchema, {
+      safeParse(SyncLogSchema, {
         ...snapshot,
         events: Array.from({ length: MAX_SYNC_EVENTS }, () => snapshot.events[0]),
       }).success,
@@ -604,10 +604,10 @@ describe("public sync diagnostics", () => {
   it("rejects raw metadata and credentials at the payload boundary", () => {
     const log = createSyncDiagnostics().snapshot("build", "manual");
 
-    expect(v.safeParse(SyncLogSchema, log).success).toBe(true);
-    expect(v.safeParse(SyncLogSchema, { ...log, key: KEY }).success).toBe(false);
+    expect(safeParse(SyncLogSchema, log).success).toBe(true);
+    expect(safeParse(SyncLogSchema, { ...log, key: KEY }).success).toBe(false);
     expect(
-      v.safeParse(SyncLogSchema, { ...log, lane: { key: KEY, kind: "following" } }).success,
+      safeParse(SyncLogSchema, { ...log, lane: { key: KEY, kind: "following" } }).success,
     ).toBe(false);
   });
 });

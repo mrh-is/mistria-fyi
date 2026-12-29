@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, test, vi } from "vitest";
 
 import { makeFiddle as makeFiddleBase } from "../test-helpers.js";
 import { assignRecipeStations } from "./recipe-menus.js";
@@ -29,7 +29,7 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
   });
 }
 
-it("rejects recipes that match zero or multiple station menus", () => {
+test("rejects recipes that match zero or multiple station menus", () => {
   const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
   const menu = { categories: [{ sub_categories: [{ manual_order: ["widget"] }] }] };
 

@@ -29,7 +29,7 @@ function buttonNames(dialog: HTMLElement): string[] {
     .map((button) => button.textContent.trim());
 }
 
-describe("ConfirmSpoilerDialog", () => {
+describe("<ConfirmSpoilerDialog>", () => {
   it("teases a covered item & offers to update progress when the condition can be inverted", async () => {
     renderDialog(invertible);
     const dialog = await screen.findByRole("alertdialog", {

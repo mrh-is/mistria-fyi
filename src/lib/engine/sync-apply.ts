@@ -7,7 +7,7 @@
  * Each difference gets one {@link SyncPolicy} from {@link POLICY_TABLE}, keyed by the stored fact's
  * provenance & the kind of fact, then the guardrails: a level decrease, or more than
  * {@link REMOVAL_HANDFUL} removals in one bundle, asks first whatever the table says. Questions are
- * answered by calling {@link applySync} again with the answers; anything a question would change is
+ * answered by calling {@link applySyncBundle} again with the answers; anything a question would change is
  * written only once every question is answered.
  */
 import { trackerData } from "#lib/data/index.js";
@@ -264,7 +264,7 @@ function isHouseholdFact(field: SyncField, id: string | undefined): boolean {
  * farm, then whether to roll back to an older save, then every field's questions at once.
  * `state` & `options.fresh` are never modified.
  */
-export function applySync(
+export function applySyncBundle(
   state: SyncState,
   bundle: SyncBundle,
   { answers = {}, fresh }: SyncOptions,

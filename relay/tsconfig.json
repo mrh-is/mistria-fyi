@@ -9,5 +9,5 @@
     "target": "ES2024",
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["worker.ts"]
+  "include": ["mailbox.ts", "relay-control.ts", "shared.ts", "wire.ts", "worker.ts"]
 }

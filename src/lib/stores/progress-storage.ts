@@ -17,7 +17,33 @@
  * newer build claims it.
  */
 import { SvelteSet } from "svelte/reactivity";
-import * as v from "valibot";
+import {
+  array,
+  boolean,
+  check,
+  custom,
+  fallback,
+  finite,
+  integer,
+  is,
+  literal,
+  looseObject,
+  maxValue,
+  minValue,
+  nullable,
+  number,
+  object,
+  optional,
+  picklist,
+  pipe,
+  record as recordOf,
+  regex,
+  safeInteger,
+  safeParse,
+  string,
+  transform,
+  unknown as unknownValue,
+} from "valibot";
 
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { DAYS_PER_SEASON } from "#lib/engine/game-calendar.js";
@@ -46,6 +72,8 @@ import { DeviceLocalSchema } from "#lib/sync/lane-state.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 import { hasKey, recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
+
+import type { GenericSchema, InferInput, InferOutput, ObjectEntries } from "valibot";
 
 import type { ProgressField, ProgressListField } from "#lib/engine/progress-fields.js";
 import type { ProgressHistory, ResolutionRecord } from "#lib/engine/provenance.js";
@@ -88,7 +116,7 @@ export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
     if (!isPlainObject(document.progress)) {
       return document;
     }
-    const read = v.safeParse(RepairBlobSchema, document);
+    const read = safeParse(RepairBlobSchema, document);
     if (!read.success) {
       return document;
     }
@@ -184,7 +212,7 @@ function storesAnyFact(document: StoredDocument): boolean {
   if (!isPlainObject(document.progress)) {
     return false;
   }
-  const read = v.safeParse(RepairBlobSchema, document);
+  const read = safeParse(RepairBlobSchema, document);
   return read.success && storedFactKeys(normalizeBlob(read.output)).length > 0;
 }
 
@@ -217,34 +245,34 @@ export function migrateDocument(
  */
 const LEGACY_MAX_HEART_LEVEL = 12;
 
-const VersionSchema = v.pipe(v.number(), v.integer(), v.minValue(1));
-const EnvelopeSchema = v.looseObject({ version: VersionSchema });
+const VersionSchema = pipe(number(), integer(), minValue(1));
+const EnvelopeSchema = looseObject({ version: VersionSchema });
 
-const StringListSchema = v.array(v.string());
-const FiniteNumberSchema = v.pipe(v.number(), v.finite());
+const StringListSchema = array(string());
+const FiniteNumberSchema = pipe(number(), finite());
 
-const VersionPartSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
-const LastImportSchema = v.nullable(
-  v.object({
-    farmName: v.nullable(v.string()),
-    identity: v.object({
-      creationVersion: v.nullable(
-        v.object({
+const VersionPartSchema = pipe(number(), safeInteger(), minValue(0));
+const LastImportSchema = nullable(
+  object({
+    farmName: nullable(string()),
+    identity: object({
+      creationVersion: nullable(
+        object({
           major: VersionPartSchema,
           minor: VersionPartSchema,
           patch: VersionPartSchema,
-          pre: v.nullable(v.string()),
+          pre: nullable(string()),
         }),
       ),
-      saveNumber: v.nullable(v.pipe(v.string(), v.regex(/^\d+$/u))),
+      saveNumber: nullable(pipe(string(), regex(/^\d+$/u))),
     }),
-    importedAt: v.pipe(FiniteNumberSchema, v.minValue(0), v.maxValue(8_640_000_000_000_000)),
-    playerName: v.nullable(v.string()),
+    importedAt: pipe(FiniteNumberSchema, minValue(0), maxValue(8_640_000_000_000_000)),
+    playerName: nullable(string()),
   }),
 );
 
 function domainInteger(max: number) {
-  return v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(max));
+  return pipe(number(), integer(), minValue(0), maxValue(max));
 }
 
 /**
@@ -254,32 +282,30 @@ function domainInteger(max: number) {
  */
 function strictLevels(knownIds: object, max: number) {
   const knownLevel = domainInteger(max);
-  return v.pipe(
-    v.record(v.string(), v.pipe(FiniteNumberSchema, v.minValue(0))),
-    v.check((levels) =>
+  return pipe(
+    recordOf(string(), pipe(FiniteNumberSchema, minValue(0))),
+    check((levels) =>
       Object.entries(levels).every(
-        ([id, level]) => !Object.hasOwn(knownIds, id) || v.is(knownLevel, level),
+        ([id, level]) => !Object.hasOwn(knownIds, id) || is(knownLevel, level),
       ),
     ),
   );
 }
 
 /** A record whose entries failing `schema` are dropped rather than failing the whole record. */
-function validEntries<TOutput>(schema: v.GenericSchema<unknown, TOutput>) {
-  return v.pipe(
-    v.record(v.string(), v.unknown()),
-    v.transform((record) =>
+function validEntries<TOutput>(schema: GenericSchema<unknown, TOutput>) {
+  return pipe(
+    recordOf(string(), unknownValue()),
+    transform((record) =>
       Object.fromEntries(
-        Object.entries(record).filter((entry): entry is [string, TOutput] =>
-          v.is(schema, entry[1]),
-        ),
+        Object.entries(record).filter((entry): entry is [string, TOutput] => is(schema, entry[1])),
       ),
     ),
   );
 }
 
 // Both policies require launch-era lists and accept absent lists added by later versions.
-const OptionalStringListSchema = v.optional(StringListSchema);
+const OptionalStringListSchema = optional(StringListSchema);
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the map holds one schema per list field, picked by the same `required` flag as the type
 const LIST_ENTRIES = Object.fromEntries(
   PROGRESS_LIST_FIELDS.map((field) => [
@@ -292,82 +318,82 @@ const LIST_ENTRIES = Object.fromEntries(
     : typeof OptionalStringListSchema;
 };
 
-const ChildChoiceSchema = v.picklist(PROGRESS_FIELD_SPECS.childChoice.choices);
-const QuestStateSchema = v.picklist(PROGRESS_FIELD_SPECS.questStates.choices);
-const ReachedSeasonSchema = v.picklist(PROGRESS_FIELD_SPECS.reachedSeason.choices);
-const RelationshipSchema = v.picklist(PROGRESS_FIELD_SPECS.villagerRelationships.choices);
-type StoredProgressEntries = Record<ProgressField, v.ObjectEntries[string]> & v.ObjectEntries;
+const ChildChoiceSchema = picklist(PROGRESS_FIELD_SPECS.childChoice.choices);
+const QuestStateSchema = picklist(PROGRESS_FIELD_SPECS.questStates.choices);
+const ReachedSeasonSchema = picklist(PROGRESS_FIELD_SPECS.reachedSeason.choices);
+const RelationshipSchema = picklist(PROGRESS_FIELD_SPECS.villagerRelationships.choices);
+type StoredProgressEntries = ObjectEntries & Record<ProgressField, ObjectEntries[string]>;
 
-const PlaytimeSchema = v.pipe(FiniteNumberSchema, v.minValue(0));
-const FactProvenanceSchema = v.object({
-  obtainedSource: v.optional(v.picklist(PROVENANCE_SOURCES)),
-  playtime: v.optional(PlaytimeSchema),
-  source: v.picklist(PROVENANCE_SOURCES),
+const PlaytimeSchema = pipe(FiniteNumberSchema, minValue(0));
+const FactProvenanceSchema = object({
+  obtainedSource: optional(picklist(PROVENANCE_SOURCES)),
+  playtime: optional(PlaytimeSchema),
+  source: picklist(PROVENANCE_SOURCES),
 });
-const ResolutionSchema = v.object({
-  saveValue: v.custom<unknown>((value) => value !== undefined),
+const ResolutionSchema = object({
+  saveValue: custom<unknown>((value) => value !== undefined),
 });
 
-const ClockDaySchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(DAYS_PER_SEASON));
+const ClockDaySchema = pipe(number(), integer(), minValue(1), maxValue(DAYS_PER_SEASON));
 
-const StrictBlobSchema = v.object({
-  lastImport: v.optional(LastImportSchema, null),
-  progress: v.object({
+const StrictBlobSchema = object({
+  lastImport: optional(LastImportSchema, null),
+  progress: object({
     ...LIST_ENTRIES,
-    animalCosmetics: v.record(v.string(), StringListSchema),
-    animals: v.record(v.string(), StringListSchema),
-    breakUpsDisabled: v.optional(v.boolean()),
-    childChoice: v.optional(ChildChoiceSchema),
-    hasUpperFloor: v.optional(v.boolean()),
-    heartLevels: v.optional(strictLevels(trackerData.villagers, LEGACY_MAX_HEART_LEVEL)),
-    lastSavePlaytime: v.optional(PlaytimeSchema),
-    lastSaveUnordered: v.optional(v.literal(true)),
+    animalCosmetics: recordOf(string(), StringListSchema),
+    animals: recordOf(string(), StringListSchema),
+    breakUpsDisabled: optional(boolean()),
+    childChoice: optional(ChildChoiceSchema),
+    hasUpperFloor: optional(boolean()),
+    heartLevels: optional(strictLevels(trackerData.villagers, LEGACY_MAX_HEART_LEVEL)),
+    lastSavePlaytime: optional(PlaytimeSchema),
+    lastSaveUnordered: optional(literal(true)),
     mineFloor: domainInteger(getMaxMineFloor()),
-    provenance: v.optional(v.record(v.string(), FactProvenanceSchema)),
-    questStates: v.optional(v.record(v.string(), QuestStateSchema)),
-    reachedSeason: v.optional(ReachedSeasonSchema),
+    provenance: optional(recordOf(string(), FactProvenanceSchema)),
+    questStates: optional(recordOf(string(), QuestStateSchema)),
+    reachedSeason: optional(ReachedSeasonSchema),
     renown: FiniteNumberSchema,
-    resolutions: v.optional(v.record(v.string(), ResolutionSchema)),
-    skillLevels: v.optional(strictLevels(trackerData.skills, MAX_SKILL_LEVEL)),
-    villagerRelationships: v.optional(v.record(v.string(), RelationshipSchema)),
+    resolutions: optional(recordOf(string(), ResolutionSchema)),
+    skillLevels: optional(strictLevels(trackerData.skills, MAX_SKILL_LEVEL)),
+    villagerRelationships: optional(recordOf(string(), RelationshipSchema)),
   } satisfies StoredProgressEntries),
   version: VersionSchema,
-  worldState: v.object({
-    day: v.optional(ClockDaySchema),
-    season: v.picklist(SEASONS),
-    weather: v.picklist(WEATHERS),
+  worldState: object({
+    day: optional(ClockDaySchema),
+    season: picklist(SEASONS),
+    weather: picklist(WEATHERS),
   }),
 });
 
-const RepairBlobSchema = v.object({
-  lastImport: v.fallback(v.optional(LastImportSchema, null), null),
+const RepairBlobSchema = object({
+  lastImport: fallback(optional(LastImportSchema, null), null),
   // Only storage holds this section; the strict schema strips it, so no restore brings one in.
-  local: v.fallback(v.optional(DeviceLocalSchema), undefined),
-  progress: v.object({
+  local: fallback(optional(DeviceLocalSchema), undefined),
+  progress: object({
     ...LIST_ENTRIES,
     animalCosmetics: validEntries(StringListSchema),
     animals: validEntries(StringListSchema),
-    breakUpsDisabled: v.fallback(v.optional(v.boolean()), undefined),
-    childChoice: v.fallback(v.optional(ChildChoiceSchema), undefined),
-    hasUpperFloor: v.fallback(v.optional(v.boolean()), undefined),
-    heartLevels: v.optional(validEntries(FiniteNumberSchema)),
-    lastSavePlaytime: v.fallback(v.optional(PlaytimeSchema), undefined),
-    lastSaveUnordered: v.fallback(v.optional(v.literal(true)), undefined),
-    mineFloor: v.fallback(FiniteNumberSchema, 0),
+    breakUpsDisabled: fallback(optional(boolean()), undefined),
+    childChoice: fallback(optional(ChildChoiceSchema), undefined),
+    hasUpperFloor: fallback(optional(boolean()), undefined),
+    heartLevels: optional(validEntries(FiniteNumberSchema)),
+    lastSavePlaytime: fallback(optional(PlaytimeSchema), undefined),
+    lastSaveUnordered: fallback(optional(literal(true)), undefined),
+    mineFloor: fallback(FiniteNumberSchema, 0),
     // History is no reason to quarantine progress, so a malformed container is dropped whole.
-    provenance: v.fallback(v.optional(validEntries(FactProvenanceSchema)), undefined),
-    questStates: v.optional(validEntries(QuestStateSchema)),
-    reachedSeason: v.fallback(v.optional(ReachedSeasonSchema), undefined),
-    renown: v.fallback(FiniteNumberSchema, 0),
-    resolutions: v.fallback(v.optional(validEntries(ResolutionSchema)), undefined),
-    skillLevels: v.optional(validEntries(FiniteNumberSchema)),
-    villagerRelationships: v.optional(validEntries(RelationshipSchema)),
+    provenance: fallback(optional(validEntries(FactProvenanceSchema)), undefined),
+    questStates: optional(validEntries(QuestStateSchema)),
+    reachedSeason: fallback(optional(ReachedSeasonSchema), undefined),
+    renown: fallback(FiniteNumberSchema, 0),
+    resolutions: fallback(optional(validEntries(ResolutionSchema)), undefined),
+    skillLevels: optional(validEntries(FiniteNumberSchema)),
+    villagerRelationships: optional(validEntries(RelationshipSchema)),
   } satisfies StoredProgressEntries),
   version: VersionSchema,
-  worldState: v.object({
-    day: v.fallback(v.optional(ClockDaySchema), undefined),
-    season: v.fallback(v.picklist(SEASONS), "spring"),
-    weather: v.fallback(v.picklist(WEATHERS), "calm"),
+  worldState: object({
+    day: fallback(optional(ClockDaySchema), undefined),
+    season: fallback(picklist(SEASONS), "spring"),
+    weather: fallback(picklist(WEATHERS), "calm"),
   }),
 });
 
@@ -376,8 +402,8 @@ const RepairBlobSchema = v.object({
  * public contract (see `docs/app-architecture.md` §3); `user-state-golden.test.ts` pins them. A
  * shape change adds a migration rather than loosening a field.
  */
-export type SerializedState = v.InferInput<typeof StrictBlobSchema>;
-type ValidatedBlob = v.InferOutput<typeof RepairBlobSchema>;
+export type SerializedState = InferInput<typeof StrictBlobSchema>;
+type ValidatedBlob = InferOutput<typeof RepairBlobSchema>;
 
 /** How strictly an ingress path treats a malformed value; see the module comment. */
 export type IngressPolicy = "repair" | "strict";
@@ -385,7 +411,7 @@ export type IngressPolicy = "repair" | "strict";
 const SCHEMAS = {
   repair: RepairBlobSchema,
   strict: StrictBlobSchema,
-} satisfies Record<IngressPolicy, v.GenericSchema<unknown, ValidatedBlob>>;
+} satisfies Record<IngressPolicy, GenericSchema<unknown, ValidatedBlob>>;
 
 // ─── Reading ────────────────────────────────────────────────────────
 
@@ -459,7 +485,7 @@ export function readProgressBlob(json: string, policy: IngressPolicy): ProgressR
     return { error: "malformed-json", kind: "unreadable" };
   }
 
-  const envelope = v.safeParse(EnvelopeSchema, parsed);
+  const envelope = safeParse(EnvelopeSchema, parsed);
   if (!envelope.success) {
     return { error: "invalid-fields", kind: "unreadable" };
   }
@@ -469,7 +495,7 @@ export function readProgressBlob(json: string, policy: IngressPolicy): ProgressR
   }
 
   const migrated = migrateDocument(envelope.output, version);
-  const blob = v.safeParse(SCHEMAS[policy], migrated);
+  const blob = safeParse(SCHEMAS[policy], migrated);
   if (!blob.success) {
     return { error: "invalid-fields", kind: "unreadable" };
   }
@@ -865,9 +891,9 @@ export function serializeFarmSwitch(
   return serializeStoredProgress(next, { ...local, farmSwitchBackup });
 }
 
-const FarmSwitchBackupSchema = v.object({
-  backup: v.looseObject({ version: VersionSchema }),
-  farmName: v.nullable(v.string()),
+const FarmSwitchBackupSchema = object({
+  backup: looseObject({ version: VersionSchema }),
+  farmName: nullable(string()),
   savedAt: FiniteNumberSchema,
 });
 
@@ -878,7 +904,7 @@ const FarmSwitchBackupSchema = v.object({
 export function readFarmSwitchBackup(
   local: DeepReadonly<DeviceLocalState>,
 ): FarmSwitchBackup | undefined {
-  const parsed = v.safeParse(FarmSwitchBackupSchema, local.farmSwitchBackup);
+  const parsed = safeParse(FarmSwitchBackupSchema, local.farmSwitchBackup);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring the backup runs the strict reader, which checks everything past its version
   return parsed.success ? (parsed.output as unknown as FarmSwitchBackup) : undefined;
 }

@@ -5,7 +5,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 export const UNLOCALIZED_PATH_PREFIXES = ["/api", "/sitemap.xml"] as const;
 
 export function localeFromPath(pathname: string): LocaleCode | undefined {
-  const segment = pathname.split("/")[1];
+  const [, segment] = pathname.split("/");
   return LOCALE_CODES.find((locale) => locale === segment);
 }
 

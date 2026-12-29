@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import * as v from "valibot";
+import { safeParse } from "valibot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UpdateHolds } from "#lib/pwa/update-holds.js";
@@ -1508,8 +1508,8 @@ describe("a store blocked while the page is open", () => {
       options: { firstRetryMs: 60_000, renewCode },
     });
     relay.upload.mockResolvedValue({ kind: "retired" });
-    const { progressSync } = await import("#lib/progress/index.js");
-    vi.spyOn(progressSync, "syncBlocked", "get").mockReturnValue(true);
+    const { progressSyncing } = await import("#lib/progress/index.js");
+    vi.spyOn(progressSyncing, "syncBlocked", "get").mockReturnValue(true);
     const courier = make();
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
@@ -1525,9 +1525,9 @@ describe("a store blocked while the page is open", () => {
 
     expect(first.applyLocal).not.toHaveBeenCalled();
 
-    const { progressSync } = await import("#lib/progress/index.js");
-    vi.spyOn(progressSync, "syncBlocked", "get").mockReturnValue(false);
-    vi.spyOn(progressSync, "syncLane", "get").mockReturnValue({
+    const { progressSyncing } = await import("#lib/progress/index.js");
+    vi.spyOn(progressSyncing, "syncBlocked", "get").mockReturnValue(false);
+    vi.spyOn(progressSyncing, "syncLane", "get").mockReturnValue({
       code: { key: KEY, token: TOKEN },
       kind: "computer",
     });
@@ -1788,7 +1788,7 @@ describe("the sync log", () => {
       expect(text).not.toContain(secret);
     }
 
-    expect(v.safeParse(SyncLogSchema, syncDiagnostics.snapshot("build", "computer")).success).toBe(
+    expect(safeParse(SyncLogSchema, syncDiagnostics.snapshot("build", "computer")).success).toBe(
       true,
     );
   });

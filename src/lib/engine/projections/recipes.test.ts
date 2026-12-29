@@ -46,7 +46,7 @@ describe("recipePlacements", () => {
     for (const { categoryId, recipes } of placements) {
       const ids = recipes.map(({ recipeId }) => recipeId);
 
-      expect(new Set(ids).size, categoryId).toBe(ids.length);
+      expect([categoryId, new Set(ids).size]).toEqual([categoryId, ids.length]);
 
       for (const { itemId, recipeId } of recipes) {
         expect(recipeForItem(trackerData.items[itemId])).toBe(recipeId);

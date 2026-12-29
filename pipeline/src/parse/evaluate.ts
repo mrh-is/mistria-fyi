@@ -185,7 +185,7 @@ function resolveExpression(
 
   const refStoreMatch = /^(\w+)\.store\s*\*\s*(\d+)$/u.exec(expression);
   if (refStoreMatch) {
-    const referencedItemId = refStoreMatch[1];
+    const [, referencedItemId] = refStoreMatch;
     const count = Math.trunc(Number(refStoreMatch[2]));
     const referencedStoreValue = resolveValueField(referencedItemId, "store", context, itemId);
     if (typeof referencedStoreValue !== "number") {

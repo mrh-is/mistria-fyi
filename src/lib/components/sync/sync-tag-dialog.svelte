@@ -1,6 +1,6 @@
 <script lang="ts">
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
 
   import type { Snippet } from "svelte";
 
@@ -35,8 +35,8 @@
 <!-- The sync dialogs share one shape: a title, a paragraph or two, & a row of tag buttons. -->
 <TagDialog bind:open size="narrow">
   <div class="sync-tag__body">
-    <Dialog.Title class="sync-tag__title">{title}</Dialog.Title>
-    <Dialog.Description class="sync-tag__description">{body}</Dialog.Description>
+    <DialogTitle class="sync-tag__title">{title}</DialogTitle>
+    <DialogDescription class="sync-tag__description">{body}</DialogDescription>
     {@render children?.()}
   </div>
   <div class="sync-tag__actions" style="--sync-tag-columns: {actions.length}">

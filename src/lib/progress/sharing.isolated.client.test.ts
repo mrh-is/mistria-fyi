@@ -276,8 +276,8 @@ describe("stopping", () => {
 
     expect(retire).toHaveBeenCalledTimes(2);
 
-    const { progressSync } = await import("#lib/progress/index.js");
-    const confirm = vi.spyOn(progressSync, "confirmRetired").mockResolvedValueOnce(false);
+    const { progressSyncing } = await import("#lib/progress/index.js");
+    const confirm = vi.spyOn(progressSyncing, "confirmRetired").mockResolvedValueOnce(false);
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(retire).toHaveBeenCalledTimes(3);

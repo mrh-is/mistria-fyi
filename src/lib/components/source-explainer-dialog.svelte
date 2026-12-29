@@ -1,7 +1,7 @@
 <script lang="ts">
   import { SOURCE_FILTER_ICON } from "#lib/components/icon/index.js";
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
   import {
     sortSourceFiltersByLabel,
     sourceFilterLabel,
@@ -19,10 +19,10 @@
   <div class="inventory-tag__body">
     <div class="inventory-tag__heading">
       <span class="inventory-tag__overline">Field Guide inventory</span>
-      <Dialog.Title>Source types</Dialog.Title>
-      <Dialog.Description class="sr-only">
+      <DialogTitle>Source types</DialogTitle>
+      <DialogDescription class="sr-only">
         The source types shown in the filter panel.
-      </Dialog.Description>
+      </DialogDescription>
     </div>
     <ul class="inventory-tag__list">
       {#each sortSourceFiltersByLabel(filters, page.data.locale) as filter (filter.id)}
@@ -39,7 +39,7 @@
     </ul>
   </div>
   <div class="inventory-tag__footer">
-    <Dialog.Close class="inventory-tag__close">Got it</Dialog.Close>
+    <DialogClose class="inventory-tag__close">Got it</DialogClose>
   </div>
 </TagDialog>
 

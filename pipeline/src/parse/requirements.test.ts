@@ -139,7 +139,7 @@ describe("parseRequirements", () => {
 
   it("preserves unknown keys as predicate leaves", () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
-    // unknown_requirement is neither primitive nor named
+    // `unknown_requirement` is neither primitive nor named
     const result = parseRequirements(
       { unknown_requirement: true },
       namedRequirements,

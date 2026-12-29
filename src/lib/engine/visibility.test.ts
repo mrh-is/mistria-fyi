@@ -137,15 +137,20 @@ describe("isConditionVisible", () => {
     for (const [index, id] of ids.entries()) {
       const quest = actualTrackerData.quests.story[id];
 
-      expect(quest, id).toBeDefined();
-
       const level = (index + 1) * 10;
 
-      expect(isConditionVisible(quest.visibility, makeState({ renown: 0 })), id).toBe(false);
-      expect(isConditionVisible(quest.visibility, makeState({ renown: level - 1 })), id).toBe(
+      expect([id, isConditionVisible(quest.visibility, makeState({ renown: 0 }))]).toEqual([
+        id,
         false,
-      );
-      expect(isConditionVisible(quest.visibility, makeState({ renown: level })), id).toBe(true);
+      ]);
+      expect([id, isConditionVisible(quest.visibility, makeState({ renown: level - 1 }))]).toEqual([
+        id,
+        false,
+      ]);
+      expect([id, isConditionVisible(quest.visibility, makeState({ renown: level }))]).toEqual([
+        id,
+        true,
+      ]);
     }
   });
 

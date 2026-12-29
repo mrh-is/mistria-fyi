@@ -1,5 +1,5 @@
 <script lang="ts" generics="Choice extends string">
-  import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
+  import { ToggleGroup, ToggleGroupItem } from "#lib/components/ui/toggle-group/index.js";
 
   import type { Snippet } from "svelte";
 
@@ -62,7 +62,7 @@
 </script>
 
 {#if mode === "theme"}
-  <ToggleGroup.Root
+  <ToggleGroup
     class="segmented-picker-theme"
     type="single"
     {value}
@@ -72,14 +72,14 @@
     }}
   >
     {#each choices as choice (choice)}
-      <ToggleGroup.Item
+      <ToggleGroupItem
         class="segmented-picker-option hover:bg-transparent hover:text-inherit focus-visible:ring-0 {interactionClass}"
         value={choice}
       >
         {@render content(choice)}
-      </ToggleGroup.Item>
+      </ToggleGroupItem>
     {/each}
-  </ToggleGroup.Root>
+  </ToggleGroup>
 {:else}
   <div
     class={["strip", { slotted: columns !== undefined }]}

@@ -1,4 +1,4 @@
-import type * as v from "valibot";
+import type { InferOutput } from "valibot";
 
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
@@ -10,4 +10,4 @@ export type QuestVisibility = "available" | "completed" | "unavailable";
 export type VisibilityCondition =
   | { type: "and"; conditions: NonEmptyArray<VisibilityCondition> }
   | { type: "or"; conditions: NonEmptyArray<VisibilityCondition> }
-  | v.InferOutput<typeof VisibilityLeafSchema>;
+  | InferOutput<typeof VisibilityLeafSchema>;

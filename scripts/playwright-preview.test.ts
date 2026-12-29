@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { parseSkipBuild, runPreview } from "./playwright-preview.js";
 
@@ -37,7 +37,7 @@ function launch(source: string) {
   };
 }
 
-it("captures subprocess output, readiness transitions, & exit status", async () => {
+test("captures subprocess output, readiness transitions, & exit status", async () => {
   const fetch = vi
     .fn()
     .mockRejectedValueOnce(new Error("connection refused"))
@@ -63,7 +63,7 @@ it("captures subprocess output, readiness transitions, & exit status", async () 
   expect(fetch).toHaveBeenCalledTimes(probes);
 });
 
-it("records the last failed probe on graceful termination of a stalled preview", async () => {
+test("records the last failed probe on graceful termination of a stalled preview", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("connection refused")));
   const preview = launch("setInterval(() => {}, 1000)");
   await once(preview.child, "spawn");
@@ -78,7 +78,7 @@ it("records the last failed probe on graceful termination of a stalled preview",
   expect(preview.read()).toContain('"signal":"SIGTERM"');
 });
 
-it("records spawn failures and clears the probe timer", async () => {
+test("records spawn failures and clears the probe timer", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("connection refused")));
   const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
   directories.push(checkout);
@@ -103,7 +103,7 @@ it("records spawn failures and clears the probe timer", async () => {
   expect(process.exitCode).toBe(1);
 });
 
-it("records a failed build & does not start preview", () => {
+test("records a failed build & does not start preview", () => {
   const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
   directories.push(checkout);
   // A Node fake runs on every platform; the script launches pnpm through `npm_execpath`.
@@ -151,25 +151,28 @@ function cliFixture(source: string) {
 // signal to relay, and a negative PID names no group.
 const onWindows = process.platform === "win32";
 
-it.skipIf(onWindows)("drains the complete subprocess crash tail before relaying its signal", () => {
-  const fixture = cliFixture(
-    'const fs = require("node:fs"); const tail = Buffer.alloc(262144, 120); let offset = 0; while (offset < tail.length) offset += fs.writeSync(2, tail, offset, tail.length - offset); process.kill(process.pid, "SIGTERM")',
-  );
-  const result = spawnSync(process.execPath, fixture.args, {
-    ...fixture.options,
-    encoding: "utf8",
-    timeout: 10_000,
-  });
+test.skipIf(onWindows)(
+  "drains the complete subprocess crash tail before relaying its signal",
+  () => {
+    const fixture = cliFixture(
+      'const fs = require("node:fs"); const tail = Buffer.alloc(262144, 120); let offset = 0; while (offset < tail.length) offset += fs.writeSync(2, tail, offset, tail.length - offset); process.kill(process.pid, "SIGTERM")',
+    );
+    const result = spawnSync(process.execPath, fixture.args, {
+      ...fixture.options,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
 
-  expect(result.signal, result.stderr).toBe("SIGTERM");
+    expect([result.signal, result.stderr]).toEqual(["SIGTERM", expect.any(String)]);
 
-  // Probe/exit records can interleave between pipe chunks; compare only the emitted payload.
-  const payload = fixture.read().replaceAll(/\{"elapsedMs":[^\n]*\}\n/gu, "");
+    // Probe/exit records can interleave between pipe chunks; compare only the emitted payload.
+    const payload = fixture.read().replaceAll(/\{"elapsedMs":[^\n]*\}\n/gu, "");
 
-  expect(payload).toBe("x".repeat(262_144));
-});
+    expect(payload).toBe("x".repeat(262_144));
+  },
+);
 
-it.skipIf(onWindows)(
+test.skipIf(onWindows)(
   "leaves diagnostics on disk after Playwright-style process-group force-kill",
   async () => {
     const fixture = cliFixture('console.error("stalled preview"); setInterval(() => {}, 1000)');
@@ -200,7 +203,7 @@ it.skipIf(onWindows)(
   },
 );
 
-it.each([
+test.each([
   ["restarts a preview that stalled", "[preview-watchdog] stalled after 1 ms: []", 2],
   ["doesn't restart one that crashed", "some other error", 1],
 ])("%s", (_label, message, starts) => {
@@ -215,7 +218,7 @@ it.each([
   expect(log.match(/limit=\d+/gu)).toStrictEqual(["limit=40000", "limit=0"].slice(0, starts));
 });
 
-it("gives each port its own Miniflare persistence directory (#19)", async () => {
+test("gives each port its own Miniflare persistence directory (#19)", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("ready", { status: 200 })));
   const preview = launch("console.log('persist=' + process.env.MISTRIA_PREVIEW_PERSIST_DIR)");
   await once(preview.child, "close");
@@ -227,7 +230,7 @@ it("gives each port its own Miniflare persistence directory (#19)", async () => 
   );
 });
 
-it.each([
+test.each([
   [undefined, false],
   ["", false],
   ["false", false],
@@ -238,6 +241,6 @@ it.each([
   expect(parseSkipBuild(value)).toBe(expected);
 });
 
-it.each(["yes", "TRUE", " true"])("refuses PLAYWRIGHT_SKIP_BUILD=%j", (value) => {
+test.each(["yes", "TRUE", " true"])("refuses PLAYWRIGHT_SKIP_BUILD=%j", (value) => {
   expect(() => parseSkipBuild(value)).toThrow(/PLAYWRIGHT_SKIP_BUILD must be/u);
 });

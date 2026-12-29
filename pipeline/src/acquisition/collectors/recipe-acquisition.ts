@@ -5,19 +5,15 @@ import { collectStoreSources } from "./stores.js";
 
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RequirementContext } from "../../parse/requirements.js";
+import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
-import type {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-} from "../source-accumulator.js";
+import type { SourceAccumulator } from "../source-accumulator.js";
 
 interface OtherSourceAccumulators {
   animalCosmeticSources: AnimalCosmeticSourceAccumulator;
-  cosmeticSources: CosmeticSourceAccumulator;
-  itemSources: ItemSourceAccumulator;
-  petCosmeticSources: PetCosmeticSourceAccumulator;
+  cosmeticSources: SourceAccumulator<"cosmetics">;
+  itemSources: SourceAccumulator<"items">;
+  petCosmeticSources: SourceAccumulator<"petCosmetics">;
 }
 
 /** Collects recipe acquisition alongside the item & cosmetic sources from the same data. */

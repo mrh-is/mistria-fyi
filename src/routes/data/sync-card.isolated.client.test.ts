@@ -18,7 +18,7 @@ async function renderData(): Promise<void> {
   await tick();
 }
 
-describe("Data's sync card", () => {
+describe("the Data page's sync card", () => {
   it("appears on the Data page", async () => {
     await renderData();
 

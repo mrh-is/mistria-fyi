@@ -2,25 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
-import {
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "../source-accumulator.js";
+import { SourceAccumulator } from "../source-accumulator.js";
 import { collectExplorationSources as collectExplorationSourcesImpl } from "./exploration.js";
 
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
 
 function collectExplorationSources(
   fiddle: Parameters<typeof collectExplorationSourcesImpl>[0],
-  items: ItemSourceAccumulator,
-  cosmetics: CosmeticSourceAccumulator,
+  items: SourceAccumulator<"items">,
+  cosmetics: SourceAccumulator<"cosmetics">,
 ): void {
   collectExplorationSourcesImpl(fiddle, items, cosmetics, {
     diagnostics: new PipelineDiagnostics(),
     knownRecipeIds: new Set(),
     recipeIdByItemId: new Map(),
-    sources: new RecipeSourceAccumulator(),
+    sources: new SourceAccumulator("recipes"),
   });
 }
 
@@ -48,8 +44,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("scrap_metal_helmet" as ItemId)).toEqual([
@@ -72,8 +68,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(cosAcc.get("head_miners_helmet" as CosmeticId)).toEqual([
@@ -93,8 +89,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("miners_copper_node" as ItemId)).toEqual([
@@ -114,8 +110,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("baked_sweetroot" as ItemId)).toEqual([
@@ -133,8 +129,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("item_a" as ItemId)).toEqual([{ type: "mine", biomeId: "upper_mines" }]);
@@ -154,8 +150,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("canned_sardines" as ItemId)).toEqual([
@@ -176,8 +172,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(cosAcc.get("back_gear_ancient_witch_broom" as CosmeticId)).toEqual([
@@ -199,8 +195,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("canned_sardines" as ItemId)).toEqual([
@@ -218,8 +214,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("seaweed" as ItemId)).toEqual([{ type: "treasure_chest", tier: "wood" }]);
@@ -246,8 +242,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("small_prize" as ItemId)).toEqual([{ type: "wishing_well", cost: 100 }]);
@@ -272,8 +268,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("peat" as ItemId)).toEqual([{ type: "artifact_dig" }]);
@@ -302,8 +298,8 @@ describe("collectExplorationSources", () => {
         },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.get("aldarian_sword" as ItemId)).toEqual([
@@ -317,8 +313,8 @@ describe("collectExplorationSources", () => {
         artifacts: { loot: {} },
       });
 
-      const acc = new ItemSourceAccumulator();
-      const cosAcc = new CosmeticSourceAccumulator();
+      const acc = new SourceAccumulator("items");
+      const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
       expect(acc.entries()).toHaveLength(0);

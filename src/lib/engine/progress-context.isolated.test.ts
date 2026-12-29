@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
@@ -25,7 +25,7 @@ vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
   };
 });
 
-it.each([
+test.each([
   { museum: {}, name: "a missing Archaeology wing" },
   { museum: { archaeology: { sets: { empty: { items: [] } } } }, name: "an empty set" },
 ])("keeps the replicator locked with $name", ({ museum }) => {

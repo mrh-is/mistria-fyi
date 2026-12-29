@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import {
   INSTALL_NUDGE_COOLDOWN_MS,
@@ -48,7 +48,7 @@ describe("install reminders", () => {
   );
 });
 
-it("suggests a backup for each further hundred facts tracked by hand", () => {
+test("suggests a backup for each further hundred facts tracked by hand", () => {
   expect(shouldSuggestBackup({ factCount: 100, lane: "manual", reminders: undefined })).toBe(true);
   expect(
     shouldSuggestBackup({ factCount: 199, lane: "manual", reminders: { backupFacts: 100 } }),
@@ -62,7 +62,7 @@ it("suggests a backup for each further hundred facts tracked by hand", () => {
   );
 });
 
-it("fingerprints facts independently of insertion order and detects changed values", () => {
+test("fingerprints facts independently of insertion order and detects changed values", () => {
   const facts = new Map([
     ["a", "1"],
     ["b", "2"],

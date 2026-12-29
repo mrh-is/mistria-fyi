@@ -60,7 +60,7 @@ function projectSummary(value: unknown, field: string): Record<string, unknown> 
 function summarizeProvenance(provenance: Record<string, unknown>): Record<string, unknown> {
   const byField: Record<string, Partial<Record<(typeof PROVENANCE_SOURCES)[number], number>>> = {};
   for (const [key, fact] of Object.entries(provenance)) {
-    const field = key.split("/")[0];
+    const [field] = key.split("/");
     if (!PUBLIC_PROGRESS_KEYS.has(field) || !isRecord(fact)) {
       continue;
     }

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import ToolbarFooterHarness from "#lib/components/toolbar-footer.test-harness.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -44,14 +44,14 @@ async function openReport() {
   return screen.findByRole("textbox", { name: "Message" });
 }
 
-it("offers reports for errors, without offering one for missing pages", () => {
+test("offers reports for errors, without offering one for missing pages", () => {
   pageStub.status = 404;
   renderError();
 
   expect(screen.queryByRole("button", { name: "Report this error" })).toBeNull();
 });
 
-it("opens an editable draft without submitting, and cancels without sending", async () => {
+test("opens an editable draft without submitting, and cancels without sending", async () => {
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   renderError();
@@ -74,7 +74,7 @@ it("opens an editable draft without submitting, and cancels without sending", as
   });
 });
 
-it("submits only reviewed text and existing versions by default", async () => {
+test("submits only reviewed text and existing versions by default", async () => {
   const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
   vi.stubGlobal("fetch", fetchMock);
   renderError();
@@ -104,7 +104,7 @@ it("submits only reviewed text and existing versions by default", async () => {
   });
 });
 
-it("returns to ordinary feedback after navigation, without reopening the report", async () => {
+test("returns to ordinary feedback after navigation, without reopening the report", async () => {
   renderError();
   await openReport();
   pageStub.navigate("/en/museum");
@@ -120,7 +120,7 @@ it("returns to ordinary feedback after navigation, without reopening the report"
   expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
 });
 
-it.each([true, false])(
+test.each([true, false])(
   "keeps progress and contact opt-in, including reversal (%s)",
   async (include) => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
@@ -154,7 +154,7 @@ it.each([true, false])(
   },
 );
 
-it.each(["server", "network"])("keeps the edited report after a %s failure", async (failure) => {
+test.each(["server", "network"])("keeps the edited report after a %s failure", async (failure) => {
   const fetchMock =
     failure === "server"
       ? vi

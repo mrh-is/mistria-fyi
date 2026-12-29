@@ -42,6 +42,8 @@ const testCount = { value: 0 };
 // Only the local test module has this storage/clock control. Public routing never exposes it.
 // It shares the Worker's isolate & module scope, so it can reset or age the cached pause check.
 const testSubclass = `
+import { Mailbox } from "./mailbox.js";
+import { RelayControl } from "./relay-control.js";
 let mailboxRequests = 0;
 let gateRequests = 0;
 let failureReports = 0;
@@ -790,7 +792,7 @@ describe("sync relay in the local Workers runtime", () => {
         method: "PUT",
       },
     );
-    // dispatchFetch resolves after headers arrive; let the chunk reach the Worker before reading.
+    // `dispatchFetch` resolves after headers arrive; let the chunk reach the Worker before reading.
     await new Promise((resolve) => {
       setTimeout(resolve, 50);
     });

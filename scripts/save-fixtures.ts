@@ -120,7 +120,7 @@ export async function fetchSaves(): Promise<number> {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const command = process.argv[2];
+  const [command] = process.argv.slice(2);
   if (command === "upload") {
     await loadR2UploadSecrets();
     process.exitCode = await uploadSaves();

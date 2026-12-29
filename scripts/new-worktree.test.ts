@@ -37,7 +37,7 @@ function fixture(setupExitCode = 0) {
   git(upstream, "config", "commit.gpgsign", "false");
   mkdirSync(join(upstream, "scripts/lib"), { recursive: true });
   writeFileSync(join(upstream, "scripts/new-worktree.ts"), script);
-  // new-worktree.ts imports the pinned-Node guard first, so the fixture carries it.
+  // `new-worktree.ts` imports the pinned-Node guard first, so the fixture carries it.
   for (const file of [
     ".node-version",
     "scripts/lib/pinned-node.ts",
@@ -82,7 +82,7 @@ describe("new-worktree starting branch", () => {
     const latest = advance(upstream);
     const result = create(checkout, "123-test");
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
     expect(git(join(checkout, ".worktrees/123-test"), "rev-parse", "HEAD")).toBe(latest);
     expect(git(checkout, "rev-parse", "HEAD")).toBe(oldHead);
     expect(readFileSync(join(checkout, ".gitignore"), "utf8")).toContain("local-edit");
@@ -97,7 +97,7 @@ describe("new-worktree starting branch", () => {
     git(checkout, "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
     const result = create(checkout, "124-test", "release/test");
 
-    expect(result.status, result.stderr).toBe(0);
+    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
     expect(git(join(checkout, ".worktrees/124-test"), "rev-parse", "HEAD")).toBe(latest);
   });
 

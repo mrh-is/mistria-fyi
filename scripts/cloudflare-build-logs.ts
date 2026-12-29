@@ -78,7 +78,7 @@ async function main(): Promise<void> {
   console.log(formatBuildLogs(lines) || "Cloudflare returned no build-log lines.");
 }
 
-const entrypoint = process.argv[1];
+const [, entrypoint] = process.argv;
 if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
   try {
     await main();

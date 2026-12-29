@@ -13,16 +13,15 @@ import type { SavArchiveErrorDetail } from "./parse-sav.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
-async function expectSavArchiveError(
+/** The detail & message of the `SavArchiveError` that `parsing` must reject with. */
+async function savArchiveFailure(
   parsing: Promise<unknown>,
-  detail: SavArchiveErrorDetail,
-  message?: string,
-): Promise<void> {
+): Promise<{ detail: SavArchiveErrorDetail; message: string }> {
   const rejected: unknown = await parsing.catch((error: unknown) => error);
-
-  expect(rejected).toBeInstanceOf(SavArchiveError);
-  expect(rejected).toHaveProperty("detail", detail);
-  expect(rejected).toHaveProperty("message", expect.stringContaining(message ?? ""));
+  if (!(rejected instanceof SavArchiveError)) {
+    throw new TypeError("Expected a SavArchiveError", { cause: rejected });
+  }
+  return { detail: rejected.detail, message: rejected.message };
 }
 
 /** Deflate-compress raw bytes and wrap as a File for parseSavArchive. */
@@ -148,8 +147,11 @@ describe("parseSavArchive", () => {
   it("needs a progress entry beside the identity entries", async () => {
     const raw = buildRawSav({ header: { playtime: 1 }, info: {} });
 
-    await expectSavArchiveError(parseSavArchive(await compressToFile(raw)), {
-      code: "no-save-data",
+    await expect(savArchiveFailure(parseSavArchive(await compressToFile(raw)))).resolves.toEqual({
+      detail: {
+        code: "no-save-data",
+      },
+      message: expect.stringMatching(/./u) as unknown,
     });
   });
 
@@ -157,29 +159,32 @@ describe("parseSavArchive", () => {
     const raw = buildRawSav({ settings: { volume: 0.5 } });
     const file = await compressToFile(raw);
 
-    await expectSavArchiveError(
-      parseSavArchive(file),
-      { code: "no-save-data" },
-      "No recognized save data",
-    );
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: { code: "no-save-data" },
+      message: expect.stringContaining("No recognized save data") as unknown,
+    });
   });
 
   it("throws on truncated data", async () => {
     const raw = new Uint8Array([1, 2, 3]);
     const file = await compressToFile(raw);
 
-    await expectSavArchiveError(parseSavArchive(file), { code: "corrupt" });
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: {
+        code: "corrupt",
+      },
+      message: expect.stringMatching(/./u) as unknown,
+    });
   });
 
   it("handles empty entries object (zero entry count)", async () => {
     const raw = u64LE(0);
     const file = await compressToFile(raw);
 
-    await expectSavArchiveError(
-      parseSavArchive(file),
-      { code: "no-save-data" },
-      "No recognized save data",
-    );
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: { code: "no-save-data" },
+      message: expect.stringContaining("No recognized save data") as unknown,
+    });
   });
 
   it("handles entries with complex nested JSON", async () => {
@@ -207,11 +212,14 @@ describe("parseSavArchive size bounds", () => {
     Object.defineProperty(file, "size", { value: MAX_COMPRESSED_SIZE + 1 });
     const arrayBuffer = vi.spyOn(file, "arrayBuffer");
 
-    await expectSavArchiveError(
-      parseSavArchive(file),
-      { code: "too-large", maxBytes: MAX_COMPRESSED_SIZE, sizeBytes: MAX_COMPRESSED_SIZE + 1 },
-      "Save file is too large",
-    );
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: {
+        code: "too-large",
+        maxBytes: MAX_COMPRESSED_SIZE,
+        sizeBytes: MAX_COMPRESSED_SIZE + 1,
+      },
+      message: expect.stringContaining("Save file is too large") as unknown,
+    });
 
     expect(arrayBuffer).not.toHaveBeenCalled();
   });
@@ -227,14 +235,19 @@ describe("parseSavArchive size bounds", () => {
 
     expect(compressedBlob.byteLength).toBeLessThan(MAX_COMPRESSED_SIZE);
 
-    await expectSavArchiveError(
-      parseSavArchive(file, {
-        maxCompressedSize: MAX_COMPRESSED_SIZE,
-        maxDecompressedSize: testDecompressedLimit,
-      }),
-      { code: "decompressed-too-large", maxBytes: testDecompressedLimit },
-      "Decompressed save data exceeds the maximum supported size",
-    );
+    await expect(
+      savArchiveFailure(
+        parseSavArchive(file, {
+          maxCompressedSize: MAX_COMPRESSED_SIZE,
+          maxDecompressedSize: testDecompressedLimit,
+        }),
+      ),
+    ).resolves.toEqual({
+      detail: { code: "decompressed-too-large", maxBytes: testDecompressedLimit },
+      message: expect.stringContaining(
+        "Decompressed save data exceeds the maximum supported size",
+      ) as unknown,
+    });
   });
 
   it("accepts a valid save well within both limits", async () => {
@@ -250,7 +263,12 @@ describe("parseSavArchive size bounds", () => {
     const garbage = new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x01, 0x02, 0x03, 0x04]);
     const file = new File([garbage], "corrupt.sav");
 
-    await expectSavArchiveError(parseSavArchive(file), { code: "corrupt" });
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: {
+        code: "corrupt",
+      },
+      message: expect.stringMatching(/./u) as unknown,
+    });
   });
 
   it.each([
@@ -259,7 +277,13 @@ describe("parseSavArchive size bounds", () => {
   ])("reports a recognized entry that %s as an invalid entry", async (_, text) => {
     const file = await compressToFile(buildRawSav({ quests: text }));
 
-    await expectSavArchiveError(parseSavArchive(file), { code: "invalid-entry", entry: "quests" });
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: {
+        code: "invalid-entry",
+        entry: "quests",
+      },
+      message: expect.stringMatching(/./u) as unknown,
+    });
   });
 });
 
@@ -308,8 +332,18 @@ describe("pruneSavArchive", () => {
   });
 
   it("refuses what isn't a save", async () => {
-    await expectSavArchiveError(pruneSavArchive(new File(["nope"], "a.sav")), { code: "corrupt" });
+    await expect(savArchiveFailure(pruneSavArchive(new File(["nope"], "a.sav")))).resolves.toEqual({
+      detail: { code: "corrupt" },
+      message: expect.stringMatching(/./u) as unknown,
+    });
+
     const noProgress = await compressToFile(buildRawSav({ farm: {} }));
-    await expectSavArchiveError(pruneSavArchive(noProgress), { code: "no-save-data" });
+
+    await expect(savArchiveFailure(pruneSavArchive(noProgress))).resolves.toEqual({
+      detail: {
+        code: "no-save-data",
+      },
+      message: expect.stringMatching(/./u) as unknown,
+    });
   });
 });

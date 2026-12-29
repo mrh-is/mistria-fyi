@@ -6,7 +6,7 @@
   import PeekSlip from "#lib/components/feedback/peek-slip.svelte";
   import VisibilityTag from "#lib/components/feedback/visibility-tag.svelte";
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
 
   import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
 
@@ -25,11 +25,11 @@
 <TagDialog bind:open>
   <div class="extras-card__body">
     <div class="extras-card__heading">
-      <Dialog.Title>What the extras send</Dialog.Title>
+      <DialogTitle>What the extras send</DialogTitle>
     </div>
-    <Dialog.Description class="extras-card__lead">
+    <DialogDescription class="extras-card__lead">
       Only what you switch on goes with your message. Peeking doesn’t count!
-    </Dialog.Description>
+    </DialogDescription>
     <dl class="extras-card__list">
       <div class="extras-card__entry">
         <dt>
@@ -70,7 +70,7 @@
     </dl>
   </div>
   <div class="extras-card__footer">
-    <Dialog.Close class="inventory-tag__close">Got it</Dialog.Close>
+    <DialogClose class="inventory-tag__close">Got it</DialogClose>
   </div>
 </TagDialog>
 

@@ -9,7 +9,7 @@ const row = createRawSnippet<[string]>((item) => ({
   render: () => `<div data-tracker-row data-source-state="none">${item()}</div>`,
 }));
 
-describe("TrackerRowList on the server", () => {
+describe("<TrackerRowList> on the server", () => {
   it("prerenders every row, with no reserved space or busy state", () => {
     const total = INITIAL_ROW_BUDGET * 4;
     const items = Array.from({ length: total }, (_, index) => `Row ${index}`);

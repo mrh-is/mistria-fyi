@@ -1,4 +1,4 @@
-import type * as v from "valibot";
+import type { Brand } from "valibot";
 
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
@@ -24,7 +24,7 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 
-export type AnimalNameId = string & v.Brand<"AnimalNameId">;
+export type AnimalNameId = Brand<"AnimalNameId"> & string;
 
 /**
  * Categories whose player-facing names live in per-locale chunks, not in `tracker-data.json`.

@@ -14,11 +14,11 @@ const [animalId, animal] = Object.entries(trackerData.animals).find(
 const variantId = Object.keys(
   animal.variantTiers.find((tier) => Object.keys(tier).length > 0) ?? {},
 )[0] as AnimalVariantId;
-const animalCosmeticId = recordKeys(animal.cosmetics)[0];
-const cosmeticId = recordKeys(trackerData.cosmetics)[0];
-const petCosmeticId = recordKeys(trackerData.pets.cosmetics)[0];
-const petSkinId = recordKeys(trackerData.pets.skins)[0];
-const mountAppearanceId = recordKeys(trackerData.mount.appearances)[0];
+const [animalCosmeticId] = recordKeys(animal.cosmetics);
+const [cosmeticId] = recordKeys(trackerData.cosmetics);
+const [petCosmeticId] = recordKeys(trackerData.pets.cosmetics);
+const [petSkinId] = recordKeys(trackerData.pets.skins);
+const [mountAppearanceId] = recordKeys(trackerData.mount.appearances);
 
 /** A tracked collection: how to toggle one entry, & how to read the collection back. */
 const COLLECTIONS = [

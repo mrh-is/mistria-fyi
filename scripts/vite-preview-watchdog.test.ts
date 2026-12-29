@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { previewWatchdogPlugin, STALL_MARKER } from "./vite-preview-watchdog.js";
 
@@ -27,7 +27,7 @@ function start(env: NodeJS.ProcessEnv, isPreview = true) {
   return { exit, httpServer, write };
 }
 
-it("logs the active handles & exits when the preview never listens", () => {
+test("logs the active handles & exits when the preview never listens", () => {
   const { exit, write } = start({ MISTRIA_PREVIEW_STALL_MS: "1000" });
   vi.advanceTimersByTime(1000);
 
@@ -35,7 +35,7 @@ it("logs the active handles & exits when the preview never listens", () => {
   expect(exit).toHaveBeenCalledWith(1);
 });
 
-it("does nothing once the preview is listening", () => {
+test("does nothing once the preview is listening", () => {
   const { exit, httpServer } = start({ MISTRIA_PREVIEW_STALL_MS: "1000" });
   httpServer.emit("listening");
   vi.advanceTimersByTime(5000);
@@ -43,7 +43,7 @@ it("does nothing once the preview is listening", () => {
   expect(exit).not.toHaveBeenCalled();
 });
 
-it.each([
+test.each([
   ["without a time limit", {}, true],
   ["outside a preview", { MISTRIA_PREVIEW_STALL_MS: "1000" }, false],
 ])("stays off %s", (_label, env, isPreview) => {

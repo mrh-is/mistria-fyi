@@ -7,7 +7,7 @@ import { PREGNANCY_QUEST_IDS } from "./craving-quest.js";
 import { createDefaultProgress } from "./progress-fields.js";
 import { editPlaytime, progressFacts } from "./provenance.js";
 import {
-  applySync,
+  applySyncBundle,
   POLICY_TABLE,
   QUEST_KINDS_LISTED_AS_COMPLETED,
   receiptCovers,
@@ -127,7 +127,7 @@ function settle(
 ): SyncResult {
   const answers: Record<string, SyncAnswer> = {};
   for (let stage = 0; stage < 4; stage++) {
-    const outcome = applySync(state, incoming, { answers, fresh: FRESH });
+    const outcome = applySyncBundle(state, incoming, { answers, fresh: FRESH });
     if (outcome.kind === "applied") {
       return outcome.result;
     }
@@ -142,10 +142,10 @@ const set = (...ids: string[]) => new Set(ids);
 const policies = (result: SyncResult) =>
   Object.fromEntries(result.differences.map(({ key, policy }) => [key, policy]));
 
-describe("applySync: the policy table", () => {
+describe("applySyncBundle: the policy table", () => {
   it("applies an addition silently & stamps it with the save's playtime", () => {
     const result = applied(
-      applySync(syncState(), bundle({ almanac: set(TURNIP) }, { playtime: 100 }), {
+      applySyncBundle(syncState(), bundle({ almanac: set(TURNIP) }, { playtime: 100 }), {
         fresh: FRESH,
       }),
     );
@@ -169,7 +169,7 @@ describe("applySync: the policy table", () => {
       },
     });
     const result = applied(
-      applySync(state, bundle({ almanac: set() }, { playtime: 100 }), { fresh: FRESH }),
+      applySyncBundle(state, bundle({ almanac: set() }, { playtime: 100 }), { fresh: FRESH }),
     );
 
     expect(policies(result)).toEqual({
@@ -189,7 +189,7 @@ describe("applySync: the policy table", () => {
       },
     });
     const result = applied(
-      applySync(
+      applySyncBundle(
         state,
         bundle(
           {
@@ -212,7 +212,7 @@ describe("applySync: the policy table", () => {
 
   it("never replaces anything with an absent field", () => {
     const state = syncState({ almanac: set(TURNIP), mineFloor: 20 });
-    const result = applied(applySync(state, bundle({}, { playtime: 100 }), { fresh: FRESH }));
+    const result = applied(applySyncBundle(state, bundle({}, { playtime: 100 }), { fresh: FRESH }));
 
     expect(result.differences).toEqual([]);
     expect(result.state.progress).toEqual(state.progress);
@@ -229,7 +229,7 @@ describe("applySync: the policy table", () => {
       },
     });
     const questions = asked(
-      applySync(state, bundle({ heartLevels: {}, mineFloor: 20 }, { playtime: 130 }), {
+      applySyncBundle(state, bundle({ heartLevels: {}, mineFloor: 20 }, { playtime: 130 }), {
         fresh: FRESH,
       }),
     );
@@ -247,7 +247,7 @@ describe("applySync: the policy table", () => {
       provenance: { mineFloor: { playtime: 100, source: "manual" } },
     });
     const result = applied(
-      applySync(state, bundle({ mineFloor: 20 }, { playtime: 100 }), { fresh: FRESH }),
+      applySyncBundle(state, bundle({ mineFloor: 20 }, { playtime: 100 }), { fresh: FRESH }),
     );
 
     expect(policies(result)).toEqual({ mineFloor: "keep-local-and-tell" });
@@ -265,7 +265,7 @@ describe("applySync: the policy table", () => {
       });
     };
     const handful = applied(
-      applySync(removals(REMOVAL_HANDFUL), bundle({ almanac: set() }, { playtime: 100 }), {
+      applySyncBundle(removals(REMOVAL_HANDFUL), bundle({ almanac: set() }, { playtime: 100 }), {
         fresh: FRESH,
       }),
     );
@@ -273,9 +273,13 @@ describe("applySync: the policy table", () => {
     expect(new Set(Object.values(policies(handful)))).toEqual(set("apply-and-tell"));
 
     const [question, ...rest] = asked(
-      applySync(removals(REMOVAL_HANDFUL + 1), bundle({ almanac: set() }, { playtime: 100 }), {
-        fresh: FRESH,
-      }),
+      applySyncBundle(
+        removals(REMOVAL_HANDFUL + 1),
+        bundle({ almanac: set() }, { playtime: 100 }),
+        {
+          fresh: FRESH,
+        },
+      ),
     );
 
     expect(rest).toEqual([]);
@@ -306,10 +310,10 @@ const unticked = (stamp?: number) =>
     },
   });
 
-describe("applySync: manual edits & playtime ordering", () => {
+describe("applySyncBundle: manual edits & playtime ordering", () => {
   it("keeps an untick against a save with the same or lower playtime, & tells", () => {
     const result = applied(
-      applySync(unticked(100), bundle({ almanac: set(TURNIP) }, { playtime: 100 }), {
+      applySyncBundle(unticked(100), bundle({ almanac: set(TURNIP) }, { playtime: 100 }), {
         fresh: FRESH,
       }),
     );
@@ -324,7 +328,7 @@ describe("applySync: manual edits & playtime ordering", () => {
 
   it("lets a newer save win over an untick, & tells", () => {
     const result = applied(
-      applySync(unticked(100), bundle({ almanac: set(TURNIP) }, { playtime: 130 }), {
+      applySyncBundle(unticked(100), bundle({ almanac: set(TURNIP) }, { playtime: 130 }), {
         fresh: FRESH,
       }),
     );
@@ -346,7 +350,7 @@ describe("applySync: manual edits & playtime ordering", () => {
         questStates: { [STORY_QUEST]: "obtained" },
       });
       const result = applied(
-        applySync(
+        applySyncBundle(
           state,
           bundle(
             { almanac: set(TURNIP), mineFloor: 20, questStates: { [STORY_QUEST]: "completed" } },
@@ -394,7 +398,7 @@ describe("applySync: manual edits & playtime ordering", () => {
         { almanac: set(), mineFloor: 10, questStates: { [STORY_QUEST]: "obtained" } },
         { playtime },
       );
-      const questions = asked(applySync(state, incoming, { fresh: FRESH }));
+      const questions = asked(applySyncBundle(state, incoming, { fresh: FRESH }));
 
       expect(questions).toMatchObject([
         { field: "almanac", kind: "facts", reason: "local-disagrees" },
@@ -407,7 +411,7 @@ describe("applySync: manual edits & playtime ordering", () => {
 
   it("asks when a stamped manual edit disagrees with a save without playtime", () => {
     const [question] = asked(
-      applySync(unticked(100), bundle({ almanac: set(TURNIP) }), { fresh: FRESH }),
+      applySyncBundle(unticked(100), bundle({ almanac: set(TURNIP) }), { fresh: FRESH }),
     );
 
     expect(question).toMatchObject({ kind: "facts", reason: "local-disagrees" });
@@ -415,10 +419,10 @@ describe("applySync: manual edits & playtime ordering", () => {
 
   it("asks about an edit made after a save whose playtime couldn't be read", () => {
     const ordered = applied(
-      applySync(syncState(), bundle({ almanac: set() }, { playtime: 100 }), { fresh: FRESH }),
+      applySyncBundle(syncState(), bundle({ almanac: set() }, { playtime: 100 }), { fresh: FRESH }),
     );
     const unordered = applied(
-      applySync(ordered.state, bundle({ almanac: set() }), { fresh: FRESH }),
+      applySyncBundle(ordered.state, bundle({ almanac: set() }), { fresh: FRESH }),
     ).state;
 
     expect(unordered.history).toMatchObject({ lastSavePlaytime: 100, lastSaveUnordered: true });
@@ -432,7 +436,7 @@ describe("applySync: manual edits & playtime ordering", () => {
     unordered.history.provenance[`almanac/${TURNIP}`] = { source: "manual" };
 
     const [question] = asked(
-      applySync(unordered, bundle({ almanac: set() }, { playtime: 110 }), { fresh: FRESH }),
+      applySyncBundle(unordered, bundle({ almanac: set() }, { playtime: 110 }), { fresh: FRESH }),
     );
 
     expect(question).toMatchObject({ kind: "facts", reason: "local-disagrees" });
@@ -454,13 +458,17 @@ const legacy = () =>
     },
   });
 
-describe("applySync: a quest's two moments", () => {
+describe("applySyncBundle: a quest's two moments", () => {
   const key = `questStates/${STORY_QUEST}`;
   const applyQuest = (state: SyncState, questState: string) =>
     applied(
-      applySync(state, bundle({ questStates: { [STORY_QUEST]: questState } }, { playtime: 100 }), {
-        fresh: FRESH,
-      }),
+      applySyncBundle(
+        state,
+        bundle({ questStates: { [STORY_QUEST]: questState } }, { playtime: 100 }),
+        {
+          fresh: FRESH,
+        },
+      ),
     ).state.history.provenance[key];
 
   it("keeps a manual obtained moment when a save finishes a quest", () => {
@@ -556,14 +564,14 @@ describe("applySync: a quest's two moments", () => {
   });
 });
 
-describe("applySync: inferred facts", () => {
+describe("applySyncBundle: inferred facts", () => {
   it("promotes an agreeing inferred fact to a save fact", () => {
     const state = syncState({
       almanac: set(TURNIP),
       provenance: { [`almanac/${TURNIP}`]: { playtime: 5, source: "inferred" } },
     });
     const result = applied(
-      applySync(state, bundle({ almanac: set(TURNIP) }, { playtime: 100 }), { fresh: FRESH }),
+      applySyncBundle(state, bundle({ almanac: set(TURNIP) }, { playtime: 100 }), { fresh: FRESH }),
     );
 
     expect(result.state.history.provenance).toEqual({
@@ -572,14 +580,14 @@ describe("applySync: inferred facts", () => {
   });
 });
 
-describe("applySync: facts from before provenance", () => {
+describe("applySyncBundle: facts from before provenance", () => {
   it("promotes agreeing facts to save facts & lets the save add", () => {
     const state = syncState({
       almanac: set(TURNIP),
       provenance: { [`almanac/${TURNIP}`]: { source: "unknown" } },
     });
     const result = applied(
-      applySync(state, bundle({ almanac: set(TURNIP, CARROT) }, { playtime: 100 }), {
+      applySyncBundle(state, bundle({ almanac: set(TURNIP, CARROT) }, { playtime: 100 }), {
         fresh: FRESH,
       }),
     );
@@ -592,9 +600,13 @@ describe("applySync: facts from before provenance", () => {
 
   it("asks once per category when the save disagrees", () => {
     const questions = asked(
-      applySync(legacy(), bundle({ almanac: set(), spells: set(SPELLS[0]) }, { playtime: 100 }), {
-        fresh: FRESH,
-      }),
+      applySyncBundle(
+        legacy(),
+        bundle({ almanac: set(), spells: set(SPELLS[0]) }, { playtime: 100 }),
+        {
+          fresh: FRESH,
+        },
+      ),
     );
 
     expect(questions).toHaveLength(1);
@@ -617,14 +629,16 @@ describe("applySync: facts from before provenance", () => {
     });
 
     const again = applied(
-      applySync(kept.state, bundle({ almanac: set(CARROT) }, { playtime: 130 }), { fresh: FRESH }),
+      applySyncBundle(kept.state, bundle({ almanac: set(CARROT) }, { playtime: 130 }), {
+        fresh: FRESH,
+      }),
     );
 
     expect(again.differences).toEqual([]);
 
     // Ticked again in the save: the “keep mine” no longer applies, and agreement settles it.
     const changed = applied(
-      applySync(kept.state, bundle({ almanac: set(TURNIP, CARROT) }, { playtime: 160 }), {
+      applySyncBundle(kept.state, bundle({ almanac: set(TURNIP, CARROT) }, { playtime: 160 }), {
         fresh: FRESH,
       }),
     );
@@ -644,7 +658,7 @@ describe("applySync: facts from before provenance", () => {
       questStates: { [STORY_QUEST]: "obtained" },
     });
     const questions = asked(
-      applySync(
+      applySyncBundle(
         state,
         bundle(
           { mineFloor: 30, questStates: { [STORY_QUEST]: "completed" }, renown: 12 },
@@ -687,10 +701,10 @@ describe("applySync: facts from before provenance", () => {
 
   it("asks again where a question's effect changed while it waited", () => {
     const incoming = bundle({ almanac: set() }, { playtime: 100 });
-    const [question] = asked(applySync(legacy(), incoming, { fresh: FRESH }));
+    const [question] = asked(applySyncBundle(legacy(), incoming, { fresh: FRESH }));
     const edited = legacy();
     (edited.progress.almanac as Set<string>).delete(POTATO);
-    const outcome = applySync(edited, incoming, {
+    const outcome = applySyncBundle(edited, incoming, {
       answers: { [question.id]: "accept" },
       fresh: FRESH,
     });
@@ -701,7 +715,7 @@ describe("applySync: facts from before provenance", () => {
   });
 });
 
-describe("applySync: resolutions", () => {
+describe("applySyncBundle: resolutions", () => {
   it("lapses “keep mine” once the save reports the default, so a later change asks again", () => {
     const state = syncState({
       lastSavePlaytime: 100,
@@ -712,13 +726,15 @@ describe("applySync: resolutions", () => {
     expect(kept.state.history.resolutions).toEqual({ hasUpperFloor: { saveValue: "1" } });
 
     const lapsed = applied(
-      applySync(kept.state, bundle({ hasUpperFloor: false }, { playtime: 160 }), { fresh: FRESH }),
+      applySyncBundle(kept.state, bundle({ hasUpperFloor: false }, { playtime: 160 }), {
+        fresh: FRESH,
+      }),
     );
 
     expect(lapsed.state.history.resolutions).toEqual({});
 
     const [question] = asked(
-      applySync(lapsed.state, bundle({ hasUpperFloor: true }), {
+      applySyncBundle(lapsed.state, bundle({ hasUpperFloor: true }), {
         fresh: FRESH,
       }),
     );
@@ -732,7 +748,7 @@ describe("applySync: resolutions", () => {
     });
     const kept = settle(state, bundle({ almanac: set(TURNIP) }), () => "keep");
     const partial = applied(
-      applySync(kept.state, bundle({ almanac: field(set(), "unknown") }, { playtime: 130 }), {
+      applySyncBundle(kept.state, bundle({ almanac: field(set(), "unknown") }, { playtime: 130 }), {
         fresh: FRESH,
       }),
     );
@@ -741,14 +757,14 @@ describe("applySync: resolutions", () => {
   });
 });
 
-describe("applySync: quests & household facts", () => {
+describe("applySyncBundle: quests & household facts", () => {
   it("replaces quest states for kinds the game lists as completed", () => {
     const state = syncState({
       provenance: { [`questStates/${STORY_QUEST}`]: { playtime: 50, source: "save" } },
       questStates: { [STORY_QUEST]: "completed" },
     });
     const result = applied(
-      applySync(state, bundle({ questStates: {} }, { playtime: 100 }), { fresh: FRESH }),
+      applySyncBundle(state, bundle({ questStates: {} }, { playtime: 100 }), { fresh: FRESH }),
     );
 
     expect(policies(result)).toEqual({ [`questStates/${STORY_QUEST}`]: "apply-and-tell" });
@@ -792,7 +808,7 @@ describe("applySync: quests & household facts", () => {
       childChoice: "yes",
       villagerRelationships: { [CELINE]: "married" },
     });
-    const questions = asked(applySync(state, incoming, { fresh: FRESH }));
+    const questions = asked(applySyncBundle(state, incoming, { fresh: FRESH }));
 
     expect(questions).toHaveLength(1);
     expect(questions[0]).toMatchObject({
@@ -836,7 +852,7 @@ describe("applySync: quests & household facts", () => {
     });
     const first = settle(state, incoming, () => "keep");
 
-    expect(applySync(first.state, incoming, { fresh: FRESH }).kind).toBe("applied");
+    expect(applySyncBundle(first.state, incoming, { fresh: FRESH }).kind).toBe("applied");
 
     const changed = bundle({ childChoice: "yes", villagerRelationships: { [CELINE]: "married" } });
     const result = settle(first.state, changed, () => "accept");
@@ -866,7 +882,7 @@ describe("applySync: quests & household facts", () => {
     );
 
     const [question] = asked(
-      applySync(first.state, bundle({ breakUpsDisabled: false, childChoice: "yes" }), {
+      applySyncBundle(first.state, bundle({ breakUpsDisabled: false, childChoice: "yes" }), {
         fresh: FRESH,
       }),
     );
@@ -903,13 +919,13 @@ describe("applySync: quests & household facts", () => {
     const reset = settle(first.state, bundle({ breakUpsDisabled: false }), () => "keep");
 
     expect(reset.state.history.resolutions).toEqual({});
-    expect(applySync(reset.state, bundle({ breakUpsDisabled: true }), { fresh: FRESH }).kind).toBe(
-      "ask",
-    );
+    expect(
+      applySyncBundle(reset.state, bundle({ breakUpsDisabled: true }), { fresh: FRESH }).kind,
+    ).toBe("ask");
   });
 });
 
-describe("applySync: rolling back to an older save", () => {
+describe("applySyncBundle: rolling back to an older save", () => {
   const played = () =>
     syncState({
       almanac: set(TURNIP, CARROT),
@@ -924,7 +940,7 @@ describe("applySync: rolling back to an older save", () => {
   const older = bundle({ almanac: set(), mineFloor: 30 }, { playtime: 150 });
 
   it("asks first, and changes nothing when the player keeps their progress", () => {
-    const [question] = asked(applySync(played(), older, { fresh: FRESH }));
+    const [question] = asked(applySyncBundle(played(), older, { fresh: FRESH }));
 
     expect(question).toMatchObject({ kind: "older-save", lastPlaytime: 200, playtime: 150 });
 
@@ -951,14 +967,16 @@ describe("applySync: rolling back to an older save", () => {
 
     // The next save that disagrees wins.
     const next = applied(
-      applySync(result.state, bundle({ almanac: set() }, { playtime: 160 }), { fresh: FRESH }),
+      applySyncBundle(result.state, bundle({ almanac: set() }, { playtime: 160 }), {
+        fresh: FRESH,
+      }),
     );
 
     expect(policies(next)).toEqual({ [`almanac/${CARROT}`]: "apply-and-tell" });
   });
 });
 
-describe("applySync: renamed game IDs", () => {
+describe("applySyncBundle: renamed game IDs", () => {
   it("never removes a fact when the save lists an ID it doesn't recognize", () => {
     const state = syncState({
       almanac: set(TURNIP),
@@ -971,7 +989,7 @@ describe("applySync: renamed game IDs", () => {
       value: set(),
     };
     const result = applied(
-      applySync(state, bundle({ almanac: renamed }, { playtime: 100 }), {
+      applySyncBundle(state, bundle({ almanac: renamed }, { playtime: 100 }), {
         fresh: FRESH,
       }),
     );
@@ -989,7 +1007,7 @@ describe("applySync: renamed game IDs", () => {
       ),
     });
     const [question] = asked(
-      applySync(state, bundle({ almanac: set(TURNIP) }, { playtime: 100 }), { fresh: FRESH }),
+      applySyncBundle(state, bundle({ almanac: set(TURNIP) }, { playtime: 100 }), { fresh: FRESH }),
     );
 
     expect(question).toMatchObject({ kind: "facts", reason: "many-removals" });
@@ -998,10 +1016,10 @@ describe("applySync: renamed game IDs", () => {
 
 const tracked = () => syncState({ almanac: set(TURNIP), farm: null });
 
-describe("applySync: farm identity", () => {
+describe("applySyncBundle: farm identity", () => {
   it("asks once whether unidentified progress is this farm", () => {
     const incoming = bundle({ almanac: set(TURNIP, CARROT) }, { playtime: 100 });
-    const questions = asked(applySync(tracked(), incoming, { fresh: FRESH }));
+    const questions = asked(applySyncBundle(tracked(), incoming, { fresh: FRESH }));
 
     expect(questions).toEqual([{ id: `farm:${FARM.saveNumber}`, kind: "farm" }]);
 
@@ -1011,13 +1029,15 @@ describe("applySync: farm identity", () => {
     expect(same.state.farm).toEqual(FARM);
     expect(same.state.progress.almanac).toEqual(set(TURNIP, CARROT));
     // Identified now, so the next bundle doesn't ask.
-    expect(applySync(same.state, incoming, { fresh: FRESH }).kind).toBe("applied");
+    expect(applySyncBundle(same.state, incoming, { fresh: FRESH }).kind).toBe("applied");
   });
 
   it("adopts the farm without asking when nothing was tracked yet", () => {
     const untouched = { ...structuredClone(FRESH), farm: null };
     const result = applied(
-      applySync(untouched, bundle({ almanac: set(TURNIP) }, { playtime: 100 }), { fresh: FRESH }),
+      applySyncBundle(untouched, bundle({ almanac: set(TURNIP) }, { playtime: 100 }), {
+        fresh: FRESH,
+      }),
     );
 
     expect(result.farmSwitch).toBeUndefined();
@@ -1044,9 +1064,13 @@ describe("applySync: farm identity", () => {
       provenance: { [`almanac/${TURNIP}`]: { playtime: 4000, source: "manual" } },
     });
     const result = applied(
-      applySync(state, bundle({ almanac: set(CARROT) }, { farm: OTHER_FARM, playtime: 100 }), {
-        fresh: FRESH,
-      }),
+      applySyncBundle(
+        state,
+        bundle({ almanac: set(CARROT) }, { farm: OTHER_FARM, playtime: 100 }),
+        {
+          fresh: FRESH,
+        },
+      ),
     );
 
     expect(result.farmSwitch).toEqual({ backup: state });
@@ -1142,7 +1166,7 @@ const lowered = (before: SyncState, after: SyncState) => {
   });
 };
 
-describe("applySync: properties", () => {
+describe("applySyncBundle: properties", () => {
   beforeEach(() => {
     seed = SEED;
   });

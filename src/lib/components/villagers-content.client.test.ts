@@ -13,7 +13,7 @@ import { recordKeys } from "#lib/utils/record.js";
 
 import type { VillagerId } from "#lib/types/tracker-data.js";
 
-describe("VillagersContent localization", () => {
+describe("<VillagersContent> localization", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
@@ -89,7 +89,7 @@ describe("VillagersContent localization", () => {
   });
 });
 
-describe("VillagersContent alphabet index", () => {
+describe("<VillagersContent> alphabet index", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
@@ -123,7 +123,7 @@ describe("VillagersContent alphabet index", () => {
   });
 });
 
-describe("VillagersContent with completed villagers hidden", () => {
+describe("<VillagersContent> with completed villagers hidden", () => {
   const [completed, other] = recordKeys(trackerData.villagers).filter(
     (id) => !trackerData.villagers[id].dateable,
   );

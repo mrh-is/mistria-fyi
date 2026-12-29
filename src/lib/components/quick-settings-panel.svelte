@@ -8,7 +8,7 @@
   import QuickSettingsLanguagePicker from "#lib/components/quick-settings-language-picker.svelte";
   import QuickSettingsThemePicker from "#lib/components/quick-settings-theme-picker.svelte";
   import TagDialog from "#lib/components/tag-dialog.svelte";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
 
@@ -36,10 +36,10 @@
 <TagDialog bind:open={confirmSpoilers} size="narrow">
   <div class="spoiler-tag__body">
     <div class="spoiler-tag__heading">
-      <Dialog.Title>Show spoilers?</Dialog.Title>
-      <Dialog.Description class="spoiler-tag__desc">
+      <DialogTitle>Show spoilers?</DialogTitle>
+      <DialogDescription class="spoiler-tag__desc">
         This will reveal hidden content throughout the guide.
-      </Dialog.Description>
+      </DialogDescription>
     </div>
   </div>
   <div class="spoiler-tag__footer">

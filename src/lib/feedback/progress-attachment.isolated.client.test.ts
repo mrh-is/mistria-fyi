@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
@@ -8,7 +8,7 @@ import { progressAttachment } from "./progress-attachment.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("projects a newer build’s raw backup without publishing its unclassified fields", async () => {
+test("projects a newer build’s raw backup without publishing its unclassified fields", async () => {
   vi.resetModules();
   const progress = {
     almanac: ["future_game_item"],

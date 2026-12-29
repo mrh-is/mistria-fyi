@@ -219,15 +219,15 @@ describe("isCategoryComplete", () => {
   it("is false for every category on a fresh save", () => {
     const c = ctx();
     for (const key of recordKeys(getAllProgress(c))) {
-      expect(isCategoryComplete(key, c), key).toBe(false);
+      expect([key, isCategoryComplete(key, c)]).toEqual([key, false]);
     }
   });
 
   it("is true for every category on a fully completed save", () => {
     const c = { ...ctx(), progress: fullyCompletedState() };
     for (const [key, progress] of recordEntries(getAllProgress(c))) {
-      expect(progress.completed, key).toBe(progress.total);
-      expect(isCategoryComplete(key, c), key).toBe(true);
+      expect([key, progress.completed]).toEqual([key, progress.total]);
+      expect([key, isCategoryComplete(key, c)]).toEqual([key, true]);
     }
   });
 
@@ -260,8 +260,8 @@ describe("isCategoryComplete", () => {
       const c = { ...ctx(), completed };
       const progress = getCategoryProgress(key, c);
 
-      expect(progress.completed, key).toBeLessThan(progress.total);
-      expect(isCategoryComplete(key, c), key).toBe(false);
+      expect([key, progress.completed < progress.total]).toEqual([key, true]);
+      expect([key, isCategoryComplete(key, c)]).toEqual([key, false]);
     }
   });
 
@@ -417,7 +417,7 @@ describe("villagers progress", () => {
   });
 
   it("caps individual Villager levels at MAX_HEART_LEVEL", () => {
-    const villagerId = recordKeys(trackerData.villagers)[0];
+    const [villagerId] = recordKeys(trackerData.villagers);
     const progress = getCategoryProgress(
       "villagers",
       ctx({ completed: { heartLevels: { [villagerId]: 999 } } }),
@@ -511,7 +511,7 @@ describe("skills progress", () => {
   });
 
   it("leaves a skill at MAX_SKILL_LEVEL incomplete until every perk is bought", () => {
-    const skillId = recordKeys(trackerData.skills)[0];
+    const [skillId] = recordKeys(trackerData.skills);
     const perkIds = perksOfSkill(skillId);
     const skillLevels = { [skillId]: MAX_SKILL_LEVEL };
     const maxed = makeCompletedState({ skillLevels, unlockedPerks: new Set(perkIds.slice(1)) });
@@ -530,7 +530,7 @@ describe("skills progress", () => {
   });
 
   it("caps individual skill levels at MAX_SKILL_LEVEL", () => {
-    const skillId = recordKeys(trackerData.skills)[0];
+    const [skillId] = recordKeys(trackerData.skills);
     const progress = getCategoryProgress(
       "skills",
       ctx({ completed: { skillLevels: { [skillId]: 999 } } }),
@@ -550,7 +550,7 @@ describe("mines progress", () => {
   });
 
   it("reflects floor and spell completion", () => {
-    const spellId = recordKeys(trackerData.mines.spells)[0];
+    const [spellId] = recordKeys(trackerData.mines.spells);
     const progress = getCategoryProgress(
       "mines",
       ctx({ completed: { mineFloor: 10, spells: new Set([spellId]) } }),
@@ -592,8 +592,8 @@ describe("animal progress across seasons", () => {
   });
 
   it("keeps the completed count whatever the season", () => {
-    const variantId = recordEntries(recordValues(trackerData.animals)[0].variantTiers[0])[0][0];
-    const animalId = recordKeys(trackerData.animals)[0];
+    const [[variantId]] = recordEntries(recordValues(trackerData.animals)[0].variantTiers[0]);
+    const [animalId] = recordKeys(trackerData.animals);
     const animals: Record<string, Set<AnimalVariantId>> = {};
     for (const id of recordKeys(trackerData.animals)) {
       animals[id] = new Set();

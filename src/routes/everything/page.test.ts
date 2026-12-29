@@ -79,8 +79,7 @@ describe("/everything page", () => {
           `section[aria-labelledby="category-${key}"]`,
         );
 
-        expect(section, key).not.toBeNull();
-        expect(section?.parentElement?.getAttribute("style"), key).toContain(
+        expect(section?.parentElement?.getAttribute("style")).toContain(
           `--primary: var(--color-category-${key})`,
         );
       }

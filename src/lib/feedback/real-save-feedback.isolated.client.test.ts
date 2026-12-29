@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import * as v from "valibot";
+import { safeParse } from "valibot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
@@ -158,7 +158,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
       });
       const syncLog = log.snapshot("build", "manual");
 
-      expect(v.safeParse(SyncLogSchema, syncLog).success).toBe(true);
+      expect(safeParse(SyncLogSchema, syncLog).success).toBe(true);
 
       const raw = JSON.parse(userState.exportBackup()) as { progress: Record<string, unknown> };
       const attachment = progressAttachment(raw.progress);

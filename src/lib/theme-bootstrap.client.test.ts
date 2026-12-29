@@ -16,8 +16,8 @@ function extractInlineScripts(html: string): string[] {
 }
 
 const scriptBlocks = extractInlineScripts(appHtml);
-const themeBootstrapScript = scriptBlocks[0];
-const themeColorScript = scriptBlocks[1];
+const [themeBootstrapScript] = scriptBlocks;
+const [, themeColorScript] = scriptBlocks;
 
 function runBootstrap(): void {
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-call -- the test must run app.html's inline script as written, in global scope

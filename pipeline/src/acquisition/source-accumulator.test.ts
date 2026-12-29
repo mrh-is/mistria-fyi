@@ -1,18 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "./source-accumulator.js";
+import { SourceAccumulator } from "./source-accumulator.js";
 
 import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId, MinesBiomeId, RecipeId } from "#lib/types/tracker-data.js";
 
 describe("source accumulators", () => {
   it("keeps item and cosmetic target namespaces independent", () => {
-    const items = new ItemSourceAccumulator();
-    const cosmetics = new CosmeticSourceAccumulator();
+    const items = new SourceAccumulator("items");
+    const cosmetics = new SourceAccumulator("cosmetics");
 
     items.add("shared_id" as ItemId, { type: "default" });
     cosmetics.add("shared_id" as CosmeticId, { type: "renown", level: 20 });
@@ -22,7 +18,7 @@ describe("source accumulators", () => {
   });
 
   it("sorts target IDs and sources by canonical JSON", () => {
-    const sources = new ItemSourceAccumulator();
+    const sources = new SourceAccumulator("items");
 
     sources.add("z_item" as ItemId, { type: "default" });
     sources.add("a_item" as ItemId, { type: "store", storeId: "z_store" as never });
@@ -38,7 +34,7 @@ describe("source accumulators", () => {
   });
 
   it("preserves distinct gates for the same acquisition path", () => {
-    const sources = new ItemSourceAccumulator();
+    const sources = new SourceAccumulator("items");
     const targetId = "item" as ItemId;
     const first: Source = {
       type: "store",
@@ -68,7 +64,7 @@ describe("source accumulators", () => {
   });
 
   it("uses the same gate-aware deduplication for recipes", () => {
-    const sources = new RecipeSourceAccumulator();
+    const sources = new SourceAccumulator("recipes");
     const recipeId = "stew" as RecipeId;
     const first: Source = {
       type: "store",
@@ -102,8 +98,8 @@ describe("source accumulators", () => {
       },
       { type: "store", storeId: "general" as never },
     ];
-    const first = new RecipeSourceAccumulator();
-    const reversed = new RecipeSourceAccumulator();
+    const first = new SourceAccumulator("recipes");
+    const reversed = new SourceAccumulator("recipes");
     for (const source of paths) {
       first.add(target, source);
     }
@@ -118,7 +114,7 @@ describe("source accumulators", () => {
   });
 
   it("replaces sources for only the selected target", () => {
-    const accumulator = new ItemSourceAccumulator();
+    const accumulator = new SourceAccumulator("items");
     accumulator.add("void_herb" as ItemId, {
       type: "mine",
       biomeId: "ancient_ruins" as MinesBiomeId,

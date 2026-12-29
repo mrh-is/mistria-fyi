@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import MinesContent from "#lib/components/mines-content.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -16,7 +16,7 @@ vi.mock("#lib/effects/celebrate.js", () => ({ celebrate: vi.fn(), celebrateCateg
 vi.mock("#lib/effects/undo-toast.js", () => ({ showUndoToast: vi.fn() }));
 
 const spellIds = recordKeys(trackerData.mines.spells);
-const lastSpell = spellIds[0];
+const [lastSpell] = spellIds;
 const lastSpellName = getName("spells", lastSpell, "en");
 
 beforeEach(async () => {
@@ -42,7 +42,7 @@ function lastUndo(): () => void {
   return undo;
 }
 
-it("finishing the category fires only the category burst, not the section one too", async () => {
+test("finishing the category fires only the category burst, not the section one too", async () => {
   renderWithFeedback(MinesContent, { defaultOpen: true, locale: "en" });
   await fireEvent.click(await screen.findByRole("button", { name: `Check ${lastSpellName}` }));
 
@@ -50,7 +50,7 @@ it("finishing the category fires only the category burst, not the section one to
   expect(celebrate).not.toHaveBeenCalled();
 });
 
-it("undoing an untick doesn't celebrate", async () => {
+test("undoing an untick doesn't celebrate", async () => {
   userState.toggleSpell(lastSpell);
   renderWithFeedback(MinesContent, { defaultOpen: true, locale: "en" });
   // Every finished list sits under a closed Completed shelf.

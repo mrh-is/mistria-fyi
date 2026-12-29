@@ -1,13 +1,8 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
+import { AnimalCosmeticSourceAccumulator } from "../acquisition/animal-cosmetic-source-accumulator.js";
 import { collectRecipeAcquisitionSources } from "../acquisition/collectors/recipe-acquisition.js";
-import {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "../acquisition/source-accumulator.js";
+import { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import { PipelineDiagnostics } from "../diagnostics.js";
 import { appendToMultimap, forEachItem } from "../extractor-helpers.js";
 import { compareStrings } from "../ordering.js";
@@ -66,7 +61,7 @@ export function extractRecipes(
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap = {},
   sharedDiagnostics?: PipelineDiagnostics,
-  sharedSources?: RecipeSourceAccumulator,
+  sharedSources?: SourceAccumulator<"recipes">,
 ): {
   recipeIdByItemId: Map<string, RecipeId>;
   recipeMemberItems: Map<RecipeId, ItemId[]>;
@@ -96,7 +91,7 @@ export function extractRecipes(
   for (const [itemId, recipeId] of itemIdToRecipeId) {
     recipeIdByItemId.set(itemId, recipeId as RecipeId);
   }
-  const sources = sharedSources ?? new RecipeSourceAccumulator();
+  const sources = sharedSources ?? new SourceAccumulator("recipes");
   const context: RecipeAcquisitionContext = {
     diagnostics,
     knownRecipeIds: new Set(grouped.keys()),
@@ -135,9 +130,9 @@ export function extractRecipes(
     );
     collectRecipeAcquisitionSources(fiddle, context, requirements, {
       animalCosmeticSources: new AnimalCosmeticSourceAccumulator(),
-      cosmeticSources: new CosmeticSourceAccumulator(),
-      itemSources: new ItemSourceAccumulator(),
-      petCosmeticSources: new PetCosmeticSourceAccumulator(),
+      cosmeticSources: new SourceAccumulator("cosmetics"),
+      itemSources: new SourceAccumulator("items"),
+      petCosmeticSources: new SourceAccumulator("petCosmetics"),
     });
     for (const recipeId of Object.keys(recipes) as RecipeId[]) {
       recipes[recipeId].sources = sources.get(recipeId);
@@ -199,10 +194,10 @@ function deriveRecipeNameSource(recipeId: string, group: RawRecipeEntry[]): Reci
     const doubleBed = uniqueNames.find((n) => n.endsWith(" Double Bed"));
     if (plainBed && doubleBed) {
       const prefix = doubleBed.slice(0, -" Double Bed".length);
-      const representative = group
+      const [representative] = group
         .filter(({ name }) => name === plainBed)
         .map(({ itemId }) => itemId)
-        .toSorted(compareStrings)[0];
+        .toSorted(compareStrings);
       return { englishName: `${prefix} Bed`, itemId: representative as ItemId };
     }
   }

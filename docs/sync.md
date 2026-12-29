@@ -418,13 +418,13 @@ There are no push notifications. Describe sync as best effort until real session
 
 ## Applying a bundle
 
-The pure core is `applySync` in `src/lib/engine/sync-apply.ts` (#129). Given stored progress (its
-facts, history, & farm), an extracted save, & the answers so far, it returns either the questions
-still open or each difference’s policy & the resulting state. Each difference falls into one policy:
-apply silently, apply & tell, ask first, or keep local & tell, chosen by `POLICY_TABLE`, keyed by
-provenance (`manual`, `inferred`, `save`, `unknown`, or none) & fact kind (tick, level, quest) in
-each direction, then by the guardrails below. The receiver (#135) asks the questions, calls it again
-with the answers, & writes the result in one write. See
+The pure core is `applySyncBundle` in `src/lib/engine/sync-apply.ts` (#129). Given stored progress
+(its facts, history, & farm), an extracted save, & the answers so far, it returns either the
+questions still open or each difference’s policy & the resulting state. Each difference falls into
+one policy: apply silently, apply & tell, ask first, or keep local & tell, chosen by `POLICY_TABLE`,
+keyed by provenance (`manual`, `inferred`, `save`, `unknown`, or none) & fact kind (tick, level,
+quest) in each direction, then by the guardrails below. The receiver (#135) asks the questions,
+calls it again with the answers, & writes the result in one write. See
 [the decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-21-sync-apply-rules.md).
 
 ### Questions
@@ -544,7 +544,7 @@ plus `info.creation_version`, parsed tolerantly (#128).
   farm}”) on the device beside progress, in the same write as the switch. There is one backup, never
   nested. If the backup cannot be written, the switch does not happen & the device says why.
   `compareFarms` (`src/lib/engine/save-identity.ts`) decides same, different, or unidentified; a
-  creation version only one side could read doesn’t make farms differ. `applySync` returns the
+  creation version only one side could read doesn’t make farms differ. `applySyncBundle` returns the
   outgoing state as `farmSwitch.backup` & starts the new farm from the receiver’s fresh state.
   `serializeFarmSwitch` (`src/lib/stores/progress-storage.ts`) writes the new farm & the backup into
   one stored document, the backup under `local.farmSwitchBackup` as `{ backup, farmName, savedAt }`

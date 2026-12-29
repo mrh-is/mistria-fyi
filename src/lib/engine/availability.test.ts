@@ -332,7 +332,7 @@ describe("isDoableToday", () => {
 
   // The issue's worked examples. Balor sells Carrot after the General Store repair, a spoiler gate,
   // and growing it is a spring crop.
-  describe("Carrot", () => {
+  describe("carrot", () => {
     const balor = src(repairGate, repairVisibility);
     const crop = src(seasonCondition(["spring"]));
     const carrot = row([balor, crop]);
@@ -350,7 +350,7 @@ describe("isDoableToday", () => {
   });
 
   // Balor sells Tomato from the first summer, which isn't a spoiler; it's a summer crop.
-  describe("Tomato", () => {
+  describe("tomato", () => {
     const balor = src({ type: "reachedSeason", season: "summer" });
     const crop = src(seasonCondition(["summer"]));
     const tomato = row([balor, crop]);

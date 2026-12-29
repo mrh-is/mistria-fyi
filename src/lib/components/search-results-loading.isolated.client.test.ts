@@ -33,7 +33,7 @@ function holdLoads(pending: PendingLoad[]): () => Promise<void> {
     });
 }
 
-describe("SearchResults chunk loading", () => {
+describe("<SearchResults> chunk loading", () => {
   afterEach(() => {
     names.hasNames.mockReset().mockReturnValue(false);
     names.loadNames.mockReset();

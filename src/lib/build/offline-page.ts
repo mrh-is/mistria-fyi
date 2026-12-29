@@ -52,7 +52,7 @@ const ROOT_RULE = /^:root \{\n[\s\S]*?^\}$/mu;
 const DARK_RULE = /^\.dark \{\n[\s\S]*?^\}$/mu;
 // Each locale's font stacks, keyed off `<html lang>`; a rule may list several `html:lang()` selectors.
 const LANG_RULE = /^html:lang\([\s\S]*?^\}$/gmu;
-// app.html's theme bootstrap: its inline scripts & the `theme-color` tag one of them rewrites.
+// `app.html`'s theme bootstrap: its inline scripts & the `theme-color` tag one of them rewrites.
 const THEME_SELECTOR = 'script:not([src]), meta[name="theme-color"]';
 
 /**
@@ -182,7 +182,7 @@ export function offlinePagePlugin(): Plugin {
   let root = process.cwd();
   return {
     configResolved(config) {
-      root = config.root;
+      ({ root } = config);
     },
     enforce: "pre",
     load(id) {

@@ -14,7 +14,7 @@ function renderBox(
   return screen.getByRole("button", { name: "Tomato" });
 }
 
-describe("TrackerCheckbox", () => {
+describe("<TrackerCheckbox>", () => {
   it("is a labelled button that forwards clicks", async () => {
     const onclick = vi.fn();
     render(TrackerCheckbox, {

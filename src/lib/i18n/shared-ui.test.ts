@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, test } from "vitest";
 
 import { overwriteGetLocale } from "./locale-runtime.js";
 import { loadSharedUi, readSharedRuntime } from "./shared-ui.js";
@@ -7,7 +7,7 @@ afterEach(() => {
   overwriteGetLocale();
 });
 
-it("keeps the active runtime when another locale is preloaded", async () => {
+test("keeps the active runtime when another locale is preloaded", async () => {
   overwriteGetLocale(() => "es");
   await loadSharedUi("es");
   const spanish = readSharedRuntime();

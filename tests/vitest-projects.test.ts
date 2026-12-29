@@ -77,7 +77,7 @@ async function listProjects(): Promise<{ files: ListedFile[]; gated: ListedFile[
   };
 }
 
-describe("Vitest projects", { timeout: 60_000 }, () => {
+describe("projects in Vitest", { timeout: 60_000 }, () => {
   let sharedListing: Promise<{ files: ListedFile[]; gated: ListedFile[] }> | undefined;
 
   /** The first test to ask pays for the listings; the rest share them. */
