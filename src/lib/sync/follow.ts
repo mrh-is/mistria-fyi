@@ -523,10 +523,14 @@ const UPLOAD_ANSWERS: RelayAnswers<UploadResult> = {
   [HTTP_OK]: { kind: "stored" },
 };
 
-const answerFrom = async <Result>(
+/** A fresh copy each time, so a caller that changes its answer can't change a later one. */
+const answerFrom = async <Result extends object>(
   answers: RelayAnswers<Result>,
   response: Response,
-): Promise<RelayFailure | Result> => answers[response.status] ?? (await failureOf(response));
+): Promise<RelayFailure | Result> => {
+  const answer = answers[response.status];
+  return answer ? { ...answer } : failureOf(response);
+};
 
 const uploadAnswer = async (response: Response): Promise<UploadResult> => {
   if (response.status === HTTP_BAD_REQUEST) {

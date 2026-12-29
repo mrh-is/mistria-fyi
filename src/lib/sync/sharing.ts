@@ -174,16 +174,17 @@ const scheduleRetire = (pending: DeepReadonly<PendingRetire>, result: RetireResu
   startRetireTimer(pending, wait);
 };
 
-/** Retires one code & forgets it once the relay confirms. Never rejects. */
-const tryRetire = async (pending: DeepReadonly<PendingRetire>): Promise<RetireResult> => {
-  try {
-    const result = await relay.retire(pending.mailboxId, pending.token);
-    if (result.kind === "retired") {
-      await progressSyncing.confirmRetired([pending]);
-    }
-    return result;
-  } catch {
-    return { kind: "unreachable" };
+/** Records how an attempt that began in `generation` ended, & schedules the next one. */
+const settleAttempt = (
+  pending: DeepReadonly<PendingRetire>,
+  result: RetireResult,
+  generation: number,
+): void => {
+  retiring.delete(pending.mailboxId);
+  retireStatus.note(pending.mailboxId, result.kind === "refused");
+  knownPending = pendingIds();
+  if (generation === retireGeneration) {
+    scheduleRetire(pending, result);
   }
 };
 
@@ -191,13 +192,17 @@ const tryRetire = async (pending: DeepReadonly<PendingRetire>): Promise<RetireRe
 const retireOne = async (pending: DeepReadonly<PendingRetire>): Promise<void> => {
   const generation = retireGeneration;
   retiring.add(pending.mailboxId);
-  const result = await tryRetire(pending);
-  retiring.delete(pending.mailboxId);
-  retireStatus.note(pending.mailboxId, result.kind === "refused");
-  knownPending = pendingIds();
-  if (generation === retireGeneration) {
-    scheduleRetire(pending, result);
+  let result: RetireResult;
+  try {
+    result = await relay.retire(pending.mailboxId, pending.token);
+    if (result.kind === "retired") {
+      await progressSyncing.confirmRetired([pending]);
+    }
+  } catch {
+    result = { kind: "unreachable" };
   }
+  // In the same step as the answer: a retry that comes in between would skip this mailbox.
+  settleAttempt(pending, result, generation);
 };
 
 /**

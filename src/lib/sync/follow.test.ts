@@ -380,6 +380,16 @@ describe("the relay client", () => {
       await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "refused" });
     },
   );
+
+  it("gives each request its own answer", async () => {
+    const relay = createRelayClient("https://relay.test", () =>
+      Promise.resolve(new Response(null, { status: 403 })),
+    );
+    const first = await relay.retire("id", "token");
+    first.kind = "unreachable";
+
+    await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "refused" });
+  });
 });
 
 describe("sharing a code", () => {
