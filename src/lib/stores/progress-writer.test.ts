@@ -58,14 +58,14 @@ describe("progress write decisions", () => {
   ])(
     "decides each write against $name storage",
     ({ auto, explicit, mineFloor, renown, stored }) => {
-      const autoSave = planStoredWrite("auto-save", stored, base, undefined);
+      const autoSave = planStoredWrite("auto-save", stored, { known: base, liveLane: undefined });
       const expectedAuto =
         auto === "adopt" ? { kind: auto, newer: false, value: stored } : { kind: auto };
 
       expect(autoSave).toMatchObject(expectedAuto);
 
-      const restore = planStoredWrite("replace", stored, base, undefined);
-      const merge = planStoredWrite("merge", stored, base, undefined);
+      const restore = planStoredWrite("replace", stored, { known: base, liveLane: undefined });
+      const merge = planStoredWrite("merge", stored, { known: base, liveLane: undefined });
       const expectedExplicit =
         explicit === "preserve" ? { kind: explicit, value: stored } : { kind: explicit };
 
@@ -106,7 +106,7 @@ describe("progress write decisions", () => {
   it.each(["auto-save", "merge", "replace", "local", "staged", "sync"] as const)(
     "adopts newer data without overwriting or quarantining it during %s",
     (mode) => {
-      expect(planStoredWrite(mode, newer, base, undefined)).toStrictEqual({
+      expect(planStoredWrite(mode, newer, { known: base, liveLane: undefined })).toStrictEqual({
         kind: "adopt",
         newer: true,
         value: newer,
@@ -115,18 +115,25 @@ describe("progress write decisions", () => {
   );
 
   it("blocks sync on unreadable data even though manual import can preserve it and proceed", () => {
-    expect(planStoredWrite("sync", unreadable, base, undefined)).toStrictEqual({
-      kind: "quarantine",
-      value: unreadable,
-    });
+    expect(planStoredWrite("sync", unreadable, { known: base, liveLane: undefined })).toStrictEqual(
+      {
+        kind: "quarantine",
+        value: unreadable,
+      },
+    );
   });
 
   it("blocks an import while either the live or locked stored lane is syncing", () => {
     const lane = { key: "a".repeat(43), kind: "following" } as const;
 
-    expect(planStoredWrite("merge", base, base, lane)).toStrictEqual({ kind: "sync-active" });
+    expect(planStoredWrite("merge", base, { known: base, liveLane: lane })).toStrictEqual({
+      kind: "sync-active",
+    });
     expect(
-      planStoredWrite("merge", progressJson(6, 20, { syncLane: lane }), base, undefined),
+      planStoredWrite("merge", progressJson(6, 20, { syncLane: lane }), {
+        known: base,
+        liveLane: undefined,
+      }),
     ).toStrictEqual({ kind: "sync-active" });
   });
 });

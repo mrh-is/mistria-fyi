@@ -104,12 +104,10 @@
     ),
   ]);
   let sections = $derived(
-    projectSourceGroups(
-      entries,
-      userState.progressContext,
-      (sources) => toolbarState.matchesSourceFilters(sources),
-      userState.progressionState,
-    ),
+    projectSourceGroups(entries, userState.progressContext, {
+      matchesSources: (sources) => toolbarState.matchesSourceFilters(sources),
+      spoilerState: userState.progressionState,
+    }),
   );
 
   const matchesSearch = (entry: SourceChecklistRow): boolean => {
@@ -250,12 +248,10 @@
 
   // A row can sit under several sources, but it's still one match.
   registerPageSearch(() => {
-    const matches = projectSourceGroups(
-      entries,
-      userState.progressContext,
-      () => true,
-      userState.progressionState,
-    )
+    const matches = projectSourceGroups(entries, userState.progressContext, {
+      matchesSources: () => true,
+      spoilerState: userState.progressionState,
+    })
       .filter(
         (section) => !sourceSectionLabel(section, lookups, userState.progressionState).spoilered,
       )
@@ -306,9 +302,7 @@
           showQuestToast(
             entry.name,
             userState.state.progress.questStates[entry.id as QuestId] ?? "none",
-            added,
-            locale,
-            undo,
+            { locale, newlyAdded: added, onUndo: undo },
           );
         } else {
           showUndoToast(entry.name, completed, undo);

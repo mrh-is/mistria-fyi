@@ -225,15 +225,17 @@ describe("<SearchResults> completion dispatch", () => {
 
     expect(nextState).toBeDefined();
     expect(showUndoToast).not.toHaveBeenCalled();
-    expect(showQuestToast).toHaveBeenCalledExactlyOnceWith(
-      name,
-      nextState,
-      expect.any(Array),
-      "en",
-      expect.any(Function),
-    );
 
-    const undo = showQuestToast.mock.calls[0]?.[4];
+    const recipeMatcher: unknown = expect.any(Array);
+    const undoMatcher: unknown = expect.any(Function);
+
+    expect(showQuestToast).toHaveBeenCalledExactlyOnceWith(name, nextState, {
+      locale: "en",
+      newlyAdded: recipeMatcher,
+      onUndo: undoMatcher,
+    });
+
+    const undo = showQuestToast.mock.calls[0]?.[2].onUndo;
     undo();
 
     expect(userState.state.progress.questStates[id] ?? "none").toBe("none");

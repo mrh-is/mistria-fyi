@@ -44,9 +44,7 @@ const conflicts: Rules = {
 // 2. Backlog: wanted, but today's code breaks it. The sub-issues of #805 cover each one. Remove
 // the line when its findings are fixed.
 const backlog: Rules = {
-  "eslint/max-depth": "off",
   "eslint/max-lines": "off",
-  "eslint/max-params": "off",
   "import/max-dependencies": "off",
 };
 
@@ -186,6 +184,12 @@ export default defineConfig({
   jsPlugins: ["eslint-plugin-perfectionist", "eslint-plugin-playwright"],
   options: { typeAware: true },
   overrides: [
+    {
+      // Backlog: #811 tracks these limits for pipeline & engine production code.
+      excludeFiles: ["**/*.test.ts"],
+      files: ["pipeline/**", "src/lib/engine/**", "src/lib/utils/name-match.ts"],
+      rules: { "eslint/max-depth": "off", "eslint/max-params": "off" },
+    },
     {
       // These files have no template, so Oxlint can run the Svelte plugin on them.
       files: ["**/*.svelte.{js,ts}"],

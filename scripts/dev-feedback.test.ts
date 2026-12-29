@@ -9,24 +9,30 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const tempDirs: string[] = [];
 const wrappers: { childPidFile: string; wrapper: ReturnType<typeof spawn> }[] = [];
 
+const killChild = (childPidFile: string): void => {
+  if (!existsSync(childPidFile)) {
+    return;
+  }
+  const childPid = Number(readFileSync(childPidFile, "utf8"));
+  if (!Number.isSafeInteger(childPid) || childPid <= 0) {
+    return;
+  }
+  try {
+    process.kill(childPid, "SIGKILL");
+  } catch (error) {
+    if (!(error instanceof Error) || !("code" in error) || error.code !== "ESRCH") {
+      throw error;
+    }
+  }
+};
+
 describe("dev:feedback signal handling", () => {
   afterEach(() => {
     for (const { childPidFile, wrapper } of wrappers.splice(0)) {
       if (wrapper.exitCode === null && wrapper.signalCode === null) {
         wrapper.kill("SIGKILL");
       }
-      if (existsSync(childPidFile)) {
-        const childPid = Number(readFileSync(childPidFile, "utf8"));
-        if (Number.isSafeInteger(childPid) && childPid > 0) {
-          try {
-            process.kill(childPid, "SIGKILL");
-          } catch (error) {
-            if (!(error instanceof Error) || !("code" in error) || error.code !== "ESRCH") {
-              throw error;
-            }
-          }
-        }
-      }
+      killChild(childPidFile);
     }
     for (const dir of tempDirs.splice(0)) {
       rmSync(dir, { force: true, recursive: true });

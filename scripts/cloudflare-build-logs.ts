@@ -30,6 +30,11 @@ const buildLogPage = object<BuildLogPage>({
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+interface BuildLogRequest {
+  cursor?: string;
+  fetchImpl?: FetchLike;
+}
+
 /**
  * Every log line of a Workers build. The API pages its logs, so this follows the cursor until a
  * page adds nothing. The token is optional, because a cloud agent's credential proxy may supply it.
@@ -37,8 +42,7 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 const fetchBuildLogs = async (
   url: string,
   apiToken: string | undefined,
-  fetchImpl: FetchLike = fetch,
-  cursor?: string,
+  { fetchImpl = fetch, cursor }: BuildLogRequest = {},
 ): Promise<BuildLogLine[]> => {
   const query = hasText(cursor) ? `?${new URLSearchParams({ cursor }).toString()}` : "";
   const response = await fetchImpl(
@@ -54,7 +58,7 @@ const fetchBuildLogs = async (
   if (lines.length === 0 || !hasText(result.cursor) || result.cursor === cursor) {
     return lines;
   }
-  return [...lines, ...(await fetchBuildLogs(url, apiToken, fetchImpl, result.cursor))];
+  return [...lines, ...(await fetchBuildLogs(url, apiToken, { cursor: result.cursor, fetchImpl }))];
 };
 
 /** `pnpm run cloudflare:logs -- <id>` passes the `--` through, so parse it as a separator. */

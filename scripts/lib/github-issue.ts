@@ -2,11 +2,15 @@ import { spawn } from "node:child_process";
 
 import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
 
+interface CommandExecution {
+  acceptedExitCodes?: readonly number[];
+  input?: string;
+}
+
 type CommandRunner = (
   command: string,
   args: string[],
-  input?: string,
-  acceptedExitCodes?: readonly number[],
+  execution?: CommandExecution,
 ) => Promise<string>;
 
 interface IssueSummary {
@@ -16,12 +20,11 @@ interface IssueSummary {
 
 const issueSummaries = arrayOf(object<IssueSummary>({ body: string, number }));
 
-const defaultCommandRunner = async (
-  command: string,
-  args: string[],
-  input?: string,
-  acceptedExitCodes: readonly number[] = [0],
-): Promise<string> => {
+const defaultCommandRunner: CommandRunner = async (
+  command,
+  args,
+  { acceptedExitCodes = [0], input } = {},
+) => {
   const { promise, reject, resolve } = Promise.withResolvers<string>();
   const child = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
   let output = "";

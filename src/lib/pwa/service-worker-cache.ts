@@ -146,6 +146,11 @@ const parseCurrentLocale = (data: unknown): LocaleCode | undefined => {
 
 type PageCache = Pick<Cache, "match" | "put">;
 
+interface PageFetch {
+  base: string;
+  fetcher: (request: Request) => Promise<Response>;
+}
+
 /**
  * Caches the page at `path` unless it's cached already. A redirected or failed response isn't
  * stored, since WebKit refuses to render a redirected navigation from the cache. Resolves whether
@@ -154,8 +159,7 @@ type PageCache = Pick<Cache, "match" | "put">;
 const cachePage = async (
   cache: PageCache,
   path: string,
-  base: string,
-  fetcher: (request: Request) => Promise<Response>,
+  { base, fetcher }: PageFetch,
 ): Promise<boolean> => {
   const request = new Request(new URL(path, base));
   if (await cache.match(request)) {
@@ -181,9 +185,8 @@ const cachePage = async (
 const cacheLocaleHome = (
   cache: PageCache,
   locale: LocaleCode,
-  base: string,
-  fetcher: (request: Request) => Promise<Response>,
-): Promise<boolean> => cachePage(cache, `/${locale}`, base, fetcher);
+  pageFetch: PageFetch,
+): Promise<boolean> => cachePage(cache, `/${locale}`, pageFetch);
 
 /**
  * The pages kept for offline use: `/`, the manifest's `start_url`, whose stub picks a locale in the
@@ -215,17 +218,24 @@ const offlinePagePaths = (
 const precachePages = async (
   cache: PageCache,
   paths: readonly string[],
-  base: string,
-  fetcher: (request: Request) => Promise<Response>,
+  pageFetch: PageFetch,
 ): Promise<string[]> => {
-  const cached = await Promise.allSettled(
-    paths.map((path) => cachePage(cache, path, base, fetcher)),
-  );
+  const cached = await Promise.allSettled(paths.map((path) => cachePage(cache, path, pageFetch)));
   return paths.filter((_value, index) => {
     const result = cached[index];
     return result.status !== "fulfilled" || !result.value;
   });
 };
+
+interface CacheVersions {
+  current: string;
+  older: readonly string[];
+}
+
+interface LocaleHome {
+  base: string;
+  lastLocale: LocaleCode | undefined;
+}
 
 /**
  * Which of the `older` versions' caches `current` can delete: all of them, except one holding the
@@ -236,10 +246,8 @@ const precachePages = async (
  */
 const obsoleteCaches = async (
   storage: { open: (name: string) => Promise<Pick<Cache, "match">> },
-  current: string,
-  older: readonly string[],
-  lastLocale: LocaleCode | undefined,
-  base: string,
+  { current, older }: CacheVersions,
+  { lastLocale, base }: LocaleHome,
 ): Promise<string[]> => {
   if (!lastLocale) {
     return [...older];
@@ -294,13 +302,21 @@ const rememberRetainedCaches = async (
   await cache.put(RETAINED_CACHES_KEY, Response.json(names));
 };
 
+interface CacheExchange {
+  request: Request;
+  response: Response;
+}
+
+interface RuntimeCachePolicy {
+  assetPaths: ReadonlySet<string>;
+  maxEntries?: number;
+  pagePaths: ReadonlySet<string>;
+}
+
 const cacheRuntimeResponse = async (
   cache: RuntimeCache,
-  request: Request,
-  response: Response,
-  assetPaths: ReadonlySet<string>,
-  pagePaths: ReadonlySet<string>,
-  maxEntries = MAX_RUNTIME_ENTRIES,
+  { request, response }: CacheExchange,
+  { assetPaths, pagePaths, maxEntries = MAX_RUNTIME_ENTRIES }: RuntimeCachePolicy,
 ): Promise<void> => {
   await cache.put(request, response.clone());
   const keys = await cache.keys();
@@ -331,8 +347,7 @@ const cacheRuntimeResponse = async (
  */
 const cacheSpriteResponse = async (
   cache: SpriteCache,
-  request: Request,
-  response: Response,
+  { request, response }: CacheExchange,
   maxEntries = MAX_SPRITE_ENTRIES,
 ): Promise<void> => {
   await cache.put(request, stampSprite(response));
@@ -390,7 +405,11 @@ const keepResponse = (
   dependencies.waitUntil(
     (async () => {
       await bestEffort(() =>
-        cacheRuntimeResponse(cache, request, copy, assetPaths, pagePaths, maxEntries),
+        cacheRuntimeResponse(
+          cache,
+          { request, response: copy },
+          { assetPaths, maxEntries, pagePaths },
+        ),
       );
       await remembered;
     })(),
@@ -579,7 +598,9 @@ const fetchUncachedSprite = async (
   }
   if (response.ok) {
     const copy = response.clone();
-    waitUntil(bestEffort(() => cacheSpriteResponse(cache, request, copy, maxEntries)));
+    waitUntil(
+      bestEffort(() => cacheSpriteResponse(cache, { request, response: copy }, maxEntries)),
+    );
   }
   return response;
 };
@@ -662,7 +683,7 @@ const refreshSprite = async (
   if (response?.ok === true) {
     // Only refresh an entry that is still cached; put replaces it without a delete-first gap.
     if (await cache.match(request)) {
-      await cacheSpriteResponse(cache, request, response, maxEntries);
+      await cacheSpriteResponse(cache, { request, response }, maxEntries);
     }
   } else if (response && WITHDRAWN_SPRITE_STATUSES.has(response.status)) {
     await cache.delete(request);
@@ -696,6 +717,12 @@ const isEligibleForRuntimeCaching = (url: URL, origin: string): boolean =>
 
 type FetchStrategy = "asset" | "runtime" | "sprite";
 
+interface FetchScope {
+  immutablePrefix?: string;
+  origin: string;
+  versionPath?: string;
+}
+
 /**
  * Which cache answers a request, or `undefined` when the worker should leave it to the browser.
  * Answering a request only to forward it gains nothing, and the worker would own every failure:
@@ -704,9 +731,11 @@ type FetchStrategy = "asset" | "runtime" | "sprite";
 const fetchStrategy = (
   request: Pick<Request, "method" | "url">,
   assetPaths: ReadonlySet<string>,
-  origin: string,
-  versionPath = `/${VERSION_METADATA_PATH}`,
-  immutablePrefix = `/${IMMUTABLE_DIRECTORY}/`,
+  {
+    origin,
+    versionPath = `/${VERSION_METADATA_PATH}`,
+    immutablePrefix = `/${IMMUTABLE_DIRECTORY}/`,
+  }: FetchScope,
 ): FetchStrategy | undefined => {
   const url = new URL(request.url);
   const isSameOrigin = url.origin === origin;

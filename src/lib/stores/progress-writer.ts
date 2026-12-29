@@ -37,12 +37,16 @@ type StoredWrite =
   | { kind: "ready"; read: ProgressReadResult | undefined }
   | { kind: "sync-active" };
 
+interface StoredWriteBaseline {
+  known: null | string;
+  liveLane: SyncLane | undefined;
+}
+
 /** Decides what must happen to the value re-read under the write lock before building a payload. */
 const planStoredWrite = (
   mode: "auto-save" | "local" | "merge" | "replace" | "staged" | "sync",
   stored: null | string,
-  known: null | string,
-  liveLane: SyncLane | undefined,
+  { known, liveLane }: StoredWriteBaseline,
 ): StoredWrite => {
   const read = stored === null ? undefined : readProgressBlob(stored, "repair");
   if (mode === "merge" && (liveLane || (read?.kind === "ok" && read.loaded.local.syncLane))) {
@@ -239,14 +243,18 @@ const syncedProgress = (
   };
 };
 
+interface SyncWriteContext {
+  backupQuestion: BackupReplacementQuestion | undefined;
+  fresh: Omit<LoadedProgress, "local">;
+  local: DeviceLocalState;
+  now: number;
+}
+
 /** Plans a synced save, its receipt, & any farm-switch backup as one stored value. */
 const planSyncApply = (
   base: LoadedProgress,
-  local: DeviceLocalState,
   request: PlannedRequest,
-  fresh: Omit<LoadedProgress, "local">,
-  backupQuestion: BackupReplacementQuestion | undefined,
-  now: number,
+  { backupQuestion, fresh, local, now }: SyncWriteContext,
 ): SyncWritePlan => {
   if (receiptCovers(local.syncReceipt, request.receipt)) {
     return { kind: "outcome", outcome: { kind: "skipped" } };
@@ -285,7 +293,7 @@ const syncedJson = (
   const next = syncedProgress(base, { result, retained }, request);
   const nextLocal = { ...local, ...stampedLocal(local.syncFreshness, request) };
   return result.farmSwitch
-    ? serializeFarmSwitch(next, base, nextLocal, now)
+    ? serializeFarmSwitch(next, base, { local: nextLocal, savedAt: now })
     : serializeStoredProgress(next, nextLocal);
 };
 

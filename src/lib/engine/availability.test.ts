@@ -341,10 +341,28 @@ describe(isDoableToday, () => {
     const repaired = { questVisibility: { [repairQuest]: "completed" as const } };
 
     it.each([
-      ["spring, store not repaired", context("spring"), false, true, true],
-      ["summer, store not repaired", context("summer"), false, false, false],
-      ["summer, store repaired", context("summer", repaired), true, false, true],
-    ] as const)("%s", (_label, ctx, balorDoable, cropDoable, rowDoable) => {
+      {
+        balorDoable: false,
+        cropDoable: true,
+        ctx: context("spring"),
+        label: "spring, store not repaired",
+        rowDoable: true,
+      },
+      {
+        balorDoable: false,
+        cropDoable: false,
+        ctx: context("summer"),
+        label: "summer, store not repaired",
+        rowDoable: false,
+      },
+      {
+        balorDoable: true,
+        cropDoable: false,
+        ctx: context("summer", repaired),
+        label: "summer, store repaired",
+        rowDoable: true,
+      },
+    ])("$label", ({ ctx, balorDoable, cropDoable, rowDoable }) => {
       expect(isSourceDoable(balor, ctx)).toBe(balorDoable);
       expect(isSourceDoable(crop, ctx)).toBe(cropDoable);
       expect(isDoableToday(carrot, ctx)).toBe(rowDoable);
@@ -358,10 +376,28 @@ describe(isDoableToday, () => {
     const tomato = row([balor, crop]);
 
     it.each([
-      ["spring, year 1", context("spring"), false, false, false],
-      ["summer", context("summer", { reachedSeason: "summer" }), true, true, true],
-      ["the next spring", context("spring", { reachedSeason: "winter" }), true, false, true],
-    ] as const)("%s", (_label, ctx, balorDoable, cropDoable, rowDoable) => {
+      {
+        balorDoable: false,
+        cropDoable: false,
+        ctx: context("spring"),
+        label: "spring, year 1",
+        rowDoable: false,
+      },
+      {
+        balorDoable: true,
+        cropDoable: true,
+        ctx: context("summer", { reachedSeason: "summer" }),
+        label: "summer",
+        rowDoable: true,
+      },
+      {
+        balorDoable: true,
+        cropDoable: false,
+        ctx: context("spring", { reachedSeason: "winter" }),
+        label: "the next spring",
+        rowDoable: true,
+      },
+    ])("$label", ({ ctx, balorDoable, cropDoable, rowDoable }) => {
       expect(isSourceDoable(balor, ctx)).toBe(balorDoable);
       expect(isSourceDoable(crop, ctx)).toBe(cropDoable);
       expect(isDoableToday(tomato, ctx)).toBe(rowDoable);

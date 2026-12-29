@@ -283,9 +283,9 @@ describe("writes that don't land, & other tabs", () => {
     const userState = await openStore(blob());
     const before = storage.getItem(PROGRESS_KEY);
 
-    await expect(userState.startSyncLane({ kind: "computer" }, SAVE, () => false)).resolves.toBe(
-      false,
-    );
+    await expect(
+      userState.startSyncLane({ kind: "computer" }, SAVE, { stillWanted: () => false }),
+    ).resolves.toBe(false);
     expect(storage.getItem(PROGRESS_KEY)).toBe(before);
     expect(userState.state.progress.renown).toBe(7);
   });
@@ -347,7 +347,9 @@ describe("cancelled lane changes", () => {
       },
     });
     let wanted = true;
-    const started = userState.startSyncLane({ key: KEY, kind: "following" }, SAVE, () => wanted);
+    const started = userState.startSyncLane({ key: KEY, kind: "following" }, SAVE, {
+      stillWanted: () => wanted,
+    });
 
     // While the write waits for the lock, the player leaves & edits progress by hand.
     expect(userState.state.progress.renown).toBe(7);

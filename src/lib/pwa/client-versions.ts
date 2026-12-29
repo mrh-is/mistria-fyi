@@ -53,6 +53,11 @@ const readClientVersions = async (cache: Pick<Cache, "match">): Promise<Record<s
   }
 };
 
+interface ClientVersionUpdate {
+  openClientIds: ReadonlySet<string>;
+  version: string;
+}
+
 /**
  * Records that `clientId` runs `version`, dropping clients that are no longer open so the record
  * stays as small as the set of open pages.
@@ -60,8 +65,7 @@ const readClientVersions = async (cache: Pick<Cache, "match">): Promise<Record<s
 const rememberClientVersion = async (
   cache: ClientVersionsCache,
   clientId: string,
-  version: string,
-  openClientIds: ReadonlySet<string>,
+  { version, openClientIds }: ClientVersionUpdate,
 ): Promise<void> => {
   const record = await readClientVersions(cache);
   const kept = Object.fromEntries(Object.entries(record).filter(([id]) => openClientIds.has(id)));

@@ -270,11 +270,13 @@ describe(migrateDocument, () => {
   };
 
   it("runs every step after the stored version, in order, stamping each result", () => {
-    expect(migrateDocument({ version: 1 }, 1, chain, 3)).toStrictEqual({
+    expect(migrateDocument({ version: 1 }, 1, { migrations: chain, to: 3 })).toStrictEqual({
       steps: ["2", "3"],
       version: 3,
     });
-    expect(migrateDocument({ steps: ["2"], version: 2 }, 2, chain, 3)).toStrictEqual({
+    expect(
+      migrateDocument({ steps: ["2"], version: 2 }, 2, { migrations: chain, to: 3 }),
+    ).toStrictEqual({
       steps: ["2", "3"],
       version: 3,
     });
@@ -283,13 +285,13 @@ describe(migrateDocument, () => {
   it("leaves a current document as it is", () => {
     const document = { version: 3 };
 
-    expect(migrateDocument(document, 3, chain, 3)).toBe(document);
+    expect(migrateDocument(document, 3, { migrations: chain, to: 3 })).toBe(document);
   });
 
   it("throws on a gap in the chain", () => {
-    expect(() => migrateDocument({ version: 1 }, 1, { 1: chain[1], 3: chain[3] }, 3)).toThrow(
-      "No storage migration produces version 2",
-    );
+    expect(() =>
+      migrateDocument({ version: 1 }, 1, { migrations: { 1: chain[1], 3: chain[3] }, to: 3 }),
+    ).toThrow("No storage migration produces version 2");
   });
 });
 
@@ -861,8 +863,10 @@ describe(serializeFarmSwitch, () => {
     next.progress.almanac.clear();
     const earlier = { backup: { nested: true }, farmName: "Earlier farm" };
     const json = serializeFarmSwitch(next, outgoing, {
-      farmSwitchBackup: earlier,
-      syncReceipt: RECEIPT,
+      local: {
+        farmSwitchBackup: earlier,
+        syncReceipt: RECEIPT,
+      },
     });
     if (json === null) {
       throw new Error("Expected the switch to serialize");
@@ -887,6 +891,6 @@ describe(serializeFarmSwitch, () => {
     const outgoing = currentFixture();
     outgoing.progress.renown = Number.NaN;
 
-    expect(serializeFarmSwitch(currentFixture(), outgoing, {})).toBeNull();
+    expect(serializeFarmSwitch(currentFixture(), outgoing, { local: {} })).toBeNull();
   });
 });

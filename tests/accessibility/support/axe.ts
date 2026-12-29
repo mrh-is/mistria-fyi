@@ -15,11 +15,15 @@ const themeSensitiveRules = ["color-contrast"];
 
 const axeExceptions: AxeException[] = [];
 
+interface AxeRunOptions {
+  rules?: string[];
+  testInfo?: TestInfo;
+}
+
 const analyzeAccessibility = async (
   page: Page,
   context: AxeRunContext,
-  testInfo?: TestInfo,
-  rules?: string[],
+  { testInfo, rules }: AxeRunOptions = {},
 ): Promise<AxeAssessment> => {
   await waitForRendering(page);
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]);

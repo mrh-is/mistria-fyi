@@ -82,9 +82,10 @@ const LAST_LOCALE = lastLocaleStore(() => caches.open(OFFLINE_LOCALES_CACHE));
  */
 const keepLocaleHome = async (locale: LocaleCode): Promise<void> => {
   try {
-    await cacheLocaleHome(await caches.open(CACHE), locale, sw.registration.scope, (request) =>
-      fetch(request),
-    );
+    await cacheLocaleHome(await caches.open(CACHE), locale, {
+      base: sw.registration.scope,
+      fetcher: (request) => fetch(request),
+    });
   } catch {
     // Offline or out of quota: the launch falls back to another cached locale or the offline page.
   }
@@ -107,7 +108,10 @@ const writeClientVersion = async (
   await previous;
   try {
     const cache = await caches.open(CLIENT_VERSIONS_CACHE);
-    await rememberClientVersion(cache, clientId, appVersion, await openClientIds());
+    await rememberClientVersion(cache, clientId, {
+      openClientIds: await openClientIds(),
+      version: appVersion,
+    });
   } catch {
     // Out of quota: the page reads as unknown, which keeps every older cache until it reloads.
   }
@@ -136,7 +140,11 @@ const deleteObsoleteCaches = async (older: readonly string[]): Promise<void> => 
     versionsInUse(clientVersions, openClients),
     versionCache,
   );
-  const obsolete = await obsoleteCaches(caches, CACHE, unneeded, lastLocale, sw.registration.scope);
+  const obsolete = await obsoleteCaches(
+    caches,
+    { current: CACHE, older: unneeded },
+    { base: sw.registration.scope, lastLocale },
+  );
   await Promise.all(obsolete.map((name) => caches.delete(name)));
   const kept = older.filter((name) => !obsolete.includes(name));
   try {
@@ -186,8 +194,7 @@ sw.addEventListener("install", (event) => {
           [...(lastLocale ? [lastLocale] : []), ...offlineLocales],
           PRERENDERED_PATHS,
         ),
-        sw.registration.scope,
-        (request) => fetch(request),
+        { base: sw.registration.scope, fetcher: (request) => fetch(request) },
       );
       // Take over as soon as installed, with no tab's consent: activation keeps every older cache
       // an open page still imports from, and each page reloads onto this version at its own safe
@@ -234,12 +241,10 @@ const handleCacheLocales = async (
   await rememberOfflineLocales(await caches.open(OFFLINE_LOCALES_CACHE), locales);
   // After the reply, which a language switch waits for. Best-effort, like the chunks: a page
   // that fails waits for the next message, and an offline reload of it shows the offline page.
-  await precachePages(
-    await caches.open(CACHE),
-    offlinePagePaths(locales, PRERENDERED_PATHS),
-    sw.registration.scope,
-    (request) => fetch(request),
-  );
+  await precachePages(await caches.open(CACHE), offlinePagePaths(locales, PRERENDERED_PATHS), {
+    base: sw.registration.scope,
+    fetcher: (request) => fetch(request),
+  });
 };
 
 const handleLocales = (event: ExtendableMessageEvent): void => {
@@ -347,13 +352,11 @@ const RESPONDERS = {
 };
 
 sw.addEventListener("fetch", (event) => {
-  const strategy = fetchStrategy(
-    event.request,
-    ASSET_PATHS,
-    sw.location.origin,
-    VERSION_PATH,
-    IMMUTABLE_PREFIX,
-  );
+  const strategy = fetchStrategy(event.request, ASSET_PATHS, {
+    immutablePrefix: IMMUTABLE_PREFIX,
+    origin: sw.location.origin,
+    versionPath: VERSION_PATH,
+  });
   // Without `respondWith`, the browser fetches the request itself.
   if (strategy) {
     event.respondWith(RESPONDERS[strategy](event));

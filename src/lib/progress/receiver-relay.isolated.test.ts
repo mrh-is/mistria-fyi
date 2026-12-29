@@ -47,7 +47,7 @@ describe("the receiver & the relay", () => {
     const receiver = createReceiver({
       channel: () => {},
       read,
-      subscribe: (id, subscriber) => subscribeToMailbox(id, subscriber, origin, Socket),
+      subscribe: (id, subscriber) => subscribeToMailbox(id, subscriber, { Socket, origin }),
     });
     const occupied = new Set<
       NonNullable<Awaited<ReturnType<typeof mf.dispatchFetch>>["webSocket"]>

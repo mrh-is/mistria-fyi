@@ -70,7 +70,12 @@ const issueView = (number: string): Issue =>
     issueResponse,
   );
 
-const checkIssue = (number: string, issue: Issue, takeover: boolean, login: string): void => {
+interface IssueClaim {
+  login: string;
+  takeover: boolean;
+}
+
+const checkIssue = (number: string, issue: Issue, { takeover, login }: IssueClaim): void => {
   if (
     issue.state !== "OPEN" ||
     issue.blockedBy.nodes.some(({ state }) => state === "OPEN") ||
@@ -122,9 +127,13 @@ const verifyClaim = (number: string, login: string, agent: string): void => {
   }
 };
 
-const claimIssue = (number: string, login: string, agent: string, takeover: boolean): void => {
+interface IssueAssignment extends IssueClaim {
+  agent: string;
+}
+
+const claimIssue = (number: string, { login, agent, takeover }: IssueAssignment): void => {
   const issue = issueView(number);
-  checkIssue(number, issue, takeover, login);
+  checkIssue(number, issue, { login, takeover });
   run("gh", ["issue", "edit", number, ...reassign(issue.assignees, login)]);
   try {
     updateIssue(number, ["status=In progress", `agent=${agent === "human" ? "-" : agent}`]);
@@ -242,7 +251,7 @@ const claimableIssue = (
   if (linked.state !== "OPEN") {
     return undefined;
   }
-  checkIssue(issue, linked, true, login);
+  checkIssue(issue, linked, { login, takeover: true });
   return issue;
 };
 
@@ -269,16 +278,16 @@ const takeOver = (target: string, { agent, login }: Claimant, repositoryUrl: str
   run("gh", ["pr", "checkout", target]);
   nodeScript("setup-worktree.ts");
   if (hasText(issue)) {
-    claimIssue(issue, login, agent, true);
+    claimIssue(issue, { agent, login, takeover: true });
   }
   assignPullRequest(target, pr, login);
   console.log(`PR #${target} ready for ${login} (${agent}).`);
 };
 
 const startIssue = (target: string, detail: string, { agent, login }: Claimant): void => {
-  checkIssue(target, issueView(target), false, login);
+  checkIssue(target, issueView(target), { login, takeover: false });
   setUpWorktree(detail, `${target}-${detail}`);
-  claimIssue(target, login, agent, false);
+  claimIssue(target, { agent, login, takeover: false });
 };
 
 /** Whether the arguments after `task` name an issue or PR, where to work on it, & an agent. */

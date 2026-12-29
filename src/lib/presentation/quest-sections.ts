@@ -96,7 +96,7 @@ const sectionRows = (
   for (const { row, villager } of sortable) {
     if (row.kind === "quest") {
       row.subtitle = inLocale(locale, () =>
-        questSubtitle(row, villager, questType, duplicateNames, locale),
+        questSubtitle(row, villager, { duplicateNames, locale, questType }),
       );
     }
   }
@@ -204,6 +204,12 @@ const questRow = (questType: QuestType, id: QuestId, locale: LocaleCode): Sortab
   return { row: { ...base, displayName } };
 };
 
+interface QuestSubtitleContext {
+  duplicateNames: Set<string>;
+  locale: LocaleCode;
+  questType: QuestType;
+}
+
 /**
  * Fetch & heart quests name their Villager; so does any quest whose name repeats within its
  * section, with the reward recipe added when that alone doesn't tell the rows apart.
@@ -211,9 +217,7 @@ const questRow = (questType: QuestType, id: QuestId, locale: LocaleCode): Sortab
 const questSubtitle = (
   row: QuestEntryRow,
   villager: undefined | VillagerId,
-  questType: QuestType,
-  duplicateNames: Set<string>,
-  locale: LocaleCode,
+  { questType, duplicateNames, locale }: QuestSubtitleContext,
 ): string | undefined => {
   if (villager === undefined) {
     return undefined;

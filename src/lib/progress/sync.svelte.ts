@@ -51,12 +51,7 @@ interface SyncFacade extends LaneOperations {
    * receipt & lane go, replaced by `stamp`'s; the farm-switch backup & pending retires stay.
    * Resolves with whether the write landed.
    */
-  startSyncLane: (
-    lane: SyncLane,
-    save: SyncedSave,
-    stillWanted?: () => boolean,
-    stamp?: SyncApplyStamp,
-  ) => Promise<boolean>;
+  startSyncLane: (lane: SyncLane, save: SyncedSave, control?: SyncLaneStart) => Promise<boolean>;
   /**
    * Puts this device on the manual tracking lane, then runs the hand edit that was waiting for it.
    * Storage that can't keep the lane keeps nothing, so the edit is dropped; while persistence is
@@ -86,13 +81,18 @@ interface SyncFacade extends LaneOperations {
   readonly trackingLaneNeeded: boolean;
 }
 
+interface SyncLaneStart {
+  stamp?: SyncApplyStamp;
+  stillWanted?: () => boolean;
+}
+
 /** Replaces progress with a synced save's & starts following it, all in one write. */
 const startSyncLane =
   (
     repository: Pick<ProgressRepository, "clockBase" | "enableAfterReplace" | "write">,
     shell: SyncShell,
   ): SyncFacade["startSyncLane"] =>
-  async (lane, save, stillWanted, stamp) => {
+  async (lane, save, { stamp, stillWanted } = {}) => {
     // Built aside from live state, which stays untouched until the write lands, so a lane start
     // that's cancelled or can't be stored never erases anything, even in a later save.
     const staged = shell.emptyProgress();

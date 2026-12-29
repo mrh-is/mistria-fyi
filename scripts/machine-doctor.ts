@@ -70,16 +70,22 @@ const parseVersion = (text: string): undefined | Version => {
   return groups ? [Number(groups.major), Number(groups.minor), Number(groups.patch)] : undefined;
 };
 
-const check = (
-  id: string,
-  label: string,
-  status: CheckStatus,
-  detail: string,
-  fix?: string,
-): CheckResult => ({ detail, fix, id, label, status });
+interface CheckDetails {
+  detail: string;
+  fix?: string;
+  status: CheckStatus;
+}
+
+const check = (id: string, label: string, { status, detail, fix }: CheckDetails): CheckResult => ({
+  detail,
+  fix,
+  id,
+  label,
+  status,
+});
 
 const missingTool = (id: string, label: string, fix: string): CheckResult =>
-  check(id, label, "missing", "not found on PATH", fix);
+  check(id, label, { detail: "not found on PATH", fix, status: "missing" });
 
 const installHint = (brew: string, winget: string, platform: NodeJS.Platform): string => {
   if (platform === "win32") {
@@ -153,25 +159,25 @@ const checkNode = (machine: Environment): CheckResult => {
   const range = readEnginesNode(machine.read(join(machine.root, "package.json")));
   const bounds = engineBounds(range);
   if (!bounds) {
-    return check(
-      "node",
-      "Node.js",
-      "wrong",
-      `package.json engines.node is ${hasText(range) ? `"${range}"` : "missing"}, not ">=X.Y.Z <X.Y.Z"`,
-      "Declare engines.node in package.json as a >= & < pair",
-    );
+    return check("node", "Node.js", {
+      detail: `package.json engines.node is ${hasText(range) ? `"${range}"` : "missing"}, not ">=X.Y.Z <X.Y.Z"`,
+      fix: "Declare engines.node in package.json as a >= & < pair",
+      status: "wrong",
+    });
   }
   const have = parseVersion(machine.nodeVersion);
   if (!have || compareVersions(have, bounds.min) < 0 || compareVersions(have, bounds.max) >= 0) {
     const fix = `Install a Node release within package.json engines (${range}): ${nodeInstallHint(machine.platform, pinned)}; pnpm supplies ${pinned ?? "the pinned release"} for scripts, so no version manager is needed`;
-    return check("node", "Node.js", "wrong", `found ${machine.nodeVersion}, outside ${range}`, fix);
+    return check("node", "Node.js", {
+      detail: `found ${machine.nodeVersion}, outside ${range}`,
+      fix,
+      status: "wrong",
+    });
   }
-  return check(
-    "node",
-    "Node.js",
-    "ok",
-    `${have.join(".")}; pnpm runs scripts on ${pinned ?? "the pinned release"}`,
-  );
+  return check("node", "Node.js", {
+    detail: `${have.join(".")}; pnpm runs scripts on ${pinned ?? "the pinned release"}`,
+    status: "ok",
+  });
 };
 
 /** The result when `pnpm --version` fails. A missing pnpm is one cause of several. */
@@ -185,14 +191,13 @@ const pnpmFailure = (machine: Environment, result: CommandOutput, install: strin
         : install,
     );
   }
-  return check(
-    "pnpm",
-    "pnpm",
-    "wrong",
-    result.errorCode === "ETIMEDOUT"
-      ? "pnpm --version timed out after 20 seconds"
-      : result.stdout.trim().split(/\r?\n/u)[0] || "pnpm --version failed",
-  );
+  return check("pnpm", "pnpm", {
+    detail:
+      result.errorCode === "ETIMEDOUT"
+        ? "pnpm --version timed out after 20 seconds"
+        : result.stdout.trim().split(/\r?\n/u)[0] || "pnpm --version failed",
+    status: "wrong",
+  });
 };
 
 const checkPnpm = (machine: Environment): CheckResult => {
@@ -208,21 +213,19 @@ const checkPnpm = (machine: Environment): CheckResult => {
     return pnpmFailure(machine, result, isMac ? brew : other);
   }
   return major === undefined || major === parseVersion(result.stdout)?.[0]
-    ? check("pnpm", "pnpm", "ok", result.stdout.trim())
-    : check(
-        "pnpm",
-        "pnpm",
-        "wrong",
-        `found ${result.stdout.trim()}, package.json pins ${pinned}; the launcher major should match`,
-        isMac
+    ? check("pnpm", "pnpm", { detail: result.stdout.trim(), status: "ok" })
+    : check("pnpm", "pnpm", {
+        detail: `found ${result.stdout.trim()}, package.json pins ${pinned}; the launcher major should match`,
+        fix: isMac
           ? `pnpm self-update ${major}; for Homebrew's pnpm, brew uninstall pnpm && ${brew}`
           : `pnpm self-update ${major}`,
-      );
+        status: "wrong",
+      });
 };
 
 const checkShellcheck = (machine: Environment): CheckResult =>
   machine.run("shellcheck", ["--version"]).ok
-    ? check("shellcheck", "ShellCheck", "ok", "installed")
+    ? check("shellcheck", "ShellCheck", { detail: "installed", status: "ok" })
     : missingTool(
         "shellcheck",
         "ShellCheck",
@@ -236,14 +239,12 @@ const checkLongPaths = (machine: Environment): CheckResult[] => {
   const longpaths = machine.run("git", ["config", "--global", "--get", "core.longpaths"]);
   return [
     longpaths.stdout.trim() === "true"
-      ? check("git-longpaths", "Git long paths", "ok", "core.longpaths is true")
-      : check(
-          "git-longpaths",
-          "Git long paths",
-          "wrong",
-          "core.longpaths is not true",
-          "git config --global core.longpaths true",
-        ),
+      ? check("git-longpaths", "Git long paths", { detail: "core.longpaths is true", status: "ok" })
+      : check("git-longpaths", "Git long paths", {
+          detail: "core.longpaths is not true",
+          fix: "git config --global core.longpaths true",
+          status: "wrong",
+        }),
   ];
 };
 
@@ -255,28 +256,24 @@ const checkRemote = (machine: Environment): CheckResult[] => {
   // Only the scheme is inspected; the URL is never printed because it can embed a token.
   return [
     remote.stdout.trim().startsWith("https://")
-      ? check("git-remote", "HTTPS remote", "ok", "origin uses HTTPS")
-      : check(
-          "git-remote",
-          "HTTPS remote",
-          "wrong",
-          "origin does not use HTTPS (docs/agent-workflow.md, git identity)",
-          "git remote set-url origin https://github.com/mrh-is/mistria-fyi.git",
-        ),
+      ? check("git-remote", "HTTPS remote", { detail: "origin uses HTTPS", status: "ok" })
+      : check("git-remote", "HTTPS remote", {
+          detail: "origin does not use HTTPS (docs/agent-workflow.md, git identity)",
+          fix: "git remote set-url origin https://github.com/mrh-is/mistria-fyi.git",
+          status: "wrong",
+        }),
   ];
 };
 
 const checkHooks = (machine: Environment): CheckResult => {
   const hooksPath = machine.run("git", ["-C", machine.root, "config", "--get", "core.hooksPath"]);
   return hooksPath.ok && hooksPath.stdout.trim()
-    ? check("git-hooks", "Git hooks", "ok", "core.hooksPath is configured")
-    : check(
-        "git-hooks",
-        "Git hooks",
-        "manual",
-        "core.hooksPath is unset; configure it once per clone from the main checkout",
-        "git config --local core.hooksPath .husky/_",
-      );
+    ? check("git-hooks", "Git hooks", { detail: "core.hooksPath is configured", status: "ok" })
+    : check("git-hooks", "Git hooks", {
+        detail: "core.hooksPath is unset; configure it once per clone from the main checkout",
+        fix: "git config --local core.hooksPath .husky/_",
+        status: "manual",
+      });
 };
 
 /** `tag.gpgsign` turns every `git tag` into a signed annotated tag, which needs a message & a key. */
@@ -287,19 +284,16 @@ const checkTagSigning = (machine: Environment, hasKey: boolean): CheckResult[] =
   }
   return [
     hasKey
-      ? check(
-          "git-tag-signing",
-          "Tag signing",
-          "ok",
-          "tag.gpgsign is on; scripts & tests that run `git tag` need -m or -c tag.gpgsign=false",
-        )
-      : check(
-          "git-tag-signing",
-          "Tag signing",
-          "wrong",
-          "tag.gpgsign is on without user.signingkey, so every `git tag` fails",
-          "git config --global --unset tag.gpgsign, or configure a signing key",
-        ),
+      ? check("git-tag-signing", "Tag signing", {
+          detail:
+            "tag.gpgsign is on; scripts & tests that run `git tag` need -m or -c tag.gpgsign=false",
+          status: "ok",
+        })
+      : check("git-tag-signing", "Tag signing", {
+          detail: "tag.gpgsign is on without user.signingkey, so every `git tag` fails",
+          fix: "git config --global --unset tag.gpgsign, or configure a signing key",
+          status: "wrong",
+        }),
   ];
 };
 
@@ -308,14 +302,15 @@ const checkSigning = (machine: Environment): CheckResult[] => {
   const key = machine.run("git", ["config", "--get", "user.signingkey"]);
   return [
     signing.stdout.trim() === "true" && key.ok
-      ? check("git-signing", "Commit signing", "ok", "commit.gpgsign is on and a key is configured")
-      : check(
-          "git-signing",
-          "Commit signing",
-          "manual",
-          "not configured; unsigned commits are acceptable only in cloud sandboxes",
-          "Configure a local SSH signing key per docs/agent-workflow.md, git identity (gpg.format = ssh, gpg.ssh.program = ssh-keygen)",
-        ),
+      ? check("git-signing", "Commit signing", {
+          detail: "commit.gpgsign is on and a key is configured",
+          status: "ok",
+        })
+      : check("git-signing", "Commit signing", {
+          detail: "not configured; unsigned commits are acceptable only in cloud sandboxes",
+          fix: "Configure a local SSH signing key per docs/agent-workflow.md, git identity (gpg.format = ssh, gpg.ssh.program = ssh-keygen)",
+          status: "manual",
+        }),
     ...checkTagSigning(machine, key.ok),
   ];
 };
@@ -324,7 +319,7 @@ const checkGit = (machine: Environment): CheckResult[] => {
   const version = machine.run("git", ["--version"]);
   return version.ok
     ? [
-        check("git", "Git", "ok", version.stdout.trim()),
+        check("git", "Git", { detail: version.stdout.trim(), status: "ok" }),
         ...checkLongPaths(machine),
         ...checkRemote(machine),
         checkHooks(machine),
@@ -340,29 +335,28 @@ const checkGh = (machine: Environment): CheckResult[] => {
   // Only the exit code is read; `gh auth status` output is discarded.
   const auth = machine.run("gh", ["auth", "status"]);
   return [
-    check("gh", "GitHub CLI", "ok", "installed"),
+    check("gh", "GitHub CLI", { detail: "installed", status: "ok" }),
     auth.ok
-      ? check("gh-auth", "GitHub login", "ok", "authenticated")
-      : check(
-          "gh-auth",
-          "GitHub login",
-          "missing",
-          "not logged in",
-          "Run `gh auth login` (HTTPS) yourself; this script never handles credentials",
-        ),
+      ? check("gh-auth", "GitHub login", { detail: "authenticated", status: "ok" })
+      : check("gh-auth", "GitHub login", {
+          detail: "not logged in",
+          fix: "Run `gh auth login` (HTTPS) yourself; this script never handles credentials",
+          status: "missing",
+        }),
   ];
 };
 
 const checkDependencies = (machine: Environment): CheckResult =>
   machine.exists(join(machine.root, "node_modules"))
-    ? check("dependencies", "Installed dependencies", "ok", "node_modules present")
-    : check(
-        "dependencies",
-        "Installed dependencies",
-        "missing",
-        "node_modules is absent",
-        "pnpm install --frozen-lockfile",
-      );
+    ? check("dependencies", "Installed dependencies", {
+        detail: "node_modules present",
+        status: "ok",
+      })
+    : check("dependencies", "Installed dependencies", {
+        detail: "node_modules is absent",
+        fix: "pnpm install --frozen-lockfile",
+        status: "missing",
+      });
 
 const playwrightCacheDirectory = (machine: Environment): string => {
   const override = machine.env.PLAYWRIGHT_BROWSERS_PATH;
@@ -428,19 +422,15 @@ const checkPlaywright = (machine: Environment): CheckResult => {
   );
   const unchecked = revisions === undefined ? "; revisions unchecked until pnpm install" : "";
   return absent.length === 0
-    ? check(
-        "playwright",
-        "Playwright browsers",
-        "ok",
-        `${folders.join(", ")} in ${directory}${unchecked}`,
-      )
-    : check(
-        "playwright",
-        "Playwright browsers",
-        "missing",
-        `${absent.join(", ")} not found in ${directory}`,
-        "pnpm exec playwright install chromium",
-      );
+    ? check("playwright", "Playwright browsers", {
+        detail: `${folders.join(", ")} in ${directory}${unchecked}`,
+        status: "ok",
+      })
+    : check("playwright", "Playwright browsers", {
+        detail: `${absent.join(", ")} not found in ${directory}`,
+        fix: "pnpm exec playwright install chromium",
+        status: "missing",
+      });
 };
 
 const checkGameAssets = (machine: Environment): CheckResult => {
@@ -456,19 +446,15 @@ const checkGameAssets = (machine: Environment): CheckResult => {
   const location = `pipeline/input/${wanted}/assets/fiddle`;
   const available = versions.length > 0 ? versions.join(", ") : "none";
   return versions.includes(wanted)
-    ? check(
-        "game-assets",
-        "Game assets",
-        "ok",
-        `${location} present; available releases: ${available}`,
-      )
-    : check(
-        "game-assets",
-        "Game assets",
-        "missing",
-        `${location} is absent; available releases: ${available}`,
-        "Link pipeline/input to the local folder containing vX.Y.Z/assets; see “Local game files” in docs/game-version-update-protocol.md",
-      );
+    ? check("game-assets", "Game assets", {
+        detail: `${location} present; available releases: ${available}`,
+        status: "ok",
+      })
+    : check("game-assets", "Game assets", {
+        detail: `${location} is absent; available releases: ${available}`,
+        fix: "Link pipeline/input to the local folder containing vX.Y.Z/assets; see “Local game files” in docs/game-version-update-protocol.md",
+        status: "missing",
+      });
 };
 
 /** What's wrong with the configured store folder, before asking pnpm, or `undefined`. */
@@ -520,28 +506,24 @@ const checkPnpmStore = (machine: Environment): CheckResult | undefined => {
       ? resolvedStore(machine, configured ?? "")
       : { problem: folderProblem, store: "" };
   return problem === undefined
-    ? check("pnpm-store", "pnpm store outside the repo", "ok", store)
-    : check(
-        "pnpm-store",
-        "pnpm store outside the repo",
-        "wrong",
-        problem,
-        "Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells",
-      );
+    ? check("pnpm-store", "pnpm store outside the repo", { detail: store, status: "ok" })
+    : check("pnpm-store", "pnpm store outside the repo", {
+        detail: problem,
+        fix: "Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells",
+        status: "wrong",
+      });
 };
 
 /** Checks that op-agent is available for local secret resolution. */
 const checkOpAgent = (machine: Environment): CheckResult => {
   const result = machine.run("op-agent", ["--version"]);
   return result.ok
-    ? check("op-agent", "1Password agent", "ok", "op-agent is available")
-    : check(
-        "op-agent",
-        "1Password agent",
-        "missing",
-        "op-agent is not available",
-        "Install the dotfiles 1Password wrapper (docs/machine-setup.md)",
-      );
+    ? check("op-agent", "1Password agent", { detail: "op-agent is available", status: "ok" })
+    : check("op-agent", "1Password agent", {
+        detail: "op-agent is not available",
+        fix: "Install the dotfiles 1Password wrapper (docs/machine-setup.md)",
+        status: "missing",
+      });
 };
 
 /**
@@ -554,31 +536,25 @@ const checkR2Token = (machine: Environment): CheckResult => {
     ([name]) => !hasText(machine.env[name]),
   );
   if (missing.length === 0) {
-    return check(
-      "r2-token",
-      "R2 upload token",
-      "ok",
-      "R2_UPLOAD_TOKEN & CLOUDFLARE_ACCOUNT_ID are set",
-    );
+    return check("r2-token", "R2 upload token", {
+      detail: "R2_UPLOAD_TOKEN & CLOUDFLARE_ACCOUNT_ID are set",
+      status: "ok",
+    });
   }
   const unresolved = missing
     .filter(([, reference]) => !machine.run("op-agent", ["read", reference]).ok)
     .map(([name]) => name);
   if (unresolved.length > 0) {
-    return check(
-      "r2-token",
-      "R2 upload token",
-      "manual",
-      `${unresolved.join(" & ")} ${unresolved.length === 1 ? "is" : "are"} not set`,
-      "Install op-agent & add both values to “Mistria R2 upload token” (docs/machine-setup.md)",
-    );
+    return check("r2-token", "R2 upload token", {
+      detail: `${unresolved.join(" & ")} ${unresolved.length === 1 ? "is" : "are"} not set`,
+      fix: "Install op-agent & add both values to “Mistria R2 upload token” (docs/machine-setup.md)",
+      status: "manual",
+    });
   }
-  return check(
-    "r2-token",
-    "R2 upload token",
-    "ok",
-    "R2_UPLOAD_TOKEN & CLOUDFLARE_ACCOUNT_ID are set",
-  );
+  return check("r2-token", "R2 upload token", {
+    detail: "R2_UPLOAD_TOKEN & CLOUDFLARE_ACCOUNT_ID are set",
+    status: "ok",
+  });
 };
 
 /** Work areas. Core always runs; the rest are needed only for specific work. */

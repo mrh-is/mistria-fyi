@@ -478,11 +478,15 @@ const formatStoreQualifier = (
   };
 };
 
+interface DateLabelLocale {
+  locale: LocaleCode;
+  seasonNames: SegmentLookups["seasonNames"];
+}
+
 const formatDateLabel = (
   season: Season,
   day: number,
-  seasonNames: SegmentLookups["seasonNames"],
-  locale: LocaleCode,
+  { seasonNames, locale }: DateLabelLocale,
 ): string => inLocale(locale, () => formatDate(season, day, seasonNames));
 
 const formatDate = (

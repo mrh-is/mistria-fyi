@@ -556,7 +556,7 @@ describe(subscribeToMailbox, () => {
   it("connects over wss, passes pushes on, & reports a close once", () => {
     const onpush = vi.fn<() => void>();
     const onclose = vi.fn<() => void>();
-    subscribeToMailbox("box", { onclose, onpush }, "https://relay.test", Socket);
+    subscribeToMailbox("box", { onclose, onpush }, { Socket, origin: "https://relay.test" });
     const socket = FakeSocket.last;
 
     expect(socket?.url).toBe("wss://relay.test/v1/mailboxes/box");
@@ -577,7 +577,11 @@ describe(subscribeToMailbox, () => {
   it("goes quiet once closed from this side", () => {
     const onpush = vi.fn<() => void>();
     const onclose = vi.fn<() => void>();
-    const close = subscribeToMailbox("box", { onclose, onpush }, "https://relay.test", Socket);
+    const close = subscribeToMailbox(
+      "box",
+      { onclose, onpush },
+      { Socket, origin: "https://relay.test" },
+    );
     const socket = FakeSocket.last;
     close();
 
@@ -599,8 +603,7 @@ describe(subscribeToMailbox, () => {
     subscribeToMailbox(
       "box",
       { onclose, onpush: vi.fn<() => void>() },
-      "https://relay.test",
-      Refused,
+      { Socket: Refused, origin: "https://relay.test" },
     );
     await Promise.resolve();
 

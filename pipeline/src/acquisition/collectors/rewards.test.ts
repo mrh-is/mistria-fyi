@@ -13,15 +13,13 @@ const collectRewardSources = (
   fiddle: Parameters<typeof collectRewardSourcesImpl>[0],
   items: SourceAccumulator<"items">,
   cosmetics = new SourceAccumulator("cosmetics"),
-  animalCosmetics = new AnimalCosmeticSourceAccumulator(),
-  petCosmetics = new SourceAccumulator("petCosmetics"),
 ): void => {
   collectRewardSourcesImpl(
     fiddle,
     items,
     cosmetics,
-    animalCosmetics,
-    petCosmetics,
+    new AnimalCosmeticSourceAccumulator(),
+    new SourceAccumulator("petCosmetics"),
     {
       diagnostics: new PipelineDiagnostics(),
       knownRecipeIds: new Set(),

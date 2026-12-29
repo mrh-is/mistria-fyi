@@ -178,11 +178,15 @@ const cosmeticRows = (ctx: ProgressContext, locale: LocaleCode): SourceChecklist
 type AnimalRow = ReturnType<typeof projectAnimals>["rows"][number];
 type AnimalRowOf<Kind extends AnimalRow["kind"]> = Extract<AnimalRow, { kind: Kind }>;
 
+interface AnimalRowDisplay {
+  locale: LocaleCode;
+  showSpoilers: boolean;
+}
+
 const animalVariantRow = (
   { animalId, completed, variantId }: AnimalRowOf<"variant">,
   ctx: ProgressContext,
-  locale: LocaleCode,
-  showSpoilers: boolean,
+  { locale, showSpoilers }: AnimalRowDisplay,
 ): SourceChecklistRow => {
   const { variantTiers, visibility } = trackerData.animals[animalId];
   const species = getName("animals", animalNameId(animalId, "core"), locale);
@@ -288,12 +292,11 @@ const petRow = (
 const animalRow = (
   row: AnimalRow,
   ctx: ProgressContext,
-  locale: LocaleCode,
-  showSpoilers: boolean,
+  { locale, showSpoilers }: AnimalRowDisplay,
 ): SourceChecklistRow => {
   switch (row.kind) {
     case "variant": {
-      return animalVariantRow(row, ctx, locale, showSpoilers);
+      return animalVariantRow(row, ctx, { locale, showSpoilers });
     }
     case "cosmetic": {
       return animalCosmeticRow(row, locale);
@@ -314,7 +317,7 @@ const animalRows = (
   locale: LocaleCode,
   showSpoilers: boolean,
 ): SourceChecklistRow[] =>
-  projectAnimals(ctx).rows.map((row) => animalRow(row, ctx, locale, showSpoilers));
+  projectAnimals(ctx).rows.map((row) => animalRow(row, ctx, { locale, showSpoilers }));
 
 /** What a quest needs: its own condition & its category's. */
 const questVisibility = (questType: QuestType, row: QuestRow): undefined | VisibilityCondition => {

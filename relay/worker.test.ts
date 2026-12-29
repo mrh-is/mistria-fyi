@@ -192,14 +192,32 @@ const startRuntime = (persist?: string): Miniflare => {
 };
 
 const pauseUntil = (mf: Miniflare, until: number) =>
-  request(mf, "PUT", "admin/pause", ADMIN, JSON.stringify({ until }));
+  request(
+    mf,
+    { method: "PUT", route: "admin/pause" },
+    { body: JSON.stringify({ until }), token: ADMIN },
+  );
 
 const status = async (pending: Promise<{ status: number }>): Promise<number> => {
   const response = await pending;
   return response.status;
 };
 
-const request = (mf: Miniflare, method: string, route: string, token?: string, body?: string) =>
+interface RelayRoute {
+  method: string;
+  route: string;
+}
+
+interface RelayRequestBody {
+  body?: string;
+  token?: string;
+}
+
+const request = (
+  mf: Miniflare,
+  { method, route }: RelayRoute,
+  { token, body }: RelayRequestBody = {},
+) =>
   mf.dispatchFetch(`https://relay.mistria.fyi/v1/${route}`, {
     body,
     headers: {
@@ -209,12 +227,16 @@ const request = (mf: Miniflare, method: string, route: string, token?: string, b
     method,
   });
 
+interface MailboxCredentials {
+  ip?: string;
+  token?: string;
+  turnstile?: string;
+}
+
 const create = (
   mf: Miniflare,
   id = mailboxId,
-  token = TOKEN,
-  turnstile = "valid",
-  ip = `192.0.2.${caseIndex}`,
+  { token = TOKEN, turnstile = "valid", ip = `192.0.2.${caseIndex}` }: MailboxCredentials = {},
 ) =>
   mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${id}`, {
     body: JSON.stringify({ turnstile }),
@@ -222,7 +244,16 @@ const create = (
     method: "POST",
   });
 
-const upload = (mf: Miniflare, counter = 1, token = TOKEN, body = new Uint8Array(32).fill(7)) =>
+interface EnvelopeUpload {
+  body?: Uint8Array<ArrayBuffer>;
+  token?: string;
+}
+
+const upload = (
+  mf: Miniflare,
+  counter = 1,
+  { token = TOKEN, body = new Uint8Array(32).fill(7) }: EnvelopeUpload = {},
+) =>
   mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${mailboxId}/envelope`, {
     body,
     headers: {
@@ -317,14 +348,14 @@ describe("sync relay in the local Workers runtime", () => {
   it("rejects writes without the token and never lets another token claim an existing ID", async () => {
     const mf = runtime();
 
-    await expect(status(upload(mf, 1, ""))).resolves.toBe(401);
+    await expect(status(upload(mf, 1, { token: "" }))).resolves.toBe(401);
     await expect(status(create(mf))).resolves.toBe(201);
 
     const scheduled = await inspect(mf, { alarmAt: true });
 
     expect(scheduled.alarm).toBeTypeOf("number");
-    await expect(status(create(mf, mailboxId, OTHER_TOKEN))).resolves.toBe(409);
-    await expect(status(upload(mf, 1, OTHER_TOKEN))).resolves.toBe(403);
+    await expect(status(create(mf, mailboxId, { token: OTHER_TOKEN }))).resolves.toBe(409);
+    await expect(status(upload(mf, 1, { token: OTHER_TOKEN }))).resolves.toBe(403);
 
     const calls = verifications;
 
@@ -335,17 +366,27 @@ describe("sync relay in the local Workers runtime", () => {
   it("requires successful Siteverify with the expected hostname & action", async () => {
     const mf = runtime();
 
-    await expect(status(create(mf, mailboxId, TOKEN, "invalid"))).resolves.toBe(403);
-    await expect(status(create(mf, mailboxId, TOKEN, "wrong-host"))).resolves.toBe(403);
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(404);
+    await expect(
+      status(create(mf, mailboxId, { token: TOKEN, turnstile: "invalid" })),
+    ).resolves.toBe(403);
+    await expect(
+      status(create(mf, mailboxId, { token: TOKEN, turnstile: "wrong-host" })),
+    ).resolves.toBe(403);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(404);
     await expect(inspect(mf)).resolves.toStrictEqual({});
   });
 
   it("fails closed when Siteverify is unavailable or its action differs", async () => {
     const mf = runtime();
 
-    await expect(status(create(mf, mailboxId, TOKEN, "wrong-action"))).resolves.toBe(403);
-    await expect(status(create(mf, mailboxId, TOKEN, "unavailable"))).resolves.toBe(503);
+    await expect(
+      status(create(mf, mailboxId, { token: TOKEN, turnstile: "wrong-action" })),
+    ).resolves.toBe(403);
+    await expect(
+      status(create(mf, mailboxId, { token: TOKEN, turnstile: "unavailable" })),
+    ).resolves.toBe(503);
     await expect(inspect(mf)).resolves.toStrictEqual({});
     await expect(failures(mf, 1)).resolves.toStrictEqual({
       [today()]: { "siteverify-unreachable": 1 },
@@ -356,19 +397,25 @@ describe("sync relay in the local Workers runtime", () => {
   it("distinguishes absent, empty, and permanently retired mailboxes", async () => {
     const mf = runtime();
 
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(404);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(404);
     await expect(status(create(mf))).resolves.toBe(201);
 
     const before = await inspect(mf);
-    const empty = await request(mf, "GET", `mailboxes/${mailboxId}`);
+    const empty = await request(mf, { method: "GET", route: `mailboxes/${mailboxId}` });
 
     expect(empty.status).toBe(200);
     await expect(empty.json()).resolves.toStrictEqual({ state: "empty" });
     await expect(inspect(mf)).resolves.toStrictEqual(before);
-    await expect(status(request(mf, "DELETE", `mailboxes/${mailboxId}`, TOKEN))).resolves.toBe(200);
+    await expect(
+      status(request(mf, { method: "DELETE", route: `mailboxes/${mailboxId}` }, { token: TOKEN })),
+    ).resolves.toBe(200);
     await expect(status(create(mf))).resolves.toBe(410);
-    await expect(status(create(mf, mailboxId, OTHER_TOKEN))).resolves.toBe(410);
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(410);
+    await expect(status(create(mf, mailboxId, { token: OTHER_TOKEN }))).resolves.toBe(410);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(410);
 
     const tombstone = await inspect(mf);
 
@@ -391,10 +438,10 @@ describe("sync relay in the local Workers runtime", () => {
 
     const changed = new Uint8Array(32).fill(8);
 
-    await expect(status(upload(mf, 10, TOKEN, changed))).resolves.toBe(409);
+    await expect(status(upload(mf, 10, { body: changed, token: TOKEN }))).resolves.toBe(409);
     await expect(status(upload(mf, 11))).resolves.toBe(429);
 
-    const read = await request(mf, "GET", `mailboxes/${mailboxId}`);
+    const read = await request(mf, { method: "GET", route: `mailboxes/${mailboxId}` });
 
     expect(read.headers.get("X-Sync-Counter")).toBe("10");
     expect(read.headers.get("X-Sync-Version")).toBe("1");
@@ -417,15 +464,21 @@ describe("sync relay in the local Workers runtime", () => {
     await create(mf);
     await upload(mf);
 
-    await expect(status(request(mf, "PUT", "admin/pause", "wrong", "{}"))).resolves.toBe(403);
+    await expect(
+      status(request(mf, { method: "PUT", route: "admin/pause" }, { body: "{}", token: "wrong" })),
+    ).resolves.toBe(403);
 
-    const paused = await request(mf, "PUT", "admin/pause", ADMIN, "{}");
+    const paused = await request(
+      mf,
+      { method: "PUT", route: "admin/pause" },
+      { body: "{}", token: ADMIN },
+    );
 
     expect(paused.status).toBe(200);
     await expect(status(upload(mf, 2))).resolves.toBe(503);
     await expect(status(create(mf, "BBBBBBBBBBBBBBBBBBBBBB"))).resolves.toBe(503);
 
-    const read = await request(mf, "GET", `mailboxes/${mailboxId}`);
+    const read = await request(mf, { method: "GET", route: `mailboxes/${mailboxId}` });
 
     expect(read.status).toBe(503);
     expect(read.headers.get("Retry-After")).toMatch(/^[1-9]\d*$/u);
@@ -437,20 +490,26 @@ describe("sync relay in the local Workers runtime", () => {
         }),
       ),
     ).resolves.toBe(503);
-    await expect(status(request(mf, "DELETE", `mailboxes/${mailboxId}`, TOKEN))).resolves.toBe(200);
+    await expect(
+      status(request(mf, { method: "DELETE", route: `mailboxes/${mailboxId}` }, { token: TOKEN })),
+    ).resolves.toBe(200);
     await expect(status(create(mf))).resolves.toBe(503);
 
     const past = Date.now() - 1;
 
     await expect(status(pauseUntil(mf, past))).resolves.toBe(200);
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", "198.51.100.1"))).resolves.toBe(410);
+    await expect(
+      status(create(mf, mailboxId, { ip: "198.51.100.1", token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(410);
   });
 
   it("lets each Worker isolate trust its last pause check for 30 seconds", async () => {
     const mf = runtime();
     await create(mf);
 
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(200);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(200);
 
     // Another isolate's admin request pauses the relay without touching this isolate's cache.
     await inspectControl(mf, { pausedUntil: Date.now() + DAY });
@@ -459,10 +518,12 @@ describe("sync relay in the local Workers runtime", () => {
 
     await inspectControl(mf, { pauseCheckAge: 29_000 });
 
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(200);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(200);
 
     await inspectControl(mf, { pauseCheckAge: 30_000 });
-    const read = await request(mf, "GET", `mailboxes/${mailboxId}`);
+    const read = await request(mf, { method: "GET", route: `mailboxes/${mailboxId}` });
 
     expect(read.status).toBe(503);
     await expect(read.json()).resolves.toMatchObject({ state: "paused" });
@@ -471,11 +532,15 @@ describe("sync relay in the local Workers runtime", () => {
     // Lifting the pause elsewhere reaches this isolate within the same interval.
     await inspectControl(mf, { pausedUntil: Date.now() - 1 });
 
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(503);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(503);
 
     await inspectControl(mf, { pauseCheckAge: 30_000 });
 
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(200);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(200);
     await expect(inspectControl(mf, { requests: true })).resolves.toMatchObject({
       gateRequests: 3,
     });
@@ -493,7 +558,7 @@ describe("sync relay in the local Workers runtime", () => {
 
     await inspect(mf, { age: 31 * DAY });
     const before = await inspect(mf);
-    const empty = await request(mf, "GET", `mailboxes/${mailboxId}`);
+    const empty = await request(mf, { method: "GET", route: `mailboxes/${mailboxId}` });
 
     await expect(empty.json()).resolves.toStrictEqual({ state: "empty" });
     await expect(inspect(mf)).resolves.toStrictEqual(before);
@@ -514,7 +579,9 @@ describe("sync relay in the local Workers runtime", () => {
 
     await inspect(mf, { age: 366 * DAY });
 
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(410);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(410);
     await expect(inspect(mf, { alarm: true })).resolves.toStrictEqual({ meta: { retired: true } });
     await expect(status(upload(mf, 22))).resolves.toBe(410);
     await expect(status(create(mf))).resolves.toBe(410);
@@ -526,10 +593,10 @@ describe("sync relay in the local Workers runtime", () => {
     const largest = new Uint8Array(256 * 1024);
     const tooLarge = new Uint8Array(256 * 1024 + 1);
 
-    await expect(status(upload(mf, 1, TOKEN, tooLarge))).resolves.toBe(413);
+    await expect(status(upload(mf, 1, { body: tooLarge, token: TOKEN }))).resolves.toBe(413);
     await expect(status(upload(mf, -1))).resolves.toBe(400);
     await expect(status(upload(mf, Number.MAX_SAFE_INTEGER + 1))).resolves.toBe(400);
-    await expect(status(upload(mf, 1, TOKEN, largest))).resolves.toBe(200);
+    await expect(status(upload(mf, 1, { body: largest, token: TOKEN }))).resolves.toBe(200);
   });
 
   it("tombstones a never-uploaded mailbox a year after creation", async () => {
@@ -537,7 +604,9 @@ describe("sync relay in the local Workers runtime", () => {
     await create(mf);
     await inspect(mf, { patch: { createdAt: Date.now() - 366 * DAY } });
 
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(410);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(410);
     await expect(inspect(mf, { alarm: true })).resolves.toStrictEqual({ meta: { retired: true } });
     await expect(status(create(mf))).resolves.toBe(410);
   });
@@ -555,8 +624,8 @@ describe("sync relay in the local Workers runtime", () => {
     expect(Number(minuteLimited.headers.get("Retry-After"))).toBeGreaterThan(0);
     expect(Number(minuteLimited.headers.get("Retry-After"))).toBeLessThanOrEqual(60);
     // A new counter must be rejected before digesting or validating the buffered envelope.
-    await expect(status(upload(mf, 2, TOKEN, empty))).resolves.toBe(429);
-    await expect(status(upload(mf, 2, OTHER_TOKEN))).resolves.toBe(403);
+    await expect(status(upload(mf, 2, { body: empty, token: TOKEN }))).resolves.toBe(429);
+    await expect(status(upload(mf, 2, { token: OTHER_TOKEN }))).resolves.toBe(403);
     await expect(inspect(mf)).resolves.toStrictEqual(saved);
 
     await inspect(mf, { patch: { lastUpload: Date.now() - 61_000, uploadCount: 59 } });
@@ -645,7 +714,9 @@ describe("sync relay in the local Workers runtime", () => {
     const mf = runtime();
     const prefix = `2001:db8:${caseIndex}:1`;
 
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", `${prefix}::1`))).resolves.toBe(201);
+    await expect(
+      status(create(mf, mailboxId, { ip: `${prefix}::1`, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(201);
 
     const initial = (await inspectControl(mf)) as {
       usage: { clients: Record<string, number>; count: number; day: number; hour: number };
@@ -657,7 +728,9 @@ describe("sync relay in the local Workers runtime", () => {
     const otherId = "BBBBBBBBBBBBBBBBBBBBBB";
 
     await expect(
-      status(create(mf, otherId, TOKEN, "valid", `${prefix}:abcd:0:1234:ffff`)),
+      status(
+        create(mf, otherId, { ip: `${prefix}:abcd:0:1234:ffff`, token: TOKEN, turnstile: "valid" }),
+      ),
     ).resolves.toBe(201);
 
     const next = (await inspectControl(mf)) as typeof initial;
@@ -665,14 +738,26 @@ describe("sync relay in the local Workers runtime", () => {
     expect(next.usage.clients).toStrictEqual({ [buckets[0]]: 2 });
 
     await inspectControl(mf, { usage: { ...next.usage, clients: { [buckets[0]]: 3 } } });
-    const hourly = await create(mf, "CCCCCCCCCCCCCCCCCCCCCC", TOKEN, "valid", `${prefix}::3`);
+    const hourly = await create(mf, "CCCCCCCCCCCCCCCCCCCCCC", {
+      ip: `${prefix}::3`,
+      token: TOKEN,
+      turnstile: "valid",
+    });
 
     expect(hourly.status).toBe(429);
     expect(Number(hourly.headers.get("Retry-After"))).toBeGreaterThan(0);
     // The fourth attempt targets an existing mailbox, so only the edge binding can reject it.
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", `${prefix}::4`))).resolves.toBe(429);
     await expect(
-      status(create(mf, mailboxId, TOKEN, "valid", `2001:db8:${caseIndex}:2::1`)),
+      status(create(mf, mailboxId, { ip: `${prefix}::4`, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(429);
+    await expect(
+      status(
+        create(mf, mailboxId, {
+          ip: `2001:db8:${caseIndex}:2::1`,
+          token: TOKEN,
+          turnstile: "valid",
+        }),
+      ),
     ).resolves.toBe(200);
   });
 
@@ -680,25 +765,45 @@ describe("sync relay in the local Workers runtime", () => {
     const mf = runtime();
     const ip = `2001:db8:${caseIndex}::1`;
 
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", ip))).resolves.toBe(201);
     await expect(
-      status(create(mf, mailboxId, TOKEN, "valid", `2001:0DB8:00${caseIndex}:0000:0:0:0:2`)),
+      status(create(mf, mailboxId, { ip, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(201);
+    await expect(
+      status(
+        create(mf, mailboxId, {
+          ip: `2001:0DB8:00${caseIndex}:0000:0:0:0:2`,
+          token: TOKEN,
+          turnstile: "valid",
+        }),
+      ),
     ).resolves.toBe(200);
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", ip))).resolves.toBe(200);
     await expect(
-      status(create(mf, mailboxId, TOKEN, "valid", `2001:db8:${caseIndex}::ffff`)),
+      status(create(mf, mailboxId, { ip, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(200);
+    await expect(
+      status(
+        create(mf, mailboxId, {
+          ip: `2001:db8:${caseIndex}::ffff`,
+          token: TOKEN,
+          turnstile: "valid",
+        }),
+      ),
     ).resolves.toBe(429);
 
     const ipv4 = `192.0.2.${caseIndex}`;
 
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", ipv4))).resolves.toBe(200);
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", `::ffff:${ipv4}`))).resolves.toBe(
-      200,
-    );
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", ipv4))).resolves.toBe(200);
-    await expect(status(create(mf, mailboxId, TOKEN, "valid", `::ffff:${ipv4}`))).resolves.toBe(
-      429,
-    );
+    await expect(
+      status(create(mf, mailboxId, { ip: ipv4, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(200);
+    await expect(
+      status(create(mf, mailboxId, { ip: `::ffff:${ipv4}`, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(200);
+    await expect(
+      status(create(mf, mailboxId, { ip: ipv4, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(200);
+    await expect(
+      status(create(mf, mailboxId, { ip: `::ffff:${ipv4}`, token: TOKEN, turnstile: "valid" })),
+    ).resolves.toBe(429);
   });
 
   it("limits public reads & handshakes across mailbox IDs before any object request", async () => {
@@ -706,7 +811,9 @@ describe("sync relay in the local Workers runtime", () => {
     const prefix = `2001:db8:${caseIndex}:abcd`;
 
     // One read from another address fills the pause check, so the batch below never needs it.
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(404);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(404);
 
     const results = await Promise.all(
       Array.from({ length: 60 }, async (_value, index) => {
@@ -745,12 +852,14 @@ describe("sync relay in the local Workers runtime", () => {
 
     await expect(inspectControl(mf, { requests: true })).resolves.toStrictEqual(before);
     await expect(inspectControl(mf)).resolves.toStrictEqual({});
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(404);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}` })),
+    ).resolves.toBe(404);
   });
 
   it("caches preflights & bounds pauses to seven days without changing an existing pause", async () => {
     const mf = runtime();
-    const preflight = await request(mf, "OPTIONS", `mailboxes/${mailboxId}`);
+    const preflight = await request(mf, { method: "OPTIONS", route: `mailboxes/${mailboxId}` });
 
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get("Access-Control-Max-Age")).toBe("7200");
@@ -768,7 +877,9 @@ describe("sync relay in the local Workers runtime", () => {
   it("reports misconfigured Siteverify secrets as unavailable without consuming admission", async () => {
     const mf = runtime();
 
-    await expect(status(create(mf, mailboxId, TOKEN, "invalid-input-secret"))).resolves.toBe(503);
+    await expect(
+      status(create(mf, mailboxId, { token: TOKEN, turnstile: "invalid-input-secret" })),
+    ).resolves.toBe(503);
     await expect(failures(mf, 1)).resolves.toStrictEqual({
       [today()]: { "siteverify-secret-rejected": 1 },
     });
@@ -776,8 +887,12 @@ describe("sync relay in the local Workers runtime", () => {
     // Leave one second in the window so the Worker runs a real timer without a ten-second test.
     await inspectControl(mf, { failureFlushAge: 9000 });
 
-    await expect(status(create(mf, mailboxId, TOKEN, "missing-input-secret"))).resolves.toBe(503);
-    await expect(status(create(mf, mailboxId, TOKEN, "unavailable"))).resolves.toBe(503);
+    await expect(
+      status(create(mf, mailboxId, { token: TOKEN, turnstile: "missing-input-secret" })),
+    ).resolves.toBe(503);
+    await expect(
+      status(create(mf, mailboxId, { token: TOKEN, turnstile: "unavailable" })),
+    ).resolves.toBe(503);
     await expect(inspect(mf)).resolves.toStrictEqual({});
     await expect(inspectControl(mf, { failureReports: true })).resolves.toStrictEqual({
       failureReports: 1,
@@ -825,7 +940,7 @@ describe("sync relay in the local Workers runtime", () => {
         blocked.reject(new Error("Read blocked by streaming upload"));
       }, 1000);
       const read = await Promise.race([
-        request(mf, "GET", `mailboxes/${mailboxId}`),
+        request(mf, { method: "GET", route: `mailboxes/${mailboxId}` }),
         blocked.promise,
       ]);
 
@@ -844,7 +959,10 @@ describe("sync relay in the local Workers runtime", () => {
 
   it("serializes racing creates without allowing the loser to replace ownership", async () => {
     const mf = runtime();
-    const responses = await Promise.all([create(mf), create(mf, mailboxId, OTHER_TOKEN)]);
+    const responses = await Promise.all([
+      create(mf),
+      create(mf, mailboxId, { token: OTHER_TOKEN }),
+    ]);
 
     expect(
       responses.map((response) => response.status).toSorted((left, right) => left - right),
@@ -853,8 +971,8 @@ describe("sync relay in the local Workers runtime", () => {
     const winner = responses[0].status === 201 ? TOKEN : OTHER_TOKEN;
     const loser = winner === TOKEN ? OTHER_TOKEN : TOKEN;
 
-    await expect(status(upload(mf, 1, loser))).resolves.toBe(403);
-    await expect(status(upload(mf, 1, winner))).resolves.toBe(200);
+    await expect(status(upload(mf, 1, { token: loser }))).resolves.toBe(403);
+    await expect(status(upload(mf, 1, { token: winner }))).resolves.toBe(200);
   });
 
   it("refuses unsupported versions & spoofed query credentials without changing the mailbox", async () => {
@@ -876,10 +994,12 @@ describe("sync relay in the local Workers runtime", () => {
     );
 
     expect(response.status).toBe(400);
-    await expect(status(request(mf, "GET", `mailboxes/${mailboxId}?token=${TOKEN}`))).resolves.toBe(
-      400,
-    );
-    await expect(status(request(mf, "POST", "admin/pause", ADMIN, "{}"))).resolves.toBe(404);
+    await expect(
+      status(request(mf, { method: "GET", route: `mailboxes/${mailboxId}?token=${TOKEN}` })),
+    ).resolves.toBe(400);
+    await expect(
+      status(request(mf, { method: "POST", route: "admin/pause" }, { body: "{}", token: ADMIN })),
+    ).resolves.toBe(404);
     await expect(inspect(mf)).resolves.toStrictEqual(before);
   });
 
@@ -930,7 +1050,7 @@ describe("sync relay in the local Workers runtime", () => {
     });
 
     const closed = nextEvent(socket, "close");
-    await request(mf, "DELETE", `mailboxes/${mailboxId}`, TOKEN);
+    await request(mf, { method: "DELETE", route: `mailboxes/${mailboxId}` }, { token: TOKEN });
     await closed;
   });
 
@@ -1062,10 +1182,14 @@ describe("sync relay in the local Workers runtime", () => {
       method: "POST",
     });
 
-    await expect(status(request(mf, "GET", "admin/failures", "wrong"))).resolves.toBe(403);
-    await expect(status(request(mf, "GET", "admin/failures"))).resolves.toBe(403);
+    await expect(
+      status(request(mf, { method: "GET", route: "admin/failures" }, { token: "wrong" })),
+    ).resolves.toBe(403);
+    await expect(status(request(mf, { method: "GET", route: "admin/failures" }))).resolves.toBe(
+      403,
+    );
 
-    const read = await request(mf, "GET", "admin/failures", ADMIN);
+    const read = await request(mf, { method: "GET", route: "admin/failures" }, { token: ADMIN });
 
     expect(read.status).toBe(200);
     await expect(read.json()).resolves.toStrictEqual({
@@ -1093,11 +1217,11 @@ describe("sync relay in the local Workers runtime", () => {
 
     await expect(status(upload(second, 29))).resolves.toBe(409);
 
-    const saved = await request(second, "GET", `mailboxes/${mailboxId}`);
+    const saved = await request(second, { method: "GET", route: `mailboxes/${mailboxId}` });
 
     expect(saved.headers.get("X-Sync-Counter")).toBe("30");
 
-    await request(second, "DELETE", `mailboxes/${mailboxId}`, TOKEN);
+    await request(second, { method: "DELETE", route: `mailboxes/${mailboxId}` }, { token: TOKEN });
     await second.unsafeEvictDurableObject("", "TestMailbox", { name: mailboxId });
 
     await expect(status(create(second))).resolves.toBe(410);

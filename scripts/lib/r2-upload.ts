@@ -204,11 +204,15 @@ const compareEtag = async (response: Response, file: string): Promise<RemoteStat
   return etag === md5 ? "current" : "changed";
 };
 
+interface RemoteCheckContext {
+  io: R2UploadIo;
+  skipMode: SkipMode;
+}
+
 const remoteStatus = async (
   url: string,
   file: string,
-  skipMode: SkipMode,
-  io: R2UploadIo,
+  { skipMode, io }: RemoteCheckContext,
 ): Promise<RemoteStatus> => {
   const response = await headObject(url, io);
   // Only a 404 proves the object is absent; a 403, 429, or 5xx says nothing about it.
@@ -225,9 +229,8 @@ const remoteStatus = async (
 const isCurrent = async (
   url: string,
   file: string,
-  skipMode: SkipMode,
-  io: R2UploadIo,
-): Promise<boolean> => (await remoteStatus(url, file, skipMode, io)) === "current";
+  { skipMode, io }: RemoteCheckContext,
+): Promise<boolean> => (await remoteStatus(url, file, { io, skipMode })) === "current";
 
 /** Runs `task` on each of `files`, at most `parallel` at a time. */
 const forEachPooled = async (
@@ -268,12 +271,10 @@ const findPendingUploads = async (
   const pending: PendingUpload[] = [];
   await forEachPooled(files, options.parallel, async (file) => {
     const key = `${tree.keyPrefix}${file}`;
-    const status = await remoteStatus(
-      `${options.origin}/${key}`,
-      path.join(tree.dir, file),
-      tree.skipMode,
+    const status = await remoteStatus(`${options.origin}/${key}`, path.join(tree.dir, file), {
       io,
-    );
+      skipMode: tree.skipMode,
+    });
     if (status !== "current") {
       pending.push({ key, status });
     }
@@ -314,16 +315,21 @@ const putArgs = (object: string, file: string, tree: R2UploadTree): string[] => 
   tree.cacheControl ?? IMMUTABLE_CACHE_CONTROL,
 ];
 
+interface UploadContext {
+  io: R2UploadIo;
+  options: R2UploadOptions;
+}
+
 const uploadOne = async (
   relativePath: string,
   tree: R2UploadTree,
-  options: R2UploadOptions,
-  io: R2UploadIo,
+  { options, io }: UploadContext,
 ): Promise<boolean> => {
   const key = `${tree.keyPrefix}${relativePath}`;
   const file = path.join(tree.dir, relativePath);
   const skipped =
-    !options.force && (await isCurrent(`${options.origin}/${key}`, file, tree.skipMode, io));
+    !options.force &&
+    (await isCurrent(`${options.origin}/${key}`, file, { io, skipMode: tree.skipMode }));
   if (skipped || options.dryRun) {
     io.log(`${skipped ? "skip" : "would put"} ${key}`);
     return true;
@@ -344,7 +350,12 @@ const logPut = (key: string, { ok, output }: WranglerResult, io: R2UploadIo): vo
   }
 };
 
-const logTree = (total: number, failed: number, bucket: string, io: R2UploadIo): void => {
+interface UploadTotals {
+  failed: number;
+  total: number;
+}
+
+const logTree = ({ total, failed }: UploadTotals, bucket: string, io: R2UploadIo): void => {
   if (failed > 0) {
     io.logError("Some uploads failed; rerun to retry them.");
   } else {
@@ -373,11 +384,11 @@ const r2UploadTree = async (
   const files = allFiles.filter((file) => file.endsWith(tree.extension));
   const failed: string[] = [];
   await forEachPooled(files, options.parallel, async (file) => {
-    if (!(await uploadOne(file, tree, options, io))) {
+    if (!(await uploadOne(file, tree, { io, options }))) {
       failed.push(file);
     }
   });
-  logTree(files.length, failed.length, options.bucket, io);
+  logTree({ failed: failed.length, total: files.length }, options.bucket, io);
   return failed.length === 0;
 };
 

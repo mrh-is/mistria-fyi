@@ -205,6 +205,11 @@ const storesAnyFact = (document: StoredDocument): boolean => {
   return read.success && storedFactKeys(normalizeBlob(read.output)).length > 0;
 };
 
+interface MigrationChain {
+  migrations?: Readonly<Partial<Record<number, Migration>>>;
+  to?: number;
+}
+
 /**
  * Runs every step after `from` up to `to`, stamping each result with the version it produced. Throws
  * on a gap in the chain, which is a build error rather than bad data.
@@ -212,8 +217,7 @@ const storesAnyFact = (document: StoredDocument): boolean => {
 const migrateDocument = (
   document: StoredDocument,
   from: number,
-  migrations: Readonly<Partial<Record<number, Migration>>> = MIGRATIONS,
-  to: number = CURRENT_SERIALIZATION_VERSION,
+  { migrations = MIGRATIONS, to = CURRENT_SERIALIZATION_VERSION }: MigrationChain = {},
 ): StoredDocument => {
   let migrated = document;
   for (let version = from + 1; version <= to; version++) {
@@ -901,6 +905,11 @@ interface FarmSwitchBackup {
   savedAt: number;
 }
 
+interface FarmSwitchMetadata {
+  local: DeepReadonly<DeviceLocalState>;
+  savedAt?: number;
+}
+
 /**
  * The stored form of a farm switch: the new farm's progress, with the outgoing farm's backup in
  * this device's `local` section, so one write lands both or neither. The backup replaces any
@@ -910,8 +919,7 @@ interface FarmSwitchBackup {
 const serializeFarmSwitch = (
   next: ProgressSnapshot,
   outgoing: ProgressSnapshot,
-  local: DeepReadonly<DeviceLocalState>,
-  savedAt: number = Date.now(),
+  { local, savedAt = Date.now() }: FarmSwitchMetadata,
 ): null | string => {
   const backup = serializedState(outgoing);
   if (readProgressBlob(JSON.stringify(backup), "strict").kind !== "ok") {

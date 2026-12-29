@@ -41,7 +41,11 @@ for (const [theme, width] of [
     await first.click();
     const chooser = page.getByRole("dialog", { name: "How do you wanna track your farm?" });
     await expect(chooser).toBeVisible();
-    await analyzeAccessibility(page, { route: "/almanac", state: "lane-choice", theme }, testInfo);
+    await analyzeAccessibility(
+      page,
+      { route: "/almanac", state: "lane-choice", theme },
+      { testInfo },
+    );
     await waitForRendering(page);
     await page.screenshot({ path: testInfo.outputPath(`chooser-${width}.png`) });
     await chooser.getByRole("button", { exact: true, name: "Close" }).click();
@@ -54,7 +58,7 @@ for (const [theme, width] of [
     await analyzeAccessibility(
       page,
       { route: "/almanac", state: "install-guidance", theme },
-      testInfo,
+      { testInfo },
     );
     await waitForRendering(page);
     await page.screenshot({ path: testInfo.outputPath(`install-${width}.png`) });

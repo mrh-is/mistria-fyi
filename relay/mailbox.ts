@@ -144,6 +144,11 @@ const refuseCounter = (counter: number, meta: LiveMailbox, now: number): Respons
   return now < retryAt ? rateLimited(retryAt) : undefined;
 };
 
+interface EnvelopeUpload {
+  counter: number;
+  now: number;
+}
+
 /** SQLite-backed, one object per public mailbox ID; no schema initialization on reads. */
 export class Mailbox implements DurableObject {
   protected readonly ctx: DurableObjectState;
@@ -277,15 +282,14 @@ export class Mailbox implements DurableObject {
     }
     return bytes.byteLength < MIN_ENVELOPE_BYTES
       ? json("bad-request", HTTP_BAD_REQUEST)
-      : this.store(bytes, counter, meta, now);
+      : this.store(bytes, meta, { counter, now });
   }
 
   /** Stores & announces a new envelope; the same counter only confirms the same envelope. */
   private async store(
     bytes: ArrayBuffer,
-    counter: number,
     meta: LiveMailbox,
-    now: number,
+    { counter, now }: EnvelopeUpload,
   ): Promise<Response> {
     const digest = await hash(bytes);
     if (counter === meta.counter) {

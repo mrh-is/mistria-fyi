@@ -709,6 +709,11 @@ const openSocket = (url: string, Socket: typeof WebSocket): undefined | WebSocke
   }
 };
 
+interface MailboxConnection {
+  origin?: string;
+  Socket?: typeof WebSocket;
+}
+
 /**
  * Subscribes to a mailbox over the relay's hibernating WebSocket. Returns a function that closes
  * it, after which neither handler runs. Read-only: any message a client sent would close the socket.
@@ -716,8 +721,7 @@ const openSocket = (url: string, Socket: typeof WebSocket): undefined | WebSocke
 const subscribeToMailbox = (
   mailboxId: MailboxId,
   { onclose, onpush }: MailboxSubscriber,
-  origin: string = RELAY_ORIGIN,
-  Socket: typeof WebSocket = WebSocket,
+  { origin = RELAY_ORIGIN, Socket = WebSocket }: MailboxConnection = {},
 ): (() => void) => {
   let closed = false;
   const end = (): void => {
