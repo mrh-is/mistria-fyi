@@ -240,12 +240,15 @@ export function extractAlmanac(
 
     almanac[cat.key as AlmanacCategoryId] = {
       items: entries.map(({ itemIds, recipeId }) => {
+        const entry: AlmanacEntry = { itemIds };
+        if (recipeId) {
+          entry.recipeId = recipeId;
+        }
         const variant = variants.get(itemIds[0]);
-        return {
-          itemIds,
-          ...(recipeId ? { recipeId } : {}),
-          ...(variant ? { variant } : {}),
-        };
+        if (variant) {
+          entry.variant = variant;
+        }
+        return entry;
       }),
     };
   }
@@ -353,11 +356,14 @@ function collapseColorways(
 
   return [...groups].map(([groupKey, members]) => {
     members.sort((a, b) => compareStrings(a.id, b.id));
-    return {
+    const entry: { sortName: string } & AlmanacEntry = {
       itemIds: members.map(({ id }) => id as ItemId),
-      ...(recipeKeys.has(groupKey) ? { recipeId: groupKey as RecipeId } : {}),
       sortName: members[0].name,
     };
+    if (recipeKeys.has(groupKey)) {
+      entry.recipeId = groupKey as RecipeId;
+    }
+    return entry;
   });
 }
 

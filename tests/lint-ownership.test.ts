@@ -49,7 +49,7 @@ function oxlintRules(): Map<string, Set<string>> {
       "json",
       probeDirectory,
     ],
-    // oxlint exits nonzero because the probes have errors; the report is still on stdout.
+    // Oxlint exits nonzero because the probes have errors; the report is still on stdout.
     { encoding: "utf8" },
   );
   const report = JSON.parse(stdout) as OxlintReport;
@@ -91,7 +91,7 @@ describe("lint tool ownership", () => {
     }
   });
 
-  it("ESLint owns Svelte template rules", async () => {
+  it("gives Svelte template rules to ESLint", async () => {
     await expect(eslintRules("probe.svelte")).resolves.toStrictEqual([
       "local/no-raw-internal-href",
     ]);
@@ -106,7 +106,7 @@ describe("lint tool ownership", () => {
     expect(stdout).toContain('import x from "./x.js";');
   });
 
-  it("ESLint leaves script rules to oxlint", async () => {
+  it("leaves script rules to oxlint, not ESLint", async () => {
     await expect(eslintRules("probe.svelte.ts")).resolves.toStrictEqual([]);
   });
 });

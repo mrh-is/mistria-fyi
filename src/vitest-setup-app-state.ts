@@ -15,13 +15,11 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
 
 const routePaths = [...new Set(ROUTE_UI_GROUPS.flatMap(({ paths }) => paths))];
-await Promise.all(
-  LOCALE_CODES.flatMap((locale) => [
-    loadAcquisitionUi(locale),
-    loadSharedUi(locale),
-    ...routePaths.map((path) => loadRouteUi(locale, `/${path}`)),
-  ]),
-);
+await Promise.all([
+  ...LOCALE_CODES.map((locale) => loadAcquisitionUi(locale)),
+  ...LOCALE_CODES.map((locale) => loadSharedUi(locale)),
+  ...LOCALE_CODES.flatMap((locale) => routePaths.map((path) => loadRouteUi(locale, `/${path}`))),
+]);
 
 afterAll(() => {
   pageStub.reset();

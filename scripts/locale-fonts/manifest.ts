@@ -16,7 +16,7 @@ export interface FontsourceFont {
   /** Fontsource CSS entry points, e.g. `400` or `400-italic`. */
   faces: readonly string[];
   locale: FontLocale;
-  /** npm package name under `@fontsource/`. */
+  /** The npm package name under `@fontsource/`. */
   package: string;
 }
 

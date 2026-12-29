@@ -771,7 +771,7 @@ export function createCourier({
     if (!ownsUpload(upload, current)) {
       return;
     }
-    const sealed = upload.sealed;
+    const { sealed } = upload;
     if (!sealed) {
       return;
     }

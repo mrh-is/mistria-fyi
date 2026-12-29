@@ -59,7 +59,7 @@ for (const theme of ["light", "dark"] as const) {
         const sample = document.createElement("span");
         sample.style.color = `var(${property})`;
         element.append(sample);
-        const color = getComputedStyle(sample).color;
+        const { color } = getComputedStyle(sample);
         sample.remove();
         return color;
       }, token);

@@ -468,7 +468,7 @@ describe("assignEntityVisibility — items", () => {
     });
   });
 
-  it("ORs multiple inline acquisition sources for item visibility", () => {
+  it("joins multiple inline acquisition sources with OR for item visibility", () => {
     const trackerData = makeTrackerData({
       items: {
         dual_source_item: {
@@ -498,7 +498,7 @@ describe("assignEntityVisibility — items", () => {
     });
   });
 
-  it("ANDs a store gate with supported stock availability", () => {
+  it("joins a store gate & supported stock availability with AND", () => {
     const trackerData = makeTrackerData({
       items: {
         gated_stock: {
@@ -543,7 +543,7 @@ describe("assignEntityVisibility — items", () => {
     });
   });
 
-  it("ORs alternative acquisition paths after composing each source", () => {
+  it("joins alternative acquisition paths with OR after composing each source", () => {
     const trackerData = makeTrackerData({
       items: {
         alternative_paths: {

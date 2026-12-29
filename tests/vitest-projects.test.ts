@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";
 
@@ -64,29 +64,39 @@ const trackedTestFiles = () => trackedTestFilesIn(root);
 
 const byFile = (a: ListedFile, b: ListedFile) => a.file.localeCompare(b.file);
 
-describe("Vitest projects", () => {
-  const listing: { files: ListedFile[]; gated: ListedFile[] } = { files: [], gated: [] };
+// Both listings load the full Vite config; running them together halves the probe's wall time.
+// Each extra listing costs about 3 s on CI's two cores, so one listing covers every gate.
+async function listProjects(): Promise<{ files: ListedFile[]; gated: ListedFile[] }> {
+  const [files, gated] = await Promise.all([listProjectFiles([]), listProjectFiles(gates)]);
+  // Other suites write short-lived, untracked probe tests (such as lint-ownership's
+  // `src/lib/sync/lint-probe-*/blocked.test.ts`) while these listings run. Only tracked files count.
+  const tracked = new Set(trackedTestFiles());
+  return {
+    files: files.filter(({ file }) => tracked.has(file)),
+    gated: gated.filter(({ file }) => tracked.has(file)),
+  };
+}
 
-  // Both listings load the full Vite config; running them together halves the probe's wall time.
-  // Each extra listing costs about 3 s on CI's two cores, so one listing covers every gate.
-  beforeAll(async () => {
-    const [files, gated] = await Promise.all([listProjectFiles([]), listProjectFiles(gates)]);
-    // Other suites write short-lived, untracked probe tests (such as lint-ownership's
-    // `src/lib/sync/lint-probe-*/blocked.test.ts`) while these listings run. Only tracked files count.
-    const tracked = new Set(trackedTestFiles());
-    listing.files = files.filter(({ file }) => tracked.has(file));
-    listing.gated = gated.filter(({ file }) => tracked.has(file));
-  }, 60_000);
+describe("Vitest projects", { timeout: 60_000 }, () => {
+  let sharedListing: Promise<{ files: ListedFile[]; gated: ListedFile[] }> | undefined;
 
-  it("run every tracked test file", () => {
-    const listedFiles = new Set(listing.files.map((entry) => entry.file));
+  /** The first test to ask pays for the listings; the rest share them. */
+  function getListing(): Promise<{ files: ListedFile[]; gated: ListedFile[] }> {
+    sharedListing ??= listProjects();
+    return sharedListing;
+  }
+
+  it("run every tracked test file", async () => {
+    const { files } = await getListing();
+    const listedFiles = new Set(files.map((entry) => entry.file));
 
     expect(trackedTestFiles().filter((file) => !listedFiles.has(file))).toEqual([]);
   });
 
   // These load browser fixtures or app modules, which app & test changes
   // can break. Every other scripts/ test reads only scripts/, pipeline/, & the CI filter's inputs.
-  it("exclude only the relay & other scripts/ tests when every gate is off", () => {
+  it("exclude only the relay & other scripts/ tests when every gate is off", async () => {
+    const { files, gated } = await getListing();
     const alwaysRun = [
       "scripts/playwright-satoshi.test.ts",
       "scripts/sprites/sprite-manifest.test.ts",
@@ -97,22 +107,23 @@ describe("Vitest projects", () => {
 
     expect(gatedTests).toEqual(expect.arrayContaining([...alwaysRun, "relay/worker.test.ts"]));
 
-    const kept = new Set(listing.gated.map(({ file }) => file));
+    const kept = new Set(gated.map(({ file }) => file));
 
     expect(
-      listing.files
+      files
         .filter(({ file }) => !kept.has(file))
         .map(({ file }) => file)
         .toSorted(),
     ).toEqual(gatedTests.filter((file) => !alwaysRun.includes(file)).toSorted());
     // Every file the gated listing keeps stays in its project.
-    expect(listing.gated.toSorted(byFile)).toEqual(
-      listing.files.filter(({ file }) => kept.has(file)).toSorted(byFile),
+    expect(gated.toSorted(byFile)).toEqual(
+      files.filter(({ file }) => kept.has(file)).toSorted(byFile),
     );
   });
 
-  it("run each test file in exactly one project", () => {
-    const projectsByFile = Map.groupBy(listing.files, (entry) => entry.file);
+  it("run each test file in exactly one project", async () => {
+    const { files } = await getListing();
+    const projectsByFile = Map.groupBy(files, (entry) => entry.file);
     const duplicates = [...projectsByFile]
       .filter(([, entries]) => entries.length > 1)
       .map(([file, entries]) => `${file}: ${entries.map((entry) => entry.projectName).join(", ")}`);
@@ -120,8 +131,9 @@ describe("Vitest projects", () => {
     expect(duplicates).toEqual([]);
   });
 
-  it("keep pipeline tests out of the app projects", () => {
-    const misplaced = listing.files.filter(
+  it("keep pipeline tests out of the app projects", async () => {
+    const { files } = await getListing();
+    const misplaced = files.filter(
       (entry) =>
         entry.file.startsWith("pipeline/") && !["assets", "pipeline"].includes(entry.projectName),
     );

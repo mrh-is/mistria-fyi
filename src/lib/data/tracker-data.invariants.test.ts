@@ -271,7 +271,7 @@ describe("reference integrity", () => {
     expect(invalid, `Invalid store refs: ${invalid.join(", ")}`).toEqual([]);
   });
 
-  it("Villager-referencing sources reference valid Villager IDs", () => {
+  it("references valid Villager IDs from every source that names a Villager", () => {
     const invalid: string[] = [];
     for (const [itemId, item] of recordEntries(trackerData.items)) {
       for (const source of allSources(item)) {

@@ -311,7 +311,7 @@ export function getItemOverrides(wishingWellCost: number): Partial<Record<ItemId
         [{ type: "monster" as const, monsterId: "any" as MonsterId }],
       ]),
     ),
-    // bomb: Dropped by monsters and craftable
+    // `bomb`: Dropped by monsters and craftable
     ["bomb" as ItemId]: [{ type: "monster" as const, monsterId: "any" as MonsterId }],
     // pet_skin_mimic: Dropped by mimics in the mines
     ["pet_skin_mimic" as ItemId]: [{ type: "monster" as const, monsterId: "mimic" as MonsterId }],

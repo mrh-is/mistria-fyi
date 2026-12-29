@@ -180,19 +180,17 @@ export function validateReviewedGameFacts(fiddle: ParsedGameData): void {
     ids(record(fiddle.skills)),
     (entry) => record(record(fiddle.skills)[entry.id]).name === entry.value,
   );
-  for (const reference of [
-    ...STORE_UNLOCK_QUESTS_ENTRIES,
-    ...SPELL_SOURCES_ENTRIES,
-    ...CUTSCENE_QUEST_ENTRIES.map((entry) => ({ ...entry, value: entry.value.questId })),
-    ...STORY_PREREQUISITE_OVERRIDES_ENTRIES.flatMap((entry) =>
-      (entry.value ?? []).map((value) => ({ ...entry, value })),
-    ),
-    ...VILLAGER_GATES_ENTRIES.flatMap((entry) =>
-      entry.value?.type === "questCompleted" ? [{ ...entry, value: entry.value.questId }] : [],
+  for (const questId of [
+    ...STORE_UNLOCK_QUESTS_ENTRIES.map(({ value }) => value),
+    ...SPELL_SOURCES_ENTRIES.map(({ value }) => value),
+    ...CUTSCENE_QUEST_ENTRIES.map(({ value }) => value.questId),
+    ...STORY_PREREQUISITE_OVERRIDES_ENTRIES.flatMap(({ value }) => value ?? []),
+    ...VILLAGER_GATES_ENTRIES.flatMap(({ value }) =>
+      value?.type === "questCompleted" ? [value.questId] : [],
     ),
   ]) {
-    if (reference.value !== undefined && !questIds.has(reference.value)) {
-      throw new Error(`Missing reviewed quest reference: ${reference.value}`);
+    if (questId !== undefined && !questIds.has(questId)) {
+      throw new Error(`Missing reviewed quest reference: ${questId}`);
     }
   }
   for (const reference of [...PERK_BY_ITEM_ID_ENTRIES, ...PERK_BY_SUBCATEGORY_ENTRIES]) {

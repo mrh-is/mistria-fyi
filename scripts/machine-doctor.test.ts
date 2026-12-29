@@ -304,7 +304,7 @@ describe("checkGh", () => {
 
 describe("checkPlaywright", () => {
   const cache = "/home/test/Library/Caches/ms-playwright";
-  // pnpm's global virtual store: each package's dependencies sit beside it in the shared store.
+  // In pnpm's global virtual store, each package's dependencies sit beside it.
   const links = "/home/test/Library/pnpm/store/v11/links";
   const core = `${links}/playwright-core/1.63.0/c0/node_modules/playwright-core`;
   const realPaths: Record<string, string> = {

@@ -211,7 +211,7 @@ describe("public sync diagnostics", () => {
     const log = createSyncDiagnostics();
     await log.record(await fixture(), ASK, NOTHING_PRIVATE);
     log.status("waiting");
-    const events = log.snapshot("build", "manual").events;
+    const { events } = log.snapshot("build", "manual");
 
     expect(events).toHaveLength(2);
     // Naming `playtime` as an unknown field is fine: that says it couldn't be read, not its value.
@@ -219,7 +219,7 @@ describe("public sync diagnostics", () => {
     expect(
       v.safeParse(SyncLogSchema, {
         appBuild: "build",
-        events: events.map((event) => ({ ...event, playtime: 123 })),
+        events: [{ ...events[0], playtime: 123 }],
         lane: "manual",
         protocolVersion: 1,
       }).success,

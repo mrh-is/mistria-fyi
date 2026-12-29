@@ -1,18 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { pageMetadata } from "#lib/data/page-metadata.js";
 import { loadAboutCatalog } from "#lib/i18n/about-ui.js";
 
 import AboutPage from "./+page.svelte";
 
-describe("About page navigation and disclosures", () => {
-  let aboutCatalog: Awaited<ReturnType<typeof loadAboutCatalog>>;
-  const metadata = pageMetadata({ description: "About the Field Guide", title: "About" });
+const aboutCatalog = await loadAboutCatalog("en");
 
-  beforeAll(async () => {
-    aboutCatalog = await loadAboutCatalog("en");
-  });
+describe("About page navigation and disclosures", () => {
+  const metadata = pageMetadata({ description: "About the Field Guide", title: "About" });
 
   it("links the header arrow to home", () => {
     render(AboutPage, { data: { aboutCatalog, locale: "en", metadata } });

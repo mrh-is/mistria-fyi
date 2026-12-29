@@ -95,7 +95,7 @@ function calculateRecipeCost(
   item: Record<string, unknown>,
   context: ValueEvaluationContext,
 ): number {
-  const recipe = item.recipe;
+  const { recipe } = item;
   if (!Array.isArray(recipe)) {
     throw itemError(context, itemId, `Item "${itemId}" has self.recipe value but no recipe array`);
   }

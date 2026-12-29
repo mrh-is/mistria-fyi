@@ -428,7 +428,7 @@ describe("readProgressBlob", () => {
     });
 
     it("leaves a device with nothing stored to choose its lane", () => {
-      const local = readOk(JSON.stringify(EMPTY_V8), "repair").local;
+      const { local } = readOk(JSON.stringify(EMPTY_V8), "repair");
 
       expect(local).not.toHaveProperty("trackingLane");
     });

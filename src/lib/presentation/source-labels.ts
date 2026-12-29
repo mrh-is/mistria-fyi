@@ -63,7 +63,7 @@ export function sourceSectionLabel(
     return { name, spoilered: section.spoilered };
   }
 
-  let spoilered = section.spoilered;
+  let { spoilered } = section;
   function text(segments: SourceSegment[]): string {
     return segments
       .map((segment) => {
@@ -105,7 +105,7 @@ export function compareSourceSections(
 function sourceGameOrder(section: SourceSection<SourceChecklistRow>): number | undefined {
   const { source } = section;
   if (source && "festivalId" in source) {
-    const date = trackerData.festivals[source.festivalId].date;
+    const { date } = trackerData.festivals[source.festivalId];
     return ["spring", "summer", "fall", "winter"].indexOf(date.season) * 28 + date.day;
   }
   if (source && "biomeId" in source && source.biomeId) {

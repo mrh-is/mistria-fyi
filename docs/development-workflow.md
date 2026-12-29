@@ -454,8 +454,7 @@ to no project or to more than one.
 `src/vitest-setup-client-state.ts` resets the worker’s shared state before each `client` file. After
 each test, it unmounts Testing Library components and runs the same reset. Suites still dispose of
 resources they create directly, such as their own `$effect.root` or event listeners. Seed shared
-state in `beforeEach`: the reset undoes a file’s top-level code before its first test, and a suite’s
-`beforeAll` state lasts only until the first test ends.
+state in `beforeEach`: the reset undoes a file’s top-level code before its first test.
 
 | State                     | Teardown                                                                                                                                                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -666,12 +665,6 @@ The backlog's counts are from December 28, 2026:
 | `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                                        |
 | `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                                       |
 | `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided                        |
-| `eslint/capitalized-comments`                   | 82       | A pass over comments that start with an identifier                                         |
-| `eslint/prefer-destructuring`                   | 52       | A cleanup pass, for objects only                                                           |
-| `unicorn/prefer-query-selector`                 | 9        | Same                                                                                       |
-| `jsdoc/require-param-type`                      | 5        | Same                                                                                       |
-| `vitest/prefer-lowercase-title`                 | 8        | Same, for `it` titles only                                                                 |
-| `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                                       |
 | `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                                               |
 | `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees                  |
 | `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                                       |
@@ -690,6 +683,18 @@ disable the rule on that line and say why the assertion is safe. The rule is off
 browser has; use `v` only for a pattern that needs its set operations, as
 `tests/localization/allowed-latin.ts` does. With `i`, both flags also match `ſ` as `s` & the Kelvin
 sign as `k`.
+
+`oxc/no-map-spread` flags a `map` callback that copies each object with a spread. Don't take its
+suggested fix, `Object.assign(item, …)`, unless the callback just created `item`: on tracker data or
+progress, it changes the object every other reader shares. Name the fields the result needs, or
+build the list in a loop.
+
+`vitest/no-hooks` allows `beforeEach` & `afterEach`. Instead of `beforeAll`, load shared read-only
+data with a top-level `await`, or build it in a helper that keeps its first result.
+
+`eslint/capitalized-comments` skips a comment that starts with a path, file name, or identifier,
+such as `void_stone` or `localStorage`. A lowercase tool name, such as pnpm, still counts as a word,
+so reword the comment instead of letting the automatic fix write “Pnpm”.
 
 `eslint/no-await-in-loop` is on everywhere except Playwright specs, whose awaits drive one page
 through ordered steps. Elsewhere, an intentionally sequential loop carries a disable comment naming

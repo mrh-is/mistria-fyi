@@ -90,7 +90,7 @@ describe("parseRequirements", () => {
 
     expect(result).toHaveProperty("all");
 
-    const all = (result as { all: RequirementExpression[] }).all;
+    const { all } = result as { all: RequirementExpression[] };
 
     expect(all).toHaveLength(2);
 
@@ -208,7 +208,7 @@ describe("parseRequirements", () => {
     // Should be: all(seen_cutscene, not(any(seen_cutscene, seen_cutscene)))
     expect(result).toHaveProperty("all");
 
-    const all = (result as { all: RequirementExpression[] }).all;
+    const { all } = result as { all: RequirementExpression[] };
 
     expect(all).toHaveLength(2);
   });

@@ -45,7 +45,7 @@
   let { locale }: { locale: LocaleCode } = $props();
 
   function isItemSpoilered(itemId: ItemId): boolean {
-    const visibility = trackerData.items[itemId].visibility;
+    const { visibility } = trackerData.items[itemId];
     return !isConditionVisible(visibility, userState.progressionState);
   }
 
@@ -86,13 +86,14 @@
   interface SetConfig {
     name: string;
     progress: CategoryProgress;
+    setId: MuseumWingSetId;
     visibleRows: MuseumRow[];
   }
 
   interface WingConfig {
     isVisible: boolean;
     progress: CategoryProgress;
-    setConfigs: ({ setId: MuseumWingSetId } & SetConfig)[];
+    setConfigs: SetConfig[];
   }
 
   let projection = $derived(
@@ -118,15 +119,13 @@
       name: getName("museum_wings", `${wingId}/sets/${setId}`, locale),
       // Every obtainable item in the set, whatever the page shows, as the page header counts them.
       progress: countShelfRows(rows.filter((row) => row.obtainable)),
+      setId,
       visibleRows: rows.filter((row) => row.shown && matchesFilter(row.id)),
     };
   }
 
   function wingConfig(wingId: MuseumWingId, wing: MuseumWing): WingConfig {
-    const allSets = recordEntries(wing.sets).map(([id]) => ({
-      setId: id,
-      ...setConfig(wingId, id),
-    }));
+    const allSets = recordEntries(wing.sets).map(([id]) => setConfig(wingId, id));
     const setConfigs = allSets.filter(({ progress, visibleRows }) =>
       nameFilter ? visibleRows.length > 0 : progressShelf(progress) !== undefined,
     );

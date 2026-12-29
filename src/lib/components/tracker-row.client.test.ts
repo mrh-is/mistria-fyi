@@ -193,7 +193,7 @@ describe("TrackerRow reportable metadata", () => {
     expect(row?.dataset.sourceState).toBe("closed");
     expect(sourceButton.getAttribute("aria-expanded")).toBe("false");
     expect(contentId).toBeTruthy();
-    expect(document.getElementById(contentId ?? "")).toBeTruthy();
+    expect(document.querySelector(`#${CSS.escape(contentId ?? "")}`)).toBeTruthy();
     expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
       "true",
     );

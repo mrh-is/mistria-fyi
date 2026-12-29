@@ -403,7 +403,7 @@
       if (messageInvalid) {
         messageInput?.focus();
       } else if (emailInvalid) {
-        document.getElementById("feedback-email")?.focus();
+        document.querySelector<HTMLElement>("#feedback-email")?.focus();
       }
     });
     submitShake = true;

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { generateTestRsaKey } from "#lib/test-utils/rsa-test-key.js";
 
@@ -11,12 +11,7 @@ import {
 import type { GitHubAppCredentials } from "./github-app-auth.js";
 
 // A throwaway key generated per run; nothing here is a real GitHub App credential.
-let publicKey: CryptoKey;
-let privateKeyPem: string;
-
-beforeAll(async () => {
-  ({ privateKeyPem, publicKey } = await generateTestRsaKey());
-});
+const { privateKeyPem, publicKey } = await generateTestRsaKey();
 
 const NOW_MS = Date.UTC(2026, 9, 22, 12, 0, 0);
 const NOW_SECONDS = NOW_MS / 1000;

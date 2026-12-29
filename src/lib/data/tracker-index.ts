@@ -76,14 +76,12 @@ export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
       ),
     ),
     animals: uniqueSourceTypes([
-      ...Object.values(trackerData.animals).flatMap((animal) => [
-        ...animal.variantTiers.flatMap((tier) =>
-          Object.values(tier).map(({ source }) => source.type),
-        ),
-        ...Object.values(animal.cosmetics).flatMap(({ sources }) =>
-          sources.map(({ type }) => type),
-        ),
-      ]),
+      ...Object.values(trackerData.animals).flatMap(({ variantTiers }) =>
+        variantTiers.flatMap((tier) => Object.values(tier).map(({ source }) => source.type)),
+      ),
+      ...Object.values(trackerData.animals).flatMap(({ cosmetics }) =>
+        Object.values(cosmetics).flatMap(({ sources }) => sources.map(({ type }) => type)),
+      ),
       ...Object.values(trackerData.mount.appearances).flatMap(({ sources }) =>
         sources.map(({ type }) => type),
       ),

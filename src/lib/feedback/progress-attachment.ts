@@ -33,7 +33,7 @@ function projectSummary(value: unknown, field: string): Record<string, unknown> 
   }
   const summary: Record<string, unknown> = { count: value.count, summarized: true };
   if (field === "provenance" && isRecord(value.byField)) {
-    const byField = value.byField;
+    const { byField } = value;
     summary.byField = Object.fromEntries(
       [...PUBLIC_PROGRESS_KEYS].flatMap((key) => {
         const counts = byField[key];

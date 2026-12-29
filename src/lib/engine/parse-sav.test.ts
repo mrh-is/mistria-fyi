@@ -219,7 +219,7 @@ describe("parseSavArchive size bounds", () => {
   it("rejects decompressed data exceeding MAX_DECOMPRESSED_SIZE", async () => {
     const testDecompressedLimit = 1024;
     const expandedSize = testDecompressedLimit + 1;
-    const raw = new Uint8Array(expandedSize); // all zeros — compresses extremely well
+    const raw = new Uint8Array(expandedSize); // All zeros, which compress extremely well
     const file = await compressToFile(raw);
 
     // Verify our test data actually fits under the compressed limit

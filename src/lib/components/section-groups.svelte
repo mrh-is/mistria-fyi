@@ -58,18 +58,18 @@
       const shelf = grouping.shelfOf(getKey(item));
       shelved.set(shelf, [...(shelved.get(shelf) ?? []), item]);
     }
-    const shelfEntries = SHELVES.flatMap((shelf): Entry[] => {
+    const shelfEntries: Entry[] = [];
+    for (const shelf of SHELVES) {
       const members = shelved.get(shelf) ?? [];
-      if (members.length === 0) {
-        return [];
-      }
       const heading = hasHeading(shelf);
+      if (heading && members.length > 0) {
+        shelfEntries.push({ count: members.length, key: shelf, kind: "heading" });
+      }
       const closed = heading && !openShelves[shelf];
-      return [
-        ...(heading ? [{ count: members.length, key: shelf, kind: "heading" as const }] : []),
-        ...members.map((item) => ({ closed, item, key: getKey(item), kind: "section" as const })),
-      ];
-    });
+      for (const item of members) {
+        shelfEntries.push({ closed, item, key: getKey(item), kind: "section" });
+      }
+    }
     // Sections on no shelf render nothing, but stay mounted so they can report one later.
     const unshelved = (shelved.get(undefined) ?? []).map((item) => ({
       closed: false,

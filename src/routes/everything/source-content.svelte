@@ -118,22 +118,23 @@
       group,
       sections: sections
         .filter((section) => section.group === group)
-        .map((section) => ({
-          section,
-          ...sourceSectionLabel(section, lookups, userState.progressionState),
-          held: sectionGrouping.heldShelf(section.id),
-          visibleRows: section.rows
-            .filter(({ entry }) => {
-              const spoilered =
-                entry.spoilered ||
-                !isConditionVisible(entry.visibility, userState.progressionState);
-              if (toolbarState.searchQuery && (spoilered || !matchesSearch(entry))) {
-                return false;
-              }
-              return entry.obtainable || toolbarState.showUnobtainable;
-            })
-            .toSorted((a, b) => nameCollator(locale).compare(a.entry.name, b.entry.name)),
-        }))
+        .map((section) =>
+          Object.assign(sourceSectionLabel(section, lookups, userState.progressionState), {
+            held: sectionGrouping.heldShelf(section.id),
+            section,
+            visibleRows: section.rows
+              .filter(({ entry }) => {
+                const spoilered =
+                  entry.spoilered ||
+                  !isConditionVisible(entry.visibility, userState.progressionState);
+                if (toolbarState.searchQuery && (spoilered || !matchesSearch(entry))) {
+                  return false;
+                }
+                return entry.obtainable || toolbarState.showUnobtainable;
+              })
+              .toSorted((a, b) => nameCollator(locale).compare(a.entry.name, b.entry.name)),
+          }),
+        )
         .filter(
           ({ spoilered, visibleRows }) =>
             !toolbarState.searchQuery || (!spoilered && visibleRows.length > 0),

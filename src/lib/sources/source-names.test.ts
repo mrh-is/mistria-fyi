@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { loadNames } from "#lib/data/names.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
@@ -10,11 +10,9 @@ import {
   buildWaterNames,
 } from "./source-names.js";
 
-beforeAll(async () => {
-  await Promise.all(
-    LOCALE_CODES.map((locale) => loadNames(locale, ["items", "locations", "pets/skins"])),
-  );
-});
+await Promise.all(
+  LOCALE_CODES.map((locale) => loadNames(locale, ["items", "locations", "pets/skins"])),
+);
 
 describe("game-data tables", () => {
   it("name every monster through its pet skin in every locale", () => {

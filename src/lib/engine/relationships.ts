@@ -117,7 +117,7 @@ export function mergeHousehold(
     villagerRelationships: 0,
   };
   const villagerRelationships = { ...local.villagerRelationships };
-  let childChoice = local.childChoice;
+  let { childChoice } = local;
 
   const localMarried = getSpouseId(villagerRelationships);
   // The spouse whose household the incoming child choice may apply to, if that household is settled.

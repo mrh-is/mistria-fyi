@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createRelayClient,
@@ -31,12 +31,13 @@ const OTHER_TOKEN = "b".repeat(43);
 const ADMIN = TEST_ADMIN;
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
-let modules: Awaited<ReturnType<typeof relayTestModules>>;
 const runtimes: Miniflare[] = [];
 const directories: string[] = [];
 let verifications: number;
 let shared: Miniflare | undefined;
+/** The running test's number, which gives it a mailbox & an IP address of its own. */
 let caseIndex: number;
+const testCount = { value: 0 };
 
 // Only the local test module has this storage/clock control. Public routing never exposes it.
 // It shares the Worker's isolate & module scope, so it can reset or age the cached pause check.
@@ -125,19 +126,17 @@ export class TestControl extends RelayControl {
 }
 `;
 
-beforeAll(async () => {
-  verifications = 0;
-  caseIndex = 0;
-  modules = await relayTestModules(testSubclass);
-  shared = runtime();
-});
+const modules = await relayTestModules(testSubclass);
 
 beforeEach(async () => {
-  caseIndex++;
+  verifications = 0;
+  testCount.value++;
+  caseIndex = testCount.value;
   mailboxId = Buffer.alloc(16, caseIndex).toString("base64url");
   await inspectControl(runtime(), { reset: true });
 });
 
+// oxlint-disable-next-line vitest/no-hooks -- every test shares one Miniflare runtime, which takes too long to start for each, so it can only stop after the last
 afterAll(async () => {
   await Promise.all(runtimes.splice(0).map((instance) => instance.dispose()));
   await Promise.all(
@@ -145,10 +144,16 @@ afterAll(async () => {
   );
 });
 
+/** The runtime every test shares, started on first use, or a new one that persists to a folder. */
 function runtime(persist?: string): Miniflare {
-  if (!persist && shared) {
-    return shared;
+  if (persist) {
+    return startRuntime(persist);
   }
+  shared ??= startRuntime();
+  return shared;
+}
+
+function startRuntime(persist?: string): Miniflare {
   const mf = relayTestRuntime(modules, {
     durableObjects: {
       CONTROL: { className: "TestControl", useSQLite: true },

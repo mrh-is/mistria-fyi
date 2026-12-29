@@ -141,7 +141,7 @@ describe("renderOfflinePage", () => {
     const ja = render(APP_CSS, APP_HTML, "ja");
 
     expect(ja).toMatch(/^<html lang="ja" dir="ltr">/u);
-    // ja has no retry message of its own, so it takes English's.
+    // Japanese has no retry message of its own, so it takes English's.
     expect(ja).toContain("<h1>オフラインです</h1><a>Try &lt;again&gt;</a>");
   });
 

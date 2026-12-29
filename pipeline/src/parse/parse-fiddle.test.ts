@@ -141,7 +141,7 @@ describe("parseFiddleFromZip", () => {
 
     expect(thrownError).toBeInstanceOf(Error);
 
-    const message = (thrownError as Error).message;
+    const { message } = thrownError as Error;
 
     expect(message).toContain("Duplicate or colliding TOML destinations");
     expect(message).toContain('"items"');

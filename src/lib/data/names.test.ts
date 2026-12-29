@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { getName, getNameTable, loadNames, nameCollator } from "#lib/data/names.js";
@@ -14,9 +14,7 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 
-beforeAll(async () => {
-  await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, ["villagers", "skills"])));
-});
+await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, ["villagers", "skills"])));
 
 const balor = "balor" as VillagerId;
 const farming = "farming" as SkillId;

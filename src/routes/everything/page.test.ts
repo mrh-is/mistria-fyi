@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { sortCategoryKeysByName } from "#lib/data/categories.js";
 import { pageMetadata } from "#lib/data/page-metadata.js";
@@ -26,7 +26,7 @@ beforeEach(() => {
 
 // Files in a shared-registry project also share `userState`, so a later file must not inherit this
 // file's grouping & progress.
-afterAll(() => {
+afterEach(() => {
   userState.resetAll();
 });
 
@@ -34,22 +34,23 @@ describe("/everything page", () => {
   // A full render of every category is this file's main cost (#707); the default-state checks read
   // one shared, unmodified render.
   describe("in the default state", () => {
-    let view: ReturnType<typeof renderToFragmentWithFeedback>;
+    let sharedView: ReturnType<typeof renderToFragmentWithFeedback> | undefined;
 
-    beforeAll(() => {
-      userState.resetAll();
-      view = renderToFragmentWithFeedback(AllPage, { props });
-    });
+    // The first test to ask renders it, after `beforeEach` has reset the state.
+    function defaultView(): ReturnType<typeof renderToFragmentWithFeedback> {
+      sharedView ??= renderToFragmentWithFeedback(AllPage, { props });
+      return sharedView;
+    }
 
     it("renders a section for every category, including recipes", () => {
       for (const key of CATEGORY_KEYS) {
-        expect(view.container.querySelector(`#category-${key}`)).not.toBeNull();
+        expect(defaultView().container.querySelector(`#category-${key}`)).not.toBeNull();
       }
     });
 
     it("orders sections alphabetically by category name, matching the home page", () => {
       const expectedOrder = sortCategoryKeysByName(CATEGORY_KEYS, "en");
-      const renderedOrder = [...view.container.querySelectorAll("[id^='category-']")].map(
+      const renderedOrder = [...defaultView().container.querySelectorAll("[id^='category-']")].map(
         (element) => element.id.replace("category-", ""),
       );
 
@@ -63,7 +64,7 @@ describe("/everything page", () => {
       expect(progress.recipes.total).toBeGreaterThan(0);
 
       expect(
-        view.queries.getByText(
+        defaultView().queries.getByText(
           new RegExp(
             `^${formatNumber(overall.completed, "en")} of ${formatNumber(overall.total, "en")} completed`,
             "u",
@@ -74,7 +75,9 @@ describe("/everything page", () => {
 
     it("labels each section by its header and tints it with the category color", () => {
       for (const key of CATEGORY_KEYS) {
-        const section = view.container.querySelector(`section[aria-labelledby="category-${key}"]`);
+        const section = defaultView().container.querySelector(
+          `section[aria-labelledby="category-${key}"]`,
+        );
 
         expect(section, key).not.toBeNull();
         expect(section?.parentElement?.getAttribute("style"), key).toContain(

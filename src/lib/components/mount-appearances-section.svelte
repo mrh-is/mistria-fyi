@@ -47,18 +47,20 @@
   let entries: MountEntry[] = $derived([
     ...recordEntries(trackerData.mount.appearances)
       .map(([id, appearance]) => ({
-        ...appearance,
         id,
         kind: "appearance" as const,
         name: getName("mount", id, locale),
+        sources: appearance.sources,
+        visibility: appearance.visibility,
       }))
       .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
     ...recordEntries(trackerData.mount.perks)
       .map(([id, perk]) => ({
-        ...perk,
         id,
         kind: "perk" as const,
         name: getName("perks", id, locale),
+        sources: perk.sources,
+        visibility: perk.visibility,
       }))
       .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
   ]);

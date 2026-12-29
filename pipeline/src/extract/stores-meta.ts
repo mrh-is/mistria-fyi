@@ -37,7 +37,7 @@ export function extractStoresMeta(
       throw new Error(`Unknown store "${storeId}" — add it to KNOWN_STORES in stores-meta.ts`);
     }
 
-    const name = store.name;
+    const { name } = store;
     if (typeof name !== "string") {
       throw new TypeError(`Store "${storeId}" has no name in stores.toml — check data assembly`);
     }

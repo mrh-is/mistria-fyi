@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { loadNames, NAME_CHUNKS } from "#lib/data/names.js";
@@ -10,9 +10,7 @@ import type { SourceSegment } from "#lib/sources/source-segments.js";
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
-beforeAll(async () => {
-  await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
-});
+await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
 
 interface SourcedEntity {
   entity: { sources: Source[]; visibility?: VisibilityCondition };

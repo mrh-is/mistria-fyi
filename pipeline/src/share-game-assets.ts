@@ -107,7 +107,7 @@ export function readSaveGameVersion(sav: Uint8Array): string | undefined {
       const info = JSON.parse(data.toString("utf8", offset, offset + length)) as {
         version?: { major: number; minor: number; patch: number };
       };
-      const version = info.version;
+      const { version } = info;
       return version
         ? `${String(version.major)}.${String(version.minor)}.${String(version.patch)}`
         : undefined;

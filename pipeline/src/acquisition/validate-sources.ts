@@ -615,7 +615,7 @@ function validateAvailability(
   if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) {
     return;
   }
-  const type = value.type;
+  const { type } = value;
   if (typeof type === "string" && type in AVAILABILITY_FIELDS) {
     const allowedFields = new Set([
       "type",
@@ -1862,7 +1862,7 @@ function validateVisibility(
   if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) {
     return;
   }
-  const type = value.type;
+  const { type } = value;
   if (typeof type !== "string" || !Object.hasOwn(VISIBILITY_FIELDS, type)) {
     malformed(
       diagnostics,

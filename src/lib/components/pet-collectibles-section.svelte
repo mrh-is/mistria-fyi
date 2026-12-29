@@ -37,29 +37,30 @@
 
   let petCosmeticEntries = $derived(
     Object.entries(trackerData.pets.cosmetics)
-      .map(([id, entry]) => ({
-        id: id as PetCosmeticSetId,
-        ...entry,
-        name: getName("pets/cosmetic_sets", id as PetCosmeticSetId, locale),
-        ...pageShelfFacts(
-          { sources: entry.sources },
-          userState.state.progress.petCosmetics.has(id as PetCosmeticSetId),
+      .map(([id, { sources }]) =>
+        Object.assign(
+          pageShelfFacts(
+            { sources },
+            userState.state.progress.petCosmetics.has(id as PetCosmeticSetId),
+          ),
+          {
+            id: id as PetCosmeticSetId,
+            name: getName("pets/cosmetic_sets", id as PetCosmeticSetId, locale),
+            sources,
+          },
         ),
-      }))
+      )
       .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
   );
 
   let petSkinEntries = $derived(
     Object.entries(trackerData.pets.skins)
-      .map(([id, entry]) => ({
-        id: id as PetSkinId,
-        ...entry,
-        name: getName("pets/skins", id as PetSkinId, locale),
-        ...pageShelfFacts(
-          { sources: entry.sources },
-          userState.state.progress.petSkins.has(id as PetSkinId),
+      .map(([id, { sources }]) =>
+        Object.assign(
+          pageShelfFacts({ sources }, userState.state.progress.petSkins.has(id as PetSkinId)),
+          { id: id as PetSkinId, name: getName("pets/skins", id as PetSkinId, locale), sources },
         ),
-      }))
+      )
       .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
   );
 

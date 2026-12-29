@@ -152,7 +152,7 @@ describe("reviewed overrides", () => {
       }
     });
 
-    it("Dragon Cleric cosmetics are ritual_chamber sources with lost_to_history perk", () => {
+    it("sources Dragon Cleric cosmetics from the ritual_chamber with the lost_to_history perk", () => {
       const expectedIds = [
         "back_gear_dragon_cleric_cape",
         "face_gear_dragon_cleric_earrings",

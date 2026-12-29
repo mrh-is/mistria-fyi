@@ -378,7 +378,7 @@ function validateSelectedElement(value: unknown): ReportTarget | undefined {
   }
   const displayName = validateElementString(record.displayName);
   const page = validateElementString(record.page);
-  const entityId = record.entityId;
+  const { entityId } = record;
   if (
     entityId !== undefined &&
     (typeof entityId !== "string" || entityId.length > MAX_ENTITY_ID_LENGTH)

@@ -388,7 +388,7 @@ function collectFishSources(fiddle: ParsedGameData, accumulator: ItemSourceAccum
 
     const targetId = ((data.item as string | undefined) ?? fishId) as ItemId;
 
-    const retrieval = data.retrieval;
+    const { retrieval } = data;
     const retrievalArr = stringOrStringArray(retrieval);
 
     const methods = new Set(retrievalArr.length > 0 ? retrievalArr : ["fishing"]);
@@ -609,7 +609,7 @@ function collectMonsterDropSources(
     if (typeof rawBiome !== "object" || rawBiome === null) {
       continue;
     }
-    const votes = (rawBiome as Record<string, unknown>).votes;
+    const { votes } = rawBiome as Record<string, unknown>;
     if (typeof votes !== "object" || votes === null) {
       continue;
     }

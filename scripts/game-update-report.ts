@@ -91,7 +91,7 @@ function arrayOf(value: unknown, label: string): unknown[] {
 
 /** Mines biomes by ID; an older version without biomes has none. */
 function minesBiomes(data: Record<string, unknown>): Entries {
-  const biomes = record(data.mines, "mines").biomes;
+  const { biomes } = record(data.mines, "mines");
   if (biomes === undefined) {
     return new Map();
   }
@@ -140,7 +140,7 @@ function museumSetMembers(data: Record<string, unknown>): Entries {
 function almanacItems(value: unknown, label: string): [string, Record<string, unknown>][] {
   const rows: [string, Record<string, unknown>][] = [];
   for (const [category, entry] of Object.entries(record(value, label))) {
-    const items = record(entry, `${label}.${category}`).items;
+    const { items } = record(entry, `${label}.${category}`);
     if (!Array.isArray(items)) {
       throw new TypeError(`Expected ${label}.${category}.items to be a list.`);
     }

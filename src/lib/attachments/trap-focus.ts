@@ -36,7 +36,7 @@ export function trapFocus(onClose: () => void): Attachment<HTMLElement> {
       if (event.key !== "Tab") {
         return;
       }
-      const activeElement = document.activeElement;
+      const { activeElement } = document;
       // A modal dialog opened over the panel, like a tag dialog, contains its own focus.
       if (
         activeElement &&

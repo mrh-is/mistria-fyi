@@ -1758,7 +1758,7 @@ describe("the sync log", () => {
     courier.start();
     await courier.take({ file: new File([saveBytes()], FILE_NAME), kind: "file" });
     await until(() => syncDiagnostics.snapshot("build", "computer").events.length === 3);
-    const events = syncDiagnostics.snapshot("build", "computer").events;
+    const { events } = syncDiagnostics.snapshot("build", "computer");
 
     // The renewal & the resend under the new code both land after the retire, in either order.
     expect(events.map((event) => event.outcome).toSorted()).toEqual([

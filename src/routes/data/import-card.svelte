@@ -255,7 +255,7 @@
   }
 
   function handleInputChange(e: Event) {
-    const files = (e.target as HTMLInputElement).files;
+    const { files } = e.target as HTMLInputElement;
     if (files?.length) {
       void importFiles([...files]);
     }
