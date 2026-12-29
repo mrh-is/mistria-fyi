@@ -5,9 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({ goto: vi.fn(), replaceState: vi.fn() }));
-vi.mock("#lib/sync/device.js", () => ({
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+const navigation = vi.hoisted(() => ({ goto: vi.fn(), replaceState: vi.fn() }));
+vi.mock(import("$app/navigation"), () => navigation);
+vi.mock(import("#lib/sync/device.js"), () => ({
   currentDevice: () => ({ browserName: "Firefox", computer: true, iosBrowser: false, mac: false }),
 }));
 

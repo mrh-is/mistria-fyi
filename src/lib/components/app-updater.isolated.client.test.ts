@@ -26,7 +26,7 @@ const { isReachable, navigation, reload } = vi.hoisted(() => ({
   reload: vi.fn(),
 }));
 
-vi.mock("$app/navigation", () => navigation);
+vi.mock(import("$app/navigation"), () => navigation);
 vi.mock(import("#lib/pwa/safe-reload.js"), async (importOriginal) => {
   const original = await importOriginal();
   return {

@@ -158,7 +158,6 @@ const vitestConflicts: Rules = {
 const vitestBacklog: Rules = {
   "vitest/max-expects": "off",
   "vitest/no-conditional-in-test": "off",
-  "vitest/prefer-import-in-mock": "off",
   "vitest/prefer-strict-boolean-matchers": "off",
   "vitest/prefer-strict-equal": "off",
   "vitest/require-mock-type-parameters": "off",

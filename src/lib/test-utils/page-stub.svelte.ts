@@ -1,4 +1,4 @@
-import type { page as kitPage } from "$app/state";
+import type { Page } from "$app/state";
 import { SvelteURL } from "svelte/reactivity";
 
 /**
@@ -12,9 +12,14 @@ import { SvelteURL } from "svelte/reactivity";
  */
 const ORIGIN = "https://mistria.fyi";
 
-export class PageStub {
-  data = $state<Record<string, unknown>>({ locale: "en" });
-  state = $state<typeof kitPage.state>({});
+export class PageStub implements Page {
+  data = $state({ locale: "en" } as Page["data"]);
+  error = null;
+  form = undefined;
+  params = {};
+  route = { id: null };
+  shallow = null;
+  state = $state<Page["state"]>({});
   status = $state(200);
   url = new SvelteURL(`${ORIGIN}/en`);
 
@@ -24,7 +29,7 @@ export class PageStub {
 
   reset(): void {
     updated.current = false;
-    this.data = { locale: "en" };
+    this.data = { locale: "en" } as Page["data"];
     this.state = {};
     this.status = 200;
     this.url.href = `${ORIGIN}/en`;

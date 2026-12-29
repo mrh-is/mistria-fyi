@@ -10,10 +10,10 @@ const { ensureLocaleCachedOffline, goto, rememberLocale } = vi.hoisted(() => ({
   rememberLocale: vi.fn(),
 }));
 
-vi.mock("$app/navigation", () => ({ goto }));
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("#lib/i18n/locale-runtime.js", () => ({ rememberLocale }));
-vi.mock("#lib/pwa/offline-locales.js", () => ({ ensureLocaleCachedOffline }));
+vi.mock(import("$app/navigation"), () => ({ goto }));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("#lib/i18n/locale-runtime.js"), () => ({ rememberLocale }));
+vi.mock(import("#lib/pwa/offline-locales.js"), () => ({ ensureLocaleCachedOffline }));
 
 describe("localePreference", () => {
   beforeEach(() => {

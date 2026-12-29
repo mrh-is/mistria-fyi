@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
+import type { toast as sonnerToast } from "svelte-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FeedbackPanel from "#lib/components/feedback-panel.svelte";
@@ -12,7 +13,7 @@ import { holdTurnstileScripts } from "#lib/test-utils/turnstile-script.js";
 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), warning: vi.fn() }));
 
-vi.mock("svelte-sonner", () => ({ toast }));
+vi.mock(import("svelte-sonner"), () => ({ toast: toast as unknown as typeof sonnerToast }));
 
 const mockTurnstile = () => {
   let widgetId = 0;

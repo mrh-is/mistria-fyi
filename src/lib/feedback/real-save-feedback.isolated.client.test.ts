@@ -15,7 +15,7 @@ import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { MAX_PROGRESS_ATTACHMENT_BYTES, progressAttachment } from "./progress-attachment.js";
 import { SyncLogSchema } from "./sync-log-schema.js";
 
-vi.mock("#lib/server/deployment.js", () => ({ isProductionDeployment: true }));
+vi.mock(import("#lib/server/deployment.js"), () => ({ isProductionDeployment: true }));
 vi.mock(import("#lib/server/github-app-auth.js"), async (importOriginal) => ({
   ...(await importOriginal()),
   installationTokens: { clear: () => {}, getToken: () => Promise.resolve("test-token") },

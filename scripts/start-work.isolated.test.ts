@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkAssignments, readIssue, updateIssue } from "#scripts/issue-fields";
 import { startWork } from "#scripts/start-work";
 
-vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
-vi.mock("#scripts/issue-fields", () => ({
+vi.mock(import("node:child_process"), () => ({ execFileSync: vi.fn() }));
+vi.mock(import("#scripts/issue-fields"), () => ({
   checkAssignments: vi.fn(),
   readIssue: vi.fn(),
   updateIssue: vi.fn(),

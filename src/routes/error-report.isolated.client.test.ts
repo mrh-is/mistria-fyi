@@ -11,8 +11,8 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import ErrorPage from "./+error.svelte";
 
 const navigation = vi.hoisted(() => ({ afterNavigate: vi.fn() }));
-vi.mock("$app/navigation", () => navigation);
-vi.mock("$app/env", () => ({ dev: true, version: "test-app-version" }));
+vi.mock(import("$app/navigation"), () => navigation);
+vi.mock(import("$app/env"), () => ({ dev: true, version: "test-app-version" }));
 
 beforeEach(() => {
   vi.restoreAllMocks();

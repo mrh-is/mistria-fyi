@@ -22,7 +22,7 @@ const cloudflarePlatform = vi.hoisted(() => {
 /** The build-time deployment flag; tests run as production unless they opt into a preview build. */
 const deployment = vi.hoisted(() => ({ isProductionDeployment: true }));
 
-vi.mock("#lib/server/deployment.js", () => deployment);
+vi.mock(import("#lib/server/deployment.js"), () => deployment);
 
 const makeRequest = (
   body: unknown,

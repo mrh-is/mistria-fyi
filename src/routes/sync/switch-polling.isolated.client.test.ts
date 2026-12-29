@@ -5,9 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-const mocks = vi.hoisted(() => ({
+const navigation = vi.hoisted(() => ({
+  afterNavigate: vi.fn(),
   goto: vi.fn(),
   replaceState: vi.fn(),
+}));
+const mocks = vi.hoisted(() => ({
   retryPendingRetires: vi.fn(),
   switchCode: vi.fn(),
 }));
@@ -19,12 +22,8 @@ vi.mock(import("#lib/sync/sharing.js"), async (importOriginal) => {
     switchCode: mocks.switchCode,
   };
 });
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({
-  afterNavigate: vi.fn(),
-  goto: mocks.goto,
-  replaceState: mocks.replaceState,
-}));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/navigation"), () => navigation);
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const CURRENT_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
@@ -52,8 +51,8 @@ beforeEach(() => {
   pageStub.reset();
   pageStub.navigate(`/en/sync#${SWITCH_KEY}`);
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-  mocks.goto.mockReset();
-  mocks.replaceState.mockReset();
+  navigation.goto.mockReset();
+  navigation.replaceState.mockReset();
   mocks.retryPendingRetires.mockReset();
   mocks.switchCode.mockReset();
   mocks.retryPendingRetires.mockResolvedValue(undefined);
@@ -97,6 +96,6 @@ describe("switching to a code without a save", () => {
       [SWITCH_KEY, expect.any(Function)],
       [SWITCH_KEY, expect.any(Function)],
     ]);
-    expect(mocks.goto).toHaveBeenCalledWith("/en");
+    expect(navigation.goto).toHaveBeenCalledWith("/en");
   });
 });

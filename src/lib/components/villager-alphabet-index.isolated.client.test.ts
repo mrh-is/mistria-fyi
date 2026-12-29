@@ -1,10 +1,13 @@
 import { fireEvent, render } from "@testing-library/svelte";
+import type { prefersReducedMotion } from "svelte/motion";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import VillagerAlphabetIndexHarness from "#lib/components/villager-alphabet-index.test-harness.svelte";
 
 const reducedMotion = vi.hoisted(() => ({ current: false }));
-vi.mock("svelte/motion", () => ({ prefersReducedMotion: reducedMotion }));
+vi.mock(import("svelte/motion"), () => ({
+  prefersReducedMotion: reducedMotion as unknown as typeof prefersReducedMotion,
+}));
 
 const entries = [
   { id: "villager-balor", name: "Balor" },

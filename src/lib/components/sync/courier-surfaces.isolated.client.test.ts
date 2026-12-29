@@ -8,10 +8,10 @@ import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { buildSavFile } from "#lib/test-utils/sav.js";
 
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/navigation"), () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
 // Drawing a code needs a canvas, which the test environment doesn't have.
-vi.mock("../../../routes/sync/qr.js", () => ({
+vi.mock(import("../../../routes/sync/qr.js"), () => ({
   generateFollowQr: () =>
     Promise.resolve({ dataUrl: "data:image/png;base64,AA", displayPixels: 200 }),
 }));
@@ -28,19 +28,22 @@ const fake = vi.hoisted(() => ({
   take: vi.fn(() => Promise.resolve()),
   update: vi.fn(),
 }));
-vi.mock("#lib/sync/courier.js", () => ({
-  IDLE_COURIER: {
+vi.mock(import("#lib/sync/courier.js"), () => {
+  const idle: CourierStatus = {
     codeRenewed: false,
     fileName: undefined,
     source: "unknown",
     trouble: undefined,
     upload: "idle",
-  },
-  createCourier: (options: CourierOptions) => {
-    fake.options = options;
-    return { ...fake, status: undefined };
-  },
-}));
+  };
+  return {
+    IDLE_COURIER: idle,
+    createCourier: (options) => {
+      fake.options = options;
+      return { ...fake, status: idle };
+    },
+  };
+});
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";

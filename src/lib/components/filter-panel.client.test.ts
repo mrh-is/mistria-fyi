@@ -80,7 +80,7 @@ describe("<FilterPanel> interactions", () => {
   });
 
   it("labels source groups in the page locale and keys their state on IDs", async () => {
-    pageStub.data = { locale: "ja" };
+    pageStub.data = { ...pageStub.data, locale: "ja" };
     toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
     render(FilterPanel);
 

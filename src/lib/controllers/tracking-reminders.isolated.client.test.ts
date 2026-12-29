@@ -1,11 +1,14 @@
+import type { toast as sonnerToast } from "svelte-sonner";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 
 const notifications = vi.hoisted(() => ({ dismiss: vi.fn(), show: vi.fn(() => 1) }));
-vi.mock("svelte-sonner", () => ({
-  toast: Object.assign(notifications.show, { dismiss: notifications.dismiss }),
+vi.mock(import("svelte-sonner"), () => ({
+  toast: Object.assign(notifications.show, {
+    dismiss: notifications.dismiss,
+  }) as unknown as typeof sonnerToast,
 }));
 
 const persist = vi.fn(() => Promise.resolve(false));

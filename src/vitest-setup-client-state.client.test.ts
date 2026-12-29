@@ -41,7 +41,7 @@ describe("shared client setup", { shuffle: false }, () => {
     expect(userState.unreadableData).toBe("{invalid");
 
     pageStub.navigate("/ja/almanac");
-    pageStub.data = { locale: "ja" };
+    pageStub.data = { ...pageStub.data, locale: "ja" };
     pageStub.status = 404;
     updated.current = true;
     theme.set("dark");

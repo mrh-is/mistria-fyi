@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
+import type { toast as sonnerToast } from "svelte-sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FactsQuestion } from "#lib/engine/sync-apply.js";
@@ -9,9 +10,9 @@ import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
 import { FIELD_CATEGORIES, factsQuestionBody } from "./sync-question-copy.js";
 
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
 const toast = vi.hoisted(() => vi.fn());
-vi.mock("svelte-sonner", () => ({ toast }));
+vi.mock(import("svelte-sonner"), () => ({ toast: toast as unknown as typeof sonnerToast }));
 
 /** The receiver under the page's state, so a test can say what it reports. */
 const fake = vi.hoisted(() => ({
@@ -23,8 +24,8 @@ const fake = vi.hoisted(() => ({
   tellsShown: vi.fn(),
   update: vi.fn(),
 }));
-vi.mock("#lib/sync/receiver.js", () => ({
-  createReceiver: (options: ReceiverOptions) => {
+vi.mock(import("#lib/sync/receiver.js"), () => ({
+  createReceiver: (options) => {
     fake.options = options;
     return {
       answer: fake.answer,

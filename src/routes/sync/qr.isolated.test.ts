@@ -1,4 +1,5 @@
 import { encodeQR } from "qr";
+import type { QRCamera as Camera, QRCanvas, frameLoop } from "qr/dom.js";
 import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import {
@@ -20,7 +21,7 @@ const { camera, createCanvas } = vi.hoisted(() => {
     camera: {
       cancel: vi.fn(),
       clear,
-      frame: undefined as (() => void) | undefined,
+      frame: undefined as Parameters<typeof frameLoop>[0] | undefined,
       readFrame: vi.fn(),
       stop: vi.fn(),
     },
@@ -28,15 +29,15 @@ const { camera, createCanvas } = vi.hoisted(() => {
   };
 });
 
-vi.mock("qr/dom.js", () => {
+vi.mock(import("qr/dom.js"), () => {
   class QRCamera {
     readFrame = camera.readFrame;
     stop = camera.stop;
   }
   return {
-    QRCamera,
-    QRCanvas: createCanvas,
-    frameLoop: (frame: () => void) => {
+    QRCamera: QRCamera as unknown as typeof Camera,
+    QRCanvas: createCanvas as unknown as typeof QRCanvas,
+    frameLoop: (frame) => {
       camera.frame = frame;
       return camera.cancel;
     },
@@ -102,11 +103,11 @@ test("scans a follow link once and releases the camera", async () => {
   });
   expect(camera.frame).toBeTypeOf("function");
 
-  camera.frame?.();
+  camera.frame?.(0);
   await vi.waitFor(() => {
     expect(onResult).toHaveBeenCalledTimes(1);
   });
-  camera.frame?.();
+  camera.frame?.(0);
 
   expect(onResult).toHaveBeenCalledWith("https://mistria.fyi/en/sync#follow-link");
   expect(camera.readFrame).toHaveBeenCalledExactlyOnceWith(expect.anything(), true);

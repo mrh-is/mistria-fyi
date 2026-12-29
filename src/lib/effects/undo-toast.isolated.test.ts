@@ -1,3 +1,4 @@
+import type { toast as sonnerToast } from "svelte-sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
@@ -36,7 +37,7 @@ const lastToast = (): [message: string, options: UndoToastOptions] => {
   return call;
 };
 
-vi.mock("svelte-sonner", () => ({
+vi.mock(import("svelte-sonner"), () => ({
   toast: Object.assign(toast, {
     dismiss,
     // The undo toasts this module showed & hasn't dismissed, plus the page's other toasts.
@@ -46,7 +47,7 @@ vi.mock("svelte-sonner", () => ({
         .filter(({ id }) => !dismiss.mock.calls.some(([dismissed]) => dismissed === id)),
       ...otherToasts,
     ],
-  }),
+  }) as unknown as typeof sonnerToast,
 }));
 
 describe("showUndoToast", () => {

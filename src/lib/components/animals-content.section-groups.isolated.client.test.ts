@@ -12,7 +12,10 @@ import { recordKeys } from "#lib/utils/record.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 // Finishing a section fires confetti, which needs a canvas happy-dom doesn't provide.
-vi.mock("#lib/effects/celebrate.js", () => ({ celebrate: vi.fn(), celebrateCategory: vi.fn() }));
+vi.mock(import("#lib/effects/celebrate.js"), () => ({
+  celebrate: vi.fn(),
+  celebrateCategory: vi.fn(),
+}));
 
 beforeEach(async () => {
   userState.resetAll();

@@ -13,7 +13,7 @@ import { recordEntries } from "#lib/utils/record.js";
 const showUndoToast = vi.hoisted(() => vi.fn());
 const showQuestToast = vi.hoisted(() => vi.fn());
 
-vi.mock("#lib/effects/undo-toast.js", () => ({ showQuestToast, showUndoToast }));
+vi.mock(import("#lib/effects/undo-toast.js"), () => ({ showQuestToast, showUndoToast }));
 
 afterEach(() => {
   vi.restoreAllMocks();

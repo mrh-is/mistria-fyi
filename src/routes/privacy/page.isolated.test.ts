@@ -9,7 +9,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 import PrivacyPage from "./+page.svelte";
 
 const renderPage = (locale: LocaleCode = "en") => {
-  pageStub.data = { locale };
+  pageStub.data = { ...pageStub.data, locale };
   overwriteGetLocale(() => locale);
   try {
     return renderToFragment(PrivacyPage, { props: {} });
