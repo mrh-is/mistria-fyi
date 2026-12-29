@@ -6,19 +6,16 @@ import { waitForRendering } from "./application-state.js";
 import { flattenAxeViolations, formatAxeFailures } from "./violations.js";
 import type { AxeAssessment, AxeException, AxeFinding, AxeRunContext } from "./violations.js";
 
-export { formatAxeFailures } from "./violations.js";
-export type { AxeAssessment, AxeException, AxeRunContext } from "./violations.js";
-
 const failingImpacts = new Set(["critical", "serious"]);
 
 // Within our WCAG tags, color-contrast is the rule whose result changes with the theme.
 // Focus visibility still needs the real keyboard/style checks in keyboard & preferences specs;
 // axe has no WCAG-tagged focus-visible rule that can replace those checks.
-export const themeSensitiveRules = ["color-contrast"];
+const themeSensitiveRules = ["color-contrast"];
 
-export const axeExceptions: AxeException[] = [];
+const axeExceptions: AxeException[] = [];
 
-export const analyzeAccessibility = async (
+const analyzeAccessibility = async (
   page: Page,
   context: AxeRunContext,
   testInfo?: TestInfo,
@@ -51,7 +48,7 @@ export const analyzeAccessibility = async (
   return assessment;
 };
 
-export const assessAxeResults = (
+const assessAxeResults = (
   results: AxeResults,
   context: AxeRunContext,
   exceptions: AxeException[] = axeExceptions,
@@ -86,7 +83,7 @@ export const assessAxeResults = (
   };
 };
 
-export const validateAxeExceptions = (exceptions: AxeException[]): void => {
+const validateAxeExceptions = (exceptions: AxeException[]): void => {
   if (!exceptions.every((exception) => isExactException(exception))) {
     throw new Error("Axe exceptions must be exact and fully documented");
   }
@@ -116,3 +113,12 @@ const matchesException = (finding: AxeFinding, exception: AxeException): boolean
   finding.state === exception.state &&
   finding.target === exception.target &&
   finding.theme === exception.theme;
+
+export { formatAxeFailures } from "./violations.js";
+export {
+  analyzeAccessibility,
+  assessAxeResults,
+  axeExceptions,
+  themeSensitiveRules,
+  validateAxeExceptions,
+};

@@ -69,7 +69,7 @@ const RELATIONSHIP_FACTS: readonly (readonly [string, VillagerRelationship])[] =
 // ─── Import result ──────────────────────────────────────────────────
 
 /** What a native save import changed, skipped as a conflict, or warned about. */
-export interface SaveImportReport extends MergeResult {
+interface SaveImportReport extends MergeResult {
   warnings: SaveImportWarning[];
 }
 
@@ -84,7 +84,7 @@ export interface SaveImportReport extends MergeResult {
  * - `level`: a numeric fact out of its domain; see {@link normalizeLevel}.
  * - `unrecognized-player`: a player section with no recognized progress fields.
  */
-export type SaveImportWarning =
+type SaveImportWarning =
   | { code: "level"; issue: LevelIssue; key: string; max: number; value: string }
   | { code: "not-a-list"; path: string }
   | { code: "not-an-object"; path: string }
@@ -99,7 +99,7 @@ export type SaveImportWarning =
  * be read (`unknown`). Only a complete field can say something is *not* done; an unknown one can
  * only add progress.
  */
-export type FieldCompleteness = "complete" | "unknown";
+type FieldCompleteness = "complete" | "unknown";
 
 /**
  * Why a field is `unknown`, or what extraction adjusted. Every diagnostic makes its field
@@ -111,13 +111,13 @@ export type FieldCompleteness = "complete" | "unknown";
  *   user-facing warning (renown, the upper floor, the calendar date, & identity facts).
  * - Every {@link SaveImportWarning} code, which the import also shows the player.
  */
-export type SaveDiagnostic =
+type SaveDiagnostic =
   | { code: "absent"; path: string }
   | { code: "invalid-value"; path: string }
   | SaveImportWarning;
 
 /** One fact extracted from a save. */
-export interface ExtractedField<Value> {
+interface ExtractedField<Value> {
   completeness: FieldCompleteness;
   /** The diagnostics that concern this field, in extraction order. */
   diagnostics: SaveDiagnostic[];
@@ -128,11 +128,11 @@ export interface ExtractedField<Value> {
 }
 
 /** The progress facts a save holds. */
-export type ExtractedProgressKey = keyof ProgressState;
-export type SaveFields = { [Key in ExtractedProgressKey]: ExtractedField<ProgressState[Key]> };
+type ExtractedProgressKey = keyof ProgressState;
+type SaveFields = { [Key in ExtractedProgressKey]: ExtractedField<ProgressState[Key]> };
 
 /** A game version as `info` records it (`{ major, minor, patch, pre }`). */
-export interface GameVersion {
+interface GameVersion {
   major: number;
   minor: number;
   patch: number;
@@ -140,7 +140,7 @@ export interface GameVersion {
 }
 
 /** Facts that identify a save across imports, from its `info` & `header` sections. */
-export interface SaveIdentity {
+interface SaveIdentity {
   /** `info.creation_version`: the game version that created the save, fixed for its lifetime. */
   creationVersion: ExtractedField<GameVersion>;
   /** `header.playtime`, in seconds; it only grows as the save is played. */
@@ -148,13 +148,13 @@ export interface SaveIdentity {
 }
 
 /** The in-game day the save was made on, from `gamedata.date` & `gamedata.weather`. */
-export interface SaveDayFields {
+interface SaveDayFields {
   day?: number;
   season: ExtractedField<Season>;
   weather: ExtractedField<Weather>;
 }
 
-export interface SaveExtraction {
+interface SaveExtraction {
   day: SaveDayFields;
   /** Every diagnostic in extraction order, including section-level ones no field owns. */
   diagnostics: SaveDiagnostic[];
@@ -177,7 +177,7 @@ const makesUnknown = (diagnostic: SaveDiagnostic): boolean =>
   !(diagnostic.code === "level" && diagnostic.issue === "above-max");
 
 /** Whether a diagnostic is one the import shows the player. */
-export const isSaveImportWarning = (diagnostic: SaveDiagnostic): diagnostic is SaveImportWarning =>
+const isSaveImportWarning = (diagnostic: SaveDiagnostic): diagnostic is SaveImportWarning =>
   diagnostic.code !== "absent" && diagnostic.code !== "invalid-value";
 
 interface FieldRecord {
@@ -245,7 +245,7 @@ interface SectionReader {
  * the parts it skipped. What the import changes is counted later, by the store's merge, which stays
  * additive: an `unknown` field still adds what could be read.
  */
-export const extractSaveProgress = (
+const extractSaveProgress = (
   bundle: SaveBundle,
 ): {
   completed: Partial<ProgressState>;
@@ -255,7 +255,7 @@ export const extractSaveProgress = (
 } => progressOfExtraction(extractSave(bundle));
 
 /** What {@link extractSaveProgress} returns, for a save that's already extracted. */
-export const progressOfExtraction = (
+const progressOfExtraction = (
   extraction: SaveExtraction,
 ): {
   completed: Partial<ProgressState>;
@@ -288,7 +288,7 @@ export const progressOfExtraction = (
  * never empty or zero. An ID the game defines but the tracker doesn't track is listed as
  * `untracked`; any other unrecognized ID or unreadable entry makes its field `unknown`.
  */
-export const extractSave = (bundle: SaveBundle): SaveExtraction => {
+const extractSave = (bundle: SaveBundle): SaveExtraction => {
   const collector = createCollector();
   const classify = (
     id: string,
@@ -1069,11 +1069,6 @@ const readActiveQuestNames = (raw: unknown, collector: Collector): string[] | un
   return names;
 };
 
-// ─── .sav file unpacking (client-side) ──────────────────────────────
-
-export { SavArchiveError, parseSavArchive as unpackSavFile } from "./parse-sav.js";
-export type { SaveBundle, SaveSection } from "./save-bundle.js";
-
 // ─── Season derivation ─────────────────────────────────────────────
 
 const GAME_SEASON = DAYS_PER_SEASON * GAME_DAY;
@@ -1095,7 +1090,7 @@ const deriveReachedSeason = (date: unknown): Season => {
  * Whether `data` looks like a player save: an object with at least one progress field of the
  * expected shape. This recognizes the file; {@link extractSaveProgress} validates each field.
  */
-export const isPlayerSaveSection = (data: unknown): data is SaveSection => {
+const isPlayerSaveSection = (data: unknown): data is SaveSection => {
   if (!isSaveSection(data)) {
     return false;
   }
@@ -1111,4 +1106,27 @@ export const isPlayerSaveSection = (data: unknown): data is SaveSection => {
     Array.isArray(data.pet_cosmetic_sets_unlocked) ||
     Array.isArray(data.pet_skin_unlocks)
   );
+};
+
+export { SavArchiveError, parseSavArchive as unpackSavFile } from "./parse-sav.js";
+export type { SaveBundle, SaveSection } from "./save-bundle.js";
+export {
+  extractSave,
+  extractSaveProgress,
+  isPlayerSaveSection,
+  isSaveImportWarning,
+  progressOfExtraction,
+};
+export type {
+  ExtractedField,
+  ExtractedProgressKey,
+  FieldCompleteness,
+  GameVersion,
+  SaveDayFields,
+  SaveDiagnostic,
+  SaveExtraction,
+  SaveFields,
+  SaveIdentity,
+  SaveImportReport,
+  SaveImportWarning,
 };

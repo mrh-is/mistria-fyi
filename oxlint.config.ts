@@ -60,8 +60,6 @@ const preferences: Rules = {
   "eslint/no-magic-numbers": "off",
   // Exports sit beside their implementation.
   "import/exports-last": "off",
-  // Same.
-  "import/group-exports": "off",
   // A named export keeps one name in every file that imports it.
   "import/prefer-default-export": "off",
   // Deep-readonly props & DOM types are impractical.
