@@ -1,5 +1,6 @@
 import type { Season } from "#lib/types/tracker-data.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isNonEmptyArray, isRecord } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
@@ -13,7 +14,7 @@ import type { SourceAccumulator } from "../source-accumulator.js";
 
 const collectAnimalProductSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const itemIds = new Set<string>();
   forEachItem(fiddle, (itemId, item) => {
@@ -55,7 +56,7 @@ const collectAnimalProductSources = (
 };
 
 const requireCropPrototype = (
-  item: Record<string, unknown>,
+  item: Readonly<Record<string, unknown>>,
   itemId: string,
   cropPrototypes: ReturnType<typeof tableAt>,
 ) => {
@@ -72,7 +73,7 @@ const requireCropPrototype = (
 
 const collectCropSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const cropsAndForage = tableAt(fiddle, "items", "other", "crops_and_forage");
   if (!cropsAndForage) {
@@ -81,7 +82,7 @@ const collectCropSources = (
 
   const cropPrototypes = tableAt(fiddle, "object_prototypes", "crop");
 
-  const addCrop = (itemId: string, item: Record<string, unknown>): void => {
+  const addCrop = (itemId: string, item: Readonly<Record<string, unknown>>): void => {
     const tags = stringsIn(item.tags);
 
     if (!tags.includes("seed") || typeof item.sapling === "string" || tags.includes("sapling")) {
@@ -140,7 +141,7 @@ const ALL_SEASONS = new Set<Season>(SEASONS);
 
 const collectTreeSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const cropsAndForage = tableAt(fiddle, "items", "other", "crops_and_forage");
   if (!cropsAndForage) {

@@ -8,6 +8,7 @@ import type { FS } from "wuchale";
 import { toViteError, trimViteQueries, wuchale } from "wuchale/vite";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 
 const viteQueryParams = new Set(["v", "t", "sentry-auto-wrap", "tsr-split"]);
 const routeCatalogsModule = "virtual:mistria-route-catalogs";
@@ -17,10 +18,10 @@ type WuchaleConfig = Awaited<ReturnType<typeof getConfig>>;
 
 /** What the plugins learn from Wuchale's config. */
 interface CatalogState {
-  config: WuchaleConfig;
+  readonly config: Stateful<WuchaleConfig>;
   /** The folder Wuchale writes its compiled catalogs to. */
-  generated: string;
-  routeFiles: Set<string>;
+  readonly generated: string;
+  readonly routeFiles: ReadonlySet<string>;
 }
 
 const loadState = async (configPath: string): Promise<CatalogState> => {
@@ -43,7 +44,7 @@ const loadState = async (configPath: string): Promise<CatalogState> => {
 /** Wuchale's config, which the first plugin's config hook loads before any other hook reads it. */
 interface StateHolder {
   readonly current: CatalogState;
-  load: () => Promise<void>;
+  readonly load: () => Promise<void>;
 }
 
 const holdState = (configPath: string): StateHolder => {
@@ -102,7 +103,7 @@ const readIfPresent = async (file: string): Promise<null | string> => {
 };
 
 /** Reads sources from disk, but keeps everything Wuchale writes in `modules`. */
-const memoryFs = (modules: Map<string, string>, state: StateHolder): FS => {
+const memoryFs = (modules: Mutable<Map<string, string>>, state: StateHolder): FS => {
   const fs: FS = {
     exists: async (file) => (await fs.read(file)) !== null,
     mkdir: () => {},
@@ -125,7 +126,7 @@ const memoryFs = (modules: Map<string, string>, state: StateHolder): FS => {
 };
 
 /** Serves the modules that a snapshot's compilation left in memory. */
-const snapshotModules = (modules: Map<string, string>): Plugin => ({
+const snapshotModules = (modules: ReadonlyMap<string, string>): Plugin => ({
   configureVitest({ defineCacheKeyGenerator }) {
     // Vitest hashes files from disk, which can contain the dev server's older catalog.
     defineCacheKeyGenerator(({ id }) => (modules.has(path.normalize(id)) ? false : undefined));
@@ -149,7 +150,7 @@ const snapshotModules = (modules: Map<string, string>): Plugin => ({
 });
 
 /** Compiles the messages once, in memory, & transforms the sources that use them. */
-const snapshotCompiler = (root: string, fs: FS, state: StateHolder): Plugin => {
+const snapshotCompiler = (root: string, fs: Readonly<FS>, state: StateHolder): Plugin => {
   let mode: "build" | "dev";
   let compilation: Promise<Hub> | undefined;
   return {

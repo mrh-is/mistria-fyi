@@ -9,9 +9,9 @@ import type { ItemVariant } from "#lib/types/tracker-data.js";
  * to review. `evidence` is a reviewed row with this variant; the real-asset test checks it.
  */
 export interface ItemVariantTermSources {
-  evidence?: string;
-  game: readonly Exclude<LocaleCode, "en">[];
-  machine: readonly Exclude<LocaleCode, "en">[];
+  readonly evidence?: string;
+  readonly game: readonly Exclude<LocaleCode, "en">[];
+  readonly machine: readonly Exclude<LocaleCode, "en">[];
 }
 
 export const ITEM_VARIANT_TERMS: Readonly<Record<ItemVariant, ItemVariantTermSources>> = {

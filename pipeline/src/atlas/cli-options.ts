@@ -1,17 +1,19 @@
 import { isAbsolute, relative, sep } from "node:path";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { CURRENT_GAME_VERSION } from "../game-version.js";
 
 interface AtlasCliOptions {
-  assetsDir?: string;
-  compare?: string;
-  outDir?: string;
-  version: string;
+  readonly assetsDir?: string;
+  readonly compare?: string;
+  readonly outDir?: string;
+  readonly version: string;
 }
 
 const VERSION = /^\d+\.\d+\.\d+$/u;
 
-const readNamedArgument = (arg: string, values: Map<string, string>): void => {
+const readNamedArgument = (arg: string, values: Mutable<Map<string, string>>): void => {
   const [name, value] = arg.split("=", 2);
   if (!["--compare", "--out", "--version"].includes(name)) {
     throw new Error(`Unknown option: ${arg}`);
@@ -27,7 +29,7 @@ const readNamedArgument = (arg: string, values: Map<string, string>): void => {
 
 const readAtlasOptions = (
   assetsDir: string | undefined,
-  values: Map<string, string>,
+  values: ReadonlyMap<string, string>,
 ): AtlasCliOptions => {
   const version = parseVersion(values.get("--version"), "--version");
   if (version === undefined) {

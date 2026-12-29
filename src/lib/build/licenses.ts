@@ -3,6 +3,8 @@ import path from "node:path";
 
 import type { Plugin, Rolldown } from "vite";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+
 import type { LicenseEntry } from "./license-entries.js";
 import {
   cleanModuleId,
@@ -130,7 +132,7 @@ interface LicensesPluginOptions {
 }
 
 /** The modules that rendered code into a chunk. */
-const renderedModuleIds = (bundle: Rolldown.OutputBundle): string[] =>
+const renderedModuleIds = (bundle: DeepReadonly<Rolldown.OutputBundle>): string[] =>
   Object.values(bundle)
     .filter((output) => output.type === "chunk")
     .flatMap(({ modules }) => Object.entries(modules))
@@ -152,7 +154,7 @@ const stylesheetPackages = (projectRoot: string, stylesheet: string): string[] =
 
 /** A license entry for everything the bundle ships; see {@link licensesPlugin}. */
 const bundledEntries = (
-  bundle: Rolldown.OutputBundle,
+  bundle: DeepReadonly<Rolldown.OutputBundle>,
   projectRoot: string,
   {
     generatedFrom,

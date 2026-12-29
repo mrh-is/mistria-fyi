@@ -1,8 +1,9 @@
-import type { AvailabilityCondition, TrackerData } from "#lib/types/tracker-data.js";
+import type { AvailabilityCondition } from "#lib/types/tracker-data.js";
 import { lookup } from "#lib/utils/record.js";
 
 import type { SourceFieldLocation } from "../data-shapes.js";
 import { expectRecord, expectStringArray, tableAt, tableEntries } from "../data-shapes.js";
+import type { EditableTrackerData } from "../enrich/editable-tracker-data.js";
 import { QUEST_TYPE_BY_GROUP, TRACKED_QUEST_GROUPS, forEachQuest } from "../extractor-helpers.js";
 import { toQuestId } from "../ids.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -37,7 +38,7 @@ const collectLetterAndCutsceneStarts = (
     ["letters", tableAt(fiddle, "letters")],
     ["cutscenes", cutscenes],
   ] as const) {
-    const addEntryStarts = (id: string, raw: Record<string, unknown>): void => {
+    const addEntryStarts = (id: string, raw: Readonly<Record<string, unknown>>): void => {
       const location = {
         entityId: id,
         fieldPath: "requirements",
@@ -63,8 +64,8 @@ const collectLetterAndCutsceneStarts = (
 
 const applyQuestStartRoutes = (
   fiddle: ParsedGameData,
-  quests: TrackerData["quests"],
-  starts: Map<string, AvailabilityCondition[]>,
+  quests: EditableTrackerData["quests"],
+  starts: ReadonlyMap<string, readonly AvailabilityCondition[]>,
 ): void => {
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (group, id) => {
     const quest = lookup(quests[QUEST_TYPE_BY_GROUP[group]], toQuestId(id));
@@ -90,7 +91,7 @@ const applyQuestStartRoutes = (
  */
 const assignQuestRequirements = (
   fiddle: ParsedGameData,
-  quests: TrackerData["quests"],
+  quests: EditableTrackerData["quests"],
   cutsceneMap: CutsceneQuestMap,
 ): void => {
   const context = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);

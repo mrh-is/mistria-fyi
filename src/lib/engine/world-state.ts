@@ -2,9 +2,9 @@ import type { Season, Weather } from "#lib/types/tracker-data.js";
 
 /** The in-game day: what the clock sets, & what availability reads. */
 interface WorldDay {
-  day?: number;
-  season: Season;
-  weather: Weather;
+  readonly day?: number;
+  readonly season: Season;
+  readonly weather: Weather;
 }
 
 /** What a save says about the day. A value it couldn't read is `undefined`, never a guess. */

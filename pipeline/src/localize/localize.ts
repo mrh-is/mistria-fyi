@@ -5,6 +5,7 @@ import { parse } from "smol-toml";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode, LocaleManifest, LocaleStatus } from "#lib/types/locale.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { hasKey, recordEntries, recordFromKeys } from "#lib/utils/record.js";
 
 import { expectRecord } from "../data-shapes.js";
@@ -21,26 +22,26 @@ type FieldClassification = "localizable" | "structural";
 
 interface LocalizeFieldInput {
   /** Category path, e.g. `"npcs"` or `"items/fish/bait_fish"`. */
-  category: string;
-  classification: FieldClassification;
+  readonly category: string;
+  readonly classification: FieldClassification;
   /** The value already present in the (English) source fiddle data. */
-  englishValue: string;
+  readonly englishValue: string;
   /** Expected source name for ordinal paths; also checked against each locale’s English source cache. */
-  expectedEnglishValue?: string;
+  readonly expectedEnglishValue?: string;
   /** Field name, e.g. `"name"`. Omit for keys with no field segment, such as `misc_local/<id>`. */
-  field?: string;
-  id: string;
+  readonly field?: string;
+  readonly id: string;
   /** Set false when a bulk extractor emits its own deterministic aggregate fallback report. */
-  logMissing?: boolean;
+  readonly logMissing?: boolean;
   /** Require at least one game source cache to contain the expected English value. */
-  requireEnglishSource?: boolean;
+  readonly requireEnglishSource?: boolean;
 }
 
 interface LocalizeFieldResult {
   /** Locales where the derived/overridden key had no entry and fell back to English. */
-  fallbackLocales: LocaleCode[];
+  readonly fallbackLocales: Mutable<LocaleCode[]>;
   /** The localized string for every {@link LocaleCode}, always including `"en"`. */
-  values: Record<LocaleCode, string>;
+  readonly values: Mutable<Record<LocaleCode, string>>;
 }
 
 /** Which `localization/` directory a translation table comes from. */
@@ -60,7 +61,7 @@ type TranslationTableSource = (
  * path, so tests inject in-memory tables rather than mocking this module.
  */
 interface Localizer {
-  localizeField: (input: LocalizeFieldInput) => LocalizeFieldResult;
+  readonly localizeField: (input: LocalizeFieldInput) => LocalizeFieldResult;
 }
 
 type TableLoader = (
@@ -74,7 +75,7 @@ interface LocalizerOptions {
    * from. Without them (from 1.0.9), translations are used as the game ships them, and only the
    * expected English of ordinal keys is checked, against the fiddle data.
    */
-  sourceCaches?: boolean;
+  readonly sourceCaches?: boolean;
 }
 
 /** The first release that shipped no `localization/source_caches/`. */
@@ -179,7 +180,7 @@ const checkEnglishSource = (
     key,
     gameLanguage,
     expected,
-  }: { expected: string; gameLanguage: GameLanguageCode; key: string },
+  }: Readonly<{ expected: string; gameLanguage: GameLanguageCode; key: string }>,
 ): boolean => {
   // A wholly absent beta entry can still fall back to English. A translation requires its
   // matching English baseline, and an existing baseline must never describe another ordinal.
@@ -197,7 +198,7 @@ const recordLocalizedField = (
     key,
     locale,
     logMissing,
-  }: { key: string; locale: LocaleCode; logMissing: LocalizeFieldInput["logMissing"] },
+  }: Readonly<{ key: string; locale: LocaleCode; logMissing: LocalizeFieldInput["logMissing"] }>,
   { fallbackLocales, values }: LocalizeFieldResult,
 ): void => {
   if (translated === undefined) {
@@ -214,7 +215,11 @@ const recordLocalizedField = (
 
 const applyTranslations = (
   loadTable: TableLoader,
-  { input, key, sourceCaches }: { input: LocalizeFieldInput; key: string; sourceCaches: boolean },
+  {
+    input,
+    key,
+    sourceCaches,
+  }: Readonly<{ input: LocalizeFieldInput; key: string; sourceCaches: boolean }>,
   { fallbackLocales, values }: LocalizeFieldResult,
 ): boolean => {
   let hasEnglishSource = false;

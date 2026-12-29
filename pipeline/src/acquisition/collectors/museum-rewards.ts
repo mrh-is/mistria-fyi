@@ -9,8 +9,8 @@ import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RecipeRewardTargets, RewardTargets } from "./reward-targets.js";
 
 const addMuseumItemOrCosmetic = (
-  entry: Record<string, unknown>,
-  { setCount, wingId }: { setCount: number; wingId: string },
+  entry: Readonly<Record<string, unknown>>,
+  { setCount, wingId }: Readonly<{ setCount: number; wingId: string }>,
   { accumulator, cosmeticAccumulator }: Pick<RewardTargets, "accumulator" | "cosmeticAccumulator">,
 ): void => {
   const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
@@ -34,12 +34,12 @@ const addMuseumItemOrCosmetic = (
 };
 
 const addDonationEntries = (
-  entries: unknown[],
-  { setCount, wingId }: { setCount: number; wingId: string },
+  entries: readonly unknown[],
+  { setCount, wingId }: Readonly<{ setCount: number; wingId: string }>,
   targets: RecipeRewardTargets,
 ): void => {
   const { recipes } = targets;
-  const addDonationEntry = (entry: Record<string, unknown>): void => {
+  const addDonationEntry = (entry: Readonly<Record<string, unknown>>): void => {
     const scrollTarget = scrollTargetOf(entry);
     if (scrollTarget !== undefined) {
       addRecipeScrollSource(
@@ -62,7 +62,7 @@ const addDonationEntries = (
 };
 
 const addMuseumWingRewards = (
-  [wingId, wing]: [string, Record<string, unknown>],
+  [wingId, wing]: readonly [string, Readonly<Record<string, unknown>>],
   targets: RecipeRewardTargets,
 ): void => {
   const rewards: unknown[] = Array.isArray(wing.rewards) ? wing.rewards : [];

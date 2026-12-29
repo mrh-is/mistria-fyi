@@ -25,8 +25,8 @@ const GUARDS: { label: string; matches: (path: string) => boolean }[] = [
 
 /** The fields of GitHub's "list pull request files" response that matter here. */
 interface PullFile {
-  filename: string;
-  previous_filename?: string;
+  readonly filename: string;
+  readonly previous_filename?: string;
 }
 
 const pullFiles: Check<PullFile[]> = arrayOf(
@@ -34,7 +34,7 @@ const pullFiles: Check<PullFile[]> = arrayOf(
 );
 
 /** One error per guarded path set that changed without its label. */
-const missingLabels = (files: PullFile[], labels: string[]): string[] => {
+const missingLabels = (files: readonly PullFile[], labels: readonly string[]): string[] => {
   const paths = files.flatMap((file) =>
     file.previous_filename === undefined
       ? [file.filename]
@@ -46,7 +46,7 @@ const missingLabels = (files: PullFile[], labels: string[]): string[] => {
 };
 
 /** One error when the tracker data changed but the PR body lacks `data:diff` output. */
-const missingDataDiff = (files: PullFile[], body: string): string[] =>
+const missingDataDiff = (files: readonly PullFile[], body: string): string[] =>
   files.some((file) => file.filename === TRACKER_DATA) && !DATA_DIFF_OUTPUT.test(body)
     ? [
         'The tracker data changed, but the PR body has no "pnpm run data:diff" output; include its listing in a collapsed <details> block, or its summary line plus representative changes.',

@@ -11,6 +11,7 @@ import type {
   CosmeticId,
 } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { SourceDraft } from "../acquisition/required-sources.js";
@@ -30,16 +31,16 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** An `Animal` whose cosmetics' sources assembly has yet to attach & check. */
 type AnimalDraft = {
-  cosmetics: Record<CosmeticId, SourceDraft<AnimalCosmetic>>;
+  readonly cosmetics: Readonly<Record<CosmeticId, SourceDraft<AnimalCosmetic>>>;
 } & Omit<Animal, "cosmetics">;
 
 interface AnimalExtraction {
-  animals: Record<AnimalId, AnimalDraft>;
-  localeNames: Record<LocaleCode, Record<string, string>>;
+  readonly animals: Readonly<Record<AnimalId, AnimalDraft>>;
+  readonly localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>;
 }
 
 const readAcquirableVariants = (
-  rawVariants: Record<string, unknown>,
+  rawVariants: Readonly<Record<string, unknown>>,
   id: string,
   sourcePath: string,
 ) => {
@@ -64,12 +65,14 @@ const addAnimalVariant = (
     sourcePath,
     variant,
     vid,
-  }: { id: string; sourcePath: string; variant: Record<string, unknown>; vid: string },
-  tierBuckets: Map<number, Record<AnimalVariantId, AnimalVariant>>,
-  {
-    localeNames,
-    localizer,
-  }: { localeNames: AnimalExtraction["localeNames"]; localizer: Localizer },
+  }: Readonly<{
+    id: string;
+    sourcePath: string;
+    variant: Readonly<Record<string, unknown>>;
+    vid: string;
+  }>,
+  tierBuckets: Mutable<Map<number, Record<AnimalVariantId, AnimalVariant>>>,
+  { localeNames, localizer }: AnimalNameLocalization,
 ): void => {
   const isDefaultUnlocked = optionalBoolean(variant, "default_unlocked") ?? false;
   const tier = isDefaultUnlocked ? 1 : (optionalNumber(variant, "tier") ?? 1);
@@ -99,11 +102,8 @@ const extractVariantTiers = (
     id,
     sourcePath,
     rawVariants,
-  }: { id: string; rawVariants: ReturnType<typeof tableAt>; sourcePath: string },
-  {
-    localeNames,
-    localizer,
-  }: { localeNames: AnimalExtraction["localeNames"]; localizer: Localizer },
+  }: Readonly<{ id: string; rawVariants: ReturnType<typeof tableAt>; sourcePath: string }>,
+  { localeNames, localizer }: AnimalNameLocalization,
 ) => {
   let skippedVariants = 0;
   const tierBuckets = new Map<number, Record<AnimalVariantId, AnimalVariant>>();
@@ -134,15 +134,16 @@ const readBreedCosmetics = (rawVariants: ReturnType<typeof tableAt>): Set<string
 };
 
 const extractAnimalCosmetics = (
-  { id, sourcePath, speciesName }: { id: string; sourcePath: string; speciesName: string },
+  {
+    id,
+    sourcePath,
+    speciesName,
+  }: Readonly<{ id: string; sourcePath: string; speciesName: string }>,
   {
     rawCosmetics,
     breedCosmetics,
-  }: { breedCosmetics: Set<string>; rawCosmetics: ReturnType<typeof tableAt> },
-  {
-    localeNames,
-    localizer,
-  }: { localeNames: AnimalExtraction["localeNames"]; localizer: Localizer },
+  }: Readonly<{ breedCosmetics: ReadonlySet<string>; rawCosmetics: ReturnType<typeof tableAt> }>,
+  { localeNames, localizer }: AnimalNameLocalization,
 ) => {
   const cosmetics: Record<CosmeticId, SourceDraft<AnimalCosmetic>> = {};
   if (rawCosmetics) {
@@ -168,7 +169,7 @@ const extractAnimalCosmetics = (
 const readAnimalSpeciesTables = (
   fiddle: ParsedGameData,
   id: string,
-  animal: Record<string, unknown>,
+  animal: Readonly<Record<string, unknown>>,
 ) => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${id}`);
 
@@ -179,12 +180,9 @@ const readAnimalSpeciesTables = (
 };
 
 const extractAnimalSpecies = (
-  [id, animal]: [string, Record<string, unknown>],
+  [id, animal]: readonly [string, Readonly<Record<string, unknown>>],
   fiddle: ParsedGameData,
-  {
-    localeNames,
-    localizer,
-  }: { localeNames: AnimalExtraction["localeNames"]; localizer: Localizer },
+  { localeNames, localizer }: AnimalNameLocalization,
 ) => {
   const { core, rawCosmetics, rawVariants, sourcePath } = readAnimalSpeciesTables(
     fiddle,
@@ -233,12 +231,9 @@ const logAnimalCounts = (result: AnimalExtraction["animals"], skippedVariants: n
 };
 
 const collectAnimalSpecies = (
-  animals: Record<string, unknown>,
+  animals: Readonly<Record<string, unknown>>,
   fiddle: ParsedGameData,
-  {
-    localeNames,
-    localizer,
-  }: { localeNames: AnimalExtraction["localeNames"]; localizer: Localizer },
+  { localeNames, localizer }: AnimalNameLocalization,
 ) => {
   const result: Record<AnimalId, AnimalDraft> = {};
   let skippedVariants = 0;
@@ -275,14 +270,14 @@ const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): AnimalExt
 };
 
 interface AnimalNameField {
-  englishValue: string;
-  id: string | undefined;
-  section: "core" | "cosmetics" | "variants";
+  readonly englishValue: string;
+  readonly id: string | undefined;
+  readonly section: "core" | "cosmetics" | "variants";
 }
 
 interface AnimalNameLocalization {
-  localeNames: Record<LocaleCode, Record<string, string>>;
-  localizer: Localizer;
+  readonly localeNames: Mutable<Record<LocaleCode, Record<string, string>>>;
+  readonly localizer: Localizer;
 }
 
 const localizeAnimalName = (

@@ -5,6 +5,7 @@ import type { DayContext } from "#lib/engine/availability.js";
 import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 type SourceTypeGroup = "gifts" | "monsters" | "quests" | SourceFilterId;
 
@@ -147,7 +148,7 @@ interface Placement<Row extends SourceGroupRow> {
 }
 
 type PlacedInstance<Row extends SourceGroupRow> = {
-  readonly placements: Map<string, Placement<Row>>;
+  readonly placements: Mutable<Map<string, Placement<Row>>>;
 } & SourceInstance;
 
 /** Every source instance the rows have, with the rows it places. */

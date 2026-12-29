@@ -46,7 +46,7 @@ const isEditing = (element: Element | null): boolean => {
 };
 
 /** Whether `root` shows a dialog or panel the player has open. */
-const hasOpenDialog = (root: ParentNode): boolean =>
+const hasOpenDialog = (root: Readonly<Pick<ParentNode, "querySelectorAll">>): boolean =>
   [...root.querySelectorAll(OPEN_DIALOG)].some((element) => element.closest(NOT_SHOWN) === null);
 
 /**

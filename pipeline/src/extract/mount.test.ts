@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { createRequirementContext } from "../parse/requirements.js";
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { buildCutsceneQuestMap } from "./cutscene-quest-map.js";
@@ -98,7 +100,9 @@ describe("extractMount: appearances", () => {
 
   it("throws when the Horse Statue's requirement doesn't lead to a quest", () => {
     const fiddle = makeMountFiddle();
-    fiddle.requirements = { repaired_horse_statue: { seen_cutscene: "unmapped_scene" } };
+    (fiddle as Mutable<typeof fiddle>).requirements = {
+      repaired_horse_statue: { seen_cutscene: "unmapped_scene" },
+    };
 
     expect(() => extract(fiddle)).toThrow('Expected "repaired_horse_statue" to resolve');
   });
@@ -151,7 +155,7 @@ describe("extractMount: Mistmare perks", () => {
 
   it("throws when the mount skill menu is missing", () => {
     const fiddle = makeMountFiddle();
-    fiddle.ui = { skill_menu: {} };
+    (fiddle as Mutable<typeof fiddle>).ui = { skill_menu: {} };
 
     expect(() => extract(fiddle)).toThrow("ui/skill_menu/mount.toml");
   });

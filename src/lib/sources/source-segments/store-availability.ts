@@ -143,7 +143,7 @@ const AVAILABILITY_DESCRIBERS: {
 
 const describeCondition = <Type extends keyof ConditionByType>(
   type: Type,
-  ...args: Parameters<AvailabilityDescriber<Type>>
+  ...args: Readonly<Parameters<AvailabilityDescriber<Type>>>
 ): StoreClause[] | undefined => AVAILABILITY_DESCRIBERS[type](...args);
 
 /** The clauses a condition needs, or `undefined` when it has no phrase. */

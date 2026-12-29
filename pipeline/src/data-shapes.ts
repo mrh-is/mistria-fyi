@@ -2,9 +2,9 @@ import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
 interface SourceFieldLocation {
-  entityId?: string;
-  fieldPath: string;
-  sourcePath: string;
+  readonly entityId?: string;
+  readonly fieldPath: string;
+  readonly sourcePath: string;
 }
 
 /** Where each parsed table came from, so an error can name the entity & file without a caller's help. */
@@ -29,7 +29,7 @@ const recordTableSource = (value: unknown, path: string, sourcePath: string): vo
 
 /** The location of `table[key]`. A table that no parsed file holds, such as a root, has only the key. */
 const fieldLocation = (
-  table: Record<string, unknown> | undefined,
+  table: Readonly<Record<string, unknown>> | undefined,
   key: string,
 ): SourceFieldLocation => {
   const source = table && TABLE_SOURCES.get(table);
@@ -65,7 +65,10 @@ const expectBoolean = (value: unknown, context: SourceFieldLocation): boolean =>
   return value;
 };
 
-const expectRecord = (value: unknown, context: SourceFieldLocation): Record<string, unknown> => {
+const expectRecord = (
+  value: unknown,
+  context: SourceFieldLocation,
+): Readonly<Record<string, unknown>> => {
   if (!isRecord(value)) {
     throw new TypeError(`Expected record for ${describeLocation(context)}, got ${typeof value}`);
   }
@@ -105,7 +108,7 @@ const expectStringArray = (value: unknown, context: SourceFieldLocation): string
 const expectRecordArray = (
   value: unknown,
   context: SourceFieldLocation,
-): Record<string, unknown>[] =>
+): Readonly<Record<string, unknown>>[] =>
   Array.from(expectArray(value, context), (entry, index) =>
     expectRecord(entry, { ...context, fieldPath: `${context.fieldPath}[${index}]` }),
   );
@@ -125,7 +128,7 @@ const expectNonEmptyString = (value: unknown, context: SourceFieldLocation): str
  * location for its error message.
  */
 const optionalField = <Value>(
-  table: Record<string, unknown> | undefined,
+  table: Readonly<Record<string, unknown>> | undefined,
   key: string,
   parse: (value: unknown, context: SourceFieldLocation) => Value,
 ): undefined | Value => {
@@ -135,19 +138,19 @@ const optionalField = <Value>(
 
 /** The string at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
 const optionalString = (
-  table: Record<string, unknown> | undefined,
+  table: Readonly<Record<string, unknown>> | undefined,
   key: string,
 ): string | undefined => optionalField(table, key, expectString);
 
 /** The number at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
 const optionalNumber = (
-  table: Record<string, unknown> | undefined,
+  table: Readonly<Record<string, unknown>> | undefined,
   key: string,
 ): number | undefined => optionalField(table, key, expectNumber);
 
 /** The boolean at `table[key]`, or `undefined` when the field is absent. Any other value throws. */
 const optionalBoolean = (
-  table: Record<string, unknown> | undefined,
+  table: Readonly<Record<string, unknown>> | undefined,
   key: string,
 ): boolean | undefined => optionalField(table, key, expectBoolean);
 
@@ -156,9 +159,9 @@ const optionalBoolean = (
  * is absent. A step that holds anything but a table throws.
  */
 const tableAt = (
-  root: Record<string, unknown> | undefined,
-  ...path: string[]
-): Record<string, unknown> | undefined => {
+  root: Readonly<Record<string, unknown>> | undefined,
+  ...path: readonly string[]
+): Readonly<Record<string, unknown>> | undefined => {
   let table = root;
   for (const [index, key] of path.entries()) {
     const next = table?.[key];
@@ -180,8 +183,8 @@ const tableAt = (
  * table throws.
  */
 const tableEntries = (
-  table: Record<string, unknown> | undefined,
-): [key: string, entry: Record<string, unknown>][] =>
+  table: Readonly<Record<string, unknown>> | undefined,
+): (readonly [key: string, entry: Readonly<Record<string, unknown>>])[] =>
   Object.entries(table ?? {})
     .filter(([key]) => key !== "default")
     .map(([key, entry]) => [key, expectRecord(entry, fieldLocation(table, key))]);
@@ -192,8 +195,8 @@ const tableEntries = (
  * lose the entity.
  */
 const childTables = (
-  table: Record<string, unknown>,
-): [key: string, entry: Record<string, unknown>][] =>
+  table: Readonly<Record<string, unknown>>,
+): (readonly [key: string, entry: Readonly<Record<string, unknown>>])[] =>
   Object.entries(table).flatMap(([key, entry]) => {
     if (Array.isArray(entry)) {
       expectRecord(entry, fieldLocation(table, key));
@@ -202,7 +205,7 @@ const childTables = (
   });
 
 /** The tables in an array. Anything but an array holds none. */
-const tablesIn = (value: unknown): Record<string, unknown>[] =>
+const tablesIn = (value: unknown): Readonly<Record<string, unknown>>[] =>
   Array.isArray(value) ? value.filter((entry) => isRecord(entry)) : [];
 
 /** The strings in an array. Anything but an array holds none. */

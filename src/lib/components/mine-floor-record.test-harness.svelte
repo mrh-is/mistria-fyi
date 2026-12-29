@@ -9,7 +9,7 @@
     biomes,
     compact = false,
     initialFloor = 0,
-  }: { biomes: MinesBiome[]; compact?: boolean; initialFloor?: number } = $props();
+  }: { biomes: readonly MinesBiome[]; compact?: boolean; initialFloor?: number } = $props();
   setFeedbackContext(new FeedbackContext());
 
   let floor = $state(untrack(() => initialFloor));

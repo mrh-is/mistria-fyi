@@ -1,4 +1,5 @@
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { expectRecord, tableAt } from "../data-shapes.js";
@@ -13,7 +14,7 @@ const indexItem = (
     item,
     itemRoot,
     sourceFile,
-  }: { item: unknown; itemId: string; itemRoot: string; sourceFile: string },
+  }: Readonly<{ item: unknown; itemId: string; itemRoot: string; sourceFile: string }>,
   fiddle: ParsedGameData,
   { itemRootPathById, itemsById }: Pick<ValueEvaluationContext, "itemRootPathById" | "itemsById">,
 ): void => {
@@ -31,7 +32,7 @@ const indexItem = (
 
 const indexItemsInFile = (
   fiddle: ParsedGameData,
-  { itemRoot, itemsInFile }: { itemRoot: string; itemsInFile: unknown },
+  { itemRoot, itemsInFile }: Readonly<{ itemRoot: string; itemsInFile: unknown }>,
   { itemRootPathById, itemsById }: Pick<ValueEvaluationContext, "itemRootPathById" | "itemsById">,
 ): void => {
   const sourceFile = sourceFileFor(fiddle, itemRoot);
@@ -42,7 +43,7 @@ const indexItemsInFile = (
   }
 };
 
-const indexItems = (fiddle: ParsedGameData, itemsRoot: Record<string, unknown>) => {
+const indexItems = (fiddle: ParsedGameData, itemsRoot: Readonly<Record<string, unknown>>) => {
   const itemsById = new Map<string, Record<string, unknown>>();
   const itemRootPathById = new Map<string, string>();
   for (const [categoryId, categoryFiles] of Object.entries(itemsRoot)) {
@@ -78,7 +79,7 @@ const resolveItemValues = (context: ValueEvaluationContext): number => {
 
 const checkValue = (
   itemId: string,
-  item: Record<string, unknown>,
+  item: Readonly<Record<string, unknown>>,
   context: ValueEvaluationContext,
 ): void => {
   const value = tableAt(item, "value");
@@ -110,7 +111,7 @@ const checkResolvedItems = (context: ValueEvaluationContext): void => {
  * unvisited; revisiting `visiting` reports a dependency cycle. Every claimed string
  * `bin` or `store` value must become numeric before extraction.
  */
-const evaluateExpressions = (fiddle: ParsedGameData): void => {
+const evaluateExpressions = (fiddle: Stateful<ParsedGameData>): void => {
   const itemsRoot = tableAt(fiddle, "items");
   if (!itemsRoot) {
     return;

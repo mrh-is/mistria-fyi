@@ -7,6 +7,7 @@ import type {
   PetSkinId,
 } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { SourceDraft } from "../acquisition/required-sources.js";
@@ -22,10 +23,10 @@ const addPetCosmeticSet = (
   {
     result,
     localeNames,
-  }: {
-    localeNames: Record<LocaleCode, Record<PetCosmeticSetId, string>>;
-    result: Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>>;
-  },
+  }: Readonly<{
+    localeNames: Mutable<Record<LocaleCode, Record<PetCosmeticSetId, string>>>;
+    result: Stateful<Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>>>;
+  }>,
 ): void => {
   const name = optionalString(set, "name") ?? titleCase(id);
   result[toPetCosmeticSetId(id)] = { sources: [] };
@@ -74,9 +75,9 @@ const extractPetCosmetics = (
 const PET_SKIN_ITEM_PREFIX = /^[^:：]+[:：]\s*/u;
 
 const localizedPetSkinName = (
-  { itemId, skinUnlock }: { itemId: string; skinUnlock: string },
+  { itemId, skinUnlock }: Readonly<{ itemId: string; skinUnlock: string }>,
   locale: LocaleCode,
-  itemLocaleNames: Record<LocaleCode, Record<string, string>>,
+  itemLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>,
 ): string => {
   const name = itemLocaleNames[locale][itemId];
   if (!name) {
@@ -92,7 +93,7 @@ const localizedPetSkinName = (
 
 const extractPetSkins = (
   fiddle: ParsedGameData,
-  itemLocaleNames: Record<LocaleCode, Record<string, string>>,
+  itemLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>,
 ): {
   localeNames: Record<LocaleCode, Record<PetSkinId, string>>;
   skins: Record<PetSkinId, SourceDraft<PetSkin>>;

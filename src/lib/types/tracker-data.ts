@@ -1,5 +1,7 @@
 import type { Brand, InferOutput } from "valibot";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+
 // oxlint-disable-next-line import/no-namespace -- every type below is derived from the schema of the same name
 import type * as schemas from "./tracker-data-schema.js";
 
@@ -28,26 +30,26 @@ type VillagerId = Brand<"VillagerId"> & string;
 type AnyId = Brand<string> & string;
 
 /** Schemas are imported only as types: generated data is validated by the pipeline. */
-type AlmanacCategory = InferOutput<typeof schemas.AlmanacCategorySchema>;
-type AlmanacEntry = InferOutput<typeof schemas.AlmanacEntrySchema>;
-type Animal = InferOutput<typeof schemas.AnimalSchema>;
-type AnimalVariant = InferOutput<typeof schemas.AnimalVariantSchema>;
-type AnimalVariantTier = InferOutput<typeof schemas.AnimalVariantTierSchema>;
-type Cosmetic = InferOutput<typeof schemas.CosmeticSchema>;
-type Item = InferOutput<typeof schemas.ItemSchema>;
-type MinesBiome = InferOutput<typeof schemas.MinesBiomeSchema>;
-type MineSeal = InferOutput<typeof schemas.MineSealSchema>;
-type Mount = InferOutput<typeof schemas.MountSchema>;
-type MuseumWing = InferOutput<typeof schemas.MuseumWingSchema>;
-type MuseumWingSet = InferOutput<typeof schemas.MuseumWingSetSchema>;
-type PerkTier = InferOutput<typeof schemas.PerkTierSchema>;
-type Skill = InferOutput<typeof schemas.SkillSchema>;
-type SourcedEntity = InferOutput<typeof schemas.SourcedEntitySchema>;
-type StoryQuest = InferOutput<typeof schemas.StoryQuestSchema>;
-type TownRank = InferOutput<typeof schemas.TownRankSchema>;
-type TrackerData = InferOutput<typeof schemas.TrackerDataSchema>;
-type TrackerEntity = InferOutput<typeof schemas.TrackerEntitySchema>;
-type Villager = InferOutput<typeof schemas.VillagerSchema>;
+type AlmanacCategory = DeepReadonly<InferOutput<typeof schemas.AlmanacCategorySchema>>;
+type AlmanacEntry = DeepReadonly<InferOutput<typeof schemas.AlmanacEntrySchema>>;
+type Animal = DeepReadonly<InferOutput<typeof schemas.AnimalSchema>>;
+type AnimalVariant = DeepReadonly<InferOutput<typeof schemas.AnimalVariantSchema>>;
+type AnimalVariantTier = DeepReadonly<InferOutput<typeof schemas.AnimalVariantTierSchema>>;
+type Cosmetic = DeepReadonly<InferOutput<typeof schemas.CosmeticSchema>>;
+type Item = DeepReadonly<InferOutput<typeof schemas.ItemSchema>>;
+type MinesBiome = DeepReadonly<InferOutput<typeof schemas.MinesBiomeSchema>>;
+type MineSeal = DeepReadonly<InferOutput<typeof schemas.MineSealSchema>>;
+type Mount = DeepReadonly<InferOutput<typeof schemas.MountSchema>>;
+type MuseumWing = DeepReadonly<InferOutput<typeof schemas.MuseumWingSchema>>;
+type MuseumWingSet = DeepReadonly<InferOutput<typeof schemas.MuseumWingSetSchema>>;
+type PerkTier = DeepReadonly<InferOutput<typeof schemas.PerkTierSchema>>;
+type Skill = DeepReadonly<InferOutput<typeof schemas.SkillSchema>>;
+type SourcedEntity = DeepReadonly<InferOutput<typeof schemas.SourcedEntitySchema>>;
+type StoryQuest = DeepReadonly<InferOutput<typeof schemas.StoryQuestSchema>>;
+type TownRank = DeepReadonly<InferOutput<typeof schemas.TownRankSchema>>;
+type TrackerData = DeepReadonly<InferOutput<typeof schemas.TrackerDataSchema>>;
+type TrackerEntity = DeepReadonly<InferOutput<typeof schemas.TrackerEntitySchema>>;
+type Villager = DeepReadonly<InferOutput<typeof schemas.VillagerSchema>>;
 type AnimalCosmetic = SourcedEntity;
 type CosmeticSlot = Cosmetic["slot"];
 type VillagerDate = SourcedEntity;
@@ -58,7 +60,7 @@ type MountPerk = SourcedEntity;
 type PetCosmeticSet = SourcedEntity;
 type PetSkin = SourcedEntity;
 type QuestType = keyof TrackerData["quests"];
-type Recipe = InferOutput<typeof schemas.RecipeSchema>;
+type Recipe = DeepReadonly<InferOutput<typeof schemas.RecipeSchema>>;
 
 const CRAFTING_STATION_IDS = [
   "blacksmithing",

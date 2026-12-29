@@ -2,6 +2,7 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { DateId, VillagerDate } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { optionalString, tableAt, tableEntries } from "../data-shapes.js";
@@ -29,14 +30,17 @@ const readDateFields = (
 
 const addDate = (
   [id, date]: ReturnType<typeof tableEntries>[number],
-  { localizer, unlockItems }: { localizer: Localizer; unlockItems: ReadonlyMap<string, string> },
+  {
+    localizer,
+    unlockItems,
+  }: Readonly<{ localizer: Localizer; unlockItems: ReadonlyMap<string, string> }>,
   {
     result,
     localeNames,
-  }: {
-    localeNames: Record<LocaleCode, Record<DateId, string>>;
-    result: Record<DateId, VillagerDate>;
-  },
+  }: Readonly<{
+    localeNames: Mutable<Record<LocaleCode, Record<DateId, string>>>;
+    result: Stateful<Record<DateId, VillagerDate>>;
+  }>,
 ): void => {
   const { name, unlockItemId } = readDateFields(id, date, unlockItems);
   result[toDateId(id)] = {

@@ -54,9 +54,9 @@ const matchLines = (text: string, pattern: RegExp) => [
 ];
 
 interface Finding {
-  file: string;
-  line?: number;
-  problem: string;
+  readonly file: string;
+  readonly line?: number;
+  readonly problem: string;
 }
 
 /** What's wrong with a font or text file's contents. */
@@ -80,7 +80,7 @@ const fontFileFindings = (file: string): Finding[] =>
 
 /** Every vendored font or inlined font & image in the named tracked files. */
 const findVendoredAssets = (
-  files: string[],
+  files: readonly string[],
   read: (file: string) => string = (file) => readFileSync(file, "utf8"),
 ): Finding[] =>
   files.flatMap((file) => {

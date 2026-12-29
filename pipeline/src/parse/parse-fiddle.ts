@@ -5,6 +5,7 @@ import { parse } from "smol-toml";
 import { open } from "yauzl-promise";
 
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { toPosixPath } from "../../../scripts/lib/paths.js";
@@ -15,19 +16,19 @@ const SOURCE_FILE_BY_ROOT_PATH: unique symbol = Symbol("sourceFileByRootPath");
 
 type ParsedGameData = {
   readonly [SOURCE_FILE_BY_ROOT_PATH]: ReadonlyMap<string, string>;
-} & Record<string, unknown>;
+} & Readonly<Record<string, unknown>>;
 
 interface ParsedGameDataResult {
-  data: ParsedGameData;
-  fileCount: number;
-  sourceFileByRootPath: ReadonlyMap<string, string>;
+  readonly data: ParsedGameData;
+  readonly fileCount: number;
+  readonly sourceFileByRootPath: ReadonlyMap<string, string>;
 }
 
 interface TomlEntry {
-  keyPath: string[];
-  relPath: string;
-  sourceKey: string;
-  text: string;
+  readonly keyPath: readonly string[];
+  readonly relPath: string;
+  readonly sourceKey: string;
+  readonly text: string;
 }
 
 /**
@@ -111,7 +112,7 @@ const parseFiddleFromZip = async (
  * serialization. Test fixtures use it to build fiddles that {@link sourceFileFor} can resolve.
  */
 const attachProvenance = (
-  data: Record<string, unknown>,
+  data: Readonly<Record<string, unknown>>,
   sourceFileByRootPath: ReadonlyMap<string, string>,
 ): ParsedGameData => {
   Object.defineProperty(data, SOURCE_FILE_BY_ROOT_PATH, {
@@ -172,8 +173,8 @@ const parseTOMLEntry = (
 
 /** Processes a single TOML entry: checks collisions, parses, and registers in the data map. */
 const processTomlEntry = (
-  data: ParsedGameData,
-  sourceFileByRootPath: Map<string, string>,
+  data: Stateful<ParsedGameData>,
+  sourceFileByRootPath: Mutable<Map<string, string>>,
   entry: TomlEntry,
 ): void => {
   assertNoCollision(sourceFileByRootPath, entry.sourceKey, entry.relPath);
@@ -186,13 +187,13 @@ const processTomlEntry = (
 };
 
 interface TomlAssignment {
-  sourceFile: string;
-  value: Record<string, unknown>;
+  readonly sourceFile: string;
+  readonly value: Readonly<Record<string, unknown>>;
 }
 
 const assignTomlRoot = (
-  current: Record<string, unknown>,
-  path: string[],
+  current: Mutable<Record<string, unknown>>,
+  path: readonly string[],
   { value, sourceFile }: TomlAssignment,
 ): void => {
   const lastKey = path.at(-1);
@@ -206,8 +207,8 @@ const assignTomlRoot = (
 };
 
 const setNestedValue = (
-  target: Record<string, unknown>,
-  path: string[],
+  target: Mutable<Record<string, unknown>>,
+  path: readonly string[],
   assignment: TomlAssignment,
 ): void => {
   let current = target;
@@ -275,9 +276,11 @@ const isFiddleToml = (filename: string): boolean =>
   filename.endsWith(".toml") &&
   !filename.endsWith(".meta.toml");
 
-const readZipEntryText = async (entry: {
-  openReadStream: () => Promise<AsyncIterable<Buffer>>;
-}): Promise<string> => {
+const readZipEntryText = async (
+  entry: Readonly<{
+    openReadStream: () => Promise<AsyncIterable<Buffer>>;
+  }>,
+): Promise<string> => {
   const stream = await entry.openReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of stream) {
@@ -288,10 +291,10 @@ const readZipEntryText = async (entry: {
 
 /** Converts a zip entry to a TomlEntry by reading its content, or returns undefined if not a valid fiddle TOML file. */
 const zipEntryToTomlEntry = async (
-  entry: {
+  entry: Readonly<{
     filename: string;
     openReadStream: () => Promise<AsyncIterable<Buffer>>;
-  },
+  }>,
   paths?: readonly string[],
 ): Promise<TomlEntry | undefined> => {
   if (!isFiddleToml(entry.filename)) {
@@ -314,7 +317,9 @@ const zipEntryToTomlEntry = async (
 };
 
 /** The parser registers cutscenes.toml as one flat cutscene table. */
-const getCutsceneRecords = (data: ParsedGameData): Record<string, Record<string, unknown>> => {
+const getCutsceneRecords = (
+  data: ParsedGameData,
+): Readonly<Record<string, Readonly<Record<string, unknown>>>> => {
   if (data.cutscenes === undefined) {
     return {};
   }

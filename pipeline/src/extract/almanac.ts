@@ -7,7 +7,9 @@ import type {
   ItemId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { tableAt } from "../data-shapes.js";
@@ -28,8 +30,8 @@ import { collectAlmanacItems } from "./almanac-items.js";
 import { findSameNameRowSets, resolveItemVariants } from "./item-variants.js";
 
 const resolveAlmanacVariants = (
-  categoryEntries: { entries: ReturnType<typeof collapseColorways> }[],
-  allItems: AlmanacItem[],
+  categoryEntries: readonly Readonly<{ entries: ReturnType<typeof collapseColorways> }>[],
+  allItems: readonly AlmanacItem[],
   reviewedVariants: readonly ItemVariantSet[],
 ) => {
   // A set is unique by its IDs, so one that recurs in another category is reviewed once.
@@ -50,16 +52,17 @@ const finalizeAlmanacCategories = (
   {
     rawCategories,
     categoryBuckets,
-  }: {
-    categoryBuckets: ReturnType<typeof categorizeAlmanacItems>["categoryBuckets"];
-    rawCategories: RawAlmanacCategory[];
-  },
-  allItems: AlmanacItem[],
+  }: Readonly<{
+    categoryBuckets: DeepReadonly<ReturnType<typeof categorizeAlmanacItems>["categoryBuckets"]>;
+    rawCategories: readonly RawAlmanacCategory[];
+  }>,
+  allItems: readonly AlmanacItem[],
   reviewedVariants: readonly ItemVariantSet[],
 ): TrackerData["almanac"] => {
   const categoryEntries = rawCategories.map((cat, index) => {
-    const entries = collapseColorways(categoryBuckets[index]);
-    entries.sort((left, right) => compareStrings(left.sortName, right.sortName));
+    const entries = collapseColorways(categoryBuckets[index]).toSorted((left, right) =>
+      compareStrings(left.sortName, right.sortName),
+    );
     return { cat, entries };
   });
 
@@ -71,7 +74,7 @@ const finalizeAlmanacCategories = (
   for (const { cat, entries } of filledCategories) {
     almanac[toAlmanacCategoryId(cat.key)] = {
       items: entries.map(({ itemIds, recipeId }) => {
-        const entry: AlmanacEntry = { itemIds };
+        const entry: Stateful<AlmanacEntry> = { itemIds };
         if (recipeId !== undefined) {
           entry.recipeId = recipeId;
         }
@@ -86,11 +89,10 @@ const finalizeAlmanacCategories = (
   return almanac;
 };
 
-const logNamelessItems = (namelessItems: string[]): void => {
-  namelessItems.sort((left, right) => compareStrings(left, right));
+const logNamelessItems = (namelessItems: readonly string[]): void => {
   if (namelessItems.length > 0) {
     console.log(`  Nameless items skipped (${namelessItems.length}):`);
-    for (const path of namelessItems) {
+    for (const path of namelessItems.toSorted(compareStrings)) {
       console.log(`    - ${path}`);
     }
   }
@@ -98,8 +100,8 @@ const logNamelessItems = (namelessItems: string[]): void => {
 
 const logAlmanacCounts = (
   almanac: TrackerData["almanac"],
-  namelessItems: string[],
-  fallbackCounts: Record<LocaleCode, number>,
+  namelessItems: readonly string[],
+  fallbackCounts: Readonly<Record<LocaleCode, number>>,
 ): void => {
   const totalEntries = Object.values(almanac).reduce((total, cat) => total + cat.items.length, 0);
   const totalColorways = Object.values(almanac).reduce(
@@ -117,8 +119,8 @@ const logAlmanacCounts = (
 };
 
 const reportEmptyAlmanac = (
-  diagnostics: PipelineDiagnostics,
-  sharedDiagnostics: PipelineDiagnostics | undefined,
+  diagnostics: Stateful<PipelineDiagnostics>,
+  sharedDiagnostics: Stateful<PipelineDiagnostics> | undefined,
 ): void => {
   diagnostics.add({
     fieldPath: "ui.menus.sub_menus.almanac.categories",
@@ -136,19 +138,19 @@ const buildAlmanac = (
     fiddle,
     rawCategories,
     reviewedVariants,
-  }: {
+  }: Readonly<{
     fiddle: ParsedGameData;
-    rawCategories: RawAlmanacCategory[];
+    rawCategories: readonly RawAlmanacCategory[];
     reviewedVariants: readonly ItemVariantSet[];
-  },
+  }>,
   localizer: Localizer,
   {
     localeNames,
     fallbackCounts,
-  }: {
-    fallbackCounts: Record<LocaleCode, number>;
-    localeNames: Record<LocaleCode, Record<ItemId, string>>;
-  },
+  }: Readonly<{
+    fallbackCounts: Mutable<Record<LocaleCode, number>>;
+    localeNames: Mutable<Record<LocaleCode, Record<ItemId, string>>>;
+  }>,
 ) => {
   const { allItems, namelessItems } = collectAlmanacItems(fiddle);
 
@@ -169,8 +171,8 @@ const buildAlmanac = (
 };
 
 interface AlmanacExtractionContext {
-  reviewedVariants?: readonly ItemVariantSet[];
-  sharedDiagnostics?: PipelineDiagnostics;
+  readonly reviewedVariants?: readonly ItemVariantSet[];
+  readonly sharedDiagnostics?: Stateful<PipelineDiagnostics>;
 }
 
 /**
@@ -216,8 +218,8 @@ const extractAlmanac = (
  * member, and the entry sorts by that member's English name.
  */
 const collapseColorways = (
-  bucket: Map<string, { id: string; name: string; recipeKey?: string }>,
-): ({ sortName: string } & AlmanacEntry)[] => {
+  bucket: ReadonlyMap<string, Readonly<{ id: string; name: string; recipeKey?: string }>>,
+): readonly Readonly<{ sortName: string } & AlmanacEntry>[] => {
   const groups = new Map<string, { id: string; name: string }[]>();
   const recipeKeys = new Set<string>();
 
@@ -233,7 +235,7 @@ const collapseColorways = (
 
   return [...groups].map(([groupKey, members]) => {
     members.sort((left, right) => compareStrings(left.id, right.id));
-    const entry: { sortName: string } & AlmanacEntry = {
+    const entry: Mutable<{ sortName: string } & AlmanacEntry> = {
       itemIds: members.map(({ id }) => toItemId(id)),
       sortName: members[0].name,
     };

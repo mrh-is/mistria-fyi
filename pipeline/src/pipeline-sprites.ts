@@ -47,7 +47,7 @@ const checkPipelineSprites = (
 };
 
 const stagePipelineSprites = async (
-  { assetsDir, version }: { assetsDir: string; version: string },
+  { assetsDir, version }: Readonly<{ assetsDir: string; version: string }>,
   {
     entitySpriteCandidates,
     iconSpritesByItemId,

@@ -15,9 +15,9 @@ const repoRoot = path.resolve(import.meta.dirname, "..");
 type FeedbackDevChild = Pick<ChildProcess, "kill" | "on">;
 
 interface SignalSource {
-  off: (event: "exit" | NodeJS.Signals, listener: () => void) => SignalSource;
-  on: (signal: NodeJS.Signals, listener: () => void) => SignalSource;
-  once: (event: "exit", listener: () => void) => SignalSource;
+  readonly off: (event: "exit" | NodeJS.Signals, listener: () => void) => SignalSource;
+  readonly on: (signal: NodeJS.Signals, listener: () => void) => SignalSource;
+  readonly once: (event: "exit", listener: () => void) => SignalSource;
 }
 
 const feedbackExitCode = (code: null | number, signal: NodeJS.Signals | null): number => {
@@ -74,7 +74,9 @@ const waitForFeedbackDev = async (
   return promise;
 };
 
-const startFeedbackDev = async (env: NodeJS.ProcessEnv = process.env): Promise<number> => {
+const startFeedbackDev = async (
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
+): Promise<number> => {
   const injected = spawnSync(
     "op-agent",
     ["inject", "-i", ".dev.vars.op", "-o", ".dev.vars", "-f"],

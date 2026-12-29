@@ -4,6 +4,8 @@ import path from "node:path";
 
 import type { Adapter, Builder } from "@sveltejs/kit";
 
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import type { CspDirectives } from "../security/csp-directives.js";
 import { inlineScriptHashes } from "../security/inline-scripts.js";
 import type { CspScriptHash } from "../security/inline-scripts.js";
@@ -133,7 +135,7 @@ const renderHeadersFile = (
 };
 
 /** Every page SvelteKit prerendered, read through the builder's public API. */
-const readPrerenderedPages = (builder: Builder): PrerenderedPage[] => {
+const readPrerenderedPages = (builder: Stateful<Builder>): PrerenderedPage[] => {
   const scratch = mkdtempSync(path.join(tmpdir(), "mfg-prerendered-"));
   try {
     builder.writePrerendered(scratch);
@@ -154,7 +156,7 @@ const readPrerenderedPages = (builder: Builder): PrerenderedPage[] => {
  * can't drift from it.
  */
 const withHeadersFile = (
-  adapter: Adapter,
+  adapter: Stateful<Adapter>,
   directives: CspDirectives,
   directory = process.cwd(),
 ): Adapter => ({

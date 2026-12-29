@@ -25,10 +25,10 @@ const INPUT_DIR = path.join(import.meta.dirname, "../pipeline/input");
 
 interface SaveFixture {
   /** The object key in the bucket. */
-  key: string;
+  readonly key: string;
   /** Where the file lives under `pipeline/input/`. */
-  localPath: string;
-  sha256: string;
+  readonly localPath: string;
+  readonly sha256: string;
 }
 
 /** The fixtures the observation records name, with their local paths & R2 keys. */

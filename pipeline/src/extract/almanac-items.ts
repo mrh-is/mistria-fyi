@@ -1,4 +1,5 @@
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { ITEM_EXCLUSIONS } from "../acquisition/exclusions.js";
 import {
@@ -13,24 +14,24 @@ import { toItemId } from "../ids.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 interface AlmanacItem {
-  description?: string;
-  iconSprite: string;
-  id: string;
-  name: string;
-  recipeKey?: string;
-  subCategory: string;
-  tags: string[];
-  topCategory: string;
+  readonly description?: string;
+  readonly iconSprite: string;
+  readonly id: string;
+  readonly name: string;
+  readonly recipeKey?: string;
+  readonly subCategory: string;
+  readonly tags: readonly string[];
+  readonly topCategory: string;
 }
 
 const readAlmanacItemName = (
-  item: Record<string, unknown>,
+  item: Readonly<Record<string, unknown>>,
   {
     itemId,
     topCategory,
     subCategory,
-  }: { itemId: string; subCategory: string; topCategory: string },
-  namelessItems: string[],
+  }: Readonly<{ itemId: string; subCategory: string; topCategory: string }>,
+  namelessItems: Mutable<string[]>,
 ): string | undefined => {
   const rawName = optionalString(item, "name");
   if (!hasText(rawName)) {
@@ -46,12 +47,12 @@ const readAlmanacItemName = (
 };
 
 const readAlmanacItem = (
-  item: Record<string, unknown>,
+  item: Readonly<Record<string, unknown>>,
   {
     itemId,
     topCategory,
     subCategory,
-  }: { itemId: string; subCategory: string; topCategory: string },
+  }: Readonly<{ itemId: string; subCategory: string; topCategory: string }>,
   rawName: string,
 ): AlmanacItem => {
   const iconSprite = optionalString(item, "icon_sprite");
@@ -79,7 +80,7 @@ const excludeAlmanacItem = (
     itemId,
     topCategory,
     subCategory,
-  }: { itemId: string; subCategory: string; topCategory: string },
+  }: Readonly<{ itemId: string; subCategory: string; topCategory: string }>,
   chestIds: ReadonlySet<string>,
 ): boolean =>
   (topCategory === "other" && subCategory === "unreviewed_new_items") ||

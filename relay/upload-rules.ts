@@ -8,16 +8,16 @@ import {
 } from "./wire.js";
 
 interface LiveMailbox {
-  counter: number;
-  createdAt: number;
-  digest: string;
-  lastUpload: number;
-  retired: false;
-  tokenHash: string;
-  uploadCount: number;
-  uploadDay: number;
+  readonly counter: number;
+  readonly createdAt: number;
+  readonly digest: string;
+  readonly lastUpload: number;
+  readonly retired: false;
+  readonly tokenHash: string;
+  readonly uploadCount: number;
+  readonly uploadDay: number;
 }
-type MailboxMeta = { retired: true } | LiveMailbox;
+type MailboxMeta = { readonly retired: true } | LiveMailbox;
 
 const MAX_UPLOADS_PER_DAY = 60;
 

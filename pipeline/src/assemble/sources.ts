@@ -1,5 +1,7 @@
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isNonEmptyArray, lookup, recordKeys, recordMap } from "#lib/utils/record.js";
 
 import { AnimalCosmeticSourceAccumulator } from "../acquisition/animal-cosmetic-source-accumulator.js";
@@ -15,6 +17,7 @@ import {
 } from "../acquisition/reviewed-overrides.js";
 import { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import { optionalString } from "../data-shapes.js";
+import type { EditableRegistry } from "../enrich/editable-tracker-data.js";
 import { assignRecipeStations } from "../extract/recipe-menus.js";
 import { extractRecipeScrollUnlocks } from "../extract/recipe-scrolls.js";
 import { forEachItem } from "../extractor-helpers.js";
@@ -35,7 +38,11 @@ const createSourceAccumulators = () => {
   return { animalCosmeticSources, cosmeticSources, itemSources, petCosmeticSources };
 };
 
-type SourceAccumulators = ReturnType<typeof createSourceAccumulators>;
+type CreatedAccumulators = ReturnType<typeof createSourceAccumulators>;
+
+type SourceAccumulators = {
+  readonly [Key in keyof CreatedAccumulators]: Stateful<CreatedAccumulators[Key]>;
+};
 
 const collectNativeAcquisition = (
   { diagnostics, fiddle }: AssemblyContext,
@@ -45,7 +52,7 @@ const collectNativeAcquisition = (
     recipeMemberItems,
     recipeSources,
     requirementContext,
-  }: AssemblyData,
+  }: Stateful<AssemblyData>,
   accumulators: SourceAccumulators,
 ): void => {
   const recipeContext = {
@@ -72,7 +79,10 @@ const collectNativeAcquisition = (
 
 const collectAndValidateDefaults = (
   fiddle: ParsedGameData,
-  { cosmeticDrafts, itemMetadata }: AssemblyData,
+  {
+    cosmeticDrafts,
+    itemMetadata,
+  }: DeepReadonly<Pick<AssemblyData, "cosmeticDrafts" | "itemMetadata">>,
   { cosmeticSources, itemSources }: SourceAccumulators,
 ): void => {
   collectDefaultItemSources(fiddle, itemSources, itemMetadata);
@@ -84,7 +94,10 @@ const collectAndValidateDefaults = (
 
 const applyAssemblyOverrides = (
   { diagnostics, fiddle, options }: AssemblyContext,
-  { cosmeticDrafts, itemMetadata }: AssemblyData,
+  {
+    cosmeticDrafts,
+    itemMetadata,
+  }: DeepReadonly<Pick<AssemblyData, "cosmeticDrafts" | "itemMetadata">>,
   { cosmeticSources, itemSources }: SourceAccumulators,
 ): void => {
   const overrideDiagnostics = applyReviewedOverrides(
@@ -116,7 +129,9 @@ const attachAnimalCosmeticSources = (
 ): void => {
   // Attach sources to animal cosmetics
   for (const { animalId, cosmeticId, sources } of animalCosmeticSources.animalCosmeticEntries()) {
-    const cosmetic = lookup(lookup(animalDrafts, animalId)?.cosmetics ?? {}, cosmeticId);
+    const cosmetics: EditableRegistry<AssemblyData["animalDrafts"][typeof animalId]["cosmetics"]> =
+      lookup(animalDrafts, animalId)?.cosmetics ?? {};
+    const cosmetic = lookup(cosmetics, cosmeticId);
     if (cosmetic) {
       cosmetic.sources = [...cosmetic.sources, ...sources];
     }
@@ -167,7 +182,7 @@ const attachPetSkinSources = (
 
 const collectAssemblySources = (
   context: AssemblyContext,
-  extracted: AssemblyData,
+  extracted: Stateful<AssemblyData>,
 ): SourceAccumulators["itemSources"] => {
   const accumulators = createSourceAccumulators();
   collectNativeAcquisition(context, extracted, accumulators);
@@ -182,7 +197,10 @@ const collectAssemblySources = (
 
 const finalizeItemSources = (
   fiddle: ParsedGameData,
-  { recipeIdByItemId, itemMetadata }: AssemblyData,
+  {
+    recipeIdByItemId,
+    itemMetadata,
+  }: DeepReadonly<Pick<AssemblyData, "itemMetadata" | "recipeIdByItemId">>,
   itemSources: SourceAccumulators["itemSources"],
 ): TrackerData["items"] => {
   const scrollUnlocks = extractRecipeScrollUnlocks(fiddle, recipeIdByItemId);
@@ -198,7 +216,10 @@ const finalizeItemSources = (
 
 const finalizeRecipes = (
   fiddle: ParsedGameData,
-  { recipeMemberItems, recipeDrafts }: AssemblyData,
+  {
+    recipeMemberItems,
+    recipeDrafts,
+  }: DeepReadonly<Pick<AssemblyData, "recipeDrafts" | "recipeMemberItems">>,
 ): TrackerData["recipes"] => {
   const recipeStations = assignRecipeStations(fiddle, recipeMemberItems);
   return recordMap(finalizeSources("recipes", recipeDrafts), (recipe, recipeId) => {
@@ -235,17 +256,17 @@ const logAcquisitionCounts = ({
 };
 
 interface FinalizedAcquisition {
-  animals: TrackerData["animals"];
-  cosmetics: TrackerData["cosmetics"];
-  items: TrackerData["items"];
-  petCosmetics: TrackerData["pets"]["cosmetics"];
-  petSkins: TrackerData["pets"]["skins"];
-  recipes: TrackerData["recipes"];
+  readonly animals: TrackerData["animals"];
+  readonly cosmetics: TrackerData["cosmetics"];
+  readonly items: TrackerData["items"];
+  readonly petCosmetics: TrackerData["pets"]["cosmetics"];
+  readonly petSkins: TrackerData["pets"]["skins"];
+  readonly recipes: TrackerData["recipes"];
 }
 
 const finalizeAcquisition = (
   fiddle: ParsedGameData,
-  extracted: AssemblyData,
+  extracted: Stateful<AssemblyData>,
   itemSources: SourceAccumulators["itemSources"],
 ): FinalizedAcquisition => {
   // Every kind below promises a non-empty `SourceTuple`, so finalizing throws on the first entity

@@ -14,11 +14,11 @@ type SkipMode =
 
 /** Side effects, injectable for tests. */
 interface R2UploadIo {
-  fetch: typeof fetch;
-  log: (line: string) => void;
-  logError: (line: string) => void;
-  putObject: (args: string[]) => Promise<WranglerResult>;
-  retryDelay: (attempt: number) => Promise<void>;
+  readonly fetch: typeof fetch;
+  readonly log: (line: string) => void;
+  readonly logError: (line: string) => void;
+  readonly putObject: (args: readonly string[]) => Promise<WranglerResult>;
+  readonly retryDelay: (attempt: number) => Promise<void>;
 }
 
 /** How long one HEAD check may take before it counts as unreachable. */
@@ -57,8 +57,8 @@ const compareEtag = async (response: Response, file: string): Promise<RemoteStat
 };
 
 interface RemoteCheckContext {
-  io: R2UploadIo;
-  skipMode: SkipMode;
+  readonly io: R2UploadIo;
+  readonly skipMode: SkipMode;
 }
 
 const remoteStatus = async (

@@ -3,31 +3,31 @@ import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
 
 /** What changed between two versions' atlases. */
 interface AtlasDiff {
-  after: string;
-  before: string;
-  fiddle: {
-    added: string[];
-    changed: FiddleFileDiff[];
-    removed: string[];
+  readonly after: string;
+  readonly before: string;
+  readonly fiddle: {
+    readonly added: readonly string[];
+    readonly changed: readonly FiddleFileDiff[];
+    readonly removed: readonly string[];
   };
-  files: {
-    added: string[];
-    removed: string[];
+  readonly files: {
+    readonly added: readonly string[];
+    readonly removed: readonly string[];
   };
 }
 
 /** One fiddle root present in both versions whose top-level keys or their shapes changed. */
 interface FiddleFileDiff {
-  addedKeys: string[];
-  removedKeys: string[];
-  reshapedKeys: ReshapedKey[];
-  rootPath: string;
+  readonly addedKeys: readonly string[];
+  readonly removedKeys: readonly string[];
+  readonly reshapedKeys: readonly ReshapedKey[];
+  readonly rootPath: string;
 }
 
 interface ReshapedKey {
-  after: string;
-  before: string;
-  key: string;
+  readonly after: string;
+  readonly before: string;
+  readonly key: string;
 }
 
 /** Compares two atlases: files across every folder, then fiddle roots & their top-level keys. */
@@ -93,7 +93,7 @@ const diffFiddleFile = (
 
 const missingFrom = (
   candidates: Iterable<string>,
-  other: { has: (value: string) => boolean },
+  other: Readonly<{ has: (value: string) => boolean }>,
 ): string[] => [...candidates].filter((value) => !other.has(value)).toSorted(compareStrings);
 
 export { diffAtlases };

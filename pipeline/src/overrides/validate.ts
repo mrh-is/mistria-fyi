@@ -1,3 +1,4 @@
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { isRecord, lookup } from "#lib/utils/record.js";
 
 import { extractSealCutsceneQuests } from "../extract/seal-cutscene-quests.js";
@@ -35,14 +36,15 @@ import {
 } from "./sources.js";
 
 const record = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
-const records = (value: unknown): Record<string, Record<string, unknown>> =>
+const records = (value: unknown): Readonly<Record<string, Readonly<Record<string, unknown>>>> =>
   Object.fromEntries(Object.entries(record(value)).map(([id, entry]) => [id, record(entry)]));
 const nativeGate = (
-  target: Record<string, unknown> | undefined,
+  target: Readonly<Record<string, unknown>> | undefined,
   questId: string | undefined,
 ): boolean => questId !== undefined && record(target?.requirements).completed_quest === questId;
 
-const ids = (values: Record<string, unknown>): Set<string> => new Set(Object.keys(values));
+const ids = (values: Readonly<Record<string, unknown>>): Set<string> =>
+  new Set(Object.keys(values));
 
 const indexReviewedItems = (fiddle: ParsedGameData) => {
   const items: Record<string, Record<string, unknown>> = {};
@@ -75,7 +77,7 @@ const validateReviewedQuestGates = (
     stores,
     villagers,
   }: Pick<
-    ReturnType<typeof readReviewedRegistries>,
+    DeepReadonly<ReturnType<typeof readReviewedRegistries>>,
     "cutscenes" | "spells" | "stores" | "villagers"
   >,
   questIds: ReadonlySet<string>,
@@ -137,8 +139,11 @@ const validateReviewedRecipeTargets = (
 
 const validateReviewedWorldFacts = (
   fiddle: ParsedGameData,
-  { items, subcategories }: ReturnType<typeof indexReviewedItems>,
-  { questIds, stores }: { questIds: ReadonlySet<string>; stores: ReturnType<typeof records> },
+  { items, subcategories }: DeepReadonly<ReturnType<typeof indexReviewedItems>>,
+  {
+    questIds,
+    stores,
+  }: Readonly<{ questIds: ReadonlySet<string>; stores: ReturnType<typeof records> }>,
 ): void => {
   validateReviewedEntries("known store", KNOWN_STORES_ENTRIES, { nativeIds: ids(stores) });
   validateReviewedEntries("store action", UPGRADE_ACTIONS_ENTRIES, {

@@ -13,14 +13,14 @@ import { anything, nullable, number, object, parseJson } from "#scripts/lib/chec
 const OWNER_FILE = "playwright-owner.json";
 
 interface PreviewOwner {
-  checkout: string;
-  startedAt: string;
+  readonly checkout: string;
+  readonly startedAt: string;
 }
 
 type PreviewProbe =
-  | { kind: "foreign"; status: number }
-  | { kind: "owner"; owner: PreviewOwner }
-  | { kind: "unreachable" };
+  | { readonly kind: "foreign"; readonly status: number }
+  | { readonly kind: "owner"; readonly owner: PreviewOwner }
+  | { readonly kind: "unreachable" };
 
 /** Explains why a run must not proceed against the server on the port, or `undefined` when it's free. */
 const assessPreviewProbe = (

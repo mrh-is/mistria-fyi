@@ -8,6 +8,7 @@ import type { Mock } from "vitest";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { GameLanguageCode } from "./localize/locale-codes.js";
@@ -21,7 +22,7 @@ type TranslationTable = Readonly<Record<string, string>>;
 
 /** A {@link Localizer} whose method records its calls. */
 interface StubLocalizer extends Localizer {
-  localizeField: Mock<Localizer["localizeField"]>;
+  readonly localizeField: Mock<Localizer["localizeField"]>;
 }
 
 const temporaryAssetsDirectories: string[] = [];
@@ -29,7 +30,11 @@ const temporaryAssetsDirectories: string[] = [];
 const writeStoredZipFileFields = (
   header: Buffer,
   start: number,
-  { crc, dataLength, nameLength }: { crc: number; dataLength: number; nameLength: number },
+  {
+    crc,
+    dataLength,
+    nameLength,
+  }: Readonly<{ crc: number; dataLength: number; nameLength: number }>,
 ): void => {
   // General purpose flag
   header.writeUInt16LE(0, start);
@@ -51,11 +56,11 @@ const storedZipLocalHeader = ({
   nameLength,
   dataLength,
   crc,
-}: {
+}: Readonly<{
   crc: number;
   dataLength: number;
   nameLength: number;
-}): Buffer => {
+}>): Buffer => {
   const localHeader = Buffer.alloc(30);
   localHeader.writeUInt32LE(0x04_03_4b_50, 0);
   // Version needed
@@ -86,12 +91,12 @@ const storedZipCentralHeader = ({
   dataLength,
   crc,
   offset,
-}: {
+}: Readonly<{
   crc: number;
   dataLength: number;
   nameLength: number;
   offset: number;
-}): Buffer => {
+}>): Buffer => {
   const centralHeader = Buffer.alloc(46);
   centralHeader.writeUInt32LE(0x02_01_4b_50, 0);
   // Version made by
@@ -128,9 +133,12 @@ const storedZipDirectoryEnd = (
 };
 
 const appendStoredZipEntry = (
-  [name, content]: [string, Buffer | string],
+  [name, content]: readonly [string, Buffer | string],
   offset: number,
-  { centralParts, localParts }: { centralParts: Buffer[]; localParts: Buffer[] },
+  {
+    centralParts,
+    localParts,
+  }: Readonly<{ centralParts: Mutable<Buffer[]>; localParts: Mutable<Buffer[]> }>,
 ): number => {
   const nameBuf = Buffer.from(name, "utf8");
   const dataBuf = typeof content === "string" ? Buffer.from(content, "utf8") : content;
@@ -153,7 +161,7 @@ const appendStoredZipEntry = (
   return localHeader.length + nameBuf.length + dataBuf.length;
 };
 
-const storedZipEntryParts = (files: Record<string, Buffer | string>) => {
+const storedZipEntryParts = (files: Readonly<Record<string, Buffer | string>>) => {
   const localParts: Buffer[] = [];
   const centralParts: Buffer[] = [];
   let offset = 0;
@@ -169,7 +177,7 @@ const storedZipEntryParts = (files: Record<string, Buffer | string>) => {
  * zip-reading code (e.g. {@link parseFiddleFromZip}) without depending on a zip-writer package.
  * `files` maps each entry's path inside the archive to its text content.
  */
-const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
+const buildStoredZip = (files: Readonly<Record<string, Buffer | string>>): Buffer => {
   const { centralParts, localParts } = storedZipEntryParts(files);
   const localSection = Buffer.concat(localParts);
   const centralSection = Buffer.concat(centralParts);
@@ -183,7 +191,7 @@ const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
   return Buffer.concat([localSection, centralSection, eocd]);
 };
 
-const createAssetsFixture = (files: Record<string, Buffer | string>): string => {
+const createAssetsFixture = (files: Readonly<Record<string, Buffer | string>>): string => {
   const assetsDir = mkdtempSync(join(tmpdir(), "mistria-fyi-assets-"));
   temporaryAssetsDirectories.push(assetsDir);
   onTestFinished(() => {
@@ -209,8 +217,10 @@ const createAssetsFixture = (files: Record<string, Buffer | string>): string => 
  * a table fall back to English.
  */
 const createMemoryLocalizer = (
-  tables: Partial<
-    Record<TranslationDirectory, Partial<Record<GameLanguageCode, TranslationTable>>>
+  tables: Readonly<
+    Partial<
+      Record<TranslationDirectory, Readonly<Partial<Record<GameLanguageCode, TranslationTable>>>>
+    >
   >,
 ): Localizer =>
   createLocalizer(
@@ -223,7 +233,7 @@ const createMemoryLocalizer = (
  * `ParsedGameData` is untyped TOML (`Record<string, unknown>`), so the overrides are too.
  */
 const makeFiddle = (
-  overrides: Record<string, unknown> = {},
+  overrides: Readonly<Record<string, unknown>> = {},
   sourceFiles: Readonly<Record<string, string>> = {},
 ): ParsedGameData => {
   const sourceFileByRootPath = new Map(
@@ -269,7 +279,7 @@ const stubLocalizer = (
 });
 
 /** Writes {@link buildStoredZip}'s output to a temp file and returns its path. */
-const writeStoredZipFixture = (files: Record<string, Buffer | string>): string => {
+const writeStoredZipFixture = (files: Readonly<Record<string, Buffer | string>>): string => {
   const dir = mkdtempSync(join(tmpdir(), "mistria-fyi-zip-"));
   onTestFinished(() => {
     rmSync(dir, { force: true, recursive: true });

@@ -1,4 +1,5 @@
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { hasKey } from "#lib/utils/record.js";
 
 import type { AcquisitionReferenceIndex, AcquisitionReferenceKind } from "../reference-index.js";
@@ -13,8 +14,8 @@ import { SEASON_VALUES, reference, requireNumber, requireRecord, requireString }
 import { getDenseJsonArrayValues, sortedEntries } from "./json-values.js";
 
 interface EntityVisibilityTarget extends ValidationScope {
-  entityPath: string;
-  targetId: string;
+  readonly entityPath: string;
+  readonly targetId: string;
 }
 
 const VISIBILITY_FIELDS = {
@@ -38,8 +39,8 @@ const VISIBILITY_FIELDS = {
 
 const validateCategoryVisibility = (
   categoryVisibility: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const record = requireRecord(categoryVisibility, {
     diagnostics,
@@ -62,7 +63,7 @@ const validateCategoryVisibility = (
 };
 
 const validateEntityVisibility = (
-  entity: Record<string, unknown>,
+  entity: Readonly<Record<string, unknown>>,
   target: EntityVisibilityTarget,
 ): void => {
   const { entityPath } = target;
@@ -78,8 +79,8 @@ const validateEntityVisibility = (
 };
 
 const visibilityReference = (
-  value: Record<string, unknown>,
-  { field, kind }: { field: string; kind: AcquisitionReferenceKind },
+  value: Readonly<Record<string, unknown>>,
+  { field, kind }: Readonly<{ field: string; kind: AcquisitionReferenceKind }>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   const { fieldPath } = target;
@@ -89,7 +90,7 @@ const visibilityReference = (
 };
 
 const validateVisibilityAnd = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   const { fieldPath } = target;
@@ -107,7 +108,7 @@ const validateVisibilityAnd = (
 };
 
 const validateVisibilityHeartLevel = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   requireNumber(value, "level", target);
@@ -115,42 +116,42 @@ const validateVisibilityHeartLevel = (
 };
 
 const validateVisibilityMarried = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   visibilityReference(value, { field: "villagerId", kind: "villager" }, target);
 };
 
 const validateVisibilityMineFloor = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   requireNumber(value, "floor", target);
 };
 
 const validateVisibilityPerkUnlocked = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   visibilityReference(value, { field: "perkId", kind: "perk" }, target);
 };
 
 const validateVisibilityQuestAvailable = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   visibilityReference(value, { field: "questId", kind: "quest" }, target);
 };
 
 const validateVisibilityStation = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   visibilityReference(value, { field: "stationId", kind: "station" }, target);
 };
 
 const validateVisibilityReachedSeason = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   const { fieldPath } = target;
@@ -160,14 +161,14 @@ const validateVisibilityReachedSeason = (
 };
 
 const validateVisibilityRenownLevel = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   requireNumber(value, "level", target);
 };
 
 const validateVisibilitySkillLevel = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object | undefined>,
 ): void => {
   requireNumber(value, "level", target);
@@ -175,7 +176,7 @@ const validateVisibilitySkillLevel = (
 };
 
 type VisibilityValidator = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   context: ConditionValidationContext<object | undefined>,
 ) => void;
 
@@ -204,7 +205,7 @@ const VISIBILITY_VALIDATORS: Record<keyof typeof VISIBILITY_FIELDS, VisibilityVa
 
 const runVisibilityValidator = (
   type: keyof typeof VISIBILITY_FIELDS,
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   context: ConditionValidationContext<object | undefined>,
 ): void => {
   context.active.add(value);

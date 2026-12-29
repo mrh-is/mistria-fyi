@@ -3,30 +3,32 @@ import { dirname, join } from "node:path";
 
 import sharp from "sharp";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { compareStrings } from "../ordering.js";
 
 interface SpriteExtractionResult {
   /** Entity-keyed output files newly staged (a sprite shared by several entities counts once each). */
-  extracted: number;
+  readonly extracted: number;
   /** Game sprite names that were needed but not found in the source assets. */
-  missing: string[];
-  overridden: number;
+  readonly missing: Mutable<string[]>;
+  readonly overridden: number;
   /** Entity-keyed output files already present on disk, left untouched. */
-  skipped: number;
-  source: "filesystem" | "zip";
+  readonly skipped: number;
+  readonly source: "filesystem" | "zip";
   /** Newly-converted sprites, not yet written to disk. Write with {@link publishSprites}. */
-  staged: StagedSprite[];
-  total: number;
+  readonly staged: readonly StagedSprite[];
+  readonly total: number;
 }
 
 interface StagedSprite {
-  data: Buffer;
-  outPath: string;
+  readonly data: Buffer;
+  readonly outPath: string;
 }
 
 interface SpriteDestination {
-  outputDir: string;
-  zipPath?: string;
+  readonly outputDir: string;
+  readonly zipPath?: string;
 }
 
 /** Writes staged sprite conversions to disk. Call only after every pipeline validation passes. */
@@ -40,7 +42,11 @@ const publishSprites = (staged: readonly StagedSprite[]): void => {
 const convertToWebp = async (pngData: Buffer): Promise<Buffer> =>
   sharp(pngData).webp({ effort: 6, lossless: true }).toBuffer();
 
-const stageChangedSprite = (outPath: string, webpData: Buffer, staged: StagedSprite[]): boolean => {
+const stageChangedSprite = (
+  outPath: string,
+  webpData: Buffer,
+  staged: Mutable<StagedSprite[]>,
+): boolean => {
   if (existsSync(outPath) && readFileSync(outPath).equals(webpData)) {
     return false;
   }
@@ -49,8 +55,8 @@ const stageChangedSprite = (outPath: string, webpData: Buffer, staged: StagedSpr
 };
 
 interface SpriteStaging {
-  entityOutputDir: string;
-  staged: StagedSprite[];
+  readonly entityOutputDir: string;
+  readonly staged: Mutable<StagedSprite[]>;
 }
 
 /** Stages one output file per entity ID sharing `spriteName`, converting the source data once. */

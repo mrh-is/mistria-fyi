@@ -1,6 +1,7 @@
 import type { LocaleCode } from "#lib/types/locale.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { expectRecordArray, expectString, expectStringArray, tableAt } from "../data-shapes.js";
 import { toItemId } from "../ids.js";
@@ -14,22 +15,22 @@ import type { AlmanacItem } from "./almanac-items.js";
  * during sprite extraction; the final `Item` in `tracker-data.json` has no icon field, since sprite
  * URLs are resolved from the item ID itself (see `src/lib/sprites/sprite-url.ts`).
  */
-type ItemIconSpriteIndex = Record<string, string>;
+type ItemIconSpriteIndex = Readonly<Record<string, string>>;
 
 /**
  * Extracts both named item metadata and visible almanac rows. The metadata index includes every
  * accepted named item, while the almanac contains only items assigned to a UI-defined category.
  */
-type ItemMetadataIndex = Record<string, { category: string }>;
+type ItemMetadataIndex = Readonly<Record<string, { readonly category: string }>>;
 
 interface RawAlmanacCategory {
-  key: string;
+  readonly key: string;
   /** The `misc_local` key of the category's label; defaults to `key` unless `local_key` overrides it. */
-  localKey: string;
-  tags: string[];
+  readonly localKey: string;
+  readonly tags: readonly string[];
 }
 
-const indexCategoryTags = (rawCategories: RawAlmanacCategory[]): Map<string, number[]> => {
+const indexCategoryTags = (rawCategories: readonly RawAlmanacCategory[]): Map<string, number[]> => {
   const tagToCategoryIndices = new Map<string, number[]>();
   for (let index = 0; index < rawCategories.length; index++) {
     for (const tag of rawCategories[index].tags) {
@@ -44,7 +45,7 @@ const indexCategoryTags = (rawCategories: RawAlmanacCategory[]): Map<string, num
 const ACQUISITION_TAGS = new Set(["dive", "fishable"]);
 
 const preferAlmanacCategory = (
-  chosen: { index: number; isAcquisition: boolean } | undefined,
+  chosen: Readonly<{ index: number; isAcquisition: boolean }> | undefined,
   index: number,
   isAcquisition: boolean,
 ): { index: number; isAcquisition: boolean } => {
@@ -60,8 +61,8 @@ const preferAlmanacCategory = (
 
 const collectCategoryMatches = (
   item: AlmanacItem,
-  tagToCategoryIndices: Map<string, number[]>,
-  matchedCategoryIndices: Set<number>,
+  tagToCategoryIndices: ReadonlyMap<string, readonly number[]>,
+  matchedCategoryIndices: Mutable<Set<number>>,
 ) => {
   let chosen: { index: number; isAcquisition: boolean } | undefined;
   for (const tag of item.tags) {
@@ -73,7 +74,10 @@ const collectCategoryMatches = (
   return chosen?.index;
 };
 
-const matchItemCategories = (item: AlmanacItem, tagToCategoryIndices: Map<string, number[]>) => {
+const matchItemCategories = (
+  item: AlmanacItem,
+  tagToCategoryIndices: ReadonlyMap<string, readonly number[]>,
+) => {
   const matchedCategoryIndices = new Set<number>();
   const assignedIdx = collectCategoryMatches(item, tagToCategoryIndices, matchedCategoryIndices);
   return { assignedIdx, matchedCategoryIndices };
@@ -85,10 +89,10 @@ const localizeAlmanacItem = (
   {
     localeNames,
     fallbackCounts,
-  }: {
-    fallbackCounts: Record<LocaleCode, number>;
-    localeNames: Record<LocaleCode, Record<ItemId, string>>;
-  },
+  }: Readonly<{
+    fallbackCounts: Mutable<Record<LocaleCode, number>>;
+    localeNames: Mutable<Record<LocaleCode, Record<ItemId, string>>>;
+  }>,
 ): void => {
   const itemId = toItemId(item.id);
   const { fallbackLocales, values } = localizer.localizeField({
@@ -113,24 +117,26 @@ const addCategorizedItem = (
     rawCategories,
     tagToCategoryIndices,
     categoryBuckets,
-  }: {
-    categoryBuckets: Map<string, { id: string; name: string; recipeKey?: string }>[];
-    rawCategories: RawAlmanacCategory[];
-    tagToCategoryIndices: Map<string, number[]>;
-  },
+  }: Readonly<{
+    categoryBuckets: Mutable<
+      Map<string, Readonly<{ id: string; name: string; recipeKey?: string }>>[]
+    >;
+    rawCategories: readonly RawAlmanacCategory[];
+    tagToCategoryIndices: ReadonlyMap<string, readonly number[]>;
+  }>,
   {
     items,
     iconSpritesByItemId,
     localeNames,
     fallbackCounts,
     localizer,
-  }: {
-    fallbackCounts: Record<LocaleCode, number>;
-    iconSpritesByItemId: ItemIconSpriteIndex;
-    items: ItemMetadataIndex;
-    localeNames: Record<LocaleCode, Record<ItemId, string>>;
+  }: Readonly<{
+    fallbackCounts: Mutable<Record<LocaleCode, number>>;
+    iconSpritesByItemId: Mutable<ItemIconSpriteIndex>;
+    items: Mutable<ItemMetadataIndex>;
+    localeNames: Mutable<Record<LocaleCode, Record<ItemId, string>>>;
     localizer: Localizer;
-  },
+  }>,
 ): void => {
   const { assignedIdx, matchedCategoryIndices } = matchItemCategories(item, tagToCategoryIndices);
 
@@ -149,15 +155,18 @@ const addCategorizedItem = (
 };
 
 const categorizeAlmanacItems = (
-  { allItems, rawCategories }: { allItems: AlmanacItem[]; rawCategories: RawAlmanacCategory[] },
+  {
+    allItems,
+    rawCategories,
+  }: Readonly<{ allItems: readonly AlmanacItem[]; rawCategories: readonly RawAlmanacCategory[] }>,
   localizer: Localizer,
   {
     localeNames,
     fallbackCounts,
-  }: {
-    fallbackCounts: Record<LocaleCode, number>;
-    localeNames: Record<LocaleCode, Record<ItemId, string>>;
-  },
+  }: Readonly<{
+    fallbackCounts: Mutable<Record<LocaleCode, number>>;
+    localeNames: Mutable<Record<LocaleCode, Record<ItemId, string>>>;
+  }>,
 ) => {
   const tagToCategoryIndices = indexCategoryTags(rawCategories);
 

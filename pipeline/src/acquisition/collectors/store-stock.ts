@@ -10,9 +10,9 @@ import type { PipelineSource as Source } from "../pipeline-source.js";
 import { projectRequirements } from "../requirement-projector.js";
 
 interface StoreStockContext {
-  baseAvailability: AvailabilityCondition | undefined;
-  requirementContext: RequirementContext;
-  storeId: string;
+  readonly baseAvailability: AvailabilityCondition | undefined;
+  readonly requirementContext: RequirementContext;
+  readonly storeId: string;
 }
 
 const buildStoreSource = (

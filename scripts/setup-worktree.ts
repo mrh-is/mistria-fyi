@@ -12,7 +12,6 @@
 // This is a Node script rather than a shell script so it behaves the same under Windows, where
 // `bash` from `cmd.exe` can resolve to WSL and Git Bash's `ln -s` copies instead of linking (#353).
 import { spawnSync } from "node:child_process";
-import type { SpawnSyncOptions } from "node:child_process";
 import {
   existsSync,
   linkSync,
@@ -30,14 +29,14 @@ import { hasErrorCode } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 interface LinkPlan {
-  destination: string;
-  directory: boolean;
-  source: string;
+  readonly destination: string;
+  readonly directory: boolean;
+  readonly source: string;
 }
 
 interface InstallPlan {
-  env: Record<string, string>;
-  installArgs: string[];
+  readonly env: Readonly<Record<string, string>>;
+  readonly installArgs: readonly string[];
 }
 
 /**
@@ -55,7 +54,11 @@ const LOCAL_SECRET_PATHS = new Set([".env", ".dev.vars", ".env.r2-upload", ".env
  * their last segment (e.g. `.env.*`). A `!` line excludes the exact path it names, as in
  * `.gitignore` exclusions. Missing sources are skipped rather than linked dangling.
  */
-const planLinks = (repoRoot: string, worktreeDir: string, patterns: string[]): LinkPlan[] => {
+const planLinks = (
+  repoRoot: string,
+  worktreeDir: string,
+  patterns: readonly string[],
+): LinkPlan[] => {
   const plans: LinkPlan[] = [];
   const excluded = new Set(
     patterns.flatMap((line) => {
@@ -155,7 +158,7 @@ const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.platform)
  * install & prepare, preserving an explicit external-store override. Do not change cloud/CI or
  * other developers' pnpm settings.
  */
-const planInstall = (platform: NodeJS.Platform, env: NodeJS.ProcessEnv): InstallPlan => {
+const planInstall = (platform: NodeJS.Platform, env: Readonly<NodeJS.ProcessEnv>): InstallPlan => {
   if (platform !== "darwin" || !hasText(env.CODEX_THREAD_ID)) {
     return { env: {}, installArgs: ["install", "--frozen-lockfile"] };
   }
@@ -181,7 +184,14 @@ const planInstall = (platform: NodeJS.Platform, env: NodeJS.ProcessEnv): Install
   };
 };
 
-const runPnpm = (pnpmArgs: string[], options: SpawnSyncOptions): number => {
+/** Where pnpm runs, & with which environment. It shares this process’s terminal. */
+interface InstallProcessOptions {
+  readonly cwd: string;
+  readonly env: Readonly<NodeJS.ProcessEnv>;
+  readonly stdio: "inherit";
+}
+
+const runPnpm = (pnpmArgs: readonly string[], options: InstallProcessOptions): number => {
   const { args, command, shell } = pnpmCommand(pnpmArgs);
   const result = spawnSync(command, args, { ...options, shell });
   if (result.error) {
@@ -191,7 +201,7 @@ const runPnpm = (pnpmArgs: string[], options: SpawnSyncOptions): number => {
   return result.status ?? 1;
 };
 
-const git = (...args: string[]): string => {
+const git = (...args: readonly string[]): string => {
   const result = spawnSync("git", args, { encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
@@ -248,7 +258,7 @@ const setUp = (repoRoot: string, worktreeDir: string): number => {
   const install = planInstall(process.platform, process.env);
   warnAboutAgentConfig(repoRoot);
   linkSharedEntries(repoRoot, worktreeDir);
-  const options: SpawnSyncOptions = {
+  const options: InstallProcessOptions = {
     cwd: worktreeDir,
     env: { ...process.env, ...install.env },
     stdio: "inherit",

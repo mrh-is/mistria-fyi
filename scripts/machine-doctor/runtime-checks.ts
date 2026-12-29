@@ -18,7 +18,7 @@ import {
 } from "#scripts/machine-doctor/check";
 
 interface Manifest {
-  engines?: { node?: string };
+  readonly engines?: { readonly node?: string };
 }
 
 const engines = object<NonNullable<Manifest["engines"]>>({ node: optional(string) });

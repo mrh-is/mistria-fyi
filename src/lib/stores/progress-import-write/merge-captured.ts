@@ -2,7 +2,7 @@ import { questStateRank } from "#lib/engine/domain-primitives.js";
 import type { ProgressHistory } from "#lib/engine/provenance.js";
 import { holdsGuess, progressFacts } from "#lib/engine/provenance.js";
 import { mergeProgress } from "#lib/engine/save-progress.js";
-import type { Mutable } from "#lib/utils/mutable.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import type {
@@ -19,7 +19,7 @@ interface CapturedImportHistory {
 
 /** Reconciles the captured preview, including unsaved edits, with what another tab stored. */
 const mergeCapturedImport = (
-  stored: AdoptedProgress,
+  stored: Stateful<AdoptedProgress>,
   captured: LoadedProgress,
   { baseHistory, importedSave }: CapturedImportHistory,
 ): AdoptedProgress => {

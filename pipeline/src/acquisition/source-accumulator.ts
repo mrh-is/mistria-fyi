@@ -10,8 +10,8 @@ import { compareStrings } from "../ordering.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
 
 interface SourceProvenance {
-  fieldPath: string;
-  sourcePath: string;
+  readonly fieldPath: string;
+  readonly sourcePath: string;
 }
 
 const provenanceBySource = new WeakMap<object, Map<string, SourceProvenance>>();
@@ -31,11 +31,11 @@ const recordProvenance = (
 
 /** Each kind of target's IDs, by the namespace its field paths start with. */
 interface TargetIds {
-  animalCosmetics: `${AnimalId}:${CosmeticId}`;
-  cosmetics: CosmeticId;
-  items: ItemId;
-  petCosmetics: PetCosmeticSetId;
-  recipes: RecipeId;
+  readonly animalCosmetics: `${AnimalId}:${CosmeticId}`;
+  readonly cosmetics: CosmeticId;
+  readonly items: ItemId;
+  readonly petCosmetics: PetCosmeticSetId;
+  readonly recipes: RecipeId;
 }
 
 class SourceAccumulator<Namespace extends keyof TargetIds> {
@@ -73,7 +73,11 @@ class SourceAccumulator<Namespace extends keyof TargetIds> {
     return sortedSources(this.#sourcesByTarget.get(targetId));
   }
 
-  replace(targetId: TargetIds[Namespace], sources: Source[], provenance?: SourceProvenance): void {
+  replace(
+    targetId: TargetIds[Namespace],
+    sources: readonly Source[],
+    provenance?: SourceProvenance,
+  ): void {
     this.#sourcesByTarget.delete(targetId);
     for (const source of sources) {
       this.add(targetId, source, provenance);
@@ -86,7 +90,7 @@ class SourceAccumulator<Namespace extends keyof TargetIds> {
   }
 }
 
-const sortedSources = (sources: Map<string, Source> | undefined): Source[] => {
+const sortedSources = (sources: ReadonlyMap<string, Source> | undefined): Source[] => {
   if (!sources) {
     return [];
   }

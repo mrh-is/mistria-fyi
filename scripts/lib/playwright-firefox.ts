@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { firefox } from "@playwright/test";
-import type { Browser, LaunchOptions } from "@playwright/test";
+import type { BrowserType } from "@playwright/test";
 
 /**
  * Returns the environment Playwright's Firefox needs on `platform`. On macOS, Firefox's profile
@@ -14,7 +14,7 @@ import type { Browser, LaunchOptions } from "@playwright/test";
  */
 const firefoxLaunchEnv = (
   platform: NodeJS.Platform,
-  env: NodeJS.ProcessEnv,
+  env: Readonly<NodeJS.ProcessEnv>,
   home: string,
 ): NodeJS.ProcessEnv => (platform === "darwin" ? { ...env, CFFIXED_USER_HOME: home } : env);
 
@@ -24,7 +24,7 @@ const firefoxLaunchEnv = (
  * directory: macOS protects the folders Firefox creates there from other processes, so nothing
  * else can delete them, and a fresh home per launch would pile up.
  */
-const launchFirefox = async (options: LaunchOptions = {}): Promise<Browser> => {
+const launchFirefox: BrowserType["launch"] = async (options = {}) => {
   const home = join(tmpdir(), "mistria-firefox-home");
   mkdirSync(home, { recursive: true });
   return firefox.launch({

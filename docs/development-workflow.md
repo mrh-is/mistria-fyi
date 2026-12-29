@@ -684,6 +684,28 @@ follow the proof, disable the rule on that line and say why the assertion is saf
 in tests, because fixtures assert partial objects & branded IDs on purpose, and a wrong assertion
 there fails the test.
 
+`typescript/prefer-readonly-parameter-types` is on outside tests, so a function can't change what
+it's given unless its parameter's type says so. Declare shared types read-only where they're
+defined, with `readonly` fields & arrays. For a parameter written in place, use `Readonly<{ … }>`.
+When a function changes a value on purpose, mark it with one of the types in
+`src/lib/utils/mutable.ts`:
+
+- `Mutable<T>` marks data that the function edits, as in `(draft: Mutable<ProgressState>)`.
+- `Stateful<T>` marks a value whose own fields or methods change it, such as a store, a session, or
+  a Playwright `Page`. What its fields hold keeps its own type.
+
+The rule has four limits:
+
+- TypeScript lets you pass a read-only object where a changeable one is expected, as long as its
+  read-only members are plain fields. Passing `Readonly<{ day: number }>` to
+  `(clock: Mutable<{ day: number }>)` isn't an error, so check that the caller expects the change.
+  TypeScript does reject a read-only array, map, or set there.
+- It doesn't check a parameter whose type is inferred, such as a callback's.
+- It doesn't run on `.svelte` files, because no type-aware rule does.
+- It accepts the types in the config's `allow` list by name, wherever they come from. The list
+  includes every browser type, so it skips a project type that shares a browser type's name, such as
+  `Range` in `src/lib/engine/mark-random.ts`. Check that such a type is read-only yourself.
+
 `eslint/require-unicode-regexp` accepts the `u` or `v` flag. Write `u`, which every supported
 browser has; use `v` only for a pattern that needs its set operations, as
 `tests/localization/allowed-latin.ts` does. With `i`, both flags also match `ſ` as `s` & the Kelvin

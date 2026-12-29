@@ -1,4 +1,5 @@
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { childTables, tableAt } from "../data-shapes.js";
@@ -6,15 +7,15 @@ import { appendToMultimap } from "../extractor-helpers.js";
 import { toQuestId, toVillagerId } from "../ids.js";
 
 interface HeartChainEntry {
-  heartLevel: number;
-  questId: QuestId;
-  villagerId: VillagerId;
+  readonly heartLevel: number;
+  readonly questId: QuestId;
+  readonly villagerId: VillagerId;
 }
 
 const addHeartChainQuest = (
   questId: string,
-  requirements: Record<string, unknown>,
-  entriesByVillager: Map<VillagerId, HeartChainEntry[]>,
+  requirements: Readonly<Record<string, unknown>>,
+  entriesByVillager: Mutable<Map<VillagerId, HeartChainEntry[]>>,
 ): void => {
   const reachedHeartLevel = requirements.reached_heart_level;
   if (!isRecord(reachedHeartLevel)) {
@@ -34,11 +35,11 @@ const addHeartChainQuest = (
 };
 
 const collectLetterHeartQuests = (
-  letters: Record<string, unknown> | undefined,
-  entriesByVillager: Map<VillagerId, HeartChainEntry[]>,
+  letters: Readonly<Record<string, unknown>> | undefined,
+  entriesByVillager: Mutable<Map<VillagerId, HeartChainEntry[]>>,
 ): void => {
   if (letters) {
-    const addLetterQuest = (letterId: string, letter: Record<string, unknown>): void => {
+    const addLetterQuest = (letterId: string, letter: Readonly<Record<string, unknown>>): void => {
       if (letterId === "default") {
         return;
       }
@@ -61,12 +62,12 @@ const collectLetterHeartQuests = (
 };
 
 const collectBoardHeartQuests = (
-  questGroups: Record<string, unknown> | undefined,
-  entriesByVillager: Map<VillagerId, HeartChainEntry[]>,
+  questGroups: Readonly<Record<string, unknown>> | undefined,
+  entriesByVillager: Mutable<Map<VillagerId, HeartChainEntry[]>>,
 ): void => {
   const requestBoard = tableAt(questGroups, "request_board");
   if (requestBoard) {
-    const addRequestQuest = (questId: string, entry: Record<string, unknown>): void => {
+    const addRequestQuest = (questId: string, entry: Readonly<Record<string, unknown>>): void => {
       if (questId === "default") {
         return;
       }
@@ -83,7 +84,7 @@ const collectBoardHeartQuests = (
   }
 };
 
-const uniqueHeartQuests = (rawEntries: HeartChainEntry[]): HeartChainEntry[] => {
+const uniqueHeartQuests = (rawEntries: readonly HeartChainEntry[]): HeartChainEntry[] => {
   // Some Villagers have alternate letter variants (e.g. branching by a world-state flag) that gate
   // the same quest at the same heart level; collapse those duplicates before chaining.
   const seen = new Set<string>();
@@ -103,8 +104,8 @@ const uniqueHeartQuests = (rawEntries: HeartChainEntry[]): HeartChainEntry[] => 
  * like Landen's "Bird Song", which is gated on Ryis's heart level.
  */
 const extractHeartChain = (
-  letters: Record<string, unknown> | undefined,
-  questGroups: Record<string, unknown> | undefined,
+  letters: Readonly<Record<string, unknown>> | undefined,
+  questGroups: Readonly<Record<string, unknown>> | undefined,
 ): Record<VillagerId, { heartLevel: number; prerequisiteQuest?: QuestId; questId: QuestId }[]> => {
   const entriesByVillager = new Map<VillagerId, HeartChainEntry[]>();
 

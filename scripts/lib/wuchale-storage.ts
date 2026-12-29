@@ -3,6 +3,7 @@ import path from "node:path";
 import { getKey } from "wuchale";
 import type { Item, StorageFactory } from "wuchale";
 
+import type { Stateful } from "#lib/utils/mutable.js";
 import {
   anything,
   arrayOf,
@@ -15,7 +16,10 @@ import {
 } from "#scripts/lib/check-json";
 import type { Check } from "#scripts/lib/check-json";
 
-type Row = { translations: Record<string, string | string[]> } & Omit<Item, "translations">;
+type Row = { readonly translations: Readonly<Record<string, string | string[]>> } & Omit<
+  Item,
+  "translations"
+>;
 
 type FileRef = Item["references"][number];
 type FileRefEntry = NonNullable<FileRef["refs"][number]>;
@@ -49,7 +53,7 @@ const compare = (left: string, right: string): number =>
 
 /** The catalog's rows, one group per shard, sorted so that saving is deterministic. */
 const partition = (
-  items: Item[],
+  items: readonly Stateful<Item>[],
   { identity, shardFor, shards }: Partitioning,
 ): Map<string, Row[]> => {
   const partitions = new Map<string, Row[]>(shards.map((shard) => [shard, []]));
@@ -65,14 +69,14 @@ const partition = (
 
 interface Partitioning {
   /** An item's unique key, from its source message & context. */
-  identity: (item: Item) => string;
-  shardFor: (item: Item) => string;
-  shards: string[];
+  readonly identity: (item: Stateful<Item>) => string;
+  readonly shardFor: (item: Stateful<Item>) => string;
+  readonly shards: readonly string[];
 }
 
 /** Every item in the shards' contents, refusing a duplicate or an item in the wrong shard. */
 const mergeShards = (
-  contents: { content: null | string; file: string; shard: string }[],
+  contents: readonly Readonly<{ content: null | string; file: string; shard: string }>[],
   { identity, shardFor }: Partitioning,
 ): Item[] => {
   const items = new Map<string, Item>();
@@ -94,11 +98,11 @@ const mergeShards = (
 };
 
 export const partitionedStorage =
-  (shards: string[], shardFor: (item: Item) => string): StorageFactory =>
+  (shards: readonly string[], shardFor: (item: Stateful<Item>) => string): StorageFactory =>
   ({ fs, localesDir, root, sourceLocale }) => {
     const directory = path.resolve(root, localesDir);
     const files = shards.map((shard) => ({ file: path.join(directory, `${shard}.json`), shard }));
-    const identity = (item: Item) => {
+    const identity = (item: Stateful<Item>) => {
       const source = item.translations.get(sourceLocale);
       if (source === undefined || source.length === 0) {
         throw new Error(`Missing source message in ${directory}`);

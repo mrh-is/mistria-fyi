@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { assembleTrackerData } from "../assemble.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { CURRENT_GAME_VERSION } from "../game-version.js";
@@ -23,7 +25,7 @@ const installedFacts = (): ParsedGameData => {
 const nativeCosmeticRewards = {
   equipment: (data: ReturnType<typeof installedFacts>): void => {
     let changed = false;
-    forEachItem(data, (_id, item) => {
+    forEachItem(data, (_id, item: Mutable<Record<string, unknown>>) => {
       if (!changed && item.cosmetic_to_unlock !== undefined) {
         item.cosmetic_to_unlock = "head_flower_hat";
         changed = true;

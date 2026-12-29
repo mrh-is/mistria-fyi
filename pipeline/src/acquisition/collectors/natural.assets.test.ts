@@ -4,6 +4,7 @@ import { isDoableToday, isSourceDoable } from "#lib/engine/availability.js";
 import type { DayContext } from "#lib/engine/availability.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { ItemId, QuestId } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { buildCutsceneQuestMap } from "../../extract/cutscene-quest-map.js";
@@ -38,7 +39,7 @@ const collectInstalledCropSources = () => {
 };
 
 const initialCropContext = () => {
-  const ctx: DayContext = {
+  const ctx: Mutable<DayContext> = {
     progressionState: {
       hasUpperFloor: false,
       heartLevels: {},

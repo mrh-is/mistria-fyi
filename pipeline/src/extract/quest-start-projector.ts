@@ -49,8 +49,8 @@ const QUEST_PREDICATES = new Set([
 type QuestPredicate = Extract<RequirementExpression, { predicate: string }>;
 
 interface QuestProjectionPath {
-  questId: string | undefined;
-  scenes: string[];
+  readonly questId: string | undefined;
+  readonly scenes: readonly string[];
 }
 
 const projectAcquiredItems = (
@@ -80,9 +80,9 @@ const projectReachedDate = (
 };
 
 interface QuestPredicateProjection {
-  projectCompleted: (value: unknown) => AvailabilityCondition;
-  projected: AvailabilityCondition;
-  projectSeen: (value: unknown) => AvailabilityCondition;
+  readonly projectCompleted: (value: unknown) => AvailabilityCondition;
+  readonly projected: AvailabilityCondition;
+  readonly projectSeen: (value: unknown) => AvailabilityCondition;
 }
 
 const specializeQuestPredicate = (
@@ -114,8 +114,8 @@ type VisitQuestRequirement = (
 ) => AvailabilityCondition;
 
 interface QuestProjectionStart {
-  questId: string | undefined;
-  scenes?: string[];
+  readonly questId: string | undefined;
+  readonly scenes?: readonly string[];
 }
 
 type ProjectQuestRequirement = (
@@ -125,11 +125,11 @@ type ProjectQuestRequirement = (
 ) => AvailabilityCondition;
 
 interface CutsceneProjectionContext {
-  context: ReturnType<typeof createRequirementContext>;
-  cutsceneMap: CutsceneQuestMap;
-  cutscenes: ReturnType<typeof getCutsceneRecords>;
-  fiddle: ParsedGameData;
-  project: ProjectQuestRequirement;
+  readonly context: ReturnType<typeof createRequirementContext>;
+  readonly cutsceneMap: CutsceneQuestMap;
+  readonly cutscenes: ReturnType<typeof getCutsceneRecords>;
+  readonly fiddle: ParsedGameData;
+  readonly project: ProjectQuestRequirement;
 }
 
 const projectSeenCutscene = (
@@ -137,7 +137,7 @@ const projectSeenCutscene = (
   {
     location,
     path: { questId, scenes },
-  }: { location: SourceFieldLocation; path: QuestProjectionPath },
+  }: Readonly<{ location: SourceFieldLocation; path: QuestProjectionPath }>,
   { context, cutsceneMap, cutscenes, fiddle, project }: CutsceneProjectionContext,
 ): AvailabilityCondition => {
   const ids = typeof value === "string" ? [value] : expectStringArray(value, location);
@@ -181,7 +181,11 @@ const projectCompletedQuests = (
     path,
     projected,
     visit,
-  }: { path: QuestProjectionPath; projected: AvailabilityCondition; visit: VisitQuestRequirement },
+  }: Readonly<{
+    path: QuestProjectionPath;
+    projected: AvailabilityCondition;
+    visit: VisitQuestRequirement;
+  }>,
 ): AvailabilityCondition => {
   if (Array.isArray(value)) {
     return combine(
@@ -195,13 +199,13 @@ const projectCompletedQuests = (
 };
 
 interface QuestRequirementTraversal {
-  path: QuestProjectionPath;
-  projectPredicate: (
+  readonly path: QuestProjectionPath;
+  readonly projectPredicate: (
     expression: QuestPredicate,
     location: SourceFieldLocation,
     path: QuestProjectionPath,
   ) => AvailabilityCondition;
-  visit: VisitQuestRequirement;
+  readonly visit: VisitQuestRequirement;
 }
 
 const visitQuestRequirement = (
@@ -240,7 +244,7 @@ const createQuestStartProjector = (
   {
     cutsceneMap,
     cutscenes,
-  }: { cutsceneMap: CutsceneQuestMap; cutscenes: ReturnType<typeof getCutsceneRecords> },
+  }: Readonly<{ cutsceneMap: CutsceneQuestMap; cutscenes: ReturnType<typeof getCutsceneRecords> }>,
   context: ReturnType<typeof createRequirementContext>,
 ) => {
   const project = (
@@ -279,7 +283,10 @@ const createQuestStartProjector = (
   return project;
 };
 
-const combine = (type: "all" | "any", all: AvailabilityCondition[]): AvailabilityCondition => {
+const combine = (
+  type: "all" | "any",
+  all: readonly AvailabilityCondition[],
+): AvailabilityCondition => {
   // A "never" alternative can't make an "any" true, so it's dropped rather than stored.
   const conditions = type === "any" ? all.filter((condition) => !isNever(condition)) : all;
   if (!isNonEmptyArray(conditions)) {

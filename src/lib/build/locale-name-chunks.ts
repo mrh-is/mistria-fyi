@@ -3,6 +3,8 @@ import path from "node:path";
 
 import type { Manifest, ManifestChunk, Plugin } from "vite";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+
 /** The global the service worker reads its per-locale asset paths from. */
 const LOCALE_NAME_CHUNKS_DEFINE = "INLINED_LOCALE_NAME_CHUNKS";
 
@@ -17,10 +19,10 @@ const WUCHALE_CATALOG_SOURCE =
  * manifest, never from its hashed filename, which encodes nothing about the locale.
  */
 const localeNameChunks = (
-  manifest: Readonly<Record<string, ManifestChunk>>,
+  manifest: DeepReadonly<Record<string, ManifestChunk>>,
 ): Record<string, string[]> => {
   const chunks: Record<string, Set<string>> = {};
-  const addChunk = (source: string, chunk: ManifestChunk): void => {
+  const addChunk = (source: string, chunk: DeepReadonly<ManifestChunk>): void => {
     const locale = (LOCALE_NAME_SOURCE.exec(source) ?? WUCHALE_CATALOG_SOURCE.exec(source))?.[1];
     if (locale === undefined) {
       return;

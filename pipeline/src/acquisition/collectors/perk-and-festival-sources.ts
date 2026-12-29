@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { optionalField, tableAt, tablesIn } from "../../data-shapes.js";
 import { toActivityId, toCosmeticId, toFestivalId, toItemId, toPerkId } from "../../ids.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
@@ -5,8 +7,8 @@ import type { SourceAccumulator } from "../source-accumulator.js";
 
 const collectMistSightSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
+  cosmeticAccumulator?: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   const misc = tableAt(fiddle, "misc");
   const table = misc?.mist_sight_table;
@@ -31,7 +33,7 @@ const collectMistSightSources = (
 
 const collectPumpkinPatchSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const misc = tableAt(fiddle, "misc");
   const options = misc?.pumpkin_patch_options;

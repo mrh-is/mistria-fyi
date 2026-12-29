@@ -1,5 +1,6 @@
 import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { lookup } from "#lib/utils/record.js";
 
 import { resolveToVisibility } from "../acquisition/requirement-projector.js";
@@ -8,6 +9,7 @@ import type { QuestChainData } from "../extract/quest-chains.js";
 import { toQuestId, toVillagerId } from "../ids.js";
 import { CROWN_QUEST_GATE } from "../overrides/game-facts.js";
 import type { RequirementExpression } from "../parse/requirements.js";
+import type { EditableTrackerData } from "./editable-tracker-data.js";
 import { andSimplify } from "./source-visibility.js";
 import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
 
@@ -18,8 +20,8 @@ import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
 const CROWN_QUEST_RENOWN_LEVEL = CROWN_QUEST_GATE.value;
 
 interface QuestVisibilityInputs {
-  cutsceneMap: CutsceneQuestMap;
-  questChains: QuestChainData;
+  readonly cutsceneMap: CutsceneQuestMap;
+  readonly questChains: QuestChainData;
 }
 
 /** Hardcoded category visibility gates (see pipeline/README.md, reviewed game facts). */
@@ -38,7 +40,7 @@ const extractCategoryVisibility = (): Record<string, VisibilityCondition> => ({
  * resolver.
  */
 const extractFetchQuestVisibility = (
-  fetchRequirements: Record<QuestId, RequirementExpression>,
+  fetchRequirements: Readonly<Record<QuestId, RequirementExpression>>,
   cutsceneMap: CutsceneQuestMap,
 ): Record<QuestId, VisibilityCondition> => {
   const result: Record<QuestId, VisibilityCondition> = {};
@@ -49,8 +51,8 @@ const extractFetchQuestVisibility = (
 };
 
 const assignOrderedChain = (
-  questGroup: Record<QuestId, { visibility?: VisibilityCondition }> | undefined,
-  order: QuestId[],
+  questGroup: Readonly<Record<QuestId, Stateful<{ visibility?: VisibilityCondition }>>> | undefined,
+  order: readonly QuestId[],
   baseCondition: VisibilityCondition,
 ): void => {
   if (!questGroup) {
@@ -72,9 +74,9 @@ const assignOrderedChain = (
 };
 
 const addPreviousRankGate = (
-  { questId, townRankLevel }: { questId: string; townRankLevel: number | undefined },
+  { questId, townRankLevel }: Readonly<{ questId: string; townRankLevel: number | undefined }>,
   townRanks: TrackerData["renown"]["townRanks"],
-  conditions: VisibilityCondition[],
+  conditions: Mutable<VisibilityCondition[]>,
 ): void => {
   if (townRankLevel !== undefined) {
     const targetIndex = townRanks.findIndex((rank) => rank.levels.start === townRankLevel);
@@ -87,7 +89,7 @@ const addPreviousRankGate = (
 };
 
 const assignStoryQuestVisibility = (
-  trackerData: TrackerData,
+  trackerData: EditableTrackerData,
   story: QuestChainData["story"],
 ): void => {
   for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
@@ -106,15 +108,17 @@ const assignStoryQuestVisibility = (
 };
 
 const assignHeartQuestVisibility = (
-  trackerData: TrackerData,
+  trackerData: EditableTrackerData,
   heart: QuestChainData["heart"],
 ): void => {
   for (const [villagerId, entries] of Object.entries(heart)) {
-    const gateHeartQuest = (entry: {
-      heartLevel: number;
-      prerequisiteQuest?: QuestId | undefined;
-      questId: QuestId;
-    }): void => {
+    const gateHeartQuest = (
+      entry: Readonly<{
+        heartLevel: number;
+        prerequisiteQuest?: QuestId | undefined;
+        questId: QuestId;
+      }>,
+    ): void => {
       const quest = lookup(trackerData.quests.heart, entry.questId);
       if (!quest) {
         return;
@@ -136,7 +140,7 @@ const assignHeartQuestVisibility = (
 };
 
 const assignQuestVisibility = (
-  trackerData: TrackerData,
+  trackerData: EditableTrackerData,
   cutsceneMap: CutsceneQuestMap,
   chains: QuestChainData,
 ): void => {

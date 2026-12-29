@@ -9,6 +9,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { ASSETS_OUTPUT } from "#scripts/lib/build-output";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
@@ -34,16 +35,16 @@ const parseSkipBuild = (value: string | undefined): boolean => {
 };
 
 interface PreviewOptions {
-  args?: string[];
-  checkout: string;
-  command?: string;
+  readonly args?: readonly string[];
+  readonly checkout: string;
+  readonly command?: string;
   /** Add to the log instead of clearing it. */
-  keepLog?: boolean;
-  port: string;
-  probeIntervalMs?: number;
-  skipBuild: boolean;
+  readonly keepLog?: boolean;
+  readonly port: string;
+  readonly probeIntervalMs?: number;
+  readonly skipBuild: boolean;
   /** Stop the preview if it isn't listening after this long; see `vite-preview-watchdog.ts`. */
-  stallMs?: number;
+  readonly stallMs?: number;
 }
 
 const logPath = (checkout: string, port: string): string =>
@@ -119,7 +120,7 @@ const spawnPreview = (options: PreviewOptions, log: PreviewLog): ChildProcess =>
   return preview;
 };
 
-const copyOutput = (preview: ChildProcess, logFile: string): void => {
+const copyOutput = (preview: Stateful<ChildProcess>, logFile: string): void => {
   for (const [stream, output] of [
     [preview.stdout, process.stdout],
     [preview.stderr, process.stderr],
@@ -153,8 +154,8 @@ const probeUrl = async (url: string): Promise<string> => {
 
 interface ReadinessProbe {
   /** The last probe's result. */
-  last: () => string;
-  stop: () => void;
+  readonly last: () => string;
+  readonly stop: () => void;
 }
 
 /** Requests a page now & at each interval, one at a time, and logs each result until stopped. */
@@ -207,7 +208,11 @@ const onShutdown = (stop: (signal: NodeJS.Signals) => void): (() => void) => {
 };
 
 /** Probes the preview until it exits, passes interrupts on to it, & logs how it ended. */
-const supervise = (preview: ChildProcess, options: PreviewOptions, log: PreviewLog): void => {
+const supervise = (
+  preview: Stateful<ChildProcess>,
+  options: PreviewOptions,
+  log: PreviewLog,
+): void => {
   const probe = startProbing(options, preview.pid, log);
   const stopListening = onShutdown((signal) => {
     log("shutdown", { lastProbe: probe.last(), pid: preview.pid, signal });

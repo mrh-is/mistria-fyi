@@ -1,6 +1,6 @@
 interface PipelineDiagnostic {
-  fieldPath: string;
-  kind:
+  readonly fieldPath: string;
+  readonly kind:
     | "biome-less-forageable"
     | "empty-almanac"
     | "letter-without-trigger"
@@ -10,13 +10,13 @@ interface PipelineDiagnostic {
     | "recipe-id-collision"
     | "unparseable-reached-date"
     | "unresolved-scroll-target";
-  message: string;
-  targetId: string;
+  readonly message: string;
+  readonly targetId: string;
 }
 
 interface ReviewedPipelineDiagnostic extends PipelineDiagnostic {
-  evidence: string;
-  reason: string;
+  readonly evidence: string;
+  readonly reason: string;
 }
 
 const assertReviewableDiagnostic = (entry: ReviewedPipelineDiagnostic): void => {

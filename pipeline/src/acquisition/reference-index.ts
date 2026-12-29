@@ -1,14 +1,15 @@
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 interface AcquisitionReferenceIndexInput {
-  emitted?: AcquisitionReferenceRegistries;
-  excluded?: AcquisitionReferenceRegistries;
-  native?: AcquisitionReferenceRegistries;
+  readonly emitted?: AcquisitionReferenceRegistries;
+  readonly excluded?: AcquisitionReferenceRegistries;
+  readonly native?: AcquisitionReferenceRegistries;
   /**
    * Reviewed IDs that no parsed table defines. Each must be absent from `emitted` & `native`; an
    * entry the game now defines is obsolete and throws, like an obsolete reviewed override.
    */
-  reviewed?: AcquisitionReferenceRegistries;
+  readonly reviewed?: AcquisitionReferenceRegistries;
 }
 
 type AcquisitionReferenceKind =
@@ -39,31 +40,31 @@ type AcquisitionReferenceKind =
   | "wing";
 
 interface AcquisitionReferenceRegistries {
-  activities?: ReferenceRegistry;
-  animals?: ReferenceRegistry;
-  biomes?: ReferenceRegistry;
-  cosmetics?: ReferenceRegistry;
-  cutscenes?: ReferenceRegistry;
-  dates?: ReferenceRegistry;
-  dialogueChoices?: ReferenceRegistry;
-  dungeonLootGroups?: ReferenceRegistry;
-  festivals?: ReferenceRegistry;
-  items?: ReferenceRegistry;
-  letters?: ReferenceRegistry;
-  locations?: ReferenceRegistry;
-  monsters?: ReferenceRegistry;
-  mountAppearances?: ReferenceRegistry;
-  perks?: ReferenceRegistry;
-  quests?: ReferenceRegistry;
-  questTypes?: ReferenceRegistry;
-  recipes?: ReferenceRegistry;
-  skills?: ReferenceRegistry;
-  stations?: ReferenceRegistry;
-  stores?: ReferenceRegistry;
-  treasureChestTiers?: ReferenceRegistry;
-  villagers?: ReferenceRegistry;
-  waterTypes?: ReferenceRegistry;
-  wings?: ReferenceRegistry;
+  readonly activities?: ReferenceRegistry;
+  readonly animals?: ReferenceRegistry;
+  readonly biomes?: ReferenceRegistry;
+  readonly cosmetics?: ReferenceRegistry;
+  readonly cutscenes?: ReferenceRegistry;
+  readonly dates?: ReferenceRegistry;
+  readonly dialogueChoices?: ReferenceRegistry;
+  readonly dungeonLootGroups?: ReferenceRegistry;
+  readonly festivals?: ReferenceRegistry;
+  readonly items?: ReferenceRegistry;
+  readonly letters?: ReferenceRegistry;
+  readonly locations?: ReferenceRegistry;
+  readonly monsters?: ReferenceRegistry;
+  readonly mountAppearances?: ReferenceRegistry;
+  readonly perks?: ReferenceRegistry;
+  readonly quests?: ReferenceRegistry;
+  readonly questTypes?: ReferenceRegistry;
+  readonly recipes?: ReferenceRegistry;
+  readonly skills?: ReferenceRegistry;
+  readonly stations?: ReferenceRegistry;
+  readonly stores?: ReferenceRegistry;
+  readonly treasureChestTiers?: ReferenceRegistry;
+  readonly villagers?: ReferenceRegistry;
+  readonly waterTypes?: ReferenceRegistry;
+  readonly wings?: ReferenceRegistry;
 }
 
 type ReferenceRegistry = Iterable<{ id: string } | string> | Readonly<Record<string, unknown>>;
@@ -133,7 +134,7 @@ class AcquisitionReferenceIndex {
 
 const addRegistries = (
   registries: AcquisitionReferenceRegistries | undefined,
-  target: Record<AcquisitionReferenceKind, Set<string>>,
+  target: Mutable<Record<AcquisitionReferenceKind, Set<string>>>,
 ): void => {
   if (!registries) {
     return;

@@ -1,5 +1,6 @@
 import type { AvailabilityCondition } from "#lib/types/acquisition.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { expectOneOf, optionalField } from "../../data-shapes.js";
@@ -18,10 +19,10 @@ import type { StoreStockContext } from "./store-stock.js";
 import { buildStoreSource, combineAvailability, projectStockRequirements } from "./store-stock.js";
 
 interface StoreSourceTargets {
-  accumulator: SourceAccumulator<"items">;
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator;
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">;
-  recipes: RecipeAcquisitionContext;
+  readonly accumulator: Stateful<SourceAccumulator<"items">>;
+  readonly animalCosmeticAccumulator: Stateful<AnimalCosmeticSourceAccumulator>;
+  readonly cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>;
+  readonly recipes: RecipeAcquisitionContext;
 }
 
 const collectStoreSources = (
@@ -69,7 +70,7 @@ const buildStoreRecipeSource = (
 };
 
 const addStoreRecipeSource = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   { baseAvailability, requirementContext, storeId }: StoreStockContext,
   recipes: RecipeAcquisitionContext,
 ): boolean => {
@@ -99,9 +100,9 @@ const addStoreRecipeSource = (
 };
 
 const addStoreAnimalCosmeticSource = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   { baseAvailability, requirementContext, storeId }: StoreStockContext,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
+  animalCosmeticAccumulator: Stateful<AnimalCosmeticSourceAccumulator>,
 ): boolean => {
   const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
   const animalId = optionalField(entry, "animal", toAnimalId);
@@ -135,7 +136,7 @@ const projectStoreSource = (
 };
 
 const addStoreItemOrCosmeticSource = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   { baseAvailability, requirementContext, storeId }: StoreStockContext,
   {
     accumulator,

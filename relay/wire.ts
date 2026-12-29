@@ -52,9 +52,14 @@ type RelayState =
 
 /** What the relay pushes over a mailbox's socket, with the envelope in standard base64. */
 type MailboxPushMessage =
-  | { counter: number; envelope: string; state: "envelope"; version: number }
-  | { state: "empty" }
-  | { state: "retired" };
+  | {
+      readonly counter: number;
+      readonly envelope: string;
+      readonly state: "envelope";
+      readonly version: number;
+    }
+  | { readonly state: "empty" }
+  | { readonly state: "retired" };
 
 export {
   ENVELOPE_CONTENT_TYPE,

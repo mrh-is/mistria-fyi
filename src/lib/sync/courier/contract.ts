@@ -48,7 +48,7 @@ const IDLE_COURIER: CourierStatus = {
 /** The parts of `FileSystemObserver`, which TypeScript's DOM library doesn't have yet, that it uses. */
 interface SaveObserver {
   readonly disconnect: () => void;
-  readonly observe: (handle: SaveFileHandle) => Promise<void>;
+  readonly observe: (handle: Readonly<SaveFileHandle>) => Promise<void>;
 }
 
 type SaveObserverConstructor = new (

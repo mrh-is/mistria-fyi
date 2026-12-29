@@ -4,13 +4,15 @@ import { join, relative } from "node:path";
 
 import ts from "typescript";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { toPosixPath } from "../../../scripts/lib/paths.js";
 import { compareStrings } from "../ordering.js";
 
 /** A dotted fiddle path that one pipeline module names in its source. */
 interface PipelineReference {
-  module: string;
-  reference: string;
+  readonly module: string;
+  readonly reference: string;
 }
 
 /** How a module reaches a fiddle root: by naming it or a path inside it, or through an ancestor. */
@@ -18,9 +20,9 @@ type ClaimVia = "ancestor" | "path";
 
 /** A pipeline module whose source names a fiddle root, a path inside it, or an ancestor of it. */
 interface PipelineClaim {
-  module: string;
-  reference: string;
-  via: ClaimVia;
+  readonly module: string;
+  readonly reference: string;
+  readonly via: ClaimVia;
 }
 
 const DOTTED_PATH = /^[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)+$/u;
@@ -52,9 +54,12 @@ const FILE_EXTENSIONS = new Set([
   "zip",
 ]);
 
-const addFiddleCallPaths = (node: ts.CallExpression, references: Set<string>): void => {
+const addFiddleCallPaths = (
+  args: readonly ts.Expression[],
+  references: Mutable<Set<string>>,
+): void => {
   const addPathArgument = (index: number, argument: ts.Expression): void => {
-    const next = node.arguments.at(index + 1);
+    const next = args.at(index + 1);
     if (!isFiddle(argument) || next === undefined) {
       return;
     }
@@ -63,19 +68,19 @@ const addFiddleCallPaths = (node: ts.CallExpression, references: Set<string>): v
       references.add(named);
     }
   };
-  for (const [index, argument] of node.arguments.entries()) {
+  for (const [index, argument] of args.entries()) {
     addPathArgument(index, argument);
   }
 };
 
-const addNodePaths = (node: ts.Node, references: Set<string>): void => {
+const addNodePaths = (node: ts.Node, references: Mutable<Set<string>>): void => {
   const path = fiddlePath(node);
   // Only the outermost access of a chain: `fiddle.dungeons.misc`, not also `fiddle.dungeons`.
   if (path !== undefined && fiddlePath(node.parent) === undefined) {
     references.add(path);
   }
   if (ts.isCallExpression(node)) {
-    addFiddleCallPaths(node, references);
+    addFiddleCallPaths(node.arguments, references);
   }
   const literal = literalPath(node, DOTTED_PATH);
   if (literal !== undefined) {
@@ -104,14 +109,8 @@ const referencesInSource = function referencesInSource(source: string): string[]
   return [...references].toSorted(compareStrings);
 };
 
-const accessName = (
-  node: ts.ElementAccessExpression | ts.PropertyAccessExpression,
-): string | undefined => {
-  if (ts.isPropertyAccessExpression(node)) {
-    return node.name.text;
-  }
-  return ts.isStringLiteral(node.argumentExpression) ? node.argumentExpression.text : undefined;
-};
+const literalText = (node: ts.Expression): string | undefined =>
+  ts.isStringLiteral(node) ? node.text : undefined;
 
 /** The dotted path an access chain on a `fiddle` value reaches, or undefined. */
 const fiddlePath = (node: ts.Node | undefined): string | undefined => {
@@ -121,7 +120,9 @@ const fiddlePath = (node: ts.Node | undefined): string | undefined => {
   ) {
     return undefined;
   }
-  const name = accessName(node);
+  const name = ts.isPropertyAccessExpression(node)
+    ? node.name.text
+    : literalText(node.argumentExpression);
   if (name === undefined) {
     return undefined;
   }
@@ -159,7 +160,7 @@ const literalPath = (node: ts.Node, pattern: RegExp): string | undefined => {
 const scanPipelineReferences = (srcDir: string): PipelineReference[] => {
   const references: PipelineReference[] = [];
   const entries = readdirSync(srcDir, { recursive: true, withFileTypes: true });
-  const addModuleReferences = (entry: Dirent): void => {
+  const addModuleReferences = (entry: Readonly<Dirent>): void => {
     const module = toPosixPath(relative(srcDir, join(entry.parentPath, entry.name)));
     if (module.startsWith("atlas/")) {
       return;

@@ -1,15 +1,16 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import { GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
 import type { TranslationTableSource } from "./localize.js";
 
 interface GameTermMatch {
-  key: string;
-  sourceDifferences: Partial<Record<LocaleCode, string>>;
-  text: Record<LocaleCode, string | undefined>;
+  readonly key: string;
+  readonly sourceDifferences: Readonly<Partial<Record<LocaleCode, string>>>;
+  readonly text: Readonly<Record<LocaleCode, string | undefined>>;
 }
 
 const TARGET_LANGUAGES = recordKeys(GAME_LANGUAGE_TO_LOCALE).filter(
@@ -62,7 +63,7 @@ export const searchGameTerms = (
         (): undefined => undefined,
       );
       text.en = english;
-      const sourceDifferences: GameTermMatch["sourceDifferences"] = {};
+      const sourceDifferences: Mutable<GameTermMatch["sourceDifferences"]> = {};
       for (const { locale, source, target } of tables) {
         const value = target.get(key);
         const cachedEnglish = source.get(key);

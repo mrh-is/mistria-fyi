@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import {
   childTables,
   optionalField,
@@ -15,7 +17,10 @@ import type { RewardTargets } from "./reward-targets.js";
 
 const DEFAULT_LOW_PRICE = 10;
 
-const readChickenStatueCosts = (fiddle: ParsedGameData, chickenStatue: Record<string, unknown>) => {
+const readChickenStatueCosts = (
+  fiddle: ParsedGameData,
+  chickenStatue: Readonly<Record<string, unknown>>,
+) => {
   const misc = tableAt(fiddle, "misc");
   const chickenMisc = tableAt(misc, "chicken_statue") ?? {};
   if (tableAt(chickenStatue, "common")) {
@@ -34,15 +39,15 @@ const readChickenStatueCosts = (fiddle: ParsedGameData, chickenStatue: Record<st
 };
 
 const addChickenStatueCosmetics = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   cost: number,
   {
     animalCosmeticAccumulator,
     petCosmeticAccumulator,
-  }: {
-    animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator;
-    petCosmeticAccumulator: SourceAccumulator<"petCosmetics">;
-  },
+  }: Readonly<{
+    animalCosmeticAccumulator: Stateful<AnimalCosmeticSourceAccumulator>;
+    petCosmeticAccumulator: Stateful<SourceAccumulator<"petCosmetics">>;
+  }>,
 ): void => {
   const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
   const animalId = optionalField(entry, "animal", toAnimalId);
@@ -63,11 +68,11 @@ const addChickenStatueCosmetics = (
 };
 
 type ChickenStatueTargets = {
-  petCosmeticAccumulator: SourceAccumulator<"petCosmetics">;
+  readonly petCosmeticAccumulator: Stateful<SourceAccumulator<"petCosmetics">>;
 } & Omit<RewardTargets, "cosmeticAccumulator">;
 
 const addChickenStatueRoll = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   cost: number,
   targets: ChickenStatueTargets,
 ): void => {
@@ -90,8 +95,8 @@ const addChickenStatueRoll = (
 };
 
 const collectChickenStatueRolls = (
-  chickenStatue: Record<string, unknown>,
-  { highCost, lowCost }: ReturnType<typeof readChickenStatueCosts>,
+  chickenStatue: Readonly<Record<string, unknown>>,
+  { highCost, lowCost }: Readonly<ReturnType<typeof readChickenStatueCosts>>,
   targets: ChickenStatueTargets,
 ): void => {
   for (const [, tier] of childTables(chickenStatue)) {

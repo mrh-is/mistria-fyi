@@ -19,7 +19,7 @@ import { loadR2UploadSecrets } from "#scripts/lib/r2-upload/wrangler";
 
 const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 
-const logRefusal = (spritesDir: string, files: string[]): void => {
+const logRefusal = (spritesDir: string, files: readonly string[]): void => {
   console.error(`Refusing to upload: ${spritesDir} contains non-.webp files:`);
   for (const file of files) {
     console.error(path.join(spritesDir, file));

@@ -11,9 +11,9 @@ vi.mock(import("node:child_process"), () => ({
   execFileSync: vi.fn<typeof execFileSync>() as unknown as typeof execFileSync,
 }));
 vi.mock(import("#scripts/issue-fields"), () => ({
-  checkAssignments: vi.fn<(assignments: string[]) => void>(),
+  checkAssignments: vi.fn<(assignments: readonly string[]) => void>(),
   readIssue: vi.fn<(number: string) => ReturnType<typeof readIssue>>(),
-  updateIssue: vi.fn<(number: string, assignments: string[]) => void>(),
+  updateIssue: vi.fn<(number: string, assignments: readonly string[]) => void>(),
 }));
 
 const exec = vi.mocked(execFileSync);

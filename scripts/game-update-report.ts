@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import type { Mutable } from "#lib/utils/mutable.js";
 import { TRACKER_DATA_PATH, readAtRef } from "#scripts/data-diff";
 import { compareData } from "#scripts/game-update-report/compare-data";
 import { renderReport } from "#scripts/game-update-report/render";
@@ -23,11 +24,11 @@ import { checkSprites } from "#scripts/game-update-report/sprites";
  */
 
 interface ReportOptions {
-  baseRef: string;
+  readonly baseRef: string;
   /** Where to write the report as UTF-8; standard output when absent. */
-  out?: string;
-  skipSprites: boolean;
-  spritesDirectory: string;
+  readonly out?: string;
+  readonly skipSprites: boolean;
+  readonly spritesDirectory: string;
 }
 
 /** Whether the report passes: no pending sprite objects (a skipped check never fails). */
@@ -36,7 +37,7 @@ const reportPasses = (sprites: SpriteCheck): boolean =>
 
 /** Parses `<baseline-ref> [--skip-sprites] [--sprites=<dir>] [--out=<file>]`; `undefined` when invalid. */
 const parseArgs = (argv: readonly string[], root: string): ReportOptions | undefined => {
-  const options: Omit<ReportOptions, "baseRef"> & Partial<ReportOptions> = {
+  const options: Mutable<Omit<ReportOptions, "baseRef"> & Partial<ReportOptions>> = {
     skipSprites: false,
     spritesDirectory: path.join(root, "pipeline", "output", "sprites"),
   };

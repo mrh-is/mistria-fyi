@@ -39,7 +39,7 @@ const AVAILABILITY_FIELDS = {
 const WEATHER_VALUES = new Set<string>(WEATHERS);
 
 const validateAvailabilityAll = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -60,7 +60,7 @@ const validateAvailabilityAll = (
 };
 
 const validateAvailabilityDateUnlocked = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -70,7 +70,7 @@ const validateAvailabilityDateUnlocked = (
 };
 
 const validateAvailabilityGamePredicate = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -81,7 +81,7 @@ const validateAvailabilityGamePredicate = (
 };
 
 const validateAvailabilityItemAcquired = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -89,7 +89,7 @@ const validateAvailabilityItemAcquired = (
 };
 
 const validateAvailabilityHeartLevel = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -100,21 +100,21 @@ const validateAvailabilityHeartLevel = (
 };
 
 const validateAvailabilityMineFloor = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   requireNumber(value, "floor", target);
 };
 
 const validateAvailabilityRenownLevel = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   requireNumber(value, "level", target);
 };
 
 const validateAvailabilityNot = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -122,7 +122,7 @@ const validateAvailabilityNot = (
 };
 
 const validateAvailabilityPerkUnlocked = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -132,7 +132,7 @@ const validateAvailabilityPerkUnlocked = (
 };
 
 const validateAvailabilityQuest = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -148,7 +148,7 @@ const validateAvailabilityQuest = (
 };
 
 const validateAvailabilityReachedSeason = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -158,7 +158,7 @@ const validateAvailabilityReachedSeason = (
 };
 
 const validateAvailabilitySeason = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -174,7 +174,7 @@ const validateAvailabilitySeason = (
 };
 
 const validateAvailabilitySkillLevel = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -185,7 +185,7 @@ const validateAvailabilitySkillLevel = (
 };
 
 const validateAvailabilityTime = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   requireNumber(value, "end", target);
@@ -193,7 +193,7 @@ const validateAvailabilityTime = (
 };
 
 const validateAvailabilityWeather = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -209,7 +209,7 @@ const validateAvailabilityWeather = (
 };
 
 const validateAvailabilityDefault = (
-  _value: Record<string, unknown>,
+  _value: Readonly<Record<string, unknown>>,
   target: ConditionValidationContext<object>,
 ): void => {
   const { fieldPath } = target;
@@ -218,7 +218,7 @@ const validateAvailabilityDefault = (
 
 const AVAILABILITY_VALIDATORS = new Map<
   string,
-  (value: Record<string, unknown>, context: ConditionValidationContext<object>) => void
+  (value: Readonly<Record<string, unknown>>, context: ConditionValidationContext<object>) => void
 >([
   ["all", validateAvailabilityAll],
   ["any", validateAvailabilityAll],
@@ -242,7 +242,7 @@ const AVAILABILITY_VALIDATORS_UNCONDITIONAL = new Set(["always", "hasUpperFloor"
 
 const dispatchAvailability = (
   type: unknown,
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   context: ConditionValidationContext<object>,
 ): void => {
   if (typeof type === "string") {

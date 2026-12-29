@@ -124,7 +124,7 @@ class SaveWatcher {
     }
   }
 
-  async #checkFile(handle: SaveFileHandle): Promise<void> {
+  async #checkFile(handle: Readonly<SaveFileHandle>): Promise<void> {
     const isCurrent = this.#session.checkpoint();
     let file: File;
     try {
@@ -182,7 +182,7 @@ class SaveWatcher {
     void this.#startObserving(made, this.source.handle);
   }
 
-  async #startObserving(made: SaveObserver, handle: SaveFileHandle): Promise<void> {
+  async #startObserving(made: SaveObserver, handle: Readonly<SaveFileHandle>): Promise<void> {
     try {
       await made.observe(handle);
     } catch {

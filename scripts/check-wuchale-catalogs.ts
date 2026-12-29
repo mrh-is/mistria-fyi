@@ -6,6 +6,9 @@ import { pathToFileURL } from "node:url";
 import { Hub, getConfig } from "wuchale";
 import type { Config, FS } from "wuchale";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Stateful } from "#lib/utils/mutable.js";
+
 /**
  * Wuchale's check uses an in-memory extraction pass. These no-op writes mean CI never changes the
  * translator files, even when the source and catalogs disagree.
@@ -27,7 +30,7 @@ const readOnlyFs: FS = {
   write: () => {},
 };
 
-const loadCatalogs = async (config: Config, root: string) =>
+const loadCatalogs = async (config: Stateful<Config>, root: string) =>
   Promise.all(
     Object.values(config.adapters).map(async (adapter) => {
       const sourceLocale = adapter.sourceLocale ?? config.locales[0];
@@ -39,7 +42,7 @@ const loadCatalogs = async (config: Config, root: string) =>
 type CatalogItem = Awaited<ReturnType<typeof loadCatalogs>>[number]["items"][number];
 
 const itemErrors = (
-  { references, translations }: CatalogItem,
+  { references, translations }: DeepReadonly<CatalogItem>,
   sourceLocale: string,
   locales: readonly string[],
 ): string[] => {
@@ -59,7 +62,7 @@ const itemErrors = (
   ];
 };
 
-const checkCatalogs = async (config: Config, root: string): Promise<string[]> => {
+const checkCatalogs = async (config: Stateful<Config>, root: string): Promise<string[]> => {
   const catalogs = await loadCatalogs(config, root);
   const hub = await Hub.create("cli", { ...config, ai: null }, root, [], 0, readOnlyFs);
   const result = await hub.check(true);

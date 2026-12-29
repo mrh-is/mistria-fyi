@@ -2,6 +2,7 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { Cosmetic, CosmeticId, CosmeticSlot, TrackerData } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { getExcludedCosmeticIds } from "../acquisition/exclusions.js";
@@ -21,12 +22,12 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 interface CosmeticExtraction {
-  cosmetics: Record<CosmeticId, SourceDraft<Cosmetic>>;
+  readonly cosmetics: Readonly<Record<CosmeticId, SourceDraft<Cosmetic>>>;
   /** Every customization-menu slot in game order, with its sub-categories in game order. */
-  cosmeticSlots: TrackerData["cosmeticSlots"];
-  localeNames: Record<LocaleCode, Record<CosmeticId, string>>;
+  readonly cosmeticSlots: TrackerData["cosmeticSlots"];
+  readonly localeNames: Readonly<Record<LocaleCode, Readonly<Record<CosmeticId, string>>>>;
   /** Localized labels for every `ui_sub_category` key, from the character-customization menu. */
-  subCategoryLocaleNames: Record<LocaleCode, Record<string, string>>;
+  readonly subCategoryLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>;
 }
 
 /**
@@ -54,7 +55,7 @@ const isCosmeticSlot = (value: unknown): value is CosmeticSlot =>
 
 const readCosmeticSlot = (
   id: string,
-  asset: Record<string, unknown>,
+  asset: Readonly<Record<string, unknown>>,
   cosmeticSlots: CosmeticExtraction["cosmeticSlots"],
 ) => {
   const rawSlot = asset.ui_slot;
@@ -78,7 +79,7 @@ const readCosmeticSlot = (
 
 const readCosmetic = (
   id: string,
-  asset: Record<string, unknown>,
+  asset: Readonly<Record<string, unknown>>,
   cosmeticSlots: CosmeticExtraction["cosmeticSlots"],
 ) => {
   const { slot, subCategory } = readCosmeticSlot(id, asset, cosmeticSlots);
@@ -101,13 +102,13 @@ const collectCosmetics = (
     assets,
     fiddle,
     cosmeticSlots,
-  }: {
-    assets: Record<string, unknown>;
+  }: Readonly<{
+    assets: Readonly<Record<string, unknown>>;
     cosmeticSlots: CosmeticExtraction["cosmeticSlots"];
     fiddle: ParsedGameData;
-  },
+  }>,
   localizer: Localizer,
-  localeNames: CosmeticExtraction["localeNames"],
+  localeNames: Mutable<CosmeticExtraction["localeNames"]>,
 ) => {
   const result: Record<CosmeticId, SourceDraft<Cosmetic>> = {};
   const excluded = getExcludedCosmeticIds(fiddle);
@@ -149,7 +150,7 @@ const extractCosmetics = (fiddle: ParsedGameData, localizer: Localizer): Cosmeti
 
 const readSubCategory = (
   rawEntry: unknown,
-  { section, index, sourceFile }: { index: number; section: string; sourceFile: string },
+  { section, index, sourceFile }: Readonly<{ index: number; section: string; sourceFile: string }>,
 ) => {
   const context = {
     fieldPath: `character_customization.${section}[${index}]`,
@@ -169,11 +170,14 @@ const readSubCategory = (
 
 const localizeSubCategory = (
   rawEntry: unknown,
-  { section, index, sourceFile }: { index: number; section: string; sourceFile: string },
+  { section, index, sourceFile }: Readonly<{ index: number; section: string; sourceFile: string }>,
   {
     localizer,
     subCategoryLocaleNames,
-  }: { localizer: Localizer; subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"] },
+  }: Readonly<{
+    localizer: Localizer;
+    subCategoryLocaleNames: Mutable<CosmeticExtraction["subCategoryLocaleNames"]>;
+  }>,
 ): string => {
   const { key, name } = readSubCategory(rawEntry, { index, section, sourceFile });
   if (Object.hasOwn(subCategoryLocaleNames.en, key)) {
@@ -195,11 +199,14 @@ const localizeSubCategory = (
 
 const readSlotSubCategories = (
   rawEntries: unknown,
-  { section, sourceFile }: { section: string; sourceFile: string },
+  { section, sourceFile }: Readonly<{ section: string; sourceFile: string }>,
   {
     localizer,
     subCategoryLocaleNames,
-  }: { localizer: Localizer; subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"] },
+  }: Readonly<{
+    localizer: Localizer;
+    subCategoryLocaleNames: Mutable<CosmeticExtraction["subCategoryLocaleNames"]>;
+  }>,
 ): string[] => {
   const entries = expectArray(rawEntries, {
     fieldPath: `character_customization.${section}`,
@@ -218,14 +225,17 @@ const readSlotSubCategories = (
 };
 
 const readCustomizationSlots = (
-  customization: Record<string, unknown>,
+  customization: Readonly<Record<string, unknown>>,
   sourceFile: string,
   {
     localizer,
     subCategoryLocaleNames,
-  }: { localizer: Localizer; subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"] },
+  }: Readonly<{
+    localizer: Localizer;
+    subCategoryLocaleNames: Mutable<CosmeticExtraction["subCategoryLocaleNames"]>;
+  }>,
 ): CosmeticExtraction["cosmeticSlots"] => {
-  const cosmeticSlots: CosmeticExtraction["cosmeticSlots"] = {};
+  const cosmeticSlots: Stateful<CosmeticExtraction["cosmeticSlots"]> = {};
   for (const [section, rawEntries] of Object.entries(customization)) {
     if (!isCosmeticSlot(section)) {
       throw new Error(`Unknown wardrobe slot character_customization.${section} in ${sourceFile}`);

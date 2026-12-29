@@ -2,6 +2,7 @@ import { simplifyAvailabilityCondition } from "#lib/engine/availability-conditio
 import type { AvailabilityCondition, WaterType } from "#lib/types/acquisition.js";
 import type { Season, Weather } from "#lib/types/tracker-data.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
@@ -16,8 +17,8 @@ import type { SourceFieldLocation } from "../../data-shapes.js";
 import { toWaterType } from "../../ids.js";
 
 const appendNaturalTimeCondition = (
-  data: Record<string, unknown>,
-  conditions: AvailabilityCondition[],
+  data: Readonly<Record<string, unknown>>,
+  conditions: Mutable<AvailabilityCondition[]>,
 ): void => {
   const hours = parseHours(data);
   if (hours) {
@@ -25,7 +26,9 @@ const appendNaturalTimeCondition = (
   }
 };
 
-const naturalAvailabilityConditions = (data: Record<string, unknown>): AvailabilityCondition[] => {
+const naturalAvailabilityConditions = (
+  data: Readonly<Record<string, unknown>>,
+): AvailabilityCondition[] => {
   const conditions: AvailabilityCondition[] = [];
   const seasons = parseSeasons(data);
   if (seasons) {
@@ -42,7 +45,7 @@ const naturalAvailabilityConditions = (data: Record<string, unknown>): Availabil
 };
 
 const buildNaturalAvailability = (
-  data: Record<string, unknown>,
+  data: Readonly<Record<string, unknown>>,
 ): AvailabilityCondition | undefined => {
   const conditions = naturalAvailabilityConditions(data);
 
@@ -58,7 +61,7 @@ const buildNaturalAvailability = (
 const WATER_TYPES = ["ocean", "pond", "river"];
 
 /** The start & end hours at `data.hours`, or `undefined` when it's absent or `false`. */
-const parseHours = (data: Record<string, unknown>): [number, number] | undefined =>
+const parseHours = (data: Readonly<Record<string, unknown>>): [number, number] | undefined =>
   optionalField(data, "hours", (value, context) => {
     if (value === false) {
       return;
@@ -76,7 +79,7 @@ const parseHours = (data: Record<string, unknown>): [number, number] | undefined
  * because either could pass for no limit.
  */
 const parseLimit = (
-  data: Record<string, unknown>,
+  data: Readonly<Record<string, unknown>>,
   key: string,
 ): NonEmptyArray<string> | undefined =>
   optionalField(data, key, (value, context) => {
@@ -92,7 +95,9 @@ const parseLimit = (
     return names;
   });
 
-const parseSeasons = (data: Record<string, unknown>): NonEmptyArray<Season> | undefined => {
+const parseSeasons = (
+  data: Readonly<Record<string, unknown>>,
+): NonEmptyArray<Season> | undefined => {
   const seasons = parseLimit(data, "seasons")?.map((season) =>
     expectOneOf(SEASONS, season, "seasons"),
   );
@@ -101,7 +106,9 @@ const parseSeasons = (data: Record<string, unknown>): NonEmptyArray<Season> | un
     : undefined;
 };
 
-const parseWaterTypes = (data: Record<string, unknown>): NonEmptyArray<WaterType> | undefined => {
+const parseWaterTypes = (
+  data: Readonly<Record<string, unknown>>,
+): NonEmptyArray<WaterType> | undefined => {
   const waterTypes = parseLimit(data, "water_type")?.map((type) =>
     toWaterType(expectOneOf(WATER_TYPES, type, "water_type")),
   );
@@ -110,7 +117,7 @@ const parseWaterTypes = (data: Record<string, unknown>): NonEmptyArray<WaterType
     : undefined;
 };
 
-const parseWeathers = (data: Record<string, unknown>): undefined | Weather[] =>
+const parseWeathers = (data: Readonly<Record<string, unknown>>): undefined | Weather[] =>
   parseLimit(data, "weather")?.map((weather) => expectOneOf(WEATHERS, weather, "weather"));
 
 /** Normalizes a TOML field that is either a single string or an array of strings. */

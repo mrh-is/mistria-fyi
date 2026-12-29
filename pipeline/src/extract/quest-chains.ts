@@ -1,4 +1,5 @@
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { isRecord, lookup } from "#lib/utils/record.js";
 
 import {
@@ -17,16 +18,22 @@ import { extractHeartChain } from "./heart-quest-chain.js";
 
 interface QuestChainData {
   /** Cooking quest order, from `tali_registry`. */
-  cooking: QuestId[];
-  crown: QuestId[];
-  fetch: Record<QuestId, RequirementExpression>;
-  heart: Record<
-    VillagerId,
-    { heartLevel: number; prerequisiteQuest?: QuestId; questId: QuestId }[]
+  readonly cooking: readonly QuestId[];
+  readonly crown: readonly QuestId[];
+  readonly fetch: Readonly<Record<QuestId, RequirementExpression>>;
+  readonly heart: Readonly<
+    Record<
+      VillagerId,
+      readonly {
+        readonly heartLevel: number;
+        readonly prerequisiteQuest?: QuestId;
+        readonly questId: QuestId;
+      }[]
+    >
   >;
   /** Mission quest order, from `stillwell_registry`. */
-  mission: QuestId[];
-  story: Record<QuestId, { prerequisites: QuestId[] }>;
+  readonly mission: readonly QuestId[];
+  readonly story: Readonly<Record<QuestId, { readonly prerequisites: Mutable<QuestId[]> }>>;
 }
 
 const summarizeQuestChains = ({
@@ -98,9 +105,9 @@ const readFetchRequirementDefinitions = (fiddle: ParsedGameData) => {
 };
 
 const collectFetchQuestRequirements = (
-  requestBoard: Record<string, unknown>,
+  requestBoard: Readonly<Record<string, unknown>>,
   fiddle: ParsedGameData,
-  fetch: Record<QuestId, RequirementExpression>,
+  fetch: Stateful<Record<QuestId, RequirementExpression>>,
 ): void => {
   const { namedRequirements, primitivePredicates } = readFetchRequirementDefinitions(fiddle);
 
@@ -122,7 +129,7 @@ const collectFetchQuestRequirements = (
 
 const extractFetchChain = (
   fiddle: ParsedGameData,
-  questGroups: Record<string, unknown> | undefined,
+  questGroups: Readonly<Record<string, unknown>> | undefined,
 ): Record<QuestId, RequirementExpression> => {
   const fetch: Record<QuestId, RequirementExpression> = {};
   const requestBoard = tableAt(questGroups, "request_board");
@@ -135,7 +142,7 @@ const extractFetchChain = (
 };
 
 const extractRegistryOrder = (
-  questGroups: Record<string, unknown> | undefined,
+  questGroups: Readonly<Record<string, unknown>> | undefined,
   registryKey: string,
 ): QuestId[] => {
   const order = optionalField(tableAt(questGroups, registryKey), "order", expectStringArray);
@@ -143,7 +150,7 @@ const extractRegistryOrder = (
 };
 
 const storyQuestsFromTrigger = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   story: QuestChainData["story"],
 ): string[] => {
   const questToStart = entry.quest_to_start;
@@ -156,7 +163,7 @@ const storyQuestsFromTrigger = (
 };
 
 const addTriggeredPrerequisites = (
-  triggeredQuestIds: string[],
+  triggeredQuestIds: readonly string[],
   prerequisiteId: QuestId,
   story: QuestChainData["story"],
 ): void => {
@@ -172,14 +179,14 @@ const collectStoryPrerequisites = (
   {
     letters,
     cutscenes,
-  }: {
-    cutscenes: Record<string, unknown> | undefined;
-    letters: Record<string, unknown> | undefined;
-  },
+  }: Readonly<{
+    cutscenes: Readonly<Record<string, unknown>> | undefined;
+    letters: Readonly<Record<string, unknown>> | undefined;
+  }>,
   story: QuestChainData["story"],
 ): void => {
   for (const source of [letters, cutscenes].filter((table) => table !== undefined)) {
-    const addPrerequisites = (entry: Record<string, unknown>): void => {
+    const addPrerequisites = (entry: Readonly<Record<string, unknown>>): void => {
       const triggeredQuestIds = storyQuestsFromTrigger(entry, story);
       if (triggeredQuestIds.length === 0) {
         return;
@@ -204,7 +211,7 @@ const collectStoryPrerequisites = (
  * Each entry maps a quest to the quest(s) that must be completed before it becomes available.
  */
 const applyStoryPrerequisiteOverrides = (story: QuestChainData["story"]): void => {
-  const addPrerequisiteOverride = (questId: string, prerequisites: QuestId[]): void => {
+  const addPrerequisiteOverride = (questId: string, prerequisites: readonly QuestId[]): void => {
     const chainEntry = lookup(story, toQuestId(questId));
     if (!chainEntry) {
       return;
@@ -231,9 +238,9 @@ const applyStoryPrerequisiteOverrides = (story: QuestChainData["story"]): void =
  *    (e.g. quests started by cutscenes without `completed_quest`, or by quest rewards).
  */
 const extractStoryChain = (
-  questGroups: Record<string, unknown> | undefined,
-  letters: Record<string, unknown> | undefined,
-  cutscenes: Record<string, unknown> | undefined,
+  questGroups: Readonly<Record<string, unknown>> | undefined,
+  letters: Readonly<Record<string, unknown>> | undefined,
+  cutscenes: Readonly<Record<string, unknown>> | undefined,
 ): Record<QuestId, { prerequisites: QuestId[] }> => {
   const story: Record<QuestId, { prerequisites: QuestId[] }> = {};
 

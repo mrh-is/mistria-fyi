@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 type OpAgentRead = (reference: string) => Promise<string>;
 
 const R2_UPLOAD_REFERENCES = {
@@ -37,7 +39,7 @@ const readOpSecret = async (reference: string): Promise<string> => {
 
 const loadOpSecrets = async (
   values: Readonly<Record<string, string>>,
-  env: NodeJS.ProcessEnv = process.env,
+  env: Mutable<NodeJS.ProcessEnv> = process.env,
   read: OpAgentRead = readOpSecret,
 ): Promise<void> => {
   await Promise.all(

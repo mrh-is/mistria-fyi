@@ -33,7 +33,7 @@ const openTimingFindings = (body: string): string[] =>
     )
     .map((line) => line.slice(2));
 
-const nightlyBody = (findings: string[], workflowUrl: string): string =>
+const nightlyBody = (findings: readonly string[], workflowUrl: string): string =>
   [
     MARKER,
     "These findings track repository health. Dependency advisories also block pull requests that change dependencies or the CI workflow. The nightly CI run updates this issue & closes it once all checks are clear.",
@@ -45,13 +45,15 @@ const nightlyBody = (findings: string[], workflowUrl: string): string =>
     "Agent: claude-code",
   ].join("\n");
 
-const synchronizeNightlyIssue = async (options: {
-  findings: string[];
-  /** Keep the open report's timing findings, because this run's timing data is incomplete. */
-  preserveTimingFindings?: boolean;
-  run: CommandRunner;
-  workflowUrl: string;
-}): Promise<void> => {
+const synchronizeNightlyIssue = async (
+  options: Readonly<{
+    findings: readonly string[];
+    /** Keep the open report's timing findings, because this run's timing data is incomplete. */
+    preserveTimingFindings?: boolean;
+    run: CommandRunner;
+    workflowUrl: string;
+  }>,
+): Promise<void> => {
   const { run, workflowUrl } = options;
   const issue = await findMarkedIssue(run, { marker: MARKER, title: TITLE, type: ISSUE_TYPE });
   const retained =
@@ -71,13 +73,13 @@ const synchronizeNightlyIssue = async (options: {
 };
 
 interface ReportContext {
-  run: CommandRunner;
-  workflowUrl: string;
+  readonly run: CommandRunner;
+  readonly workflowUrl: string;
 }
 
 /** Updates the issue, keeping its timing findings, when there's something else to report. */
 const reportIncomplete = async (
-  findings: string[],
+  findings: readonly string[],
   note: string,
   context: ReportContext,
 ): Promise<void> => {
@@ -92,7 +94,7 @@ const reportIncomplete = async (
 
 /** Main's recent samples. If they can't be listed, the advisories still reach the issue first. */
 const samplesAfterAudit = async (
-  advisories: string[],
+  advisories: readonly string[],
   context: ReportContext,
 ): ReturnType<typeof recentSamples> => {
   try {
@@ -104,10 +106,12 @@ const samplesAfterAudit = async (
   }
 };
 
-const reportNightly = async (options: {
-  run?: CommandRunner;
-  workflowUrl: string;
-}): Promise<void> => {
+const reportNightly = async (
+  options: Readonly<{
+    run?: CommandRunner;
+    workflowUrl: string;
+  }>,
+): Promise<void> => {
   const { run = defaultCommandRunner, workflowUrl } = options;
   const context = { run, workflowUrl };
   const advisories = await auditFindings(run);

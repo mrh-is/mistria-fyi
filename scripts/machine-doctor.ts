@@ -67,10 +67,10 @@ type Section = keyof typeof SECTIONS;
 const SECTION_NAMES: readonly Section[] = ["core", "browser", "pipeline", "release"];
 
 interface SectionReport {
-  results: CheckResult[];
-  section: Section;
+  readonly results: readonly CheckResult[];
+  readonly section: Section;
   /** True for a section left out by --for; its (empty) results never affect the exit status. */
-  skipped: boolean;
+  readonly skipped: boolean;
 }
 
 const usageError = (problem: string): Error =>
@@ -79,7 +79,7 @@ const usageError = (problem: string): Error =>
   );
 
 /** The value of `--for a,b` or `--for=a,b`, when it's the only argument. */
-const forValue = ([flag = "", ...rest]: string[]): string | undefined => {
+const forValue = ([flag = "", ...rest]: readonly string[]): string | undefined => {
   if (flag.startsWith("--for=")) {
     return rest.length === 0 ? flag.slice("--for=".length) : undefined;
   }
@@ -90,7 +90,7 @@ const forValue = ([flag = "", ...rest]: string[]): string | undefined => {
  * Reads `--for a,b` or `--for=a,b` from the arguments after the script path. Core is always
  * included; no flag selects every section. Throws on unknown sections or arguments.
  */
-const parseSections = (args: string[]): Section[] => {
+const parseSections = (args: readonly string[]): Section[] => {
   if (args.length === 0) {
     return [...SECTION_NAMES];
   }
@@ -122,7 +122,7 @@ const runChecks = (
   );
 
 /** Exit status: nonzero while any check is missing or wrong; manual steps never fail the run. */
-const exitCode = (reports: SectionReport[]): number =>
+const exitCode = (reports: readonly SectionReport[]): number =>
   reports.some(({ results }) =>
     results.some((result) => result.status === "missing" || result.status === "wrong"),
   )
@@ -145,7 +145,7 @@ const formatSection = ({ results, section }: SectionReport): string =>
     ]),
   ].join("\n");
 
-const formatVerdict = (results: CheckResult[]): string => {
+const formatVerdict = (results: readonly CheckResult[]): string => {
   const problems = results.filter(
     ({ status }) => status === "missing" || status === "wrong",
   ).length;
@@ -157,7 +157,7 @@ const formatVerdict = (results: CheckResult[]): string => {
     : `${problems} prerequisite(s) need attention. This script changes nothing; follow docs/machine-setup.md.`;
 };
 
-const formatReport = (reports: SectionReport[]): string => {
+const formatReport = (reports: readonly SectionReport[]): string => {
   const checked = reports.filter((report) => !report.skipped);
   const skipped = reports.filter((report) => report.skipped).map((report) => report.section);
   return [

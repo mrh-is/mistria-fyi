@@ -1,4 +1,4 @@
-import type { SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import { spawnSync } from "node:child_process";
 import {
   accessSync,
@@ -10,12 +10,20 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import type { CommandOutput, Environment } from "#scripts/machine-doctor/check";
+
+interface ProbeOptions {
+  readonly encoding: "utf8";
+  readonly shell?: boolean;
+  readonly stdio: readonly ["ignore", "pipe", "pipe"];
+  readonly timeout: number;
+}
 
 type ProcessRunner = (
   command: string,
-  args: string[] | undefined,
-  options: SpawnSyncOptionsWithStringEncoding,
+  args: readonly string[] | undefined,
+  options: ProbeOptions,
 ) => SpawnSyncReturns<string>;
 
 /** The function's result, or `fallback` when it throws. */
@@ -27,7 +35,7 @@ const attempt = <Value, Fallback>(read: () => Value, fallback: Fallback): Fallba
   }
 };
 
-const PROBE_OPTIONS: SpawnSyncOptionsWithStringEncoding = {
+const PROBE_OPTIONS: ProbeOptions = {
   encoding: "utf8",
   stdio: ["ignore", "pipe", "pipe"],
   timeout: 20_000,
@@ -38,7 +46,7 @@ const toCommandOutput = ({
   status,
   stderr,
   stdout,
-}: SpawnSyncReturns<string>): CommandOutput => ({
+}: DeepReadonly<SpawnSyncReturns<string>>): CommandOutput => ({
   errorCode: error && "code" in error && typeof error.code === "string" ? error.code : undefined,
   ok: status === 0,
   // Both streams are null when the command can't start, which `join` turns into "".
@@ -50,7 +58,7 @@ const toCommandOutput = ({
  * since Node deprecates (DEP0190) shell with an args array; pnpm's arguments are fixed literals, so
  * joining them is safe.
  */
-const runWindowsPnpm = (runProcess: ProcessRunner, args: string[]): CommandOutput => {
+const runWindowsPnpm = (runProcess: ProcessRunner, args: readonly string[]): CommandOutput => {
   // `cmd.exe` starts successfully even when pnpm is absent. Check PATH before invoking the
   // shim so a shell-level failure cannot disguise a missing pnpm installation.
   const located = runProcess("where.exe", ["pnpm"], PROBE_OPTIONS);
@@ -64,8 +72,11 @@ const runWindowsPnpm = (runProcess: ProcessRunner, args: string[]): CommandOutpu
 const realEnvironment = (
   root: string,
   platform: NodeJS.Platform = process.platform,
-  runProcess: ProcessRunner = (command, args, options) =>
-    args ? spawnSync(command, args, options) : spawnSync(command, options),
+  runProcess: ProcessRunner = (command, args, { stdio, ...rest }) => {
+    // Node's types want an array they could change.
+    const options = { ...rest, stdio: [...stdio] };
+    return args ? spawnSync(command, args, options) : spawnSync(command, options);
+  },
 ): Environment => ({
   env: process.env,
   exists: existsSync,

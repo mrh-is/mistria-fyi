@@ -52,7 +52,10 @@ const simplifyCondition = (condition: VisibilityCondition): VisibilityCondition 
 };
 
 /** Combines conditions that may turn out to be none at all, which means always visible. */
-const visibilityOf = (type: "and" | "or", conditions: VisibilityCondition[]): VisibilityCondition =>
+const visibilityOf = (
+  type: "and" | "or",
+  conditions: readonly VisibilityCondition[],
+): VisibilityCondition =>
   isNonEmptyArray(conditions) ? simplifyCondition({ conditions, type }) : ALWAYS_VISIBLE;
 
 export { ALWAYS_VISIBLE, simplifyCondition, visibilityOf };

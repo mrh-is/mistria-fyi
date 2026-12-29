@@ -1,30 +1,45 @@
 import { arrayOf, nullable, object, optional, string } from "#scripts/lib/check-json";
 
 interface Option {
-  id: string;
-  name: string;
+  readonly id: string;
+  readonly name: string;
 }
 
 interface Catalog {
-  fields: { id: string; name: string; options: Option[] }[];
-  statuses: Option[];
-  types: Option[];
+  readonly fields: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly options: readonly Option[];
+  }[];
+  readonly statuses: readonly Option[];
+  readonly types: readonly Option[];
 }
 
 interface CatalogResponse {
-  repository: {
-    issueFields: { nodes: { id?: string; name?: string; options?: Option[] }[] };
-    issueTypes: { nodes: Option[] };
-    planningStatuses: { nodes: Option[] };
+  readonly repository: {
+    readonly issueFields: {
+      readonly nodes: readonly {
+        readonly id?: string;
+        readonly name?: string;
+        readonly options?: readonly Option[];
+      }[];
+    };
+    readonly issueTypes: { readonly nodes: readonly Option[] };
+    readonly planningStatuses: { readonly nodes: readonly Option[] };
   };
 }
 
 interface ShowResponse {
-  repository: {
-    issue: {
-      issueFieldValues: { nodes: { field?: { name: string } | null; name?: string }[] };
-      issueType: { name: string } | null;
-      status: { name: string } | null;
+  readonly repository: {
+    readonly issue: {
+      readonly issueFieldValues: {
+        readonly nodes: readonly {
+          readonly field?: { readonly name: string } | null;
+          readonly name?: string;
+        }[];
+      };
+      readonly issueType: { readonly name: string } | null;
+      readonly status: { readonly name: string } | null;
     };
   };
 }

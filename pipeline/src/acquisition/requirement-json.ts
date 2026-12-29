@@ -1,4 +1,5 @@
 import type { JsonValue } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import type { SourceFieldLocation } from "../data-shapes.js";
 
@@ -28,7 +29,7 @@ const requireFiniteJsonNumber = (value: number, fieldPath: string, sourcePath: s
 const toJsonContainer = (
   value: object,
   { fieldPath, sourcePath }: SourceFieldLocation,
-  activeObjects: Set<object>,
+  activeObjects: Mutable<Set<object>>,
 ): JsonValue => {
   if (Array.isArray(value)) {
     validateJsonArray(value, fieldPath, sourcePath);
@@ -55,7 +56,7 @@ const toJsonContainer = (
 const requireInactiveJsonObject = (
   value: unknown,
   { fieldPath, sourcePath }: SourceFieldLocation,
-  activeObjects: Set<object>,
+  activeObjects: ReadonlySet<object>,
 ): object => {
   if (value === null || typeof value !== "object") {
     throw invalidJsonValue(fieldPath, sourcePath, typeof value);
@@ -69,7 +70,7 @@ const requireInactiveJsonObject = (
 const toJsonValue = (
   value: unknown,
   location: SourceFieldLocation,
-  activeObjects: Set<object>,
+  activeObjects: Mutable<Set<object>>,
 ): JsonValue => {
   const { fieldPath, sourcePath } = location;
   if (value === null || typeof value === "boolean" || typeof value === "string") {
@@ -87,7 +88,11 @@ const toJsonValue = (
   }
 };
 
-const validateJsonArray = (value: unknown[], fieldPath: string, sourcePath: string): void => {
+const validateJsonArray = (
+  value: readonly unknown[],
+  fieldPath: string,
+  sourcePath: string,
+): void => {
   if (Object.getOwnPropertySymbols(value).length > 0) {
     throw invalidJsonValue(fieldPath, sourcePath, "symbol property");
   }
@@ -104,7 +109,7 @@ const validateJsonArray = (value: unknown[], fieldPath: string, sourcePath: stri
 };
 
 const validateJsonRecord = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   fieldPath: string,
   sourcePath: string,
 ): void => {

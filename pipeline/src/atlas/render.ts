@@ -1,3 +1,5 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { compareStrings } from "../ordering.js";
 import type { ClaimVia } from "./claims.js";
 import type { AtlasDiff, FiddleFileDiff } from "./diff.js";
@@ -16,7 +18,7 @@ const DELTA_CONTEXT = 40;
 const CLAIM_NOTE =
   "Claims come from a syntax scan of `pipeline/src`. “Named by” lists modules that name the root or a path inside it; “Via ancestor” lists modules that hold a parent table (`fiddle.items`) and may read every child or only some. Neither means the module reads every key, and paths built entirely from variables escape the scan.";
 
-const appendFolderRows = (folders: AssetAtlas["folders"], lines: string[]): void => {
+const appendFolderRows = (folders: AssetAtlas["folders"], lines: Mutable<string[]>): void => {
   for (const folder of folders) {
     const extensions = Object.entries(folder.extensions)
       .map(([extension, count]) => `${extension} ${count}`)
@@ -25,7 +27,7 @@ const appendFolderRows = (folders: AssetAtlas["folders"], lines: string[]): void
   }
 };
 
-const appendFiddleTable = (fiddle: AssetAtlas["fiddle"], lines: string[]): void => {
+const appendFiddleTable = (fiddle: AssetAtlas["fiddle"], lines: Mutable<string[]>): void => {
   const claimed = fiddle.filter((file) => file.claims.length > 0).length;
   const named = fiddle.filter((file) => claimModules(file, "path").length > 0).length;
   lines.push(
@@ -47,7 +49,7 @@ const appendFiddleTable = (fiddle: AssetAtlas["fiddle"], lines: string[]): void 
   }
 };
 
-const appendFiddleDetails = (file: FiddleFileInventory, lines: string[]): void => {
+const appendFiddleDetails = (file: FiddleFileInventory, lines: Mutable<string[]>): void => {
   lines.push("", `### \`${file.rootPath}\``, "", `Source: \`fiddle/${file.sourceFile}\``);
   if (file.claims.length > 0) {
     const claims = file.claims.map(
@@ -86,7 +88,7 @@ const claimModules = (file: FiddleFileInventory, via: ClaimVia): string[] => {
 };
 
 /** Lists each key with its shape, collapsing large groups of keys that share one shape. */
-const renderKeys = (keys: Record<string, string>): string[] => {
+const renderKeys = (keys: Readonly<Record<string, string>>): string[] => {
   const keysByShape = new Map<string, string[]>();
   for (const [key, shape] of Object.entries(keys)) {
     keysByShape.set(shape, [...(keysByShape.get(shape) ?? []), key]);
@@ -163,7 +165,7 @@ const renderList = (title: string, values: readonly string[]): string[] => {
 
 const appendReshapedKeys = (
   reshapedKeys: FiddleFileDiff["reshapedKeys"],
-  lines: string[],
+  lines: Mutable<string[]>,
 ): void => {
   if (reshapedKeys.length > 0) {
     lines.push("", `Keys reshaped (${reshapedKeys.length}):`, "");

@@ -1,4 +1,6 @@
 import type { ItemId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 
 import type { RecipeAcquisitionContext } from "../acquisition/recipe-target.js";
 import type { SourceDraft } from "../acquisition/required-sources.js";
@@ -11,9 +13,9 @@ import type { RecipeNameSource } from "./recipe-names.js";
 import { deriveRecipeNameSource } from "./recipe-names.js";
 
 const createRecipeAcquisitionContext = (
-  { grouped, itemIdToRecipeId }: ReturnType<typeof groupRecipes>,
-  diagnostics: PipelineDiagnostics,
-  sharedSources: SourceAccumulator<"recipes"> | undefined,
+  { grouped, itemIdToRecipeId }: DeepReadonly<ReturnType<typeof groupRecipes>>,
+  diagnostics: Stateful<PipelineDiagnostics>,
+  sharedSources: Stateful<SourceAccumulator<"recipes">> | undefined,
 ): RecipeAcquisitionContext => {
   const recipeIdByItemId = new Map<string, RecipeId>();
   for (const [itemId, recipeId] of itemIdToRecipeId) {
@@ -30,7 +32,7 @@ const createRecipeAcquisitionContext = (
 
 const collectRecipeDefault = (
   recipeId: RecipeId,
-  group: RawRecipeEntry[],
+  group: readonly RawRecipeEntry[],
   { diagnostics, sources }: RecipeAcquisitionContext,
 ): void => {
   const flags = group.map((entry) => entry.isDefault);
@@ -53,17 +55,21 @@ const addRecipeDraft = (
     typedRecipeId,
     group,
     memberItemIds,
-  }: { group: RawRecipeEntry[]; memberItemIds: ItemId[]; typedRecipeId: RecipeId },
+  }: Readonly<{
+    group: readonly RawRecipeEntry[];
+    memberItemIds: readonly ItemId[];
+    typedRecipeId: RecipeId;
+  }>,
   context: RecipeAcquisitionContext,
   {
     recipeMemberItems,
     recipeNameSources,
     recipes,
-  }: {
-    recipeMemberItems: Map<RecipeId, ItemId[]>;
-    recipeNameSources: Record<RecipeId, RecipeNameSource>;
-    recipes: Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>>;
-  },
+  }: Readonly<{
+    recipeMemberItems: Mutable<Map<RecipeId, readonly ItemId[]>>;
+    recipeNameSources: Stateful<Record<RecipeId, RecipeNameSource>>;
+    recipes: Stateful<Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>>>;
+  }>,
 ): void => {
   recipeMemberItems.set(typedRecipeId, memberItemIds);
   collectRecipeDefault(typedRecipeId, group, context);
@@ -72,7 +78,7 @@ const addRecipeDraft = (
 };
 
 const buildRecipeDrafts = (
-  grouped: Map<string, RawRecipeEntry[]>,
+  grouped: ReadonlyMap<string, readonly RawRecipeEntry[]>,
   context: RecipeAcquisitionContext,
 ) => {
   const recipes: Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>> = {};

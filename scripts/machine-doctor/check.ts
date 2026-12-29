@@ -1,36 +1,36 @@
 type CheckStatus = "manual" | "missing" | "ok" | "wrong";
 
 interface CheckResult {
-  detail: string;
+  readonly detail: string;
   /** Exact command or step that resolves a missing or wrong result. */
-  fix?: string;
-  id: string;
-  label: string;
-  status: CheckStatus;
+  readonly fix?: string;
+  readonly id: string;
+  readonly label: string;
+  readonly status: CheckStatus;
 }
 
 interface CommandOutput {
-  errorCode?: string;
-  ok: boolean;
-  stdout: string;
+  readonly errorCode?: string;
+  readonly ok: boolean;
+  readonly stdout: string;
 }
 
 /** Everything the checks read from the machine, injectable so tests need no real tools. */
 interface Environment {
-  env: NodeJS.ProcessEnv;
-  exists: (path: string) => boolean;
-  home: string;
-  list: (path: string) => string[];
-  nodeVersion: string;
-  platform: NodeJS.Platform;
-  read: (path: string) => string | undefined;
-  realpath: (path: string) => string | undefined;
-  root: string;
-  run: (command: string, args: string[]) => CommandOutput;
-  writable: (path: string) => boolean;
+  readonly env: Readonly<NodeJS.ProcessEnv>;
+  readonly exists: (path: string) => boolean;
+  readonly home: string;
+  readonly list: (path: string) => string[];
+  readonly nodeVersion: string;
+  readonly platform: NodeJS.Platform;
+  readonly read: (path: string) => string | undefined;
+  readonly realpath: (path: string) => string | undefined;
+  readonly root: string;
+  readonly run: (command: string, args: readonly string[]) => CommandOutput;
+  readonly writable: (path: string) => boolean;
 }
 
-type Version = [number, number, number];
+type Version = readonly [number, number, number];
 
 const parseVersion = (text: string): undefined | Version => {
   const groups = /(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)/u.exec(text)?.groups;
@@ -38,9 +38,9 @@ const parseVersion = (text: string): undefined | Version => {
 };
 
 interface CheckDetails {
-  detail: string;
-  fix?: string;
-  status: CheckStatus;
+  readonly detail: string;
+  readonly fix?: string;
+  readonly status: CheckStatus;
 }
 
 const check = (id: string, label: string, { status, detail, fix }: CheckDetails): CheckResult => ({
@@ -63,8 +63,10 @@ const installHint = (brew: string, winget: string, platform: NodeJS.Platform): s
     : `Install ${brew} with your package manager`;
 };
 
-const compareVersions = (left: [number, number, number], right: [number, number, number]): number =>
-  left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+const compareVersions = (
+  left: readonly [number, number, number],
+  right: readonly [number, number, number],
+): number => left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 
 /** Homebrew's versioned formulae are keg-only, so each install also links the binary. */
 const brewVersioned = (formula: string): string =>

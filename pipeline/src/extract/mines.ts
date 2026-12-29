@@ -9,7 +9,9 @@ import type {
   SpellId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { lookup, recordFromKeys } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
@@ -30,13 +32,13 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 interface MinesExtraction {
-  biomeLocaleNames: Record<LocaleCode, Record<MinesBiomeId, string>>;
-  mines: TrackerData["mines"];
-  spellLocaleNames: Record<LocaleCode, Record<SpellId, string>>;
+  readonly biomeLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<MinesBiomeId, string>>>>;
+  readonly mines: TrackerData["mines"];
+  readonly spellLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<SpellId, string>>>>;
 }
 
 const readFloorSeal = (
-  [id, seal]: [string, Record<string, unknown>],
+  [id, seal]: readonly [string, Readonly<Record<string, unknown>>],
   sourcePath: string,
 ): MineSeal => {
   const floor = lookup(MINE_SEAL_FLOORS, id);
@@ -73,8 +75,8 @@ const extractSeals = (fiddle: ParsedGameData): MineSeal[] => {
 };
 
 const collectMonsterVotes = (
-  rawBiomes: Record<string, unknown>[],
-  biomes: MinesBiome[],
+  rawBiomes: readonly Readonly<Record<string, unknown>>[],
+  biomes: readonly MinesBiome[],
   add: (monster: MonsterId, biome: MinesBiomeId) => void,
 ): void => {
   for (const [index, biome] of rawBiomes.entries()) {
@@ -89,11 +91,11 @@ const collectMonsterVotes = (
 };
 
 const extractMonsterBiomes = (
-  rawBiomes: Record<string, unknown>[],
-  biomes: MinesBiome[],
-  monsters: Record<string, unknown> | undefined,
+  rawBiomes: readonly Readonly<Record<string, unknown>>[],
+  biomes: readonly MinesBiome[],
+  monsters: Readonly<Record<string, unknown>> | undefined,
 ): TrackerData["mines"]["monsters"] => {
-  const spawns = new Map<MonsterId, { biomes: NonEmptyArray<MinesBiomeId> }>();
+  const spawns = new Map<MonsterId, { biomes: Mutable<NonEmptyArray<MinesBiomeId>> }>();
   const add = (monster: MonsterId, biome: MinesBiomeId): void => {
     const existing = spawns.get(monster);
     if (!existing) {
@@ -104,7 +106,7 @@ const extractMonsterBiomes = (
   };
 
   collectMonsterVotes(rawBiomes, biomes, add);
-  const addSapChildren = (parent: string, sap: Record<string, unknown>): void => {
+  const addSapChildren = (parent: string, sap: Readonly<Record<string, unknown>>): void => {
     const child = optionalString(sap, "sap_children_species");
     if (!hasText(child)) {
       return;
@@ -120,9 +122,9 @@ const extractMonsterBiomes = (
 };
 
 const readBiomeFloors = (
-  rawBiomes: Record<string, unknown>[],
+  rawBiomes: readonly Readonly<Record<string, unknown>>[],
   index: number,
-  { sourceFile, maxFloors }: { maxFloors: number; sourceFile: string },
+  { sourceFile, maxFloors }: Readonly<{ maxFloors: number; sourceFile: string }>,
 ) => {
   const start = rawBiomes[index].floor;
   if (typeof start !== "number" || !Number.isInteger(start) || start < 1) {
@@ -158,9 +160,9 @@ const readBiomeTables = (fiddle: ParsedGameData, dungeons: ReturnType<typeof tab
 };
 
 const localizeBiomes = (
-  { maxFloors, rawBiomes, sourceFile }: ReturnType<typeof readBiomeTables>,
+  { maxFloors, rawBiomes, sourceFile }: DeepReadonly<ReturnType<typeof readBiomeTables>>,
   localizer: Localizer,
-  biomeLocaleNames: MinesExtraction["biomeLocaleNames"],
+  biomeLocaleNames: Mutable<MinesExtraction["biomeLocaleNames"]>,
 ): MinesBiome[] =>
   rawBiomes.map((rawBiome, index) => {
     const name = expectNonEmptyString(rawBiome.name, {
@@ -188,12 +190,15 @@ const localizeBiomes = (
   });
 
 const addSpell = (
-  [id, spell]: [string, Record<string, unknown>],
-  { fiddle, localizer }: { fiddle: ParsedGameData; localizer: Localizer },
+  [id, spell]: readonly [string, Readonly<Record<string, unknown>>],
+  { fiddle, localizer }: Readonly<{ fiddle: ParsedGameData; localizer: Localizer }>,
   {
     spells,
     spellLocaleNames,
-  }: { spellLocaleNames: MinesExtraction["spellLocaleNames"]; spells: Record<SpellId, Spell> },
+  }: Readonly<{
+    spellLocaleNames: Mutable<MinesExtraction["spellLocaleNames"]>;
+    spells: Stateful<Record<SpellId, Spell>>;
+  }>,
 ): void => {
   spells[toSpellId(id)] = {
     sources: [],

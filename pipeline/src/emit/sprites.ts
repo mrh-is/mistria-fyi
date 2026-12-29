@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { compareStrings } from "../ordering.js";
 import { resolveAssetsZipPath } from "../parse/assets-zip.js";
@@ -33,7 +34,7 @@ const MISSING_SPRITE_OVERRIDES: Record<string, string> = {
  */
 const extractSprites = async (
   assetsDir: string,
-  iconSpritesByItemId: Record<string, string>,
+  iconSpritesByItemId: Readonly<Record<string, string>>,
   destination: SpriteDestination,
 ): Promise<SpriteExtractionResult> =>
   extractSpritesForKind(
@@ -49,7 +50,7 @@ const extractSprites = async (
  */
 const extractVillagerSprites = async (
   assetsDir: string,
-  iconSpritesByVillagerId: Record<string, string>,
+  iconSpritesByVillagerId: Readonly<Record<string, string>>,
   destination: SpriteDestination,
 ): Promise<SpriteExtractionResult> =>
   extractSpritesForKind(
@@ -59,12 +60,15 @@ const extractVillagerSprites = async (
   );
 
 const addSpriteTarget = (
-  [entityId, iconSprite]: [string, string],
+  [entityId, iconSprite]: readonly [string, string],
   applyOverrides: boolean,
   {
     entityIdsBySprite,
     overriddenEntityIds,
-  }: { entityIdsBySprite: Map<string, string[]>; overriddenEntityIds: string[] },
+  }: Readonly<{
+    entityIdsBySprite: Mutable<Map<string, string[]>>;
+    overriddenEntityIds: Mutable<string[]>;
+  }>,
 ): void => {
   const reason = applyOverrides ? MISSING_SPRITE_OVERRIDES[iconSprite] : undefined;
   if (hasText(reason)) {
@@ -80,7 +84,7 @@ const addSpriteTarget = (
 };
 
 const collectSpriteTargets = (
-  iconSpritesByEntityId: Record<string, string>,
+  iconSpritesByEntityId: Readonly<Record<string, string>>,
   applyOverrides: boolean,
 ) => {
   const entityIdsBySprite = new Map<string, string[]>();
@@ -102,8 +106,8 @@ const collectSpriteTargets = (
 };
 
 interface SpriteInput {
-  assetsDir: string;
-  iconSpritesByEntityId: Record<string, string>;
+  readonly assetsDir: string;
+  readonly iconSpritesByEntityId: Readonly<Record<string, string>>;
 }
 
 const extractSpritesForKind = async (
@@ -127,12 +131,11 @@ const extractSpritesForKind = async (
         entityIdsBySprite,
         entityOutputDir: kindOutputDir,
       });
-  result.overridden = overriddenEntityIds.length;
-  return result;
+  return { ...result, overridden: overriddenEntityIds.length };
 };
 
 const stageGroupedSprites = async (
-  entityIdsBySprite: Map<string, string[]>,
+  entityIdsBySprite: ReadonlyMap<string, readonly string[]>,
   entityOutputDir: string,
   loadSprite: (spriteName: string) => (() => Promise<Buffer>) | undefined,
 ): Promise<Pick<SpriteExtractionResult, "extracted" | "missing" | "skipped" | "staged">> => {
@@ -162,8 +165,8 @@ const stageGroupedSprites = async (
 };
 
 interface SpriteStagingTarget {
-  entityIdsBySprite: Map<string, string[]>;
-  entityOutputDir: string;
+  readonly entityIdsBySprite: ReadonlyMap<string, readonly string[]>;
+  readonly entityOutputDir: string;
 }
 
 const extractSpritesFromFilesystem = async (
@@ -226,7 +229,7 @@ const extractSpritesFromZip = async (
   };
 };
 
-const totalEntityCount = (entityIdsBySprite: Map<string, string[]>): number => {
+const totalEntityCount = (entityIdsBySprite: ReadonlyMap<string, readonly string[]>): number => {
   let total = 0;
   for (const entityIds of entityIdsBySprite.values()) {
     total += entityIds.length;

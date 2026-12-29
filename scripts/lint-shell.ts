@@ -12,7 +12,7 @@ const INSTALL_HINT: Partial<Record<NodeJS.Platform, string>> = {
   win32: "winget install koalaman.shellcheck",
 };
 
-const shellCheck = (scripts: string[]): number => {
+const shellCheck = (scripts: readonly string[]): number => {
   const result = spawnSync("shellcheck", scripts, { stdio: "inherit" });
   const error: NodeJS.ErrnoException | undefined = result.error;
   if (error) {

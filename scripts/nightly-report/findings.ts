@@ -15,11 +15,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 interface Advisory {
-  github_advisory_id: string;
-  module_name: string;
-  severity: string;
-  title: string;
-  url: string;
+  readonly github_advisory_id: string;
+  readonly module_name: string;
+  readonly severity: string;
+  readonly title: string;
+  readonly url: string;
 }
 
 const isAdvisory = (advisory: unknown): advisory is Advisory =>
@@ -75,7 +75,7 @@ const auditFindings = async (run: CommandRunner): Promise<string[]> => {
     );
 };
 
-const median = (values: number[]): number => {
+const median = (values: readonly number[]): number => {
   const sorted = values.toSorted((left, right) => left - right);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
@@ -84,7 +84,7 @@ const median = (values: number[]): number => {
 const seconds = (ms: number) => `${(ms / MS_PER_SECOND).toFixed(1)} s`;
 
 /** Every retry matters, regardless of sample count or whether the final attempt passed. */
-const retryFindings = (samples: TimingSample[]): string[] => {
+const retryFindings = (samples: readonly TimingSample[]): string[] => {
   const findings = samples.flatMap(({ files }) =>
     files.flatMap(({ file, project, retries = [] }) =>
       retries.map(
@@ -99,7 +99,7 @@ const retryFindings = (samples: TimingSample[]): string[] => {
 };
 
 /** The files whose median time is over their warning line, slowest first. */
-const slowFileFindings = (samples: TimingSample[]): string[] => {
+const slowFileFindings = (samples: readonly TimingSample[]): string[] => {
   const durations = Map.groupBy(
     samples.flatMap(({ files }) => files),
     ({ file }) => file,
@@ -119,7 +119,7 @@ const slowFileFindings = (samples: TimingSample[]): string[] => {
     );
 };
 
-const timingFindings = (samples: TimingSample[]): string[] => {
+const timingFindings = (samples: readonly TimingSample[]): string[] => {
   const wallMs = median(samples.map(({ elapsedMs }) => elapsedMs));
   return [
     ...(wallMs > WALL_LINE_MS

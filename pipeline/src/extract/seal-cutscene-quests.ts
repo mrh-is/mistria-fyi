@@ -1,3 +1,4 @@
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { expectNumber, expectRecord, expectString, tableAt, tablesIn } from "../data-shapes.js";
@@ -6,7 +7,7 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { CutsceneQuestMap } from "./cutscene-quest-entry.js";
 
-const mergeSealCutsceneQuests = (fiddle: ParsedGameData, map: CutsceneQuestMap): void => {
+const mergeSealCutsceneQuests = (fiddle: ParsedGameData, map: Mutable<CutsceneQuestMap>): void => {
   for (const [cutsceneId, entry] of Object.entries(extractSealCutsceneQuests(fiddle))) {
     if (!(cutsceneId in map)) {
       map[cutsceneId] = entry;
@@ -20,7 +21,7 @@ const assertFinalSealStage = (
     questId,
     stage,
     sourcePath,
-  }: { questId: string; sealId: string; sourcePath: string; stage: number },
+  }: Readonly<{ questId: string; sealId: string; sourcePath: string; stage: number }>,
   stageCounts: ReadonlyMap<string, number>,
 ): void => {
   const stageCount = stageCounts.get(questId);
@@ -35,8 +36,8 @@ const assertFinalSealStage = (
 };
 
 const readSealCutscene = (
-  seal: Record<string, unknown>,
-  { sealId, sourcePath }: { sealId: string; sourcePath: string },
+  seal: Readonly<Record<string, unknown>>,
+  { sealId, sourcePath }: Readonly<{ sealId: string; sourcePath: string }>,
   stageCounts: ReadonlyMap<string, number>,
 ) => {
   const cutsceneId = expectString(seal.cutscene, {
@@ -60,7 +61,7 @@ const extractSealCutsceneQuests = (fiddle: ParsedGameData): CutsceneQuestMap => 
   }
   const sourcePath = sourceFileFor(fiddle, "seals");
   const stageCounts = questStageCounts(fiddle);
-  const map: CutsceneQuestMap = {};
+  const map: Mutable<CutsceneQuestMap> = {};
   const mapSealCutscene = (sealId: string, raw: unknown): void => {
     const seal = expectRecord(raw, { fieldPath: `seals.${sealId}`, sourcePath });
     if (seal.cutscene === undefined) {

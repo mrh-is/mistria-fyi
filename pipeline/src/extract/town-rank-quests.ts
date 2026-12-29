@@ -7,8 +7,8 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 const readRankRequirements = (
-  quest: Record<string, unknown>,
-  context: { entityId: string; sourcePath: string },
+  quest: Readonly<Record<string, unknown>>,
+  context: Readonly<{ entityId: string; sourcePath: string }>,
 ) => {
   const { sourcePath } = context;
   const stages = expectArray(quest.stages, { ...context, fieldPath: "stages" });
@@ -25,8 +25,8 @@ const readRankRequirements = (
 };
 
 const readRenownLevel = (
-  requirements: Record<string, unknown>,
-  context: { entityId: string; sourcePath: string },
+  requirements: Readonly<Record<string, unknown>>,
+  context: Readonly<{ entityId: string; sourcePath: string }>,
 ): number => {
   const { entityId, sourcePath } = context;
   if (!Object.hasOwn(requirements, "reached_renown_level")) {

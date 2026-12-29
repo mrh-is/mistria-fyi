@@ -4,13 +4,14 @@
 import type { Rule } from "eslint";
 import type { AST } from "svelte-eslint-parser";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { hasText } from "#lib/utils/has-text.ts";
 
 type Expression = AST.SvelteMustacheTagText["expression"];
 
 interface ClassText {
-  loc: AST.SourceLocation | null | undefined;
-  text: string;
+  readonly loc: DeepReadonly<AST.SourceLocation> | null | undefined;
+  readonly text: string;
 }
 
 const PALETTE_HUES =
@@ -77,10 +78,10 @@ const classMessageId = (className: string): string | undefined => {
   return undefined;
 };
 
-const isSvelteAttribute = (node: { type: string }): node is AST.SvelteAttribute =>
+const isSvelteAttribute = (node: Readonly<{ type: string }>): node is AST.SvelteAttribute =>
   node.type === "SvelteAttribute";
 
-const isClassDirective = (node: { type: string }): node is AST.SvelteClassDirective =>
+const isClassDirective = (node: Readonly<{ type: string }>): node is AST.SvelteClassDirective =>
   node.type === "SvelteDirective" && "kind" in node && node.kind === "Class";
 
 const rule: Rule.RuleModule = {

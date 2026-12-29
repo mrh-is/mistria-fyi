@@ -2,14 +2,14 @@ import { HTTP_OK } from "./http-status.js";
 import type { RelayState } from "./wire.js";
 
 interface Env {
-  ADMIN_TOKEN: string;
-  CONTROL: DurableObjectNamespace;
-  CREATE_RATE: RateLimit;
-  IP_RATE_SECRET: string;
-  MAILBOXES: DurableObjectNamespace;
-  READ_RATE: RateLimit;
-  TURNSTILE_HOSTNAME: string;
-  TURNSTILE_SECRET: string;
+  readonly ADMIN_TOKEN: string;
+  readonly CONTROL: Readonly<DurableObjectNamespace>;
+  readonly CREATE_RATE: Readonly<RateLimit>;
+  readonly IP_RATE_SECRET: string;
+  readonly MAILBOXES: Readonly<DurableObjectNamespace>;
+  readonly READ_RATE: Readonly<RateLimit>;
+  readonly TURNSTILE_HOSTNAME: string;
+  readonly TURNSTILE_SECRET: string;
 }
 
 /**

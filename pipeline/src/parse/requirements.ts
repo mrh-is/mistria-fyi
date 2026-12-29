@@ -1,3 +1,4 @@
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord, lookup } from "#lib/utils/record.js";
 
 import type { SourceFieldLocation } from "../data-shapes.js";
@@ -8,19 +9,19 @@ import type { ResolutionState } from "../extractor-helpers.js";
  * Empty top-level definition tables identify primitive predicate names; nonempty tables identify
  * named definitions.
  */
-type NamedRequirementDefinitions = Record<string, Record<string, unknown>>;
+type NamedRequirementDefinitions = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
 /**
  * Reusable native-requirement dependencies. Collectors will share one context once they migrate
  * to availability conditions.
  */
 interface RequirementContext extends RequirementDefinitions {
-  cutsceneMap: CutsceneQuestMap;
+  readonly cutsceneMap: CutsceneQuestMap;
 }
 
 interface RequirementDefinitions {
-  namedRequirements: NamedRequirementDefinitions;
-  primitivePredicates: Set<string>;
+  readonly namedRequirements: NamedRequirementDefinitions;
+  readonly primitivePredicates: ReadonlySet<string>;
 }
 
 /**
@@ -30,23 +31,23 @@ interface RequirementDefinitions {
  * gaining a redundant `any` wrapper.
  */
 type RequirementExpression =
-  | { all: RequirementExpression[] }
-  | { any: RequirementExpression[] }
-  | { not: RequirementExpression }
-  | { predicate: string; value: unknown };
+  | { readonly all: readonly RequirementExpression[] }
+  | { readonly any: readonly RequirementExpression[] }
+  | { readonly not: RequirementExpression }
+  | { readonly predicate: string; readonly value: unknown };
 
 interface RequirementResolutionContext {
-  cache: Map<string, RequirementExpression>;
-  namedRequirements: NamedRequirementDefinitions;
-  primitivePredicates: Set<string>;
-  resolutionStateByName: Map<string, ResolutionState>;
+  readonly cache: Mutable<Map<string, RequirementExpression>>;
+  readonly namedRequirements: NamedRequirementDefinitions;
+  readonly primitivePredicates: ReadonlySet<string>;
+  readonly resolutionStateByName: Mutable<Map<string, ResolutionState>>;
 }
 
 const buildRequirementDefinitions = (
-  requirementsData: Record<string, unknown>,
+  requirementsData: Readonly<Record<string, unknown>>,
 ): RequirementDefinitions => {
   const primitivePredicates = new Set<string>();
-  const namedRequirements: NamedRequirementDefinitions = {};
+  const namedRequirements: Mutable<NamedRequirementDefinitions> = {};
 
   const addRequirement = (key: string, value: unknown): void => {
     if (!isRecord(value)) {
@@ -66,7 +67,7 @@ const buildRequirementDefinitions = (
 };
 
 const createRequirementContext = (
-  requirementsData: Record<string, unknown> | undefined,
+  requirementsData: Readonly<Record<string, unknown>> | undefined,
   cutsceneMap: CutsceneQuestMap = {},
 ): RequirementContext => ({ ...buildRequirementDefinitions(requirementsData ?? {}), cutsceneMap });
 
@@ -126,13 +127,13 @@ const parseOr = (val: unknown, state: RequirementEntryContext): RequirementExpre
 };
 
 interface RequirementEntryContext {
-  context: SourceFieldLocation;
-  namedRequirementStack: string[];
-  requirementResolutionContext: RequirementResolutionContext;
+  readonly context: SourceFieldLocation;
+  readonly namedRequirementStack: readonly string[];
+  readonly requirementResolutionContext: RequirementResolutionContext;
 }
 
 const parseNamedOrPrimitive = (
-  [key, val]: [string, unknown],
+  [key, val]: readonly [string, unknown],
   state: RequirementEntryContext,
 ): RequirementExpression => {
   const { context, requirementResolutionContext } = state;
@@ -153,7 +154,7 @@ const parseNamedOrPrimitive = (
 };
 
 const parseRequirementEntry = (
-  [key, val]: [string, unknown],
+  [key, val]: readonly [string, unknown],
   state: RequirementEntryContext,
 ): RequirementExpression => {
   if (key === "or") {
@@ -171,7 +172,7 @@ const parseRequirementEntry = (
  * layer does not schema-validate primitive payloads.
  */
 const parseRequirementObject = (
-  obj: Record<string, unknown>,
+  obj: Readonly<Record<string, unknown>>,
   state: RequirementEntryContext,
 ): RequirementExpression => {
   const conjuncts = Object.entries(obj).map((entry) => parseRequirementEntry(entry, state));

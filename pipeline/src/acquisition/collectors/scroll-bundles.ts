@@ -1,7 +1,9 @@
 import type { AvailabilityCondition } from "#lib/types/acquisition.js";
 import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { expectStringArray } from "../../data-shapes.js";
@@ -14,10 +16,10 @@ import type { StoreStockContext } from "./store-stock.js";
 import { combineAvailability, projectStockRequirements } from "./store-stock.js";
 
 interface BundleListing {
-  availability?: AvailabilityCondition;
-  bundleItemId: ItemId;
-  stockGate?: VisibilityCondition;
-  storeId: StoreId;
+  readonly availability?: AvailabilityCondition;
+  readonly bundleItemId: ItemId;
+  readonly stockGate?: VisibilityCondition;
+  readonly storeId: StoreId;
 }
 
 const indexScrollBundles = (fiddle: ParsedGameData, recipes: RecipeAcquisitionContext) => {
@@ -50,13 +52,13 @@ const recordScrollBundleListing = (
     bundle,
     obj,
     itemId,
-  }: {
-    bundle: { setTag: string };
+  }: Readonly<{
+    bundle: Readonly<{ setTag: string }>;
     itemId: string | undefined;
-    obj: Record<string, unknown> | undefined;
-  },
+    obj: Readonly<Record<string, unknown>> | undefined;
+  }>,
   { baseAvailability, requirementContext, storeId }: StoreStockContext,
-  bundleListings: Map<string, BundleListing>,
+  bundleListings: Mutable<Map<string, BundleListing>>,
 ): void => {
   const projected = projectStockRequirements(
     obj?.requirements,
@@ -84,10 +86,10 @@ const readScrollBundleListing = (
   {
     bundleByItem,
     bundleListings,
-  }: {
-    bundleByItem: ReturnType<typeof indexScrollBundles>["bundleByItem"];
-    bundleListings: Map<string, BundleListing>;
-  },
+  }: Readonly<{
+    bundleByItem: DeepReadonly<ReturnType<typeof indexScrollBundles>["bundleByItem"]>;
+    bundleListings: Mutable<Map<string, BundleListing>>;
+  }>,
 ): void => {
   const obj = isRecord(entry) ? entry : undefined;
   let itemId: string | undefined;
@@ -107,11 +109,11 @@ const readScrollBundleListing = (
 };
 
 const addBundleSources = (
-  recipeProductTags: Map<string, string[]>,
-  bundleListings: Map<string, BundleListing>,
+  recipeProductTags: ReadonlyMap<string, readonly string[]>,
+  bundleListings: ReadonlyMap<string, BundleListing>,
   recipes: RecipeAcquisitionContext,
 ): void => {
-  const addItemBundleSources = (itemId: string, tags: string[]): void => {
+  const addItemBundleSources = (itemId: string, tags: readonly string[]): void => {
     const recipeId = recipes.recipeIdByItemId.get(itemId);
     if (recipeId === undefined) {
       return;

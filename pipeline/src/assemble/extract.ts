@@ -1,9 +1,11 @@
 import { skillPerkIds } from "#lib/engine/perk-ids.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { lookup, recordMap } from "#lib/utils/record.js";
 
 import { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import { tableAt } from "../data-shapes.js";
+import type { EditableRegistry, EditableTrackerData } from "../enrich/editable-tracker-data.js";
 import { readAlmanacCategories } from "../extract/almanac-categories.js";
 import { extractAlmanac } from "../extract/almanac.js";
 import { extractAnimals } from "../extract/animals.js";
@@ -58,7 +60,7 @@ const extractMuseumAndRecipes = ({ diagnostics, fiddle, localizer }: AssemblyCon
 
 const extractItemRegistries = (
   { diagnostics, fiddle, localizer, options }: AssemblyContext,
-  recipeNameSources: ReturnType<typeof extractRecipes>["recipeNameSources"],
+  recipeNameSources: DeepReadonly<ReturnType<typeof extractRecipes>["recipeNameSources"]>,
 ) => {
   const {
     almanac,
@@ -99,7 +101,7 @@ const extractItemRegistries = (
 
 const stampRankQuestLevels = (
   fiddle: ParsedGameData,
-  quests: TrackerData["quests"],
+  quests: EditableTrackerData["quests"],
   townRanks: TrackerData["renown"]["townRanks"],
 ): void => {
   for (const [questId, level] of extractTownRankQuestLevels(fiddle, townRanks)) {
@@ -242,7 +244,14 @@ const extractAssemblyData = (context: AssemblyContext) => {
   return { ...recipeData, ...itemData, ...people, ...world, ...mountData, uiLocaleNames };
 };
 
-type AssemblyData = ReturnType<typeof extractAssemblyData>;
+type ExtractedData = ReturnType<typeof extractAssemblyData>;
+
+type DraftKey = "cosmeticDrafts" | "petCosmeticDrafts" | "petSkinDrafts" | "recipeDrafts";
+
+/** What extraction found. Assembly adds sources to the drafts, & heart level changes to quests. */
+type AssemblyData = {
+  readonly [Key in DraftKey]: EditableRegistry<ExtractedData[Key]>;
+} & { readonly quests: EditableTrackerData["quests"] } & Omit<ExtractedData, "quests" | DraftKey>;
 
 export { extractAssemblyData };
 export type { AssemblyData };

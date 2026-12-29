@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { optionalBoolean, optionalString } from "../data-shapes.js";
 import type { PipelineDiagnostics } from "../diagnostics.js";
 import { appendToMultimap, forEachItem } from "../extractor-helpers.js";
@@ -5,13 +7,13 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { craftingMenuProducts } from "./recipe-menus.js";
 
 interface RawRecipeEntry {
-  isDefault: boolean;
-  itemId: string;
-  name: string;
-  recipeId: string;
+  readonly isDefault: boolean;
+  readonly itemId: string;
+  readonly name: string;
+  readonly recipeId: string;
 }
 
-const craftingMenuRecipeIds = (fiddle: ParsedGameData, entries: RawRecipeEntry[]) => {
+const craftingMenuRecipeIds = (fiddle: ParsedGameData, entries: readonly RawRecipeEntry[]) => {
   const menuProducts = craftingMenuProducts(fiddle);
   return (
     menuProducts &&
@@ -21,7 +23,7 @@ const craftingMenuRecipeIds = (fiddle: ParsedGameData, entries: RawRecipeEntry[]
   );
 };
 
-const groupRecipes = (fiddle: ParsedGameData, diagnostics: PipelineDiagnostics) => {
+const groupRecipes = (fiddle: ParsedGameData, diagnostics: Stateful<PipelineDiagnostics>) => {
   const entries = collectRecipeEntries(fiddle);
   const menuRecipeIds = craftingMenuRecipeIds(fiddle, entries);
   const itemIdToRecipeId = new Map<string, string>();
@@ -37,7 +39,10 @@ const groupRecipes = (fiddle: ParsedGameData, diagnostics: PipelineDiagnostics) 
   return { grouped, itemIdToRecipeId };
 };
 
-const readRecipeFlag = (itemId: string, item: Record<string, unknown>): boolean | undefined => {
+const readRecipeFlag = (
+  itemId: string,
+  item: Readonly<Record<string, unknown>>,
+): boolean | undefined => {
   const hasRecipe = Array.isArray(item.recipe) || typeof item.recipe_key === "string";
   const isDefault = optionalBoolean(item, "recipe_is_default") === true;
 
@@ -78,9 +83,9 @@ const collectRecipeEntries = (fiddle: ParsedGameData): RawRecipeEntry[] => {
 };
 
 const validateRecipeIdCollisions = (
-  itemIdToRecipeId: Map<string, string>,
-  grouped: Map<string, RawRecipeEntry[]>,
-  diagnostics: PipelineDiagnostics,
+  itemIdToRecipeId: ReadonlyMap<string, string>,
+  grouped: ReadonlyMap<string, readonly RawRecipeEntry[]>,
+  diagnostics: Stateful<PipelineDiagnostics>,
 ): void => {
   const renamedRecipes = [...itemIdToRecipeId].filter(([itemId, recipeId]) => itemId !== recipeId);
   for (const [itemId, recipeId] of renamedRecipes) {

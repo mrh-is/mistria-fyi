@@ -38,9 +38,9 @@ import { readSaveGameVersion } from "./share-game-assets/save-version.js";
 const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
 
 interface ShareDefaults {
-  archivePath: string | undefined;
-  driveDir: string;
-  savesDir: string | undefined;
+  readonly archivePath: string | undefined;
+  readonly driveDir: string;
+  readonly savesDir: string | undefined;
 }
 
 /**
@@ -49,7 +49,7 @@ interface ShareDefaults {
  */
 const defaultShareLocations = (
   platform: NodeJS.Platform = process.platform,
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
   home = homedir(),
 ): ShareDefaults => {
   const assetsDir = defaultSteamAssetsDir(platform, home);
@@ -86,13 +86,13 @@ const SHARED_ARCHIVE_PREFIXES = [
 ] as const;
 
 interface ShareOptions {
-  archivePath: string;
-  driveDir: string;
-  dryRun: boolean;
-  force: boolean;
-  log: (message: string) => void;
-  savesDir: string | undefined;
-  version: string;
+  readonly archivePath: string;
+  readonly driveDir: string;
+  readonly dryRun: boolean;
+  readonly force: boolean;
+  readonly log: (message: string) => void;
+  readonly savesDir: string | undefined;
+  readonly version: string;
 }
 
 const shareGameAssets = async (options: ShareOptions): Promise<void> => {
@@ -142,7 +142,7 @@ const replaceWithExtraction = async (
 const copySaveIfNeeded = (
   source: string,
   destination: string,
-  { action, dryRun }: { action: ReturnType<typeof saveAction>; dryRun: boolean },
+  { action, dryRun }: Readonly<{ action: ReturnType<typeof saveAction>; dryRun: boolean }>,
 ): void => {
   if (action === "copy" && !dryRun) {
     mkdirSync(dirname(destination), { recursive: true });

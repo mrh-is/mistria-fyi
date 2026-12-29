@@ -9,18 +9,18 @@ import { arrayOf, object, parseJson, string } from "#scripts/lib/check-json";
 import type { Check } from "#scripts/lib/check-json";
 
 interface Issue {
-  assignees: { login: string }[];
-  blockedBy: { nodes: { state: string }[] };
-  closedByPullRequestsReferences: { url: string }[];
-  labels: { name: string }[];
-  state: string;
+  readonly assignees: readonly { readonly login: string }[];
+  readonly blockedBy: { readonly nodes: readonly { readonly state: string }[] };
+  readonly closedByPullRequestsReferences: readonly { readonly url: string }[];
+  readonly labels: readonly { readonly name: string }[];
+  readonly state: string;
 }
 
 interface PullRequest {
-  assignees: { login: string }[];
-  body: string;
-  closingIssuesReferences: { url: string }[];
-  state: string;
+  readonly assignees: readonly { readonly login: string }[];
+  readonly body: string;
+  readonly closingIssuesReferences: readonly { readonly url: string }[];
+  readonly state: string;
 }
 
 const assigneesField = arrayOf(object<{ login: string }>({ login: string }));
@@ -45,17 +45,17 @@ const pullRequestResponse = object<PullRequest>({
   state: string,
 });
 
-const read = (command: string, args: string[]): string =>
+const read = (command: string, args: readonly string[]): string =>
   execFileSync(command, args, {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   }).trim();
 
-const run = (command: string, args: string[]): void => {
+const run = (command: string, args: readonly string[]): void => {
   execFileSync(command, args, { stdio: "inherit" });
 };
 
-const ghJson = <Value>(args: string[], check: Check<Value>): Value =>
+const ghJson = <Value>(args: readonly string[], check: Check<Value>): Value =>
   parseJson(read("gh", args), `gh ${args.slice(0, 2).join(" ")}`, check);
 
 const issueView = (number: string): Issue =>
@@ -71,8 +71,8 @@ const issueView = (number: string): Issue =>
   );
 
 interface IssueClaim {
-  login: string;
-  takeover: boolean;
+  readonly login: string;
+  readonly takeover: boolean;
 }
 
 const checkIssue = (number: string, issue: Issue, { takeover, login }: IssueClaim): void => {
@@ -106,7 +106,7 @@ const checkIssue = (number: string, issue: Issue, { takeover, login }: IssueClai
 };
 
 /** The `gh issue edit` or `gh pr edit` arguments that make `login` the only assignee. */
-const reassign = (assignees: { login: string }[], login: string): string[] => [
+const reassign = (assignees: readonly Readonly<{ login: string }>[], login: string): string[] => [
   "--add-assignee",
   login,
   ...assignees.flatMap((assignee) =>
@@ -128,7 +128,7 @@ const verifyClaim = (number: string, login: string, agent: string): void => {
 };
 
 interface IssueAssignment extends IssueClaim {
-  agent: string;
+  readonly agent: string;
 }
 
 const claimIssue = (number: string, { login, agent, takeover }: IssueAssignment): void => {
@@ -163,7 +163,7 @@ const checkCurrent = (): void => {
   }
 };
 
-const nodeScript = (name: string, args: string[] = []): void => {
+const nodeScript = (name: string, args: readonly string[] = []): void => {
   run(process.execPath, [fileURLToPath(new URL(name, import.meta.url)), ...args]);
 };
 
@@ -267,8 +267,8 @@ const assignPullRequest = (target: string, pr: PullRequest, login: string): void
 };
 
 interface Claimant {
-  agent: string;
-  login: string;
+  readonly agent: string;
+  readonly login: string;
 }
 
 const takeOver = (target: string, { agent, login }: Claimant, repositoryUrl: string): void => {
@@ -290,15 +290,17 @@ const startIssue = (target: string, detail: string, { agent, login }: Claimant):
   claimIssue(target, { agent, login, takeover: false });
 };
 
+type Args = readonly string[];
+
 /** Whether the arguments after `task` name an issue or PR, where to work on it, & an agent. */
-const isClaim = ([mode, target = "", detail = "", agent = "", , ...extra]: string[]): boolean =>
+const isClaim = ([mode, target = "", detail = "", agent = "", , ...extra]: Args): boolean =>
   ((mode === "issue" && isSlugOrCurrent(detail)) ||
     (mode === "takeover" && detail === "--current")) &&
   /^[1-9]\d*$/u.test(target) &&
   /^[a-z][a-z0-9-]*$/u.test(agent) &&
   extra.length === 0;
 
-const startClaim = ([mode, target = "", detail = "", agent = "", owner]: string[]): void => {
+const startClaim = ([mode, target = "", detail = "", agent = "", owner]: Args): void => {
   const login = verifyLogin(owner);
   const repositoryUrl = read("gh", ["repo", "view", "--json", "url", "--jq", ".url"]);
   if (agent !== "human") {
@@ -311,7 +313,7 @@ const startClaim = ([mode, target = "", detail = "", agent = "", owner]: string[
   }
 };
 
-const startWork = (args: string[]): void => {
+const startWork = (args: Args): void => {
   const [mode, target = ""] = args;
   if (mode === "task" && args.length === 2 && isSlugOrCurrent(target)) {
     setUpWorktree(target);

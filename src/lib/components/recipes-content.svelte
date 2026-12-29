@@ -47,7 +47,7 @@
     id: RecipeId;
     itemId: ItemId;
     name: string;
-    sources: Source[];
+    sources: readonly Source[];
     spoilered: boolean;
     visibility?: VisibilityCondition;
   }

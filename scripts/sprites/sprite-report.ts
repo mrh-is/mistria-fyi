@@ -53,7 +53,11 @@ const formatMissingFiles = (keys: readonly string[]): string[] =>
 /** The report's Markdown: placeholder rows & gaps by category, then the Renown rewards. */
 const formatSpriteReport = (
   rows: readonly EverythingSpriteRow[],
-  renown: readonly { id: string; level: number; sprite?: { id: string; kind: string } }[],
+  renown: readonly Readonly<{
+    id: string;
+    level: number;
+    sprite?: Readonly<{ id: string; kind: string }>;
+  }>[],
   missingKeys: readonly string[] = [],
 ): string => {
   const withoutArt = rows.filter(({ art }) => art?.kind !== "sprite");

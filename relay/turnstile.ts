@@ -7,10 +7,10 @@ const MAX_TURNSTILE_TOKEN_LENGTH = 2048;
 const SITEVERIFY_TIMEOUT_MS = 5000;
 
 interface SiteverifyResult {
-  action?: string;
-  "error-codes"?: string[];
-  hostname?: string;
-  success?: boolean;
+  readonly action?: string;
+  readonly "error-codes"?: readonly string[];
+  readonly hostname?: string;
+  readonly success?: boolean;
 }
 
 /** Siteverify's answer, or `undefined` when it doesn't answer usefully. */
@@ -33,7 +33,7 @@ const siteverify = async (
 
 /** Refuses a create whose Turnstile token is missing, malformed, or rejected. */
 const checkTurnstile = async (
-  body: Record<string, unknown> | undefined,
+  body: Readonly<Record<string, unknown>> | undefined,
   env: Env,
 ): Promise<Response | undefined> => {
   const token = body?.turnstile;

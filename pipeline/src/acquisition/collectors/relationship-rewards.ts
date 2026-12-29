@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { childTables, optionalField, tableAt, tablesIn } from "../../data-shapes.js";
 import { toCosmeticId, toDateId, toItemId, toVillagerId } from "../../ids.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
@@ -7,8 +9,8 @@ const TEN_HEART_SUFFIX = "_ten_hearts";
 
 const collectRelationshipRewards = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
+  cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   collectProposalSources(fiddle, accumulator);
   collectDateSources(fiddle, accumulator);
@@ -18,7 +20,7 @@ const collectRelationshipRewards = (
 
 const collectDateSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const dates = tableAt(fiddle, "dates");
   if (!dates) {
@@ -40,7 +42,7 @@ const collectDateSources = (
 const collectSceneGiftSources = (
   scene: ReturnType<typeof tableAt>,
   type: "engagement" | "wedding",
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   if (scene) {
     const givenItems = Array.isArray(scene.given_items) ? scene.given_items : [];
@@ -55,7 +57,7 @@ const collectSceneGiftSources = (
 
 const collectEngagementSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const cutscenes = tableAt(fiddle, "cutscenes");
   if (!cutscenes) {
@@ -68,8 +70,8 @@ const collectEngagementSources = (
 
 const addProposalSceneGifts = (
   sceneId: string,
-  scene: Record<string, unknown>,
-  accumulator: SourceAccumulator<"items">,
+  scene: Readonly<Record<string, unknown>>,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const villagerId = toVillagerId(sceneId.slice(0, -TEN_HEART_SUFFIX.length));
   const givenItems = Array.isArray(scene.given_items) ? scene.given_items : [];
@@ -87,7 +89,7 @@ const addProposalSceneGifts = (
 
 const collectProposalSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const cutscenes = tableAt(fiddle, "cutscenes");
   if (!cutscenes) {
@@ -104,7 +106,7 @@ const collectProposalSources = (
 
 const collectWeddingCosmeticSources = (
   fiddle: ParsedGameData,
-  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
+  cosmeticAccumulator?: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   if (!cosmeticAccumulator) {
     return;

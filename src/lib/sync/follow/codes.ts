@@ -4,6 +4,8 @@
  * {@link parseFollowLink}), so a change to the link's form changes only them.
  */
 
+import type { Brand } from "valibot";
+
 import { fromBase64url, randomBytes, toBase64url } from "./encoding.js";
 
 /** The production origin a follow link names. */
@@ -17,7 +19,7 @@ const KEY_BYTES = 32;
 const WRITE_TOKEN_BYTES = 32;
 
 /** A follow key: 32 random bytes as 43 characters of base64url. */
-type FollowKey = { readonly __followKey: unique symbol } & string;
+type FollowKey = Brand<"FollowKey"> & string;
 
 /** A relay write token: 256 random bits as 43 characters of base64url. */
 type WriteToken = string;

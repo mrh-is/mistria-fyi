@@ -37,24 +37,24 @@ type Matrix = "assets" | "browser" | "default" | "none";
 
 /** How a step runs: through pnpm (`pnpm <args>`) or as a script under the running Node. */
 interface StepCommand {
-  args: string[];
-  kind: "node" | "pnpm";
+  readonly args: readonly string[];
+  readonly kind: "node" | "pnpm";
 }
 
 interface StepDefinition {
-  command: StepCommand;
-  env?: Record<string, string>;
+  readonly command: StepCommand;
+  readonly env?: Readonly<Record<string, string>>;
   /** The ci.yml job that runs this step, if CI runs it. */
-  job?: string;
-  matrix: Matrix;
-  name: string;
+  readonly job?: string;
+  readonly matrix: Matrix;
+  readonly name: string;
 }
 
 interface VerifyStep {
   /** Arguments after `--step=<name>`, passed on to the step. */
-  args?: string[];
-  env?: Record<string, string>;
-  name: string;
+  readonly args?: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+  readonly name: string;
 }
 
 /** A browser suite reuses the production build already validated earlier in the matrix. */
@@ -105,14 +105,14 @@ const STEPS: readonly StepDefinition[] = [
   },
 ];
 
-const toStep = ({ env, name }: StepDefinition, args?: string[]): VerifyStep => ({
+const toStep = ({ env, name }: StepDefinition, args?: readonly string[]): VerifyStep => ({
   ...(args === undefined ? {} : { args }),
   ...(env === undefined ? {} : { env }),
   name,
 });
 
 /** The step that `args[stepFlag]` names. Everything after the flag belongs to the step. */
-const planOneStep = (args: string[], stepFlag: number): undefined | VerifyStep[] => {
+const planOneStep = (args: readonly string[], stepFlag: number): undefined | VerifyStep[] => {
   const definition = STEPS.find(({ name }) => name === args[stepFlag]?.slice("--step=".length));
   // Matrix flags do not combine with it.
   const leading = args.slice(0, stepFlag).filter((arg) => arg !== "--");
@@ -129,7 +129,7 @@ const MATRIX_FLAGS = new Map<string, readonly Matrix[]>([
 ]);
 
 /** The ordered steps for the given arguments, or `undefined` for an unknown flag or step. */
-const planSteps = (args: string[]): undefined | VerifyStep[] => {
+const planSteps = (args: readonly string[]): undefined | VerifyStep[] => {
   const stepFlag = args.findIndex((arg) => arg.startsWith("--step="));
   if (stepFlag !== -1) {
     return planOneStep(args, stepFlag);
@@ -143,8 +143,8 @@ const planSteps = (args: string[]): undefined | VerifyStep[] => {
 };
 
 interface StepEnvironment {
-  env?: NodeJS.ProcessEnv;
-  platform?: NodeJS.Platform;
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
+  readonly platform?: NodeJS.Platform;
 }
 
 /**
@@ -156,7 +156,7 @@ const stepProcess = (
   definition: StepDefinition,
   forwarded: readonly string[] = [],
   { env = process.env, platform = process.platform }: StepEnvironment = {},
-): { args: string[]; command: string; shell: boolean } => {
+): { args: readonly string[]; command: string; shell: boolean } => {
   const args = [...definition.command.args, ...forwarded];
   if (definition.command.kind === "node") {
     return { args, command: process.execPath, shell: false };
@@ -209,7 +209,7 @@ const runAndReport = async (step: VerifyStep): Promise<number> => {
   return status;
 };
 
-const main = async (args: string[]): Promise<number> => {
+const main = async (args: readonly string[]): Promise<number> => {
   const steps = planSteps(args);
   if (!steps) {
     console.error(USAGE);

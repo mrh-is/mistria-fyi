@@ -12,7 +12,7 @@ interface SaveFileHandle extends FileSystemFileHandle {
 
 type SaveSource =
   | { readonly file: File; readonly kind: "file" }
-  | { readonly handle: SaveFileHandle; readonly kind: "handle" };
+  | { readonly handle: Readonly<SaveFileHandle>; readonly kind: "handle" };
 
 type HandleItem = DataTransferItem & {
   readonly getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>;
@@ -56,7 +56,7 @@ const fileOf = (source: SaveSource): File | Promise<File> =>
 interface SaveHandleStore {
   readonly clear: () => Promise<void>;
   readonly load: () => Promise<SaveFileHandle | undefined>;
-  readonly save: (handle: SaveFileHandle) => Promise<void>;
+  readonly save: (handle: Readonly<SaveFileHandle>) => Promise<void>;
 }
 
 const DATABASE = "mistria-fyi-sync";

@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import type { Env, FailureKind } from "./shared.js";
 import { control } from "./shared.js";
 
@@ -41,7 +43,7 @@ const failureKind = (error: unknown): FailureKind => {
  * Counts a failure & schedules at most one flush per isolate, even if no more requests arrive.
  * The request scheduling the flush keeps its own timer & send alive after the response.
  */
-const recordFailure = (env: Env, ctx: ExecutionContext, kind: FailureKind): void => {
+const recordFailure = (env: Env, ctx: Stateful<ExecutionContext>, kind: FailureKind): void => {
   pendingFailures.set(kind, (pendingFailures.get(kind) ?? 0) + 1);
   const now = Date.now();
   // If a request's timer was canceled, a later failure can take over once it was due.
@@ -61,7 +63,7 @@ const recordFailure = (env: Env, ctx: ExecutionContext, kind: FailureKind): void
   ctx.waitUntil(flushFailures(env, flush));
 };
 
-const flushFailures = async (env: Env, flush: { due: number }): Promise<void> => {
+const flushFailures = async (env: Env, flush: Readonly<{ due: number }>): Promise<void> => {
   const delay = flush.due - Date.now();
   if (delay > 0) {
     await scheduler.wait(delay);

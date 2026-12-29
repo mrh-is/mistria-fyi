@@ -1,3 +1,4 @@
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { childTables, optionalField, tableAt, tablesIn } from "../../data-shapes.js";
@@ -5,7 +6,7 @@ import { toCosmeticId, toItemId, toMonsterId, toPetCosmeticSetId } from "../../i
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-const addEnemyVotes = (candidates: unknown, spawnedMonsterIds: Set<string>): void => {
+const addEnemyVotes = (candidates: unknown, spawnedMonsterIds: Mutable<Set<string>>): void => {
   for (const candidate of tablesIn(candidates)) {
     const monsterId = candidate.object;
     if (typeof monsterId === "string") {
@@ -14,8 +15,11 @@ const addEnemyVotes = (candidates: unknown, spawnedMonsterIds: Set<string>): voi
   }
 };
 
-const addBiomeSpawnsToSet = (rawBiomes: unknown[], spawnedMonsterIds: Set<string>): void => {
-  const addBiomeSpawns = (rawBiome: Record<string, unknown>): void => {
+const addBiomeSpawnsToSet = (
+  rawBiomes: readonly unknown[],
+  spawnedMonsterIds: Mutable<Set<string>>,
+): void => {
+  const addBiomeSpawns = (rawBiome: Readonly<Record<string, unknown>>): void => {
     const { votes } = rawBiome;
     if (!isRecord(votes)) {
       return;
@@ -50,13 +54,13 @@ const collectSpawnedMonsterIds = (fiddle: ParsedGameData): Set<string> => {
 };
 
 interface MonsterDropTargets {
-  accumulator: SourceAccumulator<"items">;
-  cosmeticAccumulator: SourceAccumulator<"cosmetics"> | undefined;
-  petCosmeticAccumulator: SourceAccumulator<"petCosmetics"> | undefined;
+  readonly accumulator: Stateful<SourceAccumulator<"items">>;
+  readonly cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">> | undefined;
+  readonly petCosmeticAccumulator: Stateful<SourceAccumulator<"petCosmetics">> | undefined;
 }
 
 const addMonsterDrop = (
-  drop: Record<string, unknown>,
+  drop: Readonly<Record<string, unknown>>,
   monsterId: string,
   { accumulator, cosmeticAccumulator, petCosmeticAccumulator }: MonsterDropTargets,
 ): void => {
@@ -84,8 +88,8 @@ const addMonsterDrop = (
 };
 
 const collectSpawnedMonsterDrops = (
-  monsters: Record<string, unknown>,
-  spawnedMonsterIds: Set<string>,
+  monsters: Readonly<Record<string, unknown>>,
+  spawnedMonsterIds: ReadonlySet<string>,
   targets: MonsterDropTargets,
 ): void => {
   for (const [, monstersOfType] of childTables(monsters)) {

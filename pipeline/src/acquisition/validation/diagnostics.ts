@@ -1,16 +1,17 @@
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { compareStrings } from "../../ordering.js";
 import type { AcquisitionReferenceIndex, AcquisitionReferenceKind } from "../reference-index.js";
 import { getSourceProvenance } from "../source-accumulator.js";
 
 interface AcquisitionSourceDiagnostic {
-  fieldPath: string;
-  kind: AcquisitionSourceDiagnosticKind;
-  message: string;
-  sourceFieldPath?: string;
-  sourcePath?: string;
-  targetId: string;
+  readonly fieldPath: string;
+  readonly kind: AcquisitionSourceDiagnosticKind;
+  readonly message: string;
+  readonly sourceFieldPath?: string;
+  readonly sourcePath?: string;
+  readonly targetId: string;
 }
 
 type AcquisitionSourceDiagnosticKind =
@@ -21,15 +22,15 @@ type AcquisitionSourceDiagnosticKind =
   | "unresolved-reference";
 
 interface ValidationScope {
-  diagnostics: AcquisitionSourceDiagnostic[];
-  references: AcquisitionReferenceIndex;
+  readonly diagnostics: Mutable<AcquisitionSourceDiagnostic[]>;
+  readonly references: Readonly<AcquisitionReferenceIndex>;
 }
 
 interface DiagnosticTarget {
-  diagnostics: AcquisitionSourceDiagnostic[];
-  fieldPath: string;
-  source?: object | undefined;
-  targetId: string;
+  readonly diagnostics: Mutable<AcquisitionSourceDiagnostic[]>;
+  readonly fieldPath: string;
+  readonly source?: object | undefined;
+  readonly targetId: string;
 }
 
 interface ReferenceTarget extends DiagnosticTarget, ValidationScope {}
@@ -43,9 +44,9 @@ const DIAGNOSTIC_ORDER: Record<AcquisitionSourceDiagnosticKind, number> = {
 };
 
 class AcquisitionSourceValidationError extends Error {
-  readonly diagnostics: AcquisitionSourceDiagnostic[];
+  readonly diagnostics: readonly AcquisitionSourceDiagnostic[];
 
-  constructor(diagnostics: AcquisitionSourceDiagnostic[]) {
+  constructor(diagnostics: readonly AcquisitionSourceDiagnostic[]) {
     super(
       `Acquisition source validation failed with ${diagnostics.length} diagnostic${diagnostics.length === 1 ? "" : "s"}:\n${diagnostics
         .map(
@@ -92,14 +93,14 @@ const malformed = (
 interface ConditionValidationContext<
   SourceObject extends object | undefined,
 > extends ReferenceTarget {
-  active: Set<object>;
-  source: SourceObject;
+  readonly active: Mutable<Set<object>>;
+  readonly source: SourceObject;
 }
 
 interface VariantValidationContext extends ReferenceTarget {
-  requiredNumbers: string[];
-  requiredStrings: string[];
-  stringReferences: [string, AcquisitionReferenceKind][];
+  readonly requiredNumbers: Mutable<string[]>;
+  readonly requiredStrings: readonly string[];
+  readonly stringReferences: Mutable<(readonly [string, AcquisitionReferenceKind])[]>;
 }
 
 export { AcquisitionSourceValidationError, compareDiagnostics, malformed };

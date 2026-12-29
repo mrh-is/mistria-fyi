@@ -1,14 +1,14 @@
 /** One human-reviewed fact, including the evidence needed to revisit it. */
 interface ReviewedEntry<Value> {
-  evidence: string;
-  id: string;
-  reason: string;
-  value: Value;
+  readonly evidence: string;
+  readonly id: string;
+  readonly reason: string;
+  readonly value: Value;
 }
 
 interface ReviewedEntryCheck<Value> {
-  isNative?: (entry: ReviewedEntry<Value>) => boolean;
-  nativeIds: ReadonlySet<string>;
+  readonly isNative?: (entry: ReviewedEntry<Value>) => boolean;
+  readonly nativeIds: ReadonlySet<string>;
 }
 
 /** Validate against the parsed game tables, before any filtering or emitted registry is built. */
@@ -40,7 +40,7 @@ const entriesToRecord = <Value>(entries: readonly ReviewedEntry<Value>[]): Recor
   Object.fromEntries(entries.map(({ id, value }) => [id, value]));
 
 const entriesFromRecord = <Value>(
-  values: Record<string, Value>,
+  values: Readonly<Record<string, Value>>,
   evidence: string,
   reason: string,
 ): ReviewedEntry<Value>[] =>

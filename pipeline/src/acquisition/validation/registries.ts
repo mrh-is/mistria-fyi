@@ -1,3 +1,5 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import type { AcquisitionReferenceIndex } from "../reference-index.js";
 import type { AcquisitionSourceDiagnostic, ConditionValidationContext } from "./diagnostics.js";
 import { malformed } from "./diagnostics.js";
@@ -7,8 +9,8 @@ import { getDenseJsonArrayValues, sortedEntries } from "./json-values.js";
 import { validateEntityVisibility, validateVisibility } from "./visibility.js";
 
 const validateAlmanacCategoryVisibility = (
-  categoryRecord: Record<string, unknown>,
-  { categoryId, categoryPath }: { categoryId: string; categoryPath: string },
+  categoryRecord: Readonly<Record<string, unknown>>,
+  { categoryId, categoryPath }: Readonly<{ categoryId: string; categoryPath: string }>,
   {
     references,
     diagnostics,
@@ -27,9 +29,9 @@ const validateAlmanacCategoryVisibility = (
 };
 
 const getAlmanacEntries = (
-  categoryRecord: Record<string, unknown>,
-  { categoryId, categoryPath }: { categoryId: string; categoryPath: string },
-  diagnostics: AcquisitionSourceDiagnostic[],
+  categoryRecord: Readonly<Record<string, unknown>>,
+  { categoryId, categoryPath }: Readonly<{ categoryId: string; categoryPath: string }>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): undefined | unknown[] => {
   const entries = getDenseJsonArrayValues(categoryRecord.items);
   if (!entries) {
@@ -45,7 +47,7 @@ const getAlmanacEntries = (
 
 const validateAlmanacEntry = (
   entry: unknown,
-  { categoryId, entryPath }: { categoryId: string; entryPath: string },
+  { categoryId, entryPath }: Readonly<{ categoryId: string; entryPath: string }>,
   {
     diagnostics,
     references,
@@ -78,8 +80,8 @@ const validateAlmanacEntry = (
 
 const validateAlmanac = (
   almanac: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const categories = requireRecord(almanac, {
     diagnostics,
@@ -124,8 +126,8 @@ const validateAlmanac = (
 
 const validateAnimals = (
   animals: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const record = requireRecord(animals, { diagnostics, fieldPath: "animals", targetId: "animals" });
   if (!record) {
@@ -165,8 +167,8 @@ const validateAnimals = (
 
 const validateMuseum = (
   museum: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const wings = requireRecord(museum, { diagnostics, fieldPath: "museum", targetId: "museum" });
   if (!wings) {
@@ -214,8 +216,8 @@ const validateMuseum = (
 
 const validateMount = (
   mount: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const record = requireRecord(mount, { diagnostics, fieldPath: "mount", targetId: "mount" });
   if (!record) {
@@ -227,8 +229,8 @@ const validateMount = (
 
 const validatePets = (
   pets: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const record = requireRecord(pets, { diagnostics, fieldPath: "pets", targetId: "pets" });
   if (!record) {
@@ -240,8 +242,8 @@ const validatePets = (
 
 const validateSpells = (
   mines: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const record = requireRecord(mines, { diagnostics, fieldPath: "mines", targetId: "mines" });
   if (!record) {

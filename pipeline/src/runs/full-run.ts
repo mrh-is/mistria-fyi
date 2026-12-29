@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { assembleTrackerData } from "../assemble.js";
 import type { CliOptions } from "../cli-options.js";
 import type { StagedFile } from "../emit/publish.js";
@@ -13,7 +15,11 @@ import { stageTrackerFiles } from "../pipeline-output.js";
 import { stagePipelineSprites } from "../pipeline-sprites.js";
 import { resolvePipelineVersion } from "../pipeline-version.js";
 
-const prepareTrackerData = (fiddle: ParsedGameData, assetsDir: string, version: string) => {
+const prepareTrackerData = (
+  fiddle: Stateful<ParsedGameData>,
+  assetsDir: string,
+  version: string,
+) => {
   console.log(`  Game version: ${version}\n`);
   requireCraftingMenus(fiddle);
 
@@ -25,8 +31,8 @@ const prepareTrackerData = (fiddle: ParsedGameData, assetsDir: string, version: 
 };
 
 const publishPipelineOutputs = (
-  staged: StagedFile[],
-  stagedSprites: StagedSprite[],
+  staged: readonly StagedFile[],
+  stagedSprites: readonly StagedSprite[],
   sprites: boolean,
 ): void => {
   console.log(`\nStep ${sprites ? "7" : "6"}: Publishing outputs...`);
@@ -44,7 +50,7 @@ const publishPipelineOutputs = (
 const runFullPipeline = async (
   options: CliOptions,
   assetsDir: string,
-  fiddle: ParsedGameData,
+  fiddle: Stateful<ParsedGameData>,
 ): Promise<void> => {
   const version = resolvePipelineVersion(options, assetsDir, fiddle);
   if (version === undefined) {

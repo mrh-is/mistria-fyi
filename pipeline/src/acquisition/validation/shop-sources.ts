@@ -5,14 +5,14 @@ import { malformed } from "./diagnostics.js";
 import { requireNumber } from "./fields.js";
 
 const validateSourceArtifactReplicator = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["originalItemId", "item"]);
 };
 
 const validateSourceChickenStatue = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
   const { diagnostics, fieldPath, targetId } = target;
@@ -34,42 +34,42 @@ const validateSourceChickenStatue = (
 };
 
 const validateSourceEquipment = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["itemId", "item"]);
 };
 
 const validateSourceRecipe = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["recipeId", "recipe"]);
 };
 
 const validateSourceScrollBundle = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["bundleItemId", "item"], ["storeId", "store"]);
 };
 
 const validateSourceStation = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["stationId", "station"]);
 };
 
 const validateSourceStore = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["storeId", "store"]);
 };
 
 const validateSourceUpgrade = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
 ): void => {
   stringReferences.push(["storeId", "store"]);
@@ -84,7 +84,7 @@ const validateSourceUpgrade = (
 };
 
 const validateSourceHorseStatue = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
   const { requiredNumbers, stringReferences } = target;

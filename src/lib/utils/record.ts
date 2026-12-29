@@ -1,4 +1,4 @@
-type NonEmptyArray<Value> = [Value, ...Value[]];
+type NonEmptyArray<Value> = readonly [Value, ...Value[]];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -39,7 +39,8 @@ const getOrCreate = <Key extends PropertyKey, Value>(
   return created;
 };
 
-const isNonEmptyArray = <Value>(arr: Value[]): arr is NonEmptyArray<Value> => arr.length > 0;
+const isNonEmptyArray = <Value>(arr: readonly Value[]): arr is NonEmptyArray<Value> =>
+  arr.length > 0;
 
 /** `Array.prototype.map` for a non-empty array, keeping the non-empty guarantee in the type. */
 const mapNonEmpty = <Value, Mapped>(

@@ -17,7 +17,9 @@ type EntitySpriteKind = Exclude<SpriteKind, "items" | "villagers">;
  * entity, which only an entry in `NO_ART` may excuse. The names locate source PNGs only; they never
  * reach `tracker-data.json` or the app.
  */
-type EntitySpriteCandidates = Record<EntitySpriteKind, Record<string, readonly string[]>>;
+type EntitySpriteCandidates = Readonly<
+  Record<EntitySpriteKind, Readonly<Record<string, readonly string[]>>>
+>;
 
 /**
  * Reviewed wardrobe looks the game ships no wearable icon for, pictured by another icon of the same
@@ -237,8 +239,8 @@ const rawVariants = (fiddle: ParsedGameData, animalId: string): Record<string, u
 };
 
 interface AnimalVariantTable {
-  animalId: string;
-  variants: Record<string, unknown>;
+  readonly animalId: string;
+  readonly variants: Readonly<Record<string, unknown>>;
 }
 
 /** The female look's `ui_key` (or `key`), else the male's; undefined for a recolor-only variant. */

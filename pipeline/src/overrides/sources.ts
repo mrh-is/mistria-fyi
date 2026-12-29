@@ -533,8 +533,8 @@ const COSMETIC_OVERRIDES: Partial<Record<CosmeticId, Source[]>> = {
 };
 
 const reviewedSourceEntries = (
-  values: Partial<Record<string, Source[]>>,
-): ReviewedEntry<Source[]>[] =>
+  values: Readonly<Partial<Record<string, readonly Source[]>>>,
+): ReviewedEntry<readonly Source[]>[] =>
   Object.entries(values).map(([id, value]) => ({
     evidence: `Owner-reviewed acquisition table migrated for #414; ${id} source-group evidence is retained in pipeline/src/overrides/sources.ts`,
     id,

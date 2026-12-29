@@ -5,24 +5,24 @@ import type { PipelineSource as AcquisitionSource } from "../acquisition/pipelin
 import { ALWAYS_VISIBLE, visibilityOf } from "./visibility-condition.js";
 
 interface FlatPerkInfo {
-  skillId: SkillId;
-  tier: number;
+  readonly skillId: SkillId;
+  readonly tier: number;
 }
 
 interface SourceVisibilityContext {
-  biomeFloor: (biomeId: MinesBiomeId) => number | undefined;
-  perks: Record<string, FlatPerkInfo>;
-  perkTierLevels: TrackerData["perkTierLevels"];
-  recipes: TrackerData["recipes"];
-  stations: TrackerData["stations"];
-  storeVisibility: Record<StoreId, VisibilityCondition>;
+  readonly biomeFloor: (biomeId: MinesBiomeId) => number | undefined;
+  readonly perks: Readonly<Record<string, FlatPerkInfo>>;
+  readonly perkTierLevels: TrackerData["perkTierLevels"];
+  readonly recipes: TrackerData["recipes"];
+  readonly stations: TrackerData["stations"];
+  readonly storeVisibility: Readonly<Record<StoreId, VisibilityCondition>>;
 }
 
 type SourcesByType = {
   [Tag in AcquisitionSource["type"]]: Extract<AcquisitionSource, { type: Tag }>;
 };
 
-const andSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
+const andSimplify = (conditions: readonly VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 0) {
     return ALWAYS_VISIBLE;
   }
@@ -32,7 +32,7 @@ const andSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => 
   return visibilityOf("and", conditions);
 };
 
-const orSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
+const orSimplify = (conditions: readonly VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 0) {
     return ALWAYS_VISIBLE;
   }
@@ -44,7 +44,7 @@ const orSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
 
 const storeGateCondition = (
   storeId: StoreId,
-  storeVisibility: Record<StoreId, VisibilityCondition>,
+  storeVisibility: Readonly<Record<StoreId, VisibilityCondition>>,
 ): VisibilityCondition => storeVisibility[storeId] ?? ALWAYS_VISIBLE;
 
 export { andSimplify, orSimplify, storeGateCondition };

@@ -10,7 +10,7 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { QuestVisibility } from "#lib/types/visibility.js";
-import type { Mutable } from "#lib/utils/mutable.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 /** Each omitted fact, & each key a lookup doesn't answer, evaluates as "unknown". */
@@ -107,8 +107,8 @@ const conditionEvaluators: {
     context.weather === undefined ? "unknown" : condition.weathers.includes(context.weather),
 };
 
-const extractDisplayBadges = (condition: AvailabilityCondition): Mutable<DisplayBadges> => {
-  const badges: Mutable<DisplayBadges> = {};
+const extractDisplayBadges = (condition: AvailabilityCondition): Stateful<DisplayBadges> => {
+  const badges: Stateful<DisplayBadges> = {};
   collectBadges(condition, badges);
   return badges;
 };
@@ -156,7 +156,7 @@ const simplifyNegation = (condition: ConditionByType["not"]): AvailabilityCondit
   return simplified.type === "not" ? simplified.condition : { condition: simplified, type: "not" };
 };
 
-const collectBadges = (condition: AvailabilityCondition, badges: Mutable<DisplayBadges>): void => {
+const collectBadges = (condition: AvailabilityCondition, badges: Stateful<DisplayBadges>): void => {
   if (condition.type === "all" || condition.type === "any") {
     for (const child of condition.conditions) {
       collectBadges(child, badges);
@@ -170,7 +170,7 @@ const collectBadges = (condition: AvailabilityCondition, badges: Mutable<Display
 
 const collectLeafBadge = (
   condition: AvailabilityCondition,
-  badges: Mutable<DisplayBadges>,
+  badges: Stateful<DisplayBadges>,
 ): void => {
   if (condition.type === "season") {
     badges.seasons ??= condition.seasons;

@@ -9,8 +9,8 @@ import { andSimplify, storeGateCondition } from "./source-visibility.js";
 import { ALWAYS_VISIBLE } from "./visibility-condition.js";
 
 interface SourceVisibility {
-  entity: VisibilityCondition;
-  source: VisibilityCondition;
+  readonly entity: VisibilityCondition;
+  readonly source: VisibilityCondition;
 }
 
 const unconditionalSource = (
