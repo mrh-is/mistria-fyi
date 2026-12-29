@@ -46,9 +46,24 @@ const conflicts: Rules = {
 const preferences: Rules = {
   // A named export keeps one name in every file that imports it.
   "import/prefer-default-export": "off",
-  // Deep-readonly props & DOM types are impractical.
-  "typescript/prefer-readonly-parameter-types": "off",
 };
+
+// `typescript/prefer-readonly-parameter-types` accepts these types by name, wherever they come from.
+// `Mutable` & `Stateful` mark what a function changes on purpose. The rule would report the others
+// even though nothing in them can change.
+const ourTypes = ["Brand", "CspDirectives", "Mutable", "ReadonlyMap", "ReadonlySet", "Stateful"];
+// Their packages accept only the changeable type, so a read-only version couldn't be passed on.
+const packageTypes = ["CatalogModule", "Expression", "GenericSchema", "Runtime", "SvelteAttribute"];
+const allow = [
+  // The platform's own types, such as `Element` & `Uint8Array`, have methods that change them, and
+  // most have no read-only version. Arrays, maps, & sets do.
+  ...Object.keys({ ...globals.browser, ...globals.builtin, ...globals.serviceworker }),
+  "Buffer",
+  "Iterable",
+  "RequestInit",
+  ...ourTypes,
+  ...packageTypes,
+].filter((name) => !/^(?:Array|(?:Weak)?(?:Map|Set))$/u.test(name));
 
 // On, with an option that differs from the rule's default. Each option needs a reason, too.
 const withOptions: Rules = {
@@ -90,6 +105,8 @@ const withOptions: Rules = {
   ],
   // Svelte's `flushSync` isn't blocking I/O.
   "node/no-sync": ["error", { ignores: ["flushSync"] }],
+  // A callback doesn't choose the type of a parameter that TypeScript infers for it.
+  "typescript/prefer-readonly-parameter-types": ["error", { allow, ignoreInferredTypes: true }],
   // The default lets `string | undefined` be added to a string, which puts "undefined" in the text.
   "typescript/restrict-plus-operands": ["error", { allowNullish: false }],
   // A needless `default` would hide the next union member.
@@ -156,7 +173,7 @@ const vitestConflicts: Rules = {
  * Stops a folder from importing the `src/lib/` layers above it. An override's options replace the
  * base rule's, so the icon restriction is repeated here.
  */
-const forbidLayers = (layers: string[], message: string): Rules => ({
+const forbidLayers = (layers: readonly string[], message: string): Rules => ({
   "no-restricted-imports": [
     "error",
     {
@@ -169,6 +186,14 @@ const forbidLayers = (layers: string[], message: string): Rules => ({
 const svelteRules: Rules = Object.fromEntries(
   svelte.configs.recommended.flatMap(({ rules }) => Object.entries(rules ?? {})),
 );
+
+// Unit tests, browser tests, & the helpers that both share.
+const testFiles = [
+  "**/*.test.ts",
+  "relay/test-runtime.ts",
+  "src/lib/test-utils/**/*.ts",
+  "tests/**/*.ts",
+];
 
 // `.svelte.ts` files run in the browser, but every file gets Node's globals from `env` below.
 const nodeOnlyGlobals = Object.keys(globals.node).filter((name) => !(name in globals.browser));
@@ -214,26 +239,14 @@ export default defineConfig({
     {
       // Tests build fixtures by asserting: a partial object as a full type, or a literal as a
       // branded ID. A wrong assertion there fails the test, not a player.
-      files: [
-        "**/*.test.ts",
-        "tests/**/*.ts",
-        "src/lib/test-utils/**/*.ts",
-        "src/vitest-cloudflare-workers.ts",
-        "src/vitest-setup.ts",
-        "relay/test-runtime.ts",
-      ],
+      files: [...testFiles, "src/vitest-cloudflare-workers.ts", "src/vitest-setup.ts"],
       rules: { "typescript/no-unsafe-type-assertion": "off" },
     },
     {
       // A test states its inputs & expected values in place, so naming each number would hide them.
-      files: [
-        "**/*.test.ts",
-        "pipeline/src/test-helpers.ts",
-        "relay/test-runtime.ts",
-        "src/lib/test-utils/**/*.ts",
-        "tests/**/*.ts",
-      ],
-      rules: { "eslint/no-magic-numbers": "off" },
+      // It also edits its own fixtures, so marking what each helper changes would only add noise.
+      files: [...testFiles, "pipeline/src/test-helpers.ts"],
+      rules: { "no-magic-numbers": "off", "typescript/prefer-readonly-parameter-types": "off" },
     },
     {
       // Vitest rules apply to unit tests only; Playwright specs under tests/ use a different API.
