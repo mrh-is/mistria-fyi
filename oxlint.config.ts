@@ -39,7 +39,6 @@ const backlog: Rules = {
   "eslint/max-params": "off",
   "eslint/max-statements": "off",
   "eslint/no-inline-comments": "off",
-  "eslint/prefer-named-capture-group": "off",
   "import/max-dependencies": "off",
   "unicorn/max-nested-calls": "off",
 };

@@ -23,7 +23,7 @@ const RESOLVED_OFFLINE_PAGE_MODULE = `\0${OFFLINE_PAGE_MODULE}`;
  * `%offline.lang%` & `%offline.dir%` for `<html>`, and the font stylesheet's link. Captured, so
  * splitting the template on it alternates parts & slots.
  */
-const LOCALE_SLOT = /%(copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))%/u;
+const LOCALE_SLOT = /%(?<slot>copy\.[a-z][a-z0-9_]*|offline\.(?:lang|dir|fonts))%/u;
 
 /** Localized copy for the offline template slots. */
 export type LocaleMessages = Readonly<Record<LocaleCode, Readonly<Record<string, unknown>>>>;

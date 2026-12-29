@@ -13,7 +13,7 @@ const EXCLUDED_PREFIXES = ["/dev/"];
 const applicationRoutes = (): string[] => {
   const paths = new Set<string>();
   for (const entry of readdirSync("src/routes", { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !/^\+page\.(svelte|ts)$/u.test(entry.name)) {
+    if (!entry.isFile() || !/^\+page\.(?:svelte|ts)$/u.test(entry.name)) {
       continue;
     }
     const segments = toPosixPath(entry.parentPath)

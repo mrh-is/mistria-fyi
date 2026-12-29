@@ -229,7 +229,7 @@ test("gives each port its own Miniflare persistence directory (#19)", async () =
   );
   const preview = launch("console.log('persist=' + process.env.MISTRIA_PREVIEW_PERSIST_DIR)");
   await once(preview.child, "close");
-  const checkout = /"checkout":"([^"]+)"/u.exec(preview.read())?.[1];
+  const checkout = /"checkout":"(?<path>[^"]+)"/u.exec(preview.read())?.[1];
 
   expect(checkout).toBeDefined();
   expect(preview.read()).toContain(

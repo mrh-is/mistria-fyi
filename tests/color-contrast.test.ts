@@ -37,7 +37,7 @@ const parseBlock = (selector: string): Record<string, string> => {
 
   const tokens: Record<string, string> = {};
   for (const [, name, value] of block.matchAll(
-    /--([\w-]+):\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))/gu,
+    /--(?<name>[\w-]+):\s*(?<value>#[0-9a-fA-F]{6}|var\(--[\w-]+\))/gu,
   )) {
     tokens[name] = value;
   }

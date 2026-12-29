@@ -700,6 +700,11 @@ build the list in a loop.
 `promise/avoid-new` bans `new Promise(…)`. Use `Promise.withResolvers` in tests & scripts. App code
 runs in browsers that may lack it, so use `createDeferred` in `src/lib/utils/deferred.ts` there.
 
+`eslint/prefer-named-capture-group` wants every capture named, as in `/v(?<version>\d+)/u`, and
+`(?:…)` for a group that only holds alternatives or a repeat. The name documents the pattern.
+Reading a capture by position, as in `match[1]`, is fine: TypeScript doesn't check group names, so
+`match.groups` adds a check that can't fail & no safety.
+
 `vitest/valid-expect` allows one argument, so put what a failing loop should name in the compared
 value: `expect([key, total]).toStrictEqual([key, 3])`. `vitest/prefer-lowercase-title` applies to
 `describe`, too; write a component's name as `<SearchResults>`.

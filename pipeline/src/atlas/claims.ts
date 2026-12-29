@@ -24,7 +24,7 @@ export interface PipelineClaim {
 
 const DOTTED_PATH = /^[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)+$/u;
 const PATH_SEGMENTS = /^[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*$/u;
-const TEMPLATE_HEAD = /^([a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*)\.$/u;
+const TEMPLATE_HEAD = /^(?<path>[a-z_][a-z0-9_]*(?:\.[a-z0-9_]+)*)\.$/u;
 // A dotted literal ending in one of these names a file (`"player_assets.toml"`), not a fiddle path.
 const FILE_EXTENSIONS = new Set([
   "cjs",

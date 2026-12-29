@@ -170,7 +170,7 @@ const deriveTitle = (payload: FeedbackPayload): string => {
 };
 
 const escapeMarkdown = (value: string): string =>
-  value.replaceAll(/([*_`<>[\]\\|~#@])/gu, String.raw`\$1`);
+  value.replaceAll(/[*_`<>[\]\\|~#@]/gu, String.raw`\$&`);
 
 /**
  * Backslash-escapes `@` so user-written text can't @-mention (and notify) GitHub users or teams.

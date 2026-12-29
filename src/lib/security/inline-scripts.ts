@@ -21,9 +21,9 @@ const EXECUTABLE_SCRIPT_TYPES = new Set([
 // it, whatever else that end tag holds (`</script foo>`); `</scripts>` & `</script-x>` don't. The tag
 // names spell out both cases because the `i` & `u` flags together also match `ſ` (the long s) as `s`.
 const SCRIPT_ELEMENT =
-  /<[Ss][Cc][Rr][Ii][Pp][Tt](?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/[Ss][Cc][Rr][Ii][Pp][Tt](?=[\s/>])[^>]*>/gu;
+  /<[Ss][Cc][Rr][Ii][Pp][Tt](?=[\s/>])(?<attributes>(?:[^>"']|"[^"]*"|'[^']*')*)>(?<content>[\s\S]*?)<\/[Ss][Cc][Rr][Ii][Pp][Tt](?=[\s/>])[^>]*>/gu;
 // One attribute: a name, then an optional double-quoted, single-quoted, or bare value.
-const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/gu;
+const ATTRIBUTE = /(?<name>[^\s"'>/=]+)(?:\s*=\s*(?<value>"[^"]*"|'[^']*'|[^\s>]+))?/gu;
 
 const sha256Source = (content: string): CspScriptHash =>
   `sha256-${createHash("sha256").update(content, "utf8").digest("base64")}`;

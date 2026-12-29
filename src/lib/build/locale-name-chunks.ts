@@ -7,9 +7,9 @@ import type { Manifest, Plugin } from "vite";
 export const LOCALE_NAME_CHUNKS_DEFINE = "INLINED_LOCALE_NAME_CHUNKS";
 
 /** Source modules `names.ts` code-splits into one chunk per locale & category. */
-const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/([^/]+)\/.+\.json$/u;
+const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/(?<locale>[^/]+)\/.+\.json$/u;
 const WUCHALE_CATALOG_SOURCE =
-  /^src\/lib\/i18n\/catalogs\/\.wuchale\/[\w-]+\.\d+\.([^.]+)\.compiled\.js$/u;
+  /^src\/lib\/i18n\/catalogs\/\.wuchale\/[\w-]+\.\d+\.(?<locale>[^.]+)\.compiled\.js$/u;
 
 /**
  * Groups the client build's game-name and Wuchale catalog chunks by locale, as paths matching the

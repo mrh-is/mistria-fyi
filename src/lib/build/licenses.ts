@@ -166,7 +166,7 @@ export const cssImportedPackages = (css: string): string[] => {
   const code = css.replaceAll(/\/\*[\s\S]*?\*\//gu, "");
   const names = new Set<string>();
   for (const match of code.matchAll(
-    /@import\s+["'](?![a-z][a-z0-9+.-]*:)(@[^/"'\s]+\/[^/"'\s]+|[^@./"'\s][^/"'\s]*)/giu,
+    /@import\s+["'](?![a-z][a-z0-9+.-]*:)(?<name>@[^/"'\s]+\/[^/"'\s]+|[^@./"'\s][^/"'\s]*)/giu,
   )) {
     names.add(match[1]);
   }

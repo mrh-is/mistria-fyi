@@ -116,7 +116,7 @@ void describe("built first paint", { timeout: 120_000 }, () => {
       });
       assert.ok(response.ok);
       const sitemap = await response.text();
-      paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/gu)].map(
+      paths = [...sitemap.matchAll(/<loc>(?<url>.*?)<\/loc>/gu)].map(
         ([, location]) => new URL(location).pathname,
       );
     },

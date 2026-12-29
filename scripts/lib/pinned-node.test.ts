@@ -29,13 +29,13 @@ const commandTargets = (command: string): string[] => {
   const targets: string[] = [];
   let cwd = ".";
   for (const part of command.split(/&&|;|\n/u)) {
-    const cd = /^\s*cd\s+(\S+)\s*$/u.exec(part);
+    const cd = /^\s*cd\s+(?<directory>\S+)\s*$/u.exec(part);
     if (cd) {
       [, cwd] = cd;
       continue;
     }
     for (const match of part.matchAll(
-      /\b(?:node|tsx)\s+\\?"?(?:\$CLAUDE_PROJECT_DIR\/)?([\w./-]+\.ts)\b/gu,
+      /\b(?:node|tsx)\s+\\?"?(?:\$CLAUDE_PROJECT_DIR\/)?(?<script>[\w./-]+\.ts)\b/gu,
     )) {
       // POSIX separators on every platform, so targets match the forward-slash paths above.
       targets.push(posix.normalize(posix.join(cwd, match[1])));

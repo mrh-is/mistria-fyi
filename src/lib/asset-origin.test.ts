@@ -15,7 +15,7 @@ const read = (path: string): string => readFileSync(resolve(repositoryRoot, path
 
 /** Every absolute origin a stylesheet's `url(...)` references. */
 const stylesheetOrigins = (css: string): Set<string> => {
-  const urls = css.matchAll(/url\(\s*["']?(https?:\/\/[^"')\s]+)/gu);
+  const urls = css.matchAll(/url\(\s*["']?(?<url>https?:\/\/[^"')\s]+)/gu);
   return new Set([...urls].map(([, url]) => new URL(url).origin));
 };
 

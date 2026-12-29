@@ -30,7 +30,7 @@ const ADAPTER_HEADER_RULES = 2;
 const CHARSET_RULES = ["", "/licenses.txt", "  Content-Type: text/plain; charset=utf-8"];
 
 const LOCALE_SET: ReadonlySet<string> = new Set(LOCALE_CODES);
-const LOCALIZED_PATH = /^\/([^/]+)(\/.+)$/u;
+const LOCALIZED_PATH = /^\/(?<locale>[^/]+)(?<rest>\/.+)$/u;
 
 /**
  * The `_headers` pattern covering `pagePath` and its other locales' copies: `/en/data` becomes

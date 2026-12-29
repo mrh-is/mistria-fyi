@@ -97,7 +97,7 @@ describe("workflow hardening", () => {
       const missingPinOrComment = source
         .split("\n")
         .filter((line) => /^\s*-?\s*uses:/u.test(line))
-        .filter((line) => !/@[a-f0-9]{40} # v\d+(\.\d+)*$/u.test(line));
+        .filter((line) => !/@[a-f0-9]{40} # v\d+(?:\.\d+)*$/u.test(line));
 
       expect(missingPinOrComment).toStrictEqual([]);
     });

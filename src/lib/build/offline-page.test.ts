@@ -207,7 +207,7 @@ describe("renderOfflinePage", () => {
     expect(html).toContain('font-family: "Petrona"');
     expect(html).toContain("html:lang(ja)");
     expect(html).not.toMatch(/\son[a-z]+=/iu);
-    expect(html).not.toMatch(/%(copy|offline)\.[\w-]+%/u);
+    expect(html).not.toMatch(/%(?:copy|offline)\.[\w-]+%/u);
     expect(inlineScriptHashes(html)).toStrictEqual(inlineScriptHashes(read("src/app.html")));
   });
 

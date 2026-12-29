@@ -117,7 +117,7 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
     if (cutsceneId === "default" || cutsceneId in map) {
       continue;
     }
-    const ptMatch = /^(.+)_pt_(\d+)$/u.exec(cutsceneId);
+    const ptMatch = /^(?<base>.+)_pt_(?<part>\d+)$/u.exec(cutsceneId);
     if (!ptMatch) {
       continue;
     }

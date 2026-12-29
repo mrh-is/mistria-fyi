@@ -7,7 +7,7 @@ describe("report categories", () => {
     expect(new Set(REPORT_CATEGORIES).size).toBe(REPORT_CATEGORIES.length);
 
     for (const category of REPORT_CATEGORIES) {
-      expect(category).toMatch(/^[a-z]+(-[a-z]+)*$/u);
+      expect(category).toMatch(/^[a-z]+(?:-[a-z]+)*$/u);
     }
   });
 

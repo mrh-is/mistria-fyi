@@ -62,7 +62,7 @@ const { values: args } = parseArgs({
 const coveredText = (font: fontkit.Font, range: string): string => {
   let text = "";
   for (const part of range.split(",")) {
-    const match = /^U\+([0-9a-f]+)(?:-([0-9a-f]+))?$/iu.exec(part);
+    const match = /^U\+(?<start>[0-9a-f]+)(?:-(?<end>[0-9a-f]+))?$/iu.exec(part);
     if (!match) {
       throw new Error(`Unparseable unicode-range segment: ${part}`);
     }
@@ -134,11 +134,11 @@ const stageFontsource = async (font: FontsourceFont): Promise<FontFace[]> => {
     // oxlint-disable-next-line no-await-in-loop -- Read one face stylesheet at a time.
     const css = await readFile(path.join(packageDir, `${entry}.css`), "utf8");
     for (const block of css.split("@font-face").slice(1)) {
-      const family = /font-family:\s*'([^']+)'/u.exec(block)?.[1];
-      const style = /font-style:\s*(\w+)/u.exec(block)?.[1];
-      const weight = /font-weight:\s*([\d ]+)/u.exec(block)?.[1];
-      const unicodeRange = /unicode-range:\s*([^;]+);/u.exec(block)?.[1];
-      const file = /url\(\.\/files\/([^)]+\.woff2)\)/u.exec(block)?.[1];
+      const family = /font-family:\s*'(?<family>[^']+)'/u.exec(block)?.[1];
+      const style = /font-style:\s*(?<style>\w+)/u.exec(block)?.[1];
+      const weight = /font-weight:\s*(?<weight>[\d ]+)/u.exec(block)?.[1];
+      const unicodeRange = /unicode-range:\s*(?<range>[^;]+);/u.exec(block)?.[1];
+      const file = /url\(\.\/files\/(?<file>[^)]+\.woff2)\)/u.exec(block)?.[1];
       if (
         family === undefined ||
         style === undefined ||

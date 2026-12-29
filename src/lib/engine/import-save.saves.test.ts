@@ -150,7 +150,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   it("reads the native farm number and creation version without using display names as identity", () => {
     expect(readSaveIdentity(bundle).identity).toStrictEqual({
       creationVersion: bundle.info?.creation_version,
-      saveNumber: /^game-(\d+)-/u.exec(name)?.[1],
+      saveNumber: /^game-(?<saveNumber>\d+)-/u.exec(name)?.[1],
     });
   });
 

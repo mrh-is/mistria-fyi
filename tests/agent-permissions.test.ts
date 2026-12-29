@@ -64,7 +64,7 @@ const claudeAllowed = (kind: "exec" | "run"): string[] => {
 const codexAllowed = (kind: "exec" | "run"): string[] => {
   const rules = readFileSync(".codex/rules/default.rules", "utf8");
   const match = new RegExp(`"pnpm",\\s*"${kind}",\\s*\\[([^\\]]*)\\]`, "u").exec(rules);
-  return [...(match?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map((quoted) => quoted[1]);
+  return [...(match?.[1] ?? "").matchAll(/"(?<item>[^"]+)"/gu)].map((quoted) => quoted[1]);
 };
 
 const sources = { claude: claudeAllowed, codex: codexAllowed };
@@ -111,12 +111,14 @@ describe("package-manager deny lists", () => {
       permissions: { deny: string[] };
     };
     const claudeDenied = permissions.deny.flatMap((entry) => {
-      const match = /^Bash\((\S+) \*\)$/u.exec(entry);
+      const match = /^Bash\((?<tool>\S+) \*\)$/u.exec(entry);
       return match ? [match[1]] : [];
     });
     const rules = readFileSync(".codex/rules/default.rules", "utf8");
-    const forbidden = /pattern\s*=\s*\[\[([^\]]*)\]\],\s*decision\s*=\s*"forbidden"/u.exec(rules);
-    const codexDenied = [...(forbidden?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map(
+    const forbidden = /pattern\s*=\s*\[\[(?<tools>[^\]]*)\]\],\s*decision\s*=\s*"forbidden"/u.exec(
+      rules,
+    );
+    const codexDenied = [...(forbidden?.[1] ?? "").matchAll(/"(?<item>[^"]+)"/gu)].map(
       (quoted) => quoted[1],
     );
     const required = ["bun", "npm", "npx", "pnpx", "yarn"];

@@ -65,7 +65,7 @@ const LEADING_ARTICLE: Partial<Record<LocaleCode, RegExp>> = {
 };
 
 /** Player-gender variants: `<he>…</he><she>…</she><they>…</they>`. */
-const GENDER_VARIANT = /<(he|she|they)>(.*?)<\/\1>/gu;
+const GENDER_VARIANT = /<(?<pronoun>he|she|they)>(?<text>.*?)<\/\k<pronoun>>/gu;
 const ANY_TAG = /<[a-z_]+>/u;
 
 /**

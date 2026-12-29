@@ -128,7 +128,7 @@ describe("<SearchResults> completion dispatch", () => {
     const categories = [...feedbackContext.registrations.values()].map(({ category }) => category);
 
     expect(categories).toContain("museum-item");
-    expect(categories.every((category) => /^[a-z]+(-[a-z]+)*$/u.test(category))).toBe(true);
+    expect(categories.every((category) => /^[a-z]+(?:-[a-z]+)*$/u.test(category))).toBe(true);
   });
 
   it("toggles and undoes a museum result only in completed.museum", async () => {

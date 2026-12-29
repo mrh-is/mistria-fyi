@@ -69,7 +69,7 @@ const requestBody = (fetchMock: ReturnType<typeof vi.fn>): Record<string, unknow
 };
 
 const outcomes = (outline: string): string[] =>
-  [...outline.matchAll(/outcome: (\S+)/gu)].map((match) => match[1]);
+  [...outline.matchAll(/outcome: (?<outcome>\S+)/gu)].map((match) => match[1]);
 
 describe("<FeedbackPanel>", () => {
   beforeEach(() => {

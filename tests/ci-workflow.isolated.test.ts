@@ -107,9 +107,11 @@ const verifyCommand = (name: string): string => `pnpm run verify -- --step=${nam
 /** The verify step names a job runs: `pnpm run verify -- --step=<name>` or the `node` form. */
 const verifySteps = (job: undefined | WorkflowJob): string[] =>
   runCommands(job).flatMap((command) =>
-    [...command.matchAll(/(?:pnpm run verify --|node scripts\/verify\.ts) --step=([\w:-]+)/gu)].map(
-      (match) => match[1],
-    ),
+    [
+      ...command.matchAll(
+        /(?:pnpm run verify --|node scripts\/verify\.ts) --step=(?<step>[\w:-]+)/gu,
+      ),
+    ].map((match) => match[1]),
   );
 
 /** Runs the workflow's real change detector over `files`, returning its outputs. */

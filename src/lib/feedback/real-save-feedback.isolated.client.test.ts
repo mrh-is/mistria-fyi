@@ -246,7 +246,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
 
       expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(65_536);
 
-      const jsonBlocks = [...body.matchAll(/```json\n([\s\S]*?)\n```/gu)].map(
+      const jsonBlocks = [...body.matchAll(/```json\n(?<json>[\s\S]*?)\n```/gu)].map(
         (match) => JSON.parse(match[1]) as unknown,
       );
 

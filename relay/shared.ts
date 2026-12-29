@@ -63,7 +63,7 @@ export const isFailureKind = (value: null | string): value is FailureKind =>
   FAILURE_KINDS.some((kind) => kind === value);
 
 export const bearer = (request: Request): string | undefined =>
-  /^Bearer ([A-Za-z0-9_-]{43})$/u.exec(request.headers.get("Authorization") ?? "")?.[1];
+  /^Bearer (?<token>[A-Za-z0-9_-]{43})$/u.exec(request.headers.get("Authorization") ?? "")?.[1];
 
 export const hash = async (value: ArrayBuffer | string): Promise<string> => {
   const digest = await crypto.subtle.digest(

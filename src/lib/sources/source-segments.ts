@@ -104,7 +104,7 @@ const STORE_ACTION_CLAUSES: Record<StoreUpgradeAction, LocalizedLabel> = {
   repair: () => /* @wc-include */ "after repairing",
 };
 
-const SLOT_MARKER = /(\d+)/u;
+const SLOT_MARKER = /(?<slot>\d+)/u;
 
 export const buildBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segments =>
   inLocale(lookups.locale, () => formatBiomeLabel(biomeId, lookups));

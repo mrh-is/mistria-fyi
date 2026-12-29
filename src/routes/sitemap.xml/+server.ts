@@ -90,7 +90,7 @@ const localizedUrlEntries = (path: Path): string[] => {
 const routePathForModule = (modulePath: string): Path => {
   const routeSegments = modulePath
     .replace(/^\/src\/routes\/?/u, "")
-    .replace(/(^|\/)\+page\.ts$/u, "")
+    .replace(/(?:^|\/)\+page\.ts$/u, "")
     .split("/")
     .filter((segment) => segment !== "" && !(segment.startsWith("(") && segment.endsWith(")")));
 

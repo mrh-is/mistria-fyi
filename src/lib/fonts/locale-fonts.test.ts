@@ -23,18 +23,18 @@ const declaredFamilies = (locale: string): Set<string> => {
     resolve(repositoryRoot, `src/lib/fonts/locale-fonts-${locale}.css`),
     "utf8",
   );
-  return new Set([...css.matchAll(/font-family:"([^"]+)"/gu)].map(([, family]) => family));
+  return new Set([...css.matchAll(/font-family:"(?<family>[^"]+)"/gu)].map(([, family]) => family));
 };
 
 /** Collects the `--font-*` declarations from every `html:lang(<locale>)` block that names the locale. */
 const localeFontRoles = (locale: string): Map<string, string> => {
   const roles = new Map<string, string>();
-  const blocks = appCss.matchAll(/((?:html:lang\([\w-]+\),?\s*)+)\{([^}]*)\}/gu);
+  const blocks = appCss.matchAll(/(?<selectors>(?:html:lang\([\w-]+\),?\s*)+)\{(?<body>[^}]*)\}/gu);
   for (const [, selectors, body] of blocks) {
     if (!selectors.includes(`html:lang(${locale})`)) {
       continue;
     }
-    for (const [, role, value] of body.matchAll(/--font-([\w-]+):\s*([^;]+);/gu)) {
+    for (const [, role, value] of body.matchAll(/--font-(?<role>[\w-]+):\s*(?<value>[^;]+);/gu)) {
       roles.set(role, value);
     }
   }
@@ -59,7 +59,7 @@ describe("locale font stacks", () => {
       if (!FONT_ROLES.includes(role as (typeof FONT_ROLES)[number])) {
         continue;
       }
-      for (const [, family] of stack.matchAll(/"([^"]+)"/gu)) {
+      for (const [, family] of stack.matchAll(/"(?<family>[^"]+)"/gu)) {
         if (BASE_FAMILIES.has(family)) {
           continue;
         }
@@ -98,13 +98,13 @@ describe("locale font stacks", () => {
       resolve(repositoryRoot, `src/lib/fonts/locale-fonts-${locale}.css`),
       "utf8",
     );
-    const urls = [...css.matchAll(/url\(([^)]+)\)/gu)].map(([, url]) => url);
+    const urls = [...css.matchAll(/url\((?<url>[^)]+)\)/gu)].map(([, url]) => url);
 
     expect(urls.length).toBeGreaterThan(0);
 
     for (const url of urls) {
       expect(url).toMatch(
-        /^https:\/\/assets\.mistria\.fyi\/fonts\/[\w-]+-\d+(\.\d+)*\/[^/]+\.woff2$/u,
+        /^https:\/\/assets\.mistria\.fyi\/fonts\/[\w-]+-\d+(?:\.\d+)*\/[^/]+\.woff2$/u,
       );
     }
   });

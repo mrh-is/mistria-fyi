@@ -50,9 +50,11 @@ export const editPaths = (input: HookInput): string[] => {
   if (text !== undefined || input.tool_name === "apply_patch") {
     const patch = text ?? tool.command;
     return typeof patch === "string"
-      ? [...patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gmu)].map(
-          (match) => match[1].trim(),
-        )
+      ? [
+          ...patch.matchAll(
+            /^\*\*\* (?:Add File|Update File|Delete File|Move to): (?<path>.+)$/gmu,
+          ),
+        ].map((match) => match[1].trim())
       : [];
   }
   return [tool.file_path, tool.notebook_path, tool.path].filter(

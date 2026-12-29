@@ -171,7 +171,7 @@ const sharesInnerToken = (diffs: readonly string[][]): boolean => {
 /** Drops leading articles & trailing punctuation: “An orange” → “orange”. */
 const toPhrase = (tokens: readonly string[]): string => {
   const words = [...tokens];
-  while (words.length > 0 && /^(a|an)$/iu.test(words[0])) {
+  while (words.length > 0 && /^(?:a|an)$/iu.test(words[0])) {
     words.shift();
   }
   while (words.length > 0 && /^[^\w]+$/u.test(words.at(-1) ?? "")) {

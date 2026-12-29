@@ -42,7 +42,7 @@ describe("crop acquisition with real assets", () => {
 
     for (const source of outdoor) {
       expect(source.availability).toStrictEqual({
-        seasons: [expect.stringMatching(/^(spring|summer|fall|winter)$/u)],
+        seasons: [expect.stringMatching(/^(?:spring|summer|fall|winter)$/u)],
         type: "season",
       });
     }

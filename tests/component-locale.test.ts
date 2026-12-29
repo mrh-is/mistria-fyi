@@ -43,7 +43,7 @@ describe("component locale convention", () => {
 
   it("never defaults a locale prop", () => {
     const offenders = files.filter((file) => {
-      const destructuring = /let\s*\{([^}]*)\}[^;]*?=\s*\$props\(\)/u.exec(
+      const destructuring = /let\s*\{(?<bindings>[^}]*)\}[^;]*?=\s*\$props\(\)/u.exec(
         readFileSync(join(root, file), "utf8"),
       );
       return destructuring !== null && /\blocale\s*=/u.test(destructuring[1]);

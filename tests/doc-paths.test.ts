@@ -67,7 +67,8 @@ const isIgnored = (path: string): boolean => {
   return false;
 };
 
-const stripCode = (markdown: string): string => markdown.replaceAll(/^(```|~~~)[\s\S]*?^\1/gmu, "");
+const stripCode = (markdown: string): string =>
+  markdown.replaceAll(/^(?<fence>```|~~~)[\s\S]*?^\k<fence>/gmu, "");
 
 const looksLikePath = (token: string): boolean => {
   if (/[\s*?{}<>[\]$|()=,;!@~^'"\\]/u.test(token) || token.includes("://")) {
@@ -93,7 +94,7 @@ describe.each(docs)("%s", (doc) => {
   const text = stripCode(readFileSync(join(root, doc), "utf8"));
 
   it("has relative links that resolve", () => {
-    const broken = [...text.matchAll(/\]\(([^)\s]+)\)/gu)]
+    const broken = [...text.matchAll(/\]\((?<link>[^)\s]+)\)/gu)]
       .map(([, link = ""]) => link.split("#")[0] ?? "")
       .filter((link) => link !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(link))
       .filter((link) => !allowedMissing.has(link))
@@ -103,7 +104,7 @@ describe.each(docs)("%s", (doc) => {
   });
 
   it("names only repo paths that exist", () => {
-    const missing = [...text.matchAll(/`([^`\n]+)`/gu)]
+    const missing = [...text.matchAll(/`(?<token>[^`\n]+)`/gu)]
       .map(([, token = ""]) => token.replace(/(?::\d+(?:-\d+)?)?(?:#.*)?$/u, ""))
       .filter((token) => looksLikePath(token))
       .filter((token) => !allowedMissing.has(token) && !exists(doc, token) && !isIgnored(token));
