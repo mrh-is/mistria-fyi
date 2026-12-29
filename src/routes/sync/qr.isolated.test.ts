@@ -17,10 +17,13 @@ const camera = vi.hoisted(() => ({
   readFrame: vi.fn(),
   stop: vi.fn(),
 }));
+/** Not a class, so the file has only one. `new` returns the object. */
+function QRCanvas() {
+  return { clear: camera.clear };
+}
+
 vi.mock("qr/dom.js", () => {
-  /** Stands in for both the camera & the canvas, which share no method names. */
-  class FakeDevice {
-    clear = camera.clear;
+  class QRCamera {
     readFrame = camera.readFrame;
     stop = camera.stop;
   }
@@ -29,8 +32,8 @@ vi.mock("qr/dom.js", () => {
       camera.frame = frame;
       return camera.cancel;
     },
-    QRCamera: FakeDevice,
-    QRCanvas: FakeDevice,
+    QRCamera,
+    QRCanvas,
     svgToPng,
   };
 });
