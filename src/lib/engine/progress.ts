@@ -144,13 +144,10 @@ const isRelationshipSettled = (
     return true;
   }
   const partner = getPartnerId(completed.villagerRelationships);
-  if (relationship === "romantic" && partner !== null && partner !== villagerId) {
-    return true;
-  }
-  if (relationship === "married") {
-    return completed.childChoice !== "undeclared";
-  }
-  return false;
+  return (
+    (relationship === "romantic" && partner !== null && partner !== villagerId) ||
+    (relationship === "married" && completed.childChoice !== "undeclared")
+  );
 };
 
 export {

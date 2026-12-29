@@ -31,40 +31,65 @@ const projectQuests = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): QuestsProjection => {
-  const rows: QuestRow[] = [];
-  for (const [questType, byType] of recordEntries(trackerData.quests)) {
-    const typeOpen = isConditionVisible(
-      trackerData.categoryVisibility[questType],
-      ctx.progressionState,
-    );
-    const listedQuests = recordEntries(byType).filter(([id]) => !PREGNANCY_QUEST_IDS.has(id));
-    for (const [id, quest] of listedQuests) {
-      const completed = ctx.progress.questStates[id] === "completed";
-      const row = { sources: questSources(questType, id), visibility: quest.visibility };
-      const facts = shelfFacts(row, completed, ctx, options.showsSource);
-      // Obtained quests have already passed their start gate, including seasonal board posting.
-      const canStart =
-        ctx.progress.questStates[id] === "obtained" ||
-        isAvailabilityDoable(quest.startCondition, ctx, {
-          acquiredItems: {
-            get: (itemId) => {
-              const canonical = trackerIndex.memberToCanonicalAlmanacId.get(itemId);
-              return canonical === undefined ? undefined : ctx.progress.almanac.has(canonical);
-            },
-          },
-        });
-      rows.push({
-        ...facts,
-        doable: facts.doable && typeOpen && canStart,
-        doableAnywhere: facts.doableAnywhere && typeOpen && canStart,
-        id,
-        spoilered: isSpoilered(quest.visibility, options.progressionState),
-      });
-    }
-  }
+  const rows = recordEntries(trackerData.quests).flatMap(([questType, quests]) =>
+    projectQuestType({ questType, quests }, ctx, options),
+  );
   const craving = getCravingQuest(ctx.progress);
   const counted = craving.applicable ? [...rows, cravingFacts(craving, ctx)] : rows;
   return { craving, rows, totals: countShelfRows(counted) };
+};
+
+const projectQuestType = (
+  { questType, quests }: { quests: (typeof trackerData.quests)[QuestType]; questType: QuestType },
+  ctx: ProgressContext,
+  options: CategoryProjectionOptions,
+): QuestRow[] => {
+  const typeOpen = isConditionVisible(
+    trackerData.categoryVisibility[questType],
+    ctx.progressionState,
+  );
+  const listedQuests = recordEntries(quests).filter(([id]) => !PREGNANCY_QUEST_IDS.has(id));
+  return listedQuests.map(([id, quest]) =>
+    projectQuest({ id, quest, questType, typeOpen }, ctx, options),
+  );
+};
+
+const projectQuest = (
+  {
+    id,
+    quest,
+    questType,
+    typeOpen,
+  }: {
+    id: QuestId;
+    quest: (typeof trackerData.quests)[QuestType][QuestId];
+    questType: QuestType;
+    typeOpen: boolean;
+  },
+  ctx: ProgressContext,
+  options: CategoryProjectionOptions,
+): QuestRow => {
+  const completed = ctx.progress.questStates[id] === "completed";
+  const row = { sources: questSources(questType, id), visibility: quest.visibility };
+  const facts = shelfFacts(row, completed, ctx, options.showsSource);
+  // Obtained quests have already passed their start gate, including seasonal board posting.
+  const canStart =
+    ctx.progress.questStates[id] === "obtained" ||
+    isAvailabilityDoable(quest.startCondition, ctx, {
+      acquiredItems: {
+        get: (itemId) => {
+          const canonical = trackerIndex.memberToCanonicalAlmanacId.get(itemId);
+          return canonical === undefined ? undefined : ctx.progress.almanac.has(canonical);
+        },
+      },
+    });
+  return {
+    ...facts,
+    doable: facts.doable && typeOpen && canStart,
+    doableAnywhere: facts.doableAnywhere && typeOpen && canStart,
+    id,
+    spoilered: isSpoilered(quest.visibility, options.progressionState),
+  };
 };
 
 /** Before marriage the craving row stands in for a quest that doesn't exist yet, so it waits. */

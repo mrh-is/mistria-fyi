@@ -76,36 +76,68 @@ const searchAllCategories = (
     progressionState,
     projectionContext: createProgressContext(completed, availabilityState, worldState),
   };
+  const { results, termMatches } = collectCategoryMatches(context, {
+    englishQ,
+    foldedQuery,
+    locale,
+    query,
+  });
+  return rankResults(results, termMatches, foldedQuery, locale);
+};
+
+interface MatchQuery {
+  englishQ: string;
+  foldedQuery: string;
+  locale: LocaleCode;
+  query: string;
+}
+
+const collectCategoryMatches = (context: SearchContext, query: MatchQuery) => {
   const results: SearchResult[] = [];
   const termMatches = new Set<SearchResult>();
-  const searchCategory = (search: (typeof CATEGORY_DEFINITIONS)[number]["search"]): void => {
-    if (!search) {
-      return;
-    }
-    for (const candidate of search(context)) {
-      const localizedNames = [candidate.localizedName, ...(candidate.otherLocalizedNames ?? [])];
-      const englishNames = [candidate.englishName, ...(candidate.otherEnglishNames ?? [])];
-      if (
-        localizedNames.some((name) => matchKey(name, locale).includes(foldedQuery)) ||
-        englishNames.some((name) => matchKey(name, "en").includes(englishQ))
-      ) {
-        results.push(candidate.result());
-      } else if (
-        candidate.terms &&
-        (matchesTerms(localizedNames, candidate.terms.localized, query, locale) ||
-          matchesTerms(englishNames, candidate.terms.english, query, "en"))
-      ) {
-        const result = candidate.result();
-        termMatches.add(result);
-        results.push(result);
-      }
-    }
-  };
   for (const { search } of CATEGORY_DEFINITIONS) {
-    searchCategory(search);
+    if (search) {
+      appendCategoryMatches(search(context), query, { results, termMatches });
+    }
   }
 
-  return rankResults(results, termMatches, foldedQuery, locale);
+  return { results, termMatches };
+};
+
+const appendCategoryMatches = (
+  candidates: Iterable<SearchCandidate>,
+  query: MatchQuery,
+  { results, termMatches }: { results: SearchResult[]; termMatches: Set<SearchResult> },
+): void => {
+  for (const candidate of candidates) {
+    const match = candidateMatch(candidate, query);
+    if (match) {
+      const result = candidate.result();
+      if (match === "terms") {
+        termMatches.add(result);
+      }
+      results.push(result);
+    }
+  }
+};
+
+const candidateMatch = (
+  candidate: SearchCandidate,
+  { englishQ, foldedQuery, locale, query }: MatchQuery,
+): "name" | "terms" | undefined => {
+  const localizedNames = [candidate.localizedName, ...(candidate.otherLocalizedNames ?? [])];
+  const englishNames = [candidate.englishName, ...(candidate.otherEnglishNames ?? [])];
+  if (
+    localizedNames.some((name) => matchKey(name, locale).includes(foldedQuery)) ||
+    englishNames.some((name) => matchKey(name, "en").includes(englishQ))
+  ) {
+    return "name";
+  }
+  return candidate.terms &&
+    (matchesTerms(localizedNames, candidate.terms.localized, query, locale) ||
+      matchesTerms(englishNames, candidate.terms.english, query, "en"))
+    ? "terms"
+    : undefined;
 };
 
 /**
