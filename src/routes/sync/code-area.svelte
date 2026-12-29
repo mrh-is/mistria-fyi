@@ -71,24 +71,31 @@
 
   /** Makes the code on first use; reveals it only once its mailbox exists. */
   const ensureCode = async (): Promise<boolean> => {
-    if (sharedKey) {
-      void syncCourier.check();
-      return true;
+    if (!sharedKey && !(await makeCode())) {
+      return false;
     }
+    void syncCourier.check();
+    return true;
+  };
+
+  const makeCode = async (): Promise<boolean> => {
     codeState = "making";
     failure = null;
     const result = await shareCode();
     if (result.kind === "shared") {
       onshared?.();
-      void syncCourier.check();
       return true;
     }
-    failure = shareFailureCopy(result);
+    showFailure(shareFailureCopy(result));
+    return false;
+  };
+
+  const showFailure = (reason: NonNullable<typeof failure>): void => {
     codeState = "covered";
-    if (failure === "paused") {
+    failure = reason;
+    if (reason === "paused") {
       onpaused?.();
     }
-    return false;
   };
 
   const show = async (): Promise<void> => {
@@ -105,14 +112,18 @@
       codeState = "covered";
     }
     const target = sharedKey ? buildFollowLink(sharedKey, linkOrigin) : undefined;
-    if (!target) {
-      return;
+    if (target) {
+      copied = await copyText(target);
     }
+  };
+
+  /** Copies text. Returns whether the browser allowed it. */
+  const copyText = async (text: string): Promise<boolean> => {
     try {
-      await navigator.clipboard.writeText(target);
-      copied = true;
+      await navigator.clipboard.writeText(text);
+      return true;
     } catch {
-      copied = false;
+      return false;
     }
   };
 </script>

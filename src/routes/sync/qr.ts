@@ -62,6 +62,14 @@ const generateFollowQr = async (payload: string): Promise<FollowQr> => {
   return { dataUrl: await svgToPng(svg, pngPixels, pngPixels), displayPixels };
 };
 
+const createOverlayCanvas = (overlay: HTMLCanvasElement): QRCanvas => {
+  const accent = getComputedStyle(overlay).getPropertyValue("--primary").trim() || "green";
+  return new QRCanvas(
+    { overlay },
+    { overlayAlignerColor: accent, overlayFinderColor: accent, overlayMainColor: accent },
+  );
+};
+
 /**
  * Streams the rear camera into `video`, decoding each frame until `onResult` receives a code.
  * `overlay` is a canvas laid over the video; it dims the area outside the square scan region and
@@ -74,12 +82,7 @@ const startQrCamera = async (
 ): Promise<ClosableScanner> => {
   const stream = await navigator.mediaDevices.getUserMedia({ video: CAMERA_CONSTRAINTS });
   const camera = new QRCamera(video, stream);
-  const accent = getComputedStyle(overlay).getPropertyValue("--primary").trim() || "green";
-  const canvas = new QRCanvas(
-    { overlay },
-    { overlayAlignerColor: accent, overlayFinderColor: accent, overlayMainColor: accent },
-  );
-
+  const canvas = createOverlayCanvas(overlay);
   let reading = false;
   let found = false;
   const readFrame = async (): Promise<void> => {

@@ -68,10 +68,9 @@
     if (syncReceiver.status.kind === "paused" || upload === "paused") {
       return /* @wc-include */ "paused";
     }
-    if (syncReceiver.status.kind === "unreachable" || upload === "unreachable") {
-      return /* @wc-include */ "can’t connect";
-    }
-    return /* @wc-include */ "up to date";
+    return syncReceiver.status.kind === "unreachable" || upload === "unreachable"
+      ? /* @wc-include */ "can’t connect"
+      : /* @wc-include */ "up to date";
   });
 
   let activePanel = $state<ActivePanel>(null);

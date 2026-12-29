@@ -36,6 +36,7 @@
     RecipeId,
     VillagerId,
   } from "#lib/types/tracker-data.js";
+  import { hasKey } from "#lib/utils/record.js";
   import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   let { locale, query }: { locale: LocaleCode; query: string } = $props();
@@ -155,6 +156,21 @@
     });
   };
 
+  /** The progress field for each kind that {@link TOGGLE_ANIMAL_KIND} toggles. */
+  const ANIMAL_KIND_FIELDS = {
+    "mount-appearance": "mountAppearances",
+    "mount-perk": "unlockedPerks",
+    "pet-cosmetic": "petCosmetics",
+    "pet-skin": "petSkins",
+  } as const;
+
+  const animalFact = (result: SearchResult): string => {
+    const [kind, id] = result.id.split(":");
+    return hasKey(ANIMAL_KIND_FIELDS, kind)
+      ? factKey(ANIMAL_KIND_FIELDS[kind], id)
+      : factKey(result.fullName ? "animalCosmetics" : "animals", kind, id);
+  };
+
   /** The `factKey` a result toggles, mirroring {@link toggleResult}. */
   const resultFact = (result: SearchResult): string => {
     switch (result.category) {
@@ -162,20 +178,7 @@
         return factKey("almanac", result.id);
       }
       case "animals": {
-        const [kind, id] = result.id.split(":");
-        if (kind === "pet-cosmetic") {
-          return factKey("petCosmetics", id);
-        }
-        if (kind === "mount-appearance") {
-          return factKey("mountAppearances", id);
-        }
-        if (kind === "mount-perk") {
-          return factKey("unlockedPerks", id);
-        }
-        if (kind === "pet-skin") {
-          return factKey("petSkins", id);
-        }
-        return factKey(result.fullName ? "animalCosmetics" : "animals", kind, id);
+        return animalFact(result);
       }
       case "cosmetics": {
         return factKey("cosmetics", result.id);
@@ -195,26 +198,31 @@
     }
   };
 
+  /** Toggles for the results listed under animals that aren't an animal's variant or cosmetic. */
+  const TOGGLE_ANIMAL_KIND: Partial<Record<string, (id: string) => void>> = {
+    "mount-appearance": (id) => {
+      userState.toggleMountAppearance(id as MountAppearanceId);
+    },
+    "mount-perk": (id) => {
+      userState.togglePerk(id as PerkId);
+    },
+    "pet-cosmetic": (id) => {
+      userState.togglePetCosmetic(id as PetCosmeticSetId);
+    },
+    "pet-skin": (id) => {
+      userState.togglePetSkin(id as PetSkinId);
+    },
+  };
+
   const toggleAnimalResult = (result: SearchResult): void => {
-    if (result.id.startsWith("pet-cosmetic:")) {
-      const petCosmeticId = result.id.slice("pet-cosmetic:".length);
-      userState.togglePetCosmetic(petCosmeticId as PetCosmeticSetId);
-    } else if (result.id.startsWith("mount-appearance:")) {
-      const appearanceId = result.id.slice("mount-appearance:".length);
-      userState.toggleMountAppearance(appearanceId as MountAppearanceId);
-    } else if (result.id.startsWith("mount-perk:")) {
-      const perkId = result.id.slice("mount-perk:".length);
-      userState.togglePerk(perkId as PerkId);
-    } else if (result.id.startsWith("pet-skin:")) {
-      const petSkinId = result.id.slice("pet-skin:".length);
-      userState.togglePetSkin(petSkinId as PetSkinId);
+    const [kind, id] = result.id.split(":");
+    const toggleKind = TOGGLE_ANIMAL_KIND[kind];
+    if (toggleKind) {
+      toggleKind(id);
+    } else if (result.fullName) {
+      userState.toggleAnimalCosmetic(kind as AnimalId, id as CosmeticId);
     } else {
-      const [animalId, subId] = result.id.split(":");
-      if (result.fullName) {
-        userState.toggleAnimalCosmetic(animalId as AnimalId, subId as CosmeticId);
-      } else {
-        userState.toggleAnimalVariant(animalId as AnimalId, subId as AnimalVariantId);
-      }
+      userState.toggleAnimalVariant(kind as AnimalId, id as AnimalVariantId);
     }
   };
 

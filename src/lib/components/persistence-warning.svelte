@@ -77,29 +77,34 @@
     });
   };
 
-  $effect(() => {
-    const generation = userState.persistenceFailureGeneration;
-
-    if (generation > 0) {
-      const now = Date.now();
-      if (now >= suppressedUntil) {
-        clearTimeout(deferredTimer);
+  /** Shows the warning now, or once the quiet spell after the last dismissal ends. */
+  const warn = (): void => {
+    const now = Date.now();
+    if (now >= suppressedUntil) {
+      cancelDeferred();
+      showToast();
+    } else if (deferredTimer === undefined) {
+      deferredTimer = setTimeout(() => {
         deferredTimer = undefined;
-        showToast();
-      } else if (deferredTimer === undefined) {
-        const delay = suppressedUntil - now;
-        deferredTimer = setTimeout(() => {
-          deferredTimer = undefined;
-          if (userState.persistenceFailed) {
-            showToast();
-          }
-        }, delay);
-      }
+        if (userState.persistenceFailed) {
+          showToast();
+        }
+      }, suppressedUntil - now);
+    }
+  };
+
+  const cancelDeferred = (): void => {
+    clearTimeout(deferredTimer);
+    deferredTimer = undefined;
+  };
+
+  $effect(() => {
+    if (userState.persistenceFailureGeneration > 0) {
+      warn();
     } else if (activeToastId !== undefined) {
       toast.dismiss(activeToastId);
       activeToastId = undefined;
-      clearTimeout(deferredTimer);
-      deferredTimer = undefined;
+      cancelDeferred();
     }
   });
 </script>

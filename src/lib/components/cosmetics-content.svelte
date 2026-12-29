@@ -83,6 +83,18 @@
     top: () => "Tops",
   };
 
+  /** A slot's own heading, or its only sub-category's name. */
+  const groupName = (slot: CosmeticSlot, subCategories: readonly string[]): string => {
+    if (subCategories.length <= 1) {
+      return getName("cosmetics/subcategories", subCategories[0], locale);
+    }
+    const label = slotLabels[slot];
+    if (!label) {
+      throw new Error(`Cosmetic slot "${slot}" has sub-categories but no heading message`);
+    }
+    return label();
+  };
+
   let groups = $derived((): SlotGroup[] => {
     const bySlot: Partial<Record<CosmeticSlot, Partial<Record<string, CosmeticEntry[]>>>> = {};
     for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
@@ -98,16 +110,7 @@
       if (!cosmeticsBySubCategory) {
         return [];
       }
-      const nested = subCategories.length > 1;
-      const label = slotLabels[slot];
-      let name: string;
-      if (!nested) {
-        name = getName("cosmetics/subcategories", subCategories[0], locale);
-      } else if (label) {
-        name = label();
-      } else {
-        throw new Error(`Cosmetic slot "${slot}" has sub-categories but no heading message`);
-      }
+      const name = groupName(slot, subCategories);
       const groupSubCategories = subCategories.flatMap((key) => {
         const cosmetics = cosmeticsBySubCategory[key];
         if (!cosmetics) {
@@ -116,7 +119,7 @@
         cosmetics.sort((left, right) => nameCollator(locale).compare(left.name, right.name));
         return [{ cosmetics, key, name: getName("cosmetics/subcategories", key, locale) }];
       });
-      return [{ name, nested, slot, subCategories: groupSubCategories }];
+      return [{ name, nested: subCategories.length > 1, slot, subCategories: groupSubCategories }];
     });
   });
 

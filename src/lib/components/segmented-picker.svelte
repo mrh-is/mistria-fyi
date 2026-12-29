@@ -30,29 +30,33 @@
   const interactionClass =
     "focus-visible:panel-segment-outline enabled:hover:panel-segment-outline";
 
+  const ARROW_STEPS: Partial<Record<string, number>> = {
+    ArrowDown: 1,
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    ArrowUp: -1,
+  };
+
   // Native radio-group keyboard model: arrows move selection (wrapping), Home & End jump.
+  const nextRadioIndex = (key: string, current: number, count: number): number | undefined => {
+    if (key === /* @wc-ignore */ "Home") {
+      return 0;
+    }
+    if (key === /* @wc-ignore */ "End") {
+      return count - 1;
+    }
+    const step = ARROW_STEPS[key];
+    return step === undefined ? undefined : (current + step + count) % count;
+  };
+
   const moveRadioFocus = (event: { currentTarget: HTMLElement } & KeyboardEvent): void => {
-    const step: Record<string, number> = {
-      ArrowDown: 1,
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -1,
-    };
     const group = event.currentTarget.closest('[role="radiogroup"]');
-    if (!group) {
-      return;
-    }
-    const radios = [...group.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)')];
+    const radios = [
+      ...(group?.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)') ?? []),
+    ];
     const current = radios.indexOf(event.currentTarget as HTMLButtonElement);
-    let next: number | undefined;
-    if (event.key === /* @wc-ignore */ "Home") {
-      next = 0;
-    } else if (event.key === /* @wc-ignore */ "End") {
-      next = radios.length - 1;
-    } else if (event.key in step) {
-      next = (current + (step[event.key] ?? 0) + radios.length) % radios.length;
-    }
-    if (current === -1 || next === undefined) {
+    const next = current === -1 ? undefined : nextRadioIndex(event.key, current, radios.length);
+    if (next === undefined) {
       return;
     }
     event.preventDefault();

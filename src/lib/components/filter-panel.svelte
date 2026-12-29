@@ -13,6 +13,7 @@
   import { SOURCE_FILTER_ICON } from "#lib/components/icon/index.js";
   import SourceExplainerDialog from "#lib/components/source-explainer-dialog.svelte";
   import { sortSourceFiltersByLabel, sourceFilterLabel } from "#lib/data/source-filters.js";
+  import type { SourceFilterId } from "#lib/data/source-filters.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import type { FilterSectionId } from "#lib/stores/toolbar-state.svelte.js";
 
@@ -28,6 +29,19 @@
   );
 
   let sourcesExplainerOpen = $state(false);
+
+  /** Labels are title-like on their own; mid-phrase they read as ordinary nouns. */
+  const joinSourceLabels = (ids: readonly SourceFilterId[]): string => {
+    const { locale } = page.data;
+    const labels = ids.map((id) => sourceFilterLabel(id, locale).toLocaleLowerCase(locale));
+    if (labels.length === 1) {
+      return `Only ${labels[0] ?? ""}`;
+    }
+    const list = new Intl.ListFormat(locale, { style: "short", type: "conjunction" });
+    const phrase = list.format(labels);
+    return phrase.charAt(0).toLocaleUpperCase(locale) + phrase.slice(1);
+  };
+
   let sourceSummary = $derived.by(() => {
     const enabled = sortSourceFiltersByLabel(toolbarState.sourceFilters, page.data.locale).filter(
       (filter) => toolbarState.enabledSourceFilterIds.has(filter.id),
@@ -41,16 +55,7 @@
     if (enabled.length > MAX_LISTED_SOURCE_TYPES) {
       return /* @wc-context: visibility source types summary */ `${enabled.length} of ${toolbarState.sourceFilters.length}`;
     }
-    // Labels are title-like on their own; mid-phrase they read as ordinary nouns.
-    const labels = enabled.map((filter) =>
-      sourceFilterLabel(filter.id, page.data.locale).toLocaleLowerCase(page.data.locale),
-    );
-    if (labels.length === 1) {
-      return `Only ${labels[0] ?? ""}`;
-    }
-    const list = new Intl.ListFormat(page.data.locale, { style: "short", type: "conjunction" });
-    const phrase = list.format(labels);
-    return phrase.charAt(0).toLocaleUpperCase(page.data.locale) + phrase.slice(1);
+    return joinSourceLabels(enabled.map((filter) => filter.id));
   });
   let showSummary = $derived(toolbarState.showUnobtainable ? "Everything" : "Obtainable");
 

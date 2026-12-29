@@ -32,16 +32,20 @@
   const givesHandles = browserGivesHandles();
   const uid = $props.id();
   const cantDragId = `${uid}-cant-drag`;
-  const cantDragBody = $derived.by(() => {
-    if (givesHandles) {
-      if (platform === "linux") {
-        return "Click the autosave in your file manager and press Ctrl+C. Then come back here and press Ctrl+V.";
-      }
-      if (platform === "mac") {
-        return "Click the autosave in Finder and press Command-C. Then come back here and press Command-V.";
-      }
-      return "Click the autosave in File Explorer and press Ctrl+C. Then come back here and press Ctrl+V.";
+
+  /** For browsers that hand over a pasted file. */
+  const pasteSteps = (): string => {
+    if (platform === "linux") {
+      return "Click the autosave in your file manager and press Ctrl+C. Then come back here and press Ctrl+V.";
     }
+    if (platform === "mac") {
+      return "Click the autosave in Finder and press Command-C. Then come back here and press Command-V.";
+    }
+    return "Click the autosave in File Explorer and press Ctrl+C. Then come back here and press Ctrl+V.";
+  };
+
+  /** For the rest, which need the file picker. */
+  const pickerSteps = (): string => {
     if (platform === "linux") {
       return "Click “Choose the save file”, press Ctrl+L, paste the folder location, and press Enter. Then pick the autosave.";
     }
@@ -49,7 +53,9 @@
       return "Click “Choose the save file”, press Shift-Command-G, paste the folder location, and press Return. Then pick the autosave.";
     }
     return "Click “Choose the save file”, paste the folder location into the File name box, and press Enter. Then pick the autosave.";
-  });
+  };
+
+  const cantDragBody = $derived(givesHandles ? pasteSteps() : pickerSteps());
 
   const take = async (source: SaveSource | undefined): Promise<void> => {
     if (!source) {

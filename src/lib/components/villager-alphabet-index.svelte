@@ -40,16 +40,22 @@
     return firsts.toSorted((left, right) => collator.compare(left.initial, right.initial));
   });
 
+  /** The record an initial jumps to, revealing it first if it isn't on the page yet. */
+  const findTarget = (id: string): HTMLElement | null => {
+    const selector = `#${CSS.escape(id)}`;
+    const target = document.querySelector<HTMLElement>(selector);
+    if (target || !revealTargets) {
+      return target;
+    }
+    flushSync(revealTargets);
+    return document.querySelector<HTMLElement>(selector);
+  };
+
   const activate = ({ id, initial }: { id: string; initial: string }): void => {
     if (scrubbing && lastScrubbedInitial === initial) {
       return;
     }
-    const selector = `#${CSS.escape(id)}`;
-    let target = document.querySelector<HTMLElement>(selector);
-    if (!target && revealTargets) {
-      flushSync(revealTargets);
-      target = document.querySelector<HTMLElement>(selector);
-    }
+    const target = findTarget(id);
     if (!target) {
       return;
     }

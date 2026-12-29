@@ -45,6 +45,13 @@
     run();
   };
 
+  const focusCancelOnce = (): void => {
+    if (!wasPicking) {
+      wasPicking = true;
+      void afterTick(() => cancelButton?.focus());
+    }
+  };
+
   $effect(() => {
     if (!active) {
       highlights = [];
@@ -62,45 +69,37 @@
       frame = requestAnimationFrame(refresh);
     });
 
-    if (!wasPicking) {
-      wasPicking = true;
-      void afterTick(() => cancelButton?.focus());
-    }
+    focusCancelOnce();
 
     return () => {
       cancelAnimationFrame(frame);
     };
   });
 
-  const handleKeydown = (event: KeyboardEvent): void => {
-    if (!active) {
-      return;
-    }
-
-    if (event.key === /* @wc-ignore */ "Escape") {
-      event.preventDefault();
-      feedbackContext.cancel();
-      return;
-    }
-
-    if (event.key !== /* @wc-ignore */ "Tab") {
-      return;
-    }
+  /** Keeps Tab within the picker's buttons, wrapping at each end. */
+  const trapTab = (event: KeyboardEvent): void => {
+    event.preventDefault();
     const focusable = [
       cancelButton,
       ...document.querySelectorAll<HTMLButtonElement>("[data-feedback-picker-target]"),
     ].filter((element): element is HTMLButtonElement => element !== null);
-    if (focusable.length === 0) {
-      event.preventDefault();
-      return;
-    }
-
     const currentIndex = focusable.indexOf(document.activeElement as HTMLButtonElement);
     const direction = event.shiftKey ? -1 : 1;
     const nextIndex =
       currentIndex === -1 ? 0 : (currentIndex + direction + focusable.length) % focusable.length;
-    event.preventDefault();
     focusable[nextIndex]?.focus();
+  };
+
+  const handleKeydown = (event: KeyboardEvent): void => {
+    if (!active) {
+      return;
+    }
+    if (event.key === /* @wc-ignore */ "Escape") {
+      event.preventDefault();
+      feedbackContext.cancel();
+    } else if (event.key === /* @wc-ignore */ "Tab") {
+      trapTab(event);
+    }
   };
 </script>
 

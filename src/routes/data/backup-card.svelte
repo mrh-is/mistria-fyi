@@ -69,6 +69,25 @@
     }
   };
 
+  /** Restores a file's progress. Returns what to tell the player if that failed, or an empty string. */
+  const tryRestore = async (file: File): Promise<string> => {
+    try {
+      const result = progressBackup.restoreBackup(await file.text());
+      return result.ok ? "" : ERROR_MESSAGES[result.error];
+    } catch {
+      return "We couldn’t open that file, so we left your progress as it was. Make sure you picked a backup you downloaded from here.";
+    }
+  };
+
+  const restoreFile = async (file: File): Promise<void> => {
+    restoring = true;
+    restoreError = "";
+    restoreStatus = "Restoring backup…";
+    restoreError = await tryRestore(file);
+    restoreStatus = restoreError === "" ? "All set, your backup is restored!" : "";
+    restoring = false;
+  };
+
   const handleImportBackup = () => {
     const input = document.createElement("input");
     input.type = "file";
@@ -78,27 +97,8 @@
     input.addEventListener("change", async () => {
       const file = input.files?.[0];
       input.remove();
-      if (!file) {
-        return;
-      }
-      restoring = true;
-      restoreError = "";
-      restoreStatus = "Restoring backup…";
-      try {
-        const text = await file.text();
-        const result = progressBackup.restoreBackup(text);
-        if (result.ok) {
-          restoreStatus = "All set, your backup is restored!";
-        } else {
-          restoreStatus = "";
-          restoreError = ERROR_MESSAGES[result.error];
-        }
-      } catch {
-        restoreStatus = "";
-        restoreError =
-          "We couldn’t open that file, so we left your progress as it was. Make sure you picked a backup you downloaded from here.";
-      } finally {
-        restoring = false;
+      if (file) {
+        await restoreFile(file);
       }
     });
     input.className = "sr-only";
