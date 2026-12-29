@@ -36,7 +36,7 @@ interface CatalogResponse {
 interface ShowResponse {
   repository: {
     issue: {
-      issueFieldValues: { nodes: { field?: { name: string }; name?: string }[] };
+      issueFieldValues: { nodes: { field?: { name: string } | null; name?: string }[] };
       issueType: { name: string } | null;
       status: { name: string } | null;
     };
@@ -68,13 +68,14 @@ const issueIdResponse = object<{ repository: { issue: { id: string } } }>({
 
 type ShownIssue = ShowResponse["repository"]["issue"];
 
-const showResponse = object<ShowResponse>({
+export const showResponse = object<ShowResponse>({
   repository: object<ShowResponse["repository"]>({
     issue: object<ShownIssue>({
       issueFieldValues: object<ShownIssue["issueFieldValues"]>({
         nodes: arrayOf(
           object<ShownIssue["issueFieldValues"]["nodes"][number]>({
-            field: optional(named),
+            // GitHub's schema lets a value have no field.
+            field: optional(nullable(named)),
             name: optional(string),
           }),
         ),
@@ -252,6 +253,17 @@ export interface IssueState {
   type: null | string;
 }
 
+/**
+ * The issue's single-select values by field name. A value of another field type matches no fragment
+ * in the query, so its node is empty.
+ */
+export const namedFields = (issue: ShownIssue): IssueState["fields"] =>
+  Object.fromEntries(
+    issue.issueFieldValues.nodes.flatMap(({ field, name }) =>
+      field && name !== undefined ? [[field.name, name]] : [],
+    ),
+  );
+
 export const readIssue = (number: string): IssueState => {
   const repo = repository();
   const response = graphql(
@@ -285,12 +297,7 @@ export const readIssue = (number: string): IssueState => {
   );
   const { issue } = showResponse(response, "GitHub response.data").repository;
   return {
-    // A value of another field type matches no fragment in the query, so its node is empty.
-    fields: Object.fromEntries(
-      issue.issueFieldValues.nodes.flatMap(({ field, name }) =>
-        field && name !== undefined ? [[field.name, name]] : [],
-      ),
-    ),
+    fields: namedFields(issue),
     status: issue.status?.name ?? null,
     type: issue.issueType?.name ?? null,
   };
