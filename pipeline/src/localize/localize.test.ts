@@ -101,6 +101,17 @@ describe("localizer key derivation & fallback", () => {
   });
 });
 
+const readFrenchHairCache = (
+  english: string | undefined,
+  hairKey: "ui/character_customization/hair/0/name",
+): Record<string, string> => (english === undefined ? {} : { [hairKey]: english });
+
+const readEnglishBaseline = (
+  hasBaseline: boolean,
+  hairKey: "ui/character_customization/hair/0/name",
+  language: "fra" | "jpn" | "kor" | "rus" | "spa" | "zh-Hans" | "zh-Hant",
+) => [language, hasBaseline ? { [hairKey]: "Short Hair" } : {}] as const;
+
 describe("ordinal English localization guard", () => {
   beforeEach(setUp);
 
@@ -127,7 +138,7 @@ describe("ordinal English localization guard", () => {
     "rejects a reordered or missing English baseline (%s)",
     (english) => {
       const localizer = createMemoryLocalizer({
-        source_caches: { fra: english === undefined ? {} : { [hairKey]: english } },
+        source_caches: { fra: readFrenchHairCache(english, hairKey) },
         translations: { fra: { [hairKey]: "Cheveux courts" } },
       });
 
@@ -140,10 +151,9 @@ describe("ordinal English localization guard", () => {
     (hasBaseline) => {
       const localizer = createMemoryLocalizer({
         source_caches: Object.fromEntries(
-          NON_ENGLISH_LANGUAGES.map((language) => [
-            language,
-            hasBaseline ? { [hairKey]: "Short Hair" } : {},
-          ]),
+          NON_ENGLISH_LANGUAGES.map((language) =>
+            readEnglishBaseline(hasBaseline, hairKey, language),
+          ),
         ),
       });
 
@@ -195,6 +205,15 @@ describe("a release without source caches", () => {
   });
 });
 
+const readJapaneseHairCache = (
+  language: "fra" | "jpn" | "kor" | "rus" | "spa" | "zh-Hans" | "zh-Hant",
+): [string, string] => [
+  `../localization/translations/${language}.meta.toml`,
+  language === "jpn"
+    ? '[asset_properties]\n"npcs/balor/name" = "バロル"\n"npcs/balor/count" = 3'
+    : "[asset_properties]",
+];
+
 describe(createAssetsLocalizer, () => {
   beforeEach(setUp);
 
@@ -202,12 +221,7 @@ describe(createAssetsLocalizer, () => {
 
   it("reads string entries from localization/<directory>/<language>.meta.toml", () => {
     const files = Object.fromEntries(
-      NON_ENGLISH_LANGUAGES.map((language) => [
-        `../localization/translations/${language}.meta.toml`,
-        language === "jpn"
-          ? '[asset_properties]\n"npcs/balor/name" = "バロル"\n"npcs/balor/count" = 3'
-          : "[asset_properties]",
-      ]),
+      NON_ENGLISH_LANGUAGES.map((entry) => readJapaneseHairCache(entry)),
     );
     const localizer = createAssetsLocalizer(createAssetsFixture(files));
 

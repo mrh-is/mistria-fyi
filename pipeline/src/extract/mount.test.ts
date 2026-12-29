@@ -61,7 +61,7 @@ const extract = (fiddle: ReturnType<typeof makeMountFiddle>) => {
   });
 };
 
-describe(extractMount, () => {
+describe("extractMount: appearances", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -110,6 +110,12 @@ describe(extractMount, () => {
     expect(() => extract(fiddle)).toThrow(
       "Expected nonempty string for mount.appearances.mistmare",
     );
+  });
+});
+
+describe("extractMount: Mistmare perks", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("emits each Mistmare perk with its essence cost, bought once the player has the Mistmare", () => {

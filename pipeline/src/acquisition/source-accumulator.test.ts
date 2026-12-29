@@ -5,6 +5,18 @@ import type { CosmeticId, ItemId, MinesBiomeId, RecipeId } from "#lib/types/trac
 
 import { SourceAccumulator } from "./source-accumulator.js";
 
+const accumulateInBothOrders = (paths: Source[], target: RecipeId) => {
+  const first = new SourceAccumulator("recipes");
+  const reversed = new SourceAccumulator("recipes");
+  for (const source of paths) {
+    first.add(target, source);
+  }
+  for (const source of paths.toReversed()) {
+    reversed.add(target, source);
+  }
+  return { first, reversed };
+};
+
 describe("source accumulators", () => {
   it("keeps item and cosmetic target namespaces independent", () => {
     const items = new SourceAccumulator("items");
@@ -98,14 +110,7 @@ describe("source accumulators", () => {
       },
       { storeId: "general" as never, type: "store" },
     ];
-    const first = new SourceAccumulator("recipes");
-    const reversed = new SourceAccumulator("recipes");
-    for (const source of paths) {
-      first.add(target, source);
-    }
-    for (const source of paths.toReversed()) {
-      reversed.add(target, source);
-    }
+    const { first, reversed } = accumulateInBothOrders(paths, target);
 
     expect(first.get(target)).toStrictEqual(reversed.get(target));
     expect(first.get(target)).toHaveLength(3);

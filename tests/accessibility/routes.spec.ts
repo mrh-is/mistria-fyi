@@ -1,3 +1,5 @@
+import type { Page, Response, TestInfo } from "@playwright/test";
+
 import { hasText } from "#lib/utils/has-text.ts";
 
 import { expect, test } from "../browser/test.js";
@@ -33,6 +35,70 @@ test("retired settings route returns the plain not-found page", async ({ page })
   await expect(page).toHaveURL(/\/en\/settings\?section=import$/u);
   await expect(page.getByText("Not Found", { exact: true })).toBeVisible();
 });
+const verifyHydratedLightRoute = async (
+  response: null | Response,
+  page: Page,
+  route:
+    | { readonly name: "About"; readonly path: "/about" }
+    | { readonly name: "All categories"; readonly path: "/everything" }
+    | { readonly name: "Almanac"; readonly path: "/almanac" }
+    | { readonly name: "Animals"; readonly path: "/animals" }
+    | { readonly name: "Cosmetics"; readonly path: "/cosmetics" }
+    | { readonly name: "Data management"; readonly path: "/data" }
+    | { readonly name: "Home"; readonly path: "/" }
+    | { readonly name: "Mines"; readonly path: "/mines" }
+    | { readonly name: "Museum"; readonly path: "/museum" }
+    | { readonly name: "Privacy"; readonly path: "/privacy" }
+    | { readonly name: "Quests"; readonly path: "/quests" }
+    | { readonly name: "Recipes"; readonly path: "/recipes" }
+    | { readonly name: "Renown"; readonly path: "/renown" }
+    | { readonly name: "Skills"; readonly path: "/skills" }
+    | { readonly name: "Sync your save file"; readonly path: "/sync" }
+    | { readonly name: "Villagers"; readonly path: "/villagers" },
+) => {
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByRole("main")).toBeVisible();
+  await expect(page.locator(HYDRATED_SELECTOR)).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", {
+      exact: true,
+      level: 1,
+      name: headingOverrides[route.path] ?? route.name,
+    }),
+  ).toBeVisible();
+  await expectResolvedTheme(page, "light");
+};
+
+const analyzeDarkRoute = async (
+  page: Page,
+  route:
+    | { readonly name: "About"; readonly path: "/about" }
+    | { readonly name: "All categories"; readonly path: "/everything" }
+    | { readonly name: "Almanac"; readonly path: "/almanac" }
+    | { readonly name: "Animals"; readonly path: "/animals" }
+    | { readonly name: "Cosmetics"; readonly path: "/cosmetics" }
+    | { readonly name: "Data management"; readonly path: "/data" }
+    | { readonly name: "Home"; readonly path: "/" }
+    | { readonly name: "Mines"; readonly path: "/mines" }
+    | { readonly name: "Museum"; readonly path: "/museum" }
+    | { readonly name: "Privacy"; readonly path: "/privacy" }
+    | { readonly name: "Quests"; readonly path: "/quests" }
+    | { readonly name: "Recipes"; readonly path: "/recipes" }
+    | { readonly name: "Renown"; readonly path: "/renown" }
+    | { readonly name: "Skills"; readonly path: "/skills" }
+    | { readonly name: "Sync your save file"; readonly path: "/sync" }
+    | { readonly name: "Villagers"; readonly path: "/villagers" },
+  testInfo: TestInfo,
+) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectResolvedTheme(page, "dark");
+  await analyzeAccessibility(
+    page,
+    { route: route.path, state: "initial", theme: "dark" },
+    { rules: themeSensitiveRules, testInfo },
+  );
+};
 
 test.describe("route accessibility journeys", () => {
   for (const route of accessibilityRoutes) {
@@ -48,31 +114,13 @@ test.describe("route accessibility journeys", () => {
         await page.emulateMedia({ colorScheme: "light" });
         await initializeApplication(page, "system");
         const response = await gotoApplication(page, route.path);
-
-        expect(response?.ok()).toBe(true);
-        await expect(page.getByRole("main")).toBeVisible();
-        await expect(page.locator(HYDRATED_SELECTOR)).toHaveCount(1);
-        await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-        await expect(
-          page.getByRole("heading", {
-            exact: true,
-            level: 1,
-            name: headingOverrides[route.path] ?? route.name,
-          }),
-        ).toBeVisible();
-        await expectResolvedTheme(page, "light");
+        await verifyHydratedLightRoute(response, page, route);
         await analyzeAccessibility(
           page,
           { route: route.path, state: "initial", theme: "light" },
           { testInfo },
         );
-        await page.emulateMedia({ colorScheme: "dark" });
-        await expectResolvedTheme(page, "dark");
-        await analyzeAccessibility(
-          page,
-          { route: route.path, state: "initial", theme: "dark" },
-          { rules: themeSensitiveRules, testInfo },
-        );
+        await analyzeDarkRoute(page, route, testInfo);
       },
     );
   }

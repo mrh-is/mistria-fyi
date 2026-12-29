@@ -15,7 +15,7 @@ const makeFiddle = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   });
 
-describe("extractMines", () => {
+describe("extractMines: seals", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -52,6 +52,12 @@ describe("extractMines", () => {
 
   it("throws without a seals table", () => {
     expect(() => extractMines(makeFiddle({ seals: undefined }))).toThrow("Missing seals table");
+  });
+});
+
+describe("extractMines: biomes & monsters", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("extracts biomes with floor ranges", () => {
@@ -157,6 +163,12 @@ describe("extractMines", () => {
     expect(() => extractMines(fiddle, localizer)).toThrow(
       "Expected nonempty string for dungeons.biomes[0].name in dungeons.toml",
     );
+  });
+});
+
+describe("extractMines: spells & floor count", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("rejects a spell without a source name", () => {

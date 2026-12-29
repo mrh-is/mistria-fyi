@@ -33,7 +33,7 @@ const makeFiddle = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   });
 
-describe("collectExplorationSources", () => {
+describe("collectExplorationSources: mine biomes", () => {
   describe("mine biome sources", () => {
     it("adds mine sources for biome armor items", () => {
       const fiddle = makeFiddle({
@@ -142,7 +142,9 @@ describe("collectExplorationSources", () => {
       ]);
     });
   });
+});
 
+describe("collectExplorationSources: fishing chests", () => {
   describe("fishing chest sources", () => {
     it("adds treasure_chest sources for item entries", () => {
       const fiddle = makeFiddle({
@@ -231,7 +233,9 @@ describe("collectExplorationSources", () => {
       ]);
     });
   });
+});
 
+describe("collectExplorationSources: wishing wells & artifact digs", () => {
   describe("wishing well sources", () => {
     it("uses the configured low and high prices for small and large rolls", () => {
       const fiddle = makeFiddle({

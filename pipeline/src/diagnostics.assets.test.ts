@@ -28,28 +28,32 @@ const outputHashes = (directory: string): Record<string, string> => {
   }
   return hashes;
 };
+const directoryLinkType = () => (process.platform === "win32" ? "junction" : "dir");
+const copyAssetsForInvalidOverride = () => {
+  const assets = requireGameAssetsDir();
+  const fixture = mkdtempSync(join(tmpdir(), "mistria-missing-target-"));
+  onTestFinished(() => {
+    rmSync(fixture, { force: true, recursive: true });
+  });
+  // Copy only the structured Fiddle subtree; shared game inputs remain read-only.
+  cpSync(join(assets, "fiddle"), join(fixture, "fiddle"), { recursive: true });
+  // Windows directory symlinks need Developer Mode or admin rights; junctions need neither.
+  symlinkSync(resolve(assets, "localization"), join(fixture, "localization"), directoryLinkType());
+  return fixture;
+};
+const removeBigEggFromFixture = (fixture: string) => {
+  const itemFile = join(fixture, "fiddle/items/other/misc.toml");
+  const contents = readFileSync(itemFile, "utf8");
+
+  expect(contents).toMatch(/^\[big_egg\]/mu);
+
+  writeFileSync(itemFile, contents.replace(/^\[big_egg\][\s\S]*?(?=^\[|(?![\s\S]))/mu, ""));
+};
 
 describe("pipeline diagnostics", () => {
   it("fails a missing reviewed override target before publishing any output", () => {
-    const assets = requireGameAssetsDir();
-    const fixture = mkdtempSync(join(tmpdir(), "mistria-missing-target-"));
-    onTestFinished(() => {
-      rmSync(fixture, { force: true, recursive: true });
-    });
-    // Copy only the structured Fiddle subtree; shared game inputs remain read-only.
-    cpSync(join(assets, "fiddle"), join(fixture, "fiddle"), { recursive: true });
-    // Windows directory symlinks need Developer Mode or admin rights; junctions need neither.
-    symlinkSync(
-      resolve(assets, "localization"),
-      join(fixture, "localization"),
-      process.platform === "win32" ? "junction" : "dir",
-    );
-    const itemFile = join(fixture, "fiddle/items/other/misc.toml");
-    const contents = readFileSync(itemFile, "utf8");
-
-    expect(contents).toMatch(/^\[big_egg\]/mu);
-
-    writeFileSync(itemFile, contents.replace(/^\[big_egg\][\s\S]*?(?=^\[|(?![\s\S]))/mu, ""));
+    const fixture = copyAssetsForInvalidOverride();
+    removeBigEggFromFixture(fixture);
     const appData = resolve(import.meta.dirname, "../../src/lib/data");
     const before = outputHashes(appData);
     const result = spawnSync(

@@ -29,16 +29,16 @@ describe(renderAtlas, () => {
   it("renders folders, claims by kind, & grouped keys", () => {
     const markdown = renderAtlas(atlas);
 
-    expect(markdown).toContain("# Asset atlas: v9.9.9");
-    expect(markdown).toContain("| `fiddle` | 1 | .toml 1 |");
-    expect(markdown).toContain("1 roots, 1 claimed by the pipeline (1 named directly).");
-    expect(markdown).toContain(
+    for (const fragment of [
+      "# Asset atlas: v9.9.9",
+      "| `fiddle` | 1 | .toml 1 |",
+      "1 roots, 1 claimed by the pipeline (1 named directly).",
       "| `npcs.holt` | `npcs/holt.toml` | 5 | `extract/gifts.ts` | `extract/villagers.ts` |",
-    );
-    expect(markdown).toContain(
       "Claimed by: `extract/gifts.ts` (path `npcs.holt.loved_gifts`), `extract/villagers.ts` (ancestor `npcs`)",
-    );
-    expect(markdown).toContain("- 4 keys (`age`, `birthday`, `color`, …): `string`");
-    expect(markdown).toContain("- `name`: `{first: string}`");
+      "- 4 keys (`age`, `birthday`, `color`, …): `string`",
+      "- `name`: `{first: string}`",
+    ]) {
+      expect(markdown).toContain(fragment);
+    }
   });
 });

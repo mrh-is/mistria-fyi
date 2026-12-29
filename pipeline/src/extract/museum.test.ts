@@ -8,7 +8,7 @@ const localizer = stubLocalizer();
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ museum_wings: {}, ui: {}, ...overrides });
 
-describe(extractMuseum, () => {
+describe("extractMuseum: wing & set records", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -80,6 +80,12 @@ describe(extractMuseum, () => {
     expect(() => extractMuseum(fiddle, localizer)).toThrow(
       "Expected nonempty string for museum_wings.archaeology.sets.fossils.name in museum_wings.toml",
     );
+  });
+});
+
+describe("extractMuseum: menu order", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("respects wing ordering from UI menus", () => {
@@ -170,6 +176,12 @@ describe(extractMuseum, () => {
       "aldarian",
       "fossils",
     ]);
+  });
+});
+
+describe("extractMuseum: wing membership", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("skips wings with no sets", () => {

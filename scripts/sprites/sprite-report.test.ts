@@ -30,12 +30,22 @@ describe(formatSpriteReport, () => {
       ["items/gone (HTTP 404)"],
     );
 
-    expect(report).toContain("1 of 4 Everything rows have a sprite.");
-    expect(report).toContain("### quests (2)\n\n- No quest icon. (2)\n  - `a`, `b`");
-    expect(report).toContain("### recipes (1)\n\n- **Gap:** no sprite & no no-art entry. (1)");
+    for (const coverageLine of [
+      "1 of 4 Everything rows have a sprite.",
+      "### quests (2)\n\n- No quest icon. (2)\n  - `a`, `b`",
+      "### recipes (1)\n\n- **Gap:** no sprite & no no-art entry. (1)",
+    ]) {
+      expect(report).toContain(coverageLine);
+    }
+
     expect(report).not.toContain("### cosmetics");
-    expect(report).toContain("- Level 2: `hat` → `cosmetics/hat`");
-    expect(report).toContain("## Missing sprite files (1)\n\n- `items/gone (HTTP 404)`");
+
+    for (const detail of [
+      "- Level 2: `hat` → `cosmetics/hat`",
+      "## Missing sprite files (1)\n\n- `items/gone (HTTP 404)`",
+    ]) {
+      expect(report).toContain(detail);
+    }
   });
 
   it("says so when every row has a sprite", () => {

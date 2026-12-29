@@ -19,6 +19,16 @@ interface AxeRunOptions {
   rules?: string[];
   testInfo?: TestInfo;
 }
+const requirePassingAccessibilityAssessment = (assessment: AxeAssessment) => {
+  if (assessment.staleExceptions.length > 0) {
+    throw new Error(
+      `Remove stale axe exceptions:\n${JSON.stringify(assessment.staleExceptions, undefined, 2)}`,
+    );
+  }
+  if (assessment.failures.length > 0) {
+    throw new Error(`Accessibility violations:\n\n${formatAxeFailures(assessment)}`);
+  }
+};
 
 const analyzeAccessibility = async (
   page: Page,
@@ -39,15 +49,7 @@ const analyzeAccessibility = async (
       contentType: "application/json",
     });
   }
-
-  if (assessment.staleExceptions.length > 0) {
-    throw new Error(
-      `Remove stale axe exceptions:\n${JSON.stringify(assessment.staleExceptions, undefined, 2)}`,
-    );
-  }
-  if (assessment.failures.length > 0) {
-    throw new Error(`Accessibility violations:\n\n${formatAxeFailures(assessment)}`);
-  }
+  requirePassingAccessibilityAssessment(assessment);
 
   return assessment;
 };

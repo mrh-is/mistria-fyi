@@ -40,7 +40,7 @@ const tearDown = () => {
   }
 };
 
-describe(extractAlmanac, () => {
+describe("extractAlmanac: item filtering & colorways", () => {
   afterEach(tearDown);
 
   it("traverses valid items while preserving item-level exclusions", () => {
@@ -157,6 +157,10 @@ tags = ["furniture"]
     expect(entry.recipeId).toBe("basic_chest");
     expect(cat.items).toHaveLength(1);
   });
+});
+
+describe("extractAlmanac: reviewed names & recipe groups", () => {
+  afterEach(tearDown);
 
   it("names same-name rows from the reviewed table, & throws on a set it doesn’t cover", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -250,6 +254,10 @@ tags = ["furniture"]
       { itemIds: ["bed_double_v1", "bed_single_v1"], recipeId: "bed" },
     ]);
   });
+});
+
+describe("extractAlmanac: recipe identity & category tags", () => {
+  afterEach(tearDown);
 
   it("groups an item without recipe_key with items whose recipe_key is its ID", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -342,6 +350,10 @@ tags = ["material"]
       wood: "spr_ui_item_wood",
     });
   });
+});
+
+describe("extractAlmanac: singleton entries & icons", () => {
+  afterEach(tearDown);
 
   it("singleton entries have a single-element itemIds array", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);

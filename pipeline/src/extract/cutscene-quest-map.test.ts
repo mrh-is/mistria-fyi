@@ -15,7 +15,7 @@ const makeCutsceneFiddle = (overrides: {
     ...overrides,
   });
 
-describe(buildCutsceneQuestMap, () => {
+describe("buildCutsceneQuestMap: explicit links & setup scenes", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(vi.fn<() => void>());
     vi.spyOn(console, "warn").mockImplementation(vi.fn<() => void>());
@@ -118,6 +118,15 @@ describe(buildCutsceneQuestMap, () => {
       'Setup cutscene "destroy_vines_eastern_road" starts "later_quest" but has a reviewed',
     );
   });
+});
+
+describe("buildCutsceneQuestMap: quest stages, naming, & overrides", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(vi.fn<() => void>());
+    vi.spyOn(console, "warn").mockImplementation(vi.fn<() => void>());
+  });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it("maps explicit quest_to_progress on cutscene", () => {
     const fiddle = makeCutsceneFiddle({
@@ -216,6 +225,15 @@ describe(buildCutsceneQuestMap, () => {
       questId: "the_dragonsworn_tablet",
     });
   });
+});
+
+describe("buildCutsceneQuestMap: array fields & seal progression", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(vi.fn<() => void>());
+    vi.spyOn(console, "warn").mockImplementation(vi.fn<() => void>());
+  });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it("maps the first quest of an array quest_to_start", () => {
     const fiddle = makeCutsceneFiddle({

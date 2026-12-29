@@ -10,6 +10,13 @@ const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as {
 };
 // Exercise check:built’s actual runner flags, with a short deadline & a disposable test file.
 const flags = scripts["check:built"].split(" ").slice(1, -1);
+const shortenTestTimeout = (flag: string) =>
+  flag.startsWith("--test-timeout=") ? "--test-timeout=100" : flag;
+
+const hookTimeoutOverride = (hookTimeout: number | undefined) =>
+  hookTimeout === undefined ? undefined : String(hookTimeout);
+
+const expectedTimeout = (hookTimeout: number | undefined) => hookTimeout ?? 100;
 
 describe("built-output runner lifecycle", () => {
   it("runs preview-bearing test files serially to avoid shared SQLite locks", () => {
@@ -53,21 +60,13 @@ describe("stalled hook", () => {
         );
         const result = spawnSync(
           process.execPath,
-          [
-            "--import",
-            "tsx",
-            ...flags.map((flag) =>
-              flag.startsWith("--test-timeout=") ? "--test-timeout=100" : flag,
-            ),
-            fixture,
-          ],
+          ["--import", "tsx", ...flags.map((entry) => shortenTestTimeout(entry)), fixture],
           {
             encoding: "utf8",
             env: {
               ...process.env,
               MISTRIA_LIFECYCLE_HOOK: hook,
-              MISTRIA_LIFECYCLE_TIMEOUT:
-                hookTimeout === undefined ? undefined : String(hookTimeout),
+              MISTRIA_LIFECYCLE_TIMEOUT: hookTimeoutOverride(hookTimeout),
             },
             killSignal: "SIGKILL",
             timeout: 5000,
@@ -77,7 +76,7 @@ describe("stalled hook", () => {
         expect(result.error).toBeUndefined();
         expect(result.status).toBe(1);
         expect(result.stdout + result.stderr).toContain(
-          `test timed out after ${String(hookTimeout ?? 100)}ms`,
+          `test timed out after ${String(expectedTimeout(hookTimeout))}ms`,
         );
         expect(result.stdout + result.stderr).not.toContain("lifecycle sentinel expired");
       } finally {

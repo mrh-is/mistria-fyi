@@ -62,7 +62,7 @@ const bundleFiddle = (stores: Record<string, unknown>) =>
     stores,
   });
 
-describe(extractRecipes, () => {
+describe("extractRecipes: recipe identity", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "warn").mockReturnValue(undefined);
@@ -195,6 +195,17 @@ describe(extractRecipes, () => {
     expect(recipe.sources).toStrictEqual([{ type: "default" }]);
     expect(recipe).not.toHaveProperty("defaultUnlocked");
   });
+});
+
+describe("extractRecipes: member defaults & quest rewards", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("rejects members that disagree on recipe_is_default", () => {
     const fiddle = makeFiddle({
@@ -316,6 +327,17 @@ describe(extractRecipes, () => {
 
     expect(recipes["heart_chair" as RecipeId].sources).toStrictEqual([]);
   });
+});
+
+describe("extractRecipes: membership & scroll validation", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("excludes items without a recipe array or recipe_key", () => {
     const fiddle = makeFiddle({
@@ -402,6 +424,17 @@ describe(extractRecipes, () => {
     });
 
     expect(() => extractRecipes(fiddle)).toThrow(/recipe-id-collision/u);
+  });
+});
+
+describe("extractRecipes: letters, stores, & museum rewards", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps letter recipe_scroll with shipped_item requirement", () => {
@@ -514,6 +547,17 @@ describe(extractRecipes, () => {
       },
     ]);
   });
+});
+
+describe("extractRecipes: museum & chicken statue rewards", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("maps museum wing crafting_scroll to museum_donation source", () => {
     const fiddle = makeFiddle({
@@ -597,6 +641,17 @@ describe(extractRecipes, () => {
       'Invalid or missing numeric value "misc.chicken_statue.low_price"',
     );
   });
+});
+
+describe("extractRecipes: fishing chests & wishing wells", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("maps fishing chest entries with kind=recipe to treasure_chest source", () => {
     const fiddle = makeFiddle({
@@ -679,6 +734,17 @@ describe(extractRecipes, () => {
     expect(() => extractRecipes(fiddle)).toThrow(
       'Invalid or missing numeric value "misc.wishing_well.high_price"',
     );
+  });
+});
+
+describe("extractRecipes: festival & Mines sources", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps festival recipe_scroll via stocks[storeId] to festival source", () => {
@@ -815,6 +881,17 @@ describe(extractRecipes, () => {
       { biomeId: "biome_1", perkId: "natural_beauty", type: "mines_dig_site" },
     ]);
   });
+});
+
+describe("extractRecipes: default markers & store availability", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("logs diagnostic for items with recipe_is_default but no recipe array or recipe_key", () => {
     const fiddle = makeFiddle({
@@ -927,6 +1004,17 @@ describe(extractRecipes, () => {
       },
     ]);
   });
+});
+
+describe("extractRecipes: dated & spouse letters", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("shares spouse and explicit year-one letter semantics with items", () => {
     const fiddle = makeFiddle({
@@ -1021,6 +1109,17 @@ describe(extractRecipes, () => {
       { triggerDate: { day: 16, season: "fall" }, type: "reach_day" },
     ]);
   });
+});
+
+describe("extractRecipes: source deduplication & ordering", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("deduplicates identical sources from different chest tiers", () => {
     const fiddle = makeFiddle({
@@ -1092,6 +1191,24 @@ describe(extractRecipes, () => {
     expect(recipe.sources[1]).toStrictEqual({ storeId: "aaa_store", type: "store" });
     expect(recipe.sources[2]).toStrictEqual({ storeId: "zzz_store", type: "store" });
   });
+});
+
+const mermaidBedName = (locale: string) => [
+  locale,
+  {
+    mermaid_bed_single_blue: locale === "ja" ? "マーメイドシングルベッド" : "Mermaid Single Bed",
+  },
+];
+
+describe("extractRecipes: display names & scroll keys", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("collapses single/double bed names into a unified bed name", () => {
     const fiddle = makeFiddle({
@@ -1127,13 +1244,9 @@ describe(extractRecipes, () => {
     });
 
     const itemLocaleNames = Object.fromEntries(
-      ["en", "es", "fr", "ja", "ko", "ru", "zh-Hans", "zh-Hant"].map((locale) => [
-        locale,
-        {
-          mermaid_bed_single_blue:
-            locale === "ja" ? "マーメイドシングルベッド" : "Mermaid Single Bed",
-        },
-      ]),
+      ["en", "es", "fr", "ja", "ko", "ru", "zh-Hans", "zh-Hant"].map((entry) =>
+        mermaidBedName(entry),
+      ),
     ) as never;
     const localeNames = deriveRecipeLocaleNames(recipeNameSources, itemLocaleNames);
 
@@ -1180,6 +1293,17 @@ describe(extractRecipes, () => {
     expect(recipe.sources).toStrictEqual([
       { questId: "widget_quest", questType: "fetch", trigger: "completion", type: "quest" },
     ]);
+  });
+});
+
+describe("extractRecipes: donations & engagement", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps letter recipe_scroll with donated_item requirement", () => {
@@ -1230,6 +1354,17 @@ describe(extractRecipes, () => {
     const recipe = recipes["engagement_ring" as RecipeId];
 
     expect(recipe.sources).toStrictEqual([{ type: "engagement" }]);
+  });
+});
+
+describe("extractRecipes: fetch quest requirements", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("resolves a scalar has_item fetch quest requirement to requestedItemId", () => {
@@ -1351,6 +1486,17 @@ describe(extractRecipes, () => {
       },
     ]);
   });
+});
+
+describe("extractRecipes: cooking challenge recipes", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("resolves Tali challenge item IDs through itemIdToRecipeId to challengeRecipeId", () => {
     const fiddle = makeFiddle({
@@ -1395,7 +1541,7 @@ describe(extractRecipes, () => {
   });
 });
 
-describe("extractRecipes — stock requirement metadata", () => {
+describe("extractRecipes: stock requirement metadata: named requirements", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "warn").mockReturnValue(undefined);
@@ -1506,6 +1652,17 @@ describe("extractRecipes — stock requirement metadata", () => {
       },
     ]);
   });
+});
+
+describe("extractRecipes: stock requirement metadata: exact dates & upgrades", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("preserves day-level reached_date as an unknown availability gate", () => {
     const fiddle = makeFiddle({
@@ -1607,6 +1764,17 @@ describe("extractRecipes — stock requirement metadata", () => {
         type: "scroll_bundle",
       },
     ]);
+  });
+});
+
+describe("extractRecipes: stock requirement metadata: multiple bundles & perk gates", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    vi.spyOn(console, "warn").mockReturnValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe("a scroll bundle stocked more than once", () => {

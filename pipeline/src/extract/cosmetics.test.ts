@@ -47,8 +47,13 @@ describe("extractCosmetics sub-categories", () => {
     expect(cosmetics).toStrictEqual({
       bob_cut: { slot: "hair", sources: [], subCategory: "medium_hair" },
     });
-    expect(Object.keys(cosmeticSlots)).toStrictEqual(["hair", "eyes"]);
-    expect(cosmeticSlots.hair).toStrictEqual({ subCategories: ["short_hair", "medium_hair"] });
+    expect({
+      hair: cosmeticSlots.hair,
+      slotIds: Object.keys(cosmeticSlots),
+    }).toStrictEqual({
+      hair: { subCategories: ["short_hair", "medium_hair"] },
+      slotIds: ["hair", "eyes"],
+    });
     expect(subCategoryLocaleNames.en).toStrictEqual({
       eyes: "Eyes",
       medium_hair: "Medium Hair",

@@ -1,3 +1,4 @@
+import type { SpawnSyncReturns } from "node:child_process";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -102,6 +103,17 @@ describe(readSaveGameVersion, () => {
   });
 });
 
+const seedNewerSharedSave = (savesDir: string, driveDir: string) => {
+  const source = join(savesDir, "game-1-autosave.sav");
+  const shared = join(driveDir, "v1.0.4", "save", "game-1-autosave.sav");
+  const newerShared = buildSav({ info: { version: { major: 1, minor: 0, patch: 4 } }, more: 1 });
+  writeFileSync(source, SAVE_1_0_4);
+  mkdirSync(join(driveDir, "v1.0.4", "save"), { recursive: true });
+  writeFileSync(shared, newerShared);
+  utimesSync(source, new Date(2026, 0, 1), new Date(2026, 0, 1));
+  return { newerShared, shared };
+};
+
 describe(shareGameAssets, () => {
   it("extracts only the shared subtrees and files autosaves by the version that wrote them", async () => {
     const { driveDir, options, savesDir } = setup();
@@ -112,10 +124,17 @@ describe(shareGameAssets, () => {
 
     const assets = join(driveDir, "v1.0.6", "assets");
 
-    expect(readFileSync(join(assets, "fiddle/items.toml"), "utf8")).toBe("[turnip]");
-    expect(existsSync(join(assets, "localization/l10n.meta.toml"))).toBe(true);
-    expect(existsSync(join(assets, "animations"))).toBe(false);
-    expect(existsSync(join(driveDir, "v1.0.6", "assets.partial"))).toBe(false);
+    expect({
+      animations: existsSync(join(assets, "animations")),
+      fiddle: readFileSync(join(assets, "fiddle/items.toml"), "utf8"),
+      localization: existsSync(join(assets, "localization/l10n.meta.toml")),
+      partial: existsSync(join(driveDir, "v1.0.6", "assets.partial")),
+    }).toStrictEqual({
+      animations: false,
+      fiddle: "[turnip]",
+      localization: true,
+      partial: false,
+    });
     expect(readFileSync(join(driveDir, "v1.0.4", "save", "game-1-autosave.sav"))).toStrictEqual(
       SAVE_1_0_4,
     );
@@ -141,13 +160,7 @@ describe(shareGameAssets, () => {
 
   it("keeps the newer save when a different one already exists for that version", async () => {
     const { driveDir, messages, options, savesDir } = setup();
-    const source = join(savesDir, "game-1-autosave.sav");
-    const shared = join(driveDir, "v1.0.4", "save", "game-1-autosave.sav");
-    const newerShared = buildSav({ info: { version: { major: 1, minor: 0, patch: 4 } }, more: 1 });
-    writeFileSync(source, SAVE_1_0_4);
-    mkdirSync(join(driveDir, "v1.0.4", "save"), { recursive: true });
-    writeFileSync(shared, newerShared);
-    utimesSync(source, new Date(2026, 0, 1), new Date(2026, 0, 1));
+    const { shared, newerShared } = seedNewerSharedSave(savesDir, driveDir);
 
     await shareGameAssets(options);
 
@@ -180,6 +193,19 @@ const runShare = (args: readonly string[], env: NodeJS.ProcessEnv = {}) =>
     ["--import=tsx", join(import.meta.dirname, "share-game-assets.ts"), ...args],
     { cwd: import.meta.dirname, encoding: "utf8", env: { ...process.env, ...env } },
   );
+const displayArchivePath = (archivePath: string | undefined, none: "none on this platform") =>
+  archivePath ?? none;
+
+const displaySavesPath = (savesDir: string | undefined, none: "none on this platform") =>
+  savesDir ?? none;
+
+const displayDriveDestination = (archivePath: string | undefined, driveDir: string) =>
+  archivePath === undefined ? "none on this platform" : driveDir;
+const expectShareFlags = (result: SpawnSyncReturns<string>) => {
+  for (const flag of ["--archive", "--drive", "--dry-run", "--force", "--saves", "--version"]) {
+    expect(result.stdout).toContain(`  ${flag}`);
+  }
+};
 
 describe("game-assets:share CLI", () => {
   it("prints its flags & default paths for --help without the game installed", () => {
@@ -189,14 +215,12 @@ describe("game-assets:share CLI", () => {
     expect(result.status).toBe(0);
     expect(result.stderr).toBe("");
 
-    for (const flag of ["--archive", "--drive", "--dry-run", "--force", "--saves", "--version"]) {
-      expect(result.stdout).toContain(`  ${flag}`);
-    }
+    expectShareFlags(result);
     const { archivePath, savesDir } = defaultShareLocations(process.platform, process.env, home);
     const none = "none on this platform";
 
-    expect(result.stdout).toContain(`  Archive  ${archivePath ?? none}\n`);
-    expect(result.stdout).toContain(`  Saves    ${savesDir ?? none}\n`);
+    expect(result.stdout).toContain(`  Archive  ${displayArchivePath(archivePath, none)}\n`);
+    expect(result.stdout).toContain(`  Saves    ${displaySavesPath(savesDir, none)}\n`);
     expect(result.stdout).toContain("  Drive    /shared/drive\n");
   });
 
@@ -205,7 +229,7 @@ describe("game-assets:share CLI", () => {
     const { archivePath, driveDir } = defaultShareLocations();
 
     expect(result.stdout).toContain(
-      `  Drive    ${archivePath === undefined ? "none on this platform" : driveDir}\n`,
+      `  Drive    ${displayDriveDestination(archivePath, driveDir)}\n`,
     );
   });
 

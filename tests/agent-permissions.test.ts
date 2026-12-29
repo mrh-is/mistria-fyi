@@ -68,12 +68,12 @@ const codexAllowed = (kind: "exec" | "run"): string[] => {
 };
 
 const sources = { claude: claudeAllowed, codex: codexAllowed };
+const isUnclassifiedScript = (allowed: (kind: "exec" | "run") => string[], script: string) =>
+  !allowed("run").includes(script) && !(script in NOT_ALLOWED);
 
 describe.each(Object.entries(sources))("%s permission allowlist", (_name, allowed) => {
   it("allows every package.json script unless NOT_ALLOWED says why not", () => {
-    const missing = scripts.filter(
-      (script) => !allowed("run").includes(script) && !(script in NOT_ALLOWED),
-    );
+    const missing = scripts.filter((script) => isUnclassifiedScript(allowed, script));
 
     expect(missing).toStrictEqual([]);
   });
@@ -105,20 +105,24 @@ describe("the two allowlists", () => {
   });
 });
 
+const nestedScriptNames = (entry: string) => {
+  const match = /^Bash\((?<tool>\S+) \*\)$/u.exec(entry);
+  return match ? [match[1]] : [];
+};
+
+const firstForbiddenScript = (forbidden: null | RegExpExecArray) => forbidden?.[1] ?? "";
+
 describe("package-manager deny lists", () => {
   it("denies every alternative package manager in both clients", () => {
     const { permissions } = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as {
       permissions: { deny: string[] };
     };
-    const claudeDenied = permissions.deny.flatMap((entry) => {
-      const match = /^Bash\((?<tool>\S+) \*\)$/u.exec(entry);
-      return match ? [match[1]] : [];
-    });
+    const claudeDenied = permissions.deny.flatMap(nestedScriptNames);
     const rules = readFileSync(".codex/rules/default.rules", "utf8");
     const forbidden = /pattern\s*=\s*\[\[(?<tools>[^\]]*)\]\],\s*decision\s*=\s*"forbidden"/u.exec(
       rules,
     );
-    const codexDenied = [...(forbidden?.[1] ?? "").matchAll(/"(?<item>[^"]+)"/gu)].map(
+    const codexDenied = [...firstForbiddenScript(forbidden).matchAll(/"(?<item>[^"]+)"/gu)].map(
       (quoted) => quoted[1],
     );
     const required = ["bun", "npm", "npx", "pnpx", "yarn"];
@@ -145,6 +149,27 @@ describe("file deny rules for Claude Code", () => {
   });
 });
 
+const formatterPermissionPattern = (
+  find: (
+    event: string,
+    script: string,
+  ) => { hooks: { command: string; onFailure?: string }[]; matcher?: string } | undefined,
+  formatter: "agent-tool-hook.ts",
+) => find("PostToolUse", formatter)?.matcher ?? "";
+
+const expectedHookNames = (file: string) =>
+  file.startsWith(".claude") ? ["PostToolUse", "SessionStart"] : ["PostToolUse"];
+
+const hookEntries = (
+  entries: { hooks: { command: string; onFailure?: string }[]; matcher?: string }[] | undefined,
+) => entries ?? [];
+
+const postToolHooks = (
+  hooks: Partial<
+    Record<string, { hooks: { command: string; onFailure?: string }[]; matcher?: string }[]>
+  >,
+) => hooks.PostToolUse ?? [];
+
 describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", (file) => {
   const { hooks } = JSON.parse(readFileSync(file, "utf8")) as {
     hooks: Partial<
@@ -156,7 +181,7 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
   const formatter = "agent-tool-hook.ts";
 
   it("formats file-tool edits & patches, but not shell commands", () => {
-    const matcher = new RegExp(`^(?:${find("PostToolUse", formatter)?.matcher ?? ""})$`, "u");
+    const matcher = new RegExp(`^(?:${formatterPermissionPattern(find, formatter)})$`, "u");
     for (const tool of ["apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit"]) {
       expect(matcher.test(tool), `PostToolUse: ${tool}`).toBe(true);
     }
@@ -165,15 +190,13 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
   });
 
   it("registers only edit formatting & the cloud runtime, and never worktree setup", () => {
-    expect(Object.keys(hooks).toSorted()).toStrictEqual(
-      file.startsWith(".claude") ? ["PostToolUse", "SessionStart"] : ["PostToolUse"],
-    );
+    expect(Object.keys(hooks).toSorted()).toStrictEqual(expectedHookNames(file));
     expect(JSON.stringify(hooks)).not.toContain("setup-worktree");
   });
 
   it("registers no blocking hooks: upkeep failures never stop a tool call", () => {
     const all = Object.values(hooks)
-      .flatMap((entries) => entries ?? [])
+      .flatMap((entry) => hookEntries(entry))
       .flatMap((entry) => entry.hooks);
 
     expect(all.length).toBeGreaterThan(0);
@@ -184,7 +207,7 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
   });
 
   it("has exactly one formatting handler", () => {
-    const handlers = (hooks.PostToolUse ?? [])
+    const handlers = postToolHooks(hooks)
       .flatMap((entry) => entry.hooks)
       .filter((hook) => /(?:format-agent-edit|agent-tool-hook)\.ts/u.test(hook.command));
 

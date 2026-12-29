@@ -20,6 +20,30 @@ const installedFacts = (): ParsedGameData => {
   return data;
 };
 
+const nativeCosmeticRewards = {
+  equipment: (data: ReturnType<typeof installedFacts>): void => {
+    let changed = false;
+    forEachItem(data, (_id, item) => {
+      if (!changed && item.cosmetic_to_unlock !== undefined) {
+        item.cosmetic_to_unlock = "head_flower_hat";
+        changed = true;
+      }
+    });
+  },
+  perk: (data: ReturnType<typeof installedFacts>): void => {
+    const misc = data.misc as Record<string, unknown>;
+    misc.earthly_essence = { spring: [{ inner_data: "head_flower_hat", item_id: "cosmetic" }] };
+  },
+  quest: (data: ReturnType<typeof installedFacts>): void => {
+    const quests = data.quests as Record<string, Record<string, Record<string, unknown>>>;
+    quests.story_quests.repair_the_bridge.rewards = [{ player_cosmetic: "head_flower_hat" }];
+  },
+  wedding: (data: ReturnType<typeof installedFacts>): void => {
+    const misc = data.misc as Record<string, unknown>;
+    misc.wedding_assets = ["head_flower_hat"];
+  },
+};
+
 describe("reviewed game facts against installed assets", () => {
   it("validates every current target & provenance", () => {
     expect(() => {
@@ -80,27 +104,11 @@ describe("reviewed game facts against installed assets", () => {
     }).toThrow("Obsolete reviewed store gate entry");
   });
 
-  it.each(["quest", "equipment", "perk", "wedding"])(
+  it.each(Object.entries(nativeCosmeticRewards))(
     "fails when an excluded cosmetic gains a native %s reward",
-    (encoding) => {
+    (_encoding, addNativeReward) => {
       const data = installedFacts();
-      const misc = data.misc as Record<string, unknown>;
-      if (encoding === "quest") {
-        const quests = data.quests as Record<string, Record<string, Record<string, unknown>>>;
-        quests.story_quests.repair_the_bridge.rewards = [{ player_cosmetic: "head_flower_hat" }];
-      } else if (encoding === "equipment") {
-        let changed = false;
-        forEachItem(data, (_id, item) => {
-          if (!changed && item.cosmetic_to_unlock !== undefined) {
-            item.cosmetic_to_unlock = "head_flower_hat";
-            changed = true;
-          }
-        });
-      } else if (encoding === "perk") {
-        misc.earthly_essence = { spring: [{ inner_data: "head_flower_hat", item_id: "cosmetic" }] };
-      } else {
-        misc.wedding_assets = ["head_flower_hat"];
-      }
+      addNativeReward(data);
 
       expect(() => {
         assembleTrackerData(data, createAssetsLocalizer(requireGameAssetsDir()), {

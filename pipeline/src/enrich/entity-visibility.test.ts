@@ -372,7 +372,7 @@ describe("assignEntityVisibility — Almanac sections", () => {
   });
 });
 
-describe("assignEntityVisibility — items", () => {
+describe("assignEntityVisibility: items: secret areas", () => {
   it.each([
     ["bell_tower_f2", "repair_the_bell_tower"],
     ["beach_secret", "breaking_the_fire_seal"],
@@ -441,7 +441,9 @@ describe("assignEntityVisibility — items", () => {
     expect(alternate.visibility).toBeUndefined();
     expect(alternate.sources[1]).toHaveProperty("visibility", gate);
   });
+});
 
+describe("assignEntityVisibility: items: inline sources", () => {
   it("leaves a non-gated item always visible", () => {
     const trackerData = makeTrackerData({
       items: {
@@ -520,7 +522,9 @@ describe("assignEntityVisibility — items", () => {
       type: "or",
     });
   });
+});
 
+describe("assignEntityVisibility: items: composed source gates", () => {
   it("joins a store gate & supported stock availability with AND", () => {
     const trackerData = makeTrackerData({
       items: {
@@ -635,7 +639,9 @@ describe("assignEntityVisibility — items", () => {
     expect(first.items["first" as ItemId].sources[0]).not.toBe(shared);
     expect(second.items["second" as ItemId].sources[0]).not.toBe(shared);
   });
+});
 
+describe("assignEntityVisibility: items: reviewed overrides", () => {
   it("projects the reviewed Void Herb quest gate into entity visibility", () => {
     const trackerData = makeTrackerData({
       items: {
@@ -669,7 +675,7 @@ describe("assignEntityVisibility — items", () => {
   });
 });
 
-describe("assignEntityVisibility — recipes", () => {
+describe("assignEntityVisibility: recipes: availability & perk gates", () => {
   it("projects supported recipe-source availability", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -767,7 +773,9 @@ describe("assignEntityVisibility — recipes", () => {
       type: "questAvailable",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: default, quest, & chest sources", () => {
   it("leaves a default recipe always visible", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -865,7 +873,9 @@ describe("assignEntityVisibility — recipes", () => {
     expect(source).not.toHaveProperty("stockGate");
     expect(source.visibility).toStrictEqual({ floor: 1, type: "mineFloor" });
   });
+});
 
+describe("assignEntityVisibility: recipes: museum & store sources", () => {
   it("leaves a museum_donation source's entity and source both always", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -977,7 +987,9 @@ describe("assignEntityVisibility — recipes", () => {
       type: "questAvailable",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: store prerequisites: perk-locked stock", () => {
   it("composes the store gate and stock gate for a perk-locked store recipe (perk gate dropped)", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -1029,7 +1041,9 @@ describe("assignEntityVisibility — recipes", () => {
       type: "and",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: store prerequisites: nested stock gates", () => {
   it("only converts the nested questCompleted leaf to questAvailable in an and(questCompleted, skillLevel) stock gate", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -1133,7 +1147,9 @@ describe("assignEntityVisibility — recipes", () => {
       type: "or",
     });
   });
+});
 
+describe("assignEntityVisibility: recipes: alternative sources", () => {
   it("takes the weakest (or-combined) condition across multiple sources", () => {
     const trackerData = makeTrackerData({
       recipes: {
@@ -1300,7 +1316,7 @@ describe("assignEntityVisibility — spells", () => {
   });
 });
 
-describe("assignEntityVisibility — quests", () => {
+describe("assignEntityVisibility: quests: quest types", () => {
   it("gates a heart quest behind villagerKnown, heartLevel, and the prerequisite quest", () => {
     const trackerData = makeTrackerData({
       quests: { heart: { bird_song: { name: "Bird Song" } } },
@@ -1414,7 +1430,21 @@ describe("assignEntityVisibility — quests", () => {
       type: "questCompleted",
     });
   });
+});
 
+const rankThresholds = (starts: number[], start: number, index: number) => ({
+  levels: { end: (starts.at(index + 1) ?? start + 1) - 1, start },
+});
+
+const expectedRankGate = (id: string, gate: { level: number; type: string }) =>
+  id === "ruby"
+    ? {
+        conditions: [{ questId: "prior_quest", type: "questCompleted" }, gate],
+        type: "and",
+      }
+    : gate;
+
+describe("assignEntityVisibility: quests: rank boundaries", () => {
   it("reveals rank quests at the preceding rank while retaining other prerequisites", () => {
     const starts = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
     const ids = [
@@ -1435,9 +1465,7 @@ describe("assignEntityVisibility — quests", () => {
       quests: { story },
       renown: {
         rewards: [],
-        townRanks: starts.map((start, index) => ({
-          levels: { end: (starts.at(index + 1) ?? start + 1) - 1, start },
-        })),
+        townRanks: starts.map((start, index) => rankThresholds(starts, start, index)),
       },
     });
     const questChains = makeQuestChains({
@@ -1455,12 +1483,7 @@ describe("assignEntityVisibility — quests", () => {
       const gate = { level: starts[index + 1], type: "renownLevel" };
 
       expect(trackerData.quests.story[`reach_${id}` as QuestId].visibility).toStrictEqual(
-        id === "ruby"
-          ? {
-              conditions: [{ questId: "prior_quest", type: "questCompleted" }, gate],
-              type: "and",
-            }
-          : gate,
+        expectedRankGate(id, gate),
       );
     }
   });

@@ -119,14 +119,15 @@ describe(wranglerEnv, () => {
   });
 });
 
+const readUploadCredential = (reference: string) =>
+  Promise.resolve(reference.includes("credential") ? "r2-admin" : "account-id");
+
 describe(loadR2UploadSecrets, () => {
   afterEach(tearDown);
 
   it("fills the token & account ID from 1Password", async () => {
     const env: NodeJS.ProcessEnv = {};
-    const read = vi.fn<(reference: string) => Promise<string>>((reference) =>
-      Promise.resolve(reference.includes("credential") ? "r2-admin" : "account-id"),
-    );
+    const read = vi.fn<(reference: string) => Promise<string>>(readUploadCredential);
 
     await loadR2UploadSecrets(env, read);
 
@@ -135,9 +136,7 @@ describe(loadR2UploadSecrets, () => {
 
   it("lets a nonempty environment value win over 1Password", async () => {
     const env: NodeJS.ProcessEnv = { CLOUDFLARE_ACCOUNT_ID: "", R2_UPLOAD_TOKEN: "from-shell" };
-    const read = vi.fn<(reference: string) => Promise<string>>((reference) =>
-      Promise.resolve(reference.includes("credential") ? "r2-admin" : "account-id"),
-    );
+    const read = vi.fn<(reference: string) => Promise<string>>(readUploadCredential);
 
     await loadR2UploadSecrets(env, read);
 
@@ -282,7 +281,14 @@ describe(findPendingUploads, () => {
   });
 });
 
-describe(r2UploadTree, () => {
+const fetchPastCachedEdge = (fetched: string[], input: RequestInfo | URL) => {
+  const url = input instanceof Request ? input.url : input.toString();
+  fetched.push(url);
+  const etag = md5(url.includes("?") ? "current" : "old");
+  return Promise.resolve(new Response(undefined, { headers: { etag: `"${etag}"` } }));
+};
+
+describe("r2UploadTree: remote object checks", () => {
   afterEach(tearDown);
 
   it("uploads changed files, skips ones whose ETag matches, & ignores other extensions", async () => {
@@ -333,12 +339,7 @@ describe(r2UploadTree, () => {
     const dir = tree({ "a.webp": "current" });
     const io = fakeIo();
     const fetched: string[] = [];
-    io.fetch = (input) => {
-      const url = input instanceof Request ? input.url : input.toString();
-      fetched.push(url);
-      const etag = md5(url.includes("?") ? "current" : "old");
-      return Promise.resolve(new Response(undefined, { headers: { etag: `"${etag}"` } }));
-    };
+    io.fetch = (input) => fetchPastCachedEdge(fetched, input);
 
     await r2UploadTree(sprites(dir), options, io);
     await r2UploadTree(sprites(dir), options, io);
@@ -364,6 +365,10 @@ describe(r2UploadTree, () => {
     expect(io.puts.map((args) => args[3])).toStrictEqual(["bucket/fonts/f/2.woff2"]);
     expect(io.puts[0]?.at(-1)).toBe(IMMUTABLE_CACHE_CONTROL);
   });
+});
+
+describe("r2UploadTree: upload modes & retries", () => {
+  afterEach(tearDown);
 
   it("uploads everything with force & nothing with a dry run", async () => {
     const dir = tree({ "a.webp": "same" });

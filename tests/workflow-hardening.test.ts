@@ -58,6 +58,63 @@ const ALLOWED_CI_SECRET_LINES = new Set(
     (secret) => `${secret}: ${secretExpression(secret)}`,
   ),
 );
+const workflowPermissionValues = (workflow: Workflow) => workflow.permissions ?? {};
+
+const workflowJobEntries = (workflow: Workflow) => workflow.jobs ?? {};
+
+const jobPermissionValues = ([, job]: [
+  string,
+  {
+    if?: string;
+    permissions?: Record<string, string>;
+    steps?: { uses?: string; with?: { "persist-credentials"?: boolean } }[];
+  },
+]) => Object.values(job.permissions ?? {}).includes("write");
+
+const usesWorkflowRunGuard = ([, job]: [
+  string,
+  {
+    if?: string;
+    permissions?: Record<string, string>;
+    steps?: { uses?: string; with?: { "persist-credentials"?: boolean } }[];
+  },
+]) => !(job.if ?? "").includes("github.event_name == 'schedule'");
+
+const unguardedPullRequestJobs = (onPullRequest: boolean, unguarded: string[]) =>
+  onPullRequest ? unguarded : [];
+
+const workflowJobs = (workflow: Workflow) => workflow.jobs ?? {};
+
+const jobSteps = (job: {
+  if?: string;
+  permissions?: Record<string, string>;
+  steps?: { uses?: string; with?: { "persist-credentials"?: boolean } }[];
+}) => job.steps ?? [];
+
+const isUnpinnedAction = (uses: string | undefined) =>
+  uses !== undefined && !/^[^@]+@[a-f0-9]{40}$/u.test(uses);
+
+const checkedAgentWorkflow = (name: string, source: string) =>
+  name === "ci.yml"
+    ? source
+        .split("\n")
+        .filter((line) => !ALLOWED_CI_SECRET_LINES.has(line.trim()))
+        .join("\n")
+    : source;
+
+const ciJobs = (ci: undefined | Workflow) => ci?.jobs ?? {};
+
+const saveJobSteps = (jobs: Record<string, { steps?: { env?: object; name?: string }[] }>) =>
+  jobs.saves.steps ?? [];
+
+const secretStepEnvironment = (withSecrets: { env?: object; name?: string }[]) =>
+  withSecrets[0]?.env ?? {};
+
+const ciJobEntries = (ci: undefined | Workflow) => ci?.jobs ?? {};
+
+const checkoutStepsForJob = (
+  checkoutSteps: { uses?: string; with?: { "persist-credentials"?: boolean } }[] | undefined,
+) => checkoutSteps ?? [];
 
 describe("workflow hardening", () => {
   it("finds the workflows", () => {
@@ -73,24 +130,24 @@ describe("workflow hardening", () => {
 
     it("declares a workflow-level permissions ceiling without write scopes", () => {
       expect(workflow.permissions).toBeDefined();
-      expect(Object.values(workflow.permissions ?? {})).not.toContain("write");
+      expect(Object.values(workflowPermissionValues(workflow))).not.toContain("write");
     });
 
     it("limits write scopes in pull request workflows to scheduled-only jobs", () => {
       const onPullRequest = triggers(workflow).includes("pull_request");
-      const unguarded = Object.entries(workflow.jobs ?? {})
-        .filter(([, job]) => Object.values(job.permissions ?? {}).includes("write"))
-        .filter(([, job]) => !(job.if ?? "").includes("github.event_name == 'schedule'"))
+      const unguarded = Object.entries(workflowJobEntries(workflow))
+        .filter((entry) => jobPermissionValues(entry))
+        .filter((entry) => usesWorkflowRunGuard(entry))
         .map(([jobName]) => jobName);
 
-      expect(onPullRequest ? unguarded : []).toStrictEqual([]);
+      expect(unguardedPullRequestJobs(onPullRequest, unguarded)).toStrictEqual([]);
     });
 
     it("pins every action to a full commit SHA with a version comment", () => {
-      const unpinnedSteps = Object.values(workflow.jobs ?? {})
-        .flatMap((job) => job.steps ?? [])
+      const unpinnedSteps = Object.values(workflowJobs(workflow))
+        .flatMap((entry) => jobSteps(entry))
         .map((step) => step.uses)
-        .filter((uses) => uses !== undefined && !/^[^@]+@[a-f0-9]{40}$/u.test(uses));
+        .filter((entry) => isUnpinnedAction(entry));
 
       expect(unpinnedSteps).toStrictEqual([]);
 
@@ -103,13 +160,7 @@ describe("workflow hardening", () => {
     });
 
     it("references no deploy credentials or repository secrets", () => {
-      const checked =
-        name === "ci.yml"
-          ? source
-              .split("\n")
-              .filter((line) => !ALLOWED_CI_SECRET_LINES.has(line.trim()))
-              .join("\n")
-          : source;
+      const checked = checkedAgentWorkflow(name, source);
 
       expect(checked).not.toMatch(secretReferences);
     });
@@ -117,17 +168,17 @@ describe("workflow hardening", () => {
 
   it("exposes the saves secrets only to the saves job’s fetch step", () => {
     const ci = workflows.find(({ name }) => name === "ci.yml")?.workflow;
-    const jobs = (ci?.jobs ?? {}) as Record<string, { steps?: { env?: object; name?: string }[] }>;
+    const jobs = ciJobs(ci) as Record<string, { steps?: { env?: object; name?: string }[] }>;
     const others = Object.entries(jobs).filter(([jobName]) => jobName !== "saves");
 
     expect(others.filter(([, job]) => JSON.stringify(job).includes("secrets."))).toStrictEqual([]);
 
-    const withSecrets = (jobs.saves.steps ?? []).filter((step) =>
+    const withSecrets = saveJobSteps(jobs).filter((step) =>
       JSON.stringify(step).includes("secrets."),
     );
 
     expect(withSecrets.map((step) => step.name)).toStrictEqual(["Fetch real saves"]);
-    expect(Object.keys(withSecrets[0]?.env ?? {}).toSorted()).toStrictEqual([
+    expect(Object.keys(secretStepEnvironment(withSecrets)).toSorted()).toStrictEqual([
       "CLOUDFLARE_ACCOUNT_ID",
       "R2_SAVES_READ_TOKEN",
     ]);
@@ -143,13 +194,13 @@ describe("workflow hardening", () => {
 
     expect(ci?.permissions).toStrictEqual({ contents: "read" });
 
-    for (const [jobName, job] of Object.entries(ci?.jobs ?? {})) {
+    for (const [jobName, job] of Object.entries(ciJobEntries(ci))) {
       expect([jobName, job.permissions]).toStrictEqual([jobName, elevated[jobName]]);
 
       const checkoutSteps = job.steps?.filter(
         (step) => step.uses?.startsWith("actions/checkout@") === true,
       );
-      for (const step of checkoutSteps ?? []) {
+      for (const step of checkoutStepsForJob(checkoutSteps)) {
         expect([jobName, step.with?.["persist-credentials"]]).toStrictEqual([jobName, false]);
       }
     }

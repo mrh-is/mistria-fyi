@@ -18,12 +18,7 @@ const temporaryDirectories: string[] = [];
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
-
-const fixture = (setupExitCode = 0) => {
-  const directory = mkdtempSync(join(tmpdir(), "mistria-worktree-"));
-  temporaryDirectories.push(directory);
-  const upstream = join(directory, "upstream");
-  const checkout = join(directory, "checkout");
+const initializeUpstreamRepository = (upstream: string) => {
   mkdirSync(upstream);
   git(upstream, "init", "--initial-branch=main");
   git(upstream, "config", "user.name", "Worktree test");
@@ -31,6 +26,9 @@ const fixture = (setupExitCode = 0) => {
   git(upstream, "config", "commit.gpgsign", "false");
   mkdirSync(join(upstream, "scripts/lib"), { recursive: true });
   writeFileSync(join(upstream, "scripts/new-worktree.ts"), script);
+};
+
+const writeWorktreeSetupFixtures = (upstream: string, setupExitCode: number) => {
   // `new-worktree.ts` imports the pinned-Node guard first, so the fixture carries it.
   for (const file of [
     ".node-version",
@@ -48,6 +46,15 @@ const fixture = (setupExitCode = 0) => {
     `process.exitCode = ${String(setupExitCode)};\n`,
   );
   writeFileSync(join(upstream, ".gitignore"), ".worktrees/\n");
+};
+
+const fixture = (setupExitCode = 0) => {
+  const directory = mkdtempSync(join(tmpdir(), "mistria-worktree-"));
+  temporaryDirectories.push(directory);
+  const upstream = join(directory, "upstream");
+  const checkout = join(directory, "checkout");
+  initializeUpstreamRepository(upstream);
+  writeWorktreeSetupFixtures(upstream, setupExitCode);
   git(upstream, "add", ".");
   git(upstream, "commit", "-m", "Initial fixture");
   execFileSync("git", ["clone", upstream, checkout], { stdio: "pipe" });

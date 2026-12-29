@@ -75,6 +75,10 @@ const listProjects = async (): Promise<{ files: ListedFile[]; gated: ListedFile[
     gated: gated.filter(({ file }) => tracked.has(file)),
   };
 };
+const isNodeToolTest = (file: string) => file.startsWith("relay/") || file.startsWith("scripts/");
+
+const misplacedPipelineTest = (entry: ListedFile) =>
+  entry.file.startsWith("pipeline/") && !["assets", "pipeline"].includes(entry.projectName);
 
 describe("projects in Vitest", { timeout: 60_000 }, () => {
   let sharedListing: Promise<{ files: ListedFile[]; gated: ListedFile[] }> | undefined;
@@ -100,9 +104,7 @@ describe("projects in Vitest", { timeout: 60_000 }, () => {
       "scripts/playwright-satoshi.test.ts",
       "scripts/sprites/sprite-manifest.test.ts",
     ];
-    const gatedTests = trackedTestFiles().filter(
-      (file) => file.startsWith("relay/") || file.startsWith("scripts/"),
-    );
+    const gatedTests = trackedTestFiles().filter((entry) => isNodeToolTest(entry));
 
     expect(gatedTests).toStrictEqual(
       expect.arrayContaining([...alwaysRun, "relay/worker.test.ts"]),
@@ -134,10 +136,7 @@ describe("projects in Vitest", { timeout: 60_000 }, () => {
 
   it("keep pipeline tests out of the app projects", async () => {
     const { files } = await getListing();
-    const misplaced = files.filter(
-      (entry) =>
-        entry.file.startsWith("pipeline/") && !["assets", "pipeline"].includes(entry.projectName),
-    );
+    const misplaced = files.filter((entry) => misplacedPipelineTest(entry));
 
     expect(misplaced).toStrictEqual([]);
   });

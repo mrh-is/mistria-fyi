@@ -37,8 +37,26 @@ const makeRequirementDefinitions = (
   ]);
   return { namedRequirements, primitivePredicates };
 };
+const nestedRequirementFixture = () => {
+  const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({
+    broke_bell: {
+      invert: {
+        or: [{ repaired_bell_tower: true }, { repaired_bell_tower_door: true }],
+      },
+      seen_cutscene: "repair_the_bell_tower_pt_1",
+    },
+    repaired_bell_tower: { seen_cutscene: "repair_the_bell_tower_pt_2" },
+    repaired_bell_tower_door: { seen_cutscene: "repair_the_bell_tower_pt_2" },
+  });
+  return { namedRequirements, primitivePredicates };
+};
+const findNestedRequirementEntries = (all: RequirementExpression[]) => {
+  const predicateEntry = all.find((entry) => "predicate" in entry);
+  const notEntry = all.find((entry) => "not" in entry);
+  return { notEntry, predicateEntry };
+};
 
-describe(parseRequirements, () => {
+describe("parseRequirements: named definitions", () => {
   it("resolves a primitive predicate", () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
     const result = parseRequirements(
@@ -67,16 +85,7 @@ describe(parseRequirements, () => {
   });
 
   it("resolves nested named requirements", () => {
-    const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({
-      broke_bell: {
-        invert: {
-          or: [{ repaired_bell_tower: true }, { repaired_bell_tower_door: true }],
-        },
-        seen_cutscene: "repair_the_bell_tower_pt_1",
-      },
-      repaired_bell_tower: { seen_cutscene: "repair_the_bell_tower_pt_2" },
-      repaired_bell_tower_door: { seen_cutscene: "repair_the_bell_tower_pt_2" },
-    });
+    const { namedRequirements, primitivePredicates } = nestedRequirementFixture();
 
     const result = parseRequirements(
       { broke_bell: true },
@@ -90,8 +99,7 @@ describe(parseRequirements, () => {
 
     expect(all).toHaveLength(2);
 
-    const predicateEntry = all.find((entry) => "predicate" in entry);
-    const notEntry = all.find((entry) => "not" in entry);
+    const { predicateEntry, notEntry } = findNestedRequirementEntries(all);
 
     expect(predicateEntry).toStrictEqual({
       predicate: "seen_cutscene",
@@ -130,7 +138,9 @@ describe(parseRequirements, () => {
       ),
     ).toStrictEqual({ predicate: "constructor", value: true });
   });
+});
 
+describe("parseRequirements: boolean composition & native definitions", () => {
   it("preserves unknown keys as predicate leaves", () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
     // `unknown_requirement` is neither primitive nor named

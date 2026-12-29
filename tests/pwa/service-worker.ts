@@ -49,22 +49,28 @@ const stopRestartedWorkers = async (context: BrowserContext): Promise<void> => {
       [...versions.values()].some(({ status }) => status === "installed")
     );
   };
+  const stopOnSession = async (session: CDPSession, versionId: string): Promise<boolean> => {
+    try {
+      await session.send("ServiceWorker.stopWorker", { versionId });
+      return true;
+    } catch (error) {
+      // A closed session means its page closed; another page's may still be open. Anything
+      // else would otherwise show only as a takeover timing out.
+      if (!isClosedError(error)) {
+        throw error;
+      }
+      sessions.delete(session);
+    }
+    return false;
+  };
   const stopIfHoldingTakeover = async (versionId: string): Promise<void> => {
     try {
       for (const session of sessions) {
         if (!isHoldingTakeover(versionId)) {
           return;
         }
-        try {
-          await session.send("ServiceWorker.stopWorker", { versionId });
+        if (await stopOnSession(session, versionId)) {
           return;
-        } catch (error) {
-          // A closed session means its page closed; another page's may still be open. Anything
-          // else would otherwise show only as a takeover timing out.
-          if (!isClosedError(error)) {
-            throw error;
-          }
-          sessions.delete(session);
         }
       }
     } finally {

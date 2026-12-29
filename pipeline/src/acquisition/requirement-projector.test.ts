@@ -21,7 +21,7 @@ const sourceLocation = {
 const project = (expression: RequirementExpression) =>
   projectRequirementExpressionToAvailability(expression, context, sourceLocation);
 
-describe(projectRequirementExpressionToAvailability, () => {
+describe("projectRequirementExpressionToAvailability: boolean composition & calendars", () => {
   it("handles empty conjunctions and disjunctions without fabricating nonempty arrays", () => {
     expect(project({ all: [] })).toStrictEqual({ type: "always" });
     expect(project({ any: [] })).toStrictEqual({ condition: { type: "always" }, type: "not" });
@@ -76,7 +76,9 @@ describe(projectRequirementExpressionToAvailability, () => {
       }),
     ).toStrictEqual({ type: "always" });
   });
+});
 
+describe("projectRequirementExpressionToAvailability: typed progression gates", () => {
   it("maps weather and time predicates to typed leaves", () => {
     expect(
       project({
@@ -171,7 +173,9 @@ describe(projectRequirementExpressionToAvailability, () => {
       type: "reachedSeason",
     });
   });
+});
 
+describe("projectRequirementExpressionToAvailability: dates, world facts, & cutscenes", () => {
   it("preserves reached_date with day granularity as an unknown gate", () => {
     expect(
       project({
@@ -220,7 +224,28 @@ describe(projectRequirementExpressionToAvailability, () => {
       type: "quest",
     });
   });
+});
 
+const arraysWithNonJsonFields = (sparse: unknown[]) => {
+  sparse.length = 1;
+  const symbolArray: unknown[] = ["calm"];
+  Object.defineProperty(symbolArray, Symbol("weather"), { enumerable: true, value: true });
+  const extraArray: unknown[] = ["calm"];
+  return { extraArray, symbolArray };
+};
+
+const nonJsonRequirementFixtures = () => {
+  const sparse: unknown[] = [];
+  const { symbolArray, extraArray } = arraysWithNonJsonFields(sparse);
+  Object.defineProperty(extraArray, "label", { enumerable: true, value: "market" });
+  const symbolLevelRecord: Record<string, unknown> = { cooking: 20 };
+  Object.defineProperty(symbolLevelRecord, Symbol("level"), { enumerable: true, value: true });
+  const extraRange: unknown[] = [18, 26];
+  Object.defineProperty(extraRange, "label", { enumerable: true, value: "market" });
+  return { extraArray, extraRange, sparse, symbolArray, symbolLevelRecord };
+};
+
+describe("projectRequirementExpressionToAvailability: JSON diagnostics", () => {
   it("preserves unknown nested predicates as JSON-safe game predicates", () => {
     expect(
       project({
@@ -281,16 +306,8 @@ describe(projectRequirementExpressionToAvailability, () => {
   });
 
   it("rejects non-JSON array and record structures without discarding their data", () => {
-    const sparse: unknown[] = [];
-    sparse.length = 1;
-    const symbolArray: unknown[] = ["calm"];
-    Object.defineProperty(symbolArray, Symbol("weather"), { enumerable: true, value: true });
-    const extraArray: unknown[] = ["calm"];
-    Object.defineProperty(extraArray, "label", { enumerable: true, value: "market" });
-    const symbolLevelRecord: Record<string, unknown> = { cooking: 20 };
-    Object.defineProperty(symbolLevelRecord, Symbol("level"), { enumerable: true, value: true });
-    const extraRange: unknown[] = [18, 26];
-    Object.defineProperty(extraRange, "label", { enumerable: true, value: "market" });
+    const { sparse, symbolArray, extraArray, symbolLevelRecord, extraRange } =
+      nonJsonRequirementFixtures();
 
     expect(() => project({ predicate: "future_gate", value: sparse })).toThrow(
       "town_store/copper_sword.requirements.future_gate[0] in stores.toml",

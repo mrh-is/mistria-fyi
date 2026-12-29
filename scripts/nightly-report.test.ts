@@ -231,6 +231,12 @@ interface RunOverrides {
   conclusion?: string;
   createdAt?: string;
 }
+const writeDownloadedTimingSample = (args: string[], id: string) => {
+  const directory = args.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "";
+  const timings = Number(id) === -1 ? retriedSample : sample(Number(id));
+  writeFileSync(join(directory, "timings.json"), JSON.stringify(timings));
+  return Promise.resolve("");
+};
 
 const artifactRunner = (
   runIds: number[],
@@ -251,10 +257,7 @@ const artifactRunner = (
     if (unreadable.includes(Number(id))) {
       return Promise.reject(new Error("no artifact"));
     }
-    const directory = args.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "";
-    const timings = Number(id) === -1 ? retriedSample : sample(Number(id));
-    writeFileSync(join(directory, "timings.json"), JSON.stringify(timings));
-    return Promise.resolve("");
+    return writeDownloadedTimingSample(args, id);
   };
   return { downloaded, listings, run };
 };
@@ -350,7 +353,14 @@ describe(recentSamples, () => {
   });
 });
 
-describe(reportNightly, () => {
+const failTimingList =
+  (run: CommandRunner): CommandRunner =>
+  (command, args, execution) =>
+    args[0] === "run"
+      ? Promise.reject(new Error("cannot list runs"))
+      : run(command, args, execution);
+
+describe("reportNightly: retry advisories & incomplete samples", () => {
   const workflowUrl = "https://example.test/run";
 
   it("publishes retries despite insufficient samples & retains earlier timing warnings", async () => {
@@ -416,6 +426,10 @@ describe(reportNightly, () => {
 
     vi.restoreAllMocks();
   });
+});
+
+describe("reportNightly: issue lifecycle & complete findings", () => {
+  const workflowUrl = "https://example.test/run";
 
   it("closes the existing issue only after timing & advisories both clear", async () => {
     const { run, writes } = nightlyRunner([1, 2, 3], [], {
@@ -463,29 +477,47 @@ describe(reportNightly, () => {
       vi.restoreAllMocks();
     },
   );
+});
+
+const runTwoIncompleteNightlyUpdates = async (workflowUrl: string) => {
+  const first = nightlyRunner([1], [], { audit: advisoryAudit(), issues: [previousReport] });
+  await reportNightly({ run: first.run, workflowUrl });
+  const second = nightlyRunner([1, 2], [], {
+    audit: advisoryAudit(),
+    issues: [{ body: first.bodies[0], number: 42 }],
+  });
+  await reportNightly({ run: second.run, workflowUrl });
+  return { first, second };
+};
+
+const expectIncompleteAuditNote = (bodies: string[]) => {
+  expect(bodies[0]).toContain("`deepmerge`");
+  expect(bodies[0]).toContain("Timing report incomplete");
+};
+
+const expectRetainedTimingWarnings = (first: string, second: string): void => {
+  for (const body of [first, second]) {
+    const timingLines = body.split("\n").filter((line) => line.includes("median"));
+
+    expect(timingLines).toStrictEqual(previousTimingFindings.map((finding) => `- ${finding}`));
+    expect(body).toContain("`deepmerge`");
+    expect(body).not.toContain("`old-package`");
+    expect(body).not.toContain("https://example.test/old-run");
+    expect(body.split("Timing report incomplete:")).toHaveLength(2);
+  }
+};
+
+describe("reportNightly: updates after incomplete or failed reads", () => {
+  const workflowUrl = "https://example.test/run";
 
   it("retains timing warnings across repeated incomplete updates & replaces old advisories", async () => {
     vi.spyOn(console, "warn").mockReturnValue();
-    const first = nightlyRunner([1], [], { audit: advisoryAudit(), issues: [previousReport] });
-    await reportNightly({ run: first.run, workflowUrl });
-    const second = nightlyRunner([1, 2], [], {
-      audit: advisoryAudit(),
-      issues: [{ body: first.bodies[0], number: 42 }],
-    });
-    await reportNightly({ run: second.run, workflowUrl });
+    const { first, second } = await runTwoIncompleteNightlyUpdates(workflowUrl);
 
     expect(first.writes.map((args) => args.slice(0, 3))).toStrictEqual([["issue", "edit", "42"]]);
     expect(second.writes.map((args) => args.slice(0, 3))).toStrictEqual([["issue", "edit", "42"]]);
 
-    for (const body of [first.bodies[0], second.bodies[0]]) {
-      const timingLines = body.split("\n").filter((line) => line.includes("median"));
-
-      expect(timingLines).toStrictEqual(previousTimingFindings.map((finding) => `- ${finding}`));
-      expect(body).toContain("`deepmerge`");
-      expect(body).not.toContain("`old-package`");
-      expect(body).not.toContain("https://example.test/old-run");
-      expect(body.split("Timing report incomplete:")).toHaveLength(2);
-    }
+    expectRetainedTimingWarnings(first.bodies[0], second.bodies[0]);
     vi.restoreAllMocks();
   });
 
@@ -501,8 +533,9 @@ describe(reportNightly, () => {
     vi.restoreAllMocks();
 
     expect(writes.map((args) => args.slice(0, 3))).toStrictEqual([["issue", "edit", "42"]]);
-    expect(bodies[0]).toContain("`deepmerge`");
-    expect(bodies[0]).toContain("Timing report incomplete");
+
+    expectIncompleteAuditNote(bodies);
+
     expect(bodies[0].split("\n")).toStrictEqual(
       expect.arrayContaining(previousTimingFindings.map((finding) => `- ${finding}`)),
     );
@@ -523,18 +556,18 @@ describe(reportNightly, () => {
 
   it("publishes advisories even when listing timing runs fails", async () => {
     const runner = nightlyRunner([], [], { audit: advisoryAudit(), issues: [previousReport] });
-    const run: CommandRunner = (command, args, execution) =>
-      args[0] === "run"
-        ? Promise.reject(new Error("cannot list runs"))
-        : runner.run(command, args, execution);
+    const run = failTimingList(runner.run);
 
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("cannot list runs");
     expect(runner.bodies[0]).toContain("`deepmerge`");
     expect(runner.bodies[0].split("\n")).toStrictEqual(
       expect.arrayContaining(previousTimingFindings.map((finding) => `- ${finding}`)),
     );
-    expect(runner.bodies[0]).not.toContain("`old-package`");
-    expect(runner.bodies[0]).not.toContain("Timing report incomplete:");
+
+    for (const fragment of ["`old-package`", "Timing report incomplete:"]) {
+      expect(runner.bodies[0]).not.toContain(fragment);
+    }
+
     expect(runner.writes.map((args) => args.slice(0, 3))).toStrictEqual([["issue", "edit", "42"]]);
   });
 });
@@ -558,9 +591,15 @@ describe(synchronizeNightlyIssue, () => {
 
     expect(writes()).toHaveLength(1);
     expect(create.args.slice(0, 2)).toStrictEqual(["issue", "create"]);
-    expect(create.input).toContain("<!-- mistria-nightly-report -->");
-    expect(create.input).toContain("`a.test.ts` is slow.");
-    expect(create.input).toContain(workflowUrl);
+
+    for (const fragment of [
+      "<!-- mistria-nightly-report -->",
+      "`a.test.ts` is slow.",
+      workflowUrl,
+    ]) {
+      expect(create.input).toContain(fragment);
+    }
+
     expect(create.input?.trimEnd().endsWith("Agent: claude-code")).toBe(true);
   });
 
@@ -601,6 +640,9 @@ const UNRELATED_ACCESSIBILITY_ISSUE = JSON.stringify([
 const rejectMutations = (_command: string, args: string[]): Promise<string> =>
   args[1] === "list" ? Promise.resolve("[]") : Promise.reject(new Error("unexpected mutation"));
 
+const accessibilityIssueList = (args: string[], issueList: string): Promise<string> =>
+  Promise.resolve(args[1] === "list" ? issueList : "");
+
 describe("accessibility issue sync", () => {
   it("extracts bounded, actionable accessibility failures", () => {
     expect(summarizePlaywrightReport(accessibilityReport())).toStrictEqual([
@@ -612,7 +654,7 @@ describe("accessibility issue sync", () => {
     const calls: { args: string[]; input?: string }[] = [];
     const run: CommandRunner = (_command, args, { input } = {}) => {
       calls.push({ args, input });
-      return Promise.resolve(args[1] === "list" ? "[]" : "");
+      return accessibilityIssueList(args, "[]");
     };
     await synchronizeAccessibilityIssue({
       report: accessibilityReport(),
@@ -631,7 +673,7 @@ describe("accessibility issue sync", () => {
     const calls: string[][] = [];
     const run = (_command: string, args: string[]): Promise<string> => {
       calls.push(args);
-      return Promise.resolve(args[1] === "list" ? MARKED_ACCESSIBILITY_ISSUE : "");
+      return accessibilityIssueList(args, MARKED_ACCESSIBILITY_ISSUE);
     };
     await synchronizeAccessibilityIssue({
       report: accessibilityReport(),
@@ -647,7 +689,7 @@ describe("accessibility issue sync", () => {
     const calls: string[][] = [];
     const run = (_command: string, args: string[]): Promise<string> => {
       calls.push(args);
-      return Promise.resolve(args[1] === "list" ? MARKED_ACCESSIBILITY_ISSUE : "");
+      return accessibilityIssueList(args, MARKED_ACCESSIBILITY_ISSUE);
     };
     await synchronizeAccessibilityIssue({
       result: "success",
@@ -662,7 +704,7 @@ describe("accessibility issue sync", () => {
     const calls: string[][] = [];
     const run = (_command: string, args: string[]): Promise<string> => {
       calls.push(args);
-      return Promise.resolve(args[1] === "list" ? UNRELATED_ACCESSIBILITY_ISSUE : "");
+      return accessibilityIssueList(args, UNRELATED_ACCESSIBILITY_ISSUE);
     };
     await synchronizeAccessibilityIssue({
       result: "success",
@@ -677,7 +719,7 @@ describe("accessibility issue sync", () => {
     const calls: string[][] = [];
     const run = (_command: string, args: string[]): Promise<string> => {
       calls.push(args);
-      return Promise.resolve(args[1] === "list" ? UNRELATED_ACCESSIBILITY_ISSUE : "");
+      return accessibilityIssueList(args, UNRELATED_ACCESSIBILITY_ISSUE);
     };
     await synchronizeAccessibilityIssue({
       report: accessibilityReport(),

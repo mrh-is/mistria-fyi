@@ -7,6 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { uploadSprites } from "#scripts/sprites/upload-sprites";
 
 const directories: string[] = [];
+const makeMixedSpriteDirectory = () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "mistria-sprites-"));
+  directories.push(directory);
+  mkdirSync(path.join(directory, "items"));
+  writeFileSync(path.join(directory, "items", "ok.webp"), "");
+  writeFileSync(path.join(directory, "items", "original.png"), "");
+  return directory;
+};
 
 describe(uploadSprites, () => {
   afterEach(() => {
@@ -24,11 +32,7 @@ describe(uploadSprites, () => {
   });
 
   it("refuses to upload anything that isn't a converted .webp sprite", async () => {
-    const directory = mkdtempSync(path.join(tmpdir(), "mistria-sprites-"));
-    directories.push(directory);
-    mkdirSync(path.join(directory, "items"));
-    writeFileSync(path.join(directory, "items", "ok.webp"), "");
-    writeFileSync(path.join(directory, "items", "original.png"), "");
+    const directory = makeMixedSpriteDirectory();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetch = vi.spyOn(globalThis, "fetch");
 

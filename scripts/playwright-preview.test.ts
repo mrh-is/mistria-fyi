@@ -1,3 +1,4 @@
+import type { ChildProcess } from "node:child_process";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,6 +8,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 
 import { parseSkipBuild, runPreview } from "./playwright-preview.js";
 
@@ -38,26 +41,58 @@ const launch = (source: string) => {
     read: () => readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8"),
   };
 };
+const mockPreviewReadinessTransitions = () => {
+  const fetch = vi
+    .fn<() => Promise<Response>>()
+    .mockRejectedValueOnce(new Error("connection refused"))
+    .mockResolvedValue(new Response("ready", { status: 200 }));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+};
+
+const launchMissingPreviewCommand = () => {
+  const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
+  directories.push(checkout);
+  const child = runPreview({
+    checkout,
+    command: join(checkout, "missing-command"),
+    port: "4188",
+    skipBuild: true,
+  });
+  if (!child) {
+    throw new Error("Expected a child handle");
+  }
+  const closed = Promise.withResolvers<void>();
+  return { checkout, child, closed };
+};
+
+const stopPreviewProcess = async (child: ChildProcess): Promise<void> => {
+  if (child.pid !== undefined) {
+    process.kill(-child.pid, "SIGKILL");
+  }
+  await once(child, "close");
+};
 
 describe("the Playwright preview server", () => {
   afterEach(tearDown);
 
   it("captures subprocess output, readiness transitions, & exit status", async () => {
-    const fetch = vi
-      .fn<() => Promise<Response>>()
-      .mockRejectedValueOnce(new Error("connection refused"))
-      .mockResolvedValue(new Response("ready", { status: 200 }));
-    vi.stubGlobal("fetch", fetch);
+    const fetch = mockPreviewReadinessTransitions();
     const preview = launch(
       "console.log('preview output'); console.error('preview error'); setTimeout(() => process.exit(7), 100)",
     );
     await once(preview.child, "close");
 
-    expect(preview.read()).toContain("preview output");
-    expect(preview.read()).toContain("preview error");
-    expect(preview.read()).toContain("connection refused");
-    expect(preview.read()).toContain("HTTP 200");
-    expect(preview.read()).toContain('"code":7');
+    for (const message of [
+      "preview output",
+      "preview error",
+      "connection refused",
+      "HTTP 200",
+      '"code":7',
+    ]) {
+      expect(preview.read()).toContain(message);
+    }
+
     expect(preview.read()).not.toContain("build-start");
 
     const probes = fetch.mock.calls.length;
@@ -87,18 +122,7 @@ describe("the Playwright preview server", () => {
       "fetch",
       vi.fn<() => Promise<never>>().mockRejectedValue(new Error("connection refused")),
     );
-    const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
-    directories.push(checkout);
-    const child = runPreview({
-      checkout,
-      command: join(checkout, "missing-command"),
-      port: "4188",
-      skipBuild: true,
-    });
-    if (!child) {
-      throw new Error("Expected a child handle");
-    }
-    const closed = Promise.withResolvers<void>();
+    const { checkout, child, closed } = launchMissingPreviewCommand();
     child.on("close", () => {
       closed.resolve();
     });
@@ -203,10 +227,7 @@ describe("the Playwright preview server's restarts, shutdown, & settings", () =>
           { timeout: 10_000 },
         );
       } finally {
-        if (child.pid !== undefined) {
-          process.kill(-child.pid, "SIGKILL");
-        }
-        await once(child, "close");
+        await stopPreviewProcess(child);
       }
 
       expect(fixture.read()).toContain('"event":"readiness-probe"');
@@ -243,7 +264,7 @@ describe("the Playwright preview server's restarts, shutdown, & settings", () =>
 
     expect(checkout).toBeDefined();
     expect(preview.read()).toContain(
-      `persist=${join(checkout ?? "", ".wrangler", "preview-state", "4188")}`,
+      `persist=${join(requireFixture(checkout, "Missing preview checkout path"), ".wrangler", "preview-state", "4188")}`,
     );
   });
 

@@ -27,6 +27,12 @@ const files = [
   ...svelteFiles(join(root, "src/lib/components")),
   ...svelteFiles(join(root, "src/routes")),
 ].filter((file) => !file.includes("/ui/"));
+const hasLocaleDefault = (file: string) => {
+  const destructuring = /let\s*\{(?<bindings>[^}]*)\}[^;]*?=\s*\$props\(\)/u.exec(
+    readFileSync(join(root, file), "utf8"),
+  );
+  return destructuring !== null && /\blocale\s*=/u.test(destructuring[1]);
+};
 
 describe("component locale convention", () => {
   it("scans components", () => {
@@ -42,12 +48,7 @@ describe("component locale convention", () => {
   });
 
   it("never defaults a locale prop", () => {
-    const offenders = files.filter((file) => {
-      const destructuring = /let\s*\{(?<bindings>[^}]*)\}[^;]*?=\s*\$props\(\)/u.exec(
-        readFileSync(join(root, file), "utf8"),
-      );
-      return destructuring !== null && /\blocale\s*=/u.test(destructuring[1]);
-    });
+    const offenders = files.filter((entry) => hasLocaleDefault(entry));
 
     expect(offenders).toStrictEqual([]);
   });

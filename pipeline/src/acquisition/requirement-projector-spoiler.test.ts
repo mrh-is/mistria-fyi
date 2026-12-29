@@ -7,7 +7,7 @@ import { resolveToVisibility } from "./requirement-projector.js";
 
 const emptyCutsceneMap: CutsceneQuestMap = {};
 
-describe(resolveToVisibility, () => {
+describe("resolveToVisibility: progression gates", () => {
   it.each(["reached_heart_level", "reached_skill_level"])(
     "throws for a %s that isn't a table instead of dropping the spoiler gate",
     (predicate) => {
@@ -95,7 +95,9 @@ describe(resolveToVisibility, () => {
       villagerId: "stillwell",
     });
   });
+});
 
+describe("resolveToVisibility: ungated predicates & composition", () => {
   it("projects is_season to always", () => {
     const expr: RequirementExpression = {
       predicate: "is_season",

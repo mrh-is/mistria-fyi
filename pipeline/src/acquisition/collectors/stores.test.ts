@@ -37,7 +37,7 @@ const makeFiddle = (overrides: Record<string, unknown> = {}) =>
 
 const defaultContext = createRequirementContext({});
 
-describe("collectStoreSources", () => {
+describe("collectStoreSources: stock availability", () => {
   it("adds a store source for constant stock string entries", () => {
     const fiddle = makeFiddle({
       stores: {
@@ -137,7 +137,9 @@ describe("collectStoreSources", () => {
     });
     expect(sources[0]).not.toHaveProperty("perkId");
   });
+});
 
+describe("collectStoreSources: stock entries", () => {
   it("skips recipe and crafting scrolls", () => {
     const fiddle = makeFiddle({
       stores: {
