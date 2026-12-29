@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsx build-locale-fonts.ts",
     "check": "tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint --config .oxlintrc.json --type-aware --deny-warnings ."
+    "lint": "oxlint --config oxlint.config.ts --type-aware --deny-warnings ."
   },
   "dependencies": {
     "@fontsource/biz-udpmincho": "^6.0.0",

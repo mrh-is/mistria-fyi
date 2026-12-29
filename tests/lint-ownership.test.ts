@@ -44,7 +44,7 @@ function oxlintRules(): Map<string, Set<string>> {
       "--type-aware",
       "--disable-nested-config",
       "--config",
-      join(probeDirectory, "oxlintrc.probe.json"),
+      join(probeDirectory, "oxlint.probe.config.ts"),
       "--format",
       "json",
       probeDirectory,
@@ -150,7 +150,7 @@ describe("engine import boundary", () => {
 
       const result = oxc(
         "oxlint",
-        ["--config", ".oxlintrc.json", "--format", "json", rootProbe, nestedProbe],
+        ["--config", "oxlint.config.ts", "--format", "json", rootProbe, nestedProbe],
         { encoding: "utf8" },
       );
 
@@ -198,7 +198,7 @@ describe("sync import boundary", () => {
       );
       const result = oxc(
         "oxlint",
-        ["--config", ".oxlintrc.json", "--format", "json", allowed, blocked, blockedTest],
+        ["--config", "oxlint.config.ts", "--format", "json", allowed, blocked, blockedTest],
         { encoding: "utf8" },
       );
 
@@ -245,7 +245,7 @@ describe("utils import boundary", () => {
           `export type Probe = ${layers.map((_, index) => `T${index}`).join(" | ")} | Relative | Sibling | Data;`,
         ].join("\n"),
       );
-      const result = oxc("oxlint", ["--config", ".oxlintrc.json", "--format", "json", probe], {
+      const result = oxc("oxlint", ["--config", "oxlint.config.ts", "--format", "json", probe], {
         encoding: "utf8",
       });
 
