@@ -38,6 +38,11 @@ const buildMinimalState = (renown = 0, version = 1): string =>
     worldState: { season: "spring", weather: "calm" },
   });
 
+const parseObject = (json: string): object => JSON.parse(json) as object;
+
+const onManualLane = (json: string): string =>
+  JSON.stringify({ ...parseObject(json), local: { trackingLane: "manual" } });
+
 const failingStorage = (data: Record<string, string>): Storage => {
   const base = makeStorage(data);
   base.setItem = () => {
@@ -590,7 +595,7 @@ describe("persistence lifecycle", () => {
 
     const expected = JSON.stringify({
       local: { trackingLane: "manual" },
-      ...(JSON.parse(userState.exportBackup()) as object),
+      ...parseObject(userState.exportBackup()),
     });
     vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
     await vi.runAllTimersAsync();
@@ -734,14 +739,10 @@ describe("persistence lifecycle", () => {
       vi.advanceTimersByTime(PERSIST_DEBOUNCE_MS);
       await vi.runAllTimersAsync();
 
-      expect(storage.getItem("mistria-fyi:progress")).toBe(
-        failed
-          ? stored
-          : JSON.stringify({
-              local: { trackingLane: "manual" },
-              ...(JSON.parse(userState.exportBackup()) as object),
-            }),
-      );
+      const exported = parseObject(userState.exportBackup());
+      const saved = JSON.stringify({ local: { trackingLane: "manual" }, ...exported });
+
+      expect(storage.getItem("mistria-fyi:progress")).toBe(failed ? stored : saved);
       expect(JSON.parse(storage.getItem("mistria-fyi:progress") ?? "null")).toMatchObject({
         progress: { renown: failed ? 25 : 9 },
       });
@@ -777,10 +778,7 @@ describe("persistence lifecycle", () => {
     vi.stubGlobal(
       "localStorage",
       failingStorage({
-        "mistria-fyi:progress": JSON.stringify({
-          ...(JSON.parse(stored) as object),
-          local: { trackingLane: "manual" },
-        }),
+        "mistria-fyi:progress": onManualLane(stored),
       }),
     );
 
@@ -818,10 +816,7 @@ describe("persistence lifecycle", () => {
     vi.stubGlobal(
       "localStorage",
       failingStorage({
-        "mistria-fyi:progress": JSON.stringify({
-          ...(JSON.parse(stored) as object),
-          local: { trackingLane: "manual" },
-        }),
+        "mistria-fyi:progress": onManualLane(stored),
       }),
     );
     userState.setRenown(1);
@@ -850,10 +845,7 @@ describe("persistence lifecycle", () => {
     vi.stubGlobal(
       "localStorage",
       failingStorage({
-        "mistria-fyi:progress": JSON.stringify({
-          ...(JSON.parse(stored) as object),
-          local: { trackingLane: "manual" },
-        }),
+        "mistria-fyi:progress": onManualLane(stored),
       }),
     );
 

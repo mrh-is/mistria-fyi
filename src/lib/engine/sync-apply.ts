@@ -268,51 +268,106 @@ const applySyncBundle = (
   { answers = {}, fresh }: SyncOptions,
 ): SyncOutcome => {
   const unknownIds = unknownSaveIds(bundle.extraction);
-  let farmSwitch: SyncResult["farmSwitch"];
-  let base = cloneState(state);
+  const local = cloneState(state);
+  const farm = resolveFarm(state, bundle.farm, { answers, fresh });
+  if ("question" in farm) {
+    return { kind: "ask", questions: [farm.question] };
+  }
+  const base = farm.farmSwitch ? cloneState(fresh) : local;
+  base.farm = mergeFarmIdentity(farm.farmSwitch ? null : state.farm, bundle.farm);
+  return applyToFarm(base, bundle, { answers, farmSwitch: farm.farmSwitch, unknownIds });
+};
 
-  const match = compareFarms(state.farm, bundle.farm);
+const resolveFarm = (
+  state: SyncState,
+  incoming: FarmIdentity,
+  { answers, fresh }: Required<SyncOptions>,
+): { farmSwitch: SyncResult["farmSwitch"] } | { question: SyncQuestion } => {
+  const match = compareFarms(state.farm, incoming);
   if (match === "unidentified" && tracksProgress(state, fresh)) {
-    const question = { id: `farm:${farmLabel(bundle.farm)}`, kind: "farm" } as const;
-    const answer = answers[question.id];
-    if (answer !== "same-farm" && answer !== "new-farm") {
-      return { kind: "ask", questions: [question] };
-    }
-    if (answer === "new-farm") {
-      farmSwitch = { backup: cloneState(state) };
-    }
-  } else if (match === "different") {
-    farmSwitch = { backup: cloneState(state) };
+    return resolveUnidentifiedFarm(state, incoming, answers);
   }
-  if (farmSwitch) {
-    base = cloneState(fresh);
-  }
-  base.farm = mergeFarmIdentity(farmSwitch ? null : state.farm, bundle.farm);
+  return { farmSwitch: match === "different" ? { backup: cloneState(state) } : undefined };
+};
 
+const resolveUnidentifiedFarm = (
+  state: SyncState,
+  incoming: FarmIdentity,
+  answers: SyncAnswers,
+): ReturnType<typeof resolveFarm> => {
+  const question = { id: `farm:${farmLabel(incoming)}`, kind: "farm" } as const;
+  const answer = answers[question.id];
+  if (answer !== "same-farm" && answer !== "new-farm") {
+    return { question };
+  }
+  return { farmSwitch: answer === "new-farm" ? { backup: cloneState(state) } : undefined };
+};
+
+const olderSaveQuestion = (
+  playtime: number | undefined,
+  lastPlaytime: number | undefined,
+  farm: FarmIdentity,
+) => {
+  if (playtime === undefined || lastPlaytime === undefined || !(playtime < lastPlaytime)) {
+    return;
+  }
+  return {
+    id: `older-save:${farmLabel(farm)}:${playtime}:${lastPlaytime}`,
+    kind: "older-save",
+    lastPlaytime,
+    playtime,
+  } as const;
+};
+
+interface ApplyToFarmOptions {
+  answers: SyncAnswers;
+  farmSwitch: SyncResult["farmSwitch"];
+  unknownIds: SyncResult["unknownIds"];
+}
+
+const applyToFarm = (
+  base: SyncState,
+  bundle: SyncBundle,
+  options: ApplyToFarmOptions,
+): SyncOutcome => {
   const playtime = bundle.extraction.identity.playtime.value;
-  const lastPlaytime = base.history.lastSavePlaytime;
-  let rollback: SyncResult["rollback"];
-  if (playtime !== undefined && lastPlaytime !== undefined && playtime < lastPlaytime) {
-    const question = {
-      id: `older-save:${farmLabel(bundle.farm)}:${playtime}:${lastPlaytime}`,
-      kind: "older-save",
-      lastPlaytime,
-      playtime,
-    } as const;
-    const answer = answers[question.id];
-    if (answer !== "accept" && answer !== "keep") {
-      return { kind: "ask", questions: [question] };
-    }
+  const question = olderSaveQuestion(playtime, base.history.lastSavePlaytime, bundle.farm);
+  if (question) {
+    const answer = options.answers[question.id];
     if (answer === "keep") {
       return {
         kind: "applied",
-        result: { differences: [], rollback: "declined", state: base, unknownIds },
+        result: {
+          differences: [],
+          rollback: "declined",
+          state: base,
+          unknownIds: options.unknownIds,
+        },
       };
     }
-    rollback = "accepted";
+    if (answer !== "accept") {
+      return { kind: "ask", questions: [question] };
+    }
   }
+  return applyFactDecisions(base, bundle.extraction, {
+    ...options,
+    playtime,
+    rolledBack: question !== undefined,
+  });
+};
 
-  const { differences, promotions, settled } = compare(base, bundle.extraction);
+const applyFactDecisions = (
+  base: SyncState,
+  extraction: SaveExtraction,
+  {
+    answers,
+    farmSwitch,
+    playtime,
+    rolledBack,
+    unknownIds,
+  }: ApplyToFarmOptions & Omit<ApplyComparisonOptions, "accepted">,
+): SyncOutcome => {
+  const { differences, promotions, settled } = compare(base, extraction);
   const questions = factQuestions(differences);
   const unanswered = questions.filter(({ id }) => {
     const answer = answers[id];
@@ -327,7 +382,31 @@ const applySyncBundle = (
       answers[question.id] === "accept" ? question.differences.map(({ key }) => key) : [],
     ),
   );
-  const { history, progress } = base;
+  applyComparison(base, { differences, promotions, settled }, { accepted, playtime, rolledBack });
+  return {
+    kind: "applied",
+    result: {
+      differences,
+      ...(farmSwitch ? { farmSwitch } : {}),
+      ...(rolledBack ? { rollback: "accepted" } : {}),
+      state: base,
+      unknownIds,
+    },
+  };
+};
+
+interface ApplyComparisonOptions {
+  accepted: ReadonlySet<string>;
+  playtime: number | undefined;
+  rolledBack: boolean;
+}
+
+const applyComparison = (
+  base: SyncState,
+  { differences, promotions, settled }: Comparison,
+  { accepted, playtime, rolledBack }: ApplyComparisonOptions,
+): void => {
+  const { history } = base;
   for (const key of settled) {
     history.resolutions = withoutKey(history.resolutions, key);
   }
@@ -335,46 +414,47 @@ const applySyncBundle = (
     history.provenance[key] = confirmedBySave(history.provenance[key], playtime);
   }
   for (const difference of differences) {
-    const { key, policy, save } = difference;
-    difference.applied =
-      policy === "apply-silently" ||
-      policy === "apply-and-tell" ||
-      (policy === "ask-first" && accepted.has(key));
-    if (difference.applied) {
-      writeFact(progress, key, save);
-      history.provenance[key] = appliedFact(
-        ownEntry(history.provenance, key),
-        "save",
-        playtime,
-        difference.local,
-        save,
-      );
-      history.resolutions = withoutKey(history.resolutions, key);
-    } else if (policy === "ask-first") {
-      history.resolutions[key] = { saveValue: save ?? null };
-    }
+    applyDifference(base, difference, { accepted, playtime });
   }
   recordSavePlaytime(history, playtime);
-  // Edits stamped after the save rolled back to keep beating it (they survived it), but the next
-  // save that disagrees with them wins.
-  if (rollback === "accepted" && playtime !== undefined) {
-    for (const record of Object.values(history.provenance)) {
-      if (record.source === "manual" && record.playtime !== undefined) {
-        record.playtime = Math.min(record.playtime, playtime);
-      }
+  if (rolledBack && playtime !== undefined) {
+    capManualPlaytime(history, playtime);
+  }
+};
+
+const applyDifference = (
+  { history, progress }: SyncState,
+  difference: SyncDifference,
+  { accepted, playtime }: Pick<ApplyComparisonOptions, "accepted" | "playtime">,
+): void => {
+  const { key, policy, save } = difference;
+  difference.applied =
+    policy === "apply-silently" ||
+    policy === "apply-and-tell" ||
+    (policy === "ask-first" && accepted.has(key));
+  if (difference.applied) {
+    writeFact(progress, key, save);
+    history.provenance[key] = appliedFact(
+      ownEntry(history.provenance, key),
+      "save",
+      playtime,
+      difference.local,
+      save,
+    );
+    history.resolutions = withoutKey(history.resolutions, key);
+  } else if (policy === "ask-first") {
+    history.resolutions[key] = { saveValue: save ?? null };
+  }
+};
+
+// Edits stamped after the save rolled back to keep beating it (they survived it), but the next
+// save that disagrees with them wins.
+const capManualPlaytime = (history: ProgressHistory, playtime: number): void => {
+  for (const record of Object.values(history.provenance)) {
+    if (record.source === "manual" && record.playtime !== undefined) {
+      record.playtime = Math.min(record.playtime, playtime);
     }
   }
-
-  return {
-    kind: "applied",
-    result: {
-      differences,
-      ...(farmSwitch ? { farmSwitch } : {}),
-      ...(rollback ? { rollback } : {}),
-      state: base,
-      unknownIds,
-    },
-  };
 };
 
 interface Comparison {
@@ -385,97 +465,185 @@ interface Comparison {
   settled: string[];
 }
 
+interface ComparisonContext {
+  comparison: Comparison;
+  history: ProgressHistory;
+  lapsedHouseholdFacts: Set<string>;
+  local: ReturnType<typeof progressFacts>;
+  playtime: number | undefined;
+  resolved: string[];
+}
+
+interface ComparedField {
+  complete: boolean;
+  field: SyncField;
+  kind: FactKind;
+  save: ReturnType<typeof progressFacts>;
+}
+
 const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
   const { history, progress } = base;
   const playtime = extraction.identity.playtime.value;
-  const local = progressFacts(progress);
-  const resolved = Object.keys(history.resolutions);
-  const comparison: Comparison = { differences: [], promotions: [], settled: [] };
-  // A household “keep mine” lapses when any fact it covered changes its save value, even to local.
-  const lapsedHouseholdFacts = new Set<string>();
-
-  const compareField = (field: ExtractedProgressKey): void => {
-    const extracted = extraction.fields[field];
-    if (extracted.value === undefined) {
-      return;
-    }
-    const kind = fieldFactKind(PROGRESS_FIELD_SPECS[field]);
-    const save = progressFacts({ [field]: extracted.value });
-    const complete = extracted.completeness === "complete";
-    // A complete field speaks for every fact it holds; an unknown one only for what it lists.
-    // A complete field also settles “keep mine” for facts at their default on both sides.
-    const keys = new Set([
-      ...save.keys(),
-      ...(complete
-        ? [
-            ...fieldKeys(local.keys(), field),
-            ...fieldKeys(resolved, field),
-            ...fieldKeys(Object.keys(history.provenance), field),
-          ]
-        : []),
-    ]);
-    const compareFact = (key: string): void => {
-      const [, id] = key.split("/");
-      const [localValue, saveValue] = [local.get(key), save.get(key)];
-      const resolution = ownEntry(history.resolutions, key);
-      const provenance = ownEntry(history.provenance, key);
-      if (localValue === saveValue) {
-        if (provenance && holdsGuess(provenance)) {
-          comparison.promotions.push(key);
-        }
-        if (resolution) {
-          comparison.settled.push(key);
-          if (isHouseholdFact(field, id) && !resolutionHolds(resolution, saveValue ?? null)) {
-            lapsedHouseholdFacts.add(key);
-          }
-        }
-        return;
-      }
-      const direction =
-        factRank(field, saveValue) > factRank(field, localValue) ? "forward" : "backward";
-      // Only a complete field removes or lowers, and only quests the game reliably lists.
-      if (direction === "backward" && (!complete || !questReplaceable(field, id))) {
-        return;
-      }
-      if (!isHouseholdFact(field, id) && resolutionHolds(resolution, saveValue ?? null)) {
-        return;
-      }
-      if (resolution) {
-        comparison.settled.push(key);
-      }
-
-      const rule = POLICY_TABLE[provenance?.source ?? "none"][kind][direction];
-      let policy = settleRule(rule, localValue, provenance?.playtime, playtime, direction);
-      // Guardrail: whatever the table says, a level is never lowered without asking.
-      const decrease = kind === "level" && direction === "backward";
-      if (decrease && policy !== "keep-local-and-tell") {
-        policy = "ask-first";
-      }
-      let reason: AskReason | undefined;
-      if (policy === "ask-first") {
-        reason = decrease ? "level-decrease" : "local-disagrees";
-      }
-      comparison.differences.push({
-        applied: false,
-        direction,
-        field,
-        key,
-        kind,
-        local: localValue,
-        policy,
-        provenance: provenance?.source,
-        ...(reason ? { reason } : {}),
-        save: saveValue,
-      });
-    };
-    for (const key of keys) {
-      compareFact(key);
-    }
+  const context: ComparisonContext = {
+    comparison: { differences: [], promotions: [], settled: [] },
+    history,
+    // A household “keep mine” lapses when any fact it covered changes its save value, even to local.
+    lapsedHouseholdFacts: new Set(),
+    local: progressFacts(progress),
+    playtime,
+    resolved: Object.keys(history.resolutions),
   };
   for (const field of PROGRESS_FIELDS) {
-    compareField(field);
+    compareField(field, extraction, context);
   }
+  guardAgainstManyRemovals(context.comparison);
+  preserveHouseholdResolutions(context);
+  settleHousehold(base, context.comparison.differences);
+  return context.comparison;
+};
 
+const compareField = (
+  field: SyncField,
+  extraction: SaveExtraction,
+  context: ComparisonContext,
+): void => {
+  const { history, local, resolved } = context;
+  const extracted = extraction.fields[field];
+  if (extracted.value === undefined) {
+    return;
+  }
+  const kind = fieldFactKind(PROGRESS_FIELD_SPECS[field]);
+  const save = progressFacts({ [field]: extracted.value });
+  const complete = extracted.completeness === "complete";
+  // A complete field speaks for every fact it holds; an unknown one only for what it lists.
+  // A complete field also settles “keep mine” for facts at their default on both sides.
+  const keys = new Set([
+    ...save.keys(),
+    ...(complete
+      ? [
+          ...fieldKeys(local.keys(), field),
+          ...fieldKeys(resolved, field),
+          ...fieldKeys(Object.keys(history.provenance), field),
+        ]
+      : []),
+  ]);
+  for (const key of keys) {
+    compareFact(key, { complete, field, kind, save }, context);
+  }
+};
+
+const compareFact = (
+  key: string,
+  { complete, field, kind, save }: ComparedField,
+  context: ComparisonContext,
+): void => {
+  const { comparison, history, local, playtime } = context;
+  const [, id] = key.split("/");
+  const [localValue, saveValue] = [local.get(key), save.get(key)];
+  const resolution = ownEntry(history.resolutions, key);
+  const provenance = ownEntry(history.provenance, key);
+  const household = isHouseholdFact(field, id);
+  if (localValue === saveValue) {
+    settleAgreement({ household, key, provenance, resolution, saveValue }, context);
+  } else {
+    compareDisagreement(
+      {
+        complete,
+        field,
+        household,
+        id,
+        key,
+        kind,
+        localValue,
+        playtime,
+        provenance,
+        resolution,
+        saveValue,
+      },
+      comparison,
+    );
+  }
+};
+
+interface FactAgreement {
+  household: boolean;
+  key: string;
+  provenance: ProgressHistory["provenance"][string] | undefined;
+  resolution: ProgressHistory["resolutions"][string] | undefined;
+  saveValue: string | undefined;
+}
+
+const settleAgreement = (
+  { household, key, provenance, resolution, saveValue }: FactAgreement,
+  { comparison, lapsedHouseholdFacts }: ComparisonContext,
+): void => {
+  if (provenance && holdsGuess(provenance)) {
+    comparison.promotions.push(key);
+  }
+  if (resolution) {
+    comparison.settled.push(key);
+    if (household && !resolutionHolds(resolution, saveValue ?? null)) {
+      lapsedHouseholdFacts.add(key);
+    }
+  }
+};
+
+interface FactDisagreement extends FactAgreement {
+  complete: boolean;
+  field: SyncField;
+  id: string | undefined;
+  kind: FactKind;
+  localValue: string | undefined;
+  playtime: number | undefined;
+}
+
+const compareDisagreement = (fact: FactDisagreement, comparison: Comparison): void => {
+  const { complete, field, id, household, key, localValue, saveValue, resolution } = fact;
+  const direction =
+    factRank(field, saveValue) > factRank(field, localValue) ? "forward" : "backward";
+  // Only a complete field removes or lowers, and only quests the game reliably lists.
+  if (direction === "backward" && (!complete || !questReplaceable(field, id))) {
+    return;
+  }
+  if (!household && resolutionHolds(resolution, saveValue ?? null)) {
+    return;
+  }
+  if (resolution) {
+    comparison.settled.push(key);
+  }
+  comparison.differences.push(describeDifference(fact, direction));
+};
+
+const describeDifference = (
+  { field, key, kind, localValue, playtime, provenance, saveValue }: FactDisagreement,
+  direction: SyncDirection,
+): SyncDifference => {
+  const rule = POLICY_TABLE[provenance?.source ?? "none"][kind][direction];
+  let policy = settleRule(rule, localValue, provenance?.playtime, playtime, direction);
+  // Guardrail: whatever the table says, a level is never lowered without asking.
+  const decrease = kind === "level" && direction === "backward";
+  if (decrease && policy !== "keep-local-and-tell") {
+    policy = "ask-first";
+  }
+  let reason: AskReason | undefined;
+  if (policy === "ask-first") {
+    reason = decrease ? "level-decrease" : "local-disagrees";
+  }
+  return {
+    applied: false,
+    direction,
+    field,
+    key,
+    kind,
+    local: localValue,
+    policy,
+    provenance: provenance?.source,
+    ...(reason ? { reason } : {}),
+    save: saveValue,
+  };
+};
+
+const guardAgainstManyRemovals = (comparison: Comparison): void => {
   const removals = comparison.differences.filter(
     ({ direction, policy }) =>
       direction === "backward" && (policy === "apply-silently" || policy === "apply-and-tell"),
@@ -487,6 +655,13 @@ const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
       removal.reason = "many-removals";
     }
   }
+};
+
+const preserveHouseholdResolutions = ({
+  comparison,
+  history,
+  lapsedHouseholdFacts,
+}: ComparisonContext): void => {
   const household = comparison.differences.filter(({ field, key }) =>
     isHouseholdFact(field, key.split("/")[1]),
   );
@@ -504,8 +679,6 @@ const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
       (key) => !household.some((difference) => difference.key === key),
     );
   }
-  settleHousehold(base, comparison.differences);
-  return comparison;
 };
 
 /** Preserve the strictest dependent decision; never synthesize cascades over manual facts. */
@@ -516,20 +689,30 @@ const settleHousehold = (base: SyncState, differences: SyncDifference[]): void =
   if (household.length === 0) {
     return;
   }
-  const candidate = structuredClone(base.progress);
+  const keep =
+    householdIsInconsistent(base.progress, household) ||
+    household.some(({ policy }) => policy === "keep-local-and-tell");
+  const ask = household.some(({ policy }) => policy === "ask-first");
+  if (!keep && !ask) {
+    return;
+  }
+  setHouseholdPolicy(household, keep);
+};
+
+const householdIsInconsistent = (progress: ProgressState, household: SyncDifference[]): boolean => {
+  const candidate = structuredClone(progress);
   for (const difference of household) {
     writeFact(candidate, difference.key, difference.save);
   }
   const relationships = Object.values(candidate.villagerRelationships);
   const partners = relationships.filter((value) => value === "married" || value === "proposed");
-  const inconsistent =
+  return (
     partners.length > 1 ||
-    (!candidate.breakUpsDisabled && partners.length > 0 && relationships.includes("romantic"));
-  const keep = inconsistent || household.some(({ policy }) => policy === "keep-local-and-tell");
-  const ask = household.some(({ policy }) => policy === "ask-first");
-  if (!keep && !ask) {
-    return;
-  }
+    (!candidate.breakUpsDisabled && partners.length > 0 && relationships.includes("romantic"))
+  );
+};
+
+const setHouseholdPolicy = (household: SyncDifference[], keep: boolean): void => {
   const reason = household.some((difference) => difference.reason === "many-removals")
     ? "many-removals"
     : "local-disagrees";

@@ -52,9 +52,14 @@ const commit = (cwd: string, message: string, date = "") => {
   );
 };
 
+const temporaryFolder = (prefix: string): string => {
+  const path = join(tmpdir(), prefix);
+  return realpathSync(mkdtempSync(path));
+};
+
 /** A primary checkout, plus a `gh` stub that answers `pr list --head <branch>` from `prs`. */
 const fixture = () => {
-  const directory = realpathSync(mkdtempSync(join(tmpdir(), "mistria-cleanup-")));
+  const directory = temporaryFolder("mistria-cleanup-");
   directories.push(directory);
   const primary = join(directory, "primary");
   const origin = join(directory, "origin.git");

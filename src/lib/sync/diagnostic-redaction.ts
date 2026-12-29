@@ -45,6 +45,29 @@ const nameWords = (value: string): string[] =>
 const isString = (value: null | string | undefined): value is string =>
   typeof value === "string" && value.length > 0;
 
+const mentionsSecret = (secrets: ReadonlySet<string>, value: string): boolean => {
+  const lower = value.toLowerCase();
+  return [...secrets].some((secret) => lower.includes(secret));
+};
+
+/** A short name counts only as a whole word; a longer one counts anywhere. */
+const mentionsName = (names: ReadonlySet<string>, value: string): boolean => {
+  const words = nameWords(value);
+  const joined = words.join("");
+  return [...names].some((name) =>
+    name.length < MIN_SUBSTRING_NAME ? words.includes(name) : joined.includes(name),
+  );
+};
+
+/** The whole name, then each of its words. */
+const namesOf = (words: readonly string[]): string[] => [words.join(""), ...words];
+
+const namePatterns = ({ farmNames = [], playerNames = [] }: Partial<PrivateValues>): string[] => [
+  ...playerNames.filter((entry) => isString(entry)).flatMap((value) => namesOf(nameWords(value))),
+  // A farm's name counts as a whole: its individual words are often “rose” or “farm”.
+  ...farmNames.filter((entry) => isString(entry)).map((value) => nameWords(value).join("")),
+];
+
 /**
  * Unknown IDs come from game ID lists, not arbitrary save text. Preserve them unless they contain
  * a known private value or cannot fit the public ID shape. Do not guess personal information from
@@ -75,45 +98,18 @@ const createDiagnosticRedaction = (): DiagnosticRedaction => {
 
   return {
     id(value: string): string {
-      if (value === REDACTED) {
-        return value;
-      }
-      if (redactAll || !/^[\w.:[\]-]{1,100}$/u.test(value)) {
+      if (value === REDACTED || redactAll || !/^[\w.:[\]-]{1,100}$/u.test(value)) {
         return REDACTED;
       }
-      const lower = value.toLowerCase();
-      for (const secret of exact) {
-        if (lower.includes(secret)) {
-          return REDACTED;
-        }
-      }
-      const words = nameWords(value);
-      const joined = words.join("");
-      for (const name of names) {
-        if (name.length < MIN_SUBSTRING_NAME ? words.includes(name) : joined.includes(name)) {
-          return REDACTED;
-        }
-      }
-      return value;
+      return mentionsSecret(exact, value) || mentionsName(names, value) ? REDACTED : value;
     },
-    remember({
-      credentials = [],
-      farmNames = [],
-      farmNumbers = [],
-      playerNames = [],
-    }: Partial<PrivateValues>): void {
+    remember(values: Partial<PrivateValues>): void {
+      const { credentials = [], farmNumbers = [] } = values;
       for (const value of [...credentials, ...farmNumbers].filter((entry) => isString(entry))) {
         rememberPattern(exact, value.toLowerCase());
       }
-      for (const value of playerNames.filter((entry) => isString(entry))) {
-        const words = nameWords(value);
-        for (const name of [words.join(""), ...words]) {
-          rememberPattern(names, name);
-        }
-      }
-      // A farm's name counts as a whole: its individual words are often “rose” or “farm”.
-      for (const value of farmNames.filter((entry) => isString(entry))) {
-        rememberPattern(names, nameWords(value).join(""));
+      for (const name of namePatterns(values)) {
+        rememberPattern(names, name);
       }
     },
   };

@@ -230,9 +230,9 @@ describe("generated source rendering contract", () => {
     "trackerData.pets.cosmetics.",
     "trackerData.pets.skins.",
   ])("discovers source-bearing entities under %s", (prefix) => {
-    expect(paths).toContainEqual(
-      expect.stringMatching(new RegExp(`^${RegExp.escape(prefix)}`, "u")),
-    );
+    const pattern = new RegExp(`^${RegExp.escape(prefix)}`, "u");
+
+    expect(paths).toContainEqual(expect.stringMatching(pattern));
   });
 
   it("discovers animal cosmetics recursively", () => {

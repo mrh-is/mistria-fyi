@@ -16,10 +16,11 @@
   const feedbackContext = getFeedbackContext();
   let level = $derived(userState.state.progress.renown);
   let presentation = $derived(getRenownPresentation(level, trackerData.renown.townRanks));
+  let rankId = $derived(presentation.currentRankIndex.toString());
   let reportable = $derived(
     feedbackContext.reportableAttachment({
       category: "renown",
-      displayName: getName("town-ranks", presentation.currentRankIndex.toString(), locale),
+      displayName: getName("town-ranks", rankId, locale),
       extra: { level },
       page: page.url.pathname,
     }),
@@ -59,7 +60,7 @@
     </span>
 
     <span class="rank-copy">
-      <strong>{getName("town-ranks", presentation.currentRankIndex.toString(), locale)}</strong>
+      <strong>{getName("town-ranks", rankId, locale)}</strong>
       {#if presentation.isMaxed}
         <small>Max rank reached</small>
       {:else}

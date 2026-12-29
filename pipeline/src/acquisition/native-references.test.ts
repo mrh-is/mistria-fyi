@@ -31,7 +31,9 @@ const validTables = (overrides: Record<string, unknown> = {}): Record<string, un
 
 describe("collectNativeReferenceRegistries", () => {
   it("reads every registry from parsed game tables", () => {
-    expect(collectNativeReferenceRegistries(makeFiddle(validTables()))).toStrictEqual({
+    const fiddle = makeFiddle(validTables());
+
+    expect(collectNativeReferenceRegistries(fiddle)).toStrictEqual({
       activities: ["pumpkin_patch"],
       cutscenes: ["great_bird_0"],
       dates: ["beach", "wedding"],

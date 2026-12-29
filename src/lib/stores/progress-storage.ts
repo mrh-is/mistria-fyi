@@ -180,32 +180,21 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The key of every fact loaded progress holds, retained unknown IDs included. */
-const storedFactKeys = ({ progress, retained }: Pick<LoadedProgress, "progress" | "retained">) => {
-  const keys = [...progressFacts(progress).keys()];
-  for (const [field, ids] of recordEntries(retained.lists)) {
-    for (const id of ids) {
-      keys.push(factKey(field, id));
-    }
-  }
-  for (const field of ["animalCosmetics", "animals"] as const) {
-    for (const [animalId, ids] of recordEntries(retained[field])) {
-      for (const id of ids) {
-        keys.push(factKey(field, animalId, id));
-      }
-    }
-  }
-  for (const field of [
-    "heartLevels",
-    "questStates",
-    "skillLevels",
-    "villagerRelationships",
-  ] as const) {
-    for (const id of Object.keys(retained[field])) {
-      keys.push(factKey(field, id));
-    }
-  }
-  return keys;
-};
+const storedFactKeys = ({
+  progress,
+  retained,
+}: Pick<LoadedProgress, "progress" | "retained">): string[] => [
+  ...progressFacts(progress).keys(),
+  ...recordEntries(retained.lists).flatMap(([field, ids]) => ids.map((id) => factKey(field, id))),
+  ...(["animalCosmetics", "animals"] as const).flatMap((field) =>
+    recordEntries(retained[field]).flatMap(([animalId, ids]) =>
+      ids.map((id) => factKey(field, animalId, id)),
+    ),
+  ),
+  ...(["heartLevels", "questStates", "skillLevels", "villagerRelationships"] as const).flatMap(
+    (field) => Object.keys(retained[field]).map((id) => factKey(field, id)),
+  ),
+];
 
 /** Whether a migrated document holds any progress fact, read the way hydration reads it. */
 const storesAnyFact = (document: StoredDocument): boolean => {
@@ -252,26 +241,28 @@ const StringListSchema = array(string());
 const FiniteNumberSchema = pipe(number(), finite());
 
 const VersionPartSchema = pipe(number(), safeInteger(), minValue(0));
-const LastImportSchema = nullable(
-  object({
-    farmName: nullable(string()),
-    identity: object({
-      creationVersion: nullable(
-        object({
-          major: VersionPartSchema,
-          minor: VersionPartSchema,
-          patch: VersionPartSchema,
-          pre: nullable(string()),
-        }),
-      ),
-      saveNumber: nullable(pipe(string(), regex(/^\d+$/u))),
-    }),
-    importedAt: pipe(FiniteNumberSchema, minValue(0), maxValue(MAX_DATE_MS)),
-    playerName: nullable(string()),
-  }),
-);
+const CreationVersionSchema = object({
+  major: VersionPartSchema,
+  minor: VersionPartSchema,
+  patch: VersionPartSchema,
+  pre: nullable(string()),
+});
+const SaveNumberSchema = pipe(string(), regex(/^\d+$/u));
+const FarmIdentitySchema = object({
+  creationVersion: nullable(CreationVersionSchema),
+  saveNumber: nullable(SaveNumberSchema),
+});
+const SaveMetadataSchema = object({
+  farmName: nullable(string()),
+  identity: FarmIdentitySchema,
+  importedAt: pipe(FiniteNumberSchema, minValue(0), maxValue(MAX_DATE_MS)),
+  playerName: nullable(string()),
+});
+const LastImportSchema = nullable(SaveMetadataSchema);
 
 const domainInteger = (max: number) => pipe(number(), integer(), minValue(0), maxValue(max));
+
+const RetainedLevelSchema = pipe(FiniteNumberSchema, minValue(0));
 
 /**
  * Strict levels keyed by ID. A known ID's level must be an integer in this build's domain; an
@@ -281,7 +272,7 @@ const domainInteger = (max: number) => pipe(number(), integer(), minValue(0), ma
 const strictLevels = (knownIds: object, max: number) => {
   const knownLevel = domainInteger(max);
   return pipe(
-    recordOf(string(), pipe(FiniteNumberSchema, minValue(0))),
+    recordOf(string(), RetainedLevelSchema),
     check((levels) =>
       Object.entries(levels).every(
         ([id, level]) => !Object.hasOwn(knownIds, id) || is(knownLevel, level),
@@ -333,27 +324,29 @@ const ResolutionSchema = object({
 
 const ClockDaySchema = pipe(number(), integer(), minValue(1), maxValue(DAYS_PER_SEASON));
 
+const STRICT_PROGRESS_ENTRIES = {
+  ...LIST_ENTRIES,
+  animalCosmetics: recordOf(string(), StringListSchema),
+  animals: recordOf(string(), StringListSchema),
+  breakUpsDisabled: optional(boolean()),
+  childChoice: optional(ChildChoiceSchema),
+  hasUpperFloor: optional(boolean()),
+  heartLevels: optional(strictLevels(trackerData.villagers, LEGACY_MAX_HEART_LEVEL)),
+  lastSavePlaytime: optional(PlaytimeSchema),
+  lastSaveUnordered: optional(literal(true)),
+  mineFloor: domainInteger(getMaxMineFloor()),
+  provenance: optional(recordOf(string(), FactProvenanceSchema)),
+  questStates: optional(recordOf(string(), QuestStateSchema)),
+  reachedSeason: optional(ReachedSeasonSchema),
+  renown: FiniteNumberSchema,
+  resolutions: optional(recordOf(string(), ResolutionSchema)),
+  skillLevels: optional(strictLevels(trackerData.skills, MAX_SKILL_LEVEL)),
+  villagerRelationships: optional(recordOf(string(), RelationshipSchema)),
+} satisfies StoredProgressEntries;
+
 const StrictBlobSchema = object({
   lastImport: optional(LastImportSchema, null),
-  progress: object({
-    ...LIST_ENTRIES,
-    animalCosmetics: recordOf(string(), StringListSchema),
-    animals: recordOf(string(), StringListSchema),
-    breakUpsDisabled: optional(boolean()),
-    childChoice: optional(ChildChoiceSchema),
-    hasUpperFloor: optional(boolean()),
-    heartLevels: optional(strictLevels(trackerData.villagers, LEGACY_MAX_HEART_LEVEL)),
-    lastSavePlaytime: optional(PlaytimeSchema),
-    lastSaveUnordered: optional(literal(true)),
-    mineFloor: domainInteger(getMaxMineFloor()),
-    provenance: optional(recordOf(string(), FactProvenanceSchema)),
-    questStates: optional(recordOf(string(), QuestStateSchema)),
-    reachedSeason: optional(ReachedSeasonSchema),
-    renown: FiniteNumberSchema,
-    resolutions: optional(recordOf(string(), ResolutionSchema)),
-    skillLevels: optional(strictLevels(trackerData.skills, MAX_SKILL_LEVEL)),
-    villagerRelationships: optional(recordOf(string(), RelationshipSchema)),
-  } satisfies StoredProgressEntries),
+  progress: object(STRICT_PROGRESS_ENTRIES),
   version: VersionSchema,
   worldState: object({
     day: optional(ClockDaySchema),
@@ -362,36 +355,40 @@ const StrictBlobSchema = object({
   }),
 });
 
+const REPAIR_PROGRESS_ENTRIES = {
+  ...LIST_ENTRIES,
+  animalCosmetics: validEntries(StringListSchema),
+  animals: validEntries(StringListSchema),
+  breakUpsDisabled: fallback(optional(boolean()), undefined),
+  childChoice: fallback(optional(ChildChoiceSchema), undefined),
+  hasUpperFloor: fallback(optional(boolean()), undefined),
+  heartLevels: optional(validEntries(FiniteNumberSchema)),
+  lastSavePlaytime: fallback(optional(PlaytimeSchema), undefined),
+  lastSaveUnordered: fallback(optional(literal(true)), undefined),
+  mineFloor: fallback(FiniteNumberSchema, 0),
+  // History is no reason to quarantine progress, so a malformed container is dropped whole.
+  provenance: fallback(optional(validEntries(FactProvenanceSchema)), undefined),
+  questStates: optional(validEntries(QuestStateSchema)),
+  reachedSeason: fallback(optional(ReachedSeasonSchema), undefined),
+  renown: fallback(FiniteNumberSchema, 0),
+  resolutions: fallback(optional(validEntries(ResolutionSchema)), undefined),
+  skillLevels: optional(validEntries(FiniteNumberSchema)),
+  villagerRelationships: optional(validEntries(RelationshipSchema)),
+} satisfies StoredProgressEntries;
+
+const RepairClockSchema = object({
+  day: fallback(optional(ClockDaySchema), undefined),
+  season: fallback(picklist(SEASONS), "spring"),
+  weather: fallback(picklist(WEATHERS), "calm"),
+});
+
 const RepairBlobSchema = object({
   lastImport: fallback(optional(LastImportSchema, null), null),
   // Only storage holds this section; the strict schema strips it, so no restore brings one in.
   local: fallback(optional(DeviceLocalSchema), undefined),
-  progress: object({
-    ...LIST_ENTRIES,
-    animalCosmetics: validEntries(StringListSchema),
-    animals: validEntries(StringListSchema),
-    breakUpsDisabled: fallback(optional(boolean()), undefined),
-    childChoice: fallback(optional(ChildChoiceSchema), undefined),
-    hasUpperFloor: fallback(optional(boolean()), undefined),
-    heartLevels: optional(validEntries(FiniteNumberSchema)),
-    lastSavePlaytime: fallback(optional(PlaytimeSchema), undefined),
-    lastSaveUnordered: fallback(optional(literal(true)), undefined),
-    mineFloor: fallback(FiniteNumberSchema, 0),
-    // History is no reason to quarantine progress, so a malformed container is dropped whole.
-    provenance: fallback(optional(validEntries(FactProvenanceSchema)), undefined),
-    questStates: optional(validEntries(QuestStateSchema)),
-    reachedSeason: fallback(optional(ReachedSeasonSchema), undefined),
-    renown: fallback(FiniteNumberSchema, 0),
-    resolutions: fallback(optional(validEntries(ResolutionSchema)), undefined),
-    skillLevels: optional(validEntries(FiniteNumberSchema)),
-    villagerRelationships: optional(validEntries(RelationshipSchema)),
-  } satisfies StoredProgressEntries),
+  progress: object(REPAIR_PROGRESS_ENTRIES),
   version: VersionSchema,
-  worldState: object({
-    day: fallback(optional(ClockDaySchema), undefined),
-    season: fallback(picklist(SEASONS), "spring"),
-    weather: fallback(picklist(WEATHERS), "calm"),
-  }),
+  worldState: RepairClockSchema,
 });
 
 /**
@@ -466,26 +463,30 @@ const emptyRetainedProgress = (): RetainedProgress => ({
  * reported as `newer` rather than read, so a stale tab or old build never overwrites it.
  */
 const readProgressBlob = (json: string, policy: IngressPolicy): ProgressReadResult => {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
+  const parsed = parseObject(json);
+  if (!parsed) {
     return { error: "malformed-json", kind: "unreadable" };
   }
-  if (typeof parsed !== "object" || parsed === null) {
-    return { error: "malformed-json", kind: "unreadable" };
-  }
-
   const envelope = safeParse(EnvelopeSchema, parsed);
   if (!envelope.success) {
     return { error: "invalid-fields", kind: "unreadable" };
   }
   const { version } = envelope.output;
-  if (version > CURRENT_SERIALIZATION_VERSION) {
-    return { kind: "newer", version };
-  }
+  return version > CURRENT_SERIALIZATION_VERSION
+    ? { kind: "newer", version }
+    : readMigrated(migrateDocument(envelope.output, version), policy);
+};
 
-  const migrated = migrateDocument(envelope.output, version);
+const parseObject = (json: string): object | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    return typeof parsed === "object" && parsed !== null ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const readMigrated = (migrated: StoredDocument, policy: IngressPolicy): ProgressReadResult => {
   const blob = safeParse(SCHEMAS[policy], migrated);
   if (!blob.success) {
     return { error: "invalid-fields", kind: "unreadable" };
@@ -635,64 +636,94 @@ const splitAnimalIds = <Id extends string>(
   return { known, unknown };
 };
 
-const normalizeBlob = ({
-  lastImport,
-  local,
-  progress: stored,
-  worldState,
-}: ValidatedBlob): LoadedProgress => {
-  const retained = emptyRetainedProgress();
+type StoredProgress = ValidatedBlob["progress"];
 
-  const lists = recordFromKeys(PROGRESS_LIST_FIELDS, (field) => {
+/** Splits every ID list into the IDs this build knows & the ones it only keeps. */
+const splitLists = (stored: StoredProgress) => {
+  const unknown: RetainedProgress["lists"] = {};
+  const known = recordFromKeys(PROGRESS_LIST_FIELDS, (field) => {
     const isKnown =
       field === "almanac"
         ? (id: string) => CANONICAL_ALMANAC_IDS.has(id)
         : (id: string) => hasKnownId(LIST_KNOWN_IDS[field], id);
     const split = splitIds(stored[field] ?? [], isKnown);
     if (split.unknown.length > 0) {
-      retained.lists[field] = split.unknown;
+      unknown[field] = split.unknown;
     }
     return split.known;
   });
-  // A historical almanac ID that belongs to a merged entry is stored under its canonical ID.
+  return { known, unknown };
+};
+
+/** A historical almanac ID that belongs to a merged entry is stored under its canonical ID. */
+const canonicalAlmanac = (ids: Iterable<string>): SvelteSet<ItemId> => {
   const almanac = new SvelteSet<ItemId>();
-  for (const id of lists.almanac) {
+  for (const id of ids) {
     const canonical = CANONICAL_ALMANAC_IDS.get(id);
     if (canonical !== undefined) {
       almanac.add(canonical);
     }
   }
+  return almanac;
+};
 
-  const animals = splitAnimalIds<AnimalVariantId>(
-    stored.animals,
-    (animalId) => new Set(trackerData.animals[animalId].variantTiers.flatMap(recordKeys)),
-  );
-  retained.animals = animals.unknown;
-  const animalCosmetics = splitAnimalIds<CosmeticId>(
-    stored.animalCosmetics,
-    (animalId) => trackerData.animals[animalId].cosmetics,
-  );
-  retained.animalCosmetics = animalCosmetics.unknown;
-
-  const heartLevels = splitLevels(stored.heartLevels, trackerData.villagers, MAX_HEART_LEVEL);
-  retained.heartLevels = heartLevels.unknown;
-  const skillLevels = splitLevels(stored.skillLevels, trackerData.skills, MAX_SKILL_LEVEL);
-  retained.skillLevels = skillLevels.unknown;
-  const questStates = splitRecord(
+const splitQuestStates = (stored: StoredProgress) =>
+  splitRecord(
     stored.questStates ?? {},
     QUEST_IDS,
     (state) => state !== PROGRESS_FIELD_SPECS.questStates.default,
   );
-  retained.questStates = questStates.unknown;
-  const relationships = splitRecord(
+
+const splitRelationships = (stored: StoredProgress) =>
+  splitRecord(
     stored.villagerRelationships ?? {},
     trackerData.villagers,
     (relationship) => relationship !== PROGRESS_FIELD_SPECS.villagerRelationships.default,
   );
-  retained.villagerRelationships = relationships.unknown;
-  const villagerRelationships = relationships.known as Partial<
-    Record<VillagerId, VillagerRelationship>
-  >;
+
+/** Splits each stored record into what this build knows & what it only keeps. */
+const splitStoredProgress = (stored: StoredProgress) => {
+  const lists = splitLists(stored);
+  const animals = splitAnimalIds<AnimalVariantId>(
+    stored.animals,
+    (animalId) => new Set(trackerData.animals[animalId].variantTiers.flatMap(recordKeys)),
+  );
+  const animalCosmetics = splitAnimalIds<CosmeticId>(
+    stored.animalCosmetics,
+    (animalId) => trackerData.animals[animalId].cosmetics,
+  );
+  const heartLevels = splitLevels(stored.heartLevels, trackerData.villagers, MAX_HEART_LEVEL);
+  const skillLevels = splitLevels(stored.skillLevels, trackerData.skills, MAX_SKILL_LEVEL);
+  const questStates = splitQuestStates(stored);
+  const relationships = splitRelationships(stored);
+  const retained: RetainedProgress = {
+    animalCosmetics: animalCosmetics.unknown,
+    animals: animals.unknown,
+    heartLevels: heartLevels.unknown,
+    lists: lists.unknown,
+    questStates: questStates.unknown,
+    skillLevels: skillLevels.unknown,
+    villagerRelationships: relationships.unknown,
+  };
+  return {
+    known: {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- splitIds kept only the IDs this build knows for each field
+      ...(lists.known as Pick<ProgressState, ProgressListField>),
+      almanac: canonicalAlmanac(lists.known.almanac),
+      animalCosmetics: animalCosmetics.known,
+      animals: animals.known,
+      heartLevels: heartLevels.known,
+      questStates: questStates.known,
+      skillLevels: skillLevels.known,
+      villagerRelationships: relationships.known as Partial<
+        Record<VillagerId, VillagerRelationship>
+      >,
+    },
+    retained,
+  };
+};
+
+const storedHistory = (stored: StoredProgress): ProgressHistory => {
   const history: ProgressHistory = {
     provenance: withCanonicalAlmanacKeys(stored.provenance ?? {}),
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- parsed from JSON, so every saveValue is a JsonValue
@@ -704,37 +735,47 @@ const normalizeBlob = ({
   if (stored.lastSaveUnordered) {
     history.lastSaveUnordered = true;
   }
-  const beforeCascade = { ...villagerRelationships };
-  applyEngagementCascade(villagerRelationships, stored.breakUpsDisabled ?? false);
-  // A relationship changed by the engagement cascade is inferred.
-  const changedRelationships = recordEntries(villagerRelationships).filter(
+  return history;
+};
+
+/** Applies the engagement cascade. A relationship it changes is recorded as inferred. */
+const cascadeRelationships = (
+  relationships: Partial<Record<VillagerId, VillagerRelationship>>,
+  breakUpsDisabled: boolean,
+  history: ProgressHistory,
+): void => {
+  const beforeCascade = { ...relationships };
+  applyEngagementCascade(relationships, breakUpsDisabled);
+  const changed = recordEntries(relationships).filter(
     ([id, relationship]) => beforeCascade[id] !== relationship,
   );
-  for (const [id] of changedRelationships) {
-    const playtime = editPlaytime(history);
+  const playtime = editPlaytime(history);
+  for (const [id] of changed) {
     history.provenance[factKey("villagerRelationships", id)] =
       playtime === undefined ? { source: "inferred" } : { playtime, source: "inferred" };
   }
+};
 
+const normalizeBlob = ({
+  lastImport,
+  local,
+  progress: stored,
+  worldState,
+}: ValidatedBlob): LoadedProgress => {
+  const { known, retained } = splitStoredProgress(stored);
+  const history = storedHistory(stored);
+  const breakUpsDisabled = stored.breakUpsDisabled ?? false;
+  cascadeRelationships(known.villagerRelationships, breakUpsDisabled, history);
   const progress: ProgressState = {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- splitIds kept only the IDs this build knows for each field
-    ...(lists as Pick<ProgressState, ProgressListField>),
-    almanac,
-    animalCosmetics: animalCosmetics.known,
-    animals: animals.known,
-    breakUpsDisabled: stored.breakUpsDisabled ?? false,
+    ...known,
+    breakUpsDisabled,
     childChoice: stored.childChoice ?? PROGRESS_FIELD_SPECS.childChoice.default,
     hasUpperFloor: stored.hasUpperFloor ?? false,
-    heartLevels: heartLevels.known,
     mineFloor: clampMineFloor(stored.mineFloor),
-    questStates: questStates.known,
     reachedSeason: stored.reachedSeason ?? PROGRESS_FIELD_SPECS.reachedSeason.default,
     renown: clampRenownLevel(stored.renown),
-    skillLevels: skillLevels.known,
-    villagerRelationships,
   };
   backfillAnimalMaps(progress);
-
   return {
     history,
     lastImport,
@@ -745,6 +786,12 @@ const normalizeBlob = ({
   };
 };
 
+const canonicalKey = (key: string): string => {
+  const id = key.startsWith("almanac/") ? key.slice("almanac/".length) : undefined;
+  const canonical = id === undefined ? undefined : CANONICAL_ALMANAC_IDS.get(id);
+  return canonical === undefined ? key : factKey("almanac", canonical);
+};
+
 /**
  * Rekeys history for a historical almanac ID under its canonical entry, as hydration stores the
  * fact itself, since a later build may merge an ID with no storage migration. When several land on
@@ -753,22 +800,14 @@ const normalizeBlob = ({
 const withCanonicalAlmanacKeys = <Value>(
   record: Readonly<Record<string, Value>>,
 ): Record<string, Value> => {
-  const rekeyed: Record<string, Value> = {};
-  const moved: [string, Value][] = [];
-  for (const [key, value] of Object.entries(record).toSorted(([left], [right]) =>
+  const sorted = Object.entries(record).toSorted(([left], [right]) =>
     left.localeCompare(right, "en"),
-  )) {
-    const id = key.startsWith("almanac/") ? key.slice("almanac/".length) : undefined;
-    const canonical = id === undefined ? undefined : CANONICAL_ALMANAC_IDS.get(id);
-    if (canonical === undefined || canonical === id) {
-      rekeyed[key] = value;
-    } else {
-      moved.push([factKey("almanac", canonical), value]);
-    }
-  }
-  for (const [key, value] of moved) {
-    if (!Object.hasOwn(rekeyed, key)) {
-      rekeyed[key] = value;
+  );
+  const rekeyed = Object.fromEntries(sorted.filter(([key]) => canonicalKey(key) === key));
+  for (const [key, value] of sorted) {
+    const canonical = canonicalKey(key);
+    if (!Object.hasOwn(rekeyed, canonical)) {
+      rekeyed[canonical] = value;
     }
   }
   return rekeyed;
@@ -932,17 +971,11 @@ const SERIALIZED_FIELD_ORDER = (
   [...PROGRESS_FIELDS, "provenance", "resolutions"] as const
 ).toSorted();
 
-const serializedState = ({
-  history,
-  lastImport,
-  progress,
-  retained,
-  worldState,
-}: ProgressSnapshot): SerializedState => {
+const serializedFields = ({ history, progress, retained }: ProgressSnapshot) => {
   const lists = recordFromKeys(PROGRESS_LIST_FIELDS, (field) =>
     sortedUnion(progress[field], retained.lists[field]),
   );
-  const fields = {
+  return {
     ...lists,
     animalCosmetics: mergeAnimalIds(progress.animalCosmetics, retained.animalCosmetics),
     animals: mergeAnimalIds(progress.animals, retained.animals),
@@ -967,6 +1000,11 @@ const serializedState = ({
       (relationship) => relationship !== PROGRESS_FIELD_SPECS.villagerRelationships.default,
     ),
   } satisfies Required<Pick<SerializedState["progress"], (typeof SERIALIZED_FIELD_ORDER)[number]>>;
+};
+
+const serializedState = (snapshot: ProgressSnapshot): SerializedState => {
+  const { history, lastImport, worldState } = snapshot;
+  const fields = serializedFields(snapshot);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SERIALIZED_FIELD_ORDER holds every key of `fields`, which `satisfies` checks above
   const ordered = Object.fromEntries(
     SERIALIZED_FIELD_ORDER.map((field) => [field, fields[field]]),

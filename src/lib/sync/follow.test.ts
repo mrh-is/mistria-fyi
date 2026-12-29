@@ -380,6 +380,16 @@ describe("the relay client", () => {
       await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "refused" });
     },
   );
+
+  it("gives each request its own answer", async () => {
+    const relay = createRelayClient("https://relay.test", () =>
+      Promise.resolve(new Response(null, { status: 403 })),
+    );
+    const first = await relay.retire("id", "token");
+    first.kind = "unreachable";
+
+    await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "refused" });
+  });
 });
 
 describe("sharing a code", () => {
@@ -496,16 +506,10 @@ describe("parseMailboxPush", () => {
     expect(parseMailboxPush(JSON.stringify({ state: "retired" }))).toStrictEqual({
       kind: "retired",
     });
-    expect(
-      parseMailboxPush(
-        JSON.stringify({
-          counter: 3,
-          envelope: btoa("\u0001\u0002"),
-          state: "envelope",
-          version: 1,
-        }),
-      ),
-    ).toStrictEqual({
+
+    const push = { counter: 3, envelope: btoa("\u0001\u0002"), state: "envelope", version: 1 };
+
+    expect(parseMailboxPush(JSON.stringify(push))).toStrictEqual({
       counter: 3,
       envelope: Uint8Array.from([1, 2]),
       kind: "envelope",

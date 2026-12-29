@@ -117,10 +117,10 @@ describe("quest start availability", () => {
   });
 
   it("uses recorded acquisition history independently of today's sources", () => {
+    const holding = context("summer", {}, { almanac: new Set(["lilac" as ItemId]) });
+
     expect(row("acquired", context())?.doable).toBe(false);
-    expect(
-      row("acquired", context("summer", {}, { almanac: new Set(["lilac" as ItemId]) }))?.doable,
-    ).toBe(true);
+    expect(row("acquired", holding)?.doable).toBe(true);
   });
 
   it("does not reapply a posting season to an obtained or completed quest", () => {

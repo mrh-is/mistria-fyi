@@ -29,14 +29,12 @@ interface WorkerConfig {
 const runWorkerFirst: Check<RunWorkerFirst> = (value, location) =>
   typeof value === "boolean" ? value : arrayOf(string)(value, location);
 
-const workerConfig = object<WorkerConfig>({
-  assets: optional(
-    object<NonNullable<WorkerConfig["assets"]>>({
-      notFoundHandling: optional(string),
-      runWorkerFirst: optional(runWorkerFirst),
-    }),
-  ),
+const workerAssets = object<NonNullable<WorkerConfig["assets"]>>({
+  notFoundHandling: optional(string),
+  runWorkerFirst: optional(runWorkerFirst),
 });
+
+const workerConfig = object<WorkerConfig>({ assets: optional(workerAssets) });
 
 interface RoutesReport {
   assetCount: number;

@@ -290,66 +290,124 @@ const progressOfExtraction = (
  */
 const extractSave = (bundle: SaveBundle): SaveExtraction => {
   const collector = createCollector();
-  const classify = (
-    id: string,
-    path: DiagnosticIdSource,
-    fields: readonly FieldKey[],
-    isKnown: (id: string) => boolean,
-  ): void => {
-    if (isKnown(id)) {
-      collector.untracked(id, fields);
-    } else {
-      collector.report({ code: "unknown-id", id, path }, fields);
-    }
-  };
-
-  let playerSection = bundle.player;
-  if (playerSection && !isPlayerSaveSection(playerSection)) {
-    collector.report({ code: "unrecognized-player", file: "player" }, []);
-    playerSection = undefined;
-  }
+  const playerSection = readPlayerSection(bundle.player, collector);
   const player = createSectionReader("player", playerSection, collector);
   const gamedata = createSectionReader("gamedata", bundle.gamedata, collector);
   const quests = createSectionReader("quests", bundle.quests, collector);
+  const collections = readCollections(player, gamedata, collector);
+  const world = readWorldProgress({ gamedata, player, quests }, collections.facts, collector);
+  creditQuestRecipes(collections.values.almanacRecipes, world.foundQuests);
+  const household = readHousehold(
+    player,
+    {
+      facts: collections.facts,
+      foundQuests: world.foundQuests,
+      hasPlayerSection: Boolean(playerSection),
+    },
+    collector,
+  );
+  return finishSaveExtraction(
+    bundle,
+    { collections: collections.values, household, world },
+    collector,
+  );
+};
 
-  // ── Almanac: items_acquired only, as the game's almanac counts it ──
-  // items_sold holds a zero for every item, and recipes_created can name items never acquired.
-  const itemsAcquired = player.stringList("items_acquired", ["almanac", "almanacRecipes"]);
-  let almanac: Set<ItemId> | undefined;
-  if (itemsAcquired) {
-    almanac = new Set();
-    for (const id of itemsAcquired) {
-      const canonical = CANONICAL_ALMANAC_IDS.get(id);
-      if (canonical !== undefined) {
-        almanac.add(canonical);
-      } else if (isKnownItemId(id)) {
-        collector.untracked(id, ["almanac"]);
-      } else {
-        collector.report({ code: "unknown-id", id, path: "player.items_acquired" }, [
-          "almanac",
-          "almanacRecipes",
-        ]);
-      }
-    }
+const finishSaveExtraction = (
+  bundle: SaveBundle,
+  {
+    collections,
+    world,
+    household,
+  }: {
+    collections: ReturnType<typeof readCollections>["values"];
+    household: ReturnType<typeof readHousehold>;
+    world: ReturnType<typeof readWorldProgress>;
+  },
+  collector: Collector,
+): SaveExtraction => {
+  const { creationVersion, playtime } = readIdentity(bundle, collector);
+  const fields = finishSaveFields({ ...collections, ...world.values, ...household }, collector);
+  const { today, weather } = world;
+  return {
+    day: {
+      ...(today === undefined ? {} : { day: today.day }),
+      season: collector.finish("season", today?.season),
+      weather: collector.finish("weather", weather),
+    },
+    diagnostics: collector.diagnostics,
+    fields,
+    identity: {
+      creationVersion: collector.finish("creationVersion", creationVersion),
+      playtime: collector.finish("playtime", playtime),
+    },
+  };
+};
+
+const readPlayerSection = (section: SaveSection | undefined, collector: Collector) => {
+  if (section && !isPlayerSaveSection(section)) {
+    collector.report({ code: "unrecognized-player", file: "player" }, []);
+    return;
   }
+  return section;
+};
 
-  // ── Recipe unlocks ──
+const addAlmanacItem = (id: string, almanac: Set<ItemId>, collector: Collector) => {
+  const canonical = CANONICAL_ALMANAC_IDS.get(id);
+  if (canonical !== undefined) {
+    almanac.add(canonical);
+  } else if (isKnownItemId(id)) {
+    collector.untracked(id, ["almanac"]);
+  } else {
+    collector.report({ code: "unknown-id", id, path: "player.items_acquired" }, [
+      "almanac",
+      "almanacRecipes",
+    ]);
+  }
+};
+
+const readAlmanac = (itemsAcquired: string[] | undefined, collector: Collector) => {
+  if (!itemsAcquired) {
+    return;
+  }
+  const almanac = new Set<ItemId>();
+  for (const id of itemsAcquired) {
+    addAlmanacItem(id, almanac, collector);
+  }
+  return almanac;
+};
+
+const addItemRecipeUnlock = (id: ItemId, recipes: Set<RecipeId>, collector: Collector) => {
+  const recipeId = trackerData.items[id].sources.find(
+    (source) => source.type === "recipe",
+  )?.recipeId;
+  if (recipeId === undefined) {
+    collector.untracked(id, ["almanacRecipes"]);
+  } else {
+    recipes.add(recipeId);
+  }
+};
+
+const addRecipeUnlock = (id: string, recipes: Set<RecipeId>, collector: Collector) => {
+  if (hasKey(trackerData.recipes, id)) {
+    recipes.add(id);
+  } else if (hasKey(trackerData.items, id)) {
+    addItemRecipeUnlock(id, recipes, collector);
+  } else if (isKnownItemId(id)) {
+    collector.untracked(id, ["almanacRecipes"]);
+  } else {
+    collector.report({ code: "unknown-id", id, path: "player.recipe_unlocks" }, ["almanacRecipes"]);
+  }
+};
+
+const readRecipeUnlocks = (
+  player: SectionReader,
+  itemsAcquired: string[] | undefined,
+  collector: Collector,
+) => {
   const almanacRecipes = new Set<RecipeId>();
   for (const id of player.stringList("recipe_unlocks", ["almanacRecipes"]) ?? []) {
-    if (hasKey(trackerData.recipes, id)) {
-      almanacRecipes.add(id);
-    } else if (hasKey(trackerData.items, id)) {
-      const recipeId = trackerData.items[id].sources.find(
-        (source) => source.type === "recipe",
-      )?.recipeId;
-      if (recipeId === undefined) {
-        collector.untracked(id, ["almanacRecipes"]);
-      } else {
-        almanacRecipes.add(recipeId);
-      }
-    } else {
-      classify(id, "player.recipe_unlocks", ["almanacRecipes"], isKnownItemId);
-    }
+    addRecipeUnlock(id, almanacRecipes, collector);
   }
 
   // Fixed scrolls can grant recipes absent from recipe_unlocks (notably the Engagement Ring).
@@ -360,7 +418,19 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
       almanacRecipes.add(recipeId);
     }
   }
+  return almanacRecipes;
+};
 
+const readAlmanacProgress = (player: SectionReader, collector: Collector) => {
+  // ── Almanac: items_acquired only, as the game's almanac counts it ──
+  // items_sold holds a zero for every item, and recipes_created can name items never acquired.
+  const itemsAcquired = player.stringList("items_acquired", ["almanac", "almanacRecipes"]);
+  const almanac = readAlmanac(itemsAcquired, collector);
+  const almanacRecipes = readRecipeUnlocks(player, itemsAcquired, collector);
+  return { almanac, almanacRecipes };
+};
+
+const readCosmetics = (player: SectionReader, collector: Collector) => {
   // ── Cosmetics ──
   // Starting cosmetics can be missing from cosmetic_unlocks, so every cosmetic with a default
   // source is credited, like default recipes. Defaults alone never make the field complete: an
@@ -377,9 +447,11 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
       collector,
     ) ?? []),
   ]);
+  return cosmetics;
+};
 
-  // ── Mount appearances ──
-  const facts = gamedata.record("t2_world_facts", [
+const readWorldFacts = (gamedata: SectionReader) =>
+  gamedata.record("t2_world_facts", [
     "heartLevels",
     "renown",
     "questStates",
@@ -387,6 +459,12 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
     "villagerRelationships",
     "mountAppearances",
   ]);
+
+const readMistmare = (
+  gamedata: SectionReader,
+  facts: SaveSection | undefined,
+  collector: Collector,
+) => {
   // The game files the mount's appearances under the horse's variant unlocks, beside the breeds.
   // Unlike absence from an uncatalogued scene list, the explicit 0/1 fact establishes a removal.
   const revealed = readScalar(
@@ -407,73 +485,118 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
   ) {
     mountAppearances.add(MISTMARE_APPEARANCE);
   }
+  return { mountAppearances, revealed, sceneHistory };
+};
 
+const variantFields = ["animals", "mountAppearances"] as const;
+
+const addAnimalVariant = (variant: string, target: AnimalVariantTarget, collector: Collector) => {
+  const { matched, mountAppearances, path, validVariants } = target;
+  if (hasMember(validVariants, variant)) {
+    matched.add(variant);
+  } else if (isMountAppearance(variant)) {
+    mountAppearances.add(variant);
+  } else {
+    collector.report({ code: "unknown-id", id: variant, path }, variantFields);
+  }
+};
+
+interface AnimalVariantTarget {
+  matched: Set<AnimalVariantId>;
+  mountAppearances: Set<MountAppearanceId>;
+  path: DiagnosticIdSource;
+  validVariants: Set<AnimalVariantId>;
+}
+
+const readAnimalVariants = (
+  animalId: keyof TrackerData["animals"],
+  inputs: {
+    byAnimal: Record<string, string[]> | undefined;
+    mountAppearances: Set<MountAppearanceId>;
+  },
+  collector: Collector,
+) => {
+  const { byAnimal, mountAppearances } = inputs;
+  const animal = trackerData.animals[animalId];
+  const path = `player.animal_variant_unlocks.${animalId}` as const;
+  const validVariants = new Set(animal.variantTiers.flatMap((tier) => recordKeys(tier)));
+  const matched = new Set<AnimalVariantId>(
+    animal.variantTiers.flatMap((tier) =>
+      recordKeys(tier).filter((id) => tier[id].source.type === "default"),
+    ),
+  );
+  if (byAnimal && !Object.hasOwn(byAnimal, animalId)) {
+    collector.report({ code: "absent", path }, variantFields);
+  }
+  for (const variant of byAnimal?.[animalId] ?? []) {
+    addAnimalVariant(variant, { matched, mountAppearances, path, validVariants }, collector);
+  }
+  return matched;
+};
+
+const readAnimals = (
+  player: SectionReader,
+  mountAppearances: Set<MountAppearanceId>,
+  collector: Collector,
+) => {
   // ── Animal variants ──
   // Mount appearances share these lists (the horse's, in practice), so anything that leaves a list
   // unread (an absent list, an unrecognized animal key, or an unrecognized ID) concerns both fields.
   // NewGame seeds each animal's default variants even before the player owns one of that breed, so
   // they're credited whether or not the save's lists are readable. They never make the field
   // complete on their own: an unread list still leaves it `unknown`.
-  const variantFields = ["animals", "mountAppearances"] as const;
-  const playerVariantsByAnimal = player.stringListRecord("animal_variant_unlocks", variantFields);
+  const byAnimal = player.stringListRecord("animal_variant_unlocks", variantFields);
   const animals: ProgressState["animals"] = {};
+  for (const animalId of recordKeys(trackerData.animals)) {
+    animals[animalId] = readAnimalVariants(animalId, { byAnimal, mountAppearances }, collector);
+  }
+  if (byAnimal) {
+    reportUnknownAnimals(byAnimal, "player.animal_variant_unlocks", collector, variantFields);
+  }
+  return { animals, byAnimal };
+};
+
+const readAnimalCosmetics = (player: SectionReader, collector: Collector) => {
+  const byAnimal = player.stringListRecord("animal_cosmetic_unlocks", ["animalCosmetics"]);
+  if (!byAnimal) {
+    return;
+  }
+  const animalCosmetics: ProgressState["animalCosmetics"] = {};
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
-    const path = `player.animal_variant_unlocks.${animalId}` as const;
-    const validVariants = new Set(animal.variantTiers.flatMap((tier) => recordKeys(tier)));
-    const matched = new Set<AnimalVariantId>(
-      animal.variantTiers.flatMap((tier) =>
-        recordKeys(tier).filter((id) => tier[id].source.type === "default"),
-      ),
-    );
-    if (playerVariantsByAnimal && !Object.hasOwn(playerVariantsByAnimal, animalId)) {
-      collector.report({ code: "absent", path }, variantFields);
-    }
-    for (const variant of playerVariantsByAnimal?.[animalId] ?? []) {
-      if (hasMember(validVariants, variant)) {
-        matched.add(variant);
-      } else if (isMountAppearance(variant)) {
-        mountAppearances.add(variant);
-      } else {
-        collector.report({ code: "unknown-id", id: variant, path }, variantFields);
-      }
-    }
-    animals[animalId] = matched;
+    animalCosmetics[animalId] = readCosmeticsForAnimal({ animal, animalId, byAnimal }, collector);
   }
-  if (playerVariantsByAnimal) {
-    reportUnknownAnimals(
-      playerVariantsByAnimal,
-      "player.animal_variant_unlocks",
-      collector,
-      variantFields,
-    );
-  }
+  reportUnknownAnimals(byAnimal, "player.animal_cosmetic_unlocks", collector, ["animalCosmetics"]);
+  return animalCosmetics;
+};
 
-  // ── Animal cosmetics ──
-  const playerCosmeticsByAnimal = player.stringListRecord("animal_cosmetic_unlocks", [
-    "animalCosmetics",
-  ]);
-  let animalCosmetics: ProgressState["animalCosmetics"] | undefined;
-  if (playerCosmeticsByAnimal) {
-    animalCosmetics = {};
-    for (const [animalId, animal] of recordEntries(trackerData.animals)) {
-      const path = `player.animal_cosmetic_unlocks.${animalId}` as const;
-      if (!Object.hasOwn(playerCosmeticsByAnimal, animalId)) {
-        collector.report({ code: "absent", path }, ["animalCosmetics"]);
-      }
-      animalCosmetics[animalId] =
-        knownIdSet<CosmeticId>(
-          playerCosmeticsByAnimal[animalId] ?? [],
-          path,
-          "animalCosmetics",
-          (id) => hasKey(animal.cosmetics, id),
-          collector,
-        ) ?? new Set();
-    }
-    reportUnknownAnimals(playerCosmeticsByAnimal, "player.animal_cosmetic_unlocks", collector, [
+const readCosmeticsForAnimal = (
+  {
+    animal,
+    animalId,
+    byAnimal,
+  }: {
+    animal: TrackerData["animals"][keyof TrackerData["animals"]];
+    animalId: keyof TrackerData["animals"];
+    byAnimal: Record<string, string[]>;
+  },
+  collector: Collector,
+): Set<CosmeticId> => {
+  const path = `player.animal_cosmetic_unlocks.${animalId}` as const;
+  if (!Object.hasOwn(byAnimal, animalId)) {
+    collector.report({ code: "absent", path }, ["animalCosmetics"]);
+  }
+  return (
+    knownIdSet<CosmeticId>(
+      byAnimal[animalId] ?? [],
+      path,
       "animalCosmetics",
-    ]);
-  }
+      (id) => hasKey(animal.cosmetics, id),
+      collector,
+    ) ?? new Set()
+  );
+};
 
+const readPlayerUnlocks = (player: SectionReader, collector: Collector) => {
   // ── Pet cosmetic sets, pet skins, spells, & perks ──
   const petCosmetics = knownIdSet<PetCosmeticSetId>(
     player.stringList("pet_cosmetic_sets_unlocked", ["petCosmetics"]),
@@ -504,7 +627,10 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
     (id) => hasMember(validPerks, id),
     collector,
   );
+  return { petCosmetics, petSkins, spells, unlockedPerks };
+};
 
+const readMuseum = (gamedata: SectionReader, collector: Collector) => {
   // ── Museum donations (from gamedata.json → museum_progress) ──
   const validMuseum = new Set(
     recordValues(trackerData.museum).flatMap(({ sets }) =>
@@ -519,101 +645,118 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
     collector,
     isKnownItemId,
   );
+  return museum;
+};
 
+const extractLevel = (
+  fact: { field: FieldKey; key: string; max: number; path: string; raw: unknown },
+  collector: Collector,
+): number | undefined => {
   // ── Numeric levels: mine floor, heart levels, skill levels, renown ──
   // Each fact is normalized into its finite domain (see normalizeLevel). Above-maximum values are
   // clamped and warned about; nonnumeric or negative values are left unknown with a warning; a
   // missing fact is unknown. Import stays additive, so a warned fact never blocks the rest of the
   // save. Renown is the exception and is never warned about (see below).
-  const extractLevel = (
-    path: string,
-    key: string,
-    raw: unknown,
-    max: number,
-    field: FieldKey,
-  ): number | undefined => {
-    if (raw === undefined) {
-      collector.report({ code: "absent", path }, [field]);
-      return undefined;
-    }
-    const { issue, value } = normalizeLevel(raw, max);
-    if (!issue) {
-      return value;
-    }
-    // Numbers show as written (NaN, Infinity); anything else as JSON, so "12" reads as text.
-    const shown = typeof raw === "number" ? String(raw) : JSON.stringify(raw);
-    collector.report({ code: "level", issue, key, max, value: shown }, [field]);
-    return issue === "above-max" ? value : undefined;
-  };
+  const { path, key, raw, max, field } = fact;
+  if (raw === undefined) {
+    collector.report({ code: "absent", path }, [field]);
+    return undefined;
+  }
+  const { issue, value } = normalizeLevel(raw, max);
+  if (!issue) {
+    return value;
+  }
+  // Numbers show as written (NaN, Infinity); anything else as JSON, so "12" reads as text.
+  const shown = typeof raw === "number" ? String(raw) : JSON.stringify(raw);
+  collector.report({ code: "level", issue, key, max, value: shown }, [field]);
+  return issue === "above-max" ? value : undefined;
+};
 
+const readMineFloor = (gamedata: SectionReader, collector: Collector) => {
   // Mine floor (from gamedata.json → maximum_mines_level). The elevator adds one to this zero-based
   // index, including an untouched new game's zero. DungeonRunner only takes max(previous,
   // current_floor), so first entry still stores zero. Normalize the stored domain before adding the
   // offset; a missing or invalid index stays unknown.
+  const raw = gamedata.value("maximum_mines_level");
   const mineIndex = extractLevel(
-    "gamedata.maximum_mines_level",
-    "maximum_mines_level",
-    gamedata.value("maximum_mines_level"),
-    getMaxMineFloor() - 1,
-    "mineFloor",
-  );
-  const mineFloor = mineIndex === undefined ? undefined : mineIndex + 1;
-
-  // Heart levels, skill levels, renown, & dating (from gamedata.json → t2_world_facts)
-  let heartLevels: Record<string, number> | undefined;
-  let skillLevels: Record<string, number> | undefined;
-  let renown: number | undefined;
-  if (facts) {
-    const factLevels = (ids: string[], suffix: string, max: number, field: FieldKey) => {
-      const levels: Record<string, number> = {};
-      for (const id of ids) {
-        const key = `${id}${suffix}`;
-        const level = extractLevel(`gamedata.t2_world_facts.${key}`, key, facts[key], max, field);
-        if (level !== undefined && level > 0) {
-          levels[id] = level;
-        }
-      }
-      return levels;
-    };
-    // "{villager}_heart_level" & "{skill}_level" keys
-    heartLevels = factLevels(
-      recordKeys(trackerData.villagers),
-      "_heart_level",
-      MAX_HEART_LEVEL,
-      "heartLevels",
-    );
-    skillLevels = factLevels(
-      recordKeys(trackerData.skills),
-      "_level",
-      MAX_SKILL_LEVEL,
-      "skillLevels",
-    );
-
-    // Renown: clamped silently above its maximum, matching backup restore. Nothing in ordinary
-    // play produces an out-of-domain value, so a warning would only be noise; a value that isn't a
-    // level is still recorded as a diagnostic.
-    const renownPath = "gamedata.t2_world_facts.renown";
-    if (facts.renown === undefined) {
-      collector.report({ code: "absent", path: renownPath }, ["renown", "questStates"]);
-    } else {
-      const normalized = normalizeLevel(facts.renown, getMaxRenownLevel());
-      if (normalized.issue && normalized.issue !== "above-max") {
-        collector.report({ code: "invalid-value", path: renownPath }, ["renown", "questStates"]);
-      } else {
-        renown = normalized.value;
-      }
-    }
-  }
-
-  // ── Has upper floor (from player.json → upper_floor) ──
-  const hasUpperFloor = readScalar(
-    player.value("upper_floor"),
-    "player.upper_floor",
-    "hasUpperFloor",
-    (raw): raw is boolean => typeof raw === "boolean",
+    {
+      field: "mineFloor",
+      key: "maximum_mines_level",
+      max: getMaxMineFloor() - 1,
+      path: "gamedata.maximum_mines_level",
+      raw,
+    },
     collector,
   );
+  return mineIndex === undefined ? undefined : mineIndex + 1;
+};
 
+const readFactLevels = (
+  facts: SaveSection,
+  levelType: { field: FieldKey; ids: string[]; max: number; suffix: string },
+  collector: Collector,
+) => {
+  const { ids, suffix, max, field } = levelType;
+  const levels: Record<string, number> = {};
+  for (const id of ids) {
+    const key = `${id}${suffix}`;
+    const level = extractLevel(
+      { field, key, max, path: `gamedata.t2_world_facts.${key}`, raw: facts[key] },
+      collector,
+    );
+    if (level !== undefined && level > 0) {
+      levels[id] = level;
+    }
+  }
+  return levels;
+};
+
+const readRenown = (facts: SaveSection, collector: Collector) => {
+  // Renown: clamped silently above its maximum, matching backup restore. Nothing in ordinary
+  // play produces an out-of-domain value, so a warning would only be noise; a value that isn't a
+  // level is still recorded as a diagnostic.
+  const path = "gamedata.t2_world_facts.renown";
+  if (facts.renown === undefined) {
+    collector.report({ code: "absent", path }, ["renown", "questStates"]);
+    return;
+  }
+  const normalized = normalizeLevel(facts.renown, getMaxRenownLevel());
+  if (normalized.issue && normalized.issue !== "above-max") {
+    collector.report({ code: "invalid-value", path }, ["renown", "questStates"]);
+    return;
+  }
+  return normalized.value;
+};
+
+const readWorldLevels = (facts: SaveSection | undefined, collector: Collector) => {
+  if (!facts) {
+    return { heartLevels: undefined, renown: undefined, skillLevels: undefined };
+  }
+  // "{villager}_heart_level" & "{skill}_level" keys
+  const heartLevels = readFactLevels(
+    facts,
+    {
+      field: "heartLevels",
+      ids: recordKeys(trackerData.villagers),
+      max: MAX_HEART_LEVEL,
+      suffix: "_heart_level",
+    },
+    collector,
+  );
+  const skillLevels = readFactLevels(
+    facts,
+    {
+      field: "skillLevels",
+      ids: recordKeys(trackerData.skills),
+      max: MAX_SKILL_LEVEL,
+      suffix: "_level",
+    },
+    collector,
+  );
+  return { heartLevels, renown: readRenown(facts, collector), skillLevels };
+};
+
+const readCalendar = (gamedata: SectionReader, collector: Collector) => {
   // ── Reached season (from gamedata.json → date timestamp) ──
   const date = readScalar(
     gamedata.value("date"),
@@ -631,7 +774,62 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
     today === undefined || weatherSection === undefined
       ? undefined
       : readTodaysWeather(weatherSection.forecast, today, collector);
+  return { reachedSeason, today, weather };
+};
 
+interface RankQuestProgress {
+  facts: SaveSection | undefined;
+  foundQuests: Record<string, QuestState>;
+  renown: number | undefined;
+}
+
+const readTownRankQuest = (
+  { questId, quest }: { quest: TrackerData["quests"]["story"][QuestId]; questId: QuestId },
+  { facts, foundQuests, renown }: RankQuestProgress,
+  collector: Collector,
+) => {
+  if (quest.townRankLevel === undefined) {
+    return false;
+  }
+  const key = `quest_${questId}_complete`;
+  const completedFact = facts?.[key];
+  const completed =
+    (renown !== undefined && renown >= quest.townRankLevel) ||
+    completedFact === true ||
+    completedFact === 1;
+  if (completed) {
+    foundQuests[questId] = "completed";
+  }
+  if (
+    completedFact !== undefined &&
+    completedFact !== true &&
+    completedFact !== false &&
+    completedFact !== 0 &&
+    completedFact !== 1
+  ) {
+    collector.report({ code: "invalid-value", path: `gamedata.t2_world_facts.${key}` }, [
+      "questStates",
+    ]);
+  }
+  return completed;
+};
+
+const readRankCompletions = (progress: RankQuestProgress, collector: Collector) => {
+  // Rank quests arrived after older saves had already passed their targets. Their native stage
+  // thresholds recover those completions; explicit journal/fact evidence stays additive.
+  let readRankCompletion = progress.renown !== undefined;
+  for (const [questId, quest] of recordEntries(trackerData.quests.story)) {
+    readRankCompletion =
+      readTownRankQuest({ quest, questId }, progress, collector) || readRankCompletion;
+  }
+  return readRankCompletion;
+};
+
+const readQuestProgress = (
+  quests: SectionReader,
+  { facts, renown }: Pick<RankQuestProgress, "facts" | "renown">,
+  collector: Collector,
+) => {
   // ── Quest completion (from quests.json) ──
   // Completed quests import as "completed" and active quests as "obtained". A quest listed in
   // both keeps "completed", matching mergeFromSave's rule that a merge never lowers a quest.
@@ -663,106 +861,192 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
     "quests.active_quests",
     "obtained",
   );
-  // Rank quests arrived after older saves had already passed their targets. Their native stage
-  // thresholds recover those completions; explicit journal/fact evidence stays additive.
-  let readRankCompletion = renown !== undefined;
-  const readTownRankQuest = (
-    questId: QuestId,
-    quest: TrackerData["quests"]["story"][QuestId],
-  ): void => {
-    if (quest.townRankLevel === undefined) {
-      return;
-    }
-    const key = `quest_${questId}_complete`;
-    const completedFact = facts?.[key];
-    if (
-      (renown !== undefined && renown >= quest.townRankLevel) ||
-      completedFact === true ||
-      completedFact === 1
-    ) {
-      foundQuests[questId] = "completed";
-      readRankCompletion = true;
-    }
-    if (
-      completedFact !== undefined &&
-      completedFact !== true &&
-      completedFact !== false &&
-      completedFact !== 0 &&
-      completedFact !== 1
-    ) {
-      collector.report({ code: "invalid-value", path: `gamedata.t2_world_facts.${key}` }, [
-        "questStates",
-      ]);
-    }
-  };
-  for (const [questId, quest] of recordEntries(trackerData.quests.story)) {
-    readTownRankQuest(questId, quest);
-  }
+  const readRankCompletion = readRankCompletions({ facts, foundQuests, renown }, collector);
   const questStates = readCompleted || readActive || readRankCompletion ? foundQuests : undefined;
+  return { foundQuests, questStates };
+};
+
+const creditQuestRecipes = (
+  almanacRecipes: Set<RecipeId>,
+  foundQuests: Record<string, QuestState>,
+) => {
   for (const id of availableDefaultRecipeIds((questId) => foundQuests[questId] === "completed")) {
     almanacRecipes.add(id);
   }
+};
 
+type SavedRelationships = Partial<Record<VillagerId, VillagerRelationship>>;
+
+const readVillagerRelationship = (
+  villagerId: VillagerId,
+  facts: SaveSection,
+  collector: Collector,
+) => {
+  const key = `${villagerId}_status`;
+  const raw = facts[key];
+  const explicit = RELATIONSHIP_FACTS.find(([suffix]) => suffix === raw);
+  if (raw === null || explicit) {
+    return explicit?.[1];
+  }
+  collector.report(
+    {
+      code: raw === undefined ? "absent" : "invalid-value",
+      path: `gamedata.t2_world_facts.${key}`,
+    },
+    ["villagerRelationships"],
+  );
+  const status = RELATIONSHIP_FACTS.find(([suffix]) => {
+    const val = facts[`${villagerId}_is_${suffix}`];
+    return val === true || val === 1;
+  });
+  return status?.[1];
+};
+
+const creditPregnancySpouse = (
+  pregnancyVillagerId: undefined | VillagerId,
+  { facts, relationships }: { facts: SaveSection | undefined; relationships: SavedRelationships },
+  collector: Collector,
+) => {
+  if (pregnancyVillagerId === undefined) {
+    return;
+  }
+  const key = `${pregnancyVillagerId}_status`;
+  const raw = facts?.[key];
+  const explicit = raw === null || RELATIONSHIP_FACTS.some(([suffix]) => suffix === raw);
+  if (explicit && raw !== "spouse") {
+    collector.report({ code: "invalid-value", path: `gamedata.t2_world_facts.${key}` }, [
+      "villagerRelationships",
+    ]);
+  } else if (!explicit && getSpouseId(relationships) === null) {
+    relationships[pregnancyVillagerId] = "married";
+  }
+};
+
+const readRelationships = (
+  facts: SaveSection | undefined,
+  pregnancyVillagerId: undefined | VillagerId,
+  collector: Collector,
+) => {
+  if (!facts && pregnancyVillagerId === undefined) {
+    return;
+  }
+  const relationships: SavedRelationships = {};
+  if (facts) {
+    readDateableRelationships(facts, relationships, collector);
+  }
+  creditPregnancySpouse(pregnancyVillagerId, { facts, relationships }, collector);
+  return relationships;
+};
+
+const readDateableRelationships = (
+  facts: SaveSection,
+  relationships: SavedRelationships,
+  collector: Collector,
+): void => {
+  for (const [villagerId, villager] of recordEntries(trackerData.villagers)) {
+    if (villager.dateable === true) {
+      const relationship = readVillagerRelationship(villagerId, facts, collector);
+      if (relationship !== undefined) {
+        relationships[villagerId] = relationship;
+      }
+    }
+  }
+};
+
+const reportChildFacts = (
+  player: SectionReader,
+  validity: { children: boolean; hasPregnancyEvidence: boolean; pending: boolean },
+  collector: Collector,
+) => {
+  for (const [key, valid] of [
+    ["pending_child", validity.pending],
+    ["children", validity.children],
+  ] as const) {
+    if (!valid && !validity.hasPregnancyEvidence) {
+      collector.report(
+        {
+          code: player.value(key) === undefined ? "absent" : "invalid-value",
+          path: `player.${key}`,
+        },
+        ["childChoice"],
+      );
+    }
+  }
+};
+
+const readChildChoice = (
+  player: SectionReader,
+  {
+    hasPlayerSection,
+    hasPregnancyEvidence,
+  }: { hasPlayerSection: boolean; hasPregnancyEvidence: boolean },
+  collector: Collector,
+): ChildChoice | undefined => {
+  // Only wanting children leaves evidence; a household that chose none reads as undeclared.
+  if (!hasPlayerSection && !hasPregnancyEvidence) {
+    return undefined;
+  }
+  const children = player.value("children");
+  const pending = player.value("pending_child");
+  const validPending = isPendingChildReadable(pending);
+  const hasChild =
+    validPending ||
+    (Array.isArray(children) &&
+      children.some((child: unknown) => isSaveSection(child) && typeof child.name === "string"));
+  const childChoice = childChoiceFromEvidence(hasChild || hasPregnancyEvidence, pending, children);
+  const pendingReadable = pending === null || validPending;
+  reportChildFacts(
+    player,
+    { children: areChildrenReadable(children), hasPregnancyEvidence, pending: pendingReadable },
+    collector,
+  );
+  return childChoice;
+};
+
+const isPendingChildReadable = (pending: unknown): boolean =>
+  isSaveSection(pending) &&
+  typeof pending.due_date === "number" &&
+  Number.isFinite(pending.due_date) &&
+  pending.due_date >= 0 &&
+  (pending.utero === "ari" || pending.utero === "spouse" || pending.utero === "stork");
+
+const childChoiceFromEvidence = (
+  hasChild: boolean,
+  pending: unknown,
+  children: unknown,
+): ChildChoice | undefined => {
+  if (hasChild) {
+    return "yes";
+  }
+  return pending === null && Array.isArray(children) && children.length === 0
+    ? "undeclared"
+    : undefined;
+};
+
+const areChildrenReadable = (children: unknown): boolean =>
+  Array.isArray(children) &&
+  children.every((child: unknown) => isSaveSection(child) && typeof child.name === "string");
+
+const readHousehold = (
+  player: SectionReader,
+  {
+    facts,
+    foundQuests,
+    hasPlayerSection,
+  }: {
+    facts: SaveSection | undefined;
+    foundQuests: Record<string, QuestState>;
+    hasPlayerSection: boolean;
+  },
+  collector: Collector,
+) => {
   // ── Villager relationships (from gamedata.json → t2_world_facts → {villager}_status) ──
   // Explicit statuses include null for undecided. Legacy flags still add partial evidence, with
   // a spouse beating dating. A pregnancy quest can name the spouse only without an explicit status.
   const pregnancyVillagerId = recordEntries(trackerData.pregnancyQuestByVillager).find(
     ([, questId]) => Object.hasOwn(foundQuests, questId),
   )?.[0];
-  let villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>> | undefined;
-  if (facts || pregnancyVillagerId !== undefined) {
-    const relationships: Partial<Record<VillagerId, VillagerRelationship>> = {};
-    villagerRelationships = relationships;
-    const readRelationship = (
-      villagerId: VillagerId,
-      villager: TrackerData["villagers"][VillagerId],
-    ): void => {
-      if (villager.dateable !== true || !facts) {
-        return;
-      }
-      const key = `${villagerId}_status`;
-      const raw = facts[key];
-      const explicit = RELATIONSHIP_FACTS.find(([suffix]) => suffix === raw);
-      if (raw === null || explicit) {
-        if (explicit) {
-          const [, relationship] = explicit;
-          relationships[villagerId] = relationship;
-        }
-        return;
-      }
-      collector.report(
-        {
-          code: raw === undefined ? "absent" : "invalid-value",
-          path: `gamedata.t2_world_facts.${key}`,
-        },
-        ["villagerRelationships"],
-      );
-      const status = RELATIONSHIP_FACTS.find(([suffix]) => {
-        const val = facts[`${villagerId}_is_${suffix}`];
-        return val === true || val === 1;
-      });
-      if (status) {
-        const [, relationship] = status;
-        relationships[villagerId] = relationship;
-      }
-    };
-    for (const [villagerId, villager] of recordEntries(trackerData.villagers)) {
-      readRelationship(villagerId, villager);
-    }
-    if (pregnancyVillagerId !== undefined) {
-      const key = `${pregnancyVillagerId}_status`;
-      const raw = facts?.[key];
-      const explicit = raw === null || RELATIONSHIP_FACTS.some(([suffix]) => suffix === raw);
-      if (explicit && raw !== "spouse") {
-        collector.report({ code: "invalid-value", path: `gamedata.t2_world_facts.${key}` }, [
-          "villagerRelationships",
-        ]);
-      } else if (!explicit && getSpouseId(relationships) === null) {
-        relationships[pregnancyVillagerId] = "married";
-      }
-    }
-  }
-
+  const villagerRelationships = readRelationships(facts, pregnancyVillagerId, collector);
   const breakUpsDisabled = readScalar(
     player.value("disable_break_ups"),
     "player.disable_break_ups",
@@ -770,51 +1054,20 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
     (value): value is boolean => typeof value === "boolean",
     collector,
   );
-
   // ── Child choice (children, a pending child or stork visit, or a pregnancy quest) ──
-  // Only wanting children leaves evidence; a household that chose none reads as undeclared.
-  let childChoice: ChildChoice | undefined;
   const pendingStorkVisit = facts?.pending_stork_visit === 1 || facts?.pending_stork_visit === true;
-  if (playerSection || pregnancyVillagerId !== undefined || pendingStorkVisit) {
-    const children = player.value("children");
-    const pending = player.value("pending_child");
-    const validPending =
-      isSaveSection(pending) &&
-      typeof pending.due_date === "number" &&
-      Number.isFinite(pending.due_date) &&
-      pending.due_date >= 0 &&
-      (pending.utero === "ari" || pending.utero === "spouse" || pending.utero === "stork");
-    const hasChild =
-      validPending ||
-      (Array.isArray(children) &&
-        children.some((child: unknown) => isSaveSection(child) && typeof child.name === "string"));
-    if (hasChild || pregnancyVillagerId !== undefined || pendingStorkVisit) {
-      childChoice = "yes";
-    } else if (pending === null && Array.isArray(children) && children.length === 0) {
-      childChoice = "undeclared";
-    }
-    for (const [key, valid] of [
-      ["pending_child", pending === null || validPending],
-      [
-        "children",
-        Array.isArray(children) &&
-          children.every(
-            (child: unknown) => isSaveSection(child) && typeof child.name === "string",
-          ),
-      ],
-    ] as const) {
-      if (!valid && pregnancyVillagerId === undefined && !pendingStorkVisit) {
-        collector.report(
-          {
-            code: player.value(key) === undefined ? "absent" : "invalid-value",
-            path: `player.${key}`,
-          },
-          ["childChoice"],
-        );
-      }
-    }
-  }
+  const childChoice = readChildChoice(
+    player,
+    {
+      hasPlayerSection,
+      hasPregnancyEvidence: pregnancyVillagerId !== undefined || pendingStorkVisit,
+    },
+    collector,
+  );
+  return { breakUpsDisabled, childChoice, villagerRelationships };
+};
 
+const readIdentity = (bundle: SaveBundle, collector: Collector) => {
   // ── Identity (from info.json & header.json) ──
   const creationVersion = readScalar(
     bundle.info && Object.hasOwn(bundle.info, "creation_version")
@@ -832,49 +1085,92 @@ const extractSave = (bundle: SaveBundle): SaveExtraction => {
     (raw): raw is number => typeof raw === "number" && Number.isFinite(raw) && raw >= 0,
     collector,
   );
+  return { creationVersion, playtime };
+};
 
-  const fields: SaveFields = {
-    almanac: collector.finish("almanac", almanac),
-    almanacRecipes: collector.finish("almanacRecipes", almanacRecipes),
-    animalCosmetics: collector.finish("animalCosmetics", animalCosmetics),
-    animals: collector.finish("animals", animals),
-    breakUpsDisabled: collector.finish("breakUpsDisabled", breakUpsDisabled),
-    childChoice: collector.finish("childChoice", childChoice),
-    cosmetics: collector.finish("cosmetics", cosmetics),
-    hasUpperFloor: collector.finish("hasUpperFloor", hasUpperFloor),
-    heartLevels: collector.finish("heartLevels", heartLevels),
-    mineFloor: collector.finish("mineFloor", mineFloor),
-    mountAppearances: collector.finish(
-      "mountAppearances",
-      revealed !== undefined || sceneHistory || playerVariantsByAnimal
-        ? mountAppearances
-        : undefined,
-    ),
-    museum: collector.finish("museum", museum),
-    petCosmetics: collector.finish("petCosmetics", petCosmetics),
-    petSkins: collector.finish("petSkins", petSkins),
-    questStates: collector.finish("questStates", questStates),
-    reachedSeason: collector.finish("reachedSeason", reachedSeason),
-    renown: collector.finish("renown", renown),
-    skillLevels: collector.finish("skillLevels", skillLevels),
-    spells: collector.finish("spells", spells),
-    unlockedPerks: collector.finish("unlockedPerks", unlockedPerks),
-    villagerRelationships: collector.finish("villagerRelationships", villagerRelationships),
-  };
+const readCollections = (player: SectionReader, gamedata: SectionReader, collector: Collector) => {
+  const almanac = readAlmanacProgress(player, collector);
+  const cosmetics = readCosmetics(player, collector);
+  const facts = readWorldFacts(gamedata);
+  const { mountAppearances, revealed, sceneHistory } = readMistmare(gamedata, facts, collector);
+  const { animals, byAnimal } = readAnimals(player, mountAppearances, collector);
+  const animalCosmetics = readAnimalCosmetics(player, collector);
+  const unlocks = readPlayerUnlocks(player, collector);
+  const museum = readMuseum(gamedata, collector);
   return {
-    day: {
-      ...(today === undefined ? {} : { day: today.day }),
-      season: collector.finish("season", today?.season),
-      weather: collector.finish("weather", weather),
-    },
-    diagnostics: collector.diagnostics,
-    fields,
-    identity: {
-      creationVersion: collector.finish("creationVersion", creationVersion),
-      playtime: collector.finish("playtime", playtime),
+    facts,
+    values: {
+      ...almanac,
+      animalCosmetics,
+      animals,
+      cosmetics,
+      mountAppearances:
+        revealed !== undefined || sceneHistory || byAnimal ? mountAppearances : undefined,
+      museum,
+      ...unlocks,
     },
   };
 };
+
+const readWorldProgress = (
+  {
+    player,
+    gamedata,
+    quests,
+  }: { gamedata: SectionReader; player: SectionReader; quests: SectionReader },
+  facts: SaveSection | undefined,
+  collector: Collector,
+) => {
+  const mineFloor = readMineFloor(gamedata, collector);
+  const levels = readWorldLevels(facts, collector);
+  // ── Has upper floor (from player.json → upper_floor) ──
+  const hasUpperFloor = readScalar(
+    player.value("upper_floor"),
+    "player.upper_floor",
+    "hasUpperFloor",
+    (raw): raw is boolean => typeof raw === "boolean",
+    collector,
+  );
+  const { reachedSeason, today, weather } = readCalendar(gamedata, collector);
+  const { foundQuests, questStates } = readQuestProgress(
+    quests,
+    { facts, renown: levels.renown },
+    collector,
+  );
+  return {
+    foundQuests,
+    today,
+    values: { ...levels, hasUpperFloor, mineFloor, questStates, reachedSeason },
+    weather,
+  };
+};
+
+const finishSaveFields = (
+  values: { [Key in ExtractedProgressKey]: ProgressState[Key] | undefined },
+  collector: Collector,
+): SaveFields => ({
+  almanac: collector.finish("almanac", values.almanac),
+  almanacRecipes: collector.finish("almanacRecipes", values.almanacRecipes),
+  animalCosmetics: collector.finish("animalCosmetics", values.animalCosmetics),
+  animals: collector.finish("animals", values.animals),
+  breakUpsDisabled: collector.finish("breakUpsDisabled", values.breakUpsDisabled),
+  childChoice: collector.finish("childChoice", values.childChoice),
+  cosmetics: collector.finish("cosmetics", values.cosmetics),
+  hasUpperFloor: collector.finish("hasUpperFloor", values.hasUpperFloor),
+  heartLevels: collector.finish("heartLevels", values.heartLevels),
+  mineFloor: collector.finish("mineFloor", values.mineFloor),
+  mountAppearances: collector.finish("mountAppearances", values.mountAppearances),
+  museum: collector.finish("museum", values.museum),
+  petCosmetics: collector.finish("petCosmetics", values.petCosmetics),
+  petSkins: collector.finish("petSkins", values.petSkins),
+  questStates: collector.finish("questStates", values.questStates),
+  reachedSeason: collector.finish("reachedSeason", values.reachedSeason),
+  renown: collector.finish("renown", values.renown),
+  skillLevels: collector.finish("skillLevels", values.skillLevels),
+  spells: collector.finish("spells", values.spells),
+  unlockedPerks: collector.finish("unlockedPerks", values.unlockedPerks),
+  villagerRelationships: collector.finish("villagerRelationships", values.villagerRelationships),
+});
 
 // ─── Field readers ──────────────────────────────────────────────────
 // Each reader returns a well-typed value, or `undefined` with a diagnostic when the field is absent
@@ -887,27 +1183,6 @@ const createSectionReader = (
 ): SectionReader => {
   const value = (key: string): unknown =>
     section && Object.hasOwn(section, key) ? section[key] : undefined;
-
-  const readStrings = (
-    path: string,
-    raw: unknown,
-    fields: readonly FieldKey[],
-  ): string[] | undefined => {
-    if (raw === undefined) {
-      collector.report({ code: "absent", path }, fields);
-      return undefined;
-    }
-    if (!Array.isArray(raw)) {
-      collector.report({ code: "not-a-list", path }, fields);
-      return undefined;
-    }
-    const strings = raw.filter((entry): entry is string => typeof entry === "string");
-    const dropped = raw.length - strings.length;
-    if (dropped > 0) {
-      collector.report({ code: "unreadable-entries", count: dropped, path }, fields);
-    }
-    return strings;
-  };
 
   const record = (key: string, fields: readonly FieldKey[]): SaveSection | undefined => {
     const path = `${name}.${key}`;
@@ -925,7 +1200,8 @@ const createSectionReader = (
 
   return {
     record,
-    stringList: (key, fields) => readStrings(`${name}.${key}`, value(key), fields),
+    stringList: (key, fields) =>
+      readStrings(value(key), { fields, path: `${name}.${key}` }, collector),
     stringListRecord: (key, fields) => {
       const raw = record(key, fields);
       if (!raw) {
@@ -933,7 +1209,7 @@ const createSectionReader = (
       }
       const result: Record<string, string[]> = {};
       for (const [entryKey, entry] of Object.entries(raw)) {
-        const list = readStrings(`${name}.${key}.${entryKey}`, entry, fields);
+        const list = readStrings(entry, { fields, path: `${name}.${key}.${entryKey}` }, collector);
         if (list) {
           result[entryKey] = list;
         }
@@ -942,6 +1218,34 @@ const createSectionReader = (
     },
     value,
   };
+};
+
+const readStrings = (
+  raw: unknown,
+  { fields, path }: { fields: readonly FieldKey[]; path: string },
+  collector: Collector,
+): string[] | undefined => {
+  if (raw === undefined) {
+    collector.report({ code: "absent", path }, fields);
+    return undefined;
+  }
+  if (!Array.isArray(raw)) {
+    collector.report({ code: "not-a-list", path }, fields);
+    return undefined;
+  }
+  const strings = raw.filter((entry): entry is string => typeof entry === "string");
+  reportUnreadableEntries(raw.length - strings.length, { fields, path }, collector);
+  return strings;
+};
+
+const reportUnreadableEntries = (
+  count: number,
+  { fields, path }: { fields: readonly FieldKey[]; path: string },
+  collector: Collector,
+): void => {
+  if (count > 0) {
+    collector.report({ code: "unreadable-entries", count, path }, fields);
+  }
 };
 
 /**
@@ -1055,16 +1359,18 @@ const readActiveQuestNames = (raw: unknown, collector: Collector): string[] | un
     collector.report({ code: "not-a-list", path }, ["questStates"]);
     return undefined;
   }
+  const names = activeQuestNames(raw);
+  reportUnreadableEntries(raw.length - names.length, { fields: ["questStates"], path }, collector);
+  return names;
+};
+
+const activeQuestNames = (entries: unknown[]): string[] => {
   const names: string[] = [];
-  for (const entry of raw) {
+  for (const entry of entries) {
     const name = isSaveSection(entry) ? entry.quest_name : undefined;
     if (typeof name === "string") {
       names.push(name);
     }
-  }
-  const dropped = raw.length - names.length;
-  if (dropped > 0) {
-    collector.report({ code: "unreadable-entries", count: dropped, path }, ["questStates"]);
   }
   return names;
 };

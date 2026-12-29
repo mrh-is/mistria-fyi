@@ -48,7 +48,6 @@ const backlog: Rules = {
   "eslint/max-lines": "off",
   "eslint/max-params": "off",
   "import/max-dependencies": "off",
-  "unicorn/max-nested-calls": "off",
 };
 
 // 3. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the
@@ -256,7 +255,8 @@ export default defineConfig({
       files: [
         "**/*.test.ts",
         "pipeline/src/overrides/sources.ts",
-        "src/lib/{engine,stores,sync}/**",
+        "src/lib/stores/{progress-repository,progress-shell.svelte}.ts",
+        "src/lib/sync/{courier,receiver}.ts",
         "tests/**",
       ],
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },

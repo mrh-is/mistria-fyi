@@ -74,17 +74,19 @@ const isSourceVisible = (source: Source, state: UserProgressionState): boolean =
   ) {
     return false;
   }
-  if (source.type === "quest") {
-    const type = questTypeById.get(source.questId);
-    if (
-      type &&
-      (!isConditionVisible(trackerData.quests[type][source.questId].visibility, state) ||
-        !isConditionVisible(trackerData.categoryVisibility[type], state))
-    ) {
-      return false;
-    }
+  return isQuestSourceVisible(source, state);
+};
+
+const isQuestSourceVisible = (source: Source, state: UserProgressionState): boolean => {
+  if (source.type !== "quest") {
+    return true;
   }
-  return true;
+  const type = questTypeById.get(source.questId);
+  return (
+    !type ||
+    (isConditionVisible(trackerData.quests[type][source.questId].visibility, state) &&
+      isConditionVisible(trackerData.categoryVisibility[type], state))
+  );
 };
 
 /**
@@ -123,56 +125,63 @@ const isSourceDoable = (source: Source, ctx: DayContext): boolean => {
   if (mineFloor !== undefined && ctx.progressionState.mineFloor < mineFloor) {
     return false;
   }
-  if (source.type === "festival" || source.type === "festival_activity") {
-    const date = ctx.festivals?.[source.festivalId]?.date;
-    if (
-      date &&
-      (date.season !== ctx.worldState.season ||
-        (ctx.worldState.day !== undefined && date.day !== ctx.worldState.day))
-    ) {
-      return false;
-    }
-  }
-  if (source.type === "artifact_replicator") {
-    if (ctx.replicatorUnlocked === false) {
-      return false;
-    }
-    const acquired = isAvailabilityDoable(
-      { itemId: source.originalItemId, type: "itemAcquired" },
-      ctx,
-      { acquiredItems: ctx.acquiredItems },
-    );
-    if (!acquired) {
-      return false;
-    }
-  }
-  return isAvailabilityDoable(getAvailabilityCondition(source), ctx);
+  return (
+    isFestivalDateDoable(source, ctx) &&
+    isReplicatorDoable(source, ctx) &&
+    isAvailabilityDoable(getAvailabilityCondition(source), ctx)
+  );
 };
+
+const isFestivalDateDoable = (source: Source, ctx: DayContext): boolean => {
+  if (source.type !== "festival" && source.type !== "festival_activity") {
+    return true;
+  }
+  const date = ctx.festivals?.[source.festivalId]?.date;
+  return (
+    !date ||
+    (date.season === ctx.worldState.season &&
+      (ctx.worldState.day === undefined || date.day === ctx.worldState.day))
+  );
+};
+
+const isReplicatorDoable = (source: Source, ctx: DayContext): boolean =>
+  source.type !== "artifact_replicator" ||
+  (ctx.replicatorUnlocked !== false &&
+    isAvailabilityDoable({ itemId: source.originalItemId, type: "itemAcquired" }, ctx, {
+      acquiredItems: ctx.acquiredItems,
+    }));
 
 const sourceMineFloor = (source: Source, mines: DayContext["mines"]): number | undefined => {
   if (!mines) {
     return undefined;
   }
-  const { biomes, monsters } = mines;
+  const { biomes } = mines;
   if (source.type === "monster") {
-    const spawnBiomes = monsters[source.monsterId]?.biomes;
-    if (spawnBiomes) {
-      return biomes.find(({ id }) => spawnBiomes.includes(id))?.floors.start;
-    }
-    // These two Clods have drop records but no confirmed spawn biome (#622).
-    if (
-      source.monsterId === "any" ||
-      source.monsterId === "mistrilclod" ||
-      source.monsterId === "rockclod_purple"
-    ) {
-      return biomes.at(0)?.floors.start;
-    }
-    return undefined;
+    return monsterMineFloor(source, mines);
   }
   if (source.type === "mine" || source.type === "mine_fish") {
     return source.biomeId === undefined
       ? biomes.at(0)?.floors.start
       : biomes.find(({ id }) => id === source.biomeId)?.floors.start;
+  }
+  return undefined;
+};
+
+const monsterMineFloor = (
+  source: Extract<Source, { type: "monster" }>,
+  { biomes, monsters }: NonNullable<DayContext["mines"]>,
+): number | undefined => {
+  const spawnBiomes = monsters[source.monsterId]?.biomes;
+  if (spawnBiomes) {
+    return biomes.find(({ id }) => spawnBiomes.includes(id))?.floors.start;
+  }
+  // These two Clods have drop records but no confirmed spawn biome (#622).
+  if (
+    source.monsterId === "any" ||
+    source.monsterId === "mistrilclod" ||
+    source.monsterId === "rockclod_purple"
+  ) {
+    return biomes.at(0)?.floors.start;
   }
   return undefined;
 };

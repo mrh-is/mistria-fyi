@@ -63,14 +63,11 @@ describe("/everything page", () => {
 
       expect(progress.recipes.total).toBeGreaterThan(0);
 
-      expect(
-        defaultView().queries.getByText(
-          new RegExp(
-            `^${formatNumber(overall.completed, "en")} of ${formatNumber(overall.total, "en")} completed`,
-            "u",
-          ),
-        ),
-      ).not.toBeNull();
+      const completed = formatNumber(overall.completed, "en");
+      const total = formatNumber(overall.total, "en");
+      const summary = new RegExp(`^${completed} of ${total} completed`, "u");
+
+      expect(defaultView().queries.getByText(summary)).not.toBeNull();
     });
 
     it("labels each section by its header and tints it with the category color", () => {

@@ -25,14 +25,14 @@ interface TestRetry {
   state: string;
 }
 
+const testRetries = arrayOf(object<TestRetry>({ name: string, retryCount: number, state: string }));
+
 const fileTimings = arrayOf(
   object<FileTiming>({
     durationMs: number,
     file: string,
     project: string,
-    retries: optional(
-      arrayOf(object<TestRetry>({ name: string, retryCount: number, state: string })),
-    ),
+    retries: optional(testRetries),
   }),
 );
 

@@ -146,6 +146,14 @@ const isFollowKey = (text: string): text is FollowKey =>
 const buildFollowLink = (key: FollowKey, origin: string = FOLLOW_LINK_ORIGIN): string =>
   `${origin}${FOLLOW_LINK_PATH}#${key}`;
 
+const parseUrl = (text: string): undefined | URL => {
+  try {
+    return new URL(text);
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * The key in a scanned, pasted, or opened link, or `undefined` when it isn't a follow link. A
  * pasted link may leave off its scheme, & the path may carry a locale prefix (`/ja/sync`), since
@@ -158,19 +166,13 @@ const parseFollowLink = (text: string): FollowKey | undefined => {
     return undefined;
   }
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//iu.test(trimmed) ? trimmed : `https://${trimmed}`;
-  let url: URL;
-  try {
-    url = new URL(withScheme);
-  } catch {
-    return undefined;
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    return undefined;
-  }
-  if (url.search !== "") {
-    return undefined;
-  }
-  if (!/^(?:\/[A-Za-z-]+)?\/sync\/?$/u.test(url.pathname)) {
+  const url = parseUrl(withScheme);
+  if (
+    !url ||
+    (url.protocol !== "https:" && url.protocol !== "http:") ||
+    url.search !== "" ||
+    !/^(?:\/[A-Za-z-]+)?\/sync\/?$/u.test(url.pathname)
+  ) {
     return undefined;
   }
   const key = url.hash.slice(1);
@@ -253,6 +255,19 @@ interface EnvelopeContext {
   version: number;
 }
 
+const assertEnvelopeContext = (counter: number, version: number): void => {
+  if (!isCounter(counter)) {
+    throw new Error("Invalid envelope counter");
+  }
+  if (!Number.isInteger(version) || version < 0 || version > MAX_U16) {
+    throw new Error("Invalid envelope version");
+  }
+};
+
+/** Whether `value` can count a mailbox's uploads, which start at one. */
+const isCounter = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
+
 /**
  * The additional data: the protocol version (u16), the mailbox ID's 16 bytes, & the counter (u64),
  * big-endian. An envelope sealed for one mailbox, version, or counter won't open as another.
@@ -261,12 +276,7 @@ const envelopeAdditionalData = (
   mailboxIdBytes: Uint8Array<ArrayBuffer>,
   { counter, version }: EnvelopeContext,
 ): Uint8Array<ArrayBuffer> => {
-  if (!Number.isSafeInteger(counter) || counter < 1) {
-    throw new Error("Invalid envelope counter");
-  }
-  if (!Number.isInteger(version) || version < 0 || version > MAX_U16) {
-    throw new Error("Invalid envelope version");
-  }
+  assertEnvelopeContext(counter, version);
   if (mailboxIdBytes.length !== MAILBOX_ID_BYTES) {
     throw new Error("Invalid mailbox ID");
   }
@@ -348,10 +358,11 @@ interface SavePayload {
   save: Uint8Array<ArrayBuffer>;
 }
 
+const PlaytimeSchema = pipe(number(), finite(), minValue(0));
 const SavePayloadHeaderSchema = strictObject({
   fileName: pipe(string(), minLength(1), maxLength(MAX_FILE_NAME_LENGTH)),
   modified: pipe(number(), safeInteger(), minValue(0)),
-  playtime: optional(pipe(number(), finite(), minValue(0))),
+  playtime: optional(PlaytimeSchema),
 });
 
 /** The plaintext: the header's JSON length (u32, big-endian), its UTF-8 JSON, then the save. */
@@ -364,6 +375,14 @@ const encodeSavePayload = ({ header, save }: SavePayload): Uint8Array<ArrayBuffe
   return payload;
 };
 
+const parsePayloadHeader = (json: Uint8Array<ArrayBuffer>): unknown => {
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(json));
+  } catch (error) {
+    throw new EnvelopeError("Payload header unreadable", { cause: error });
+  }
+};
+
 const decodeSavePayload = (plaintext: Uint8Array<ArrayBuffer>): SavePayload => {
   if (plaintext.length < U32_BYTES) {
     throw new EnvelopeError("Payload too short");
@@ -373,17 +392,10 @@ const decodeSavePayload = (plaintext: Uint8Array<ArrayBuffer>): SavePayload => {
   if (U32_BYTES + length > plaintext.length) {
     throw new EnvelopeError("Payload header overruns");
   }
-  let header: unknown;
-  try {
-    header = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true }).decode(
-        plaintext.subarray(U32_BYTES, U32_BYTES + length),
-      ),
-    );
-  } catch (error) {
-    throw new EnvelopeError("Payload header unreadable", { cause: error });
-  }
-  const parsed = safeParse(SavePayloadHeaderSchema, header);
+  const parsed = safeParse(
+    SavePayloadHeaderSchema,
+    parsePayloadHeader(plaintext.subarray(U32_BYTES, U32_BYTES + length)),
+  );
   if (!parsed.success) {
     throw new EnvelopeError("Payload header invalid");
   }
@@ -478,9 +490,110 @@ const failureOf = async (response: Response): Promise<RelayFailure> => {
   return { kind: "unreachable" };
 };
 
+/** What each status means for one kind of request; any other status is a {@link RelayFailure}. */
+type RelayAnswers<Result> = Partial<Record<number, Result>>;
+
 /** A missing or wrong token, or a failed Turnstile check: an answer, not a lost connection. */
-const isRefusal = (response: Response): boolean =>
-  response.status === HTTP_UNAUTHORIZED || response.status === HTTP_FORBIDDEN;
+const REFUSALS: RelayAnswers<RelayRefusal> = {
+  [HTTP_FORBIDDEN]: { kind: "refused" },
+  [HTTP_UNAUTHORIZED]: { kind: "refused" },
+};
+
+const CREATE_ANSWERS: RelayAnswers<CreateResult> = {
+  ...REFUSALS,
+  [HTTP_CONFLICT]: { kind: "conflict" },
+  [HTTP_CREATED]: { kind: "created" },
+  [HTTP_GONE]: { kind: "retired" },
+  [HTTP_OK]: { kind: "created" },
+};
+
+const RETIRE_ANSWERS: RelayAnswers<RetireResult> = {
+  ...REFUSALS,
+  // A `410` is also a terminal acknowledgment: an earlier attempt landed.
+  [HTTP_GONE]: { kind: "retired" },
+  [HTTP_NOT_FOUND]: { kind: "refused" },
+  [HTTP_OK]: { kind: "retired" },
+};
+
+const UPLOAD_ANSWERS: RelayAnswers<UploadResult> = {
+  ...REFUSALS,
+  [HTTP_CONFLICT]: { kind: "conflict" },
+  [HTTP_CONTENT_TOO_LARGE]: { kind: "too-large" },
+  [HTTP_GONE]: { kind: "retired" },
+  [HTTP_NOT_FOUND]: { kind: "retired" },
+  [HTTP_OK]: { kind: "stored" },
+};
+
+/** A fresh copy each time, so a caller that changes its answer can't change a later one. */
+const answerFrom = async <Result extends object>(
+  answers: RelayAnswers<Result>,
+  response: Response,
+): Promise<RelayFailure | Result> => {
+  const answer = answers[response.status];
+  return answer ? { ...answer } : failureOf(response);
+};
+
+const uploadAnswer = async (response: Response): Promise<UploadResult> => {
+  if (response.status === HTTP_BAD_REQUEST) {
+    const body = await stateOf(response);
+    return { kind: body.state === "unsupported-version" ? "unsupported-version" : "unreachable" };
+  }
+  return answerFrom(UPLOAD_ANSWERS, response);
+};
+
+const readAnswer = async (response: Response): Promise<ReadResult> => {
+  switch (response.status) {
+    case HTTP_GONE: {
+      return { kind: "retired" };
+    }
+    case HTTP_NOT_FOUND: {
+      return { kind: "absent" };
+    }
+    case HTTP_OK: {
+      return readMailbox(response);
+    }
+    default: {
+      return failureOf(response);
+    }
+  }
+};
+
+const readMailbox = async (response: Response): Promise<ReadResult> => {
+  if (response.headers.get("Content-Type")?.startsWith(ENVELOPE_CONTENT_TYPE) === true) {
+    return readEnvelope(response);
+  }
+  const body = await stateOf(response);
+  return { kind: body.state === "empty" ? "empty" : "unreachable" };
+};
+
+const readEnvelope = async (response: Response): Promise<ReadResult> => {
+  const counter = Number(response.headers.get(SYNC_COUNTER_HEADER));
+  const version = Number(response.headers.get(SYNC_VERSION_HEADER));
+  if (!isCounter(counter) || !Number.isInteger(version)) {
+    return { kind: "unreachable" };
+  }
+  try {
+    const envelope = new Uint8Array(await response.arrayBuffer());
+    return { counter, envelope, kind: "envelope", version };
+  } catch {
+    return { kind: "unreachable" };
+  }
+};
+
+const uploadRequest = (
+  token: WriteToken,
+  { counter, envelope, version }: SealedEnvelope,
+): RequestInit => ({
+  body: envelope,
+  headers: {
+    Authorization: `Bearer ${token}`,
+    "Content-Type": ENVELOPE_CONTENT_TYPE,
+    [SYNC_COUNTER_HEADER]: String(counter),
+    [SYNC_VERSION_HEADER]: String(version),
+  },
+  method: "PUT",
+  signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+});
 
 /** The relay's wire contract (`relay/README.md` § Wire contract) as plain results. */
 const createRelayClient = (
@@ -488,6 +601,7 @@ const createRelayClient = (
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): RelayClient => {
   const mailboxUrl = (id: MailboxId) => `${origin}${mailboxPath(id)}`;
+  /** The relay's response, or `undefined` when none arrived. */
   const send = async (url: string, init: RequestInit): Promise<Response | undefined> => {
     try {
       return await fetcher(url, { cache: "no-store", credentials: "omit", ...init });
@@ -504,55 +618,14 @@ const createRelayClient = (
         method: "POST",
         signal: AbortSignal.timeout(CREATE_TIMEOUT_MS),
       });
-      if (response === undefined) {
-        return { kind: "unreachable" };
-      }
-      if (response.status === HTTP_OK || response.status === HTTP_CREATED) {
-        return { kind: "created" };
-      }
-      if (response.status === HTTP_CONFLICT) {
-        return { kind: "conflict" };
-      }
-      if (response.status === HTTP_GONE) {
-        return { kind: "retired" };
-      }
-      if (isRefusal(response)) {
-        return { kind: "refused" };
-      }
-      return failureOf(response);
+      return response ? answerFrom(CREATE_ANSWERS, response) : { kind: "unreachable" };
     },
     async read(mailboxId) {
       const response = await send(mailboxUrl(mailboxId), {
         method: "GET",
         signal: AbortSignal.timeout(READ_TIMEOUT_MS),
       });
-      if (response === undefined) {
-        return { kind: "unreachable" };
-      }
-      if (response.status === HTTP_NOT_FOUND) {
-        return { kind: "absent" };
-      }
-      if (response.status === HTTP_GONE) {
-        return { kind: "retired" };
-      }
-      if (response.status !== HTTP_OK) {
-        return failureOf(response);
-      }
-      if (response.headers.get("Content-Type")?.startsWith(ENVELOPE_CONTENT_TYPE) === true) {
-        const counter = Number(response.headers.get(SYNC_COUNTER_HEADER));
-        const version = Number(response.headers.get(SYNC_VERSION_HEADER));
-        if (!Number.isSafeInteger(counter) || counter < 1 || !Number.isInteger(version)) {
-          return { kind: "unreachable" };
-        }
-        try {
-          const envelope = new Uint8Array(await response.arrayBuffer());
-          return { counter, envelope, kind: "envelope", version };
-        } catch {
-          return { kind: "unreachable" };
-        }
-      }
-      const body = await stateOf(response);
-      return body.state === "empty" ? { kind: "empty" } : { kind: "unreachable" };
+      return response ? readAnswer(response) : { kind: "unreachable" };
     },
     async retire(mailboxId, token) {
       const response = await send(mailboxUrl(mailboxId), {
@@ -560,55 +633,12 @@ const createRelayClient = (
         method: "DELETE",
         signal: AbortSignal.timeout(RETIRE_TIMEOUT_MS),
       });
-      if (response === undefined) {
-        return { kind: "unreachable" };
-      }
-      // A `410` is also a terminal acknowledgment: an earlier attempt landed.
-      if (response.status === HTTP_OK || response.status === HTTP_GONE) {
-        return { kind: "retired" };
-      }
-      if (isRefusal(response) || response.status === HTTP_NOT_FOUND) {
-        return { kind: "refused" };
-      }
-      return failureOf(response);
+      return response ? answerFrom(RETIRE_ANSWERS, response) : { kind: "unreachable" };
     },
-    async upload(mailboxId, token, { counter, envelope, version }) {
-      const response = await send(`${origin}${envelopePath(mailboxId)}`, {
-        body: envelope,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": ENVELOPE_CONTENT_TYPE,
-          [SYNC_COUNTER_HEADER]: String(counter),
-          [SYNC_VERSION_HEADER]: String(version),
-        },
-        method: "PUT",
-        signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
-      });
-      if (response === undefined) {
-        return { kind: "unreachable" };
-      }
-      if (response.status === HTTP_OK) {
-        return { kind: "stored" };
-      }
-      if (response.status === HTTP_NOT_FOUND || response.status === HTTP_GONE) {
-        return { kind: "retired" };
-      }
-      if (response.status === HTTP_CONFLICT) {
-        return { kind: "conflict" };
-      }
-      if (response.status === HTTP_CONTENT_TOO_LARGE) {
-        return { kind: "too-large" };
-      }
-      if (isRefusal(response)) {
-        return { kind: "refused" };
-      }
-      if (response.status === HTTP_BAD_REQUEST) {
-        const body = await stateOf(response);
-        if (body.state === "unsupported-version") {
-          return { kind: "unsupported-version" };
-        }
-      }
-      return failureOf(response);
+    async upload(mailboxId, token, sealed) {
+      const url = `${origin}${envelopePath(mailboxId)}`;
+      const response = await send(url, uploadRequest(token, sealed));
+      return response ? uploadAnswer(response) : { kind: "unreachable" };
     },
   };
 };
@@ -616,38 +646,49 @@ const createRelayClient = (
 /** What the relay pushes over a mailbox's socket: its state on connecting, then each change. */
 type MailboxPush = Extract<ReadResult, { kind: "empty" | "envelope" | "retired" }>;
 
-/** A push's JSON, or `undefined` when it isn't one this client understands. */
-const parseMailboxPush = (data: unknown): MailboxPush | undefined => {
-  if (typeof data !== "string") {
-    return undefined;
-  }
-  let message: unknown;
+const parseJson = (data: unknown): unknown => {
   try {
-    message = JSON.parse(data);
+    return typeof data === "string" ? JSON.parse(data) : undefined;
   } catch {
     return undefined;
   }
+};
+
+/** A push's JSON, or `undefined` when it isn't one this client understands. */
+const parseMailboxPush = (data: unknown): MailboxPush | undefined => {
+  const message = parseJson(data);
   if (!isRecord(message)) {
     return undefined;
   }
-  if (message.state === "empty") {
-    return { kind: "empty" };
+  switch (message.state) {
+    case "empty":
+    case "retired": {
+      return { kind: message.state };
+    }
+    case "envelope": {
+      return parseEnvelopePush(message);
+    }
+    default: {
+      return undefined;
+    }
   }
-  if (message.state === "retired") {
-    return { kind: "retired" };
-  }
-  if (message.state !== "envelope" || typeof message.envelope !== "string") {
-    return undefined;
-  }
-  const { counter, version } = message;
-  if (typeof counter !== "number" || !Number.isSafeInteger(counter) || counter < 1) {
-    return undefined;
-  }
-  if (typeof version !== "number" || !Number.isInteger(version)) {
+};
+
+const parseEnvelopePush = ({
+  counter,
+  envelope: encoded,
+  version,
+}: Record<string, unknown>): MailboxPush | undefined => {
+  if (
+    typeof encoded !== "string" ||
+    !isCounter(counter) ||
+    typeof version !== "number" ||
+    !Number.isInteger(version)
+  ) {
     return undefined;
   }
   try {
-    const envelope = Uint8Array.from(atob(message.envelope), (char) => char.codePointAt(0) ?? 0);
+    const envelope = Uint8Array.from(atob(encoded), (char) => char.codePointAt(0) ?? 0);
     return { counter, envelope, kind: "envelope", version };
   } catch {
     return undefined;
@@ -660,6 +701,14 @@ interface MailboxSubscriber {
   onpush: (push: MailboxPush) => void;
 }
 
+const openSocket = (url: string, Socket: typeof WebSocket): undefined | WebSocket => {
+  try {
+    return new Socket(url);
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Subscribes to a mailbox over the relay's hibernating WebSocket. Returns a function that closes
  * it, after which neither handler runs. Read-only: any message a client sent would close the socket.
@@ -670,9 +719,7 @@ const subscribeToMailbox = (
   origin: string = RELAY_ORIGIN,
   Socket: typeof WebSocket = WebSocket,
 ): (() => void) => {
-  const url = `${origin.replace(/^http/u, "ws")}${mailboxPath(mailboxId)}`;
   let closed = false;
-  let socket: WebSocket;
   const end = (): void => {
     if (closed) {
       return;
@@ -680,9 +727,8 @@ const subscribeToMailbox = (
     closed = true;
     onclose();
   };
-  try {
-    socket = new Socket(url);
-  } catch {
+  const socket = openSocket(`${origin.replace(/^http/u, "ws")}${mailboxPath(mailboxId)}`, Socket);
+  if (!socket) {
     queueMicrotask(end);
     return () => {
       closed = true;
@@ -719,6 +765,20 @@ type ShareResult = { code: SharedCode; kind: "shared" } | RelayFailure | RelayRe
 /** How many fresh keys a share tries when a mailbox ID is already someone else's. */
 const SHARE_ATTEMPTS = 3;
 
+const createMailbox = async (
+  relay: RelayClient,
+  turnstile: () => Promise<string>,
+  { key, token }: SharedCode,
+): Promise<CreateResult> => {
+  let challenge: string;
+  try {
+    challenge = await turnstile();
+  } catch {
+    return { kind: "unreachable" };
+  }
+  return relay.create(await mailboxIdFor(key), token, challenge);
+};
+
 /**
  * Makes a new code & creates its mailbox. The code exists only once that succeeds, so nobody can
  * hold a code whose mailbox someone else could claim. An ID already held under another token (or
@@ -732,17 +792,10 @@ const shareNewCode = async (
   if (attemptsLeft <= 0) {
     return { kind: "unreachable" };
   }
-  const key = generateFollowKey();
-  const token = generateWriteToken();
-  let challenge: string;
-  try {
-    challenge = await turnstile();
-  } catch {
-    return { kind: "unreachable" };
-  }
-  const result = await relay.create(await mailboxIdFor(key), token, challenge);
+  const code: SharedCode = { key: generateFollowKey(), token: generateWriteToken() };
+  const result = await createMailbox(relay, turnstile, code);
   if (result.kind === "created") {
-    return { code: { key, token }, kind: "shared" };
+    return { code, kind: "shared" };
   }
   if (result.kind === "conflict" || result.kind === "retired") {
     return shareNewCode(relay, turnstile, attemptsLeft - 1);

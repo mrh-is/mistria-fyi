@@ -632,7 +632,10 @@ describe("report", () => {
     const manual = { detail: "", id: "a", label: "A", status: "manual" } as const;
 
     expect(exitCode([{ results: [manual], section: "release", skipped: false }])).toBe(0);
-    expect(exitCode(runChecks(machine()))).toBe(1);
+
+    const failing = runChecks(machine());
+
+    expect(exitCode(failing)).toBe(1);
   });
 
   it("checks only the selected sections & ignores skipped ones in the exit status", () => {

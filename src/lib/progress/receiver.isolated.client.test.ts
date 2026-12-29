@@ -174,6 +174,8 @@ const settle = async (): Promise<void> => {
 const file = (bytes: Uint8Array<ArrayBuffer>): File =>
   new File([bytes], FARM_FILE, { lastModified: 2000 });
 
+const saveFile = (...save: Parameters<typeof saveBytes>): File => file(saveBytes(...save));
+
 /** A readable blob as the store itself would serialize it, so counted writes are only the test's. */
 const canonical = (json: string): string => {
   const read = readProgressBlob(json, "repair");
@@ -348,10 +350,7 @@ describe("one tab leads", () => {
       late.resolve("timed-out");
     }, 500);
     try {
-      const result = await Promise.race([
-        receiver.applyLocalSave(file(saveBytes(SEASON))),
-        late.promise,
-      ]);
+      const result = await Promise.race([receiver.applyLocalSave(saveFile(SEASON)), late.promise]);
 
       expect(result).toBe("applied");
       expect(receiver.status.kind).toBe("up-to-date");
@@ -652,7 +651,7 @@ describe("applying", () => {
     let queuedBarrier: ReturnType<Receiver["applyLocalSave"]> | undefined;
     relay.read.mockImplementationOnce(async () => {
       await userState.stopSyncing();
-      queuedBarrier = receiver.applyLocalSave(file(saveBytes(SEASON)));
+      queuedBarrier = receiver.applyLocalSave(saveFile(SEASON));
       return read?.() ?? { kind: "empty" };
     });
     receiver.start();
@@ -1300,10 +1299,10 @@ describe("the computer's own saves", () => {
     async (queuedAnswer) => {
       const { receiver, userState } = await load(computer, fakeRelay());
       receiver.start();
-      const current = file(saveBytes(2 * SEASON, 100));
+      const current = saveFile(2 * SEASON, 100);
 
       await expect(receiver.applyLocalSave(current)).resolves.toBe("applied");
-      await expect(receiver.applyLocalSave(file(saveBytes(SEASON, 10)))).resolves.toBe("ask");
+      await expect(receiver.applyLocalSave(saveFile(SEASON, 10))).resolves.toBe("ask");
 
       const asked = questionId(receiver.status);
       const before = localStorage.getItem(PROGRESS_KEY);
@@ -1338,14 +1337,14 @@ describe("the computer's own saves", () => {
 
     expect(relay.subscribe).not.toHaveBeenCalled();
 
-    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("applied");
+    await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("applied");
     expect(writes.count()).toBe(1);
     expect(userState.syncReceipt?.mailboxId).toBeUndefined();
     expect(userState.syncReceipt?.hash).toMatch(/^[\w-]{43}$/u);
 
-    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("skipped");
+    await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("skipped");
     expect(writes.count()).toBe(1);
-    await expect(receiver.applyLocalSave(file(saveBytes(2 * SEASON)))).resolves.toBe("applied");
+    await expect(receiver.applyLocalSave(saveFile(2 * SEASON))).resolves.toBe("applied");
     expect(writes.count()).toBe(2);
   });
 
@@ -1353,7 +1352,7 @@ describe("the computer's own saves", () => {
     const newer = blob({ syncLane: { kind: "computer" } }, { version: 99 });
     const { receiver } = await load(newer, fakeRelay());
 
-    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("blocked");
+    await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("blocked");
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
   });
 
@@ -1369,7 +1368,7 @@ describe("the computer's own saves", () => {
   it("refuses a save once the lane has stopped", async () => {
     const { receiver } = await load(blob({}), fakeRelay());
 
-    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("stale");
+    await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("stale");
   });
 });
 
@@ -1524,7 +1523,7 @@ describe("what the review found", () => {
       throw new Error("quota");
     };
 
-    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("write-failed");
+    await expect(receiver.applyLocalSave(saveFile(SEASON))).resolves.toBe("write-failed");
     expect(receiver.status.kind).toBe("write-failed");
 
     localStorage.setItem = setItem;

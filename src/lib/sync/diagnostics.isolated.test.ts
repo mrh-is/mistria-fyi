@@ -499,6 +499,18 @@ describe("public sync diagnostics", () => {
     }
   });
 
+  it("records a save without a farm number when no random salt can be made", async () => {
+    vi.spyOn(crypto, "randomUUID").mockImplementation(() => {
+      throw new Error("Unavailable");
+    });
+    const save = await fixture();
+    save.metadata.identity.saveNumber = null;
+    const log = createSyncDiagnostics();
+    await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
+
+    expect(log.snapshot("build", "manual").events).toMatchObject([{ farmHash: null }]);
+  });
+
   it("bounds events and returns independent snapshots", () => {
     const log = createSyncDiagnostics();
     log.status("unreadable");

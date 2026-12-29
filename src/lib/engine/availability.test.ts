@@ -85,6 +85,9 @@ const repairVisibility: VisibilityCondition = { questId: repairQuest, type: "que
 
 // ─── isSourceDoable ─────────────────────────────────────
 
+const springSource = src(seasonCondition(["spring"]));
+const winterSource = src(seasonCondition(["winter"]));
+
 describe("isSourceDoable", () => {
   describe("rule 1: a locked source isn't doable", () => {
     it("classifies a source whose visibility is unmet as later", () => {
@@ -255,7 +258,7 @@ describe("isSourceDoable", () => {
 
   describe("rule 3: out of season or weather isn't doable", () => {
     it("classifies an out-of-season source as later", () => {
-      expect(isSourceDoable(src(seasonCondition(["winter"])), spring)).toBe(false);
+      expect(isSourceDoable(winterSource, spring)).toBe(false);
     });
 
     it("classifies an out-of-weather source as later", () => {
@@ -268,7 +271,7 @@ describe("isSourceDoable", () => {
 
   describe("rule 4: in season or unrestricted is doable", () => {
     it("classifies a matching season as now", () => {
-      expect(isSourceDoable(src(seasonCondition(["spring"])), spring)).toBe(true);
+      expect(isSourceDoable(springSource, spring)).toBe(true);
     });
 
     it("classifies an unrestricted or all-season source as anytime", () => {
@@ -279,7 +282,9 @@ describe("isSourceDoable", () => {
 
   describe("time of day is never filtered on", () => {
     it("classifies a time-only source as anytime at any time", () => {
-      expect(isSourceDoable(src(timeCondition(1800, 2400)), spring)).toBe(true);
+      const evening = src(timeCondition(1800, 2400));
+
+      expect(isSourceDoable(evening, spring)).toBe(true);
     });
 
     it("lets a time window ride along with an in-season source", () => {
@@ -301,36 +306,37 @@ describe("isDoableToday", () => {
   });
 
   it("never counts a locked row, whatever its sources", () => {
-    expect(isDoableToday(row([src()], repairVisibility), spring)).toBe(false);
+    const locked = row([src()], repairVisibility);
+
+    expect(isDoableToday(locked, spring)).toBe(false);
     expect(isDoableToday(row([], repairVisibility), spring)).toBe(false);
 
     const shown = context("spring", { showSpoilers: true });
 
-    expect(isDoableToday(row([src()], repairVisibility), shown)).toBe(true);
+    expect(isDoableToday(locked, shown)).toBe(true);
   });
 
   it("is doable through any one source", () => {
-    const now = src(seasonCondition(["spring"]));
     const anytime = src();
-    const later = src(seasonCondition(["winter"]));
+    const gated = src(repairGate);
 
-    expect(isDoableToday(row([later, anytime, now]), spring)).toBe(true);
-    expect(isDoableToday(row([later, anytime]), spring)).toBe(true);
-    expect(isDoableToday(row([later, src(repairGate)]), spring)).toBe(false);
+    expect(isDoableToday(row([winterSource, anytime, springSource]), spring)).toBe(true);
+    expect(isDoableToday(row([winterSource, anytime]), spring)).toBe(true);
+    expect(isDoableToday(row([winterSource, gated]), spring)).toBe(false);
   });
 
   it("skips a locked source even when the row is unlocked", () => {
     const hidden = src(undefined, repairVisibility);
 
     expect(isDoableToday(row([hidden]), spring)).toBe(false);
-    expect(isDoableToday(row([hidden, src(seasonCondition(["spring"]))]), spring)).toBe(true);
+    expect(isDoableToday(row([hidden, springSource]), spring)).toBe(true);
   });
 
   // The issue's worked examples. Balor sells Carrot after the General Store repair, a spoiler gate,
   // and growing it is a spring crop.
   describe("carrot", () => {
     const balor = src(repairGate, repairVisibility);
-    const crop = src(seasonCondition(["spring"]));
+    const crop = springSource;
     const carrot = row([balor, crop]);
     const repaired = { questVisibility: { [repairQuest]: "completed" as const } };
 
@@ -365,7 +371,7 @@ describe("isDoableToday", () => {
 
 describe("isDoableToday with source filters", () => {
   const shop: Source = { ...src(), storeId: "shop" as StoreId, type: "store" };
-  const springCatch = src(seasonCondition(["spring"]));
+  const springCatch = springSource;
   const onlyCatching = (source: Source): boolean => source === springCatch;
 
   it("counts a row only through the sources the filters show", () => {
@@ -412,7 +418,7 @@ describe("getDisplayBadges", () => {
   });
 
   it("merges badges across multiple sources, keeping the first found for each kind", () => {
-    const sources = [src(seasonCondition(["spring"])), src(seasonCondition(["winter"]))];
+    const sources = [springSource, winterSource];
 
     expect(getDisplayBadges(sources)).toStrictEqual({ seasons: ["spring"] });
   });

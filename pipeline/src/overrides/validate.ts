@@ -183,7 +183,8 @@ const validateReviewedSkillsAndMount = (
   fiddle: ParsedGameData,
   items: ReturnType<typeof records>,
 ): void => {
-  const horseVariants = records(record(record(record(fiddle.ranching).animals).horse).variants);
+  const animals = record(record(fiddle.ranching).animals);
+  const horseVariants = records(record(animals.horse).variants);
   validate(
     "mount appearance",
     MOUNT_APPEARANCE_UNLOCK_ENTRIES,
