@@ -132,7 +132,7 @@ describe("<SkillRecord>", () => {
     expect(view.getByRole("group", { name: "Mining level, 22 of 60" })).toBeInTheDocument();
   });
 
-  it("commits a finite skill edit on enter", async () => {
+  it("commits a finite skill edit on Enter", async () => {
     const editButton = await commitMiningLevel();
 
     expect(editButton()).toHaveTextContent("Level 31 / 60");

@@ -43,7 +43,7 @@ describe("data management page", () => {
     expect(text).toContain(`Fields of Mistria v${trackerData.version}`);
   });
 
-  it("leaves site-wide links & actions outside the data page", () => {
+  it("leaves site-wide links & actions outside the Data page", () => {
     const { container, text } = renderDataTools();
 
     expect(container.querySelector("a[href='/about']")).toBeNull();

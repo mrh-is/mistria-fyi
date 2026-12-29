@@ -47,7 +47,7 @@ describe("<TrackerRow> localized checkbox labels", () => {
   });
 });
 
-describe("<TrackerRow> reportable metadata reporting, spoilers, & labels", () => {
+describe("<TrackerRow> reportable metadata: reporting, spoilers, & labels", () => {
   it("names the variant when checking & unchecking a row", async () => {
     const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(TrackerRow, {
@@ -286,7 +286,7 @@ const expandTwoSourcePapers = async () => {
   return { first, firstButton, second, secondButton };
 };
 
-describe("<TrackerRow> reportable metadata source papers", () => {
+describe("<TrackerRow> reportable metadata: source papers", () => {
   it("keeps one source paper and control while toggling its content", async () => {
     const paper = renderAmberjackSourcePaper();
     const { sourceButton, view } = paper;
@@ -367,7 +367,7 @@ const assembleRowList = (
   list.append(firstStack, secondStack);
 };
 
-describe("<TrackerRow> reportable metadata focus after completion", () => {
+describe("<TrackerRow> reportable metadata: focus after completion", () => {
   it("moves focus to the next row after toggling a visible item", async () => {
     const { firstRow, list, secondRow } = renderRowsForFocusTransfer();
 

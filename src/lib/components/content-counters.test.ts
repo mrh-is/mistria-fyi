@@ -29,7 +29,7 @@ const almanacEntryWithCoveredSources = () => {
   return requireFixture(candidate, "Expected an almanac row with covered source types");
 };
 
-describe("subsection counters completed rows, search, & spoilers", () => {
+describe("subsection counters: completed rows, search, & spoilers", () => {
   afterEach(() => {
     userState.resetAll();
     toolbarState.closeSearch();
@@ -101,7 +101,7 @@ const findMuseumItemWithCoveredSources = () => {
   return itemName;
 };
 
-describe("subsection counters source filters", () => {
+describe("subsection counters: source filters", () => {
   afterEach(() => {
     userState.resetAll();
     toolbarState.closeSearch();

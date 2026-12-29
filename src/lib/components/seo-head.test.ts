@@ -38,7 +38,7 @@ describe("<SeoHead>", () => {
     expect(head).not.toContain('name="robots"');
   });
 
-  it("sets open graph identity & page metadata", () => {
+  it("sets Open Graph identity & page metadata", () => {
     const { canonicalUrl, head, metadata, title } = renderMuseumMetadata();
 
     expect(head).toContain(`<meta property="og:title" content="${title}"/>`);
@@ -52,7 +52,7 @@ describe("<SeoHead>", () => {
     expect(head).toContain('<meta property="og:site_name" content="Mistria Field Guide"/>');
   });
 
-  it("sets the open graph share image & its metadata", () => {
+  it("sets the Open Graph share image & its metadata", () => {
     const { head } = renderMuseumMetadata();
 
     expect(head).toContain(`<meta property="og:image" content="${SITE_ORIGIN}/og-image.png"/>`);
@@ -68,7 +68,7 @@ describe("<SeoHead>", () => {
     );
   });
 
-  it("sets the twitter share card, image, & text", () => {
+  it("sets the Twitter share card, image, & text", () => {
     const { head, metadata, title } = renderMuseumMetadata();
 
     expect(head).toContain('<meta name="twitter:card" content="summary_large_image"/>');

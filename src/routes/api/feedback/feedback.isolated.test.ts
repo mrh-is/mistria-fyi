@@ -300,7 +300,7 @@ describe("/api/feedback progress field redaction", () => {
   });
 });
 
-describe("fitting GitHub's issue body limit size & progress redaction", () => {
+describe("fitting GitHub's issue body limit: size & progress redaction", () => {
   beforeEach(setUp);
 
   it("rejects unbounded selected-element extras before contacting GitHub", async () => {
@@ -426,7 +426,7 @@ const fileIssueWithOversizedSyncLog = async () => {
   return { body, data, log };
 };
 
-describe("fitting GitHub's issue body limit sync log compaction", () => {
+describe("fitting GitHub's issue body limit: sync log compaction", () => {
   beforeEach(setUp);
 
   it("redacts playtimes a tab on an older build still sends, & tolerates odd shapes", async () => {

@@ -41,7 +41,7 @@ const isBalorAlmanacRow = (row: ChecklistRow) =>
 
 const isTurnip = (row: ChecklistRow) => row.category === "almanac" && row.id === "turnip";
 
-describe("the source checklist quest & item gates", () => {
+describe("the source checklist: quest & item gates", () => {
   beforeEach(setUp);
 
   it("keeps quest start gates in every source placement", () => {
@@ -123,7 +123,7 @@ const expectVariantAfterEarlierDiscovery = ({
   expect(find()?.spoilered).toBe(false);
 };
 
-describe("the source checklist animal rows", () => {
+describe("the source checklist: animal rows", () => {
   beforeEach(setUp);
 
   it("preserves variant discovery spoilers & species context outside the animal’s section", () => {
@@ -157,7 +157,7 @@ const buildChecklistForCurrentProgress = () => {
   return rows;
 };
 
-describe("the source checklist completion & search", () => {
+describe("the source checklist: completion & search", () => {
   beforeEach(setUp);
 
   it("projects every tracked category once per completion identity", () => {

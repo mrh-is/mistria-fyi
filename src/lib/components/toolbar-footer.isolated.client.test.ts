@@ -84,7 +84,7 @@ const replaceSettingsWithFilters = async () => {
   });
 };
 
-describe("<ToolbarFooter> panels panel focus & dismissal", () => {
+describe("<ToolbarFooter> panels: focus & dismissal", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
@@ -201,7 +201,7 @@ const reopenFeedbackWithDraft = async () => {
   return feedbackButton;
 };
 
-describe("<ToolbarFooter> panels navigation & visibility", () => {
+describe("<ToolbarFooter> panels: navigation & visibility", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);

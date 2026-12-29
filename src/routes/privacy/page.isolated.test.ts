@@ -52,7 +52,7 @@ describe("privacy page sync sections", () => {
     expect(text).toContain("off stream");
   });
 
-  it("explains ip address processing & request limits", () => {
+  it("explains IP address processing & request limits", () => {
     const { text } = renderPage();
 
     expect(text).toContain("Cloudflare processes IP addresses");

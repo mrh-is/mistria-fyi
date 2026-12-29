@@ -32,7 +32,7 @@ const renderEnglishAboutPage = async () => {
 };
 
 describe("about and legal page", () => {
-  it("uses translated metadata for traditional chinese", async () => {
+  it("uses translated metadata for Traditional Chinese", async () => {
     const { metadata } = await loadTraditionalChineseAbout();
 
     expect(metadata.title).toBe("關於");
@@ -100,7 +100,7 @@ describe("about and legal page", () => {
     expect(text).toContain("briefly be out of date");
   });
 
-  it("links to contact, privacy, the ai disclosure, & home", async () => {
+  it("links to contact, privacy, the AI disclosure, & home", async () => {
     const { container, queries } = await renderEnglishAboutPage();
 
     expect(container.querySelector("a[href='mailto:michael@mistria.fyi']")).not.toBeNull();

@@ -48,7 +48,7 @@ describe("<VillagerRecord> identity & accessibility", () => {
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
   });
 
-  it("shows adeline’s name, birthday, & decorative sprite", () => {
+  it("shows Adeline’s name, birthday, & decorative sprite", () => {
     const view = renderKnownAdeline();
 
     expect(view.getByText("Adeline")).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe("<VillagerRecord> identity & accessibility", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers heart controls & both relationship choices for adeline", () => {
+  it("offers heart controls & both relationship choices for Adeline", () => {
     const view = renderKnownAdeline();
 
     expect(view.getByRole("button", { name: "Decrease Adeline hearts" })).toBeEnabled();

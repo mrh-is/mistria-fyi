@@ -79,7 +79,7 @@ const renderJapaneseSourceFilters = () => {
   return { gathering, stores };
 };
 
-describe("<FilterPanel> interactions filter options & labels", () => {
+describe("<FilterPanel> interactions: filter options & labels", () => {
   it("offers the unobtainable filter only while the almanac is mounted", async () => {
     render(FilterPanel);
 
@@ -210,7 +210,7 @@ const renderPhoneFiltersWithFiveTypes = () => {
   return { ids, sourceTypes };
 };
 
-describe("<FilterPanel> interactions responsive disclosures", () => {
+describe("<FilterPanel> interactions: responsive disclosures", () => {
   it("collapses source types into a summarized disclosure on phones", async () => {
     const sourceTypes = renderPhoneSourceFilters();
     const body = expectCollapsedSourceTypes(sourceTypes);
@@ -261,7 +261,7 @@ const expectObtainableOnlySummary = (show: HTMLElement) => {
   expect(document.querySelector("#show-filter-body")).toHaveAttribute("inert");
 };
 
-describe("<FilterPanel> interactions summaries & visibility", () => {
+describe("<FilterPanel> interactions: summaries & visibility", () => {
   it("offers no Completed switch or availability windows", () => {
     toolbarState.registerSourceFilters("almanac", []);
     render(FilterPanel);

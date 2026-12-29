@@ -183,7 +183,7 @@ const tearDown = async () => {
   vi.unstubAllGlobals();
 };
 
-describe("the notes read & access", () => {
+describe("the notes: read & access", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
@@ -276,7 +276,7 @@ describe("the notes read & access", () => {
   });
 });
 
-describe("the notes relay & upload", () => {
+describe("the notes: relay & upload", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);

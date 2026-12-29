@@ -5,7 +5,7 @@ import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 import PrivacyPage from "./+page.svelte";
 
 describe("privacy policy", () => {
-  it("describes ai use in development & what data it receives", () => {
+  it("describes AI use in development & what data it receives", () => {
     const { queries, text } = renderToFragment(PrivacyPage, { props: {} });
 
     expect(queries.getByRole("heading", { name: "AI in development" })).not.toBeNull();

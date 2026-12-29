@@ -219,7 +219,7 @@ const importSaveAndCheckSourceSummary = async () => {
   return { files, input };
 };
 
-describe("save import import history & summaries", () => {
+describe("save import history & summaries", () => {
   beforeEach(setUp);
 
   it("shows persisted import history and preserves it after an unsuccessful import", async () => {
