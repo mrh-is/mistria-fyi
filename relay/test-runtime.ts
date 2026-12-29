@@ -16,7 +16,10 @@ const relayModuleNames = async (): Promise<string[]> => {
   return ["worker", ...names.filter((name) => name !== "worker" && name !== "test-runtime")];
 };
 
-const relayTestModules = async (workerSuffix = ""): Promise<V4ModuleDefinition[]> => {
+/** The Worker's modules, transpiled. `suffixes` adds test code to the end of a module, by name. */
+const relayTestModules = async (
+  suffixes: Partial<Record<string, string>> = {},
+): Promise<V4ModuleDefinition[]> => {
   const names = await relayModuleNames();
   return Promise.all(
     names.map(async (name) => {
@@ -25,7 +28,7 @@ const relayTestModules = async (workerSuffix = ""): Promise<V4ModuleDefinition[]
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2024 },
       });
       return {
-        contents: name === "worker" ? outputText + workerSuffix : outputText,
+        contents: outputText + (suffixes[name] ?? ""),
         path: `${name}.js`,
         type: "ESModule",
       };
