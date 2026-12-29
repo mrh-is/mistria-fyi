@@ -50,29 +50,81 @@ const projectAnimals = (
     animalId,
     spoilered: isSpoilered(animal.visibility, options.progressionState),
   }));
+  const rows = [
+    ...projectVariants(animals, progress, facts),
+    ...projectAnimalCosmetics(animals, progress, facts),
+    ...projectMount(progress, facts, options),
+    ...projectPets(progress, facts),
+  ];
+  return { rows, totals: countShelfRows(rows) };
+};
+
+interface ProjectedAnimal {
+  animal: (typeof trackerData.animals)[AnimalId];
+  animalId: AnimalId;
+  spoilered: boolean;
+}
+
+type AnimalShelfFacts = (row: AvailabilityRow, completed: boolean) => ShelfRow;
+
+const projectVariant = (
+  { animal, animalId, spoilered }: ProjectedAnimal,
+  {
+    completedVariants,
+    variant,
+    variantId,
+  }: {
+    completedVariants: ProgressContext["progress"]["animals"][AnimalId];
+    variant: (typeof trackerData.animals)[AnimalId]["variantTiers"][number][AnimalVariantId];
+    variantId: AnimalVariantId;
+  },
+  facts: AnimalShelfFacts,
+): AnimalsRow => {
+  const row = facts(
+    { sources: [variant.source], visibility: animal.visibility },
+    completedVariants?.has(variantId) ?? false,
+  );
+  // A tier opens only once the tier before it is found, whatever "Show spoilers" reveals.
+  const locked = isAnimalVariantSpoilered(animalId, variantId, completedVariants, false);
+  return {
+    ...row,
+    animalId,
+    doable: row.doable && !locked,
+    doableAnywhere: row.doableAnywhere && !locked,
+    kind: "variant",
+    spoilered,
+    variantId,
+  };
+};
+
+const projectVariants = (
+  animals: ProjectedAnimal[],
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+): AnimalsRow[] => {
   const rows: AnimalsRow[] = [];
   for (const { animal, animalId, spoilered } of animals) {
     for (const tier of animal.variantTiers) {
       for (const [variantId, variant] of recordEntries(tier)) {
-        const completedVariants = progress.animals[animalId];
-        const row = facts(
-          { sources: [variant.source], visibility: animal.visibility },
-          completedVariants?.has(variantId) ?? false,
+        rows.push(
+          projectVariant(
+            { animal, animalId, spoilered },
+            { completedVariants: progress.animals[animalId], variant, variantId },
+            facts,
+          ),
         );
-        // A tier opens only once the tier before it is found, whatever "Show spoilers" reveals.
-        const locked = isAnimalVariantSpoilered(animalId, variantId, completedVariants, false);
-        rows.push({
-          ...row,
-          animalId,
-          doable: row.doable && !locked,
-          doableAnywhere: row.doableAnywhere && !locked,
-          kind: "variant",
-          spoilered,
-          variantId,
-        });
       }
     }
   }
+  return rows;
+};
+
+const projectAnimalCosmetics = (
+  animals: ProjectedAnimal[],
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+): AnimalsRow[] => {
+  const rows: AnimalsRow[] = [];
   for (const { animal, animalId, spoilered } of animals) {
     for (const [cosmeticId, cosmetic] of recordEntries(animal.cosmetics)) {
       rows.push({
@@ -87,6 +139,15 @@ const projectAnimals = (
       });
     }
   }
+  return rows;
+};
+
+const projectMount = (
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+  options: CategoryProjectionOptions,
+): AnimalsRow[] => {
+  const rows: AnimalsRow[] = [];
   for (const [id, appearance] of recordEntries(trackerData.mount.appearances)) {
     rows.push({
       ...facts(appearance, progress.mountAppearances.has(id)),
@@ -103,6 +164,14 @@ const projectAnimals = (
       spoilered: isSpoilered(perk.visibility, options.progressionState),
     });
   }
+  return rows;
+};
+
+const projectPets = (
+  progress: ProgressContext["progress"],
+  facts: AnimalShelfFacts,
+): AnimalsRow[] => {
+  const rows: AnimalsRow[] = [];
   for (const [id, cosmetic] of recordEntries(trackerData.pets.cosmetics)) {
     rows.push({
       ...facts({ sources: cosmetic.sources }, progress.petCosmetics.has(id)),
@@ -119,7 +188,7 @@ const projectAnimals = (
       spoilered: false,
     });
   }
-  return { rows, totals: countShelfRows(rows) };
+  return rows;
 };
 
 export { projectAnimals };

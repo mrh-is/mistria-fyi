@@ -156,38 +156,62 @@ interface ToolMark {
   x: () => MarkLayer[];
 }
 
+interface PenStrokeEnds {
+  end: Point;
+  start: Point;
+}
+
+const penControlPoints = (
+  { start: { x: x0, y: y0 }, end: { x: x1, y: y1 } }: PenStrokeEnds,
+  random: Random,
+) => {
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const normalX = -(y1 - y0) / length;
+  const normalY = (x1 - x0) / length;
+  const bow = between(random, PEN.bow);
+  const bow2 = bow * between(random, PEN.secondBow);
+  const at = (position: number, offset: number): string =>
+    `${fixed(x0 + (x1 - x0) * position + normalX * offset)} ${fixed(y0 + (y1 - y0) * position + normalY * offset)}`;
+
+  return {
+    control1: at(between(random, PEN.firstControl), bow),
+    control2: at(between(random, PEN.secondControl), bow2),
+  };
+};
+
+const penStroke = (
+  { end, start }: PenStrokeEnds,
+  animated: boolean,
+  random: Random,
+): MarkElement[] => {
+  const x0 = start.x + between(random, PEN.start);
+  const y0 = start.y + between(random, PEN.start);
+  const x1 = end.x + between(random, PEN.end);
+  const y1 = end.y + between(random, PEN.end);
+
+  const { control1, control2 } = penControlPoints(
+    { end: { x: x1, y: y1 }, start: { x: x0, y: y0 } },
+    random,
+  );
+  const radius = between(random, PEN.blotRadius);
+  const width = between(random, PEN.width);
+  return [
+    {
+      ...(animated ? { animated } : {}),
+      kind: "stroke",
+      path: `M${fixed(x0)} ${fixed(y0)} C${control1} ${control2} ${fixed(x1)} ${fixed(y1)}`,
+      width: fixed(width, 2),
+    },
+    { cx: fixed(x0, 2), cy: fixed(y0, 2), kind: "dot", radius: fixed(radius, 2) },
+  ];
+};
+
 /** Today's X, loosened: each stroke's ends, bow, & weight vary, and a nib blot starts it. */
 const pen = (random: Random): ToolMark => {
   const filter = pickFilter(random, "pen");
   const later = misregister(random);
-  const hand = ({ end, start }: { end: Point; start: Point }, animated: boolean): MarkElement[] => {
-    const x0 = start.x + between(random, PEN.start);
-    const y0 = start.y + between(random, PEN.start);
-    const x1 = end.x + between(random, PEN.end);
-    const y1 = end.y + between(random, PEN.end);
-    const length = Math.hypot(x1 - x0, y1 - y0);
-    const normalX = -(y1 - y0) / length;
-    const normalY = (x1 - x0) / length;
-    const bow = between(random, PEN.bow);
-    const bow2 = bow * between(random, PEN.secondBow);
-    const at = (position: number, offset: number): string =>
-      `${fixed(x0 + (x1 - x0) * position + normalX * offset)} ${fixed(y0 + (y1 - y0) * position + normalY * offset)}`;
-    const control1 = at(between(random, PEN.firstControl), bow);
-    const control2 = at(between(random, PEN.secondControl), bow2);
-    const radius = between(random, PEN.blotRadius);
-    const width = between(random, PEN.width);
-    return [
-      {
-        ...(animated ? { animated } : {}),
-        kind: "stroke",
-        path: `M${fixed(x0)} ${fixed(y0)} C${control1} ${control2} ${fixed(x1)} ${fixed(y1)}`,
-        width: fixed(width, 2),
-      },
-      { cx: fixed(x0, 2), cy: fixed(y0, 2), kind: "dot", radius: fixed(radius, 2) },
-    ];
-  };
-  const first = hand(PEN_SLASH, false);
-  const second = hand(PEN_CROSS, true);
+  const first = penStroke(PEN_SLASH, false, random);
+  const second = penStroke(PEN_CROSS, true, random);
   const slash: MarkLayer = { elements: first, filter, roundCaps: true };
   const cross: MarkLayer = { elements: second, filter, roundCaps: true };
   const crossLater: MarkLayer = { ...cross, transform: later };

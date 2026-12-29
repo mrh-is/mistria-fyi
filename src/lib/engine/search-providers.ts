@@ -3,6 +3,7 @@ import { animalNameId, getAlmanacEntryNames, getName } from "#lib/data/names.js"
 import type { LocalizedCategoryId } from "#lib/data/names.js";
 import { projectAlmanac } from "#lib/engine/projections/almanac.js";
 import { projectAnimals } from "#lib/engine/projections/animals.js";
+import type { AnimalsRow } from "#lib/engine/projections/animals.js";
 import { projectCosmetics } from "#lib/engine/projections/cosmetics.js";
 import { projectMuseum } from "#lib/engine/projections/museum.js";
 import { projectQuests } from "#lib/engine/projections/quests.js";
@@ -66,75 +67,70 @@ const searchAnimals = function* searchAnimals({
     (row) => !row.spoilered,
   );
   for (const row of searchableRows) {
-    switch (row.kind) {
-      case "cosmetic": {
-        const nameId = animalNameId(row.animalId, "cosmetics", row.cosmeticId);
-        const coreId = animalNameId(row.animalId, "core");
-        const name = getName("animals", nameId, locale);
-        const fullName = composeDescriptorName(getName("animals", coreId, locale), name, locale);
-        yield {
-          englishName: composeDescriptorName(
-            getName("animals", coreId, "en"),
-            getName("animals", nameId, "en"),
-            "en",
-          ),
-          localizedName: fullName,
-          result: () => ({
-            available: true,
-            category: "animals",
-            completed: row.completed,
-            fullName,
-            id: `${row.animalId}:${row.cosmeticId}`,
-            name,
-          }),
-        };
-        break;
-      }
-      case "mountAppearance": {
-        yield collectible(row.completed, "mount", row.id, `mount-appearance:${row.id}`, locale);
-        break;
-      }
-
-      case "mountPerk": {
-        yield collectible(row.completed, "perks", row.id, `mount-perk:${row.id}`, locale);
-        break;
-      }
-
-      case "petCosmetic": {
-        yield collectible(
-          row.completed,
-          "pets/cosmetic_sets",
-          row.id,
-          `pet-cosmetic:${row.id}`,
-          locale,
-        );
-        break;
-      }
-
-      case "petSkin": {
-        yield collectible(row.completed, "pets/skins", row.id, `pet-skin:${row.id}`, locale);
-        break;
-      }
-
-      case "variant": {
-        const nameId = animalNameId(row.animalId, "variants", row.variantId);
-        const name = getName("animals", nameId, locale);
-        yield {
-          englishName: getName("animals", nameId, "en"),
-          localizedName: name,
-          result: () => ({
-            available: true,
-            category: "animals",
-            completed: row.completed,
-            detail: getName("animals", animalNameId(row.animalId, "core"), locale),
-            id: `${row.animalId}:${row.variantId}`,
-            name,
-          }),
-        };
-        break;
-      }
-    }
+    yield animalCandidate(row.kind, row, locale);
   }
+};
+
+type AnimalRowByKind = { [Kind in AnimalsRow["kind"]]: Extract<AnimalsRow, { kind: Kind }> };
+
+const animalCandidate = <Kind extends keyof AnimalRowByKind>(
+  kind: Kind,
+  row: AnimalRowByKind[Kind],
+  locale: LocaleCode,
+): SearchCandidate => animalCandidates[kind](row, locale);
+
+const animalCandidates: {
+  [Kind in keyof AnimalRowByKind]: (
+    row: AnimalRowByKind[Kind],
+    locale: LocaleCode,
+  ) => SearchCandidate;
+} = {
+  cosmetic: (row, locale) => {
+    const nameId = animalNameId(row.animalId, "cosmetics", row.cosmeticId);
+    const coreId = animalNameId(row.animalId, "core");
+    const name = getName("animals", nameId, locale);
+    const fullName = composeDescriptorName(getName("animals", coreId, locale), name, locale);
+    return {
+      englishName: composeDescriptorName(
+        getName("animals", coreId, "en"),
+        getName("animals", nameId, "en"),
+        "en",
+      ),
+      localizedName: fullName,
+      result: () => ({
+        available: true,
+        category: "animals",
+        completed: row.completed,
+        fullName,
+        id: `${row.animalId}:${row.cosmeticId}`,
+        name,
+      }),
+    };
+  },
+  mountAppearance: (row, locale) =>
+    collectible(row.completed, "mount", row.id, `mount-appearance:${row.id}`, locale),
+  mountPerk: (row, locale) =>
+    collectible(row.completed, "perks", row.id, `mount-perk:${row.id}`, locale),
+  petCosmetic: (row, locale) =>
+    collectible(row.completed, "pets/cosmetic_sets", row.id, `pet-cosmetic:${row.id}`, locale),
+  petSkin: (row, locale) =>
+    collectible(row.completed, "pets/skins", row.id, `pet-skin:${row.id}`, locale),
+  variant: (row, locale) => {
+    const nameId = animalNameId(row.animalId, "variants", row.variantId);
+    const name = getName("animals", nameId, locale);
+    return {
+      englishName: getName("animals", nameId, "en"),
+      localizedName: name,
+      result: () => ({
+        available: true,
+        category: "animals",
+        completed: row.completed,
+        detail: getName("animals", animalNameId(row.animalId, "core"), locale),
+        id: `${row.animalId}:${row.variantId}`,
+        name,
+      }),
+    };
+  },
 };
 
 const searchCosmetics = function* searchCosmetics({

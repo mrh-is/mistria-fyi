@@ -54,38 +54,7 @@ const projectAlmanac = (
   options: AlmanacProjectionOptions = {},
 ): AlmanacProjection => {
   const sections = recordEntries(trackerData.almanac).map(([id, category]) => {
-    const rows = category.items.map((entry): AlmanacRow => {
-      const [canonicalId] = entry.itemIds;
-      const item = trackerData.items[canonicalId];
-      const sources = trackerIndex.getAggregatedAlmanacSources(canonicalId);
-      const completed = ctx.progress.almanac.has(canonicalId);
-      const obtainable = isAlmanacEntryObtainable(entry.itemIds, ctx.progress);
-      const facts = shelfFacts(
-        { sources, visibility: item.visibility },
-        completed,
-        ctx,
-        options.showsSource,
-      );
-      const spoilered = isSpoilered(item.visibility, options.progressionState);
-      const matchesSearch =
-        (obtainable || options.showUnobtainable === true) &&
-        (options.hideSpoilered !== true || !spoilered) &&
-        (options.matchesEntry?.(entry) ?? true);
-      return {
-        ...facts,
-        canonicalId,
-        // An unobtainable row can only be revealed; it's never something to do.
-        doable: facts.doable && obtainable,
-        doableAnywhere: facts.doableAnywhere && obtainable,
-        entry,
-        item,
-        matchesSearch,
-        obtainable,
-        sources,
-        spoilered,
-        visible: matchesSearch && facts.shown,
-      };
-    });
+    const rows = category.items.map((entry) => almanacRow(entry, ctx, options));
     const applicableRows = rows.filter((row) => row.obtainable);
     return {
       canonicalIds: applicableRows.map((row) => row.canonicalId),
@@ -106,6 +75,43 @@ const projectAlmanac = (
     ).values(),
   ];
   return { rows, sections: visibleSections, totals };
+};
+
+const almanacRow = (
+  entry: AlmanacEntry,
+  ctx: ProgressContext,
+  options: AlmanacProjectionOptions,
+): AlmanacRow => {
+  const [canonicalId] = entry.itemIds;
+  const item = trackerData.items[canonicalId];
+  const sources = trackerIndex.getAggregatedAlmanacSources(canonicalId);
+  const completed = ctx.progress.almanac.has(canonicalId);
+  const obtainable = isAlmanacEntryObtainable(entry.itemIds, ctx.progress);
+  const facts = shelfFacts(
+    { sources, visibility: item.visibility },
+    completed,
+    ctx,
+    options.showsSource,
+  );
+  const spoilered = isSpoilered(item.visibility, options.progressionState);
+  const matchesSearch =
+    (obtainable || options.showUnobtainable === true) &&
+    (options.hideSpoilered !== true || !spoilered) &&
+    (options.matchesEntry?.(entry) ?? true);
+  return {
+    ...facts,
+    canonicalId,
+    // An unobtainable row can only be revealed; it's never something to do.
+    doable: facts.doable && obtainable,
+    doableAnywhere: facts.doableAnywhere && obtainable,
+    entry,
+    item,
+    matchesSearch,
+    obtainable,
+    sources,
+    spoilered,
+    visible: matchesSearch && facts.shown,
+  };
 };
 
 export { projectAlmanac };

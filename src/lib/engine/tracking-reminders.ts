@@ -49,9 +49,13 @@ const shouldNudgeInstall = (moment: InstallNudgeMoment, context: InstallNudgeCon
   if (moment === "lane-chosen") {
     return true;
   }
-  if (!context.hasAnyProgress) {
-    return false;
-  }
+  return context.hasAnyProgress && shouldRepeatInstallNudge(install, context);
+};
+
+const shouldRepeatInstallNudge = (
+  install: NonNullable<InstallNudgeContext["reminders"]>["install"],
+  context: InstallNudgeContext,
+): boolean => {
   if (install?.shownAt === undefined) {
     return true;
   }

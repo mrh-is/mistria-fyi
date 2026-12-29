@@ -38,87 +38,72 @@ interface DisplayBadges {
   weathers?: Weather[];
 }
 
+type ConditionByType = {
+  [Type in AvailabilityCondition["type"]]: Extract<AvailabilityCondition, { type: Type }>;
+};
+
+const evaluateCondition = <Type extends keyof ConditionByType>(
+  type: Type,
+  condition: ConditionByType[Type],
+  context: AvailabilityContext,
+): AvailabilityValue => conditionEvaluators[type](condition, context);
+
 const evaluateAvailabilityCondition = (
   condition: AvailabilityCondition | undefined,
   context: AvailabilityContext,
-): AvailabilityValue => {
-  if (!condition) {
-    return true;
-  }
-  switch (condition.type) {
-    case "all": {
-      return evaluateAll(condition.conditions, context);
-    }
-    case "always": {
-      return true;
-    }
-    case "any": {
-      return evaluateAny(condition.conditions, context);
-    }
-    case "dateUnlocked":
-    case "gamePredicate": {
+): AvailabilityValue => (condition ? evaluateCondition(condition.type, condition, context) : true);
+
+const conditionEvaluators: {
+  [Type in keyof ConditionByType]: (
+    condition: ConditionByType[Type],
+    context: AvailabilityContext,
+  ) => AvailabilityValue;
+} = {
+  all: (condition, context) => evaluateAll(condition.conditions, context),
+  always: () => true,
+  any: (condition, context) => evaluateAny(condition.conditions, context),
+  dateUnlocked: () => "unknown",
+  gamePredicate: () => "unknown",
+  hasUpperFloor: (_condition, context) => context.hasUpperFloor ?? "unknown",
+  heartLevel: (condition, context) => {
+    const level = context.heartLevels?.get(condition.villagerId);
+    return level === undefined ? "unknown" : level >= condition.level;
+  },
+  isDating: (_condition, context) => context.isDating ?? "unknown",
+  itemAcquired: (condition, context) => context.acquiredItems?.get(condition.itemId) ?? "unknown",
+  mineFloor: (condition, context) =>
+    context.mineFloor === undefined ? "unknown" : context.mineFloor >= condition.floor,
+  not: (condition, context) => {
+    const value = evaluateAvailabilityCondition(condition.condition, context);
+    return value === "unknown" ? "unknown" : !value;
+  },
+  perkUnlocked: (condition, context) =>
+    context.unlockedPerks === undefined ? "unknown" : context.unlockedPerks.has(condition.perkId),
+  quest: (condition, context) => {
+    const state = context.questStates?.get(condition.questId);
+    if (state === undefined) {
       return "unknown";
     }
-    case "hasUpperFloor": {
-      return context.hasUpperFloor ?? "unknown";
-    }
-    case "heartLevel": {
-      const level = context.heartLevels?.get(condition.villagerId);
-      return level === undefined ? "unknown" : level >= condition.level;
-    }
-    case "isDating": {
-      return context.isDating ?? "unknown";
-    }
-    case "itemAcquired": {
-      return context.acquiredItems?.get(condition.itemId) ?? "unknown";
-    }
-    case "mineFloor": {
-      return context.mineFloor === undefined ? "unknown" : context.mineFloor >= condition.floor;
-    }
-    case "not": {
-      const value = evaluateAvailabilityCondition(condition.condition, context);
-      return value === "unknown" ? "unknown" : !value;
-    }
-    case "perkUnlocked": {
-      return context.unlockedPerks === undefined
-        ? "unknown"
-        : context.unlockedPerks.has(condition.perkId);
-    }
-    case "quest": {
-      const state = context.questStates?.get(condition.questId);
-      if (state === undefined) {
-        return "unknown";
-      }
-      return (
-        state === condition.state || (condition.state === "available" && state === "completed")
-      );
-    }
-    case "reachedSeason": {
-      return context.reachedSeason === undefined
-        ? "unknown"
-        : seasonOrdinal(context.reachedSeason) >= seasonOrdinal(condition.season);
-    }
-    case "renownLevel": {
-      return context.renown === undefined ? "unknown" : context.renown >= condition.level;
-    }
-    case "season": {
-      return context.season === undefined ? "unknown" : condition.seasons.includes(context.season);
-    }
-    case "skillLevel": {
-      const level = context.skillLevels?.get(condition.skillId);
-      return level === undefined ? "unknown" : level >= condition.level;
-    }
-    case "time": {
-      return context.time === undefined
-        ? "unknown"
-        : timeMatches(condition.start, condition.end, context.time);
-    }
-    case "weather": {
-      return context.weather === undefined
-        ? "unknown"
-        : condition.weathers.includes(context.weather);
-    }
-  }
+    return state === condition.state || (condition.state === "available" && state === "completed");
+  },
+  reachedSeason: (condition, context) =>
+    context.reachedSeason === undefined
+      ? "unknown"
+      : seasonOrdinal(context.reachedSeason) >= seasonOrdinal(condition.season),
+  renownLevel: (condition, context) =>
+    context.renown === undefined ? "unknown" : context.renown >= condition.level,
+  season: (condition, context) =>
+    context.season === undefined ? "unknown" : condition.seasons.includes(context.season),
+  skillLevel: (condition, context) => {
+    const level = context.skillLevels?.get(condition.skillId);
+    return level === undefined ? "unknown" : level >= condition.level;
+  },
+  time: (condition, context) =>
+    context.time === undefined
+      ? "unknown"
+      : timeMatches(condition.start, condition.end, context.time),
+  weather: (condition, context) =>
+    context.weather === undefined ? "unknown" : condition.weathers.includes(context.weather),
 };
 
 const extractDisplayBadges = (condition: AvailabilityCondition): DisplayBadges => {
@@ -133,113 +118,62 @@ const hasSelectiveSeasonCondition = (condition: AvailabilityCondition): boolean 
 const simplifyAvailabilityCondition = (
   condition: AvailabilityCondition,
 ): AvailabilityCondition | undefined => {
-  switch (condition.type) {
-    case "all": {
-      const conditions = condition.conditions.flatMap((child) => {
-        const simplified = simplifyAvailabilityCondition(child);
-        if (!simplified) {
-          return [];
-        }
-        return simplified.type === "all" ? simplified.conditions : [simplified];
-      });
-      const withoutAlways = conditions.filter((child) => child.type !== "always");
-      if (!isNonEmptyArray(withoutAlways)) {
-        return undefined;
-      }
-      if (withoutAlways.length === 1) {
-        return withoutAlways[0];
-      }
-      return { conditions: withoutAlways, type: "all" };
-    }
-    case "always":
-    case "dateUnlocked":
-    case "gamePredicate":
-    case "hasUpperFloor":
-    case "heartLevel":
-    case "isDating":
-    case "itemAcquired":
-    case "mineFloor":
-    case "perkUnlocked":
-    case "quest":
-    case "reachedSeason":
-    case "renownLevel":
-    case "skillLevel":
-    case "time":
-    case "weather": {
-      return condition;
-    }
-    case "any": {
-      const conditions = condition.conditions.flatMap((child) => {
-        const simplified = simplifyAvailabilityCondition(child);
-        if (!simplified) {
-          return [];
-        }
-        return simplified.type === "any" ? simplified.conditions : [simplified];
-      });
-      if (conditions.some((child) => child.type === "always") || !isNonEmptyArray(conditions)) {
-        return undefined;
-      }
-      if (conditions.length === 1) {
-        return conditions[0];
-      }
-      return { conditions, type: "any" };
-    }
-    case "not": {
-      const simplified = simplifyAvailabilityCondition(condition.condition);
-      // Negating an unrestricted condition means "never", which must not collapse to unrestricted.
-      if (!simplified) {
-        return { condition: { type: "always" }, type: "not" };
-      }
-      return simplified.type === "not"
-        ? simplified.condition
-        : { condition: simplified, type: "not" };
-    }
-    case "season": {
-      return condition;
-    }
+  if (condition.type === "all" || condition.type === "any") {
+    return simplifyGroup(condition);
   }
+  return condition.type === "not" ? simplifyNegation(condition) : condition;
+};
+
+const simplifyGroup = (
+  condition: ConditionByType["all"] | ConditionByType["any"],
+): AvailabilityCondition | undefined => {
+  const { type } = condition;
+  const conditions = condition.conditions.flatMap((child) => {
+    const simplified = simplifyAvailabilityCondition(child);
+    if (!simplified) {
+      return [];
+    }
+    return simplified.type === type ? simplified.conditions : [simplified];
+  });
+  if (type === "any" && conditions.some((child) => child.type === "always")) {
+    return;
+  }
+  const remaining =
+    type === "all" ? conditions.filter((child) => child.type !== "always") : conditions;
+  if (!isNonEmptyArray(remaining)) {
+    return;
+  }
+  return remaining.length === 1 ? remaining[0] : { conditions: remaining, type };
+};
+
+const simplifyNegation = (condition: ConditionByType["not"]): AvailabilityCondition => {
+  const simplified = simplifyAvailabilityCondition(condition.condition);
+  // Negating an unrestricted condition means "never", which must not collapse to unrestricted.
+  if (!simplified) {
+    return { condition: { type: "always" }, type: "not" };
+  }
+  return simplified.type === "not" ? simplified.condition : { condition: simplified, type: "not" };
 };
 
 const collectBadges = (condition: AvailabilityCondition, badges: DisplayBadges): void => {
-  switch (condition.type) {
-    case "all":
-    case "any": {
-      for (const child of condition.conditions) {
-        collectBadges(child, badges);
-      }
-      break;
+  if (condition.type === "all" || condition.type === "any") {
+    for (const child of condition.conditions) {
+      collectBadges(child, badges);
     }
-    case "always":
-    case "dateUnlocked":
-    case "gamePredicate":
-    case "hasUpperFloor":
-    case "heartLevel":
-    case "isDating":
-    case "itemAcquired":
-    case "mineFloor":
-    case "perkUnlocked":
-    case "quest":
-    case "reachedSeason":
-    case "renownLevel":
-    case "skillLevel": {
-      break;
-    }
-    case "not": {
-      collectBadges(condition.condition, badges);
-      break;
-    }
-    case "season": {
-      badges.seasons ??= condition.seasons;
-      break;
-    }
-    case "time": {
-      badges.timeRange ??= [condition.start, condition.end];
-      break;
-    }
-    case "weather": {
-      badges.weathers ??= condition.weathers;
-      break;
-    }
+  } else if (condition.type === "not") {
+    collectBadges(condition.condition, badges);
+  } else {
+    collectLeafBadge(condition, badges);
+  }
+};
+
+const collectLeafBadge = (condition: AvailabilityCondition, badges: DisplayBadges): void => {
+  if (condition.type === "season") {
+    badges.seasons ??= condition.seasons;
+  } else if (condition.type === "time") {
+    badges.timeRange ??= [condition.start, condition.end];
+  } else if (condition.type === "weather") {
+    badges.weathers ??= condition.weathers;
   }
 };
 
