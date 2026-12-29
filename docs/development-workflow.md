@@ -556,10 +556,12 @@ merging.
 oxlint enables every category except `nursery` & `restriction`, with the `eslint`, `typescript`,
 `unicorn`, `oxc`, `import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`),
 and adds four `nursery` rules (one of them, `no-undef`, only for JavaScript files), eight
-`restriction` rules, and eslint-plugin-perfectionist (as an oxlint JS plugin) for sorting object
-keys, types, unions, & named imports and exports. An oxlint upgrade that adds a rule to an enabled
-category fails lint until its findings are fixed or the rule is turned off with a reason. New
-`nursery` & `restriction` rules stay off, so check the release notes for ones worth naming.
+`restriction` rules, and eslint-plugin-perfectionist (as an oxlint JS plugin) for sorting types,
+unions, enums, & named exports. Oxlint's own `sort-keys` & `sort-imports` sort object keys & the
+names in an import. `sort-keys` puts uppercase first & has no exceptions, so use an array where
+order matters. An oxlint upgrade that adds a rule to an enabled category fails lint until its
+findings are fixed or the rule is turned off with a reason. New `nursery` & `restriction` rules stay
+off, so check the release notes for ones worth naming.
 
 Every tool starts from its defaults; the [Oxlint rule policy](#oxlint-rule-policy) says when to
 depart from them. Don't list a rule that its category already enables, an option that matches the
