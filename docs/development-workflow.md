@@ -666,7 +666,6 @@ The backlog's counts are from December 28, 2026:
 | `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                                        |
 | `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                                       |
 | `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided                        |
-| `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                                       |
 | `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                                               |
 | `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees                  |
 | `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                                       |

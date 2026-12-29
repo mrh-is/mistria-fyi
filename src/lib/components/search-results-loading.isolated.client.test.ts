@@ -27,11 +27,12 @@ interface PendingLoad {
   resolve: () => void;
 }
 
-/** A `loadNames` call that stays open until the test settles it through `pending`. */
-function holdLoad(pending: PendingLoad[]): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    pending.push({ reject, resolve });
-  });
+/** A `loadNames` whose every call stays open until the test settles it through `pending`. */
+function holdLoads(pending: PendingLoad[]): () => Promise<void> {
+  return () =>
+    new Promise<void>((resolve, reject) => {
+      pending.push({ reject, resolve });
+    });
 }
 
 describe("SearchResults chunk loading", () => {
@@ -89,7 +90,7 @@ describe("SearchResults chunk loading", () => {
 
   it("ignores a stale rejection once a locale change has superseded it", async () => {
     const pending: PendingLoad[] = [];
-    names.loadNames.mockImplementation(() => holdLoad(pending));
+    names.loadNames.mockImplementation(holdLoads(pending));
 
     const view = renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
     await waitFor(() => {
@@ -120,7 +121,7 @@ describe("SearchResults chunk loading", () => {
 
   it("reloads names when the locale changes", async () => {
     const pending: PendingLoad[] = [];
-    names.loadNames.mockImplementation(() => holdLoad(pending));
+    names.loadNames.mockImplementation(holdLoads(pending));
 
     const view = renderWithFeedback(SearchResults, { locale: "ja", query: "カブ" });
     await waitFor(() => {
