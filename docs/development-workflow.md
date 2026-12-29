@@ -636,8 +636,7 @@ and accepts `localizedHref(...)` or any other expression. It replaces
 #### Oxlint rule policy
 
 Code style should never be a question, for people or for agents. Strict rules settle each one once,
-such as whether an array type is `T[]` or `Array<T>`. #805 tracks the work to bring the config in
-line with this policy.
+such as whether an array type is `T[]` or `Array<T>`.
 
 For rules:
 
@@ -651,7 +650,7 @@ For rules:
    of the fix. The goal is none.
 4. **`restriction` stays off as a category,** because Oxlint's source says not to enable it whole:
    its rules ban reasonable code, such as optional chaining, & can contradict each other. The eight
-   rules in the table below are on by name.
+   rules that are on by name each give their reason in the config.
 5. **`nursery` stays off as a category,** because its rules are unfinished. Four are on by name.
 
 For tools:
@@ -662,22 +661,8 @@ For tools:
 8. **Fewer lines win.** Before adding an option or an override, look for a code change that makes it
    unnecessary.
 
-These `restriction` rules are on:
-
-| Rule                                | Why it's on                                                     |
-| ----------------------------------- | --------------------------------------------------------------- |
-| `eslint/no-console`                 | App & relay code logs on purpose or not at all                  |
-| `eslint/no-param-reassign`          | A parameter keeps the value its caller passed                   |
-| `import/extensions`                 | Node's ESM loader needs file extensions                         |
-| `import/no-cycle`                   | Modules in a cycle can read an export before it has a value     |
-| `no-restricted-imports`             | It guards the layers under `src/lib/` & the icon package's root |
-| `typescript/no-explicit-any`        | `any` turns off type checking for everything it touches         |
-| `typescript/no-non-null-assertion`  | `!` hides a missing value until it fails at runtime             |
-| `unicorn/no-abusive-eslint-disable` | A disable comment has to name its rules                         |
-
 `oxlint.config.ts` sorts every rule that's off for all files into two sections: conflicts &
-preferences. The Vitest override repeats them for the test rules, plus the two that #815 still has
-to turn on.
+preferences. The Vitest override repeats them for the test rules.
 
 `eslint/max-lines` allows 300 lines of code in a file, not counting comments & blank lines.
 `import/max-dependencies` allows 10 imports, not counting type imports. When a file goes over, split
@@ -685,6 +670,11 @@ it where its subject changes. Put the pieces in a folder named after the file, &
 from the module that defines it, instead of re-exporting it from the old file. Tests are exempt from
 both limits, & `.svelte` files from the import limit. Exempt another file, by name, only when it's a
 table of data or exists to bring many modules together.
+
+`eslint/max-statements` allows 10 statements in a function, & `eslint/max-lines-per-function` allows
+50 lines, or 150 in tests, where a `describe` block counts as a function. When a function goes over,
+move a step into a function with its own name. Exempt a file, by name, only when its function is a
+table of data or the maintainer decides that splitting it would make it harder to follow.
 
 `typescript/no-unsafe-type-assertion` is on outside tests. Check a value with a type guard or a
 helper, such as `hasKey` in `src/lib/utils/record.ts`. The pipeline reads game data with the helpers
@@ -727,20 +717,15 @@ as pnpm, instead of letting the automatic fix write “Pnpm”.
 through ordered steps. Elsewhere, an intentionally sequential loop carries a disable comment naming
 why.
 
-#### Lint timings
+#### Ignore comments
 
-| Measurement                          | Before (#486) | After |
-| ------------------------------------ | ------------- | ----- |
-| `pnpm run lint`, cold ESLint cache   | 6.0 s         | 5.0 s |
-| `pnpm run lint`, warm ESLint cache   | 3.3 s         | 3.3 s |
-| CI "Run pnpm run lint" step (ubuntu) | 22 s          | TBD   |
-
-Suppressions follow the tool that owns the rule. Use `// oxlint-disable-next-line <rule> -- reason`
-for oxlint rules and `// eslint-disable-next-line svelte/<rule> -- reason` (or the
-`<!-- eslint-disable ... -->` form in templates) for ESLint rules. Each linter reads only its own
-comments, & reports one that no longer suppresses anything as an error. In `.svelte.ts` files, every
-rule is oxlint's, including `svelte/*`. For ShellCheck, put `# shellcheck disable=SC<code> # reason`
-on the line above the finding.
+Ignore comments follow the tool that owns the rule. Use
+`// oxlint-disable-next-line <rule> -- reason` for oxlint rules and
+`// eslint-disable-next-line svelte/<rule> -- reason` (or the `<!-- eslint-disable ... -->` form in
+templates) for ESLint rules. Each linter reads only its own comments, & reports one that no longer
+suppresses anything as an error. In `.svelte.ts` files, every rule is oxlint's, including
+`svelte/*`. For ShellCheck, put `# shellcheck disable=SC<code> # reason` on the line above the
+finding.
 
 ### Full local matrix
 

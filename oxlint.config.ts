@@ -104,14 +104,21 @@ const withOptions: Rules = {
 // `restriction` rules, which no category turns on. Oxlint says not to enable that category as a
 // whole, so each rule here needs its own strong case.
 const restriction: Rules = {
+  // App & relay code logs on purpose or not at all.
   "eslint/no-console": "error",
+  // A parameter keeps the value its caller passed.
   "eslint/no-param-reassign": "error",
   // Node's ESM loader needs file extensions; package imports don't take them.
   "import/extensions": ["error", "always", { ignorePackages: true }],
+  // Modules in a cycle can read an export before it has a value.
   "import/no-cycle": "error",
+  // This also guards the layers under `src/lib/`; see `forbidLayers` below.
   "no-restricted-imports": ["error", { paths: [iconPackageRoot] }],
+  // `any` turns off type checking for everything it touches.
   "typescript/no-explicit-any": "error",
+  // `!` hides a missing value until it fails when the code runs.
   "typescript/no-non-null-assertion": "error",
+  // A disable comment has to name its rules.
   "unicorn/no-abusive-eslint-disable": "error",
 };
 
@@ -234,9 +241,6 @@ export default defineConfig({
       plugins: ["vitest"],
       rules: {
         ...vitestConflicts,
-        // Backlog: #815 still has to turn on this rule & `vitest/no-conditional-in-test`.
-        "vitest/max-expects": "off",
-        "vitest/no-conditional-in-test": "off",
         // `vitest/require-hook` wants setup in a hook, so these two stay allowed. `beforeAll` &
         // `afterAll` let tests share state.
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }],
@@ -249,7 +253,7 @@ export default defineConfig({
     {
       // A test file follows the file it covers, so its length & imports have no limit. Its functions
       // can be longer, because setup & teardown take up room in a `describe` block, which counts as a
-      // function. The backlog below still turns that rule off, so it applies once that entry goes.
+      // function.
       files: ["**/*.test.ts", "src/vitest-setup-client-state.ts", "tests/**"],
       rules: {
         "eslint/max-lines": "off",
@@ -261,6 +265,11 @@ export default defineConfig({
       // Tables of data, with no logic to split.
       files: ["pipeline/src/overrides/{item-variants,sources}.ts"],
       rules: { "eslint/max-lines": "off" },
+    },
+    {
+      // `getItemOverrides` is a table, too. It's a function only because its entries need a price.
+      files: ["pipeline/src/overrides/sources.ts"],
+      rules: { "eslint/max-lines-per-function": "off" },
     },
     {
       // Each of these brings many modules together, so moving its imports would only hide them. A
@@ -275,14 +284,9 @@ export default defineConfig({
       rules: { "import/max-dependencies": "off" },
     },
     {
-      // Backlog: the code whose long functions #812 still has to split. Remove an entry when its
-      // folder passes.
-      files: [
-        "**/*.test.ts",
-        "pipeline/src/overrides/sources.ts",
-        "src/lib/stores/progress-shell.svelte.ts",
-        "tests/**",
-      ],
+      // A preference: everything in `createProgressShell` reads or sets the same few private runes, so
+      // splitting it would mean passing getters & setters between the pieces.
+      files: ["src/lib/stores/progress-shell.svelte.ts"],
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },
     },
     {
@@ -313,13 +317,12 @@ export default defineConfig({
       rules: { "no-undef": "error" },
     },
     {
-      // Tests feed in bad input, saved progress, & stand-ins for browser & Node APIs, which all
-      // contain `null`.
-      files: ["**/*.test.ts", "src/lib/test-utils/**", "src/vitest-setup.ts"],
-      rules: { "unicorn/no-null": "off" },
-    },
-    {
       files: [
+        // Tests feed in bad input, saved progress, & stand-ins for browser & Node APIs, which all
+        // contain `null`.
+        "**/*.test.ts",
+        "src/lib/test-utils/**",
+        "src/vitest-setup.ts",
         // Stored progress & saved farm details contain `null`, and the sync log's schema requires it.
         "src/lib/engine/{save-identity,sync-apply}.ts",
         "src/lib/engine/sync-apply/{compare,decisions,household}.ts",
