@@ -161,12 +161,13 @@ interface Courier {
   update: () => void;
 }
 
+const StoredCodeSchema = object({ key: string(), token: string() });
 const UploadLedgerSchema = object({
   /**
    * The shared code, copied from the lane. A store that loads quarantined or from a newer build can't
    * show its lane, & this is what keeps uploads going until it's sorted out.
    */
-  code: optional(object({ key: string(), token: string() })),
+  code: optional(StoredCodeSchema),
   /** The highest counter ever reserved, in any mailbox. */
   counter: pipe(number(), safeInteger(), minValue(0)),
   hash: optional(string()),
@@ -582,11 +583,11 @@ const createCourier = ({
       case "paused": {
         setStatus({ upload: "paused" });
         // It lifts by itself, so the retry waits for that, or at most the usual longest gap.
-        scheduleRetry(
+        const wait =
           failure.until === undefined
             ? MAX_RETRY_MS
-            : Math.max(firstRetryMs, Math.min(failure.until - Date.now(), MAX_RETRY_MS)),
-        );
+            : Math.min(failure.until - Date.now(), MAX_RETRY_MS);
+        scheduleRetry(Math.max(firstRetryMs, wait));
         return;
       }
       case "rate-limited": {

@@ -358,10 +358,11 @@ interface SavePayload {
   save: Uint8Array<ArrayBuffer>;
 }
 
+const PlaytimeSchema = pipe(number(), finite(), minValue(0));
 const SavePayloadHeaderSchema = strictObject({
   fileName: pipe(string(), minLength(1), maxLength(MAX_FILE_NAME_LENGTH)),
   modified: pipe(number(), safeInteger(), minValue(0)),
-  playtime: optional(pipe(number(), finite(), minValue(0))),
+  playtime: optional(PlaytimeSchema),
 });
 
 /** The plaintext: the header's JSON length (u32, big-endian), its UTF-8 JSON, then the save. */

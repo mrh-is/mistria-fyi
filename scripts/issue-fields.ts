@@ -47,19 +47,24 @@ interface ShowResponse {
 const named = object<{ name: string }>({ name: string });
 const optionNode = object<Option>({ id: string, name: string });
 
+const optionNodes = arrayOf(optionNode);
+const optionList = object<{ nodes: Option[] }>({ nodes: optionNodes });
+
+type IssueFields = CatalogResponse["repository"]["issueFields"];
+
+const issueField = object<IssueFields["nodes"][number]>({
+  id: optional(string),
+  name: optional(string),
+  options: optional(optionNodes),
+});
+
+const fieldList = object<IssueFields>({ nodes: arrayOf(issueField) });
+
 const catalogResponse = object<CatalogResponse>({
   repository: object<CatalogResponse["repository"]>({
-    issueFields: object<CatalogResponse["repository"]["issueFields"]>({
-      nodes: arrayOf(
-        object<CatalogResponse["repository"]["issueFields"]["nodes"][number]>({
-          id: optional(string),
-          name: optional(string),
-          options: optional(arrayOf(optionNode)),
-        }),
-      ),
-    }),
-    issueTypes: object<{ nodes: Option[] }>({ nodes: arrayOf(optionNode) }),
-    planningStatuses: object<{ nodes: Option[] }>({ nodes: arrayOf(optionNode) }),
+    issueFields: fieldList,
+    issueTypes: optionList,
+    planningStatuses: optionList,
   }),
 });
 
@@ -69,22 +74,20 @@ const issueIdResponse = object<{ repository: { issue: { id: string } } }>({
 
 type ShownIssue = ShowResponse["repository"]["issue"];
 
+const fieldValue = object<ShownIssue["issueFieldValues"]["nodes"][number]>({
+  // GitHub's schema lets a value have no field.
+  field: optional(nullable(named)),
+  name: optional(string),
+});
+
+const shownIssue = object<ShownIssue>({
+  issueFieldValues: object<ShownIssue["issueFieldValues"]>({ nodes: arrayOf(fieldValue) }),
+  issueType: nullable(named),
+  status: nullable(named),
+});
+
 const showResponse = object<ShowResponse>({
-  repository: object<ShowResponse["repository"]>({
-    issue: object<ShownIssue>({
-      issueFieldValues: object<ShownIssue["issueFieldValues"]>({
-        nodes: arrayOf(
-          object<ShownIssue["issueFieldValues"]["nodes"][number]>({
-            // GitHub's schema lets a value have no field.
-            field: optional(nullable(named)),
-            name: optional(string),
-          }),
-        ),
-      }),
-      issueType: nullable(named),
-      status: nullable(named),
-    }),
-  }),
+  repository: object<ShowResponse["repository"]>({ issue: shownIssue }),
 });
 
 type Update =

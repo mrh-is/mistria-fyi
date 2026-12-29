@@ -48,7 +48,6 @@ const backlog: Rules = {
   "eslint/max-lines": "off",
   "eslint/max-params": "off",
   "import/max-dependencies": "off",
-  "unicorn/max-nested-calls": "off",
 };
 
 // 3. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the
@@ -262,6 +261,11 @@ export default defineConfig({
         "tests/**",
       ],
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },
+    },
+    {
+      // Backlog: the tests & the one pipeline file whose nested calls #811 still has to split.
+      files: ["**/*.test.ts", "pipeline/src/overrides/validate.ts", "tests/**"],
+      rules: { "unicorn/max-nested-calls": "off" },
     },
     {
       // Playwright rules (eslint-plugin-playwright, loaded as an oxlint JS plugin) cover the browser

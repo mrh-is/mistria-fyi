@@ -211,10 +211,11 @@ const clientBucket = async (prefix: string, secret: string): Promise<string> => 
     false,
     ["sign"],
   );
+  const hour = Math.floor(Date.now() / HOUR);
   const signature = await crypto.subtle.sign(
     "HMAC",
     key,
-    encoder.encode(`sync-create:${Math.floor(Date.now() / HOUR)}:${prefix}`),
+    encoder.encode(`sync-create:${hour}:${prefix}`),
   );
   // Deliberately many-to-one: no recoverable per-address pseudonym enters SQLite or its backups.
   return toHex(new Uint8Array(signature).subarray(0, 2));

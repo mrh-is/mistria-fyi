@@ -61,47 +61,39 @@ const MAX_VERSION_LENGTH = 50;
 const MAX_UNKNOWN_IDS = 20;
 const CountSchema = pipe(number(), integer(), minValue(0));
 
+const FarmHashSchema = pipe(string(), regex(/^[a-f0-9]{64}$/u));
+const GameVersionSchema = pipe(string(), regex(/^\d+\.\d+\.\d+$/u), maxLength(MAX_VERSION_LENGTH));
+const PolicyCountSchema = strictObject({
+  count: CountSchema,
+  field: FieldSchema,
+  policy: PolicySchema,
+});
+const UnknownIdSchema = pipe(string(), regex(/^[\w.:[\]-]{1,100}$/u));
+const UnknownFieldSchema = strictObject({
+  field: FieldSchema,
+  ids: pipe(array(UnknownIdSchema), maxLength(MAX_UNKNOWN_IDS)),
+});
+const EventSchema = strictObject({
+  farmHash: nullable(FarmHashSchema),
+  gameVersion: nullable(GameVersionSchema),
+  outcome: OutcomeSchema,
+  policies: pipe(
+    array(PolicyCountSchema),
+    maxLength(FEEDBACK_PROGRESS_FIELDS.length * PolicySchema.options.length),
+  ),
+  unknownFields: pipe(array(UnknownFieldSchema), maxLength(FieldSchema.options.length)),
+});
+
+const LogFieldsSchema = strictObject({
+  appBuild: pipe(string(), minLength(1), maxLength(MAX_VERSION_LENGTH)),
+  events: pipe(array(EventSchema), maxLength(MAX_SYNC_EVENTS)),
+  lane: picklist(["manual", "computer", "following"]),
+  protocolVersion: CountSchema,
+});
+
 /** Also checked at the server boundary; extra keys are rejected rather than echoed into GitHub. */
 const SyncLogSchema = pipe(
-  strictObject({
-    appBuild: pipe(string(), minLength(1), maxLength(MAX_VERSION_LENGTH)),
-    events: pipe(
-      array(
-        strictObject({
-          farmHash: nullable(pipe(string(), regex(/^[a-f0-9]{64}$/u))),
-          gameVersion: nullable(
-            pipe(string(), regex(/^\d+\.\d+\.\d+$/u), maxLength(MAX_VERSION_LENGTH)),
-          ),
-          outcome: OutcomeSchema,
-          policies: pipe(
-            array(
-              strictObject({
-                count: CountSchema,
-                field: FieldSchema,
-                policy: PolicySchema,
-              }),
-            ),
-            maxLength(FEEDBACK_PROGRESS_FIELDS.length * PolicySchema.options.length),
-          ),
-          unknownFields: pipe(
-            array(
-              strictObject({
-                field: FieldSchema,
-                ids: pipe(
-                  array(pipe(string(), regex(/^[\w.:[\]-]{1,100}$/u))),
-                  maxLength(MAX_UNKNOWN_IDS),
-                ),
-              }),
-            ),
-            maxLength(FieldSchema.options.length),
-          ),
-        }),
-      ),
-      maxLength(MAX_SYNC_EVENTS),
-    ),
-    lane: picklist(["manual", "computer", "following"]),
-    protocolVersion: CountSchema,
-  }),
+  LogFieldsSchema,
   check((log) => new TextEncoder().encode(JSON.stringify(log)).byteLength <= MAX_SYNC_LOG_BYTES),
 );
 

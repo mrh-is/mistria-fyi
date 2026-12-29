@@ -44,10 +44,16 @@ const encoder = new TextEncoder();
 const json = (state: RelayState, status = HTTP_OK): Response =>
   Response.json({ state }, { status });
 
+/** The whole seconds until `time`, at least one, as a header value. */
+const secondsUntil = (time: number): string => {
+  const seconds = Math.ceil((time - Date.now()) / MS_PER_SECOND);
+  return String(Math.max(1, seconds));
+};
+
 const rateLimited = (retryAt: number): Response =>
   Response.json({ state: "rate-limited" } satisfies { state: RelayState }, {
     headers: {
-      "Retry-After": String(Math.max(1, Math.ceil((retryAt - Date.now()) / MS_PER_SECOND))),
+      "Retry-After": secondsUntil(retryAt),
     },
     status: 429,
   });
@@ -55,7 +61,7 @@ const rateLimited = (retryAt: number): Response =>
 const paused = (until: number): Response =>
   Response.json({ state: "paused", until } satisfies { state: RelayState; until: number }, {
     headers: {
-      "Retry-After": String(Math.max(1, Math.ceil((until - Date.now()) / MS_PER_SECOND))),
+      "Retry-After": secondsUntil(until),
     },
     status: 503,
   });

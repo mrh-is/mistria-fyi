@@ -97,8 +97,10 @@ interface Manifest {
   engines?: { node?: string };
 }
 
+const engines = object<NonNullable<Manifest["engines"]>>({ node: optional(string) });
+
 const packageManifest = object<Manifest>({
-  engines: optional(object<NonNullable<Manifest["engines"]>>({ node: optional(string) })),
+  engines: optional(engines),
 });
 
 interface BrowserList {
@@ -388,8 +390,9 @@ const PLAYWRIGHT_BROWSERS = ["chromium", "chromium-headless-shell"];
  */
 const playwrightCoreFolder = (machine: Environment): string | undefined => {
   const test = machine.realpath(join(machine.root, "node_modules", "@playwright/test"));
+  const modules = test === undefined ? undefined : dirname(dirname(test));
   const playwright =
-    test === undefined ? undefined : machine.realpath(join(dirname(dirname(test)), "playwright"));
+    modules === undefined ? undefined : machine.realpath(join(modules, "playwright"));
   return playwright === undefined
     ? undefined
     : machine.realpath(join(dirname(playwright), "playwright-core"));

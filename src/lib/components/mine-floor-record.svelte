@@ -70,7 +70,8 @@
   };
 
   const updateFloor = (value: number): void => {
-    onChange(Math.min(Math.max(Math.round(value), 0), maxFloor));
+    const rounded = Math.max(Math.round(value), 0);
+    onChange(Math.min(rounded, maxFloor));
   };
 </script>
 

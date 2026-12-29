@@ -19,10 +19,12 @@ const buildLogLine: Check<BuildLogLine> = (value, path) => {
   return [number(entries[0], `${path}[0]`), string(entries[1], `${path}[1]`)];
 };
 
+const buildLogLines = nullable(arrayOf(buildLogLine));
+const nullableString = nullable(string);
 const buildLogPage = object<BuildLogPage>({
   result: object<BuildLogPage["result"]>({
-    cursor: optional(nullable(string)),
-    lines: optional(nullable(arrayOf(buildLogLine))),
+    cursor: optional(nullableString),
+    lines: optional(buildLogLines),
   }),
 });
 

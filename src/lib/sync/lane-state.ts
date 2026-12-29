@@ -29,7 +29,17 @@ import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 const FiniteNumberSchema = pipe(number(), finite());
 
+/** A time, or the gap between two, in milliseconds. */
+const TimestampSchema = pipe(FiniteNumberSchema, minValue(0));
+
 const SyncSecretSchema = pipe(string(), regex(/^[\w-]{43}$/u));
+
+const SharedCodeSchema = object({ key: SyncSecretSchema, token: SyncSecretSchema });
+
+const MailboxIdSchema = pipe(string(), regex(/^[\w-]{22}$/u));
+
+/** A whole number from one: a counter, or a day or year in the game. */
+const OrdinalSchema = pipe(number(), safeInteger(), minValue(1));
 
 /**
  * The device's sync lane (`docs/sync.md` § Following). Tracking by hand, the default, has none. The
@@ -37,38 +47,37 @@ const SyncSecretSchema = pipe(string(), regex(/^[\w-]{43}$/u));
  * follows.
  */
 const SyncLaneSchema = variant("kind", [
-  object({
-    code: optional(object({ key: SyncSecretSchema, token: SyncSecretSchema })),
-    kind: literal("computer"),
-  }),
+  object({ code: optional(SharedCodeSchema), kind: literal("computer") }),
   object({ key: SyncSecretSchema, kind: literal("following") }),
 ]);
 type SyncLane = InferOutput<typeof SyncLaneSchema>;
 
 /** A code waiting for the relay to confirm its retirement: its mailbox & write token. */
 const PendingRetireSchema = object({
-  mailboxId: pipe(string(), regex(/^[\w-]{22}$/u)),
+  mailboxId: MailboxIdSchema,
   token: SyncSecretSchema,
 });
 
+const PendingRetiresSchema = array(PendingRetireSchema);
+
 /** What this device last applied; see `receiptCovers` in `sync-apply.ts`. */
 const SyncReceiptSchema = object({
-  counter: optional(pipe(number(), safeInteger(), minValue(1))),
+  counter: optional(OrdinalSchema),
   hash: SyncSecretSchema,
-  mailboxId: optional(pipe(string(), regex(/^[\w-]{22}$/u))),
+  mailboxId: optional(MailboxIdSchema),
+});
+
+const GameDateSchema = object({
+  day: OrdinalSchema,
+  season: picklist(SEASONS),
+  year: OrdinalSchema,
 });
 
 /** The last save file's time & date, & the gaps learned between saves; see `sync-freshness.ts`. */
 const SyncFreshnessSchema = object({
-  gameDate: optional(
-    object({
-      day: pipe(number(), safeInteger(), minValue(1)),
-      season: picklist(SEASONS),
-      year: pipe(number(), safeInteger(), minValue(1)),
-    }),
-  ),
-  gaps: array(pipe(FiniteNumberSchema, minValue(0))),
-  modified: pipe(FiniteNumberSchema, minValue(0)),
+  gameDate: optional(GameDateSchema),
+  gaps: array(TimestampSchema),
+  modified: TimestampSchema,
 });
 
 /**
@@ -77,10 +86,16 @@ const SyncFreshnessSchema = object({
  * the sync lane whatever this says.
  */
 const TRACKING_LANES = ["manual", "sync"] as const;
+const TrackingLaneSchema = picklist(TRACKING_LANES);
 type TrackingLane = (typeof TRACKING_LANES)[number];
 
-const TimestampSchema = pipe(FiniteNumberSchema, minValue(0));
 const FactCountSchema = pipe(number(), safeInteger(), minValue(0));
+
+const InstallReminderSchema = object({
+  dismissed: optional(literal(true)),
+  fingerprint: optional(string()),
+  shownAt: optional(TimestampSchema),
+});
 
 /**
  * The reminders this device has shown; see `tracking-reminders.ts`. `install` is the home-screen
@@ -90,16 +105,7 @@ const FactCountSchema = pipe(number(), safeInteger(), minValue(0));
  */
 const TrackingRemindersSchema = object({
   backupFacts: fallback(optional(FactCountSchema), undefined),
-  install: fallback(
-    optional(
-      object({
-        dismissed: optional(literal(true)),
-        fingerprint: optional(string()),
-        shownAt: optional(TimestampSchema),
-      }),
-    ),
-    undefined,
-  ),
+  install: fallback(optional(InstallReminderSchema), undefined),
   // Keep the old field readable so opening unchanged progress doesn't rewrite it.
   lastOpenedAt: fallback(optional(TimestampSchema), undefined),
 });
@@ -120,9 +126,9 @@ const DeviceLocalSchema = looseObject({
   reminders: fallback(optional(TrackingRemindersSchema), undefined),
   syncFreshness: fallback(optional(SyncFreshnessSchema), undefined),
   syncLane: fallback(optional(SyncLaneSchema), undefined),
-  syncPendingRetires: fallback(optional(array(PendingRetireSchema)), undefined),
+  syncPendingRetires: fallback(optional(PendingRetiresSchema), undefined),
   syncReceipt: fallback(optional(SyncReceiptSchema), undefined),
-  trackingLane: fallback(optional(picklist(TRACKING_LANES)), undefined),
+  trackingLane: fallback(optional(TrackingLaneSchema), undefined),
 });
 type DeviceLocalState = InferOutput<typeof DeviceLocalSchema>;
 
