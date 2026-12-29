@@ -16,10 +16,10 @@ vi.mock("svelte-sonner", () => ({ toast }));
 
 /** The receiver under the page's state, so a test can say what it reports. */
 const fake = vi.hoisted(() => ({
-  start: vi.fn(),
   answer: vi.fn(() => Promise.resolve()),
   options: undefined as ReceiverOptions | undefined,
   refresh: vi.fn(),
+  start: vi.fn(),
   stop: vi.fn(),
   tellsShown: vi.fn(),
   update: vi.fn(),
@@ -28,10 +28,10 @@ vi.mock("#lib/sync/receiver.js", () => ({
   createReceiver: (options: ReceiverOptions) => {
     fake.options = options;
     return {
-      start: fake.start,
       answer: fake.answer,
       applyLocalSave: vi.fn(),
       refresh: fake.refresh,
+      start: fake.start,
       status: { kind: "idle" },
       stop: fake.stop,
       tellsShown: fake.tellsShown,

@@ -202,10 +202,10 @@ export default defineConfig(({ command }) => ({
               contentSecurityPolicy,
             ),
           ),
-      preprocess: vitePreprocess(),
-
       appDir: APP_DIRECTORY,
+
       csp: { directives: contentSecurityPolicy },
+      preprocess: vitePreprocess(),
       prerender: { entries: PRERENDER_ENTRIES },
       // Dev previews must fetch the current source, without a caching worker (#398).
       // Keep registration in every build, including local & branch previews.

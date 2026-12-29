@@ -8,7 +8,7 @@ import { getVariantSeason, isAnimalVariantSpoilered } from "./animal-availabilit
 import type { AnimalVariant, AnimalVariantId } from "#lib/types/tracker-data.js";
 
 const SUMMER_BREED: AnimalVariant = {
-  source: { type: "breed", availability: { type: "season", seasons: ["summer"] } },
+  source: { availability: { seasons: ["summer"], type: "season" }, type: "breed" },
 };
 const NONSEASONAL_BREED: AnimalVariant = {
   source: { type: "breed" },

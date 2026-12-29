@@ -59,7 +59,7 @@ export function collectStoreSources(
   >();
   forEachStockEntry(fiddle, (storeId, entry, season) => {
     const seasonAvailability: AvailabilityCondition | undefined =
-      season === undefined ? undefined : { type: "season", seasons: [season as Season] };
+      season === undefined ? undefined : { seasons: [season as Season], type: "season" };
     const obj =
       typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>) : undefined;
     let itemId: string | undefined;
@@ -110,9 +110,9 @@ export function collectStoreSources(
         continue;
       }
       recipes.sources.add(recipeId, {
-        type: "scroll_bundle",
         bundleItemId: listing.bundleItemId,
         storeId: listing.storeId,
+        type: "scroll_bundle",
         ...(listing.availability ? { availability: listing.availability } : {}),
         ...(listing.stockGate ? { stockGate: listing.stockGate } : {}),
       });
@@ -126,8 +126,8 @@ function buildStoreSource(
 ): Source {
   return {
     ...(availability ? { availability } : {}),
-    type: "store",
     storeId: storeId as StoreId,
+    type: "store",
   };
 }
 
@@ -148,8 +148,8 @@ function combineAvailability(
     return base;
   }
   return simplifyAvailabilityCondition({
-    type: "all",
     conditions: [base, requirement],
+    type: "all",
   });
 }
 

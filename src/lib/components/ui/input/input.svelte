@@ -13,11 +13,11 @@
   >;
 
   let {
-    type,
     class: className,
     "data-slot": dataSlot = "input",
     files = $bindable(),
     ref = $bindable(null),
+    type,
     value = $bindable(),
     ...restProps
   }: Props = $props();

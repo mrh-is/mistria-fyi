@@ -44,7 +44,7 @@ describe("formatBiomeName", () => {
   it("lowercases leading 'The' in biome names", () => {
     const biomes = [
       {
-        floors: { start: 1, end: 19 },
+        floors: { end: 19, start: 1 },
         id: "biome_0" as MinesBiomeId,
         name: "The Tide Caverns",
       },
@@ -56,7 +56,7 @@ describe("formatBiomeName", () => {
   it("prepends 'the' for names without leading article", () => {
     const biomes = [
       {
-        floors: { start: 20, end: 39 },
+        floors: { end: 39, start: 20 },
         id: "biome_1" as MinesBiomeId,
         name: "Upper Mines",
       },
@@ -75,7 +75,7 @@ describe("formatBiomeName", () => {
 describe("non-English locales", () => {
   const stores = { general: { name: "Boutique" } } as Record<StoreId, { name: string }>;
   const biomes = [
-    { floors: { start: 1, end: 19 }, id: "biome_0" as MinesBiomeId, name: "Les Cavernes" },
+    { floors: { end: 19, start: 1 }, id: "biome_0" as MinesBiomeId, name: "Les Cavernes" },
   ];
 
   it("pass names through without English articles", () => {

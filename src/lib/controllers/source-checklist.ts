@@ -297,7 +297,7 @@ export function buildSourceChecklist(
       const categoryVisibility = trackerData.categoryVisibility[section.questType];
       const combined: undefined | VisibilityCondition =
         categoryVisibility && visibility
-          ? { type: "and", conditions: [categoryVisibility, visibility] }
+          ? { conditions: [categoryVisibility, visibility], type: "and" }
           : (visibility ?? categoryVisibility);
       const completed = ctx.progress.questStates[questId] === "completed";
       add(

@@ -144,7 +144,7 @@ export function isSourceDoable(source: Source, ctx: DayContext): boolean {
       return false;
     }
     const acquired = isAvailabilityDoable(
-      { type: "itemAcquired", itemId: source.originalItemId },
+      { itemId: source.originalItemId, type: "itemAcquired" },
       ctx,
       { acquiredItems: ctx.acquiredItems },
     );
@@ -235,16 +235,16 @@ function assumeIgnoredLeavesMet(
     case "all":
     case "any": {
       return {
-        type: condition.type,
         conditions: mapNonEmpty(condition.conditions, (child) =>
           assumeIgnoredLeavesMet(child, negated),
         ),
+        type: condition.type,
       };
     }
     case "dateUnlocked":
     case "gamePredicate":
     case "time": {
-      return negated ? { type: "not", condition: { type: "always" } } : { type: "always" };
+      return negated ? { condition: { type: "always" }, type: "not" } : { type: "always" };
     }
     case "always":
     case "hasUpperFloor":
@@ -262,7 +262,7 @@ function assumeIgnoredLeavesMet(
       return condition;
     }
     case "not": {
-      return { type: "not", condition: assumeIgnoredLeavesMet(condition.condition, !negated) };
+      return { condition: assumeIgnoredLeavesMet(condition.condition, !negated), type: "not" };
     }
   }
 }

@@ -25,10 +25,10 @@ describe("cosmetic exclusions", () => {
 
     expect(cosmetics.get("head_flower_hat" as CosmeticId)).toEqual([
       {
-        type: "perk_drop",
         activity: "crop_harvest",
-        availability: { type: "season", seasons: ["spring"] },
+        availability: { seasons: ["spring"], type: "season" },
         perkId: "earthly_essence",
+        type: "perk_drop",
       },
     ]);
     expect(() => {

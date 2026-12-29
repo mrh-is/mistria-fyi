@@ -27,9 +27,9 @@ export function keepLocaleOffline(
     return;
   }
   const message: CacheLocalesMessage = {
-    type: CACHE_LOCALES_MESSAGE,
     current: locale,
     locales: [...new Set([BASE_LOCALE, locale])],
+    type: CACHE_LOCALES_MESSAGE,
   };
   void (async () => {
     const registration = await target.ready;
@@ -64,7 +64,7 @@ export function ensureLocaleCachedOffline(
   }
 
   const channel = new MessageChannel();
-  const message: CacheLocalesMessage = { type: CACHE_LOCALES_MESSAGE, locales: [locale] };
+  const message: CacheLocalesMessage = { locales: [locale], type: CACHE_LOCALES_MESSAGE };
   return new Promise<boolean>((resolve) => {
     const timeout = setTimeout(() => {
       finish(false);

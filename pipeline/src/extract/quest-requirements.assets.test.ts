@@ -25,15 +25,15 @@ describe("quest requirements — real assets", () => {
     }
 
     expect(quests.fetch["request_for_berries" as QuestId].startCondition).toEqual({
-      type: "season",
       seasons: ["spring"],
+      type: "season",
     });
     expect(quests.fetch["request_for_catfish" as QuestId].startCondition).toEqual({
-      type: "all",
       conditions: [
-        { type: "skillLevel", level: 2, skillId: "fishing" },
-        { type: "season", seasons: ["spring"] },
+        { level: 2, skillId: "fishing", type: "skillLevel" },
+        { seasons: ["spring"], type: "season" },
       ],
+      type: "all",
     });
 
     const mill = quests.story["repair_the_mill" as QuestId].startCondition;
@@ -45,9 +45,9 @@ describe("quest requirements — real assets", () => {
     }
 
     expect(mill.conditions).toContainEqual({
-      type: "quest",
       questId: "replenishing_mistrias_food_reserves_1",
       state: "completed",
+      type: "quest",
     });
     expect(quests.story["find_the_weathervane" as QuestId].startCondition).toBeDefined();
   });

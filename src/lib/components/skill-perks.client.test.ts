@@ -149,9 +149,9 @@ describe("<SkillPerks>", () => {
 
     expect(spoilerGuard.open).toBe(true);
     expect(spoilerGuard.condition).toEqual({
-      type: "skillLevel",
       level: trackerData.perkTierLevels[2],
       skillId,
+      type: "skillLevel",
     });
     expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(false);
 

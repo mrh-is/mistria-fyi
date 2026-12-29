@@ -73,9 +73,9 @@ describe("extractMines", () => {
     const { mines: result } = extractMines(fiddle, localizer);
 
     expect(result.biomes).toEqual([
-      { floors: { start: 1, end: 20 }, id: "upper_mines" },
-      { floors: { start: 21, end: 40 }, id: "tide_caverns" },
-      { floors: { start: 41, end: 60 }, id: "deep_earth" },
+      { floors: { end: 20, start: 1 }, id: "upper_mines" },
+      { floors: { end: 40, start: 21 }, id: "tide_caverns" },
+      { floors: { end: 60, start: 41 }, id: "deep_earth" },
     ]);
   });
 

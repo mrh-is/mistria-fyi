@@ -153,7 +153,7 @@ export async function synchronizeNightlyIssue(options: {
 }): Promise<void> {
   const { findings, workflowUrl } = options;
   const run = options.run ?? defaultCommandRunner;
-  const issue = await findMarkedIssue(run, { type: ISSUE_TYPE, marker: MARKER, title: TITLE });
+  const issue = await findMarkedIssue(run, { marker: MARKER, title: TITLE, type: ISSUE_TYPE });
   const issueNumber = issue?.number;
   // Reports have a flat bullet list. Refresh advisories & status notes, retaining the other
   // findings only when timing data is incomplete. A complete timing check replaces them normally.
@@ -358,9 +358,9 @@ export async function synchronizeAccessibilityIssue(options: {
   }
   const run = options.run ?? defaultCommandRunner;
   const issue = await findMarkedIssue(run, {
-    type: "Bug",
     marker: ACCESSIBILITY_MARKER,
     title: ACCESSIBILITY_TITLE,
+    type: "Bug",
   });
   const issueNumber = issue?.number;
 

@@ -148,7 +148,7 @@ export function extractMines(fiddle: ParsedGameData, localizer: Localizer): Mine
       biomeLocaleNames[locale][id] = values[locale];
     }
     return {
-      floors: { start, end },
+      floors: { end, start },
       id,
     };
   });

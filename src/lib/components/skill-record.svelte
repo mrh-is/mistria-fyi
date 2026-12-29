@@ -18,8 +18,8 @@
   const SEGMENT_COUNT = 4;
   const SEGMENT_SPAN = MAX_SKILL_LEVEL / SEGMENT_COUNT;
   const SEGMENTS = Array.from({ length: SEGMENT_COUNT }, (_, index) => ({
-    start: index * SEGMENT_SPAN,
     end: (index + 1) * SEGMENT_SPAN,
+    start: index * SEGMENT_SPAN,
   }));
 
   let {

@@ -95,7 +95,7 @@ async function keepLocaleHome(locale: LocaleCode): Promise<void> {
 
 /** Every open page in scope, whichever worker (if any) controls it. */
 async function openClientIds(): Promise<Set<string>> {
-  const windows = await sw.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const windows = await sw.clients.matchAll({ includeUncontrolled: true, type: "window" });
   return new Set(windows.map((client) => client.id));
 }
 

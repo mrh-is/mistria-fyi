@@ -1069,10 +1069,6 @@ export function createCourier({
   }
 
   return {
-    start() {
-      started = true;
-      this.update();
-    },
     check() {
       if (!leading) {
         return Promise.resolve();
@@ -1103,6 +1099,10 @@ export function createCourier({
       void enqueue(async () => {
         await (pending || recheck ? retryWaiting() : poll());
       });
+    },
+    start() {
+      started = true;
+      this.update();
     },
     get status() {
       return status;

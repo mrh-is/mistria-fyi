@@ -46,8 +46,8 @@ export function projectSkills(ctx: ProgressContext): SkillsProjection {
     return {
       id,
       level: Math.min(ctx.progress.skillLevels[id] ?? 0, MAX_SKILL_LEVEL),
-      perks: perkIds.filter((perkId) => ctx.progress.unlockedPerks.has(perkId)).length,
       perkTotal: perkIds.length,
+      perks: perkIds.filter((perkId) => ctx.progress.unlockedPerks.has(perkId)).length,
     };
   });
   const total = rows.reduce((sum, row) => sum + MAX_SKILL_LEVEL + row.perkTotal, 0);

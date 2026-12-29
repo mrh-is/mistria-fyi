@@ -17,15 +17,15 @@ const MIN_SUBSTRING_NAME = 3;
 /** Separate from the public event budget; private patterns live only in this tab's closure. */
 const MAX_PRIVATE_PATTERN_BYTES = 16 * 1024;
 const ROMANIZED: Readonly<Record<string, string>> = {
+  ß: "ss",
   æ: "ae",
-  đ: "d",
   ð: "d",
+  ø: "o",
+  þ: "th",
+  đ: "d",
   ı: "i",
   ł: "l",
-  ø: "o",
   œ: "oe",
-  ß: "ss",
-  þ: "th",
 };
 
 /** Fold names on both sides; keep acronym boundaries too, as in `BONote` → `BO Note`. */

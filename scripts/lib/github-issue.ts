@@ -39,7 +39,7 @@ export async function defaultCommandRunner(
 // query only narrows candidates; the exact marker in the body is what identifies a report issue.
 export async function findMarkedIssue(
   run: CommandRunner,
-  { type, marker, title }: { type: string; marker: string; title: string },
+  { marker, title, type }: { type: string; marker: string; title: string },
 ): Promise<IssueSummary | undefined> {
   const output = await run("gh", [
     "issue",

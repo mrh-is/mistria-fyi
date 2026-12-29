@@ -35,6 +35,28 @@ function retry(): void {
 }
 
 export const syncCourier = {
+  check(): Promise<void> {
+    return courier.check();
+  },
+  /**
+   * Takes a save file the player dropped in. Rejects one that isn't a save at all, so a wrong file
+   * says so right there & changes nothing; a save this build can't read gets the courier's notice.
+   */
+  async offer(source: SaveSource): Promise<void> {
+    await pruneSavArchive(await fileOf(source));
+    await courier.take(source);
+  },
+  reallow(): Promise<void> {
+    return courier.reallow();
+  },
+  retry,
+  /** Whether the status button should speak up. Another window has it covered, so that one doesn't. */
+  get speaksUp(): boolean {
+    return (
+      (status.trouble !== undefined && status.trouble !== "other-window") ||
+      status.upload !== "idle"
+    );
+  },
   /** Starts the courier & keeps it fresh as the page comes & goes. Returns what stops it. */
   start(): () => void {
     courier.start();
@@ -58,28 +80,6 @@ export const syncCourier = {
       globalThis.removeEventListener("pageshow", returned);
       courier.stop();
     };
-  },
-  check(): Promise<void> {
-    return courier.check();
-  },
-  /**
-   * Takes a save file the player dropped in. Rejects one that isn't a save at all, so a wrong file
-   * says so right there & changes nothing; a save this build can't read gets the courier's notice.
-   */
-  async offer(source: SaveSource): Promise<void> {
-    await pruneSavArchive(await fileOf(source));
-    await courier.take(source);
-  },
-  reallow(): Promise<void> {
-    return courier.reallow();
-  },
-  retry,
-  /** Whether the status button should speak up. Another window has it covered, so that one doesn't. */
-  get speaksUp(): boolean {
-    return (
-      (status.trouble !== undefined && status.trouble !== "other-window") ||
-      status.upload !== "idle"
-    );
   },
   get status(): CourierStatus {
     return status;

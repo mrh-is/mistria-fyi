@@ -58,7 +58,7 @@ export function extractCosmetics(fiddle: ParsedGameData, localizer: Localizer): 
   const assets = fiddle.player_assets as Record<string, Record<string, unknown>> | undefined;
   const { cosmeticSlots, subCategoryLocaleNames } = readCustomizationMenu(fiddle, localizer);
   if (!assets) {
-    return { cosmetics: {}, cosmeticSlots, localeNames, subCategoryLocaleNames };
+    return { cosmeticSlots, cosmetics: {}, localeNames, subCategoryLocaleNames };
   }
 
   const result = {} as Record<CosmeticId, SourceDraft<Cosmetic>>;
@@ -109,7 +109,7 @@ export function extractCosmetics(fiddle: ParsedGameData, localizer: Localizer): 
   }
 
   console.log(`  Cosmetics: ${Object.keys(result).length}`);
-  return { cosmetics: result, cosmeticSlots, localeNames, subCategoryLocaleNames };
+  return { cosmeticSlots, cosmetics: result, localeNames, subCategoryLocaleNames };
 }
 
 /**

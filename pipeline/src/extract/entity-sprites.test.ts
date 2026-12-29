@@ -55,9 +55,9 @@ const trackerData = {
   pets: { cosmetics: { halo: {} }, skins: { sapling: {} } },
   renown: {
     rewards: [
-      { type: "money", amount: 100 },
-      { type: "item", itemId: "treasure_box_gold" },
-      { type: "cosmetic", cosmeticId: "hair_afro" },
+      { amount: 100, type: "money" },
+      { itemId: "treasure_box_gold", type: "item" },
+      { cosmeticId: "hair_afro", type: "cosmetic" },
     ],
   },
 } as unknown as TrackerData;
@@ -157,7 +157,7 @@ describe("renownRewardItemSprites", () => {
   it("throws for a reward item the game data lacks", () => {
     const data = {
       ...trackerData,
-      renown: { rewards: [{ type: "item", itemId: "missing_item" }] },
+      renown: { rewards: [{ itemId: "missing_item", type: "item" }] },
     } as unknown as TrackerData;
 
     expect(() => renownRewardItemSprites(fiddle, data)).toThrow(

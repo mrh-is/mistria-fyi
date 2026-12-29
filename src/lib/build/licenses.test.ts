@@ -262,8 +262,8 @@ describe("licensesPlugin", () => {
     };
     const bundle = {
       "chunk.js": {
-        type: "chunk",
         modules: Object.fromEntries(ids.map((id) => [id, { renderedLength: 10 }])),
+        type: "chunk",
       },
     };
     (plugin.generateBundle as GenerateBundle).call(context, {}, bundle);

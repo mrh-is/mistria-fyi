@@ -20,7 +20,7 @@ describe("validateAcquisitionSources", () => {
         story: {
           example: {
             sources: [],
-            startCondition: { type: "itemAcquired", itemId: "unknown_item" },
+            startCondition: { itemId: "unknown_item", type: "itemAcquired" },
           },
         },
       },
@@ -84,7 +84,7 @@ describe("validateAcquisitionSources", () => {
   });
 
   it.each([
-    { type: "chicken_statue", cost: 10 },
+    { cost: 10, type: "chicken_statue" },
     { type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" },
   ])("accepts a valid Chicken Statue source variant", (source) => {
     const trackerData = {
@@ -101,7 +101,7 @@ describe("validateAcquisitionSources", () => {
 
   it.each([
     { type: "chicken_statue" },
-    { type: "chicken_statue", cost: 10, unlockCondition: "breed_all_chicken_tiers" },
+    { cost: 10, type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" },
     { type: "chicken_statue", unlockCondition: "unknown" },
   ])("rejects an invalid Chicken Statue source variant", (source) => {
     const trackerData = {
@@ -117,7 +117,7 @@ describe("validateAcquisitionSources", () => {
   });
 
   it("accepts a Horse Statue source on a mount appearance", () => {
-    const source = { type: "horse_statue", cost: 100, questId: "known_quest" };
+    const source = { cost: 100, questId: "known_quest", type: "horse_statue" };
     const trackerData = { mount: { appearances: { mistmare: { sources: [source] } }, perks: {} } };
     const references = AcquisitionReferenceIndex.from({
       native: { quests: ["known_quest"] },
@@ -129,7 +129,7 @@ describe("validateAcquisitionSources", () => {
   });
 
   it("accepts a Horse Statue source naming the mount a perk needs", () => {
-    const source = { type: "horse_statue", cost: 200, mountAppearanceId: "mistmare" };
+    const source = { cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" };
     const trackerData = {
       mount: { appearances: {}, perks: { horsepower: { sources: [source] } } },
     };
@@ -145,15 +145,15 @@ describe("validateAcquisitionSources", () => {
   it.each([
     {
       name: "an unknown mount appearance",
-      source: { type: "horse_statue", cost: 200, mountAppearanceId: "unknown_mount" },
+      source: { cost: 200, mountAppearanceId: "unknown_mount", type: "horse_statue" },
     },
     {
       name: "both a quest & a mount appearance",
       source: {
-        type: "horse_statue",
         cost: 200,
         mountAppearanceId: "mistmare",
         questId: "known_quest",
+        type: "horse_statue",
       },
     },
   ])("rejects a mount perk's Horse Statue source with $name", ({ source }) => {
@@ -170,11 +170,11 @@ describe("validateAcquisitionSources", () => {
   });
 
   it.each([
-    { name: "missing questId", source: { type: "horse_statue", cost: 100 } },
-    { name: "missing cost", source: { type: "horse_statue", questId: "known_quest" } },
+    { name: "missing questId", source: { cost: 100, type: "horse_statue" } },
+    { name: "missing cost", source: { questId: "known_quest", type: "horse_statue" } },
     {
       name: "unknown quest",
-      source: { type: "horse_statue", cost: 100, questId: "unknown_quest" },
+      source: { cost: 100, questId: "unknown_quest", type: "horse_statue" },
     },
   ])("rejects a Horse Statue source with $name", ({ source }) => {
     const trackerData = { mount: { appearances: { mistmare: { sources: [source] } }, perks: {} } };
@@ -188,8 +188,8 @@ describe("validateAcquisitionSources", () => {
   });
 
   it.each([
-    { type: "scroll_bundle", bundleItemId: "bundle", storeId: "general" },
-    { type: "upgrade", storeId: "general", upgradeId: "stairs" },
+    { bundleItemId: "bundle", storeId: "general", type: "scroll_bundle" },
+    { storeId: "general", type: "upgrade", upgradeId: "stairs" },
   ])("accepts a valid $type source", (source) => {
     const trackerData = {
       cosmetics: {},
@@ -208,10 +208,10 @@ describe("validateAcquisitionSources", () => {
 
   it.each([
     [
-      { type: "scroll_bundle", bundleItemId: "Chess Piece Scroll Bundle", storeId: "general" },
+      { bundleItemId: "Chess Piece Scroll Bundle", storeId: "general", type: "scroll_bundle" },
       'Unknown item ID "Chess Piece Scroll Bundle"',
     ],
-    [{ type: "upgrade", storeId: "general", upgradeId: "House Stairs" }, "Expected an upgrade id"],
+    [{ storeId: "general", type: "upgrade", upgradeId: "House Stairs" }, "Expected an upgrade id"],
   ])("rejects a $type source naming its target by English label", (source, message) => {
     const trackerData = {
       cosmetics: {},
@@ -233,12 +233,12 @@ describe("validateAcquisitionSources", () => {
       items: {
         catch: {
           sources: [
-            { type: "festival_activity", activityId: "contest", festivalId: "spring_festival" },
-            { type: "station", stationId: "forge" },
-            { type: "forage", locationIds: ["farm"] },
+            { activityId: "contest", festivalId: "spring_festival", type: "festival_activity" },
+            { stationId: "forge", type: "station" },
+            { locationIds: ["farm"], type: "forage" },
             { type: "fish", waterTypes: ["river"] },
-            { type: "monster", monsterId: "slime" },
-            { type: "quest", questId: "story_quest", trigger: "completion" },
+            { monsterId: "slime", type: "monster" },
+            { questId: "story_quest", trigger: "completion", type: "quest" },
           ],
         },
       },
@@ -274,10 +274,10 @@ describe("validateAcquisitionSources", () => {
         scroll: {
           sources: [
             {
-              type: "quest",
               questId: "story_quest",
               questType: "story_quests",
               trigger: "completion",
+              type: "quest",
             },
           ],
         },
@@ -286,7 +286,7 @@ describe("validateAcquisitionSources", () => {
     };
     const references = AcquisitionReferenceIndex.from({
       emitted: { items: trackerData.items },
-      native: { quests: ["story_quest"], questTypes: ["story"] },
+      native: { questTypes: ["story"], quests: ["story_quest"] },
     });
 
     expect(() => {
@@ -301,9 +301,9 @@ describe("validateAcquisitionSources", () => {
         gated_item: {
           sources: [
             {
-              type: "store",
-              availability: { type: "heartLevel", level: 4, villagerId: "missing_villager" },
+              availability: { level: 4, type: "heartLevel", villagerId: "missing_villager" },
               storeId: "general",
+              type: "store",
             },
           ],
         },
@@ -321,18 +321,18 @@ describe("validateAcquisitionSources", () => {
 
   it("rejects unexpected fields on every availability variant", () => {
     const conditions = [
-      { type: "all", conditions: [] },
-      { type: "any", conditions: [] },
-      { type: "not", condition: { type: "always" } },
+      { conditions: [], type: "all" },
+      { conditions: [], type: "any" },
+      { condition: { type: "always" }, type: "not" },
       { type: "always" },
-      { type: "gamePredicate", predicate: "native_flag", value: true },
-      { type: "heartLevel", level: 4, villagerId: "villager" },
-      { type: "mineFloor", floor: 20 },
-      { type: "perkUnlocked", perkId: "perk" },
-      { type: "quest", questId: "quest", state: "completed" },
-      { type: "season", seasons: ["spring"] },
-      { type: "skillLevel", level: 8, skillId: "skill" },
-      { type: "time", start: 600, end: 1200 },
+      { predicate: "native_flag", type: "gamePredicate", value: true },
+      { level: 4, type: "heartLevel", villagerId: "villager" },
+      { floor: 20, type: "mineFloor" },
+      { perkId: "perk", type: "perkUnlocked" },
+      { questId: "quest", state: "completed", type: "quest" },
+      { seasons: ["spring"], type: "season" },
+      { level: 8, skillId: "skill", type: "skillLevel" },
+      { end: 1200, start: 600, type: "time" },
       { type: "weather", weathers: ["calm"] },
     ];
     const items = Object.fromEntries(
@@ -341,9 +341,9 @@ describe("validateAcquisitionSources", () => {
         {
           sources: [
             {
-              type: "store",
               availability: { ...condition, extra: undefined },
               storeId: "general",
+              type: "store",
             },
           ],
         },
@@ -376,7 +376,7 @@ describe("validateAcquisitionSources", () => {
     Object.defineProperty(availability, "type", { value: "always" });
     const items = {
       hidden_type: {
-        sources: [{ type: "store", availability, storeId: "general" }],
+        sources: [{ availability, storeId: "general", type: "store" }],
       },
     };
     const references = AcquisitionReferenceIndex.from({
@@ -396,8 +396,8 @@ describe("validateAcquisitionSources", () => {
   it("rejects accessor-backed availability fields without executing getters", () => {
     let getterCalls = 0;
     const availability: Record<string, unknown> = {
-      type: "gamePredicate",
       predicate: "native_flag",
+      type: "gamePredicate",
     };
     Object.defineProperty(availability, "value", {
       enumerable: true,
@@ -408,7 +408,7 @@ describe("validateAcquisitionSources", () => {
     });
     const items = {
       accessor_value: {
-        sources: [{ type: "store", availability, storeId: "general" }],
+        sources: [{ availability, storeId: "general", type: "store" }],
       },
     };
     const references = AcquisitionReferenceIndex.from({
@@ -435,22 +435,22 @@ describe("validateAcquisitionSources", () => {
       null_conditions: {
         sources: [
           {
-            type: "store",
-            availability: { type: "all", conditions },
+            availability: { conditions, type: "all" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       null_predicate: {
         sources: [
           {
-            type: "store",
             availability: {
-              type: "gamePredicate",
               predicate: "native_flag",
+              type: "gamePredicate",
               value: predicateValue,
             },
             storeId: "general",
+            type: "store",
           },
         ],
       },
@@ -501,22 +501,22 @@ describe("validateAcquisitionSources", () => {
       custom_conditions: {
         sources: [
           {
-            type: "store",
-            availability: { type: "all", conditions },
+            availability: { conditions, type: "all" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       custom_predicate: {
         sources: [
           {
-            type: "store",
             availability: {
-              type: "gamePredicate",
               predicate: "native_flag",
+              type: "gamePredicate",
               value: predicateValue,
             },
             storeId: "general",
+            type: "store",
           },
         ],
       },
@@ -558,27 +558,27 @@ describe("validateAcquisitionSources", () => {
       invalid_array: {
         sources: [
           {
-            type: "store",
-            availability: { type: "all", conditions: sparseConditions },
+            availability: { conditions: sparseConditions, type: "all" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       invalid_season: {
         sources: [
           {
-            type: "store",
-            availability: { type: "season", seasons: ["monsoon"] },
+            availability: { seasons: ["monsoon"], type: "season" },
             storeId: "general",
+            type: "store",
           },
         ],
       },
       invalid_weather: {
         sources: [
           {
-            type: "store",
             availability: { type: "weather", weathers: ["sunny"] },
             storeId: "general",
+            type: "store",
           },
         ],
       },
@@ -625,9 +625,9 @@ describe("validateAcquisitionSources", () => {
 
   it("keeps provenance entry-specific when one source object is reused", () => {
     const sharedSource = {
-      type: "store",
-      availability: { type: "gamePredicate", predicate: "native_flag", value: undefined },
+      availability: { predicate: "native_flag", type: "gamePredicate", value: undefined },
       storeId: "general",
+      type: "store",
     } as unknown as Source;
     const items = new SourceAccumulator("items");
     const cosmetics = new SourceAccumulator("cosmetics");
@@ -702,9 +702,9 @@ describe("validateAcquisitionSources", () => {
 
   it("aggregates deterministic diagnostics with field paths and source provenance", () => {
     const malformedSource = {
-      type: "store",
-      availability: { type: "gamePredicate", predicate: "native_flag", value: undefined },
+      availability: { predicate: "native_flag", type: "gamePredicate", value: undefined },
       storeId: "general",
+      type: "store",
     } as unknown as Source;
     const accumulator = new SourceAccumulator("items");
     accumulator.add("malformed" as never, malformedSource, {
@@ -717,7 +717,7 @@ describe("validateAcquisitionSources", () => {
       cosmetics: { empty_cosmetic: { sources: [] } },
       items: {
         excluded_reference: {
-          sources: [{ type: "donate_item", triggerItemId: "debug_item" }],
+          sources: [{ triggerItemId: "debug_item", type: "donate_item" }],
         },
         malformed: { sources: accumulator.get("malformed" as never) },
         missing_item: { sources: [] },
@@ -725,13 +725,13 @@ describe("validateAcquisitionSources", () => {
       museum: {},
       recipes: {
         cycle_a: {
-          sources: [{ type: "recipe", recipeId: "cycle_b" }],
+          sources: [{ recipeId: "cycle_b", type: "recipe" }],
         },
         cycle_b: {
-          sources: [{ type: "recipe", recipeId: "cycle_a" }],
+          sources: [{ recipeId: "cycle_a", type: "recipe" }],
         },
         unresolved: {
-          sources: [{ type: "recipe", recipeId: "missing_recipe" }],
+          sources: [{ recipeId: "missing_recipe", type: "recipe" }],
         },
       },
     };
@@ -923,8 +923,8 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       animals: ["chicken"],
       mountAppearances: ["mistmare"],
       perks: ["mist_sight"],
-      quests: ["repair_the_bridge", "the_water_tablet", "berry_quest", "tart_quest", "date_quest"],
       questTypes: ["cooking", "fetch", "heart", "story"],
+      quests: ["repair_the_bridge", "the_water_tablet", "berry_quest", "tart_quest", "date_quest"],
       skills: ["foraging"],
       stores: ["darcy"],
       villagers: ["balor", "darcy"],
@@ -946,7 +946,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "an unknown almanac section unlock quest",
       path: ["almanac", "cooking", "visibility"],
-      value: { type: "questCompleted", questId: "missing_quest" },
+      value: { questId: "missing_quest", type: "questCompleted" },
     },
     {
       expected: {
@@ -1076,7 +1076,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "a misspelled store unlock quest",
       path: ["stores", "darcy", "visibility"],
-      value: { type: "questCompleted", questId: "repair_the_brigde" },
+      value: { questId: "repair_the_brigde", type: "questCompleted" },
     },
     {
       expected: {
@@ -1086,7 +1086,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "a misspelled villager gate",
       path: ["villagers", "darcy", "visibility"],
-      value: { type: "questCompleted", questId: "breaking_the_last_seal" },
+      value: { questId: "breaking_the_last_seal", type: "questCompleted" },
     },
     {
       expected: {
@@ -1097,7 +1097,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       name: "an injected spell source with an unknown quest",
       path: ["mines", "spells", "summon_rain", "sources"],
       value: [
-        { type: "quest", questId: "the_watter_tablet", questType: "story", trigger: "completion" },
+        { questId: "the_watter_tablet", questType: "story", trigger: "completion", type: "quest" },
       ],
     },
     {
@@ -1108,7 +1108,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "an animal gate quest the game does not define",
       path: ["animals", "chicken", "visibility"],
-      value: { type: "questCompleted", questId: "repair_haydens_barn" },
+      value: { questId: "repair_haydens_barn", type: "questCompleted" },
     },
     {
       expected: {
@@ -1120,9 +1120,9 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       path: ["items", "honey", "sources"],
       value: [
         {
-          type: "store",
           storeId: "darcy",
-          visibility: { type: "questAvailable", questId: "missing_quest" },
+          type: "store",
+          visibility: { questId: "missing_quest", type: "questAvailable" },
         },
       ],
     },
@@ -1135,8 +1135,8 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       name: "an unknown villager in category visibility",
       path: ["categoryVisibility", "dates"],
       value: {
+        conditions: [{ level: 8, type: "heartLevel", villagerId: "missing_villager" }],
         type: "or",
-        conditions: [{ type: "heartLevel", level: 8, villagerId: "missing_villager" }],
       },
     },
     {
@@ -1147,7 +1147,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "an empty visibility conjunction",
       path: ["categoryVisibility", "dates"],
-      value: { type: "or", conditions: [] },
+      value: { conditions: [], type: "or" },
     },
     {
       expected: {
@@ -1157,7 +1157,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "an unknown visibility type",
       path: ["villagers", "balor", "visibility"],
-      value: { type: "quest", questId: "repair_the_bridge" },
+      value: { questId: "repair_the_bridge", type: "quest" },
     },
     {
       expected: {
@@ -1167,7 +1167,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "an unexpected visibility field",
       path: ["villagers", "balor", "visibility"],
-      value: { type: "questCompleted", questId: "repair_the_bridge", state: "completed" },
+      value: { questId: "repair_the_bridge", state: "completed", type: "questCompleted" },
     },
     {
       expected: {
@@ -1177,7 +1177,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
       },
       name: "an unknown pet skin monster",
       path: ["pets", "skins", "sapling", "sources"],
-      value: [{ type: "monster", monsterId: "sapling" }],
+      value: [{ monsterId: "sapling", type: "monster" }],
     },
   ])("reports $name", ({ expected, path, value }) => {
     expect(captureDiagnostics(withPatch(path, value), references)).toEqual([
@@ -1195,23 +1195,23 @@ function realShapes(): Record<string, unknown> {
     },
     animals: {
       chicken: {
-        cosmetics: { egg_hat: { sources: [{ type: "store", storeId: "darcy" }] } },
-        visibility: { type: "questCompleted", questId: "repair_the_bridge" },
+        cosmetics: { egg_hat: { sources: [{ storeId: "darcy", type: "store" }] } },
+        visibility: { questId: "repair_the_bridge", type: "questCompleted" },
       },
     },
     categoryVisibility: {
-      dates: { type: "or", conditions: [{ type: "heartLevel", level: 8, villagerId: "balor" }] },
+      dates: { conditions: [{ level: 8, type: "heartLevel", villagerId: "balor" }], type: "or" },
     },
     items: {
       honey: {
         sources: [
           {
-            type: "store",
             storeId: "darcy",
-            visibility: { type: "questAvailable", questId: "repair_the_bridge" },
+            type: "store",
+            visibility: { questId: "repair_the_bridge", type: "questAvailable" },
           },
         ],
-        visibility: { type: "questCompleted", questId: "repair_the_bridge" },
+        visibility: { questId: "repair_the_bridge", type: "questCompleted" },
       },
       wild_berries: { sources: [{ type: "default" }] },
     },
@@ -1222,31 +1222,31 @@ function realShapes(): Record<string, unknown> {
         summon_rain: {
           sources: [
             {
-              type: "quest",
               questId: "the_water_tablet",
               questType: "story",
               trigger: "completion",
+              type: "quest",
             },
           ],
-          visibility: { type: "questCompleted", questId: "the_water_tablet" },
+          visibility: { questId: "the_water_tablet", type: "questCompleted" },
         },
       },
     },
     mount: {
       appearances: {
         mistmare: {
-          sources: [{ type: "horse_statue", cost: 100, questId: "repair_the_bridge" }],
+          sources: [{ cost: 100, questId: "repair_the_bridge", type: "horse_statue" }],
         },
       },
       perks: {
         horsepower: {
-          sources: [{ type: "horse_statue", cost: 200, mountAppearanceId: "mistmare" }],
+          sources: [{ cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" }],
         },
       },
     },
     museum: { flora: { sets: { berries: { items: ["wild_berries"] } } } },
     pets: {
-      cosmetics: { halo: { sources: [{ type: "store", storeId: "darcy" }] } },
+      cosmetics: { halo: { sources: [{ storeId: "darcy", type: "store" }] } },
       skins: { sapling: { sources: [{ type: "default" }] } },
     },
     quests: {
@@ -1265,12 +1265,12 @@ function realShapes(): Record<string, unknown> {
           sources: [],
           villager: "balor",
           visibility: {
-            type: "and",
             conditions: [
               { type: "villagerKnown", villagerId: "balor" },
-              { type: "perkUnlocked", perkId: "mist_sight" },
-              { type: "skillLevel", level: 5, skillId: "foraging" },
+              { perkId: "mist_sight", type: "perkUnlocked" },
+              { level: 5, skillId: "foraging", type: "skillLevel" },
             ],
+            type: "and",
           },
         },
       },
@@ -1282,10 +1282,10 @@ function realShapes(): Record<string, unknown> {
       },
     },
     recipes: { berry_tart: { sources: [{ type: "default" }] } },
-    stores: { darcy: { visibility: { type: "questCompleted", questId: "repair_the_bridge" } } },
+    stores: { darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } } },
     villagers: {
       balor: {},
-      darcy: { visibility: { type: "questCompleted", questId: "repair_the_bridge" } },
+      darcy: { visibility: { questId: "repair_the_bridge", type: "questCompleted" } },
     },
   };
 }

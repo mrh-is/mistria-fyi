@@ -25,7 +25,7 @@
   });
 
   // Links, history, & programmatic navigations all use the same guarded reload at the destination.
-  afterNavigate(({ type, shallow }) => {
+  afterNavigate(({ shallow, type }) => {
     if (type === "enter" || shallow) {
       return;
     }

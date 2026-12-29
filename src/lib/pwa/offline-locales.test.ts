@@ -20,9 +20,9 @@ describe("keepLocaleOffline", () => {
     await ready;
 
     expect(postMessage).toHaveBeenCalledWith({
-      type: CACHE_LOCALES_MESSAGE,
       current: "ja",
       locales: ["en", "ja"],
+      type: CACHE_LOCALES_MESSAGE,
     });
   });
 
@@ -33,9 +33,9 @@ describe("keepLocaleOffline", () => {
     await ready;
 
     expect(postMessage).toHaveBeenCalledWith({
-      type: CACHE_LOCALES_MESSAGE,
       current: "en",
       locales: ["en"],
+      type: CACHE_LOCALES_MESSAGE,
     });
   });
 
@@ -52,7 +52,7 @@ describe("keepLocaleOffline", () => {
     keepLocaleOffline("ja", { ready });
     await ready;
 
-    const message = { type: CACHE_LOCALES_MESSAGE, current: "ja", locales: ["en", "ja"] };
+    const message = { current: "ja", locales: ["en", "ja"], type: CACHE_LOCALES_MESSAGE };
 
     expect(active).toHaveBeenCalledWith(message);
     // An installing version may already have read the previous locale (#18).
@@ -82,7 +82,7 @@ describe("ensureLocaleCachedOffline", () => {
 
     await expect(ensureLocaleCachedOffline("ja", { controller: worker })).resolves.toBe(true);
 
-    expect(postMessage).toHaveBeenCalledWith({ type: CACHE_LOCALES_MESSAGE, locales: ["ja"] }, [
+    expect(postMessage).toHaveBeenCalledWith({ locales: ["ja"], type: CACHE_LOCALES_MESSAGE }, [
       expect.any(MessagePort),
     ]);
   });

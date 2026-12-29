@@ -5,9 +5,9 @@ import { getRankState, getRenownPresentation } from "#lib/presentation/renown-pr
 import type { TownRank } from "#lib/types/tracker-data.js";
 
 const ranks: TownRank[] = [
-  { levels: { start: 0, end: 9 } },
-  { levels: { start: 10, end: 19 } },
-  { levels: { start: 20, end: 20 } },
+  { levels: { end: 9, start: 0 } },
+  { levels: { end: 19, start: 10 } },
+  { levels: { end: 20, start: 20 } },
 ];
 
 describe("renown presentation", () => {

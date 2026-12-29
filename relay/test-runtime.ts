@@ -15,9 +15,9 @@ export function relayTestModules(workerSuffix = ""): Promise<V4ModuleDefinition[
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2024 },
       });
       return {
-        type: "ESModule",
         contents: name === "worker" ? outputText + workerSuffix : outputText,
         path: `${name}.js`,
+        type: "ESModule",
       };
     }),
   );

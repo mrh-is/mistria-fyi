@@ -50,7 +50,7 @@ describe("source filters in ToolbarState", () => {
   it("matches any active covered source and always admits uncovered or absent sources", () => {
     const state = new ToolbarState();
     const storeId = "general_store" as StoreId;
-    const mixedSources: Source[] = [{ type: "forage" }, { type: "store", storeId }];
+    const mixedSources: Source[] = [{ type: "forage" }, { storeId, type: "store" }];
 
     state.registerSourceFilters("page", [gatheringFilter, storeFilter]);
     state.hideAllSourceFilters();

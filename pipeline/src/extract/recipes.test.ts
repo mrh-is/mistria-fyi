@@ -248,10 +248,10 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "quest",
         questId: "green_sapling_surprise",
         questType: "mission",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -284,7 +284,7 @@ describe("extractRecipes", () => {
 
     expect(recipe).toBeDefined();
     expect(recipe.sources).toEqual([
-      { type: "quest", questId: "cooking_101", questType: "story", trigger: "completion" },
+      { questId: "cooking_101", questType: "story", trigger: "completion", type: "quest" },
     ]);
     expect(recipeNameSources["vegetable_soup" as RecipeId].englishName).toBe("Vegetable Soup");
   });
@@ -426,7 +426,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["tomato_soup" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "ship_item", triggerItemId: "tomato" }]);
+    expect(recipe.sources).toEqual([{ triggerItemId: "tomato", type: "ship_item" }]);
   });
 
   it("maps store recipe_scroll via categories[] to store source", () => {
@@ -452,7 +452,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fancy_lamp" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "store", storeId: "furniture_store" }]);
+    expect(recipe.sources).toEqual([{ storeId: "furniture_store", type: "store" }]);
   });
 
   it("maps store include_recipe=true to store source", () => {
@@ -478,7 +478,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["bookshelf" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "store", storeId: "general_store" }]);
+    expect(recipe.sources).toEqual([{ storeId: "general_store", type: "store" }]);
   });
 
   it("maps store seasonal stock scrolls via categories[]", () => {
@@ -506,9 +506,9 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "store",
-        availability: { type: "season", seasons: ["summer"] },
+        availability: { seasons: ["summer"], type: "season" },
         storeId: "seasonal_store",
+        type: "store",
       },
     ]);
   });
@@ -537,7 +537,7 @@ describe("extractRecipes", () => {
     const recipe = recipes["fossil_table" as RecipeId];
 
     expect(recipe.sources).toEqual([
-      { type: "museum_donation", setCount: 1, wingId: "archaeology" },
+      { setCount: 1, type: "museum_donation", wingId: "archaeology" },
     ]);
   });
 
@@ -564,7 +564,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["egg_dish" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "chicken_statue", cost: 10 }]);
+    expect(recipe.sources).toEqual([{ cost: 10, type: "chicken_statue" }]);
   });
 
   it("rejects non-numeric chicken statue prices", () => {
@@ -621,7 +621,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["fish_stew" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "treasure_chest", tier: "bronze" }]);
+    expect(recipe.sources).toEqual([{ tier: "bronze", type: "treasure_chest" }]);
   });
 
   it("maps wishing well recipe_scroll to wishing_well source", () => {
@@ -647,7 +647,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["wish_cake" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "wishing_well", cost: 500 }]);
+    expect(recipe.sources).toEqual([{ cost: 500, type: "wishing_well" }]);
   });
 
   it("rejects missing wishing well prices", () => {
@@ -706,10 +706,10 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "festival",
-        availability: { type: "season", seasons: ["fall"] },
+        availability: { seasons: ["fall"], type: "season" },
         festivalId: "harvest",
         storeId: "nora_souvenir_stall",
+        type: "festival",
       },
     ]);
   });
@@ -776,7 +776,7 @@ describe("extractRecipes", () => {
     const recipe = recipes["spicy_soup" as RecipeId];
 
     expect(recipe.sources).toEqual([
-      { type: "mines_chest", biomeId: "biome_1", perkId: "taste_maker" },
+      { biomeId: "biome_1", perkId: "taste_maker", type: "mines_chest" },
     ]);
   });
 
@@ -810,7 +810,7 @@ describe("extractRecipes", () => {
     const recipe = recipes["cave_shelf" as RecipeId];
 
     expect(recipe.sources).toEqual([
-      { type: "mines_dig_site", biomeId: "biome_1", perkId: "natural_beauty" },
+      { biomeId: "biome_1", perkId: "natural_beauty", type: "mines_dig_site" },
     ]);
   });
 
@@ -869,9 +869,9 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "store",
-        availability: { type: "gamePredicate", predicate: "repaired_inn", value: true },
+        availability: { predicate: "repaired_inn", type: "gamePredicate", value: true },
         storeId: "sleeping_dragon_inn",
+        type: "store",
       },
     ]);
   });
@@ -911,9 +911,9 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "store",
-        availability: { type: "perkUnlocked", perkId: "espresso_yourself" },
+        availability: { perkId: "espresso_yourself", type: "perkUnlocked" },
         storeId: "darcy_stall",
+        type: "store",
       },
     ]);
   });
@@ -945,7 +945,7 @@ describe("extractRecipes", () => {
       { type: "spouseGift", villagerId: "juniper" },
     ]);
     expect(recipes["first_year_soup" as RecipeId].sources).toEqual([
-      { type: "reach_day", triggerDate: { day: 5, season: "summer", year: 1 } },
+      { triggerDate: { day: 5, season: "summer", year: 1 }, type: "reach_day" },
     ]);
   });
 
@@ -974,7 +974,7 @@ describe("extractRecipes", () => {
     const recipe = recipes["seasonal_dish" as RecipeId];
 
     expect(recipe.sources).toEqual([
-      { type: "reach_day", triggerDate: { day: 15, season: "fall" } },
+      { triggerDate: { day: 15, season: "fall" }, type: "reach_day" },
     ]);
   });
 
@@ -1007,8 +1007,8 @@ describe("extractRecipes", () => {
     const recipe = recipes["seasonal_dish" as RecipeId];
 
     expect(recipe.sources).toEqual([
-      { type: "reach_day", triggerDate: { day: 15, season: "fall" } },
-      { type: "reach_day", triggerDate: { day: 16, season: "fall" } },
+      { triggerDate: { day: 15, season: "fall" }, type: "reach_day" },
+      { triggerDate: { day: 16, season: "fall" }, type: "reach_day" },
     ]);
   });
 
@@ -1038,9 +1038,9 @@ describe("extractRecipes", () => {
     const recipe = recipes["rare_fish" as RecipeId];
 
     expect(recipe.sources).toEqual([
-      { type: "treasure_chest", tier: "bronze" },
-      { type: "treasure_chest", tier: "gold" },
-      { type: "treasure_chest", tier: "silver" },
+      { tier: "bronze", type: "treasure_chest" },
+      { tier: "gold", type: "treasure_chest" },
+      { tier: "silver", type: "treasure_chest" },
     ]);
   });
 
@@ -1079,8 +1079,8 @@ describe("extractRecipes", () => {
     const recipe = recipes["multi_source_item" as RecipeId];
 
     expect(recipe.sources[0].type).toBe("quest");
-    expect(recipe.sources[1]).toEqual({ type: "store", storeId: "aaa_store" });
-    expect(recipe.sources[2]).toEqual({ type: "store", storeId: "zzz_store" });
+    expect(recipe.sources[1]).toEqual({ storeId: "aaa_store", type: "store" });
+    expect(recipe.sources[2]).toEqual({ storeId: "zzz_store", type: "store" });
   });
 
   it("collapses single/double bed names into a unified bed name", () => {
@@ -1168,7 +1168,7 @@ describe("extractRecipes", () => {
     const recipe = recipes["widget" as RecipeId];
 
     expect(recipe.sources).toEqual([
-      { type: "quest", questId: "widget_quest", questType: "fetch", trigger: "completion" },
+      { questId: "widget_quest", questType: "fetch", trigger: "completion", type: "quest" },
     ]);
   });
 
@@ -1196,7 +1196,7 @@ describe("extractRecipes", () => {
     const { recipes } = extractRecipes(fiddle);
     const recipe = recipes["rare_stew" as RecipeId];
 
-    expect(recipe.sources).toEqual([{ type: "donate_item", triggerItemId: "ancient_fossil" }]);
+    expect(recipe.sources).toEqual([{ triggerItemId: "ancient_fossil", type: "donate_item" }]);
   });
 
   it("emits an engagement source for the engagement ring", () => {
@@ -1249,11 +1249,11 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "quest",
         questId: "get_widget",
         questType: "fetch",
         requestedItemId: "wild_berries",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -1287,11 +1287,11 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "quest",
         questId: "get_widget",
         questType: "fetch",
         requestedItemId: "wild_berries",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -1331,11 +1331,11 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "quest",
         questId: "get_widget",
         questType: "fetch",
         requestedItemId: "wild_berries",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -1373,11 +1373,11 @@ describe("extractRecipes", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "quest",
         challengeRecipeId: "challenge_dish",
         questId: "challenge_one",
         questType: "cooking",
         trigger: "completion",
+        type: "quest",
       },
     ]);
   });
@@ -1436,10 +1436,10 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "store",
-        availability: { type: "quest", questId: "repair_the_general_store", state: "completed" },
-        stockGate: { type: "questCompleted", questId: "repair_the_general_store" },
+        availability: { questId: "repair_the_general_store", state: "completed", type: "quest" },
+        stockGate: { questId: "repair_the_general_store", type: "questCompleted" },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -1487,10 +1487,10 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "store",
-        availability: { type: "quest", questId: "destroy_the_vines", state: "available" },
-        stockGate: { type: "questAvailable", questId: "destroy_the_vines" },
+        availability: { questId: "destroy_the_vines", state: "available", type: "quest" },
+        stockGate: { questId: "destroy_the_vines", type: "questAvailable" },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -1529,13 +1529,13 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "store",
         availability: {
-          type: "gamePredicate",
           predicate: "reached_date",
+          type: "gamePredicate",
           value: { day: 1, season: "spring" },
         },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -1588,11 +1588,11 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "scroll_bundle",
-        availability: { type: "quest", questId: "repair_the_general_store", state: "completed" },
+        availability: { questId: "repair_the_general_store", state: "completed", type: "quest" },
         bundleItemId: "void_bundle_scroll",
-        stockGate: { type: "questCompleted", questId: "repair_the_general_store" },
+        stockGate: { questId: "repair_the_general_store", type: "questCompleted" },
         storeId: "general",
+        type: "scroll_bundle",
       },
     ]);
   });
@@ -1608,7 +1608,7 @@ describe("extractRecipes — stock requirement metadata", () => {
       });
 
       expect(extractRecipes(fiddle).recipes["void_chair" as RecipeId].sources).toEqual([
-        { type: "scroll_bundle", bundleItemId: "void_bundle_scroll", storeId: "general" },
+        { bundleItemId: "void_bundle_scroll", storeId: "general", type: "scroll_bundle" },
       ]);
     });
 
@@ -1659,9 +1659,9 @@ describe("extractRecipes — stock requirement metadata", () => {
 
     expect(recipe.sources).toEqual([
       {
-        type: "store",
-        availability: { type: "perkUnlocked", perkId: "espresso_yourself" },
+        availability: { perkId: "espresso_yourself", type: "perkUnlocked" },
         storeId: "darcy_stall",
+        type: "store",
       },
     ]);
   });

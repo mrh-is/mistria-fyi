@@ -41,16 +41,16 @@ describe("crop acquisition with real assets", () => {
 
     for (const source of outdoor) {
       expect(source.availability).toEqual({
-        type: "season",
         seasons: [expect.stringMatching(/^(spring|summer|fall|winter)$/u)],
+        type: "season",
       });
     }
     const greenhouses = crops.filter((source) => source.greenhouse);
     for (const source of greenhouses) {
       expect(source.availability).toEqual({
-        type: "quest",
         questId: "upgrade_the_carpenters_shop",
         state: "completed",
+        type: "quest",
       });
     }
 
@@ -133,9 +133,9 @@ describe("crop acquisition with real assets", () => {
       expect(balor).toHaveLength(1);
       expect(balor[0]).toMatchObject({
         availability: {
-          type: "quest",
           questId: itemId === "carrot" ? "repair_the_general_store" : "upgrade_the_carpenters_shop",
           state: "completed",
+          type: "quest",
         },
       });
     }

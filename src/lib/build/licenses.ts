@@ -294,9 +294,9 @@ export function licensesPlugin({
         this.error(describeMissingLicenses(missing));
       }
       this.emitFile({
-        type: "asset",
         fileName: LICENSES_FILE_NAME,
         source: renderLicenses(entries, allowlist),
+        type: "asset",
       });
     },
     name: "mfg:licenses",

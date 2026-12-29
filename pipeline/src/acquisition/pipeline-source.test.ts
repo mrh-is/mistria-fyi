@@ -7,17 +7,17 @@ import type { RecipeId } from "#lib/types/tracker-data.js";
 
 import type { PipelineSource } from "./pipeline-source.js";
 
-const gate = { type: "questCompleted", questId: "repair_the_bridge" as never } as const;
+const gate = { questId: "repair_the_bridge" as never, type: "questCompleted" } as const;
 
 describe("pipeline source metadata", () => {
   it("retains distinct stock gates & does not conflate them with final visibility", () => {
     const sources = new SourceAccumulator("recipes");
     const id = "dish" as RecipeId;
-    const source: PipelineSource = { type: "store", stockGate: gate, storeId: "general" as never };
+    const source: PipelineSource = { stockGate: gate, storeId: "general" as never, type: "store" };
     sources.add(id, source);
     sources.add(id, { ...source });
     sources.add(id, { ...source, stockGate: { ...gate, questId: "another" as never } });
-    sources.add(id, { type: "store", storeId: "general" as never, visibility: gate });
+    sources.add(id, { storeId: "general" as never, type: "store", visibility: gate });
 
     expect(sources.get(id)).toHaveLength(3);
     expect(sources.get(id).filter((entry) => entry.stockGate)).toHaveLength(2);

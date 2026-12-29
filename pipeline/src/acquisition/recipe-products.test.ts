@@ -11,5 +11,5 @@ test("links each recipe product to its recipe", () => {
   const accumulator = new SourceAccumulator("items");
   deriveRecipeProductSources(new Map([[recipeId, [itemId]]]), accumulator);
 
-  expect(accumulator.get(itemId)).toEqual([{ type: "recipe", recipeId }]);
+  expect(accumulator.get(itemId)).toEqual([{ recipeId, type: "recipe" }]);
 });

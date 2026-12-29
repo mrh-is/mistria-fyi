@@ -7,7 +7,7 @@ import type { GuardSubject } from "#lib/controllers/spoiler-guard.svelte.js";
 import type { VillagerId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
-const invertible: VisibilityCondition = { type: "mineFloor", floor: 20 };
+const invertible: VisibilityCondition = { floor: 20, type: "mineFloor" };
 const nonInvertible: VisibilityCondition = {
   type: "villagerKnown",
   villagerId: "adeline" as VillagerId,

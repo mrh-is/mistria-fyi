@@ -42,7 +42,7 @@ export function collectRecipeOnlySources(
 
     const perkId = PERK_BY_ITEM_ID[itemId] ?? PERK_BY_SUBCATEGORY[subcategory];
     if (perkId) {
-      addReviewed(recipeId, { type: "perk", perkId: perkId as PerkId });
+      addReviewed(recipeId, { perkId: perkId as PerkId, type: "perk" });
     }
 
     if (!item.recipe_is_default && isDragonForgedItem(itemId)) {

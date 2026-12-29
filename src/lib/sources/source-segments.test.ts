@@ -41,17 +41,17 @@ const BASE_LOOKUPS: SegmentLookups = {
   animalNames: {},
   biomes: [
     {
-      floors: { start: 1, end: 19 },
+      floors: { end: 19, start: 1 },
       id: "upper_mines" as MinesBiomeId,
       name: "Upper Mines",
     },
     {
-      floors: { start: 20, end: 39 },
+      floors: { end: 39, start: 20 },
       id: "tide_caverns" as MinesBiomeId,
       name: "The Tide Caverns",
     },
     {
-      floors: { start: 40, end: 59 },
+      floors: { end: 59, start: 40 },
       id: "deep_earth" as MinesBiomeId,
       name: "Deep Earth",
     },
@@ -67,6 +67,7 @@ const BASE_LOOKUPS: SegmentLookups = {
   monsterNames: {},
   mountNames: { ["mistmare" as MountAppearanceId]: "Mistmare" },
   museumWingNames: {},
+  perkTierLevels: [1, 5, 10, 15, 20],
   perks: {
     ["taste_maker" as PerkId]: {
       name: "Taste Maker",
@@ -74,7 +75,6 @@ const BASE_LOOKUPS: SegmentLookups = {
       tier: 1,
     },
   },
-  perkTierLevels: [1, 5, 10, 15, 20],
   questNames: {},
   questTypes: {},
   questVillagerIds: {},
@@ -83,6 +83,7 @@ const BASE_LOOKUPS: SegmentLookups = {
   seasonNames: { fall: "Fall", spring: "Spring", summer: "Summer", winter: "Winter" },
   skillNames: { ["cooking" as SkillId]: "Cooking" },
   stationNames: {},
+  storeVisibility: {},
   stores: {
     ["general" as StoreId]: {
       name: "General Store",
@@ -90,7 +91,6 @@ const BASE_LOOKUPS: SegmentLookups = {
     },
     ["inn" as StoreId]: { name: "Sleeping Dragon Inn" },
   },
-  storeVisibility: {},
   treasureChestTiers: {},
   villagerNames: {},
   villagerVisibility: {},
@@ -103,7 +103,7 @@ describe("buildPerkLabel", () => {
 
     expect(result).toEqual([
       {
-        condition: { type: "skillLevel", level: 1, skillId: "cooking" },
+        condition: { level: 1, skillId: "cooking", type: "skillLevel" },
         spoilered: ["the ", { spoilered: true }, " perk (Cooking tier 1)"],
         unspoilered: ["the Taste Maker perk (Cooking tier 1)"],
       },
@@ -125,7 +125,7 @@ describe("buildPerkLabel", () => {
 
     expect(buildPerkLabel("master_chef" as PerkId, lookups)).toEqual([
       {
-        condition: { type: "skillLevel", level: 20, skillId: "cooking" },
+        condition: { level: 20, skillId: "cooking", type: "skillLevel" },
         spoilered: ["the ", { spoilered: true }, " perk (Cooking tier 5)"],
         unspoilered: ["the Master Chef perk (Cooking tier 5)"],
       },
@@ -139,7 +139,7 @@ describe("buildBiomeLabel", () => {
 
     expect(result).toEqual([
       {
-        condition: { type: "mineFloor", floor: 20 },
+        condition: { floor: 20, type: "mineFloor" },
         spoilered: [
           { spoilered: true },
           " (Mines floors ",
@@ -158,7 +158,7 @@ describe("buildStoreQualifier", () => {
   it("returns undefined when visibility is always", () => {
     expect(
       buildStoreQualifier(
-        { type: "store", storeId: "inn" as StoreId, visibility: { type: "always" } },
+        { storeId: "inn" as StoreId, type: "store", visibility: { type: "always" } },
         BASE_LOOKUPS,
       ),
     ).toBeUndefined();
@@ -166,23 +166,23 @@ describe("buildStoreQualifier", () => {
 
   it("returns undefined when visibility is undefined", () => {
     expect(
-      buildStoreQualifier({ type: "store", storeId: "inn" as StoreId }, BASE_LOOKUPS),
+      buildStoreQualifier({ storeId: "inn" as StoreId, type: "store" }, BASE_LOOKUPS),
     ).toBeUndefined();
   });
 
   it("uses upgradeAction from store record", () => {
-    const vis = { type: "questAvailable" as const, questId: "repair_the_general_store" as QuestId };
+    const vis = { questId: "repair_the_general_store" as QuestId, type: "questAvailable" as const };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       storeVisibility: {
         ["general" as StoreId]: {
-          type: "questCompleted",
           questId: "repair_the_general_store" as QuestId,
+          type: "questCompleted",
         },
       },
     };
     const result = buildStoreQualifier(
-      { type: "store", storeId: "general" as StoreId, visibility: vis },
+      { storeId: "general" as StoreId, type: "store", visibility: vis },
       lookups,
     );
 
@@ -194,18 +194,18 @@ describe("buildStoreQualifier", () => {
   });
 
   it("defaults to upgrading when no upgradeAction", () => {
-    const vis = { type: "questAvailable" as const, questId: "repair_the_inn" as QuestId };
+    const vis = { questId: "repair_the_inn" as QuestId, type: "questAvailable" as const };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       storeVisibility: {
         ["inn" as StoreId]: {
-          type: "questCompleted",
           questId: "repair_the_inn" as QuestId,
+          type: "questCompleted",
         },
       },
     };
     const result = buildStoreQualifier(
-      { type: "store", storeId: "inn" as StoreId, visibility: vis },
+      { storeId: "inn" as StoreId, type: "store", visibility: vis },
       lookups,
     );
 
@@ -217,15 +217,15 @@ describe("buildStoreQualifier", () => {
   it("does not repeat a stock quest that is also the store gate", () => {
     const questId = "repair_the_general_store" as QuestId;
     const source: Source = {
-      type: "store",
-      availability: { type: "quest", questId, state: "completed" },
+      availability: { questId, state: "completed", type: "quest" },
       storeId: "general" as StoreId,
-      visibility: { type: "questAvailable", questId },
+      type: "store",
+      visibility: { questId, type: "questAvailable" },
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       storeVisibility: {
-        ["general" as StoreId]: { type: "questCompleted", questId },
+        ["general" as StoreId]: { questId, type: "questCompleted" },
       },
     };
 
@@ -256,40 +256,40 @@ describe("buildStoreQualifier", () => {
 
   it.each([
     [
-      { type: "perkUnlocked", perkId: "taste_maker" },
-      { type: "perkUnlocked", perkId: "taste_maker" },
+      { perkId: "taste_maker", type: "perkUnlocked" },
+      { perkId: "taste_maker", type: "perkUnlocked" },
       "with the Taste Maker perk (Cooking tier 1)",
     ],
     [
-      { type: "skillLevel", level: 15, skillId: "woodcrafting" },
-      { type: "skillLevel", level: 15, skillId: "woodcrafting" },
+      { level: 15, skillId: "woodcrafting", type: "skillLevel" },
+      { level: 15, skillId: "woodcrafting", type: "skillLevel" },
       "at Woodcrafting level 15",
     ],
     [
-      { type: "mineFloor", floor: 40 },
-      { type: "mineFloor", floor: 40 },
+      { floor: 40, type: "mineFloor" },
+      { floor: 40, type: "mineFloor" },
       "after reaching Mines floor 40",
     ],
     [
-      { type: "heartLevel", level: 4, villagerId: "juniper" },
-      { type: "heartLevel", level: 4, villagerId: "juniper" },
+      { level: 4, type: "heartLevel", villagerId: "juniper" },
+      { level: 4, type: "heartLevel", villagerId: "juniper" },
       "at 4 hearts with Juniper",
     ],
     [
-      { type: "quest", questId: "stock_the_pantry", state: "completed" },
-      { type: "questAvailable", questId: "stock_the_pantry" },
+      { questId: "stock_the_pantry", state: "completed", type: "quest" },
+      { questId: "stock_the_pantry", type: "questAvailable" },
       "after completing Stock the Pantry",
     ],
     [
-      { type: "quest", questId: "stock_the_pantry", state: "available" },
-      { type: "questAvailable", questId: "stock_the_pantry" },
+      { questId: "stock_the_pantry", state: "available", type: "quest" },
+      { questId: "stock_the_pantry", type: "questAvailable" },
       "once Stock the Pantry is available",
     ],
   ] as const)("renders stock availability %#", (availability, visibility, unspoilered) => {
     const source: Source = {
-      type: "store",
       availability: availability as AvailabilityCondition,
       storeId: "general" as StoreId,
+      type: "store",
       visibility: visibility as unknown as VisibilityCondition,
     };
 
@@ -302,16 +302,16 @@ describe("buildStoreQualifier", () => {
 
   it("renders every supported all branch in traversal order", () => {
     const source: Source = {
-      type: "store",
       availability: {
-        type: "all",
         conditions: [
-          { type: "mineFloor", floor: 40 },
-          { type: "skillLevel", level: 15, skillId: "woodcrafting" as SkillId },
+          { floor: 40, type: "mineFloor" },
+          { level: 15, skillId: "woodcrafting" as SkillId, type: "skillLevel" },
         ],
+        type: "all",
       },
       storeId: "general" as StoreId,
-      visibility: { type: "mineFloor", floor: 40 },
+      type: "store",
+      visibility: { floor: 40, type: "mineFloor" },
     };
 
     expect(buildStoreQualifier(source, STORE_LOOKUPS)).toMatchObject({
@@ -322,16 +322,16 @@ describe("buildStoreQualifier", () => {
 
   it("groups a fully supported any condition", () => {
     const source: Source = {
-      type: "store",
       availability: {
-        type: "any",
         conditions: [
-          { type: "mineFloor", floor: 40 },
-          { type: "skillLevel", level: 15, skillId: "woodcrafting" as SkillId },
+          { floor: 40, type: "mineFloor" },
+          { level: 15, skillId: "woodcrafting" as SkillId, type: "skillLevel" },
         ],
+        type: "any",
       },
       storeId: "general" as StoreId,
-      visibility: { type: "mineFloor", floor: 40 },
+      type: "store",
+      visibility: { floor: 40, type: "mineFloor" },
     };
 
     expect(buildStoreQualifier(source, STORE_LOOKUPS)).toMatchObject({
@@ -341,15 +341,15 @@ describe("buildStoreQualifier", () => {
 
   it("omits an any condition containing an unsupported branch", () => {
     const source: Source = {
-      type: "store",
       availability: {
-        type: "any",
         conditions: [
-          { type: "mineFloor", floor: 40 },
-          { type: "gamePredicate", predicate: "native_flag", value: true },
+          { floor: 40, type: "mineFloor" },
+          { predicate: "native_flag", type: "gamePredicate", value: true },
         ],
+        type: "any",
       },
       storeId: "general" as StoreId,
+      type: "store",
       visibility: { type: "always" },
     };
 
@@ -357,16 +357,16 @@ describe("buildStoreQualifier", () => {
   });
 
   it.each([
-    { type: "season", seasons: ["spring"] },
+    { seasons: ["spring"], type: "season" },
     { type: "weather", weathers: ["sunny"] },
-    { type: "time", start: 600, end: 1800 },
-    { type: "not", condition: { type: "always" } },
-    { type: "gamePredicate", predicate: "native_flag", value: true },
+    { end: 1800, start: 600, type: "time" },
+    { condition: { type: "always" }, type: "not" },
+    { predicate: "native_flag", type: "gamePredicate", value: true },
   ] as const)("omits unsupported stock qualifier %#", (availability) => {
     const source: Source = {
-      type: "store",
       availability: availability as AvailabilityCondition,
       storeId: "general" as StoreId,
+      type: "store",
       visibility: { type: "always" },
     };
 
@@ -384,13 +384,13 @@ describe("formatDateLabel", () => {
 describe("buildSourceSegments — simple types", () => {
   it("renders reviewed Void Herb foraging throughout the Mines", () => {
     const source: Source = {
-      type: "forage",
       availability: {
-        type: "quest",
         questId: "find_the_magic_key" as QuestId,
         state: "completed",
+        type: "quest",
       },
       locationIds: ["mines" as LocationId],
+      type: "forage",
     };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, locationNames: { mines: "Mines" } };
 
@@ -404,21 +404,21 @@ describe("buildSourceSegments — simple types", () => {
   });
 
   it("renown", () => {
-    const source: Source = { type: "renown", level: 3 };
+    const source: Source = { level: 3, type: "renown" };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Get the town rank to level 3"]);
   });
 
   it("floor in the Mines", () => {
-    const source: Source = { type: "mine_floor", floor: 10 };
+    const source: Source = { floor: 10, type: "mine_floor" };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Reach Mines floor 10"]);
   });
 
   it("museum donation", () => {
     const source: Source = {
-      type: "museum_donation",
       setCount: 3,
+      type: "museum_donation",
       wingId: "archaeology" as MuseumWingId,
     };
     const lookups: SegmentLookups = {
@@ -433,8 +433,8 @@ describe("buildSourceSegments — simple types", () => {
 
   it("chicken statue", () => {
     const source: Source = {
-      type: "chicken_statue",
       cost: 10,
+      type: "chicken_statue",
     };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
@@ -455,9 +455,9 @@ describe("buildSourceSegments — simple types", () => {
 
   it("horse statue mount perk, bought once the player has the mount", () => {
     const source: Source = {
-      type: "horse_statue",
       cost: 200,
       mountAppearanceId: "mistmare" as MountAppearanceId,
+      type: "horse_statue",
     };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
@@ -467,8 +467,8 @@ describe("buildSourceSegments — simple types", () => {
 
   it("wishing well", () => {
     const source: Source = {
-      type: "wishing_well",
       cost: 500,
+      type: "wishing_well",
     };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
@@ -478,8 +478,8 @@ describe("buildSourceSegments — simple types", () => {
 
   it("treasure chest", () => {
     const source: Source = {
-      type: "treasure_chest",
       tier: "gold" as TreasureChestTierId,
+      type: "treasure_chest",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -498,7 +498,7 @@ describe("buildSourceSegments — simple types", () => {
   });
 
   it("secret chest", () => {
-    const source: Source = { type: "secret_chest", locationId: "beach_secret" as LocationId };
+    const source: Source = { locationId: "beach_secret" as LocationId, type: "secret_chest" };
     const lookups = { ...BASE_LOOKUPS, locationNames: { beach_secret: "Beach Cave" } };
 
     expect(buildSourceSegments(source, lookups)).toEqual([
@@ -508,12 +508,12 @@ describe("buildSourceSegments — simple types", () => {
 
   it("covers the secret chest location until its unlock quest is complete", () => {
     const visibility = {
-      type: "questCompleted",
       questId: "repair_the_bell_tower" as QuestId,
+      type: "questCompleted",
     } as const;
     const source: Source = {
-      type: "secret_chest",
       locationId: "bell_tower_f2" as LocationId,
+      type: "secret_chest",
       visibility,
     };
     const lookups = { ...BASE_LOOKUPS, locationNames: { bell_tower_f2: "Bell Tower" } };
@@ -525,8 +525,8 @@ describe("buildSourceSegments — simple types", () => {
 
   it("upgrade — stairs", () => {
     const source: Source = {
-      type: "upgrade",
       storeId: "carpenter" as StoreId,
+      type: "upgrade",
       upgradeId: "stairs",
     };
 
@@ -535,8 +535,8 @@ describe("buildSourceSegments — simple types", () => {
 
   it("upgrade — farm_bridge", () => {
     const source: Source = {
-      type: "upgrade",
       storeId: "carpenter" as StoreId,
+      type: "upgrade",
       upgradeId: "farm_bridge",
     };
 
@@ -556,37 +556,37 @@ describe("buildSourceSegments — store", () => {
   it("store with non-always storeVisibility", () => {
     const lookups = {
       ...BASE_LOOKUPS,
-      stores: { ...BASE_LOOKUPS.stores, darcy: { name: "Darcy's Stall" } },
       storeVisibility: {
-        darcy: { type: "questCompleted" as const, questId: "repair_the_bridge" as QuestId },
+        darcy: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" as const },
       },
+      stores: { ...BASE_LOOKUPS.stores, darcy: { name: "Darcy's Stall" } },
     };
-    const source: Source = { type: "store", storeId: "darcy" as StoreId };
+    const source: Source = { storeId: "darcy" as StoreId, type: "store" };
     const result = buildSourceSegments(source, lookups);
 
     expect(result).toEqual([
       "Purchase from ",
       {
-        condition: { type: "questCompleted", questId: "repair_the_bridge" },
+        condition: { questId: "repair_the_bridge", type: "questCompleted" },
         unspoilered: ["Darcy's Stall"],
       },
     ]);
   });
 
   it("store with visibility qualifier", () => {
-    const vis = { type: "questAvailable" as const, questId: "repair_the_inn" as QuestId };
+    const vis = { questId: "repair_the_inn" as QuestId, type: "questAvailable" as const };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       storeVisibility: {
         ["inn" as StoreId]: {
-          type: "questCompleted",
           questId: "repair_the_inn" as QuestId,
+          type: "questCompleted",
         },
       },
     };
     const source: Source = {
-      type: "store",
       storeId: "inn" as StoreId,
+      type: "store",
       visibility: vis,
     };
     const result = buildSourceSegments(source, lookups);
@@ -594,7 +594,7 @@ describe("buildSourceSegments — store", () => {
     expect(result).toEqual([
       "Purchase from ",
       {
-        condition: { type: "questCompleted", questId: "repair_the_inn" },
+        condition: { questId: "repair_the_inn", type: "questCompleted" },
         unspoilered: ["the Sleeping Dragon Inn"],
       },
       " (",
@@ -611,39 +611,39 @@ describe("buildSourceSegments — store", () => {
 describe("buildSourceSegments — scroll_bundle", () => {
   it("uses recipe visibility for the bundle and source visibility for the qualifier", () => {
     const sourceVisibility = {
-      type: "questAvailable" as const,
       questId: "repair_the_general_store" as QuestId,
+      type: "questAvailable" as const,
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       entityVisibility: {
-        type: "questCompleted",
         questId: "repair_the_general_store" as QuestId,
+        type: "questCompleted",
       },
       itemNames: { ["fall_crop_sign_scroll_bundle" as ItemId]: "Fall Crop Sign Scroll Bundle" },
       storeVisibility: {
         ["general" as StoreId]: {
-          type: "questCompleted",
           questId: "repair_the_general_store" as QuestId,
+          type: "questCompleted",
         },
       },
     };
     const source: Source = {
-      type: "scroll_bundle",
       bundleItemId: "fall_crop_sign_scroll_bundle" as ItemId,
       storeId: "general" as StoreId,
+      type: "scroll_bundle",
       visibility: sourceVisibility,
     };
 
     expect(buildSourceSegments(source, lookups)).toEqual([
       "Purchase the ",
       {
-        condition: { type: "questCompleted", questId: "repair_the_general_store" },
+        condition: { questId: "repair_the_general_store", type: "questCompleted" },
         unspoilered: ["Fall Crop Sign Scroll Bundle"],
       },
       " from ",
       {
-        condition: { type: "questCompleted", questId: "repair_the_general_store" },
+        condition: { questId: "repair_the_general_store", type: "questCompleted" },
         unspoilered: ["the General Store"],
       },
       " (",
@@ -661,7 +661,7 @@ describe("buildSourceSegments — letter and perk", () => {
   it("names a birthday letter explicitly", () => {
     expect(
       buildSourceSegments(
-        { type: "letter", letterId: "birthday_gift", trigger: "birthday" },
+        { letterId: "birthday_gift", trigger: "birthday", type: "letter" },
         BASE_LOOKUPS,
       ),
     ).toEqual(["Receive in a birthday letter"]);
@@ -673,17 +673,17 @@ describe("buildSourceSegments — letter and perk", () => {
       ...BASE_LOOKUPS,
       itemNames: { [crystal_berries]: "Crystal Berries" },
       itemVisibility: {
-        [crystal_berries]: { type: "mineFloor", floor: 40 },
+        [crystal_berries]: { floor: 40, type: "mineFloor" },
       },
     };
     const source: Source = {
-      type: "ship_item",
       triggerItemId: crystal_berries,
+      type: "ship_item",
     };
 
     expect(buildSourceSegments(source, lookups)).toEqual([
       "Receive in a letter after shipping ",
-      { condition: { type: "mineFloor", floor: 40 }, unspoilered: ["a Crystal Berries"] },
+      { condition: { floor: 40, type: "mineFloor" }, unspoilered: ["a Crystal Berries"] },
     ]);
   });
 
@@ -692,23 +692,23 @@ describe("buildSourceSegments — letter and perk", () => {
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       itemNames: { [cave_kelp]: "Cave Kelp" },
-      itemVisibility: { [cave_kelp]: { type: "mineFloor", floor: 20 } },
+      itemVisibility: { [cave_kelp]: { floor: 20, type: "mineFloor" } },
     };
     const source: Source = {
-      type: "donate_item",
       triggerItemId: cave_kelp,
+      type: "donate_item",
     };
 
     expect(buildSourceSegments(source, lookups)).toEqual([
       "Receive in a letter after donating ",
-      { condition: { type: "mineFloor", floor: 20 }, unspoilered: ["a Cave Kelp"] },
+      { condition: { floor: 20, type: "mineFloor" }, unspoilered: ["a Cave Kelp"] },
     ]);
   });
 
   it("renders a reached-date trigger without spoilering", () => {
     const source: Source = {
-      type: "reach_day",
       triggerDate: { day: 3, season: "winter" },
+      type: "reach_day",
     };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
@@ -717,7 +717,7 @@ describe("buildSourceSegments — letter and perk", () => {
   });
 
   it("builds the perk grammar for a perk source", () => {
-    const source: Source = { type: "perk", perkId: "taste_maker" as PerkId };
+    const source: Source = { perkId: "taste_maker" as PerkId, type: "perk" };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)[0]).toBe("Unlock ");
   });
@@ -733,9 +733,9 @@ describe("buildSourceSegments — festival", () => {
       stores: { ["nora_souvenir_stall" as StoreId]: { name: "Souvenir Stall" } },
     };
     const source: Source = {
-      type: "festival",
       festivalId: "harvest" as FestivalId,
       storeId: "nora_souvenir_stall" as StoreId,
+      type: "festival",
     };
 
     expect(buildSourceSegments(source, lookups)).toEqual([
@@ -747,16 +747,16 @@ describe("buildSourceSegments — festival", () => {
 describe("buildSourceSegments — mines_chest (worked example: Chickpea Curry)", () => {
   it("matches spec worked example", () => {
     const source: Source = {
-      type: "mines_chest",
       biomeId: "tide_caverns" as MinesBiomeId,
       perkId: "taste_maker" as PerkId,
+      type: "mines_chest",
     };
     const result = buildSourceSegments(source, BASE_LOOKUPS);
 
     expect(result).toEqual([
       "Find in a Treasure Chest in ",
       {
-        condition: { type: "mineFloor", floor: 20 },
+        condition: { floor: 20, type: "mineFloor" },
         spoilered: [
           { spoilered: true },
           " (Mines floors ",
@@ -769,7 +769,7 @@ describe("buildSourceSegments — mines_chest (worked example: Chickpea Curry)",
       },
       ", with ",
       {
-        condition: { type: "skillLevel", level: 1, skillId: "cooking" },
+        condition: { level: 1, skillId: "cooking", type: "skillLevel" },
         spoilered: ["the ", { spoilered: true }, " perk (Cooking tier 1)"],
         unspoilered: ["the Taste Maker perk (Cooking tier 1)"],
       },
@@ -787,15 +787,15 @@ describe("buildSourceSegments — mines_dig_site (worked example: Stalactite Arc
           name: "Natural Beauty",
           skillId: "archaeology",
           tier: 3,
-          visibility: { type: "skillLevel" as const, level: 10, skillId: "archaeology" as SkillId },
+          visibility: { level: 10, skillId: "archaeology" as SkillId, type: "skillLevel" as const },
         },
       },
       skillNames: { ...BASE_LOOKUPS.skillNames, archaeology: "Archaeology" },
     };
     const source: Source = {
-      type: "mines_dig_site",
       biomeId: "deep_earth" as MinesBiomeId,
       perkId: "natural_beauty" as PerkId,
+      type: "mines_dig_site",
     };
     const result = buildSourceSegments(source, lookups);
 
@@ -804,7 +804,7 @@ describe("buildSourceSegments — mines_dig_site (worked example: Stalactite Arc
     const [outer] = result;
 
     expect(outer).toMatchObject({
-      condition: { type: "perkUnlocked", perkId: "natural_beauty" },
+      condition: { perkId: "natural_beauty", type: "perkUnlocked" },
     });
   });
 });
@@ -816,18 +816,18 @@ describe("buildSourceSegments — quest types", () => {
       questNames: { unusual_seed: "The Unusual Seed" },
     };
     const source: Source = {
-      type: "quest",
       questId: "unusual_seed" as QuestId,
       questType: "story" as QuestType,
       trigger: "completion",
-      visibility: { type: "questAvailable", questId: "unusual_seed" as QuestId },
+      type: "quest",
+      visibility: { questId: "unusual_seed" as QuestId, type: "questAvailable" },
     };
     const result = buildSourceSegments(source, lookups);
 
     expect(result).toEqual([
       "Complete the ",
       {
-        condition: { type: "questAvailable", questId: "unusual_seed" },
+        condition: { questId: "unusual_seed", type: "questAvailable" },
         unspoilered: ["Unusual Seed"],
       },
       " quest",
@@ -841,27 +841,27 @@ describe("buildSourceSegments — quest types", () => {
       questVillagerIds: { tall_dark: "balor" as VillagerId },
       villagerNames: { balor: "Balor" },
       villagerVisibility: {
-        balor: { type: "questCompleted" as const, questId: "repair_the_bridge" as QuestId },
+        balor: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" as const },
       },
     };
     const source: Source = {
-      type: "quest",
       questId: "tall_dark" as QuestId,
       questType: "heart" as QuestType,
       trigger: "completion",
-      visibility: { type: "questAvailable", questId: "tall_dark" as QuestId },
+      type: "quest",
+      visibility: { questId: "tall_dark" as QuestId, type: "questAvailable" },
     };
     const result = buildSourceSegments(source, lookups);
 
     expect(result).toEqual([
       "Complete ",
       {
-        condition: { type: "questCompleted", questId: "repair_the_bridge" },
+        condition: { questId: "repair_the_bridge", type: "questCompleted" },
         unspoilered: ["Balor"],
       },
       "’s ",
       {
-        condition: { type: "questAvailable", questId: "tall_dark" },
+        condition: { questId: "tall_dark", type: "questAvailable" },
         unspoilered: ["Tall, Dark and Mysterious"],
       },
       " quest",
@@ -870,32 +870,32 @@ describe("buildSourceSegments — quest types", () => {
 
   it("crown quest gated behind renown", () => {
     const lookups = deepMerge(BASE_LOOKUPS, {
-      categoryVisibility: { crown: { type: "renownLevel" as const, level: 20 } },
+      categoryVisibility: { crown: { level: 20, type: "renownLevel" as const } },
       questNames: { ["crown_crops" as QuestId]: "Crown Request: Crops" },
     });
     const source: Source = {
-      type: "quest",
       questId: "crown_crops" as QuestId,
       questType: "crown" as QuestType,
       trigger: "completion",
-      visibility: { type: "questAvailable", questId: "crown_crops" as QuestId },
+      type: "quest",
+      visibility: { questId: "crown_crops" as QuestId, type: "questAvailable" },
     };
     const result = buildSourceSegments(source, lookups);
 
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
-      condition: { type: "renownLevel", level: 20 },
+      condition: { level: 20, type: "renownLevel" },
     });
   });
 
   it("fetch quest gates Villager and requested item independently", () => {
     const source: Source = {
-      type: "quest",
       questId: "request_for_berries" as QuestId,
       questType: "fetch" as QuestType,
       requestedItemId: "wild_berries" as ItemId,
       trigger: "completion",
-      visibility: { type: "questAvailable", questId: "request_for_berries" as QuestId },
+      type: "quest",
+      visibility: { questId: "request_for_berries" as QuestId, type: "questAvailable" },
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -908,7 +908,7 @@ describe("buildSourceSegments — quest types", () => {
     expect(buildSourceSegments(source, lookups)).toEqual([
       "Complete Eiland’s request for ",
       {
-        condition: { type: "questAvailable", questId: "request_for_berries" },
+        condition: { questId: "request_for_berries", type: "questAvailable" },
         unspoilered: ["Wild Berries"],
       },
     ]);
@@ -916,12 +916,12 @@ describe("buildSourceSegments — quest types", () => {
 
   it("wraps cooking challenges in their category gate", () => {
     const source: Source = {
-      type: "quest",
       challengeRecipeId: "crispy_fried_earthshroom" as RecipeId,
       questId: "tali_earthshroom" as QuestId,
       questType: "cooking" as QuestType,
       trigger: "completion",
-      visibility: { type: "questAvailable", questId: "tali_earthshroom" as QuestId },
+      type: "quest",
+      visibility: { questId: "tali_earthshroom" as QuestId, type: "questAvailable" },
     };
     const lookups = deepMerge(BASE_LOOKUPS, {
       categoryVisibility: {
@@ -936,7 +936,7 @@ describe("buildSourceSegments — quest types", () => {
         unspoilered: [
           "Complete the ",
           {
-            condition: { type: "questAvailable", questId: "tali_earthshroom" },
+            condition: { questId: "tali_earthshroom", type: "questAvailable" },
             unspoilered: ["Crispy Fried Earthshroom"],
           },
           " cooking challenge",
@@ -947,11 +947,11 @@ describe("buildSourceSegments — quest types", () => {
 
   it("wraps mission quests in their category gate", () => {
     const source: Source = {
-      type: "quest",
       questId: "lost_relic" as QuestId,
       questType: "cooking" as QuestType,
       trigger: "completion",
-      visibility: { type: "questAvailable", questId: "lost_relic" as QuestId },
+      type: "quest",
+      visibility: { questId: "lost_relic" as QuestId, type: "questAvailable" },
     };
     const lookups = deepMerge(BASE_LOOKUPS, {
       categoryVisibility: {
@@ -980,7 +980,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("animal_product with known animal name", () => {
-    const source: Source = { type: "animal_product", animalId: "alpaca" as AnimalId };
+    const source: Source = { animalId: "alpaca" as AnimalId, type: "animal_product" };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       animalNames: { ["alpaca" as AnimalId]: "Alpaca" },
@@ -990,7 +990,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("animal_product throws for an animal with no name", () => {
-    const source: Source = { type: "animal_product", animalId: "dairy_cow" as AnimalId };
+    const source: Source = { animalId: "dairy_cow" as AnimalId, type: "animal_product" };
 
     expect(() => buildSourceSegments(source, BASE_LOOKUPS)).toThrow(
       'No "animalNames" entry for id "dairy_cow"',
@@ -999,8 +999,8 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("artifact_dig with locations", () => {
     const source: Source = {
-      type: "artifact_dig",
       locationIds: ["narrows" as LocationId, "eastern_road" as LocationId],
+      type: "artifact_dig",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -1018,8 +1018,8 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("artifact_replicator", () => {
     const source: Source = {
-      type: "artifact_replicator",
       originalItemId: "ancient_vase" as ItemId,
+      type: "artifact_replicator",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -1031,8 +1031,8 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("bug_catch with locations", () => {
     const source: Source = {
-      type: "bug_catch",
       locationIds: ["narrows" as LocationId, "eastern_road" as LocationId],
+      type: "bug_catch",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -1050,8 +1050,8 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("crop from seed", () => {
     const source: Source = {
-      type: "crop",
       seedItemId: "turnip_seeds" as ItemId,
+      type: "crop",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -1065,9 +1065,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("distinguishes greenhouse growing from seasonal growing", () => {
     const source: Source = {
-      type: "crop",
       greenhouse: true,
       seedItemId: "seed_carrot" as ItemId,
+      type: "crop",
     };
 
     expect(
@@ -1079,13 +1079,13 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("date", () => {
-    const source: Source = { type: "date", dateId: "date_1" as DateId };
+    const source: Source = { dateId: "date_1" as DateId, type: "date" };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Receive on a date"]);
   });
 
   it("date_inspiration with known item name", () => {
-    const source: Source = { type: "date_inspiration", itemId: "inn_menu" as ItemId };
+    const source: Source = { itemId: "inn_menu" as ItemId, type: "date_inspiration" };
     const lookups = { ...BASE_LOOKUPS, itemNames: { inn_menu: "Inn Menu" } };
 
     expect(buildSourceSegments(source, lookups)).toEqual(["Find the Inn Menu"]);
@@ -1093,10 +1093,10 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("date_inspiration_drop names the location & the date it unlocks", () => {
     const source: Source = {
-      type: "date_inspiration_drop",
       activity: "dig_site",
       dateId: "park" as DateId,
       locationId: "eastern_road" as LocationId,
+      type: "date_inspiration_drop",
     };
     const lookups = { ...BASE_LOOKUPS, locationNames: { eastern_road: "the Eastern Road" } };
 
@@ -1107,9 +1107,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("date_inspiration_drop from Mines chests needs no location", () => {
     const source: Source = {
-      type: "date_inspiration_drop",
       activity: "mines_chest",
       dateId: "park" as DateId,
+      type: "date_inspiration_drop",
     };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
@@ -1119,9 +1119,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("date_inspiration_drop throws for a date with no name", () => {
     const source: Source = {
-      type: "date_inspiration_drop",
       activity: "mines_chest",
       dateId: "gem_cutting" as DateId,
+      type: "date_inspiration_drop",
     };
 
     expect(() => buildSourceSegments(source, BASE_LOOKUPS)).toThrow(
@@ -1130,7 +1130,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("cutscene names the villager in the dating tutorial", () => {
-    const source: Source = { type: "cutscene", cutsceneId: "elsie_dating_tutorial" };
+    const source: Source = { cutsceneId: "elsie_dating_tutorial", type: "cutscene" };
     const lookups = { ...BASE_LOOKUPS, villagerNames: { ["elsie" as VillagerId]: "Elsie" } };
 
     expect(buildSourceSegments(source, lookups)).toEqual([
@@ -1139,7 +1139,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("cutscene for the Great Bird", () => {
-    const source: Source = { type: "cutscene", cutsceneId: "great_bird_0" };
+    const source: Source = { cutsceneId: "great_bird_0", type: "cutscene" };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
       "Receive in a cutscene after you marry",
@@ -1147,7 +1147,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("date_inspiration throws for an item with no name", () => {
-    const source: Source = { type: "date_inspiration", itemId: "fancy_seashell" as ItemId };
+    const source: Source = { itemId: "fancy_seashell" as ItemId, type: "date_inspiration" };
 
     expect(() => buildSourceSegments(source, BASE_LOOKUPS)).toThrow(
       'No "itemNames" entry for id "fancy_seashell"',
@@ -1168,7 +1168,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("equipment", () => {
-    const source: Source = { type: "equipment", itemId: "fishing_rod" as ItemId };
+    const source: Source = { itemId: "fishing_rod" as ItemId, type: "equipment" };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       itemNames: { ["fishing_rod" as ItemId]: "Fishing Rod" },
@@ -1179,9 +1179,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("festival_activity", () => {
     const source: Source = {
-      type: "festival_activity",
       activityId: "harvest_race" as ActivityId,
       festivalId: "harvest_festival" as FestivalId,
+      type: "festival_activity",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -1215,8 +1215,8 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("fish_trap", () => {
     const source: Source = {
-      type: "fish_trap",
       baitItemIds: ["fish_bait_common" as ItemId],
+      type: "fish_trap",
     };
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
@@ -1226,8 +1226,8 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("forage with locations", () => {
     const source: Source = {
-      type: "forage",
       locationIds: ["narrows" as LocationId],
+      type: "forage",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -1244,25 +1244,25 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("mine wraps biome label", () => {
-    const source: Source = { type: "mine", biomeId: "upper_mines" as MinesBiomeId };
+    const source: Source = { biomeId: "upper_mines" as MinesBiomeId, type: "mine" };
     const result = buildSourceSegments(source, BASE_LOOKUPS);
 
     expect(result[0]).toBe("Mine in ");
     expect(result[1]).toMatchObject({
-      condition: { type: "mineFloor", floor: 1 },
+      condition: { floor: 1, type: "mineFloor" },
       unspoilered: ["the Upper Mines (Mines floors 1–19)"],
     });
   });
 
   it("monster", () => {
-    const source: Source = { type: "monster", monsterId: "slime" as MonsterId };
+    const source: Source = { monsterId: "slime" as MonsterId, type: "monster" };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, monsterNames: { slime: "Slime" } };
 
     expect(buildSourceSegments(source, lookups)).toEqual(["Dropped by Slime"]);
   });
 
   it("monster_feed", () => {
-    const source: Source = { type: "monster_feed", monsterId: "slime" as MonsterId };
+    const source: Source = { monsterId: "slime" as MonsterId, type: "monster_feed" };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, monsterNames: { slime: "Slime" } };
 
     expect(buildSourceSegments(source, lookups)).toEqual(["Feed Slime"]);
@@ -1270,9 +1270,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("perk_drop", () => {
     const source: Source = {
-      type: "perk_drop",
       activity: "crop_harvest",
       perkId: "taste_maker" as PerkId,
+      type: "perk_drop",
     };
     const result = buildSourceSegments(source, BASE_LOOKUPS);
 
@@ -1292,8 +1292,8 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
   it("recipe", () => {
     const source: Source = {
-      type: "recipe",
       recipeId: "iron_ingot" as RecipeId,
+      type: "recipe",
     };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
@@ -1305,7 +1305,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("ritual_chamber", () => {
-    const source: Source = { type: "ritual_chamber", perkId: "taste_maker" as PerkId };
+    const source: Source = { perkId: "taste_maker" as PerkId, type: "ritual_chamber" };
     const result = buildSourceSegments(source, BASE_LOOKUPS);
 
     expect(result[0]).toBe("Craft at the Ritual Chamber with ");
@@ -1313,7 +1313,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 
   it("station", () => {
-    const source: Source = { type: "station", stationId: "forge" as StationId };
+    const source: Source = { stationId: "forge" as StationId, type: "station" };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, stationNames: { forge: "Forge" } };
 
     expect(buildSourceSegments(source, lookups)).toEqual(["Process at Forge"]);
@@ -1326,15 +1326,15 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       recipeNames: { [recipeId]: "Giant Essence Stone" },
       recipeStations: { [recipeId]: "stone_refinery" },
     };
-    const condition = { type: "station", stationId: "stone_refinery" } as const;
+    const condition = { stationId: "stone_refinery", type: "station" } as const;
 
     expect(
-      buildSourceSegments({ type: "recipe", recipeId, visibility: condition }, lookups),
+      buildSourceSegments({ recipeId, type: "recipe", visibility: condition }, lookups),
     ).toEqual([{ condition, unspoilered: ["Craft at Stone Refinery via Giant Essence Stone"] }]);
   });
 
   it("tree", () => {
-    const source: Source = { type: "tree", saplingItemId: "apple_sapling" as ItemId };
+    const source: Source = { saplingItemId: "apple_sapling" as ItemId, type: "tree" };
     const lookups: SegmentLookups = {
       ...BASE_LOOKUPS,
       itemNames: { ["apple_sapling" as ItemId]: "Apple Sapling" },
@@ -1354,7 +1354,7 @@ describe("buildSourceSegments — localized rendering", () => {
   const FR_LOOKUPS: SegmentLookups = {
     ...BASE_LOOKUPS,
     biomes: [
-      { floors: { start: 20, end: 39 }, id: "tide_caverns" as MinesBiomeId, name: "Mines marines" },
+      { floors: { end: 39, start: 20 }, id: "tide_caverns" as MinesBiomeId, name: "Mines marines" },
     ],
     locale: "fr",
     stores: { ["general" as StoreId]: { name: "Magasin général" } },
@@ -1363,11 +1363,11 @@ describe("buildSourceSegments — localized rendering", () => {
 
   it("drops English articles from store & chest names outside English", () => {
     expect(
-      buildSourceSegments({ type: "store", storeId: "general" as StoreId }, FR_LOOKUPS),
+      buildSourceSegments({ storeId: "general" as StoreId, type: "store" }, FR_LOOKUPS),
     ).toEqual(["Acheter à\u00A0: Magasin général"]);
     expect(
       buildSourceSegments(
-        { type: "treasure_chest", tier: "gold" as TreasureChestTierId },
+        { tier: "gold" as TreasureChestTierId, type: "treasure_chest" },
         FR_LOOKUPS,
       ),
     ).toEqual(["Pêcher\u00A0: Coffre au trésor en or"]);
@@ -1376,7 +1376,7 @@ describe("buildSourceSegments — localized rendering", () => {
   it("renders the biome label with the locale's floor range & spoilering", () => {
     expect(buildBiomeLabel("tide_caverns" as MinesBiomeId, FR_LOOKUPS)).toEqual([
       {
-        condition: { type: "mineFloor", floor: 20 },
+        condition: { floor: 20, type: "mineFloor" },
         spoilered: [
           { spoilered: true },
           " (étages ",
@@ -1416,28 +1416,28 @@ describe("buildSourceSegments — localized rendering", () => {
       villagerNames: { ["eiland" as VillagerId]: "エイランド" },
       villagerVisibility: {
         ["eiland" as VillagerId]: {
-          type: "questCompleted",
           questId: "repair_the_bridge" as QuestId,
+          type: "questCompleted",
         },
       },
     };
     const source: Source = {
-      type: "quest",
       questId: "request_for_berries" as QuestId,
       questType: "fetch" as QuestType,
       requestedItemId: "wild_berries" as ItemId,
       trigger: "completion",
-      visibility: { type: "questAvailable", questId: "request_for_berries" as QuestId },
+      type: "quest",
+      visibility: { questId: "request_for_berries" as QuestId, type: "questAvailable" },
     };
 
     expect(buildSourceSegments(source, lookups)).toEqual([
       {
-        condition: { type: "questCompleted", questId: "repair_the_bridge" },
+        condition: { questId: "repair_the_bridge", type: "questCompleted" },
         unspoilered: ["エイランド"],
       },
       "の依頼「",
       {
-        condition: { type: "questAvailable", questId: "request_for_berries" },
+        condition: { questId: "request_for_berries", type: "questAvailable" },
         unspoilered: ["野いちご"],
       },
       "」を完了する",
@@ -1447,28 +1447,28 @@ describe("buildSourceSegments — localized rendering", () => {
   it("places the store qualifier where the locale's word order puts it", () => {
     const questId = "repair_the_general_store" as QuestId;
     const source: Source = {
-      type: "store",
-      availability: { type: "mineFloor", floor: 20 },
+      availability: { floor: 20, type: "mineFloor" },
       storeId: "general" as StoreId,
+      type: "store",
       visibility: {
-        type: "and",
         conditions: [
-          { type: "questCompleted", questId },
-          { type: "mineFloor", floor: 20 },
+          { questId, type: "questCompleted" },
+          { floor: 20, type: "mineFloor" },
         ],
+        type: "and",
       },
     };
     const render = (locale: SegmentLookups["locale"], storeName: string) =>
       buildSourceSegments(source, {
         ...BASE_LOOKUPS,
         locale,
+        storeVisibility: { ["general" as StoreId]: { questId, type: "questCompleted" } },
         stores: {
           ["general" as StoreId]: {
             name: storeName,
             upgradeAction: "repair",
           },
         },
-        storeVisibility: { ["general" as StoreId]: { type: "questCompleted", questId } },
       });
     const qualifier = (unspoilered: string, conjunction: string) => ({
       condition: source.visibility,
@@ -1476,7 +1476,7 @@ describe("buildSourceSegments — localized rendering", () => {
       unspoilered: [unspoilered],
     });
     const storeGate = (name: string) => ({
-      condition: { type: "questCompleted", questId },
+      condition: { questId, type: "questCompleted" },
       unspoilered: [name],
     });
 
@@ -1497,10 +1497,10 @@ describe("buildSourceSegments — localized rendering", () => {
 
   it("strips each locale's crown request prefix", () => {
     const source: Source = {
-      type: "quest",
       questId: "crown_crops" as QuestId,
       questType: "crown" as QuestType,
       trigger: "completion",
+      type: "quest",
     };
     const render = (locale: SegmentLookups["locale"], name: string) =>
       buildSourceSegments(source, {
@@ -1520,10 +1520,10 @@ describe("buildSourceSegments — localized rendering", () => {
 
   it("keeps the story quest's own article outside English", () => {
     const source: Source = {
-      type: "quest",
       questId: "the_caldosian_vault" as QuestId,
       questType: "story" as QuestType,
       trigger: "completion",
+      type: "quest",
     };
     const render = (locale: SegmentLookups["locale"], name: string) =>
       buildSourceSegments(source, {

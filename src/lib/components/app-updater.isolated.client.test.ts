@@ -65,9 +65,9 @@ afterEach(() => {
 function linkTo(href: string) {
   const cancel = vi.fn();
   const event = {
-    type: "link",
     cancel,
     to: { url: new URL(href) },
+    type: "link",
     willUnload: false,
   } as unknown as BeforeNavigate;
   for (const handler of navigation.before) {

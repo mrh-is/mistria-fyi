@@ -30,7 +30,7 @@ describe("reviewed overrides", () => {
       );
 
       expect(overrides.items["dragon_mosaic_flooring" as ItemId]).toEqual([
-        { type: "wishing_well", cost: 350 },
+        { cost: 350, type: "wishing_well" },
       ]);
       expect(() => getReviewedOverrides(makeFiddle())).toThrow("Missing native");
     });
@@ -63,13 +63,13 @@ describe("reviewed overrides", () => {
     it("replaces Void Herb with quest-gated foraging throughout the Mines", () => {
       expect(ITEM_SOURCE_REPLACEMENTS["void_herb" as ItemId]).toEqual([
         {
-          type: "forage",
           availability: {
-            type: "quest",
             questId: "find_the_magic_key",
             state: "completed",
+            type: "quest",
           },
           locationIds: ["mines"],
+          type: "forage",
         },
       ]);
     });
@@ -77,15 +77,15 @@ describe("reviewed overrides", () => {
     it.each([
       [
         "big_cookie",
-        [{ type: "quest", questId: "a_rewarding_choice", trigger: "dialogue_choice" }],
+        [{ questId: "a_rewarding_choice", trigger: "dialogue_choice", type: "quest" }],
       ],
       [
         "maples_drawing",
         [
           {
-            type: "quest",
             questId: "the_aldarian_cooking_contest",
             trigger: "completion",
+            type: "quest",
           },
         ],
       ],
@@ -146,8 +146,8 @@ describe("reviewed overrides", () => {
 
         expect(source.type).toBe("lost_and_found");
         expect(source.visibility).toEqual({
-          type: "questCompleted",
           questId: "lost_and_found",
+          type: "questCompleted",
         });
       }
     });
@@ -180,8 +180,8 @@ describe("reviewed overrides", () => {
       const items = new SourceAccumulator("items");
       const cosmetics = new SourceAccumulator("cosmetics");
       items.add("void_herb" as ItemId, {
-        type: "mine",
         biomeId: "ancient_ruins" as never,
+        type: "mine",
       });
       items.add("other_item" as ItemId, { type: "default" });
 
@@ -313,7 +313,7 @@ describe("reviewed overrides", () => {
         add: (id: ItemId, source: Source) => itemAdds.push([id, source]),
         get: (id: ItemId): Source[] => {
           if (id === void_cake) {
-            return [{ type: "store", storeId: "some_store" as StoreId }];
+            return [{ storeId: "some_store" as StoreId, type: "store" }];
           }
           return [];
         },

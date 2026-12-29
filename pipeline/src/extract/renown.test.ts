@@ -17,9 +17,9 @@ describe("extractRenownRewards", () => {
     const result = extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 100);
 
     expect(result).toHaveLength(100);
-    expect(result[0]).toEqual({ type: "money", amount: 100 });
-    expect(result[1]).toEqual({ type: "cosmetic", cosmeticId: "head_adventurer_hood" });
-    expect(result[99]).toEqual({ type: "item", itemId: "essence_stone_large" });
+    expect(result[0]).toEqual({ amount: 100, type: "money" });
+    expect(result[1]).toEqual({ cosmeticId: "head_adventurer_hood", type: "cosmetic" });
+    expect(result[99]).toEqual({ itemId: "essence_stone_large", type: "item" });
   });
 
   it.each([
@@ -78,9 +78,9 @@ describe("extractTownRanks", () => {
     const result = extractTownRanks(fiddle);
 
     expect(result).toEqual([
-      { levels: { start: 0, end: 9 }, name: "Newcomer" },
-      { levels: { start: 10, end: 19 }, name: "Resident" },
-      { levels: { start: 20, end: 20 }, name: "Citizen" },
+      { levels: { end: 9, start: 0 }, name: "Newcomer" },
+      { levels: { end: 19, start: 10 }, name: "Resident" },
+      { levels: { end: 20, start: 20 }, name: "Citizen" },
     ]);
   });
 
@@ -94,8 +94,8 @@ describe("extractTownRanks", () => {
 
     const result = extractTownRanks(fiddle);
 
-    expect(result[0].levels).toEqual({ start: 0, end: 4 });
-    expect(result[1].levels).toEqual({ start: 5, end: 5 });
+    expect(result[0].levels).toEqual({ end: 4, start: 0 });
+    expect(result[1].levels).toEqual({ end: 5, start: 5 });
   });
 
   it("defaults to 10 levels per rank when field is missing", () => {
@@ -107,8 +107,8 @@ describe("extractTownRanks", () => {
 
     const result = extractTownRanks(fiddle);
 
-    expect(result[0].levels).toEqual({ start: 0, end: 9 });
-    expect(result[1].levels).toEqual({ start: 10, end: 10 });
+    expect(result[0].levels).toEqual({ end: 9, start: 0 });
+    expect(result[1].levels).toEqual({ end: 10, start: 10 });
   });
 
   it("rejects a rank without an English name", () => {
@@ -133,7 +133,7 @@ describe("extractTownRanks", () => {
     const result = extractTownRanks(fiddle);
 
     expect(result).toHaveLength(11);
-    expect(result[10].levels).toEqual({ start: 100, end: 100 });
+    expect(result[10].levels).toEqual({ end: 100, start: 100 });
     expect(result[10].name).toBe("Rank 11");
   });
 });

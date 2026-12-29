@@ -117,7 +117,7 @@ function fakeObservers() {
       this.#notify(types.map((type) => ({ type })));
     }
   }
-  return { made, Observer: Observer as unknown as NonNullable<CourierOptions["observer"]> };
+  return { Observer: Observer as unknown as NonNullable<CourierOptions["observer"]>, made };
 }
 
 function fakeRelay() {

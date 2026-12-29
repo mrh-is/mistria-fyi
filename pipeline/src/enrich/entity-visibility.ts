@@ -74,8 +74,8 @@ export function assignEntityVisibility(
 ): void {
   const ctx: SourceVisibilityContext = {
     biomeFloor: (biomeId) => trackerData.mines.biomes.find((b) => b.id === biomeId)?.floors.start,
-    perks: buildFlatPerks(trackerData.skills),
     perkTierLevels: trackerData.perkTierLevels,
+    perks: buildFlatPerks(trackerData.skills),
     recipes: trackerData.recipes,
     stations: trackerData.stations,
     storeVisibility: buildStoreVisibilityMap(trackerData.stores),
@@ -88,7 +88,7 @@ export function assignEntityVisibility(
     if (!section) {
       throw new Error(`Missing Almanac section "${id}" for reviewed visibility gate`);
     }
-    section.visibility = { type: "questCompleted", questId };
+    section.visibility = { questId, type: "questCompleted" };
   }
   assignCosmeticVisibility(trackerData, ctx);
   assignMountVisibility(trackerData, ctx);
@@ -102,7 +102,7 @@ export function assignEntityVisibility(
 export function extractCategoryVisibility(): Record<string, VisibilityCondition> {
   return {
     cooking: { type: "villagerKnown", villagerId: "taliferro" as VillagerId },
-    crown: { type: "renownLevel", level: CROWN_QUEST_RENOWN_LEVEL },
+    crown: { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
     fetch: ALWAYS_VISIBLE,
     heart: ALWAYS_VISIBLE,
     mission: { type: "villagerKnown", villagerId: "stillwell" as VillagerId },
@@ -184,7 +184,7 @@ export function stampStoreVisibility(trackerData: TrackerData): void {
   for (const [storeId, store] of Object.entries(trackerData.stores)) {
     const questId = STORE_UNLOCK_QUESTS[storeId];
     if (questId) {
-      store.visibility = { type: "questCompleted", questId };
+      store.visibility = { questId, type: "questCompleted" };
     }
   }
 }
@@ -245,18 +245,18 @@ function acquisitionSourceCondition(
       if (!questId) {
         throw new Error(`No reviewed secret chest gate for location ${source.locationId}`);
       }
-      return { type: "questCompleted", questId };
+      return { questId, type: "questCompleted" };
     }
     case "recipe": {
       return ctx.recipes[source.recipeId]?.visibility ?? ALWAYS_VISIBLE;
     }
     case "bait_fish": {
-      return { type: "questCompleted", questId: "apiaries_and_terrariums" as QuestId };
+      return { questId: "apiaries_and_terrariums" as QuestId, type: "questCompleted" };
     }
     case "horse_statue": {
       // A perk's own gate is the mount it names, which `assignMountVisibility` resolves.
       return "questId" in source
-        ? { type: "questAvailable", questId: source.questId }
+        ? { questId: source.questId, type: "questAvailable" }
         : ALWAYS_VISIBLE;
     }
     case "festival": {
@@ -267,31 +267,31 @@ function acquisitionSourceCondition(
     case "mine":
     case "mine_fish": {
       const floor = source.biomeId ? ctx.biomeFloor(source.biomeId) : undefined;
-      return floor === undefined ? ALWAYS_VISIBLE : { type: "mineFloor", floor };
+      return floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
     }
     case "mine_floor": {
-      return { type: "mineFloor", floor: source.floor };
+      return { floor: source.floor, type: "mineFloor" };
     }
     case "mines_chest":
     case "mines_dig_site": {
       const floor = ctx.biomeFloor(source.biomeId);
       const minesCondition: VisibilityCondition =
-        floor === undefined ? ALWAYS_VISIBLE : { type: "mineFloor", floor };
+        floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
       const perkCondition: VisibilityCondition = source.perkId
-        ? { type: "perkUnlocked", perkId: source.perkId }
+        ? { perkId: source.perkId, type: "perkUnlocked" }
         : ALWAYS_VISIBLE;
       return andSimplify([minesCondition, perkCondition]);
     }
     case "perk":
     case "perk_drop":
     case "ritual_chamber": {
-      return { type: "perkUnlocked", perkId: source.perkId };
+      return { perkId: source.perkId, type: "perkUnlocked" };
     }
     case "quest": {
-      return { type: "questCompleted", questId: source.questId };
+      return { questId: source.questId, type: "questCompleted" };
     }
     case "renown": {
-      return { type: "renownLevel", level: source.level };
+      return { level: source.level, type: "renownLevel" };
     }
     case "scroll_bundle": {
       return storeGateCondition(source.storeId, ctx.storeVisibility);
@@ -311,8 +311,8 @@ function andSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
     return conditions[0];
   }
   return simplifyCondition({
-    type: "and",
     conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
+    type: "and",
   });
 }
 
@@ -325,7 +325,7 @@ function assignAnimalVisibility(trackerData: TrackerData, fiddle: ParsedGameData
     const requirements = core?.requirements as Record<string, unknown> | undefined;
     const gated = requirements?.repaired_haydens_farm === true;
     animal.visibility = gated
-      ? { type: "questCompleted", questId: HAYDENS_BARN_UNLOCK_QUEST }
+      ? { questId: HAYDENS_BARN_UNLOCK_QUEST, type: "questCompleted" }
       : ALWAYS_VISIBLE;
   }
 }
@@ -395,7 +395,7 @@ function assignOrderedChain(
     quest.visibility =
       i === 0
         ? baseCondition
-        : andSimplify([baseCondition, { type: "questCompleted", questId: order[i - 1] }]);
+        : andSimplify([baseCondition, { questId: order[i - 1], type: "questCompleted" }]);
   }
 }
 
@@ -409,8 +409,8 @@ function assignQuestVisibility(
   for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
     const prerequisites = chains.story[questId as QuestId]?.prerequisites ?? [];
     const conditions: VisibilityCondition[] = prerequisites.map((prereq) => ({
-      type: "questCompleted",
       questId: prereq,
+      type: "questCompleted",
     }));
     if (quest.townRankLevel !== undefined) {
       const targetIndex = trackerData.renown.townRanks.findIndex(
@@ -420,7 +420,7 @@ function assignQuestVisibility(
       if (!previousRank) {
         throw new Error(`Town rank quest "${questId}" has no preceding town rank`);
       }
-      conditions.push({ type: "renownLevel", level: previousRank.levels.start });
+      conditions.push({ level: previousRank.levels.start, type: "renownLevel" });
     }
     quest.visibility = andSimplify(conditions);
   }
@@ -434,10 +434,10 @@ function assignQuestVisibility(
       quest.heartLevel = entry.heartLevel;
       const conditions: VisibilityCondition[] = [
         { type: "villagerKnown", villagerId: villagerId as VillagerId },
-        { type: "heartLevel", level: entry.heartLevel, villagerId: villagerId as VillagerId },
+        { level: entry.heartLevel, type: "heartLevel", villagerId: villagerId as VillagerId },
       ];
       if (entry.prerequisiteQuest) {
-        conditions.push({ type: "questCompleted", questId: entry.prerequisiteQuest });
+        conditions.push({ questId: entry.prerequisiteQuest, type: "questCompleted" });
       }
       quest.visibility = andSimplify(conditions);
     }
@@ -459,7 +459,7 @@ function assignRecipeVisibility(trackerData: TrackerData, ctx: SourceVisibilityC
     if (ctx.stations[recipe.stationId]?.unlockQuestId) {
       recipe.visibility = andSimplify([
         recipe.visibility ?? ALWAYS_VISIBLE,
-        { type: "station", stationId: recipe.stationId },
+        { stationId: recipe.stationId, type: "station" },
       ]);
     }
   }
@@ -525,7 +525,7 @@ function acquisitionSourceConditions(
     case "mines_dig_site": {
       const floor = ctx.biomeFloor(source.biomeId);
       const minesCondition: VisibilityCondition =
-        floor === undefined ? ALWAYS_VISIBLE : { type: "mineFloor", floor };
+        floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
       return {
         entity,
         source: minesCondition,
@@ -538,7 +538,7 @@ function acquisitionSourceConditions(
         entity,
         source:
           perk && level !== undefined
-            ? { type: "skillLevel", level, skillId: perk.skillId }
+            ? { level, skillId: perk.skillId, type: "skillLevel" }
             : ALWAYS_VISIBLE,
       };
     }
@@ -547,14 +547,14 @@ function acquisitionSourceConditions(
         entity,
         source:
           "questId" in source
-            ? { type: "questAvailable", questId: source.questId }
+            ? { questId: source.questId, type: "questAvailable" }
             : ALWAYS_VISIBLE,
       };
     }
     case "quest": {
       return {
         entity,
-        source: { type: "questAvailable", questId: source.questId },
+        source: { questId: source.questId, type: "questAvailable" },
       };
     }
 
@@ -587,7 +587,7 @@ function assignSpellVisibility(trackerData: TrackerData, ctx: SourceVisibilityCo
   for (const [spellId, spell] of Object.entries(trackerData.mines.spells)) {
     const floor = SPELL_MINE_FLOORS[spellId];
     if (floor !== undefined) {
-      const source: AcquisitionSource = { type: "mine_floor", floor };
+      const source: AcquisitionSource = { floor, type: "mine_floor" };
       const conditions = computeSourceConditions(source, ctx);
       spell.sources = [{ ...source, visibility: conditions.source }];
       spell.visibility = conditions.entity;
@@ -596,8 +596,8 @@ function assignSpellVisibility(trackerData: TrackerData, ctx: SourceVisibilityCo
 
     const questId = SPELL_SOURCES[spellId];
     if (questId) {
-      spell.visibility = { type: "questCompleted", questId };
-      spell.sources = [{ type: "quest", questId, questType: "story", trigger: "completion" }];
+      spell.visibility = { questId, type: "questCompleted" };
+      spell.sources = [{ questId, questType: "story", trigger: "completion", type: "quest" }];
     }
   }
 }
@@ -654,8 +654,8 @@ function orSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
     return conditions[0];
   }
   return simplifyCondition({
-    type: "or",
     conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
+    type: "or",
   });
 }
 

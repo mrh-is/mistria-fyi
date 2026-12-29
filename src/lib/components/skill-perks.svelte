@@ -40,7 +40,7 @@
   let tiers = $derived(
     trackerData.skills[id].perkTiers.map((tier, index) => {
       const level = trackerData.perkTierLevels[index];
-      const condition: VisibilityCondition = { type: "skillLevel", level, skillId: id };
+      const condition: VisibilityCondition = { level, skillId: id, type: "skillLevel" };
       const visible = isConditionVisible(condition, userState.progressionState);
       return {
         condition,

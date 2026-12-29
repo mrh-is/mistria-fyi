@@ -104,11 +104,11 @@ export function createSyncFacade(
       });
       return settled.outcome;
     },
-    cancelLaneChoice(): void {
-      shell.takePendingHandEdit();
-    },
     get canStartTrackingByHand(): boolean {
       return shell.canStartTrackingByHand;
+    },
+    cancelLaneChoice(): void {
+      shell.takePendingHandEdit();
     },
     chooseSyncTracking: shell.chooseSync,
     async startSyncLane(

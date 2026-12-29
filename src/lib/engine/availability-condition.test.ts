@@ -21,7 +21,7 @@ const summer = { season: "summer" as const, weather: "calm" as const };
 describe("evaluateAvailabilityCondition", () => {
   it("evaluates acquisition history & renown", () => {
     const itemId = "lilac" as ItemId;
-    const acquired: AvailabilityCondition = { type: "itemAcquired", itemId };
+    const acquired: AvailabilityCondition = { itemId, type: "itemAcquired" };
 
     expect(evaluateAvailabilityCondition(acquired, {})).toBe("unknown");
 
@@ -31,13 +31,13 @@ describe("evaluateAvailabilityCondition", () => {
     expect(
       evaluateAvailabilityCondition(acquired, { acquiredItems: new Map([[itemId, false]]) }),
     ).toBe(false);
-    expect(evaluateAvailabilityCondition({ type: "renownLevel", level: 40 }, context)).toBe(true);
-    expect(evaluateAvailabilityCondition({ type: "renownLevel", level: 41 }, context)).toBe(false);
+    expect(evaluateAvailabilityCondition({ level: 40, type: "renownLevel" }, context)).toBe(true);
+    expect(evaluateAvailabilityCondition({ level: 41, type: "renownLevel" }, context)).toBe(false);
   });
 
   it("keeps a quest-start cutscene gate met after that quest completes", () => {
     const questId = "main_quest" as QuestId;
-    const condition: AvailabilityCondition = { type: "quest", questId, state: "available" };
+    const condition: AvailabilityCondition = { questId, state: "available", type: "quest" };
 
     expect(
       evaluateAvailabilityCondition(condition, { questStates: new Map([[questId, "completed"]]) }),
@@ -55,17 +55,17 @@ describe("evaluateAvailabilityCondition", () => {
 
   it("evaluates supported leaves from supplied world state", () => {
     const condition: AvailabilityCondition = {
-      type: "all",
       conditions: [
-        { type: "season", seasons: ["summer"] },
+        { seasons: ["summer"], type: "season" },
         { type: "weather", weathers: ["calm"] },
-        { type: "time", start: 600, end: 1800 },
-        { type: "mineFloor", floor: 20 },
-        { type: "perkUnlocked", perkId: "green_thumb" as PerkId },
-        { type: "quest", questId: "main_quest" as QuestId, state: "completed" },
-        { type: "skillLevel", level: 10, skillId: "farming" as SkillId },
-        { type: "heartLevel", level: 4, villagerId: "adeline" as VillagerId },
+        { end: 1800, start: 600, type: "time" },
+        { floor: 20, type: "mineFloor" },
+        { perkId: "green_thumb" as PerkId, type: "perkUnlocked" },
+        { questId: "main_quest" as QuestId, state: "completed", type: "quest" },
+        { level: 10, skillId: "farming" as SkillId, type: "skillLevel" },
+        { level: 4, type: "heartLevel", villagerId: "adeline" as VillagerId },
       ],
+      type: "all",
     };
 
     expect(
@@ -83,17 +83,17 @@ describe("evaluateAvailabilityCondition", () => {
 
   it("preserves nested all, any, and not logic", () => {
     const condition: AvailabilityCondition = {
-      type: "all",
       conditions: [
-        { type: "season", seasons: ["summer"] },
+        { seasons: ["summer"], type: "season" },
         {
-          type: "any",
           conditions: [
-            { type: "season", seasons: ["spring"] },
-            { type: "not", condition: { type: "weather", weathers: ["inclement"] } },
+            { seasons: ["spring"], type: "season" },
+            { condition: { type: "weather", weathers: ["inclement"] }, type: "not" },
           ],
+          type: "any",
         },
       ],
+      type: "all",
     };
 
     expect(evaluateAvailabilityCondition(condition, summer)).toBe(true);
@@ -101,23 +101,23 @@ describe("evaluateAvailabilityCondition", () => {
 
   it("uses Kleene logic for unknown predicates", () => {
     const unknown: AvailabilityCondition = {
-      type: "gamePredicate",
       predicate: "unmodeled_requirement",
+      type: "gamePredicate",
       value: { flags: ["x"] },
     };
 
     expect(evaluateAvailabilityCondition(unknown, {})).toBe("unknown");
     expect(
-      evaluateAvailabilityCondition({ type: "all", conditions: [{ type: "always" }, unknown] }, {}),
+      evaluateAvailabilityCondition({ conditions: [{ type: "always" }, unknown], type: "all" }, {}),
     ).toBe("unknown");
     expect(
-      evaluateAvailabilityCondition({ type: "any", conditions: [{ type: "always" }, unknown] }, {}),
+      evaluateAvailabilityCondition({ conditions: [{ type: "always" }, unknown], type: "any" }, {}),
     ).toBe(true);
     expect(
       evaluateAvailabilityCondition(
         {
+          conditions: [{ condition: { type: "always" }, type: "not" }, unknown],
           type: "any",
-          conditions: [{ type: "not", condition: { type: "always" } }, unknown],
         },
         {},
       ),
@@ -126,18 +126,18 @@ describe("evaluateAvailabilityCondition", () => {
 
   it("leaves a date-unlock window unknown, since no world state tracks dates", () => {
     const window: AvailabilityCondition = {
-      type: "all",
       conditions: [
         { type: "dateUnlocked" },
-        { type: "not", condition: { type: "dateUnlocked", dateId: "park" as DateId } },
+        { condition: { dateId: "park" as DateId, type: "dateUnlocked" }, type: "not" },
       ],
+      type: "all",
     };
 
     expect(evaluateAvailabilityCondition(window, {})).toBe("unknown");
   });
 
   it("evaluates reached-season, upper-floor, & dating gates from supplied progress", () => {
-    const reachedSummer: AvailabilityCondition = { type: "reachedSeason", season: "summer" };
+    const reachedSummer: AvailabilityCondition = { season: "summer", type: "reachedSeason" };
 
     expect(evaluateAvailabilityCondition(reachedSummer, {})).toBe("unknown");
     expect(evaluateAvailabilityCondition(reachedSummer, { reachedSeason: "spring" })).toBe(false);
@@ -154,7 +154,7 @@ describe("evaluateAvailabilityCondition", () => {
   it("treats an unavailable quest as an unmet quest gate", () => {
     expect(
       evaluateAvailabilityCondition(
-        { type: "quest", questId: "main_quest" as QuestId, state: "completed" },
+        { questId: "main_quest" as QuestId, state: "completed", type: "quest" },
         { questStates: new Map([["main_quest" as QuestId, "unavailable"]]) },
       ),
     ).toBe(false);
@@ -163,7 +163,7 @@ describe("evaluateAvailabilityCondition", () => {
   it("returns unknown when a supplied quest-state map lacks the quest", () => {
     expect(
       evaluateAvailabilityCondition(
-        { type: "quest", questId: "main_quest" as QuestId, state: "completed" },
+        { questId: "main_quest" as QuestId, state: "completed", type: "quest" },
         { questStates: new Map() },
       ),
     ).toBe("unknown");
@@ -173,48 +173,48 @@ describe("evaluateAvailabilityCondition", () => {
 describe("simplifyAvailabilityCondition", () => {
   it("removes tautologies and flattens nested Boolean nodes", () => {
     const condition: AvailabilityCondition = {
-      type: "all",
       conditions: [
         { type: "always" },
         {
+          conditions: [{ type: "always" }, { seasons: ["summer"], type: "season" }],
           type: "all",
-          conditions: [{ type: "always" }, { type: "season", seasons: ["summer"] }],
         },
       ],
+      type: "all",
     };
 
     expect(simplifyAvailabilityCondition(condition)).toEqual({
-      type: "season",
       seasons: ["summer"],
+      type: "season",
     });
   });
 
   it("simplifies an any branch containing always", () => {
     expect(
       simplifyAvailabilityCondition({
+        conditions: [{ type: "always" }, { seasons: ["summer"], type: "season" }],
         type: "any",
-        conditions: [{ type: "always" }, { type: "season", seasons: ["summer"] }],
       }),
     ).toBeUndefined();
   });
 
   it("keeps the negation of an unrestricted condition as never", () => {
     const simplified = simplifyAvailabilityCondition({
-      type: "not",
       condition: {
+        conditions: [{ type: "always" }, { seasons: ["summer"], type: "season" }],
         type: "any",
-        conditions: [{ type: "always" }, { type: "season", seasons: ["summer"] }],
       },
+      type: "not",
     });
 
-    expect(simplified).toEqual({ type: "not", condition: { type: "always" } });
+    expect(simplified).toEqual({ condition: { type: "always" }, type: "not" });
     expect(evaluateAvailabilityCondition(simplified, {})).toBe(false);
   });
 
   it("preserves missing-season evaluation when simplifying a year-round season", () => {
     const condition: AvailabilityCondition = {
-      type: "season",
       seasons: ["spring", "summer", "fall", "winter"],
+      type: "season",
     };
 
     expect(evaluateAvailabilityCondition(condition, {})).toBe("unknown");
@@ -228,11 +228,11 @@ describe("hasSelectiveSeasonCondition", () => {
   it("ignores selective seasons in a branch simplified to always", () => {
     expect(
       hasSelectiveSeasonCondition({
-        type: "not",
         condition: {
+          conditions: [{ type: "always" }, { seasons: ["summer"], type: "season" }],
           type: "any",
-          conditions: [{ type: "always" }, { type: "season", seasons: ["summer"] }],
         },
+        type: "not",
       }),
     ).toBe(false);
   });
@@ -240,8 +240,8 @@ describe("hasSelectiveSeasonCondition", () => {
   it("finds a selective season through a not node", () => {
     expect(
       hasSelectiveSeasonCondition({
+        condition: { seasons: ["winter"], type: "season" },
         type: "not",
-        condition: { type: "season", seasons: ["winter"] },
       }),
     ).toBe(true);
   });
@@ -249,8 +249,8 @@ describe("hasSelectiveSeasonCondition", () => {
   it("does not treat a year-round season as selective", () => {
     expect(
       hasSelectiveSeasonCondition({
-        type: "season",
         seasons: ["spring", "summer", "fall", "winter"],
+        type: "season",
       }),
     ).toBe(false);
   });

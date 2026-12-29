@@ -48,13 +48,13 @@
 
 <script lang="ts">
   let {
-    type = "button",
     children,
     class: className,
     disabled,
     href,
     ref = $bindable(null),
     size = "default",
+    type = "button",
     variant = "default",
     ...restProps
   }: ButtonProps = $props();

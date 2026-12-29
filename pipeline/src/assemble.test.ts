@@ -182,7 +182,7 @@ describe("assembleTrackerData", () => {
       crops: { items: [{ itemIds: ["turnip"] }] },
       song_crystal: {
         items: [{ itemIds: ["song_crystal_farm_boy"] }],
-        visibility: { type: "questCompleted", questId: "meet_the_new_vendors" },
+        visibility: { questId: "meet_the_new_vendors", type: "questCompleted" },
       },
     });
     expect(trackerData.pregnancyQuestByVillager).toEqual({ adeline: "adeline_pregnancy_request" });
@@ -192,8 +192,8 @@ describe("assembleTrackerData", () => {
       villager: "adeline",
     });
     expect(trackerData.villagers["taliferro" as VillagerId]?.visibility).toEqual({
-      type: "questCompleted",
       questId: "upgrade_the_saturday_market",
+      type: "questCompleted",
     });
     expect(trackerData.categoryVisibility.cooking).toEqual({
       type: "villagerKnown",
@@ -202,14 +202,14 @@ describe("assembleTrackerData", () => {
     expect(trackerData.mount.perks["horsepower" as PerkId]).toEqual({
       sources: [
         {
-          type: "horse_statue",
           cost: 200,
           mountAppearanceId: "mistmare",
+          type: "horse_statue",
           visibility: { type: "always" },
         },
       ],
       // The perk needs the Mistmare, so it shares the Mistmare's gate.
-      visibility: { type: "questAvailable", questId: "find_the_weathervane" },
+      visibility: { questId: "find_the_weathervane", type: "questAvailable" },
     });
     expect(iconSpritesByItemId).toEqual({
       song_crystal_farm_boy: "spr_ui_item_song_crystal_farm_boy",
@@ -261,7 +261,7 @@ describe("assembleTrackerData", () => {
   });
 
   it("merges reviewed overrides with native sources", () => {
-    const wishingWell: Source = { type: "wishing_well", cost: 100 };
+    const wishingWell: Source = { cost: 100, type: "wishing_well" };
 
     const { trackerData } = assembleTrackerData(syntheticFiddle(), localizer, {
       ...options,

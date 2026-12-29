@@ -14,26 +14,26 @@ vi.mock("#lib/data/index.js", () => ({
     categoryVisibility: {},
     items: {
       lilac: {
-        sources: [{ type: "forage", availability: { type: "season", seasons: ["spring"] } }],
+        sources: [{ availability: { seasons: ["spring"], type: "season" }, type: "forage" }],
       },
     },
     pregnancyQuestByVillager: {},
     quests: {
       story: {
-        acquired: { sources: [], startCondition: { type: "itemAcquired", itemId: "lilac" } },
+        acquired: { sources: [], startCondition: { itemId: "lilac", type: "itemAcquired" } },
         open: { sources: [] },
         progression: {
           sources: [],
           startCondition: {
-            type: "all",
             conditions: [
-              { type: "skillLevel", level: 2, skillId: "fishing" },
-              { type: "mineFloor", floor: 40 },
-              { type: "quest", questId: "prerequisite", state: "completed" },
+              { level: 2, skillId: "fishing", type: "skillLevel" },
+              { floor: 40, type: "mineFloor" },
+              { questId: "prerequisite", state: "completed", type: "quest" },
             ],
+            type: "all",
           },
         },
-        seasonal: { sources: [], startCondition: { type: "season", seasons: ["summer"] } },
+        seasonal: { sources: [], startCondition: { seasons: ["summer"], type: "season" } },
       },
     },
   },

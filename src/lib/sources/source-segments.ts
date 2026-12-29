@@ -113,7 +113,7 @@ export function buildBiomeLabel(biomeId: MinesBiomeId, lookups: SegmentLookups):
 function formatBiomeLabel(biomeId: MinesBiomeId, lookups: SegmentLookups): Segments {
   const biome = requireBiome(biomeId, lookups.biomes);
 
-  const condition: VisibilityCondition = { type: "mineFloor", floor: biome.floors.start };
+  const condition: VisibilityCondition = { floor: biome.floors.start, type: "mineFloor" };
   const start = String(biome.floors.start);
   const end = String(biome.floors.end);
 
@@ -141,9 +141,9 @@ function formatPerkLabel(perkId: PerkId, lookups: SegmentLookups): Segments {
   const tier = String(perk.tier);
   const level = lookups.perkTierLevels[perk.tier - 1];
   const condition: VisibilityCondition = {
-    type: "skillLevel",
     level,
     skillId: perk.skillId,
+    type: "skillLevel",
   };
 
   return [
@@ -327,7 +327,7 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
 
       return [
         {
-          condition: { type: "perkUnlocked", perkId: source.perkId },
+          condition: { perkId: source.perkId, type: "perkUnlocked" },
           unspoilered: fillMessage((slot) => `Dig up in ${slot(biomeLabel)}, with ${perk}`),
         },
       ];

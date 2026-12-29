@@ -162,14 +162,14 @@ describe("source integrity", () => {
   it("uses the reviewed Void Herb source in generated data", () => {
     expect(trackerData.items["void_herb" as keyof typeof trackerData.items]?.sources).toEqual([
       {
-        type: "forage",
         availability: {
-          type: "quest",
           questId: "find_the_magic_key",
           state: "completed",
+          type: "quest",
         },
         locationIds: ["mines"],
-        visibility: { type: "questAvailable", questId: "find_the_magic_key" },
+        type: "forage",
+        visibility: { questId: "find_the_magic_key", type: "questAvailable" },
       },
     ]);
   });

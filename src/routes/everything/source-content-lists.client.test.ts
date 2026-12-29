@@ -32,7 +32,7 @@ test("splits source types around a single Completed divider and opens an anchore
       name: "Acorn",
       obtainable: true,
       reportCategory: "almanac-item",
-      sources: [{ type: "store", storeId: "balor" as StoreId }],
+      sources: [{ storeId: "balor" as StoreId, type: "store" }],
       toggle: vi.fn(() => vi.fn()),
     },
     {
@@ -105,7 +105,7 @@ function mockChecklist() {
   const anchovy = checklistRow("Anchovy", false, [
     { type: "fish", waterTypes: ["ocean" as WaterType] },
   ]);
-  const bass = checklistRow("Bass", false, [{ type: "store", storeId: "balor" as StoreId }]);
+  const bass = checklistRow("Bass", false, [{ storeId: "balor" as StoreId, type: "store" }]);
   vi.spyOn(sourceChecklist, "buildSourceChecklist").mockImplementation(() => {
     // The real checklist reads progress, which is what rebuilds it after a toggle. Each row's
     // toggle flips the acorn, so reading that entry tracks every toggle.
@@ -115,7 +115,7 @@ function mockChecklist() {
 }
 
 test("names the Almanac variant in the source view’s checkbox label", () => {
-  const sources: Source[] = [{ type: "store", storeId: "balor" as StoreId }];
+  const sources: Source[] = [{ storeId: "balor" as StoreId, type: "store" }];
   vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
     {
       ...checklistRow("window", false, sources),

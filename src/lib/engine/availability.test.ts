@@ -59,8 +59,8 @@ function src(availability?: AvailabilityCondition, visibility?: VisibilityCondit
   return {
     ...(availability ? { availability } : {}),
     ...(visibility ? { visibility } : {}),
-    type: "store",
     storeId: "test" as StoreId,
+    type: "store",
   };
 }
 
@@ -69,25 +69,25 @@ function row(sources: Source[], visibility?: VisibilityCondition): AvailabilityR
 }
 
 const seasonCondition = (seasons: NonEmptyArray<Season>): AvailabilityCondition => ({
-  type: "season",
   seasons,
+  type: "season",
 });
 const weatherCondition = (weathers: Weather[]): AvailabilityCondition => ({
   type: "weather",
   weathers,
 });
 const timeCondition = (start: number, end: number): AvailabilityCondition => ({
-  type: "time",
-  start,
   end,
+  start,
+  type: "time",
 });
 const allSeasonsCondition = seasonCondition(["spring", "summer", "fall", "winter"]);
 const repairGate: AvailabilityCondition = {
-  type: "quest",
   questId: repairQuest,
   state: "completed",
+  type: "quest",
 };
-const repairVisibility: VisibilityCondition = { type: "questCompleted", questId: repairQuest };
+const repairVisibility: VisibilityCondition = { questId: repairQuest, type: "questCompleted" };
 
 // ─── isSourceDoable ─────────────────────────────────────
 
@@ -99,8 +99,8 @@ describe("isSourceDoable", () => {
 
     it("classifies a source with an unmet reveal gate as later", () => {
       const balor = src(
-        { type: "reachedSeason", season: "summer" },
-        { type: "reachedSeason", season: "summer" },
+        { season: "summer", type: "reachedSeason" },
+        { season: "summer", type: "reachedSeason" },
       );
 
       expect(isSourceDoable(balor, spring)).toBe(false);
@@ -149,22 +149,22 @@ describe("isSourceDoable", () => {
 
   describe("rule 2: an unmet progress gate isn't doable", () => {
     const gates: [string, AvailabilityCondition, Partial<UserProgressionState>][] = [
-      ["reachedSeason", { type: "reachedSeason", season: "summer" }, { reachedSeason: "summer" }],
+      ["reachedSeason", { season: "summer", type: "reachedSeason" }, { reachedSeason: "summer" }],
       ["quest", repairGate, { questVisibility: { [repairQuest]: "completed" } }],
       [
         "heartLevel",
-        { type: "heartLevel", level: 4, villagerId: "adeline" as VillagerId },
+        { level: 4, type: "heartLevel", villagerId: "adeline" as VillagerId },
         { heartLevels: { ["adeline" as VillagerId]: 4 } },
       ],
       [
         "skillLevel",
-        { type: "skillLevel", level: 5, skillId: "fishing" as SkillId },
+        { level: 5, skillId: "fishing" as SkillId, type: "skillLevel" },
         { skillLevels: { ["fishing" as SkillId]: 5 } },
       ],
-      ["mineFloor", { type: "mineFloor", floor: 20 }, { mineFloor: 20 }],
+      ["mineFloor", { floor: 20, type: "mineFloor" }, { mineFloor: 20 }],
       [
         "perkUnlocked",
-        { type: "perkUnlocked", perkId: "green_thumb" as PerkId },
+        { perkId: "green_thumb" as PerkId, type: "perkUnlocked" },
         { unlockedPerks: new Set(["green_thumb" as PerkId]) },
       ],
       ["hasUpperFloor", { type: "hasUpperFloor" }, { hasUpperFloor: true }],
@@ -181,9 +181,9 @@ describe("isSourceDoable", () => {
 
     it("treats an unrecorded skill or heart level as zero", () => {
       const fishing: AvailabilityCondition = {
-        type: "skillLevel",
         level: 1,
         skillId: "fishing" as SkillId,
+        type: "skillLevel",
       };
 
       expect(isSourceDoable(src(fishing), context("spring", { skillLevels: {} }))).toBe(false);
@@ -197,8 +197,8 @@ describe("isSourceDoable", () => {
 
     it("keeps a gated source with a met season window now", () => {
       const gated: AvailabilityCondition = {
-        type: "all",
         conditions: [seasonCondition(["spring"]), repairGate],
+        type: "all",
       };
       const repaired = context("spring", { questVisibility: { [repairQuest]: "completed" } });
 
@@ -208,8 +208,8 @@ describe("isSourceDoable", () => {
 
     it("counts a gate that only offers an alternative to a season as unrestricted once met", () => {
       const either: AvailabilityCondition = {
+        conditions: [seasonCondition(["spring"]), { floor: 20, type: "mineFloor" }],
         type: "any",
-        conditions: [seasonCondition(["spring"]), { type: "mineFloor", floor: 20 }],
       };
 
       expect(isSourceDoable(src(either), context("summer"))).toBe(false);
@@ -220,17 +220,17 @@ describe("isSourceDoable", () => {
 
   describe("ignored leaves never hide a met alternative to a season", () => {
     const springOrFloor: AvailabilityCondition = {
+      conditions: [seasonCondition(["spring"]), { floor: 20, type: "mineFloor" }],
       type: "any",
-      conditions: [seasonCondition(["spring"]), { type: "mineFloor", floor: 20 }],
     };
     const ignored: AvailabilityCondition[] = [
       timeCondition(1800, 2400),
-      { type: "gamePredicate", predicate: "baby_is_due", value: true },
+      { predicate: "baby_is_due", type: "gamePredicate", value: true },
       { type: "dateUnlocked" },
     ];
 
     it.each(ignored)("classifies a met alternative alongside %o as anytime", (leaf) => {
-      const condition: AvailabilityCondition = { type: "all", conditions: [springOrFloor, leaf] };
+      const condition: AvailabilityCondition = { conditions: [springOrFloor, leaf], type: "all" };
 
       expect(isSourceDoable(src(condition), context("winter", { mineFloor: 20 }))).toBe(true);
       expect(isSourceDoable(src(condition), spring)).toBe(true);
@@ -240,17 +240,17 @@ describe("isSourceDoable", () => {
 
   describe("gates the app can't evaluate count as met", () => {
     const unknowable: AvailabilityCondition[] = [
-      { type: "gamePredicate", predicate: "baby_is_due", value: true },
+      { predicate: "baby_is_due", type: "gamePredicate", value: true },
       { type: "dateUnlocked" },
-      { type: "not", condition: { type: "dateUnlocked" } },
+      { condition: { type: "dateUnlocked" }, type: "not" },
     ];
 
     it.each(unknowable)("never makes a %o source later", (gate) => {
       expect(isSourceDoable(src(gate), spring)).toBe(true);
 
       const seasonal: AvailabilityCondition = {
-        type: "all",
         conditions: [seasonCondition(["spring"]), gate],
+        type: "all",
       };
 
       expect(isSourceDoable(src(seasonal), spring)).toBe(true);
@@ -288,8 +288,8 @@ describe("isSourceDoable", () => {
 
     it("lets a time window ride along with an in-season source", () => {
       const evening: AvailabilityCondition = {
-        type: "all",
         conditions: [seasonCondition(["spring"]), timeCondition(1800, 2400)],
+        type: "all",
       };
 
       expect(isSourceDoable(src(evening), spring)).toBe(true);
@@ -351,7 +351,7 @@ describe("isDoableToday", () => {
 
   // Balor sells Tomato from the first summer, which isn't a spoiler; it's a summer crop.
   describe("tomato", () => {
-    const balor = src({ type: "reachedSeason", season: "summer" });
+    const balor = src({ season: "summer", type: "reachedSeason" });
     const crop = src(seasonCondition(["summer"]));
     const tomato = row([balor, crop]);
 
@@ -368,7 +368,7 @@ describe("isDoableToday", () => {
 });
 
 describe("isDoableToday with source filters", () => {
-  const shop: Source = { ...src(), type: "store", storeId: "shop" as StoreId };
+  const shop: Source = { ...src(), storeId: "shop" as StoreId, type: "store" };
   const springCatch = src(seasonCondition(["spring"]));
   const onlyCatching = (source: Source): boolean => source === springCatch;
 
@@ -404,8 +404,8 @@ describe("getDisplayBadges", () => {
 
   it("extracts seasons, weathers, and time range from a single source", () => {
     const condition: AvailabilityCondition = {
-      type: "all",
       conditions: [seasonCondition(["spring"]), weatherCondition(["calm"]), timeCondition(6, 12)],
+      type: "all",
     };
 
     expect(getDisplayBadges([src(condition)])).toEqual({

@@ -99,7 +99,7 @@ export function assignQuestRequirements(
       );
     }
     if ("not" in expression) {
-      return { type: "not", condition: visit(expression.not, location, questId, scenes) };
+      return { condition: visit(expression.not, location, questId, scenes), type: "not" };
     }
     const { predicate, value } = expression;
     if (!QUEST_PREDICATES.has(predicate)) {
@@ -109,7 +109,7 @@ export function assignQuestRequirements(
     }
     const projected = projectRequirementExpressionToAvailability(expression, context, location);
     if (predicate === "reached_renown_level") {
-      return { type: "renownLevel", level: expectNumber(value, location) };
+      return { level: expectNumber(value, location), type: "renownLevel" };
     }
     // A setup scene can map to the very quest we're unlocking. Follow its own native gates,
     // rather than requiring that quest to already be available to start itself.
@@ -150,7 +150,7 @@ export function assignQuestRequirements(
       const ids = typeof value === "string" ? [value] : expectStringArray(value, location);
       return combine(
         "all",
-        ids.map((itemId) => ({ type: "itemAcquired", itemId: itemId as ItemId })),
+        ids.map((itemId) => ({ itemId: itemId as ItemId, type: "itemAcquired" })),
       );
     }
     if (predicate === "completed_quest" && typeof value !== "string") {
@@ -162,7 +162,7 @@ export function assignQuestRequirements(
       }
       const record = expectRecord(value, location);
       const id = expectString(record.quest, location) as QuestId;
-      return combine("all", [{ type: "quest", questId: id, state: "completed" }, projected]);
+      return combine("all", [{ questId: id, state: "completed", type: "quest" }, projected]);
     }
     if (predicate === "reached_date" && typeof value === "object") {
       const record = expectRecord(value, location);
@@ -172,8 +172,8 @@ export function assignQuestRequirements(
       }
       return combine("all", [
         record.exact === true
-          ? { type: "season", seasons: [season] }
-          : { type: "reachedSeason", season },
+          ? { seasons: [season], type: "season" }
+          : { season, type: "reachedSeason" },
         projected,
       ]);
     }
@@ -246,12 +246,12 @@ function combine(type: "all" | "any", all: AvailabilityCondition[]): Availabilit
   // A "never" alternative can't make an "any" true, so it's dropped rather than stored.
   const conditions = type === "any" ? all.filter((condition) => !isNever(condition)) : all;
   if (conditions.length === 0) {
-    return type === "all" ? { type: "always" } : { type: "not", condition: { type: "always" } };
+    return type === "all" ? { type: "always" } : { condition: { type: "always" }, type: "not" };
   }
   return (
     simplifyAvailabilityCondition({
-      type,
       conditions: conditions as [AvailabilityCondition, ...AvailabilityCondition[]],
+      type,
     }) ?? { type: "always" }
   );
 }

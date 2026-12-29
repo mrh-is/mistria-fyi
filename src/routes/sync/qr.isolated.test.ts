@@ -28,12 +28,12 @@ vi.mock("qr/dom.js", () => {
     stop = camera.stop;
   }
   return {
+    QRCamera,
+    QRCanvas,
     frameLoop: (frame: () => void) => {
       camera.frame = frame;
       return camera.cancel;
     },
-    QRCamera,
-    QRCanvas,
     svgToPng,
   };
 });

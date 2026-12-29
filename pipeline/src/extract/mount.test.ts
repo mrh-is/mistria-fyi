@@ -75,7 +75,7 @@ describe("extractMount", () => {
         sources: [{ type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" }],
       },
       mistmare: {
-        sources: [{ type: "horse_statue", cost: 100, questId: "find_the_weathervane" }],
+        sources: [{ cost: 100, questId: "find_the_weathervane", type: "horse_statue" }],
       },
     });
     expect(localeNames.en).toEqual({
@@ -115,10 +115,10 @@ describe("extractMount", () => {
 
     expect(mount.perks).toEqual({
       harvest_horse: {
-        sources: [{ type: "horse_statue", cost: 190, mountAppearanceId: "mistmare" }],
+        sources: [{ cost: 190, mountAppearanceId: "mistmare", type: "horse_statue" }],
       },
       horsepower: {
-        sources: [{ type: "horse_statue", cost: 200, mountAppearanceId: "mistmare" }],
+        sources: [{ cost: 200, mountAppearanceId: "mistmare", type: "horse_statue" }],
       },
     });
     expect(perkLocaleNames.en).toEqual({

@@ -73,7 +73,7 @@ describe("shelves across the real tracker data", () => {
       throw new Error("Expected a Cat Void drop");
     }
 
-    expect(source).toEqual({ type: "monster", monsterId: "cat_void" });
+    expect(source).toEqual({ monsterId: "cat_void", type: "monster" });
     expect(isSourceDoable(source, context("fall", { mineFloor: 79 }))).toBe(false);
     expect(isSourceDoable(source, context("fall", { mineFloor: 80 }))).toBe(true);
   });
@@ -81,7 +81,7 @@ describe("shelves across the real tracker data", () => {
   it.each(["any", "mistrilclod", "rockclod_purple"])(
     "requires mine entry for the reviewed %s fallback",
     (monsterId) => {
-      const source = { type: "monster", monsterId: monsterId as MonsterId } as const;
+      const source = { monsterId: monsterId as MonsterId, type: "monster" } as const;
 
       expect(isSourceDoable(source, context())).toBe(false);
       expect(isSourceDoable(source, context("spring", { mineFloor: 1 }))).toBe(true);
@@ -91,10 +91,10 @@ describe("shelves across the real tracker data", () => {
   it("leaves unexpected references unknown instead of assigning them floor one", () => {
     const early = context();
 
-    expect(isSourceDoable({ type: "monster", monsterId: "unmapped" as MonsterId }, early)).toBe(
+    expect(isSourceDoable({ monsterId: "unmapped" as MonsterId, type: "monster" }, early)).toBe(
       true,
     );
-    expect(isSourceDoable({ type: "mine", biomeId: "unmapped" as MinesBiomeId }, early)).toBe(true);
+    expect(isSourceDoable({ biomeId: "unmapped" as MinesBiomeId, type: "mine" }, early)).toBe(true);
     expect(isSourceDoable({ type: "mine_fish" }, early)).toBe(false);
   });
 

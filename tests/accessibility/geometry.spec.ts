@@ -29,8 +29,8 @@ import { critical, criticalWhen } from "./support/tags.js";
 test("measures layout with the production annotation font", async ({ page }) => {
   if (!existsSync(SATOSHI_PATH) && process.env.CI !== "true") {
     test.info().annotations.push({
-      type: "warning",
       description: `Satoshi is missing at ${SATOSHI_PATH}; geometry measures fallback fonts.`,
+      type: "warning",
     });
     test.skip(true, "Satoshi is not available locally");
   }

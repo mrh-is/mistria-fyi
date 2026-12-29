@@ -6,9 +6,9 @@ import MineFloorRecordHarness from "#lib/components/mine-floor-record.test-harne
 import type { MinesBiome, MinesBiomeId } from "#lib/types/tracker-data.js";
 
 const biomes: MinesBiome[] = [
-  { floors: { start: 1, end: 20 }, id: "upper_mines" as MinesBiomeId },
-  { floors: { start: 21, end: 40 }, id: "tide_caverns" as MinesBiomeId },
-  { floors: { start: 41, end: 60 }, id: "deep_earth" as MinesBiomeId },
+  { floors: { end: 20, start: 1 }, id: "upper_mines" as MinesBiomeId },
+  { floors: { end: 40, start: 21 }, id: "tide_caverns" as MinesBiomeId },
+  { floors: { end: 60, start: 41 }, id: "deep_earth" as MinesBiomeId },
 ];
 
 describe("<MineFloorRecord>", () => {

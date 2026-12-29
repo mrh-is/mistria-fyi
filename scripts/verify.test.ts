@@ -32,10 +32,10 @@ if (call === process.env.VERIFY_TEST_FAIL_STEP) process.exitCode = 7;
       encoding: "utf8",
       env: {
         ...env,
-        npm_execpath: pnpm,
         PLAYWRIGHT_SKIP_BUILD: "false",
         VERIFY_TEST_FAIL_STEP: failStep,
         VERIFY_TEST_LOG: log,
+        npm_execpath: pnpm,
       },
     });
     return {
@@ -117,7 +117,7 @@ if (process.argv.at(-1) === "lint") {
     );
     try {
       const child = spawn(process.execPath, [script], {
-        env: { ...env, npm_execpath: pnpm, VERIFY_TEST_RELEASE: release },
+        env: { ...env, VERIFY_TEST_RELEASE: release, npm_execpath: pnpm },
         stdio: ["ignore", "pipe", "pipe"],
         timeout: 5000,
       });

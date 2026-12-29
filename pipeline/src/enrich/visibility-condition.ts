@@ -15,8 +15,8 @@ export function simplifyCondition(condition: VisibilityCondition): VisibilityCon
       return simplified[0];
     }
     return {
-      type: "and",
       conditions: simplified as [VisibilityCondition, ...VisibilityCondition[]],
+      type: "and",
     };
   }
   if (condition.type === "or") {
@@ -31,8 +31,8 @@ export function simplifyCondition(condition: VisibilityCondition): VisibilityCon
       return simplified[0];
     }
     return {
-      type: "or",
       conditions: simplified as [VisibilityCondition, ...VisibilityCondition[]],
+      type: "or",
     };
   }
   return condition;

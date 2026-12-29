@@ -11,23 +11,23 @@ describe("source accumulators", () => {
     const cosmetics = new SourceAccumulator("cosmetics");
 
     items.add("shared_id" as ItemId, { type: "default" });
-    cosmetics.add("shared_id" as CosmeticId, { type: "renown", level: 20 });
+    cosmetics.add("shared_id" as CosmeticId, { level: 20, type: "renown" });
 
     expect(items.toRecord()).toEqual({ shared_id: [{ type: "default" }] });
-    expect(cosmetics.toRecord()).toEqual({ shared_id: [{ type: "renown", level: 20 }] });
+    expect(cosmetics.toRecord()).toEqual({ shared_id: [{ level: 20, type: "renown" }] });
   });
 
   it("sorts target IDs and sources by canonical JSON", () => {
     const sources = new SourceAccumulator("items");
 
     sources.add("z_item" as ItemId, { type: "default" });
-    sources.add("a_item" as ItemId, { type: "store", storeId: "z_store" as never });
-    sources.add("a_item" as ItemId, { type: "renown", level: 5 });
+    sources.add("a_item" as ItemId, { storeId: "z_store" as never, type: "store" });
+    sources.add("a_item" as ItemId, { level: 5, type: "renown" });
 
     expect(sources.toRecord()).toEqual({
       a_item: [
-        { type: "renown", level: 5 },
-        { type: "store", storeId: "z_store" },
+        { level: 5, type: "renown" },
+        { storeId: "z_store", type: "store" },
       ],
       z_item: [{ type: "default" }],
     });
@@ -37,20 +37,20 @@ describe("source accumulators", () => {
     const sources = new SourceAccumulator("items");
     const targetId = "item" as ItemId;
     const first: Source = {
-      type: "store",
-      availability: { type: "season", seasons: ["spring"] },
+      availability: { seasons: ["spring"], type: "season" },
       storeId: "general" as never,
-      visibility: { type: "questCompleted", questId: "first" as never },
+      type: "store",
+      visibility: { questId: "first" as never, type: "questCompleted" },
     };
 
     sources.add(targetId, first);
     sources.add(targetId, {
       ...first,
-      visibility: { type: "questCompleted", questId: "second" as never },
+      visibility: { questId: "second" as never, type: "questCompleted" },
     });
     sources.add(targetId, {
       ...first,
-      availability: { type: "season", seasons: ["summer"] },
+      availability: { seasons: ["summer"], type: "season" },
     });
 
     const accumulated = sources.get(targetId);
@@ -59,7 +59,7 @@ describe("source accumulators", () => {
     expect(accumulated).toContain(first);
     expect(accumulated).toContainEqual({
       ...first,
-      visibility: { type: "questCompleted", questId: "second" },
+      visibility: { questId: "second", type: "questCompleted" },
     });
   });
 
@@ -67,15 +67,15 @@ describe("source accumulators", () => {
     const sources = new SourceAccumulator("recipes");
     const recipeId = "stew" as RecipeId;
     const first: Source = {
-      type: "store",
       storeId: "general" as never,
-      visibility: { type: "questCompleted", questId: "repair" as never },
+      type: "store",
+      visibility: { questId: "repair" as never, type: "questCompleted" },
     };
     sources.add(recipeId, first);
     sources.add(recipeId, { ...first });
     sources.add(recipeId, {
       ...first,
-      visibility: { type: "questAvailable", questId: "repair" as never },
+      visibility: { questId: "repair" as never, type: "questAvailable" },
     });
 
     expect(sources.get(recipeId)).toHaveLength(2);
@@ -85,18 +85,18 @@ describe("source accumulators", () => {
     const target = "stew" as RecipeId;
     const paths: Source[] = [
       {
-        type: "store",
-        availability: { type: "season", seasons: ["spring"] },
+        availability: { seasons: ["spring"], type: "season" },
         storeId: "general" as never,
-        visibility: { type: "questCompleted", questId: "repair" as never },
+        type: "store",
+        visibility: { questId: "repair" as never, type: "questCompleted" },
       },
       {
-        type: "store",
-        availability: { type: "season", seasons: ["summer"] },
+        availability: { seasons: ["summer"], type: "season" },
         storeId: "general" as never,
-        visibility: { type: "questAvailable", questId: "repair" as never },
+        type: "store",
+        visibility: { questId: "repair" as never, type: "questAvailable" },
       },
-      { type: "store", storeId: "general" as never },
+      { storeId: "general" as never, type: "store" },
     ];
     const first = new SourceAccumulator("recipes");
     const reversed = new SourceAccumulator("recipes");
@@ -116,17 +116,17 @@ describe("source accumulators", () => {
   it("replaces sources for only the selected target", () => {
     const accumulator = new SourceAccumulator("items");
     accumulator.add("void_herb" as ItemId, {
-      type: "mine",
       biomeId: "ancient_ruins" as MinesBiomeId,
+      type: "mine",
     });
     accumulator.add("other_item" as ItemId, { type: "default" });
 
     accumulator.replace("void_herb" as ItemId, [
-      { type: "forage", locationIds: ["mines" as never] },
+      { locationIds: ["mines" as never], type: "forage" },
     ]);
 
     expect(accumulator.get("void_herb" as ItemId)).toEqual([
-      { type: "forage", locationIds: ["mines"] },
+      { locationIds: ["mines"], type: "forage" },
     ]);
     expect(accumulator.get("other_item" as ItemId)).toEqual([{ type: "default" }]);
   });

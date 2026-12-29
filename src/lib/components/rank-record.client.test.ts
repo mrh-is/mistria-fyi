@@ -8,18 +8,18 @@ describe("<RankRecord>", () => {
     {
       currentLevel: 10,
       expected: "completed",
-      rank: { levels: { start: 0, end: 9 }, name: "Wood" },
+      rank: { levels: { end: 9, start: 0 }, name: "Wood" },
     },
     {
       currentLevel: 14,
       expected: "current",
       name: "Stone",
-      rank: { levels: { start: 10, end: 19 } },
+      rank: { levels: { end: 19, start: 10 } },
     },
     {
       currentLevel: 10,
       expected: "upcoming",
-      rank: { levels: { start: 20, end: 29 }, name: "Copper" },
+      rank: { levels: { end: 29, start: 20 }, name: "Copper" },
     },
   ])("renders the $expected state without relying on color", ({ currentLevel, expected, rank }) => {
     const view = render(RankRecordHarness, { currentLevel, rank });
@@ -35,7 +35,7 @@ describe("<RankRecord>", () => {
     const view = render(RankRecordHarness, {
       currentLevel: 14,
       name: "Stone",
-      rank: { levels: { start: 10, end: 19 } },
+      rank: { levels: { end: 19, start: 10 } },
     });
 
     expect(view.getByTestId("rank-fill")).toHaveStyle("clip-path: inset(0 60% 0 0)");
@@ -46,7 +46,7 @@ describe("<RankRecord>", () => {
     const view = render(RankRecordHarness, {
       currentLevel: 0,
       name: "Secret rank",
-      rank: { levels: { start: 10, end: 19 } },
+      rank: { levels: { end: 19, start: 10 } },
       spoilered: true,
     });
 

@@ -45,16 +45,16 @@ async function scrollFromControl(page: Page, target: Locator, paint = target): P
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await client.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
     touchPoints: [{ x, y }],
+    type: "touchStart",
   });
   await client.send("Input.dispatchTouchEvent", {
-    type: "touchMove",
     touchPoints: [{ x, y: Math.max(1, y - 120) }],
+    type: "touchMove",
   });
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(originalScroll);
   await expect.poll(() => stablePaint.evaluate(readFeedback)).toBe(original);
-  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await client.send("Input.dispatchTouchEvent", { touchPoints: [], type: "touchEnd" });
   await expect.poll(() => stablePaint.evaluate(readFeedback)).toBe(original);
   expect(await stableTarget.evaluate((element) => element.isConnected)).toBe(true);
   expect(

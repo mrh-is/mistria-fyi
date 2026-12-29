@@ -46,7 +46,7 @@ export function extractDates(
       throw new Error(`Date "${id}" has no matching date_unlock item in fiddle.items`);
     }
 
-    result[id as DateId] = { sources: [{ type: "date_inspiration", itemId: unlockItemId }] };
+    result[id as DateId] = { sources: [{ itemId: unlockItemId, type: "date_inspiration" }] };
     const { values } = localizer.localizeField({
       category: "dates",
       classification: "localizable",

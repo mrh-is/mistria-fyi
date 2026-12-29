@@ -115,19 +115,19 @@ const VISIBILITY_FIELDS = {
 
 /** Per-quest-type fields beyond `sources` & `visibility`, mirroring `QuestTypeMap`. */
 const QUEST_FIELDS = {
-  cooking: [{ type: "reference", field: "recipeId", kind: "recipe", required: true }],
+  cooking: [{ field: "recipeId", kind: "recipe", required: true, type: "reference" }],
   crown: [],
   fetch: [
-    { type: "reference", field: "itemId", kind: "item", required: true },
-    { type: "reference", field: "rewardRecipeId", kind: "recipe", required: false },
-    { type: "reference", field: "villager", kind: "villager", required: true },
+    { field: "itemId", kind: "item", required: true, type: "reference" },
+    { field: "rewardRecipeId", kind: "recipe", required: false, type: "reference" },
+    { field: "villager", kind: "villager", required: true, type: "reference" },
   ],
   heart: [
-    { type: "number", field: "heartLevel", required: true },
-    { type: "reference", field: "villager", kind: "villager", required: true },
+    { field: "heartLevel", required: true, type: "number" },
+    { field: "villager", kind: "villager", required: true, type: "reference" },
   ],
   mission: [],
-  story: [{ type: "heartLevelChanges", field: "heartLevelChanges", required: false }],
+  story: [{ field: "heartLevelChanges", required: false, type: "heartLevelChanges" }],
 } as const satisfies Record<QuestType, readonly QuestFieldRule[]>;
 
 const SEASON_VALUES = new Set<string>(SEASONS);
