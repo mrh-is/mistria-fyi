@@ -33,29 +33,27 @@ const fromHex = (text: string) => Uint8Array.from(Buffer.from(text, "hex"));
 const KEY_0_TO_31 = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8" as FollowKey;
 const KEY_ALL_FF = "__________________________________________8" as FollowKey;
 
-function dequeue<T>(queue: T[]): T {
+const dequeue = <T>(queue: T[]): T => {
   const value = queue.shift();
   if (value === undefined) {
     throw new Error("Queue is empty");
   }
   return value;
-}
+};
 
-function relayStub(overrides: Partial<RelayClient> = {}): RelayClient {
-  return {
-    create: vi.fn(() => Promise.resolve({ kind: "created" as const })),
-    read: vi.fn(() => Promise.resolve({ kind: "empty" as const })),
-    retire: vi.fn(() => Promise.resolve({ kind: "retired" as const })),
-    upload: vi.fn(() => Promise.resolve({ kind: "stored" as const })),
-    ...overrides,
-  };
-}
+const relayStub = (overrides: Partial<RelayClient> = {}): RelayClient => ({
+  create: vi.fn(() => Promise.resolve({ kind: "created" as const })),
+  read: vi.fn(() => Promise.resolve({ kind: "empty" as const })),
+  retire: vi.fn(() => Promise.resolve({ kind: "retired" as const })),
+  upload: vi.fn(() => Promise.resolve({ kind: "stored" as const })),
+  ...overrides,
+});
 
-async function sealedRead(
+const sealedRead = async (
   key: FollowKey,
   counter: number,
   save: Uint8Array<ArrayBuffer>,
-): Promise<ReadResult> {
+): Promise<ReadResult> => {
   const keys = await deriveFollowKeys(key);
   const plaintext = encodeSavePayload({
     header: { fileName: "game-1-autosave.sav", modified: 1_700_000_000_000, playtime: 3600 },
@@ -63,7 +61,7 @@ async function sealedRead(
   });
   const envelope = await sealEnvelope(keys, { counter, version: 1 }, plaintext);
   return { counter, envelope, kind: "envelope", version: 1 };
-}
+};
 
 describe("key derivation", () => {
   it("matches fixed HKDF-SHA-256 vectors", async () => {

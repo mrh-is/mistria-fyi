@@ -19,21 +19,19 @@ export const VISIBLE_TOASTS = 3;
 const undoToasts = new Map<string, number | string>();
 
 /** The toast copy for a quest toggle that landed on `state`, unlocking `newlyAdded` recipes. */
-export function questToastMessage(
+export const questToastMessage = (
   name: string,
   state: QuestState,
   newlyAdded: readonly RecipeId[],
   locale: LocaleCode,
-): string {
-  return inLocale(locale, () => formatQuestToast(name, state, newlyAdded, locale));
-}
+): string => inLocale(locale, () => formatQuestToast(name, state, newlyAdded, locale));
 
-function formatQuestToast(
+const formatQuestToast = (
   name: string,
   state: QuestState,
   newlyAdded: readonly RecipeId[],
   locale: LocaleCode,
-): string {
+): string => {
   if (state === "obtained") {
     return `Started “${name}”`;
   }
@@ -51,19 +49,19 @@ function formatQuestToast(
     ]);
   }
   return `Checked off “${name}”`;
-}
+};
 
 /**
  * Show the undo toast for a quest toggle. It shares the check-off toast's slot, so it replaces
  * whichever undo toast is visible.
  */
-export function showQuestToast(
+export const showQuestToast = (
   name: string,
   state: QuestState,
   newlyAdded: readonly RecipeId[],
   locale: LocaleCode,
   onUndo: () => void,
-): void {
+): void => {
   inLocale(locale, () => {
     showStackedUndoToast(
       `quest:${name}`,
@@ -71,23 +69,23 @@ export function showQuestToast(
       onUndo,
     );
   });
-}
+};
 
 /**
  * Show a toast with an "Undo" action for check-off state changes. Toasts for different items
  * stack; a second toast for the same item replaces its first.
  */
-export function showUndoToast(itemName: string, completed: boolean, onUndo: () => void): void {
+export const showUndoToast = (itemName: string, completed: boolean, onUndo: () => void): void => {
   const message = completed ? `Checked off “${itemName}”` : `Unchecked “${itemName}”`;
   showStackedUndoToast(`item:${itemName}`, message, onUndo);
-}
+};
 
 /** The starter batch keeps its own Undo while the player continues checking things off. */
-export function showStarterItemsToast(
+export const showStarterItemsToast = (
   count: number,
   undo: () => void,
   dismiss: () => void,
-): () => void {
+): (() => void) => {
   const id = toast(`We checked off your starter items (${count})`, {
     cancel: { label: "Undo starter checks", onClick: undo },
     duration: 30_000,
@@ -95,17 +93,17 @@ export function showStarterItemsToast(
     onDismiss: dismiss,
   });
   return () => toast.dismiss(id);
-}
+};
 
 /** Dismiss every undo toast and forget them, as a fresh page would. */
-export function clearUndoToasts(): void {
+export const clearUndoToasts = (): void => {
   for (const id of undoToasts.values()) {
     toast.dismiss(id);
   }
   undoToasts.clear();
-}
+};
 
-function showStackedUndoToast(key: string, message: string, onUndo: () => void): void {
+const showStackedUndoToast = (key: string, message: string, onUndo: () => void): void => {
   // An edit waiting for a tracking lane hasn't happened, so there's nothing to undo yet.
   if (userState.trackingLaneNeeded) {
     return;
@@ -145,4 +143,4 @@ function showStackedUndoToast(key: string, message: string, onUndo: () => void):
     onDismiss: forget,
   });
   undoToasts.set(key, id);
-}
+};

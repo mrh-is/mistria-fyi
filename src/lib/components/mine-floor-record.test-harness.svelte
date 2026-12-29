@@ -14,9 +14,9 @@
 
   let floor = $state(untrack(() => initialFloor));
 
-  function setFloor(value: number): void {
+  const setFloor = (value: number): void => {
     floor = value;
-  }
+  };
 </script>
 
 <MineFloorRecord {biomes} locale="en" {compact} {floor} onChange={setFloor} />

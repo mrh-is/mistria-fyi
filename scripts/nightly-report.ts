@@ -37,11 +37,10 @@ export interface TimingSample {
 
 const SEVERITIES = ["info", "low", "moderate", "high", "critical"] as const;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-export async function auditFindings(run: CommandRunner): Promise<string[]> {
+export const auditFindings = async (run: CommandRunner): Promise<string[]> => {
   // Audit exits one for findings. Only this call accepts it; unusable JSON still fails below.
   const output: unknown = JSON.parse(
     await run("pnpm", ["audit", "--audit-level=moderate", "--json"], undefined, [0, 1]),
@@ -89,18 +88,18 @@ export async function auditFindings(run: CommandRunner): Promise<string[]> {
     );
   }
   return findings;
-}
+};
 
-function median(values: number[]): number {
+const median = (values: number[]): number => {
   const sorted = values.toSorted((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
+};
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 /** Every retry matters, regardless of sample count or whether the final attempt passed. */
-export function retryFindings(samples: TimingSample[]): string[] {
+export const retryFindings = (samples: TimingSample[]): string[] => {
   const findings = samples.flatMap(({ files }) =>
     files.flatMap(({ file, project, retries = [] }) =>
       retries.map(
@@ -112,9 +111,9 @@ export function retryFindings(samples: TimingSample[]): string[] {
   return [...Map.groupBy(findings, (finding) => finding)].map(
     ([finding, occurrences]) => `${finding} (${occurrences.length} recent runs).`,
   );
-}
+};
 
-export function timingFindings(samples: TimingSample[]): string[] {
+export const timingFindings = (samples: TimingSample[]): string[] => {
   const findings: string[] = [];
   const wallMs = median(samples.map(({ elapsedMs }) => elapsedMs));
   if (wallMs > WALL_LINE_MS) {
@@ -141,14 +140,14 @@ export function timingFindings(samples: TimingSample[]): string[] {
     }
   }
   return findings;
-}
+};
 
-export async function synchronizeNightlyIssue(options: {
+export const synchronizeNightlyIssue = async (options: {
   findings: string[];
   preserveTimingFindings?: boolean;
   run?: CommandRunner;
   workflowUrl: string;
-}): Promise<void> {
+}): Promise<void> => {
   const { findings, workflowUrl } = options;
   const run = options.run ?? defaultCommandRunner;
   const issue = await findMarkedIssue(run, { marker: MARKER, title: TITLE, type: ISSUE_TYPE });
@@ -202,12 +201,12 @@ export async function synchronizeNightlyIssue(options: {
       ? ["issue", "create", "--title", TITLE, "--type", ISSUE_TYPE, "--body-file", "-"]
       : ["issue", "edit", String(issueNumber), "--body-file", "-"];
   await run("gh", args, body);
-}
+};
 
 /** `unreadableRuns` counts passing runs whose artifact should still exist but couldn't be read. */
-export async function recentSamples(
+export const recentSamples = async (
   run: CommandRunner,
-): Promise<{ samples: TimingSample[]; unreadableRuns: number }> {
+): Promise<{ samples: TimingSample[]; unreadableRuns: number }> => {
   // Only pushes to main: they run the same suite, without the coverage that slows nightly runs.
   // Twice the runs wanted, since a cancelled run has no artifact.
   const listing = await run("gh", [
@@ -259,12 +258,12 @@ export async function recentSamples(
     }
   }
   return { samples, unreadableRuns };
-}
+};
 
-export async function reportNightly(options: {
+export const reportNightly = async (options: {
   run?: CommandRunner;
   workflowUrl: string;
-}): Promise<void> {
+}): Promise<void> => {
   const { workflowUrl } = options;
   const run = options.run ?? defaultCommandRunner;
   const advisories = await auditFindings(run);
@@ -315,15 +314,15 @@ export async function reportNightly(options: {
     run,
     workflowUrl,
   });
-}
+};
 
-export function summarizePlaywrightReport(report: unknown): string[] {
+export const summarizePlaywrightReport = (report: unknown): string[] => {
   const errors: string[] = [];
   collectErrors(report, errors);
   return [...new Set(errors)].slice(0, 10).map((error) => error.slice(0, 2000));
-}
+};
 
-function collectErrors(value: unknown, errors: string[]): void {
+const collectErrors = (value: unknown, errors: string[]): void => {
   if (Array.isArray(value)) {
     for (const entry of value) {
       collectErrors(entry, errors);
@@ -340,16 +339,16 @@ function collectErrors(value: unknown, errors: string[]): void {
   for (const nested of Object.values(record)) {
     collectErrors(nested, errors);
   }
-}
+};
 
-export async function synchronizeAccessibilityIssue(options: {
+export const synchronizeAccessibilityIssue = async (options: {
   /** CI skipped the suites on purpose, because main's latest commit already ran them. */
   quiet?: boolean;
   report?: unknown;
   result: string;
   run?: CommandRunner;
   workflowUrl: string;
-}): Promise<void> {
+}): Promise<void> => {
   // With nothing new to report, an open issue stays as it is.
   if (options.quiet && options.result === "skipped") {
     return;
@@ -407,9 +406,9 @@ export async function synchronizeAccessibilityIssue(options: {
       ? ["issue", "create", "--title", ACCESSIBILITY_TITLE, "--type", "Bug", "--body-file", "-"]
       : ["issue", "comment", String(issueNumber), "--body-file", "-"];
   await run("gh", args, body);
-}
+};
 
-async function reportAccessibility(workflowUrl: string): Promise<void> {
+const reportAccessibility = async (workflowUrl: string): Promise<void> => {
   const result = process.env.ACCESSIBILITY_RESULT ?? "";
   let report: unknown;
   if (result === "failure") {
@@ -423,7 +422,7 @@ async function reportAccessibility(workflowUrl: string): Promise<void> {
   }
   const quiet = process.env.QUIET_NIGHT === "true";
   await synchronizeAccessibilityIssue({ quiet, report, result, workflowUrl });
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const workflowUrl = process.env.WORKFLOW_URL ?? "";

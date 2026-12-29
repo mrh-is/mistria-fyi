@@ -127,10 +127,9 @@ export const DeviceLocalSchema = looseObject({
 export type DeviceLocalState = InferOutput<typeof DeviceLocalSchema>;
 
 /** A copy of the stored `local` section that a patch can change. */
-export function copyDeviceLocal(stored: DeepReadonly<DeviceLocalState>): DeviceLocalState {
+export const copyDeviceLocal = (stored: DeepReadonly<DeviceLocalState>): DeviceLocalState =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a structured clone is a new, mutable object; its type keeps the readonly modifiers
-  return structuredClone(stored) as DeviceLocalState;
-}
+  structuredClone(stored) as DeviceLocalState;
 
 /** A save file read for sync: the progress it records, its day, its farm, & its playtime. */
 export interface SyncedSave {

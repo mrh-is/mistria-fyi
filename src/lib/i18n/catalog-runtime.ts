@@ -9,10 +9,10 @@ interface CatalogRuntime {
   read: (locale: LocaleCode) => Runtime;
 }
 
-export function createCatalogRuntime(
+export const createCatalogRuntime = (
   name: string,
   loadCatalog: (locale: LocaleCode) => Promise<CatalogModule>,
-): CatalogRuntime {
+): CatalogRuntime => {
   const runtimes = new Map<LocaleCode, Runtime>();
   return {
     has: (locale) => runtimes.has(locale),
@@ -33,4 +33,4 @@ export function createCatalogRuntime(
       return runtime;
     },
   };
-}
+};

@@ -5,10 +5,10 @@ import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import type { Source } from "#lib/types/acquisition.js";
 
-export function registerSourceFilters(
+export const registerSourceFilters = (
   owner: string,
   getSourceTypes: () => Iterable<Source | Source["type"]>,
-): void {
+): void => {
   // Everything keeps its outstanding copy mounted. It owns this registration even when empty;
   // removing the completed copy must not unregister the outstanding copy's toolbar controls.
   if (getCompletionScope()?.completed) {
@@ -32,4 +32,4 @@ export function registerSourceFilters(
       });
     };
   });
-}
+};

@@ -7,10 +7,10 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** Fixed LearnRecipe scrolls unlock every recipe whose product carries their native set tag. */
-export function extractRecipeScrollUnlocks(
+export const extractRecipeScrollUnlocks = (
   fiddle: ParsedGameData,
   recipeIdByItemId: ReadonlyMap<string, RecipeId>,
-): Partial<Record<ItemId, RecipeId[]>> {
+): Partial<Record<ItemId, RecipeId[]>> => {
   const recipesByTag = new Map<string, Set<RecipeId>>();
   forEachItem(fiddle, (itemId, item, category, subcategory) => {
     const recipeId = recipeIdByItemId.get(itemId);
@@ -49,4 +49,4 @@ export function extractRecipeScrollUnlocks(
     unlocks[itemId as ItemId] = [...recipes].toSorted(compareStrings);
   });
   return unlocks;
-}
+};

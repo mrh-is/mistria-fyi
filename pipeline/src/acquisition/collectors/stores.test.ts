@@ -9,12 +9,12 @@ import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accum
 import { SourceAccumulator } from "../source-accumulator.js";
 import { collectStoreSources as collectStoreSourcesImpl } from "./stores.js";
 
-function collectStoreSources(
+const collectStoreSources = (
   fiddle: Parameters<typeof collectStoreSourcesImpl>[0],
   context: Parameters<typeof collectStoreSourcesImpl>[1],
   items: SourceAccumulator<"items">,
   cosmetics = new SourceAccumulator("cosmetics"),
-): void {
+): void => {
   collectStoreSourcesImpl(
     fiddle,
     context,
@@ -28,11 +28,10 @@ function collectStoreSources(
       sources: new SourceAccumulator("recipes"),
     },
   );
-}
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ requirements: {}, stores: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ requirements: {}, stores: {}, ...overrides });
 
 const defaultContext = createRequirementContext({});
 

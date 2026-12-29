@@ -7,10 +7,10 @@ import { compareStrings } from "../ordering.js";
 import { KNOWN_STORES, UPGRADE_ACTIONS } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export function extractStoresMeta(
+export const extractStoresMeta = (
   fiddle: ParsedGameData,
   localizer: Localizer,
-): { localeNames: Record<LocaleCode, Record<StoreId, string>>; stores: TrackerData["stores"] } {
+): { localeNames: Record<LocaleCode, Record<StoreId, string>>; stores: TrackerData["stores"] } => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<StoreId, string>
@@ -56,4 +56,4 @@ export function extractStoresMeta(
 
   console.log(`  Stores: ${Object.keys(result).length}`);
   return { localeNames, stores: result };
-}
+};

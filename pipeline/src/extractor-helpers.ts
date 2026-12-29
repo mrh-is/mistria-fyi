@@ -27,7 +27,7 @@ export const QUEST_TYPE_BY_GROUP: Record<TrackedQuestGroup, QuestType> = {
   tali_challenges: "cooking",
 };
 
-export function buildQuestTypeIndex(fiddle: ParsedGameData): Map<QuestId, QuestType> {
+export const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestType> => {
   const entries = new Map<QuestId, QuestType>();
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (nativeGroup, questId) => {
@@ -41,7 +41,7 @@ export function buildQuestTypeIndex(fiddle: ParsedGameData): Map<QuestId, QuestT
   });
 
   return new Map([...entries].toSorted(([left], [right]) => compareStrings(left, right)));
-}
+};
 
 /**
  * Iterates every non-default, non-null, object item record in the full
@@ -52,7 +52,7 @@ export function buildQuestTypeIndex(fiddle: ParsedGameData): Map<QuestId, QuestT
  * - `default` entries are skipped;
  * - null or non-object records are skipped.
  */
-export function forEachItem(
+export const forEachItem = (
   fiddle: ParsedGameData,
   onItem: (
     itemId: string,
@@ -60,7 +60,7 @@ export function forEachItem(
     topCategory: string,
     subCategory: string,
   ) => void,
-): void {
+): void => {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
@@ -84,7 +84,7 @@ export function forEachItem(
       }
     }
   }
-}
+};
 
 /**
  * Iterates every non-default, non-null, object quest record across the provided
@@ -96,11 +96,11 @@ export function forEachItem(
  * - `default` entries are skipped;
  * - null or non-object quest records are skipped.
  */
-export function forEachQuest(
+export const forEachQuest = (
   fiddle: ParsedGameData,
   questGroups: readonly string[],
   onQuest: (questType: string, questId: string, quest: Record<string, unknown>) => void,
-): void {
+): void => {
   const quests = fiddle.quests as
     | Record<string, Record<string, Record<string, unknown>>>
     | undefined;
@@ -121,7 +121,7 @@ export function forEachQuest(
       onQuest(questType, questId, quest);
     }
   }
-}
+};
 
 /**
  * Progress of a depth-first resolution keyed by name or path. An absent entry is unvisited;
@@ -130,24 +130,24 @@ export function forEachQuest(
 export type ResolutionState = "resolved" | "visiting";
 
 /** Appends `value` to the list under `key`, creating the list on first use. */
-export function appendToMultimap<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+export const appendToMultimap = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
   const values = map.get(key);
   if (values) {
     values.push(value);
   } else {
     map.set(key, [value]);
   }
-}
+};
 
 /**
  * The item ID the first `has_item` requirement in a quest’s stages names. `has_item` must be an
  * item ID, an `{ itemId = count }` table, or a non-empty array of such tables (whose first wins);
  * any other shape, including an empty table or array, throws rather than guessing.
  */
-export function firstRequiredItemId(
+export const firstRequiredItemId = (
   questId: string,
   quest: Record<string, unknown>,
-): string | undefined {
+): string | undefined => {
   const stages = Array.isArray(quest.stages) ? (quest.stages as unknown[]) : [];
   for (const [index, stage] of stages.entries()) {
     if (typeof stage !== "object" || stage === null) {
@@ -164,17 +164,17 @@ export function firstRequiredItemId(
     return firstItemIdIn(hasItem, `quest "${questId}" stage ${index} has_item`);
   }
   return undefined;
-}
+};
 
 /**
  * Iterates every stock entry of every non-default store category: `constant_stock`, then each
  * `seasonal` list (with its season key), then `random_stock`. Entries are passed through untouched;
  * they may be item-ID strings or tables.
  */
-export function forEachStockEntry(
+export const forEachStockEntry = (
   fiddle: ParsedGameData,
   onEntry: (storeId: string, entry: unknown, season: string | undefined) => void,
-): void {
+): void => {
   const stores = fiddle.stores as Record<string, Record<string, unknown>> | undefined;
   if (!stores) {
     return;
@@ -215,36 +215,31 @@ export function forEachStockEntry(
       }
     }
   }
-}
+};
 
 /**
  * A Mines biome’s ID, derived from its English name ("The Tide Caverns" becomes `tide_caverns`).
  * The game data has no native biome key, so every caller must share this one derivation.
  */
-export function minesBiomeId(name: string): MinesBiomeId {
-  return name
+export const minesBiomeId = (name: string): MinesBiomeId =>
+  name
     .replace(/^The\s+/iu, "")
     .toLowerCase()
     .replaceAll(/\s+/gu, "_") as MinesBiomeId;
-}
 
 /** The recipe a scroll entry teaches: `recipe_scroll`, falling back to `crafting_scroll`. */
-export function scrollTargetOf(entry: Record<string, unknown>): string | undefined {
-  return (
-    (entry.recipe_scroll as string | undefined) ?? (entry.crafting_scroll as string | undefined)
-  );
-}
+export const scrollTargetOf = (entry: Record<string, unknown>): string | undefined =>
+  (entry.recipe_scroll as string | undefined) ?? (entry.crafting_scroll as string | undefined);
 
 /** A snake_case id as English words ("fruit_tree" becomes "Fruit Tree"), for ids with no game name. */
-export function titleCase(key: string): string {
-  return key
+export const titleCase = (key: string): string =>
+  key
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-}
 
 /** Reads `string | table | table[]`, one level deep; any other shape is unexpected data. */
-function firstItemIdIn(hasItem: unknown, context: string): string {
+const firstItemIdIn = (hasItem: unknown, context: string): string => {
   if (typeof hasItem === "string" && hasItem.length > 0) {
     return hasItem;
   }
@@ -263,16 +258,15 @@ function firstItemIdIn(hasItem: unknown, context: string): string {
     return firstTableKey(first, context);
   }
   throw new TypeError(`Expected ${context} to be an item ID, a table, or an array of tables`);
-}
+};
 
-function firstTableKey(table: Record<string, unknown>, context: string): string {
+const firstTableKey = (table: Record<string, unknown>, context: string): string => {
   const [first] = Object.keys(table);
   if (first === undefined) {
     throw new TypeError(`Expected ${context} to name an item`);
   }
   return first;
-}
+};
 
-function isTable(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isTable = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);

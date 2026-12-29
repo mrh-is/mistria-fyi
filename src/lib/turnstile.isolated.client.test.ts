@@ -6,10 +6,10 @@ const TURNSTILE = { remove: vi.fn(), render: vi.fn(), reset: vi.fn() };
 
 let held: ReturnType<typeof holdTurnstileScripts>;
 
-async function load() {
+const load = async () => {
   vi.resetModules();
   return import("./turnstile.js");
-}
+};
 
 beforeEach(() => {
   vi.stubGlobal("turnstile", undefined);

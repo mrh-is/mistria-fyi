@@ -19,7 +19,7 @@ const NON_NAVIGATION_ELEMENTS = new Set(["base", "image", "link", "use"]);
 
 const SCHEME = /^[a-z][\d+.a-z-]*:/iu;
 
-function isRawRoute(text: string): boolean {
+const isRawRoute = (text: string): boolean => {
   const trimmed = text.trim();
   if (trimmed === "") {
     return false;
@@ -29,10 +29,10 @@ function isRawRoute(text: string): boolean {
     return false;
   }
   return !trimmed.startsWith("//") && !SCHEME.test(trimmed);
-}
+};
 
 /** Returns the raw route literal an expression can evaluate to, if any. */
-function rawRouteIn(expression: Expression): string | undefined {
+const rawRouteIn = (expression: Expression): string | undefined => {
   // `"/villagers/" + id`: the leftmost operand decides where the URL points.
   if (expression.type === "BinaryExpression" && expression.operator === "+") {
     return expression.left.type === "PrivateIdentifier" ? undefined : rawRouteIn(expression.left);
@@ -54,9 +54,9 @@ function rawRouteIn(expression: Expression): string | undefined {
   }
   // Any other expression (a call, an identifier, a member access) counts as resolved.
   return undefined;
-}
+};
 
-function rawRouteInValue(value: AST.SvelteAttribute["value"]): string | undefined {
+const rawRouteInValue = (value: AST.SvelteAttribute["value"]): string | undefined => {
   const first = value.at(0);
   if (first === undefined) {
     return undefined;
@@ -65,17 +65,16 @@ function rawRouteInValue(value: AST.SvelteAttribute["value"]): string | undefine
     return isRawRoute(first.value) ? first.value : undefined;
   }
   return value.length > 1 ? undefined : rawRouteIn(first.expression);
-}
+};
 
-function elementName(attribute: AST.SvelteAttribute): string | undefined {
+const elementName = (attribute: AST.SvelteAttribute): string | undefined => {
   const element = attribute.parent.parent;
   return element.name.type === "SvelteName" ? element.name.name : undefined;
-}
+};
 
 // ESLint's listener types only know ESTree nodes; svelte-eslint-parser adds the Svelte ones.
-function isSvelteAttribute(node: { type: string }): node is AST.SvelteAttribute {
-  return node.type === "SvelteAttribute";
-}
+const isSvelteAttribute = (node: { type: string }): node is AST.SvelteAttribute =>
+  node.type === "SvelteAttribute";
 
 const rule: Rule.RuleModule = {
   create(context) {

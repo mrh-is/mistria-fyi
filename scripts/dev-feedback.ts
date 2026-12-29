@@ -16,12 +16,12 @@ interface SignalSource {
   once: (event: "exit", listener: () => void) => SignalSource;
 }
 
-export async function waitForFeedbackDev(
+export const waitForFeedbackDev = async (
   child: FeedbackDevChild,
   cleanup: () => void,
   signals: SignalSource = process,
-): Promise<number> {
-  return new Promise((resolve) => {
+): Promise<number> =>
+  new Promise((resolve) => {
     let finished = false;
     const finish = (code: number): void => {
       if (finished) {
@@ -60,9 +60,8 @@ export async function waitForFeedbackDev(
       signals.off("exit", cleanup);
     });
   });
-}
 
-export async function startFeedbackDev(env: NodeJS.ProcessEnv = process.env): Promise<number> {
+export const startFeedbackDev = async (env: NodeJS.ProcessEnv = process.env): Promise<number> => {
   const injected = spawnSync(
     "op-agent",
     ["inject", "-i", ".dev.vars.op", "-o", ".dev.vars", "-f"],
@@ -86,7 +85,7 @@ export async function startFeedbackDev(env: NodeJS.ProcessEnv = process.env): Pr
   return waitForFeedbackDev(child, () => {
     rmSync(path.join(repoRoot, ".dev.vars"), { force: true });
   });
-}
+};
 
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   process.exitCode = await startFeedbackDev();

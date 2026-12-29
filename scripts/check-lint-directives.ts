@@ -26,7 +26,7 @@ const DIRECTIVE = /^(?:eslint|oxlint)-disable(?:-next-line|-line)?(?:\s|$)/u;
 const REASON = /\s--\s+\S/u;
 
 /** Every comment in a JavaScript or TypeScript file, in source order. */
-function scriptComments(file: string, text: string): Comment[] {
+const scriptComments = (file: string, text: string): Comment[] => {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const seen = new Set<number>();
   const comments: Comment[] = [];
@@ -52,10 +52,10 @@ function scriptComments(file: string, text: string): Comment[] {
   };
   visit(source);
   return comments.toSorted((a, b) => a.line - b.line);
-}
+};
 
 /** Every script & template comment in a Svelte component, in source order. */
-function svelteComments(text: string): Comment[] {
+const svelteComments = (text: string): Comment[] => {
   const root = parse(text, { modern: true });
   const comments: Comment[] = root.comments.map((comment) => ({
     line: comment.loc.start.line,
@@ -78,10 +78,10 @@ function svelteComments(text: string): Comment[] {
   };
   visit(root.fragment);
   return comments.toSorted((a, b) => a.line - b.line);
-}
+};
 
 /** The 1-based line numbers of disable directives without a `-- reason`. */
-export function unjustifiedDirectives(file: string, text: string): number[] {
+export const unjustifiedDirectives = (file: string, text: string): number[] => {
   if (!text.includes("-disable")) {
     return [];
   }
@@ -89,12 +89,11 @@ export function unjustifiedDirectives(file: string, text: string): number[] {
   return comments
     .filter(({ text: comment }) => DIRECTIVE.test(comment.trim()) && !REASON.test(comment))
     .map(({ line }) => line);
-}
+};
 
 /** The files oxlint or ESLint lint, so the directives that can appear in them. */
-export function lintedFiles(files: string[]): string[] {
-  return files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
-}
+export const lintedFiles = (files: string[]): string[] =>
+  files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Usage: check-lint-directives.ts [paths...]; with no paths, every tracked or untracked, non-ignored file.

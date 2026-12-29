@@ -33,22 +33,16 @@ import {
   reviewedSourceEntries,
 } from "./sources.js";
 
-function record(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-function records(value: unknown): Record<string, Record<string, unknown>> {
-  return Object.fromEntries(
-    Object.entries(record(value)).map(([id, entry]) => [id, record(entry)]),
-  );
-}
-function nativeGate(
+const records = (value: unknown): Record<string, Record<string, unknown>> =>
+  Object.fromEntries(Object.entries(record(value)).map(([id, entry]) => [id, record(entry)]));
+const nativeGate = (
   target: Record<string, unknown> | undefined,
   questId: string | undefined,
-): boolean {
-  return questId !== undefined && record(target?.requirements).completed_quest === questId;
-}
+): boolean => questId !== undefined && record(target?.requirements).completed_quest === questId;
 
 const validate = <T>(
   label: string,
@@ -61,7 +55,7 @@ const validate = <T>(
 const ids = (values: Record<string, unknown>): Set<string> => new Set(Object.keys(values));
 
 /** Production preflight: validate the complete reviewed registry against unfiltered native tables. */
-export function validateReviewedGameFacts(fiddle: ParsedGameData): void {
+export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
   const items: Record<string, Record<string, unknown>> = {};
   const subcategories = new Set<string>();
   forEachItem(fiddle, (id, item, _category, subcategory) => {
@@ -214,4 +208,4 @@ export function validateReviewedGameFacts(fiddle: ParsedGameData): void {
   validate("items", reviewedSourceEntries(ITEM_SOURCE_REPLACEMENTS), ids(items));
   validate("item exclusion", ITEM_EXCLUSION_ENTRIES, ids(items));
   validate("cosmetics", reviewedSourceEntries(COSMETIC_OVERRIDES), ids(assets));
-}
+};

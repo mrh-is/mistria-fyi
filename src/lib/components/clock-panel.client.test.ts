@@ -4,9 +4,7 @@ import { describe, expect, it } from "vitest";
 import ClockPanel from "#lib/components/clock-panel.svelte";
 import { userState } from "#lib/stores/user-state.svelte.js";
 
-function weatherStrip() {
-  return screen.getByRole("radiogroup", { name: "Weather" });
-}
+const weatherStrip = () => screen.getByRole("radiogroup", { name: "Weather" });
 
 describe("<ClockPanel>", () => {
   it("selects a season and relabels the weather strip for it", async () => {

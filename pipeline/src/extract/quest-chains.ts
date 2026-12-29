@@ -33,7 +33,7 @@ interface HeartChainEntry {
  * `RequirementExpression` trees — `assignEntityVisibility` resolves them into
  * `VisibilityCondition`.
  */
-export function extractQuestChains(fiddle: ParsedGameData): QuestChainData {
+export const extractQuestChains = (fiddle: ParsedGameData): QuestChainData => {
   const questGroups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
   const letters = fiddle.letters as Record<string, Record<string, unknown>> | undefined;
   const cutscenes = fiddle.cutscenes as Record<string, Record<string, unknown>> | undefined;
@@ -52,13 +52,13 @@ export function extractQuestChains(fiddle: ParsedGameData): QuestChainData {
   );
 
   return { cooking, crown, fetch, heart, mission, story };
-}
+};
 
 /**
  * A letter's `completed_quest` requirement may be a bare quest ID string or an object with a
  * `quest` field (plus e.g. `days_after`); either form resolves to the same prerequisite ID.
  */
-function extractCompletedQuestId(requirements: unknown): QuestId | undefined {
+const extractCompletedQuestId = (requirements: unknown): QuestId | undefined => {
   if (typeof requirements !== "object" || requirements === null) {
     return undefined;
   }
@@ -73,12 +73,12 @@ function extractCompletedQuestId(requirements: unknown): QuestId | undefined {
     }
   }
   return undefined;
-}
+};
 
-function extractFetchChain(
+const extractFetchChain = (
   fiddle: ParsedGameData,
   questGroups: Record<string, Record<string, unknown>> | undefined,
-): Record<QuestId, RequirementExpression> {
+): Record<QuestId, RequirementExpression> => {
   const fetch: Record<QuestId, RequirementExpression> = {};
   const requestBoard = questGroups?.request_board;
   if (!requestBoard) {
@@ -105,17 +105,17 @@ function extractFetchChain(
   }
 
   return fetch;
-}
+};
 
 /**
  * Groups heart-level letters by the villager key named in the letter's own `reached_heart_level`
  * requirement, not the triggered quest's `npc_for_icon` — the two diverge for cross-villager gates
  * like Landen's "Bird Song", which is gated on Ryis's heart level.
  */
-function extractHeartChain(
+const extractHeartChain = (
   letters: Record<string, Record<string, unknown>> | undefined,
   questGroups: Record<string, Record<string, unknown>> | undefined,
-): Record<VillagerId, { heartLevel: number; prerequisiteQuest?: QuestId; questId: QuestId }[]> {
+): Record<VillagerId, { heartLevel: number; prerequisiteQuest?: QuestId; questId: QuestId }[]> => {
   const entriesByVillager = new Map<VillagerId, HeartChainEntry[]>();
 
   if (letters) {
@@ -219,12 +219,12 @@ function extractHeartChain(
   }
 
   return heart;
-}
+};
 
-function extractRegistryOrder(
+const extractRegistryOrder = (
   questGroups: Record<string, Record<string, unknown>> | undefined,
   registryKey: string,
-): QuestId[] {
+): QuestId[] => {
   const registry = questGroups?.[registryKey];
   if (!registry || typeof registry !== "object") {
     return [];
@@ -236,7 +236,7 @@ function extractRegistryOrder(
   }
 
   return order.filter((entry): entry is string => typeof entry === "string") as QuestId[];
-}
+};
 
 /**
  * Hardcoded story-quest prerequisites for quests whose triggering mechanism (cutscene, quest
@@ -254,11 +254,11 @@ function extractRegistryOrder(
  * 3. `STORY_PREREQUISITE_OVERRIDES` for quests whose prerequisites can't be extracted from data
  *    (e.g. quests started by cutscenes without `completed_quest`, or by quest rewards).
  */
-function extractStoryChain(
+const extractStoryChain = (
   questGroups: Record<string, Record<string, unknown>> | undefined,
   letters: Record<string, Record<string, unknown>> | undefined,
   cutscenes: Record<string, Record<string, unknown>> | undefined,
-): Record<QuestId, { prerequisites: QuestId[] }> {
+): Record<QuestId, { prerequisites: QuestId[] }> => {
   const story: Record<QuestId, { prerequisites: QuestId[] }> = {};
 
   const storyQuests = questGroups?.story_quests;
@@ -320,4 +320,4 @@ function extractStoryChain(
   }
 
   return story;
-}
+};

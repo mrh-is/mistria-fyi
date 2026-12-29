@@ -5,7 +5,7 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 export type PipelineSource = { stockGate?: VisibilityCondition } & Source;
 
 /** Fail before publishing if any internal stock gate escaped enrichment. */
-export function assertNoStockGates(value: unknown): void {
+export const assertNoStockGates = (value: unknown): void => {
   if (value === null || typeof value !== "object") {
     return;
   }
@@ -15,4 +15,4 @@ export function assertNoStockGates(value: unknown): void {
   for (const child of Object.values(value)) {
     assertNoStockGates(child);
   }
-}
+};

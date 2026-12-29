@@ -27,7 +27,7 @@
   // A syncing lane already gets the save file by itself, so manual import steps aside.
   let syncing = $derived(userState.syncLane !== undefined);
 
-  function scrollToTransfer(): void {
+  const scrollToTransfer = (): void => {
     void openThenScroll(
       () => {
         transferOpen = true;
@@ -39,9 +39,9 @@
         }),
       tick,
     );
-  }
+  };
 
-  function scrollToBackup(): void {
+  const scrollToBackup = (): void => {
     void openThenScroll(
       () => {
         backupOpen = true;
@@ -53,7 +53,7 @@
         }),
       tick,
     );
-  }
+  };
 
   $effect(() => {
     const section = page.url.searchParams.get("section");

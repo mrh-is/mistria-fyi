@@ -17,7 +17,7 @@ type SearchGroup = SvelteMap<symbol, () => PageSearchCount>;
  * Collects the counts of the content below it, so `/everything` can drop a category the search
  * found nothing in.
  */
-export function createSearchGroup(): { readonly isEmpty: boolean } {
+export const createSearchGroup = (): { readonly isEmpty: boolean } => {
   const group: SearchGroup = new SvelteMap();
   setContext(SEARCH_GROUP, group);
   return {
@@ -25,13 +25,13 @@ export function createSearchGroup(): { readonly isEmpty: boolean } {
       return [...group.values()].every((count) => count().visible === 0);
     },
   };
-}
+};
 
 /**
  * Reports what this part of the page holds, for the page's status note. `count` runs only during a
  * search or while filters narrow the page, so it can afford to look past them.
  */
-export function registerPageSearch(count: () => PageSearchCount): void {
+export const registerPageSearch = (count: () => PageSearchCount): void => {
   const group = getContext<SearchGroup | undefined>(SEARCH_GROUP);
   // Everything's completed copy shows the same rows as its outstanding copy, so it reports nothing.
   const reportsToPage = !getCompletionScope()?.completed;
@@ -50,9 +50,8 @@ export function registerPageSearch(count: () => PageSearchCount): void {
       });
     };
   });
-}
+};
 
 /** A row's shelf facts under the page's filters. */
-export function pageShelfFacts(row: AvailabilityRow, completed: boolean): ShelfRow {
-  return shelfFacts(row, completed, userState.progressContext, toolbarState.showsSource);
-}
+export const pageShelfFacts = (row: AvailabilityRow, completed: boolean): ShelfRow =>
+  shelfFacts(row, completed, userState.progressContext, toolbarState.showsSource);

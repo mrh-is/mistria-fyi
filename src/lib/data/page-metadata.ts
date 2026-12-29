@@ -42,24 +42,22 @@ export interface ToolbarConfig {
 
 const DEFAULT_TOOLBAR: ToolbarConfig = { clock: false, filter: false, search: false };
 
-export function errorPageMetadata(status: number, locale: LocaleCode): PageMetadata {
-  return inLocale(locale, () => formatErrorPageMetadata(status));
-}
+export const errorPageMetadata = (status: number, locale: LocaleCode): PageMetadata =>
+  inLocale(locale, () => formatErrorPageMetadata(status));
 
-function formatErrorPageMetadata(status: number): PageMetadata {
-  return pageMetadata({
+const formatErrorPageMetadata = (status: number): PageMetadata =>
+  pageMetadata({
     description: "We couldn’t find that page in the field guide.",
     robots: "noindex, nofollow",
     title: String(status),
   });
-}
 
 /** Resolves every default so consumers never have to interpret an absent field. */
-export function pageMetadata(input: PageMetadataInput): PageMetadata {
+export const pageMetadata = (input: PageMetadataInput): PageMetadata => {
   const { accent = "var(--color-home-accent)", toolbar = {}, ...rest } = input;
   return {
     ...rest,
     accent,
     toolbar: toolbar === "hidden" ? "hidden" : { ...DEFAULT_TOOLBAR, ...toolbar },
   };
-}
+};

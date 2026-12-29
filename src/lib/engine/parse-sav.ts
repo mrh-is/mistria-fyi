@@ -61,10 +61,10 @@ export class SavArchiveError extends Error {
  * "header" & "info" entries, which identify the save, and parse them as JSON. Every rejection is a
  * {@link SavArchiveError}.
  */
-export async function parseSavArchive(
+export const parseSavArchive = async (
   file: File,
   limits: ParseSavLimits = DEFAULT_LIMITS,
-): Promise<SaveBundle> {
+): Promise<SaveBundle> => {
   if (file.size > limits.maxCompressedSize) {
     throw new SavArchiveError(
       { code: "too-large", maxBytes: limits.maxCompressedSize, sizeBytes: file.size },
@@ -89,7 +89,7 @@ export async function parseSavArchive(
     bundle.saveNumber = saveNumber;
   }
   return bundle;
-}
+};
 
 /** The sections no importer reads, which sync leaves behind (`docs/sync.md` § The courier). */
 const PRUNED_SECTIONS: ReadonlySet<string> = new Set(["date_photos", "farm", "game_stats"]);
@@ -99,10 +99,10 @@ const PRUNED_SECTIONS: ReadonlySet<string> = new Set(["date_photos", "farm", "ga
  * {@link parseSavArchive}. The other entries stay byte for byte in their original order. Throws
  * {@link SavArchiveError} when `file` isn't a save: it can't be walked, or holds no progress section.
  */
-export async function pruneSavArchive(
+export const pruneSavArchive = async (
   file: Blob,
   limits: ParseSavLimits = DEFAULT_LIMITS,
-): Promise<Uint8Array<ArrayBuffer>> {
+): Promise<Uint8Array<ArrayBuffer>> => {
   if (file.size > limits.maxCompressedSize) {
     throw new SavArchiveError(
       { code: "too-large", maxBytes: limits.maxCompressedSize, sizeBytes: file.size },
@@ -147,16 +147,15 @@ export async function pruneSavArchive(
   }
   const compressed = new Blob([pruned]).stream().pipeThrough(new CompressionStream("deflate"));
   return new Uint8Array(await new Response(compressed).arrayBuffer());
-}
+};
 
-function corrupt(message: string, options?: ErrorOptions): SavArchiveError {
-  return new SavArchiveError({ code: "corrupt" }, message, options);
-}
+const corrupt = (message: string, options?: ErrorOptions): SavArchiveError =>
+  new SavArchiveError({ code: "corrupt" }, message, options);
 
-async function decompress(
+const decompress = async (
   compressed: ArrayBuffer,
   maxDecompressedSize: number,
-): Promise<Uint8Array> {
+): Promise<Uint8Array> => {
   const ds = new DecompressionStream("deflate");
   const writer = ds.writable.getWriter();
   const reader = ds.readable.getReader();
@@ -201,7 +200,7 @@ async function decompress(
     pos += chunk.length;
   }
   return result;
-}
+};
 
 /** One entry of the container, with its bytes unread. */
 interface SavEntry {
@@ -215,7 +214,7 @@ interface SavEntry {
  *
  * @yields {SavEntry} Each entry in the file's order.
  */
-function* savEntries(data: Uint8Array): Generator<SavEntry> {
+const savEntries = function* savEntries(data: Uint8Array): Generator<SavEntry> {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const decoder = new TextDecoder();
 
@@ -263,9 +262,9 @@ function* savEntries(data: Uint8Array): Generator<SavEntry> {
     };
     offset += dataLen;
   }
-}
+};
 
-function extractBundle(data: Uint8Array): SaveBundle {
+const extractBundle = (data: Uint8Array): SaveBundle => {
   const decoder = new TextDecoder();
   const bundle: SaveBundle = {};
 
@@ -307,18 +306,18 @@ function extractBundle(data: Uint8Array): SaveBundle {
   }
 
   return bundle;
-}
+};
 
-function tryParseJson(text: string): unknown {
+const tryParseJson = (text: string): unknown => {
   try {
     return JSON.parse(text) as unknown;
   } catch {
     return undefined;
   }
-}
+};
 
 /** Format a byte count for the English debugging message; the UI formats sizes per locale. */
-function formatSize(bytes: number): string {
+const formatSize = (bytes: number): string => {
   if (bytes < 1024) {
     return `${bytes} B`;
   }
@@ -326,11 +325,11 @@ function formatSize(bytes: number): string {
     return `${(bytes / 1024).toFixed(1)} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+};
 
 /** Read a u64 little-endian value as a JS number (safe for lengths up to 2^53). */
-function u64(view: DataView, offset: number): number {
+const u64 = (view: DataView, offset: number): number => {
   const lo = view.getUint32(offset, true);
   const hi = view.getUint32(offset + 4, true);
   return lo + hi * 0x1_00_00_00_00;
-}
+};

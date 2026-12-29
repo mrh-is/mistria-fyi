@@ -38,9 +38,9 @@
   let imageFailed = $state(false);
   let source = $derived(sprite ? spriteUrl(sprite) : undefined);
 
-  function handleImageError(): void {
+  const handleImageError = (): void => {
     imageFailed = true;
-  }
+  };
 </script>
 
 <span

@@ -11,11 +11,11 @@ export interface RecipeAcquisitionContext {
   sources: SourceAccumulator<"recipes">;
 }
 
-export function resolveRecipeTarget(
+export const resolveRecipeTarget = (
   target: string,
   context: RecipeAcquisitionContext,
   sourcePath: string,
-): RecipeId | undefined {
+): RecipeId | undefined => {
   const recipeId = context.recipeIdByItemId.get(target);
   if (recipeId) {
     return recipeId;
@@ -30,16 +30,16 @@ export function resolveRecipeTarget(
     targetId: target,
   });
   return undefined;
-}
+};
 
-export function addRecipeScrollSource(
+export const addRecipeScrollSource = (
   target: string,
   source: Source,
   context: RecipeAcquisitionContext,
   sourcePath: string,
-): void {
+): void => {
   const recipeId = resolveRecipeTarget(target, context, sourcePath);
   if (recipeId) {
     context.sources.add(recipeId, source);
   }
-}
+};

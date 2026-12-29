@@ -56,9 +56,9 @@ describe("checkRoutes", () => {
     await rm(dir, { force: true, recursive: true });
   });
 
-  async function writeConfig(assets?: object) {
+  const writeConfig = async (assets?: object) => {
     await writeFile(path.join(dir, "worker.config.json"), JSON.stringify({ assets }));
-  }
+  };
 
   it("passes when only the API runs the Worker, ignoring Cloudflare's own files", async () => {
     await writeConfig({ notFoundHandling: "404-page", runWorkerFirst: ["/api/*"] });

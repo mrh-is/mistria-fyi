@@ -94,6 +94,46 @@
     };
   });
 
+  const togglePanel = (panel: Exclude<ActivePanel, null>): void => {
+    if (activePanel === panel) {
+      closePanel();
+      return;
+    }
+    panelOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    activePanel = panel;
+    if (panel === "clock") {
+      trackingReminders.clearClockHint();
+    }
+    if (panel !== "feedback") {
+      void afterTick(() => {
+        if (activePanel === panel) {
+          panelElement?.querySelector<HTMLElement>("button, a")?.focus();
+        }
+      });
+    }
+  };
+
+  const afterTick = async (run: () => void): Promise<void> => {
+    await tick();
+    run();
+  };
+
+  const closePanel = (restoreFocus = true): void => {
+    if (activePanel === null) {
+      return;
+    }
+    activePanel = null;
+    const focusTarget = panelOpener;
+    panelOpener = null;
+    if (restoreFocus) {
+      void afterTick(() => {
+        if (activePanel === null && !toolbarState.searchOpen && focusTarget?.isConnected) {
+          focusTarget.focus();
+        }
+      });
+    }
+  };
+
   // Another component, like the empty-state link, asked for the filter panel.
   $effect(() => {
     if (toolbarState.filterPanelRequest === 0) {
@@ -143,56 +183,14 @@
     feedbackContext.reset();
   });
 
-  export function isOverlayActive(): boolean {
-    return activePanel !== null || feedbackContext.isPicking;
-  }
-
-  async function afterTick(run: () => void): Promise<void> {
-    await tick();
-    run();
-  }
-
-  function closePanel(restoreFocus = true): void {
-    if (activePanel === null) {
-      return;
-    }
-    activePanel = null;
-    const focusTarget = panelOpener;
-    panelOpener = null;
-    if (restoreFocus) {
-      void afterTick(() => {
-        if (activePanel === null && !toolbarState.searchOpen && focusTarget?.isConnected) {
-          focusTarget.focus();
-        }
-      });
-    }
-  }
-
-  function togglePanel(panel: Exclude<ActivePanel, null>): void {
-    if (activePanel === panel) {
-      closePanel();
-      return;
-    }
-    panelOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    activePanel = panel;
-    if (panel === "clock") {
-      trackingReminders.clearClockHint();
-    }
-    if (panel !== "feedback") {
-      void afterTick(() => {
-        if (activePanel === panel) {
-          panelElement?.querySelector<HTMLElement>("button, a")?.focus();
-        }
-      });
-    }
-  }
+  export const isOverlayActive = (): boolean => activePanel !== null || feedbackContext.isPicking;
 
   let searchInput = $state<HTMLInputElement | null>(null);
   let searchOpener: HTMLElement | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   onDestroy(() => clearTimeout(debounceTimer));
 
-  function closeSearch(): void {
+  const closeSearch = (): void => {
     clearTimeout(debounceTimer);
     toolbarState.closeSearch();
     const focusTarget = searchOpener;
@@ -203,38 +201,38 @@
         : document.querySelector<HTMLElement>("[data-toolbar-search-trigger]");
       restoredTarget?.focus();
     });
-  }
+  };
 
-  function handleSearchInput(event: Event): void {
+  const handleSearchInput = (event: Event): void => {
     const target = event.target as HTMLInputElement;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       toolbarState.setSearchQuery(target.value);
     }, 200);
-  }
+  };
 
-  function openSearch(): void {
+  const openSearch = (): void => {
     closePanel();
     searchOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     toolbarState.openSearch();
     flushSync();
     searchInput?.focus();
-  }
+  };
 
   let filtersActive = $derived(
     toolbarState.isSourceFilterNarrowing ||
       (toolbarState.hasAlmanacFilters && toolbarState.showUnobtainable),
   );
 
-  function resetFilters(): void {
+  const resetFilters = (): void => {
     toolbarState.resetSourceFilters();
     toolbarState.showUnobtainable = false;
     announceFilters();
-  }
+  };
   let filterStatus = $state("");
-  function announceFilters(): void {
+  const announceFilters = (): void => {
     filterStatus = filtersActive ? "Filters applied" : "All filters cleared";
-  }
+  };
 </script>
 
 {#if toolbar}

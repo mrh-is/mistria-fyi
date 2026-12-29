@@ -22,9 +22,8 @@
     key: string;
   }
 
-  function mapToEntries(record: Record<string, AppIcon>): IconEntry[] {
-    return Object.entries(record).map(([key, icon]) => ({ icon, key }));
-  }
+  const mapToEntries = (record: Record<string, AppIcon>): IconEntry[] =>
+    Object.entries(record).map(([key, icon]) => ({ icon, key }));
 
   const sourceEntries = mapToEntries(SOURCE_ICON);
   const categoryEntries = mapToEntries(CATEGORY_ICON);

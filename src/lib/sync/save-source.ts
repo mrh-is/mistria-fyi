@@ -19,17 +19,16 @@ type HandleItem = DataTransferItem & {
  * Whether drops & pastes give file handles here. Chrome & Edge do, & refuse their file picker in the
  * save folder; a browser without them, like Firefox, picks the live save from its picker instead.
  */
-export function browserGivesHandles(): boolean {
-  return "DataTransferItem" in globalThis && "getAsFileSystemHandle" in DataTransferItem.prototype;
-}
+export const browserGivesHandles = (): boolean =>
+  "DataTransferItem" in globalThis && "getAsFileSystemHandle" in DataTransferItem.prototype;
 
 /**
  * The save in a drop or a paste, or `undefined` when it carries no file. A handle that can't be read
  * falls back to the event's file, which is treated like one chosen in Firefox.
  */
-export function sourceFromTransfer(
+export const sourceFromTransfer = (
   transfer: DataTransfer | null | undefined,
-): Promise<SaveSource | undefined> {
+): Promise<SaveSource | undefined> => {
   const item: HandleItem | undefined = [...(transfer?.items ?? [])].find(
     ({ kind }) => kind === "file",
   );
@@ -44,12 +43,11 @@ export function sourceFromTransfer(
     }
     return file ? { file, kind: "file" } : undefined;
   })();
-}
+};
 
 /** The file a source holds right now. A handle reads the file that's there at this moment. */
-export function fileOf(source: SaveSource): File | Promise<File> {
-  return source.kind === "handle" ? source.handle.getFile() : source.file;
-}
+export const fileOf = (source: SaveSource): File | Promise<File> =>
+  source.kind === "handle" ? source.handle.getFile() : source.file;
 
 /** Keeps the watched handle across visits. Only IndexedDB can hold one. */
 export interface SaveHandleStore {
@@ -62,8 +60,8 @@ const DATABASE = "mistria-fyi-sync";
 const OBJECT_STORE = "handles";
 const SAVE_KEY = "save";
 
-function openDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+const openDatabase = (): Promise<IDBDatabase> =>
+  new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE, 1);
     request.addEventListener("upgradeneeded", () => {
       request.result.createObjectStore(OBJECT_STORE);
@@ -75,12 +73,11 @@ function openDatabase(): Promise<IDBDatabase> {
       reject(request.error ?? new Error("IndexedDB failed"));
     });
   });
-}
 
-async function run<T>(
+const run = async <T>(
   mode: IDBTransactionMode,
   operation: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> {
+): Promise<T> => {
   const database = await openDatabase();
   try {
     return await new Promise<T>((resolve, reject) => {
@@ -96,7 +93,7 @@ async function run<T>(
   } finally {
     database.close();
   }
-}
+};
 
 /**
  * The handle store in this profile's IndexedDB. A private window can refuse it, which only costs the

@@ -44,7 +44,7 @@ export interface RawAlmanacCategory {
  * `reviewedVariants` names same-name rows; every such set must be in it (see
  * `resolveItemVariants`). It defaults to none, for fixtures without same-name rows.
  */
-export function extractAlmanac(
+export const extractAlmanac = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   sharedDiagnostics?: PipelineDiagnostics,
@@ -54,7 +54,7 @@ export function extractAlmanac(
   iconSpritesByItemId: ItemIconSpriteIndex;
   items: ItemMetadataIndex;
   localeNames: Record<LocaleCode, Record<ItemId, string>>;
-} {
+} => {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
@@ -276,14 +276,14 @@ export function extractAlmanac(
     items,
     localeNames,
   };
-}
+};
 
 /**
  * The almanac's UI-defined categories, in game order. Their player-facing labels are game UI
  * strings keyed `misc_local/<key>`, or `misc_local/<other>` when the category sets `local_key`,
  * localized by {@link extractUiStrings}, not stored here.
  */
-export function readAlmanacCategories(fiddle: ParsedGameData): RawAlmanacCategory[] {
+export const readAlmanacCategories = (fiddle: ParsedGameData): RawAlmanacCategory[] => {
   const ui = fiddle.ui as Record<string, unknown> | undefined;
   const menus = ui?.menus as Record<string, unknown> | undefined;
   const subMenus = menus?.sub_menus as Record<string, unknown> | undefined;
@@ -307,9 +307,9 @@ export function readAlmanacCategories(fiddle: ParsedGameData): RawAlmanacCategor
       sourcePath: sourceFile,
     }),
   }));
-}
+};
 
-function buildChestIdSet(fiddle: ParsedGameData): Set<string> {
+const buildChestIdSet = (fiddle: ParsedGameData): Set<string> => {
   const fish = fiddle.fish as Record<string, Record<string, unknown>> | undefined;
   if (!fish) {
     return new Set();
@@ -328,7 +328,7 @@ function buildChestIdSet(fiddle: ParsedGameData): Set<string> {
     }
   }
   return ids;
-}
+};
 
 /**
  * Collapses items that share a recipe into single almanac entries, as the game's `AlmanacMenu`
@@ -336,9 +336,9 @@ function buildChestIdSet(fiddle: ParsedGameData): Set<string> {
  * names (a single & double bed share one recipe). The canonical ID is the alphabetically-first
  * member, and the entry sorts by that member's English name.
  */
-function collapseColorways(
+const collapseColorways = (
   bucket: Map<string, { id: string; name: string; recipeKey?: string }>,
-): ({ sortName: string } & AlmanacEntry)[] {
+): ({ sortName: string } & AlmanacEntry)[] => {
   const groups = new Map<string, { id: string; name: string }[]>();
   const recipeKeys = new Set<string>();
 
@@ -363,10 +363,10 @@ function collapseColorways(
     }
     return entry;
   });
-}
+};
 
 /** `local_key` is a full l10n key (`misc_local/<key>`); only the `misc_local` namespace is expected. */
-function readLocalKey(cat: Record<string, unknown>, sourceFile: string): string {
+const readLocalKey = (cat: Record<string, unknown>, sourceFile: string): string => {
   const key = cat.key as string;
   const localKey = cat.local_key;
   if (localKey === undefined) {
@@ -378,4 +378,4 @@ function readLocalKey(cat: Record<string, unknown>, sourceFile: string): string 
     );
   }
   return localKey.slice("misc_local/".length);
-}
+};

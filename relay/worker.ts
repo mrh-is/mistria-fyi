@@ -41,7 +41,7 @@ let scheduledFailureFlush: { due: number } | undefined;
  * mark Durable Object & storage trouble, & the built-in error types a code bug throws. The message
  * never leaves this function.
  */
-function failureKind(error: unknown): FailureKind {
+const failureKind = (error: unknown): FailureKind => {
   if (typeof error === "object" && error !== null) {
     const flags = error as { overloaded?: unknown; retryable?: unknown };
     if (flags.overloaded === true) {
@@ -60,13 +60,13 @@ function failureKind(error: unknown): FailureKind {
     return "code-error";
   }
   return "unexpected-error";
-}
+};
 
 /**
  * Counts a failure & schedules at most one flush per isolate, even if no more requests arrive.
  * The request scheduling the flush keeps its own timer & send alive after the response.
  */
-function recordFailure(env: Env, ctx: ExecutionContext, kind: FailureKind): void {
+const recordFailure = (env: Env, ctx: ExecutionContext, kind: FailureKind): void => {
   pendingFailures.set(kind, (pendingFailures.get(kind) ?? 0) + 1);
   const now = Date.now();
   // If a request's timer was canceled, a later failure can take over once it was due.
@@ -77,9 +77,9 @@ function recordFailure(env: Env, ctx: ExecutionContext, kind: FailureKind): void
   const flush = { due: now + Math.max(0, FAILURE_FLUSH_INTERVAL - elapsed) };
   scheduledFailureFlush = flush;
   ctx.waitUntil(flushFailures(env, flush));
-}
+};
 
-async function flushFailures(env: Env, flush: { due: number }): Promise<void> {
+const flushFailures = async (env: Env, flush: { due: number }): Promise<void> => {
   const delay = flush.due - Date.now();
   if (delay > 0) {
     await scheduler.wait(delay);
@@ -96,20 +96,17 @@ async function flushFailures(env: Env, flush: { due: number }): Promise<void> {
   } catch {
     // The singleton may share the outage being counted.
   }
-}
+};
 
-async function isAdmin(request: Request, env: Env): Promise<boolean> {
-  return (
-    Boolean(env.ADMIN_TOKEN) &&
-    (await sameSecret(request.headers.get("Authorization") ?? "", `Bearer ${env.ADMIN_TOKEN}`))
-  );
-}
+const isAdmin = async (request: Request, env: Env): Promise<boolean> =>
+  Boolean(env.ADMIN_TOKEN) &&
+  (await sameSecret(request.headers.get("Authorization") ?? "", `Bearer ${env.ADMIN_TOKEN}`));
 
 /**
  * The kill switch's end time, from this isolate's cache when it's fresh. A pause reaches every
  * isolate within {@link PAUSE_CHECK_INTERVAL}, so reads & uploads skip the singleton otherwise.
  */
-async function pauseEnd(env: Env): Promise<number> {
+const pauseEnd = async (env: Env): Promise<number> => {
   const now = Date.now();
   if (
     pauseCheck &&
@@ -128,10 +125,10 @@ async function pauseEnd(env: Env): Promise<number> {
     pauseCheck = { checkedAt: now, until };
   }
   return until;
-}
+};
 
 /** Canonical IPv4 address or IPv6 /64; temporary IPv6 addresses share one budget. */
-function clientPrefix(ip: string): null | string {
+const clientPrefix = (ip: string): null | string => {
   if (!ip.includes(":")) {
     const parts = ip.split(".");
     return parts.length === 4 &&
@@ -164,9 +161,9 @@ function clientPrefix(ip: string): null | string {
     .slice(0, 4)
     .map((group) => group.toString(16).padStart(4, "0"))
     .join(":")}/64`;
-}
+};
 
-async function clientBucket(prefix: string, secret: string): Promise<string> {
+const clientBucket = async (prefix: string, secret: string): Promise<string> => {
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
@@ -183,9 +180,9 @@ async function clientBucket(prefix: string, secret: string): Promise<string> {
   return Array.from(new Uint8Array(signature).subarray(0, 2), (byte) =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
-}
+};
 
-async function route(request: Request, env: Env): Promise<Response> {
+const route = async (request: Request, env: Env): Promise<Response> => {
   const url = new URL(request.url);
   if (url.search) {
     return json("bad-request", 400);
@@ -299,7 +296,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       method: request.method,
     }),
   );
-}
+};
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

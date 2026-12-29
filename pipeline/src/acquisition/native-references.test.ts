@@ -7,29 +7,27 @@ import { REVIEWED_NON_NATIVE_REFERENCES } from "./reviewed-references.js";
 import { validateAcquisitionSources } from "./validate-sources.js";
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
 
-function validTables(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    cutscenes: { default: {}, great_bird_0: {} },
-    dates: { beach: {}, default: {}, wedding: { unlisted: true } },
-    fish: {
-      carp: { water_type: ["pond", "river"] },
-      cave_fish: {},
-      default: { water_type: "river" },
-      tuna: { water_type: "ocean" },
-    },
-    fishing: { chest_tables: { default: {}, gold: {} } },
-    letters: { birthday_gift: {}, default: {} },
-    locations: { beach: {}, default: {}, farm: {} },
-    misc: { pumpkin_patch_options: [] },
-    monsters: { cat: { cat: {}, cat_void: {}, default: {} } },
-    object_prototypes: { furniture: { apiary: {}, default: {} } },
-    quests: {
-      crown_registry: { order: [] },
-      story_quests: { default: {}, repair_the_bridge: {} },
-    },
-    ...overrides,
-  };
-}
+const validTables = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+  cutscenes: { default: {}, great_bird_0: {} },
+  dates: { beach: {}, default: {}, wedding: { unlisted: true } },
+  fish: {
+    carp: { water_type: ["pond", "river"] },
+    cave_fish: {},
+    default: { water_type: "river" },
+    tuna: { water_type: "ocean" },
+  },
+  fishing: { chest_tables: { default: {}, gold: {} } },
+  letters: { birthday_gift: {}, default: {} },
+  locations: { beach: {}, default: {}, farm: {} },
+  misc: { pumpkin_patch_options: [] },
+  monsters: { cat: { cat: {}, cat_void: {}, default: {} } },
+  object_prototypes: { furniture: { apiary: {}, default: {} } },
+  quests: {
+    crown_registry: { order: [] },
+    story_quests: { default: {}, repair_the_bridge: {} },
+  },
+  ...overrides,
+});
 
 describe("collectNativeReferenceRegistries", () => {
   it("reads every registry from parsed game tables", () => {
@@ -69,14 +67,12 @@ describe("collectNativeReferenceRegistries", () => {
 });
 
 /** A Mines-chest date drop gated on `dateId` not yet being unlocked. */
-function dateDropFor(dateId: string) {
-  return {
-    activity: "mines_chest",
-    availability: { condition: { dateId, type: "dateUnlocked" }, type: "not" },
-    dateId: "beach",
-    type: "date_inspiration_drop",
-  };
-}
+const dateDropFor = (dateId: string) => ({
+  activity: "mines_chest",
+  availability: { condition: { dateId, type: "dateUnlocked" }, type: "not" },
+  dateId: "beach",
+  type: "date_inspiration_drop",
+});
 
 describe("validation against native registries", () => {
   it("rejects a bogus override quest ID even though a source names it", () => {
@@ -143,7 +139,7 @@ describe("validation against native registries", () => {
   });
 });
 
-function validate(itemSources: unknown[]): void {
+const validate = (itemSources: unknown[]): void => {
   const registries = collectNativeReferenceRegistries(makeFiddle(validTables()));
   const references = AcquisitionReferenceIndex.from({
     emitted: { items: ["reward"] },
@@ -166,4 +162,4 @@ function validate(itemSources: unknown[]): void {
     villagers: {},
   } as unknown as AcquisitionSourceAssembly;
   validateAcquisitionSources(trackerData, references);
-}
+};

@@ -12,7 +12,7 @@ export interface HeldTurnstileScripts {
  * Keeps Turnstile's `<script>` out of the document, where happy-dom would fail it at once, so a
  * test decides how each download ends. Call inside a test or `beforeEach`.
  */
-export function holdTurnstileScripts(): HeldTurnstileScripts {
+export const holdTurnstileScripts = (): HeldTurnstileScripts => {
   const holder = document.createElement("div");
   vi.spyOn(document.head, "append").mockImplementation((...nodes) => {
     holder.append(...nodes);
@@ -28,4 +28,4 @@ export function holdTurnstileScripts(): HeldTurnstileScripts {
     },
     scripts,
   };
-}
+};

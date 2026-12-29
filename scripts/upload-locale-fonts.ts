@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 
 import { loadR2UploadSecrets, r2UploadOptionsFromEnv, r2UploadTree } from "#scripts/lib/r2-upload";
 
-export async function uploadLocaleFonts(distDir: string): Promise<number> {
+export const uploadLocaleFonts = async (distDir: string): Promise<number> => {
   // Keys are the paths under the dist dir (fonts/...).
   const fontsDir = path.join(distDir, "fonts");
   if (!existsSync(fontsDir)) {
@@ -30,7 +30,7 @@ export async function uploadLocaleFonts(distDir: string): Promise<number> {
     r2UploadOptionsFromEnv(),
   );
   return uploaded ? 0 : 1;
-}
+};
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const defaultDir = path.join(import.meta.dirname, "../.locale-fonts-dist");

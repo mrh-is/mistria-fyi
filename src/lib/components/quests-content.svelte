@@ -64,7 +64,7 @@
     ),
   );
 
-  function withShelf(row: QuestRow): ShelvedQuestRow {
+  const withShelf = (row: QuestRow): ShelvedQuestRow => {
     if (row.kind === "quest") {
       const facts = questFacts.get(row.id);
       if (!facts) {
@@ -73,17 +73,17 @@
       return { ...row, ...facts };
     }
     return { ...row, ...cravingFacts(row, userState.progressContext) };
-  }
+  };
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch(row: QuestRow): boolean {
+  const matchesSearch = (row: QuestRow): boolean => {
     const spoilered =
       row.kind === "craving"
         ? !row.villagerId
         : !isConditionVisible(row.visibility, userState.progressionState);
     return !spoilered && matchesName(row.displayName, nameFilter, locale);
-  }
+  };
 
   let sectionViews = $derived(
     sections.map((section): SectionView => {
@@ -113,18 +113,17 @@
 
   registerSourceFilters("quests", () => trackerIndex.categorySourceTypes.quests);
 
-  function getQuestState(id: QuestId): QuestState {
-    return userState.state.progress.questStates[id] ?? "none";
-  }
+  const getQuestState = (id: QuestId): QuestState =>
+    userState.state.progress.questStates[id] ?? "none";
 
-  function questRowDisplay(questState: QuestState, spoilered: boolean): TrackerRowDisplay {
+  const questRowDisplay = (questState: QuestState, spoilered: boolean): TrackerRowDisplay => {
     if (!spoilered && questState === "obtained") {
       return { mode: "obtained" };
     }
     return trackerRowDisplay({ completed: questState === "completed", spoilered });
-  }
+  };
 
-  function typeLabel(type: QuestType): string {
+  const typeLabel = (type: QuestType): string => {
     switch (type) {
       case "cooking": {
         return getName("ui", "cooking_challenges", locale);
@@ -145,15 +144,15 @@
         return getName("ui", "story_quests", locale);
       }
     }
-  }
+  };
 
-  function completeQuest(
+  const completeQuest = (
     questId: QuestId,
     displayName: string,
     section: QuestSection,
     visibility?: VisibilityCondition,
     covered = false,
-  ): void {
+  ): void => {
     checkOff.run({
       category: "quests",
       covered,
@@ -177,7 +176,7 @@
       toggle: () => userState.completeQuestWithRecipes(questId),
       visibility,
     });
-  }
+  };
 </script>
 
 <SpoilerGuardDialog guard={checkOff.guard} />

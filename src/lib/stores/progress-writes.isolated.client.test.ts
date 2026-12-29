@@ -20,8 +20,8 @@ interface StoreModule {
   userState: typeof userState;
 }
 
-function buildState(renown: number, extra: Record<string, unknown> = {}, version = 1): string {
-  return JSON.stringify({
+const buildState = (renown: number, extra: Record<string, unknown> = {}, version = 1): string =>
+  JSON.stringify({
     progress: {
       almanac: [],
       animalCosmetics: {},
@@ -36,16 +36,15 @@ function buildState(renown: number, extra: Record<string, unknown> = {}, version
     worldState: { season: "spring", weather: "calm" },
     ...extra,
   });
-}
 
-function storedRenown(storage: Storage): number | undefined {
+const storedRenown = (storage: Storage): number | undefined => {
   const parsed = JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null") as {
     progress: { renown: number };
   } | null;
   return parsed?.progress.renown;
-}
+};
 
-function makeWindow(): TestWindow {
+const makeWindow = (): TestWindow => {
   const listeners = new Map<string, EventListener[]>();
   return {
     addEventListener: (type, listener) => {
@@ -57,13 +56,13 @@ function makeWindow(): TestWindow {
       }
     },
   };
-}
+};
 
 /**
  * A `LockManager` shared by every tab in a test: requests for one name run one at a time, in
  * order, each in a later task than the request. `held` says whether a callback is running.
  */
-function sharedLocks() {
+const sharedLocks = () => {
   const state = { held: false, requests: [] as string[] };
   let tail: Promise<undefined> = Promise.resolve(undefined);
   const locks = {
@@ -84,16 +83,16 @@ function sharedLocks() {
     },
   };
   return { locks, state };
-}
+};
 
-async function nextTask(): Promise<void> {
+const nextTask = async (): Promise<void> => {
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
-}
+};
 
 /** Records every progress write & whether the shared lock was held when it happened. */
-function recordingStorage(entries: Record<string, string>, lockState?: { held: boolean }) {
+const recordingStorage = (entries: Record<string, string>, lockState?: { held: boolean }) => {
   const storage = memoryStorage(entries);
   const writes: { held: boolean; value: string }[] = [];
   const setItem = storage.setItem.bind(storage);
@@ -104,22 +103,22 @@ function recordingStorage(entries: Record<string, string>, lockState?: { held: b
     setItem(key, value);
   };
   return { storage, writes };
-}
+};
 
 /** Loads a fresh store module as one tab, against the shared storage & locks already stubbed. */
-async function openTab(): Promise<{ tabWindow: TestWindow } & StoreModule> {
+const openTab = async (): Promise<{ tabWindow: TestWindow } & StoreModule> => {
   const tabWindow = makeWindow();
   vi.stubGlobal("window", tabWindow);
   vi.resetModules();
   const module = await import("#lib/stores/user-state.svelte.js");
   module.userState.loadFromStorage();
   return { ...module, tabWindow };
-}
+};
 
-async function settle(debounceMs: number): Promise<void> {
+const settle = async (debounceMs: number): Promise<void> => {
   await vi.advanceTimersByTimeAsync(debounceMs);
   await vi.runAllTimersAsync();
-}
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -1373,6 +1372,5 @@ describe("this device's local section", () => {
   });
 });
 
-function storedRenownOf(json: string): number {
-  return (JSON.parse(json) as { progress: { renown: number } }).progress.renown;
-}
+const storedRenownOf = (json: string): number =>
+  (JSON.parse(json) as { progress: { renown: number } }).progress.renown;

@@ -28,13 +28,13 @@ const toast = vi.hoisted(() => {
 });
 
 /** The message & options of the newest toast. */
-function lastToast(): [message: string, options: UndoToastOptions] {
+const lastToast = (): [message: string, options: UndoToastOptions] => {
   const call = toast.mock.calls.at(-1);
   if (call === undefined) {
     throw new Error("No toast was shown");
   }
   return call;
-}
+};
 
 vi.mock("svelte-sonner", () => ({
   toast: Object.assign(toast, {

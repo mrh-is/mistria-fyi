@@ -19,8 +19,5 @@ const TREASURE_BOX_ITEMS = new Set(
 );
 
 /** Whether a save item ID is a game item, tracked or not. */
-export function isKnownItemId(id: string): boolean {
-  return (
-    Object.hasOwn(trackerData.items, id) || UNTRACKED_ITEMS.has(id) || TREASURE_BOX_ITEMS.has(id)
-  );
-}
+export const isKnownItemId = (id: string): boolean =>
+  Object.hasOwn(trackerData.items, id) || UNTRACKED_ITEMS.has(id) || TREASURE_BOX_ITEMS.has(id);

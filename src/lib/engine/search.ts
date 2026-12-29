@@ -54,7 +54,7 @@ export interface SearchContext {
   projectionContext: ProgressContext;
 }
 
-export function searchAllCategories(
+export const searchAllCategories = (
   query: string,
   completed: DeepReadonly<ProgressState>,
   worldState: WorldDay,
@@ -62,7 +62,7 @@ export function searchAllCategories(
   locale: LocaleCode,
   /** What decides availability, which never knows about "Show spoilers". */
   availabilityState: UserProgressionState = progressionState,
-): SearchResult[] {
+): SearchResult[] => {
   const q = matchKey(query, locale);
   const englishQ = matchKey(query, "en");
   if (!q) {
@@ -103,18 +103,18 @@ export function searchAllCategories(
   }
 
   return rankResults(results, termMatches, q, locale);
-}
+};
 
 /**
  * Name matches before `termMatches`, then prefix matches first, then available before
  * unavailable, then alphabetical. `foldedQuery` is already folded per `matchKey`.
  */
-function rankResults(
+const rankResults = (
   results: SearchResult[],
   termMatches: ReadonlySet<SearchResult>,
   foldedQuery: string,
   locale: LocaleCode,
-): SearchResult[] {
+): SearchResult[] => {
   const collator = nameCollator(locale);
   const ranked = results.map((result) => {
     const name = result.fullName ?? result.name;
@@ -139,4 +139,4 @@ function rankResults(
       return collator.compare(a.name, b.name);
     })
     .map(({ result }) => result);
-}
+};

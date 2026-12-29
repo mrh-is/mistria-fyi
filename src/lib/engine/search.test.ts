@@ -29,25 +29,25 @@ const defaultWorld: { season: Season; weather: Weather } = {
   weather: "calm",
 };
 
-function makeProgressionState(overrides: Partial<UserProgressionState> = {}): UserProgressionState {
-  return {
-    hasUpperFloor: false,
-    heartLevels: {},
-    isDating: false,
-    knownVillagers: new Set(),
-    marriedVillager: null,
-    mineFloor: 0,
-    questVisibility: {},
-    reachedSeason: "spring" as const,
-    renown: 0,
-    showSpoilers: false,
-    skillLevels: {},
-    unlockedPerks: new Set(),
-    ...overrides,
-  };
-}
+const makeProgressionState = (
+  overrides: Partial<UserProgressionState> = {},
+): UserProgressionState => ({
+  hasUpperFloor: false,
+  heartLevels: {},
+  isDating: false,
+  knownVillagers: new Set(),
+  marriedVillager: null,
+  mineFloor: 0,
+  questVisibility: {},
+  reachedSeason: "spring" as const,
+  renown: 0,
+  showSpoilers: false,
+  skillLevels: {},
+  unlockedPerks: new Set(),
+  ...overrides,
+});
 
-function museumOnlyFixture() {
+const museumOnlyFixture = () => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
@@ -66,10 +66,10 @@ function museumOnlyFixture() {
     }
   }
   throw new Error("Expected tracker data to contain a searchable museum-only item");
-}
+};
 
 /** An item that appears both as a canonical almanac entry and in a museum set. */
-function overlappingFixture() {
+const overlappingFixture = () => {
   const canonicalIds = new Set(trackerIndex.almanacEntries.map((entry) => entry.itemIds[0]));
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
@@ -86,21 +86,18 @@ function overlappingFixture() {
     }
   }
   throw new Error("Expected tracker data to contain an item in both the almanac and the museum");
-}
+};
 
-function namesOak(result: SearchResult): boolean {
-  return result.name.toLowerCase().includes("oak");
-}
+const namesOak = (result: SearchResult): boolean => result.name.toLowerCase().includes("oak");
 
-function search(query: string, completed?: Partial<ProgressState>) {
-  return searchAllCategories(
+const search = (query: string, completed?: Partial<ProgressState>) =>
+  searchAllCategories(
     query,
     makeCompletedState(completed),
     defaultWorld,
     makeProgressionState({ showSpoilers: true }),
     "en",
   );
-}
 
 // ─── Empty & whitespace queries ────────────────────────────────────
 
@@ -772,7 +769,7 @@ describe("pet cosmetic and skin result IDs", () => {
 // ─── Result sprites ───────────────────────────────────────────────
 
 /** Every result each provider can offer, with spoilers shown so no row is withheld. */
-function allResults(): SearchResult[] {
+const allResults = (): SearchResult[] => {
   const context: SearchContext = {
     locale: "en",
     progressionState: makeProgressionState({ showSpoilers: true }),
@@ -785,7 +782,7 @@ function allResults(): SearchResult[] {
   return CATEGORY_DEFINITIONS.flatMap(({ search: provider }) =>
     provider ? [...provider(context)].map((candidate) => candidate.result()) : [],
   );
-}
+};
 
 describe("result sprites", () => {
   it("pictures almanac and museum results with their own item, available or not", () => {

@@ -17,17 +17,16 @@ afterEach(() => {
   }
 });
 
-function temporaryDirectory() {
+const temporaryDirectory = () => {
   const directory = mkdtempSync(join(tmpdir(), "mistria-setup-"));
   directories.push(directory);
   return directory;
-}
+};
 
-function git(cwd: string, ...args: string[]) {
-  return execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
-}
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
 
-function commit(cwd: string, message: string) {
+const commit = (cwd: string, message: string) => {
   git(cwd, "add", ".");
   git(
     cwd,
@@ -41,18 +40,18 @@ function commit(cwd: string, message: string) {
     "-m",
     message,
   );
-}
+};
 
 /**
  * Points the script's pnpm launcher at a fake. Windows environment keys are case-insensitive and
  * pnpm may export `NPM_EXECPATH`, so drop every spelling before setting it.
  */
-function withFakePnpm(pnpm: string): NodeJS.ProcessEnv {
+const withFakePnpm = (pnpm: string): NodeJS.ProcessEnv => {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => key.toLowerCase() !== "npm_execpath"),
   );
   return { ...env, npm_execpath: pnpm };
-}
+};
 
 describe("planInstall", () => {
   const codex = { CODEX_THREAD_ID: "fixture" };
@@ -137,7 +136,7 @@ describe("planLinks", () => {
 });
 
 /** A main checkout with shared game assets, a CRLF `.worktreeinclude`, a linked worktree, & a fake pnpm. */
-function fixture() {
+const fixture = () => {
   const root = temporaryDirectory();
   const main = join(root, "main");
   const worktree = join(root, "worktree");
@@ -168,7 +167,7 @@ process.exitCode = fails && process.argv.slice(2).join(" ").startsWith(fails) ? 
       env: { ...withFakePnpm(pnpm), CODEX_THREAD_ID: "", ...env },
     });
   return { log, main, run, worktree };
-}
+};
 
 describe("setup-worktree", () => {
   it.skipIf(process.platform !== "darwin")(

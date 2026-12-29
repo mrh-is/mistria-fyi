@@ -14,7 +14,7 @@ beforeEach(() => {
   localizeField.mockClear();
 });
 
-function stubLocalized(perLocale: Partial<Record<LocaleCode, string>>): void {
+const stubLocalized = (perLocale: Partial<Record<LocaleCode, string>>): void => {
   localizeField.mockImplementationOnce((input) => ({
     fallbackLocales: [],
     values: {
@@ -29,7 +29,7 @@ function stubLocalized(perLocale: Partial<Record<LocaleCode, string>>): void {
       ...perLocale,
     },
   }));
-}
+};
 
 describe("extractUiStrings", () => {
   it("localizes each requested misc_local key without a field segment", () => {

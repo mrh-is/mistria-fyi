@@ -14,9 +14,7 @@ interface Usage {
   hour: number;
 }
 
-function utcDate(time: number): string {
-  return new Date(time).toISOString().slice(0, 10);
-}
+const utcDate = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
 /** One account-wide cap & expiring kill switch, with no mailbox inventory or raw addresses. */
 export class RelayControl implements DurableObject {

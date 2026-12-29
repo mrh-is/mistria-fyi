@@ -50,6 +50,5 @@ export const updateHolds = new UpdateHolds();
  * its result, so the hold is released when the condition clears or the component unmounts:
  * `$effect(() => holdUpdatesWhile(importing))`.
  */
-export function holdUpdatesWhile(busy: boolean, holds = updateHolds): (() => void) | undefined {
-  return busy ? holds.hold() : undefined;
-}
+export const holdUpdatesWhile = (busy: boolean, holds = updateHolds): (() => void) | undefined =>
+  busy ? holds.hold() : undefined;

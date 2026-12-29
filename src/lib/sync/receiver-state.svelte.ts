@@ -30,7 +30,7 @@ let tellListener: ((tell: SyncTell) => void) | undefined;
 let heldTells: SyncTell[] = [];
 
 /** Says what's been held for a tab the player can see. Every open tab holds a tell until then. */
-function deliverTells(): void {
+const deliverTells = (): void => {
   if (!tellListener || heldTells.length === 0 || document.visibilityState !== "visible") {
     return;
   }
@@ -40,24 +40,23 @@ function deliverTells(): void {
     tellListener(tell);
   }
   receiver.tellsShown();
-}
+};
 
-function resume(): void {
+const resume = (): void => {
   if (document.visibilityState !== "visible") {
     return;
   }
   deliverTells();
   retry();
-}
+};
 
-function retry(): void {
+const retry = (): void => {
   now = Date.now();
   receiver.refresh();
-}
+};
 
-function questionsKey(next: ReceiverStatus): null | string {
-  return next.kind === "asking" ? next.questions.map(({ id }) => id).join("\n") : null;
-}
+const questionsKey = (next: ReceiverStatus): null | string =>
+  next.kind === "asking" ? next.questions.map(({ id }) => id).join("\n") : null;
 
 const receiver = createReceiver({
   onstatus: (next) => {

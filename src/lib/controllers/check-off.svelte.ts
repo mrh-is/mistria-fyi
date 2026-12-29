@@ -51,9 +51,8 @@ interface CheckOffOptions<Id, SectionKey> extends RowCheckOffOptions {
   toggle: (id: Id) => void;
 }
 
-function isSpoilered(visibility: undefined | VisibilityCondition): boolean {
-  return !isConditionVisible(visibility, userState.progressionState);
-}
+const isSpoilered = (visibility: undefined | VisibilityCondition): boolean =>
+  !isConditionVisible(visibility, userState.progressionState);
 
 interface RowCheckOffAction<Id, Result> {
   category: CategoryKey;
@@ -74,10 +73,10 @@ interface RowCheckOff<Id> {
 }
 
 /** Shared interaction for rows whose progress actions have different undo results. */
-export function createRowCheckOff<Id>({
+export const createRowCheckOff = <Id>({
   animateLeaving = true,
   guard = createSpoilerGuard(),
-}: RowCheckOffOptions = {}): RowCheckOff<Id> {
+}: RowCheckOffOptions = {}): RowCheckOff<Id> => {
   const leaving = createLeavingSet<Id>();
   return {
     guard,
@@ -107,12 +106,12 @@ export function createRowCheckOff<Id>({
       }
     },
   };
-}
+};
 
 /** Connects a category’s binary progress toggle to its row display, spoiler guard, & undo toast. */
-export function createCheckOff<Id, SectionKey>(
+export const createCheckOff = <Id, SectionKey>(
   options: CheckOffOptions<Id, SectionKey>,
-): CheckOff<Id, SectionKey> {
+): CheckOff<Id, SectionKey> => {
   const checkOff = createRowCheckOff<Id>(options);
   return {
     guard: checkOff.guard,
@@ -149,4 +148,4 @@ export function createCheckOff<Id, SectionKey>(
         spoilered: isSpoilered(visibility),
       }),
   };
-}
+};

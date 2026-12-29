@@ -5,9 +5,8 @@ import { extractMuseum } from "./museum.js";
 
 const localizer = stubLocalizer();
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ museum_wings: {}, ui: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ museum_wings: {}, ui: {}, ...overrides });
 
 describe("extractMuseum", () => {
   beforeEach(() => {

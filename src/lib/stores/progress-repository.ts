@@ -66,9 +66,10 @@ interface LiveProgress {
 
 export const PERSIST_DEBOUNCE_MS = 300;
 
-export function createDefaultPreferences(): SerializedPreferences {
-  return { everythingGrouping: "category", showSpoilers: false };
-}
+export const createDefaultPreferences = (): SerializedPreferences => ({
+  everythingGrouping: "category",
+  showSpoilers: false,
+});
 
 /** How a write treats a value another tab stored since this one last read it. */
 type WriteIntent =
@@ -140,32 +141,30 @@ export interface ProgressRepository {
   ) => Promise<boolean>;
 }
 
-export function createProgressRepository(
+export const createProgressRepository = (
   live: LiveProgress,
   environment: ProgressRepositoryEnvironment,
   statusChanged: (status: PersistenceStatus) => void,
-): ProgressRepository {
+): ProgressRepository => {
   const listeners = new Set<(loaded: Omit<LoadedProgress, "local">) => void>();
   const removers: (() => void)[] = [];
-  function publishStatus(): void {
+  const publishStatus = (): void => {
     statusChanged(status());
-  }
-  function status(): PersistenceStatus {
-    return {
-      failureGeneration: persistenceFailureGeneration,
-      failureKind: persistenceFailureKind,
-      preferencesReady,
-      ready: persistenceReady,
-      unreadableData,
-    };
-  }
-  function listen<K extends keyof WindowEventMap>(
+  };
+  const status = (): PersistenceStatus => ({
+    failureGeneration: persistenceFailureGeneration,
+    failureKind: persistenceFailureKind,
+    preferencesReady,
+    ready: persistenceReady,
+    unreadableData,
+  });
+  const listen = <K extends keyof WindowEventMap>(
     type: K,
     listener: (event: WindowEventMap[K]) => void,
-  ): void {
+  ): void => {
     environment.events?.addEventListener?.(type, listener);
     removers.push(() => environment.events?.removeEventListener?.(type, listener));
-  }
+  };
   let persistenceFailureGeneration = 0;
   let persistenceReady = false;
   let persistenceBlocked = false;
@@ -191,33 +190,29 @@ export function createProgressRepository(
   let pendingExplicitJson: string | undefined;
   /** The live progress a pending import captured. Keep it attached while a queued reset lands. */
   let pendingManualProgress: ProgressState | undefined;
-  function clearPendingSave(): void {
+  const clearPendingSave = (): void => {
     saveGeneration++;
     if (saveTimeout !== undefined) {
       clearTimeout(saveTimeout);
     }
     saveTimeout = undefined;
-  }
+  };
 
-  function reportStorageUnavailable(kind: "load-blocked" | "unavailable" = "unavailable"): void {
+  const reportStorageUnavailable = (kind: "load-blocked" | "unavailable" = "unavailable"): void => {
     persistenceFailureKind = kind;
     persistenceFailureGeneration++;
     publishStatus();
-  }
+  };
 
-  function snapshot(): Omit<LoadedProgress, "local"> {
-    return live.snapshot();
-  }
-  function serialize(): string {
-    return serializeStoredProgress(snapshot(), live.local);
-  }
-  function replaceProgress(loaded: Omit<LoadedProgress, "local">): void {
+  const snapshot = (): Omit<LoadedProgress, "local"> => live.snapshot();
+  const serialize = (): string => serializeStoredProgress(snapshot(), live.local);
+  const replaceProgress = (loaded: Omit<LoadedProgress, "local">): void => {
     for (const listener of listeners) {
       listener(loaded);
     }
-  }
+  };
   /** Blocks persistence and keeps the unreadable value, in storage & memory, for recovery. */
-  function quarantine(value: string): void {
+  const quarantine = (value: string): void => {
     persistenceReady = false;
     persistenceBlocked = true;
     newerDataBlocked = false;
@@ -226,7 +221,7 @@ export function createProgressRepository(
     persistenceFailureKind = "unreadable";
     persistenceFailureGeneration++;
     publishStatus();
-  }
+  };
 
   /**
    * The one function that writes progress. It re-reads the stored value & validates it first,
@@ -245,7 +240,7 @@ export function createProgressRepository(
    * progress Web Lock (see {@link requestProgressWrite}); only the pagehide flush calls it bare.
    * Returns whether this write's value is now stored.
    */
-  function writeProgress(intent: WriteIntent): boolean {
+  const writeProgress = (intent: WriteIntent): boolean => {
     if (intent.kind === "auto-save" && intent.generation !== saveGeneration) {
       return false;
     }
@@ -335,28 +330,28 @@ export function createProgressRepository(
     }
     finishProgressWrite(json);
     return true;
-  }
+  };
 
-  function tryWriteProgress(json: string, stored: null | string): boolean {
+  const tryWriteProgress = (json: string, stored: null | string): boolean => {
     if (json === stored || environment.write(PROGRESS_STORAGE_KEY, json)) {
       return true;
     }
     reportStorageUnavailable();
     return false;
-  }
+  };
 
-  function finishProgressWrite(json: string): void {
+  const finishProgressWrite = (json: string): void => {
     lastKnownStoredValue = json;
     lastReadableStoredValue = json;
     persistenceFailureGeneration = 0;
     publishStatus();
-  }
+  };
 
   /** Checks both farms under the write lock before applying or exposing any imported progress. */
-  function writeManualMerge(
+  const writeManualMerge = (
     intent: Extract<WriteIntent, { kind: "merge" }>,
     stored: null | string,
-  ): boolean {
+  ): boolean => {
     const isCurrent = intent.sequence === explicitSequence;
     const sameProgress = snapshot().progress === intent.progress;
     const laterEdits =
@@ -390,22 +385,22 @@ export function createProgressRepository(
     finishProgressWrite(plan.json);
     intent.settle({ kind: "applied", result: plan.result });
     return true;
-  }
+  };
 
   /**
    * Runs {@link writeProgress} under the progress Web Lock, so no other tab writes between its
    * re-read & its write. Without Web Locks it runs at once: the read & write are synchronous, so
    * only another tab running in parallel in that same instant could slip between them.
    */
-  function requestProgressWrite(intent: WriteIntent): Promise<boolean> {
+  const requestProgressWrite = (intent: WriteIntent): Promise<boolean> => {
     const locks = environment.locks?.();
     if (!locks) {
       return Promise.resolve(writeProgress(intent));
     }
     return writeUnderLock(locks, intent);
-  }
+  };
 
-  async function writeUnderLock(locks: ProgressLocks, intent: WriteIntent): Promise<boolean> {
+  const writeUnderLock = async (locks: ProgressLocks, intent: WriteIntent): Promise<boolean> => {
     let written = false;
     try {
       await locks.request(PROGRESS_WRITE_LOCK, () => {
@@ -416,7 +411,7 @@ export function createProgressRepository(
       written = writeProgress(intent);
     }
     return written;
-  }
+  };
 
   /**
    * Writes a change to this device's `local` section alone, as a patch to the document stored when
@@ -424,18 +419,16 @@ export function createProgressRepository(
    * Memory takes the new section only once it's stored, so it never holds a code or lane that
    * storage doesn't.
    */
-  function writeLocal(
+  const writeLocal = (
     update: (stored: DeepReadonly<DeviceLocalState>) => DeviceLocalState | undefined,
-  ): Promise<boolean> {
-    return requestProgressWrite({ kind: "local", update });
-  }
+  ): Promise<boolean> => requestProgressWrite({ kind: "local", update });
 
   /** The body of a {@link writeLocal} write, inside the lock. */
-  function writeLocalPatch(
+  const writeLocalPatch = (
     update: (stored: DeepReadonly<DeviceLocalState>) => DeviceLocalState | undefined,
     stored: null | string,
     read: ProgressReadResult | undefined,
-  ): boolean {
+  ): boolean => {
     // An unreadable stored value has no `local` section to patch.
     if (stored !== null && read?.kind !== "ok") {
       return false;
@@ -454,14 +447,14 @@ export function createProgressRepository(
     live.local = plan.local;
     finishProgressWrite(plan.json);
     return true;
-  }
+  };
 
   /** Installs a staged lane only after its progress, lane, & receipt are stored together. */
-  function writeStaged(
+  const writeStaged = (
     intent: Extract<WriteIntent, { kind: "staged" }>,
     stored: null | string,
     read: ProgressReadResult | undefined,
-  ): boolean {
+  ): boolean => {
     if (!intent.guard()) {
       return false;
     }
@@ -475,13 +468,13 @@ export function createProgressRepository(
     live.local = plan.loaded.local;
     finishProgressWrite(plan.json);
     return true;
-  }
+  };
 
   /** Applies a synced save under the lock without unblocking quarantined or newer data. */
-  function writeSyncApply(
+  const writeSyncApply = (
     { request, settle }: Extract<WriteIntent, { kind: "sync" }>,
     stored: null | string,
-  ): boolean {
+  ): boolean => {
     // Another tab's value is adopted first; otherwise this tab's unsaved edits count.
     if (stored !== null && stored !== lastKnownStoredValue) {
       applyStorageValue(stored);
@@ -535,14 +528,14 @@ export function createProgressRepository(
     finishProgressWrite(plan.json);
     settle({ kind: "applied", result: plan.result });
     return true;
-  }
+  };
 
   /** Captures an explicit replacement now, rather than after the auto-save debounce. */
-  function writeExplicitProgress({
+  const writeExplicitProgress = ({
     chooseManual = false,
     dropReceipt = false,
     keepLocal = true,
-  }: ReplaceOptions = {}): void {
+  }: ReplaceOptions = {}): void => {
     clearPendingSave();
     const json = serialize();
     pendingExplicitJson = json;
@@ -555,25 +548,25 @@ export function createProgressRepository(
       progress: snapshot().progress,
       sequence: ++explicitSequence,
     });
-  }
+  };
 
   /**
    * The pagehide flush. A page being hidden can't wait for a lock, so this keeps the synchronous
    * compare-before-write: it adopts another tab's value rather than overwriting it.
    */
-  function flushCurrentState(): void {
+  const flushCurrentState = (): void => {
     if (!persistenceReady) {
       return;
     }
     clearPendingSave();
     writeProgress({ generation: saveGeneration, kind: "auto-save" });
-  }
+  };
 
   /**
    * Blocks persistence without copying or touching the stored value: a newer build wrote it, so it
    * isn't unreadable, and an explicit replace mustn't overwrite it either.
    */
-  function blockForNewerData(): void {
+  const blockForNewerData = (): void => {
     persistenceReady = false;
     persistenceBlocked = true;
     quarantineAvailable = false;
@@ -581,19 +574,19 @@ export function createProgressRepository(
     persistenceFailureKind = "newer-data";
     persistenceFailureGeneration++;
     publishStatus();
-  }
+  };
 
-  function resumePersistence(): void {
+  const resumePersistence = (): void => {
     persistenceBlocked = false;
     quarantineAvailable = false;
     newerDataBlocked = false;
     persistenceFailureGeneration = 0;
     persistenceReady = true;
     publishStatus();
-  }
+  };
 
   /** Hydrates from a stored value under the repair policy, or blocks persistence if it can't. */
-  function adoptStoredValue(value: string): void {
+  const adoptStoredValue = (value: string): void => {
     const result = readProgressBlob(value, "repair");
     if (result.kind === "ok") {
       lastReadableStoredValue = value;
@@ -605,9 +598,9 @@ export function createProgressRepository(
     } else {
       quarantine(value);
     }
-  }
+  };
 
-  function applyStorageValue(value: null | string): void {
+  const applyStorageValue = (value: null | string): void => {
     clearPendingSave();
     lastKnownStoredValue = value;
     // Memory now builds on the adopted value, not on any write still waiting for the lock.
@@ -618,9 +611,9 @@ export function createProgressRepository(
       // Another tab cleared the newer data, so there's nothing left to protect.
       resumePersistence();
     }
-  }
+  };
 
-  function resyncFromStorage(): void {
+  const resyncFromStorage = (): void => {
     const storedResult = environment.read(PROGRESS_STORAGE_KEY);
     if (storedResult.ok && storedResult.value !== lastKnownStoredValue) {
       applyStorageValue(storedResult.value);
@@ -629,19 +622,19 @@ export function createProgressRepository(
     if (preferencesResult.ok && preferencesResult.value !== lastKnownPreferencesValue) {
       applyPreferencesValue(preferencesResult.value);
     }
-  }
+  };
 
   /**
    * Adopts stored preferences. They're per-device conveniences, so a missing or unreadable value
    * falls back to defaults field by field instead of blocking anything.
    */
-  function applyPreferencesValue(value: null | string): void {
+  const applyPreferencesValue = (value: null | string): void => {
     lastKnownPreferencesValue = value;
     const preferences = deserializePreferences(value);
     live.preferences = preferences;
-  }
+  };
 
-  function enablePersistenceAfterExplicitReplace(): void {
+  const enablePersistenceAfterExplicitReplace = (): void => {
     if (!persistenceBlocked || !quarantineAvailable) {
       return;
     }
@@ -650,7 +643,7 @@ export function createProgressRepository(
     quarantineAvailable = false;
     persistenceReady = true;
     publishStatus();
-  }
+  };
 
   listen("pagehide", flushCurrentState);
   // A page restored from the back/forward cache missed any storage events fired while frozen.
@@ -798,10 +791,10 @@ export function createProgressRepository(
     write: requestProgressWrite,
     writeLocal,
   };
-}
+};
 
 /** Reads stored preferences, defaulting each missing or invalid field. */
-function deserializePreferences(json: null | string): SerializedPreferences {
+const deserializePreferences = (json: null | string): SerializedPreferences => {
   const defaults = createDefaultPreferences();
   if (json === null) {
     return defaults;
@@ -823,12 +816,12 @@ function deserializePreferences(json: null | string): SerializedPreferences {
     showSpoilers:
       typeof parsed.showSpoilers === "boolean" ? parsed.showSpoilers : defaults.showSpoilers,
   };
-}
+};
 
-function serializePreferences(state: SerializedPreferences): string {
+const serializePreferences = (state: SerializedPreferences): string => {
   const preferences: SerializedPreferences = {
     everythingGrouping: state.everythingGrouping,
     showSpoilers: state.showSpoilers,
   };
   return JSON.stringify(preferences);
-}
+};

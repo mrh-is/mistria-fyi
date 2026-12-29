@@ -44,6 +44,5 @@ export interface ReportTarget {
   page: string;
 }
 
-export function isReportCategory(value: string): value is ReportCategory {
-  return (REPORT_CATEGORIES as readonly string[]).includes(value);
-}
+export const isReportCategory = (value: string): value is ReportCategory =>
+  (REPORT_CATEGORIES as readonly string[]).includes(value);

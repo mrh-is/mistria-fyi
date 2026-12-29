@@ -14,8 +14,8 @@ import {
 } from "./progress-storage.js";
 import { planReplacement, planStoredWrite } from "./progress-writer.js";
 
-function progressJson(renown: number, mineFloor: number, local: DeviceLocalState = {}): string {
-  return serializeStoredProgress(
+const progressJson = (renown: number, mineFloor: number, local: DeviceLocalState = {}): string =>
+  serializeStoredProgress(
     {
       history: emptyProgressHistory(),
       progress: {
@@ -28,7 +28,6 @@ function progressJson(renown: number, mineFloor: number, local: DeviceLocalState
     },
     local,
   );
-}
 
 const base = progressJson(2, 0);
 const replacement = progressJson(4, 0);

@@ -93,49 +93,48 @@
   const SAV_PATH = String.raw`%LOCALAPPDATA%\FieldsOfMistria\saves`;
   let copied = $state(false);
 
-  async function copyPathAsync(): Promise<void> {
+  const copyPathAsync = async (): Promise<void> => {
     await navigator.clipboard.writeText(SAV_PATH);
     copied = true;
     setTimeout(() => {
       copied = false;
     }, 2000);
-  }
+  };
 
   /** The feedback draft: the error the player saw, then any redacted details for debugging. */
-  function importErrorReport(error: string): string {
-    return importErrorReportDetails === undefined
+  const importErrorReport = (error: string): string =>
+    importErrorReportDetails === undefined
       ? error
       : `${error}\n\n${`Technical details: ${importErrorReportDetails}`}`;
-  }
 
-  function copyPath() {
+  const copyPath = () => {
     void copyPathAsync();
-  }
+  };
 
-  function handleDragEnter(e: DragEvent) {
+  const handleDragEnter = (e: DragEvent) => {
     e.preventDefault();
     dragCounter++;
-  }
+  };
 
-  function handleDragLeave(e: DragEvent) {
+  const handleDragLeave = (e: DragEvent) => {
     e.preventDefault();
     dragCounter--;
-  }
+  };
 
-  function handleDragOver(e: DragEvent) {
+  const handleDragOver = (e: DragEvent) => {
     e.preventDefault();
-  }
+  };
 
-  function handleDrop(e: DragEvent) {
+  const handleDrop = (e: DragEvent) => {
     e.preventDefault();
     dragCounter = 0;
     const files = e.dataTransfer?.files;
     if (files?.length) {
       void importFiles([...files]);
     }
-  }
+  };
 
-  async function importFiles(files: File[] | null) {
+  const importFiles = async (files: File[] | null) => {
     if (!files || files.length === 0 || importing || farmPrompt) {
       return;
     }
@@ -196,13 +195,13 @@
         fileInput.value = "";
       }
     }
-  }
+  };
 
-  async function applyImport(
+  const applyImport = async (
     save: SyncedSave,
     warnings: SaveImportWarning[],
     confirmedFarm?: string,
-  ) {
+  ) => {
     const { completed, day, metadata, playtime } = save;
     const outcome = await progressImport.mergeFromSave(completed, {
       confirmedFarm,
@@ -243,9 +242,9 @@
         break;
       }
     }
-  }
+  };
 
-  async function confirmFarm() {
+  const confirmFarm = async () => {
     if (!farmPrompt || importing) {
       return;
     }
@@ -260,18 +259,16 @@
     } finally {
       importing = false;
     }
-  }
+  };
 
-  function handleInputChange(e: Event) {
+  const handleInputChange = (e: Event) => {
     const { files } = e.target as HTMLInputElement;
     if (files?.length) {
       void importFiles([...files]);
     }
-  }
+  };
 
-  function isSavFile(file: File): boolean {
-    return file.name.toLowerCase().endsWith(".sav");
-  }
+  const isSavFile = (file: File): boolean => file.name.toLowerCase().endsWith(".sav");
 
   let totalImported = $derived(importResult ? totalMergeCounts(importResult.counts) : 0);
 </script>

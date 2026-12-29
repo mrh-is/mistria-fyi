@@ -14,7 +14,7 @@ const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), warning:
 
 vi.mock("svelte-sonner", () => ({ toast }));
 
-function mockTurnstile() {
+const mockTurnstile = () => {
   let widgetId = 0;
   (globalThis as unknown as Record<string, unknown>).turnstile = {
     remove: vi.fn(),
@@ -27,47 +27,43 @@ function mockTurnstile() {
     },
     reset: vi.fn(),
   };
-}
+};
 
 const progressTitle = () => "Your progress";
 const syncLogTitle = () => "Your sync log";
 
 /** Opens a preview sheet from its row's Peek slip. */
-async function openSheet(slip: string, title: string): Promise<HTMLElement> {
+const openSheet = async (slip: string, title: string): Promise<HTMLElement> => {
   const form = screen.getByRole("dialog", { name: "Send feedback" });
   await fireEvent.click(within(form).getByRole("button", { name: slip }));
   return screen.findByRole("dialog", { name: title });
-}
+};
 
 /** The sheet's outline as a reader would copy it, one line each. */
-function sheetText(sheet: HTMLElement): string {
-  return [...sheet.querySelectorAll(".preview-sheet__line")]
-    .map((line) => line.textContent)
-    .join("\n");
-}
+const sheetText = (sheet: HTMLElement): string =>
+  [...sheet.querySelectorAll(".preview-sheet__line")].map((line) => line.textContent).join("\n");
 
-async function closeSheet(sheet: HTMLElement): Promise<void> {
+const closeSheet = async (sheet: HTMLElement): Promise<void> => {
   await fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
   await waitFor(() => {
     expect(sheet).not.toBeInTheDocument();
   });
-}
+};
 
-async function send(message: string): Promise<void> {
+const send = async (message: string): Promise<void> => {
   await fireEvent.input(screen.getByRole("textbox", { name: "Message" }), {
     target: { value: message },
   });
   await fireEvent.click(screen.getByRole("button", { name: "Send" }));
-}
+};
 
-function requestBody(fetchMock: ReturnType<typeof vi.fn>): Record<string, unknown> {
+const requestBody = (fetchMock: ReturnType<typeof vi.fn>): Record<string, unknown> => {
   const options = fetchMock.mock.calls[0]?.[1] as RequestInit;
   return JSON.parse(options.body as string) as Record<string, unknown>;
-}
+};
 
-function outcomes(outline: string): string[] {
-  return [...outline.matchAll(/outcome: (\S+)/gu)].map((match) => match[1]);
-}
+const outcomes = (outline: string): string[] =>
+  [...outline.matchAll(/outcome: (\S+)/gu)].map((match) => match[1]);
 
 describe("<FeedbackPanel>", () => {
   beforeEach(() => {

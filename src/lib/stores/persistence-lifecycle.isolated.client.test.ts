@@ -14,8 +14,8 @@ interface TestWindow {
   ) => void;
 }
 
-function buildMinimalState(renown = 0, version = 1): string {
-  return JSON.stringify({
+const buildMinimalState = (renown = 0, version = 1): string =>
+  JSON.stringify({
     progress: {
       almanac: [],
       almanacRecipes: [],
@@ -37,17 +37,16 @@ function buildMinimalState(renown = 0, version = 1): string {
     version,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-function failingStorage(data: Record<string, string>): Storage {
+const failingStorage = (data: Record<string, string>): Storage => {
   const base = makeStorage(data);
   base.setItem = () => {
     throw new DOMException("Quota exceeded", "QuotaExceededError");
   };
   return base;
-}
+};
 
-function makeWindow(): TestWindow {
+const makeWindow = (): TestWindow => {
   const listeners = new Map<string, EventListener[]>();
   return {
     addEventListener: (type, listener) => {
@@ -67,9 +66,9 @@ function makeWindow(): TestWindow {
       }
     },
   };
-}
+};
 
-function quarantineFailureStorage(data: Record<string, string>): Storage {
+const quarantineFailureStorage = (data: Record<string, string>): Storage => {
   const base = makeStorage(data);
   const setItem = base.setItem.bind(base);
   base.setItem = (key, value) => {
@@ -79,9 +78,9 @@ function quarantineFailureStorage(data: Record<string, string>): Storage {
     setItem(key, value);
   };
   return base;
-}
+};
 
-function transientReadFailureStorage(data: Record<string, string>): Storage {
+const transientReadFailureStorage = (data: Record<string, string>): Storage => {
   const base = makeStorage(data);
   const getItem = base.getItem.bind(base);
   let shouldFail = true;
@@ -93,7 +92,7 @@ function transientReadFailureStorage(data: Record<string, string>): Storage {
     return getItem(key);
   };
   return base;
-}
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();

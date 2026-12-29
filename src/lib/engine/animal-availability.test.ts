@@ -16,7 +16,7 @@ const DEFAULT_VARIANT: AnimalVariant = {
   source: { type: "default" },
 };
 
-function allVariants(): { animalId: string; variant: AnimalVariant; variantId: string }[] {
+const allVariants = (): { animalId: string; variant: AnimalVariant; variantId: string }[] => {
   const results: { animalId: string; variant: AnimalVariant; variantId: string }[] = [];
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     for (const tier of animal.variantTiers) {
@@ -26,7 +26,7 @@ function allVariants(): { animalId: string; variant: AnimalVariant; variantId: s
     }
   }
   return results;
-}
+};
 
 describe("getVariantSeason", () => {
   it("returns undefined for default-type variants", () => {

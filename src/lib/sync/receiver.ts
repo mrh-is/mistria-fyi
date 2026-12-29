@@ -115,16 +115,15 @@ type ChannelMessage =
   | { type: "refresh" }
   | { type: "tells-shown" };
 
-function defaultChannel(): BroadcastChannel | undefined {
-  return "BroadcastChannel" in globalThis ? new BroadcastChannel(RECEIVER_CHANNEL) : undefined;
-}
+const defaultChannel = (): BroadcastChannel | undefined =>
+  "BroadcastChannel" in globalThis ? new BroadcastChannel(RECEIVER_CHANNEL) : undefined;
 
-function defaultLocks(): LockManager | undefined {
+const defaultLocks = (): LockManager | undefined => {
   const { navigator } = globalThis as { navigator?: { locks?: LockManager } };
   return navigator?.locks;
-}
+};
 
-function tellOf(result: SyncResult, outgoingFarm: null | string): SyncTell | undefined {
+const tellOf = (result: SyncResult, outgoingFarm: null | string): SyncTell | undefined => {
   const applied = result.differences.some(
     ({ applied: wrote, policy }) => wrote && policy === "apply-and-tell",
   );
@@ -137,9 +136,9 @@ function tellOf(result: SyncResult, outgoingFarm: null | string): SyncTell | und
     kept,
     ...(result.farmSwitch ? { switchedFrom: { farmName: outgoingFarm } } : {}),
   };
-}
+};
 
-export function createReceiver({
+export const createReceiver = ({
   channel: openChannel = defaultChannel,
   locks: lockManager = defaultLocks,
   onstatus,
@@ -147,7 +146,7 @@ export function createReceiver({
   ontellsshown,
   read = (mailboxId) => relayClient().read(mailboxId),
   subscribe = subscribeToMailbox,
-}: ReceiverOptions = {}): Receiver {
+}: ReceiverOptions = {}): Receiver => {
   let status: ReceiverStatus = { kind: "idle" };
   let leading = false;
   let release: (() => void) | undefined;
@@ -173,7 +172,7 @@ export function createReceiver({
   /** Serializes everything that reads or applies, so the latest save always goes last. */
   let queue: Promise<void> = Promise.resolve();
 
-  function enqueue(task: () => Promise<void>): Promise<void> {
+  const enqueue = (task: () => Promise<void>): Promise<void> => {
     const previous = queue;
     queue = (async () => {
       try {
@@ -184,64 +183,64 @@ export function createReceiver({
       await task();
     })();
     return queue;
-  }
+  };
 
-  function setStatus(next: ReceiverStatus): void {
+  const setStatus = (next: ReceiverStatus): void => {
     if (next.kind !== status.kind) {
       syncDiagnostics.status(next.kind);
     }
     status = next;
     onstatus?.(next);
     post({ status: next, type: "status" });
-  }
+  };
 
   /** Trouble a read found. A waiting question stays up, & the trouble comes out once it settles. */
-  function reportTrouble(next: ReceiverStatus): void {
+  const reportTrouble = (next: ReceiverStatus): void => {
     if (pending) {
       afterQuestion = next;
     } else {
       setStatus(next);
     }
-  }
+  };
 
   /** The waiting save has settled, so the status is whatever the latest read found. */
-  function reportSettled(): void {
+  const reportSettled = (): void => {
     setStatus(afterQuestion ?? { kind: "up-to-date" });
     afterQuestion = undefined;
-  }
+  };
 
-  function post(message: ChannelMessage): void {
+  const post = (message: ChannelMessage): void => {
     try {
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel's `postMessage` has no target origin
       channel?.postMessage(message);
     } catch {
       // A closed channel only costs other tabs a status they can read again.
     }
-  }
+  };
 
-  function clearRetry(): void {
+  const clearRetry = (): void => {
     if (retryTimer !== undefined) {
       clearTimeout(retryTimer);
     }
     retryTimer = undefined;
-  }
+  };
 
-  function disconnect(): void {
+  const disconnect = (): void => {
     clearRetry();
     closeSocket?.();
     closeSocket = undefined;
-  }
+  };
 
-  function scheduleRetry(): void {
+  const scheduleRetry = (): void => {
     clearRetry();
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
       connect();
     }, retryDelay);
     retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
-  }
+  };
 
-  async function handleRead(result: ReadResult, current: number): Promise<void> {
+  const handleRead = async (result: ReadResult, current: number): Promise<void> => {
     if (current !== generation) {
       return;
     }
@@ -278,12 +277,12 @@ export function createReceiver({
         await handleEnvelope(result, current);
       }
     }
-  }
+  };
 
-  async function handleEnvelope(
+  const handleEnvelope = async (
     envelope: Extract<ReadResult, { kind: "envelope" }>,
     current: number,
-  ): Promise<void> {
+  ): Promise<void> => {
     if (envelope.version !== FOLLOW_PROTOCOL_VERSION) {
       reportTrouble({
         kind: envelope.version < FOLLOW_PROTOCOL_VERSION ? "update-computer" : "update-here",
@@ -346,10 +345,10 @@ export function createReceiver({
       save,
     };
     await applyPending();
-  }
+  };
 
   /** Tries the waiting save with the answers so far; the store decides what that does. */
-  async function applyPending(): Promise<SyncApplyOutcome["kind"] | undefined> {
+  const applyPending = async (): Promise<SyncApplyOutcome["kind"] | undefined> => {
     if (!pending) {
       return undefined;
     }
@@ -425,17 +424,17 @@ export function createReceiver({
         return outcome.kind;
       }
     }
-  }
+  };
 
-  async function readMailbox(mailboxId: string): Promise<ReadResult> {
+  const readMailbox = async (mailboxId: string): Promise<ReadResult> => {
     try {
       return await read(mailboxId);
     } catch {
       return { kind: "unreachable" };
     }
-  }
+  };
 
-  function connect(): void {
+  const connect = (): void => {
     if (!leading || !keys || closeSocket) {
       return;
     }
@@ -468,9 +467,9 @@ export function createReceiver({
         void enqueue(() => handleRead(push, current));
       },
     });
-  }
+  };
 
-  function listen(key: string): void {
+  const listen = (key: string): void => {
     const current = ++generation;
     listening = key;
     keys = undefined;
@@ -492,9 +491,9 @@ export function createReceiver({
       keys = derived;
       connect();
     });
-  }
+  };
 
-  function stopListening(): void {
+  const stopListening = (): void => {
     generation++;
     listening = undefined;
     keys = undefined;
@@ -502,9 +501,9 @@ export function createReceiver({
     answers = {};
     pending = undefined;
     disconnect();
-  }
+  };
 
-  function update(): void {
+  const update = (): void => {
     const lane = progressSyncing.syncLane;
     const receipt = progressSyncing.syncReceipt;
     const receiptCleared = lastReceipt !== undefined && receipt === undefined;
@@ -538,9 +537,9 @@ export function createReceiver({
       // A reset removed the receipt, so the latest save file applies again.
       refresh();
     }
-  }
+  };
 
-  function refresh(): void {
+  const refresh = (): void => {
     if (pending) {
       void enqueue(async () => {
         await applyPending();
@@ -557,9 +556,9 @@ export function createReceiver({
     closeSocket?.();
     closeSocket = undefined;
     connect();
-  }
+  };
 
-  function answer(id: string, value: SyncAnswer): Promise<void> {
+  const answer = (id: string, value: SyncAnswer): Promise<void> => {
     if (!pending) {
       // Another tab holds the save this question is about.
       post({ answer: value, id, type: "answer" });
@@ -569,9 +568,9 @@ export function createReceiver({
     return enqueue(async () => {
       await applyPending();
     });
-  }
+  };
 
-  async function lead(locks: LockManager, signal: AbortSignal): Promise<void> {
+  const lead = async (locks: LockManager, signal: AbortSignal): Promise<void> => {
     try {
       await locks.request(RECEIVER_LOCK, { signal }, () => {
         if (signal.aborted) {
@@ -586,9 +585,9 @@ export function createReceiver({
     } catch {
       // Aborted by `stop` while queued, or the lock isn't available in this frame.
     }
-  }
+  };
 
-  function handleMessage({ data }: MessageEvent<ChannelMessage>): void {
+  const handleMessage = ({ data }: MessageEvent<ChannelMessage>): void => {
     switch (data.type) {
       case "answer": {
         if (pending) {
@@ -624,7 +623,7 @@ export function createReceiver({
         ontellsshown?.();
       }
     }
-  }
+  };
 
   return {
     answer,
@@ -682,4 +681,4 @@ export function createReceiver({
     },
     update,
   };
-}
+};

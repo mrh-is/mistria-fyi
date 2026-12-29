@@ -7,12 +7,12 @@ export interface ReviewedEntry<T> {
 }
 
 /** Validate against the parsed game tables, before any filtering or emitted registry is built. */
-export function validateReviewedEntries<T>(
+export const validateReviewedEntries = <T>(
   label: string,
   entries: readonly ReviewedEntry<T>[],
   nativeIds: ReadonlySet<string>,
   isNative: (entry: ReviewedEntry<T>) => boolean,
-): void {
+): void => {
   const seen = new Set<string>();
   for (const entry of entries) {
     if (!entry.id.trim() || !entry.evidence.trim() || !entry.reason.trim() || seen.has(entry.id)) {
@@ -30,16 +30,14 @@ export function validateReviewedEntries<T>(
       );
     }
   }
-}
+};
 
-export function entriesToRecord<T>(entries: readonly ReviewedEntry<T>[]): Record<string, T> {
-  return Object.fromEntries(entries.map(({ id, value }) => [id, value]));
-}
+export const entriesToRecord = <T>(entries: readonly ReviewedEntry<T>[]): Record<string, T> =>
+  Object.fromEntries(entries.map(({ id, value }) => [id, value]));
 
-export function entriesFromRecord<T>(
+export const entriesFromRecord = <T>(
   values: Record<string, T>,
   evidence: string,
   reason: string,
-): ReviewedEntry<T>[] {
-  return Object.entries(values).map(([id, value]) => ({ evidence, id, reason, value }));
-}
+): ReviewedEntry<T>[] =>
+  Object.entries(values).map(([id, value]) => ({ evidence, id, reason, value }));

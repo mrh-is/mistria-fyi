@@ -10,10 +10,9 @@ type CspSource = NonNullable<CspDirectives["img-src"]>[number];
 /**
  * The origin of a validated base URL, as a CSP host source.
  */
-function originSource(base: string): CspSource {
+const originSource = (base: string): CspSource =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an origin is a valid host source; SvelteKit's template-literal type can't follow a runtime value
-  return new URL(base).origin as CspSource;
-}
+  new URL(base).origin as CspSource;
 
 /**
  * The one Content-Security-Policy source. `vite.config.ts` hands it to the `sveltekit()` plugin,
@@ -28,10 +27,10 @@ function originSource(base: string): CspSource {
  * prerendered page's own SvelteKit start script in that page's `_headers` rule. SvelteKit adds a
  * nonce or hash for its start script itself; it never hashes the template's scripts.
  */
-export function cspDirectives(
+export const cspDirectives = (
   spriteAssetBase: string = PRODUCTION_ASSET_ORIGIN,
   scriptHashes: readonly CspScriptHash[] = APP_HTML_SCRIPT_HASHES,
-): CspDirectives {
+): CspDirectives => {
   const spriteOrigin = originSource(spriteAssetBase);
   return {
     "base-uri": ["self"],
@@ -59,7 +58,7 @@ export function cspDirectives(
     "style-src": ["self", "unsafe-inline"],
     "worker-src": ["self", "blob:"],
   };
-}
+};
 
 /** The production policy, with sprites on the production bucket & `app.html`'s script hashes. */
 export const CSP_DIRECTIVES = cspDirectives();

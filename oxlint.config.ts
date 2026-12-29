@@ -71,7 +71,6 @@ const withOptions: Rules = {
     "always",
     { line: { ignoreConsecutiveComments: true, ignorePattern: "svelte-ignore" } },
   ],
-  "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Backlog: the default, arrow functions, changes about 1,000 functions, so it gets its own PR. See #809.
   "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // `import/consistent-type-specifier-style` splits `import type` out.
   "eslint/one-var": ["error", "never"], // The default joins declarations, & `eslint/sort-vars` then wants them in alphabetical order.
   "eslint/sort-imports": ["error", { ignoreDeclarationSort: true }], // The formatter, oxfmt, sorts the statements.

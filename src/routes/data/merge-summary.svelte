@@ -31,11 +31,10 @@
     overall.total > 0 ? Math.round((overall.completed / overall.total) * 100) : 0,
   );
 
-  function childChoiceLabel(choice: Exclude<ChildChoice, "undeclared">): string {
-    return choice === "yes" ? "Kids" : "Child-free";
-  }
+  const childChoiceLabel = (choice: Exclude<ChildChoice, "undeclared">): string =>
+    choice === "yes" ? "Kids" : "Child-free";
 
-  function conflictMessage(conflict: MergeConflict): string {
+  const conflictMessage = (conflict: MergeConflict): string => {
     switch (conflict.kind) {
       case "childChoice": {
         return `FYI, you had recorded ${childChoiceLabel(conflict.localChildChoice)} with ${getName("villagers", conflict.villagerId, page.data.locale)}, but the save file said ${childChoiceLabel(conflict.incomingChildChoice)}. We’ve kept your recorded choice.`;
@@ -51,9 +50,9 @@
         return `FYI, you had recorded that you are married to ${getName("villagers", conflict.localVillagerId, page.data.locale)}, but the save file said you married ${getName("villagers", conflict.incomingVillagerId, page.data.locale)}. We’ve kept ${getName("villagers", conflict.localVillagerId, page.data.locale)} as your spouse, and skipped the imported child choice.`;
       }
     }
-  }
+  };
 
-  function relationshipLabel(relationship: Exclude<VillagerRelationship, "undecided">): string {
+  const relationshipLabel = (relationship: Exclude<VillagerRelationship, "undecided">): string => {
     switch (relationship) {
       case "married": {
         return getName("ui", "married", page.data.locale);
@@ -68,7 +67,7 @@
         return getName("ui", "dating", page.data.locale);
       }
     }
-  }
+  };
 </script>
 
 <p class="text-base font-medium">

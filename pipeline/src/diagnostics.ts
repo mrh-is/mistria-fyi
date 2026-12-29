@@ -65,6 +65,5 @@ export class PipelineDiagnostics {
   }
 }
 
-function diagnosticKey(entry: PipelineDiagnostic): string {
-  return JSON.stringify([entry.kind, entry.fieldPath, entry.targetId, entry.message]);
-}
+const diagnosticKey = (entry: PipelineDiagnostic): string =>
+  JSON.stringify([entry.kind, entry.fieldPath, entry.targetId, entry.message]);

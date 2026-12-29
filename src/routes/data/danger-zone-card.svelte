@@ -21,10 +21,10 @@
   let { open = $bindable(false) }: { open?: boolean } = $props();
   let resetDialogOpen = $state(false);
 
-  function handleReset() {
+  const handleReset = () => {
     userState.resetProgress();
     resetDialogOpen = false;
-  }
+  };
 </script>
 
 <DataCard bind:open title="Danger zone" summary="Erase all tracked progress." variant="danger">

@@ -38,13 +38,11 @@ type LetterRewardSource = Extract<
   { type: "donate_item" | "letter" | "reach_day" | "ship_item" | "spouseGift" | "wedding" }
 >;
 
-function isSeason(value: string): value is Season {
-  return SEASONS.some((season) => season === value);
-}
+const isSeason = (value: string): value is Season => SEASONS.some((season) => season === value);
 
 const TEN_HEART_SUFFIX = "_ten_hearts";
 
-export function collectRewardSources(
+export const collectRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
@@ -52,7 +50,7 @@ export function collectRewardSources(
   petCosmeticAccumulator: SourceAccumulator<"petCosmetics">,
   recipes: RecipeAcquisitionContext,
   requirementContext: RequirementContext,
-): void {
+): void => {
   collectQuestRewardSources(
     fiddle,
     accumulator,
@@ -82,7 +80,7 @@ export function collectRewardSources(
     petCosmeticAccumulator,
     recipes,
   );
-}
+};
 
 const SMALL_ANIMAL_KINDS = ["capybara", "chicken", "duck", "rabbit"];
 const LARGE_ANIMAL_KINDS = ["alpaca", "cow", "horse", "sheep"];
@@ -98,11 +96,11 @@ const SUPPORTED_CONDITIONAL_LETTER_KEYS = new Set([
   "world_fact_is",
 ]);
 
-function projectLetterAvailability(
+const projectLetterAvailability = (
   requirements: Record<string, unknown>,
   context: SourceFieldLocation,
   requirementContext: RequirementContext,
-): AvailabilityCondition | undefined {
+): AvailabilityCondition | undefined => {
   if (Object.keys(requirements).length === 0) {
     return undefined;
   }
@@ -118,14 +116,14 @@ function projectLetterAvailability(
     context,
   );
   return availability.type === "always" ? undefined : availability;
-}
+};
 
-function classifyLetterTrigger(
+const classifyLetterTrigger = (
   reqs: Record<string, unknown> | undefined,
   context: SourceFieldLocation,
   recipes: RecipeAcquisitionContext,
   requirementContext: RequirementContext,
-): LetterRewardSource | undefined {
+): LetterRewardSource | undefined => {
   const letterId = context.entityId ?? context.fieldPath;
   const sourceWithRemainder = (source: LetterRewardSource, key: string): LetterRewardSource => {
     const remainder = Object.fromEntries(
@@ -224,13 +222,13 @@ function classifyLetterTrigger(
     targetId: letterId,
   });
   return undefined;
-}
+};
 
-function collectAnimalFestivalRewardSources(
+const collectAnimalFestivalRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   animalCosmeticAccumulator?: AnimalCosmeticSourceAccumulator,
-): void {
+): void => {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   if (!misc) {
     return;
@@ -273,15 +271,15 @@ function collectAnimalFestivalRewardSources(
 
   expandRewards(misc.small_animal_festival_rewards, SMALL_ANIMAL_KINDS);
   expandRewards(misc.large_animal_festival_rewards, LARGE_ANIMAL_KINDS);
-}
+};
 
-function collectChickenStatueLootSources(
+const collectChickenStatueLootSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   petCosmeticAccumulator: SourceAccumulator<"petCosmetics">,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const chickenStatue = fiddle.chicken_statue as
     | Record<string, Record<string, unknown>>
     | undefined;
@@ -354,9 +352,12 @@ function collectChickenStatueLootSources(
       }
     }
   }
-}
+};
 
-function collectDateSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
+const collectDateSources = (
+  fiddle: ParsedGameData,
+  accumulator: SourceAccumulator<"items">,
+): void => {
   const dates = fiddle.dates as Record<string, Record<string, unknown>> | undefined;
   if (!dates) {
     return;
@@ -375,12 +376,12 @@ function collectDateSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
       });
     }
   }
-}
+};
 
-function collectEngagementSources(
+const collectEngagementSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const cutscenes = fiddle.cutscenes as Record<string, Record<string, unknown>> | undefined;
   if (!cutscenes) {
     return;
@@ -413,15 +414,15 @@ function collectEngagementSources(
       }
     }
   }
-}
+};
 
-function collectFestivalStockSources(
+const collectFestivalStockSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const festivals = fiddle.festivals as Record<string, Record<string, unknown>> | undefined;
   if (!festivals) {
     return;
@@ -489,14 +490,14 @@ function collectFestivalStockSources(
       }
     }
   }
-}
+};
 
-function collectLetterRewardSources(
+const collectLetterRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   recipes: RecipeAcquisitionContext,
   requirementContext: RequirementContext,
-): void {
+): void => {
   const letters = fiddle.letters as Record<string, Record<string, unknown>> | undefined;
   if (!letters) {
     return;
@@ -545,14 +546,14 @@ function collectLetterRewardSources(
       }
     }
   }
-}
+};
 
-function collectMuseumDonationRewardSources(
+const collectMuseumDonationRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const wings = fiddle.museum_wings as Record<string, Record<string, unknown>> | undefined;
   if (!wings) {
     return;
@@ -617,12 +618,12 @@ function collectMuseumDonationRewardSources(
       }
     }
   }
-}
+};
 
-function collectProposalSources(
+const collectProposalSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const cutscenes = fiddle.cutscenes as Record<string, Record<string, unknown>> | undefined;
   if (!cutscenes) {
     return;
@@ -652,15 +653,15 @@ function collectProposalSources(
       }
     }
   }
-}
+};
 
-function collectQuestRewardSources(
+const collectQuestRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const quests = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
   if (!quests) {
     return;
@@ -712,14 +713,14 @@ function collectQuestRewardSources(
       }
     }
   }
-}
+};
 
-function collectRenownRewardSources(
+const collectRenownRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const renown = fiddle.renown as Record<string, unknown> | undefined;
   if (!renown) {
     return;
@@ -757,12 +758,12 @@ function collectRenownRewardSources(
       accumulator.add(targetId as ItemId, source);
     }
   }
-}
+};
 
-function collectWeddingCosmeticSources(
+const collectWeddingCosmeticSources = (
   fiddle: ParsedGameData,
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
-): void {
+): void => {
   if (!cosmeticAccumulator) {
     return;
   }
@@ -778,9 +779,9 @@ function collectWeddingCosmeticSources(
       cosmeticAccumulator.add(cosmeticId as CosmeticId, { type: "wedding" });
     }
   }
-}
+};
 
-function processQuestRewards(
+const processQuestRewards = (
   rewards: unknown[],
   questId: string,
   accumulator: SourceAccumulator<"items">,
@@ -790,7 +791,7 @@ function processQuestRewards(
   nativeQuestGroup: string,
   quest: Record<string, unknown>,
   questType: QuestType | undefined,
-): void {
+): void => {
   for (const reward of rewards) {
     if (typeof reward !== "object" || reward === null) {
       continue;
@@ -875,4 +876,4 @@ function processQuestRewards(
       }
     }
   }
-}
+};

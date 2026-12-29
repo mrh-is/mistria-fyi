@@ -77,7 +77,7 @@ export class SourceAccumulator<Namespace extends keyof TargetIds> {
   }
 }
 
-function sortedSources(sources: Map<string, Source> | undefined): Source[] {
+const sortedSources = (sources: Map<string, Source> | undefined): Source[] => {
   if (!sources) {
     return [];
   }
@@ -88,24 +88,23 @@ function sortedSources(sources: Map<string, Source> | undefined): Source[] {
         compareStrings(legacySourceSortJson(left), legacySourceSortJson(right)) ||
         compareStrings(canonicalSourceJson(left), canonicalSourceJson(right)),
     );
-}
+};
 
-export function canonicalSourceJson(source: Source): string {
+export const canonicalSourceJson = (source: Source): string =>
   // A source's gate is part of its identity. Distinct gates represent distinct acquisition
   // alternatives; dropping one would make the result depend on collector order.
-  return stableJson(source);
-}
+  stableJson(source);
 
-function legacySourceSortJson(source: Source): string {
+const legacySourceSortJson = (source: Source): string => {
   const { stockGate, ...publicSource } = source;
   // Retain the historical sorting position while making the extraction metadata explicit.
   return stableJson(stockGate ? { ...publicSource, visibility: stockGate } : publicSource);
-}
+};
 
-export function getSourceProvenance(
+export const getSourceProvenance = (
   source: object,
   validationFieldPath: string,
-): SourceProvenance | undefined {
+): SourceProvenance | undefined => {
   const provenanceByTarget = provenanceBySource.get(source);
   if (!provenanceByTarget) {
     return undefined;
@@ -116,9 +115,9 @@ export function getSourceProvenance(
         validationFieldPath === targetPath || validationFieldPath.startsWith(`${targetPath}.`),
     )
     .toSorted(([left], [right]) => right.length - left.length)[0]?.[1];
-}
+};
 
-function stableJson(value: unknown): string {
+const stableJson = (value: unknown): string => {
   if (Array.isArray(value)) {
     return `[${value.map((entry) => stableJson(entry)).join(",")}]`;
   }
@@ -131,4 +130,4 @@ function stableJson(value: unknown): string {
     return `{${entries.join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
-}
+};

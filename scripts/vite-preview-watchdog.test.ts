@@ -14,7 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function start(env: NodeJS.ProcessEnv, isPreview = true) {
+const start = (env: NodeJS.ProcessEnv, isPreview = true) => {
   const exit = vi.spyOn(process, "exit").mockReturnValue(undefined as never);
   const write = vi.spyOn(process.stderr, "write").mockReturnValue(true);
   const { config, configurePreviewServer } = previewWatchdogPlugin(env);
@@ -25,7 +25,7 @@ function start(env: NodeJS.ProcessEnv, isPreview = true) {
   const httpServer = createServer();
   void configurePreviewServer.call({} as never, { httpServer } as unknown as PreviewServer);
   return { exit, httpServer, write };
-}
+};
 
 test("logs the active handles & exits when the preview never listens", () => {
   const { exit, write } = start({ MISTRIA_PREVIEW_STALL_MS: "1000" });

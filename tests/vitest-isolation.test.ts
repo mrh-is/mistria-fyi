@@ -20,9 +20,9 @@ const root = join(import.meta.dirname, "..");
 const isolatedRoots = ["eslint-rules/", "scripts/", "src/", "tests/"];
 
 /** Test files in a shared-registry project, including ones directly under each root. */
-function sharedRegistryFiles(): string[] {
+const sharedRegistryFiles = (): string[] =>
   // A `dir/**/*.test.ts` pathspec skips files directly in `dir/`, so list every test & filter.
-  return trackedTestFiles(root)
+  trackedTestFiles(root)
     .filter((file) =>
       ["eslint-rules/", "pipeline/", "scripts/", "src/", "tests/"].some((dir) =>
         file.startsWith(dir),
@@ -36,7 +36,6 @@ function sharedRegistryFiles(): string[] {
           isolatedRoots.some((dir) => file.startsWith(dir))
         ),
     );
-}
 
 const registryCall = /\bvi\.(?:mock|doMock|unmock|doUnmock|resetModules)\(/u;
 

@@ -29,7 +29,7 @@ vi.mock("#lib/engine/visibility.js", () => ({
 
 const hidden = { type: "hasUpperFloor" } as unknown as VisibilityCondition;
 
-function setup(options: { animateLeaving?: boolean } = {}) {
+const setup = (options: { animateLeaving?: boolean } = {}) => {
   const done = new Set<string>();
   const hold = vi.fn();
   const toggle = vi.fn((id: string) => {
@@ -45,7 +45,7 @@ function setup(options: { animateLeaving?: boolean } = {}) {
     toggle,
   });
   return { checkOff, done, hold, toggle };
-}
+};
 
 const row = { id: "a", name: "Apple", sectionKey: "s", visibility: undefined };
 const spoilered = { ...row, visibility: hidden };

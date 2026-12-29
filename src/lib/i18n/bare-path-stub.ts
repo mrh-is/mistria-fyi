@@ -17,9 +17,8 @@ export const BARE_PATHS: readonly `/${string}`[] = PRERENDERED_ROUTES.map(
 );
 
 /** The static file Cloudflare serves at `barePath`: `/` from `index.html`, `/x` from `x.html`. */
-export function barePathStubFile(barePath: string): string {
-  return barePath === "/" ? "index.html" : `${barePath.slice(1)}.html`;
-}
+export const barePathStubFile = (barePath: string): string =>
+  barePath === "/" ? "index.html" : `${barePath.slice(1)}.html`;
 
 const COOKIE_PREFIX = `${LOCALE_COOKIE}=`;
 
@@ -57,7 +56,7 @@ const LOCALE_NAMES = new Map(localeManifest.map((entry) => [entry.tag, entry.dis
  * hreflang set as those copies (`seo-head.svelte`), which name this page as `x-default`; search
  * engines ignore an annotation the other page doesn't return.
  */
-export function renderBarePathStub(barePath: string): string {
+export const renderBarePathStub = (barePath: string): string => {
   const rest = barePath === "/" ? "" : barePath;
   const alternates = [
     ...LOCALE_CODES.map(
@@ -89,4 +88,4 @@ export function renderBarePathStub(barePath: string): string {
     "</html>",
     "",
   ].join("\n");
-}
+};

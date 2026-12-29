@@ -43,12 +43,11 @@ const REASON_BODIES: Readonly<Record<AskReason, (field: string) => string>> = {
 };
 
 /** One sentence naming what a facts question is about & why it asks. */
-export function factsQuestionBody(question: FactsQuestion, locale: LocaleCode): string {
-  return inLocale(locale, () => formatQuestionBody(question, locale));
-}
+export const factsQuestionBody = (question: FactsQuestion, locale: LocaleCode): string =>
+  inLocale(locale, () => formatQuestionBody(question, locale));
 
-function formatQuestionBody(question: FactsQuestion, locale: LocaleCode): string {
+const formatQuestionBody = (question: FactsQuestion, locale: LocaleCode): string => {
   const category = FIELD_CATEGORIES[question.field];
   const field = category ? categoryNameForKey(category, locale) : "Your farm";
   return REASON_BODIES[question.reason](field);
-}
+};

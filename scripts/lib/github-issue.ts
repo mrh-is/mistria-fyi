@@ -12,13 +12,13 @@ export interface IssueSummary {
   number: number;
 }
 
-export async function defaultCommandRunner(
+export const defaultCommandRunner = async (
   command: string,
   args: string[],
   input?: string,
   acceptedExitCodes: readonly number[] = [0],
-): Promise<string> {
-  return new Promise((resolve, reject) => {
+): Promise<string> =>
+  new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
     let output = "";
     child.stdout.setEncoding("utf8");
@@ -33,14 +33,13 @@ export async function defaultCommandRunner(
     });
     child.stdin.end(input);
   });
-}
 
 // GitHub search drops the marker's comment punctuation and matches its words anywhere, so the
 // query only narrows candidates; the exact marker in the body is what identifies a report issue.
-export async function findMarkedIssue(
+export const findMarkedIssue = async (
   run: CommandRunner,
   { marker, title, type }: { marker: string; title: string; type: string },
-): Promise<IssueSummary | undefined> {
+): Promise<IssueSummary | undefined> => {
   const output = await run("gh", [
     "issue",
     "list",
@@ -55,4 +54,4 @@ export async function findMarkedIssue(
   ]);
   const issues = JSON.parse(output) as IssueSummary[];
   return issues.find((issue) => issue.body.includes(marker));
-}
+};

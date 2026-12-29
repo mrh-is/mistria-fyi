@@ -18,20 +18,20 @@
 
   const folder = $derived(SAVE_FOLDERS[install]);
 
-  async function copyPath(): Promise<void> {
+  const copyPath = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(folder);
     } catch {
       // The path stays selectable to copy by hand if the clipboard is blocked.
     }
     copied = true;
-  }
+  };
 
-  function handleCopyEvent(): void {
+  const handleCopyEvent = (): void => {
     if (pathEl && copiedFromPath(document.getSelection(), pathEl)) {
       copied = true;
     }
-  }
+  };
 </script>
 
 <svelte:document oncopy={handleCopyEvent} />

@@ -28,9 +28,7 @@ export interface ChecklistRow extends ShelfRow {
 }
 
 /** Whether an entity's visibility condition hides it from the given progression. */
-export function isSpoilered(
+export const isSpoilered = (
   visibility: undefined | VisibilityCondition,
   progressionState: undefined | UserProgressionState,
-): boolean {
-  return progressionState !== undefined && !isConditionVisible(visibility, progressionState);
-}
+): boolean => progressionState !== undefined && !isConditionVisible(visibility, progressionState);

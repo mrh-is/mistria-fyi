@@ -22,7 +22,7 @@ interface Visit {
 }
 
 /** Runs the stub's inline script against `visit` and returns the URL it replaced itself with. */
-function landingUrl({ cookie = "", languages = [], url }: Visit): string {
+const landingUrl = ({ cookie = "", languages = [], url }: Visit): string => {
   const { hash, pathname, search } = new URL(url, "https://mistria.fyi");
   const replace = vi.fn();
   // The exact script text the stub ships, run with only the browser globals it reads.
@@ -35,7 +35,7 @@ function landingUrl({ cookie = "", languages = [], url }: Visit): string {
   expect(replace).toHaveBeenCalledTimes(1);
 
   return String(replace.mock.calls[0]?.[0]);
-}
+};
 
 describe("bare paths", () => {
   it("covers the root and every prerendered route's bare slug", () => {
@@ -108,11 +108,10 @@ describe("bare-path stub script", () => {
 });
 
 /** Every `<link rel="alternate">` in `html`, as sorted `hreflang href` pairs. */
-function alternates(html: string): string[] {
-  return [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/?>/gu)]
+const alternates = (html: string): string[] =>
+  [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/?>/gu)]
     .map(([, hreflang, href]) => `${hreflang} ${href}`)
     .toSorted();
-}
 
 describe("renderBarePathStub", () => {
   it.each([

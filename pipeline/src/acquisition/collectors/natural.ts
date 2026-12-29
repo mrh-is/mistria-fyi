@@ -28,13 +28,13 @@ import { ANIMAL_FEEDING_REWARDS, MINE_SUBCAT_TO_BIOME } from "../../overrides/ga
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-export function collectNaturalSources(
+export const collectNaturalSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
   petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">,
   sharedDiagnostics?: PipelineDiagnostics,
-): void {
+): void => {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
   collectFishSources(fiddle, accumulator);
   collectBugSources(fiddle, accumulator);
@@ -50,11 +50,11 @@ export function collectNaturalSources(
   if (!sharedDiagnostics) {
     diagnostics.validate();
   }
-}
+};
 
-function buildNaturalAvailability(
+const buildNaturalAvailability = (
   data: Record<string, unknown>,
-): AvailabilityCondition | undefined {
+): AvailabilityCondition | undefined => {
   const conditions: AvailabilityCondition[] = [];
 
   const seasons = parseSeasonsArray(data.seasons);
@@ -82,12 +82,12 @@ function buildNaturalAvailability(
     conditions: conditions as NonEmptyArray<AvailabilityCondition>,
     type: "all",
   });
-}
+};
 
-function collectAnimalProductSources(
+const collectAnimalProductSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const itemIds = new Set<string>();
   forEachItem(fiddle, (itemId, item) => {
     itemIds.add(itemId);
@@ -126,9 +126,12 @@ function collectAnimalProductSources(
       }
     }
   }
-}
+};
 
-function collectBugSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
+const collectBugSources = (
+  fiddle: ParsedGameData,
+  accumulator: SourceAccumulator<"items">,
+): void => {
   const bugs = fiddle.bugs as Record<string, Record<string, unknown>> | undefined;
   if (!bugs) {
     return;
@@ -149,9 +152,12 @@ function collectBugSources(fiddle: ParsedGameData, accumulator: SourceAccumulato
       type: "bug_catch",
     });
   }
-}
+};
 
-function collectCropSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
+const collectCropSources = (
+  fiddle: ParsedGameData,
+  accumulator: SourceAccumulator<"items">,
+): void => {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
@@ -203,13 +209,13 @@ function collectCropSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
       type: "crop",
     });
   }
-}
+};
 
-function parseCropSeasons(
+const parseCropSeasons = (
   value: unknown,
   seedId: string,
   cropId: string,
-): NonEmptyArray<Season> | undefined {
+): NonEmptyArray<Season> | undefined => {
   // `crop.toml`'s default -1 is a required-field sentinel, not all seasons.
   // Crops.gml passes explicit season names through wrap_in_array & deserialize_array_bool.
   const values = typeof value === "string" ? [value] : value;
@@ -224,12 +230,12 @@ function parseCropSeasons(
     );
   }
   return values.length === SEASONS.length ? undefined : (values as NonEmptyArray<Season>);
-}
+};
 
-function collectEarthlyEssenceCosmeticSources(
+const collectEarthlyEssenceCosmeticSources = (
   fiddle: ParsedGameData,
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
-): void {
+): void => {
   if (!cosmeticAccumulator) {
     return;
   }
@@ -260,7 +266,7 @@ function collectEarthlyEssenceCosmeticSources(
       }
     }
   }
-}
+};
 
 const RARITY_ORDER = [
   "junk",
@@ -281,7 +287,7 @@ interface BaitRange {
 
 type FishRarity = (typeof RARITY_ORDER)[number];
 
-export function buildBaitRanges(fiddle: ParsedGameData): BaitRange[] {
+export const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
@@ -319,9 +325,9 @@ export function buildBaitRanges(fiddle: ParsedGameData): BaitRange[] {
     ranges.push({ itemId: itemId as ItemId, maxIdx, minIdx });
   }
   return ranges;
-}
+};
 
-export function buildFishBiomeMap(fiddle: ParsedGameData): Map<string, MinesBiomeId> {
+export const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiomeId> => {
   const dungeons = fiddle.dungeons as Record<string, unknown> | undefined;
   const dungeonsInner = dungeons?.dungeons as Record<string, unknown> | undefined;
   const rawBiomes = dungeonsInner?.biomes;
@@ -359,9 +365,12 @@ export function buildFishBiomeMap(fiddle: ParsedGameData): Map<string, MinesBiom
     }
   }
   return map;
-}
+};
 
-function collectFishSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
+const collectFishSources = (
+  fiddle: ParsedGameData,
+  accumulator: SourceAccumulator<"items">,
+): void => {
   const fish = fiddle.fish as Record<string, Record<string, unknown>> | undefined;
   if (!fish) {
     return;
@@ -468,12 +477,12 @@ function collectFishSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
       );
     }
   }
-}
+};
 
-function collectForageSources(
+const collectForageSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const forageables = fiddle.forageables as Record<string, unknown> | undefined;
   if (!forageables) {
     return;
@@ -517,13 +526,13 @@ function collectForageSources(
       }
     }
   }
-}
+};
 
-function collectMineForageableSources(
+const collectMineForageableSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   diagnostics: PipelineDiagnostics,
-): void {
+): void => {
   forEachItem(fiddle, (itemId, item, topCat, subCat) => {
     const tags = Array.isArray(item.tags)
       ? (item.tags as unknown[]).filter((v): v is string => typeof v === "string")
@@ -546,13 +555,13 @@ function collectMineForageableSources(
 
     accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
   });
-}
+};
 
-function collectMistSightSources(
+const collectMistSightSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
-): void {
+): void => {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const table = misc?.mist_sight_table;
   if (!Array.isArray(table)) {
@@ -577,14 +586,14 @@ function collectMistSightSources(
       });
     }
   }
-}
+};
 
-function collectMonsterDropSources(
+const collectMonsterDropSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
   petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">,
-): void {
+): void => {
   const monsters = fiddle.monsters as Record<string, Record<string, unknown>> | undefined;
   if (!monsters || Object.keys(monsters).length === 0) {
     return;
@@ -677,12 +686,12 @@ function collectMonsterDropSources(
       }
     }
   }
-}
+};
 
-function collectPumpkinPatchSources(
+const collectPumpkinPatchSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const options = misc?.pumpkin_patch_options;
   if (!Array.isArray(options)) {
@@ -703,9 +712,12 @@ function collectPumpkinPatchSources(
       });
     }
   }
-}
+};
 
-function collectTreeSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
+const collectTreeSources = (
+  fiddle: ParsedGameData,
+  accumulator: SourceAccumulator<"items">,
+): void => {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
@@ -732,14 +744,14 @@ function collectTreeSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
       }
     }
   }
-}
+};
 
-function matchingBaitItemIds(rarity: string, baitRanges: BaitRange[]): ItemId[] {
+const matchingBaitItemIds = (rarity: string, baitRanges: BaitRange[]): ItemId[] => {
   const idx = rarityIndex(rarity);
   return baitRanges.filter((b) => idx >= b.minIdx && idx <= b.maxIdx).map((b) => b.itemId);
-}
+};
 
-function parseHours(hours: unknown): [number, number] | undefined {
+const parseHours = (hours: unknown): [number, number] | undefined => {
   if (hours === false || hours === undefined || hours === null) {
     return undefined;
   }
@@ -747,9 +759,9 @@ function parseHours(hours: unknown): [number, number] | undefined {
     return [hours[0] as number, hours[1] as number];
   }
   return undefined;
-}
+};
 
-function parseSeasonsArray(seasons: unknown): NonEmptyArray<Season> | undefined {
+const parseSeasonsArray = (seasons: unknown): NonEmptyArray<Season> | undefined => {
   if (seasons === false || seasons === undefined || seasons === null) {
     return undefined;
   }
@@ -764,10 +776,10 @@ function parseSeasonsArray(seasons: unknown): NonEmptyArray<Season> | undefined 
     return arr as NonEmptyArray<Season>;
   }
   return undefined;
-}
+};
 
 /** Normalizes a TOML field that is either a single string or an array of strings. */
-function stringOrStringArray(value: unknown): string[] {
+const stringOrStringArray = (value: unknown): string[] => {
   if (Array.isArray(value)) {
     return value.filter((v): v is string => typeof v === "string");
   }
@@ -775,9 +787,9 @@ function stringOrStringArray(value: unknown): string[] {
     return [value];
   }
   return [];
-}
+};
 
-function forageEntryItemId(entry: unknown): string | undefined {
+const forageEntryItemId = (entry: unknown): string | undefined => {
   if (typeof entry === "string") {
     return entry;
   }
@@ -785,9 +797,9 @@ function forageEntryItemId(entry: unknown): string | undefined {
     return (entry as Record<string, unknown>).item as string | undefined;
   }
   return undefined;
-}
+};
 
-function parseStringArray(data: unknown): string[] | undefined {
+const parseStringArray = (data: unknown): string[] | undefined => {
   if (data === false || data === undefined || data === null) {
     return undefined;
   }
@@ -796,9 +808,9 @@ function parseStringArray(data: unknown): string[] | undefined {
     return arr.length > 0 ? arr : undefined;
   }
   return undefined;
-}
+};
 
-function parseWaterTypes(waterType: unknown): NonEmptyArray<WaterType> | undefined {
+const parseWaterTypes = (waterType: unknown): NonEmptyArray<WaterType> | undefined => {
   const arr = stringOrStringArray(waterType);
   if (arr.length === 0) {
     return undefined;
@@ -807,9 +819,9 @@ function parseWaterTypes(waterType: unknown): NonEmptyArray<WaterType> | undefin
     return undefined;
   }
   return arr as NonEmptyArray<WaterType>;
-}
+};
 
-function parseWeathersArray(weathers: unknown): undefined | Weather[] {
+const parseWeathersArray = (weathers: unknown): undefined | Weather[] => {
   if (weathers === false || weathers === undefined || weathers === null) {
     return undefined;
   }
@@ -818,12 +830,12 @@ function parseWeathersArray(weathers: unknown): undefined | Weather[] {
     return arr.length > 0 ? arr : undefined;
   }
   return undefined;
-}
+};
 
-function rarityIndex(rarity: string): number {
+const rarityIndex = (rarity: string): number => {
   const idx = RARITY_ORDER.indexOf(rarity as FishRarity);
   if (idx === -1) {
     throw new Error(`Unknown fish rarity "${rarity}"`);
   }
   return idx;
-}
+};

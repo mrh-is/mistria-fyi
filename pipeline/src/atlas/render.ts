@@ -17,7 +17,7 @@ const CLAIM_NOTE =
   "Claims come from a syntax scan of `pipeline/src`. “Named by” lists modules that name the root or a path inside it; “Via ancestor” lists modules that hold a parent table (`fiddle.items`) and may read every child or only some. Neither means the module reads every key, and paths built entirely from variables escape the scan.";
 
 /** Renders one version's atlas as Markdown. */
-export function renderAtlas(atlas: AssetAtlas): string {
+export const renderAtlas = (atlas: AssetAtlas): string => {
   const lines = [
     `# Asset atlas: v${atlas.version}`,
     "",
@@ -66,15 +66,15 @@ export function renderAtlas(atlas: AssetAtlas): string {
     lines.push("", ...renderKeys(file.keys));
   }
   return `${lines.join("\n")}\n`;
-}
+};
 
-function claimModules(file: FiddleFileInventory, via: ClaimVia): string[] {
+const claimModules = (file: FiddleFileInventory, via: ClaimVia): string[] => {
   const modules = file.claims.filter((claim) => claim.via === via).map((claim) => claim.module);
   return [...new Set(modules)].map((module) => `\`${module}\``);
-}
+};
 
 /** Lists each key with its shape, collapsing large groups of keys that share one shape. */
-function renderKeys(keys: Record<string, string>): string[] {
+const renderKeys = (keys: Record<string, string>): string[] => {
   const keysByShape = new Map<string, string[]>();
   for (const [key, shape] of Object.entries(keys)) {
     keysByShape.set(shape, [...(keysByShape.get(shape) ?? []), key]);
@@ -94,10 +94,10 @@ function renderKeys(keys: Record<string, string>): string[] {
       .join(", ");
     return [`- ${groupKeys.length} keys (${examples}, …): ${shown}`];
   });
-}
+};
 
 /** Renders the comparison of two versions' atlases as Markdown. */
-export function renderDiff(diff: AtlasDiff): string {
+export const renderDiff = (diff: AtlasDiff): string => {
   const lines = [
     `# Asset atlas diff: v${diff.before} → v${diff.after}`,
     "",
@@ -122,9 +122,9 @@ export function renderDiff(diff: AtlasDiff): string {
     }
   }
   return `${lines.join("\n")}\n`;
-}
+};
 
-function renderFileList(title: string, files: readonly string[]): string[] {
+const renderFileList = (title: string, files: readonly string[]): string[] => {
   if (files.length === 0) {
     return [];
   }
@@ -138,16 +138,16 @@ function renderFileList(title: string, files: readonly string[]): string[] {
     lines.push("", `### \`${folder}\` (${folderFiles.length})`, "", ...limitedList(folderFiles));
   }
   return lines;
-}
+};
 
-function renderList(title: string, values: readonly string[]): string[] {
+const renderList = (title: string, values: readonly string[]): string[] => {
   if (values.length === 0) {
     return [];
   }
   return ["", `## ${title}`, "", ...limitedList(values)];
-}
+};
 
-function renderFileDiff(file: FiddleFileDiff): string[] {
+const renderFileDiff = (file: FiddleFileDiff): string[] => {
   const lines = ["", `### \`${file.rootPath}\``];
   if (file.addedKeys.length > 0) {
     lines.push("", `Keys added (${file.addedKeys.length}):`, "", ...limitedList(file.addedKeys));
@@ -169,24 +169,21 @@ function renderFileDiff(file: FiddleFileDiff): string[] {
     lines.push(...overflowNote(file.reshapedKeys.length));
   }
   return lines;
-}
+};
 
-function limitedList(values: readonly string[]): string[] {
-  return [
-    ...values.slice(0, LIST_LIMIT).map((value) => `- \`${value}\``),
-    ...overflowNote(values.length),
-  ];
-}
+const limitedList = (values: readonly string[]): string[] => [
+  ...values.slice(0, LIST_LIMIT).map((value) => `- \`${value}\``),
+  ...overflowNote(values.length),
+];
 
-function overflowNote(count: number): string[] {
-  return count > LIST_LIMIT ? [`- …and ${count - LIST_LIMIT} more (see the JSON output)`] : [];
-}
+const overflowNote = (count: number): string[] =>
+  count > LIST_LIMIT ? [`- …and ${count - LIST_LIMIT} more (see the JSON output)`] : [];
 
 /**
  * Trims two shapes to the span where they differ, keeping a little context on each side, so a
  * one-field change in a wide table stays visible.
  */
-export function shapeDelta(before: string, after: string): [string, string] {
+export const shapeDelta = (before: string, after: string): [string, string] => {
   let start = 0;
   while (start < before.length && start < after.length && before[start] === after[start]) {
     start++;
@@ -205,8 +202,7 @@ export function shapeDelta(before: string, after: string): [string, string] {
     return `${from > 0 ? "…" : ""}${truncate(shape.slice(from, to))}${to < shape.length ? "…" : ""}`;
   };
   return [trim(before), trim(after)];
-}
+};
 
-function truncate(shape: string): string {
-  return shape.length > SHAPE_LIMIT ? `${shape.slice(0, SHAPE_LIMIT)}…` : shape;
-}
+const truncate = (shape: string): string =>
+  shape.length > SHAPE_LIMIT ? `${shape.slice(0, SHAPE_LIMIT)}…` : shape;

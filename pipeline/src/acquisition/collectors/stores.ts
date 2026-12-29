@@ -17,14 +17,14 @@ import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import { projectRequirements } from "../requirement-projector.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-export function collectStoreSources(
+export const collectStoreSources = (
   fiddle: ParsedGameData,
   requirementContext: RequirementContext,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const bundleByItem = new Map<string, { setTag: string }>();
   const recipeProductTags = new Map<string, string[]>();
   forEachItem(fiddle, (itemId, item, category, subcategory) => {
@@ -116,23 +116,21 @@ export function collectStoreSources(
       });
     }
   }
-}
+};
 
-function buildStoreSource(
+const buildStoreSource = (
   storeId: string,
   availability: AvailabilityCondition | undefined,
-): Source {
-  return {
-    ...(availability ? { availability } : {}),
-    storeId: storeId as StoreId,
-    type: "store",
-  };
-}
+): Source => ({
+  ...(availability ? { availability } : {}),
+  storeId: storeId as StoreId,
+  type: "store",
+});
 
-function combineAvailability(
+const combineAvailability = (
   base: AvailabilityCondition | undefined,
   requirement: AvailabilityCondition | undefined,
-): AvailabilityCondition | undefined {
+): AvailabilityCondition | undefined => {
   if (!base && !requirement) {
     return undefined;
   }
@@ -149,9 +147,9 @@ function combineAvailability(
     conditions: [base, requirement],
     type: "all",
   });
-}
+};
 
-function processStoreEntry(
+const processStoreEntry = (
   entry: unknown,
   storeId: string,
   baseAvailability: AvailabilityCondition | undefined,
@@ -160,7 +158,7 @@ function processStoreEntry(
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   if (typeof entry === "string") {
     const source = buildStoreSource(storeId, baseAvailability);
     accumulator.add(entry as ItemId, source);
@@ -234,13 +232,13 @@ function processStoreEntry(
   } else {
     accumulator.add(targetId as ItemId, source);
   }
-}
+};
 
-export function projectStockRequirements(
+export const projectStockRequirements = (
   requirements: unknown,
   entityId: string,
   context: RequirementContext,
-): { availability: AvailabilityCondition | undefined; visibility: VisibilityCondition } {
+): { availability: AvailabilityCondition | undefined; visibility: VisibilityCondition } => {
   const location: SourceFieldLocation = {
     entityId,
     fieldPath: "requirements",
@@ -257,4 +255,4 @@ export function projectStockRequirements(
     availability: requirements === undefined ? undefined : projected.availability,
     visibility: projected.spoilerVisibility,
   };
-}
+};

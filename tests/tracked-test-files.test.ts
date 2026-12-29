@@ -17,15 +17,15 @@ afterEach(() => {
 
 const identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
 
-function git(cwd: string, ...args: string[]): void {
+const git = (cwd: string, ...args: string[]): void => {
   execFileSync("git", [...identity, "-c", "commit.gpgsign=false", ...args], {
     cwd,
     stdio: "ignore",
   });
-}
+};
 
 /** A repository with three committed test files, one in a subdirectory. */
-function repository(): string {
+const repository = (): string => {
   const cwd = mkdtempSync(join(tmpdir(), "mistria-tracked-tests-"));
   repositories.push(cwd);
   git(cwd, "init", "--quiet");
@@ -36,7 +36,7 @@ function repository(): string {
   git(cwd, "add", ".");
   git(cwd, "commit", "--quiet", "-m", "Initial");
   return cwd;
-}
+};
 
 describe("tracked test files", () => {
   it("lists committed test files in every directory", () => {

@@ -16,7 +16,7 @@ export const REDIRECTS_RULE_LIMIT = 100;
  * casings get the not-found page. A canonical prefix is never a source, which would loop. Exact
  * rules come before splat rules, as Cloudflare recommends.
  */
-export function renderRedirectsFile(): string {
+export const renderRedirectsFile = (): string => {
   const variants = LOCALE_CODES.flatMap((locale) =>
     [...new Set([locale.toLowerCase(), locale.toUpperCase()])]
       .filter((variant) => variant !== locale)
@@ -36,7 +36,7 @@ export function renderRedirectsFile(): string {
     ...rules,
     "",
   ].join("\n");
-}
+};
 
 /**
  * What an unknown URL gets. The adapter's own `404.html` is an empty shell that renders in the
@@ -50,7 +50,7 @@ const NOT_FOUND_TEXT = "Not Found";
  * beside the prerendered pages. The stubs are listed among the prerendered pages too, so `withHeadersFile` gives their inline
  * script a CSP hash the way it does for every prerendered page's start script.
  */
-function withStubPages(builder: Builder): Builder {
+const withStubPages = (builder: Builder): Builder => {
   const stubFiles = BARE_PATHS.map((barePath) => barePathStubFile(barePath));
   return {
     ...builder,
@@ -70,7 +70,7 @@ function withStubPages(builder: Builder): Builder {
       return [...written, ...stubFiles, NOT_FOUND_FILE];
     },
   };
-}
+};
 
 /**
  * Wraps `adapter` so every bare URL lands on the right locale's page without a server: a static
@@ -78,12 +78,10 @@ function withStubPages(builder: Builder): Builder {
  * prefix. `@sveltejs/adapter-cloudflare` copies `_redirects` from the working directory as it
  * adapts the build; the file is gitignored so a hand edit can't drift from this source.
  */
-export function withBarePathStubs(adapter: Adapter, directory = process.cwd()): Adapter {
-  return {
-    ...adapter,
-    async adapt(builder) {
-      writeFileSync(path.join(directory, "_redirects"), renderRedirectsFile());
-      await adapter.adapt(withStubPages(builder));
-    },
-  };
-}
+export const withBarePathStubs = (adapter: Adapter, directory = process.cwd()): Adapter => ({
+  ...adapter,
+  async adapt(builder) {
+    writeFileSync(path.join(directory, "_redirects"), renderRedirectsFile());
+    await adapter.adapt(withStubPages(builder));
+  },
+});

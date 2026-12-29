@@ -34,7 +34,7 @@ const PARTIAL_KEYS = new Set(["childChoice"]);
 const parsedSaves = new Map<string, Promise<SaveBundle>>();
 
 /** Parses each save once per run; tests share the bundle, so they clone it before changing it. */
-async function readSave(name: string, version = trackerData.version): Promise<SaveBundle> {
+const readSave = async (name: string, version = trackerData.version): Promise<SaveBundle> => {
   const file = path.join(INPUT_DIR, `v${version}`, "save", name);
   let bundle = parsedSaves.get(file);
   if (!bundle) {
@@ -42,9 +42,9 @@ async function readSave(name: string, version = trackerData.version): Promise<Sa
     parsedSaves.set(file, bundle);
   }
   return bundle;
-}
+};
 
-function confirmedValue<T>(observation: GameObservation<T>): T {
+const confirmedValue = <T>(observation: GameObservation<T>): T => {
   if (observation.status !== "confirmed") {
     throw new Error("Game observation is still pending");
   }
@@ -54,7 +54,7 @@ function confirmedValue<T>(observation: GameObservation<T>): T {
   expect(observation.source.evidence.trim()).not.toBe("");
 
   return observation.value;
-}
+};
 
 describe.each(SAVE_OBSERVATIONS)(
   "independent game observations: v$gameVersion/$file",
@@ -130,15 +130,14 @@ describe.each(SAVE_OBSERVATIONS)(
 );
 
 /** A deep copy of `bundle` with `edit` applied, so each case starts from the real save. */
-function mutated(bundle: SaveBundle, edit: (copy: SaveBundle) => void): SaveBundle {
+const mutated = (bundle: SaveBundle, edit: (copy: SaveBundle) => void): SaveBundle => {
   const copy = structuredClone(bundle);
   edit(copy);
   return copy;
-}
+};
 
-function unrecognized(extraction: SaveExtraction): unknown[] {
-  return extraction.diagnostics.filter((diagnostic) => diagnostic.code === "unknown-id");
-}
+const unrecognized = (extraction: SaveExtraction): unknown[] =>
+  extraction.diagnostics.filter((diagnostic) => diagnostic.code === "unknown-id");
 
 describe.each(SAVE_FILES)("real save %s", (name) => {
   let bundle: SaveBundle;

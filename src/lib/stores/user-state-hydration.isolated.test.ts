@@ -26,9 +26,7 @@ const STORED_STATE = JSON.stringify({
   worldState: { season: "spring", weather: "calm" },
 });
 
-function storedUserState(): Storage {
-  return memoryStorage({ "mistria-fyi:progress": STORED_STATE });
-}
+const storedUserState = (): Storage => memoryStorage({ "mistria-fyi:progress": STORED_STATE });
 
 afterEach(() => {
   vi.unstubAllGlobals();

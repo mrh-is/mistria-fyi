@@ -26,7 +26,7 @@ vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
 
 const worldState = { season: "spring", weather: "calm" } as const;
 
-function context() {
+const context = () => {
   const progress = makeCompletedState({
     villagerRelationships: Object.fromEntries(
       recordEntries(trackerData.villagers)
@@ -39,7 +39,7 @@ function context() {
     progressionState: deriveProgressionState(progress, trackerData, false),
     worldState,
   };
-}
+};
 
 describe("projectAlmanac", () => {
   it("hides unobtainable rows by default and reveals them without changing progress totals", () => {
@@ -136,10 +136,10 @@ describe("projectAlmanac", () => {
     // A fixed seed makes failures reproducible, while varying completion, relationships, windows,
     // world state and display filters independently. No fixture total is assumed.
     let seed = 117;
-    function random(): number {
+    const random = (): number => {
       seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
       return seed / 2 ** 32;
-    }
+    };
     for (let sample = 0; sample < 48; sample++) {
       const ctx = context();
       for (const id of trackerIndex.almanacCanonicalIds) {

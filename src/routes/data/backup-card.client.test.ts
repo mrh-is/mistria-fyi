@@ -7,11 +7,11 @@ import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import BackupCard from "./backup-card.svelte";
 
-async function restoreFromFile(file: File) {
+const restoreFromFile = async (file: File) => {
   await fireEvent.click(screen.getByRole("button", { name: "Restore from backup" }));
   const input = screen.getByLabelText("Choose a backup file to restore");
   await fireEvent.change(input, { target: { files: [file] } });
-}
+};
 
 beforeEach(async () => {
   await userState.startTrackingByHand();

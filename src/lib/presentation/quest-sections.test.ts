@@ -16,29 +16,25 @@ import type {
 import type { ProgressState } from "#lib/types/user-progress.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-function married(villager: string): Partial<Record<VillagerId, VillagerRelationship>> {
-  return { [villager as VillagerId]: "married" };
-}
+const married = (villager: string): Partial<Record<VillagerId, VillagerRelationship>> => ({
+  [villager as VillagerId]: "married",
+});
 
-function section(sections: QuestSection[], questType: QuestType): QuestSection {
+const section = (sections: QuestSection[], questType: QuestType): QuestSection => {
   const found = sections.find((s) => s.questType === questType);
   if (!found) {
     throw new Error(`No ${questType} section`);
   }
   return found;
-}
+};
 
-function fetchSubtitles(locale: LocaleCode): string[] {
-  return section(buildQuestSections(makeCompletedState(), locale), "fetch")
+const fetchSubtitles = (locale: LocaleCode): string[] =>
+  section(buildQuestSections(makeCompletedState(), locale), "fetch")
     .rows.map((row) => row.subtitle)
     .filter((subtitle) => subtitle !== undefined);
-}
 
-function cravingRow(completed: ProgressState): QuestRow | undefined {
-  return section(buildQuestSections(completed, "en"), "heart").rows.find(
-    (row) => row.kind === "craving",
-  );
-}
+const cravingRow = (completed: ProgressState): QuestRow | undefined =>
+  section(buildQuestSections(completed, "en"), "heart").rows.find((row) => row.kind === "craving");
 
 describe("buildQuestSections", () => {
   const sections = buildQuestSections(makeCompletedState(), "en");

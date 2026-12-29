@@ -42,11 +42,11 @@ export interface ShareDefaults {
  * Where the installed game, its saves, & the shared Drive folder live by default. A Mac shares into
  * `pipeline/input`, which development Macs link to the synced Drive folder.
  */
-export function defaultShareLocations(
+export const defaultShareLocations = (
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
   home = homedir(),
-): ShareDefaults {
+): ShareDefaults => {
   const assetsDir = defaultSteamAssetsDir(platform, home);
   const archivePath =
     assetsDir && (platform === "win32" ? win32 : posix).join(assetsDir, "assets.zip");
@@ -62,7 +62,7 @@ export function defaultShareLocations(
     driveDir: DEFAULT_WINDOWS_DRIVE_DIR,
     savesDir: env.LOCALAPPDATA && win32.join(env.LOCALAPPDATA, "FieldsOfMistria", "saves"),
   };
-}
+};
 
 /**
  * The archive subtrees worth sharing: the pipeline reads `fiddle/` & `localization/`; the rest are
@@ -88,7 +88,7 @@ export interface ShareOptions {
 }
 
 /** Reads the game version that last wrote a `.sav` file, from its `info` entry. */
-export function readSaveGameVersion(sav: Uint8Array): string | undefined {
+export const readSaveGameVersion = (sav: Uint8Array): string | undefined => {
   const data = Buffer.from(inflateSync(sav));
   let offset = 0;
   const readLength = () => {
@@ -114,9 +114,9 @@ export function readSaveGameVersion(sav: Uint8Array): string | undefined {
     offset += length;
   }
   return undefined;
-}
+};
 
-export async function shareGameAssets(options: ShareOptions): Promise<void> {
+export const shareGameAssets = async (options: ShareOptions): Promise<void> => {
   const { driveDir, log } = options;
   if (!existsSync(driveDir)) {
     throw new Error(
@@ -126,9 +126,9 @@ export async function shareGameAssets(options: ShareOptions): Promise<void> {
   await shareAssets(options);
   shareSaves(options);
   log(options.dryRun ? "Dry run: nothing was written." : "Done.");
-}
+};
 
-function shareAssets({ archivePath, driveDir, dryRun, force, log, version }: ShareOptions) {
+const shareAssets = ({ archivePath, driveDir, dryRun, force, log, version }: ShareOptions) => {
   const destination = join(driveDir, `v${version}`, "assets");
   if (existsSync(destination) && readdirSync(destination).length > 0 && !force) {
     log(`Assets: ${destination} already exists; skipping (pass --force to replace it).`);
@@ -139,14 +139,14 @@ function shareAssets({ archivePath, driveDir, dryRun, force, log, version }: Sha
     return Promise.resolve();
   }
   return replaceWithExtraction(archivePath, destination, log);
-}
+};
 
 /** Extracts beside the destination first, so a failure never leaves a half-written version. */
-async function replaceWithExtraction(
+const replaceWithExtraction = async (
   archivePath: string,
   destination: string,
   log: (message: string) => void,
-) {
+) => {
   const staging = `${destination}.partial`;
   rmSync(staging, { force: true, recursive: true });
   const count = await extractArchiveSubtrees(archivePath, staging, SHARED_ARCHIVE_PREFIXES);
@@ -158,9 +158,9 @@ async function replaceWithExtraction(
   // Since 1.0.9, the archive's entries sit at its root, so the staged tree is the assets root.
   renameSync(staging, destination);
   log(`  Extracted ${String(count)} files`);
-}
+};
 
-function shareSaves({ driveDir, dryRun, log, savesDir }: ShareOptions) {
+const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
   if (!savesDir || !existsSync(savesDir)) {
     log(`Saves: no save folder at ${savesDir ?? "(unset)"}; skipping.`);
     return;
@@ -185,10 +185,10 @@ function shareSaves({ driveDir, dryRun, log, savesDir }: ShareOptions) {
       copyFileSync(source, destination);
     }
   }
-}
+};
 
 /** Keeps the newer of two different saves from one game version: later play holds more progress. */
-function saveAction(source: string, contents: Buffer, destination: string) {
+const saveAction = (source: string, contents: Buffer, destination: string) => {
   if (!existsSync(destination)) {
     return "copy";
   }
@@ -196,10 +196,10 @@ function saveAction(source: string, contents: Buffer, destination: string) {
     return "unchanged";
   }
   return statSync(source).mtimeMs > statSync(destination).mtimeMs ? "copy" : "kept newer copy";
-}
+};
 
 /** The command's flags & this machine's default paths, for `--help`. */
-function shareHelp({ archivePath, driveDir, savesDir }: ShareDefaults): string {
+const shareHelp = ({ archivePath, driveDir, savesDir }: ShareDefaults): string => {
   // Without a default install, the default Drive folder is only the Windows one.
   const drive =
     archivePath === undefined && driveDir === DEFAULT_WINDOWS_DRIVE_DIR ? undefined : driveDir;
@@ -218,9 +218,9 @@ Default paths on this machine:
   Archive  ${archivePath ?? "none on this platform"}
   Saves    ${savesDir ?? "none on this platform"}
   Drive    ${drive ?? "none on this platform"}`;
-}
+};
 
-async function main() {
+const main = async () => {
   const { values } = parseArgs({
     args: process.argv.slice(2).filter((arg) => arg !== "--"),
     options: {
@@ -264,7 +264,7 @@ async function main() {
     savesDir: values.saves ?? defaults.savesDir,
     version,
   });
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

@@ -9,15 +9,15 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 const waterQuest = trackerData.mines.seals[0].questId;
 
-async function stepDown(): Promise<void> {
+const stepDown = async (): Promise<void> => {
   await fireEvent.click(screen.getByRole("button", { name: "Go down one floor" }));
   await tick();
-}
+};
 
-async function confirm(name: string): Promise<void> {
+const confirm = async (name: string): Promise<void> => {
   await fireEvent.click(screen.getByRole("button", { name }));
   await tick();
-}
+};
 
 describe("<MinesContent> floor stepper", () => {
   beforeEach(async () => {

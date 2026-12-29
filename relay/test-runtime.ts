@@ -7,8 +7,8 @@ import ts from "typescript";
 export const TEST_ADMIN = "placeholder-admin-token-for-local-tests";
 export const TEST_ORIGIN = "https://relay.mistria.fyi";
 
-export function relayTestModules(workerSuffix = ""): Promise<V4ModuleDefinition[]> {
-  return Promise.all(
+export const relayTestModules = (workerSuffix = ""): Promise<V4ModuleDefinition[]> =>
+  Promise.all(
     ["worker", "mailbox", "relay-control", "shared", "wire"].map(async (name) => {
       const source = await readFile(new URL(`${name}.ts`, import.meta.url), "utf8");
       const { outputText } = ts.transpileModule(source, {
@@ -21,14 +21,13 @@ export function relayTestModules(workerSuffix = ""): Promise<V4ModuleDefinition[
       };
     }),
   );
-}
 
-export function relayTestRuntime(
+export const relayTestRuntime = (
   modules: V4ModuleDefinition[],
   options: Pick<V4SharedOptions, "resourcePersistencePath"> &
     Pick<V4WorkerOptions, "durableObjects" | "outboundService"> = {},
-): Miniflare {
-  return new Miniflare(
+): Miniflare =>
+  new Miniflare(
     convertV4MiniflareOptions({
       bindings: {
         ADMIN_TOKEN: TEST_ADMIN,
@@ -52,11 +51,11 @@ export function relayTestRuntime(
       ...options,
     }),
   );
-}
 
 /** The real client transport, with the address Cloudflare would add at the edge. */
-export function relayTestFetch(runtime: Miniflare, ip: string): typeof fetch {
-  return async (input, init) => {
+export const relayTestFetch =
+  (runtime: Miniflare, ip: string): typeof fetch =>
+  async (input, init) => {
     const request = new Request(input, init);
     request.headers.set("CF-Connecting-IP", ip);
     const response = await runtime.dispatchFetch(request.url, {
@@ -67,4 +66,3 @@ export function relayTestFetch(runtime: Miniflare, ip: string): typeof fetch {
     } as Parameters<Miniflare["dispatchFetch"]>[1]);
     return response as unknown as Response;
   };
-}

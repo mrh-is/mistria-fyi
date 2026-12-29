@@ -17,17 +17,16 @@ let query: FakeColorSchemeQuery;
 let flushSync: () => void;
 
 /** Loads a fresh store, with the Svelte runtime instance that store uses. */
-async function loadStore() {
+const loadStore = async () => {
   vi.resetModules();
   ({ flushSync } = await import("svelte"));
   const { theme } = await import("./theme.svelte");
   flushSync();
   return theme;
-}
+};
 
-function themeColor(): null | string {
-  return document.querySelector('meta[name="theme-color"]')?.getAttribute("content") ?? null;
-}
+const themeColor = (): null | string =>
+  document.querySelector('meta[name="theme-color"]')?.getAttribute("content") ?? null;
 
 describe("theme store", () => {
   beforeEach(() => {

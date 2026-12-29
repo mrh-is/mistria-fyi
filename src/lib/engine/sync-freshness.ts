@@ -27,20 +27,20 @@ export interface SyncFreshness {
 }
 
 /** The save's calendar date, or `undefined` when it holds no readable one. */
-export function readGameDate(bundle: SaveBundle): GameDate | undefined {
+export const readGameDate = (bundle: SaveBundle): GameDate | undefined => {
   const raw = bundle.gamedata?.date;
   if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) {
     return undefined;
   }
   return gameDateAt(raw);
-}
+};
 
 /** The freshness after a save arrives. A save re-sent unchanged teaches nothing about gaps. */
-export function nextFreshness(
+export const nextFreshness = (
   previous: DeepReadonly<SyncFreshness> | undefined,
   modified: number,
   gameDate: GameDate | undefined,
-): SyncFreshness {
+): SyncFreshness => {
   const gaps = previous ? [...previous.gaps] : [];
   if (previous && modified > previous.modified) {
     gaps.push(modified - previous.modified);
@@ -50,16 +50,16 @@ export function nextFreshness(
     gaps: gaps.slice(-REMEMBERED_GAPS),
     modified,
   };
-}
+};
 
 /**
  * How many whole days the device has gone without a save, when that's abnormally long for it, or
  * `undefined`. A clock behind the gaming computer's only makes the gap look shorter.
  */
-export function abnormalGapDays(
+export const abnormalGapDays = (
   freshness: DeepReadonly<SyncFreshness> | undefined,
   now: number,
-): number | undefined {
+): number | undefined => {
   if (!freshness) {
     return undefined;
   }
@@ -69,4 +69,4 @@ export function abnormalGapDays(
     ABNORMAL_GAP_FACTOR * Math.max(0, ...freshness.gaps),
   );
   return gap >= threshold ? Math.floor(gap / MS_PER_DAY) : undefined;
-}
+};

@@ -5,7 +5,7 @@ import { ROUTE_UI_GROUPS, SYNC_CODE_SOURCE } from "../../src/lib/i18n/route-ui-g
 import { expect, isolateNetwork, test } from "../browser/test.js";
 import { gotoApplication } from "./support/application-state.js";
 
-function catalogAsset(catalog: string, locale = "es"): string {
+const catalogAsset = (catalog: string, locale = "es"): string => {
   const manifest = JSON.parse(
     readFileSync(
       new URL("../../.svelte-kit/output/client/.vite/manifest.json", import.meta.url),
@@ -13,7 +13,7 @@ function catalogAsset(catalog: string, locale = "es"): string {
     ),
   ) as Record<string, { file: string }>;
   return manifest[`src/lib/i18n/catalogs/.wuchale/${catalog}.${locale}.compiled.js`].file;
-}
+};
 
 test("Home starts its metadata catalog while shared copy is pending", async ({ page }) => {
   const metadata = catalogAsset("metadata.0");

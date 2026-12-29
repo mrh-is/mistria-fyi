@@ -8,18 +8,18 @@ import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-function sourceFilter(id: SourceFilterId): SourceFilter {
+const sourceFilter = (id: SourceFilterId): SourceFilter => {
   const filter = SOURCE_FILTERS.find((candidate) => candidate.id === id);
   if (!filter) {
     throw new Error(`Missing source filter: ${id}`);
   }
   return filter;
-}
+};
 
 const gatheringFilter = sourceFilter("gathering");
 const storesFilter = sourceFilter("stores");
 
-function emulatePhone(): void {
+const emulatePhone = (): void => {
   vi.spyOn(globalThis, "matchMedia").mockImplementation(
     (query: string) =>
       ({
@@ -31,7 +31,7 @@ function emulatePhone(): void {
         removeEventListener: vi.fn(),
       }) as unknown as MediaQueryList,
   );
-}
+};
 
 describe("<FilterPanel> interactions", () => {
   it("offers the unobtainable filter only while the almanac is mounted", async () => {

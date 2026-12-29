@@ -32,7 +32,7 @@ interface OfflineCatalogRow {
   translations: Partial<Record<LocaleCode, string | string[]>>;
 }
 
-export function offlineCatalogMessages(catalog: string): LocaleMessages {
+export const offlineCatalogMessages = (catalog: string): LocaleMessages => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the build's own Wuchale catalog; messageText throws for a translation that isn't text
   const rows = JSON.parse(catalog) as OfflineCatalogRow[];
   const source = Object.entries(offlineSourceCopy());
@@ -40,7 +40,7 @@ export function offlineCatalogMessages(catalog: string): LocaleMessages {
   return recordFromKeys(LOCALE_CODES, (locale) =>
     Object.fromEntries(source.map(([slot, text]) => [slot, bySource.get(text)?.[locale]])),
   );
-}
+};
 
 /** The app's base locale, whose text a locale's missing message falls back to. */
 const BASE_LOCALE: LocaleCode = "en";
@@ -59,7 +59,7 @@ const THEME_SELECTOR = 'script:not([src]), meta[name="theme-color"]';
  * `theme-bootstrap.client.test.ts` does) so tag case, attributes & comments parse as a browser
  * would. Serializing normalizes the tags, but a script's text, and so its CSP hash, is unchanged.
  */
-function themeElements(appHtml: string): { html: string; tag: string }[] {
+const themeElements = (appHtml: string): { html: string; tag: string }[] => {
   const window = new Window();
   try {
     const document = new window.DOMParser().parseFromString(appHtml, "text/html");
@@ -70,29 +70,28 @@ function themeElements(appHtml: string): { html: string; tag: string }[] {
   } finally {
     window.close();
   }
-}
+};
 
-function requireRule(css: string, rule: RegExp, selector: string): string {
+const requireRule = (css: string, rule: RegExp, selector: string): string => {
   const match = rule.exec(css)?.[0];
   if (match === undefined) {
     throw new Error(`src/app.css has no top-level ${selector} rule.`);
   }
   return match;
-}
+};
 
 /**
  * `locale`'s text direction, from the app locale runtime, so `dir` matches the
  * app's `<html dir>`. Read from `Intl` because the build can't import the runtime it compiles.
  */
-function textDirection(locale: LocaleCode): "ltr" | "rtl" {
-  return new Intl.Locale(locale).getTextInfo().direction === "rtl" ? "rtl" : "ltr";
-}
+const textDirection = (locale: LocaleCode): "ltr" | "rtl" =>
+  new Intl.Locale(locale).getTextInfo().direction === "rtl" ? "rtl" : "ltr";
 
 /**
  * `key`'s text in `locale`, falling back to the base locale's.
  * Throws for a message that isn't plain text: the page has no runtime to fill placeholders.
  */
-function messageText(messages: LocaleMessages, locale: LocaleCode, key: string): string {
+const messageText = (messages: LocaleMessages, locale: LocaleCode, key: string): string => {
   const source = messages[locale][key] === undefined ? BASE_LOCALE : locale;
   const text = messages[source][key];
   if (typeof text !== "string") {
@@ -104,11 +103,11 @@ function messageText(messages: LocaleMessages, locale: LocaleCode, key: string):
     );
   }
   return text;
-}
+};
 
 /** Every locale's HTML-escaped value for each of `slots`, the worker's font link excepted. */
-function localeCopy(slots: readonly string[], messages: LocaleMessages): OfflinePage["copy"] {
-  return recordFromKeys(LOCALE_CODES, (locale) => {
+const localeCopy = (slots: readonly string[], messages: LocaleMessages): OfflinePage["copy"] =>
+  recordFromKeys(LOCALE_CODES, (locale) => {
     const values = slots
       .filter((slot) => slot !== OFFLINE_FONTS_SLOT)
       .map((slot): [string, string] => {
@@ -122,7 +121,6 @@ function localeCopy(slots: readonly string[], messages: LocaleMessages): Offline
       });
     return Object.fromEntries(values);
   });
-}
 
 /**
  * The offline page with `template`'s theme slot filled from the app's own sources, so the page
@@ -133,12 +131,12 @@ function localeCopy(slots: readonly string[], messages: LocaleMessages): Offline
  * the worker to fill per request. Throws when any source has lost its expected shape, rather than
  * render an unstyled or untranslated page.
  */
-export function renderOfflinePage(
+export const renderOfflinePage = (
   template: string,
   appCss: string,
   appHtml: string,
   messages: LocaleMessages,
-): OfflinePage {
+): OfflinePage => {
   if (!template.includes(OFFLINE_PAGE_SLOT)) {
     throw new Error(`The offline page template has no ${OFFLINE_PAGE_SLOT} slot.`);
   }
@@ -169,7 +167,7 @@ export function renderOfflinePage(
     .map((part) => part.replace(OFFLINE_PAGE_SLOT, () => `${style}\n${bootstrap}`));
   const slots = pieces.filter((_, index) => index % 2 === 1);
   return { copy: localeCopy(slots, messages), parts, slots };
-}
+};
 
 /**
  * Serves `src/service-worker/offline.html`, rendered, as {@link OFFLINE_PAGE_MODULE}, in dev & build
@@ -177,7 +175,7 @@ export function renderOfflinePage(
  * has no app message runtime; this hands it the app's fonts, colours & saved theme, and every
  * locale's text from the Wuchale offline catalog (#206).
  */
-export function offlinePagePlugin(): Plugin {
+export const offlinePagePlugin = (): Plugin => {
   let root = process.cwd();
   return {
     configResolved(config) {
@@ -207,4 +205,4 @@ export function offlinePagePlugin(): Plugin {
       return id === OFFLINE_PAGE_MODULE ? RESOLVED_OFFLINE_PAGE_MODULE : null;
     },
   };
-}
+};

@@ -6,7 +6,7 @@ import { formatNumber } from "#lib/utils/format.js";
 // Localized text for the structured errors & warnings the save import engine returns.
 // Save paths, file names, and IDs are save-format identifiers and stay untranslated.
 
-export function formatSavArchiveError(detail: SavArchiveErrorDetail): string {
+export const formatSavArchiveError = (detail: SavArchiveErrorDetail): string => {
   switch (detail.code) {
     case "corrupt": {
       return `Hmm, we can’t read this as a Fields of Mistria save. It might be damaged, or a different file. Try the newest file that ends in “autosave”.`;
@@ -24,9 +24,9 @@ export function formatSavArchiveError(detail: SavArchiveErrorDetail): string {
       return `Mamma mia, that’s a big file. This app can only read save files up to ${formatBytes(detail.maxBytes)}, and that file is ${formatBytes(detail.sizeBytes)}. Maybe double-check you picked the right one?`;
     }
   }
-}
+};
 
-export function formatSaveImportWarning(warning: SaveImportWarning): string {
+export const formatSaveImportWarning = (warning: SaveImportWarning): string => {
   switch (warning.code) {
     case "level": {
       return formatLevelWarning(warning);
@@ -47,10 +47,10 @@ export function formatSaveImportWarning(warning: SaveImportWarning): string {
       return `${warning.file} has no recognized progress fields; skipped`;
     }
   }
-}
+};
 
 /** Binary sizes, matching the engine's limits, with locale-formatted numbers & unit labels. */
-function scaleBytes(bytes: number): [value: number, unit: string] {
+const scaleBytes = (bytes: number): [value: number, unit: string] => {
   if (bytes < 1024) {
     return [bytes, "byte"];
   }
@@ -58,18 +58,18 @@ function scaleBytes(bytes: number): [value: number, unit: string] {
     return [bytes / 1024, "kilobyte"];
   }
   return [bytes / (1024 * 1024), "megabyte"];
-}
+};
 
-function formatBytes(bytes: number): string {
+const formatBytes = (bytes: number): string => {
   const [value, unit] = scaleBytes(bytes);
   return new Intl.NumberFormat(getLocale(), {
     maximumFractionDigits: 1,
     style: "unit",
     unit,
   }).format(value);
-}
+};
 
-function formatLevelWarning(warning: Extract<SaveImportWarning, { code: "level" }>): string {
+const formatLevelWarning = (warning: Extract<SaveImportWarning, { code: "level" }>): string => {
   const { key, value } = warning;
   switch (warning.issue) {
     case "above-max": {
@@ -82,4 +82,4 @@ function formatLevelWarning(warning: Extract<SaveImportWarning, { code: "level" 
       return `${key} is ${value}, which isn’t a number; skipped`;
     }
   }
-}
+};

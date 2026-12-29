@@ -21,12 +21,11 @@ const configEntries = ["vite.config.ts", "playwright.config.ts", "playwright.pwa
 const guardImport =
   /^import "(?:#scripts\/lib\/require-pinned-node|(?:\.\.\/)+scripts\/lib\/require-pinned-node\.js)";$/mu;
 
-function listFiles(directory: string): string[] {
-  return readdirSync(directory).map((name) => posix.join(directory, name));
-}
+const listFiles = (directory: string): string[] =>
+  readdirSync(directory).map((name) => posix.join(directory, name));
 
 /** Collects `node <file>` & `tsx <file>` targets from a command string, relative to the root. */
-function commandTargets(command: string): string[] {
+const commandTargets = (command: string): string[] => {
   const targets: string[] = [];
   let cwd = ".";
   for (const part of command.split(/&&|;|\n/u)) {
@@ -43,9 +42,9 @@ function commandTargets(command: string): string[] {
     }
   }
   return targets;
-}
+};
 
-function entryPoints(): string[] {
+const entryPoints = (): string[] => {
   const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
     scripts: Record<string, string>;
   };
@@ -64,7 +63,7 @@ function entryPoints(): string[] {
   return [
     ...new Set([...sources.flatMap((source) => commandTargets(source)), ...configEntries]),
   ].toSorted();
-}
+};
 
 describe("pinnedNodeMismatch", () => {
   it("accepts the pinned release with or without the v prefix", () => {

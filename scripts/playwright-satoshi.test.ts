@@ -8,15 +8,13 @@ import { ensureSatoshi } from "./playwright-satoshi.js";
 
 const directories: string[] = [];
 
-function fontPath(): string {
+const fontPath = (): string => {
   const directory = mkdtempSync(join(tmpdir(), "playwright-satoshi-"));
   directories.push(directory);
   return join(directory, "local", "satoshi-regular.woff2");
-}
+};
 
-function rejectFetch(): Promise<Response> {
-  return Promise.reject(new Error("unexpected fetch"));
-}
+const rejectFetch = (): Promise<Response> => Promise.reject(new Error("unexpected fetch"));
 
 afterEach(() => {
   for (const directory of directories.splice(0)) {

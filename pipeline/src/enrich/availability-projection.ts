@@ -3,7 +3,9 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 
 import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
 
-export function availabilityToVisibility(condition?: AvailabilityCondition): VisibilityCondition {
+export const availabilityToVisibility = (
+  condition?: AvailabilityCondition,
+): VisibilityCondition => {
   if (!condition) {
     return ALWAYS_VISIBLE;
   }
@@ -45,9 +47,9 @@ export function availabilityToVisibility(condition?: AvailabilityCondition): Vis
         : { questId: condition.questId, type: "questAvailable" };
     }
   }
-}
+};
 
-export function toAvailableVisibility(condition: VisibilityCondition): VisibilityCondition {
+export const toAvailableVisibility = (condition: VisibilityCondition): VisibilityCondition => {
   switch (condition.type) {
     case "always":
     case "hasUpperFloor":
@@ -78,4 +80,4 @@ export function toAvailableVisibility(condition: VisibilityCondition): Visibilit
       return { questId: condition.questId, type: "questAvailable" };
     }
   }
-}
+};

@@ -23,17 +23,12 @@ const ENVELOPE_SUFFIX = "/envelope";
 export const MAILBOX_ROUTE = /^\/v1\/mailboxes\/([A-Za-z0-9_-]{22})(\/envelope)?$/u;
 
 /** Whether a {@link MAILBOX_ROUTE} match named the envelope. */
-export function isEnvelopeSuffix(suffix: string | undefined): boolean {
-  return suffix === ENVELOPE_SUFFIX;
-}
+export const isEnvelopeSuffix = (suffix: string | undefined): boolean => suffix === ENVELOPE_SUFFIX;
 
-export function mailboxPath(mailboxId: string): string {
-  return `${MAILBOXES_PATH}/${mailboxId}`;
-}
+export const mailboxPath = (mailboxId: string): string => `${MAILBOXES_PATH}/${mailboxId}`;
 
-export function envelopePath(mailboxId: string): string {
-  return `${mailboxPath(mailboxId)}${ENVELOPE_SUFFIX}`;
-}
+export const envelopePath = (mailboxId: string): string =>
+  `${mailboxPath(mailboxId)}${ENVELOPE_SUFFIX}`;
 
 /** Every `state` a relay response or push can carry. */
 export type RelayState =

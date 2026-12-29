@@ -79,7 +79,7 @@ export interface LocalizerOptions {
 export const FIRST_RELEASE_WITHOUT_SOURCE_CACHES = "1.0.9";
 
 /** Whether `version` (X.Y.Z) predates 1.0.9, so its assets must include English source caches. */
-export function releaseShipsSourceCaches(version: string): boolean {
+export const releaseShipsSourceCaches = (version: string): boolean => {
   const parts = version.split(".").map(Number);
   const first = FIRST_RELEASE_WITHOUT_SOURCE_CACHES.split(".").map(Number);
   for (let index = 0; index < first.length; index++) {
@@ -89,14 +89,14 @@ export function releaseShipsSourceCaches(version: string): boolean {
     }
   }
   return false;
-}
+};
 
 /**
  * A {@link Localizer} reading `<assetsDir>/localization/<directory>/<language>.meta.toml`. Given the
  * game version, it fails when a release that shipped source caches is missing them, so an
  * incomplete copy never skips the English baseline check.
  */
-export function createAssetsLocalizer(assetsDir: string, gameVersion?: string): Localizer {
+export const createAssetsLocalizer = (assetsDir: string, gameVersion?: string): Localizer => {
   const sourceCachesDir = join(assetsDir, "localization", "source_caches");
   const sourceCaches = existsSync(sourceCachesDir);
   if (!sourceCaches && gameVersion !== undefined && releaseShipsSourceCaches(gameVersion)) {
@@ -113,13 +113,13 @@ export function createAssetsLocalizer(assetsDir: string, gameVersion?: string): 
     (gameLanguage, directory) => readTranslationTable(assetsDir, gameLanguage, directory),
     { sourceCaches },
   );
-}
+};
 
 /** A {@link Localizer} over any table source, memoizing each table it loads. */
-export function createLocalizer(
+export const createLocalizer = (
   source: TranslationTableSource,
   { sourceCaches = true }: LocalizerOptions = {},
-): Localizer {
+): Localizer => {
   const cache = new Map<string, ReadonlyMap<string, string>>();
   const loadTable: TableLoader = (gameLanguage, directory = "translations") => {
     const cacheKey = `${directory} ${gameLanguage}`;
@@ -132,10 +132,10 @@ export function createLocalizer(
     return table;
   };
   return { localizeField: (input) => localizeField(loadTable, input, sourceCaches) };
-}
+};
 
 /** Generates the `locales.json` manifest from `l10n.meta.toml`'s per-language fields. */
-export function generateLocaleManifest(assetsDir: string): LocaleManifest {
+export const generateLocaleManifest = (assetsDir: string): LocaleManifest => {
   const languages = readGameLanguages(assetsDir);
 
   return Object.entries(languages).map(([gameLanguage, meta]) => {
@@ -150,7 +150,7 @@ export function generateLocaleManifest(assetsDir: string): LocaleManifest {
       tag,
     };
   });
-}
+};
 
 /**
  * Resolves a single text field to its localized value in every {@link LocaleCode}, deriving the
@@ -161,11 +161,11 @@ export function generateLocaleManifest(assetsDir: string): LocaleManifest {
  * translation table is the normal, expected case — this logs and falls back to English rather
  * than throwing.
  */
-function localizeField(
+const localizeField = (
   loadTable: TableLoader,
   input: LocalizeFieldInput,
   sourceCaches: boolean,
-): LocalizeFieldResult {
+): LocalizeFieldResult => {
   const values = { en: input.englishValue } as Record<LocaleCode, string>;
   const fallbackLocales: LocaleCode[] = [];
 
@@ -235,17 +235,16 @@ function localizeField(
   }
 
   return { fallbackLocales, values };
-}
+};
 
-export function deriveKey(category: string, id: string, field?: string): string {
-  return field === undefined ? `${category}/${id}` : `${category}/${id}/${field}`;
-}
+export const deriveKey = (category: string, id: string, field?: string): string =>
+  field === undefined ? `${category}/${id}` : `${category}/${id}/${field}`;
 
-export function readTranslationTable(
+export const readTranslationTable = (
   assetsDir: string,
   gameLanguage: GameLanguageCode,
   directory: TranslationDirectory,
-): ReadonlyMap<string, string> {
+): ReadonlyMap<string, string> => {
   const path = join(assetsDir, "localization", directory, `${gameLanguage}.meta.toml`);
   const toml = parse(readFileSync(path, "utf8")) as {
     asset_properties: Record<string, unknown>;
@@ -258,4 +257,4 @@ export function readTranslationTable(
     }
   }
   return table;
-}
+};

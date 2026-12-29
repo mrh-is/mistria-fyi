@@ -19,10 +19,10 @@ export interface RecipesProjection extends CategoryProjection {
 }
 
 /** Every recipe is one step. Recipes gate on their own visibility. */
-export function projectRecipes(
+export const projectRecipes = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): RecipesProjection {
+): RecipesProjection => {
   const rows = recordEntries(trackerData.recipes).map(([id, recipe]): RecipeRow =>
     Object.assign(
       shelfFacts(recipe, ctx.progress.almanacRecipes.has(id), ctx, options.showsSource),
@@ -33,12 +33,11 @@ export function projectRecipes(
     ),
   );
   return { rows, totals: countShelfRows(rows) };
-}
+};
 
 /** The recipe that makes `item`, if any. */
-export function recipeForItem(item: Item): RecipeId | undefined {
-  return item.sources.find((source) => source.type === "recipe")?.recipeId;
-}
+export const recipeForItem = (item: Item): RecipeId | undefined =>
+  item.sources.find((source) => source.type === "recipe")?.recipeId;
 
 export interface RecipePlacement {
   /** The canonical item of the first almanac entry in this category that the recipe makes. */
@@ -54,11 +53,11 @@ const PET_TREAT_ITEMS = ["cat_treat", "dog_treat"] as ItemId[];
  * treats, which the Mill makes but the almanac leaves out. A shared recipe counts in each
  * section that shows it. The page total counts it once.
  */
-export function recipePlacements(): {
+export const recipePlacements = (): {
   categoryId: AlmanacCategoryId;
   recipes: RecipePlacement[];
-}[] {
-  return recordEntries(trackerData.almanac).flatMap(([categoryId, category]) => {
+}[] =>
+  recordEntries(trackerData.almanac).flatMap(([categoryId, category]) => {
     const seen = new Set<RecipeId>();
     const recipes: RecipePlacement[] = [];
     const itemIds = category.items.map((entry) => entry.itemIds[0]);
@@ -75,4 +74,3 @@ export function recipePlacements(): {
     }
     return recipes.length > 0 ? [{ categoryId, recipes }] : [];
   });
-}

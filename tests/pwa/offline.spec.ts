@@ -149,9 +149,8 @@ test("styles the offline page with the app's fonts & the player's saved theme", 
   await expect.poll(() => page.evaluate(() => document.fonts.check('16px "Petrona"'))).toBe(true);
 });
 
-function isCached(page: Page, path: string): Promise<boolean> {
-  return page.evaluate(async (key) => (await caches.match(key)) !== undefined, path);
-}
+const isCached = (page: Page, path: string): Promise<boolean> =>
+  page.evaluate(async (key) => (await caches.match(key)) !== undefined, path);
 
 // Browsing is client-side, so no page reached by tapping loads through the worker. It caches every
 // page of the player's languages instead, so an offline reload finds each one (#204).
@@ -212,15 +211,15 @@ test("speaks the uncached URL's locale on the offline page", async ({ context, p
   });
 });
 
-async function startUrl(page: Page): Promise<string> {
+const startUrl = async (page: Page): Promise<string> => {
   const response = await page.request.get("/manifest.json");
   const manifest = (await response.json()) as { start_url: string };
   return manifest.start_url;
-}
+};
 
 /** Whether `path` is cached and the worker has recorded `locale` as the last one used. */
-function readyOffline(page: Page, path: string, locale: string): Promise<boolean> {
-  return page.evaluate(
+const readyOffline = (page: Page, path: string, locale: string): Promise<boolean> =>
+  page.evaluate(
     async ([home, expected]) => {
       const record = await caches.match("/__last-locale");
       const stored: unknown = await record?.json();
@@ -229,14 +228,13 @@ function readyOffline(page: Page, path: string, locale: string): Promise<boolean
     },
     [path, locale],
   );
-}
 
-async function launchOffline(context: BrowserContext, page: Page, url: string): Promise<void> {
+const launchOffline = async (context: BrowserContext, page: Page, url: string): Promise<void> => {
   await goOffline(context);
   await page.goto(url);
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
-}
+};
 
 test.describe("offline launch from start_url", () => {
   // The installed app's first online launch loads its page before the worker exists, and browsing

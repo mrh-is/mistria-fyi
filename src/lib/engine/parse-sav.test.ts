@@ -13,18 +13,18 @@ import type { SavArchiveErrorDetail } from "./parse-sav.js";
 // ─── Helpers ───────────────────────────────────────────────────────
 
 /** The detail & message of the `SavArchiveError` that `parsing` must reject with. */
-async function savArchiveFailure(
+const savArchiveFailure = async (
   parsing: Promise<unknown>,
-): Promise<{ detail: SavArchiveErrorDetail; message: string }> {
+): Promise<{ detail: SavArchiveErrorDetail; message: string }> => {
   const rejected: unknown = await parsing.catch((error: unknown) => error);
   if (!(rejected instanceof SavArchiveError)) {
     throw new TypeError("Expected a SavArchiveError", { cause: rejected });
   }
   return { detail: rejected.detail, message: rejected.message };
-}
+};
 
 /** Deflate-compress raw bytes and wrap as a File for parseSavArchive. */
-async function compressToFile(raw: Uint8Array, name = "test.sav"): Promise<File> {
+const compressToFile = async (raw: Uint8Array, name = "test.sav"): Promise<File> => {
   const cs = new CompressionStream("deflate");
   const writer = cs.writable.getWriter();
   const reader = cs.readable.getReader();
@@ -59,7 +59,7 @@ async function compressToFile(raw: Uint8Array, name = "test.sav"): Promise<File>
   }
 
   return new File([compressed], name);
-}
+};
 
 // ─── parseSavArchive ──────────────────────────────────────────────────
 
@@ -288,10 +288,10 @@ describe("parseSavArchive size bounds", () => {
 
 // ─── pruneSavArchive ──────────────────────────────────────────────────
 
-async function pruned(entries: Record<string, object | string>): Promise<File> {
+const pruned = async (entries: Record<string, object | string>): Promise<File> => {
   const file = await compressToFile(buildRawSav(entries), "game-123456-autosave.sav");
   return new File([await pruneSavArchive(file)], file.name);
-}
+};
 
 describe("pruneSavArchive", () => {
   it("drops the sections no importer reads, keeping the format & the rest", async () => {

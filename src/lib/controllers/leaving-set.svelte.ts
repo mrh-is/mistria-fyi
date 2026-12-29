@@ -11,7 +11,7 @@ export interface LeavingSet<T> {
 }
 
 /** Tracks rows that just completed so they stay rendered for the leave animation. */
-export function createLeavingSet<T>(durationMs: number = ROW_LEAVE_MS): LeavingSet<T> {
+export const createLeavingSet = <T>(durationMs: number = ROW_LEAVE_MS): LeavingSet<T> => {
   const ids = new SvelteSet<T>();
   // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
   const timers = new Map<T, ReturnType<typeof setTimeout>>();
@@ -36,4 +36,4 @@ export function createLeavingSet<T>(durationMs: number = ROW_LEAVE_MS): LeavingS
       );
     },
   };
-}
+};

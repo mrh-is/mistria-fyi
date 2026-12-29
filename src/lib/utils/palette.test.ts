@@ -13,13 +13,10 @@ import {
 
 const appCss = readFileSync(join(import.meta.dirname, "../../app.css"), "utf8");
 
-function value(name: string): number {
-  return Number(new RegExp(`--z-${name}:\\s*(\\d+)`, "u").exec(appCss)?.[1]);
-}
+const value = (name: string): number =>
+  Number(new RegExp(`--z-${name}:\\s*(\\d+)`, "u").exec(appCss)?.[1]);
 
-function defined(name: string): boolean {
-  return new RegExp(`^\\s*--${name}:`, "mu").test(appCss);
-}
+const defined = (name: string): boolean => new RegExp(`^\\s*--${name}:`, "mu").test(appCss);
 
 describe("palette tokens", () => {
   it("defines every level, rank, & confetti token in app.css", () => {

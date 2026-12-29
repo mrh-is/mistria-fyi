@@ -13,19 +13,19 @@ const ONE_REWARD_QUEST = "bell_berry_bakewell_tart_challenge" as QuestId;
 const ONE_REWARD_RECIPE = "kitchen_herb_planter" as RecipeId;
 
 /** Completes a quest step, which must not wait for a tracking lane. */
-function completeQuest(id: QuestId): QuestCompletion {
+const completeQuest = (id: QuestId): QuestCompletion => {
   const completion = userState.completeQuestWithRecipes(id);
   if (!completion) {
     throw new Error("The quest edit waited for a tracking lane");
   }
   return completion;
-}
+};
 
-function restoreWithUnknownProvenance(
+const restoreWithUnknownProvenance = (
   fields: Partial<Pick<SerializedState["progress"], "almanac" | "questStates" | "renown">>,
   keys: string[],
   playtime?: number,
-): void {
+): void => {
   const provenance: Record<string, FactProvenance> = Object.fromEntries(
     keys.map((key) => [key, { playtime, source: "unknown" }]),
   );
@@ -36,7 +36,7 @@ function restoreWithUnknownProvenance(
   });
 
   expect(userState.restoreBackup(json)).toEqual({ ok: true });
-}
+};
 
 beforeEach(async () => {
   // Hand edits wait for a tracking lane; these tests record them straight away.

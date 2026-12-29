@@ -3,16 +3,14 @@ import type { FarmIdentity, SaveImportMetadata } from "#lib/types/save-identity.
 import { isSaveSection } from "./save-bundle.js";
 import type { SaveBundle } from "./save-bundle.js";
 
-function part(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
+const part = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
-function name(value: unknown): null | string {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
+const name = (value: unknown): null | string =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
 
 /** Optional metadata never prevents progress from importing. Copy only recognized fields. */
-export function readSaveIdentity(bundle: SaveBundle): Omit<SaveImportMetadata, "importedAt"> {
+export const readSaveIdentity = (bundle: SaveBundle): Omit<SaveImportMetadata, "importedAt"> => {
   const raw = bundle.info?.creation_version;
   const creationVersion =
     isSaveSection(raw) &&
@@ -27,7 +25,7 @@ export function readSaveIdentity(bundle: SaveBundle): Omit<SaveImportMetadata, "
     identity: { creationVersion, saveNumber: bundle.saveNumber ?? null },
     playerName: name(bundle.player?.name) ?? name(bundle.header?.name),
   };
-}
+};
 
 /**
  * How a save's farm relates to the farm stored progress tracks. The random game number decides;
@@ -37,7 +35,7 @@ export function readSaveIdentity(bundle: SaveBundle): Omit<SaveImportMetadata, "
  */
 export type FarmMatch = "different" | "same" | "unidentified";
 
-export function compareFarms(tracked: FarmIdentity | null, incoming: FarmIdentity): FarmMatch {
+export const compareFarms = (tracked: FarmIdentity | null, incoming: FarmIdentity): FarmMatch => {
   if (!tracked?.saveNumber || !incoming.saveNumber) {
     return "unidentified";
   }
@@ -47,27 +45,22 @@ export function compareFarms(tracked: FarmIdentity | null, incoming: FarmIdentit
   return creationVersionsDiffer(tracked.creationVersion, incoming.creationVersion)
     ? "different"
     : "same";
-}
+};
 
 /** A version mismatch is evidence of different farms only when both versions are readable. */
-export function creationVersionsDiffer(
+export const creationVersionsDiffer = (
   a: FarmIdentity["creationVersion"],
   b: FarmIdentity["creationVersion"],
-): boolean {
-  return (
-    a !== null &&
-    b !== null &&
-    (a.major !== b.major || a.minor !== b.minor || a.patch !== b.patch || a.pre !== b.pre)
-  );
-}
+): boolean =>
+  a !== null &&
+  b !== null &&
+  (a.major !== b.major || a.minor !== b.minor || a.patch !== b.patch || a.pre !== b.pre);
 
 /** The incoming identity, keeping any part only the stored one could read. */
-export function mergeFarmIdentity(
+export const mergeFarmIdentity = (
   tracked: FarmIdentity | null,
   incoming: FarmIdentity,
-): FarmIdentity {
-  return {
-    creationVersion: incoming.creationVersion ?? tracked?.creationVersion ?? null,
-    saveNumber: incoming.saveNumber ?? tracked?.saveNumber ?? null,
-  };
-}
+): FarmIdentity => ({
+  creationVersion: incoming.creationVersion ?? tracked?.creationVersion ?? null,
+  saveNumber: incoming.saveNumber ?? tracked?.saveNumber ?? null,
+});

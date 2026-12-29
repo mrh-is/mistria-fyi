@@ -14,7 +14,7 @@ const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const NOW = Date.UTC(2026, 9, 31, 12);
 const DAY = 86_400_000;
 
-function storedProgress(): string {
+const storedProgress = (): string => {
   const progress = {
     almanac: [],
     animalCosmetics: {},
@@ -36,15 +36,15 @@ function storedProgress(): string {
       syncLane: { key: KEY, kind: "following" },
     },
   });
-}
+};
 
-async function loadStore(): Promise<void> {
+const loadStore = async (): Promise<void> => {
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
-}
+};
 
-async function renderToolbar(): Promise<void> {
+const renderToolbar = async (): Promise<void> => {
   const [{ default: Harness }, { FeedbackContext }] = await Promise.all([
     import("#lib/components/toolbar-footer.test-harness.svelte"),
     import("#lib/feedback/context.svelte.js"),
@@ -58,13 +58,13 @@ async function renderToolbar(): Promise<void> {
     },
   });
   await tick();
-}
+};
 
-async function renderCard(): Promise<void> {
+const renderCard = async (): Promise<void> => {
   const { default: BackupCard } = await import("../../../routes/data/backup-card.svelte");
   render(BackupCard, { open: true });
   await tick();
-}
+};
 
 beforeEach(() => {
   vi.setSystemTime(NOW);

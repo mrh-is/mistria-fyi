@@ -13,20 +13,20 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 const KEY = Symbol("test");
 
-function report(visible: number, filtered: Partial<FilteredCounts> = {}): void {
+const report = (visible: number, filtered: Partial<FilteredCounts> = {}): void => {
   toolbarState.registerPageSearch(KEY, () => ({
     filtered: { completed: 0, notNow: 0, todo: 0, ...filtered },
     visible,
   }));
-}
+};
 
-async function search(query: string) {
+const search = async (query: string) => {
   toolbarState.openSearch();
   toolbarState.setSearchQuery(query);
   const view = renderWithFeedback(PageSearchStatus);
   await tick();
   return view;
-}
+};
 
 describe("<PageSearchStatus>", () => {
   beforeEach(async () => {

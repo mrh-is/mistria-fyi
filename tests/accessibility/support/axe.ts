@@ -18,12 +18,12 @@ export const themeSensitiveRules = ["color-contrast"];
 
 export const axeExceptions: AxeException[] = [];
 
-export async function analyzeAccessibility(
+export const analyzeAccessibility = async (
   page: Page,
   context: AxeRunContext,
   testInfo?: TestInfo,
   rules?: string[],
-): Promise<AxeAssessment> {
+): Promise<AxeAssessment> => {
   await waitForRendering(page);
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]);
   if (rules) {
@@ -49,13 +49,13 @@ export async function analyzeAccessibility(
   }
 
   return assessment;
-}
+};
 
-export function assessAxeResults(
+export const assessAxeResults = (
   results: AxeResults,
   context: AxeRunContext,
   exceptions: AxeException[] = axeExceptions,
-): AxeAssessment {
+): AxeAssessment => {
   validateAxeExceptions(exceptions);
   const reported = flattenAxeViolations(results.violations, context);
   const applicableExceptions = exceptions.filter(
@@ -84,15 +84,15 @@ export function assessAxeResults(
     reported,
     staleExceptions: applicableExceptions.filter((exception) => !usedExceptions.has(exception)),
   };
-}
+};
 
-export function validateAxeExceptions(exceptions: AxeException[]): void {
+export const validateAxeExceptions = (exceptions: AxeException[]): void => {
   if (!exceptions.every((exception) => isExactException(exception))) {
     throw new Error("Axe exceptions must be exact and fully documented");
   }
-}
+};
 
-function isExactException(exception: AxeException): boolean {
+const isExactException = (exception: AxeException): boolean => {
   const required = [
     exception.date,
     exception.impact,
@@ -107,15 +107,12 @@ function isExactException(exception: AxeException): boolean {
   ];
 
   return required.every((value) => value.trim() !== "" && !value.includes("*"));
-}
+};
 
-function matchesException(finding: AxeFinding, exception: AxeException): boolean {
-  return (
-    finding.impact === exception.impact &&
-    finding.route === exception.route &&
-    finding.rule === exception.rule &&
-    finding.state === exception.state &&
-    finding.target === exception.target &&
-    finding.theme === exception.theme
-  );
-}
+const matchesException = (finding: AxeFinding, exception: AxeException): boolean =>
+  finding.impact === exception.impact &&
+  finding.route === exception.route &&
+  finding.rule === exception.rule &&
+  finding.state === exception.state &&
+  finding.target === exception.target &&
+  finding.theme === exception.theme;

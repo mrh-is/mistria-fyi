@@ -24,7 +24,7 @@
       page: page.url.pathname,
     }),
   );
-  function commitInput(event: Event): void {
+  const commitInput = (event: Event): void => {
     const input = event.currentTarget as HTMLInputElement;
     const value = Number(input.value);
     if (input.value.trim() === "" || !Number.isFinite(value) || !Number.isInteger(value)) {
@@ -32,13 +32,13 @@
       return;
     }
     setRenownWithCelebration(value);
-  }
+  };
 
-  function setRenownWithCelebration(newLevel: number): void {
+  const setRenownWithCelebration = (newLevel: number): void => {
     celebrateProgress("renown", () => {
       userState.setRenown(newLevel);
     });
-  }
+  };
 </script>
 
 <div

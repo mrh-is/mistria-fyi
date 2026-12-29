@@ -20,7 +20,7 @@ export const SATOSHI_PATH = fileURLToPath(
 );
 export const SATOSHI_SHA256 = "5aa97d938f523dd893c52473c3a021a0bf4ba0f95290edcc0749c088717f951f";
 
-export function verifySatoshi(font: Uint8Array, source: string): void {
+export const verifySatoshi = (font: Uint8Array, source: string): void => {
   const actual = createHash("sha256").update(font).digest("hex");
   if (actual !== SATOSHI_SHA256) {
     throw new Error(
@@ -28,12 +28,12 @@ export function verifySatoshi(font: Uint8Array, source: string): void {
         `font changed deliberately, update SATOSHI_SHA256 in scripts/playwright-satoshi.ts.`,
     );
   }
-}
+};
 
-export async function ensureSatoshi(
+export const ensureSatoshi = async (
   path = SATOSHI_PATH,
   fetchFont: (url: string) => Promise<Response> = fetch,
-): Promise<"cached" | "downloaded"> {
+): Promise<"cached" | "downloaded"> => {
   if (existsSync(path)) {
     verifySatoshi(readFileSync(path), path);
     return "cached";
@@ -47,7 +47,7 @@ export async function ensureSatoshi(
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, font);
   return "downloaded";
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log(`Satoshi ${await ensureSatoshi()}: ${SATOSHI_PATH}`);

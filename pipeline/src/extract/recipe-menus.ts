@@ -30,16 +30,16 @@ export const CRAFTING_STATIONS = {
 } satisfies Required<TrackerData["stations"]>;
 
 /** Full extraction requires the shipped station definitions. */
-export function requireCraftingMenus(fiddle: ParsedGameData): void {
+export const requireCraftingMenus = (fiddle: ParsedGameData): void => {
   for (const menu of Object.values(STATION_MENUS)) {
     sourceFileFor(fiddle, `ui.crafting.${menu}`);
   }
-}
+};
 
-export function assignRecipeStations(
+export const assignRecipeStations = (
   fiddle: ParsedGameData,
   recipeMemberItems: Map<RecipeId, ItemId[]>,
-): Map<RecipeId, CraftingStationId> {
+): Map<RecipeId, CraftingStationId> => {
   const menus = (Object.keys(STATION_MENUS) as CraftingStationId[]).map((stationId) => ({
     products: craftingMenuProducts(fiddle, STATION_MENUS[stationId]),
     stationId,
@@ -55,13 +55,13 @@ export function assignRecipeStations(
     stationByRecipe.set(recipeId, matches[0].stationId);
   }
   return stationByRecipe;
-}
+};
 
 /** Mirrors the item selection in CraftingMenu.gml. Partial fiddles can omit the menu data. */
-export function craftingMenuProducts(
+export const craftingMenuProducts = (
   fiddle: ParsedGameData,
   station?: string,
-): Set<string> | undefined {
+): Set<string> | undefined => {
   const ui = fiddle.ui as Record<string, unknown> | undefined;
   if (ui?.crafting === undefined) {
     return undefined;
@@ -117,4 +117,4 @@ export function craftingMenuProducts(
   });
 
   return products;
-}
+};

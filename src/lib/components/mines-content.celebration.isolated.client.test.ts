@@ -34,13 +34,13 @@ beforeEach(async () => {
   vi.mocked(showUndoToast).mockClear();
 });
 
-function lastUndo(): () => void {
+const lastUndo = (): (() => void) => {
   const undo = vi.mocked(showUndoToast).mock.lastCall?.[2];
   if (!undo) {
     throw new Error("Expected an undo toast");
   }
   return undo;
-}
+};
 
 test("finishing the category fires only the category burst, not the section one too", async () => {
   renderWithFeedback(MinesContent, { defaultOpen: true, locale: "en" });

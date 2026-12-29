@@ -75,11 +75,11 @@ const ANY_TAG = /<[a-z_]+>/u;
  * Player-gendered strings collapse to their `<they>` form; a string with any other inline markup
  * throws, since the app renders these as plain text.
  */
-export function extractUiStrings(
+export const extractUiStrings = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   requests: readonly UiStringRequest[],
-): UiStringExtraction {
+): UiStringExtraction => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<string, string>
@@ -128,15 +128,14 @@ export function extractUiStrings(
 
   console.log(`  UI strings: ${byId.size.toString()} misc_local keys`);
   return { localeNames };
-}
+};
 
 /** `tier_1` … `tier_<count>`, the game's labels for animal variant tiers. */
-export function tierKeys(count: number): string[] {
-  return Array.from({ length: count }, (_, index) => `tier_${(index + 1).toString()}`);
-}
+export const tierKeys = (count: number): string[] =>
+  Array.from({ length: count }, (_, index) => `tier_${(index + 1).toString()}`);
 
 /** Keeps the `<they>` branch of each gender variant, as the game does for a non-binary player. */
-function resolvePlayerGender(value: string, miscLocalKey: string, locale: LocaleCode): string {
+const resolvePlayerGender = (value: string, miscLocalKey: string, locale: LocaleCode): string => {
   const resolved = value.replaceAll(GENDER_VARIANT, (_match, gender: string, text: string) =>
     gender === "they" ? text : "",
   );
@@ -146,14 +145,14 @@ function resolvePlayerGender(value: string, miscLocalKey: string, locale: Locale
     );
   }
   return resolved;
-}
+};
 
 /** Drops a leading definite article and re-capitalizes what follows ("Le musée" → "Musée"). */
-function stripLeadingArticle(value: string, locale: LocaleCode): string {
+const stripLeadingArticle = (value: string, locale: LocaleCode): string => {
   const article = LEADING_ARTICLE[locale];
   if (!article) {
     return value;
   }
   const stripped = value.replace(article, "");
   return stripped.charAt(0).toLocaleUpperCase(locale) + stripped.slice(1);
-}
+};

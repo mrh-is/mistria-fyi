@@ -41,16 +41,16 @@ const allowedMissing = new Set([
   "static/sprites/", // `sprite-assets.md`: removed in #247, mentioned as history
 ]);
 
-function gitIgnores(path: string): boolean {
+const gitIgnores = (path: string): boolean => {
   try {
     execFileSync("git", ["check-ignore", "-q", path], { cwd: root, stdio: "ignore" });
     return true;
   } catch {
     return false;
   }
-}
+};
 
-function isIgnored(path: string): boolean {
+const isIgnored = (path: string): boolean => {
   // Git refuses paths beyond a symlink (exit 128), so a path under a symlinked, ignored directory
   // like `pipeline/input` only resolves through its ancestors. Each ancestor is checked with a
   // trailing slash, so directory-only patterns match one missing from disk, and without one,
@@ -65,13 +65,11 @@ function isIgnored(path: string): boolean {
     }
   }
   return false;
-}
+};
 
-function stripCode(markdown: string): string {
-  return markdown.replaceAll(/^(```|~~~)[\s\S]*?^\1/gmu, "");
-}
+const stripCode = (markdown: string): string => markdown.replaceAll(/^(```|~~~)[\s\S]*?^\1/gmu, "");
 
-function looksLikePath(token: string): boolean {
+const looksLikePath = (token: string): boolean => {
   if (/[\s*?{}<>[\]$|()=,;!@~^'"\\]/u.test(token) || token.includes("://")) {
     return false;
   }
@@ -82,14 +80,14 @@ function looksLikePath(token: string): boolean {
   // ids (`vitest/expect-expect`), branch names (`origin/main`), & other slash-separated names.
   const first = token.split("/")[0] ?? "";
   return rootEntries.has(first) || first === "." || first === "..";
-}
+};
 
-function exists(doc: string, target: string): boolean {
+const exists = (doc: string, target: string): boolean => {
   const path = target.replace(/\/$/u, "");
   return [resolve(root, path), resolve(root, dirname(doc), path)].some((candidate) =>
     existsSync(candidate),
   );
-}
+};
 
 describe.each(docs)("%s", (doc) => {
   const text = stripCode(readFileSync(join(root, doc), "utf8"));

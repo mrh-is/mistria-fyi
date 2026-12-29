@@ -21,8 +21,8 @@ const miscLocal = Object.fromEntries(
  * requires, the villagers, quests & Almanac section that reviewed visibility rules name, the
  * Mistmare, its perk, & its Horse Statue quest, and every app UI string.
  */
-function syntheticFiddle() {
-  return makeFiddle({
+const syntheticFiddle = () =>
+  makeFiddle({
     cutscenes: {
       find_the_weathervane: {
         quest_to_start: "find_the_weathervane",
@@ -136,7 +136,6 @@ function syntheticFiddle() {
       },
     },
   });
-}
 
 const localizer = createMemoryLocalizer({
   translations: { jpn: { "npcs/adeline/name": "アデリン" } },

@@ -30,9 +30,9 @@ const SECTION_GROUP_ITEM = Symbol("section-group-item");
  * Splits a page's sections across the shelves. A section moves when its progress changes shelf,
  * except that a toggle inside it holds it in place for as long as a completed row takes to leave.
  */
-export function createSectionGrouping<Key>(
+export const createSectionGrouping = <Key>(
   durationMs: number = ROW_LEAVE_MS,
-): SectionGrouping<Key> {
+): SectionGrouping<Key> => {
   const reported = new SvelteMap<Key, Shelf>();
   const held = new SvelteMap<Key, Shelf | undefined>();
   // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
@@ -44,13 +44,13 @@ export function createSectionGrouping<Key>(
     timers.clear();
   });
 
-  function shelfOf(key: Key): Shelf | undefined {
+  const shelfOf = (key: Key): Shelf | undefined => {
     const shelf = reported.get(key);
     if (shelf === undefined) {
       return undefined;
     }
     return held.get(key) ?? shelf;
-  }
+  };
 
   return {
     heldShelf: (key) => held.get(key),
@@ -76,12 +76,11 @@ export function createSectionGrouping<Key>(
     },
     shelfOf,
   };
-}
+};
 
-export function getSectionGroupItem(): SectionGroupItem | undefined {
-  return getContext<SectionGroupItem | undefined>(SECTION_GROUP_ITEM);
-}
+export const getSectionGroupItem = (): SectionGroupItem | undefined =>
+  getContext<SectionGroupItem | undefined>(SECTION_GROUP_ITEM);
 
-export function setSectionGroupItem(item: SectionGroupItem): void {
+export const setSectionGroupItem = (item: SectionGroupItem): void => {
   setContext(SECTION_GROUP_ITEM, item);
-}
+};

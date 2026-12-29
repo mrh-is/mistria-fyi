@@ -21,7 +21,7 @@
     }
   });
 
-  function setSpoilers(checked: boolean): void {
+  const setSpoilers = (checked: boolean): void => {
     if (checked === userState.state.showSpoilers) {
       return;
     }
@@ -30,7 +30,7 @@
     } else {
       userState.toggleShowSpoilers();
     }
-  }
+  };
 </script>
 
 <TagDialog bind:open={confirmSpoilers} size="narrow">

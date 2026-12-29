@@ -68,10 +68,10 @@ interface SortableRow {
  * their own; the craving row stands in for them at the end of the heart section, and it drops out
  * when it doesn't apply. Sections with no rows are omitted.
  */
-export function buildQuestSections(
+export const buildQuestSections = (
   completed: DeepReadonly<ProgressState>,
   locale: LocaleCode,
-): QuestSection[] {
+): QuestSection[] => {
   const sections: QuestSection[] = [];
   for (const questType of QUEST_TYPE_ORDER) {
     const sortable = recordEntries(trackerData.quests[questType])
@@ -99,12 +99,12 @@ export function buildQuestSections(
     sections.push({ questType, rows: sortable.map(({ row }) => row) });
   }
   return sections;
-}
+};
 
-function comparator(
+const comparator = (
   questType: QuestType,
   locale: LocaleCode,
-): (a: SortableRow, b: SortableRow) => number {
+): ((a: SortableRow, b: SortableRow) => number) => {
   const chainOrder = trackerData.questOrder[questType];
   const collator = nameCollator(locale);
   const villagerName = (villager?: VillagerId): string =>
@@ -141,12 +141,12 @@ function comparator(
     }
     return collator.compare(villagerName(a.villager), villagerName(b.villager));
   };
-}
+};
 
-function cravingRow(
+const cravingRow = (
   completed: DeepReadonly<ProgressState>,
   locale: LocaleCode,
-): SortableRow | undefined {
+): SortableRow | undefined => {
   const craving = getCravingQuest(completed);
   if (!craving.applicable) {
     return undefined;
@@ -167,17 +167,17 @@ function cravingRow(
     },
     villager: craving.villagerId,
   };
-}
+};
 
-function findDuplicateNames(names: string[]): Set<string> {
+const findDuplicateNames = (names: string[]): Set<string> => {
   const counts = new Map<string, number>();
   for (const name of names) {
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return new Set([...counts].filter(([, count]) => count > 1).map(([name]) => name));
-}
+};
 
-function questRow(questType: QuestType, id: QuestId, locale: LocaleCode): SortableRow {
+const questRow = (questType: QuestType, id: QuestId, locale: LocaleCode): SortableRow => {
   const base = {
     id,
     kind: "quest" as const,
@@ -201,19 +201,19 @@ function questRow(questType: QuestType, id: QuestId, locale: LocaleCode): Sortab
     };
   }
   return { row: { ...base, displayName } };
-}
+};
 
 /**
  * Fetch & heart quests name their Villager; so does any quest whose name repeats within its
  * section, with the reward recipe added when that alone doesn't tell the rows apart.
  */
-function questSubtitle(
+const questSubtitle = (
   row: QuestEntryRow,
   villager: undefined | VillagerId,
   questType: QuestType,
   duplicateNames: Set<string>,
   locale: LocaleCode,
-): string | undefined {
+): string | undefined => {
   if (!villager) {
     return undefined;
   }
@@ -227,9 +227,9 @@ function questSubtitle(
   return duplicated && rewardRecipeName
     ? /* @wc-include */ `${villagerName} · ${rewardRecipeName}`
     : villagerName;
-}
+};
 
-function fetchRewardRecipeName(id: QuestId, locale: LocaleCode): string | undefined {
+const fetchRewardRecipeName = (id: QuestId, locale: LocaleCode): string | undefined => {
   const { rewardRecipeId } = trackerData.quests.fetch[id];
   return rewardRecipeId ? getName("recipes", rewardRecipeId, locale) : undefined;
-}
+};

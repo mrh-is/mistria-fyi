@@ -18,11 +18,10 @@ export interface PerkUnlocks {
  * `ritual_chamber`, & the `mines_*` sources). A `perkUnlocked` visibility condition only gates a
  * source, so it is not a link.
  */
-function sourcePerkId(source: Source): PerkId | undefined {
-  return "perkId" in source ? source.perkId : undefined;
-}
+const sourcePerkId = (source: Source): PerkId | undefined =>
+  "perkId" in source ? source.perkId : undefined;
 
-function perkIdsOf(sources: readonly Source[]): Set<PerkId> {
+const perkIdsOf = (sources: readonly Source[]): Set<PerkId> => {
   const ids = new Set<PerkId>();
   for (const source of sources) {
     const perkId = sourcePerkId(source);
@@ -31,16 +30,16 @@ function perkIdsOf(sources: readonly Source[]): Set<PerkId> {
     }
   }
   return ids;
-}
+};
 
 /**
  * The reverse index from perk ID to the recipes, almanac entries, & cosmetics whose sources
  * reference it. Items outside the almanac have no page to lead to, so they are left out; items
  * that share an almanac entry count once.
  */
-export function buildPerkUnlocks(
+export const buildPerkUnlocks = (
   data: Pick<TrackerData, "almanac" | "cosmetics" | "items" | "recipes">,
-): Map<PerkId, PerkUnlocks> {
+): Map<PerkId, PerkUnlocks> => {
   const index = new Map<PerkId, PerkUnlocks>();
   const entryFor = (perkId: PerkId): PerkUnlocks => {
     let unlocks = index.get(perkId);
@@ -83,11 +82,9 @@ export function buildPerkUnlocks(
     }
   }
   return index;
-}
+};
 
 const perkUnlocks = buildPerkUnlocks(trackerData);
 
 /** What `perkId` unlocks in the shipped tracker data; undefined when nothing links to it. */
-export function perkUnlocksFor(perkId: PerkId): PerkUnlocks | undefined {
-  return perkUnlocks.get(perkId);
-}
+export const perkUnlocksFor = (perkId: PerkId): PerkUnlocks | undefined => perkUnlocks.get(perkId);

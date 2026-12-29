@@ -8,13 +8,12 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { defaultSteamAssetsDir } from "./parse/assets-zip.js";
 import { writeStoredZipFixture } from "./test-helpers.js";
 
-function runPipeline(args: readonly string[], env: NodeJS.ProcessEnv = {}) {
-  return spawnSync(process.execPath, ["--import=tsx", `${import.meta.dirname}/main.ts`, ...args], {
+const runPipeline = (args: readonly string[], env: NodeJS.ProcessEnv = {}) =>
+  spawnSync(process.execPath, ["--import=tsx", `${import.meta.dirname}/main.ts`, ...args], {
     cwd: import.meta.dirname,
     encoding: "utf8",
     env: { ...process.env, ...env },
   });
-}
 
 describe("pipeline CLI", () => {
   it("prints its flags & default paths for --help without the game installed", () => {

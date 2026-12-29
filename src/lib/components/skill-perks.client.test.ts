@@ -24,13 +24,10 @@ const [, tier2Level] = trackerData.perkTierLevels;
 
 let spoilerGuard: SpoilerGuard;
 
-function renderPerks(locale: "en" | "ja" = "en") {
-  return render(SkillPerks, { id: skillId, locale, name: "Mining", spoilerGuard });
-}
+const renderPerks = (locale: "en" | "ja" = "en") =>
+  render(SkillPerks, { id: skillId, locale, name: "Mining", spoilerGuard });
 
-function toggle() {
-  return screen.getByRole("button", { name: /^Mining perks, /u });
-}
+const toggle = () => screen.getByRole("button", { name: /^Mining perks, /u });
 
 describe("<SkillPerks>", () => {
   beforeEach(async () => {
@@ -199,14 +196,13 @@ describe("<SkillPerks>", () => {
     const linkedUnlocks = perkUnlocksFor(linkedPerk);
     const linkedName = getName("perks", linkedPerk, "en");
 
-    function renderArchaeology() {
-      return render(SkillPerks, {
+    const renderArchaeology = () =>
+      render(SkillPerks, {
         id: archaeology,
         locale: "en",
         name: "Archaeology",
         spoilerGuard,
       });
-    }
 
     it("notes how many recipes a perk unlocks, as text rather than a link", async () => {
       userState.setSkillLevel(archaeology, 60);

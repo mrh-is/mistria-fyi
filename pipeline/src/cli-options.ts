@@ -14,7 +14,7 @@ export interface CliOptions {
 }
 
 /** Parses the pipeline's public CLI before reading game assets or writing outputs. */
-export function parseCliOptions(args: readonly string[]): CliOptions {
+export const parseCliOptions = (args: readonly string[]): CliOptions => {
   const options: CliOptions = {
     parseOnly: false,
     sprites: false,
@@ -98,16 +98,16 @@ export function parseCliOptions(args: readonly string[]): CliOptions {
     throw new Error("Choose --sprites or --villager-sprites-only.");
   }
   return options;
-}
+};
 
 /** The pipeline's flags & this machine's default paths, for `--help`. */
-export function pipelineHelp(defaults: {
+export const pipelineHelp = (defaults: {
   dataDir: string;
   /** `undefined` where the game has no default install, such as Linux. */
   installDir: string | undefined;
   spritesDir: string;
-}): string {
-  return `Usage: pnpm run pipeline -- [<assets-dir | game-files-root>] [options]
+}): string =>
+  `Usage: pnpm run pipeline -- [<assets-dir | game-files-root>] [options]
 
 Options:
   --version=X.Y.Z|current    Game version to stamp, & to pick under a game-files root
@@ -125,17 +125,14 @@ Default paths on this machine:
   Assets        MISTRIA_ASSETS, or else ${defaults.installDir ?? "none on this platform"}
   Tracker data  ${defaults.dataDir}
   Sprites       ${defaults.spritesDir}`;
-}
 
 /**
  * Resolves a user-supplied path against the directory the command was invoked from. The `pipeline`
  * script runs `cd pipeline` first, so the process cwd is not the caller's; pnpm records the
  * caller's directory in `INIT_CWD`.
  */
-export function resolveCallerPath(
+export const resolveCallerPath = (
   path: string,
   env: NodeJS.ProcessEnv = process.env,
   cwd: string = process.cwd(),
-): string {
-  return resolve(env.INIT_CWD ?? cwd, path);
-}
+): string => resolve(env.INIT_CWD ?? cwd, path);

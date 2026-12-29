@@ -4,17 +4,16 @@ import { makeFiddle } from "../test-helpers.js";
 import { buildCutsceneQuestMap } from "./cutscene-quest-map.js";
 
 // Minimal fiddle factory for cutscene tests
-function makeCutsceneFiddle(overrides: {
+const makeCutsceneFiddle = (overrides: {
   cutscenes?: Record<string, Record<string, unknown>>;
   quests?: Record<string, Record<string, unknown>>;
   seals?: Record<string, Record<string, unknown>>;
-}) {
-  return makeFiddle({
+}) =>
+  makeFiddle({
     cutscenes: overrides.cutscenes ?? {},
     quests: overrides.quests ?? {},
     ...overrides,
   });
-}
 
 describe("buildCutsceneQuestMap", () => {
   beforeEach(() => {

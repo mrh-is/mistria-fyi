@@ -18,23 +18,22 @@ export interface OfflinePage {
 }
 
 /** Escapes text for an HTML text node or a double-quoted attribute value. */
-export function escapeHtml(text: string): string {
-  return text
+export const escapeHtml = (text: string): string =>
+  text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-}
 
 /**
  * `page` in `locale`, linking `fontStylesheet` (the locale's `@font-face` stylesheet, when it has
  * one) so its `html:lang()` font stacks find their faces once that stylesheet is cached.
  */
-export function offlinePageHtml(
+export const offlinePageHtml = (
   page: OfflinePage,
   locale: LocaleCode,
   fontStylesheet: string | undefined,
-): string {
+): string => {
   const values: Readonly<Partial<Record<string, string>>> = {
     ...page.copy[locale],
     [OFFLINE_FONTS_SLOT]:
@@ -55,4 +54,4 @@ export function offlinePageHtml(
       return value + part;
     })
     .join("");
-}
+};

@@ -45,43 +45,37 @@ const CATEGORY_DESCRIPTIONS: Record<CategoryKey, (locale: LocaleCode) => string>
 };
 
 /** A category's color as a CSS `var()` reference; the one lookup that needs no locale. */
-export function categoryColor<Key extends CategoryKey>(key: Key): `var(--color-category-${Key})` {
-  return `var(--color-category-${key})`;
-}
+export const categoryColor = <Key extends CategoryKey>(key: Key): `var(--color-category-${Key})` =>
+  `var(--color-category-${key})`;
 
 /** Lookup a single category by key. */
-export function categoryForKey(key: CategoryKey, locale: LocaleCode): CategoryInfo {
-  return inLocale(locale, () => ({
+export const categoryForKey = (key: CategoryKey, locale: LocaleCode): CategoryInfo =>
+  inLocale(locale, () => ({
     color: categoryColor(key),
     description: CATEGORY_DESCRIPTIONS[key](locale),
     href: CATEGORIES[key].route,
     name: CATEGORY_NAMES[key](locale),
   }));
-}
 
 /** Look up a category key from its public route. */
-export function categoryKeyForPathname(pathname: string): CategoryKey | undefined {
-  return CATEGORY_KEYS.find((key) => `/${CATEGORIES[key].route}` === pathname);
-}
+export const categoryKeyForPathname = (pathname: string): CategoryKey | undefined =>
+  CATEGORY_KEYS.find((key) => `/${CATEGORIES[key].route}` === pathname);
 
 /** Display name for a category, or the raw key when it isn't a known category. */
-export function categoryNameForKey(key: string, locale: LocaleCode): string {
-  return isCategoryKey(key) ? inLocale(locale, () => CATEGORY_NAMES[key](locale)) : key;
-}
+export const categoryNameForKey = (key: string, locale: LocaleCode): string =>
+  isCategoryKey(key) ? inLocale(locale, () => CATEGORY_NAMES[key](locale)) : key;
 
-export function sortCategoryKeysByName(
+export const sortCategoryKeysByName = (
   keys: readonly CategoryKey[],
   locale: LocaleCode,
-): CategoryKey[] {
-  return [...keys].toSorted((left, right) => {
+): CategoryKey[] =>
+  [...keys].toSorted((left, right) => {
     const nameOrder = nameCollator(locale).compare(
       categoryNameForKey(left, locale),
       categoryNameForKey(right, locale),
     );
     return nameOrder === 0 ? left.localeCompare(right) : nameOrder;
   });
-}
 
-function isCategoryKey(key: string): key is CategoryKey {
-  return (CATEGORY_KEYS as readonly string[]).includes(key);
-}
+const isCategoryKey = (key: string): key is CategoryKey =>
+  (CATEGORY_KEYS as readonly string[]).includes(key);

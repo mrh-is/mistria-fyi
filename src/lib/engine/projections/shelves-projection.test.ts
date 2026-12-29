@@ -21,13 +21,16 @@ import type {
 import type { ProgressState } from "#lib/types/user-progress.js";
 import { recordValues } from "#lib/utils/record.js";
 
-function context(season: Season = "spring", overrides?: Partial<ProgressState>): ProgressContext {
+const context = (
+  season: Season = "spring",
+  overrides?: Partial<ProgressState>,
+): ProgressContext => {
   const progress = makeCompletedState(overrides);
   return createProgressContext(progress, deriveProgressionState(progress, trackerData, false), {
     season,
     weather: "calm",
   });
-}
+};
 
 describe("shelves across the real tracker data", () => {
   it.each(["mine", "mine_fish", "monster"] as const)(

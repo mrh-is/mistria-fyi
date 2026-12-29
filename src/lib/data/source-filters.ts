@@ -221,27 +221,24 @@ const MEMBER_LABELS: Record<SourceFilterMemberId, LabelResolver> = {
   wishing_well: () => "Wishing well",
 };
 
-export function sourceFilterLabel(id: SourceFilterId, locale: LocaleCode): string {
-  return inLocale(locale, () => FILTER_LABELS[id](locale));
-}
+export const sourceFilterLabel = (id: SourceFilterId, locale: LocaleCode): string =>
+  inLocale(locale, () => FILTER_LABELS[id](locale));
 
 /** The filter's member source kinds as one list, joined in the locale's own style. */
-export function sourceFilterMembersLabel(filter: SourceFilter, locale: LocaleCode): string {
-  return new Intl.ListFormat(locale, { type: "conjunction" }).format(
+export const sourceFilterMembersLabel = (filter: SourceFilter, locale: LocaleCode): string =>
+  new Intl.ListFormat(locale, { type: "conjunction" }).format(
     inLocale(locale, () => filter.members.map((member) => MEMBER_LABELS[member](locale))),
   );
-}
 
 /** Filters in the order of their labels in `locale`; display order only, never identity. */
-export function sortSourceFiltersByLabel(
+export const sortSourceFiltersByLabel = (
   filters: readonly SourceFilter[],
   locale: LocaleCode,
-): SourceFilter[] {
-  return filters.toSorted((left, right) => {
+): SourceFilter[] =>
+  filters.toSorted((left, right) => {
     const labelOrder = sourceFilterLabel(left.id, locale).localeCompare(
       sourceFilterLabel(right.id, locale),
       locale,
     );
     return labelOrder === 0 ? left.id.localeCompare(right.id) : labelOrder;
   });
-}

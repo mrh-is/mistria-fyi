@@ -45,8 +45,8 @@ const FOLLOWING = { key: KEY, kind: "following" };
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 9, 31, 12);
 
-function blob(local: Record<string, unknown>): string {
-  return JSON.stringify({
+const blob = (local: Record<string, unknown>): string =>
+  JSON.stringify({
     lastImport: null,
     local,
     progress: {
@@ -62,36 +62,36 @@ function blob(local: Record<string, unknown>): string {
     version: 3,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-function report(status: ReceiverStatus): void {
+const report = (status: ReceiverStatus): void => {
   fake.options?.onstatus?.(status);
-}
+};
 
-async function loadStore(local: Record<string, unknown>) {
+const loadStore = async (local: Record<string, unknown>) => {
   vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: blob(local) }));
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
   return userState;
-}
+};
 
-async function renderHost() {
+const renderHost = async () => {
   await loadStore({ syncLane: FOLLOWING });
   const { default: Host } = await import("./sync-receiver-host.svelte");
   render(Host);
   await tick();
-}
+};
 
-async function renderNote() {
+const renderNote = async () => {
   await loadStore({ syncLane: FOLLOWING });
   const { default: Note } = await import("./sync-trouble-note.svelte");
   render(Note);
   await tick();
-}
+};
 
-function question(field: FactsQuestion["field"], reason: FactsQuestion["reason"]): FactsQuestion {
-  return { differences: [], field, id: "q", kind: "facts", reason };
-}
+const question = (
+  field: FactsQuestion["field"],
+  reason: FactsQuestion["reason"],
+): FactsQuestion => ({ differences: [], field, id: "q", kind: "facts", reason });
 
 beforeEach(async () => {
   vi.setSystemTime(NOW);

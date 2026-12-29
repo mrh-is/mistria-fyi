@@ -29,8 +29,8 @@ const ROMANIZED: Readonly<Record<string, string>> = {
 };
 
 /** Fold names on both sides; keep acronym boundaries too, as in `BONote` → `BO Note`. */
-function nameWords(value: string): string[] {
-  return value
+const nameWords = (value: string): string[] =>
+  value
     .normalize("NFKD")
     .replaceAll(/\p{M}/gu, "")
     .replaceAll(
@@ -41,24 +41,22 @@ function nameWords(value: string): string[] {
     .replaceAll(/[æðđıłøœßþ]/gu, (letter) => ROMANIZED[letter])
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
-}
 
-function isString(value: null | string | undefined): value is string {
-  return typeof value === "string" && value.length > 0;
-}
+const isString = (value: null | string | undefined): value is string =>
+  typeof value === "string" && value.length > 0;
 
 /**
  * Unknown IDs come from game ID lists, not arbitrary save text. Preserve them unless they contain
  * a known private value or cannot fit the public ID shape. Do not guess personal information from
  * dates, digit runs, or similar patterns. See the source-based feedback redaction decision.
  */
-export function createDiagnosticRedaction(): DiagnosticRedaction {
+export const createDiagnosticRedaction = (): DiagnosticRedaction => {
   const exact = new Set<string>();
   const names = new Set<string>();
   let bytes = 0;
   let redactAll = false;
 
-  function rememberPattern(set: Set<string>, value: string): void {
+  const rememberPattern = (set: Set<string>, value: string): void => {
     if (redactAll || !value || set.has(value)) {
       return;
     }
@@ -73,7 +71,7 @@ export function createDiagnosticRedaction(): DiagnosticRedaction {
     }
     set.add(value);
     bytes += size;
-  }
+  };
 
   return {
     id(value: string): string {
@@ -119,4 +117,4 @@ export function createDiagnosticRedaction(): DiagnosticRedaction {
       }
     },
   };
-}
+};

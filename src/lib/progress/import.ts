@@ -17,14 +17,12 @@ interface ImportFacade {
 }
 
 /** Manual saves merge through the repository’s locked, additive write path. */
-export function createImportFacade(
+export const createImportFacade = (
   repository: Pick<ProgressRepository, "merge">,
   shell: ImportShell,
-): ImportFacade {
-  return {
-    get lastImport(): DeepReadonly<null | SaveImportMetadata> {
-      return shell.lastImport;
-    },
-    mergeFromSave: repository.merge,
-  };
-}
+): ImportFacade => ({
+  get lastImport(): DeepReadonly<null | SaveImportMetadata> {
+    return shell.lastImport;
+  },
+  mergeFromSave: repository.merge,
+});

@@ -9,19 +9,19 @@ export interface Box {
 }
 
 /** The locator's bounding box, failing loudly where Playwright would return `null`. */
-export async function requireBox(locator: Locator): Promise<Box> {
+export const requireBox = async (locator: Locator): Promise<Box> => {
   const box = await locator.boundingBox();
   if (box === null) {
     throw new Error(`Expected ${String(locator)} to have a bounding box`);
   }
   return box;
-}
+};
 
 /**
  * The locator's bounding box once two consecutive reads agree, so a transition or reflow in
  * flight is never measured. Replaces fixed sleeps before geometry assertions.
  */
-export async function settledBox(locator: Locator): Promise<Box> {
+export const settledBox = async (locator: Locator): Promise<Box> => {
   let previous: Box | undefined;
   let settled: Box | undefined;
   await expect
@@ -47,4 +47,4 @@ export async function settledBox(locator: Locator): Promise<Box> {
     throw new Error("Geometry never settled");
   }
   return settled;
-}
+};

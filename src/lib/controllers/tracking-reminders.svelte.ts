@@ -14,7 +14,7 @@ let backupToast: number | string | undefined;
 let clockHint = $state(false);
 
 /** A progress write can wait for another tab; later reminders must still get their turn. */
-function queueReminder(check: () => Promise<void>): Promise<void> {
+const queueReminder = (check: () => Promise<void>): Promise<void> => {
   const previous = reminderQueue;
   const next = (async () => {
     try {
@@ -26,22 +26,22 @@ function queueReminder(check: () => Promise<void>): Promise<void> {
   })();
   reminderQueue = next;
   return next;
-}
+};
 
 /** Storage persistence is best effort; backup guidance never depends on its answer. */
-async function requestPersistence(): Promise<void> {
+const requestPersistence = async (): Promise<void> => {
   try {
     const nav = navigator as { storage?: Partial<StorageManager> };
     await nav.storage?.persist?.();
   } catch {
     // Browsers can refuse or omit this API. Progress still uses the normal storage path.
   }
-}
+};
 
-export function downloadProgressBackup(): void {
+export const downloadProgressBackup = (): void => {
   downloadJson(progressBackup.exportBackup(), BACKUP_FILE_PREFIX);
   void userState.updateReminders((current) => ({ ...current, backupFacts: userState.factCount }));
-}
+};
 
 export const trackingReminders = {
   checkBackup(): Promise<void> {

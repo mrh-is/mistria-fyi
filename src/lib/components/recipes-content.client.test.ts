@@ -38,7 +38,7 @@ describe("<RecipesContent>", () => {
   });
 });
 
-function findRecipeItem(spoilered: boolean): ItemId {
+const findRecipeItem = (spoilered: boolean): ItemId => {
   for (const category of recordValues(trackerData.almanac)) {
     for (const { itemIds } of category.items) {
       const recipeId = trackerData.items[itemIds[0]].sources.find(
@@ -57,4 +57,4 @@ function findRecipeItem(spoilered: boolean): ItemId {
     }
   }
   throw new Error(`Expected a ${spoilered ? "spoilered" : "visible"} recipe`);
-}
+};

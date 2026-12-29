@@ -66,6 +66,11 @@
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
+  const isCompleted = (entry: MountEntry): boolean =>
+    entry.kind === "appearance"
+      ? userState.state.progress.mountAppearances.has(entry.id)
+      : userState.state.progress.unlockedPerks.has(entry.id);
+
   let shelvedEntries = $derived(
     entries.map((entry) => ({ ...entry, ...pageShelfFacts(entry, isCompleted(entry)) })),
   );
@@ -89,25 +94,17 @@
     visible: visibleEntries.length,
   }));
 
-  function isCompleted(entry: MountEntry): boolean {
-    return entry.kind === "appearance"
-      ? userState.state.progress.mountAppearances.has(entry.id)
-      : userState.state.progress.unlockedPerks.has(entry.id);
-  }
-
-  function toggleCompleted(entry: MountEntry): void {
+  const toggleCompleted = (entry: MountEntry): void => {
     if (entry.kind === "appearance") {
       userState.toggleMountAppearance(entry.id);
     } else {
       userState.togglePerk(entry.id);
     }
-  }
+  };
 
-  function isMountComplete(): boolean {
-    return entries.every((entry) => isCompleted(entry));
-  }
+  const isMountComplete = (): boolean => entries.every((entry) => isCompleted(entry));
 
-  function toggleEntry(entry: MountEntry): void {
+  const toggleEntry = (entry: MountEntry): void => {
     sectionGroupItem?.hold();
     celebrateProgress(
       "animals",
@@ -120,7 +117,7 @@
     showUndoToast(entry.name, completed, () => {
       toggleCompleted(entry);
     });
-  }
+  };
 </script>
 
 <SpoilerGuardDialog guard={spoilerGuard} />

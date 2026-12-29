@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import config from "../stylelint.config.js";
 
-async function lintSvelte(css: string): Promise<string[]> {
+const lintSvelte = async (css: string): Promise<string[]> => {
   const result = await stylelint.lint({
     code: `<div class="x"></div>\n\n<style>\n  .x {\n${css}\n  }\n</style>\n`,
     codeFilename: "src/lib/components/example.svelte",
@@ -11,7 +11,7 @@ async function lintSvelte(css: string): Promise<string[]> {
   });
   // Disable-comment problems (e.g. a missing justification) land in warnings too.
   return result.results.flatMap((lintResult) => lintResult.warnings.map(({ rule }) => rule));
-}
+};
 
 describe("stylelint config", () => {
   it("accepts token-based declarations", async () => {

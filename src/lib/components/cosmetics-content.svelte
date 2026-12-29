@@ -63,13 +63,11 @@
     subCategories: { cosmetics: CosmeticEntry[]; key: string; name: string }[];
   }
 
-  function isCosmeticsComplete(): boolean {
-    return isCategoryComplete("cosmetics", userState.progressContext);
-  }
+  const isCosmeticsComplete = (): boolean =>
+    isCategoryComplete("cosmetics", userState.progressContext);
 
-  function isSlotComplete(items: CosmeticEntry[]): boolean {
-    return items.every((c) => userState.state.progress.cosmetics.has(c.id));
-  }
+  const isSlotComplete = (items: CosmeticEntry[]): boolean =>
+    items.every((c) => userState.state.progress.cosmetics.has(c.id));
 
   /**
    * The game's wardrobe slots have no text labels (they're icon tabs), so MFG names the split
@@ -132,7 +130,7 @@
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch(cosmetic: CosmeticEntry): boolean {
+  const matchesSearch = (cosmetic: CosmeticEntry): boolean => {
     if (!nameFilter) {
       return true;
     }
@@ -140,19 +138,16 @@
       return false;
     }
     return matchesName(cosmetic.name, nameFilter, locale);
-  }
+  };
 
-  function cosmeticFacts(cosmetic: CosmeticEntry): ShelfRow {
-    return pageShelfFacts(cosmetic, userState.state.progress.cosmetics.has(cosmetic.id));
-  }
+  const cosmeticFacts = (cosmetic: CosmeticEntry): ShelfRow =>
+    pageShelfFacts(cosmetic, userState.state.progress.cosmetics.has(cosmetic.id));
 
-  function isVisible(cosmetic: CosmeticEntry): boolean {
-    return matchesSearch(cosmetic) && toolbarState.matchesSourceFilters(cosmetic.sources);
-  }
+  const isVisible = (cosmetic: CosmeticEntry): boolean =>
+    matchesSearch(cosmetic) && toolbarState.matchesSourceFilters(cosmetic.sources);
 
-  function cosmeticsProgress(cosmetics: CosmeticEntry[]): CategoryProgress {
-    return countShelfRows(cosmetics.map((cosmetic) => cosmeticFacts(cosmetic)));
-  }
+  const cosmeticsProgress = (cosmetics: CosmeticEntry[]): CategoryProgress =>
+    countShelfRows(cosmetics.map((cosmetic) => cosmeticFacts(cosmetic)));
 
   registerPageSearch(() => {
     const cosmetics = groups().flatMap(({ subCategories }) =>

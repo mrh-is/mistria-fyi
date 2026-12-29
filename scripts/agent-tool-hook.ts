@@ -13,11 +13,11 @@ const project = dirname(import.meta.dirname);
  * After a file edit: formats it, when the event belongs to a checkout of this repository. Returns
  * the formatter's own instructions for the agent, and throws on an unexpected payload or Git failure.
  */
-export function agentToolHook(
+export const agentToolHook = (
   input: HookInput,
   run?: RunCommand,
   origin = project,
-): string | undefined {
+): string | undefined => {
   const event = input.hook_event_name;
   // Claude & Codex always name the event. Copilot CLI runs these hooks with its own schema, which
   // names none, so it gets no upkeep rather than a denied tool call.
@@ -34,7 +34,7 @@ export function agentToolHook(
     return undefined;
   }
   return formatEdit(input, run);
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

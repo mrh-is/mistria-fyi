@@ -3,7 +3,7 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 /** The unconditional visibility, shared so every module emits the same shape. */
 export const ALWAYS_VISIBLE: VisibilityCondition = Object.freeze({ type: "always" });
 
-export function simplifyCondition(condition: VisibilityCondition): VisibilityCondition {
+export const simplifyCondition = (condition: VisibilityCondition): VisibilityCondition => {
   if (condition.type === "and") {
     const simplified = condition.conditions
       .map(simplifyCondition)
@@ -36,4 +36,4 @@ export function simplifyCondition(condition: VisibilityCondition): VisibilityCon
     };
   }
   return condition;
-}
+};

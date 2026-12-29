@@ -25,15 +25,14 @@ const SCRIPT_ELEMENT =
 // One attribute: a name, then an optional double-quoted, single-quoted, or bare value.
 const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/gu;
 
-function sha256Source(content: string): CspScriptHash {
-  return `sha256-${createHash("sha256").update(content, "utf8").digest("base64")}`;
-}
+const sha256Source = (content: string): CspScriptHash =>
+  `sha256-${createHash("sha256").update(content, "utf8").digest("base64")}`;
 
 /**
  * A start tag's attributes by lowercase name. The first of duplicate names wins, as in the HTML
  * tokenizer, and text inside a quoted value (`data-x="src=y"`) is never read as a name.
  */
-function parseAttributes(source: string): Map<string, string> {
+const parseAttributes = (source: string): Map<string, string> => {
   const attributes = new Map<string, string>();
   for (const [, name = "", rawValue = ""] of source.matchAll(ATTRIBUTE)) {
     const key = name.toLowerCase();
@@ -43,14 +42,14 @@ function parseAttributes(source: string): Map<string, string> {
     }
   }
   return attributes;
-}
+};
 
 /**
  * The CSP hash of every executable inline `<script>` in `html`, in document order and without
  * duplicates. A browser hashes the element's exact text, so the content is used byte for byte.
  * Build-time only: it reads trusted, generated markup, not arbitrary HTML.
  */
-export function inlineScriptHashes(html: string): CspScriptHash[] {
+export const inlineScriptHashes = (html: string): CspScriptHash[] => {
   const hashes = new Set<CspScriptHash>();
   for (const [, attributeSource = "", content = ""] of html.matchAll(SCRIPT_ELEMENT)) {
     const attributes = parseAttributes(attributeSource);
@@ -64,7 +63,7 @@ export function inlineScriptHashes(html: string): CspScriptHash[] {
     hashes.add(sha256Source(content));
   }
   return [...hashes];
-}
+};
 
 /**
  * The hashes of `src/app.html`'s inline scripts (the theme & `theme-color` bootstraps). They run

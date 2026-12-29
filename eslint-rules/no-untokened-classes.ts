@@ -21,7 +21,7 @@ const ARBITRARY_FONT_SIZE = /(?:^|:)text-\[(?:-?\d+(?:\.\d+)?(?:px|rem|em|pt)|le
 
 // Walks the static parts of a class expression. Identifiers, member access, & other dynamic
 // values yield runtime strings the rule can't see, so they're skipped.
-function* classTextIn(expression: Expression): Generator<ClassText> {
+const classTextIn = function* classTextIn(expression: Expression): Generator<ClassText> {
   if (expression.type === "Literal") {
     if (typeof expression.value === "string") {
       yield { loc: expression.loc, text: expression.value };
@@ -56,9 +56,9 @@ function* classTextIn(expression: Expression): Generator<ClassText> {
       }
     }
   }
-}
+};
 
-function classMessageId(className: string): string | undefined {
+const classMessageId = (className: string): string | undefined => {
   if (ARBITRARY_FONT_SIZE.test(className)) {
     return "arbitraryFontSize";
   }
@@ -66,19 +66,17 @@ function classMessageId(className: string): string | undefined {
     return "rawPaletteClass";
   }
   return undefined;
-}
+};
 
-function isSvelteAttribute(node: { type: string }): node is AST.SvelteAttribute {
-  return node.type === "SvelteAttribute";
-}
+const isSvelteAttribute = (node: { type: string }): node is AST.SvelteAttribute =>
+  node.type === "SvelteAttribute";
 
-function isClassDirective(node: { type: string }): node is AST.SvelteClassDirective {
-  return node.type === "SvelteDirective" && (node as AST.SvelteDirective).kind === "Class";
-}
+const isClassDirective = (node: { type: string }): node is AST.SvelteClassDirective =>
+  node.type === "SvelteDirective" && (node as AST.SvelteDirective).kind === "Class";
 
 const rule: Rule.RuleModule = {
   create(context) {
-    function reportClasses({ loc, text }: ClassText, fallback: Rule.Node): void {
+    const reportClasses = ({ loc, text }: ClassText, fallback: Rule.Node): void => {
       for (const className of text.split(/\s+/u)) {
         const messageId = className === "" ? undefined : classMessageId(className);
         if (!messageId) {
@@ -91,7 +89,7 @@ const rule: Rule.RuleModule = {
           context.report({ data, messageId, node: fallback });
         }
       }
-    }
+    };
 
     return {
       SvelteAttribute(listenerNode: Rule.Node) {

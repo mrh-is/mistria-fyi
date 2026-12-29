@@ -22,51 +22,49 @@ import type { SpriteCheck } from "./game-update-report.js";
 const script = fileURLToPath(new URL("game-update-report.ts", import.meta.url));
 
 /** A tracker data fixture with a little of every shape the domains read. */
-function data(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    almanac: {
-      fish: {
-        items: [{ itemIds: ["bass", "bass_gold"] }, { itemIds: ["carp"], recipeId: "carp_stew" }],
-      },
+const data = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+  almanac: {
+    fish: {
+      items: [{ itemIds: ["bass", "bass_gold"] }, { itemIds: ["carp"], recipeId: "carp_stew" }],
     },
-    animals: {
-      chicken: {
-        cosmetics: { hat: { sources: [] } },
-        variantTiers: [{ white: { source: { type: "default" } } }],
-      },
+  },
+  animals: {
+    chicken: {
+      cosmetics: { hat: { sources: [] } },
+      variantTiers: [{ white: { source: { type: "default" } } }],
     },
-    categoryVisibility: {},
-    cosmeticSlots: { hats: { subCategories: [] } },
-    cosmetics: { hat: { slot: "hats", sources: [] } },
-    dates: {},
-    festivals: { spring: {} },
-    items: { bass: { name: "x" }, carp: { name: "y" } },
-    mines: { biomes: [{ floors: [1, 5], id: "cave" }], spells: { fireball: {} } },
-    mount: { appearances: { mistmare: { sources: [] } } },
-    museum: { art: { sets: { paintings: { items: ["bass"] } } } },
-    perkTierLevels: [1, 2, 3, 4, 5],
-    pets: { cosmetics: {}, skins: { tabby: {} } },
-    pregnancyQuestByVillager: {},
-    questOrder: {},
-    quests: { main: { first: { name: "a" } } },
-    recipes: { carp_stew: {} },
-    renown: { rewards: [], townRanks: [] },
-    skills: { farming: { perkTiers: [{ green_thumb: {} }, {}, {}, {}, {}] } },
-    stores: { general: {} },
-    treasureChestTiers: {},
-    version: "1.0.0",
-    villagers: { adeline: { birthday: 1 } },
-    ...overrides,
-  };
-}
+  },
+  categoryVisibility: {},
+  cosmeticSlots: { hats: { subCategories: [] } },
+  cosmetics: { hat: { slot: "hats", sources: [] } },
+  dates: {},
+  festivals: { spring: {} },
+  items: { bass: { name: "x" }, carp: { name: "y" } },
+  mines: { biomes: [{ floors: [1, 5], id: "cave" }], spells: { fireball: {} } },
+  mount: { appearances: { mistmare: { sources: [] } } },
+  museum: { art: { sets: { paintings: { items: ["bass"] } } } },
+  perkTierLevels: [1, 2, 3, 4, 5],
+  pets: { cosmetics: {}, skins: { tabby: {} } },
+  pregnancyQuestByVillager: {},
+  questOrder: {},
+  quests: { main: { first: { name: "a" } } },
+  recipes: { carp_stew: {} },
+  renown: { rewards: [], townRanks: [] },
+  skills: { farming: { perkTiers: [{ green_thumb: {} }, {}, {}, {}, {}] } },
+  stores: { general: {} },
+  treasureChestTiers: {},
+  version: "1.0.0",
+  villagers: { adeline: { birthday: 1 } },
+  ...overrides,
+});
 
-function row(comparison: ReturnType<typeof compareData>, name: string) {
+const row = (comparison: ReturnType<typeof compareData>, name: string) => {
   const found = comparison.domains.find((domain) => domain.name === name);
   if (!found) {
     throw new Error(`No domain ${name}`);
   }
   return found;
-}
+};
 
 describe("domains", () => {
   it("covers every top-level key of the tracker data contract by naming real domains", () => {
@@ -315,7 +313,7 @@ describe("parseArgs", () => {
 describe("command line", () => {
   let repository: string;
 
-  function git(...args: string[]): void {
+  const git = (...args: string[]): void => {
     execFileSync(
       "git",
       [
@@ -331,14 +329,14 @@ describe("command line", () => {
       ],
       { cwd: repository, stdio: "ignore" },
     );
-  }
+  };
 
-  function writeData(contents: Record<string, unknown>): void {
+  const writeData = (contents: Record<string, unknown>): void => {
     writeFileSync(
       path.join(repository, "src", "lib", "data", "tracker-data.json"),
       JSON.stringify(contents),
     );
-  }
+  };
 
   beforeEach(() => {
     repository = mkdtempSync(path.join(tmpdir(), "game-update-report-"));
@@ -355,7 +353,7 @@ describe("command line", () => {
     rmSync(repository, { force: true, recursive: true });
   });
 
-  async function run(args: string[], env: Record<string, string> = {}) {
+  const run = async (args: string[], env: Record<string, string> = {}) => {
     const child = spawn(process.execPath, [script, ...args], {
       cwd: repository,
       env: { ...process.env, ...env },
@@ -367,7 +365,7 @@ describe("command line", () => {
     child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
     const [status] = (await once(child, "close")) as [null | number];
     return { status, stderr, stdout };
-  }
+  };
 
   it("prints the report from a baseline ref & exits 0 with the sprite check skipped", async () => {
     const result = await run(["base", "--skip-sprites"]);
@@ -454,6 +452,4 @@ describe("command line", () => {
   });
 });
 
-function md5(contents: string): string {
-  return createHash("md5").update(contents).digest("hex");
-}
+const md5 = (contents: string): string => createHash("md5").update(contents).digest("hex");

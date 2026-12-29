@@ -4,9 +4,9 @@ type NavigatorLike = Pick<Navigator, "maxTouchPoints" | "platform" | "userAgent"
  * Detects iOS and iPadOS browsers. iPadOS 13+ sends a desktop Mac user agent, so a "Mac" platform
  * with multi-touch points identifies it; real Macs report zero touch points.
  */
-export function isIosDevice(
+export const isIosDevice = (
   nav: NavigatorLike | undefined = (globalThis as { navigator?: NavigatorLike }).navigator,
-): boolean {
+): boolean => {
   if (!nav) {
     return false;
   }
@@ -14,4 +14,4 @@ export function isIosDevice(
     return true;
   }
   return nav.platform === "MacIntel" && nav.maxTouchPoints > 1;
-}
+};

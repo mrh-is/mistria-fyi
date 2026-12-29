@@ -11,8 +11,8 @@ const adeline = "adeline" as VillagerId;
 /** No `npcs/<id>/name` key exists for this ID in any translation table, so every locale falls back. */
 const untranslated = "definitely_not_a_real_npc_id" as VillagerId;
 
-function extract() {
-  return extractVillagers(
+const extract = () =>
+  extractVillagers(
     makeFiddle({
       npcs: {
         [adeline]: {
@@ -36,7 +36,6 @@ function extract() {
     }),
     createAssetsLocalizer(requireGameAssetsDir()),
   );
-}
 
 describe("extractVillagers — real assets", () => {
   it("omits name from the structural villager record", () => {

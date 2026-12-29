@@ -24,11 +24,11 @@ const deployment = vi.hoisted(() => ({ isProductionDeployment: true }));
 
 vi.mock("#lib/server/deployment.js", () => deployment);
 
-function makeRequest(
+const makeRequest = (
   body: unknown,
   { origin = "https://mistria.fyi" }: { origin?: string } = {},
-): Request {
-  return new Request("https://mistria.fyi/api/feedback", {
+): Request =>
+  new Request("https://mistria.fyi/api/feedback", {
     body: JSON.stringify(body),
     headers: {
       "Content-Type": "application/json",
@@ -36,11 +36,8 @@ function makeRequest(
     },
     method: "POST",
   });
-}
 
-function makeUrl(): URL {
-  return new URL("https://mistria.fyi/api/feedback");
-}
+const makeUrl = (): URL => new URL("https://mistria.fyi/api/feedback");
 
 const validPayload = {
   appVersion: "0.15.1 (abc1234)",
@@ -49,13 +46,13 @@ const validPayload = {
   turnstileToken: "test-turnstile-token",
 };
 
-async function callPost(
+const callPost = async (
   request: Request,
   {
     fetchMock,
     platform,
   }: { fetchMock?: ReturnType<typeof vi.fn>; platform?: { env: WorkerEnv } } = {},
-): Promise<Response> {
+): Promise<Response> => {
   const originalFetch = globalThis.fetch;
   if (fetchMock) {
     globalThis.fetch = fetchMock as typeof globalThis.fetch;
@@ -72,7 +69,7 @@ async function callPost(
   } finally {
     globalThis.fetch = originalFetch;
   }
-}
+};
 
 const turnstileSuccessResponse = () => Response.json({ success: true }, { status: 200 });
 
@@ -95,8 +92,8 @@ beforeEach(() => {
 });
 
 /** Every argument passed to the spied console methods, flattened for secret scanning. */
-function consoleOutput(...spies: { mock: { calls: unknown[][] } }[]): string {
-  return spies
+const consoleOutput = (...spies: { mock: { calls: unknown[][] } }[]): string =>
+  spies
     .flatMap((spy) => spy.mock.calls)
     .map((args) =>
       args
@@ -108,9 +105,8 @@ function consoleOutput(...spies: { mock: { calls: unknown[][] } }[]): string {
         .join(" "),
     )
     .join("\n");
-}
 
-function expectNoSecrets(output: string): void {
+const expectNoSecrets = (output: string): void => {
   const [, keyBody] = testPrivateKeyPem.split("\n");
 
   expect(output).not.toContain(keyBody);
@@ -120,14 +116,12 @@ function expectNoSecrets(output: string): void {
   expect(output).not.toContain("test-turnstile-secret");
   // A JWT is three base64url segments, & an App JWT's header always starts with `eyJ`.
   expect(output).not.toMatch(/eyJ[\w-]+\.[\w-]+\.[\w-]+/u);
-}
+};
 
-function countCalls(
+const countCalls = (
   fetchMock: ReturnType<typeof vi.fn>,
   matches: (url: string) => boolean,
-): number {
-  return fetchMock.mock.calls.filter((args: unknown[]) => matches(String(args[0]))).length;
-}
+): number => fetchMock.mock.calls.filter((args: unknown[]) => matches(String(args[0]))).length;
 
 const isExchange = (url: string) => url.endsWith("/access_tokens");
 const isIssue = (url: string) => url.endsWith("/issues");
@@ -141,7 +135,9 @@ const githubSuccessResponse = () =>
     { status: 201 },
   );
 
-function getGitHubCall(fetchMock: ReturnType<typeof vi.fn>): [url: string, options: RequestInit] {
+const getGitHubCall = (
+  fetchMock: ReturnType<typeof vi.fn>,
+): [url: string, options: RequestInit] => {
   const call = fetchMock.mock.calls.find(
     (args: unknown[]) => typeof args[0] === "string" && args[0].endsWith("/issues"),
   );
@@ -149,45 +145,40 @@ function getGitHubCall(fetchMock: ReturnType<typeof vi.fn>): [url: string, optio
     throw new Error("No GitHub API call found");
   }
   return call as [string, RequestInit];
-}
+};
 
-function mockGitHubFailure(status: number) {
-  return routingFetchMock({
+const mockGitHubFailure = (status: number) =>
+  routingFetchMock({
     github: Response.json({ message: "error" }, { status }),
   });
-}
 
-function mockGitHubSuccess() {
-  return routingFetchMock();
-}
+const mockGitHubSuccess = () => routingFetchMock();
 
-function mockPlatform(overrides?: {
+const mockPlatform = (overrides?: {
   env?: Partial<WorkerEnv>;
   kvPutFail?: boolean;
   turnstileSecretMissing?: boolean;
 }): {
   env: WorkerEnv;
-} {
-  return {
-    env: {
-      FEEDBACK_EMAIL_STORE: {
-        put: overrides?.kvPutFail
-          ? vi.fn().mockRejectedValue(new Error("KV write failed"))
-          : vi.fn().mockResolvedValue(undefined),
-      } as unknown as { env: WorkerEnv }["env"]["FEEDBACK_EMAIL_STORE"],
-      GITHUB_APP_ID: "123456",
-      GITHUB_APP_INSTALLATION_ID: "7890",
-      GITHUB_APP_PRIVATE_KEY: testPrivateKeyPem,
-      TURNSTILE_SECRET_KEY: overrides?.turnstileSecretMissing ? "" : "test-turnstile-secret",
-      ...overrides?.env,
-    },
-  };
-}
+} => ({
+  env: {
+    FEEDBACK_EMAIL_STORE: {
+      put: overrides?.kvPutFail
+        ? vi.fn().mockRejectedValue(new Error("KV write failed"))
+        : vi.fn().mockResolvedValue(undefined),
+    } as unknown as { env: WorkerEnv }["env"]["FEEDBACK_EMAIL_STORE"],
+    GITHUB_APP_ID: "123456",
+    GITHUB_APP_INSTALLATION_ID: "7890",
+    GITHUB_APP_PRIVATE_KEY: testPrivateKeyPem,
+    TURNSTILE_SECRET_KEY: overrides?.turnstileSecretMissing ? "" : "test-turnstile-secret",
+    ...overrides?.env,
+  },
+});
 
-function routingFetchMock(
+const routingFetchMock = (
   overrides: { github?: Response; installationToken?: Response; turnstile?: Response } = {},
-): ReturnType<typeof vi.fn> {
-  return vi.fn((url: string) => {
+): ReturnType<typeof vi.fn> =>
+  vi.fn((url: string) => {
     if (typeof url === "string" && url.includes("turnstile")) {
       return Promise.resolve(overrides.turnstile ?? turnstileSuccessResponse());
     }
@@ -196,7 +187,6 @@ function routingFetchMock(
     }
     return Promise.resolve(overrides.github ?? githubSuccessResponse());
   });
-}
 
 const MAX_BODY_BYTES = 65_536;
 const syncEvent = (id: string) => ({
@@ -218,7 +208,7 @@ const longSyncLog = (events: number) => ({
 const filledSaveData = (bytes: number) => ({
   almanac: Array.from({ length: Math.floor(bytes / 14) }, () => "item_000000"),
 });
-async function fileIssue(payload: Record<string, unknown>): Promise<string> {
+const fileIssue = async (payload: Record<string, unknown>): Promise<string> => {
   const fetchMock = mockGitHubSuccess();
   const response = await callPost(makeRequest({ ...validPayload, ...payload }), { fetchMock });
 
@@ -226,7 +216,7 @@ async function fileIssue(payload: Record<string, unknown>): Promise<string> {
 
   const [, options] = getGitHubCall(fetchMock);
   return (JSON.parse(options.body as string) as { body: string }).body;
-}
+};
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 const fenced = (body: string, heading: string): unknown => {
   const section = body.slice(body.indexOf(heading));

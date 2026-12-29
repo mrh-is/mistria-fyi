@@ -25,14 +25,14 @@ setServerLocaleReader(() => requestLocale.getStore());
  * `/zh-Hans/almanac`), or undefined if that segment isn't a miscased locale. Locale matching is
  * case-sensitive, and retyped or normalized links often lowercase it.
  */
-function canonicalLocalePath(pathname: string): string | undefined {
+const canonicalLocalePath = (pathname: string): string | undefined => {
   const [, firstSegment = "", ...rest] = pathname.split("/");
   if (isLocale(firstSegment)) {
     return undefined;
   }
   const locale = LOCALES_BY_LOWERCASE.get(firstSegment.toLowerCase());
   return locale === undefined ? undefined : ["", locale, ...rest].join("/");
-}
+};
 
 const BARE_PATH_SET: ReadonlySet<string> = new Set(BARE_PATHS);
 

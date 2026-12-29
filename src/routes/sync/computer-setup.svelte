@@ -48,20 +48,20 @@
   );
   const fileSummary = $derived(save?.fileName);
 
-  async function focusStep(target: () => HTMLElement | undefined): Promise<void> {
+  const focusStep = async (target: () => HTMLElement | undefined): Promise<void> => {
     await tick();
     target()?.focus();
-  }
+  };
 
-  function handleRead(read: ReadSave, from: SaveSource): void {
+  const handleRead = (read: ReadSave, from: SaveSource): void => {
     save = read;
     source = from;
     retryHint = null;
     step = "farm";
     void focusStep(() => farmTitle);
-  }
+  };
 
-  function confirmFarm(): void {
+  const confirmFarm = (): void => {
     if (!save) {
       return;
     }
@@ -81,19 +81,19 @@
     step = "share";
     announce("Is this your farm?");
     void focusStep(() => shareTitle);
-  }
+  };
 
-  function rejectFarm(): void {
+  const rejectFarm = (): void => {
     save = null;
     source = null;
     retryHint = "No worries! Pick the newest file that ends in “autosave”.";
     step = "find";
-  }
+  };
 
-  function skipSharing(): void {
+  const skipSharing = (): void => {
     step = "done";
     void focusStep(() => doneTitle);
-  }
+  };
 
   const doneCopy = $derived(
     watched

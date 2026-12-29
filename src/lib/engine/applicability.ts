@@ -5,7 +5,10 @@ import type { ItemId, VillagerId, VillagerRelationship } from "#lib/types/tracke
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
-export function isItemObtainable(itemId: ItemId, completed: DeepReadonly<ProgressState>): boolean {
+export const isItemObtainable = (
+  itemId: ItemId,
+  completed: DeepReadonly<ProgressState>,
+): boolean => {
   if (completed.almanac.has(itemId) || completed.museum.has(itemId)) {
     return true;
   }
@@ -23,24 +26,24 @@ export function isItemObtainable(itemId: ItemId, completed: DeepReadonly<Progres
   return item.sources.some(
     (s) => !isSourceSuppressed(s, completed.villagerRelationships, partnerVillager),
   );
-}
+};
 
-export function isAlmanacEntryObtainable(
+export const isAlmanacEntryObtainable = (
   itemIds: ItemId[],
   completed: DeepReadonly<ProgressState>,
-): boolean {
+): boolean => {
   if (itemIds.some((id) => completed.almanac.has(id))) {
     return true;
   }
 
   return itemIds.some((id) => isItemObtainable(id, completed));
-}
+};
 
-function isSourceSuppressed(
+const isSourceSuppressed = (
   source: Source,
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
   partnerVillager: null | VillagerId,
-): boolean {
+): boolean => {
   if (source.type === "proposal") {
     return (
       villagerRelationships[source.villagerId] === "platonic" ||
@@ -57,4 +60,4 @@ function isSourceSuppressed(
     return false;
   }
   return false;
-}
+};

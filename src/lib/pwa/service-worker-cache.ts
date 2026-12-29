@@ -95,11 +95,11 @@ interface SpriteRequestDependencies {
  * independently, so one failure (the network dropping mid-download) keeps the chunks that did
  * arrive, and the next request retries only what's missing. Resolves with the paths that failed.
  */
-export async function cacheLocaleChunks(
+export const cacheLocaleChunks = async (
   cache: LocaleCache,
   locales: readonly string[],
   chunks: LocaleNameChunks,
-): Promise<string[]> {
+): Promise<string[]> => {
   const paths = [...new Set(locales.flatMap((locale) => chunks[locale] ?? []))];
   const results = await Promise.allSettled(
     paths.map(async (path) => {
@@ -110,16 +110,16 @@ export async function cacheLocaleChunks(
     }),
   );
   return paths.filter((_, index) => results[index]?.status === "rejected");
-}
+};
 
 /**
  * The known locales a page asked the service worker to cache, or `undefined` for any other
  * message. Unknown locales are dropped rather than trusted.
  */
-export function parseCacheLocalesMessage(
+export const parseCacheLocalesMessage = (
   data: unknown,
   chunks: LocaleNameChunks,
-): string[] | undefined {
+): string[] | undefined => {
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
@@ -128,10 +128,10 @@ export function parseCacheLocalesMessage(
     return undefined;
   }
   return [...new Set(locales)].filter((locale) => Object.hasOwn(chunks, locale));
-}
+};
 
 /** The known locale a cache-locales message says the page is showing, if it names one. */
-export function parseCurrentLocale(data: unknown): LocaleCode | undefined {
+export const parseCurrentLocale = (data: unknown): LocaleCode | undefined => {
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
@@ -140,7 +140,7 @@ export function parseCurrentLocale(data: unknown): LocaleCode | undefined {
     return undefined;
   }
   return LOCALE_CODES.find((locale) => locale === current);
-}
+};
 
 type PageCache = Pick<Cache, "match" | "put">;
 
@@ -149,12 +149,12 @@ type PageCache = Pick<Cache, "match" | "put">;
  * stored, since WebKit refuses to render a redirected navigation from the cache. Resolves whether
  * the page is cached afterward.
  */
-async function cachePage(
+const cachePage = async (
   cache: PageCache,
   path: string,
   base: string,
   fetcher: (request: Request) => Promise<Response>,
-): Promise<boolean> {
+): Promise<boolean> => {
   const request = new Request(new URL(path, base));
   if (await cache.match(request)) {
     return true;
@@ -165,7 +165,7 @@ async function cachePage(
   }
   await cache.put(request, response);
   return true;
-}
+};
 
 /**
  * Caches `locale`'s home page (`/en`), the page an offline launch at `start_url` opens, unless
@@ -176,14 +176,12 @@ async function cachePage(
  * precaches the pages of the locales known by then ({@link precachePages}); this caches the home
  * of one the player switches to afterward, ahead of that locale's other pages.
  */
-export function cacheLocaleHome(
+export const cacheLocaleHome = (
   cache: PageCache,
   locale: LocaleCode,
   base: string,
   fetcher: (request: Request) => Promise<Response>,
-): Promise<boolean> {
-  return cachePage(cache, `/${locale}`, base, fetcher);
-}
+): Promise<boolean> => cachePage(cache, `/${locale}`, base, fetcher);
 
 /**
  * The pages kept for offline use: `/`, the manifest's `start_url`, whose stub picks a locale in the
@@ -194,17 +192,17 @@ export function cacheLocaleHome(
  * cache's chunks. A development build prerenders nothing, which leaves its homes to
  * {@link cacheLocaleHome}.
  */
-export function offlinePagePaths(
+export const offlinePagePaths = (
   locales: readonly string[],
   prerendered: ReadonlySet<string>,
-): string[] {
+): string[] => {
   const pages = [...new Set(locales)]
     .filter((locale) => LOCALE_CODES.some((code) => code === locale))
     .flatMap((locale) =>
       [...prerendered].filter((path) => path === `/${locale}` || path.startsWith(`/${locale}/`)),
     );
   return ["/", ...pages];
-}
+};
 
 /**
  * Caches each of `paths` that isn't cached yet. Best-effort, like the locale chunks: a page that
@@ -212,12 +210,12 @@ export function offlinePagePaths(
  * stays while it holds the only copy of the last-used home ({@link obsoleteCaches}). Resolves with
  * the paths still uncached.
  */
-export async function precachePages(
+export const precachePages = async (
   cache: PageCache,
   paths: readonly string[],
   base: string,
   fetcher: (request: Request) => Promise<Response>,
-): Promise<string[]> {
+): Promise<string[]> => {
   const cached = await Promise.allSettled(
     paths.map((path) => cachePage(cache, path, base, fetcher)),
   );
@@ -225,7 +223,7 @@ export async function precachePages(
     const result = cached[index];
     return result.status !== "fulfilled" || !result.value;
   });
-}
+};
 
 /**
  * Which of the `older` versions' caches `current` can delete: all of them, except one holding the
@@ -234,21 +232,21 @@ export async function precachePages(
  * offline). Copying it across isn't an option, since it imports its own version's chunks, so the
  * older cache stays, chunks and all, until `current` has the page (#18).
  */
-export async function obsoleteCaches(
+export const obsoleteCaches = async (
   storage: { open: (name: string) => Promise<Pick<Cache, "match">> },
   current: string,
   older: readonly string[],
   lastLocale: LocaleCode | undefined,
   base: string,
-): Promise<string[]> {
+): Promise<string[]> => {
   if (!lastLocale) {
     return [...older];
   }
   const home = new URL(`/${lastLocale}`, base).href;
-  async function holdsHome(name: string): Promise<boolean> {
+  const holdsHome = async (name: string): Promise<boolean> => {
     const cache = await storage.open(name);
     return (await cache.match(home)) !== undefined;
-  }
+  };
   if (await holdsHome(current)) {
     return [...older];
   }
@@ -256,19 +254,18 @@ export async function obsoleteCaches(
   // `older` is in creation order, so one cache at most stays: the newest that holds the page.
   const kept = held.lastIndexOf(true);
   return older.filter((_, index) => index !== kept);
-}
+};
 
 /**
  * Whether a worker may delete the caches its activation kept: only once activated, and only with no
  * other version installing or waiting. Cache names are deterministic per commit, so a rollback's
  * new version can reuse a kept name; the next activation sweeps whatever this skips.
  */
-export function mayDeleteRetainedCaches(
+export const mayDeleteRetainedCaches = (
   state: ServiceWorkerState | undefined,
   registration: { installing: unknown; waiting: unknown },
-): boolean {
-  return state === "activated" && registration.installing === null && registration.waiting === null;
-}
+): boolean =>
+  state === "activated" && registration.installing === null && registration.waiting === null;
 
 /**
  * In {@link OFFLINE_LOCALES_CACHE}: older versions' caches an activation kept for their home page.
@@ -278,7 +275,7 @@ export function mayDeleteRetainedCaches(
 const RETAINED_CACHES_KEY = "/__retained-caches";
 
 /** The older versions' caches the last activation kept; a corrupt record reads as none. */
-export async function readRetainedCaches(cache: OfflineLocalesCache): Promise<string[]> {
+export const readRetainedCaches = async (cache: OfflineLocalesCache): Promise<string[]> => {
   try {
     const response = await cache.match(RETAINED_CACHES_KEY);
     const names: unknown = await response?.json();
@@ -286,23 +283,23 @@ export async function readRetainedCaches(cache: OfflineLocalesCache): Promise<st
   } catch {
     return [];
   }
-}
+};
 
-export async function rememberRetainedCaches(
+export const rememberRetainedCaches = async (
   cache: OfflineLocalesCache,
   names: readonly string[],
-): Promise<void> {
+): Promise<void> => {
   await cache.put(RETAINED_CACHES_KEY, Response.json(names));
-}
+};
 
-export async function cacheRuntimeResponse(
+export const cacheRuntimeResponse = async (
   cache: RuntimeCache,
   request: Request,
   response: Response,
   assetPaths: ReadonlySet<string>,
   pagePaths: ReadonlySet<string>,
   maxEntries = MAX_RUNTIME_ENTRIES,
-): Promise<void> {
+): Promise<void> => {
   await cache.put(request, response.clone());
   const keys = await cache.keys();
   // Precached pages are what an offline launch or reload finds, so browsing can't push them out;
@@ -318,7 +315,7 @@ export async function cacheRuntimeResponse(
   });
   const excess = runtimeKeys.length - maxEntries;
   await Promise.all(runtimeKeys.slice(0, Math.max(0, excess)).map((key) => cache.delete(key)));
-}
+};
 
 /**
  * Stores a sprite and enforces the cache's bounds. A sprite from an older `?g=` generation than
@@ -330,12 +327,12 @@ export async function cacheRuntimeResponse(
  * push out a newer deploy's art, so when newer sprites fill the cache, the older sprite just
  * stored is the one that goes.
  */
-export async function cacheSpriteResponse(
+export const cacheSpriteResponse = async (
   cache: SpriteCache,
   request: Request,
   response: Response,
   maxEntries = MAX_SPRITE_ENTRIES,
-): Promise<void> {
+): Promise<void> => {
   await cache.put(request, stampSprite(response));
   const generation = spriteGeneration(request.url);
   const keys = await cache.keys();
@@ -345,7 +342,7 @@ export async function cacheSpriteResponse(
   await Promise.all(
     [...stale, ...evictable.slice(0, Math.max(0, excess))].map((key) => cache.delete(key)),
   );
-}
+};
 
 /**
  * Serves a request network-first, falling back to the cache and then the offline page. Only the
@@ -356,10 +353,10 @@ export async function cacheSpriteResponse(
  * in the browser. Offline, the worker redirects it to the last-used locale's cached page instead
  * (#728). It never caches a redirected navigation, which WebKit refuses to render.
  */
-export async function fetchRuntimeRequest(
+export const fetchRuntimeRequest = async (
   request: Request,
   dependencies: RuntimeRequestDependencies,
-): Promise<Response> {
+): Promise<Response> => {
   let response: Response;
   try {
     response = await dependencies.fetcher(request);
@@ -419,7 +416,7 @@ export async function fetchRuntimeRequest(
     })(),
   );
   return response;
-}
+};
 
 /**
  * A redirect from an offline bare-path navigation to the same path under a locale whose page is
@@ -427,10 +424,10 @@ export async function fetchRuntimeRequest(
  * path's query is kept when that exact page is cached and dropped otherwise, so a `start_url`
  * that gains one (`/?source=pwa`) still finds the home page.
  */
-async function offlineLocaleRedirect(
+const offlineLocaleRedirect = async (
   request: Request,
   dependencies: RuntimeRequestDependencies,
-): Promise<Response | undefined> {
+): Promise<Response | undefined> => {
   const url = new URL(request.url);
   if (localeOfPath(url.pathname) || isUnlocalizedPath(url.pathname)) {
     return undefined;
@@ -449,63 +446,57 @@ async function offlineLocaleRedirect(
     }
   }
   return undefined;
-}
+};
 
 /**
  * The cached copy of a page in `pagePaths`, for an offline navigation to it with a query
  * (`/en/data?section=import`). A prerendered page is the same whatever the query, which the page
  * reads once it runs; the document keeps the navigation's URL, query included.
  */
-async function cachedPageWithoutQuery(
+const cachedPageWithoutQuery = async (
   request: Request,
   dependencies: RuntimeRequestDependencies,
-): Promise<Response | undefined> {
+): Promise<Response | undefined> => {
   const url = new URL(request.url);
   if (url.search === "" || !dependencies.pagePaths.has(url.pathname)) {
     return undefined;
   }
   url.search = "";
   return dependencies.matchCache(url.href);
-}
+};
 
 /**
  * The locale the offline page speaks for an uncached navigation: the URL's locale prefix, else the
  * last-used locale, else English, the app's fallback for every layer (#206).
  */
-export async function offlinePageLocale(
+export const offlinePageLocale = async (
   request: Pick<Request, "url">,
   lastLocale: Pick<LastLocaleStore, "read">,
-): Promise<LocaleCode> {
-  return localeOfPath(new URL(request.url).pathname) ?? (await lastLocale.read()) ?? "en";
-}
+): Promise<LocaleCode> =>
+  localeOfPath(new URL(request.url).pathname) ?? (await lastLocale.read()) ?? "en";
 
 /** The locale a path is prefixed with, if any. */
-function localeOfPath(pathname: string): LocaleCode | undefined {
+const localeOfPath = (pathname: string): LocaleCode | undefined => {
   const [, segment] = pathname.split("/");
   return LOCALE_CODES.find((locale) => locale === segment);
-}
+};
 
 /**
  * `/` or a locale's home page (`/en`), without a query: where an offline launch lands, even in a
  * development build, which prerenders nothing.
  */
-function isLaunchPage(url: URL): boolean {
-  return (
-    url.search === "" &&
-    (url.pathname === "/" || LOCALE_CODES.some((locale) => url.pathname === `/${locale}`))
-  );
-}
+const isLaunchPage = (url: URL): boolean =>
+  url.search === "" &&
+  (url.pathname === "/" || LOCALE_CODES.some((locale) => url.pathname === `/${locale}`));
 
 /** One of `pagePaths`, without a query: the copy {@link precachePages} stores. */
-function isPage(url: URL, pagePaths: ReadonlySet<string>): boolean {
-  return url.search === "" && pagePaths.has(url.pathname);
-}
+const isPage = (url: URL, pagePaths: ReadonlySet<string>): boolean =>
+  url.search === "" && pagePaths.has(url.pathname);
 
-function isUnlocalizedPath(pathname: string): boolean {
-  return UNLOCALIZED_PATH_PREFIXES.some(
+const isUnlocalizedPath = (pathname: string): boolean =>
+  UNLOCALIZED_PATH_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
-}
 
 /**
  * Persists the last-used locale in `openCache`'s cache. Writes run one at a time in call order, so
@@ -515,9 +506,9 @@ function isUnlocalizedPath(pathname: string): boolean {
  * Nothing is kept in memory: during an update, the active and the new version's worker each hold a
  * store over the same record, and either may write it (#18). Every read & write goes to the cache.
  */
-export function lastLocaleStore(openCache: () => Promise<OfflineLocalesCache>): LastLocaleStore {
+export const lastLocaleStore = (openCache: () => Promise<OfflineLocalesCache>): LastLocaleStore => {
   let writes: Promise<void> = Promise.resolve();
-  async function write(locale: LocaleCode, previous: Promise<void>): Promise<void> {
+  const write = async (locale: LocaleCode, previous: Promise<void>): Promise<void> => {
     await previous;
     try {
       const cache = await openCache();
@@ -525,7 +516,7 @@ export function lastLocaleStore(openCache: () => Promise<OfflineLocalesCache>): 
     } catch {
       // Best-effort: the next call writes again.
     }
-  }
+  };
   return {
     async read(): Promise<LocaleCode | undefined> {
       // After the writes this store started, so a read never misses its own latest locale.
@@ -545,7 +536,7 @@ export function lastLocaleStore(openCache: () => Promise<OfflineLocalesCache>): 
       return writes;
     },
   };
-}
+};
 
 /** Statuses that mean a sprite was withdrawn on purpose (a takedown), not that the network hiccuped. */
 const WITHDRAWN_SPRITE_STATUSES: ReadonlySet<number> = new Set([403, 404, 410]);
@@ -567,10 +558,10 @@ const spriteRevalidations = new Map<string, Promise<void>>();
  * keeps the entry. A miss fetches, caches a successful response, and returns it. Cache writes are
  * best-effort and happen off the response path.
  */
-export async function fetchSpriteRequest(
+export const fetchSpriteRequest = async (
   request: Request,
   dependencies: SpriteRequestDependencies,
-): Promise<Response> {
+): Promise<Response> => {
   const { cache, maxEntries } = dependencies;
   const cached = await cache.match(request);
   if (cached) {
@@ -606,7 +597,7 @@ export async function fetchSpriteRequest(
     );
   }
   return response;
-}
+};
 
 /**
  * Header recording when a sprite was cached. The worker stamps it itself because `Date` is not a
@@ -615,7 +606,7 @@ export async function fetchSpriteRequest(
 export const SPRITE_CACHED_AT_HEADER = "x-sprite-cached-at";
 
 /** A copy of `response` stamped with the current time; its body moves to the copy. */
-function stampSprite(response: Response): Response {
+const stampSprite = (response: Response): Response => {
   const headers = new Headers(response.headers);
   headers.set(SPRITE_CACHED_AT_HEADER, String(Date.now()));
   return new Response(response.body, {
@@ -623,29 +614,29 @@ function stampSprite(response: Response): Response {
     status: response.status,
     statusText: response.statusText,
   });
-}
+};
 
 /** Whether a cached sprite is due for revalidation; an unstamped (older) entry is, once. */
-function isSpriteStale(cached: Response): boolean {
+const isSpriteStale = (cached: Response): boolean => {
   const cachedAt = Number(cached.headers.get(SPRITE_CACHED_AT_HEADER));
   return !(Date.now() - cachedAt < SPRITE_REVALIDATE_AFTER_MS);
-}
+};
 
 /**
  * Moves a sprite to the back of the eviction order by putting its stored copy again, which replaces
  * the entry in one step: a rejected write leaves the old copy. Skips a sprite that was evicted since.
  */
-async function touchSprite(request: Request, cache: SpriteCache): Promise<void> {
+const touchSprite = async (request: Request, cache: SpriteCache): Promise<void> => {
   const current = await cache.match(request);
   if (current) {
     await cache.put(request, current);
   }
-}
+};
 
-async function refreshSprite(
+const refreshSprite = async (
   request: Request,
   dependencies: SpriteRequestDependencies,
-): Promise<void> {
+): Promise<void> => {
   const { cache, maxEntries } = dependencies;
   let response: Response | undefined;
   try {
@@ -663,13 +654,13 @@ async function refreshSprite(
   } else {
     await touchSprite(request, cache);
   }
-}
+};
 
 /** Refreshes, evicts, or touches the cached copy of one sprite; concurrent calls share one run. */
-function revalidateSprite(
+const revalidateSprite = (
   request: Request,
   dependencies: SpriteRequestDependencies,
-): Promise<void> {
+): Promise<void> => {
   const existing = spriteRevalidations.get(request.url);
   if (existing) {
     return existing;
@@ -683,11 +674,10 @@ function revalidateSprite(
   })();
   spriteRevalidations.set(request.url, run);
   return run;
-}
+};
 
-export function isEligibleForRuntimeCaching(url: URL, origin: string): boolean {
-  return (url.origin === origin && !url.pathname.startsWith("/api/")) || isExternalFontAsset(url);
-}
+export const isEligibleForRuntimeCaching = (url: URL, origin: string): boolean =>
+  (url.origin === origin && !url.pathname.startsWith("/api/")) || isExternalFontAsset(url);
 
 export type FetchStrategy = "asset" | "runtime" | "sprite";
 
@@ -696,13 +686,13 @@ export type FetchStrategy = "asset" | "runtime" | "sprite";
  * Answering a request only to forward it gains nothing, and the worker would own every failure:
  * Safari reports each as a `respondWith` error, even for analytics beacons & extension fetches (#740).
  */
-export function fetchStrategy(
+export const fetchStrategy = (
   request: Pick<Request, "method" | "url">,
   assetPaths: ReadonlySet<string>,
   origin: string,
   versionPath = `/${VERSION_METADATA_PATH}`,
   immutablePrefix = `/${IMMUTABLE_DIRECTORY}/`,
-): FetchStrategy | undefined {
+): FetchStrategy | undefined => {
   if (request.method !== "GET") {
     return undefined;
   }
@@ -726,54 +716,47 @@ export function fetchStrategy(
     return "runtime";
   }
   return undefined;
-}
+};
 
 /** Versioned, immutable font chunks: cached alongside build assets and exempt from LRU eviction. */
-export function isExternalFontAsset(url: URL): boolean {
-  return url.href.startsWith(EXTERNAL_FONT_PREFIX);
-}
+export const isExternalFontAsset = (url: URL): boolean => url.href.startsWith(EXTERNAL_FONT_PREFIX);
 
 /** Entity-ID-keyed sprites on R2 (revalidated, so removable): cached in their own bounded runtime cache, never precached. */
-export function isExternalSpriteAsset(url: URL): boolean {
-  return url.href.startsWith(EXTERNAL_SPRITE_PREFIX);
-}
+export const isExternalSpriteAsset = (url: URL): boolean =>
+  url.href.startsWith(EXTERNAL_SPRITE_PREFIX);
 
 /**
  * Build assets that are fetched and cached on first use instead of during install: per-locale font
  * stylesheets and every locale's name chunks. A player's own locales are cached by
  * {@link cacheLocaleChunks} instead of waiting for each chunk's first request.
  */
-export function isLazyAsset(pathname: string, localeChunkPaths: ReadonlySet<string>): boolean {
-  return LAZY_ASSET_PATTERN.test(pathname) || localeChunkPaths.has(pathname);
-}
+export const isLazyAsset = (pathname: string, localeChunkPaths: ReadonlySet<string>): boolean =>
+  LAZY_ASSET_PATTERN.test(pathname) || localeChunkPaths.has(pathname);
 
 /**
  * `locale`'s `@font-face` stylesheet among the build's assets, if it has one; base Latin locales
  * have none. Vite names it after its source plus a content hash: `locale-fonts-zh-Hans.<hash>.css`.
  * The dot after the locale keeps one locale's name from matching another's.
  */
-export function localeFontStylesheetAsset(
+export const localeFontStylesheetAsset = (
   assetPaths: Iterable<string>,
   locale: LocaleCode,
-): string | undefined {
+): string | undefined => {
   const prefix = `locale-fonts-${locale}.`;
   return [...assetPaths].find((path) => {
     const file = path.slice(path.lastIndexOf("/") + 1);
     return file.startsWith(prefix) && file.endsWith(".css");
   });
-}
+};
 
 /** Whether a page asked the waiting service worker to take over. */
-export function isSkipWaitingRequest(data: unknown): boolean {
-  return (
-    typeof data === "object" &&
-    data !== null &&
-    (data as { type?: unknown }).type === SKIP_WAITING_MESSAGE
-  );
-}
+export const isSkipWaitingRequest = (data: unknown): boolean =>
+  typeof data === "object" &&
+  data !== null &&
+  (data as { type?: unknown }).type === SKIP_WAITING_MESSAGE;
 
 /** The locales the player has asked to keep offline, across every version so far. */
-export async function readOfflineLocales(cache: OfflineLocalesCache): Promise<string[]> {
+export const readOfflineLocales = async (cache: OfflineLocalesCache): Promise<string[]> => {
   const response = await cache.match(OFFLINE_LOCALES_KEY);
   if (!response) {
     return [];
@@ -786,23 +769,23 @@ export async function readOfflineLocales(cache: OfflineLocalesCache): Promise<st
   } catch {
     return [];
   }
-}
+};
 
 /** Adds `locales` to the persisted offline set, so the next version's install caches them too. */
-export async function rememberOfflineLocales(
+export const rememberOfflineLocales = async (
   cache: OfflineLocalesCache,
   locales: readonly string[],
-): Promise<void> {
+): Promise<void> => {
   const remembered = await readOfflineLocales(cache);
   const next = [...new Set([...remembered, ...locales])].toSorted();
   if (next.length === remembered.length) {
     return;
   }
   await cache.put(OFFLINE_LOCALES_KEY, Response.json(next));
-}
+};
 
 /** A sprite URL's `?g=` generation; URLs without one count as generation 0. */
-function spriteGeneration(url: string): number {
+const spriteGeneration = (url: string): number => {
   const generation = Number(new URL(url).searchParams.get("g") ?? 0);
   return Number.isFinite(generation) ? generation : 0;
-}
+};

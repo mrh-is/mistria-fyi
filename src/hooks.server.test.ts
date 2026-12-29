@@ -6,13 +6,12 @@ import { getLocale, inLocale } from "#lib/i18n/locale-runtime.js";
 
 import { barePathStub, localizedHandle, securityHeaders } from "./hooks.server.js";
 
-function makeEvent(path: string, preference?: string): RequestEvent {
-  return {
+const makeEvent = (path: string, preference?: string): RequestEvent =>
+  ({
     cookies: { get: () => preference },
     request: new Request(`https://mistria-fyi.test${path}`),
     url: new URL(`https://mistria-fyi.test${path}`),
-  } as unknown as RequestEvent;
-}
+  }) as unknown as RequestEvent;
 
 describe("request locale", () => {
   it("keeps overlapping requests isolated and prefers the route locale over the cookie", async () => {

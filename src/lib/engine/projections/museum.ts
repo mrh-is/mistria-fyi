@@ -26,10 +26,10 @@ export interface MuseumProjection extends CategoryProjection {
 }
 
 /** Museum rows use raw item IDs; their completion is the museum's own, independent of the almanac. */
-export function projectMuseum(
+export const projectMuseum = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): MuseumProjection {
+): MuseumProjection => {
   const rows: MuseumRow[] = [];
   for (const [wingId, wing] of recordEntries(trackerData.museum)) {
     for (const [setId, set] of recordEntries(wing.sets)) {
@@ -52,4 +52,4 @@ export function projectMuseum(
   }
   const totals = countShelfRows(rows.filter((row) => row.obtainable));
   return { rows, totals };
-}
+};

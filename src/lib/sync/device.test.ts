@@ -13,9 +13,9 @@ const IPHONE_CHROME = IPHONE_SAFARI.replace("Version/18.0", "CriOS/130.0");
 const ANDROID =
   "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
 
-function signals(
+const signals = (
   overrides: { app?: boolean; fine?: boolean } & Partial<DeviceSignals>,
-): DeviceSignals {
+): DeviceSignals => {
   const { app = false, fine = true, ...rest } = overrides;
   return {
     matchMedia: (query) => ({
@@ -26,7 +26,7 @@ function signals(
     userAgent: WINDOWS_CHROME,
     ...rest,
   };
-}
+};
 
 describe("detectDevice", () => {
   it("finds a Windows computer by its client hints", () => {

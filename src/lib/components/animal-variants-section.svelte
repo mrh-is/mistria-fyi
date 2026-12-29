@@ -24,40 +24,36 @@
   import { matchesName } from "#lib/utils/name-match.js";
   import { recordKeys } from "#lib/utils/record.js";
 
-  function forEachVariant(
+  const forEachVariant = (
     animalId: AnimalId,
     callbackfn: (value: [AnimalVariantId, AnimalVariant], tier: number) => void,
-  ) {
+  ) => {
     for (const [index, tier] of trackerData.animals[animalId].variantTiers.entries()) {
       for (const [variantId, variant] of tierEntries(tier)) {
         callbackfn([variantId, variant], index);
       }
     }
-  }
+  };
 
-  function hasCompletedVariant(animalId: AnimalId, variantId: AnimalVariantId): boolean {
-    return userState.state.progress.animals[animalId]?.has(variantId) ?? false;
-  }
+  const hasCompletedVariant = (animalId: AnimalId, variantId: AnimalVariantId): boolean =>
+    userState.state.progress.animals[animalId]?.has(variantId) ?? false;
 
-  function hasDisplayableVariant(animalId: AnimalId): boolean {
-    return someVariant(animalId, ([variantId]) => {
+  const hasDisplayableVariant = (animalId: AnimalId): boolean =>
+    someVariant(animalId, ([variantId]) => {
       const facts = variantFacts(animalId, variantId);
       return matchesSearch(animalId, variantId) && facts.shown;
     });
-  }
 
-  function someVariant(
+  const someVariant = (
     animalId: AnimalId,
     predicate: (value: [AnimalVariantId, AnimalVariant]) => boolean,
-  ): boolean {
-    return trackerData.animals[animalId].variantTiers.some((tier) =>
+  ): boolean =>
+    trackerData.animals[animalId].variantTiers.some((tier) =>
       tierEntries(tier).some((entry) => predicate(entry)),
     );
-  }
 
-  function tierEntries(tier: AnimalVariantTier): [AnimalVariantId, AnimalVariant][] {
-    return Object.entries(tier) as [AnimalVariantId, AnimalVariant][];
-  }
+  const tierEntries = (tier: AnimalVariantTier): [AnimalVariantId, AnimalVariant][] =>
+    Object.entries(tier) as [AnimalVariantId, AnimalVariant][];
 
   const SEASON_ORDER: Record<Season, number> = { fall: 2, spring: 0, summer: 1, winter: 3 };
 
@@ -76,16 +72,16 @@
     ),
   );
 
-  function variantFacts(animalId: AnimalId, variantId: AnimalVariantId): ShelfRow {
+  const variantFacts = (animalId: AnimalId, variantId: AnimalVariantId): ShelfRow => {
     const facts = factsByVariant.get(`${animalId}:${variantId}`);
     if (!facts) {
       throw new Error(`Variant without a projection: ${animalId}:${variantId}`);
     }
     return facts;
-  }
+  };
 
   /** A variant matches through its own name or its animal's, so “cow” finds every cow. */
-  function matchesSearch(animalId: AnimalId, variantId: AnimalVariantId): boolean {
+  const matchesSearch = (animalId: AnimalId, variantId: AnimalVariantId): boolean => {
     const query = toolbarState.searchQuery;
     if (!query) {
       return true;
@@ -96,18 +92,17 @@
     return [animalNameId(animalId, "core"), animalNameId(animalId, "variants", variantId)].some(
       (nameId) => matchesName(getName("animals", nameId, locale), query, locale),
     );
-  }
+  };
 
-  function isVariantSpoilered(animalId: AnimalId, variantId: AnimalVariantId): boolean {
-    return isAnimalVariantSpoilered(
+  const isVariantSpoilered = (animalId: AnimalId, variantId: AnimalVariantId): boolean =>
+    isAnimalVariantSpoilered(
       animalId,
       variantId,
       userState.state.progress.animals[animalId],
       userState.state.showSpoilers,
     );
-  }
 
-  function sectionConfig(animalId: AnimalId): AnimalSubcategorySectionConfig<AnimalVariantId> {
+  const sectionConfig = (animalId: AnimalId): AnimalSubcategorySectionConfig<AnimalVariantId> => {
     const everyRow: ShelfRow[] = [];
     const matchingRows: ShelfRow[] = [];
     const visibleItems: VariantRowConfig[] = [];
@@ -154,7 +149,7 @@
       progress: countShelfRows(everyRow),
       visibleItems,
     };
-  }
+  };
 
   let {
     isAnimalComplete,

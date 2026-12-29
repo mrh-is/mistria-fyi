@@ -21,8 +21,8 @@ export interface TestRetry {
   state: string;
 }
 
-export function retryWarnings(files: FileTiming[]): string[] {
-  return files.flatMap(({ file, project, retries = [] }) =>
+export const retryWarnings = (files: FileTiming[]): string[] =>
+  files.flatMap(({ file, project, retries = [] }) =>
     retries
       .filter(({ state }) => state === "passed")
       .map(
@@ -30,7 +30,6 @@ export function retryWarnings(files: FileTiming[]): string[] {
           `Vitest retry: [${project}] ${file} > ${name} passed after ${retryCount} retry.`,
       ),
   );
-}
 
 export interface FileLimits {
   // Over this, a pull request that changes the file fails. Vitest's durations vary up to about 2×
@@ -51,31 +50,31 @@ export const relayIntegrationFile = "relay/worker.test.ts";
 const relayLimits: FileLimits = { failMs: 30_000, warnMs: 30_000 };
 const defaultLimits: FileLimits = { failMs: 15_000, warnMs: 5000 };
 
-export function fileLimits(file: string): FileLimits {
-  return file === relayIntegrationFile ? relayLimits : defaultLimits;
-}
+export const fileLimits = (file: string): FileLimits =>
+  file === relayIntegrationFile ? relayLimits : defaultLimits;
 
-export function vitestArguments(coverage: boolean, cpus: number, filters: string[] = []): string[] {
-  return [
-    "exec",
-    "vitest",
-    "run",
-    "--project=!assets",
-    "--project=!saves",
-    `--maxWorkers=${Math.max(1, Math.min(Math.floor(cpus / 2), 4))}`,
-    "--reporter=default",
-    "--reporter=./scripts/vitest-timings.ts",
-    ...(coverage ? ["--coverage"] : []),
-    ...filters,
-  ];
-}
+export const vitestArguments = (
+  coverage: boolean,
+  cpus: number,
+  filters: string[] = [],
+): string[] => [
+  "exec",
+  "vitest",
+  "run",
+  "--project=!assets",
+  "--project=!saves",
+  `--maxWorkers=${Math.max(1, Math.min(Math.floor(cpus / 2), 4))}`,
+  "--reporter=default",
+  "--reporter=./scripts/vitest-timings.ts",
+  ...(coverage ? ["--coverage"] : []),
+  ...filters,
+];
 
 /** The change detector's list of test files a pull request changes. Other events have none. */
-export function parseTouchedFiles(value: string | undefined): Set<string> {
-  return new Set(value?.split(/\s+/u).filter(Boolean));
-}
+export const parseTouchedFiles = (value: string | undefined): Set<string> =>
+  new Set(value?.split(/\s+/u).filter(Boolean));
 
-export function timingResults(files: FileTiming[], touched: ReadonlySet<string>): TimingResults {
+export const timingResults = (files: FileTiming[], touched: ReadonlySet<string>): TimingResults => {
   const results: TimingResults = { failures: [], warnings: [] };
   if (files.length === 0) {
     results.failures.push("Vitest reported no test files");
@@ -94,13 +93,13 @@ export function timingResults(files: FileTiming[], touched: ReadonlySet<string>)
     }
   }
   return results;
-}
+};
 
-export function timingSummary(
+export const timingSummary = (
   files: FileTiming[],
   elapsedMs: number,
   { failures, warnings }: TimingResults,
-): string {
+): string => {
   const { failMs, warnMs } = defaultLimits;
   return [
     "## Vitest timings",
@@ -125,7 +124,7 @@ export function timingSummary(
       ),
     "",
   ].join("\n");
-}
+};
 
 const artifactDirectory = resolve(".vitest-artifacts");
 const reportPath = resolve(artifactDirectory, "timings.json");

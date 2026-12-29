@@ -6,15 +6,14 @@ import type { ProvenanceSource } from "./provenance.js";
 
 const SOURCES: ProvenanceSource[] = ["inferred", "manual", "save", "unknown"];
 
-function mark(input: Partial<MarkInput> = {}) {
-  return provenanceMark({
+const mark = (input: Partial<MarkInput> = {}) =>
+  provenanceMark({
     fact: "almanac/turnip",
     source: "manual",
     state: "checked",
     twoMoments: false,
     ...input,
   });
-}
 
 describe("provenanceMark", () => {
   it.each(SOURCES)("draws the same %s mark for the same fact", (source) => {

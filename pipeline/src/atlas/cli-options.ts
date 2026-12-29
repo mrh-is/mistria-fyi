@@ -12,7 +12,7 @@ export interface AtlasCliOptions {
 const VERSION = /^\d+\.\d+\.\d+$/u;
 
 /** Parses `pipeline:atlas` arguments before any game files are read. */
-export function parseAtlasCliOptions(args: readonly string[]): AtlasCliOptions {
+export const parseAtlasCliOptions = (args: readonly string[]): AtlasCliOptions => {
   let assetsDir: string | undefined;
   const values = new Map<string, string>();
   for (const arg of args) {
@@ -48,21 +48,21 @@ export function parseAtlasCliOptions(args: readonly string[]): AtlasCliOptions {
     throw new Error("--compare must name a different version.");
   }
   return { assetsDir, compare, outDir: values.get("--out"), version };
-}
+};
 
 /**
  * Confines a resolved output directory to the ignored output root, so the atlas never overwrites
  * files elsewhere.
  */
-export function assertInsideOutputRoot(outDir: string, outputRoot: string): string {
+export const assertInsideOutputRoot = (outDir: string, outputRoot: string): string => {
   const path = relative(outputRoot, outDir);
   if (path === ".." || path.startsWith(`..${sep}`) || isAbsolute(path)) {
     throw new Error(`--out must be inside ${outputRoot}, not ${outDir}.`);
   }
   return outDir;
-}
+};
 
-function parseVersion(value: string | undefined, name: string): string | undefined {
+const parseVersion = (value: string | undefined, name: string): string | undefined => {
   if (value === undefined) {
     return undefined;
   }
@@ -71,4 +71,4 @@ function parseVersion(value: string | undefined, name: string): string | undefin
     throw new Error(`${name} must be X.Y.Z or current, not ${value}.`);
   }
   return version;
-}
+};

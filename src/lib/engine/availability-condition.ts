@@ -38,10 +38,10 @@ export interface DisplayBadges {
   weathers?: Weather[];
 }
 
-export function evaluateAvailabilityCondition(
+export const evaluateAvailabilityCondition = (
   condition: AvailabilityCondition | undefined,
   context: AvailabilityContext,
-): AvailabilityValue {
+): AvailabilityValue => {
   if (!condition) {
     return true;
   }
@@ -119,21 +119,20 @@ export function evaluateAvailabilityCondition(
         : condition.weathers.includes(context.weather);
     }
   }
-}
+};
 
-export function extractDisplayBadges(condition: AvailabilityCondition): DisplayBadges {
+export const extractDisplayBadges = (condition: AvailabilityCondition): DisplayBadges => {
   const badges: DisplayBadges = {};
   collectBadges(condition, badges);
   return badges;
-}
+};
 
-export function hasSelectiveSeasonCondition(condition: AvailabilityCondition): boolean {
-  return hasSelectiveSeasonConditionInSimplified(simplifyAvailabilityCondition(condition));
-}
+export const hasSelectiveSeasonCondition = (condition: AvailabilityCondition): boolean =>
+  hasSelectiveSeasonConditionInSimplified(simplifyAvailabilityCondition(condition));
 
-export function simplifyAvailabilityCondition(
+export const simplifyAvailabilityCondition = (
   condition: AvailabilityCondition,
-): AvailabilityCondition | undefined {
+): AvailabilityCondition | undefined => {
   switch (condition.type) {
     case "all": {
       const conditions = condition.conditions.flatMap((child) => {
@@ -199,9 +198,9 @@ export function simplifyAvailabilityCondition(
       return condition;
     }
   }
-}
+};
 
-function collectBadges(condition: AvailabilityCondition, badges: DisplayBadges): void {
+const collectBadges = (condition: AvailabilityCondition, badges: DisplayBadges): void => {
   switch (condition.type) {
     case "all":
     case "any": {
@@ -242,12 +241,12 @@ function collectBadges(condition: AvailabilityCondition, badges: DisplayBadges):
       break;
     }
   }
-}
+};
 
-function evaluateAll(
+const evaluateAll = (
   conditions: AvailabilityCondition[],
   context: AvailabilityContext,
-): AvailabilityValue {
+): AvailabilityValue => {
   let hasUnknown = false;
   for (const condition of conditions) {
     const value = evaluateAvailabilityCondition(condition, context);
@@ -259,12 +258,12 @@ function evaluateAll(
     }
   }
   return hasUnknown ? "unknown" : true;
-}
+};
 
-function evaluateAny(
+const evaluateAny = (
   conditions: AvailabilityCondition[],
   context: AvailabilityContext,
-): AvailabilityValue {
+): AvailabilityValue => {
   let hasUnknown = false;
   for (const condition of conditions) {
     const value = evaluateAvailabilityCondition(condition, context);
@@ -276,9 +275,9 @@ function evaluateAny(
     }
   }
   return hasUnknown ? "unknown" : false;
-}
+};
 
-function hasSelectiveSeasonConditionInSimplified(condition?: AvailabilityCondition): boolean {
+const hasSelectiveSeasonConditionInSimplified = (condition?: AvailabilityCondition): boolean => {
   switch (condition?.type) {
     case "all":
     case "any": {
@@ -311,13 +310,12 @@ function hasSelectiveSeasonConditionInSimplified(condition?: AvailabilityConditi
       );
     }
   }
-}
+};
 
 /** A keyed fact source; a `ReadonlyMap` is one, & so is a defaulting adapter over a record. */
 interface Lookup<Key, Value> {
   get: (key: Key) => undefined | Value;
 }
 
-function timeMatches(start: number, end: number, time: number): boolean {
-  return start <= end ? time >= start && time <= end : time >= start || time <= end;
-}
+const timeMatches = (start: number, end: number, time: number): boolean =>
+  start <= end ? time >= start && time <= end : time >= start || time <= end;

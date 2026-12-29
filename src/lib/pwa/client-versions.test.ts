@@ -9,14 +9,14 @@ import {
   versionsInUse,
 } from "./client-versions.js";
 
-function keyOf(key: RequestInfo | URL): string {
+const keyOf = (key: RequestInfo | URL): string => {
   if (typeof key === "string") {
     return key;
   }
   return key instanceof URL ? key.href : key.url;
-}
+};
 
-function fakeCache() {
+const fakeCache = () => {
   const entries = new Map<string, Response>();
   return {
     entries,
@@ -26,7 +26,7 @@ function fakeCache() {
       return Promise.resolve();
     },
   };
-}
+};
 
 const cacheName = (version: string) => `cache-${version}`;
 

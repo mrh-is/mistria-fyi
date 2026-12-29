@@ -23,7 +23,7 @@ afterEach(() => {
 type FakeVisibility = ReturnType<typeof fakeVisibility>;
 type FakeWorker = ReturnType<typeof fakeWorker>;
 
-function fakeRegistration() {
+const fakeRegistration = () => {
   const registration = Object.assign(new EventTarget(), {
     active: null as FakeWorker | null,
     /** Plays out the browser finding a new version and installing it, up to waiting. */
@@ -39,14 +39,14 @@ function fakeRegistration() {
     waiting: null as FakeWorker | null,
   });
   return registration;
-}
+};
 
-function fakeVisibility() {
+const fakeVisibility = () => {
   const state: { visibilityState: DocumentVisibilityState } = { visibilityState: "visible" };
   return Object.assign(new EventTarget(), state);
-}
+};
 
-function fakeWorker() {
+const fakeWorker = () => {
   const worker = Object.assign(new EventTarget(), {
     become(state: ServiceWorkerState): void {
       worker.state = state;
@@ -56,16 +56,16 @@ function fakeWorker() {
     state: "installing",
   });
   return worker;
-}
+};
 
-function refocus(visibility: FakeVisibility): void {
+const refocus = (visibility: FakeVisibility): void => {
   visibility.visibilityState = "hidden";
   visibility.dispatchEvent(new Event("visibilitychange"));
   visibility.visibilityState = "visible";
   visibility.dispatchEvent(new Event("visibilitychange"));
-}
+};
 
-async function watch({ controlled = true, waiting = null as FakeWorker | null } = {}) {
+const watch = async ({ controlled = true, waiting = null as FakeWorker | null } = {}) => {
   const registration = fakeRegistration();
   registration.waiting = waiting;
   const container = Object.assign(new EventTarget(), {
@@ -95,7 +95,7 @@ async function watch({ controlled = true, waiting = null as FakeWorker | null } 
     stop,
     visibility,
   };
-}
+};
 
 describe("watchForAppUpdate", () => {
   it("announces once when a new version takes control", async () => {

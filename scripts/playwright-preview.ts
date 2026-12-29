@@ -19,7 +19,7 @@ import { STALL_MARKER } from "./vite-preview-watchdog.js";
  * Read PLAYWRIGHT_SKIP_BUILD. An unrecognized value throws: silently building would replace the
  * output that a concurrent `check:built` run is reading (#420).
  */
-export function parseSkipBuild(value: string | undefined): boolean {
+export const parseSkipBuild = (value: string | undefined): boolean => {
   if (value === undefined || value === "" || value === "false" || value === "0") {
     return false;
   }
@@ -27,7 +27,7 @@ export function parseSkipBuild(value: string | undefined): boolean {
     return true;
   }
   throw new Error(`PLAYWRIGHT_SKIP_BUILD must be "true", "1", "false", or "0", not "${value}".`);
-}
+};
 
 export interface PreviewOptions {
   args?: string[];
@@ -42,11 +42,10 @@ export interface PreviewOptions {
   stallMs?: number;
 }
 
-function logPath(checkout: string, port: string): string {
-  return path.join(checkout, ".playwright-artifacts", `preview-${port}.log`);
-}
+const logPath = (checkout: string, port: string): string =>
+  path.join(checkout, ".playwright-artifacts", `preview-${port}.log`);
 
-export function runPreview(options: PreviewOptions): ChildProcess | undefined {
+export const runPreview = (options: PreviewOptions): ChildProcess | undefined => {
   const { checkout, port, skipBuild } = options;
   const started = Date.now();
   const logFile = logPath(checkout, port);
@@ -54,11 +53,11 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   if (!options.keepLog) {
     writeFileSync(logFile, "");
   }
-  function log(event: string, details: object = {}): void {
+  const log = (event: string, details: object = {}): void => {
     const line = `${JSON.stringify({ elapsedMs: Date.now() - started, event, ...details })}\n`;
     appendFileSync(logFile, line);
     process.stderr.write(`[preview] ${line}`);
-  }
+  };
 
   log("start", { checkout, node: process.version, port, skipBuild });
   if (!skipBuild) {
@@ -122,7 +121,7 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   const isStopped = (): boolean => stopped;
   let probing = false;
   const url = `http://127.0.0.1:${port}/en`;
-  async function probe(): Promise<void> {
+  const probe = async (): Promise<void> => {
     if (isStopped() || probing) {
       return;
     }
@@ -144,15 +143,15 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
       lastProbe = result;
       log("readiness-probe", { pid: preview.pid, result, url });
     }
-  }
+  };
   const timer = setInterval(() => {
     void probe();
   }, options.probeIntervalMs ?? 5000);
   void probe();
-  function stop(signal: NodeJS.Signals): void {
+  const stop = (signal: NodeJS.Signals): void => {
     log("shutdown", { lastProbe, pid: preview.pid, signal });
     preview.kill(signal);
-  }
+  };
   const interrupt = () => {
     stop("SIGINT");
   };
@@ -161,12 +160,12 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   };
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", terminate);
-  function cleanup(): void {
+  const cleanup = (): void => {
     stopped = true;
     clearInterval(timer);
     process.off("SIGINT", interrupt);
     process.off("SIGTERM", terminate);
-  }
+  };
   preview.on("error", (error) => {
     cleanup();
     log("spawn-error", { error: error.message });
@@ -177,7 +176,7 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
     log("exit", { code, lastProbe, signal });
   });
   return preview;
-}
+};
 
 /** Well above a normal start (about four seconds on CI), & leaves time for a second one. */
 const STALL_MS = 40_000;
@@ -186,7 +185,7 @@ const STALL_MS = 40_000;
  * Run the preview, and start it once more if it hangs before listening. The hang is rare & not yet
  * explained (#630); the watchdog's log line records what the first one was waiting on.
  */
-function main(options: PreviewOptions, restarted = false): void {
+const main = (options: PreviewOptions, restarted = false): void => {
   const { checkout, port } = options;
   const preview = runPreview(options);
   // `exit` can precede pipe draining. Preserve the complete crash tail before relaying a signal.
@@ -200,7 +199,7 @@ function main(options: PreviewOptions, restarted = false): void {
     }
     process.exitCode = code ?? 1;
   });
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = process.env.PLAYWRIGHT_PREVIEW_PORT;

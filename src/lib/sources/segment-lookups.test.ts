@@ -12,7 +12,7 @@ import { buildSourceSegments } from "./source-segments.js";
 await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
 
 /** Every `sources` entry anywhere in the generated tracker data. */
-function collectSources(value: unknown, found: Source[] = []): Source[] {
+const collectSources = (value: unknown, found: Source[] = []): Source[] => {
   if (Array.isArray(value)) {
     for (const entry of value) {
       collectSources(entry, found);
@@ -26,7 +26,7 @@ function collectSources(value: unknown, found: Source[] = []): Source[] {
     }
   }
   return found;
-}
+};
 
 describe("buildBaseSegmentLookups", () => {
   it("flattens every generated perk under its perk ID", () => {

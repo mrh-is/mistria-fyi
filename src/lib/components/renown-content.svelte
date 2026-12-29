@@ -16,13 +16,12 @@
   /** `compact` (on `/everything`) shows only the current-rank record, without the rank register. */
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
 
-  function isRankVisible(minLevel: number): boolean {
-    return isConditionVisible({ level: minLevel, type: "renownLevel" }, userState.progressionState);
-  }
+  const isRankVisible = (minLevel: number): boolean =>
+    isConditionVisible({ level: minLevel, type: "renownLevel" }, userState.progressionState);
 
   let nameFilter = $derived(toolbarState.searchQuery);
 
-  function matchesSearch(minLevel: number, index: number): boolean {
+  const matchesSearch = (minLevel: number, index: number): boolean => {
     if (!nameFilter) {
       return true;
     }
@@ -30,7 +29,7 @@
       return false;
     }
     return matchesName(getName("town-ranks", index.toString(), locale), nameFilter, locale);
-  }
+  };
 
   // The current-rank record has no name to search, so only the register's ranks can match.
   registerPageSearch(() => {

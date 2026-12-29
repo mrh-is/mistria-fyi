@@ -6,13 +6,13 @@ import { describe, expect, it } from "vitest";
 import { createAssetsFixture } from "../test-helpers.js";
 import { ID_MAP_MIN_KEYS, buildAtlas, extensionOf, shapeOf, topFolder } from "./inventory.js";
 
-function writeAssetFiles(assetsDir: string, files: Record<string, string>): void {
+const writeAssetFiles = (assetsDir: string, files: Record<string, string>): void => {
   for (const [relativePath, contents] of Object.entries(files)) {
     const filePath = join(assetsDir, relativePath);
     mkdirSync(dirname(filePath), { recursive: true });
     writeFileSync(filePath, contents);
   }
-}
+};
 
 describe("shapeOf", () => {
   it("names primitive types", () => {

@@ -35,10 +35,10 @@ export interface VillagersProjection extends CategoryProjection {
  * Each Villager contributes their heart levels; a dateable Villager also contributes one step for
  * a settled relationship, so the category reaches 100% exactly when every Villager is complete.
  */
-export function projectVillagers(
+export const projectVillagers = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): VillagersProjection {
+): VillagersProjection => {
   const rows = recordEntries(trackerData.villagers).map(([id, villager]): VillagerRow => ({
     completed: isVillagerComplete(id, ctx.progress),
     dateable: villager.dateable === true,
@@ -58,4 +58,4 @@ export function projectVillagers(
     }),
   );
   return { rows, totals };
-}
+};

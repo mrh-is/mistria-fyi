@@ -7,8 +7,8 @@ import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 const PROGRESS_KEY = "mistria-fyi:progress";
 const TURNIP = "turnip" as ItemId;
 
-function blob(renown: number, local?: Record<string, unknown>): string {
-  return JSON.stringify({
+const blob = (renown: number, local?: Record<string, unknown>): string =>
+  JSON.stringify({
     lastImport: null,
     local: local ?? { trackingLane: "manual" },
     progress: {
@@ -24,9 +24,8 @@ function blob(renown: number, local?: Record<string, unknown>): string {
     version: CURRENT_SERIALIZATION_VERSION,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-async function open(initial?: string) {
+const open = async (initial?: string) => {
   const storage = memoryStorage(initial === undefined ? {} : { [PROGRESS_KEY]: initial });
   const events = new EventTarget();
   vi.stubGlobal("localStorage", storage);
@@ -39,7 +38,7 @@ async function open(initial?: string) {
   userState.loadFromStorage();
   await vi.advanceTimersByTimeAsync(PERSIST_DEBOUNCE_MS);
   return { ...features, events, storage, userState };
-}
+};
 
 beforeEach(() => {
   vi.useFakeTimers();

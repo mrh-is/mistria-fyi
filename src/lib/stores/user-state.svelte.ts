@@ -34,10 +34,10 @@ const { persistence, repository } = shell;
 const hand = createHandEdits(shell);
 let resetGeneration = 0;
 
-function replaceProgress(loaded: Omit<LoadedProgress, "local">): void {
+const replaceProgress = (loaded: Omit<LoadedProgress, "local">): void => {
   hand.clearStarterItems();
   shell.replaceProgress(loaded);
-}
+};
 
 repository.onExternalChange(replaceProgress);
 

@@ -26,18 +26,16 @@ import {
   QUARANTINE_STORAGE_KEY,
 } from "./storage-keys.js";
 
-function fresh(): Omit<LoadedProgress, "local"> {
-  return {
-    history: emptyProgressHistory(),
-    lastImport: null,
-    progress: createDefaultProgress(Set, []),
-    retained: emptyRetainedProgress(),
-    worldState: createDefaultWorldState(),
-  };
-}
+const fresh = (): Omit<LoadedProgress, "local"> => ({
+  history: emptyProgressHistory(),
+  lastImport: null,
+  progress: createDefaultProgress(Set, []),
+  retained: emptyRetainedProgress(),
+  worldState: createDefaultWorldState(),
+});
 
-function blob(renown: number, version = CURRENT_SERIALIZATION_VERSION): string {
-  return JSON.stringify({
+const blob = (renown: number, version = CURRENT_SERIALIZATION_VERSION): string =>
+  JSON.stringify({
     local: { trackingLane: "manual" },
     progress: {
       almanac: [],
@@ -51,9 +49,8 @@ function blob(renown: number, version = CURRENT_SERIALIZATION_VERSION): string {
     version,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-function heldLocks() {
+const heldLocks = () => {
   const tasks: (() => void)[] = [];
   const state = { held: false, names: [] as string[] };
   const locks = {
@@ -86,9 +83,9 @@ function heldLocks() {
     },
     state,
   };
-}
+};
 
-function openRepository(storage = memoryStorage(), locked = true) {
+const openRepository = (storage = memoryStorage(), locked = true) => {
   let loaded = fresh();
   const gate = heldLocks();
   const events = new EventTarget();
@@ -151,7 +148,7 @@ function openRepository(storage = memoryStorage(), locked = true) {
     },
     writes,
   };
-}
+};
 
 afterEach(() => {
   vi.useRealTimers();

@@ -8,9 +8,7 @@ import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
-function allSources(entity: { sources: [Source, ...Source[]] }): Source[] {
-  return entity.sources;
-}
+const allSources = (entity: { sources: [Source, ...Source[]] }): Source[] => entity.sources;
 
 // ─── Structural presence ───────────────────────────────────────────
 

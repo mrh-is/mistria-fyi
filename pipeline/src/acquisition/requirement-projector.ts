@@ -37,11 +37,11 @@ export interface RequirementProjection {
 }
 
 /** One native-tree traversal, with independent acquisition & spoiler policies at each leaf. */
-export function projectRequirements(
+export const projectRequirements = (
   expression: RequirementExpression,
   context: RequirementContext,
   sourceLocation: SourceFieldLocation,
-): RequirementProjection {
+): RequirementProjection => {
   if ("all" in expression || "any" in expression) {
     const all = "all" in expression;
     const children = ("all" in expression ? expression.all : expression.any).map((child) =>
@@ -82,31 +82,28 @@ export function projectRequirements(
     availability: projectPredicate(expression.predicate, expression.value, context, sourceLocation),
     spoilerVisibility: projectSpoilerPredicate(expression, context.cutsceneMap),
   };
-}
+};
 
-export function projectRequirementExpressionToAvailability(
+export const projectRequirementExpressionToAvailability = (
   expression: RequirementExpression,
   context: RequirementContext,
   sourceLocation: SourceFieldLocation,
-): AvailabilityCondition {
-  return projectRequirements(expression, context, sourceLocation).availability;
-}
+): AvailabilityCondition => projectRequirements(expression, context, sourceLocation).availability;
 
-export function resolveToVisibility(
+export const resolveToVisibility = (
   expression: RequirementExpression,
   cutsceneMap: CutsceneQuestMap,
-): VisibilityCondition {
-  return projectRequirements(
+): VisibilityCondition =>
+  projectRequirements(
     expression,
     { cutsceneMap, namedRequirements: {}, primitivePredicates: new Set() },
     { fieldPath: "requirements", sourcePath: "native requirements" },
   ).spoilerVisibility;
-}
 
-function projectSpoilerPredicate(
+const projectSpoilerPredicate = (
   expression: Extract<RequirementExpression, { predicate: string }>,
   cutsceneMap: CutsceneQuestMap,
-): VisibilityCondition {
+): VisibilityCondition => {
   // Predicate leaf
   const { predicate, value } = expression;
 
@@ -185,12 +182,12 @@ function projectSpoilerPredicate(
 
   // Unknown predicates — project to always (forward compatibility)
   return ALWAYS_VISIBLE;
-}
+};
 
-function closedStringValues<T extends string>(
+const closedStringValues = <T extends string>(
   value: unknown,
   allowed: ReadonlySet<T>,
-): NonEmptyArray<T> | undefined {
+): NonEmptyArray<T> | undefined => {
   const values = stringValues(value);
   if (
     !values ||
@@ -201,30 +198,28 @@ function closedStringValues<T extends string>(
     return undefined;
   }
   return values as NonEmptyArray<T>;
-}
+};
 
-function invalidJsonValue(fieldPath: string, sourcePath: string, received: string): Error {
-  return new Error(`Invalid JSON value at ${fieldPath} in ${sourcePath}: ${received}`);
-}
+const invalidJsonValue = (fieldPath: string, sourcePath: string, received: string): Error =>
+  new Error(`Invalid JSON value at ${fieldPath} in ${sourcePath}: ${received}`);
 
-function isArrayIndex(key: string, length: number): boolean {
+const isArrayIndex = (key: string, length: number): boolean => {
   const index = Number(key);
   return Number.isInteger(index) && index >= 0 && index < length && String(index) === key;
-}
+};
 
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+const isRecord = (value: unknown): value is Record<string, unknown> => {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return false;
   }
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === null || prototype === Object.prototype;
-}
+};
 
-function numberPair(value: unknown): [number, number] | undefined {
+const numberPair = (value: unknown): [number, number] | undefined => {
   if (
     !Array.isArray(value) ||
     value.length !== 2 ||
@@ -234,12 +229,12 @@ function numberPair(value: unknown): [number, number] | undefined {
     return undefined;
   }
   return [value[0], value[1]];
-}
+};
 
-function projectLevelRecord(
+const projectLevelRecord = (
   value: unknown,
   type: "heart" | "skill",
-): AvailabilityCondition | undefined {
+): AvailabilityCondition | undefined => {
   if (!isRecord(value)) {
     return undefined;
   }
@@ -258,14 +253,14 @@ function projectLevelRecord(
     return undefined;
   }
   return simplifyAvailabilityCondition({ conditions, type: "all" });
-}
+};
 
-function projectPredicate(
+const projectPredicate = (
   predicate: string,
   value: unknown,
   context: RequirementContext,
   sourceLocation: SourceFieldLocation,
-): AvailabilityCondition {
+): AvailabilityCondition => {
   const jsonValue = toJsonValue(
     value,
     sourceFieldPath(sourceLocation, predicate),
@@ -379,14 +374,14 @@ function projectPredicate(
     type: "gamePredicate",
     value: jsonValue,
   };
-}
+};
 
-function sourceFieldPath(sourceLocation: SourceFieldLocation, predicate: string): string {
+const sourceFieldPath = (sourceLocation: SourceFieldLocation, predicate: string): string => {
   const prefix = sourceLocation.entityId ? `${sourceLocation.entityId}.` : "";
   return `${prefix}${sourceLocation.fieldPath}.${predicate}`;
-}
+};
 
-function stringValues(value: unknown): string[] | undefined {
+const stringValues = (value: unknown): string[] | undefined => {
   if (typeof value === "string") {
     return [value];
   }
@@ -394,14 +389,14 @@ function stringValues(value: unknown): string[] | undefined {
     return undefined;
   }
   return value;
-}
+};
 
-function toJsonValue(
+const toJsonValue = (
   value: unknown,
   fieldPath: string,
   sourcePath: string,
   activeObjects: Set<object>,
-): JsonValue {
+): JsonValue => {
   if (value === null || typeof value === "boolean" || typeof value === "string") {
     return value;
   }
@@ -439,9 +434,9 @@ function toJsonValue(
   } finally {
     activeObjects.delete(value);
   }
-}
+};
 
-function validateJsonArray(value: unknown[], fieldPath: string, sourcePath: string): void {
+const validateJsonArray = (value: unknown[], fieldPath: string, sourcePath: string): void => {
   if (Object.getOwnPropertySymbols(value).length > 0) {
     throw invalidJsonValue(fieldPath, sourcePath, "symbol property");
   }
@@ -455,13 +450,13 @@ function validateJsonArray(value: unknown[], fieldPath: string, sourcePath: stri
       throw invalidJsonValue(fieldPath, sourcePath, "extra array property");
     }
   }
-}
+};
 
-function validateJsonRecord(
+const validateJsonRecord = (
   value: Record<string, unknown>,
   fieldPath: string,
   sourcePath: string,
-): void {
+): void => {
   if (Object.getOwnPropertySymbols(value).length > 0) {
     throw invalidJsonValue(fieldPath, sourcePath, "symbol property");
   }
@@ -470,4 +465,4 @@ function validateJsonRecord(
       throw invalidJsonValue(`${fieldPath}.${key}`, sourcePath, "non-enumerable property");
     }
   }
-}
+};

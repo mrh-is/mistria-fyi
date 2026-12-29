@@ -7,9 +7,8 @@ const localizer = stubLocalizer((input, locale) =>
   locale === "ja" ? `JA ${input.englishValue}` : undefined,
 );
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({ fishing: {}, items: {}, ...overrides });
-}
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({ fishing: {}, items: {}, ...overrides });
 
 describe("extractTreasureChestTiers", () => {
   beforeEach(() => {

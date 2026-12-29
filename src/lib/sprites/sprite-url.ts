@@ -37,18 +37,12 @@ export interface SpriteRef {
   kind: SpriteKind;
 }
 
-export function spriteUrl({ id, kind }: SpriteRef): string {
-  return `${SPRITE_ASSET_BASE}/sprites/${kind}/${id}.webp?g=${String(spriteGeneration)}`;
-}
+export const spriteUrl = ({ id, kind }: SpriteRef): string =>
+  `${SPRITE_ASSET_BASE}/sprites/${kind}/${id}.webp?g=${String(spriteGeneration)}`;
 
-export function itemSprite(itemId: string): SpriteRef {
-  return { id: itemId, kind: "items" };
-}
+export const itemSprite = (itemId: string): SpriteRef => ({ id: itemId, kind: "items" });
 
-export function itemSpriteUrl(itemId: string): string {
-  return spriteUrl(itemSprite(itemId));
-}
+export const itemSpriteUrl = (itemId: string): string => spriteUrl(itemSprite(itemId));
 
-export function villagerSpriteUrl(villagerId: string): string {
-  return spriteUrl({ id: villagerId, kind: "villagers" });
-}
+export const villagerSpriteUrl = (villagerId: string): string =>
+  spriteUrl({ id: villagerId, kind: "villagers" });

@@ -20,11 +20,11 @@ export type PreviewProbe =
   | { kind: "unreachable" };
 
 /** Explains why a run must not proceed against the server on the port, or null when it's free. */
-export function assessPreviewProbe(
+export const assessPreviewProbe = (
   probe: PreviewProbe,
   url: string,
   checkout: string,
-): null | string {
+): null | string => {
   switch (probe.kind) {
     case "foreign": {
       return (
@@ -51,10 +51,10 @@ export function assessPreviewProbe(
       return null;
     }
   }
-}
+};
 
 /** Turns the owner file's HTTP response into a probe result. */
-export function classifyOwnerResponse(status: number, body: unknown): PreviewProbe {
+export const classifyOwnerResponse = (status: number, body: unknown): PreviewProbe => {
   if (status !== 200) {
     return { kind: "foreign", status };
   }
@@ -69,7 +69,7 @@ export function classifyOwnerResponse(status: number, body: unknown): PreviewPro
     return { kind: "owner", owner: { checkout: body.checkout, startedAt: body.startedAt } };
   }
   return { kind: "foreign", status };
-}
+};
 
 // Runs in a child process so the config can await nothing: prints `{status, body}` or `null`.
 const probeSource = `
@@ -83,7 +83,7 @@ else {
 `;
 
 /** Synchronously checks who, if anyone, is serving the preview URL. */
-export function probePreviewOwner(baseUrl: string): PreviewProbe {
+export const probePreviewOwner = (baseUrl: string): PreviewProbe => {
   const output = execFileSync(
     process.execPath,
     ["--input-type=module", "--eval", probeSource, `${baseUrl}/${OWNER_FILE}`],
@@ -94,4 +94,4 @@ export function probePreviewOwner(baseUrl: string): PreviewProbe {
     return { kind: "unreachable" };
   }
   return classifyOwnerResponse(result.status, result.body);
-}
+};

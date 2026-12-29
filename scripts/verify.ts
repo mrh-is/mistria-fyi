@@ -105,12 +105,14 @@ export const STEPS: readonly StepDefinition[] = [
   },
 ];
 
-function toStep({ env, name }: StepDefinition, args?: string[]): VerifyStep {
-  return { ...(args === undefined ? {} : { args }), ...(env === undefined ? {} : { env }), name };
-}
+const toStep = ({ env, name }: StepDefinition, args?: string[]): VerifyStep => ({
+  ...(args === undefined ? {} : { args }),
+  ...(env === undefined ? {} : { env }),
+  name,
+});
 
 /** The ordered steps for the given arguments, or `undefined` for an unknown flag or step. */
-export function planSteps(args: string[]): undefined | VerifyStep[] {
+export const planSteps = (args: string[]): undefined | VerifyStep[] => {
   const stepFlag = args.findIndex((arg) => arg.startsWith("--step="));
   if (stepFlag !== -1) {
     const definition = STEPS.find(({ name }) => name === args[stepFlag]?.slice("--step=".length));
@@ -134,19 +136,19 @@ export function planSteps(args: string[]): undefined | VerifyStep[] {
     }
   }
   return STEPS.filter(({ matrix }) => included.has(matrix)).map((definition) => toStep(definition));
-}
+};
 
 /**
  * The process a step starts. Forwarded arguments are refused when the launch goes through a shell
  * (Windows with no `npm_execpath`, so `cmd.exe` would reinterpret `^`, `&`, & friends in them);
  * run through `pnpm run verify`, which supplies `npm_execpath`, instead.
  */
-export function stepProcess(
+export const stepProcess = (
   definition: StepDefinition,
   forwarded: readonly string[] = [],
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
-): { args: string[]; command: string; shell: boolean } {
+): { args: string[]; command: string; shell: boolean } => {
   const args = [...definition.command.args, ...forwarded];
   if (definition.command.kind === "node") {
     return { args, command: process.execPath, shell: false };
@@ -159,10 +161,10 @@ export function stepProcess(
     );
   }
   return launch;
-}
+};
 
 /** Streams each step’s output immediately, including startup & timeout diagnostics. */
-function runStep(step: VerifyStep): Promise<number> {
+const runStep = (step: VerifyStep): Promise<number> => {
   const definition = STEPS.find(({ name }) => name === step.name);
   if (definition === undefined) {
     return Promise.resolve(2);
@@ -191,9 +193,9 @@ function runStep(step: VerifyStep): Promise<number> {
       resolve(code ?? 1);
     });
   });
-}
+};
 
-async function main(args: string[]): Promise<number> {
+const main = async (args: string[]): Promise<number> => {
   const steps = planSteps(args);
   if (!steps) {
     console.error(USAGE);
@@ -212,7 +214,7 @@ async function main(args: string[]): Promise<number> {
   }
   console.log("\n=== All checks passed ===");
   return 0;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exitCode = await main(process.argv.slice(2));

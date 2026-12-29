@@ -17,13 +17,13 @@ afterEach(() => {
   }
 });
 
-function configure(env: NodeJS.ProcessEnv): string | undefined {
+const configure = (env: NodeJS.ProcessEnv): string | undefined => {
   const directory = configureVitestWranglerEnv(env);
   if (directory) {
     directories.push(directory);
   }
   return directory;
-}
+};
 
 describe("the Vitest Wrangler environment", () => {
   it.each([undefined, "false"])("leaves non-test environments unchanged (%s)", (vitest) => {

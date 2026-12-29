@@ -173,12 +173,11 @@ export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
   },
 };
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The key of every fact loaded progress holds, retained unknown IDs included. */
-function storedFactKeys({ progress, retained }: Pick<LoadedProgress, "progress" | "retained">) {
+const storedFactKeys = ({ progress, retained }: Pick<LoadedProgress, "progress" | "retained">) => {
   const keys = [...progressFacts(progress).keys()];
   for (const [field, ids] of recordEntries(retained.lists)) {
     for (const id of ids) {
@@ -203,27 +202,27 @@ function storedFactKeys({ progress, retained }: Pick<LoadedProgress, "progress" 
     }
   }
   return keys;
-}
+};
 
 /** Whether a migrated document holds any progress fact, read the way hydration reads it. */
-function storesAnyFact(document: StoredDocument): boolean {
+const storesAnyFact = (document: StoredDocument): boolean => {
   if (!isPlainObject(document.progress)) {
     return false;
   }
   const read = safeParse(RepairBlobSchema, document);
   return read.success && storedFactKeys(normalizeBlob(read.output)).length > 0;
-}
+};
 
 /**
  * Runs every step after `from` up to `to`, stamping each result with the version it produced. Throws
  * on a gap in the chain, which is a build error rather than bad data.
  */
-export function migrateDocument(
+export const migrateDocument = (
   document: StoredDocument,
   from: number,
   migrations: Readonly<Partial<Record<number, Migration>>> = MIGRATIONS,
   to: number = CURRENT_SERIALIZATION_VERSION,
-): StoredDocument {
+): StoredDocument => {
   let migrated = document;
   for (let version = from + 1; version <= to; version++) {
     const step = migrations[version];
@@ -233,7 +232,7 @@ export function migrateDocument(
     migrated = { ...step(migrated), version };
   }
   return migrated;
-}
+};
 
 // ─── Schema ─────────────────────────────────────────────────────────
 
@@ -269,16 +268,14 @@ const LastImportSchema = nullable(
   }),
 );
 
-function domainInteger(max: number) {
-  return pipe(number(), integer(), minValue(0), maxValue(max));
-}
+const domainInteger = (max: number) => pipe(number(), integer(), minValue(0), maxValue(max));
 
 /**
  * Strict levels keyed by ID. A known ID's level must be an integer in this build's domain; an
  * unknown ID's is a retained entry, kept as its own build stored it, so any finite non-negative
  * level is accepted. Hydration retains exactly that shape, so whatever it writes restores.
  */
-function strictLevels(knownIds: object, max: number) {
+const strictLevels = (knownIds: object, max: number) => {
   const knownLevel = domainInteger(max);
   return pipe(
     recordOf(string(), pipe(FiniteNumberSchema, minValue(0))),
@@ -288,11 +285,11 @@ function strictLevels(knownIds: object, max: number) {
       ),
     ),
   );
-}
+};
 
 /** A record whose entries failing `schema` are dropped rather than failing the whole record. */
-function validEntries<TOutput>(schema: GenericSchema<unknown, TOutput>) {
-  return pipe(
+const validEntries = <TOutput>(schema: GenericSchema<unknown, TOutput>) =>
+  pipe(
     recordOf(string(), unknownValue()),
     transform((record) =>
       Object.fromEntries(
@@ -300,7 +297,6 @@ function validEntries<TOutput>(schema: GenericSchema<unknown, TOutput>) {
       ),
     ),
   );
-}
 
 // Both policies require launch-era lists and accept absent lists added by later versions.
 const OptionalStringListSchema = optional(StringListSchema);
@@ -415,9 +411,7 @@ const SCHEMAS = {
 
 export type WorldState = WorldDay;
 
-export function createDefaultWorldState(): WorldState {
-  return { season: "spring", weather: "calm" };
-}
+export const createDefaultWorldState = (): WorldState => ({ season: "spring", weather: "calm" });
 
 /**
  * Stored entries whose IDs this build's tracker data doesn't know. They stay out of
@@ -433,9 +427,7 @@ export interface RetainedProgress {
   villagerRelationships: Record<string, VillagerRelationship>;
 }
 
-export function emptyProgressHistory(): ProgressHistory {
-  return { provenance: {}, resolutions: {} };
-}
+export const emptyProgressHistory = (): ProgressHistory => ({ provenance: {}, resolutions: {} });
 
 export interface LoadedProgress {
   history: ProgressHistory;
@@ -455,24 +447,22 @@ export type ProgressReadResult =
   | { kind: "newer"; version: number }
   | { kind: "ok"; loaded: LoadedProgress };
 
-export function emptyRetainedProgress(): RetainedProgress {
-  return {
-    animalCosmetics: {},
-    animals: {},
-    heartLevels: {},
-    lists: {},
-    questStates: {},
-    skillLevels: {},
-    villagerRelationships: {},
-  };
-}
+export const emptyRetainedProgress = (): RetainedProgress => ({
+  animalCosmetics: {},
+  animals: {},
+  heartLevels: {},
+  lists: {},
+  questStates: {},
+  skillLevels: {},
+  villagerRelationships: {},
+});
 
 /**
  * Reads a stored blob or backup: parse, dispatch on its version, migrate it to this build's, then
  * validate under `policy` & normalize against tracker data. A version above this build's is
  * reported as `newer` rather than read, so a stale tab or old build never overwrites it.
  */
-export function readProgressBlob(json: string, policy: IngressPolicy): ProgressReadResult {
+export const readProgressBlob = (json: string, policy: IngressPolicy): ProgressReadResult => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -502,13 +492,13 @@ export function readProgressBlob(json: string, policy: IngressPolicy): ProgressR
     loaded.local = keepStoredKeyOrder(migrated.local, loaded.local);
   }
   return { kind: "ok", loaded };
-}
+};
 
 /** Keep validated local values in storage order so a key reorder alone cannot trigger auto-save. */
-function keepStoredKeyOrder(
+const keepStoredKeyOrder = (
   stored: unknown,
   validated: Record<string, unknown>,
-): Record<string, unknown> {
+): Record<string, unknown> => {
   if (!isPlainObject(stored)) {
     return validated;
   }
@@ -526,7 +516,7 @@ function keepStoredKeyOrder(
         ];
       }),
   );
-}
+};
 
 const QUEST_IDS = new Set(
   Object.values(trackerData.quests).flatMap((quests) => Object.keys(quests)),
@@ -554,15 +544,14 @@ const LIST_KNOWN_IDS: Record<Exclude<ProgressListField, "almanac">, KnownIds> = 
   unlockedPerks: PERK_IDS,
 };
 
-function hasKnownId(knownIds: KnownIds, id: string): boolean {
-  return knownIds instanceof Set ? knownIds.has(id) : Object.hasOwn(knownIds, id);
-}
+const hasKnownId = (knownIds: KnownIds, id: string): boolean =>
+  knownIds instanceof Set ? knownIds.has(id) : Object.hasOwn(knownIds, id);
 
 /** Splits `ids` into a reactive set of known IDs & a list of the unknown ones. */
-function splitIds<T extends string>(
+const splitIds = <T extends string>(
   ids: readonly string[],
   isKnown: (id: string) => boolean,
-): { known: Set<T>; unknown: string[] } {
+): { known: Set<T>; unknown: string[] } => {
   const known = new SvelteSet<T>();
   const unknown: string[] = [];
   for (const id of ids) {
@@ -574,14 +563,14 @@ function splitIds<T extends string>(
     }
   }
   return { known, unknown };
-}
+};
 
 /** Splits a record by key, keeping only entries `keep` accepts on either side. */
-function splitRecord<V>(
+const splitRecord = <V>(
   record: Partial<Record<string, V>>,
   knownIds: KnownIds,
   keep: (value: V) => boolean,
-): { known: Record<string, V>; unknown: Record<string, V> } {
+): { known: Record<string, V>; unknown: Record<string, V> } => {
   const known: Record<string, V> = {};
   const unknown: Record<string, V> = {};
   for (const [id, value] of recordEntries(record)) {
@@ -595,32 +584,31 @@ function splitRecord<V>(
     }
   }
   return { known, unknown };
-}
+};
 
 /**
  * Splits levels by ID, clamping known levels to this build's domain. An unknown ID's level is kept
  * as stored, since the build that knows the ID may allow a higher maximum.
  */
-function splitLevels(
+const splitLevels = (
   record: Partial<Record<string, number>> | undefined,
   knownIds: KnownIds,
   max: number,
-): { known: Record<string, number>; unknown: Record<string, number> } {
+): { known: Record<string, number>; unknown: Record<string, number> } => {
   const { known, unknown } = splitRecord(record ?? {}, knownIds, (level) => level > 0);
   const clamped = Object.fromEntries(
     Object.entries(known).map(([id, level]) => [id, clampLevel(level, max)]),
   );
   return { known: filterPositive(clamped), unknown };
-}
+};
 
-function filterPositive(record: Record<string, number>): Record<string, number> {
-  return Object.fromEntries(Object.entries(record).filter(([, level]) => level > 0));
-}
+const filterPositive = (record: Record<string, number>): Record<string, number> =>
+  Object.fromEntries(Object.entries(record).filter(([, level]) => level > 0));
 
-function splitAnimalIds<T extends string>(
+const splitAnimalIds = <T extends string>(
   record: Record<string, string[]>,
   knownIdsFor: (animalId: AnimalId) => KnownIds,
-): { known: Partial<Record<AnimalId, Set<T>>>; unknown: Record<string, string[]> } {
+): { known: Partial<Record<AnimalId, Set<T>>>; unknown: Record<string, string[]> } => {
   const known: Partial<Record<AnimalId, Set<T>>> = {};
   const unknown: Record<string, string[]> = {};
   for (const [animalId, ids] of Object.entries(record)) {
@@ -636,14 +624,14 @@ function splitAnimalIds<T extends string>(
     }
   }
   return { known, unknown };
-}
+};
 
-function normalizeBlob({
+const normalizeBlob = ({
   lastImport,
   local,
   progress: stored,
   worldState,
-}: ValidatedBlob): LoadedProgress {
+}: ValidatedBlob): LoadedProgress => {
   const retained = emptyRetainedProgress();
 
   const lists = recordFromKeys(PROGRESS_LIST_FIELDS, (field) => {
@@ -746,14 +734,14 @@ function normalizeBlob({
     retained,
     worldState: { ...worldState },
   };
-}
+};
 
 /**
  * Rekeys history for a historical almanac ID under its canonical entry, as hydration stores the
  * fact itself, since a later build may merge an ID with no storage migration. When several land on
  * one key, an entry already under the canonical key wins, then the first member in key order.
  */
-function withCanonicalAlmanacKeys<V>(record: Readonly<Record<string, V>>): Record<string, V> {
+const withCanonicalAlmanacKeys = <V>(record: Readonly<Record<string, V>>): Record<string, V> => {
   const rekeyed: Record<string, V> = {};
   const moved: [string, V][] = [];
   for (const [key, value] of Object.entries(record).toSorted(([a], [b]) =>
@@ -773,32 +761,31 @@ function withCanonicalAlmanacKeys<V>(record: Readonly<Record<string, V>>): Recor
     }
   }
   return rekeyed;
-}
+};
 
 /**
  * Ensures every animal in trackerData has an entry in both the animals and animalCosmetics
  * records. Deserialized or merged state may predate newly added animals; this backfills empty sets
  * so downstream code can access maps without guarding missing keys.
  */
-export function backfillAnimalMaps(progress: ProgressState): void {
+export const backfillAnimalMaps = (progress: ProgressState): void => {
   for (const animalId of recordKeys(trackerData.animals)) {
     progress.animals[animalId] ??= new SvelteSet<AnimalVariantId>();
     progress.animalCosmetics[animalId] ??= new SvelteSet<CosmeticId>();
   }
-}
+};
 
 // ─── Writing ────────────────────────────────────────────────────────
 
-function sortedUnion(known: Iterable<string>, retained: readonly string[] = []): string[] {
-  return [...new Set([...known, ...retained])].toSorted();
-}
+const sortedUnion = (known: Iterable<string>, retained: readonly string[] = []): string[] =>
+  [...new Set([...known, ...retained])].toSorted();
 
 /** Known entries that pass `keep`, then retained entries under keys the known side lacks. */
-function mergeRecord<V>(
+const mergeRecord = <V>(
   known: Partial<Record<string, V>>,
   retained: Readonly<Record<string, V>>,
   keep: (value: V) => boolean,
-): Record<string, V> {
+): Record<string, V> => {
   const merged: Record<string, V> = Object.fromEntries(
     recordEntries(known).filter(([, value]) => keep(value)),
   );
@@ -808,12 +795,12 @@ function mergeRecord<V>(
     }
   }
   return merged;
-}
+};
 
-function mergeAnimalIds(
+const mergeAnimalIds = (
   known: DeepReadonly<Partial<Record<string, Set<string>>>>,
   retained: Readonly<Record<string, readonly string[]>>,
-): Record<string, string[]> {
+): Record<string, string[]> => {
   const merged: Record<string, string[]> = Object.fromEntries(
     recordEntries(known).map(([animalId, ids]) => [animalId, sortedUnion(ids, retained[animalId])]),
   );
@@ -821,16 +808,15 @@ function mergeAnimalIds(
     merged[animalId] ??= sortedUnion(ids);
   }
   return merged;
-}
+};
 
 /**
  * Writes exactly the fields of {@link SerializedState}, plus the retained entries this build
  * couldn't place. Unrecognized fields in a loaded blob are dropped rather than carried forward, so
  * renamed keys don't linger.
  */
-export function serializeProgress(snapshot: ProgressSnapshot): string {
-  return JSON.stringify(serializedState(snapshot));
-}
+export const serializeProgress = (snapshot: ProgressSnapshot): string =>
+  JSON.stringify(serializedState(snapshot));
 
 /** Everything a backup holds, as the store keeps it. */
 export interface ProgressSnapshot {
@@ -847,14 +833,14 @@ export interface ProgressSnapshot {
  * The stored form: the backup plus this device's `local` section, which only storage holds. An
  * empty section is left out, so storage stays byte-identical to a backup until sync fills it.
  */
-export function serializeStoredProgress(
+export const serializeStoredProgress = (
   snapshot: ProgressSnapshot,
   local: DeepReadonly<DeviceLocalState>,
-): string {
+): string => {
   const backup = serializedState(snapshot);
   const present = Object.values(local).some((value) => value !== undefined);
   return JSON.stringify(present ? { local, ...backup } : backup);
-}
+};
 
 /** The outgoing farm's progress, kept in this device's `local` section when sync switches farms. */
 export interface FarmSwitchBackup {
@@ -871,12 +857,12 @@ export interface FarmSwitchBackup {
  * earlier one rather than nesting it. `null` when the backup wouldn't restore, so the switch must
  * not happen.
  */
-export function serializeFarmSwitch(
+export const serializeFarmSwitch = (
   next: ProgressSnapshot,
   outgoing: ProgressSnapshot,
   local: DeepReadonly<DeviceLocalState>,
   savedAt: number = Date.now(),
-): null | string {
+): null | string => {
   const backup = serializedState(outgoing);
   if (readProgressBlob(JSON.stringify(backup), "strict").kind !== "ok") {
     return null;
@@ -887,7 +873,7 @@ export function serializeFarmSwitch(
     savedAt,
   };
   return serializeStoredProgress(next, { ...local, farmSwitchBackup });
-}
+};
 
 const FarmSwitchBackupSchema = object({
   backup: looseObject({ version: VersionSchema }),
@@ -899,19 +885,19 @@ const FarmSwitchBackupSchema = object({
  * The farm-switch backup in a `local` section, or `undefined` when it holds none it can offer. A
  * backup from a newer build still reads here; restoring it reports that it can't be restored.
  */
-export function readFarmSwitchBackup(
+export const readFarmSwitchBackup = (
   local: DeepReadonly<DeviceLocalState>,
-): FarmSwitchBackup | undefined {
+): FarmSwitchBackup | undefined => {
   const parsed = safeParse(FarmSwitchBackupSchema, local.farmSwitchBackup);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring the backup runs the strict reader, which checks everything past its version
   return parsed.success ? (parsed.output as unknown as FarmSwitchBackup) : undefined;
-}
+};
 
 /**
  * A stored blob as a backup: the same JSON without this device's `local` section. Used for a newer
  * build's blob this one can't otherwise read, so only the section's top-level key is touched.
  */
-export function withoutDeviceLocal(json: string): string {
+export const withoutDeviceLocal = (json: string): string => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -923,26 +909,23 @@ export function withoutDeviceLocal(json: string): string {
   }
   const { local: _local, ...backup } = parsed;
   return JSON.stringify(backup);
-}
+};
 
-function sortedRecord<V>(record: Readonly<Record<string, V>>): Record<string, V> {
-  return Object.fromEntries(
-    Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b, "en")),
-  );
-}
+const sortedRecord = <V>(record: Readonly<Record<string, V>>): Record<string, V> =>
+  Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b, "en")));
 
 // Preserve the existing JSON byte order so old and new tabs agree on whether storage changed.
 const SERIALIZED_FIELD_ORDER = (
   [...PROGRESS_FIELDS, "provenance", "resolutions"] as const
 ).toSorted();
 
-function serializedState({
+const serializedState = ({
   history,
   lastImport,
   progress,
   retained,
   worldState,
-}: ProgressSnapshot): SerializedState {
+}: ProgressSnapshot): SerializedState => {
   const lists = recordFromKeys(PROGRESS_LIST_FIELDS, (field) =>
     sortedUnion(progress[field], retained.lists[field]),
   );
@@ -991,4 +974,4 @@ function serializedState({
       weather: worldState.weather,
     },
   };
-}
+};

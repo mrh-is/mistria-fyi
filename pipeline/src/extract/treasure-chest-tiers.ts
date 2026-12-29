@@ -14,13 +14,13 @@ const REVIEWED_TIER_ITEMS: Partial<Record<string, { category: string; itemId: st
   abyss: { category: "other/misc", itemId: "abyssal_chest" },
 };
 
-export function extractTreasureChestTiers(
+export const extractTreasureChestTiers = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): {
   localeNames: Record<LocaleCode, Record<TreasureChestTierId, string>>;
   tiers: Record<TreasureChestTierId, TreasureChestTier>;
-} {
+} => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<TreasureChestTierId, string>
@@ -70,4 +70,4 @@ export function extractTreasureChestTiers(
 
   console.log(`  Treasure chest tiers: ${Object.keys(result).length}`);
   return { localeNames, tiers: result };
-}
+};

@@ -16,7 +16,7 @@ import { expect, onTestFinished, test } from "vitest";
 
 import { requireGameAssetsDir } from "./test-helpers.js";
 
-function outputHashes(directory: string): Record<string, string> {
+const outputHashes = (directory: string): Record<string, string> => {
   const hashes: Record<string, string> = {};
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
@@ -27,7 +27,7 @@ function outputHashes(directory: string): Record<string, string> {
     }
   }
   return hashes;
-}
+};
 
 test("fails a missing reviewed override target before publishing any output", () => {
   const assets = requireGameAssetsDir();

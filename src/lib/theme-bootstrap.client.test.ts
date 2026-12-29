@@ -11,47 +11,45 @@ import { THEME_COLORS, THEME_STORAGE_KEY } from "#lib/theme.js";
 // copy that could drift.
 const appHtml = readFileSync(resolve(import.meta.dirname, "../app.html"), "utf8");
 
-function extractInlineScripts(html: string): string[] {
+const extractInlineScripts = (html: string): string[] => {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   return [...parsed.querySelectorAll("script:not([src])")].map((script) => script.textContent);
-}
+};
 
 const scriptBlocks = extractInlineScripts(appHtml);
 const [themeBootstrapScript] = scriptBlocks;
 const [, themeColorScript] = scriptBlocks;
 
-function runBootstrap(): void {
+const runBootstrap = (): void => {
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-call -- the test must run app.html's inline script as written, in global scope
   new Function(themeBootstrapScript)();
-}
+};
 
-function runThemeColorSync(): void {
+const runThemeColorSync = (): void => {
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-call -- the test must run app.html's inline script as written, in global scope
   new Function(themeColorScript)();
-}
+};
 
-function throwingStorage(): Storage {
-  return {
-    clear: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    getItem: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    key: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    get length(): number {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    removeItem: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-    setItem: () => {
-      throw new DOMException("Storage access denied", "SecurityError");
-    },
-  };
-}
+const throwingStorage = (): Storage => ({
+  clear: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  getItem: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  key: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  get length(): number {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  removeItem: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+  setItem: () => {
+    throw new DOMException("Storage access denied", "SecurityError");
+  },
+});
 
 describe("theme bootstrap", () => {
   beforeEach(() => {

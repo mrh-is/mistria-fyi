@@ -5,18 +5,18 @@ import type { CoverageSummary, FileCoverage } from "./coverage-summary.js";
 
 const root = "/repo";
 
-function metric(covered: number, total: number) {
-  return { covered, pct: total === 0 ? 100 : Math.round((covered / total) * 10_000) / 100, total };
-}
+const metric = (covered: number, total: number) => ({
+  covered,
+  pct: total === 0 ? 100 : Math.round((covered / total) * 10_000) / 100,
+  total,
+});
 
-function file(lines: [number, number], branches: [number, number] = [1, 1]): FileCoverage {
-  return {
-    branches: metric(...branches),
-    functions: metric(1, 1),
-    lines: metric(...lines),
-    statements: metric(...lines),
-  };
-}
+const file = (lines: [number, number], branches: [number, number] = [1, 1]): FileCoverage => ({
+  branches: metric(...branches),
+  functions: metric(1, 1),
+  lines: metric(...lines),
+  statements: metric(...lines),
+});
 
 const summary: CoverageSummary = {
   [`${root}/pipeline/src/main.ts`]: file([10, 100]),

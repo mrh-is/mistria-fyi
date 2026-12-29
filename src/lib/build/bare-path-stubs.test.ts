@@ -10,12 +10,11 @@ import { LOCALE_CODES } from "../types/locale.js";
 import { REDIRECTS_RULE_LIMIT, renderRedirectsFile, withBarePathStubs } from "./bare-path-stubs.js";
 
 /** The rules in a `_redirects` file, as `[source, target, status]`. */
-function rules(content: string): string[][] {
-  return content
+const rules = (content: string): string[][] =>
+  content
     .split("\n")
     .filter((line) => line !== "" && !line.startsWith("#"))
     .map((line) => line.split(/\s+/u));
-}
 
 describe("renderRedirectsFile", () => {
   it("permanently redirects each locale's lowercase & uppercase prefix to its canonical casing", () => {
@@ -47,8 +46,8 @@ describe("renderRedirectsFile", () => {
 });
 
 /** A builder with one prerendered page, writing it where the adapter asks. */
-function fakeBuilder(): Builder {
-  return {
+const fakeBuilder = (): Builder =>
+  ({
     prerendered: {
       pages: new Map([["/en/data", { file: "en/data.html" }]]),
       paths: ["/en/data"],
@@ -58,8 +57,7 @@ function fakeBuilder(): Builder {
       writeFileSync(path.join(dest, "en", "data.html"), "<p>data</p>");
       return ["en/data.html"];
     },
-  } as unknown as Builder;
-}
+  }) as unknown as Builder;
 
 describe("withBarePathStubs", () => {
   let directory: string | undefined;

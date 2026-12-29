@@ -70,7 +70,7 @@
   });
 
   /** Makes the code on first use; reveals it only once its mailbox exists. */
-  async function ensureCode(): Promise<boolean> {
+  const ensureCode = async (): Promise<boolean> => {
     if (sharedKey) {
       void syncCourier.check();
       return true;
@@ -89,15 +89,15 @@
       onpaused?.();
     }
     return false;
-  }
+  };
 
-  async function show(): Promise<void> {
+  const show = async (): Promise<void> => {
     if (await ensureCode()) {
       codeState = "shown";
     }
-  }
+  };
 
-  async function copyLink(): Promise<void> {
+  const copyLink = async (): Promise<void> => {
     if (!(await ensureCode())) {
       return;
     }
@@ -114,7 +114,7 @@
     } catch {
       copied = false;
     }
-  }
+  };
 </script>
 
 <div class="code-area">

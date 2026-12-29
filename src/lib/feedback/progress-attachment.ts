@@ -14,20 +14,17 @@ const PUBLIC_PROGRESS_KEYS = new Set<string>(
   ].toSorted(),
 );
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-function byteSize(value: unknown): number {
-  return new TextEncoder().encode(JSON.stringify(value)).byteLength;
-}
+const byteSize = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).byteLength;
 
-function isCount(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
 /** Re-project summaries sent by this build; never echo arbitrary summary metadata. */
-function projectSummary(value: unknown, field: string): Record<string, unknown> | undefined {
+const projectSummary = (value: unknown, field: string): Record<string, unknown> | undefined => {
   if (!isRecord(value) || value.summarized !== true || !isCount(value.count)) {
     return undefined;
   }
@@ -55,9 +52,9 @@ function projectSummary(value: unknown, field: string): Record<string, unknown> 
     );
   }
   return summary;
-}
+};
 
-function summarizeProvenance(provenance: Record<string, unknown>): Record<string, unknown> {
+const summarizeProvenance = (provenance: Record<string, unknown>): Record<string, unknown> => {
   const byField: Record<string, Partial<Record<(typeof PROVENANCE_SOURCES)[number], number>>> = {};
   for (const [key, fact] of Object.entries(provenance)) {
     const [field] = key.split("/");
@@ -73,9 +70,9 @@ function summarizeProvenance(provenance: Record<string, unknown>): Record<string
     counts[source] = (counts[source] ?? 0) + 1;
   }
   return { byField, count: Object.keys(provenance).length, summarized: true };
-}
+};
 
-function fitAttachment(attachment: Record<string, unknown>): Record<string, unknown> {
+const fitAttachment = (attachment: Record<string, unknown>): Record<string, unknown> => {
   if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) {
     return attachment;
   }
@@ -95,13 +92,13 @@ function fitAttachment(attachment: Record<string, unknown>): Record<string, unkn
     attachment[field] = { count: Object.keys(value).length, summarized: true };
   }
   return attachment;
-}
+};
 
 /**
  * Closed public projection, shared by the preview, submission, & API. A newer build's backup may
  * contain unclassified fields; none become public by default. See “Diagnostics” in sync.md.
  */
-export function progressAttachment(progress: Record<string, unknown>): Record<string, unknown> {
+export const progressAttachment = (progress: Record<string, unknown>): Record<string, unknown> => {
   const { provenance, resolutions } = progress;
   const redacted = Object.fromEntries(
     [...PUBLIC_PROGRESS_KEYS]
@@ -153,4 +150,4 @@ export function progressAttachment(progress: Record<string, unknown>): Record<st
     }
   }
   return fitAttachment(redacted);
-}
+};

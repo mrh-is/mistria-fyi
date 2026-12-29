@@ -7,9 +7,8 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 import DataPage from "./+page.svelte";
 
-function trigger(name: string): HTMLElement {
-  return screen.getByRole("button", { name: new RegExp(name, "u") });
-}
+const trigger = (name: string): HTMLElement =>
+  screen.getByRole("button", { name: new RegExp(name, "u") });
 
 describe("data management deep links", () => {
   it("opens the tool `?section=` names once the page is in the browser", async () => {

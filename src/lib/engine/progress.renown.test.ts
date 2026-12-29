@@ -7,9 +7,7 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 
 import { getCategoryProgress } from "./categories.js";
 
-function completedAtRenown(renown: number): ProgressState {
-  return makeCompletedState({ renown });
-}
+const completedAtRenown = (renown: number): ProgressState => makeCompletedState({ renown });
 
 describe("renown maximum", () => {
   it("reports max level as complete", () => {

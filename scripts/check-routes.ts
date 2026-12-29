@@ -30,16 +30,16 @@ export interface RoutesReport {
 }
 
 /** The path Cloudflare serves an asset at: `/en/data.html` at `/en/data`, `/a/index.html` at `/a`. */
-export function servedPath(asset: string): string {
+export const servedPath = (asset: string): string => {
   if (!asset.endsWith(".html")) {
     return asset;
   }
   const directory = path.posix.dirname(asset);
   const name = path.posix.basename(asset, ".html");
   return name === "index" ? directory : path.posix.join(directory, name);
-}
+};
 
-export async function checkRoutes(workerDir = WORKER_DIR): Promise<RoutesReport> {
+export const checkRoutes = async (workerDir = WORKER_DIR): Promise<RoutesReport> => {
   const raw = await readFile(path.join(workerDir, "worker.config.json"), "utf8");
   const { assets: config } = JSON.parse(raw) as WorkerConfig;
   const assets = await listStaticAssets(path.join(workerDir, "assets"));
@@ -50,9 +50,9 @@ export async function checkRoutes(workerDir = WORKER_DIR): Promise<RoutesReport>
       isWorkerFirst(config?.runWorkerFirst ?? false, servedPath(asset)),
     ),
   };
-}
+};
 
-export function isWorkerFirst(rules: RunWorkerFirst, urlPath: string): boolean {
+export const isWorkerFirst = (rules: RunWorkerFirst, urlPath: string): boolean => {
   if (typeof rules === "boolean") {
     return rules;
   }
@@ -60,25 +60,24 @@ export function isWorkerFirst(rules: RunWorkerFirst, urlPath: string): boolean {
     (rule) => rule.startsWith("!") && matchesRoute(rule.slice(1), urlPath),
   );
   return !excluded && rules.some((rule) => !rule.startsWith("!") && matchesRoute(rule, urlPath));
-}
+};
 
 /**
  * Cloudflare route patterns support a `*` splat that matches any character sequence, including `/`,
  * so `/sprites/*` covers the whole directory tree.
  */
-export function matchesRoute(pattern: string, urlPath: string): boolean {
+export const matchesRoute = (pattern: string, urlPath: string): boolean => {
   const source = pattern
     .split("*")
     .map((part) => escapeRegExp(part))
     .join(".*");
   return new RegExp(`^${source}$`, "u").test(urlPath);
-}
+};
 
-function escapeRegExp(value: string): string {
-  return value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
-}
+const escapeRegExp = (value: string): string =>
+  value.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 
-async function listStaticAssets(assetsDir: string): Promise<string[]> {
+const listStaticAssets = async (assetsDir: string): Promise<string[]> => {
   const entries = await readdir(assetsDir, { recursive: true, withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile())
@@ -86,7 +85,7 @@ async function listStaticAssets(assetsDir: string): Promise<string[]> {
     .filter((relative) => !INTERNAL_FILES.has(relative))
     .map((relative) => `/${toPosixPath(relative)}`)
     .toSorted();
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { assetCount, notFoundHandling, workerFirstAssets } = await checkRoutes();

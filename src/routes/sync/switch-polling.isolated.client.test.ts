@@ -30,8 +30,8 @@ const PROGRESS_KEY = "mistria-fyi:progress";
 const CURRENT_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const SWITCH_KEY = "BBECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 
-function storedProgress(): string {
-  return JSON.stringify({
+const storedProgress = (): string =>
+  JSON.stringify({
     lastImport: null,
     local: { syncLane: { key: CURRENT_KEY, kind: "following" } },
     progress: {
@@ -47,7 +47,6 @@ function storedProgress(): string {
     version: 3,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
 beforeEach(() => {
   pageStub.reset();

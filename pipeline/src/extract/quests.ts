@@ -20,11 +20,11 @@ import { isPregnancyQuest } from "../overrides/game-facts.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-export function extractQuests(
+export const extractQuests = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   recipeIdByItemId?: Map<string, RecipeId>,
-): { localeNames: Record<LocaleCode, Record<QuestId, string>>; quests: TrackerData["quests"] } {
+): { localeNames: Record<LocaleCode, Record<QuestId, string>>; quests: TrackerData["quests"] } => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<QuestId, string>
@@ -110,13 +110,13 @@ export function extractQuests(
     .join(", ");
   console.log(`  Quests: ${total} (${breakdown})`);
   return { localeNames, quests: result };
-}
+};
 
-function extractCookingQuestRecipeId(
+const extractCookingQuestRecipeId = (
   questId: string,
   quest: Record<string, unknown>,
   recipeIdByItemId: Map<string, RecipeId> | undefined,
-): RecipeId {
+): RecipeId => {
   const itemId = firstRequiredItemId(questId, quest);
   if (!itemId) {
     throw new Error(`Cooking quest "${questId}" has no has_item requirement in any stage`);
@@ -128,22 +128,22 @@ function extractCookingQuestRecipeId(
   throw new Error(
     `Cooking quest "${questId}" requires item "${itemId}" which has no matching recipe`,
   );
-}
+};
 
-function extractFetchQuestItemId(questId: string, quest: Record<string, unknown>): string {
+const extractFetchQuestItemId = (questId: string, quest: Record<string, unknown>): string => {
   const itemId = firstRequiredItemId(questId, quest);
   if (itemId) {
     return itemId;
   }
   throw new Error(`Fetch quest "${questId}" has no has_item requirement in any stage`);
-}
+};
 
-function extractRewardRecipeId(
+const extractRewardRecipeId = (
   questId: string,
   quest: Record<string, unknown>,
   recipeIdByItemId: Map<string, RecipeId> | undefined,
   sourceFile: string,
-): RecipeId | undefined {
+): RecipeId | undefined => {
   const rewards = quest.rewards as Record<string, unknown>[] | undefined;
   if (!Array.isArray(rewards)) {
     return undefined;
@@ -170,21 +170,21 @@ function extractRewardRecipeId(
     return recipeId;
   }
   return undefined;
-}
+};
 
-function extractQuestVillager(
+const extractQuestVillager = (
   questId: string,
   quest: Record<string, unknown>,
   sourceFile: string,
-): VillagerId {
+): VillagerId => {
   const villager = quest.npc_for_icon ?? extractStageQueryVillager(quest);
   if (typeof villager !== "string" || villager.length === 0) {
     throw new Error(`Quest "${questId}" has no villager in ${sourceFile}`);
   }
   return villager as VillagerId;
-}
+};
 
-function extractStageQueryVillager(quest: Record<string, unknown>): string | undefined {
+const extractStageQueryVillager = (quest: Record<string, unknown>): string | undefined => {
   const stages = quest.stages as Record<string, unknown>[] | undefined;
   if (!Array.isArray(stages)) {
     return undefined;
@@ -201,4 +201,4 @@ function extractStageQueryVillager(quest: Record<string, unknown>): string | und
     }
   }
   return undefined;
-}
+};

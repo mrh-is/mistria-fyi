@@ -34,7 +34,7 @@ interface ToastOptions {
   description?: string;
 }
 
-async function shownToast(kind: PersistenceFailureKind): Promise<[string, ToastOptions]> {
+const shownToast = async (kind: PersistenceFailureKind): Promise<[string, ToastOptions]> => {
   failure.kind = kind;
   render(PersistenceWarning);
   await tick();
@@ -42,7 +42,7 @@ async function shownToast(kind: PersistenceFailureKind): Promise<[string, ToastO
   expect(toastError).toHaveBeenCalledTimes(1);
 
   return toastError.mock.calls[0] as unknown as [string, ToastOptions];
-}
+};
 
 beforeEach(() => {
   toastError.mockClear();

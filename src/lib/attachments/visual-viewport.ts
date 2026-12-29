@@ -13,13 +13,10 @@ export const trackVisualViewport: Attachment<HTMLElement> = (element) => {
     return;
   }
 
-  function update(): void {
-    if (!viewport) {
-      return;
-    }
+  const update = (): void => {
     element.style.setProperty("--visual-viewport-top", `${viewport.offsetTop}px`);
     element.style.setProperty("--visual-viewport-height", `${viewport.height}px`);
-  }
+  };
 
   update();
   viewport.addEventListener("resize", update);

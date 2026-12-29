@@ -39,9 +39,9 @@
     }),
   );
 
-  async function read(source: SaveSource): Promise<void> {
+  const read = async (source: SaveSource): Promise<void> => {
     onread(await readSaveFile(await fileOf(source)), source);
-  }
+  };
 </script>
 
 <div class="find">

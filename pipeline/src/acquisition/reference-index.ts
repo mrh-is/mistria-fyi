@@ -132,10 +132,10 @@ export class AcquisitionReferenceIndex {
   }
 }
 
-function addRegistries(
+const addRegistries = (
   registries: AcquisitionReferenceRegistries | undefined,
   target: Record<AcquisitionReferenceKind, Set<string>>,
-): void {
+): void => {
   if (!registries) {
     return;
   }
@@ -163,46 +163,43 @@ function addRegistries(
       }
     }
   }
-}
+};
 
-function emptyReferenceSets(): Record<AcquisitionReferenceKind, Set<string>> {
-  return {
-    activity: new Set(),
-    animal: new Set(),
-    biome: new Set(),
-    cosmetic: new Set(),
-    cutscene: new Set(),
-    date: new Set(),
-    dialogueChoice: new Set(),
-    dungeonLootGroup: new Set(),
-    festival: new Set(),
-    item: new Set(),
-    letter: new Set(),
-    location: new Set(),
-    monster: new Set(),
-    mountAppearance: new Set(),
-    perk: new Set(),
-    quest: new Set(),
-    questType: new Set(),
-    recipe: new Set(),
-    skill: new Set(),
-    station: new Set(),
-    store: new Set(),
-    treasureChestTier: new Set(),
-    villager: new Set(),
-    waterType: new Set(),
-    wing: new Set(),
-  };
-}
+const emptyReferenceSets = (): Record<AcquisitionReferenceKind, Set<string>> => ({
+  activity: new Set(),
+  animal: new Set(),
+  biome: new Set(),
+  cosmetic: new Set(),
+  cutscene: new Set(),
+  date: new Set(),
+  dialogueChoice: new Set(),
+  dungeonLootGroup: new Set(),
+  festival: new Set(),
+  item: new Set(),
+  letter: new Set(),
+  location: new Set(),
+  monster: new Set(),
+  mountAppearance: new Set(),
+  perk: new Set(),
+  quest: new Set(),
+  questType: new Set(),
+  recipe: new Set(),
+  skill: new Set(),
+  station: new Set(),
+  store: new Set(),
+  treasureChestTier: new Set(),
+  villager: new Set(),
+  waterType: new Set(),
+  wing: new Set(),
+});
 
-function isIterable(value: ReferenceRegistry): value is Iterable<{ id: string } | string> {
-  return typeof value === "object" && value !== null && Symbol.iterator in value;
-}
+const isIterable = (value: ReferenceRegistry): value is Iterable<{ id: string } | string> =>
+  typeof value === "object" && value !== null && Symbol.iterator in value;
 
-function registryIds(
+const registryIds = (
   registryName: keyof AcquisitionReferenceRegistries,
   registry: ReferenceRegistry,
-): string[] {
+): string[] => {
   if (!isIterable(registry)) {
     if (registryName === "quests") {
       return Object.entries(registry).flatMap(([groupId, group]) => {
@@ -220,4 +217,4 @@ function registryIds(
     return Object.keys(registry);
   }
   return [...registry].map((entry) => (typeof entry === "string" ? entry : entry.id));
-}
+};

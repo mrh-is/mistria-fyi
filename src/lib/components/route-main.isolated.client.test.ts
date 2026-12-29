@@ -23,13 +23,13 @@ afterEach(() => {
 
 const children = createRawSnippet(() => ({ render: () => "<p>Page</p>" }));
 
-function main(): HTMLElement {
+const main = (): HTMLElement => {
   const element = document.querySelector("main");
   if (!element) {
     throw new Error("no <main>");
   }
   return element;
-}
+};
 
 describe("<RouteMain>", () => {
   it("paints a full load without the fade", () => {

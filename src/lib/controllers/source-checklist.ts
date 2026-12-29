@@ -58,14 +58,14 @@ export interface SourceChecklistRow extends SourceGroupRow {
   toggle: () => () => void;
 }
 
-export function buildSourceChecklist(
+export const buildSourceChecklist = (
   ctx: ProgressContext,
   locale: LocaleCode,
   /** Reveals spoilered sections and rows. Availability never reads it. */
   showSpoilers = false,
-): SourceChecklistRow[] {
+): SourceChecklistRow[] => {
   const rows: SourceChecklistRow[] = [];
-  function add(
+  const add = (
     category: CategoryKey,
     id: string,
     name: string,
@@ -74,7 +74,7 @@ export function buildSourceChecklist(
     reportCategory: keyof typeof FACT_FIELDS,
     toggle: () => void,
     extra: Partial<SourceChecklistRow> = {},
-  ): void {
+  ): void => {
     const art = everythingRowArt(reportCategory, id);
     rows.push({
       ...entity,
@@ -93,7 +93,7 @@ export function buildSourceChecklist(
       },
       ...extra,
     });
-  }
+  };
   const { rows: almanacRows } = projectAlmanac(ctx, {
     progressionState: { ...ctx.progressionState, showSpoilers },
   });
@@ -341,4 +341,4 @@ export function buildSourceChecklist(
   }
   // Museum membership can repeat, but its donation is one completion fact.
   return [...new Map(rows.map((row) => [row.key, row])).values()];
-}
+};

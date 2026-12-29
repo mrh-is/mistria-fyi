@@ -3,7 +3,7 @@ import type { Attachment } from "svelte/attachments";
 const FOCUSABLE_SELECTOR = "a[href], button, textarea, input, select, [tabindex]";
 const traps: HTMLElement[] = [];
 
-function canFocus(element: HTMLElement): boolean {
+const canFocus = (element: HTMLElement): boolean => {
   if (
     element.tabIndex < 0 ||
     element.matches(":disabled") ||
@@ -18,13 +18,14 @@ function canFocus(element: HTMLElement): boolean {
     }
   }
   return true;
-}
+};
 
 /** Contain panel keyboard navigation; the caller owns initial focus and restoration. */
-export function trapFocus(onClose: () => void): Attachment<HTMLElement> {
-  return (element) => {
+export const trapFocus =
+  (onClose: () => void): Attachment<HTMLElement> =>
+  (element) => {
     traps.push(element);
-    function handleKeydown(event: KeyboardEvent): void {
+    const handleKeydown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || traps.at(-1) !== element) {
         return;
       }
@@ -61,7 +62,7 @@ export function trapFocus(onClose: () => void): Attachment<HTMLElement> {
         event.preventDefault();
         first.focus();
       }
-    }
+    };
     globalThis.addEventListener("keydown", handleKeydown);
     return () => {
       globalThis.removeEventListener("keydown", handleKeydown);
@@ -71,4 +72,3 @@ export function trapFocus(onClose: () => void): Attachment<HTMLElement> {
       }
     };
   };
-}

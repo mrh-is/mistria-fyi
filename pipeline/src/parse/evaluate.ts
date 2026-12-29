@@ -19,7 +19,7 @@ interface ValueEvaluationContext {
  * unvisited; revisiting `visiting` reports a dependency cycle. Every claimed string
  * `bin` or `store` value must become numeric before extraction.
  */
-export function evaluateExpressions(fiddle: ParsedGameData): void {
+export const evaluateExpressions = (fiddle: ParsedGameData): void => {
   const itemsRoot = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
@@ -87,13 +87,13 @@ export function evaluateExpressions(fiddle: ParsedGameData): void {
   }
 
   console.log(`  Expressions: ${resolved} values resolved`);
-}
+};
 
-function calculateRecipeCost(
+const calculateRecipeCost = (
   itemId: string,
   item: Record<string, unknown>,
   context: ValueEvaluationContext,
-): number {
+): number => {
   const { recipe } = item;
   if (!Array.isArray(recipe)) {
     throw itemError(context, itemId, `Item "${itemId}" has self.recipe value but no recipe array`);
@@ -149,22 +149,22 @@ function calculateRecipeCost(
   }
 
   return total;
-}
+};
 
-function itemError(context: ValueEvaluationContext, itemId: string, message: string): Error {
+const itemError = (context: ValueEvaluationContext, itemId: string, message: string): Error => {
   const itemRoot = context.itemRootPathById.get(itemId);
   if (!itemRoot) {
     return new Error(message);
   }
   return new Error(`${message} in ${sourceFileFor(context.fiddle, itemRoot)}`);
-}
+};
 
-function resolveExpression(
+const resolveExpression = (
   expression: string,
   itemId: string,
   item: Record<string, unknown>,
   context: ValueEvaluationContext,
-): number {
+): number => {
   // Supported inline forms are `self.recipe * N`, which resolves recipe cost, and
   // `<item_id>.store * N`, which multiplies a referenced store value. No other forms are
   // accepted.
@@ -202,14 +202,14 @@ function resolveExpression(
     itemId,
     `Unknown expression pattern "${expression}" on item "${itemId}"`,
   );
-}
+};
 
-function resolveValueField(
+const resolveValueField = (
   itemId: string,
   field: ResolvableValueField,
   context: ValueEvaluationContext,
   requesterId = itemId,
-): number | undefined {
+): number | undefined => {
   const item = context.itemsById.get(itemId);
   if (!item) {
     throw itemError(context, requesterId, `Value dependency references missing item "${itemId}"`);
@@ -248,4 +248,4 @@ function resolveValueField(
   context.resolutionStateByValuePath.set(key, "resolved");
   value[field] = resolved;
   return resolved;
-}
+};

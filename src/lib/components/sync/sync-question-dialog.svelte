@@ -15,27 +15,27 @@
 
   let open = $state(true);
 
-  function answer(value: SyncAnswer): void {
+  const answer = (value: SyncAnswer): void => {
     void syncReceiver.answer(question.id, value);
-  }
+  };
 
-  function later(): void {
+  const later = (): void => {
     syncReceiver.dismissQuestion();
-  }
+  };
 
-  function saveOldBackup(): void {
+  const saveOldBackup = (): void => {
     const kept = userState.farmSwitchBackup;
     if (kept) {
       downloadJson(JSON.stringify(kept.backup), BACKUP_FILE_PREFIX);
     }
-  }
+  };
 
   /** Closing the dialog any other way is the same as “Not now”. */
-  function changed(next: boolean): void {
+  const changed = (next: boolean): void => {
     if (!next) {
       later();
     }
-  }
+  };
 
   const copy = $derived.by((): { actions: SyncDialogAction[]; body: string; title: string } => {
     const notNow: SyncDialogAction = {

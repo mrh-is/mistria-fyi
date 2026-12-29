@@ -15,9 +15,10 @@ const PRODUCTION_CSP = serializeCsp(CSP_DIRECTIVES);
 const START_EN = "sha256-KQ36U2BJQw7Wktunf6gqHkmGb+CzAFKA+nx9sLFgmBY=";
 const START_JA = "sha256-xL1MueaTMvNjk23BDK9GezjjqQAlwRiRBDAY7rRUET4=";
 
-function page(pagePath: string, startScript: string) {
-  return { html: `<html><head><script>${startScript}</script></head></html>`, path: pagePath };
-}
+const page = (pagePath: string, startScript: string) => ({
+  html: `<html><head><script>${startScript}</script></head></html>`,
+  path: pagePath,
+});
 
 describe("renderHeadersFile", () => {
   it("applies the CSP and every security header to all routes", () => {

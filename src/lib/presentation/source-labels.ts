@@ -10,11 +10,10 @@ import { buildSourceSegments } from "#lib/sources/source-segments.js";
 import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
-export function sourceTypeLabel(group: SourceTypeGroup, locale: LocaleCode): string {
-  return inLocale(locale, () => formatSourceTypeLabel(group, locale));
-}
+export const sourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string =>
+  inLocale(locale, () => formatSourceTypeLabel(group, locale));
 
-function formatSourceTypeLabel(group: SourceTypeGroup, locale: LocaleCode): string {
+const formatSourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string => {
   if (group === "quests") {
     return "Quests";
   }
@@ -28,14 +27,14 @@ function formatSourceTypeLabel(group: SourceTypeGroup, locale: LocaleCode): stri
     return /* @wc-context: everything progress */ "Progress";
   }
   return sourceFilterLabel(group, locale);
-}
+};
 
 /** Names come from the same localized tables & gated sentences as acquisition cards. */
-export function sourceSectionLabel(
+export const sourceSectionLabel = (
   section: SourceSection<SourceChecklistRow>,
   lookups: SegmentLookups,
   progression: UserProgressionState,
-): { name: string; spoilered: boolean } {
+): { name: string; spoilered: boolean } => {
   const { source } = section;
   if (!source) {
     return { name: sourceTypeLabel("progress", lookups.locale), spoilered: false };
@@ -63,8 +62,8 @@ export function sourceSectionLabel(
   }
 
   let { spoilered } = section;
-  function text(segments: SourceSegment[]): string {
-    return segments
+  const text = (segments: SourceSegment[]): string =>
+    segments
       .map((segment) => {
         if (typeof segment === "string") {
           return segment;
@@ -79,29 +78,28 @@ export function sourceSectionLabel(
         return "";
       })
       .join("");
-  }
   const label = text(buildSourceSegments(source, lookups));
   return {
     name: label,
     spoilered,
   };
-}
+};
 
 /** Completed sources sort last; festivals & biomes use game order, others localized names. */
-export function compareSourceSections(
+export const compareSourceSections = (
   a: { name: string; section: SourceSection<SourceChecklistRow> },
   b: { name: string; section: SourceSection<SourceChecklistRow> },
   locale: LocaleCode,
-): number {
+): number => {
   const aOrder = sourceGameOrder(a.section);
   const bOrder = sourceGameOrder(b.section);
   if (aOrder !== undefined && bOrder !== undefined && aOrder !== bOrder) {
     return aOrder - bOrder;
   }
   return nameCollator(locale).compare(a.name, b.name) || a.section.id.localeCompare(b.section.id);
-}
+};
 
-function sourceGameOrder(section: SourceSection<SourceChecklistRow>): number | undefined {
+const sourceGameOrder = (section: SourceSection<SourceChecklistRow>): number | undefined => {
   const { source } = section;
   if (source && "festivalId" in source) {
     const { date } = trackerData.festivals[source.festivalId];
@@ -111,4 +109,4 @@ function sourceGameOrder(section: SourceSection<SourceChecklistRow>): number | u
     return trackerData.mines.biomes.findIndex(({ id }) => id === source.biomeId);
   }
   return undefined;
-}
+};

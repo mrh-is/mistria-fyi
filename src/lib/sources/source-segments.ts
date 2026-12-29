@@ -105,11 +105,10 @@ const STORE_ACTION_CLAUSES: Record<StoreUpgradeAction, LocalizedLabel> = {
 
 const SLOT_MARKER = /(\d+)/u;
 
-export function buildBiomeLabel(biomeId: MinesBiomeId, lookups: SegmentLookups): Segments {
-  return inLocale(lookups.locale, () => formatBiomeLabel(biomeId, lookups));
-}
+export const buildBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segments =>
+  inLocale(lookups.locale, () => formatBiomeLabel(biomeId, lookups));
 
-function formatBiomeLabel(biomeId: MinesBiomeId, lookups: SegmentLookups): Segments {
+const formatBiomeLabel = (biomeId: MinesBiomeId, lookups: SegmentLookups): Segments => {
   const biome = requireBiome(biomeId, lookups.biomes);
 
   const condition: VisibilityCondition = { floor: biome.floors.start, type: "mineFloor" };
@@ -127,13 +126,12 @@ function formatBiomeLabel(biomeId: MinesBiomeId, lookups: SegmentLookups): Segme
       ],
     },
   ];
-}
+};
 
-export function buildPerkLabel(perkId: PerkId, lookups: SegmentLookups): Segments {
-  return inLocale(lookups.locale, () => formatPerkLabel(perkId, lookups));
-}
+export const buildPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments =>
+  inLocale(lookups.locale, () => formatPerkLabel(perkId, lookups));
 
-function formatPerkLabel(perkId: PerkId, lookups: SegmentLookups): Segments {
+const formatPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments => {
   const perk = requireEntry(lookups.perks, perkId, "perks");
 
   const skill = requireEntry(lookups.skillNames, perk.skillId, "skillNames");
@@ -154,13 +152,12 @@ function formatPerkLabel(perkId: PerkId, lookups: SegmentLookups): Segments {
       unspoilered: [/* @wc-include */ `the ${perk.name} perk (${skill} tier ${tier})`],
     },
   ];
-}
+};
 
-export function buildSourceSegments(source: Source, lookups: SegmentLookups): Segments {
-  return inLocale(lookups.locale, () => formatSourceSegments(source, lookups));
-}
+export const buildSourceSegments = (source: Source, lookups: SegmentLookups): Segments =>
+  inLocale(lookups.locale, () => formatSourceSegments(source, lookups));
 
-function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments {
+const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments => {
   const { locale } = lookups;
 
   switch (source.type) {
@@ -441,28 +438,26 @@ function formatSourceSegments(source: Source, lookups: SegmentLookups): Segments
       return [`Obtain from the Wishing Well (${String(source.cost)}t)`];
     }
   }
-}
+};
 
-function gatedSourceLabel(label: string, condition?: VisibilityCondition): Segments {
-  return condition && condition.type !== "always" ? [{ condition, unspoilered: [label] }] : [label];
-}
+const gatedSourceLabel = (label: string, condition?: VisibilityCondition): Segments =>
+  condition && condition.type !== "always" ? [{ condition, unspoilered: [label] }] : [label];
 
 /**
  * The conditions a store source needs before it sells the item, as one gated segment for the
  * `*_qualified` messages to place. Each clause is a bare phrase ("after repairing"), joined by the
  * locale's conjunction, so the message alone decides where the qualifier sits in the sentence.
  */
-export function buildStoreQualifier(
+export const buildStoreQualifier = (
   source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
   lookups: SegmentLookups,
-): SourceSegment | undefined {
-  return inLocale(lookups.locale, () => formatStoreQualifier(source, lookups));
-}
+): SourceSegment | undefined =>
+  inLocale(lookups.locale, () => formatStoreQualifier(source, lookups));
 
-function formatStoreQualifier(
+const formatStoreQualifier = (
   source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
   lookups: SegmentLookups,
-): SourceSegment | undefined {
+): SourceSegment | undefined => {
   const { locale } = lookups;
   const sourceVisibility = source.visibility;
   if (!sourceVisibility || sourceVisibility.type === "always") {
@@ -500,36 +495,31 @@ function formatStoreQualifier(
     ),
     unspoilered: [formatConjunction(clauses, locale)],
   };
-}
+};
 
-export function formatDateLabel(
+export const formatDateLabel = (
   season: Season,
   day: number,
   seasonNames: SegmentLookups["seasonNames"],
   locale: LocaleCode,
-): string {
-  return inLocale(locale, () => formatDate(season, day, seasonNames));
-}
+): string => inLocale(locale, () => formatDate(season, day, seasonNames));
 
-function formatDate(
+const formatDate = (
   season: Season,
   day: number,
   seasonNames: SegmentLookups["seasonNames"],
-): string {
-  return /* @wc-include */ `${seasonNames[season]} ${String(day)}`;
-}
+): string => /* @wc-include */ `${seasonNames[season]} ${String(day)}`;
 
 /** One "after one of" option: its first clause in branch form, any further ones appended. */
-function branchLabel(clauses: StoreClause[]): string {
-  return clauses
+const branchLabel = (clauses: StoreClause[]): string =>
+  clauses
     .map(({ branch, clause }, index) => (index === 0 ? branch : /* @wc-include */ `, ${clause}`))
     .join("");
-}
 
-function buildCookingChallengeSegments(
+const buildCookingChallengeSegments = (
   source: { type: "quest" } & Source,
   lookups: SegmentLookups,
-): Segments {
+): Segments => {
   const recipeName = source.challengeRecipeId
     ? requireEntry(lookups.recipeNames, source.challengeRecipeId, "recipeNames")
     : requireEntry(lookups.questNames, source.questId, "questNames");
@@ -547,12 +537,12 @@ function buildCookingChallengeSegments(
     return inner;
   }
   return [{ condition: categoryVis, unspoilered: inner }];
-}
+};
 
-function buildCrownQuestSegments(
+const buildCrownQuestSegments = (
   source: { type: "quest" } & Source,
   lookups: SegmentLookups,
-): Segments {
+): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
   const subject = crownRequestSubject(questName);
   const questVis = source.visibility;
@@ -569,12 +559,12 @@ function buildCrownQuestSegments(
     return inner;
   }
   return [{ condition: categoryVis, unspoilered: inner }];
-}
+};
 
-function buildFetchQuestSegments(
+const buildFetchQuestSegments = (
   source: { type: "quest" } & Source,
   lookups: SegmentLookups,
-): Segments {
+): Segments => {
   const villagerId = lookups.questVillagerIds[source.questId];
   const villagerName = villagerId
     ? requireEntry(lookups.villagerNames, villagerId, "villagerNames")
@@ -597,12 +587,12 @@ function buildFetchQuestSegments(
   return fillMessage(
     (slot) => `Complete ${slot(villagerSegment)}’s request for ${slot(itemSegment)}`,
   );
-}
+};
 
-function buildHeartQuestSegments(
+const buildHeartQuestSegments = (
   source: { type: "quest" } & Source,
   lookups: SegmentLookups,
-): Segments {
+): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
   const questVis = source.visibility;
 
@@ -622,10 +612,10 @@ function buildHeartQuestSegments(
       : questName;
 
   return fillMessage((slot) => `Complete ${slot(villagerSegment)}’s ${slot(questSegment)} quest`);
-}
+};
 
 /** Each reviewed cutscene's own wording; the game names none of them. */
-function buildCutsceneLabel(cutsceneId: CutsceneSourceId, lookups: SegmentLookups): string {
+const buildCutsceneLabel = (cutsceneId: CutsceneSourceId, lookups: SegmentLookups): string => {
   switch (cutsceneId) {
     case "elsie_dating_tutorial": {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID; requireEntry throws if it's missing
@@ -636,12 +626,12 @@ function buildCutsceneLabel(cutsceneId: CutsceneSourceId, lookups: SegmentLookup
       return "Receive in a cutscene after you marry";
     }
   }
-}
+};
 
-function buildHorseStatueSegments(
+const buildHorseStatueSegments = (
   source: { type: "horse_statue" } & Source,
   lookups: SegmentLookups,
-): Segments {
+): Segments => {
   // A mount perk needs the mount itself; its row is hidden until that mount is revealed.
   if ("mountAppearanceId" in source) {
     const mount = requireEntry(lookups.mountNames, source.mountAppearanceId, "mountNames");
@@ -661,19 +651,21 @@ function buildHorseStatueSegments(
     (slot) =>
       `Unlock at the Horse Statue (${String(source.cost)} essence) after starting the ${slot(nameSegment)} quest`,
   );
-}
+};
 
-function buildLocationList(locationIds: LocationId[] | undefined, lookups: SegmentLookups): string {
-  return formatAlternatives(
+const buildLocationList = (
+  locationIds: LocationId[] | undefined,
+  lookups: SegmentLookups,
+): string =>
+  formatAlternatives(
     (locationIds ?? []).map((id) => requireEntry(lookups.locationNames, id, "locationNames")),
     lookups.locale,
   );
-}
 
-function buildMissionQuestSegments(
+const buildMissionQuestSegments = (
   source: { type: "quest" } & Source,
   lookups: SegmentLookups,
-): Segments {
+): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
   const questVis = source.visibility;
   const categoryVis = lookups.categoryVisibility.mission;
@@ -689,9 +681,12 @@ function buildMissionQuestSegments(
     return inner;
   }
   return [{ condition: categoryVis, unspoilered: inner }];
-}
+};
 
-function buildQuestSegments(source: { type: "quest" } & Source, lookups: SegmentLookups): Segments {
+const buildQuestSegments = (
+  source: { type: "quest" } & Source,
+  lookups: SegmentLookups,
+): Segments => {
   const questType = source.questType ?? lookups.questTypes[source.questId];
   if (!questType) {
     throw new Error(`Unknown quest type for ${source.questId}`);
@@ -717,21 +712,21 @@ function buildQuestSegments(source: { type: "quest" } & Source, lookups: Segment
       return buildStoryQuestSegments(source, lookups);
     }
   }
-}
+};
 
-function buildStoreName(storeId: StoreId, lookups: SegmentLookups): Segments {
+const buildStoreName = (storeId: StoreId, lookups: SegmentLookups): Segments => {
   const vis = lookups.storeVisibility[storeId];
   const name = formatStoreName(storeId, lookups.stores, lookups.locale);
   if (!vis || vis.type === "always") {
     return [name];
   }
   return [{ condition: vis, unspoilered: [name] }];
-}
+};
 
-function buildStoryQuestSegments(
+const buildStoryQuestSegments = (
   source: { type: "quest" } & Source,
   lookups: SegmentLookups,
-): Segments {
+): Segments => {
   const questName = requireEntry(lookups.questNames, source.questId, "questNames");
   const questVis = source.visibility;
 
@@ -743,16 +738,15 @@ function buildStoryQuestSegments(
       : displayName;
 
   return fillMessage((slot) => `Complete the ${slot(nameSegment)} quest`);
-}
+};
 
-function buildWaterList(waterTypes: undefined | WaterType[], lookups: SegmentLookups): string {
-  return formatAlternatives(
+const buildWaterList = (waterTypes: undefined | WaterType[], lookups: SegmentLookups): string =>
+  formatAlternatives(
     (waterTypes ?? []).map((w) => requireEntry(lookups.waterNames, w, "waterNames")),
     lookups.locale,
   );
-}
 
-function collectQuestIds(condition: VisibilityCondition): Set<QuestId> {
+const collectQuestIds = (condition: VisibilityCondition): Set<QuestId> => {
   if (condition.type === "questAvailable" || condition.type === "questCompleted") {
     return new Set([condition.questId]);
   }
@@ -760,29 +754,27 @@ function collectQuestIds(condition: VisibilityCondition): Set<QuestId> {
     return new Set(condition.conditions.flatMap((child) => [...collectQuestIds(child)]));
   }
   return new Set();
-}
+};
 
 /**
  * The subject of a crown request's name, without the "Crown Request:" prefix every locale gives
  * it. Locales separate the prefix with a colon (`:` or `：`) or, in Japanese, a line break.
  */
-function crownRequestSubject(questName: string): string {
+const crownRequestSubject = (questName: string): string => {
   const subject = questName.replace(/^[^:：\n]*[:：\n]\s*/u, "");
   if (subject !== questName) {
     return subject;
   }
   return questName.replace(/^Crown Request\s*/u, "");
-}
+};
 
-function same(text: string): StoreClause {
-  return { branch: text, clause: text };
-}
+const same = (text: string): StoreClause => ({ branch: text, clause: text });
 
-function describeStoreAvailability(
+const describeStoreAvailability = (
   condition: AvailabilityCondition,
   lookups: SegmentLookups,
   storeQuestIds: ReadonlySet<QuestId>,
-): StoreClause[] | undefined {
+): StoreClause[] | undefined => {
   switch (condition.type) {
     case "all": {
       return condition.conditions.flatMap(
@@ -889,14 +881,14 @@ function describeStoreAvailability(
       ];
     }
   }
-}
+};
 
 /**
  * Renders a localized message whose placeholders hold segments rather than plain text. `render`
  * receives a `slot` function that swaps a segment for a private-use marker; the rendered string is
  * split back apart at the markers, so each locale's word order decides where the segments land.
  */
-function fillMessage(render: (slot: (value: Slot) => string) => string): Segments {
+const fillMessage = (render: (slot: (value: Slot) => string) => string): Segments => {
   const slots: Slot[] = [];
   const text = render((value) => {
     slots.push(value);
@@ -917,19 +909,17 @@ function fillMessage(render: (slot: (value: Slot) => string) => string): Segment
   }
 
   return joinSegments(...parts.filter((part) => part !== ""));
-}
+};
 
 /** Joins alternatives the way the locale writes "A, B, or C". */
-function formatAlternatives(items: string[], locale: LocaleCode): string {
-  return new Intl.ListFormat(locale, { type: "disjunction" }).format(items);
-}
+const formatAlternatives = (items: string[], locale: LocaleCode): string =>
+  new Intl.ListFormat(locale, { type: "disjunction" }).format(items);
 
 /** Joins required conditions the way the locale writes "A, B, and C". */
-function formatConjunction(items: string[], locale: LocaleCode): string {
-  return new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
-}
+const formatConjunction = (items: string[], locale: LocaleCode): string =>
+  new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
 
-function joinSegments(...parts: (SourceSegment | SourceSegment[])[]): Segments {
+const joinSegments = (...parts: (SourceSegment | SourceSegment[])[]): Segments => {
   const flat: SourceSegment[] = [];
   for (const part of parts) {
     if (Array.isArray(part)) {
@@ -953,29 +943,28 @@ function joinSegments(...parts: (SourceSegment | SourceSegment[])[]): Segments {
     throw new Error("joinSegments: no segments provided");
   }
   return merged;
-}
+};
 
-function monsterName(monsterId: string, lookups: SegmentLookups): string {
+const monsterName = (monsterId: string, lookups: SegmentLookups): string => {
   if (monsterId === "any") {
     return /* @wc-include */ "any monster";
   }
   return requireEntry(lookups.monsterNames, monsterId, "monsterNames");
-}
+};
 
-function plainPerkLabel(perkId: PerkId, lookups: SegmentLookups): string {
+const plainPerkLabel = (perkId: PerkId, lookups: SegmentLookups): string => {
   const perk = requireEntry(lookups.perks, perkId, "perks");
   const skill = requireEntry(lookups.skillNames, perk.skillId, "skillNames");
   return /* @wc-include */ `the ${perk.name} perk (${skill} tier ${String(perk.tier)})`;
-}
+};
 
-function storeActionClause(action: StoreUpgradeAction | undefined): string {
-  return action ? STORE_ACTION_CLAUSES[action]() : /* @wc-include */ "after upgrading";
-}
+const storeActionClause = (action: StoreUpgradeAction | undefined): string =>
+  action ? STORE_ACTION_CLAUSES[action]() : /* @wc-include */ "after upgrading";
 
-function visibilityContains(
+const visibilityContains = (
   condition: VisibilityCondition,
   expected: VisibilityCondition,
-): boolean {
+): boolean => {
   if (
     (condition.type === "questAvailable" || condition.type === "questCompleted") &&
     (expected.type === "questAvailable" || expected.type === "questCompleted")
@@ -986,4 +975,4 @@ function visibilityContains(
     return condition.conditions.some((child) => visibilityContains(child, expected));
   }
   return JSON.stringify(condition) === JSON.stringify(expected);
-}
+};

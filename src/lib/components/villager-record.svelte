@@ -95,7 +95,7 @@
   const hiddenVillager = /* @wc-include */ "hidden villager";
   let visibleName = $derived(isSpoilered ? "Hidden villager" : name);
 
-  async function applyAction(value: RelationshipActionValue): Promise<void> {
+  const applyAction = async (value: RelationshipActionValue): Promise<void> => {
     // The roster can unmount this record once the action settles it (completed rows hidden),
     // which nulls `recordElement`, so resolve the fallback focus targets first.
     const record = recordElement;
@@ -122,17 +122,17 @@
     } else {
       list?.focus();
     }
-  }
+  };
 
-  function mutateWithCelebration(mutate: () => void): void {
+  const mutateWithCelebration = (mutate: () => void): void => {
     celebrateProgress("villagers", mutate);
-  }
+  };
 
-  function setLevel(level: number): void {
+  const setLevel = (level: number): void => {
     mutateWithCelebration(() => {
       userState.setHeartLevel(id, level);
     });
-  }
+  };
 </script>
 
 <li

@@ -100,35 +100,33 @@ export const UNSOURCED_CATEGORY_KEYS = CATEGORY_KEYS.filter(
 /** The registry as uniform definitions, for callers that visit every category alike. */
 export const CATEGORY_DEFINITIONS: readonly CategoryDefinition[] = recordValues(CATEGORIES);
 
-export function getAllProgress(
+export const getAllProgress = (
   ctx: ProgressContext,
   options?: CategoryProjectionOptions,
-): AllProgress {
-  return recordMap(
+): AllProgress =>
+  recordMap(
     CATEGORIES,
     (definition: CategoryDefinition) => definition.project(ctx, options).totals,
   );
-}
 
-export function getCategoryProgress(
+export const getCategoryProgress = (
   category: CategoryKey,
   ctx: ProgressContext,
   options?: CategoryProjectionOptions,
-): CategoryProgress {
+): CategoryProgress => {
   const definition: CategoryDefinition = CATEGORIES[category];
   return definition.project(ctx, options).totals;
-}
+};
 
 /** Sums every category's progress into one overall total (home page, `/everything`). */
-export function getOverallProgress(allProgress: AllProgress): CategoryProgress {
-  return addProgress(recordValues(allProgress));
-}
+export const getOverallProgress = (allProgress: AllProgress): CategoryProgress =>
+  addProgress(recordValues(allProgress));
 
 /**
  * Whether a category is at 100%. This is the single completion rule behind the header's progress,
  * the all-completed banner, & the category celebration, so the three can never disagree.
  */
-export function isCategoryComplete(category: CategoryKey, ctx: ProgressContext): boolean {
+export const isCategoryComplete = (category: CategoryKey, ctx: ProgressContext): boolean => {
   const { completed, total } = getCategoryProgress(category, ctx);
   return completed >= total;
-}
+};

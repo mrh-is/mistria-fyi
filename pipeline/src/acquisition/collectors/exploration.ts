@@ -8,12 +8,12 @@ import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
-export function collectExplorationSources(
+export const collectExplorationSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   collectMineBiomeSources(fiddle, accumulator, cosmeticAccumulator, recipes);
   collectPerfectOreSources(fiddle, accumulator);
   collectWishingWellSources(fiddle, accumulator, cosmeticAccumulator, recipes);
@@ -21,12 +21,12 @@ export function collectExplorationSources(
   collectArtifactDigSources(fiddle, accumulator);
   collectArtifactReplicaSources(fiddle, accumulator);
   collectEquipmentCosmeticSources(fiddle, cosmeticAccumulator);
-}
+};
 
-function collectArtifactDigSources(
+const collectArtifactDigSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const artifacts = fiddle.artifacts as Record<string, unknown> | undefined;
   if (!artifacts) {
     return;
@@ -54,12 +54,12 @@ function collectArtifactDigSources(
       type: "artifact_dig",
     });
   }
-}
+};
 
-function collectArtifactReplicaSources(
+const collectArtifactReplicaSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
@@ -78,12 +78,12 @@ function collectArtifactReplicaSources(
       type: "artifact_replicator",
     });
   }
-}
+};
 
-function collectEquipmentCosmeticSources(
+const collectEquipmentCosmeticSources = (
   fiddle: ParsedGameData,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-): void {
+): void => {
   forEachItem(fiddle, (itemId, item) => {
     const cosmeticToUnlock = item.cosmetic_to_unlock as string | undefined;
     if (cosmeticToUnlock) {
@@ -93,14 +93,14 @@ function collectEquipmentCosmeticSources(
       });
     }
   });
-}
+};
 
-function collectFishingChestSources(
+const collectFishingChestSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const fishing = fiddle.fishing as Record<string, unknown> | undefined;
   if (!fishing) {
     return;
@@ -153,14 +153,14 @@ function collectFishingChestSources(
       }
     }
   }
-}
+};
 
-function collectMineBiomeSources(
+const collectMineBiomeSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const dungeons = fiddle.dungeons as Record<string, Record<string, unknown>> | undefined;
   if (!dungeons) {
     return;
@@ -231,12 +231,12 @@ function collectMineBiomeSources(
       accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
     }
   }
-}
+};
 
-function collectPerfectOreSources(
+const collectPerfectOreSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-): void {
+): void => {
   const dungeons = fiddle.dungeons as Record<string, Record<string, unknown>> | undefined;
   if (!dungeons) {
     return;
@@ -282,14 +282,14 @@ function collectPerfectOreSources(
       }
     }
   }
-}
+};
 
-function collectWishingWellSources(
+const collectWishingWellSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const wishingWell = fiddle.wishing_well as Record<string, Record<string, unknown>> | undefined;
   if (!wishingWell) {
     return;
@@ -340,9 +340,9 @@ function collectWishingWellSources(
       }
     }
   }
-}
+};
 
-function getArtifactSetItems(fiddle: ParsedGameData, setName: string): string[] {
+const getArtifactSetItems = (fiddle: ParsedGameData, setName: string): string[] => {
   const wings = fiddle.museum_wings as Record<string, Record<string, unknown>> | undefined;
   if (!wings) {
     return [];
@@ -363,11 +363,11 @@ function getArtifactSetItems(fiddle: ParsedGameData, setName: string): string[] 
     }
   }
   return [];
-}
+};
 
-function requireNumber(value: unknown, path: string): number {
+const requireNumber = (value: unknown, path: string): number => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new TypeError(`Invalid or missing numeric value "${path}"`);
   }
   return value;
-}
+};

@@ -34,8 +34,8 @@ export interface AxeRunContext {
   theme: AccessibilityTheme;
 }
 
-export function flattenAxeViolations(violations: Result[], context: AxeRunContext): AxeFinding[] {
-  return violations.flatMap((violation) =>
+export const flattenAxeViolations = (violations: Result[], context: AxeRunContext): AxeFinding[] =>
+  violations.flatMap((violation) =>
     violation.nodes.map((node) => ({
       ...context,
       description: violation.description,
@@ -47,10 +47,9 @@ export function flattenAxeViolations(violations: Result[], context: AxeRunContex
       target: formatTarget(node.target),
     })),
   );
-}
 
-export function formatAxeFailures(assessment: AxeAssessment): string {
-  return assessment.failures
+export const formatAxeFailures = (assessment: AxeAssessment): string =>
+  assessment.failures
     .map((failure) =>
       [
         `route: ${failure.route}`,
@@ -63,10 +62,8 @@ export function formatAxeFailures(assessment: AxeAssessment): string {
       ].join("\n"),
     )
     .join("\n\n");
-}
 
-function formatTarget(target: Result["nodes"][number]["target"]): string {
-  return target
+const formatTarget = (target: Result["nodes"][number]["target"]): string =>
+  target
     .map((selector) => (Array.isArray(selector) ? selector.join(" -> ") : selector))
     .join(" -> ");
-}

@@ -58,7 +58,7 @@ describe.skipIf(process.platform !== "linux")("setup-cloud-agent", () => {
   });
 });
 
-function writeExecutable(path: string, contents: string): void {
+const writeExecutable = (path: string, contents: string): void => {
   writeFileSync(path, contents);
   chmodSync(path, 0o755);
-}
+};

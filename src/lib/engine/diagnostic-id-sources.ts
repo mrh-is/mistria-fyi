@@ -19,9 +19,6 @@ export type DiagnosticIdSource =
   | `player.animal_cosmetic_unlocks.${string}`
   | `player.animal_variant_unlocks.${string}`;
 
-export function isDiagnosticIdSource(path: string): path is DiagnosticIdSource {
-  return (
-    DIAGNOSTIC_ID_SOURCES.some((source) => source === path) ||
-    /^player\.animal_(?:variant|cosmetic)_unlocks\.[^.]+$/u.test(path)
-  );
-}
+export const isDiagnosticIdSource = (path: string): path is DiagnosticIdSource =>
+  DIAGNOSTIC_ID_SOURCES.some((source) => source === path) ||
+  /^player\.animal_(?:variant|cosmetic)_unlocks\.[^.]+$/u.test(path);

@@ -8,12 +8,12 @@ const key = "mistria-fyi:progress";
 const item = "turnip" as ItemId;
 let storage: Storage;
 
-async function openStore() {
+const openStore = async () => {
   vi.resetModules();
   const { userState } = await import("./user-state.svelte.js");
   userState.loadFromStorage();
   return userState;
-}
+};
 
 beforeEach(() => {
   storage = memoryStorage({});

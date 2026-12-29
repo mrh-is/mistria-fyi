@@ -40,7 +40,7 @@
     return firsts.toSorted((a, b) => collator.compare(a.initial, b.initial));
   });
 
-  function activate({ id, initial }: { id: string; initial: string }): void {
+  const activate = ({ id, initial }: { id: string; initial: string }): void => {
     if (scrubbing && lastScrubbedInitial === initial) {
       return;
     }
@@ -60,25 +60,25 @@
       behavior: prefersReducedMotion.current ? "auto" : "smooth",
       block: "center",
     });
-  }
+  };
 
-  function cancelScrub(): void {
+  const cancelScrub = (): void => {
     scrubbing = false;
     lastScrubbedInitial = undefined;
     scrubStartInitial = undefined;
     suppressPointerClick = false;
-  }
+  };
 
-  function handleClick(event: MouseEvent, entry: { id: string; initial: string }): void {
+  const handleClick = (event: MouseEvent, entry: { id: string; initial: string }): void => {
     if (suppressPointerClick && event.detail > 0) {
       suppressPointerClick = false;
       return;
     }
     suppressPointerClick = false;
     activate(entry);
-  }
+  };
 
-  function scrub(event: PointerEvent): void {
+  const scrub = (event: PointerEvent): void => {
     if (!scrubbing) {
       return;
     }
@@ -90,9 +90,9 @@
     if (entry) {
       activate(entry);
     }
-  }
+  };
 
-  function startScrub(event: PointerEvent, entry: { id: string; initial: string }): void {
+  const startScrub = (event: PointerEvent, entry: { id: string; initial: string }): void => {
     scrubbing = true;
     scrubStartInitial = entry.initial;
     suppressPointerClick = false;
@@ -103,15 +103,15 @@
       // Browsers throw if the pointer is no longer active; scrubbing still works without capture.
     }
     activate(entry);
-  }
+  };
 
-  function stopScrub(): void {
+  const stopScrub = (): void => {
     suppressPointerClick =
       lastScrubbedInitial !== undefined && lastScrubbedInitial !== scrubStartInitial;
     scrubbing = false;
     lastScrubbedInitial = undefined;
     scrubStartInitial = undefined;
-  }
+  };
 </script>
 
 <nav

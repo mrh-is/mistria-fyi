@@ -4,13 +4,13 @@ import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache.js";
 
 import { ensureLocaleCachedOffline, keepLocaleOffline } from "./offline-locales.js";
 
-function container() {
+const container = () => {
   const postMessage = vi.fn();
   const ready = Promise.resolve({
     active: { postMessage },
   } as unknown as ServiceWorkerRegistration);
   return { postMessage, ready };
-}
+};
 
 describe("keepLocaleOffline", () => {
   it("asks the active worker to cache the locale plus English for search, naming the current one", async () => {
@@ -67,14 +67,14 @@ describe("keepLocaleOffline", () => {
   });
 });
 
-function controller(reply?: (data: unknown) => { failed: string[] }) {
+const controller = (reply?: (data: unknown) => { failed: string[] }) => {
   const postMessage = vi.fn((data: unknown, [port]: [MessagePort]) => {
     if (reply) {
       port.postMessage(reply(data));
     }
   });
   return { controller: { postMessage } as unknown as ServiceWorker, postMessage };
-}
+};
 
 describe("ensureLocaleCachedOffline", () => {
   it("asks the controlling worker to cache just that locale", async () => {

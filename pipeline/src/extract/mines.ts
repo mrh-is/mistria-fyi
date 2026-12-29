@@ -28,7 +28,7 @@ export interface MinesExtraction {
 }
 
 /** Each seal on a mine floor, in floor order. A seal with no known floor throws. */
-function extractSeals(fiddle: ParsedGameData): MineSeal[] {
+const extractSeals = (fiddle: ParsedGameData): MineSeal[] => {
   const raw = fiddle.seals as Record<string, Record<string, unknown>> | undefined;
   if (!raw) {
     throw new TypeError("Missing seals table");
@@ -55,22 +55,22 @@ function extractSeals(fiddle: ParsedGameData): MineSeal[] {
     seals.push({ floor, id: id as MineSealId, questId, stage });
   }
   return seals.toSorted((a, b) => a.floor - b.floor);
-}
+};
 
-function extractMonsterBiomes(
+const extractMonsterBiomes = (
   rawBiomes: Record<string, unknown>[],
   biomes: MinesBiome[],
   monsters: ParsedGameData["monsters"],
-): TrackerData["mines"]["monsters"] {
+): TrackerData["mines"]["monsters"] => {
   const spawns = new Map<MonsterId, { biomes: NonEmptyArray<MinesBiomeId> }>();
-  function add(monster: MonsterId, biome: MinesBiomeId): void {
+  const add = (monster: MonsterId, biome: MinesBiomeId): void => {
     const existing = spawns.get(monster);
     if (!existing) {
       spawns.set(monster, { biomes: [biome] });
     } else if (!existing.biomes.includes(biome)) {
       existing.biomes.push(biome);
     }
-  }
+  };
 
   for (const [index, biome] of rawBiomes.entries()) {
     const votes = biome.votes as Record<string, { object: MonsterId }[]> | undefined;
@@ -92,9 +92,9 @@ function extractMonsterBiomes(
     }
   }
   return Object.fromEntries(spawns);
-}
+};
 
-export function extractMines(fiddle: ParsedGameData, localizer: Localizer): MinesExtraction {
+export const extractMines = (fiddle: ParsedGameData, localizer: Localizer): MinesExtraction => {
   const biomeLocaleNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<MinesBiomeId, string>
@@ -196,4 +196,4 @@ export function extractMines(fiddle: ParsedGameData, localizer: Localizer): Mine
     },
     spellLocaleNames,
   };
-}
+};

@@ -30,25 +30,28 @@ const FIXTURES = import.meta.glob<StoredDocument>("./progress-storage-fixtures/v
 });
 const POLICIES: IngressPolicy[] = ["repair", "strict"];
 
-function fixture(version: number): StoredDocument {
+const fixture = (version: number): StoredDocument => {
   const path = `./progress-storage-fixtures/v${version}.json`;
   if (!Object.hasOwn(FIXTURES, path)) {
     throw new Error(`Missing ${path}`);
   }
   return FIXTURES[path];
-}
+};
 
-function readOk(json: string, policy: IngressPolicy): LoadedProgress {
+const readOk = (json: string, policy: IngressPolicy): LoadedProgress => {
   const result = readProgressBlob(json, policy);
   if (result.kind !== "ok") {
     throw new Error(`Expected a readable blob, got ${result.kind}`);
   }
   return result.loaded;
-}
+};
 
-function extracted<T>(value: T): ExtractedField<T> {
-  return { completeness: "complete", diagnostics: [], untracked: [], value };
-}
+const extracted = <T>(value: T): ExtractedField<T> => ({
+  completeness: "complete",
+  diagnostics: [],
+  untracked: [],
+  value,
+});
 
 test("carries a non-default value for every progress field through sync, import, & backup", () => {
   // Use real game IDs so a strict restore must recognize every value as live progress.
@@ -132,9 +135,8 @@ test("carries a non-default value for every progress field through sync, import,
   expect(restored.history).toEqual(imported.history);
 });
 
-function withVersion(version: unknown): string {
-  return JSON.stringify({ ...fixture(CURRENT_SERIALIZATION_VERSION), version });
-}
+const withVersion = (version: unknown): string =>
+  JSON.stringify({ ...fixture(CURRENT_SERIALIZATION_VERSION), version });
 
 /** The history the version 1 & 2 fixtures migrate to: every fact they hold, `unknown`. */
 const MIGRATED_FIXTURE_HISTORY = {
@@ -838,9 +840,8 @@ describe("readProgressBlob", () => {
   });
 });
 
-function currentFixture(version = CURRENT_SERIALIZATION_VERSION): LoadedProgress {
-  return readOk(JSON.stringify(fixture(version)), "repair");
-}
+const currentFixture = (version = CURRENT_SERIALIZATION_VERSION): LoadedProgress =>
+  readOk(JSON.stringify(fixture(version)), "repair");
 
 describe("serializeFarmSwitch", () => {
   const RECEIPT = { counter: 3, hash: "h".repeat(43) };

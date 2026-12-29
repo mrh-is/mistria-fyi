@@ -30,7 +30,7 @@ const temporaryAssetsDirectories: string[] = [];
  * zip-reading code (e.g. {@link parseFiddleFromZip}) without depending on a zip-writer package.
  * `files` maps each entry's path inside the archive to its text content.
  */
-export function buildStoredZip(files: Record<string, Buffer | string>): Buffer {
+export const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
   const localParts: Buffer[] = [];
   const centralParts: Buffer[] = [];
   let offset = 0;
@@ -91,9 +91,9 @@ export function buildStoredZip(files: Record<string, Buffer | string>): Buffer {
   eocd.writeUInt16LE(0, 20); // Comment length
 
   return Buffer.concat([localSection, centralSection, eocd]);
-}
+};
 
-export function createAssetsFixture(files: Record<string, Buffer | string>): string {
+export const createAssetsFixture = (files: Record<string, Buffer | string>): string => {
   const assetsDir = mkdtempSync(join(tmpdir(), "mistria-fyi-assets-"));
   temporaryAssetsDirectories.push(assetsDir);
   onTestFinished(() => {
@@ -111,32 +111,31 @@ export function createAssetsFixture(files: Record<string, Buffer | string>): str
   }
 
   return assetsDir;
-}
+};
 
 /**
  * A {@link Localizer} running the real key derivation & fallback logic over in-memory tables,
  * keyed by game language code (e.g. `{ jpn: { "npcs/balor/name": "バロル" } }`). Languages without
  * a table fall back to English.
  */
-export function createMemoryLocalizer(
+export const createMemoryLocalizer = (
   tables: Partial<
     Record<TranslationDirectory, Partial<Record<GameLanguageCode, TranslationTable>>>
   >,
-): Localizer {
-  return createLocalizer(
+): Localizer =>
+  createLocalizer(
     (gameLanguage, directory) => new Map(Object.entries(tables[directory]?.[gameLanguage] ?? {})),
   );
-}
 
 /**
  * A fiddle fixture with provenance attached, so code calling {@link sourceFileFor} resolves each
  * top-level key to `<key>.toml` (or to the matching entry in `sourceFiles`) instead of crashing.
  * `ParsedGameData` is untyped TOML (`Record<string, unknown>`), so the overrides are too.
  */
-export function makeFiddle(
+export const makeFiddle = (
   overrides: Record<string, unknown> = {},
   sourceFiles: Readonly<Record<string, string>> = {},
-): ParsedGameData {
+): ParsedGameData => {
   const sourceFileByRootPath = new Map(
     Object.keys(overrides).map((rootPath) => [rootPath, `${rootPath}.toml`]),
   );
@@ -144,15 +143,15 @@ export function makeFiddle(
     sourceFileByRootPath.set(rootPath, sourceFile);
   }
   return attachProvenance(overrides, sourceFileByRootPath);
-}
+};
 
-export function removeAssetsFixtures(): void {
+export const removeAssetsFixtures = (): void => {
   for (const directory of temporaryAssetsDirectories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-}
+};
 
-export function requireGameAssetsDir(): string {
+export const requireGameAssetsDir = (): string => {
   const assetsDir = process.env.MISTRIA_ASSETS ?? defaultAssetsDir();
   const fiddleDir = join(assetsDir, "fiddle");
   if (!existsSync(fiddleDir) || !statSync(fiddleDir).isDirectory()) {
@@ -161,31 +160,29 @@ export function requireGameAssetsDir(): string {
     );
   }
   return assetsDir;
-}
+};
 
 /**
  * A {@link Localizer} test double. Every locale gets `translate(input, locale)` or, when that
  * returns `undefined`, the English value; nothing is reported as a fallback. The method is a
  * `vi.fn`, so tests can assert on the inputs an extractor passes.
  */
-export function stubLocalizer(
+export const stubLocalizer = (
   translate: (input: LocalizeFieldInput, locale: LocaleCode) => string | undefined = () => {},
-): StubLocalizer {
-  return {
-    localizeField: vi.fn<Localizer["localizeField"]>((input) => ({
-      fallbackLocales: [],
-      values: Object.fromEntries(
-        LOCALE_CODES.map((locale) => [
-          locale,
-          locale === "en" ? input.englishValue : (translate(input, locale) ?? input.englishValue),
-        ]),
-      ) as Record<LocaleCode, string>,
-    })),
-  };
-}
+): StubLocalizer => ({
+  localizeField: vi.fn<Localizer["localizeField"]>((input) => ({
+    fallbackLocales: [],
+    values: Object.fromEntries(
+      LOCALE_CODES.map((locale) => [
+        locale,
+        locale === "en" ? input.englishValue : (translate(input, locale) ?? input.englishValue),
+      ]),
+    ) as Record<LocaleCode, string>,
+  })),
+});
 
 /** Writes {@link buildStoredZip}'s output to a temp file and returns its path. */
-export function writeStoredZipFixture(files: Record<string, Buffer | string>): string {
+export const writeStoredZipFixture = (files: Record<string, Buffer | string>): string => {
   const dir = mkdtempSync(join(tmpdir(), "mistria-fyi-zip-"));
   onTestFinished(() => {
     rmSync(dir, { force: true, recursive: true });
@@ -193,4 +190,4 @@ export function writeStoredZipFixture(files: Record<string, Buffer | string>): s
   const zipPath = join(dir, "assets.zip");
   writeFileSync(zipPath, buildStoredZip(files));
   return zipPath;
-}
+};

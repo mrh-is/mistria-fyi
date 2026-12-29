@@ -6,7 +6,7 @@ export interface FilterNote {
   shelf: Shelf;
 }
 
-export function filterNote(counts: FilteredCounts): FilterNote | undefined {
+export const filterNote = (counts: FilteredCounts): FilterNote | undefined => {
   if (counts.todo > 0) {
     return { count: counts.todo, shelf: "todo" };
   }
@@ -17,9 +17,9 @@ export function filterNote(counts: FilteredCounts): FilterNote | undefined {
     return { count: counts.completed, shelf: "completed" };
   }
   return undefined;
-}
+};
 
-export function shelfLabel(shelf: Shelf): string {
+export const shelfLabel = (shelf: Shelf): string => {
   switch (shelf) {
     case "completed": {
       return /* @wc-context: common completed heading */ "Completed";
@@ -31,4 +31,4 @@ export function shelfLabel(shelf: Shelf): string {
       return "To do";
     }
   }
-}
+};

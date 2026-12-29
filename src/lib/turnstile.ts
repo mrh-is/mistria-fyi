@@ -7,8 +7,8 @@ const GLOBAL_POLL_MS = 50;
 /** The download under way, which every caller shares. A failed one leaves nothing behind. */
 let loading: Promise<void> | undefined;
 
-function loadScript(): Promise<void> {
-  return new Promise((resolve, reject) => {
+const loadScript = (): Promise<void> =>
+  new Promise((resolve, reject) => {
     const script = document.createElement("script");
 
     const stop = (): void => {
@@ -42,20 +42,19 @@ function loadScript(): Promise<void> {
     });
     document.head.append(script);
   });
-}
 
-async function download(): Promise<void> {
+const download = async (): Promise<void> => {
   try {
     await loadScript();
   } finally {
     loading = undefined;
   }
-}
+};
 
-export function ensureTurnstileScript(): Promise<void> {
+export const ensureTurnstileScript = (): Promise<void> => {
   if (globalThis.turnstile) {
     return Promise.resolve();
   }
   loading ??= download();
   return loading;
-}
+};

@@ -44,11 +44,13 @@ const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
   "top",
 ];
 
-function isCosmeticSlot(value: unknown): value is CosmeticSlot {
-  return COSMETIC_SLOTS.some((slot) => slot === value);
-}
+const isCosmeticSlot = (value: unknown): value is CosmeticSlot =>
+  COSMETIC_SLOTS.some((slot) => slot === value);
 
-export function extractCosmetics(fiddle: ParsedGameData, localizer: Localizer): CosmeticExtraction {
+export const extractCosmetics = (
+  fiddle: ParsedGameData,
+  localizer: Localizer,
+): CosmeticExtraction => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<CosmeticId, string>
@@ -108,7 +110,7 @@ export function extractCosmetics(fiddle: ParsedGameData, localizer: Localizer): 
 
   console.log(`  Cosmetics: ${Object.keys(result).length}`);
   return { cosmeticSlots, cosmetics: result, localeNames, subCategoryLocaleNames };
-}
+};
 
 /**
  * The character-customization menu (`ui/character_customization.toml`) is one ordered array of
@@ -117,10 +119,10 @@ export function extractCosmetics(fiddle: ParsedGameData, localizer: Localizer): 
  * guard against upstream reordering. Labels are keyed by `key`, which is what `ui_sub_category`
  * references; slot order and sub-category order are the file's own.
  */
-function readCustomizationMenu(
+const readCustomizationMenu = (
   fiddle: ParsedGameData,
   localizer: Localizer,
-): Pick<CosmeticExtraction, "cosmeticSlots" | "subCategoryLocaleNames"> {
+): Pick<CosmeticExtraction, "cosmeticSlots" | "subCategoryLocaleNames"> => {
   const subCategoryLocaleNames = Object.fromEntries(
     LOCALE_CODES.map((locale) => [locale, {}]),
   ) as Record<LocaleCode, Record<string, string>>;
@@ -174,4 +176,4 @@ function readCustomizationMenu(
     cosmeticSlots[section] = { subCategories };
   }
   return { cosmeticSlots, subCategoryLocaleNames };
-}
+};

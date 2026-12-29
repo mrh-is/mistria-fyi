@@ -51,11 +51,11 @@ const QUEST_PREDICATES = new Set([
  * list. Several letters/scenes can start the same quest: those are alternatives, never siblings
  * of an AND. Stage requirements describe finishing a quest, so they aren't extracted here.
  */
-export function assignQuestRequirements(
+export const assignQuestRequirements = (
   fiddle: ParsedGameData,
   quests: TrackerData["quests"],
   cutsceneMap: CutsceneQuestMap,
-): void {
+): void => {
   const context = createRequirementContext(
     fiddle.requirements as Record<string, unknown> | undefined,
     cutsceneMap,
@@ -63,12 +63,12 @@ export function assignQuestRequirements(
   const cutscenes = getCutsceneRecords(fiddle);
   const starts = new Map<string, AvailabilityCondition[]>();
 
-  function project(
+  const project = (
     raw: unknown,
     location: SourceFieldLocation,
     questId: string | undefined,
     scenes: string[] = [],
-  ): AvailabilityCondition {
+  ): AvailabilityCondition => {
     const expression = parseRequirements(
       raw,
       context.namedRequirements,
@@ -76,14 +76,14 @@ export function assignQuestRequirements(
       location,
     );
     return visit(expression, location, questId, scenes);
-  }
+  };
 
-  function visit(
+  const visit = (
     expression: RequirementExpression,
     location: SourceFieldLocation,
     questId: string | undefined,
     scenes: string[],
-  ): AvailabilityCondition {
+  ): AvailabilityCondition => {
     if ("all" in expression) {
       return combine(
         "all",
@@ -176,13 +176,13 @@ export function assignQuestRequirements(
       ]);
     }
     return projected;
-  }
+  };
 
-  function addStart(id: string, raw: unknown, location: SourceFieldLocation): void {
+  const addStart = (id: string, raw: unknown, location: SourceFieldLocation): void => {
     const entries = starts.get(id) ?? [];
     entries.push(project(raw, location, id));
     starts.set(id, entries);
-  }
+  };
 
   const groups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
   for (const [id, raw] of Object.entries(groups?.request_board ?? {})) {
@@ -238,9 +238,9 @@ export function assignQuestRequirements(
       quest.startCondition = start;
     }
   });
-}
+};
 
-function combine(type: "all" | "any", all: AvailabilityCondition[]): AvailabilityCondition {
+const combine = (type: "all" | "any", all: AvailabilityCondition[]): AvailabilityCondition => {
   // A "never" alternative can't make an "any" true, so it's dropped rather than stored.
   const conditions = type === "any" ? all.filter((condition) => !isNever(condition)) : all;
   if (conditions.length === 0) {
@@ -252,8 +252,7 @@ function combine(type: "all" | "any", all: AvailabilityCondition[]): Availabilit
       type,
     }) ?? { type: "always" }
   );
-}
+};
 
-function isNever(condition: AvailabilityCondition): boolean {
-  return condition.type === "not" && condition.condition.type === "always";
-}
+const isNever = (condition: AvailabilityCondition): boolean =>
+  condition.type === "not" && condition.condition.type === "always";

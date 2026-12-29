@@ -4,7 +4,7 @@ import { expect, test } from "../browser/test.js";
 import { gotoApplication, initializeApplication } from "./support/application-state.js";
 import { requireBox } from "./support/boxes.js";
 
-async function expectHoverOutline(control: Locator): Promise<void> {
+const expectHoverOutline = async (control: Locator): Promise<void> => {
   await control.scrollIntoViewIfNeeded();
   const before = await requireBox(control);
   await expect(control).toHaveCSS("outline-style", "none");
@@ -14,7 +14,7 @@ async function expectHoverOutline(control: Locator): Promise<void> {
   expect(await requireBox(control)).toEqual(before);
   await control.page().mouse.move(0, 0);
   await expect(control).toHaveCSS("outline-style", "none");
-}
+};
 
 for (const theme of ["light", "dark"] as const) {
   test(`settings links and form controls respond to hover in ${theme} mode`, async ({ page }) => {

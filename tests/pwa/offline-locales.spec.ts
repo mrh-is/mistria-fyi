@@ -4,14 +4,13 @@ import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 import { expect, test } from "../browser/test.js";
 import { goOffline, waitForControl, waitForHydration } from "./service-worker.js";
 
-function cachedPaths(page: Page, paths: readonly string[]): Promise<string[]> {
-  return page.evaluate(async (candidates) => {
+const cachedPaths = (page: Page, paths: readonly string[]): Promise<string[]> =>
+  page.evaluate(async (candidates) => {
     const cached = await Promise.all(
       candidates.map(async (path) => ((await caches.match(path)) ? path : undefined)),
     );
     return cached.filter((path): path is string => path !== undefined);
   }, paths);
-}
 
 test("keeps the visited locale offline and leaves other locales to download on demand", async ({
   context,

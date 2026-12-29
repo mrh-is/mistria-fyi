@@ -15,26 +15,27 @@ const { privateKeyPem, publicKey } = await generateTestRsaKey();
 const NOW_MS = Date.UTC(2026, 9, 22, 12, 0, 0);
 const NOW_SECONDS = NOW_MS / 1000;
 
-function credentials(overrides: Partial<GitHubAppCredentials> = {}): GitHubAppCredentials {
-  return { appId: "123456", installationId: "7890", privateKeyPem, ...overrides };
-}
+const credentials = (overrides: Partial<GitHubAppCredentials> = {}): GitHubAppCredentials => ({
+  appId: "123456",
+  installationId: "7890",
+  privateKeyPem,
+  ...overrides,
+});
 
-function base64UrlDecode(segment: string): Uint8Array<ArrayBuffer> {
+const base64UrlDecode = (segment: string): Uint8Array<ArrayBuffer> => {
   const base64 = segment.replaceAll("-", "+").replaceAll("_", "/");
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
   return new Uint8Array(Array.from(atob(padded), (char) => char.codePointAt(0) ?? 0));
-}
+};
 
-function decodeSegment(segment: string): unknown {
-  return JSON.parse(new TextDecoder().decode(base64UrlDecode(segment))) as unknown;
-}
+const decodeSegment = (segment: string): unknown =>
+  JSON.parse(new TextDecoder().decode(base64UrlDecode(segment))) as unknown;
 
-function tokenResponse(token: string, expiresAt: Date, headers: HeadersInit = {}): Response {
-  return Response.json(
+const tokenResponse = (token: string, expiresAt: Date, headers: HeadersInit = {}): Response =>
+  Response.json(
     { expires_at: expiresAt.toISOString(), permissions: { issues: "write" }, token },
     { headers, status: 201 },
   );
-}
 
 describe("createAppJwt", () => {
   it("signs an RS256 JWT with the App ID & a backdated, nine-minute window", async () => {

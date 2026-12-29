@@ -73,11 +73,11 @@ const VARIANT_MESSAGES = {
 } satisfies Record<ItemVariant, VariantMessage>;
 
 /** The word that tells `entry` apart from same-named rows, such as “Oak”; absent when none does. */
-export function getAlmanacEntryVariant(
+export const getAlmanacEntryVariant = (
   entry: Pick<AlmanacEntry, "variant">,
   locale: LocaleCode,
-): string | undefined {
+): string | undefined => {
   const { variant } = entry;
   // Sitewide search resolves both the display locale and the English match term.
   return variant && inLocale(locale, VARIANT_MESSAGES[variant]);
-}
+};

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createAssetsFixture } from "../test-helpers.js";
 import { GAME_LANGUAGE_TO_LOCALE, assertGameLanguageMapExhaustive } from "./locale-codes.js";
 
-function languageAssets(codes: string[]): string {
-  return createAssetsFixture({
+const languageAssets = (codes: string[]): string =>
+  createAssetsFixture({
     "../localization/l10n.meta.toml": codes
       .map(
         (code) =>
@@ -12,7 +12,6 @@ function languageAssets(codes: string[]): string {
       )
       .join("\n"),
   });
-}
 
 describe("game language map guard", () => {
   it("rejects a newly added game language before manifest serialization", () => {

@@ -14,11 +14,11 @@ import { requireGameAssetsDir } from "../test-helpers.js";
 import { HORSE_STATUE_ESSENCE_COST } from "./game-facts.js";
 import { validateReviewedGameFacts } from "./validate.js";
 
-function installedFacts(): ParsedGameData {
+const installedFacts = (): ParsedGameData => {
   const { data } = parseFiddle(requireGameAssetsDir());
   evaluateExpressions(data);
   return data;
-}
+};
 
 describe("reviewed game facts against installed assets", () => {
   it("validates every current target & provenance", () => {

@@ -51,7 +51,7 @@ const scripts = Object.keys(
   (JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> }).scripts,
 );
 
-function claudeAllowed(kind: "exec" | "run"): string[] {
+const claudeAllowed = (kind: "exec" | "run"): string[] => {
   const { permissions } = JSON.parse(readFileSync(".claude/settings.json", "utf8")) as {
     permissions: { allow: string[] };
   };
@@ -59,13 +59,13 @@ function claudeAllowed(kind: "exec" | "run"): string[] {
     const match = new RegExp(`^Bash\\(pnpm ${kind} (\\S+) \\*\\)$`, "u").exec(entry);
     return match ? [match[1]] : [];
   });
-}
+};
 
-function codexAllowed(kind: "exec" | "run"): string[] {
+const codexAllowed = (kind: "exec" | "run"): string[] => {
   const rules = readFileSync(".codex/rules/default.rules", "utf8");
   const match = new RegExp(`"pnpm",\\s*"${kind}",\\s*\\[([^\\]]*)\\]`, "u").exec(rules);
   return [...(match?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map((quoted) => quoted[1]);
-}
+};
 
 const sources = { claude: claudeAllowed, codex: codexAllowed };
 

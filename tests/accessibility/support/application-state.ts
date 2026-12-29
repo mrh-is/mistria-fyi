@@ -28,12 +28,12 @@ export interface StoredState {
 }
 
 /** Builds progress & preferences blobs in the store's current serialized shapes and version. */
-export function createStoredState(
+export const createStoredState = (
   overrides: {
     progress?: Partial<SerializedProgress>;
     worldState?: SerializedState["worldState"];
   } & Partial<SerializedPreferences> = {},
-): StoredState {
+): StoredState => {
   const progress: SerializedProgress = {
     almanac: [],
     almanacRecipes: [],
@@ -73,17 +73,17 @@ export function createStoredState(
       worldState: overrides.worldState ?? { season: "spring", weather: "calm" },
     },
   };
-}
+};
 
-export async function expectResolvedTheme(page: Page, theme: AccessibilityTheme): Promise<void> {
+export const expectResolvedTheme = async (page: Page, theme: AccessibilityTheme): Promise<void> => {
   // oxlint-disable-next-line playwright/no-raw-locators -- the theme class lives on the document element, which has no role
   await expect(page.locator("html")).toHaveClass(
     theme === "dark" ? /\bdark\b/u : /^(?!.*\bdark\b)/u,
   );
-}
+};
 
 /** Switch through the hydrated UI without navigating or replacing the current state. */
-export async function switchTheme(page: Page, theme: AccessibilityTheme): Promise<void> {
+export const switchTheme = async (page: Page, theme: AccessibilityTheme): Promise<void> => {
   const trigger = page.getByRole("button", { exact: true, name: "Quick settings" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Quick settings" });
@@ -93,7 +93,7 @@ export async function switchTheme(page: Page, theme: AccessibilityTheme): Promis
   await expectResolvedTheme(page, theme);
   await trigger.click();
   await expect(dialog).toBeHidden();
-}
+};
 
 /** Selector for the marker the root layout stamps once the client has hydrated. */
 export const HYDRATED_SELECTOR = 'html[data-hydrated="true"]';
@@ -103,20 +103,23 @@ export const HYDRATED_SELECTOR = 'html[data-hydrated="true"]';
  * the server-rendered paint and `onMount` drops the event, which showed up as flaky interaction
  * failures under parallel workers (#330).
  */
-export async function gotoApplication(page: Page, path: string): Promise<null | Response> {
+export const gotoApplication = async (page: Page, path: string): Promise<null | Response> => {
   const response = await page.goto(path, { waitUntil: "domcontentloaded" });
   await page.locator(HYDRATED_SELECTOR).waitFor({ state: "attached" });
   return response;
-}
+};
 
-export async function gotoRenderedApplication(page: Page, path: string): Promise<null | Response> {
+export const gotoRenderedApplication = async (
+  page: Page,
+  path: string,
+): Promise<null | Response> => {
   const response = await gotoApplication(page, path);
   await waitForRendering(page);
   return response;
-}
+};
 
 /** Asset/layout readiness for geometry and contrast checks, including newly expanded content. */
-export async function waitForRendering(page: Page): Promise<void> {
+export const waitForRendering = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     await document.fonts.ready;
     // Let hydration and state changes reach the next painted frame before inspecting animations.
@@ -147,13 +150,13 @@ export async function waitForRendering(page: Page): Promise<void> {
       return iterations === Infinity || animation.playState === "finished";
     }),
   );
-}
+};
 
-export async function initializeApplication(
+export const initializeApplication = async (
   page: Page,
   theme: "system" | AccessibilityTheme,
   state: null | StoredState = null,
-): Promise<void> {
+): Promise<void> => {
   await page.addInitScript(
     ({ entries, themeKey, themePreference }) => {
       localStorage.clear();
@@ -173,4 +176,4 @@ export async function initializeApplication(
       themePreference: theme,
     },
   );
-}
+};

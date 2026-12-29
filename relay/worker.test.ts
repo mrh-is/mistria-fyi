@@ -147,15 +147,15 @@ afterAll(async () => {
 });
 
 /** The runtime every test shares, started on first use, or a new one that persists to a folder. */
-function runtime(persist?: string): Miniflare {
+const runtime = (persist?: string): Miniflare => {
   if (persist) {
     return startRuntime(persist);
   }
   shared ??= startRuntime();
   return shared;
-}
+};
 
-function startRuntime(persist?: string): Miniflare {
+const startRuntime = (persist?: string): Miniflare => {
   const mf = relayTestRuntime(modules, {
     durableObjects: {
       CONTROL: { className: "TestControl", useSQLite: true },
@@ -187,15 +187,15 @@ function startRuntime(persist?: string): Miniflare {
   });
   runtimes.push(mf);
   return mf;
-}
+};
 
-async function status(pending: Promise<{ status: number }>): Promise<number> {
+const status = async (pending: Promise<{ status: number }>): Promise<number> => {
   const response = await pending;
   return response.status;
-}
+};
 
-function request(mf: Miniflare, method: string, route: string, token?: string, body?: string) {
-  return mf.dispatchFetch(`https://relay.mistria.fyi/v1/${route}`, {
+const request = (mf: Miniflare, method: string, route: string, token?: string, body?: string) =>
+  mf.dispatchFetch(`https://relay.mistria.fyi/v1/${route}`, {
     body,
     headers: {
       "CF-Connecting-IP": `192.0.2.${caseIndex}`,
@@ -203,24 +203,22 @@ function request(mf: Miniflare, method: string, route: string, token?: string, b
     },
     method,
   });
-}
 
-function create(
+const create = (
   mf: Miniflare,
   id = mailboxId,
   token = TOKEN,
   turnstile = "valid",
   ip = `192.0.2.${caseIndex}`,
-) {
-  return mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${id}`, {
+) =>
+  mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${id}`, {
     body: JSON.stringify({ turnstile }),
     headers: { Authorization: `Bearer ${token}`, "CF-Connecting-IP": ip },
     method: "POST",
   });
-}
 
-function upload(mf: Miniflare, counter = 1, token = TOKEN, body = new Uint8Array(32).fill(7)) {
-  return mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${mailboxId}/envelope`, {
+const upload = (mf: Miniflare, counter = 1, token = TOKEN, body = new Uint8Array(32).fill(7)) =>
+  mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${mailboxId}/envelope`, {
     body,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -230,9 +228,8 @@ function upload(mf: Miniflare, counter = 1, token = TOKEN, body = new Uint8Array
     },
     method: "PUT",
   });
-}
 
-async function inspect(mf: Miniflare, action: Record<string, unknown> = {}) {
+const inspect = async (mf: Miniflare, action: Record<string, unknown> = {}) => {
   const namespace = await mf.getDurableObjectNamespace("MAILBOXES");
   const response = await namespace
     .get(namespace.idFromName(mailboxId))
@@ -241,21 +238,21 @@ async function inspect(mf: Miniflare, action: Record<string, unknown> = {}) {
       method: "POST",
     });
   return response.json() as Promise<Record<string, unknown>>;
-}
+};
 
 /** Opens a follower socket the way a browser would, accepted so its messages & close arrive. */
-async function follow(mf: Miniflare) {
+const follow = async (mf: Miniflare) => {
   const response = await mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${mailboxId}`, {
     headers: { "CF-Connecting-IP": `192.0.2.${caseIndex}`, Upgrade: "websocket" },
   });
   response.webSocket?.accept();
   return response;
-}
+};
 
 type FollowerSocket = NonNullable<Awaited<ReturnType<Miniflare["dispatchFetch"]>>["webSocket"]>;
 
 /** Waits for the Worker's after-response failure counts to reach `total`. */
-async function failures(mf: Miniflare, total: number) {
+const failures = async (mf: Miniflare, total: number) => {
   for (let attempt = 0; attempt < 100; attempt++) {
     // oxlint-disable-next-line no-await-in-loop -- Recording runs after the response, so poll.
     const state = (await inspectControl(mf)) as {
@@ -274,25 +271,23 @@ async function failures(mf: Miniflare, total: number) {
     });
   }
   throw new Error(`Fewer than ${total} failures recorded`);
-}
+};
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+const today = (): string => new Date().toISOString().slice(0, 10);
 
-async function controlStub(mf: Miniflare) {
+const controlStub = async (mf: Miniflare) => {
   const namespace = await mf.getDurableObjectNamespace("CONTROL");
   return namespace.get(namespace.idFromName("relay-control-v1"));
-}
+};
 
-async function inspectControl(mf: Miniflare, action: Record<string, unknown> = {}) {
+const inspectControl = async (mf: Miniflare, action: Record<string, unknown> = {}) => {
   const stub = await controlStub(mf);
   const response = await stub.fetch("https://internal/__test", {
     body: JSON.stringify(action),
     method: "POST",
   });
   return response.json() as Promise<Record<string, unknown>>;
-}
+};
 
 describe("sync relay in the local Workers runtime", () => {
   it("rejects writes without the token and never lets another token claim an existing ID", async () => {
@@ -1109,14 +1104,13 @@ describe("sync relay in the local Workers runtime", () => {
   });
 });
 
-function integrationClient() {
-  return createRelayClient(TEST_ORIGIN, relayTestFetch(runtime(), `192.0.2.${caseIndex}`));
-}
+const integrationClient = () =>
+  createRelayClient(TEST_ORIGIN, relayTestFetch(runtime(), `192.0.2.${caseIndex}`));
 
 describe("the app's relay client against the real worker", () => {
   const save = new Uint8Array([1, 2, 3, 4, 5]);
 
-  async function sealed(key: Parameters<typeof deriveFollowKeys>[0], counter = 1) {
+  const sealed = async (key: Parameters<typeof deriveFollowKeys>[0], counter = 1) => {
     const version = FOLLOW_PROTOCOL_VERSION;
     const header = { fileName: "game-1-autosave.sav", modified: 1000 };
     const envelope = await sealEnvelope(
@@ -1125,7 +1119,7 @@ describe("the app's relay client against the real worker", () => {
       encodeSavePayload({ header, save }),
     );
     return { counter, envelope, version };
-  }
+  };
 
   it("creates a mailbox, uploads a sealed save, reads it back, opens it, & retires it", async () => {
     const relay = integrationClient();

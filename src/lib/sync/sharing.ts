@@ -37,17 +37,15 @@ const SYNC_TURNSTILE_TIMEOUT_MS = 30_000;
 let relay: RelayClient = createRelayClient();
 
 /** Swaps the relay client, for tests. */
-export function setRelayClient(client: RelayClient): void {
+export const setRelayClient = (client: RelayClient): void => {
   relay = client;
-}
+};
 
 /** The relay client sharing & following use, which the receiver reads through too. */
-export function relayClient(): RelayClient {
-  return relay;
-}
+export const relayClient = (): RelayClient => relay;
 
 /** Runs the invisible widget once & resolves with its token. */
-export async function syncTurnstileToken(): Promise<string> {
+export const syncTurnstileToken = async (): Promise<string> => {
   await ensureTurnstileScript();
   const { turnstile } = globalThis;
   if (!turnstile) {
@@ -82,14 +80,14 @@ export async function syncTurnstileToken(): Promise<string> {
     }
     container.remove();
   }
-}
+};
 
 let turnstileToken: () => Promise<string> = syncTurnstileToken;
 
 /** Swaps the Turnstile token source, for tests. */
-export function setTurnstileTokenSource(source: () => Promise<string>): void {
+export const setTurnstileTokenSource = (source: () => Promise<string>): void => {
   turnstileToken = source;
-}
+};
 
 const FIRST_RETIRE_RETRY_MS = 5000;
 const MAX_RETIRE_RETRY_MS = 5 * 60_000;
@@ -106,19 +104,17 @@ let retireGeneration = 0;
 /** The pending mailboxes this tab last knew of, so another tab's new retire wakes the retries. */
 let knownPending = "";
 
-function pendingIds(): string {
-  return progressSyncing.syncPendingRetires
+const pendingIds = (): string =>
+  progressSyncing.syncPendingRetires
     .map(({ mailboxId }) => mailboxId)
     .toSorted()
     .join(",");
-}
 
-function isPending(mailboxId: MailboxId): boolean {
-  return progressSyncing.syncPendingRetires.some((pending) => pending.mailboxId === mailboxId);
-}
+const isPending = (mailboxId: MailboxId): boolean =>
+  progressSyncing.syncPendingRetires.some((pending) => pending.mailboxId === mailboxId);
 
 /** How long to wait before trying again, or `undefined` when only the player coming back can help. */
-function retireWait(result: RetireResult, delay: number): number | undefined {
+const retireWait = (result: RetireResult, delay: number): number | undefined => {
   if (result.kind === "refused") {
     return undefined;
   }
@@ -129,15 +125,15 @@ function retireWait(result: RetireResult, delay: number): number | undefined {
     wait = Math.max(wait, result.until - Date.now());
   }
   return Math.min(wait, MAX_RETIRE_RETRY_MS);
-}
+};
 
-function clearRetireTimer(mailboxId: MailboxId): void {
+const clearRetireTimer = (mailboxId: MailboxId): void => {
   clearTimeout(retireTimers.get(mailboxId));
   retireTimers.delete(mailboxId);
-}
+};
 
 /** A leaked code keeps working until its retire lands, so it retries like an upload does. */
-function scheduleRetire(pending: DeepReadonly<PendingRetire>, result: RetireResult): void {
+const scheduleRetire = (pending: DeepReadonly<PendingRetire>, result: RetireResult): void => {
   const { mailboxId } = pending;
   if (!isPending(mailboxId)) {
     retireDelays.delete(mailboxId);
@@ -159,10 +155,10 @@ function scheduleRetire(pending: DeepReadonly<PendingRetire>, result: RetireResu
       }
     }, wait),
   );
-}
+};
 
 /** Retires, confirms, & reschedules one code, whatever the others are doing. Never rejects. */
-async function retireOne(pending: DeepReadonly<PendingRetire>): Promise<void> {
+const retireOne = async (pending: DeepReadonly<PendingRetire>): Promise<void> => {
   const generation = retireGeneration;
   retiring.add(pending.mailboxId);
   let result: RetireResult;
@@ -180,14 +176,14 @@ async function retireOne(pending: DeepReadonly<PendingRetire>): Promise<void> {
   if (generation === retireGeneration) {
     scheduleRetire(pending, result);
   }
-}
+};
 
 /**
  * Retries every pending retire now, & forgets the ones the relay confirmed. Any still pending
  * retry with backoff for as long as the page stays open. A retire already under way is left to
  * finish, so one that stalls can't hold up any other.
  */
-export async function retryPendingRetires(): Promise<void> {
+export const retryPendingRetires = async (): Promise<void> => {
   retireDelays.clear();
   const idle = progressSyncing.syncPendingRetires.filter(
     ({ mailboxId }) => !retiring.has(mailboxId),
@@ -197,31 +193,31 @@ export async function retryPendingRetires(): Promise<void> {
   }
   await Promise.all(idle.map((pending) => retireOne(pending)));
   knownPending = pendingIds();
-}
+};
 
 /**
  * Tries the retires that stopped, which no timer will. Waits a relay asked for keep running, so
  * this is safe to call whenever the player comes back.
  */
-export async function resumeStoppedRetires(): Promise<void> {
+export const resumeStoppedRetires = async (): Promise<void> => {
   const stopped = progressSyncing.syncPendingRetires.filter(
     ({ mailboxId }) => !retiring.has(mailboxId) && !retireTimers.has(mailboxId),
   );
   await Promise.all(stopped.map((pending) => retireOne(pending)));
-}
+};
 
-function resumeWhenVisible(): void {
+const resumeWhenVisible = (): void => {
   if (document.visibilityState === "visible") {
     void resumeStoppedRetires();
   }
-}
+};
 
-function retryOnline(): void {
+const retryOnline = (): void => {
   void retryPendingRetires();
-}
+};
 
 /** Another tab queued a retire: this one tries it too, in case that tab closes first. */
-function retryNewlyPending(): void {
+const retryNewlyPending = (): void => {
   const ids = pendingIds();
   if (ids === knownPending) {
     return;
@@ -230,13 +226,13 @@ function retryNewlyPending(): void {
   if (ids !== "") {
     void retryPendingRetires();
   }
-}
+};
 
 /**
  * Retries pending retires now, whenever the browser comes back online, & whenever another tab
  * queues one. Returns what stops it.
  */
-export function keepRetiring(): () => void {
+export const keepRetiring = (): (() => void) => {
   globalThis.addEventListener("online", retryOnline);
   // The store's own listener, added first, has already read the other tab's write.
   globalThis.addEventListener("storage", retryNewlyPending);
@@ -254,22 +250,22 @@ export function keepRetiring(): () => void {
     }
     retireTimers.clear();
   };
-}
+};
 
 /**
  * Retires a mailbox this device created but couldn't store the code for, so no code nobody holds
  * stays live. Best effort: nobody has seen the code, so a failure leaves nothing reachable.
  */
-async function abandon(code: SharedCode): Promise<void> {
+const abandon = async (code: SharedCode): Promise<void> => {
   const { mailboxId, token } = await pendingRetireFor(code);
   await relay.retire(mailboxId, token);
-}
+};
 
 /**
  * Gives a retire a moment to land, so a quick relay shows no warning. A slow one mustn't hold back
  * the new code, or hide that the old one still works.
  */
-async function settleRetires(): Promise<void> {
+const settleRetires = async (): Promise<void> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
     retryPendingRetires(),
@@ -278,10 +274,10 @@ async function settleRetires(): Promise<void> {
     }),
   ]);
   clearTimeout(timer);
-}
+};
 
 /** The first code the computer lane shares; stored only once its mailbox exists. */
-export async function shareCode(): Promise<ShareResult> {
+export const shareCode = async (): Promise<ShareResult> => {
   const result = await shareNewCode(relay, turnstileToken);
   if (result.kind !== "shared") {
     return result;
@@ -291,13 +287,13 @@ export async function shareCode(): Promise<ShareResult> {
   }
   await abandon(result.code);
   return { kind: "unreachable" };
-}
+};
 
 /**
  * “Make a new code”: creates & stores the new code first, then retires the old one. If the new
  * one can't be made, the old one keeps working.
  */
-export async function makeNewCode(): Promise<ShareResult> {
+export const makeNewCode = async (): Promise<ShareResult> => {
   const lane = progressSyncing.syncLane;
   const old = lane?.kind === "computer" ? lane.code : undefined;
   const result = await shareNewCode(relay, turnstileToken);
@@ -313,25 +309,25 @@ export async function makeNewCode(): Promise<ShareResult> {
   }
   await settleRetires();
   return result;
-}
+};
 
 /**
  * “Stop syncing”: leaves the lane, keeping progress. On the computer, its code is queued to retire
  * in that same write & retired after it.
  */
-export async function stopSyncing(): Promise<void> {
+export const stopSyncing = async (): Promise<void> => {
   const lane = progressSyncing.syncLane;
   const code = lane?.kind === "computer" ? lane.code : undefined;
   const stopped = code ? { code, retire: await pendingRetireFor(code) } : undefined;
   if (await progressSyncing.stopSyncing(stopped)) {
     await retryPendingRetires();
   }
-}
+};
 
 /** The copy a failed share shows. */
 export type ShareFailureCopy = "paused" | "refused" | "too-many" | "unreachable";
 
-export function shareFailureCopy(failure: RelayFailure | RelayRefusal): ShareFailureCopy {
+export const shareFailureCopy = (failure: RelayFailure | RelayRefusal): ShareFailureCopy => {
   if (failure.kind === "paused") {
     return "paused";
   }
@@ -342,7 +338,7 @@ export function shareFailureCopy(failure: RelayFailure | RelayRefusal): ShareFai
     return "too-many";
   }
   return "unreachable";
-}
+};
 
 /** What following a code did. Anything but `applied` changed nothing on this device. */
 export type FollowOutcome =
@@ -356,10 +352,10 @@ export type FollowOutcome =
  * fetch that fails, an empty mailbox, or a retired code leaves the device exactly as it was. The
  * erase also waits on `stillWanted`, so a player who left the page meanwhile keeps their progress.
  */
-export async function followCode(
+export const followCode = async (
   key: FollowKey,
   stillWanted: () => boolean = () => true,
-): Promise<FollowOutcome> {
+): Promise<FollowOutcome> => {
   const opened = await openFollowKey(relay, key);
   if (opened.kind !== "save") {
     return opened;
@@ -381,16 +377,16 @@ export async function followCode(
     return { kind: "unreachable" };
   }
   return { kind: "applied", save };
-}
+};
 
 /**
  * Switches a following device to another code without leaving its lane. The next save applies
  * with the usual rules, so this only checks the code can be read before switching.
  */
-export async function switchCode(
+export const switchCode = async (
   key: FollowKey,
   stillWanted: () => boolean = () => true,
-): Promise<FollowOutcome> {
+): Promise<FollowOutcome> => {
   const opened = await openFollowKey(relay, key);
   if (opened.kind !== "save") {
     return opened;
@@ -406,4 +402,4 @@ export async function switchCode(
     return { kind: "unreachable" };
   }
   return { kind: "applied", save };
-}
+};

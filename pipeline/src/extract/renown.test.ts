@@ -41,20 +41,19 @@ describe("extractRenownRewards", () => {
   });
 });
 
-function extractTownRanks(fiddle: ReturnType<typeof makeFiddleBase>) {
+const extractTownRanks = (fiddle: ReturnType<typeof makeFiddleBase>) => {
   const { localeNames, townRanks } = extractLocalizedTownRanks(fiddle, stubLocalizer());
   return townRanks.map(({ levels }, index) => ({ levels, name: localeNames.en[index.toString()] }));
-}
+};
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     renown: {
       levels_per_rank: 10,
       ranks: [],
     },
     ...overrides,
   });
-}
 
 describe("extractTownRanks", () => {
   beforeEach(() => {

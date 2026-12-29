@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 /** A temporary Git repository whose index tracks `files`. */
-function trackedFixture(files: Record<string, string>): string {
+const trackedFixture = (files: Record<string, string>): string => {
   const dir = mkdtempSync(join(tmpdir(), "lint-directives-"));
   fixtures.push(dir);
   execFileSync("git", ["init", "--quiet"], { cwd: dir });
@@ -30,11 +30,10 @@ function trackedFixture(files: Record<string, string>): string {
   }
   execFileSync("git", ["add", "--", ...Object.keys(files)], { cwd: dir });
   return dir;
-}
+};
 
-function runChecker(cwd: string, args: string[] = []) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
-}
+const runChecker = (cwd: string, args: string[] = []) =>
+  spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
 
 describe("unjustifiedDirectives in scripts", () => {
   it("accepts directives that give a reason after --", () => {

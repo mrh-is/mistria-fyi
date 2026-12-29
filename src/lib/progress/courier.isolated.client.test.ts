@@ -32,8 +32,8 @@ const FILE_NAME = "game-1315159680-autosave.sav";
 const POLL_MS = 15;
 const COALESCE_MS = 5;
 
-function blob(local: Record<string, unknown>): string {
-  return JSON.stringify({
+const blob = (local: Record<string, unknown>): string =>
+  JSON.stringify({
     lastImport: null,
     local,
     progress: {
@@ -49,9 +49,8 @@ function blob(local: Record<string, unknown>): string {
     version: 3,
     worldState: { season: "spring", weather: "calm" },
   });
-}
 
-function saveBytes(playtime = 100): Uint8Array<ArrayBuffer> {
+const saveBytes = (playtime = 100): Uint8Array<ArrayBuffer> => {
   const entries = {
     date_photos: { photos: "big" },
     farm: { tiles: "big" },
@@ -61,10 +60,10 @@ function saveBytes(playtime = 100): Uint8Array<ArrayBuffer> {
     info: { creation_version: { major: 1, minor: 0, patch: 8, pre: null } },
   };
   return buildSavBytes(entries);
-}
+};
 
 /** A handle onto a file the test can replace, take away, or lock. */
-function fakeHandle(initial: Uint8Array<ArrayBuffer> = saveBytes()) {
+const fakeHandle = (initial: Uint8Array<ArrayBuffer> = saveBytes()) => {
   let bytes: Uint8Array<ArrayBuffer> | undefined = initial;
   let modified = 1000;
   let failure: "gone" | "locked" | undefined;
@@ -96,10 +95,10 @@ function fakeHandle(initial: Uint8Array<ArrayBuffer> = saveBytes()) {
     },
     spy: handle,
   };
-}
+};
 
 /** A `FileSystemObserver` the test can speak through. */
-function fakeObservers() {
+const fakeObservers = () => {
   const made: (SaveObserver & {
     disconnect: ReturnType<typeof vi.fn>;
     emit: (...types: string[]) => void;
@@ -118,18 +117,16 @@ function fakeObservers() {
     }
   }
   return { Observer: Observer as unknown as NonNullable<CourierOptions["observer"]>, made };
-}
+};
 
-function fakeRelay() {
-  return {
-    create: vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "created" }),
-    read: vi.fn<RelayClient["read"]>().mockResolvedValue({ kind: "empty" }),
-    retire: vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "retired" }),
-    upload: vi.fn<RelayClient["upload"]>().mockResolvedValue({ kind: "stored" }),
-  };
-}
+const fakeRelay = () => ({
+  create: vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "created" }),
+  read: vi.fn<RelayClient["read"]>().mockResolvedValue({ kind: "empty" }),
+  retire: vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "retired" }),
+  upload: vi.fn<RelayClient["upload"]>().mockResolvedValue({ kind: "stored" }),
+});
 
-function memoryHandles(initial?: SaveFileHandle): { current: unknown } & SaveHandleStore {
+const memoryHandles = (initial?: SaveFileHandle): { current: unknown } & SaveHandleStore => {
   const store = {
     clear: vi.fn(() => {
       store.current = undefined;
@@ -143,10 +140,10 @@ function memoryHandles(initial?: SaveFileHandle): { current: unknown } & SaveHan
     }),
   };
   return store;
-}
+};
 
 /** One lock per name, with `ifAvailable` & `steal`; a steal rejects the holder's request. */
-function fakeLocks() {
+const fakeLocks = () => {
   const queue: { grant: () => void; signal?: AbortSignal }[] = [];
   let holder: { end: () => void; steal: (error: Error) => void } | undefined;
   const pump = (): void => {
@@ -205,22 +202,22 @@ function fakeLocks() {
     },
   };
   return manager as unknown as LockManager;
-}
+};
 
-async function settle(ms = 20): Promise<void> {
+const settle = async (ms = 20): Promise<void> => {
   await new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
-}
+};
 
-async function until(check: () => boolean): Promise<void> {
+const until = async (check: () => boolean): Promise<void> => {
   await vi.waitFor(
     () => {
       expect(check()).toBe(true);
     },
     { interval: 2, timeout: 2000 },
   );
-}
+};
 
 const open: Courier[] = [];
 
@@ -230,7 +227,7 @@ interface Setup {
   stored?: Record<string, string>;
 }
 
-async function load({ code = true, options = {}, stored = {} }: Setup = {}) {
+const load = async ({ code = true, options = {}, stored = {} }: Setup = {}) => {
   const lane = code ? { code: { key: KEY, token: TOKEN }, kind: "computer" } : { kind: "computer" };
   const storage = memoryStorage({
     [PROGRESS_KEY]: blob({ syncLane: lane }),
@@ -279,14 +276,14 @@ async function load({ code = true, options = {}, stored = {} }: Setup = {}) {
     storage,
     userState,
   };
-}
+};
 
-async function opened(sealed: SealedEnvelope, key: FollowKey = KEY) {
+const opened = async (sealed: SealedEnvelope, key: FollowKey = KEY) => {
   const keys = await deriveFollowKeys(key);
   return decodeSavePayload(
     await openEnvelope(keys, { counter: sealed.counter, version: sealed.version }, sealed.envelope),
   );
-}
+};
 
 afterEach(async () => {
   for (const courier of open.splice(0)) {
@@ -782,7 +779,7 @@ describe("uploading", () => {
   });
 });
 
-async function uploadOnce() {
+const uploadOnce = async () => {
   const setup = await load();
   const file = fakeHandle();
   await setup.handles.save(file.handle);
@@ -794,7 +791,7 @@ async function uploadOnce() {
   setup.relay.upload.mockClear();
   setup.relay.read.mockClear();
   return { ...setup, file };
-}
+};
 
 describe("at start & when showing the code", () => {
   it("uploads at start when the save changed while the page was away", async () => {
@@ -984,7 +981,7 @@ describe("a step that never settles", () => {
 });
 
 /** A first visit copies the code; the next one finds `blocked` under the progress key. */
-async function visitBlocked(blocked: string) {
+const visitBlocked = async (blocked: string) => {
   const first = await load();
   const file = fakeHandle();
   await first.handles.save(file.handle);
@@ -1019,7 +1016,7 @@ async function visitBlocked(blocked: string) {
   });
   open.push(again);
   return { again, first };
-}
+};
 
 describe("a store that loads blocked", () => {
   it.each([
@@ -1313,10 +1310,10 @@ describe("upload recovery across leadership & reloads", () => {
       });
       const gate = Promise.withResolvers<undefined>();
       let waiting = false;
-      async function pause(): Promise<void> {
+      const pause = async (): Promise<void> => {
         waiting = true;
         await gate.promise;
-      }
+      };
       let now = Date.now();
       let lastUpload = Number.NEGATIVE_INFINITY;
       let highWater = 0;

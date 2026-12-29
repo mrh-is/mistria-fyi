@@ -13,14 +13,14 @@ vi.mock("#lib/sync/device.js", () => ({
 
 const TITLE = "Let Chrome do this for you";
 
-async function renderPage() {
+const renderPage = async () => {
   const { default: Page } = await import("./+page.svelte");
   render(Page);
   await tick();
   await screen.findByRole("heading", { name: "Where’s your save file?" });
-}
+};
 
-async function startComputer() {
+const startComputer = async () => {
   await renderPage();
   await fireEvent.click(
     screen.getByRole("button", {
@@ -28,7 +28,7 @@ async function startComputer() {
     }),
   );
   await tick();
-}
+};
 
 beforeEach(async () => {
   pageStub.reset();

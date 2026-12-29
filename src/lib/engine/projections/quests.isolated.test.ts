@@ -39,31 +39,29 @@ vi.mock("#lib/data/index.js", () => ({
   trackerIndex: { memberToCanonicalAlmanacId: new Map([["lilac", "lilac"]]) },
 }));
 
-function context(
+const context = (
   season: Season = "spring",
   overrides: Partial<UserProgressionState> = {},
   progress: Partial<ProgressState> = {},
-): ProgressContext {
-  return {
-    progress: makeCompletedState(progress),
-    progressionState: {
-      hasUpperFloor: false,
-      heartLevels: {},
-      isDating: false,
-      knownVillagers: new Set(),
-      marriedVillager: null,
-      mineFloor: 0,
-      questVisibility: { ["prerequisite" as QuestId]: "unavailable" },
-      reachedSeason: "spring",
-      renown: 0,
-      showSpoilers: false,
-      skillLevels: {},
-      unlockedPerks: new Set(),
-      ...overrides,
-    },
-    worldState: { season, weather: "calm" },
-  };
-}
+): ProgressContext => ({
+  progress: makeCompletedState(progress),
+  progressionState: {
+    hasUpperFloor: false,
+    heartLevels: {},
+    isDating: false,
+    knownVillagers: new Set(),
+    marriedVillager: null,
+    mineFloor: 0,
+    questVisibility: { ["prerequisite" as QuestId]: "unavailable" },
+    reachedSeason: "spring",
+    renown: 0,
+    showSpoilers: false,
+    skillLevels: {},
+    unlockedPerks: new Set(),
+    ...overrides,
+  },
+  worldState: { season, weather: "calm" },
+});
 
 const row = (id: string, ctx: ProgressContext) =>
   projectQuests(ctx).rows.find((quest) => quest.id === id);

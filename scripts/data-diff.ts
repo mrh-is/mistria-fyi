@@ -24,30 +24,28 @@ export type Change =
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
 
-function isObject(value: Json): value is Record<string, Json> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+const isObject = (value: Json): value is Record<string, Json> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-function keyPath(parent: string, key: string): string {
+const keyPath = (parent: string, key: string): string => {
   if (IDENTIFIER.test(key)) {
     return parent === "" ? key : `${parent}.${key}`;
   }
   return `${parent}[${JSON.stringify(key)}]`;
-}
+};
 
-function idPath(parent: string, id: string): string {
-  return `${parent}[id=${IDENTIFIER.test(id) ? id : JSON.stringify(id)}]`;
-}
+const idPath = (parent: string, id: string): string =>
+  `${parent}[id=${IDENTIFIER.test(id) ? id : JSON.stringify(id)}]`;
 
 /** Records an order change between the elements both sides share, keyed or valued alike. */
-function diffOrder(path: string, kept: Json[], keptAfter: Json[], out: Change[]) {
+const diffOrder = (path: string, kept: Json[], keptAfter: Json[], out: Change[]) => {
   if (kept.some((element, index) => element !== keptAfter[index])) {
     out.push({ from: kept, kind: "changed", path: `${path || "(root)"} (order)`, to: keptAfter });
   }
-}
+};
 
 /** The array's elements keyed by their unique string `id`, or undefined if they don't all have one. */
-function idKeyed(array: Json[]): Map<string, Json> | undefined {
+const idKeyed = (array: Json[]): Map<string, Json> | undefined => {
   const byId = new Map<string, Json>();
   for (const element of array) {
     const id = isObject(element) ? element.id : undefined;
@@ -57,17 +55,14 @@ function idKeyed(array: Json[]): Map<string, Json> | undefined {
     byId.set(id, element);
   }
   return byId;
-}
+};
 
 /** True when every element is a scalar and none repeats, so the array reads as an ordered set. */
-function isScalarSet(array: Json[]): boolean {
-  return (
-    array.every((element) => element === null || typeof element !== "object") &&
-    new Set(array).size === array.length
-  );
-}
+const isScalarSet = (array: Json[]): boolean =>
+  array.every((element) => element === null || typeof element !== "object") &&
+  new Set(array).size === array.length;
 
-function diffMaps(path: string, from: Map<string, Json>, to: Map<string, Json>, out: Change[]) {
+const diffMaps = (path: string, from: Map<string, Json>, to: Map<string, Json>, out: Change[]) => {
   for (const [key, value] of from) {
     if (!to.has(key)) {
       out.push({ kind: "removed", path: keyPath(path, key), value });
@@ -81,9 +76,9 @@ function diffMaps(path: string, from: Map<string, Json>, to: Map<string, Json>, 
       out.push({ kind: "added", path: child, value });
     }
   }
-}
+};
 
-function diffArrays(path: string, from: Json[], to: Json[], out: Change[]) {
+const diffArrays = (path: string, from: Json[], to: Json[], out: Change[]) => {
   const fromIds = idKeyed(from);
   const toIds = idKeyed(to);
   if (fromIds && toIds) {
@@ -139,9 +134,9 @@ function diffArrays(path: string, from: Json[], to: Json[], out: Change[]) {
   for (let index = shared; index < to.length; index++) {
     out.push({ kind: "added", path: `${path}[${index}]`, value: to[index] });
   }
-}
+};
 
-function diffValue(path: string, from: Json, to: Json, out: Change[]) {
+const diffValue = (path: string, from: Json, to: Json, out: Change[]) => {
   if (isObject(from) && isObject(to)) {
     diffMaps(path, new Map(Object.entries(from)), new Map(Object.entries(to)), out);
   } else if (Array.isArray(from) && Array.isArray(to)) {
@@ -149,20 +144,20 @@ function diffValue(path: string, from: Json, to: Json, out: Change[]) {
   } else if (from !== to) {
     out.push({ from, kind: "changed", path: path === "" ? "(root)" : path, to });
   }
-}
+};
 
 /**
  * Every path-level difference from `from` to `to`. Objects compare by key; arrays of objects with
  * unique string `id`s compare by id and arrays of unique scalars compare as sets, each with one
  * order line for a reorder,, and other arrays compare by index.
  */
-export function diffJson(from: unknown, to: unknown): Change[] {
+export const diffJson = (from: unknown, to: unknown): Change[] => {
   const out: Change[] = [];
   diffValue("", from as Json, to as Json, out);
   return out;
-}
+};
 
-export function formatChange(change: Change): string {
+export const formatChange = (change: Change): string => {
   switch (change.kind) {
     case "added": {
       return `+ ${change.path}: ${JSON.stringify(change.value)}`;
@@ -176,15 +171,15 @@ export function formatChange(change: Change): string {
       return `~ ${change.path}: ${JSON.stringify(change.from)} → ${JSON.stringify(change.to)}`;
     }
   }
-}
+};
 
-export function formatSummary(changes: Change[]): string {
+export const formatSummary = (changes: Change[]): string => {
   const count = (kind: Change["kind"]) => changes.filter((change) => change.kind === kind).length;
   return `${count("added")} added, ${count("removed")} removed, ${count("changed")} changed`;
-}
+};
 
 /** The tracker data at `ref`, read through Git so the working tree stays untouched. */
-export function readAtRef(root: string, ref: string): unknown {
+export const readAtRef = (root: string, ref: string): unknown => {
   const text = execFileSync("git", ["show", `${ref}:${TRACKER_DATA_PATH}`], {
     cwd: root,
     encoding: "utf8",
@@ -192,10 +187,10 @@ export function readAtRef(root: string, ref: string): unknown {
     stdio: ["ignore", "pipe", "pipe"],
   });
   return JSON.parse(text) as unknown;
-}
+};
 
 /** The report lines for the working copy's tracker data against `baseRef`. */
-export function runDataDiff(root: string, baseRef: string): string[] {
+export const runDataDiff = (root: string, baseRef: string): string[] => {
   const base = readAtRef(root, baseRef);
   const working = JSON.parse(readFileSync(join(root, TRACKER_DATA_PATH), "utf8")) as unknown;
   const changes = diffJson(base, working);
@@ -207,7 +202,7 @@ export function runDataDiff(root: string, baseRef: string): string[] {
     ...changes.map((change) => formatChange(change)),
     formatSummary(changes),
   ];
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2).filter((arg) => arg !== "--");

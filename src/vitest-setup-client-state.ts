@@ -13,7 +13,7 @@ import { syncNotice } from "#lib/sync/notice.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { toastState } from "#lib/test-utils/sonner-state.js";
 
-function resetSharedState(): void {
+const resetSharedState = (): void => {
   resetRowReveal();
   toastState.reset();
   vi.restoreAllMocks();
@@ -39,7 +39,7 @@ function resetSharedState(): void {
   document.querySelector('meta[name="theme-color"]')?.remove();
   trackingReminders.closeInstall();
   updateHolds.reset();
-}
+};
 
 // Store initialization can write defaults before the first test on a fresh worker.
 beforeAll(resetSharedState);

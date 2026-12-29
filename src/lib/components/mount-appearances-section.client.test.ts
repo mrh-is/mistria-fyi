@@ -12,13 +12,13 @@ import { recordKeys } from "#lib/utils/record.js";
 // No test finishes the section, so none fires the confetti that happy-dom can't draw.
 const horsepower = "horsepower" as PerkId;
 
-async function openMountSection(): Promise<void> {
+const openMountSection = async (): Promise<void> => {
   renderWithFeedback(MountAppearancesSection, {
     locale: "en",
   });
   const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`, "u");
   await fireEvent.click(await screen.findByRole("button", { name: mountName }));
-}
+};
 
 beforeEach(async () => {
   await userState.startTrackingByHand();

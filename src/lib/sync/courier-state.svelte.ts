@@ -19,19 +19,19 @@ const courier = createCourier({
   },
 });
 
-function resumeWhenVisible(): void {
+const resumeWhenVisible = (): void => {
   if (document.visibilityState === "visible") {
     courier.resume();
   }
-}
+};
 
-function resume(): void {
+const resume = (): void => {
   courier.resume();
-}
+};
 
-function retry(): void {
+const retry = (): void => {
   courier.retry();
-}
+};
 
 export const syncCourier = {
   check(): Promise<void> {

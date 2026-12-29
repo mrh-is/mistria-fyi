@@ -15,7 +15,7 @@ export interface TrackerIndex {
 
 type SourceType = Source["type"];
 
-export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
+export const buildTrackerIndex = (trackerData: TrackerData): TrackerIndex => {
   const almanacEntries = Object.values(trackerData.almanac).flatMap(({ items }) => items);
   const almanacEntryByCanonicalId = new Map<ItemId, AlmanacEntry>();
   const memberToCanonicalAlmanacId = new Map<ItemId, ItemId>();
@@ -32,7 +32,7 @@ export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
   const uniqueAlmanacCanonicalIds = [...new Set(almanacCanonicalIds)].toSorted();
   const aggregatedAlmanacSources = new Map<ItemId, Source[]>();
 
-  function getAggregatedAlmanacSources(almanacItemId: ItemId): Source[] {
+  const getAggregatedAlmanacSources = (almanacItemId: ItemId): Source[] => {
     const resolvedCanonicalId = memberToCanonicalAlmanacId.get(almanacItemId) ?? almanacItemId;
     const cached = aggregatedAlmanacSources.get(resolvedCanonicalId);
     if (cached) {
@@ -60,11 +60,11 @@ export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
 
     aggregatedAlmanacSources.set(resolvedCanonicalId, sources);
     return sources;
-  }
+  };
 
-  function uniqueSourceTypes(types: Iterable<SourceType>): readonly SourceType[] {
-    return [...new Set(types)];
-  }
+  const uniqueSourceTypes = (types: Iterable<SourceType>): readonly SourceType[] => [
+    ...new Set(types),
+  ];
 
   const categorySourceTypesWithoutAll = {
     almanac: uniqueSourceTypes(
@@ -147,4 +147,4 @@ export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
     memberToCanonicalAlmanacId,
     uniqueAlmanacCanonicalIds,
   };
-}
+};

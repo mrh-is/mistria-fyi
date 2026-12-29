@@ -13,7 +13,7 @@ vi.mock("#lib/engine/search.js", () => ({
 
 let frames: FrameRequestCallback[];
 
-async function finishReveal(): Promise<void> {
+const finishReveal = async (): Promise<void> => {
   while (frames.length > 0) {
     const queued = frames.splice(0);
     for (const frame of queued) {
@@ -22,7 +22,7 @@ async function finishReveal(): Promise<void> {
     // oxlint-disable-next-line no-await-in-loop -- Flush each frame before running its successor.
     await tick();
   }
-}
+};
 
 describe("<SearchResults> progressive reveal", () => {
   beforeEach(() => {

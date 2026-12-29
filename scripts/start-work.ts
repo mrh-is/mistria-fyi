@@ -20,32 +20,28 @@ interface PullRequest {
   state: string;
 }
 
-function read(command: string, args: string[]): string {
-  return execFileSync(command, args, {
+const read = (command: string, args: string[]): string =>
+  execFileSync(command, args, {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   }).trim();
-}
 
-function run(command: string, args: string[]): void {
+const run = (command: string, args: string[]): void => {
   execFileSync(command, args, { stdio: "inherit" });
-}
+};
 
-function ghJson(args: string[]): unknown {
-  return JSON.parse(read("gh", args));
-}
+const ghJson = (args: string[]): unknown => JSON.parse(read("gh", args));
 
-function issueView(number: string): Issue {
-  return ghJson([
+const issueView = (number: string): Issue =>
+  ghJson([
     "issue",
     "view",
     number,
     "--json",
     "state,assignees,labels,blockedBy,closedByPullRequestsReferences",
   ]) as Issue;
-}
 
-function checkIssue(number: string, issue: Issue, takeover: boolean, login: string): void {
+const checkIssue = (number: string, issue: Issue, takeover: boolean, login: string): void => {
   if (
     issue.state !== "OPEN" ||
     issue.blockedBy.nodes.some(({ state }) => state === "OPEN") ||
@@ -73,9 +69,9 @@ function checkIssue(number: string, issue: Issue, takeover: boolean, login: stri
       }
     }
   }
-}
+};
 
-function claimIssue(number: string, login: string, agent: string, takeover: boolean): void {
+const claimIssue = (number: string, login: string, agent: string, takeover: boolean): void => {
   const issue = issueView(number);
   checkIssue(number, issue, takeover, login);
   const args = ["issue", "edit", number, "--add-assignee", login];
@@ -104,9 +100,9 @@ function claimIssue(number: string, login: string, agent: string, takeover: bool
     throw new Error(`Issue #${number} claim could not be verified. Check its current state.`);
   }
   console.log(`Claimed #${number} for ${login} (${agent}).`);
-}
+};
 
-function checkCurrent(): void {
+const checkCurrent = (): void => {
   const root = realpathSync(read("git", ["rev-parse", "--show-toplevel"]));
   const primary = realpathSync(
     read("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]),
@@ -120,13 +116,13 @@ function checkCurrent(): void {
   if (read("git", ["status", "--porcelain"])) {
     throw new Error("The worktree has local changes. Resolve them before starting work.");
   }
-}
+};
 
-function nodeScript(name: string, args: string[] = []): void {
+const nodeScript = (name: string, args: string[] = []): void => {
   run(process.execPath, [fileURLToPath(new URL(name, import.meta.url)), ...args]);
-}
+};
 
-function linkedIssue(pr: PullRequest, repositoryUrl: string): string | undefined {
+const linkedIssue = (pr: PullRequest, repositoryUrl: string): string | undefined => {
   const issues = new Set<string>();
   for (const { url } of pr.closingIssuesReferences) {
     if (url.startsWith(`${repositoryUrl}/issues/`)) {
@@ -142,18 +138,18 @@ function linkedIssue(pr: PullRequest, repositoryUrl: string): string | undefined
     throw new Error("PR references multiple issues. Coordinate the issue handoff with the owner.");
   }
   return [...issues][0];
-}
+};
 
-function setupExisting(): void {
+const setupExisting = (): void => {
   checkCurrent();
   const branch = read("git", ["branch", "--show-current"]);
   if (!branch || branch === "main") {
     throw new Error("Create or select a task branch in this worktree first.");
   }
   nodeScript("setup-worktree.ts");
-}
+};
 
-export function startWork(args: string[]): void {
+export const startWork = (args: string[]): void => {
   const [mode, target = "", detail = "", agent = "", owner, ...extra] = args;
   const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
   const number = /^[1-9]\d*$/u;
@@ -244,7 +240,7 @@ export function startWork(args: string[]): void {
     throw new Error(`PR #${target} handoff could not be verified. Check its current assignees.`);
   }
   console.log(`PR #${target} ready for ${login} (${agent}).`);
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {

@@ -40,11 +40,11 @@ export const ID_MAP_MIN_KEYS = 8;
 const SHAPE_DEPTH = 2;
 
 /** Builds the atlas for one extracted assets root, marking the pipeline modules that claim each root. */
-export function buildAtlas(
+export const buildAtlas = (
   assetsDir: string,
   version: string,
   references: readonly PipelineReference[],
-): AssetAtlas {
+): AssetAtlas => {
   if (!existsSync(join(assetsDir, "fiddle"))) {
     throw new Error(
       `No fiddle/ in ${assetsDir}. Pass a game-files root holding vX.Y.Z/assets folders, or an extracted assets folder.`,
@@ -55,9 +55,9 @@ export function buildAtlas(
     folders: inventoryFolders(assetsDir),
     version,
   };
-}
+};
 
-function inventoryFolders(assetsDir: string): FolderInventory[] {
+const inventoryFolders = (assetsDir: string): FolderInventory[] => {
   const folders = new Map<string, FolderInventory>();
   const entries = readdirSync(assetsDir, { recursive: true, withFileTypes: true });
   for (const entry of entries) {
@@ -79,35 +79,35 @@ function inventoryFolders(assetsDir: string): FolderInventory[] {
       name,
     }))
     .toSorted((a, b) => compareStrings(a.name, b.name));
-}
+};
 
 /** The top-level folder holding an assets-relative POSIX path, or {@link ROOT_FOLDER}. */
-export function topFolder(file: string): string {
+export const topFolder = (file: string): string => {
   const segments = pathSegments(file);
   return segments.length > 1 ? segments[0] : ROOT_FOLDER;
-}
+};
 
 /** A relative POSIX path's segments, outermost first. */
-function pathSegments(file: string): string[] {
+const pathSegments = (file: string): string[] => {
   const segments: string[] = [];
   for (let current = file; current !== "."; current = posix.dirname(current)) {
     segments.unshift(posix.basename(current));
   }
   return segments;
-}
+};
 
 /** A file's extension for counting, keeping `.meta.toml` distinct from data `.toml`. */
-export function extensionOf(fileName: string): string {
+export const extensionOf = (fileName: string): string => {
   if (fileName.endsWith(".meta.toml")) {
     return ".meta.toml";
   }
   return posix.extname(fileName).toLowerCase() || "(none)";
-}
+};
 
-function inventoryFiddle(
+const inventoryFiddle = (
   assetsDir: string,
   references: readonly PipelineReference[],
-): FiddleFileInventory[] {
+): FiddleFileInventory[] => {
   const { data, sourceFileByRootPath } = parseFiddle(assetsDir);
   return [...sourceFileByRootPath]
     .map(([rootPath, sourceFile]) => {
@@ -119,25 +119,25 @@ function inventoryFiddle(
       return { claims: claimsFor(rootPath, references), keys, rootPath, sourceFile };
     })
     .toSorted((a, b) => compareStrings(a.rootPath, b.rootPath));
-}
+};
 
-function valueAt(
+const valueAt = (
   data: Record<string, unknown>,
   keyPath: readonly string[],
-): Record<string, unknown> {
+): Record<string, unknown> => {
   let current: unknown = data;
   for (const key of keyPath) {
     current = (current as Record<string, unknown>)[key];
   }
   return current as Record<string, unknown>;
-}
+};
 
 /**
  * Summarizes a TOML value's type as a deterministic string, spelling out tables `depth` levels
  * deep. Arrays list the union of their element shapes, tables with many table-valued keys
  * collapse to `map<…>` of their merged entry shape, and `?` marks a field some entries lack.
  */
-export function shapeOf(value: unknown, depth = SHAPE_DEPTH): string {
+export const shapeOf = (value: unknown, depth = SHAPE_DEPTH): string => {
   if (Array.isArray(value)) {
     if (value.length === 0) {
       return "array";
@@ -165,9 +165,9 @@ export function shapeOf(value: unknown, depth = SHAPE_DEPTH): string {
     return "number";
   }
   return typeof value;
-}
+};
 
-function mergedTableShape(tables: readonly Record<string, unknown>[], depth: number): string {
+const mergedTableShape = (tables: readonly Record<string, unknown>[], depth: number): string => {
   if (depth <= 0) {
     return "table";
   }
@@ -187,18 +187,13 @@ function mergedTableShape(tables: readonly Record<string, unknown>[], depth: num
     return `${key}${optional}: ${shapes}`;
   });
   return `{${fields.join(", ")}}`;
-}
+};
 
-function allRecords(values: readonly unknown[]): values is Record<string, unknown>[] {
-  return values.every((value) => isRecord(value));
-}
+const allRecords = (values: readonly unknown[]): values is Record<string, unknown>[] =>
+  values.every((value) => isRecord(value));
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date)
-  );
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
 
-function sortedRecord(record: Record<string, number>): Record<string, number> {
-  return Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => compareStrings(a, b)));
-}
+const sortedRecord = (record: Record<string, number>): Record<string, number> =>
+  Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => compareStrings(a, b)));

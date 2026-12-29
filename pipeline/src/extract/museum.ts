@@ -18,10 +18,10 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
  * Projects museum wings and sets in the canonical UI display order. Object insertion order is only
  * a fallback when UI ordering is unavailable; ordered wing and set IDs absent from game data are skipped.
  */
-export function extractMuseum(
+export const extractMuseum = (
   fiddle: ParsedGameData,
   localizer: Localizer,
-): { localeNames: Record<LocaleCode, Record<string, string>>; museum: TrackerData["museum"] } {
+): { localeNames: Record<LocaleCode, Record<string, string>>; museum: TrackerData["museum"] } => {
   const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
     LocaleCode,
     Record<string, string>
@@ -111,12 +111,14 @@ export function extractMuseum(
     `  Museum: ${Object.keys(result).length} wings, ${totalSets} sets, ${totalItems} items`,
   );
   return { localeNames, museum: result };
-}
+};
 
-function readMuseumOrdering(fiddle: ParsedGameData): {
+const readMuseumOrdering = (
+  fiddle: ParsedGameData,
+): {
   setOrders: Record<string, string[]>;
   wingOrder: string[];
-} {
+} => {
   const ui = fiddle.ui as Record<string, unknown> | undefined;
   const menus = ui?.menus as Record<string, unknown> | undefined;
   const standardMenus = menus?.standard_menus as Record<string, unknown> | undefined;
@@ -152,4 +154,4 @@ function readMuseumOrdering(fiddle: ParsedGameData): {
   }
 
   return { setOrders, wingOrder };
-}
+};

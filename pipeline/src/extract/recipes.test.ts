@@ -7,8 +7,8 @@ import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
 import { assignRecipeStations } from "./recipe-menus.js";
 import { deriveRecipeLocaleNames, extractRecipes } from "./recipes.js";
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     chicken_statue: {},
     dungeons: {},
     festivals: {},
@@ -26,7 +26,6 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
     wishing_well: {},
     ...overrides,
   });
-}
 
 test("rejects recipes that match zero or multiple station menus", () => {
   const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
@@ -42,8 +41,8 @@ test("rejects recipes that match zero or multiple station menus", () => {
 });
 
 /** A one-bundle set, the Void Chair, whose bundle scroll is stocked by `stores`. */
-function bundleFiddle(stores: Record<string, unknown>) {
-  return makeFiddle({
+const bundleFiddle = (stores: Record<string, unknown>) =>
+  makeFiddle({
     items: {
       furniture: {
         test_set: {
@@ -59,7 +58,6 @@ function bundleFiddle(stores: Record<string, unknown>) {
     },
     stores,
   });
-}
 
 describe("extractRecipes", () => {
   beforeEach(() => {

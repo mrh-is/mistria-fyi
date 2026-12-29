@@ -5,7 +5,7 @@ import "#scripts/lib/require-pinned-node";
 import { pathToFileURL } from "node:url";
 
 /** Why this environment can't build a production deploy, or `undefined` when it can. */
-export function productionBuildProblem(env: NodeJS.ProcessEnv): string | undefined {
+export const productionBuildProblem = (env: NodeJS.ProcessEnv): string | undefined => {
   if (env.CLOUDFLARE_PREVIEW_BUILD === "true") {
     return "CLOUDFLARE_PREVIEW_BUILD is set";
   }
@@ -13,7 +13,7 @@ export function productionBuildProblem(env: NodeJS.ProcessEnv): string | undefin
     return `WORKERS_CI_BRANCH is ${JSON.stringify(env.WORKERS_CI_BRANCH)}, not "main"`;
   }
   return undefined;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problem = productionBuildProblem(process.env);

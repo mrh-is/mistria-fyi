@@ -14,42 +14,42 @@ const COMPLETION_SCOPE = Symbol("completion-scope");
 const SHARED_REVEALS = Symbol("shared-reveals");
 
 /** Everything partitions whole sections, using the same completion their headers display. */
-export function createCompletionScope(completed: boolean): {
+export const createCompletionScope = (
+  completed: boolean,
+): {
   hasContent: (fallback: boolean) => boolean;
-} {
+} => {
   const scope: CompletionScope = { completed, sections: new SvelteMap() };
   setContext(COMPLETION_SCOPE, scope);
   return {
     hasContent: (fallback) =>
       scope.sections.size === 0 ? fallback : [...scope.sections.values()].some(Boolean),
   };
-}
+};
 
 /**
  * Everything renders each category twice, so revealing a masked section has to reach both copies.
  * Otherwise a revealed section that's finished would hide in one copy & stay masked in the other.
  */
-export function createSharedReveals(): void {
+export const createSharedReveals = (): void => {
   setContext(SHARED_REVEALS, new SvelteSet<string>());
-}
+};
 
-export function getSharedReveals(): SvelteSet<string> | undefined {
-  return getContext<SvelteSet<string> | undefined>(SHARED_REVEALS);
-}
+export const getSharedReveals = (): SvelteSet<string> | undefined =>
+  getContext<SvelteSet<string> | undefined>(SHARED_REVEALS);
 
-export function getCompletionScope(): CompletionScope | undefined {
-  return getContext<CompletionScope | undefined>(COMPLETION_SCOPE);
-}
+export const getCompletionScope = (): CompletionScope | undefined =>
+  getContext<CompletionScope | undefined>(COMPLETION_SCOPE);
 
 /**
  * Registers even while a category is collapsed, so progress edits can reveal or remove it. A section
  * changes lists once a completed row has had time to leave. Both copies wait the same time, so it
  * never shows in both lists, and focus inside it moves to a trigger that's still on the page.
  */
-export function registerCompletionSection(
+export const registerCompletionSection = (
   complete: () => boolean,
   enabled: () => boolean = () => true,
-): { readonly visible: boolean } {
+): { readonly visible: boolean } => {
   const scope = getCompletionScope();
   const key = Symbol("section");
   let settledComplete = $state(untrack(complete));
@@ -111,4 +111,4 @@ export function registerCompletionSection(
       return visible;
     },
   };
-}
+};

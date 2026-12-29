@@ -9,9 +9,7 @@ const ranks = [
   { levels: { end: 20, start: 20 } },
 ];
 
-function rankQuest(requirements: Record<string, unknown>) {
-  return { stages: [{ requirements }] };
-}
+const rankQuest = (requirements: Record<string, unknown>) => ({ stages: [{ requirements }] });
 
 describe("extractTownRankQuestLevels", () => {
   it("derives rank thresholds from native stage requirements & rank boundaries", () => {

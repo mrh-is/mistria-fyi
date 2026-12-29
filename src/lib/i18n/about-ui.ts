@@ -10,10 +10,9 @@ const [readAboutRuntime, setAboutRuntime] = createContext<Runtime>();
 
 export { readAboutRuntime };
 
-export function loadAboutCatalog(locale: LocaleCode): Promise<CatalogModule> {
-  return loadCatalog(0, locale);
-}
+export const loadAboutCatalog = (locale: LocaleCode): Promise<CatalogModule> =>
+  loadCatalog(0, locale);
 
-export function provideAboutCatalog(catalog: CatalogModule, locale: LocaleCode): void {
+export const provideAboutCatalog = (catalog: CatalogModule, locale: LocaleCode): void => {
   setAboutRuntime(toRuntime(catalog, locale));
-}
+};

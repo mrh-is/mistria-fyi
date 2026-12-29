@@ -31,18 +31,18 @@ beforeEach(() => {
   });
 });
 
-function renderError() {
+const renderError = () => {
   const feedbackContext = new FeedbackContext();
   render(ToolbarFooterHarness, { feedbackContext });
   renderWithFeedback(ErrorPage, {}, feedbackContext);
-}
+};
 
-async function openReport() {
+const openReport = async () => {
   const button = screen.getByRole("button", { name: "Report this error" });
   button.focus();
   await fireEvent.click(button);
   return screen.findByRole("textbox", { name: "Message" });
-}
+};
 
 test("offers reports for errors, without offering one for missing pages", () => {
   pageStub.status = 404;

@@ -6,8 +6,8 @@ import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
 import { SourceAccumulator } from "../source-accumulator.js";
 import { buildBaitRanges, buildFishBiomeMap, collectNaturalSources } from "./natural.js";
 
-function makeFiddle(overrides: Record<string, unknown> = {}) {
-  return makeFiddleBase({
+const makeFiddle = (overrides: Record<string, unknown> = {}) =>
+  makeFiddleBase({
     bugs: {},
     fish: {},
     forageables: {},
@@ -15,10 +15,9 @@ function makeFiddle(overrides: Record<string, unknown> = {}) {
     monsters: {},
     ...overrides,
   });
-}
 
-function cropFixture(prototype: unknown) {
-  return makeFiddle({
+const cropFixture = (prototype: unknown) =>
+  makeFiddle({
     items: {
       other: {
         crops_and_forage: { seed_carrot: { crop_object: "carrot", tags: ["seed"] } },
@@ -26,7 +25,6 @@ function cropFixture(prototype: unknown) {
     },
     object_prototypes: { crop: { carrot: prototype } },
   });
-}
 
 describe("collectNaturalSources", () => {
   it("rejects mines forageables without a biome", () => {

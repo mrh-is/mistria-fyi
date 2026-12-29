@@ -17,7 +17,7 @@ afterEach(() => {
   }
 });
 
-function fixture() {
+const fixture = () => {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), "agent-format-")));
   roots.push(cwd);
   const git = (...args: string[]) => {
@@ -33,7 +33,7 @@ function fixture() {
   writeFileSync(join(cwd, "a file.ts"), "const a=1");
   writeFileSync(join(cwd, "other.md"), "text");
   return cwd;
-}
+};
 
 describe("format after agent edit", () => {
   it("silently skips a file edit outside a repository", () => {

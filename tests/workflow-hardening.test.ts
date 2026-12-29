@@ -30,13 +30,13 @@ const workflows = files.map((name) => {
   return { name, source, workflow: parse(source) as Workflow };
 });
 
-function triggers(workflow: Workflow): string[] {
+const triggers = (workflow: Workflow): string[] => {
   const { on } = workflow;
   if (typeof on === "string") {
     return [on];
   }
   return Array.isArray(on) ? on : Object.keys(on ?? {});
-}
+};
 
 const unsafeTriggers = new Set([
   "issue_comment",

@@ -32,22 +32,22 @@ beforeEach(() => {
   vi.mocked(updateIssue).mockReset();
 });
 
-function mockLogin(): void {
+const mockLogin = (): void => {
   exec
     .mockReturnValueOnce("billyleet")
     .mockReturnValueOnce("https://github.com/mrh-is/mistria-fyi");
-}
+};
 
-function mockWorktree(): void {
+const mockWorktree = (): void => {
   const root = realpathSync(process.cwd());
   exec
     .mockReturnValueOnce(root)
     .mockReturnValueOnce(join(root, "scripts"))
     .mockReturnValueOnce(join(root, "docs"))
     .mockReturnValueOnce("");
-}
+};
 
-function mockPr(body: string, state = "OPEN"): void {
+const mockPr = (body: string, state = "OPEN"): void => {
   exec.mockReturnValueOnce(
     JSON.stringify({
       assignees: [{ login: "mrh-is" }],
@@ -56,15 +56,14 @@ function mockPr(body: string, state = "OPEN"): void {
       state,
     }),
   );
-}
+};
 
-function issueEdits() {
-  return exec.mock.calls.filter(
+const issueEdits = () =>
+  exec.mock.calls.filter(
     ([command, args]) => command === "gh" && args?.[0] === "issue" && args[1] === "edit",
   );
-}
 
-function mockIssueClaim(readBack: unknown): void {
+const mockIssueClaim = (readBack: unknown): void => {
   mockLogin();
   exec
     .mockReturnValueOnce(JSON.stringify(unclaimed))
@@ -72,7 +71,7 @@ function mockIssueClaim(readBack: unknown): void {
     .mockReturnValueOnce(JSON.stringify(unclaimed))
     .mockReturnValueOnce("")
     .mockReturnValueOnce(JSON.stringify(readBack));
-}
+};
 
 describe("start work", () => {
   it("sets up ad hoc work without GitHub access", () => {

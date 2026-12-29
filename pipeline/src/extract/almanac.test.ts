@@ -419,7 +419,7 @@ local_key = "ui/fishing"
   });
 });
 
-function createAssetsFixture(files: Record<string, string>): string {
+const createAssetsFixture = (files: Record<string, string>): string => {
   const assetsDir = mkdtempSync(join(tmpdir(), "mistria-fyi-almanac-"));
   temporaryDirectories.push(assetsDir);
 
@@ -431,7 +431,7 @@ function createAssetsFixture(files: Record<string, string>): string {
   }
 
   return assetsDir;
-}
+};
 
 test("rejects an empty almanac instead of emitting empty registries", () => {
   expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/u);

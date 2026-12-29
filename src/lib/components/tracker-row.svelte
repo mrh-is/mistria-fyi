@@ -126,7 +126,7 @@
     return isCompleted ? "complete" : "ready";
   });
 
-  function leaveTransition(node: Element) {
+  const leaveTransition = (node: Element) => {
     if (
       !(node instanceof HTMLElement) ||
       node.dataset.leaving !== "true" ||
@@ -145,9 +145,9 @@
         }
       },
     };
-  }
+  };
 
-  function focusAdjacentRow(row: HTMLElement): void {
+  const focusAdjacentRow = (row: HTMLElement): void => {
     const list = row.closest<HTMLElement>("[data-tracker-list], [data-tracker-section]");
     const searchRoot = list ?? row.parentElement;
     const rows = [...(searchRoot?.querySelectorAll<HTMLElement>("[data-tracker-row]") ?? [])];
@@ -167,9 +167,9 @@
       .closest<HTMLElement>("[data-tracker-section]")
       ?.querySelector<HTMLElement>("button")
       ?.focus();
-  }
+  };
 
-  function handleToggle(event: MouseEvent): void {
+  const handleToggle = (event: MouseEvent): void => {
     const shouldFocusAdjacentRow = display.mode === "incomplete";
     onToggle(isSpoilered);
     if (!shouldFocusAdjacentRow) {
@@ -189,7 +189,7 @@
         focusAdjacentRow(row);
       }
     });
-  }
+  };
 </script>
 
 <div

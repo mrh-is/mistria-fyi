@@ -79,7 +79,7 @@ test("splits source types around a single Completed divider and opens an anchore
   expect(view.getAllByRole("button", { name: "Stores" })).toHaveLength(1);
 });
 
-function checklistRow(id: string, completed: boolean, sources: Source[]) {
+const checklistRow = (id: string, completed: boolean, sources: Source[]) => {
   const entry = {
     category: "almanac" as const,
     completed,
@@ -98,9 +98,9 @@ function checklistRow(id: string, completed: boolean, sources: Source[]) {
     },
   };
   return entry;
-}
+};
 
-function mockChecklist() {
+const mockChecklist = () => {
   const anchovy = checklistRow("Anchovy", false, [
     { type: "fish", waterTypes: ["ocean" as WaterType] },
   ]);
@@ -111,7 +111,7 @@ function mockChecklist() {
     void userState.state.progress.almanac.has("acorn" as ItemId);
     return [{ ...anchovy }, { ...bass }];
   });
-}
+};
 
 test("names the Almanac variant in the source view’s checkbox label", () => {
   const sources: Source[] = [{ storeId: "balor" as StoreId, type: "store" }];

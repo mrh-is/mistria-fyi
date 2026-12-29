@@ -28,7 +28,7 @@ export interface QuestCompletion {
   previousState: QuestState;
 }
 
-function withMembership<T>(items: Set<T>, id: T, included: boolean): Set<T> {
+const withMembership = <T>(items: Set<T>, id: T, included: boolean): Set<T> => {
   if (items.has(id) === included) {
     return items;
   }
@@ -39,60 +39,58 @@ function withMembership<T>(items: Set<T>, id: T, included: boolean): Set<T> {
     next.delete(id);
   }
   return next;
-}
+};
 
 export type CollectionItem<Field extends ProgressListField> =
   ProgressState[Field] extends Set<infer Item extends string> ? Item : never;
 
-export function setCollectionMember<Field extends ProgressListField>(
+export const setCollectionMember = <Field extends ProgressListField>(
   progress: ProgressState,
   field: Field,
   id: CollectionItem<Field>,
   included: boolean,
-): ProgressState {
+): ProgressState => {
   const items: Set<string> = progress[field];
   return { ...progress, [field]: withMembership(items, id, included) };
-}
+};
 
-export function setSimpleProgress<Field extends "childChoice" | "hasUpperFloor">(
+export const setSimpleProgress = <Field extends "childChoice" | "hasUpperFloor">(
   progress: ProgressState,
   field: Field,
   value: ProgressState[Field],
-): ProgressState {
-  return { ...progress, [field]: value };
-}
+): ProgressState => ({ ...progress, [field]: value });
 
-export function setAnimalCosmetic(
+export const setAnimalCosmetic = (
   progress: ProgressState,
   animal: AnimalId,
   cosmetic: CosmeticId,
   included: boolean,
-): ProgressState {
+): ProgressState => {
   const items = withMembership(progress.animalCosmetics[animal] ?? new Set(), cosmetic, included);
   return { ...progress, animalCosmetics: { ...progress.animalCosmetics, [animal]: items } };
-}
+};
 
-export function setAnimalVariant(
+export const setAnimalVariant = (
   progress: ProgressState,
   animal: AnimalId,
   variant: AnimalVariantId,
   included: boolean,
-): ProgressState {
+): ProgressState => {
   const items = withMembership(progress.animals[animal] ?? new Set(), variant, included);
   return { ...progress, animals: { ...progress.animals, [animal]: items } };
-}
+};
 
-export function setBreakUpsDisabled(progress: ProgressState, value: boolean): ProgressState {
+export const setBreakUpsDisabled = (progress: ProgressState, value: boolean): ProgressState => {
   const villagerRelationships = { ...progress.villagerRelationships };
   applyEngagementCascade(villagerRelationships, value);
   return { ...progress, breakUpsDisabled: value, villagerRelationships };
-}
+};
 
-export function setVillagerRelationship(
+export const setVillagerRelationship = (
   progress: ProgressState,
   id: VillagerId,
   relationship: VillagerRelationship,
-): ProgressState {
+): ProgressState => {
   const oldSpouse = getSpouseId(progress.villagerRelationships);
   let villagerRelationships: ProgressState["villagerRelationships"];
   if (relationship === "undecided") {
@@ -105,54 +103,54 @@ export function setVillagerRelationship(
   const childChoice =
     oldSpouse === getSpouseId(villagerRelationships) ? progress.childChoice : "undeclared";
   return { ...progress, childChoice, villagerRelationships };
-}
+};
 
-export function setHeartLevel(
+export const setHeartLevel = (
   progress: ProgressState,
   id: VillagerId,
   level: number,
-): ProgressState {
-  return {
-    ...progress,
-    heartLevels: { ...progress.heartLevels, [id]: PROGRESS_FIELD_SPECS.heartLevels.clamp(level) },
-  };
-}
+): ProgressState => ({
+  ...progress,
+  heartLevels: { ...progress.heartLevels, [id]: PROGRESS_FIELD_SPECS.heartLevels.clamp(level) },
+});
 
-export function setSkillLevel(progress: ProgressState, id: SkillId, level: number): ProgressState {
-  return {
-    ...progress,
-    skillLevels: { ...progress.skillLevels, [id]: PROGRESS_FIELD_SPECS.skillLevels.clamp(level) },
-  };
-}
+export const setSkillLevel = (
+  progress: ProgressState,
+  id: SkillId,
+  level: number,
+): ProgressState => ({
+  ...progress,
+  skillLevels: { ...progress.skillLevels, [id]: PROGRESS_FIELD_SPECS.skillLevels.clamp(level) },
+});
 
-export function setMineFloor(progress: ProgressState, floor: number): ProgressState {
-  return { ...progress, mineFloor: PROGRESS_FIELD_SPECS.mineFloor.clamp(floor) };
-}
+export const setMineFloor = (progress: ProgressState, floor: number): ProgressState => ({
+  ...progress,
+  mineFloor: PROGRESS_FIELD_SPECS.mineFloor.clamp(floor),
+});
 
-export function setRenown(progress: ProgressState, level: number): ProgressState {
-  return { ...progress, renown: PROGRESS_FIELD_SPECS.renown.clamp(level) };
-}
+export const setRenown = (progress: ProgressState, level: number): ProgressState => ({
+  ...progress,
+  renown: PROGRESS_FIELD_SPECS.renown.clamp(level),
+});
 
-export function setReachedSeason(progress: ProgressState, season: Season): ProgressState {
+export const setReachedSeason = (progress: ProgressState, season: Season): ProgressState => {
   if (seasonOrdinal(season) <= seasonOrdinal(progress.reachedSeason)) {
     return progress;
   }
   return { ...progress, reachedSeason: season };
-}
+};
 
-export function setQuestState(
+export const setQuestState = (
   progress: ProgressState,
   id: QuestId,
   state: QuestState,
-): ProgressState {
-  return { ...progress, questStates: { ...progress.questStates, [id]: state } };
-}
+): ProgressState => ({ ...progress, questStates: { ...progress.questStates, [id]: state } });
 
-export function completeQuestWithRecipes(
+export const completeQuestWithRecipes = (
   progress: ProgressState,
   id: QuestId,
   recipes: readonly RecipeId[],
-): { completion: QuestCompletion; progress: ProgressState } {
+): { completion: QuestCompletion; progress: ProgressState } => {
   const previousState = progress.questStates[id] ?? "none";
   const next = setQuestState(progress, id, nextQuestState(previousState));
   const newlyAdded =
@@ -163,13 +161,13 @@ export function completeQuestWithRecipes(
     next.almanacRecipes = new Set([...progress.almanacRecipes, ...newlyAdded]);
   }
   return { completion: { newlyAdded, previousState }, progress: next };
-}
+};
 
-export function undoQuestWithRecipes(
+export const undoQuestWithRecipes = (
   progress: ProgressState,
   id: QuestId,
   { newlyAdded, previousState }: QuestCompletion,
-): ProgressState {
+): ProgressState => {
   const next = setQuestState(progress, id, previousState);
   if (newlyAdded.length > 0) {
     next.almanacRecipes = new Set(progress.almanacRecipes);
@@ -178,20 +176,22 @@ export function undoQuestWithRecipes(
     }
   }
   return next;
-}
+};
 
-export function addStarterItems(progress: ProgressState): {
+export const addStarterItems = (
+  progress: ProgressState,
+): {
   keys: string[];
   progress: ProgressState;
-} {
+} => {
   const keys: string[] = [];
-  function add<T>(items: Set<T>, id: T, key: string): void {
+  const add = <T>(items: Set<T>, id: T, key: string): void => {
     if (items.has(id)) {
       return;
     }
     items.add(id);
     keys.push(key);
-  }
+  };
 
   const cosmetics = new Set(progress.cosmetics);
   for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
@@ -220,12 +220,12 @@ export function addStarterItems(progress: ProgressState): {
     add(almanacRecipes, id, factKey("almanacRecipes", id));
   }
   return { keys, progress: { ...progress, almanacRecipes, animals, cosmetics } };
-}
+};
 
-export function removeStarterItems(
+export const removeStarterItems = (
   progress: ProgressState,
   keys: readonly string[],
-): ProgressState {
+): ProgressState => {
   if (keys.length === 0) {
     return progress;
   }
@@ -243,21 +243,20 @@ export function removeStarterItems(
     [...progress.almanacRecipes].filter((id) => !removed.has(factKey("almanacRecipes", id))),
   );
   return { ...progress, almanacRecipes, animals, cosmetics };
-}
+};
 
 /** Diff the entire edit, including cascades, reversals, and inferred batches. */
-export function editProvenance(
+export const editProvenance = (
   history: Readonly<ProgressHistory>,
   before: ReadonlyMap<string, string>,
   after: ReadonlyMap<string, string>,
   primary: string | undefined,
   playtime: number | undefined,
-): [string, FactProvenance][] {
-  return changedFacts(before, after).map((key) => {
+): [string, FactProvenance][] =>
+  changedFacts(before, after).map((key) => {
     const source = key === primary ? "manual" : "inferred";
     return [
       key,
       appliedFact(history.provenance[key], source, playtime, before.get(key), after.get(key)),
     ];
   });
-}

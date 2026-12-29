@@ -53,9 +53,8 @@ const MISTMARE_APPEARANCE = "mistmare" as MountAppearanceId;
 /** The almanac entry that lists an item, looked up by any string a save holds. */
 const CANONICAL_ALMANAC_IDS: ReadonlyMap<string, ItemId> = trackerIndex.memberToCanonicalAlmanacId;
 
-function isMountAppearance(id: string): id is MountAppearanceId {
-  return Object.hasOwn(trackerData.mount.appearances, id);
-}
+const isMountAppearance = (id: string): id is MountAppearanceId =>
+  Object.hasOwn(trackerData.mount.appearances, id);
 
 /** Each `{villager}_is_{suffix}` status flag & its relationship, the spouse first. */
 const RELATIONSHIP_FACTS: readonly (readonly [string, VillagerRelationship])[] = [
@@ -172,21 +171,19 @@ type FieldKey = ExtractedProgressKey | keyof SaveDayFields | keyof SaveIdentity;
  */
 const PARTIAL_FIELDS: ReadonlySet<FieldKey> = new Set<FieldKey>(["childChoice"]);
 
-function makesUnknown(diagnostic: SaveDiagnostic): boolean {
-  return !(diagnostic.code === "level" && diagnostic.issue === "above-max");
-}
+const makesUnknown = (diagnostic: SaveDiagnostic): boolean =>
+  !(diagnostic.code === "level" && diagnostic.issue === "above-max");
 
 /** Whether a diagnostic is one the import shows the player. */
-export function isSaveImportWarning(diagnostic: SaveDiagnostic): diagnostic is SaveImportWarning {
-  return diagnostic.code !== "absent" && diagnostic.code !== "invalid-value";
-}
+export const isSaveImportWarning = (diagnostic: SaveDiagnostic): diagnostic is SaveImportWarning =>
+  diagnostic.code !== "absent" && diagnostic.code !== "invalid-value";
 
 interface FieldRecord {
   diagnostics: SaveDiagnostic[];
   untracked: string[];
 }
 
-function createCollector() {
+const createCollector = () => {
   const diagnostics: SaveDiagnostic[] = [];
   const records: Partial<Record<FieldKey, FieldRecord>> = {};
   const recordFor = (field: FieldKey) =>
@@ -220,7 +217,7 @@ function createCollector() {
       }
     },
   };
-}
+};
 
 type Collector = ReturnType<typeof createCollector>;
 
@@ -246,22 +243,24 @@ interface SectionReader {
  * the parts it skipped. What the import changes is counted later, by the store's merge, which stays
  * additive: an `unknown` field still adds what could be read.
  */
-export function extractSaveProgress(bundle: SaveBundle): {
+export const extractSaveProgress = (
+  bundle: SaveBundle,
+): {
   completed: Partial<ProgressState>;
   day: SaveDay;
   playtime: number | undefined;
   warnings: SaveImportWarning[];
-} {
-  return progressOfExtraction(extractSave(bundle));
-}
+} => progressOfExtraction(extractSave(bundle));
 
 /** What {@link extractSaveProgress} returns, for a save that's already extracted. */
-export function progressOfExtraction(extraction: SaveExtraction): {
+export const progressOfExtraction = (
+  extraction: SaveExtraction,
+): {
   completed: Partial<ProgressState>;
   day: SaveDay;
   playtime: number | undefined;
   warnings: SaveImportWarning[];
-} {
+} => {
   const completed: Partial<Record<ExtractedProgressKey, unknown>> = {};
   for (const [key, field] of recordEntries(extraction.fields)) {
     if (field.value !== undefined) {
@@ -279,7 +278,7 @@ export function progressOfExtraction(extraction: SaveExtraction): {
     playtime: extraction.identity.playtime.value,
     warnings: extraction.diagnostics.filter(isSaveImportWarning),
   };
-}
+};
 
 /**
  * Reads every fact a save bundle holds, field by field: its value, whether the save records it
@@ -287,7 +286,7 @@ export function progressOfExtraction(extraction: SaveExtraction): {
  * never empty or zero. An ID the game defines but the tracker doesn't track is listed as
  * `untracked`; any other unrecognized ID or unreadable entry makes its field `unknown`.
  */
-export function extractSave(bundle: SaveBundle): SaveExtraction {
+export const extractSave = (bundle: SaveBundle): SaveExtraction => {
   const collector = createCollector();
   const classify = (
     id: string,
@@ -858,17 +857,17 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
       playtime: collector.finish("playtime", playtime),
     },
   };
-}
+};
 
 // ─── Field readers ──────────────────────────────────────────────────
 // Each reader returns a well-typed value, or `undefined` with a diagnostic when the field is absent
 // or malformed, so one malformed field never blocks the rest of the import.
 
-function createSectionReader(
+const createSectionReader = (
   name: SaveSectionName,
   section: SaveSection | undefined,
   collector: Collector,
-): SectionReader {
+): SectionReader => {
   const value = (key: string): unknown =>
     section && Object.hasOwn(section, key) ? section[key] : undefined;
 
@@ -926,20 +925,20 @@ function createSectionReader(
     },
     value,
   };
-}
+};
 
 /**
  * The tracked IDs in `ids`, or `undefined` when the list couldn't be read. Every other ID is
  * untracked when `isUntracked` knows it, and otherwise reported as unrecognized.
  */
-function knownIdSet<T extends string>(
+const knownIdSet = <T extends string>(
   ids: string[] | undefined,
   path: DiagnosticIdSource,
   field: FieldKey,
   isTracked: (id: string) => id is T,
   collector: Collector,
   isUntracked: (id: string) => boolean = () => false,
-): Set<T> | undefined {
+): Set<T> | undefined => {
   if (!ids) {
     return undefined;
   }
@@ -954,30 +953,30 @@ function knownIdSet<T extends string>(
     }
   }
   return result;
-}
+};
 
 /** Reports each animal a per-animal record names that the tracker doesn't know. */
-function reportUnknownAnimals(
+const reportUnknownAnimals = (
   byAnimal: Record<string, string[]>,
   path: DiagnosticIdSource,
   collector: Collector,
   fields: readonly FieldKey[],
-): void {
+): void => {
   for (const animalId of Object.keys(byAnimal)) {
     if (!Object.hasOwn(trackerData.animals, animalId)) {
       collector.report({ code: "unknown-id", id: animalId, path }, fields);
     }
   }
-}
+};
 
 /** A scalar fact, or `undefined` with an `absent` or `invalid-value` diagnostic. */
-function readScalar<T>(
+const readScalar = <T>(
   raw: unknown,
   path: string,
   field: FieldKey,
   isValid: (raw: unknown) => raw is T,
   collector: Collector,
-): T | undefined {
+): T | undefined => {
   if (raw === undefined) {
     collector.report({ code: "absent", path }, [field]);
     return undefined;
@@ -987,13 +986,12 @@ function readScalar<T>(
     return undefined;
   }
   return raw;
-}
+};
 
-function isVersionPart(value: unknown): boolean {
-  return typeof value === "number" && Number.isInteger(value) && value >= 0;
-}
+const isVersionPart = (value: unknown): boolean =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
 
-function isGameVersion(raw: unknown): raw is GameVersion {
+const isGameVersion = (raw: unknown): raw is GameVersion => {
   if (!isSaveSection(raw)) {
     return false;
   }
@@ -1003,21 +1001,19 @@ function isGameVersion(raw: unknown): raw is GameVersion {
     isVersionPart(raw.patch) &&
     (raw.pre === null || typeof raw.pre === "string")
   );
-}
+};
 
-function isWeather(raw: unknown): raw is Weather {
-  return (WEATHERS as readonly unknown[]).includes(raw);
-}
+const isWeather = (raw: unknown): raw is Weather => (WEATHERS as readonly unknown[]).includes(raw);
 
 /**
  * Today's entry in `gamedata.weather.forecast`, which holds one weather for each day of the season.
  * The game's load menu reads it the same way. Weather the season can't have counts as unreadable.
  */
-function readTodaysWeather(
+const readTodaysWeather = (
   forecast: unknown,
   today: GameDate,
   collector: Collector,
-): undefined | Weather {
+): undefined | Weather => {
   const path = "gamedata.weather.forecast";
   if (forecast === undefined) {
     collector.report({ code: "absent", path }, ["weather"]);
@@ -1029,10 +1025,10 @@ function readTodaysWeather(
     return undefined;
   }
   return raw;
-}
+};
 
 /** Quest IDs from `quests.active_quests`, a list of `{ quest_name }` objects. */
-function readActiveQuestNames(raw: unknown, collector: Collector): string[] | undefined {
+const readActiveQuestNames = (raw: unknown, collector: Collector): string[] | undefined => {
   const path = "quests.active_quests";
   if (raw === undefined) {
     collector.report({ code: "absent", path }, ["questStates"]);
@@ -1054,7 +1050,7 @@ function readActiveQuestNames(raw: unknown, collector: Collector): string[] | un
     collector.report({ code: "unreadable-entries", count: dropped, path }, ["questStates"]);
   }
   return names;
-}
+};
 
 // ─── .sav file unpacking (client-side) ──────────────────────────────
 
@@ -1065,7 +1061,7 @@ export type { SaveBundle, SaveSection } from "./save-bundle.js";
 
 const GAME_SEASON = DAYS_PER_SEASON * GAME_DAY;
 
-function deriveReachedSeason(date: unknown): Season {
+const deriveReachedSeason = (date: unknown): Season => {
   if (typeof date !== "number" || date < 0) {
     return "spring";
   }
@@ -1074,7 +1070,7 @@ function deriveReachedSeason(date: unknown): Season {
     return "winter";
   }
   return seasonFromOrdinal(seasonIndex);
-}
+};
 
 // ─── Validation ─────────────────────────────────────────────────────
 
@@ -1082,7 +1078,7 @@ function deriveReachedSeason(date: unknown): Season {
  * Whether `data` looks like a player save: an object with at least one progress field of the
  * expected shape. This recognizes the file; {@link extractSaveProgress} validates each field.
  */
-export function isPlayerSaveSection(data: unknown): data is SaveSection {
+export const isPlayerSaveSection = (data: unknown): data is SaveSection => {
   if (!isSaveSection(data)) {
     return false;
   }
@@ -1098,4 +1094,4 @@ export function isPlayerSaveSection(data: unknown): data is SaveSection {
     Array.isArray(data.pet_cosmetic_sets_unlocked) ||
     Array.isArray(data.pet_skin_unlocks)
   );
-}
+};

@@ -38,10 +38,10 @@ export interface AnimalsProjection extends CategoryProjection {
 }
 
 /** Every variant, cosmetic, appearance, Mistmare perk, & skin is one step. */
-export function projectAnimals(
+export const projectAnimals = (
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
-): AnimalsProjection {
+): AnimalsProjection => {
   const { progress } = ctx;
   const facts = (row: AvailabilityRow, completed: boolean): ShelfRow =>
     shelfFacts(row, completed, ctx, options.showsSource);
@@ -120,4 +120,4 @@ export function projectAnimals(
     });
   }
   return { rows, totals: countShelfRows(rows) };
-}
+};

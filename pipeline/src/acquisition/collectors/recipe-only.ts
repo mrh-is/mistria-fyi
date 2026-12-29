@@ -15,10 +15,10 @@ import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import { canonicalSourceJson } from "../source-accumulator.js";
 
 /** Sources whose facts have no corresponding native item-acquisition table. */
-export function collectRecipeOnlySources(
+export const collectRecipeOnlySources = (
   fiddle: ParsedGameData,
   recipes: RecipeAcquisitionContext,
-): void {
+): void => {
   const nativeSources = new Map(
     [...recipes.recipeIdByItemId.values()].map((id) => [
       id,
@@ -63,4 +63,4 @@ export function collectRecipeOnlySources(
       addReviewed(recipeId, exception);
     }
   });
-}
+};

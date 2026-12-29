@@ -11,9 +11,8 @@ import { LOCALE_CODES } from "../../src/lib/types/locale.js";
 
 const HOME_PATH_PATTERN = new RegExp(`^/(?:${LOCALE_CODES.join("|")})$`, "u");
 
-function sitemapLocale(path: string): string | undefined {
-  return LOCALE_CODES.find((locale) => path === `/${locale}` || path.startsWith(`/${locale}/`));
-}
+const sitemapLocale = (path: string): string | undefined =>
+  LOCALE_CODES.find((locale) => path === `/${locale}` || path.startsWith(`/${locale}/`));
 
 void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () => {
   let server: PreviewServer | undefined;
@@ -57,7 +56,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
     { timeout: 10_000 },
   );
 
-  async function readPage(path: string): Promise<Window> {
+  const readPage = async (path: string): Promise<Window> => {
     const response = await fetch(`${origin}${path}`, {
       headers: { accept: "text/html", "accept-language": "en-US" },
       signal: AbortSignal.timeout(10_000),
@@ -71,7 +70,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
     });
     window.document.write(await response.text());
     return window;
-  }
+  };
 
   void test("the former characters route is not redirected", async () => {
     const response = await fetch(`${origin}/characters`, {
@@ -90,7 +89,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
     );
   });
 
-  function registerLocaleTest(locale: string): void {
+  const registerLocaleTest = (locale: string): void => {
     void test(`every ${locale} sitemap page has server-rendered search metadata`, async () => {
       const localePaths = paths.filter((path) => sitemapLocale(path) === locale);
       assert.ok(localePaths.length > 0);
@@ -148,7 +147,7 @@ void describe("built search metadata", { concurrency: 4, timeout: 120_000 }, () 
         }
       }
     });
-  }
+  };
 
   for (const locale of LOCALE_CODES) {
     registerLocaleTest(locale);

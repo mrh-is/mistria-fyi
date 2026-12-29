@@ -34,64 +34,57 @@ export const DAY = 24 * HOUR;
 export const MAX_ENVELOPE = 256 * 1024;
 export const encoder = new TextEncoder();
 
-export function json(state: RelayState, status = 200): Response {
-  return Response.json({ state }, { status });
-}
+export const json = (state: RelayState, status = 200): Response =>
+  Response.json({ state }, { status });
 
-export function rateLimited(retryAt: number): Response {
-  return Response.json({ state: "rate-limited" } satisfies { state: RelayState }, {
+export const rateLimited = (retryAt: number): Response =>
+  Response.json({ state: "rate-limited" } satisfies { state: RelayState }, {
     headers: { "Retry-After": String(Math.max(1, Math.ceil((retryAt - Date.now()) / 1000))) },
     status: 429,
   });
-}
 
-export function paused(until: number): Response {
-  return Response.json({ state: "paused", until } satisfies { state: RelayState; until: number }, {
+export const paused = (until: number): Response =>
+  Response.json({ state: "paused", until } satisfies { state: RelayState; until: number }, {
     headers: { "Retry-After": String(Math.max(1, Math.ceil((until - Date.now()) / 1000))) },
     status: 503,
   });
-}
 
 /** A `503 unavailable` that tells the Worker which kind of failure to count. */
-export function failed(kind: FailureKind): Response {
-  return Response.json({ state: "unavailable" } satisfies { state: RelayState }, {
+export const failed = (kind: FailureKind): Response =>
+  Response.json({ state: "unavailable" } satisfies { state: RelayState }, {
     headers: { [FAILURE_HEADER]: kind },
     status: 503,
   });
-}
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-export function isFailureKind(value: null | string): value is FailureKind {
-  return FAILURE_KINDS.some((kind) => kind === value);
-}
+export const isFailureKind = (value: null | string): value is FailureKind =>
+  FAILURE_KINDS.some((kind) => kind === value);
 
-export function bearer(request: Request): string | undefined {
-  return /^Bearer ([A-Za-z0-9_-]{43})$/u.exec(request.headers.get("Authorization") ?? "")?.[1];
-}
+export const bearer = (request: Request): string | undefined =>
+  /^Bearer ([A-Za-z0-9_-]{43})$/u.exec(request.headers.get("Authorization") ?? "")?.[1];
 
-export async function hash(value: ArrayBuffer | string): Promise<string> {
+export const hash = async (value: ArrayBuffer | string): Promise<string> => {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     typeof value === "string" ? encoder.encode(value) : value,
   );
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
+};
 
 /** Compare fixed-size secrets without a content-dependent early return. */
-export async function sameSecret(left: string, right: string): Promise<boolean> {
+export const sameSecret = async (left: string, right: string): Promise<boolean> => {
   const [a, b] = await Promise.all([hash(left), hash(right)]);
   let difference = 0;
   for (let index = 0; index < a.length; index++) {
     difference |= (a.codePointAt(index) ?? 0) ^ (b.codePointAt(index) ?? 0);
   }
   return difference === 0;
-}
+};
 
 /** Bound actual streamed bytes; Content-Length is neither required nor trusted. */
-export async function bodyBytes(request: Request, maximum: number): Promise<ArrayBuffer | null> {
+export const bodyBytes = async (request: Request, maximum: number): Promise<ArrayBuffer | null> => {
   if (Number(request.headers.get("Content-Length")) > maximum) {
     return null;
   }
@@ -123,9 +116,9 @@ export async function bodyBytes(request: Request, maximum: number): Promise<Arra
     offset += chunk.byteLength;
   }
   return result.buffer;
-}
+};
 
-export async function smallJson(request: Request): Promise<null | Record<string, unknown>> {
+export const smallJson = async (request: Request): Promise<null | Record<string, unknown>> => {
   const bytes = await bodyBytes(request, 4096);
   if (!bytes) {
     return null;
@@ -136,8 +129,7 @@ export async function smallJson(request: Request): Promise<null | Record<string,
   } catch {
     return null;
   }
-}
+};
 
-export function control(env: Env): DurableObjectStub {
-  return env.CONTROL.get(env.CONTROL.idFromName("relay-control-v1"));
-}
+export const control = (env: Env): DurableObjectStub =>
+  env.CONTROL.get(env.CONTROL.idFromName("relay-control-v1"));

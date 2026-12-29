@@ -6,38 +6,36 @@ import { localeFromPath } from "./locale-path.js";
 export const [BASE_LOCALE] = LOCALE_CODES;
 export const LOCALE_COOKIE = "mistria-fyi-locale";
 
-export function getTextDirection(_locale?: LocaleCode): "ltr" {
+export const getTextDirection = (_locale?: LocaleCode): "ltr" =>
   // Every supported language is written left-to-right.
-  return "ltr";
-}
+  "ltr";
 
-export function rememberLocale(locale: LocaleCode): void {
+export const rememberLocale = (locale: LocaleCode): void => {
   const secure = location.protocol === "https:" ? "; Secure" : "";
   try {
     document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=34560000; SameSite=Lax${secure}`;
   } catch {
     // Opaque origins can still switch the URL even if they cannot store a preference.
   }
-}
+};
 
-export function isLocale(value: unknown): value is LocaleCode {
-  return LOCALE_CODES.some((locale) => locale === value);
-}
+export const isLocale = (value: unknown): value is LocaleCode =>
+  LOCALE_CODES.some((locale) => locale === value);
 
 let readServerLocale: (() => LocaleCode | undefined) | undefined;
 
-export function setServerLocaleReader(reader: () => LocaleCode | undefined): void {
+export const setServerLocaleReader = (reader: () => LocaleCode | undefined): void => {
   readServerLocale = reader;
-}
+};
 
 let localeOverride: LocaleCode | undefined;
 let testLocale: (() => LocaleCode) | undefined;
 
 /** Overrides message lookup for one synchronous call, including any nested lookups. */
-export function inLocale<T>(
+export const inLocale = <T>(
   locale: LocaleCode,
   read: () => T & (T extends PromiseLike<unknown> ? never : unknown),
-): T {
+): T => {
   const previous = localeOverride;
   localeOverride = locale;
   try {
@@ -45,9 +43,9 @@ export function inLocale<T>(
   } finally {
     localeOverride = previous;
   }
-}
+};
 
-export function getLocale(): LocaleCode {
+export const getLocale = (): LocaleCode => {
   const scoped = localeOverride ?? testLocale?.() ?? readServerLocale?.();
   if (scoped) {
     return scoped;
@@ -56,9 +54,9 @@ export function getLocale(): LocaleCode {
     return BASE_LOCALE;
   }
   return localeFromPath(location.pathname) ?? readLocaleCookie() ?? BASE_LOCALE;
-}
+};
 
-function readLocaleCookie(): LocaleCode | undefined {
+const readLocaleCookie = (): LocaleCode | undefined => {
   try {
     const prefix = `${LOCALE_COOKIE}=`;
     const cookie = document.cookie.split(/;\s*/u).find((entry) => entry.startsWith(prefix));
@@ -68,9 +66,9 @@ function readLocaleCookie(): LocaleCode | undefined {
   } catch {
     return undefined;
   }
-}
+};
 
 /** Allows isolated component tests to supply a locale without navigation. */
-export function overwriteGetLocale(reader?: () => LocaleCode): void {
+export const overwriteGetLocale = (reader?: () => LocaleCode): void => {
   testLocale = reader;
-}
+};

@@ -5,27 +5,27 @@ interface RenderedCopy {
   text: string;
 }
 
-export async function collectRenderedCopy(page: Page): Promise<RenderedCopy[]> {
-  return page.evaluate(() => {
+export const collectRenderedCopy = async (page: Page): Promise<RenderedCopy[]> =>
+  page.evaluate(() => {
     const copy: RenderedCopy[] = [];
     const range = document.createRange();
     const verbatim = "code, kbd, pre, samp, script, style, template, title";
     const attributes = ["aria-label", "title", "placeholder", "alt"];
     let paintedText = "";
 
-    function add(source: string, value: string): void {
+    const add = (source: string, value: string): void => {
       const text = value.replaceAll(/\s+/gu, " ").trim();
       if (text) {
         copy.push({ source, text });
       }
-    }
+    };
 
-    function flush(block: Element): void {
+    const flush = (block: Element): void => {
       add(block.localName, paintedText);
       paintedText = "";
-    }
+    };
 
-    function visit(element: Element, block: Element, clipped = false): void {
+    const visit = (element: Element, block: Element, clipped = false): void => {
       const style = getComputedStyle(element);
       if (
         style.display === "none" ||
@@ -79,9 +79,8 @@ export async function collectRenderedCopy(page: Page): Promise<RenderedCopy[]> {
       if (!inline && !visuallyClipped) {
         flush(textBlock);
       }
-    }
+    };
 
     visit(document.body, document.body);
     return copy;
   });
-}

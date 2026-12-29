@@ -23,16 +23,15 @@
     | { kind: "seasons"; label: string; seasons: Season[] }
     | { kind: "time"; label: string };
 
-  function isAllSeasons(seasons: Season[]): boolean {
-    return ALL_SEASONS.every((s) => seasons.includes(s));
-  }
+  const isAllSeasons = (seasons: Season[]): boolean =>
+    ALL_SEASONS.every((s) => seasons.includes(s));
 
-  function isAllWeathers(weathers: Weather[], seasons?: Season[]): boolean {
+  const isAllWeathers = (weathers: Weather[], seasons?: Season[]): boolean => {
     const availableWeathers = seasons?.length
       ? [...new Set(seasons.flatMap((season) => weathersForSeason(season)))]
       : ALL_WEATHERS;
     return availableWeathers.every((weather) => weathers.includes(weather));
-  }
+  };
 
   let chips: Chip[] = $derived.by(() => {
     const result: Chip[] = [];
