@@ -5,7 +5,7 @@ import {
   initializeApplication,
   waitForRendering,
 } from "./support/application-state.js";
-import { requireBox } from "./support/boxes.js";
+import { pixels, requireBox } from "./support/boxes.js";
 import { openFeedbackValidation, openVisibilityPanel } from "./support/scenarios.js";
 import { critical } from "./support/tags.js";
 
@@ -148,8 +148,7 @@ test.describe("browser accessibility preferences", () => {
       return { outlineStyle: style.outlineStyle, outlineWidth: style.outlineWidth };
     });
     expect(focusStyle.outlineStyle).not.toBe("none");
-    // oxlint-disable-next-line unicorn/prefer-number-coercion -- computed style values carry a "px" suffix that Number() rejects
-    expect(Number.parseFloat(focusStyle.outlineWidth)).toBeGreaterThan(0);
+    expect(pixels(focusStyle.outlineWidth)).toBeGreaterThan(0);
 
     await completion.press("Space");
     await expect(page.getByRole("button", { exact: true, name: "Undo" })).toBeVisible();

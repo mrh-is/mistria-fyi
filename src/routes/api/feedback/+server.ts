@@ -1,5 +1,3 @@
-/* eslint-disable no-console -- server-side error logging */
-
 import { error as httpError } from "@sveltejs/kit";
 import { env } from "cloudflare:workers";
 

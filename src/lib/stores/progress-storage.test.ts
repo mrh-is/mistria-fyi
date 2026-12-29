@@ -636,11 +636,10 @@ describe("provenance inferred during migration", () => {
       expect(platonic.length).toBeGreaterThan(0);
 
       for (const id of platonic) {
-        // oxlint-disable-next-line typescript/no-unnecessary-condition -- A missing key should fail the assertion, not throw.
-        expect([id, history.provenance[`villagerRelationships/${id}`]?.source]).toStrictEqual([
-          id,
+        expect(history.provenance).toHaveProperty(
+          [`villagerRelationships/${id}`, "source"],
           "inferred",
-        ]);
+        );
       }
     },
   );

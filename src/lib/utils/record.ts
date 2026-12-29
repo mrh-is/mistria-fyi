@@ -19,10 +19,10 @@ const lookup = <Key extends string, Value>(
 /** A record with one entry per key, each from `create`. */
 const recordFromKeys = <Key extends string, Value>(
   keys: readonly Key[],
-  create: (key: Key) => Value,
+  create: (key: Key, index: number) => Value,
 ): Record<Key, Value> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entries hold every key in `keys`; Object.fromEntries widens them to string
-  Object.fromEntries(keys.map((key) => [key, create(key)])) as Record<Key, Value>;
+  Object.fromEntries(keys.map((key, index) => [key, create(key, index)])) as Record<Key, Value>;
 
 /** Returns `record[key]`, first storing `create()` there when the key is unset. */
 const getOrCreate = <Key extends PropertyKey, Value>(
@@ -64,14 +64,10 @@ const recordMap = <Key extends string, Value, Mapped>(
   record: Record<Key, Value>,
   callbackfn: (value: Value, key: Key, index: number) => Mapped,
   thisArg?: unknown,
-): Record<Key, Mapped> => {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop below fills every key before this returns
-  const result = {} as Record<Key, Mapped>;
-  for (const [index, key] of recordKeys(record).entries()) {
-    result[key] = callbackfn.call(thisArg, record[key], key, index);
-  }
-  return result;
-};
+): Record<Key, Mapped> =>
+  recordFromKeys(recordKeys(record), (key, index) =>
+    callbackfn.call(thisArg, record[key], key, index),
+  );
 /** The defined values of a record; entries a `Partial` record leaves `undefined` are skipped. */
 function recordValues<Shape extends object>(
   record: Shape,

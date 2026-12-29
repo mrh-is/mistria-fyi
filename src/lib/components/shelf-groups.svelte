@@ -44,8 +44,8 @@
     level?: HeadingLevel;
   } = $props();
 
-  // Bookkeeping for leaving rows, read & written while deriving, so it's deliberately not reactive.
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- See above.
+  // Where each row was last placed, for the rows that are leaving.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- It's written while deriving, so it can't be reactive.
   const settled = new Map<string, Shelf | undefined>();
 
   const shelfOf = (item: T): Shelf | undefined => {
@@ -59,18 +59,11 @@
   };
 
   let groups = $derived.by(() => {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index, rebuilt per run.
-    const byShelf = new Map<Shelf, T[]>();
-    for (const item of items) {
-      const shelf = shelfOf(item);
-      if (shelf) {
-        byShelf.set(shelf, [...(byShelf.get(shelf) ?? []), item]);
-      }
-    }
-    return SHELVES.flatMap((shelf) => {
-      const members = byShelf.get(shelf);
-      return members ? [{ members, shelf }] : [];
-    });
+    const placed = items.map((item) => ({ item, shelf: shelfOf(item) }));
+    return SHELVES.map((shelf) => ({
+      members: placed.filter((entry) => entry.shelf === shelf).map(({ item }) => item),
+      shelf,
+    })).filter(({ members }) => members.length > 0);
   });
 
   // A row that changes shelves can land in a closed fold, which takes keyboard focus with it.

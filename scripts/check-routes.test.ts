@@ -46,10 +46,11 @@ describe(checkRoutes, () => {
   beforeEach(async () => {
     dir = await mkdtemp(path.join(tmpdir(), "check-routes-"));
     await mkdir(path.join(dir, "assets", "en"), { recursive: true });
-    for (const file of ["404.html", "_headers", "_redirects", "robots.txt", "en/data.html"]) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- five tiny fixture files
-      await writeFile(path.join(dir, "assets", file), "");
-    }
+    await Promise.all(
+      ["404.html", "_headers", "_redirects", "robots.txt", "en/data.html"].map((file) =>
+        writeFile(path.join(dir, "assets", file), ""),
+      ),
+    );
   });
 
   afterEach(async () => {

@@ -3,7 +3,7 @@ import type { WorldDay } from "#lib/engine/world-state.js";
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type { QuestId, QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import { mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
+import { lookup, mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { evaluateAvailabilityCondition, extractDisplayBadges } from "./availability-condition.js";
 import type { AvailabilityContext, DisplayBadges } from "./availability-condition.js";
@@ -62,15 +62,13 @@ const isSourceVisible = (source: Source, state: UserProgressionState): boolean =
   if (
     "storeId" in source &&
     source.storeId !== undefined &&
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- IDs are branded strings, so the lookup can miss.
-    !isConditionVisible(trackerData.stores[source.storeId]?.visibility, state)
+    !isConditionVisible(lookup(trackerData.stores, source.storeId)?.visibility, state)
   ) {
     return false;
   }
   if (
     "villagerId" in source &&
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- IDs are branded strings, so the lookup can miss.
-    !isConditionVisible(trackerData.villagers[source.villagerId]?.visibility, state)
+    !isConditionVisible(lookup(trackerData.villagers, source.villagerId)?.visibility, state)
   ) {
     return false;
   }
