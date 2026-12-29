@@ -3,6 +3,7 @@
  * file (`docs/sync.md` § What the probe found). A handle only comes out of a drop or a paste, & only
  * during that event, so {@link sourceFromTransfer} has to run inside the handler.
  */
+import { createDeferred } from "#lib/utils/deferred.js";
 
 /** A file handle with the permission calls TypeScript's DOM library leaves out. */
 export interface SaveFileHandle extends FileSystemFileHandle {
@@ -60,19 +61,20 @@ const DATABASE = "mistria-fyi-sync";
 const OBJECT_STORE = "handles";
 const SAVE_KEY = "save";
 
-const openDatabase = (): Promise<IDBDatabase> =>
-  new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1);
-    request.addEventListener("upgradeneeded", () => {
-      request.result.createObjectStore(OBJECT_STORE);
-    });
-    request.addEventListener("success", () => {
-      resolve(request.result);
-    });
-    request.addEventListener("error", () => {
-      reject(request.error ?? new Error("IndexedDB failed"));
-    });
+const openDatabase = async (): Promise<IDBDatabase> => {
+  const { promise, reject, resolve } = createDeferred<IDBDatabase>();
+  const request = indexedDB.open(DATABASE, 1);
+  request.addEventListener("upgradeneeded", () => {
+    request.result.createObjectStore(OBJECT_STORE);
   });
+  request.addEventListener("success", () => {
+    resolve(request.result);
+  });
+  request.addEventListener("error", () => {
+    reject(request.error ?? new Error("IndexedDB failed"));
+  });
+  return promise;
+};
 
 const run = async <T>(
   mode: IDBTransactionMode,
@@ -80,16 +82,16 @@ const run = async <T>(
 ): Promise<T> => {
   const database = await openDatabase();
   try {
-    return await new Promise<T>((resolve, reject) => {
-      const transaction = database.transaction(OBJECT_STORE, mode);
-      const request = operation(transaction.objectStore(OBJECT_STORE));
-      transaction.addEventListener("complete", () => {
-        resolve(request.result);
-      });
-      transaction.addEventListener("abort", () => {
-        reject(transaction.error ?? new Error("IndexedDB aborted"));
-      });
+    const { promise, reject, resolve } = createDeferred<T>();
+    const transaction = database.transaction(OBJECT_STORE, mode);
+    const request = operation(transaction.objectStore(OBJECT_STORE));
+    transaction.addEventListener("complete", () => {
+      resolve(request.result);
     });
+    transaction.addEventListener("abort", () => {
+      reject(transaction.error ?? new Error("IndexedDB aborted"));
+    });
+    return await promise;
   } finally {
     database.close();
   }

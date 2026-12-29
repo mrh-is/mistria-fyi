@@ -7,36 +7,37 @@ export const R2_UPLOAD_REFERENCES = {
   R2_UPLOAD_TOKEN: "op://Agent secrets/Mistria R2 upload token/credential",
 } as const;
 
-export const readOpSecret = async (reference: string): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const child = spawn("op-agent", ["read", reference], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk: string) => {
-      stderr += chunk;
-    });
-    child.on("error", (error) => {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        reject(new Error("op-agent is not installed; see docs/machine-setup.md."));
-      } else {
-        reject(error);
-      }
-    });
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolve(stdout.trimEnd());
-      } else {
-        reject(new Error(stderr.trim() || "op-agent could not read the requested secret."));
-      }
-    });
+export const readOpSecret = async (reference: string): Promise<string> => {
+  const { promise, reject, resolve } = Promise.withResolvers<string>();
+  const child = spawn("op-agent", ["read", reference], {
+    stdio: ["ignore", "pipe", "pipe"],
   });
+  let stdout = "";
+  let stderr = "";
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", (chunk: string) => {
+    stdout += chunk;
+  });
+  child.stderr.on("data", (chunk: string) => {
+    stderr += chunk;
+  });
+  child.on("error", (error) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      reject(new Error("op-agent is not installed; see docs/machine-setup.md."));
+    } else {
+      reject(error);
+    }
+  });
+  child.on("close", (code) => {
+    if (code === 0) {
+      resolve(stdout.trimEnd());
+    } else {
+      reject(new Error(stderr.trim() || "op-agent could not read the requested secret."));
+    }
+  });
+  return promise;
+};
 
 export const loadOpSecrets = async (
   values: Readonly<Record<string, string>>,

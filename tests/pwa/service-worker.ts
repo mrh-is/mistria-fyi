@@ -126,10 +126,10 @@ export const waitForControl = async (page: Page): Promise<void> => {
     if (navigator.serviceWorker.controller) {
       return;
     }
-    await new Promise<void>((resolve) => {
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        resolve();
-      });
+    const { promise, resolve } = Promise.withResolvers<void>();
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      resolve();
     });
+    await promise;
   });
 };

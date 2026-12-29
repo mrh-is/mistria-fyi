@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, expect, test, vi } from "vitest";
@@ -57,9 +58,7 @@ test("captures subprocess output, readiness transitions, & exit status", async (
   expect(preview.read()).not.toContain("build-start");
 
   const probes = fetch.mock.calls.length;
-  await new Promise((resolve) => {
-    setTimeout(resolve, 30);
-  });
+  await delay(30);
 
   expect(fetch).toHaveBeenCalledTimes(probes);
 });
@@ -71,9 +70,7 @@ test("records the last failed probe on graceful termination of a stalled preview
   );
   const preview = launch("setInterval(() => {}, 1000)");
   await once(preview.child, "spawn");
-  await new Promise((resolve) => {
-    setTimeout(resolve, 30);
-  });
+  await delay(30);
   process.emit("SIGTERM");
   await once(preview.child, "close");
 
@@ -98,11 +95,11 @@ test("records spawn failures and clears the probe timer", async () => {
   if (!child) {
     throw new Error("Expected a child handle");
   }
-  await new Promise<void>((resolve) => {
-    child.on("close", () => {
-      resolve();
-    });
+  const closed = Promise.withResolvers<void>();
+  child.on("close", () => {
+    closed.resolve();
   });
+  await closed.promise;
 
   expect(readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8")).toContain(
     '"event":"spawn-error"',

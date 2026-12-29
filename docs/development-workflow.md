@@ -697,6 +697,9 @@ suggested fix, `Object.assign(item, …)`, unless the callback just created `ite
 progress, it changes the object every other reader shares. Name the fields the result needs, or
 build the list in a loop.
 
+`promise/avoid-new` bans `new Promise(…)`. Use `Promise.withResolvers` in tests & scripts. App code
+runs in browsers that may lack it, so use `createDeferred` in `src/lib/utils/deferred.ts` there.
+
 `vitest/valid-expect` allows one argument, so put what a failing loop should name in the compared
 value: `expect([key, total]).toStrictEqual([key, 3])`. `vitest/prefer-lowercase-title` applies to
 `describe`, too; write a component's name as `<SearchResults>`.

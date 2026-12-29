@@ -75,11 +75,11 @@ process.exitCode = await waitForFeedbackDev(child, () => rmSync(varsFile, { forc
       throw new Error("Could not start the dev:feedback signal fixture.");
     }
     process.kill(wrapper.pid, "SIGINT");
-    const [code, signal] = await new Promise<[null | number, NodeJS.Signals | null]>((resolve) => {
-      wrapper.once("close", (exitCode, exitSignal) => {
-        resolve([exitCode, exitSignal]);
-      });
+    const exited = Promise.withResolvers<[null | number, NodeJS.Signals | null]>();
+    wrapper.once("close", (exitCode, exitSignal) => {
+      exited.resolve([exitCode, exitSignal]);
     });
+    const [code, signal] = await exited.promise;
 
     expect(code).toBe(130);
     expect(signal).toBeNull();

@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { render, screen } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,9 +24,7 @@ let queuedFrames: FrameRequestCallback[];
 
 /** Lets the current task finish, which refills the shared rows-at-once budget. */
 const nextTask = async (): Promise<void> => {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await delay(0);
 };
 
 /** Runs queued animation frames, including those they queue, until none remain. */

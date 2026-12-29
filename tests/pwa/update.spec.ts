@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 
 import type { BrowserContext, Page } from "@playwright/test";
 
@@ -327,9 +328,7 @@ test("reloads an uncontrolled page from the network even with an old active work
   // the wait for hydration below stays necessary.
   const hydrationEntry = /\/_app\/immutable\/entry\/start\./u;
   await context.route(hydrationEntry, async (route) => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
+    await delay(500);
     await route.fallback();
   });
 

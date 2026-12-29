@@ -124,32 +124,32 @@ export const wranglerEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.Proces
  * deps `allowBuilds` in pnpm-workspace.yaml already approves) through pnpm's own executable, so no
  * shell shim is involved. `pnpx` would install a separate copy that ignores that approval.
  */
-export const runWrangler = (
+export const runWrangler = async (
   args: string[],
   env: NodeJS.ProcessEnv = wranglerEnv(),
 ): Promise<WranglerResult> => {
   const pnpm = pnpmCommand(["exec", "wrangler", ...args]);
-  return new Promise((resolve) => {
-    const child = spawn(pnpm.command, pnpm.args, {
-      cwd: REPO_ROOT,
-      env,
-      shell: pnpm.shell,
-      windowsHide: true,
-    });
-    let output = "";
-    child.stdout.on("data", (chunk: Buffer) => {
-      output += chunk.toString();
-    });
-    child.stderr.on("data", (chunk: Buffer) => {
-      output += chunk.toString();
-    });
-    child.on("error", (error) => {
-      resolve({ ok: false, output: `${output}${error.message}` });
-    });
-    child.on("close", (code) => {
-      resolve({ ok: code === 0, output });
-    });
+  const { promise, resolve } = Promise.withResolvers<WranglerResult>();
+  const child = spawn(pnpm.command, pnpm.args, {
+    cwd: REPO_ROOT,
+    env,
+    shell: pnpm.shell,
+    windowsHide: true,
   });
+  let output = "";
+  child.stdout.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
+  child.stderr.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
+  child.on("error", (error) => {
+    resolve({ ok: false, output: `${output}${error.message}` });
+  });
+  child.on("close", (code) => {
+    resolve({ ok: code === 0, output });
+  });
+  return promise;
 };
 
 const defaultIo: R2UploadIo = {

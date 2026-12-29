@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 
 import type { Miniflare } from "miniflare";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -267,11 +268,25 @@ const failures = async (mf: Miniflare, total: number) => {
       return counts;
     }
     // oxlint-disable-next-line no-await-in-loop -- See above.
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
+    await delay(20);
   }
   throw new Error(`Fewer than ${total} failures recorded`);
+};
+
+/** Resolves on the socket’s next event of this type. */
+const nextEvent = async (
+  socket: NonNullable<Awaited<ReturnType<Miniflare["dispatchFetch"]>>["webSocket"]>,
+  type: "close" | "message",
+): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  socket.addEventListener(
+    type,
+    () => {
+      resolve();
+    },
+    { once: true },
+  );
+  await promise;
 };
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -791,17 +806,15 @@ describe("sync relay in the local Workers runtime", () => {
       },
     );
     // `dispatchFetch` resolves after headers arrive; let the chunk reach the Worker before reading.
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
+    await delay(50);
     try {
+      const blocked = Promise.withResolvers<never>();
+      setTimeout(() => {
+        blocked.reject(new Error("Read blocked by streaming upload"));
+      }, 1000);
       const read = await Promise.race([
         request(mf, "GET", `mailboxes/${mailboxId}`),
-        new Promise<never>((_resolve, reject) => {
-          setTimeout(() => {
-            reject(new Error("Read blocked by streaming upload"));
-          }, 1000);
-        }),
+        blocked.promise,
       ]);
 
       await expect(read.json()).resolves.toStrictEqual({ state: "empty" });
@@ -882,15 +895,7 @@ describe("sync relay in the local Workers runtime", () => {
       }
     });
     socket.accept();
-    await new Promise<void>((resolve) => {
-      socket.addEventListener(
-        "message",
-        () => {
-          resolve();
-        },
-        { once: true },
-      );
-    });
+    await nextEvent(socket, "message");
 
     expect(JSON.parse(messages[0] as string)).toStrictEqual({ state: "empty" });
 
@@ -902,15 +907,7 @@ describe("sync relay in the local Workers runtime", () => {
 
     await expect(inspect(mf)).resolves.toStrictEqual(before);
 
-    const next = new Promise<void>((resolve) => {
-      socket.addEventListener(
-        "message",
-        () => {
-          resolve();
-        },
-        { once: true },
-      );
-    });
+    const next = nextEvent(socket, "message");
     await upload(mf);
     await next;
 
@@ -920,15 +917,7 @@ describe("sync relay in the local Workers runtime", () => {
       version: 1,
     });
 
-    const closed = new Promise<void>((resolve) => {
-      socket.addEventListener(
-        "close",
-        () => {
-          resolve();
-        },
-        { once: true },
-      );
-    });
+    const closed = nextEvent(socket, "close");
     await request(mf, "DELETE", `mailboxes/${mailboxId}`, TOKEN);
     await closed;
   });

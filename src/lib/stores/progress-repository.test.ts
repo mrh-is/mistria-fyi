@@ -56,17 +56,17 @@ const heldLocks = () => {
   const locks = {
     request(name: string, task: () => void): Promise<void> {
       state.names.push(name);
-      return new Promise((resolve) => {
-        tasks.push(() => {
-          state.held = true;
-          try {
-            task();
-          } finally {
-            state.held = false;
-            resolve();
-          }
-        });
+      const { promise, resolve } = Promise.withResolvers<void>();
+      tasks.push(() => {
+        state.held = true;
+        try {
+          task();
+        } finally {
+          state.held = false;
+          resolve();
+        }
       });
+      return promise;
     },
   };
   return {

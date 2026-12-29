@@ -2,6 +2,7 @@ import { BASE_LOCALE } from "#lib/i18n/locale-runtime.js";
 import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache.js";
 import type { CacheLocalesMessage, CacheLocalesReply } from "#lib/pwa/service-worker-cache.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import { createDeferred } from "#lib/utils/deferred.js";
 
 /**
  * Asks the service worker to keep `locale` available offline: every name chunk for it, plus
@@ -51,7 +52,7 @@ const DOWNLOAD_TIMEOUT_MS = 15_000;
  * independently, so a locale can be partly cached, and modules the page already imported may come
  * from a cache that an update has since replaced.
  */
-export const ensureLocaleCachedOffline = (
+export const ensureLocaleCachedOffline = async (
   locale: LocaleCode,
   container?: Pick<ServiceWorkerContainer, "controller">,
   timeoutMs = DOWNLOAD_TIMEOUT_MS,
@@ -59,25 +60,25 @@ export const ensureLocaleCachedOffline = (
   const target = container ?? ("serviceWorker" in navigator ? navigator.serviceWorker : undefined);
   const worker = target?.controller;
   if (!worker) {
-    return Promise.resolve(undefined);
+    return;
   }
 
   const channel = new MessageChannel();
   const message: CacheLocalesMessage = { locales: [locale], type: CACHE_LOCALES_MESSAGE };
-  return new Promise<boolean>((resolve) => {
-    const timeout = setTimeout(() => {
-      finish(false);
-    }, timeoutMs);
-    const finish = (complete: boolean): void => {
-      clearTimeout(timeout);
-      channel.port1.close();
-      resolve(complete);
-    };
-    channel.port1.addEventListener("message", ({ data }: MessageEvent<CacheLocalesReply>) => {
-      finish(data.failed.length === 0);
-    });
-    // Unlike the `onmessage` setter, `addEventListener` doesn't start the port implicitly.
-    channel.port1.start();
-    worker.postMessage(message, [channel.port2]);
+  const { promise, resolve } = createDeferred<boolean>();
+  const timeout = setTimeout(() => {
+    finish(false);
+  }, timeoutMs);
+  const finish = (complete: boolean): void => {
+    clearTimeout(timeout);
+    channel.port1.close();
+    resolve(complete);
+  };
+  channel.port1.addEventListener("message", ({ data }: MessageEvent<CacheLocalesReply>) => {
+    finish(data.failed.length === 0);
   });
+  // Unlike the `onmessage` setter, `addEventListener` doesn't start the port implicitly.
+  channel.port1.start();
+  worker.postMessage(message, [channel.port2]);
+  return promise;
 };

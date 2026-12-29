@@ -6,6 +6,7 @@
 import { progressSyncing } from "#lib/progress/index.js";
 import { ensureTurnstileScript } from "#lib/turnstile.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { createDeferred } from "#lib/utils/deferred.js";
 
 import { createRelayClient, openFollowKey, pendingRetireFor, shareNewCode } from "./follow.js";
 import type {
@@ -57,22 +58,22 @@ export const syncTurnstileToken = async (): Promise<string> => {
   let widgetId: string | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await new Promise<string>((resolve, reject) => {
-      deadline = setTimeout(() => {
-        reject(new Error("Turnstile timed out"));
-      }, SYNC_TURNSTILE_TIMEOUT_MS);
-      widgetId = turnstile.render(container, {
-        action: SYNC_TURNSTILE_ACTION,
-        callback: resolve,
-        "error-callback": (code) => {
-          reject(new Error(`Turnstile failed: ${code}`));
-        },
-        "expired-callback": () => {
-          reject(new Error("Turnstile expired"));
-        },
-        sitekey: SYNC_TURNSTILE_SITE_KEY,
-      });
+    const { promise, reject, resolve } = createDeferred<string>();
+    deadline = setTimeout(() => {
+      reject(new Error("Turnstile timed out"));
+    }, SYNC_TURNSTILE_TIMEOUT_MS);
+    widgetId = turnstile.render(container, {
+      action: SYNC_TURNSTILE_ACTION,
+      callback: resolve,
+      "error-callback": (code) => {
+        reject(new Error(`Turnstile failed: ${code}`));
+      },
+      "expired-callback": () => {
+        reject(new Error("Turnstile expired"));
+      },
+      sitekey: SYNC_TURNSTILE_SITE_KEY,
     });
+    return await promise;
   } finally {
     clearTimeout(deadline);
     if (widgetId !== undefined) {
@@ -266,13 +267,9 @@ const abandon = async (code: SharedCode): Promise<void> => {
  * the new code, or hide that the old one still works.
  */
 const settleRetires = async (): Promise<void> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    retryPendingRetires(),
-    new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, RETIRE_SETTLE_MS);
-    }),
-  ]);
+  const late = createDeferred<void>();
+  const timer = setTimeout(late.resolve, RETIRE_SETTLE_MS);
+  await Promise.race([retryPendingRetires(), late.promise]);
   clearTimeout(timer);
 };
 

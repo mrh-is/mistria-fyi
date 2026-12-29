@@ -375,12 +375,8 @@ describe("public sync diagnostics", () => {
       extraction: extractSave({ player: { items_acquired: ["Alicia_note", "kept_id"] } }),
       names: { farm: [], player: [] },
     };
-    let finishHash: ((value: ArrayBuffer) => void) | undefined;
-    const hash = vi.spyOn(crypto.subtle, "digest").mockReturnValueOnce(
-      new Promise<ArrayBuffer>((resolve) => {
-        finishHash = resolve;
-      }),
-    );
+    const hashed = Promise.withResolvers<ArrayBuffer>();
+    const hash = vi.spyOn(crypto.subtle, "digest").mockReturnValueOnce(hashed.promise);
     try {
       const pending = log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
       await vi.waitFor(() => {
@@ -397,9 +393,8 @@ describe("public sync diagnostics", () => {
       );
 
       expect(log.snapshot("build", "manual").events).toHaveLength(1);
-      expect(finishHash).toBeDefined();
 
-      finishHash?.(new ArrayBuffer(32));
+      hashed.resolve(new ArrayBuffer(32));
       await pending;
       const snapshot = log.snapshot("build", "manual");
 
@@ -410,7 +405,7 @@ describe("public sync diagnostics", () => {
       });
       expect(JSON.stringify(snapshot)).not.toContain("Alicia");
     } finally {
-      finishHash?.(new ArrayBuffer(32));
+      hashed.resolve(new ArrayBuffer(32));
       hash.mockRestore();
     }
   });

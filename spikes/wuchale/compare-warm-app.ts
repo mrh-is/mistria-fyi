@@ -70,10 +70,10 @@ const measureClick = async (target: Locator, pathname: string, selector: string)
       // Activate the control without hover preloading.
       element.click();
       while (performance.now() - start < 20_000) {
+        const frame = Promise.withResolvers<number>();
+        requestAnimationFrame(frame.resolve);
         // oxlint-disable-next-line eslint/no-await-in-loop -- Sample after each animation frame.
-        await new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        });
+        await frame.promise;
         const content = document.querySelector(destination.selector);
         if (
           location.pathname === destination.pathname &&

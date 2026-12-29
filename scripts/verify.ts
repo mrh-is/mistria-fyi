@@ -182,17 +182,17 @@ const runStep = (step: VerifyStep): Promise<number> => {
     shell,
     stdio: "inherit",
   });
-  return new Promise((resolve) => {
-    child.on("error", (error) => {
-      console.error(
-        `Could not start ${definition.command.kind === "node" ? "node" : "pnpm"}: ${error.message}`,
-      );
-      resolve(1);
-    });
-    child.on("close", (code) => {
-      resolve(code ?? 1);
-    });
+  const { promise, resolve } = Promise.withResolvers<number>();
+  child.on("error", (error) => {
+    console.error(
+      `Could not start ${definition.command.kind === "node" ? "node" : "pnpm"}: ${error.message}`,
+    );
+    resolve(1);
   });
+  child.on("close", (code) => {
+    resolve(code ?? 1);
+  });
+  return promise;
 };
 
 const main = async (args: string[]): Promise<number> => {

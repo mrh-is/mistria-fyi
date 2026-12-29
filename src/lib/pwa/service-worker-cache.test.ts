@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { describe, expect, it, vi } from "vitest";
 
 import type { LocaleCode } from "#lib/types/locale.js";
@@ -623,9 +625,7 @@ describe("service-worker last-used locale", () => {
     const put = vi.spyOn(cache, "put");
     // The first write is slow; without ordering it would land after the second.
     put.mockImplementationOnce(async (request, response) => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 20);
-      });
+      await delay(20);
       await MemoryCache.prototype.put.call(cache, request, response);
     });
     const store = lastLocaleStore(() => Promise.resolve(cache));

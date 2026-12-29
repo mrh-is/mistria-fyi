@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,9 +19,7 @@ const runQueuedFrames = (): void => {
 
 /** Lets the current task finish, which refills the shared rows-at-once budget. */
 const nextTask = async (): Promise<void> => {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await delay(0);
 };
 
 /** Two reveal steps per frame: the deadline check sees 0, then 5, then 10 ms. */

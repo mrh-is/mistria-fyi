@@ -728,15 +728,10 @@ describe("<FeedbackPanel>", () => {
   });
 
   it("disables submission while the request is in flight", async () => {
-    let resolveRequest: ((response: Response) => void) | undefined;
+    const request = Promise.withResolvers<Response>();
     vi.stubGlobal(
       "fetch",
-      vi.fn<() => Promise<Response>>(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolveRequest = resolve;
-          }),
-      ),
+      vi.fn<() => Promise<Response>>(() => request.promise),
     );
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn<() => void>(), open: true });
 
@@ -747,7 +742,7 @@ describe("<FeedbackPanel>", () => {
 
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();
 
-    resolveRequest?.(Response.json({ issueUrl: "https://example.com/issues/1" }));
+    request.resolve(Response.json({ issueUrl: "https://example.com/issues/1" }));
     await waitFor(() => {
       expect(toast).toHaveBeenCalledTimes(1);
     });

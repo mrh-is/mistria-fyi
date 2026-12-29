@@ -20,46 +20,47 @@ export const waitForFeedbackDev = async (
   child: FeedbackDevChild,
   cleanup: () => void,
   signals: SignalSource = process,
-): Promise<number> =>
-  new Promise((resolve) => {
-    let finished = false;
-    const finish = (code: number): void => {
-      if (finished) {
-        return;
-      }
-      finished = true;
-      cleanup();
-      signals.off("SIGINT", onSigint);
-      signals.off("SIGTERM", onSigterm);
-      resolve(code);
-    };
-    const onSigint = (): void => {
-      child.kill("SIGINT");
-    };
-    const onSigterm = (): void => {
-      child.kill("SIGTERM");
-    };
-    signals.on("SIGINT", onSigint);
-    signals.on("SIGTERM", onSigterm);
-    signals.once("exit", cleanup);
-    child.on("close", (code, signal) => {
-      if (code !== null) {
-        finish(code);
-      } else if (signal === "SIGINT") {
-        finish(130);
-      } else if (signal === "SIGTERM") {
-        finish(143);
-      } else {
-        finish(1);
-      }
-      signals.off("exit", cleanup);
-    });
-    child.on("error", (error) => {
-      console.error(error.message);
+): Promise<number> => {
+  const { promise, resolve } = Promise.withResolvers<number>();
+  let finished = false;
+  const finish = (code: number): void => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    cleanup();
+    signals.off("SIGINT", onSigint);
+    signals.off("SIGTERM", onSigterm);
+    resolve(code);
+  };
+  const onSigint = (): void => {
+    child.kill("SIGINT");
+  };
+  const onSigterm = (): void => {
+    child.kill("SIGTERM");
+  };
+  signals.on("SIGINT", onSigint);
+  signals.on("SIGTERM", onSigterm);
+  signals.once("exit", cleanup);
+  child.on("close", (code, signal) => {
+    if (code !== null) {
+      finish(code);
+    } else if (signal === "SIGINT") {
+      finish(130);
+    } else if (signal === "SIGTERM") {
+      finish(143);
+    } else {
       finish(1);
-      signals.off("exit", cleanup);
-    });
+    }
+    signals.off("exit", cleanup);
   });
+  child.on("error", (error) => {
+    console.error(error.message);
+    finish(1);
+    signals.off("exit", cleanup);
+  });
+  return promise;
+};
 
 export const startFeedbackDev = async (env: NodeJS.ProcessEnv = process.env): Promise<number> => {
   const injected = spawnSync(
