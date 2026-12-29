@@ -32,7 +32,8 @@ export default defineConfig(
       // `process` & `Buffer` should be flagged. Node code is linted by oxlint.
       globals: { ...globals.browser },
       parserOptions: {
-        parser: ts.parser, // The default parser can't read TypeScript.
+        // The default parser can't read TypeScript.
+        parser: ts.parser,
       },
     },
     plugins: { "@typescript-eslint": ts.plugin, local: localPlugin },
