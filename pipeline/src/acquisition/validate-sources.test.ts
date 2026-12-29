@@ -6,11 +6,9 @@ import { makeFiddle } from "../test-helpers.js";
 import { getExcludedCosmeticIds } from "./exclusions.js";
 import { AcquisitionReferenceIndex } from "./reference-index.js";
 import { SourceAccumulator } from "./source-accumulator.js";
-import {
-  AcquisitionSourceValidationError,
-  validateAcquisitionSources,
-} from "./validate-sources.js";
+import { validateAcquisitionSources } from "./validate-sources.js";
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
+import { AcquisitionSourceValidationError } from "./validation/diagnostics.js";
 
 describe(validateAcquisitionSources, () => {
   it("validates item references in quest start conditions", () => {
