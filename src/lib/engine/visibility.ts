@@ -41,16 +41,7 @@ const deriveProgressionState = (
   // villagers cannot recursively disclose one another during this pass.
   const discovery = questProgressContext(recorded, questVisibility);
   const villagerIds = recordKeys(trackerData.villagers);
-  const knownVillagers = new Set<VillagerId>();
-  for (const villagerId of villagerIds) {
-    if (
-      showSpoilers ||
-      evaluateCondition(trackerData.villagers[villagerId].visibility, discovery)
-    ) {
-      knownVillagers.add(villagerId);
-    }
-  }
-
+  const knownVillagers = findKnownVillagers(trackerData, discovery, showSpoilers);
   const storedLevels = computeStoredHeartLevels(completed, trackerData);
   const heartLevels: Partial<Record<VillagerId, number>> = {};
   for (const villagerId of villagerIds) {
@@ -72,6 +63,24 @@ const deriveProgressionState = (
     stations: trackerData.stations,
     unlockedPerks: recorded.unlockedPerks,
   };
+};
+
+const findKnownVillagers = (
+  trackerData: TrackerData,
+  discovery: ConditionContext,
+  showSpoilers: boolean,
+): Set<VillagerId> => {
+  const knownVillagers = new Set<VillagerId>();
+  for (const villagerId of recordKeys(trackerData.villagers)) {
+    if (
+      showSpoilers ||
+      evaluateCondition(trackerData.villagers[villagerId].visibility, discovery)
+    ) {
+      knownVillagers.add(villagerId);
+    }
+  }
+
+  return knownVillagers;
 };
 
 // ─── Core evaluator ─────────────────────────────────────────────────
@@ -122,69 +131,56 @@ const isConditionVisible = (
     questStatus: (questId) => state.questVisibility[questId],
   });
 
+type ConditionByType = {
+  [Type in VisibilityCondition["type"]]: Extract<VisibilityCondition, { type: Type }>;
+};
+
+const evaluateConditionByType = <Type extends keyof ConditionByType>(
+  type: Type,
+  condition: ConditionByType[Type],
+  state: ConditionContext,
+): boolean => conditionEvaluators[type](condition, state);
+
 const evaluateCondition = (
   condition: undefined | VisibilityCondition,
   state: ConditionContext,
-): boolean => {
-  if (!condition) {
-    return true;
-  }
-  switch (condition.type) {
-    case "always": {
-      return true;
-    }
-    case "and": {
-      return condition.conditions.every((nested) => evaluateCondition(nested, state));
-    }
-    case "hasUpperFloor": {
-      return state.hasUpperFloor;
-    }
-    case "heartLevel": {
-      return (state.heartLevels[condition.villagerId] ?? 0) >= condition.level;
-    }
-    case "isDating": {
-      return state.isDating;
-    }
-    case "married": {
-      return state.marriedVillager === condition.villagerId;
-    }
-    case "mineFloor": {
-      return state.mineFloor >= condition.floor;
-    }
-    case "or": {
-      return condition.conditions.some((nested) => evaluateCondition(nested, state));
-    }
-    case "perkUnlocked": {
-      return state.unlockedPerks.has(condition.perkId);
-    }
-    case "questAvailable": {
-      const vis = state.questStatus(condition.questId);
-      return vis === "available" || vis === "completed";
-    }
-    case "questCompleted": {
-      return state.questStatus(condition.questId) === "completed";
-    }
-    case "reachedSeason": {
-      return seasonOrdinal(state.reachedSeason) >= seasonOrdinal(condition.season);
-    }
-    case "renownLevel": {
-      return state.renown >= condition.level;
-    }
-    case "skillLevel": {
-      return (state.skillLevels[condition.skillId] ?? 0) >= condition.level;
-    }
-    case "station": {
-      const station = state.stations?.[condition.stationId];
-      return (
-        station !== undefined &&
-        (station.unlockQuestId === undefined ||
-          state.questStatus(station.unlockQuestId) === "completed")
-      );
-    }
-    case "villagerKnown": {
-      return state.isVillagerKnown(condition.villagerId);
-    }
-  }
+): boolean => (condition ? evaluateConditionByType(condition.type, condition, state) : true);
+
+const conditionEvaluators: {
+  [Type in keyof ConditionByType]: (
+    condition: ConditionByType[Type],
+    state: ConditionContext,
+  ) => boolean;
+} = {
+  always: () => true,
+  and: (condition, state) =>
+    condition.conditions.every((nested) => evaluateCondition(nested, state)),
+  hasUpperFloor: (_condition, state) => state.hasUpperFloor,
+  heartLevel: (condition, state) =>
+    (state.heartLevels[condition.villagerId] ?? 0) >= condition.level,
+  isDating: (_condition, state) => state.isDating,
+  married: (condition, state) => state.marriedVillager === condition.villagerId,
+  mineFloor: (condition, state) => state.mineFloor >= condition.floor,
+  or: (condition, state) => condition.conditions.some((nested) => evaluateCondition(nested, state)),
+  perkUnlocked: (condition, state) => state.unlockedPerks.has(condition.perkId),
+  questAvailable: (condition, state) => {
+    const vis = state.questStatus(condition.questId);
+    return vis === "available" || vis === "completed";
+  },
+  questCompleted: (condition, state) => state.questStatus(condition.questId) === "completed",
+  reachedSeason: (condition, state) =>
+    seasonOrdinal(state.reachedSeason) >= seasonOrdinal(condition.season),
+  renownLevel: (condition, state) => state.renown >= condition.level,
+  skillLevel: (condition, state) => (state.skillLevels[condition.skillId] ?? 0) >= condition.level,
+  station: (condition, state) => {
+    const station = state.stations?.[condition.stationId];
+    return (
+      station !== undefined &&
+      (station.unlockQuestId === undefined ||
+        state.questStatus(station.unlockQuestId) === "completed")
+    );
+  },
+  villagerKnown: (condition, state) => state.isVillagerKnown(condition.villagerId),
 };
 
 // ─── Invertibility & satisfaction ───────────────────────────────────
@@ -231,6 +227,21 @@ const planConditionMutations = (
   };
   planConditionMutationsInDraft(condition, draft, trackerData);
   const mutations: ConditionMutation[] = [];
+  appendScalarMutations(draft, completed, mutations);
+  appendLevelMutations(draft, completed, mutations);
+  appendUnlockMutations(draft, completed, mutations);
+  const spouse = getSpouseId(draft.villagerRelationships);
+  if (spouse !== null && spouse !== getSpouseId(completed.villagerRelationships)) {
+    mutations.push({ type: "married", villagerId: spouse });
+  }
+  return mutations;
+};
+
+const appendScalarMutations = (
+  draft: ConditionDraft,
+  completed: DeepReadonly<ProgressState>,
+  mutations: ConditionMutation[],
+): void => {
   if (draft.hasUpperFloor !== completed.hasUpperFloor) {
     mutations.push({ type: "hasUpperFloor" });
   }
@@ -243,6 +254,13 @@ const planConditionMutations = (
   if (draft.reachedSeason !== completed.reachedSeason) {
     mutations.push({ season: draft.reachedSeason, type: "reachedSeason" });
   }
+};
+
+const appendLevelMutations = (
+  draft: ConditionDraft,
+  completed: DeepReadonly<ProgressState>,
+  mutations: ConditionMutation[],
+): void => {
   for (const [villagerId, level] of recordEntries(draft.heartLevels)) {
     if (level !== completed.heartLevels[villagerId]) {
       mutations.push({ level, type: "heartLevel", villagerId });
@@ -253,6 +271,13 @@ const planConditionMutations = (
       mutations.push({ level, skillId, type: "skillLevel" });
     }
   }
+};
+
+const appendUnlockMutations = (
+  draft: ConditionDraft,
+  completed: DeepReadonly<ProgressState>,
+  mutations: ConditionMutation[],
+): void => {
   for (const perkId of draft.unlockedPerks) {
     if (!completed.unlockedPerks.has(perkId)) {
       mutations.push({ perkId, type: "perkUnlocked" });
@@ -263,11 +288,19 @@ const planConditionMutations = (
       mutations.push({ questId, type: "questCompleted" });
     }
   }
-  const spouse = getSpouseId(draft.villagerRelationships);
-  if (spouse !== null && spouse !== getSpouseId(completed.villagerRelationships)) {
-    mutations.push({ type: "married", villagerId: spouse });
-  }
-  return mutations;
+};
+
+interface DraftContext {
+  completed: ConditionDraft;
+  trackerData: TrackerData;
+}
+
+const planConditionMutationsInDraftByType = <Type extends keyof ConditionByType>(
+  type: Type,
+  condition: ConditionByType[Type],
+  context: DraftContext,
+): void => {
+  conditionPlanners[type](condition, context.completed, context.trackerData);
 };
 
 /** Mutates a private draft to preserve ordered prerequisite & OR-branch planning. */
@@ -276,86 +309,80 @@ const planConditionMutationsInDraft = (
   completed: ConditionDraft,
   trackerData: TrackerData,
 ): void => {
-  switch (condition.type) {
-    case "always":
-    case "isDating":
-    case "villagerKnown": {
-      return;
+  planConditionMutationsInDraftByType(condition.type, condition, { completed, trackerData });
+};
+
+const conditionPlanners: {
+  [Type in keyof ConditionByType]: (
+    condition: ConditionByType[Type],
+    completed: ConditionDraft,
+    trackerData: TrackerData,
+  ) => void;
+} = {
+  always: () => {},
+  and: (condition, completed, trackerData) => {
+    for (const sub of condition.conditions) {
+      planConditionMutationsInDraft(sub, completed, trackerData);
     }
-    case "and": {
-      for (const sub of condition.conditions) {
-        planConditionMutationsInDraft(sub, completed, trackerData);
-      }
-      return;
+  },
+  hasUpperFloor: (_condition, completed) => {
+    completed.hasUpperFloor = true;
+  },
+  heartLevel: (condition, completed) => {
+    completed.heartLevels[condition.villagerId] = Math.max(
+      completed.heartLevels[condition.villagerId] ?? 0,
+      condition.level,
+    );
+  },
+  isDating: () => {},
+  married: (condition, completed) => {
+    if (getSpouseId(completed.villagerRelationships) === null) {
+      completed.villagerRelationships[condition.villagerId] = "married";
+      applyEngagementCascade(completed.villagerRelationships, completed.breakUpsDisabled);
     }
-    case "hasUpperFloor": {
-      completed.hasUpperFloor = true;
-      return;
+  },
+  mineFloor: (condition, completed) => {
+    completed.mineFloor = Math.max(completed.mineFloor, condition.floor);
+  },
+  or: (condition, completed, trackerData) => {
+    // The UI is expected to let the user pick a branch and call `planConditionMutations` with just
+    // that branch. If handed the whole `or`, fall back to the first invertible branch.
+    const branch =
+      condition.conditions.find(canPlanConditionMutations) ?? condition.conditions.at(0);
+    if (branch) {
+      planConditionMutationsInDraft(branch, completed, trackerData);
     }
-    case "heartLevel": {
-      completed.heartLevels[condition.villagerId] = Math.max(
-        completed.heartLevels[condition.villagerId] ?? 0,
-        condition.level,
-      );
-      return;
+  },
+  perkUnlocked: (condition, completed) => {
+    completed.unlockedPerks.add(condition.perkId);
+  },
+  questAvailable: (condition, completed, trackerData) => {
+    markQuestPrerequisitesCompleted(condition.questId, completed, trackerData);
+  },
+  questCompleted: (condition, completed, trackerData) => {
+    markQuestCompleted(condition.questId, completed, trackerData);
+  },
+  reachedSeason: (condition, completed) => {
+    if (seasonOrdinal(condition.season) > seasonOrdinal(completed.reachedSeason)) {
+      completed.reachedSeason = condition.season;
     }
-    case "married": {
-      if (getSpouseId(completed.villagerRelationships) === null) {
-        completed.villagerRelationships[condition.villagerId] = "married";
-        applyEngagementCascade(completed.villagerRelationships, completed.breakUpsDisabled);
-      }
-      return;
+  },
+  renownLevel: (condition, completed) => {
+    completed.renown = Math.max(completed.renown, condition.level);
+  },
+  skillLevel: (condition, completed) => {
+    completed.skillLevels[condition.skillId] = Math.max(
+      completed.skillLevels[condition.skillId] ?? 0,
+      condition.level,
+    );
+  },
+  station: (condition, completed, trackerData) => {
+    const questId = trackerData.stations[condition.stationId]?.unlockQuestId;
+    if (questId !== undefined) {
+      markQuestCompleted(questId, completed, trackerData);
     }
-    case "mineFloor": {
-      completed.mineFloor = Math.max(completed.mineFloor, condition.floor);
-      return;
-    }
-    case "or": {
-      // The UI is expected to let the user pick a branch and call `planConditionMutations` with just
-      // that branch. If handed the whole `or`, fall back to the first invertible branch.
-      const branch =
-        condition.conditions.find(canPlanConditionMutations) ?? condition.conditions.at(0);
-      if (branch) {
-        planConditionMutationsInDraft(branch, completed, trackerData);
-      }
-      return;
-    }
-    case "perkUnlocked": {
-      completed.unlockedPerks.add(condition.perkId);
-      return;
-    }
-    case "questAvailable": {
-      markQuestPrerequisitesCompleted(condition.questId, completed, trackerData);
-      return;
-    }
-    case "questCompleted": {
-      markQuestCompleted(condition.questId, completed, trackerData);
-      return;
-    }
-    case "reachedSeason": {
-      if (seasonOrdinal(condition.season) > seasonOrdinal(completed.reachedSeason)) {
-        completed.reachedSeason = condition.season;
-      }
-      return;
-    }
-    case "renownLevel": {
-      completed.renown = Math.max(completed.renown, condition.level);
-      return;
-    }
-    case "skillLevel": {
-      completed.skillLevels[condition.skillId] = Math.max(
-        completed.skillLevels[condition.skillId] ?? 0,
-        condition.level,
-      );
-      return;
-    }
-    case "station": {
-      const questId = trackerData.stations[condition.stationId]?.unlockQuestId;
-      if (questId !== undefined) {
-        markQuestCompleted(questId, completed, trackerData);
-      }
-    }
-  }
+  },
+  villagerKnown: () => {},
 };
 
 /** Scan completed story quests once, taking the maximum of all recorded & cascaded levels. */
@@ -441,45 +468,65 @@ const deriveQuestVisibility = (
   trackerData: TrackerData,
   recorded: ConditionContext,
 ): Record<QuestId, QuestVisibility> => {
+  const { pending, questVisibility } = initialQuestVisibility(completed, trackerData);
+  const derived = questProgressContext(recorded, questVisibility);
+  const context = { completed, derived, recorded, trackerData };
+  let changed = true;
+  while (changed) {
+    changed = updatePendingQuests(pending, questVisibility, context);
+  }
+  return questVisibility;
+};
+
+const initialQuestVisibility = (
+  completed: DeepReadonly<ProgressState>,
+  trackerData: TrackerData,
+) => {
   const questVisibility: Record<QuestId, QuestVisibility> = {};
   const pending: [QuestId, QuestType][] = [];
   for (const [questType, quests] of recordEntries(trackerData.quests)) {
     for (const questId of recordKeys(quests)) {
       const userState: QuestState = completed.questStates[questId] ?? "none";
-      if (userState === "completed") {
-        questVisibility[questId] = "completed";
-      } else if (userState === "obtained") {
-        questVisibility[questId] = "available";
-      } else {
-        questVisibility[questId] = "unavailable";
+      questVisibility[questId] = recordedQuestVisibility(userState);
+      if (userState !== "completed" && userState !== "obtained") {
         pending.push([questId, questType]);
       }
     }
   }
+  return { pending, questVisibility };
+};
 
-  const derived = questProgressContext(recorded, questVisibility);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const [questId, questType] of pending) {
-      const visibility =
-        questVisibility[questId] === "available"
-          ? "available"
-          : evaluateQuestPrerequisites(
-              questId,
-              questType,
-              completed,
-              trackerData,
-              recorded,
-              derived,
-            );
-      if (visibility !== questVisibility[questId]) {
-        questVisibility[questId] = visibility;
-        changed = true;
-      }
+const recordedQuestVisibility = (state: QuestState): QuestVisibility => {
+  if (state === "completed") {
+    return "completed";
+  }
+  return state === "obtained" ? "available" : "unavailable";
+};
+
+interface QuestVisibilityContext {
+  completed: DeepReadonly<ProgressState>;
+  derived: ConditionContext;
+  recorded: ConditionContext;
+  trackerData: TrackerData;
+}
+
+const updatePendingQuests = (
+  pending: [QuestId, QuestType][],
+  questVisibility: Record<QuestId, QuestVisibility>,
+  context: QuestVisibilityContext,
+): boolean => {
+  let changed = false;
+  for (const [questId, questType] of pending) {
+    const visibility =
+      questVisibility[questId] === "available"
+        ? "available"
+        : evaluateQuestPrerequisites(questId, questType, context);
+    if (visibility !== questVisibility[questId]) {
+      questVisibility[questId] = visibility;
+      changed = true;
     }
   }
-  return questVisibility;
+  return changed;
 };
 
 const evaluateOrderedChain = (
@@ -506,10 +553,7 @@ const evaluateOrderedChain = (
 const evaluateQuestPrerequisites = (
   questId: QuestId,
   questType: QuestType,
-  completed: DeepReadonly<ProgressState>,
-  trackerData: TrackerData,
-  recorded: ConditionContext,
-  derived: ConditionContext,
+  { completed, derived, recorded, trackerData }: QuestVisibilityContext,
 ): QuestVisibility => {
   const order = trackerData.questOrder[questType];
   if (order) {
