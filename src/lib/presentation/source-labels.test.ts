@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 
 import { buildSourceChecklist } from "#lib/controllers/source-checklist.js";
 import { trackerData } from "#lib/data/index.js";
@@ -15,7 +15,7 @@ beforeEach(() => {
   userState.resetAll();
 });
 
-it("retains the localized source name behind the spoiler mask for an explicit reveal", () => {
+test("retains the localized source name behind the spoiler mask for an explicit reveal", () => {
   const sections = projectSourceGroups(
     buildSourceChecklist(userState.progressContext, "en"),
     userState.progressContext,
@@ -49,7 +49,7 @@ it("retains the localized source name behind the spoiler mask for an explicit re
   expect(hidden.name).toBe(revealed.name);
 });
 
-it.each(LOCALE_CODES)(
+test.each(LOCALE_CODES)(
   "resolves every source label in %s, with hidden sources redacted",
   async (locale) => {
     await loadNames(locale, NAME_CHUNKS);
@@ -80,7 +80,7 @@ it.each(LOCALE_CODES)(
   },
 );
 
-it("orders festivals by calendar, biomes by depth, and completed sources last", () => {
+test("orders festivals by calendar, biomes by depth, and completed sources last", () => {
   const sections = projectSourceGroups(
     buildSourceChecklist(userState.progressContext, "en"),
     userState.progressContext,

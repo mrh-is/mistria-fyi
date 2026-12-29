@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import QuestsContent from "#lib/components/quests-content.svelte";
 import { showQuestToast } from "#lib/effects/undo-toast.js";
@@ -36,7 +36,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("confirms a spoilered quest and undoes its completion and recipe reward", async () => {
+test("confirms a spoilered quest and undoes its completion and recipe reward", async () => {
   await userState.startTrackingByHand();
   renderWithFeedback(QuestsContent, { locale: "en" });
   await fireEvent.click(await screen.findByRole("button", { name: /^Story Quests,/iu }));

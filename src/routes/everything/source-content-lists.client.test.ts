@@ -1,6 +1,6 @@
 import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, test, vi } from "vitest";
 
 import { factKey } from "#lib/engine/provenance.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
@@ -21,7 +21,7 @@ beforeEach(async () => {
   vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => {});
 });
 
-it("splits source types around a single Completed divider and opens an anchored finished source", async () => {
+test("splits source types around a single Completed divider and opens an anchored finished source", async () => {
   vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
     {
       category: "almanac",
@@ -114,7 +114,7 @@ function mockChecklist() {
   });
 }
 
-it("names the Almanac variant in the source view’s checkbox label", () => {
+test("names the Almanac variant in the source view’s checkbox label", () => {
   const sources: Source[] = [{ type: "store", storeId: "balor" as StoreId }];
   vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
     {

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, test } from "vitest";
 
 import {
   addStarterItems,
@@ -40,7 +40,7 @@ const ADELINE = "adeline" as VillagerId;
 const CELINE = "celine" as VillagerId;
 const FARMING = "farming" as SkillId;
 
-it("changes an animal's collection without changing the input or the other collections", () => {
+test("changes an animal's collection without changing the input or the other collections", () => {
   const animal = "chicken" as AnimalId;
   const variant = "red" as AnimalVariantId;
   const before = createDefaultProgress(Set, [animal]);
@@ -53,7 +53,7 @@ it("changes an animal's collection without changing the input or the other colle
   expect(after.almanac).toBe(before.almanac);
 });
 
-it("completes and undoes a quest using separate snapshots and only its newly added rewards", () => {
+test("completes and undoes a quest using separate snapshots and only its newly added rewards", () => {
   const quest = "example_quest" as QuestId;
   const known = "known_recipe" as RecipeId;
   const reward = "new_recipe" as RecipeId;
@@ -71,7 +71,7 @@ it("completes and undoes a quest using separate snapshots and only its newly add
   expect(undone).toEqual(before);
 });
 
-it.each([false, true])(
+test.each([false, true])(
   "marries and resets child choice with break-ups disabled = %s",
   (disabled) => {
     const before = createDefaultProgress(Set, []);
@@ -91,7 +91,7 @@ it.each([false, true])(
   },
 );
 
-it.each([
+test.each([
   { choice: "undeclared", id: ADELINE, remaining: { [CELINE]: "romantic" } },
   { choice: "yes", id: CELINE, remaining: { [ADELINE]: "married" } },
 ])(
@@ -110,7 +110,7 @@ it.each([
   },
 );
 
-it("ends other romances when break-ups are re-enabled without changing the existing spouse", () => {
+test("ends other romances when break-ups are re-enabled without changing the existing spouse", () => {
   const before = createDefaultProgress(Set, []);
   before.breakUpsDisabled = true;
   before.childChoice = "yes";
@@ -125,7 +125,7 @@ it("ends other romances when break-ups are re-enabled without changing the exist
   expect(before.villagerRelationships[CELINE]).toBe("romantic");
 });
 
-it("reports only newly added starter items and removes only the requested keys", () => {
+test("reports only newly added starter items and removes only the requested keys", () => {
   const ownedRecipe = "basic_wood_chest" as RecipeId;
   const ownedFact = "almanacRecipes/basic_wood_chest";
   const before = createDefaultProgress(Set, []);
@@ -166,7 +166,7 @@ const LEVEL_EDITS = [
   ["renown", (progress, value) => setRenown(progress, value).renown, getMaxRenownLevel()],
 ] satisfies [string, (progress: ProgressState, value: number) => number | undefined, number][];
 
-it.each(LEVEL_EDITS)("bounds the %s and leaves the input untouched", (_name, edit, max) => {
+test.each(LEVEL_EDITS)("bounds the %s and leaves the input untouched", (_name, edit, max) => {
   const before = createDefaultProgress(Set, []);
 
   expect(edit(before, max + 1)).toBe(max);
@@ -175,7 +175,7 @@ it.each(LEVEL_EDITS)("bounds the %s and leaves the input untouched", (_name, edi
   expect(before).toEqual(createDefaultProgress(Set, []));
 });
 
-it.each([
+test.each([
   ["spring", "fall"],
   ["fall", "fall"],
   ["winter", "winter"],
@@ -187,7 +187,7 @@ it.each([
   expect(before.reachedSeason).toBe("fall");
 });
 
-it.each([
+test.each([
   { primary: "questStates/example_quest", source: "manual" },
   { primary: undefined, source: "inferred" },
 ])(

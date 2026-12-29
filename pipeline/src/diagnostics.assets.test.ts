@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { expect, it, onTestFinished } from "vitest";
+import { expect, onTestFinished, test } from "vitest";
 
 import { requireGameAssetsDir } from "./test-helpers.js";
 
@@ -28,7 +28,7 @@ function outputHashes(directory: string): Record<string, string> {
   return hashes;
 }
 
-it("fails a missing reviewed override target before publishing any output", () => {
+test("fails a missing reviewed override target before publishing any output", () => {
   const assets = requireGameAssetsDir();
   const fixture = mkdtempSync(join(tmpdir(), "mistria-missing-target-"));
   onTestFinished(() => {

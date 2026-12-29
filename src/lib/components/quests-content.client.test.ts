@@ -1,6 +1,6 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, test } from "vitest";
 
 import QuestsContent from "#lib/components/quests-content.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -10,7 +10,7 @@ import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-it("labels the matching shelf without the unfiltered section's shelf heading", async () => {
+test("labels the matching shelf without the unfiltered section's shelf heading", async () => {
   userState.setSeason("summer");
   const view = renderWithFeedback(QuestsContent, { locale: "en" });
   await tick();

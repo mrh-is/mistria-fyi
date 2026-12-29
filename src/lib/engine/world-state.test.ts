@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import { applySaveDay, rebaseWorldDay } from "./world-state.js";
 
@@ -28,7 +28,7 @@ describe("applySaveDay", () => {
   });
 });
 
-it("keeps a concurrent save date through a weather edit and drops it on a season edit", () => {
+test("keeps a concurrent save date through a weather edit and drops it on a season edit", () => {
   const before = { day: 1, season: "spring", weather: "calm" } as const;
   const stored = { day: 10, season: "fall", weather: "calm" } as const;
 

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { makeFiddle } from "../test-helpers.js";
@@ -433,6 +433,6 @@ function createAssetsFixture(files: Record<string, string>): string {
   return assetsDir;
 }
 
-it("rejects an empty almanac instead of emitting empty registries", () => {
+test("rejects an empty almanac instead of emitting empty registries", () => {
   expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/u);
 });

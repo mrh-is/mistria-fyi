@@ -1,6 +1,6 @@
 import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, test, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
@@ -33,7 +33,7 @@ const finishRowLeaving = async () => {
   await tick();
 };
 
-it("opens incomplete categories, supports collapse, and resets after a fresh mount", async () => {
+test("opens incomplete categories, supports collapse, and resets after a fresh mount", async () => {
   const view = renderWithFeedback(CompletionLists, { categories: ["almanac"] });
   const trigger = view.getByRole("button", { name: "Almanac" });
 
@@ -56,7 +56,7 @@ it("opens incomplete categories, supports collapse, and resets after a fresh mou
   expect(fresh.getByRole("button", { name: "Almanac" })).toHaveAttribute("aria-expanded", "true");
 });
 
-it("gathers complete sections into the completed list and moves a reopened section back", async () => {
+test("gathers complete sections into the completed list and moves a reopened section back", async () => {
   for (const id of Object.keys(trackerData.mines.spells)) {
     userState.toggleSpell(id as SpellId);
   }
@@ -98,7 +98,7 @@ it("gathers complete sections into the completed list and moves a reopened secti
   expect(toolbarState.hasAlmanacFilters).toBe(true);
 });
 
-it("partitions compact skill records only after both their level and perks are finished", async () => {
+test("partitions compact skill records only after both their level and perks are finished", async () => {
   const id = Object.keys(trackerData.skills)[0] as SkillId;
   const name = getName("skills", id, "en");
   const perks = perksOfSkill(id);

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
@@ -38,7 +38,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("requests persistence and shows the install transfer steps when choosing by hand on iOS", async () => {
+test("requests persistence and shows the install transfer steps when choosing by hand on iOS", async () => {
   const { controller, store } = await open();
 
   await expect(controller.chooseHandTracking()).resolves.toBe(true);
@@ -57,7 +57,7 @@ it("requests persistence and shows the install transfer steps when choosing by h
   expect(store.reminders?.install?.dismissed).toBe(true);
 });
 
-it("does not nudge non-iOS players but still requests persistence", async () => {
+test("does not nudge non-iOS players but still requests persistence", async () => {
   const { controller } = await open(false);
   await controller.chooseHandTracking();
 
@@ -65,7 +65,7 @@ it("does not nudge non-iOS players but still requests persistence", async () => 
   expect(controller.installOpen).toBe(false);
 });
 
-it.each([false, true])(
+test.each([false, true])(
   "opens unchanged progress without writing when no reminder is due (old timestamp: %s)",
   async (hasTimestamp) => {
     const { store: previous } = await open(false);
@@ -100,7 +100,7 @@ it.each([false, true])(
   },
 );
 
-it("treats a denied persistence request as best effort", async () => {
+test("treats a denied persistence request as best effort", async () => {
   persist.mockRejectedValueOnce(new DOMException("Denied", "SecurityError"));
   const { controller, store } = await open(false);
 
@@ -108,7 +108,7 @@ it("treats a denied persistence request as best effort", async () => {
   expect(store.trackingLane).toBe("manual");
 });
 
-it("waits to suggest a due backup until installation guidance closes", async () => {
+test("waits to suggest a due backup until installation guidance closes", async () => {
   const { controller, store } = await open();
   await controller.chooseHandTracking();
   const { trackerData } = await import("#lib/data/index.js");
@@ -137,7 +137,7 @@ it("waits to suggest a due backup until installation guidance closes", async () 
   expect(notifications.show).toHaveBeenCalledTimes(1);
 });
 
-it("queues an install check while a backup write waits for another tab", async () => {
+test("queues an install check while a backup write waits for another tab", async () => {
   const { controller, store } = await open();
   await store.startTrackingByHand();
   const { trackerData } = await import("#lib/data/index.js");
@@ -170,7 +170,7 @@ it("queues an install check while a backup write waits for another tab", async (
   expect(notifications.dismiss).toHaveBeenCalledWith(1);
 });
 
-it("suggests another backup after resetting a large previous collection", async () => {
+test("suggests another backup after resetting a large previous collection", async () => {
   const { controller, store } = await open(false);
   await store.startTrackingByHand();
   await store.updateReminders(() => ({ backupFacts: 1000, install: { dismissed: true } }));
@@ -190,7 +190,7 @@ it("suggests another backup after resetting a large previous collection", async 
   expect(store.reminders?.install?.dismissed).toBe(true);
 });
 
-it("raises the clock hint after choosing by hand on an empty farm, until it is cleared", async () => {
+test("raises the clock hint after choosing by hand on an empty farm, until it is cleared", async () => {
   const { controller } = await open(false);
 
   expect(controller.clockHint).toBe(false);
@@ -204,7 +204,7 @@ it("raises the clock hint after choosing by hand on an empty farm, until it is c
   expect(controller.clockHint).toBe(false);
 });
 
-it("raises no clock hint when the farm already has progress", async () => {
+test("raises no clock hint when the farm already has progress", async () => {
   const { controller, store } = await open(false);
   await store.mergeFromSave({ mineFloor: 7 });
   await controller.chooseHandTracking();
@@ -212,7 +212,7 @@ it("raises no clock hint when the farm already has progress", async () => {
   expect(controller.clockHint).toBe(false);
 });
 
-it("starts without the clock hint after a reload", async () => {
+test("starts without the clock hint after a reload", async () => {
   const first = await open(false);
   await first.controller.chooseHandTracking();
 

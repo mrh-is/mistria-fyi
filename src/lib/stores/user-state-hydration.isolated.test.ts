@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 
@@ -35,7 +35,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("normalizes historical nonrepresentative almanac IDs to canonical on hydration", async () => {
+test("normalizes historical nonrepresentative almanac IDs to canonical on hydration", async () => {
   const stateWithRawIds = JSON.stringify({
     availabilityMode: "available",
     progress: {
@@ -71,7 +71,7 @@ it("normalizes historical nonrepresentative almanac IDs to canonical on hydratio
   expect(userState.state.progress.almanac.has("animated_waterfall_v2" as never)).toBe(false);
 });
 
-it("restores persisted progress only after hydration initialization", async () => {
+test("restores persisted progress only after hydration initialization", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("window", {});
   vi.stubGlobal("localStorage", storedUserState());

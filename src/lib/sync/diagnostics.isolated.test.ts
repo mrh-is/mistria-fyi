@@ -1,5 +1,5 @@
 import { safeParse } from "valibot";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, test, vi } from "vitest";
 
 import { DIAGNOSTIC_ID_SOURCES } from "#lib/engine/diagnostic-id-sources.js";
 import { extractSave } from "#lib/engine/import-save.js";
@@ -59,7 +59,7 @@ async function fixture(): Promise<ReadSave> {
 
 const NOTHING_PRIVATE = { credentials: [], farmNames: [], farmNumbers: [], playerNames: [] };
 
-it("withholds an ID from an unclassified source even when its text looks harmless", async () => {
+test("withholds an ID from an unclassified source even when its text looks harmless", async () => {
   const save = await fixture();
   save.extraction.fields.almanac = {
     completeness: "unknown",
@@ -82,7 +82,7 @@ it("withholds an ID from an unclassified source even when its text looks harmles
   ).toEqual(["[redacted]"]);
 });
 
-it.each([
+test.each([
   ...DIAGNOSTIC_ID_SOURCES,
   "player.animal_variant_unlocks.cow",
   "player.animal_cosmetic_unlocks.cow",

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 
 import { captureFocusFallback } from "./focus-fallback.js";
 
@@ -23,7 +23,7 @@ beforeEach(() => {
   row.focus();
 });
 
-it("gives focus back to an element that moved & lost it", async () => {
+test("gives focus back to an element that moved & lost it", async () => {
   const restore = captureFocusFallback();
   row.blur();
   await restore();
@@ -31,7 +31,7 @@ it("gives focus back to an element that moved & lost it", async () => {
   expect(document.activeElement).toBe(row);
 });
 
-it("moves focus to the next trigger when the focused element leaves the page", async () => {
+test("moves focus to the next trigger when the focused element leaves the page", async () => {
   const restore = captureFocusFallback();
   row.remove();
   await restore();
@@ -39,7 +39,7 @@ it("moves focus to the next trigger when the focused element leaves the page", a
   expect(document.activeElement).toBe(after);
 });
 
-it("skips triggers that are hidden & falls back to the closest earlier one", async () => {
+test("skips triggers that are hidden & falls back to the closest earlier one", async () => {
   const restore = captureFocusFallback();
   row.hidden = true;
   after.hidden = true;
@@ -48,7 +48,7 @@ it("skips triggers that are hidden & falls back to the closest earlier one", asy
   expect(document.activeElement).toBe(before);
 });
 
-it("leaves focus alone when something else took it", async () => {
+test("leaves focus alone when something else took it", async () => {
   const restore = captureFocusFallback();
   before.focus();
   row.remove();

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { expect, it, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import TransferCard from "./transfer-card.svelte";
 
-it("points players to sync and backup restore instead of progress codes", async () => {
+test("points players to sync and backup restore instead of progress codes", async () => {
   const onOpenBackup = vi.fn();
   render(TransferCard, { onOpenBackup, open: true });
 

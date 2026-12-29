@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import AnimalsContent from "#lib/components/animals-content.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 // The mount section holds its group through the section context rather than the page's toggles.
-it("holds a sub-section finished by a row toggle, then moves it under Completed", async () => {
+test("holds a sub-section finished by a row toggle, then moves it under Completed", async () => {
   userState.toggleShowSpoilers();
   userState.setMineFloor(getMaxMineFloor());
   // Finished rows stay listed, so the finished section keeps rendering & can move.

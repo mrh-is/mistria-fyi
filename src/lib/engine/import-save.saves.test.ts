@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
@@ -287,7 +287,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   });
 });
 
-it("recovers the nine rank quests in the reported late-game save", async () => {
+test("recovers the nine rank quests in the reported late-game save", async () => {
   const bundle = await readSave("game-1315159680-autosave.sav");
   const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
@@ -307,7 +307,7 @@ it("recovers the nine rank quests in the reported late-game save", async () => {
   }
 });
 
-it("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
+test("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
   const bundle = await readSave("game-1315159680-autosave.sav");
   const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
@@ -325,7 +325,7 @@ it("reads Ryis as the spouse in the reported married save, over its other dating
   expect(completed.childChoice).toBe("undeclared");
 });
 
-it("keeps the many-removals household warning for a late save over pre-provenance progress", async () => {
+test("keeps the many-removals household warning for a late save over pre-provenance progress", async () => {
   const bundle = await readSave("game-1315159680-autosave.sav");
   const partners = ["adeline", "balor", "eiland", "hayden", "juniper", "march", "reina"];
   const fresh: SyncState = {

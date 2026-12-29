@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { readProgressBlob, serializeStoredProgress } from "#lib/stores/progress-storage.js";
 import { PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
@@ -18,7 +18,7 @@ import {
   TEST_ORIGIN,
 } from "../../../relay/test-runtime.js";
 
-it("retries a refused follower socket, rereads the mailbox, & receives a relay push", async () => {
+test("retries a refused follower socket, rereads the mailbox, & receives a relay push", async () => {
   const storage = memoryStorage();
   // The store checks for a browser when imported. Keep Node's real socket & lock APIs.
   vi.stubGlobal("window", {});

@@ -205,7 +205,6 @@ export default defineConfig({
       files: ["**/*.test.ts"],
       plugins: ["vitest"],
       rules: {
-        "vitest/consistent-test-it": ["error", { fn: "it", withinDescribe: "it" }], // The default outside `describe` is `test`; the repo uses `it`.
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // They reset shared fakes; `beforeAll` & `afterAll` let tests share state.
         "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }], // A `describe` title can start with a type or component name.
         "vitest/valid-expect": ["error", { maxArgs: 2 }], // The second argument is the failure message.

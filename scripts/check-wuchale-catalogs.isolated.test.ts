@@ -2,14 +2,14 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, it } from "vitest";
+import { expect, test } from "vitest";
 import { getConfig, Hub } from "wuchale";
 
 import { checkCatalogs } from "./check-wuchale-catalogs.js";
 
 import type { Config } from "wuchale";
 
-it("extracts a new UI message helper during development without registration", async () => {
+test("extracts a new UI message helper during development without registration", async () => {
   const root = await mkdtemp(join(tmpdir(), "mistria-catalogs-"));
   try {
     const base = await getConfig(fileURLToPath(new URL("../wuchale.config.ts", import.meta.url)));
@@ -44,7 +44,7 @@ it("extracts a new UI message helper during development without registration", a
   }
 });
 
-it("discovers new components and requires translations again when their English changes", async () => {
+test("discovers new components and requires translations again when their English changes", async () => {
   const root = await mkdtemp(join(tmpdir(), "mistria-catalogs-"));
   try {
     const base = await getConfig(fileURLToPath(new URL("../wuchale.config.ts", import.meta.url)));

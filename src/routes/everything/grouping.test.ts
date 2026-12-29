@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 
 import { pageMetadata } from "#lib/data/page-metadata.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
@@ -65,7 +65,7 @@ beforeEach(() => {
   ]);
 });
 
-it("offers both grouping lenses and renders source anchors from the device preference", () => {
+test("offers both grouping lenses and renders source anchors from the device preference", () => {
   userState.setEverythingGrouping("source");
   const view = renderToFragmentWithFeedback(AllPage, { props });
 
@@ -77,7 +77,7 @@ it("offers both grouping lenses and renders source anchors from the device prefe
   expect(view.container.querySelector("#category-almanac")).toBeNull();
 });
 
-it("lets the URL override the device preference without replacing it", () => {
+test("lets the URL override the device preference without replacing it", () => {
   pageStub.navigate("/en/everything?group=source#store-balor");
   const sourceView = renderToFragmentWithFeedback(AllPage, { props });
 

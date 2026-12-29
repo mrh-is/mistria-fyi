@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { expect, it } from "vitest";
+import { expect, test } from "vitest";
 
-it("keeps generated modules out of the dev config's restart dependencies", async () => {
+test("keeps generated modules out of the dev config's restart dependencies", async () => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [
@@ -23,7 +23,7 @@ it("keeps generated modules out of the dev config's restart dependencies", async
   ).toEqual([]);
 });
 
-it("disables automatic dependency discovery only for dev SSR", async () => {
+test("disables automatic dependency discovery only for dev SSR", async () => {
   const { stdout } = await promisify(execFile)(
     process.execPath,
     [

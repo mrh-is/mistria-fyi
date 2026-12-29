@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import { progressOfExtraction } from "#lib/engine/import-save.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
@@ -51,7 +51,7 @@ function extracted<T>(value: T): ExtractedField<T> {
   return { completeness: "complete", diagnostics: [], untracked: [], value };
 }
 
-it("carries a non-default value for every progress field through sync, import, & backup", () => {
+test("carries a non-default value for every progress field through sync, import, & backup", () => {
   // Use real game IDs so a strict restore must recognize every value as live progress.
   const incoming = {
     almanac: new Set(["turnip"]),
