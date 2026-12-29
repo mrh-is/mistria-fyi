@@ -9,7 +9,6 @@ import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
 const navigation = vi.hoisted(() => ({
   goto: vi.fn<typeof goto>(),
-  replaceState: vi.fn<() => Promise<void>>(),
 }));
 vi.mock(import("$app/navigation"), () => navigation);
 vi.mock(import("#lib/sync/device.js"), () => ({
