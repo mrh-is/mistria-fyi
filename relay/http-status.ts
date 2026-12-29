@@ -1,4 +1,4 @@
-/** HTTP status codes the relay sends. The relay can't import the app's copy from `src/lib/`. */
+/** HTTP status codes the relay sends. It keeps its own copy instead of importing from `src/lib/`. */
 const HTTP_OK = 200;
 const HTTP_CREATED = 201;
 const HTTP_BAD_REQUEST = 400;

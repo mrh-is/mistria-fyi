@@ -10,6 +10,8 @@ import type { Locator, Page } from "@playwright/test";
 
 import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 
+const HTTP_OK = 200;
+
 const [baselineOrigin, baselineClient, candidateOrigin, candidateClient, count = "7"] =
   process.argv.slice(2);
 const trials = Number(count);
@@ -111,7 +113,7 @@ const waitForOfflineAssets = async (page: Page, assets: string[]) => {
 
 const loadHome = async (page: Page, origin: string, locale: "en" | "es") => {
   const response = await page.goto(new URL(`/${locale}`, origin).href);
-  assert.equal(response?.ok(), true);
+  assert.equal(response?.status(), HTTP_OK);
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
 };
 

@@ -7,6 +7,8 @@ import { gzipSync } from "node:zlib";
 
 import { chromium, expect } from "@playwright/test";
 
+const HTTP_OK = 200;
+
 const [baselineOrigin, baselineClient, candidateOrigin, candidateClient] = process.argv.slice(2);
 assert.ok(
   baselineOrigin && baselineClient && candidateOrigin && candidateClient,
@@ -44,7 +46,7 @@ const measure = async (origin, clientDir, route) => {
   });
   try {
     const response = await page.goto(url.href, { waitUntil: "domcontentloaded" });
-    assert.equal(response?.ok(), true);
+    assert.equal(response?.status(), HTTP_OK);
     await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     assert.deepEqual(errors, []);
