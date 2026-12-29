@@ -1,5 +1,4 @@
 import { getSourceDisclosure, isDoableToday, isRowShown } from "#lib/engine/availability.js";
-
 import type {
   AvailabilityRow,
   DayContext,

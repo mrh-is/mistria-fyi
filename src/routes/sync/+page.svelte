@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { goto, replaceState } from "$app/navigation";
+  import { page } from "$app/state";
   import IconDeviceDesktop from "@tabler/icons-svelte-runes/icons/device-desktop";
   import IconDeviceMobile from "@tabler/icons-svelte-runes/icons/device-mobile";
   import IconPencil from "@tabler/icons-svelte-runes/icons/pencil";
@@ -14,20 +16,17 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { currentDevice } from "#lib/sync/device.js";
   import { parseFollowLink } from "#lib/sync/follow.js";
+  import type { FollowKey } from "#lib/sync/follow.js";
   import { syncNotice } from "#lib/sync/notice.svelte.js";
   import { browserGivesHandles } from "#lib/sync/save-source.js";
   import { followCode, retryPendingRetires, stopSyncing, switchCode } from "#lib/sync/sharing.js";
+  import type { FollowOutcome } from "#lib/sync/sharing.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { goto, replaceState } from "$app/navigation";
-  import { page } from "$app/state";
 
   import ComputerSetup from "./computer-setup.svelte";
   import FollowSetup from "./follow-setup.svelte";
   import OnlySaveNote from "./only-save-note.svelte";
   import WhereChoice from "./where-choice.svelte";
-
-  import type { FollowKey } from "#lib/sync/follow.js";
-  import type { FollowOutcome } from "#lib/sync/sharing.js";
 
   /** How often a code with no save waiting checks again, in milliseconds. */
   const WAITING_POLL_MS = 30_000;

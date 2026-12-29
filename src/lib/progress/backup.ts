@@ -1,11 +1,10 @@
+import type { ProgressRepository } from "#lib/stores/progress-repository.js";
 import {
   readFarmSwitchBackup,
   readProgressBlob,
   serializeProgress,
   withoutDeviceLocal,
 } from "#lib/stores/progress-storage.js";
-
-import type { ProgressRepository } from "#lib/stores/progress-repository.js";
 import type {
   FarmSwitchBackup,
   LoadedProgress,

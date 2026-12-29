@@ -1,6 +1,5 @@
-import { isNonEmptyArray, recordMap } from "#lib/utils/record.js";
-
 import type { Source, SourceTuple } from "#lib/types/acquisition.js";
+import { isNonEmptyArray, recordMap } from "#lib/utils/record.js";
 
 /**
  * A sourced entity before assembly attaches its acquisition sources: the same fields, but with a

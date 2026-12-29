@@ -2,27 +2,26 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { beforeEach, describe, expect, it, test } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import type { ItemId, VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries, recordValues } from "#lib/utils/record.js";
 
 import { isSourceDoable } from "./availability.js";
 import { extractSave, extractSaveProgress } from "./import-save.js";
+import type { SaveBundle, SaveExtraction } from "./import-save.js";
 import { SAVE_OBSERVATIONS } from "./import-save.observations.js";
+import type { GameObservation } from "./import-save.observations.js";
 import { parseSavArchive } from "./parse-sav.js";
 import { createProgressContext } from "./progress.js";
 import { readSaveIdentity } from "./save-identity.js";
 import { applySyncBundle } from "./sync-apply.js";
+import type { SyncState } from "./sync-apply.js";
 import { deriveProgressionState } from "./visibility.js";
 import { applySaveDay } from "./world-state.js";
-
-import type { ItemId, VillagerId } from "#lib/types/tracker-data.js";
-
-import type { SaveBundle, SaveExtraction } from "./import-save.js";
-import type { GameObservation } from "./import-save.observations.js";
-import type { SyncState } from "./sync-apply.js";
 
 // Real saves for the committed tracker data’s game version, never committed. Locally they come from
 // the shared Drive folder; CI fetches them from private storage (`pnpm run saves:fetch`).

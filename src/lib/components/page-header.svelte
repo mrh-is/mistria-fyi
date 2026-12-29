@@ -1,16 +1,14 @@
 <script lang="ts">
-  import IconArrowLeft from "@tabler/icons-svelte-runes/icons/arrow-left";
-
-  import { Icon } from "#lib/components/icon/index.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { localizedHref } from "#lib/utils/localized-href.js";
   import { page } from "$app/state";
-
+  import type { Path } from "$app/types";
+  import IconArrowLeft from "@tabler/icons-svelte-runes/icons/arrow-left";
   import type { Snippet } from "svelte";
 
+  import { Icon } from "#lib/components/icon/index.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
   import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { Path } from "$app/types";
+  import { formatNumber } from "#lib/utils/format.js";
+  import { localizedHref } from "#lib/utils/localized-href.js";
 
   let {
     backHref = "",

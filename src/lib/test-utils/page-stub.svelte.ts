@@ -1,6 +1,5 @@
-import { SvelteURL } from "svelte/reactivity";
-
 import type { page as kitPage } from "$app/state";
+import { SvelteURL } from "svelte/reactivity";
 
 /**
  * Reactive stand-in for SvelteKit's `$app/state` `page` object, for tests that need a URL or status

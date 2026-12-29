@@ -1,9 +1,7 @@
 import { nameCollator } from "#lib/data/names.js";
 import { CATEGORY_DEFINITIONS } from "#lib/engine/categories.js";
-import { createProgressContext } from "#lib/engine/progress.js";
-import { matchKey, matchesTerms } from "#lib/utils/name-match.js";
-
 import type { SearchCategoryKey } from "#lib/engine/categories.js";
+import { createProgressContext } from "#lib/engine/progress.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
 import type { UserProgressionState } from "#lib/engine/visibility.js";
 import type { WorldDay } from "#lib/engine/world-state.js";
@@ -11,6 +9,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { matchKey, matchesTerms } from "#lib/utils/name-match.js";
 
 export interface SearchResult {
   available: boolean;

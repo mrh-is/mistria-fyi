@@ -1,13 +1,12 @@
-import { collectExplorationSources } from "./exploration.js";
-import { collectRecipeOnlySources } from "./recipe-only.js";
-import { collectRewardSources } from "./rewards.js";
-import { collectStoreSources } from "./stores.js";
-
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RequirementContext } from "../../parse/requirements.js";
 import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
+import { collectExplorationSources } from "./exploration.js";
+import { collectRecipeOnlySources } from "./recipe-only.js";
+import { collectRewardSources } from "./rewards.js";
+import { collectStoreSources } from "./stores.js";
 
 interface OtherSourceAccumulators {
   animalCosmeticSources: AnimalCosmeticSourceAccumulator;

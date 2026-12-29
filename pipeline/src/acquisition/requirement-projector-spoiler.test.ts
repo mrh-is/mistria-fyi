@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { simplifyCondition } from "../enrich/visibility-condition.js";
-import { resolveToVisibility } from "./requirement-projector.js";
-
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
 import type { RequirementExpression } from "../parse/requirements.js";
+import { resolveToVisibility } from "./requirement-projector.js";
 
 const emptyCutsceneMap: CutsceneQuestMap = {};
 

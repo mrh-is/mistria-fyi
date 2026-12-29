@@ -1,9 +1,8 @@
+import type { QuestId } from "#lib/types/tracker-data.js";
+
 import { expectNumber, expectRecord, expectString, expectStringArray } from "../data-shapes.js";
 import { CUTSCENE_QUESTS } from "../overrides/game-facts.js";
 import { getCutsceneRecords, sourceFileFor } from "../parse/parse-fiddle.js";
-
-import type { QuestId } from "#lib/types/tracker-data.js";
-
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 export interface CutsceneQuestEntry {

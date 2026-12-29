@@ -1,8 +1,8 @@
-import { Window } from "happy-dom";
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { preview } from "vite";
 
+import { Window } from "happy-dom";
+import { preview } from "vite";
 import type { PreviewServer } from "vite";
 
 /**

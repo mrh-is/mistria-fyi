@@ -12,21 +12,19 @@
  */
 import { trackerData } from "#lib/data/index.js";
 import { PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
-import { recordEntries, recordKeys } from "#lib/utils/record.js";
-import { hasMember } from "#lib/utils/set.js";
-
-import { PROGRESS_FIELDS, PROGRESS_FIELD_SPECS, fieldFactKind } from "./progress-fields.js";
-import { confirmedBySave, holdsGuess, progressFacts, resolutionHolds } from "./provenance.js";
-import { compareFarms, mergeFarmIdentity } from "./save-identity.js";
-import { appliedFact, factRank, recordSavePlaytime, writeFact } from "./save-progress.js";
-
 import type { FarmIdentity } from "#lib/types/save-identity.js";
 import type { QuestType } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { recordEntries, recordKeys } from "#lib/utils/record.js";
+import { hasMember } from "#lib/utils/set.js";
 
 import type { ExtractedProgressKey, SaveExtraction } from "./import-save.js";
+import { PROGRESS_FIELDS, PROGRESS_FIELD_SPECS, fieldFactKind } from "./progress-fields.js";
 import type { FactKind, FieldSpec } from "./progress-fields.js";
+import { confirmedBySave, holdsGuess, progressFacts, resolutionHolds } from "./provenance.js";
 import type { ProgressHistory, ProvenanceSource } from "./provenance.js";
+import { compareFarms, mergeFarmIdentity } from "./save-identity.js";
+import { appliedFact, factRank, recordSavePlaytime, writeFact } from "./save-progress.js";
 
 // ─── Inputs & outputs ───────────────────────────────────────────────
 

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { LocaleCode } from "#lib/types/locale.js";
+
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { extractUiStrings, tierKeys } from "./ui-strings.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
 
 const localizer = stubLocalizer((input, locale) =>
   locale === "ja" ? `JA ${input.englishValue}` : undefined,

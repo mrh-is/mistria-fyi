@@ -1,8 +1,8 @@
 import "#scripts/lib/require-pinned-node";
-
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+
 import { parse } from "svelte/compiler";
 import ts from "typescript";
 

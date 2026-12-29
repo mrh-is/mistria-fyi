@@ -2,13 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/sv
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FactsQuestion } from "#lib/engine/sync-apply.js";
+import type { ReceiverOptions, ReceiverStatus } from "#lib/sync/receiver.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
 import { FIELD_CATEGORIES, factsQuestionBody } from "./sync-question-copy.js";
-
-import type { FactsQuestion } from "#lib/engine/sync-apply.js";
-import type { ReceiverOptions, ReceiverStatus } from "#lib/sync/receiver.js";
 
 vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
 const toast = vi.hoisted(() => vi.fn());

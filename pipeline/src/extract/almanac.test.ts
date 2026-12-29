@@ -1,15 +1,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, test, vi } from "vitest";
 
-import { parseFiddle } from "../parse/parse-fiddle.js";
-import { makeFiddle } from "../test-helpers.js";
-import { extractAlmanac, readAlmanacCategories } from "./almanac.js";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import type { AlmanacCategoryId } from "#lib/types/tracker-data.js";
 
 import type { Localizer } from "../localize/localize.js";
+import { parseFiddle } from "../parse/parse-fiddle.js";
+import { makeFiddle } from "../test-helpers.js";
+import { extractAlmanac, readAlmanacCategories } from "./almanac.js";
 
 const temporaryDirectories: string[] = [];
 

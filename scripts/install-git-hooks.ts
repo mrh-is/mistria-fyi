@@ -1,5 +1,4 @@
 import "#scripts/lib/require-pinned-node";
-
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

@@ -3,7 +3,6 @@
 
   import SegmentedPicker from "#lib/components/segmented-picker.svelte";
   import { theme } from "#lib/stores/theme.svelte.js";
-
   import type { Theme } from "#lib/stores/theme.svelte.js";
 
   const themes: Theme[] = ["light", "dark", "system"];

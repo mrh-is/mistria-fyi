@@ -8,11 +8,10 @@ import { perksOfSkill } from "#lib/engine/projections/skills.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
+import type { StoreId } from "#lib/types/tracker-data.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import SourceContent from "./source-content.test-harness.svelte";
-
-import type { StoreId } from "#lib/types/tracker-data.js";
 
 const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 

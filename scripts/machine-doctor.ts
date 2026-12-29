@@ -1,5 +1,5 @@
-import { CURRENT_GAME_VERSION } from "#game-version";
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns } from "node:child_process";
 import {
   accessSync,
   constants,
@@ -12,10 +12,9 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { CURRENT_GAME_VERSION } from "#game-version";
 import { R2_UPLOAD_REFERENCES } from "#scripts/lib/op-agent";
 import { isInside } from "#scripts/lib/paths";
-
-import type { SpawnSyncOptionsWithStringEncoding, SpawnSyncReturns } from "node:child_process";
 
 /**
  * Machine doctor: reports whether this machine meets the prerequisites in docs/machine-setup.md.

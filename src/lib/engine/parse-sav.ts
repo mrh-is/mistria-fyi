@@ -4,7 +4,6 @@ import {
   isProgressSection,
   isSaveSection,
 } from "./save-bundle.js";
-
 import type { SaveBundle } from "./save-bundle.js";
 
 /** Maximum compressed input size: over 27x the measured 298,271-byte late-game fixture. */

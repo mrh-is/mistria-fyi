@@ -6,9 +6,8 @@
   import { trackerData } from "#lib/data/index.js";
   import { provideAboutCatalog } from "#lib/i18n/about-ui.js";
 
-  import AboutCopy from "./about-copy.svelte";
-
   import type { PageData } from "./$types";
+  import AboutCopy from "./about-copy.svelte";
 
   const game = /* @wc-ignore */ "Fields of Mistria";
   const maintainer = /* @wc-ignore */ "Michael Helmbrecht";

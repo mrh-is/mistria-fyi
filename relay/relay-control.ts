@@ -1,5 +1,4 @@
 import { DAY, HOUR, isFailureKind, json, paused, rateLimited, smallJson } from "./shared.js";
-
 import type { FailureKind } from "./shared.js";
 
 /** UTC date (`YYYY-MM-DD`) → counts per kind, for the last {@link FAILURE_DAYS} days. */

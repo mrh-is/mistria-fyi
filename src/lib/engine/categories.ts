@@ -1,5 +1,12 @@
+import type { Path } from "$app/types";
+
+import type { CategoryProgress, ProgressContext } from "#lib/engine/progress.js";
 import { projectAlmanac } from "#lib/engine/projections/almanac.js";
 import { projectAnimals } from "#lib/engine/projections/animals.js";
+import type {
+  CategoryProjection,
+  CategoryProjectionOptions,
+} from "#lib/engine/projections/category-projection.js";
 import { projectCosmetics } from "#lib/engine/projections/cosmetics.js";
 import { projectMines } from "#lib/engine/projections/mines.js";
 import { projectMuseum } from "#lib/engine/projections/museum.js";
@@ -17,16 +24,9 @@ import {
   searchRecipes,
   searchVillagers,
 } from "#lib/engine/search-providers.js";
+import type { SearchCandidate, SearchContext } from "#lib/engine/search.js";
 import { addProgress } from "#lib/engine/shelves.js";
 import { recordKeys, recordMap, recordValues } from "#lib/utils/record.js";
-
-import type { CategoryProgress, ProgressContext } from "#lib/engine/progress.js";
-import type {
-  CategoryProjection,
-  CategoryProjectionOptions,
-} from "#lib/engine/projections/category-projection.js";
-import type { SearchCandidate, SearchContext } from "#lib/engine/search.js";
-import type { Path } from "$app/types";
 
 /**
  * One category's capabilities. Every category has a projection, whose `totals` are the category's

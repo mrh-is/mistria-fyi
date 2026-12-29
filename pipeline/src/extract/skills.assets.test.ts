@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { SkillId } from "#lib/types/tracker-data.js";
+
 import { createAssetsLocalizer } from "../localize/localize.js";
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { requireGameAssetsDir } from "../test-helpers.js";
 import { extractSkills } from "./skills.js";
-
-import type { SkillId } from "#lib/types/tracker-data.js";
 
 const farming = "farming" as SkillId;
 

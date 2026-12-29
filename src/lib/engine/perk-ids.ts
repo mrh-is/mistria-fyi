@@ -1,6 +1,5 @@
-import { recordKeys, recordValues } from "#lib/utils/record.js";
-
 import type { PerkId, TrackerData } from "#lib/types/tracker-data.js";
+import { recordKeys, recordValues } from "#lib/utils/record.js";
 
 /**
  * Every skill tier's perks. Acquisition sources & visibility references that name a perk (`perk`,

@@ -1,16 +1,5 @@
 import { assert, describe, expect, it } from "vitest";
 
-import { makeFiddle as makeFiddleWithProvenance } from "../test-helpers.js";
-import {
-  CROWN_QUEST_RENOWN_LEVEL,
-  assignEntityVisibility,
-  extractCategoryVisibility,
-  extractFetchQuestVisibility,
-  extractHeartLevelChanges,
-  stampStoreVisibility,
-  stampVillagerVisibility,
-} from "./entity-visibility.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type {
   AlmanacCategoryId,
@@ -30,6 +19,16 @@ import type {
 
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
 import type { QuestChainData } from "../extract/quest-chains.js";
+import { makeFiddle as makeFiddleWithProvenance } from "../test-helpers.js";
+import {
+  CROWN_QUEST_RENOWN_LEVEL,
+  assignEntityVisibility,
+  extractCategoryVisibility,
+  extractFetchQuestVisibility,
+  extractHeartLevelChanges,
+  stampStoreVisibility,
+  stampVillagerVisibility,
+} from "./entity-visibility.js";
 
 function assertSourceWithDetails(
   source: Source,

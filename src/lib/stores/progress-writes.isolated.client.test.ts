@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
-
 import type { userState } from "#lib/stores/user-state.svelte.js";
+import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import type { ItemId, QuestId, VillagerId } from "#lib/types/tracker-data.js";
+import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const WRITE_LOCK = "mistria-fyi:progress-write";

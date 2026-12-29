@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconCheck from "@tabler/icons-svelte-runes/icons/check";
   import IconCopy from "@tabler/icons-svelte-runes/icons/copy";
   import IconDeviceDesktop from "@tabler/icons-svelte-runes/icons/device-desktop";
@@ -21,24 +22,22 @@
   import { Separator } from "#lib/components/ui/separator/index.js";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
   import { SavArchiveError, extractSaveProgress, unpackSavFile } from "#lib/engine/import-save.js";
+  import type { SaveImportReport, SaveImportWarning } from "#lib/engine/import-save.js";
   import { readSaveIdentity } from "#lib/engine/save-identity.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { describeErrorForReport } from "#lib/feedback/error-details.js";
   import { totalMergeCounts } from "#lib/presentation/merge-labels.js";
   import { progressImport } from "#lib/progress/index.js";
+  import type { SyncedSave } from "#lib/progress/index.js";
   import { holdUpdatesWhile } from "#lib/pwa/update-holds.js";
   import { isIosDevice } from "#lib/utils/ios-device.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
   import { messageParts } from "#lib/utils/message-parts.js";
-  import { page } from "$app/state";
 
   import DataCard from "./data-card.svelte";
   import { formatSavArchiveError, formatSaveImportWarning } from "./data-error-messages.js";
   import LastImport from "./last-import.svelte";
   import MergeSummary from "./merge-summary.svelte";
-
-  import type { SaveImportReport, SaveImportWarning } from "#lib/engine/import-save.js";
-  import type { SyncedSave } from "#lib/progress/index.js";
 
   let {
     onScrollToTransfer,

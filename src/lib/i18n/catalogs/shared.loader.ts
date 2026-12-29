@@ -1,8 +1,7 @@
 import { page } from "$app/state";
+import type { Runtime } from "wuchale/runtime";
 
 import { readSharedRuntime } from "../shared-ui.js";
-
-import type { Runtime } from "wuchale/runtime";
 
 export { readSharedRuntime as getRuntime } from "../shared-ui.js";
 

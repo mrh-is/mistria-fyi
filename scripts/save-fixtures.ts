@@ -10,7 +10,6 @@
 // Both commands check each file against the SHA-256 in the observation record & exit nonzero on any
 // miss, so a stale or absent fixture fails loudly rather than skipping.
 import "#scripts/lib/require-pinned-node";
-
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm } from "node:fs/promises";

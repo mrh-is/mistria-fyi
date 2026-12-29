@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
+import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import { planManualImport } from "./progress-import-write.js";
@@ -12,8 +13,6 @@ import {
   serializeStoredProgress,
 } from "./progress-storage.js";
 import { planReplacement, planStoredWrite } from "./progress-writer.js";
-
-import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 
 function progressJson(renown: number, mineFloor: number, local: DeviceLocalState = {}): string {
   return serializeStoredProgress(

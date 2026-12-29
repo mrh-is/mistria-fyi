@@ -1,7 +1,7 @@
-import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
-
 import type { AvailabilityCondition } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+
+import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
 
 export function availabilityToVisibility(condition?: AvailabilityCondition): VisibilityCondition {
   if (!condition) {

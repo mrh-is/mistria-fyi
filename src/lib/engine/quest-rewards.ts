@@ -1,9 +1,8 @@
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { QuestId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 function unlockQuest(recipe: Recipe): QuestId | undefined {
   return trackerData.stations[recipe.stationId]?.unlockQuestId;

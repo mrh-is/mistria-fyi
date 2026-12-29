@@ -1,11 +1,10 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+  import type { Attachment } from "svelte/attachments";
   import { prefersReducedMotion } from "svelte/motion";
   import { fade, fly } from "svelte/transition";
 
   import { trapFocus } from "#lib/attachments/trap-focus.js";
-
-  import type { Snippet } from "svelte";
-  import type { Attachment } from "svelte/attachments";
 
   let {
     animateOut = false,

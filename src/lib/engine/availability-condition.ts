@@ -1,6 +1,4 @@
 import { seasonOrdinal } from "#lib/engine/domain-primitives.js";
-import { isNonEmptyArray } from "#lib/utils/record.js";
-
 import type {
   AvailabilityCondition,
   ItemId,
@@ -12,6 +10,7 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { QuestVisibility } from "#lib/types/visibility.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 
 /** Each omitted fact, & each key a lookup doesn't answer, evaluates as "unknown". */
 export interface AvailabilityContext {

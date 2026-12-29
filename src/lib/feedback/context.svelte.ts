@@ -1,7 +1,6 @@
 import { createContext, tick } from "svelte";
-import { SvelteMap } from "svelte/reactivity";
-
 import type { Attachment } from "svelte/attachments";
+import { SvelteMap } from "svelte/reactivity";
 
 import type { ReportTarget } from "#lib/feedback/types.js";
 

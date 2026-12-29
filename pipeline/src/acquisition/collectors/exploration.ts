@@ -1,12 +1,10 @@
+import type { LocationId } from "#lib/types/acquisition.js";
+import type { CosmeticId, ItemId, PerkId, TreasureChestTierId } from "#lib/types/tracker-data.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 import { forEachItem, minesBiomeId, scrollTargetOf } from "../../extractor-helpers.js";
-import { addRecipeScrollSource } from "../recipe-target.js";
-
-import type { LocationId } from "#lib/types/acquisition.js";
-import type { CosmeticId, ItemId, PerkId, TreasureChestTierId } from "#lib/types/tracker-data.js";
-
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
+import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 

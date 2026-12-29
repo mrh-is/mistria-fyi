@@ -1,5 +1,15 @@
 import { expect, test } from "vitest";
 
+import type {
+  AnimalId,
+  AnimalVariantId,
+  QuestId,
+  RecipeId,
+  SkillId,
+  VillagerId,
+} from "#lib/types/tracker-data.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
+
 import {
   addStarterItems,
   completeQuestWithRecipes,
@@ -23,17 +33,6 @@ import {
   getMaxRenownLevel,
 } from "./progress.js";
 import { progressFacts } from "./provenance.js";
-
-import type {
-  AnimalId,
-  AnimalVariantId,
-  QuestId,
-  RecipeId,
-  SkillId,
-  VillagerId,
-} from "#lib/types/tracker-data.js";
-import type { ProgressState } from "#lib/types/user-progress.js";
-
 import type { ProgressHistory } from "./provenance.js";
 
 const ADELINE = "adeline" as VillagerId;

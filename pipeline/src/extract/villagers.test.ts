@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { VillagerId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { extractVillagerIconSprites, extractVillagers } from "./villagers.js";
-
-import type { VillagerId } from "#lib/types/tracker-data.js";
 
 describe("extractVillagers", () => {
   it("captures each villager's icon_sprite without emitting it into the structural record", () => {

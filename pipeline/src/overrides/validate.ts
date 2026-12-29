@@ -1,7 +1,9 @@
 import { extractSealCutsceneQuests } from "../extract/cutscene-quest-map.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { getCutsceneRecords } from "../parse/parse-fiddle.js";
+import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { entriesFromRecord, validateReviewedEntries } from "./entry.js";
+import type { ReviewedEntry } from "./entry.js";
 import { ITEM_EXCLUSION_ENTRIES, cosmeticExclusions } from "./exclusions.js";
 import {
   ANIMAL_FEEDING_REWARD_ENTRIES,
@@ -30,9 +32,6 @@ import {
   getItemOverrides,
   reviewedSourceEntries,
 } from "./sources.js";
-
-import type { ParsedGameData } from "../parse/parse-fiddle.js";
-import type { ReviewedEntry } from "./entry.js";
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)

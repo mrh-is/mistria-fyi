@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import IconCompletion from "#lib/components/icon/icon-completion.svelte";
   import { Icon } from "#lib/components/icon/index.js";
   import Spoiler from "#lib/components/spoiler.svelte";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { getRankState } from "#lib/presentation/renown-presentation.js";
-  import { page } from "$app/state";
-
   import type { TownRank } from "#lib/types/tracker-data.js";
 
   let {

@@ -3,7 +3,6 @@
 // the built Worker config, walks the built assets, and proves no asset is covered. It also pins the
 // not-found setting: without it, every unknown URL would run the script.
 import "#scripts/lib/require-pinned-node";
-
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

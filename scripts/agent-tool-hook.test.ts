@@ -3,10 +3,10 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { agentToolHook } from "./agent-tool-hook.js";
-
 import type { HookInput } from "./lib/agent-hook.js";
 
 const roots: string[] = [];

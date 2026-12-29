@@ -10,7 +10,6 @@ import {
   runPnpm,
   unmergedFiles,
 } from "#scripts/lib/agent-hook";
-
 import type { HookInput, RunCommand } from "#scripts/lib/agent-hook";
 
 /** Formatting a file mid-conflict rewrites its markers, so those wait until they're staged. */

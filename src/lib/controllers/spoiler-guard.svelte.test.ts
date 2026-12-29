@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { userState } from "#lib/stores/user-state.svelte.js";
-
-import { createSpoilerGuard } from "./spoiler-guard.svelte.js";
-
 import type { VillagerId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+
+import { createSpoilerGuard } from "./spoiler-guard.svelte.js";
 
 const FLOOR_CONDITION: VisibilityCondition = { floor: 12, type: "mineFloor" };
 

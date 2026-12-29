@@ -1,9 +1,8 @@
 <script lang="ts">
   import { SITE_NAME, SITE_ORIGIN } from "#lib/data/page-metadata.js";
+  import type { PageMetadata } from "#lib/data/page-metadata.js";
   import { localizePath, stripLocale } from "#lib/i18n/locale-path.js";
   import { LOCALE_CODES } from "#lib/types/locale.js";
-
-  import type { PageMetadata } from "#lib/data/page-metadata.js";
 
   let { metadata, pathname }: { metadata: PageMetadata; pathname: string } = $props();
   let canonicalUrl = $derived(new URL(pathname, SITE_ORIGIN).href);

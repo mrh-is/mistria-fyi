@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { NAME_CHUNKS, getName, loadNames } from "#lib/data/names.js";
+import type { Source } from "#lib/types/acquisition.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { StoreId } from "#lib/types/tracker-data.js";
 
 import { buildBaseSegmentLookups } from "./segment-lookups.js";
 import { buildSourceSegments } from "./source-segments.js";
-
-import type { Source } from "#lib/types/acquisition.js";
-import type { StoreId } from "#lib/types/tracker-data.js";
 
 await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));
 

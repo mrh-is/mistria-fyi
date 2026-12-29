@@ -1,7 +1,13 @@
+import type { ProgressHistory } from "#lib/engine/provenance.js";
+import type { DeviceLocalState, SyncApplyOutcome, SyncApplyRequest } from "#lib/sync/lane-state.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { planManualImport } from "./progress-import-write.js";
+import type { ManualImport, ManualImportOutcome } from "./progress-import-write.js";
 import { readProgressBlob, serializeStoredProgress } from "./progress-storage.js";
+import type { LoadedProgress, ProgressReadResult } from "./progress-storage.js";
 import {
   planLaneStart,
   planLocalPatch,
@@ -9,21 +15,13 @@ import {
   planStoredWrite,
   planSyncApply,
 } from "./progress-writer.js";
+import type { BackupReplacementQuestion, StagedLaneStart } from "./progress-writer.js";
 import {
   PREFERENCES_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
   PROGRESS_WRITE_LOCK,
   QUARANTINE_STORAGE_KEY,
 } from "./storage-keys.js";
-
-import type { ProgressHistory } from "#lib/engine/provenance.js";
-import type { DeviceLocalState, SyncApplyOutcome, SyncApplyRequest } from "#lib/sync/lane-state.js";
-import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
-
-import type { ManualImport, ManualImportOutcome } from "./progress-import-write.js";
-import type { LoadedProgress, ProgressReadResult } from "./progress-storage.js";
-import type { BackupReplacementQuestion, StagedLaneStart } from "./progress-writer.js";
 
 /**
  * Why changes aren't being saved: browser storage refused the read at load (`load-blocked`, so no

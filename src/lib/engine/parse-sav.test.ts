@@ -8,7 +8,6 @@ import {
   parseSavArchive,
   pruneSavArchive,
 } from "./parse-sav.js";
-
 import type { SavArchiveErrorDetail } from "./parse-sav.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────

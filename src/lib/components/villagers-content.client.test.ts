@@ -9,9 +9,8 @@ import { buildVillagerRoster } from "#lib/engine/villager-roster.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { VillagerId } from "#lib/types/tracker-data.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 describe("<VillagersContent> localization", () => {
   beforeEach(async () => {

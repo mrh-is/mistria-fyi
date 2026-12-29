@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { Icon } from "#lib/components/icon/index.js";
   import TagDialog from "#lib/components/tag-dialog.svelte";
   import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { seasonLabel, weatherLabel } from "#lib/utils/format.js";
-  import { page } from "$app/state";
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
 

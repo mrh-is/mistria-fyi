@@ -1,15 +1,14 @@
 <script lang="ts">
-  import { Icon } from "#lib/components/icon/index.js";
-  import { categoryForKey } from "#lib/data/categories.js";
-  import { formatNumber } from "#lib/utils/format.js";
   import { page } from "$app/state";
-
-  import GroupSection from "./group-section.svelte";
-
   import type { Snippet } from "svelte";
 
+  import { Icon } from "#lib/components/icon/index.js";
+  import { categoryForKey } from "#lib/data/categories.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
   import type { CategoryProgress } from "#lib/engine/progress.js";
+  import { formatNumber } from "#lib/utils/format.js";
+
+  import GroupSection from "./group-section.svelte";
 
   let {
     children,

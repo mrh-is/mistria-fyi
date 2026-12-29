@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { AlmanacCategoryId, ItemId } from "#lib/types/tracker-data.js";
+
 import { createAssetsLocalizer } from "../localize/localize.js";
 import { ITEM_VARIANT_SETS } from "../overrides/item-variants.js";
 import { evaluateExpressions } from "../parse/evaluate.js";
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { requireGameAssetsDir } from "../test-helpers.js";
 import { extractAlmanac } from "./almanac.js";
-
-import type { AlmanacCategoryId, ItemId } from "#lib/types/tracker-data.js";
 
 describe("extractAlmanac — real assets", () => {
   it("matches the verified category totals while preserving distinct bed presentations", () => {

@@ -12,7 +12,6 @@ import { isConditionVisible } from "#lib/engine/visibility.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
-
 import type { ItemId, SpellId } from "#lib/types/tracker-data.js";
 
 afterEach(() => {

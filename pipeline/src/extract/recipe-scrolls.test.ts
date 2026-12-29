@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { RecipeId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { extractRecipeScrollUnlocks } from "./recipe-scrolls.js";
-
-import type { RecipeId } from "#lib/types/tracker-data.js";
 
 const recipeIds = new Map([
   ["ring", "ring" as RecipeId],

@@ -1,8 +1,7 @@
-import { isConditionVisible } from "#lib/engine/visibility.js";
-
 import type { ShowsSource } from "#lib/engine/availability.js";
 import type { CategoryProgress } from "#lib/engine/progress.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
+import { isConditionVisible } from "#lib/engine/visibility.js";
 import type { UserProgressionState } from "#lib/engine/visibility.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 

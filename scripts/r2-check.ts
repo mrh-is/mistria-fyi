@@ -5,7 +5,6 @@
 //
 //   pnpm run r2:check   (R2_BUCKET overrides the bucket)
 import "#scripts/lib/require-pinned-node";
-
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -13,7 +12,6 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { loadR2UploadSecrets, r2UploadOptionsFromEnv, runWrangler } from "#scripts/lib/r2-upload";
-
 import type { WranglerResult } from "#scripts/lib/r2-upload";
 
 export async function checkR2Upload(

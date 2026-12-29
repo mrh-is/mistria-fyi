@@ -4,6 +4,7 @@ import { trackerData } from "#lib/data/index.js";
 import { searchAllCategories } from "#lib/engine/search.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import {
@@ -13,9 +14,6 @@ import {
   getAllProgress,
   getCategoryProgress,
 } from "./categories.js";
-
-import type { ProgressState } from "#lib/types/user-progress.js";
-
 import type { CategoryDefinition } from "./categories.js";
 import type { ProgressContext } from "./progress.js";
 import type { SearchContext } from "./search.js";

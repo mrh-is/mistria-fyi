@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
   import { prefersReducedMotion } from "svelte/motion";
 
   import { weatherIcon } from "#lib/components/icon/icon-maps.js";
@@ -6,12 +8,8 @@
   import SegmentedPicker from "#lib/components/segmented-picker.svelte";
   import { weathersForSeason } from "#lib/engine/world-state.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { seasonLabel, seasonLabelAbbr, weatherLabel } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
-
   import type { Season, Weather } from "#lib/types/tracker-data.js";
+  import { seasonLabel, seasonLabelAbbr, weatherLabel } from "#lib/utils/format.js";
 
   const seasons: Season[] = ["spring", "summer", "fall", "winter"];
   const allWeathers: Weather[] = ["calm", "inclement", "heavy_inclement", "special"];

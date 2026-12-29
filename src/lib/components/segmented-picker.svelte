@@ -1,7 +1,7 @@
 <script lang="ts" generics="Choice extends string">
-  import { ToggleGroup, ToggleGroupItem } from "#lib/components/ui/toggle-group/index.js";
-
   import type { Snippet } from "svelte";
+
+  import { ToggleGroup, ToggleGroupItem } from "#lib/components/ui/toggle-group/index.js";
 
   let {
     choices,

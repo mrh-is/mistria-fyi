@@ -4,10 +4,9 @@ import { trackerData } from "#lib/data/index.js";
 import { NAME_CHUNKS, loadNames } from "#lib/data/names.js";
 import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
 import { buildSourceSegments } from "#lib/sources/source-segments.js";
-import { LOCALE_CODES } from "#lib/types/locale.js";
-
 import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
+import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
 await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));

@@ -1,14 +1,14 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import CategoryCard from "#lib/components/category-card.svelte";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import { sortCategoryKeysByName } from "#lib/data/categories.js";
   import { CATEGORY_KEYS } from "#lib/engine/categories.js";
+  import type { AllProgress } from "#lib/engine/categories.js";
   import { SHELVES, progressShelf } from "#lib/engine/shelves.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { AllProgress } from "#lib/engine/categories.js";
 
   let { progress }: { progress: AllProgress } = $props();
 

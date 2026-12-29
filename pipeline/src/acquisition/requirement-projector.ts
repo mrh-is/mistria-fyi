@@ -1,10 +1,5 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
-import { isNonEmptyArray } from "#lib/utils/record.js";
-
-import { ALWAYS_VISIBLE, simplifyCondition } from "../enrich/visibility-condition.js";
-import { CUTSCENE_QUESTS } from "../overrides/game-facts.js";
-
 import type {
   AvailabilityCondition,
   JsonValue,
@@ -16,10 +11,13 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
 import type { SourceFieldLocation } from "../data-shapes.js";
+import { ALWAYS_VISIBLE, simplifyCondition } from "../enrich/visibility-condition.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
+import { CUTSCENE_QUESTS } from "../overrides/game-facts.js";
 import type { RequirementContext, RequirementExpression } from "../parse/requirements.js";
 
 const ALL_SEASONS = new Set<Season>(SEASONS);

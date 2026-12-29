@@ -1,7 +1,6 @@
-import { GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 
+import { GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
 import type { GameLanguageCode } from "./locale-codes.js";
 import type { TranslationTableSource } from "./localize.js";
 

@@ -1,5 +1,4 @@
 import "#scripts/lib/require-pinned-node";
-
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import type { Attachment } from "svelte/attachments";
 
   import { Icon } from "#lib/components/icon/index.js";
   import TrackerRow from "#lib/components/tracker-row.svelte";
@@ -9,21 +10,17 @@
   import { trackerData } from "#lib/data/index.js";
   import { NAME_CHUNKS, hasNames, loadNames } from "#lib/data/names.js";
   import { showQuestToast, showUndoToast } from "#lib/effects/undo-toast.js";
+  import type { SearchCategoryKey } from "#lib/engine/categories.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { searchAllCategories } from "#lib/engine/search.js";
+  import type { SearchResult } from "#lib/engine/search.js";
+  import type { ReportCategory } from "#lib/feedback/types.js";
   import { hasAcquisitionUi, loadAcquisitionUi } from "#lib/i18n/acquisition-ui.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
-  import type { Attachment } from "svelte/attachments";
-
-  import type { SearchCategoryKey } from "#lib/engine/categories.js";
-  import type { SearchResult } from "#lib/engine/search.js";
-  import type { ReportCategory } from "#lib/feedback/types.js";
   import type { Source } from "#lib/types/acquisition.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
@@ -39,6 +36,7 @@
     RecipeId,
     VillagerId,
   } from "#lib/types/tracker-data.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   let { locale, query }: { locale: LocaleCode; query: string } = $props();
 

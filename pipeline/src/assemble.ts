@@ -1,7 +1,9 @@
 import { getDotPath, safeParse } from "valibot";
 
 import { skillPerkIds } from "#lib/engine/perk-ids.js";
+import type { LocaleCode } from "#lib/types/locale.js";
 import { TrackerDataSchema } from "#lib/types/tracker-data-schema.js";
+import type { Item, ItemId, QuestId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 /**
  * Assembles `tracker-data.json` and its locale chunks from an evaluated fiddle. Reads no files and
  * writes none: localization arrives through an injected {@link Localizer}, and `main.ts` owns
@@ -24,10 +26,12 @@ import {
   collectDefaultItemSources,
   getReviewedOverrides,
 } from "./acquisition/reviewed-overrides.js";
+import type { ReviewedOverrides } from "./acquisition/reviewed-overrides.js";
 import { REVIEWED_NON_NATIVE_REFERENCES } from "./acquisition/reviewed-references.js";
 import { SourceAccumulator } from "./acquisition/source-accumulator.js";
 import { validateAcquisitionSources } from "./acquisition/validate-sources.js";
 import { PipelineDiagnostics } from "./diagnostics.js";
+import type { ReviewedPipelineDiagnostic } from "./diagnostics.js";
 import {
   assignEntityVisibility,
   extractCategoryVisibility,
@@ -36,6 +40,7 @@ import {
   stampVillagerVisibility,
 } from "./enrich/entity-visibility.js";
 import { extractAlmanac, readAlmanacCategories } from "./extract/almanac.js";
+import type { ItemIconSpriteIndex } from "./extract/almanac.js";
 import { extractAnimals } from "./extract/animals.js";
 import { extractCosmetics } from "./extract/cosmetics.js";
 import { buildCutsceneQuestMap } from "./extract/cutscene-quest-map.js";
@@ -44,6 +49,7 @@ import {
   extractEntitySpriteCandidates,
   renownRewardItemSprites,
 } from "./extract/entity-sprites.js";
+import type { EntitySpriteCandidates } from "./extract/entity-sprites.js";
 import { extractFestivals } from "./extract/festivals.js";
 import { extractLocationNames } from "./extract/locations.js";
 import { extractMines } from "./extract/mines.js";
@@ -62,7 +68,9 @@ import { extractStoresMeta } from "./extract/stores-meta.js";
 import { extractTownRankQuestLevels } from "./extract/town-rank-quests.js";
 import { extractTreasureChestTiers } from "./extract/treasure-chest-tiers.js";
 import { extractVillagers } from "./extract/villagers.js";
+import type { VillagerIconSpriteIndex } from "./extract/villagers.js";
 import { forEachItem } from "./extractor-helpers.js";
+import type { Localizer } from "./localize/localize.js";
 import { APP_UI_STRINGS, extractUiStrings, tierKeys } from "./localize/ui-strings.js";
 import {
   validateCosmeticExclusionSources,
@@ -70,20 +78,10 @@ import {
 } from "./overrides/exclusions.js";
 import { isPregnancyQuest } from "./overrides/game-facts.js";
 import { ITEM_VARIANT_SETS } from "./overrides/item-variants.js";
-import { createRequirementContext } from "./parse/requirements.js";
-import { REVIEWED_PIPELINE_DIAGNOSTICS } from "./reviewed-diagnostics.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
-import type { Item, ItemId, QuestId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
-
-import type { ReviewedOverrides } from "./acquisition/reviewed-overrides.js";
-import type { ReviewedPipelineDiagnostic } from "./diagnostics.js";
-import type { ItemIconSpriteIndex } from "./extract/almanac.js";
-import type { EntitySpriteCandidates } from "./extract/entity-sprites.js";
-import type { VillagerIconSpriteIndex } from "./extract/villagers.js";
-import type { Localizer } from "./localize/localize.js";
 import type { ItemVariantSet } from "./overrides/item-variants.js";
 import type { ParsedGameData } from "./parse/parse-fiddle.js";
+import { createRequirementContext } from "./parse/requirements.js";
+import { REVIEWED_PIPELINE_DIAGNOSTICS } from "./reviewed-diagnostics.js";
 
 export interface AssembleOptions {
   /** Exact diagnostics this run may raise. Defaults to the installed game's reviewed list. */

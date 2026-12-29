@@ -1,8 +1,7 @@
 import { trackerData } from "#lib/data/index.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 /**
  * An empty `ProgressState`, shaped like a fresh store's: every animal has its (empty) variant &

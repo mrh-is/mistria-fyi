@@ -7,6 +7,7 @@
   import Spoiler from "#lib/components/spoiler.svelte";
   import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
+  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import { trackerData } from "#lib/data/index.js";
   import { getName } from "#lib/data/names.js";
   import { perkUnlocksFor } from "#lib/engine/perk-unlocks.js";
@@ -14,12 +15,10 @@
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { recordKeys } from "#lib/utils/record.js";
-
-  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { PerkId, SkillId } from "#lib/types/tracker-data.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
+  import { recordKeys } from "#lib/utils/record.js";
 
   let {
     id,

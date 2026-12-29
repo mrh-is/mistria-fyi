@@ -3,6 +3,7 @@ import { describe, expect, it, test, vi } from "vitest";
 
 import { DIAGNOSTIC_ID_SOURCES } from "#lib/engine/diagnostic-id-sources.js";
 import { extractSave } from "#lib/engine/import-save.js";
+import type { SaveImportWarning } from "#lib/engine/import-save.js";
 import {
   MAX_SYNC_EVENTS,
   MAX_SYNC_LOG_BYTES,
@@ -10,11 +11,8 @@ import {
 } from "#lib/feedback/sync-log-schema.js";
 
 import { createSyncDiagnostics } from "./diagnostics.svelte.js";
-import { buildFollowLink, mailboxIdFor } from "./follow.js";
-
-import type { SaveImportWarning } from "#lib/engine/import-save.js";
-
 import type { PrivateValues } from "./diagnostics.svelte.js";
+import { buildFollowLink, mailboxIdFor } from "./follow.js";
 import type { FollowKey } from "./follow.js";
 import type { SyncApplyOutcome } from "./lane-state.js";
 import type { ReadSave } from "./read-save.js";

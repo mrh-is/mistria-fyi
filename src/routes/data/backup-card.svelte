@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconFileAlert from "@tabler/icons-svelte-runes/icons/file-alert";
   import IconFileUpload from "@tabler/icons-svelte-runes/icons/file-upload";
   import IconHistory from "@tabler/icons-svelte-runes/icons/history";
@@ -8,13 +9,11 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import { downloadProgressBackup } from "#lib/controllers/tracking-reminders.svelte.js";
   import { progressBackup } from "#lib/progress/index.js";
+  import type { BackupRestoreErrorKind } from "#lib/progress/index.js";
   import { holdUpdatesWhile } from "#lib/pwa/update-holds.js";
   import { downloadJson } from "#lib/utils/download.js";
-  import { page } from "$app/state";
 
   import DataCard from "./data-card.svelte";
-
-  import type { BackupRestoreErrorKind } from "#lib/progress/index.js";
 
   const ERROR_MESSAGES: Record<BackupRestoreErrorKind, string> = {
     "invalid-fields":

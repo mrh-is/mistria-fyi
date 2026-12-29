@@ -5,7 +5,6 @@ import SkillRecordHarness from "#lib/components/skill-record.test-harness.svelte
 import { perksOfSkill } from "#lib/engine/projections/skills.js";
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { SkillId } from "#lib/types/tracker-data.js";
 
 const skillId = "mining" as SkillId;

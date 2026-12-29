@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { onMount, untrack } from "svelte";
+  import type { Snippet } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { slide } from "svelte/transition";
 
@@ -7,16 +9,12 @@
   import SectionTrigger from "#lib/components/section-trigger.svelte";
   import { registerCompletionSection } from "#lib/controllers/completion-scope.svelte.js";
   import { getSectionGroupItem } from "#lib/controllers/section-grouping.svelte.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { progressShelf } from "#lib/engine/shelves.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Snippet } from "svelte";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
   import type { ReportCategory } from "#lib/feedback/types.js";
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { formatNumber } from "#lib/utils/format.js";
 
   const feedbackContext = getFeedbackContext();
   const sectionGroupItem = getSectionGroupItem();

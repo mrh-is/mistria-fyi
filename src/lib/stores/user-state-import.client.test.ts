@@ -4,9 +4,8 @@ import { trackerData } from "#lib/data/index.js";
 import { extractSaveProgress } from "#lib/engine/import-save.js";
 import { MAX_HEART_LEVEL, MAX_SKILL_LEVEL, getMaxRenownLevel } from "#lib/engine/progress.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
-
 import type { SkillId, VillagerId } from "#lib/types/tracker-data.js";
+import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 const MAX_MINE_FLOOR = trackerData.mines.biomes.at(-1)?.floors.end ?? 0;
 

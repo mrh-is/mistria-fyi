@@ -1,5 +1,6 @@
-import { devices } from "@playwright/test";
 import { existsSync } from "node:fs";
+
+import { devices } from "@playwright/test";
 
 import { SATOSHI_PATH } from "../../scripts/playwright-satoshi.js";
 import { expect, test } from "../browser/test.js";

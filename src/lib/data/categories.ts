@@ -1,10 +1,10 @@
+import type { Path } from "$app/types";
+
 import { getName, nameCollator } from "#lib/data/names.js";
 import { CATEGORIES, CATEGORY_KEYS } from "#lib/engine/categories.js";
-import { inLocale } from "#lib/i18n/locale-runtime.js";
-
 import type { CategoryKey } from "#lib/engine/categories.js";
+import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { Path } from "$app/types";
 
 export interface CategoryInfo {
   color: string;

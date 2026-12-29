@@ -1,20 +1,3 @@
-import { mapNonEmpty } from "#lib/utils/record.js";
-
-import { resolveToVisibility } from "../acquisition/requirement-projector.js";
-import {
-  ALMANAC_SECTION_UNLOCK_QUESTS,
-  CROWN_QUEST_GATE,
-  HAYDENS_BARN_GATE,
-  SECRET_CHEST_UNLOCK_QUESTS,
-  SPELL_MINE_FLOORS,
-  SPELL_SOURCES,
-  STORE_UNLOCK_QUESTS,
-  VILLAGER_GATES,
-} from "../overrides/game-facts.js";
-import { getCutsceneRecords } from "../parse/parse-fiddle.js";
-import { availabilityToVisibility, toAvailableVisibility } from "./availability-projection.js";
-import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
-
 import type {
   AlmanacCategoryId,
   MinesBiomeId,
@@ -26,12 +9,27 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { mapNonEmpty } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
+import { resolveToVisibility } from "../acquisition/requirement-projector.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
 import type { QuestChainData } from "../extract/quest-chains.js";
+import {
+  ALMANAC_SECTION_UNLOCK_QUESTS,
+  CROWN_QUEST_GATE,
+  HAYDENS_BARN_GATE,
+  SECRET_CHEST_UNLOCK_QUESTS,
+  SPELL_MINE_FLOORS,
+  SPELL_SOURCES,
+  STORE_UNLOCK_QUESTS,
+  VILLAGER_GATES,
+} from "../overrides/game-facts.js";
+import { getCutsceneRecords } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { RequirementExpression } from "../parse/requirements.js";
+import { availabilityToVisibility, toAvailableVisibility } from "./availability-projection.js";
+import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
 
 /**
  * Crown requests start once Town Rank reaches Iron Star (renown level 40). The game then waits a

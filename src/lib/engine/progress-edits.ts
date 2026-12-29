@@ -1,13 +1,4 @@
 import { trackerData } from "#lib/data/index.js";
-import { recordEntries } from "#lib/utils/record.js";
-
-import { nextQuestState, seasonOrdinal } from "./domain-primitives.js";
-import { PROGRESS_FIELD_SPECS } from "./progress-fields.js";
-import { changedFacts, factKey } from "./provenance.js";
-import { availableDefaultRecipeIds } from "./quest-rewards.js";
-import { applyEngagementCascade, getSpouseId } from "./relationships.js";
-import { appliedFact } from "./save-progress.js";
-
 import type {
   AnimalId,
   AnimalVariantId,
@@ -20,9 +11,16 @@ import type {
   VillagerRelationship,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
+import { recordEntries } from "#lib/utils/record.js";
 
+import { nextQuestState, seasonOrdinal } from "./domain-primitives.js";
+import { PROGRESS_FIELD_SPECS } from "./progress-fields.js";
 import type { ProgressListField } from "./progress-fields.js";
+import { changedFacts, factKey } from "./provenance.js";
 import type { FactProvenance, ProgressHistory } from "./provenance.js";
+import { availableDefaultRecipeIds } from "./quest-rewards.js";
+import { applyEngagementCascade, getSpouseId } from "./relationships.js";
+import { appliedFact } from "./save-progress.js";
 
 /** The outcome of one quest transition, enough to undo exactly that call. */
 export interface QuestCompletion {

@@ -4,9 +4,8 @@
   import { tick } from "svelte";
 
   import { isEditing } from "#lib/pwa/safe-reload.js";
-  import { browserGivesHandles, sourceFromTransfer } from "#lib/sync/save-source.js";
-
   import type { SaveFolderPlatform } from "#lib/sync/save-folders.js";
+  import { browserGivesHandles, sourceFromTransfer } from "#lib/sync/save-source.js";
   import type { SaveSource } from "#lib/sync/save-source.js";
 
   let {

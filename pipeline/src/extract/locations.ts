@@ -1,5 +1,4 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { LocationId } from "#lib/types/tracker-data.js";
 

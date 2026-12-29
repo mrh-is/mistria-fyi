@@ -1,5 +1,4 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { Season, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 

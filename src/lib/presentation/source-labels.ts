@@ -1,13 +1,12 @@
+import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
 import { trackerData } from "#lib/data/index.js";
 import { nameCollator } from "#lib/data/names.js";
 import { sourceFilterLabel } from "#lib/data/source-filters.js";
 import { isConditionVisible } from "#lib/engine/visibility.js";
-import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { buildSourceSegments } from "#lib/sources/source-segments.js";
-
-import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
 import type { UserProgressionState } from "#lib/engine/visibility.js";
+import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { SourceSection, SourceTypeGroup } from "#lib/presentation/source-groups.js";
+import { buildSourceSegments } from "#lib/sources/source-segments.js";
 import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 

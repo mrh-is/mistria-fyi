@@ -4,11 +4,10 @@
   import IconRefresh from "@tabler/icons-svelte-runes/icons/refresh";
 
   import PeekSlip from "#lib/components/feedback/peek-slip.svelte";
+  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
   import VisibilityTag from "#lib/components/feedback/visibility-tag.svelte";
   import TagDialog from "#lib/components/tag-dialog.svelte";
   import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
-
-  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
 
   let {
     allowSyncLog,

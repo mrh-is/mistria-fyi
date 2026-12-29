@@ -1,8 +1,7 @@
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { SourcedCategoryKey } from "#lib/engine/categories.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { AlmanacEntry, ItemId, TrackerData } from "#lib/types/tracker-data.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 export interface TrackerIndex {
   almanacCanonicalIds: ItemId[];

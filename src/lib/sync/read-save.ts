@@ -1,18 +1,16 @@
+import type { GameDate } from "#lib/engine/game-calendar.js";
 /**
  * Reading a save file for sync: the dropped autosave on the gaming computer, or the save inside a
  * followed code's envelope. Both read the save's own container format with the importer's parser.
  */
 import { extractSave, progressOfExtraction, unpackSavFile } from "#lib/engine/import-save.js";
+import type { SaveExtraction } from "#lib/engine/import-save.js";
 import { isSaveSection } from "#lib/engine/save-bundle.js";
 import { readSaveIdentity } from "#lib/engine/save-identity.js";
+import type { SyncReceipt } from "#lib/engine/sync-apply.js";
 import { readGameDate } from "#lib/engine/sync-freshness.js";
 
 import { toBase64url } from "./follow.js";
-
-import type { GameDate } from "#lib/engine/game-calendar.js";
-import type { SaveExtraction } from "#lib/engine/import-save.js";
-import type { SyncReceipt } from "#lib/engine/sync-apply.js";
-
 import type { SavePayload } from "./follow.js";
 import type { SyncApplyStamp, SyncedSave } from "./lane-state.js";
 

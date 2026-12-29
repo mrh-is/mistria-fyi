@@ -6,10 +6,6 @@ import { CATEGORY_DEFINITIONS } from "#lib/engine/categories.js";
 import { recipeForItem, recipePlacements } from "#lib/engine/projections/recipes.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-import { recordEntries } from "#lib/utils/record.js";
-
-import { searchAllCategories } from "./search.js";
-
 import type {
   ItemId,
   MountAppearanceId,
@@ -20,7 +16,9 @@ import type {
   Weather,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { recordEntries } from "#lib/utils/record.js";
 
+import { searchAllCategories } from "./search.js";
 import type { SearchContext, SearchResult } from "./search.js";
 import type { UserProgressionState } from "./visibility.js";
 

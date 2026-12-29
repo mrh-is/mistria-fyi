@@ -5,7 +5,6 @@ import { recipePlacements } from "#lib/engine/projections/recipes.js";
 import { searchRecipes } from "#lib/engine/search-providers.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-
 import type { TrackerData } from "#lib/types/tracker-data.js";
 
 // A semantic fixture: two products share a recipe, a colorway has a different recipe, one

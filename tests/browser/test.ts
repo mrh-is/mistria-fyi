@@ -1,11 +1,11 @@
-import { test as base, expect } from "@playwright/test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+
+import { test as base, expect } from "@playwright/test";
+import type { BrowserContext, Request } from "@playwright/test";
 
 import { SATOSHI_PATH, SATOSHI_URL } from "../../scripts/playwright-satoshi.js";
 import { PRODUCTION_ASSET_ORIGIN } from "../../src/lib/asset-origin.js";
 import dimensions from "./fixtures/sprite-dimensions.json" with { type: "json" };
-
-import type { BrowserContext, Request } from "@playwright/test";
 
 const spriteDimensions: Readonly<Record<string, null | string>> = dimensions;
 const sprites = new Map<string, Buffer>();

@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { page } from "$app/state";
+  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
   import IconBan from "@tabler/icons-svelte-runes/icons/ban";
   import IconChevronDown from "@tabler/icons-svelte-runes/icons/chevron-down";
   import IconEye from "@tabler/icons-svelte-runes/icons/eye";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
   import IconTags from "@tabler/icons-svelte-runes/icons/tags";
+  import type { Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
   import BlockySwitch from "#lib/components/blocky-switch.svelte";
@@ -11,11 +14,6 @@
   import SourceExplainerDialog from "#lib/components/source-explainer-dialog.svelte";
   import { sortSourceFiltersByLabel, sourceFilterLabel } from "#lib/data/source-filters.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-  import { page } from "$app/state";
-
-  import type { Icon as AppIcon } from "@tabler/icons-svelte-runes";
-  import type { Snippet } from "svelte";
-
   import type { FilterSectionId } from "#lib/stores/toolbar-state.svelte.js";
 
   let { onFilterChange }: { onFilterChange?: () => void } = $props();

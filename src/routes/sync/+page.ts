@@ -1,5 +1,4 @@
 import { localizedPageLoad } from "#lib/data/page-load.js";
-
 import type { RobotsDirective } from "#lib/data/page-metadata.js";
 
 import type { PageLoad } from "./$types";

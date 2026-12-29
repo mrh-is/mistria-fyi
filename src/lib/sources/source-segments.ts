@@ -1,14 +1,5 @@
 import plural from "#lib/i18n/catalogs/plural.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import {
-  formatBiomeName,
-  formatStoreName,
-  withIndefiniteArticle,
-  withoutDefiniteArticle,
-} from "#lib/utils/en-grammar.js";
-import { requireBiome, requireEntry } from "#lib/utils/format.js";
-import { isNonEmptyArray } from "#lib/utils/record.js";
-
 import type {
   AvailabilityCondition,
   CutsceneSourceId,
@@ -31,7 +22,15 @@ import type {
   WaterType,
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import {
+  formatBiomeName,
+  formatStoreName,
+  withIndefiniteArticle,
+  withoutDefiniteArticle,
+} from "#lib/utils/en-grammar.js";
+import { requireBiome, requireEntry } from "#lib/utils/format.js";
 import type { BaseSegmentLookups, NameLookup } from "#lib/utils/format.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 
 export type SegmentLookups = {
   animalNames: NameLookup<TrackerData["animals"]>;

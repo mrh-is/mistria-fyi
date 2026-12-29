@@ -1,17 +1,16 @@
 import { trackerData } from "#lib/data/index.js";
 import { getName, getNameTable } from "#lib/data/names.js";
+import type { NameChunk } from "#lib/data/names.js";
 import {
   buildAnimalNames,
   buildLocationNames,
   buildMonsterNames,
   buildWaterNames,
 } from "#lib/sources/source-names.js";
-import { recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";
-
-import type { NameChunk } from "#lib/data/names.js";
 import type { SegmentLookups } from "#lib/sources/source-segments.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { StoreId } from "#lib/types/tracker-data.js";
+import { recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";
 
 /**
  * Builds the shared portion of a `SegmentLookups` object from `trackerData`.

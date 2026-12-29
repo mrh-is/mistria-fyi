@@ -1,5 +1,7 @@
 import { questStateRank } from "#lib/engine/domain-primitives.js";
+import type { ProgressField } from "#lib/engine/progress-fields.js";
 import { changedFacts, editPlaytime, holdsGuess, progressFacts } from "#lib/engine/provenance.js";
+import type { FactProvenance, ProgressHistory } from "#lib/engine/provenance.js";
 import { applyEngagementCascade, getPartnerId, getSpouseId } from "#lib/engine/relationships.js";
 import {
   compareFarms,
@@ -8,6 +10,10 @@ import {
 } from "#lib/engine/save-identity.js";
 import { applyAdditiveSave, mergeProgress } from "#lib/engine/save-progress.js";
 import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
+import type { SaveDay } from "#lib/engine/world-state.js";
+import type { DeviceLocalState } from "#lib/sync/lane-state.js";
+import type { FarmIdentity, SaveImportMetadata } from "#lib/types/save-identity.js";
+import type { MergeResult, ProgressState } from "#lib/types/user-progress.js";
 import { isRecord, recordEntries } from "#lib/utils/record.js";
 
 import {
@@ -16,14 +22,6 @@ import {
   readProgressBlob,
   serializeStoredProgress,
 } from "./progress-storage.js";
-
-import type { ProgressField } from "#lib/engine/progress-fields.js";
-import type { FactProvenance, ProgressHistory } from "#lib/engine/provenance.js";
-import type { SaveDay } from "#lib/engine/world-state.js";
-import type { DeviceLocalState } from "#lib/sync/lane-state.js";
-import type { FarmIdentity, SaveImportMetadata } from "#lib/types/save-identity.js";
-import type { MergeResult, ProgressState } from "#lib/types/user-progress.js";
-
 import type { LoadedProgress, RetainedProgress, WorldState } from "./progress-storage.js";
 
 interface ManualImportOptions {

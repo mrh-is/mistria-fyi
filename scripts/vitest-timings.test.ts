@@ -9,7 +9,6 @@ import {
   timingSummary,
   vitestArguments,
 } from "./vitest-timings.js";
-
 import type { FileTiming } from "./vitest-timings.js";
 
 const timing = (durationMs: number, file = "scripts/example.test.ts") => ({

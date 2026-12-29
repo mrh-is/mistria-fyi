@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconCamera from "@tabler/icons-svelte-runes/icons/camera";
   import IconLoader2 from "@tabler/icons-svelte-runes/icons/loader-2";
   import IconPlayerPause from "@tabler/icons-svelte-runes/icons/player-pause";
@@ -18,7 +19,6 @@
   import { guessPlatform } from "#lib/sync/save-folders.js";
   import { makeNewCode, resumeStoppedRetires, stopSyncing } from "#lib/sync/sharing.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
 
   import CodeArea from "../sync/code-area.svelte";
   import DataCard from "./data-card.svelte";

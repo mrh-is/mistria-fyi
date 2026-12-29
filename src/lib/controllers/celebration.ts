@@ -1,9 +1,8 @@
 import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
 import { celebrate, celebrateCategory } from "#lib/effects/celebrate.js";
 import { isCategoryComplete } from "#lib/engine/categories.js";
-import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { CategoryKey } from "#lib/engine/categories.js";
+import { userState } from "#lib/stores/user-state.svelte.js";
 
 /**
  * Runs a progress action & celebrates only what it finished: the category if it wasn’t complete

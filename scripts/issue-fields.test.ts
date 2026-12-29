@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveUpdates } from "#scripts/issue-fields";
-
 import type { Catalog } from "#scripts/issue-fields";
 
 const catalog: Catalog = {

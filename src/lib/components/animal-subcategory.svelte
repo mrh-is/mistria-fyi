@@ -1,4 +1,5 @@
 <script lang="ts" generics="Id extends AnyId">
+  import type { AnimalSubcategoryProps } from "#lib/components/animal-subcategory.types.js";
   import ExpandableSection from "#lib/components/expandable-section.svelte";
   import ShelfRows from "#lib/components/shelf-rows.svelte";
   import SpoilerSection from "#lib/components/spoiler-section.svelte";
@@ -11,10 +12,8 @@
   import { factKey } from "#lib/engine/provenance.js";
   import { addProgress, rowShelf } from "#lib/engine/shelves.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
-  import type { AnimalSubcategoryProps } from "#lib/components/animal-subcategory.types.js";
   import type { AnimalId, AnyId } from "#lib/types/tracker-data.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   let props: AnimalSubcategoryProps<Id> = $props();
 

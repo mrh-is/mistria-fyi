@@ -1,8 +1,7 @@
+import type { Manifest } from "vite";
 import { describe, expect, it } from "vitest";
 
 import { assertLocaleNameChunksInlined, localeNameChunks } from "./locale-name-chunks.js";
-
-import type { Manifest } from "vite";
 
 describe("localeNameChunks", () => {
   it("groups emitted name chunks by the locale of their source module", () => {

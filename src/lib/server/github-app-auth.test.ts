@@ -7,7 +7,6 @@ import {
   createAppJwt,
   createInstallationTokenProvider,
 } from "./github-app-auth.js";
-
 import type { GitHubAppCredentials } from "./github-app-auth.js";
 
 // A throwaway key generated per run; nothing here is a real GitHub App credential.

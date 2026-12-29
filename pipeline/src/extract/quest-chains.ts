@@ -1,9 +1,8 @@
-import { STORY_PREREQUISITE_OVERRIDES } from "../overrides/game-facts.js";
-import { buildRequirementDefinitions, parseRequirements } from "../parse/requirements.js";
-
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
 
+import { STORY_PREREQUISITE_OVERRIDES } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { buildRequirementDefinitions, parseRequirements } from "../parse/requirements.js";
 import type { RequirementExpression } from "../parse/requirements.js";
 
 export interface QuestChainData {

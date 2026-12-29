@@ -1,8 +1,7 @@
-import { getLocale } from "#lib/i18n/locale-runtime.js";
-import { formatNumber } from "#lib/utils/format.js";
-
 import type { SaveImportWarning } from "#lib/engine/import-save.js";
 import type { SavArchiveErrorDetail } from "#lib/engine/parse-sav.js";
+import { getLocale } from "#lib/i18n/locale-runtime.js";
+import { formatNumber } from "#lib/utils/format.js";
 
 // Localized text for the structured errors & warnings the save import engine returns.
 // Save paths, file names, and IDs are save-format identifiers and stay untranslated.

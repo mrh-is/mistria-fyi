@@ -1,28 +1,27 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { prefersReducedMotion } from "svelte/motion";
 
   import SourcePaper from "#lib/components/source-paper.svelte";
   import Spoiler from "#lib/components/spoiler.svelte";
   import SpritePreviewButton from "#lib/components/sprite-preview-button.svelte";
   import SpriteSlot from "#lib/components/sprite-slot.svelte";
+  import type { SpriteSlotState } from "#lib/components/sprite-slot.svelte";
   import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
+  import type { CheckboxState } from "#lib/components/tracker-checkbox.svelte";
   import TrackerPaper from "#lib/components/tracker-paper.svelte";
   import { extractDisplayBadges } from "#lib/engine/availability-condition.js";
-  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { buildSourceSegments } from "#lib/sources/source-segments.js";
-  import { userState } from "#lib/stores/user-state.svelte.js";
-  import { ROW_LEAVE_DELAY_MS, ROW_LEAVE_FADE_MS } from "#lib/utils/row-timing.js";
-  import { page } from "$app/state";
-
-  import type { SpriteSlotState } from "#lib/components/sprite-slot.svelte";
-  import type { CheckboxState } from "#lib/components/tracker-checkbox.svelte";
   import type { DisplayBadges } from "#lib/engine/availability-condition.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
+  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import type { ReportCategory } from "#lib/feedback/types.js";
+  import { buildSourceSegments } from "#lib/sources/source-segments.js";
   import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
   import type { SpriteRef } from "#lib/sprites/sprite-url.js";
+  import { userState } from "#lib/stores/user-state.svelte.js";
   import type { Source } from "#lib/types/acquisition.js";
   import type { TrackerRowDisplay } from "#lib/utils/row-display.js";
+  import { ROW_LEAVE_DELAY_MS, ROW_LEAVE_FADE_MS } from "#lib/utils/row-timing.js";
 
   const feedbackContext = getFeedbackContext();
 

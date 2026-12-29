@@ -4,7 +4,6 @@ import { trackerData } from "#lib/data/index.js";
 import { mineFloorProgress, sealsBefore } from "#lib/engine/projections/mines.js";
 import { progressShelf } from "#lib/engine/shelves.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-
 import type { QuestId } from "#lib/types/tracker-data.js";
 import type { QuestState } from "#lib/types/user-progress.js";
 

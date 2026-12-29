@@ -1,8 +1,8 @@
+import type { Runtime } from "wuchale/runtime";
+
 import { createCatalogRuntime } from "./catalog-runtime.js";
 import { loadCatalog } from "./catalogs/.wuchale/acquisition.proxy.js";
 import { getLocale } from "./locale-runtime.js";
-
-import type { Runtime } from "wuchale/runtime";
 
 const acquisition = createCatalogRuntime("acquisition and variants", (locale) =>
   loadCatalog(0, locale),

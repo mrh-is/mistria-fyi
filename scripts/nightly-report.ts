@@ -1,5 +1,4 @@
 import "#scripts/lib/require-pinned-node";
-
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { glob, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -7,9 +6,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { defaultCommandRunner, findMarkedIssue } from "#scripts/lib/github-issue";
-import { fileLimits } from "#scripts/vitest-timings";
-
 import type { CommandRunner } from "#scripts/lib/github-issue";
+import { fileLimits } from "#scripts/vitest-timings";
 import type { FileTiming } from "#scripts/vitest-timings";
 
 // An accessibility regression is a product bug, so it keeps its own issue instead of a line here.

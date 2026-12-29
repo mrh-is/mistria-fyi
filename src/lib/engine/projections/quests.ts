@@ -1,21 +1,20 @@
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { isAvailabilityDoable } from "#lib/engine/availability.js";
 import { PREGNANCY_QUEST_IDS, getCravingQuest } from "#lib/engine/craving-quest.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { CravingQuest } from "#lib/engine/craving-quest.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
   ChecklistRow,
 } from "#lib/engine/projections/category-projection.js";
+import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
+import { isConditionVisible } from "#lib/engine/visibility.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { QuestId, QuestType } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 export interface QuestRow extends ChecklistRow {
   id: QuestId;

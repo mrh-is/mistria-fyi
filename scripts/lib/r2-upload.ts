@@ -14,9 +14,8 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { R2_UPLOAD_REFERENCES, loadOpSecrets } from "#scripts/lib/op-agent";
-import { pnpmCommand } from "#scripts/lib/pnpm-command";
-
 import type { OpAgentRead } from "#scripts/lib/op-agent";
+import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 /** Production asset origin; `src/lib/asset-origin.test.ts` keeps it in step with the app's. */
 export const DEFAULT_ASSET_ORIGIN = "https://assets.mistria.fyi";

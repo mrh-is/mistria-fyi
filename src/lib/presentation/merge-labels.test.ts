@@ -5,7 +5,6 @@ import {
   formatMergeCount,
   totalMergeCounts,
 } from "#lib/presentation/merge-labels.js";
-
 import type { MergeCounts } from "#lib/types/user-progress.js";
 
 function zeroCounts(): MergeCounts {

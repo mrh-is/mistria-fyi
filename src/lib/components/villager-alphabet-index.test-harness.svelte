@@ -1,6 +1,5 @@
 <script lang="ts">
   import VillagerAlphabetIndex from "#lib/components/villager-alphabet-index.svelte";
-
   import type { LocaleCode } from "#lib/types/locale.js";
 
   let {

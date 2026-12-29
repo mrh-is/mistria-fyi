@@ -1,7 +1,6 @@
-import { isSaveSection } from "./save-bundle.js";
-
 import type { FarmIdentity, SaveImportMetadata } from "#lib/types/save-identity.js";
 
+import { isSaveSection } from "./save-bundle.js";
 import type { SaveBundle } from "./save-bundle.js";
 
 function part(value: unknown): value is number {

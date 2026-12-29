@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import IconMessageReport from "@tabler/icons-svelte-runes/icons/message-report";
   import IconRobot from "@tabler/icons-svelte-runes/icons/robot";
 
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { resolve } from "$app/paths";
 
   let {
     game,

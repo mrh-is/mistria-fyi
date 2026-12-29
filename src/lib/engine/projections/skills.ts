@@ -1,13 +1,12 @@
 import { trackerData } from "#lib/data/index.js";
 import { MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
-import { alwaysToDo } from "#lib/engine/shelves.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
 import type { CategoryProjection } from "#lib/engine/projections/category-projection.js";
+import { alwaysToDo } from "#lib/engine/shelves.js";
 import type { PerkId, SkillId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 export interface SkillRow {
   id: SkillId;

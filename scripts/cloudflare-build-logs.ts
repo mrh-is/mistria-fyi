@@ -1,5 +1,4 @@
 import "#scripts/lib/require-pinned-node";
-
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 

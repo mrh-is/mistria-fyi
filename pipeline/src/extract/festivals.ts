@@ -1,12 +1,10 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-import { SEASONS } from "#lib/types/tracker-data.js";
-
-import { compareStrings } from "../ordering.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
+import { SEASONS } from "#lib/types/tracker-data.js";
 import type { FestivalId, Season, TrackerData } from "#lib/types/tracker-data.js";
 
 import type { Localizer } from "../localize/localize.js";
+import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 const VALID_SEASONS = new Set<string>(SEASONS);

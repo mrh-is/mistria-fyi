@@ -1,7 +1,5 @@
 import { seasonOrdinal } from "#lib/engine/domain-primitives.js";
 import { applyEngagementCascade, getSpouseId, isRomantic } from "#lib/engine/relationships.js";
-import { recordEntries, recordKeys } from "#lib/utils/record.js";
-
 import type {
   PerkId,
   QuestId,
@@ -14,6 +12,7 @@ import type {
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import type { QuestVisibility, VisibilityCondition } from "#lib/types/visibility.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 export interface UserProgressionState {
   hasUpperFloor: boolean;

@@ -1,8 +1,8 @@
-import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFile } from "node:fs/promises";
-import ts from "typescript";
 
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import type { V4ModuleDefinition, V4SharedOptions, V4WorkerOptions } from "miniflare";
+import ts from "typescript";
 
 export const TEST_ADMIN = "placeholder-admin-token-for-local-tests";
 export const TEST_ORIGIN = "https://relay.mistria.fyi";

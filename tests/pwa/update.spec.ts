@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
+import type { BrowserContext, Page } from "@playwright/test";
+
 import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 import { ASSETS_OUTPUT } from "../../scripts/lib/build-output.js";
 import { PRERENDERED_ROUTES } from "../../src/lib/i18n/prerender-entries.js";
@@ -11,8 +13,6 @@ import {
   waitForControl,
   waitForHydration,
 } from "./service-worker.js";
-
-import type { BrowserContext, Page } from "@playwright/test";
 
 const WORKER_PATH = `${ASSETS_OUTPUT}/service-worker.js`;
 const VERSION_PATH = `${ASSETS_OUTPUT}/_app/version.json`;

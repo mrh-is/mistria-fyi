@@ -5,7 +5,6 @@
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
 import { defineConfig } from "oxlint";
-
 import type { OxlintConfig } from "oxlint";
 
 // The icon package's root re-exports thousands of modules, so import one icon's file.

@@ -1,12 +1,11 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { toast } from "svelte-sonner";
 
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { PersistenceFailureKind } from "#lib/stores/user-state.svelte.js";
   import { BACKUP_FILE_PREFIX, downloadJson } from "#lib/utils/download.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { goto } from "$app/navigation";
-
-  import type { PersistenceFailureKind } from "#lib/stores/user-state.svelte.js";
 
   interface Warning {
     action?: { label: string; onClick: () => void };

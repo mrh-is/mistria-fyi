@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { createRequirementContext } from "../parse/requirements.js";
-import { projectRequirements } from "./requirement-projector.js";
-
 import type { RequirementExpression } from "../parse/requirements.js";
+import { projectRequirements } from "./requirement-projector.js";
 
 const context = createRequirementContext({});
 const location = { fieldPath: "requirements", sourcePath: "fixture.toml" };

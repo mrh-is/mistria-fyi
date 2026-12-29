@@ -7,13 +7,12 @@
   import StatusNote from "#lib/components/status-note.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
   import { parseFollowLink } from "#lib/sync/follow.js";
+  import type { FollowKey } from "#lib/sync/follow.js";
+  import type { FollowOutcome } from "#lib/sync/sharing.js";
   import { messageParts } from "#lib/utils/message-parts.js";
 
   import QrScanner from "./qr-scanner.svelte";
   import SetupStep from "./setup-step.svelte";
-
-  import type { FollowKey } from "#lib/sync/follow.js";
-  import type { FollowOutcome } from "#lib/sync/sharing.js";
 
   let {
     onkey,

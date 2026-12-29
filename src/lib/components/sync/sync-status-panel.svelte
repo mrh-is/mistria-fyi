@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconSettings from "@tabler/icons-svelte-runes/icons/settings";
   import IconUpload from "@tabler/icons-svelte-runes/icons/upload";
 
@@ -9,7 +10,6 @@
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
 
   import SyncTroubleNote from "./sync-trouble-note.svelte";
 

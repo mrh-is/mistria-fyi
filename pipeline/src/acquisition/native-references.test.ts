@@ -5,7 +5,6 @@ import { collectNativeReferenceRegistries } from "./native-references.js";
 import { AcquisitionReferenceIndex } from "./reference-index.js";
 import { REVIEWED_NON_NATIVE_REFERENCES } from "./reviewed-references.js";
 import { validateAcquisitionSources } from "./validate-sources.js";
-
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
 
 function validTables(overrides: Record<string, unknown> = {}): Record<string, unknown> {

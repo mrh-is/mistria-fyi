@@ -1,10 +1,9 @@
 // oxlint-disable-next-line import/no-namespace -- each store method wraps the engine edit of the same name
 import * as edits from "#lib/engine/progress-edits.js";
-import { editPlaytime, factKey } from "#lib/engine/provenance.js";
-import { findRecipesForQuest } from "#lib/engine/quest-rewards.js";
-
 import type { CollectionItem, QuestCompletion } from "#lib/engine/progress-edits.js";
 import type { ProgressListField } from "#lib/engine/progress-fields.js";
+import { editPlaytime, factKey } from "#lib/engine/provenance.js";
+import { findRecipesForQuest } from "#lib/engine/quest-rewards.js";
 import type {
   AnimalId,
   AnimalVariantId,

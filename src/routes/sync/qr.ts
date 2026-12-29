@@ -1,7 +1,6 @@
 import { encodeQR } from "qr";
-import { QRCamera, QRCanvas, frameLoop, svgToPng } from "qr/dom.js";
-
 import type { QrOpts } from "qr";
+import { QRCamera, QRCanvas, frameLoop, svgToPng } from "qr/dom.js";
 
 /** A running camera scanner: `stop` ends decoding & the stream, `destroy` clears the overlay. */
 export interface ClosableScanner {

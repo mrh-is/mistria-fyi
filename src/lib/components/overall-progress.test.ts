@@ -1,3 +1,4 @@
+import { page } from "$app/state";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import OverallProgress from "#lib/components/overall-progress.svelte";
@@ -6,7 +7,6 @@ import { overwriteGetLocale } from "#lib/i18n/locale-runtime.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 import { formatNumber } from "#lib/utils/format.js";
-import { page } from "$app/state";
 
 describe("<OverallProgress>", () => {
   beforeEach(() => {

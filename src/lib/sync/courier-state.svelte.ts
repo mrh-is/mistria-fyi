@@ -5,10 +5,9 @@
 import { pruneSavArchive } from "#lib/engine/parse-sav.js";
 
 import { IDLE_COURIER, createCourier } from "./courier.js";
+import type { CourierStatus } from "./courier.js";
 import { syncReceiver } from "./receiver-state.svelte.js";
 import { fileOf } from "./save-source.js";
-
-import type { CourierStatus } from "./courier.js";
 import type { SaveSource } from "./save-source.js";
 
 let status = $state.raw<CourierStatus>(IDLE_COURIER);

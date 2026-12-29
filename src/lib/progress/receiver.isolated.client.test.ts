@@ -10,11 +10,10 @@ import {
   mailboxIdFor,
   sealEnvelope,
 } from "#lib/sync/follow.js";
-import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { buildSavBytes } from "#lib/test-utils/sav.js";
-
 import type { FollowKey, MailboxSubscriber, ReadResult } from "#lib/sync/follow.js";
 import type { Receiver, ReceiverOptions, ReceiverStatus, SyncTell } from "#lib/sync/receiver.js";
+import { memoryStorage } from "#lib/test-utils/memory-storage.js";
+import { buildSavBytes } from "#lib/test-utils/sav.js";
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8" as FollowKey;

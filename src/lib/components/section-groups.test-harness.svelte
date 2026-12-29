@@ -4,10 +4,9 @@
   import ExpandableSection from "#lib/components/expandable-section.svelte";
   import SectionGroups from "#lib/components/section-groups.svelte";
   import { createSectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
+  import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
   import { alwaysToDo } from "#lib/engine/shelves.js";
   import { setFeedbackContext } from "#lib/feedback/context.svelte.js";
-
-  import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
   import type { FeedbackContext } from "#lib/feedback/context.svelte.js";
 
   interface HarnessSection {

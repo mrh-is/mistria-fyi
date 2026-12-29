@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { finalizeSources, requireSources } from "./required-sources.js";
-
 import type { Source } from "#lib/types/acquisition.js";
+
+import { finalizeSources, requireSources } from "./required-sources.js";
 
 const wishingWell: Source = { cost: 100, type: "wishing_well" };
 

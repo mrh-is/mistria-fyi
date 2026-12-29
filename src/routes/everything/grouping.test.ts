@@ -4,11 +4,10 @@ import { pageMetadata } from "#lib/data/page-metadata.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
-
-import AllPage from "./+page.svelte";
-
 import type { WaterType } from "#lib/types/acquisition.js";
 import type { StoreId } from "#lib/types/tracker-data.js";
+
+import AllPage from "./+page.svelte";
 
 const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 

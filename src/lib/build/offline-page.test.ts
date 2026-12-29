@@ -1,6 +1,7 @@
-import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+
+import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
 
 import { getTextDirection } from "../i18n/locale-runtime.js";
@@ -8,7 +9,6 @@ import { offlinePageHtml } from "../pwa/offline-page.js";
 import { inlineScriptHashes } from "../security/inline-scripts.js";
 import { LOCALE_CODES } from "../types/locale.js";
 import { OFFLINE_PAGE_SLOT, offlineCatalogMessages, renderOfflinePage } from "./offline-page.js";
-
 import type { LocaleMessages } from "./offline-page.js";
 
 const root = path.resolve(import.meta.dirname, "../../..");

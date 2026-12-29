@@ -1,6 +1,5 @@
-import { error } from "@sveltejs/kit";
-
 import { dev } from "$app/env";
+import { error } from "@sveltejs/kit";
 
 import type { LayoutLoad } from "./$types";
 

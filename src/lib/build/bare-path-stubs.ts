@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
+import type { Adapter, Builder } from "@sveltejs/kit";
+
 import { BARE_PATHS, barePathStubFile, renderBarePathStub } from "../i18n/bare-path-stub.js";
 import { LOCALE_CODES } from "../types/locale.js";
-
-import type { Adapter, Builder } from "@sveltejs/kit";
 
 /** Cloudflare's documented cap on dynamic (splat or placeholder) `_redirects` rules. */
 export const REDIRECTS_RULE_LIMIT = 100;

@@ -3,7 +3,6 @@
 // A Node script rather than a shell one so `pnpm run lint` also works on Windows, where `cmd.exe`
 // can't execute a `.sh` path (#723).
 import "#scripts/lib/require-pinned-node";
-
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 

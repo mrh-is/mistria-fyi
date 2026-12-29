@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
+
 import ts from "typescript";
 
 import { toPosixPath } from "../../../scripts/lib/paths.js";

@@ -6,9 +6,8 @@ import { FeedbackContext } from "#lib/feedback/context.svelte.js";
 import { itemSprite } from "#lib/sprites/sprite-url.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-import { SPRITE_PREVIEW_FADE_MS, SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
+import { SPRITE_PREVIEW_FADE_MS, SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
 
 describe("<TrackerRow> localized checkbox labels", () => {
   it.each<{

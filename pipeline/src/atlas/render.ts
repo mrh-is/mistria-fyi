@@ -1,8 +1,7 @@
 import { compareStrings } from "../ordering.js";
-import { ID_MAP_MIN_KEYS, topFolder } from "./inventory.js";
-
 import type { ClaimVia } from "./claims.js";
 import type { AtlasDiff, FiddleFileDiff } from "./diff.js";
+import { ID_MAP_MIN_KEYS, topFolder } from "./inventory.js";
 import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
 
 // Keys sharing one shape are listed together once a group reaches this size.

@@ -1,9 +1,8 @@
 import { getName, getNameTable } from "#lib/data/names.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { recordFromKeys, recordMap } from "#lib/utils/record.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { LocationId, PetSkinId } from "#lib/types/tracker-data.js";
+import { recordFromKeys, recordMap } from "#lib/utils/record.js";
 
 type NameMessage = () => string;
 type VariantMessage = (monster: string) => string;

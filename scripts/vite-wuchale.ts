@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { normalizePath } from "vite";
-import { Hub, generatedDir, getConfig } from "wuchale";
-import { toViteError, trimViteQueries, wuchale } from "wuchale/vite";
 
+import { normalizePath } from "vite";
 import type { Plugin } from "vite";
+import { Hub, generatedDir, getConfig } from "wuchale";
 import type { FS } from "wuchale";
+import { toViteError, trimViteQueries, wuchale } from "wuchale/vite";
 
 const viteQueryParams = new Set(["v", "t", "sentry-auto-wrap", "tsr-split"]);
 const routeCatalogsModule = "virtual:mistria-route-catalogs";

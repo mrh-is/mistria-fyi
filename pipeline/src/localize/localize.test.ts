@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAssetsFixture, createMemoryLocalizer } from "../test-helpers.js";
 import { GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
-import { createAssetsLocalizer, createLocalizer, releaseShipsSourceCaches } from "./localize.js";
-
 import type { GameLanguageCode } from "./locale-codes.js";
+import { createAssetsLocalizer, createLocalizer, releaseShipsSourceCaches } from "./localize.js";
 import type { LocalizeFieldInput } from "./localize.js";
 
 const NON_ENGLISH_LANGUAGES = (Object.keys(GAME_LANGUAGE_TO_LOCALE) as GameLanguageCode[]).filter(

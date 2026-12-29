@@ -3,15 +3,14 @@ import { getName, nameCollator } from "#lib/data/names.js";
 import { PREGNANCY_QUEST_IDS, getCravingQuest } from "#lib/engine/craving-quest.js";
 import { questSources } from "#lib/engine/projections/quests.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { displayQuestName } from "#lib/utils/en-grammar.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { QuestId, QuestType, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { displayQuestName } from "#lib/utils/en-grammar.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /** The quests page's section order. */
 export const QUEST_TYPE_ORDER: readonly QuestType[] = [

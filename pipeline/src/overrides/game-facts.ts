@@ -1,5 +1,3 @@
-import { entriesFromRecord, entriesToRecord } from "./entry.js";
-
 import type { LocationId, Source } from "#lib/types/acquisition.js";
 import type {
   MinesBiomeId,
@@ -9,6 +7,8 @@ import type {
   StoreUpgradeAction,
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+
+import { entriesFromRecord, entriesToRecord } from "./entry.js";
 
 export const STORE_UNLOCK_QUESTS_ENTRIES = entriesFromRecord<QuestId>(
   {

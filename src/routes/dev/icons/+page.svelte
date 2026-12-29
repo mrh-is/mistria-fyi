@@ -10,7 +10,6 @@
     UI_ICON,
     weatherIcon,
   } from "#lib/components/icon/icon-maps.js";
-
   import type { AppIcon } from "#lib/components/icon/icon-maps.js";
   import type { Season, Weather } from "#lib/types/tracker-data.js";
 

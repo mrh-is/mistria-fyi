@@ -3,7 +3,6 @@ import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
 
 import ShelfGroups from "#lib/components/shelf-groups.svelte";
-
 import type { Shelf } from "#lib/engine/shelves.js";
 
 interface Row {

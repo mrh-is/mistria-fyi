@@ -17,10 +17,6 @@
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { recordEntries } from "#lib/utils/record.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
     MountAppearance,
@@ -28,6 +24,9 @@
     MountPerk,
     PerkId,
   } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { recordEntries } from "#lib/utils/record.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   /** The Mount section lists the Mistmare's appearances, then the perks the Horse Statue sells. */
   type MountEntry = (

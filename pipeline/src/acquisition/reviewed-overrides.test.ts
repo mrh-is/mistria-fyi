@@ -1,5 +1,7 @@
 import { assert, describe, expect, it } from "vitest";
 
+import type { Source } from "#lib/types/acquisition.js";
+import type { CosmeticId, ItemId, StoreId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { makeFiddle } from "../test-helpers.js";
@@ -13,9 +15,6 @@ import {
   getReviewedOverrides,
 } from "./reviewed-overrides.js";
 import { SourceAccumulator } from "./source-accumulator.js";
-
-import type { Source } from "#lib/types/acquisition.js";
-import type { CosmeticId, ItemId, StoreId } from "#lib/types/tracker-data.js";
 
 const ITEM_OVERRIDES = getItemOverrides(100);
 const REVIEWED_OVERRIDES = getReviewedOverrides(

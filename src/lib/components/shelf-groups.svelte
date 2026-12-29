@@ -1,13 +1,12 @@
 <script lang="ts" generics="T">
+  import type { Snippet } from "svelte";
+
   import ShelfFold from "#lib/components/shelf-fold.svelte";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import { SHELVES } from "#lib/engine/shelves.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
-
-  import type { Snippet } from "svelte";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
 
   /**
    * Things inside a section, grouped the way a page groups its sections. The first shelf with

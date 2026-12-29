@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { SourceAccumulator } from "./source-accumulator.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId, MinesBiomeId, RecipeId } from "#lib/types/tracker-data.js";
+
+import { SourceAccumulator } from "./source-accumulator.js";
 
 describe("source accumulators", () => {
   it("keeps item and cosmetic target namespaces independent", () => {

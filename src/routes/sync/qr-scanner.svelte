@@ -5,7 +5,6 @@
   import { Button } from "#lib/components/ui/button/index.js";
 
   import { closeScanner, startQrCamera } from "./qr.js";
-
   import type { ClosableScanner } from "./qr.js";
 
   let {

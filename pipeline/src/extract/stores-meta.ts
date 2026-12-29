@@ -1,12 +1,10 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { compareStrings } from "../ordering.js";
-import { KNOWN_STORES, UPGRADE_ACTIONS } from "../overrides/game-facts.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { StoreId, TrackerData } from "#lib/types/tracker-data.js";
 
 import type { Localizer } from "../localize/localize.js";
+import { compareStrings } from "../ordering.js";
+import { KNOWN_STORES, UPGRADE_ACTIONS } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 export function extractStoresMeta(

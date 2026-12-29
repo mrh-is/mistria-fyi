@@ -1,9 +1,10 @@
+import { fileURLToPath } from "node:url";
+
 // Renders round-ten.html headless & screenshots its frames, with the workspace Playwright.
 // Usage: node docs/design/field-guide/generator/shots.mjs <out-dir> <step>...
 // Steps: "c|<selector>" clicks, "shot|<frame selector>|<name>" saves <out-dir>/<name>.png.
 // For example: 'c|.ctl [data-v="mid"]' 'c|.ctl [data-v="almanac"]' 'shot|#fd|almanac-mid'
 import { chromium } from "@playwright/test";
-import { fileURLToPath } from "node:url";
 
 const page = fileURLToPath(new URL("../round-ten.html", import.meta.url));
 const [out, ...steps] = process.argv.slice(2);

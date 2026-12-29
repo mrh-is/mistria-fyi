@@ -1,6 +1,5 @@
 <script lang="ts">
   import IconAlertTriangle from "@tabler/icons-svelte-runes/icons/alert-triangle";
-
   import type { Snippet } from "svelte";
 
   let {

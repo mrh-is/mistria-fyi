@@ -1,6 +1,6 @@
 import "#scripts/lib/require-pinned-node";
-
 import { fileURLToPath } from "node:url";
+
 import { Hub, getConfig } from "wuchale";
 
 const root = fileURLToPath(new URL("..", import.meta.url));

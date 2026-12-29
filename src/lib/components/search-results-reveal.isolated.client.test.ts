@@ -3,9 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SearchResults from "#lib/components/search-results.svelte";
 import { INITIAL_ROW_BUDGET } from "#lib/controllers/row-reveal.svelte.js";
-import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-
 import type { SearchResult } from "#lib/engine/search.js";
+import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 const fixtures = vi.hoisted(() => ({ rows: [] as SearchResult[] }));
 vi.mock("#lib/engine/search.js", () => ({

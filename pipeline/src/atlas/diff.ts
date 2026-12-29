@@ -1,5 +1,4 @@
 import { compareStrings } from "../ordering.js";
-
 import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
 
 /** What changed between two versions' atlases. */

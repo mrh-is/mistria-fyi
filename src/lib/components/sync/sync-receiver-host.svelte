@@ -5,10 +5,9 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
+  import type { SyncTell } from "#lib/sync/receiver.js";
 
   import SyncQuestionDialog from "./sync-question-dialog.svelte";
-
-  import type { SyncTell } from "#lib/sync/receiver.js";
 
   function tell({ applied, kept, switchedFrom }: SyncTell): void {
     if (switchedFrom) {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { QuestId } from "#lib/types/tracker-data.js";
+
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { requireGameAssetsDir, stubLocalizer } from "../test-helpers.js";
 import { buildCutsceneQuestMap } from "./cutscene-quest-map.js";
 import { assignQuestRequirements } from "./quest-requirements.js";
 import { extractQuests } from "./quests.js";
 import { extractRecipes } from "./recipes.js";
-
-import type { QuestId } from "#lib/types/tracker-data.js";
 
 describe("quest requirements — real assets", () => {
   it("records every quest's start gates separately from its stages", () => {

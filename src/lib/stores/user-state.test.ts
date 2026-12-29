@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { MAX_HEART_LEVEL } from "#lib/engine/progress.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { QuestCompletion } from "#lib/stores/user-state.svelte.js";
 import type { QuestId, RecipeId, VillagerId } from "#lib/types/tracker-data.js";
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { SOURCE_FILTER_ICON } from "#lib/components/icon/index.js";
   import TagDialog from "#lib/components/tag-dialog.svelte";
   import { DialogClose, DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
@@ -7,8 +9,6 @@
     sourceFilterLabel,
     sourceFilterMembersLabel,
   } from "#lib/data/source-filters.js";
-  import { page } from "$app/state";
-
   import type { SourceFilter } from "#lib/data/source-filters.js";
 
   let { filters, open = $bindable(false) }: { filters: readonly SourceFilter[]; open?: boolean } =

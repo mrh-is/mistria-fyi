@@ -4,10 +4,8 @@ import { trackerData } from "#lib/data/index.js";
 import { getName, nameCollator } from "#lib/data/names.js";
 import { PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
 import { QUEST_TYPE_ORDER, buildQuestSections } from "#lib/presentation/quest-sections.js";
-import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
+import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   QuestId,
@@ -16,6 +14,7 @@ import type {
   VillagerRelationship,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 function married(villager: string): Partial<Record<VillagerId, VillagerRelationship>> {
   return { [villager as VillagerId]: "married" };

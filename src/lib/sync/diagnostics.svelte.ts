@@ -4,16 +4,14 @@
  * A separate bounded private comparison context rechecks IDs as more names become known.
  */
 import { isDiagnosticIdSource } from "#lib/engine/diagnostic-id-sources.js";
+import type { SyncDifference } from "#lib/engine/sync-apply.js";
 import { MAX_SYNC_EVENTS, MAX_SYNC_LOG_BYTES } from "#lib/feedback/sync-log-schema.js";
+import type { SyncLog, SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { createDiagnosticRedaction } from "./diagnostic-redaction.js";
-import { FOLLOW_PROTOCOL_VERSION, isFollowKey, mailboxIdFor } from "./follow.js";
-
-import type { SyncDifference } from "#lib/engine/sync-apply.js";
-import type { SyncLog, SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
-
 import type { PrivateValues } from "./diagnostic-redaction.js";
+import { FOLLOW_PROTOCOL_VERSION, isFollowKey, mailboxIdFor } from "./follow.js";
 import type { SyncApplyOutcome } from "./lane-state.js";
 import type { ReadSave } from "./read-save.js";
 

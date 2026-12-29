@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { VillagerId } from "#lib/types/tracker-data.js";
+
 import { createAssetsLocalizer } from "../localize/localize.js";
 import { makeFiddle, requireGameAssetsDir } from "../test-helpers.js";
 import { extractVillagers } from "./villagers.js";
-
-import type { VillagerId } from "#lib/types/tracker-data.js";
 
 const balor = "balor" as VillagerId;
 const adeline = "adeline" as VillagerId;

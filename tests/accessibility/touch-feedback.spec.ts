@@ -1,3 +1,5 @@
+import type { Locator, Page } from "@playwright/test";
+
 import { PROGRESS_STORAGE_KEY } from "../../src/lib/stores/storage-keys.js";
 import { expect, test } from "../browser/test.js";
 import {
@@ -6,8 +8,6 @@ import {
   waitForRendering,
 } from "./support/application-state.js";
 import { requireBox } from "./support/boxes.js";
-
-import type { Locator, Page } from "@playwright/test";
 
 function readFeedback(element: Element): string {
   const style = getComputedStyle(element);

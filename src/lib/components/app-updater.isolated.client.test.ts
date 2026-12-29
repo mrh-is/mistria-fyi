@@ -1,3 +1,4 @@
+import type { afterNavigate, beforeNavigate } from "$app/navigation";
 import { cleanup, render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,8 +7,6 @@ import { updateHolds } from "#lib/pwa/update-holds.js";
 import { pageStub, updated } from "#lib/test-utils/page-stub.svelte.js";
 
 import AppUpdater from "./app-updater.svelte";
-
-import type { afterNavigate, beforeNavigate } from "$app/navigation";
 
 type AfterNavigate = Parameters<Parameters<typeof afterNavigate>[0]>[0];
 type BeforeNavigate = Parameters<Parameters<typeof beforeNavigate>[0]>[0];

@@ -1,10 +1,9 @@
 import "#scripts/lib/require-pinned-node";
-
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { Hub, getConfig } from "wuchale";
 
+import { Hub, getConfig } from "wuchale";
 import type { Config, FS } from "wuchale";
 
 export async function checkCatalogs(config: Config, root: string): Promise<string[]> {

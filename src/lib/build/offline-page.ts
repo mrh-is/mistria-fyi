@@ -1,16 +1,15 @@
-import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { offlineSourceCopy } from "../../../scripts/lib/offline-copy.js";
-import { OFFLINE_FONTS_SLOT, escapeHtml } from "../pwa/offline-page.js";
-import { LOCALE_CODES } from "../types/locale.js";
-import { recordFromKeys } from "../utils/record.js";
-
+import { Window } from "happy-dom";
 import type { Plugin } from "vite";
 
+import { offlineSourceCopy } from "../../../scripts/lib/offline-copy.js";
+import { OFFLINE_FONTS_SLOT, escapeHtml } from "../pwa/offline-page.js";
 import type { OfflinePage } from "../pwa/offline-page.js";
+import { LOCALE_CODES } from "../types/locale.js";
 import type { LocaleCode } from "../types/locale.js";
+import { recordFromKeys } from "../utils/record.js";
 
 /** Where the offline page template takes the app's fonts, tokens & theme bootstrap. */
 export const OFFLINE_PAGE_SLOT = "<!-- %offline.app-theme% -->";

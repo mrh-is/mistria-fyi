@@ -1,3 +1,6 @@
+import type { JsonValue } from "#lib/types/tracker-data.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 /**
  * Where each progress fact came from & when, so applying a save can tell a fact the player set by
  * hand from one an earlier save or an inference set. Pure: the store records it.
@@ -8,11 +11,6 @@
 import { recordEntries } from "#lib/utils/record.js";
 
 import { PROGRESS_FIELDS, PROGRESS_FIELD_SPECS, valueOfShape } from "./progress-fields.js";
-
-import type { JsonValue } from "#lib/types/tracker-data.js";
-import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
-
 import type { FieldSpec } from "./progress-fields.js";
 
 /**

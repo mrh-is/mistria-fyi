@@ -1,13 +1,13 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+import type { Adapter, Builder } from "@sveltejs/kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CSP_DIRECTIVES } from "../security/csp-directives.js";
 import { serializeCsp } from "../security/security-headers.js";
 import { HEADERS_LINE_LIMIT, renderHeadersFile, withHeadersFile } from "./headers-file.js";
-
-import type { Adapter, Builder } from "@sveltejs/kit";
 
 const PRODUCTION_CSP = serializeCsp(CSP_DIRECTIVES);
 

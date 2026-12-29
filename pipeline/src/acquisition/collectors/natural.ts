@@ -1,11 +1,4 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
-import { SEASONS } from "#lib/types/tracker-data.js";
-import { isNonEmptyArray } from "#lib/utils/record.js";
-
-import { PipelineDiagnostics } from "../../diagnostics.js";
-import { forEachItem, minesBiomeId } from "../../extractor-helpers.js";
-import { ANIMAL_FEEDING_REWARDS, MINE_SUBCAT_TO_BIOME } from "../../overrides/game-facts.js";
-
 import type {
   ActivityId,
   AvailabilityCondition,
@@ -13,6 +6,7 @@ import type {
   MonsterId,
   WaterType,
 } from "#lib/types/acquisition.js";
+import { SEASONS } from "#lib/types/tracker-data.js";
 import type {
   AnimalId,
   CosmeticId,
@@ -25,8 +19,12 @@ import type {
   Season,
   Weather,
 } from "#lib/types/tracker-data.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
+import { PipelineDiagnostics } from "../../diagnostics.js";
+import { forEachItem, minesBiomeId } from "../../extractor-helpers.js";
+import { ANIMAL_FEEDING_REWARDS, MINE_SUBCAT_TO_BIOME } from "../../overrides/game-facts.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 

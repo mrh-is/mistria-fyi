@@ -1,10 +1,9 @@
-import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
-import { forEachItem } from "../extractor-helpers.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-
 import type { SpriteKind } from "#lib/sprites/sprite-url.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
 
+import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
+import { forEachItem } from "../extractor-helpers.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** The entity kinds this module resolves; items & villagers keep their own extractors. */

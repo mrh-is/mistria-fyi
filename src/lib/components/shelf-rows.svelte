@@ -1,9 +1,8 @@
 <script lang="ts" generics="T">
-  import ShelfGroups from "#lib/components/shelf-groups.svelte";
-  import TrackerRowList from "#lib/components/tracker-row-list.svelte";
-
   import type { Snippet } from "svelte";
 
+  import ShelfGroups from "#lib/components/shelf-groups.svelte";
+  import TrackerRowList from "#lib/components/tracker-row-list.svelte";
   import type { Shelf } from "#lib/engine/shelves.js";
 
   /** A section's tracker rows, sorted onto shelves. */

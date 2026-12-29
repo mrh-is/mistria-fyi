@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { version } from "$app/env";
   import IconCopy from "@tabler/icons-svelte-runes/icons/copy";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
   import IconPointer from "@tabler/icons-svelte-runes/icons/pointer";
@@ -11,19 +12,17 @@
   import ExtraRow from "#lib/components/feedback/extra-row.svelte";
   import ExtrasCard from "#lib/components/feedback/extras-card.svelte";
   import PreviewSheet from "#lib/components/feedback/preview-sheet.svelte";
+  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
   import FoldoutPanel from "#lib/components/foldout-panel.svelte";
   import PanelOverlay from "#lib/components/panel-overlay.svelte";
   import { trackerData } from "#lib/data/index.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { progressAttachment } from "#lib/feedback/progress-attachment.js";
+  import type { ReportTarget } from "#lib/feedback/types.js";
+  import type { SerializedState } from "#lib/stores/progress-storage.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
   import { ensureTurnstileScript } from "#lib/turnstile.js";
-  import { version } from "$app/env";
-
-  import type { Preview } from "#lib/components/feedback/preview-sheet.svelte";
-  import type { ReportTarget } from "#lib/feedback/types.js";
-  import type { SerializedState } from "#lib/stores/progress-storage.js";
 
   const TURNSTILE_SITE_KEY = "0x4AAAAAAEjKeNTnEDdgRcXX";
 

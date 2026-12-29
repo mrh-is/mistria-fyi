@@ -1,8 +1,7 @@
-import { PRODUCTION_ASSET_ORIGIN } from "../asset-origin.js";
-import { APP_HTML_SCRIPT_HASHES } from "./inline-scripts.js";
-
 import type { Config } from "@sveltejs/kit/vite";
 
+import { PRODUCTION_ASSET_ORIGIN } from "../asset-origin.js";
+import { APP_HTML_SCRIPT_HASHES } from "./inline-scripts.js";
 import type { CspScriptHash } from "./inline-scripts.js";
 
 export type CspDirectives = NonNullable<NonNullable<Config["csp"]>["directives"]>;

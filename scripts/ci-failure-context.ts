@@ -1,10 +1,8 @@
 import "#scripts/lib/require-pinned-node";
-
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import { defaultCommandRunner } from "#scripts/lib/github-issue";
-
 import type { CommandRunner } from "#scripts/lib/github-issue";
 
 interface RunJobs {

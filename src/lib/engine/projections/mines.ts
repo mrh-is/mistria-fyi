@@ -1,16 +1,15 @@
 import { trackerData } from "#lib/data/index.js";
 import { getMaxMineFloor } from "#lib/engine/progress.js";
-import { addProgress, countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
-import { isNonEmptyArray, recordEntries } from "#lib/utils/record.js";
-
 import type { CategoryProgress, ProgressContext } from "#lib/engine/progress.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
 } from "#lib/engine/projections/category-projection.js";
+import { addProgress, countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
 import type { SpellId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { isNonEmptyArray, recordEntries } from "#lib/utils/record.js";
 
 export interface SpellRow extends ShelfRow {
   id: SpellId;

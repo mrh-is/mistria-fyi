@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { MergeCounts } from "#lib/types/user-progress.js";
+
 import {
   SEASON_ORDER,
   emptyMergeCounts,
@@ -8,8 +10,6 @@ import {
   seasonFromOrdinal,
   seasonOrdinal,
 } from "./domain-primitives.js";
-
-import type { MergeCounts } from "#lib/types/user-progress.js";
 
 describe("seasons", () => {
   it("orders seasons chronologically", () => {

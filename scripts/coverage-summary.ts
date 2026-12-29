@@ -5,7 +5,6 @@
  * `pnpm run test:coverage`.
  */
 import "#scripts/lib/require-pinned-node";
-
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";

@@ -4,7 +4,6 @@
  * `docs/sync.md` § Freshness.
  */
 import { gameDateAt } from "#lib/engine/game-calendar.js";
-
 import type { GameDate } from "#lib/engine/game-calendar.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 

@@ -1,23 +1,22 @@
 <script lang="ts">
   import AnimalSubcategory from "#lib/components/animal-subcategory.svelte";
-  import { pageShelfFacts, registerPageSearch } from "#lib/controllers/page-search.svelte.js";
-  import { trackerData } from "#lib/data/index.js";
-  import { animalNameId, getName } from "#lib/data/names.js";
-  import { countShelfRows, filteredCounts } from "#lib/engine/shelves.js";
-  import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
-  import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
-  import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-  import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { recordEntries, recordKeys } from "#lib/utils/record.js";
-
   import type {
     AnimalSubcategoryRowProps,
     AnimalSubcategorySectionConfig,
   } from "#lib/components/animal-subcategory.types.js";
+  import { pageShelfFacts, registerPageSearch } from "#lib/controllers/page-search.svelte.js";
+  import { trackerData } from "#lib/data/index.js";
+  import { animalNameId, getName } from "#lib/data/names.js";
+  import { countShelfRows, filteredCounts } from "#lib/engine/shelves.js";
   import type { ShelfRow } from "#lib/engine/shelves.js";
+  import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
+  import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
+  import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
+  import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { AnimalId, CosmeticId } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
   function hasCompletedCosmetic(animalId: AnimalId, cosmeticId: CosmeticId): boolean {
     return userState.state.progress.animalCosmetics[animalId]?.has(cosmeticId) ?? false;

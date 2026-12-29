@@ -1,5 +1,7 @@
-import { sequence } from "@sveltejs/kit/hooks";
 import { AsyncLocalStorage } from "node:async_hooks";
+
+import { sequence } from "@sveltejs/kit/hooks";
+import type { Handle } from "@sveltejs/kit/hooks";
 
 import { BARE_PATHS, renderBarePathStub } from "#lib/i18n/bare-path-stub.js";
 import { isUnlocalizedPath, localeFromPath } from "#lib/i18n/locale-path.js";
@@ -12,9 +14,6 @@ import {
 } from "#lib/i18n/locale-runtime.js";
 import { withSecurityHeaders } from "#lib/security/security-headers.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import type { Handle } from "@sveltejs/kit/hooks";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 
 const LOCALES_BY_LOWERCASE = new Map(LOCALE_CODES.map((locale) => [locale.toLowerCase(), locale]));

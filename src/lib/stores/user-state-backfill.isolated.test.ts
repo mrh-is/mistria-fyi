@@ -5,11 +5,10 @@ import { getAllProgress } from "#lib/engine/categories.js";
 import { searchAllCategories } from "#lib/engine/search.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { AnimalId, AnimalVariantId, CosmeticId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 const ALL_ANIMAL_IDS = recordKeys(trackerData.animals);
 

@@ -1,6 +1,5 @@
 /** The game's calendar, as saves record it: seconds since the first morning of the first year. */
 import { seasonFromOrdinal } from "#lib/engine/domain-primitives.js";
-
 import type { Season } from "#lib/types/tracker-data.js";
 
 /** One in-game day on the save's calendar (`gamedata.date`): 24 hours, as `Time.gml` counts it. */

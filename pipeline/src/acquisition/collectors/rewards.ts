@@ -1,18 +1,5 @@
-import { SEASONS } from "#lib/types/tracker-data.js";
-
-import { expectNumber, expectRecord, expectString } from "../../data-shapes.js";
-import {
-  buildQuestTypeIndex,
-  firstRequiredItemId,
-  scrollTargetOf,
-} from "../../extractor-helpers.js";
-import { FESTIVAL_SEASON_MAP } from "../../overrides/game-facts.js";
-import { sourceFileFor } from "../../parse/parse-fiddle.js";
-import { parseRequirements } from "../../parse/requirements.js";
-import { addRecipeScrollSource } from "../recipe-target.js";
-import { projectRequirementExpressionToAvailability } from "../requirement-projector.js";
-
 import type { ActivityId, AvailabilityCondition, Source } from "#lib/types/acquisition.js";
+import { SEASONS } from "#lib/types/tracker-data.js";
 import type {
   AnimalId,
   CosmeticId,
@@ -28,11 +15,22 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 
+import { expectNumber, expectRecord, expectString } from "../../data-shapes.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
+import {
+  buildQuestTypeIndex,
+  firstRequiredItemId,
+  scrollTargetOf,
+} from "../../extractor-helpers.js";
+import { FESTIVAL_SEASON_MAP } from "../../overrides/game-facts.js";
+import { sourceFileFor } from "../../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
+import { parseRequirements } from "../../parse/requirements.js";
 import type { RequirementContext } from "../../parse/requirements.js";
 import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
+import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
+import { projectRequirementExpressionToAvailability } from "../requirement-projector.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
 type LetterRewardSource = Extract<

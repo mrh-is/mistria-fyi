@@ -1,3 +1,4 @@
+import type { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { progressAttachment } from "#lib/feedback/progress-attachment.js";
@@ -5,8 +6,6 @@ import { installationTokens } from "#lib/server/github-app-auth.js";
 import { generateTestRsaKey } from "#lib/test-utils/rsa-test-key.js";
 
 import { OPTIONS as handleOptions, POST as handlePost } from "./+server.js";
-
-import type { env } from "cloudflare:workers";
 
 type WorkerEnv = typeof env;
 

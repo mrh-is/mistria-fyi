@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { makeFiddle, stubLocalizer } from "../test-helpers.js";
-import { extractQuests } from "./quests.js";
-
 import type { QuestId, RecipeId } from "#lib/types/tracker-data.js";
 
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { makeFiddle, stubLocalizer } from "../test-helpers.js";
+import { extractQuests } from "./quests.js";
 
 const localizer = stubLocalizer();
 

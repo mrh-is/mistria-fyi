@@ -1,9 +1,8 @@
 import { getContext, setContext } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 
-import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
-
 import type { Shelf } from "#lib/engine/shelves.js";
+import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 export interface SectionGrouping<Key> {
   /** The shelf a current hold keeps `key` on, or `undefined` when it isn't held. */

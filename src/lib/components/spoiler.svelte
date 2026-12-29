@@ -1,8 +1,7 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { fade } from "svelte/transition";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,

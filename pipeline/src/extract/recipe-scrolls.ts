@@ -1,10 +1,9 @@
+import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
+
 import { expectNonEmptyString, expectStringArray } from "../data-shapes.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { compareStrings } from "../ordering.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
-
-import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
-
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** Fixed LearnRecipe scrolls unlock every recipe whose product carries their native set tag. */

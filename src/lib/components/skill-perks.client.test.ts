@@ -3,14 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import SkillPerks from "#lib/components/skill-perks.svelte";
 import { createSpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
+import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
 import { perkUnlocksFor } from "#lib/engine/perk-unlocks.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-import { recordKeys } from "#lib/utils/record.js";
-
-import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
 import type { PerkId, SkillId } from "#lib/types/tracker-data.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 const skillId = "mining" as SkillId;
 const tiers = trackerData.skills[skillId].perkTiers.map((tier) => recordKeys(tier));

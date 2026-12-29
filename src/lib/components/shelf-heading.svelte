@@ -1,13 +1,12 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
 
   import { Icon } from "#lib/components/icon/index.js";
   import ShelfExplainer from "#lib/components/shelf-explainer.svelte";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { formatNumber } from "#lib/utils/format.js";
-  import { page } from "$app/state";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
 
   /**
    * A shelf's name. Given `onToggle` it's the disclosure of a fold; without it, a plain heading, as

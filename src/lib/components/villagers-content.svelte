@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import BlockySwitch from "#lib/components/blocky-switch.svelte";
   import CompletionSection from "#lib/components/completion-section.svelte";
   import ShelfGroups from "#lib/components/shelf-groups.svelte";
@@ -7,16 +9,14 @@
   import { registerPageSearch } from "#lib/controllers/page-search.svelte.js";
   import { getName } from "#lib/data/names.js";
   import { isVillagerComplete } from "#lib/engine/progress.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { buildVillagerRoster } from "#lib/engine/villager-roster.js";
+  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { page } from "$app/state";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
-  import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
   let {
     compact = false,

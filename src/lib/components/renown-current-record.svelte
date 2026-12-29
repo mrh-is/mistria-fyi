@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { Icon } from "#lib/components/icon/index.js";
   import Stepper from "#lib/components/stepper.svelte";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
@@ -7,8 +9,6 @@
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { getRenownPresentation } from "#lib/presentation/renown-presentation.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode } from "#lib/types/locale.js";
 
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();

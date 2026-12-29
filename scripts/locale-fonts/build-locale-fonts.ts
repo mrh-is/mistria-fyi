@@ -1,5 +1,3 @@
-// oxlint-disable-next-line import/no-namespace -- fontkit has no default export; its functions read best as `fontkit.create`
-import * as fontkit from "fontkit";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,10 +12,12 @@ import { fileURLToPath } from "node:url";
 //
 // Nothing is uploaded by this script; see `scripts/upload-locale-fonts.ts`.
 import { parseArgs } from "node:util";
+
+// oxlint-disable-next-line import/no-namespace -- fontkit has no default export; its functions read best as `fontkit.create`
+import * as fontkit from "fontkit";
 import subsetFont from "subset-font";
 
 import { ASSET_ORIGIN, ASSET_PREFIX, FONTSOURCE_FONTS, SLICED_FONTS } from "./manifest.js";
-
 import type { FontLocale, FontsourceFont, SlicedFont } from "./manifest.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));

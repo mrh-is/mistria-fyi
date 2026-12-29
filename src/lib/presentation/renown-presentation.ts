@@ -1,6 +1,5 @@
-import { townRankColor } from "#lib/utils/palette.js";
-
 import type { TownRank } from "#lib/types/tracker-data.js";
+import { townRankColor } from "#lib/utils/palette.js";
 
 export type RankState = "completed" | "current" | "upcoming";
 

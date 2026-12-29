@@ -3,16 +3,14 @@ import {
   DATE_INSPIRATION_DROP_ACTIVITIES,
   UPGRADE_IDS,
 } from "#lib/types/acquisition.js";
-import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
-
-import { compareStrings } from "../ordering.js";
-import { getSourceProvenance } from "./source-accumulator.js";
-
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
+import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import type { QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
+import { compareStrings } from "../ordering.js";
 import type { AcquisitionReferenceIndex, AcquisitionReferenceKind } from "./reference-index.js";
+import { getSourceProvenance } from "./source-accumulator.js";
 
 /**
  * The assembled tracker data the validator walks. It is the real `TrackerData` contract with no

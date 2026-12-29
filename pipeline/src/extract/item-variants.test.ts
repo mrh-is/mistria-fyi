@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { findSameNameRowSets, proposeItemVariants, resolveItemVariants } from "./item-variants.js";
-
 import type { ItemVariantSet } from "../overrides/item-variants.js";
+import { findSameNameRowSets, proposeItemVariants, resolveItemVariants } from "./item-variants.js";
 
 const cobwebs = {
   descriptions: {

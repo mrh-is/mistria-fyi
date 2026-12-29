@@ -1,10 +1,9 @@
 import { localeManifest } from "../data/locale-manifest.js";
 import { SITE_NAME, SITE_ORIGIN } from "../data/site.js";
 import { LOCALE_CODES } from "../types/locale.js";
+import type { LocaleCode } from "../types/locale.js";
 import { BASE_LOCALE, LOCALE_COOKIE } from "./locale-runtime.js";
 import { PRERENDERED_ROUTES } from "./prerender-entries.js";
-
-import type { LocaleCode } from "../types/locale.js";
 
 /** The locale a visitor with no usable preference lands in. */
 const FALLBACK_LOCALE: LocaleCode = BASE_LOCALE;

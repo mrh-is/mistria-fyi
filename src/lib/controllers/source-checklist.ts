@@ -2,27 +2,26 @@ import { trackerData } from "#lib/data/index.js";
 import { getAlmanacEntryVariant } from "#lib/data/item-variants.js";
 import { animalNameId, getAlmanacEntryNames, getName } from "#lib/data/names.js";
 import { isAnimalVariantSpoilered } from "#lib/engine/animal-availability.js";
+import type { CategoryKey } from "#lib/engine/categories.js";
+import type { ProgressContext } from "#lib/engine/progress.js";
 import { projectAlmanac } from "#lib/engine/projections/almanac.js";
 import { projectAnimals } from "#lib/engine/projections/animals.js";
 import { projectMuseum } from "#lib/engine/projections/museum.js";
 import { projectQuests } from "#lib/engine/projections/quests.js";
 import { recipePlacements } from "#lib/engine/projections/recipes.js";
 import { factKey } from "#lib/engine/provenance.js";
-import { buildQuestSections } from "#lib/presentation/quest-sections.js";
-import { everythingRowArt } from "#lib/sprites/everything-sprites.js";
-import { userState } from "#lib/stores/user-state.svelte.js";
-import { recordEntries } from "#lib/utils/record.js";
-
-import type { CategoryKey } from "#lib/engine/categories.js";
-import type { ProgressContext } from "#lib/engine/progress.js";
 import type { ReportCategory } from "#lib/feedback/types.js";
+import { buildQuestSections } from "#lib/presentation/quest-sections.js";
 import type { SourceGroupRow } from "#lib/presentation/source-groups.js";
+import { everythingRowArt } from "#lib/sprites/everything-sprites.js";
 import type { RowArt } from "#lib/sprites/everything-sprites.js";
+import { userState } from "#lib/stores/user-state.svelte.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /** The progress field each row kind records its fact under. */
 const FACT_FIELDS = {

@@ -5,13 +5,9 @@
  */
 import { progressSyncing } from "#lib/progress/index.js";
 import { ensureTurnstileScript } from "#lib/turnstile.js";
-
-import { createRelayClient, openFollowKey, pendingRetireFor, shareNewCode } from "./follow.js";
-import { readSavePayload, stampOf } from "./read-save.js";
-import { retireStatus } from "./retire-status.svelte.js";
-
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
+import { createRelayClient, openFollowKey, pendingRetireFor, shareNewCode } from "./follow.js";
 import type {
   FollowKey,
   MailboxId,
@@ -24,7 +20,9 @@ import type {
   ShareResult,
   SharedCode,
 } from "./follow.js";
+import { readSavePayload, stampOf } from "./read-save.js";
 import type { ReadSave } from "./read-save.js";
+import { retireStatus } from "./retire-status.svelte.js";
 
 /**
  * The dedicated invisible Turnstile widget for mailbox creation, with the relay's `sync-create`

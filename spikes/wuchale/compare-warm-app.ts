@@ -1,14 +1,14 @@
 /// <reference types="node" />
 
-import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
-
+import { chromium, expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+
+import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 
 const [baselineOrigin, baselineClient, candidateOrigin, candidateClient, count = "7"] =
   process.argv.slice(2);

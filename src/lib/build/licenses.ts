@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { isRecord } from "../utils/record.js";
-
 import type { Plugin } from "vite";
+
+import { isRecord } from "../utils/record.js";
 
 /** Where the build publishes the notices; the About page links here. */
 export const LICENSES_FILE_NAME = "licenses.txt";

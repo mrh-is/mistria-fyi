@@ -13,14 +13,13 @@ import {
   sameSecret,
   smallJson,
 } from "./shared.js";
+import type { Env } from "./shared.js";
 import {
   ENVELOPE_CONTENT_TYPE,
   FOLLOW_PROTOCOL_VERSION,
   SYNC_COUNTER_HEADER,
   SYNC_VERSION_HEADER,
 } from "./wire.js";
-
-import type { Env } from "./shared.js";
 import type { MailboxPushMessage } from "./wire.js";
 
 interface LiveMailbox {

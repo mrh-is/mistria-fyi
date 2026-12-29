@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { accessibilityRoutes } from "../accessibility/routes.js";
 import {
   createStoredState,
@@ -7,8 +9,6 @@ import {
 import { expect, test } from "../browser/test.js";
 import { findUnexpectedLatin } from "./allowed-latin.js";
 import { collectRenderedCopy } from "./rendered-copy.js";
-
-import type { Page } from "@playwright/test";
 
 const locales = ["ja", "ru"] as const;
 type Locale = (typeof locales)[number];

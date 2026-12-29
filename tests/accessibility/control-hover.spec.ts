@@ -1,8 +1,8 @@
+import type { Locator } from "@playwright/test";
+
 import { expect, test } from "../browser/test.js";
 import { gotoApplication, initializeApplication } from "./support/application-state.js";
 import { requireBox } from "./support/boxes.js";
-
-import type { Locator } from "@playwright/test";
 
 async function expectHoverOutline(control: Locator): Promise<void> {
   await control.scrollIntoViewIfNeeded();

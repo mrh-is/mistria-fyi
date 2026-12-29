@@ -1,19 +1,19 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+
 import { safeParse } from "valibot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { extractSave, unpackSavFile } from "#lib/engine/import-save.js";
 import { isSaveSection } from "#lib/engine/save-bundle.js";
+import type { SyncAnswer } from "#lib/engine/sync-apply.js";
+import type { SyncApplyOutcome } from "#lib/stores/user-state.svelte.js";
+import type { ReadSave } from "#lib/sync/read-save.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 
 import { MAX_PROGRESS_ATTACHMENT_BYTES, progressAttachment } from "./progress-attachment.js";
 import { SyncLogSchema } from "./sync-log-schema.js";
-
-import type { SyncAnswer } from "#lib/engine/sync-apply.js";
-import type { SyncApplyOutcome } from "#lib/stores/user-state.svelte.js";
-import type { ReadSave } from "#lib/sync/read-save.js";
 
 vi.mock("#lib/server/deployment.js", () => ({ isProductionDeployment: true }));
 vi.mock(import("#lib/server/github-app-auth.js"), async (importOriginal) => ({

@@ -7,11 +7,10 @@ import { searchAllCategories } from "#lib/engine/search.js";
 import { addProgress } from "#lib/engine/shelves.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import type { AlmanacEntry, ItemId, VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { projectAlmanac } from "./almanac.js";
-
-import type { AlmanacEntry, ItemId, VillagerId } from "#lib/types/tracker-data.js";
 
 // The current game data gives marriage items alternate sources. Use an exclusive source
 // fixture so applicability is exercised even when no shipped entry is currently unobtainable.

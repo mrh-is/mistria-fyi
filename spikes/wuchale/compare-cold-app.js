@@ -1,10 +1,11 @@
 /// <reference types="node" />
 
-import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
+
+import { chromium, expect } from "@playwright/test";
 
 const [baselineOrigin, baselineClient, candidateOrigin, candidateClient] = process.argv.slice(2);
 assert.ok(

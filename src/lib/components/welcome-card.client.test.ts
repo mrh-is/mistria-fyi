@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 
 import WelcomeCard from "#lib/components/welcome-card.svelte";
 import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
 const STARTER_RECIPE = "basic_wood_chest" as RecipeId;

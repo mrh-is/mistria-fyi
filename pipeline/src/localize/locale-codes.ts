@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { parse } from "smol-toml";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
 import type { InfusionFormat, LocaleCode } from "#lib/types/locale.js";
 
 /**

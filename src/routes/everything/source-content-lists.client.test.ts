@@ -5,12 +5,11 @@ import { beforeEach, describe, expect, it, test, vi } from "vitest";
 import { factKey } from "#lib/engine/provenance.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
+import type { Source, WaterType } from "#lib/types/acquisition.js";
+import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 import SourceContent from "./source-content.test-harness.svelte";
-
-import type { Source, WaterType } from "#lib/types/acquisition.js";
-import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
 
 const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 const celebration = await import("#lib/effects/celebrate.js");

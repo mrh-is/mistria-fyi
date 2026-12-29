@@ -1,9 +1,8 @@
+import type { QuestId, TownRank } from "#lib/types/tracker-data.js";
+
 import { expectArray, expectNumber, expectRecord } from "../data-shapes.js";
 import { forEachQuest } from "../extractor-helpers.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
-
-import type { QuestId, TownRank } from "#lib/types/tracker-data.js";
-
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /** Native rank quest IDs identify the family; their stage requirements supply the numeric mapping. */

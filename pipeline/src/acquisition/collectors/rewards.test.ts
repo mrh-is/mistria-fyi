@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { CosmeticId, ItemId, RecipeId } from "#lib/types/tracker-data.js";
+
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { createRequirementContext } from "../../parse/requirements.js";
 import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
 import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import { SourceAccumulator } from "../source-accumulator.js";
 import { collectRewardSources as collectRewardSourcesImpl } from "./rewards.js";
-
-import type { CosmeticId, ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
 function collectRewardSources(
   fiddle: Parameters<typeof collectRewardSourcesImpl>[0],

@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import type { QuestId, VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import { recordValues } from "#lib/utils/record.js";
 
 import { PREGNANCY_QUEST_IDS, getCravingQuest } from "./craving-quest.js";
-
-import type { QuestId, VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 
 const adelinePregnancy = "adeline_pregnancy_request" as QuestId;
 

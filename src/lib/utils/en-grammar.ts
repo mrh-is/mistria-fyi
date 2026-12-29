@@ -1,3 +1,5 @@
+import type { LocaleCode } from "#lib/types/locale.js";
+import type { MinesBiomeId, QuestType, StoreId } from "#lib/types/tracker-data.js";
 /**
  * English-only grammar for names the game stores without articles or with long request prefixes.
  * Every helper takes the locale explicitly & returns its input unchanged for any other locale, so
@@ -5,9 +7,6 @@
  * own articles.
  */
 import { requireBiome, requireEntry } from "#lib/utils/format.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
-import type { MinesBiomeId, QuestType, StoreId } from "#lib/types/tracker-data.js";
 import type { BaseSegmentLookups } from "#lib/utils/format.js";
 
 /** Shortens repetitive English quest name prefixes; other locales' names are shown as-is. */

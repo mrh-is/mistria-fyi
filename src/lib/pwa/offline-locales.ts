@@ -1,6 +1,5 @@
 import { BASE_LOCALE } from "#lib/i18n/locale-runtime.js";
 import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache.js";
-
 import type { CacheLocalesMessage, CacheLocalesReply } from "#lib/pwa/service-worker-cache.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 

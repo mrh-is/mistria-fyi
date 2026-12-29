@@ -1,13 +1,11 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { expectNonEmptyString, expectNumberArray } from "../data-shapes.js";
-import { SKILL_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { PerkId, PerkTier, Skill, SkillId, TrackerData } from "#lib/types/tracker-data.js";
 
+import { expectNonEmptyString, expectNumberArray } from "../data-shapes.js";
 import type { LocalizeFieldInput, Localizer } from "../localize/localize.js";
+import { SKILL_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 // `skills.toml` in v1.0.5 has no name fields. These are the exact English source-cache values, checked

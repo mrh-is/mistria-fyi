@@ -1,10 +1,10 @@
 import { posix, resolve } from "node:path";
+
 import { normalizePath } from "vite";
-
-import { uiMessageHelperGlob } from "./lib/wuchale-source-files.js";
-
 import type { Plugin } from "vite";
 import type { CacheKeyIdGeneratorContext } from "vitest/node";
+
+import { uiMessageHelperGlob } from "./lib/wuchale-source-files.js";
 
 /**
  * Whether Vitest's fs module cache must skip a module: a Svelte component with a `<style>` block.

@@ -4,17 +4,16 @@ import {
   isRelationshipSettled,
   isVillagerComplete,
 } from "#lib/engine/progress.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { addProgress, alwaysToDo } from "#lib/engine/shelves.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
 } from "#lib/engine/projections/category-projection.js";
+import { addProgress, alwaysToDo } from "#lib/engine/shelves.js";
+import { isConditionVisible } from "#lib/engine/visibility.js";
 import type { VillagerId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 export interface VillagerRow {
   completed: boolean;

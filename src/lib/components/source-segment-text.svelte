@@ -5,9 +5,8 @@
   import SourceSegmentText from "#lib/components/source-segment-text.svelte";
   import Spoiler from "#lib/components/spoiler.svelte";
   import { isConditionVisible } from "#lib/engine/visibility.js";
-  import { userState } from "#lib/stores/user-state.svelte.js";
-
   import type { SourceSegment } from "#lib/sources/source-segments.js";
+  import { userState } from "#lib/stores/user-state.svelte.js";
 
   let { segments }: { segments: SourceSegment[] } = $props();
 

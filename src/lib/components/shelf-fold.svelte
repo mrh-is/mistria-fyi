@@ -1,11 +1,9 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
   import { slide } from "svelte/transition";
 
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
-
-  import type { Snippet } from "svelte";
-
   import type { Shelf } from "#lib/engine/shelves.js";
 
   /** A shelf that starts closed and renders nothing until opened. Navigating away resets it. */

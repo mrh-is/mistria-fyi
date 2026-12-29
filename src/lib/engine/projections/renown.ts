@@ -1,8 +1,7 @@
 import { getMaxRenownLevel } from "#lib/engine/progress.js";
-import { alwaysToDo } from "#lib/engine/shelves.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
 import type { CategoryProjection } from "#lib/engine/projections/category-projection.js";
+import { alwaysToDo } from "#lib/engine/shelves.js";
 
 export interface RenownProjection extends CategoryProjection {
   /** Renown level, clamped to `[0, maxLevel]`. */

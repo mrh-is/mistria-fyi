@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { FestivalId } from "#lib/types/tracker-data.js";
+
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { extractFestivals } from "./festivals.js";
-
-import type { FestivalId } from "#lib/types/tracker-data.js";
 
 const localizer = stubLocalizer();
 

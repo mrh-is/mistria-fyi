@@ -1,8 +1,9 @@
 <script lang="ts">
-  import PageHeader from "#lib/components/page-header.svelte";
-  import { messageParts } from "#lib/utils/message-parts.js";
   import { browser } from "$app/env";
   import { page } from "$app/state";
+
+  import PageHeader from "#lib/components/page-header.svelte";
+  import { messageParts } from "#lib/utils/message-parts.js";
 
   const from = $derived(browser ? page.url.searchParams.get("from") : null);
   const source = $derived(from === "about" || from === "data" ? from : undefined);

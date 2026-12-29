@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
+
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { INPUT_ROOT } from "./parse/asset-input.js";
@@ -20,9 +21,8 @@ import {
   readSaveGameVersion,
   shareGameAssets,
 } from "./share-game-assets.js";
-import { writeStoredZipFixture } from "./test-helpers.js";
-
 import type { ShareOptions } from "./share-game-assets.js";
+import { writeStoredZipFixture } from "./test-helpers.js";
 
 /** A `.sav`: raw-deflated u64 LE entry count, then u64 LE length-prefixed names & JSON payloads. */
 function buildSav(entries: Record<string, unknown>): Buffer {

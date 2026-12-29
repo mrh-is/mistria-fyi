@@ -20,10 +20,9 @@
   import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { AlmanacCategoryId, AlmanacEntry, ItemId } from "#lib/types/tracker-data.js";
+  import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
 
   let { locale }: { locale: LocaleCode } = $props();
 

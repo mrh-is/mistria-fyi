@@ -1,7 +1,6 @@
 <script lang="ts">
   import IconMinus from "@tabler/icons-svelte-runes/icons/minus";
   import IconPlus from "@tabler/icons-svelte-runes/icons/plus";
-
   import type { Snippet } from "svelte";
 
   let {

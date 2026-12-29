@@ -1,11 +1,10 @@
 <script lang="ts">
   import TrackerEmptyState from "#lib/components/tracker-empty-state.svelte";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import plural from "#lib/i18n/catalogs/plural.js";
   import { filterNote, shelfLabel } from "#lib/presentation/shelves.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { messageParts } from "#lib/utils/message-parts.js";
-
-  import type { Shelf } from "#lib/engine/shelves.js";
 
   let query = $derived(toolbarState.searchQuery.trim());
   // Reading the count walks the page's rows, so it waits until there's a note to give.

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { LocaleCode } from "#lib/types/locale.js";
+
 import {
   CACHE_LOCALES_MESSAGE,
   MAX_SPRITE_ENTRIES,
@@ -31,8 +33,6 @@ import {
   rememberOfflineLocales,
   rememberRetainedCaches,
 } from "./service-worker-cache.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
 
 const ORIGIN = "https://mistria.fyi";
 

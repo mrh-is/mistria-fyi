@@ -1,4 +1,5 @@
 import { adapter, defaultArgs } from "@wuchale/svelte";
+import type { RuntimeCtxSv } from "@wuchale/svelte";
 import { defineConfig, gemini } from "wuchale";
 import { adapter as scriptAdapter } from "wuchale/adapter-vanilla";
 
@@ -19,8 +20,6 @@ import { partitionedStorage } from "#scripts/lib/wuchale-storage";
 
 import { ROUTE_UI_GROUPS, SYNC_CODE_SOURCE } from "./src/lib/i18n/route-ui-groups.ts";
 import { LOCALE_CODES } from "./src/lib/types/locale.ts";
-
-import type { RuntimeCtxSv } from "@wuchale/svelte";
 
 const aboutStorage = partitionedStorage(["about"], () => "about");
 const errorStorage = partitionedStorage(["errors"], () => "errors");

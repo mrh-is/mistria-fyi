@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { projectQuests } from "#lib/engine/projections/quests.js";
-import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { projectQuests } from "#lib/engine/projections/quests.js";
 import type { UserProgressionState } from "#lib/engine/visibility.js";
+import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import type { ItemId, QuestId, Season, SkillId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 

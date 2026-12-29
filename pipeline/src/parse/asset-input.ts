@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve, win32 } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
+
 import { open } from "yauzl-promise";
 
 import { DEFAULT_WINDOWS_STEAM_ASSETS_DIR } from "./assets-zip.js";

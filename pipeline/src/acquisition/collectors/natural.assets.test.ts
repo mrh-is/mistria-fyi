@@ -1,6 +1,8 @@
 import { assert, describe, expect, it } from "vitest";
 
 import { isDoableToday, isSourceDoable } from "#lib/engine/availability.js";
+import type { DayContext } from "#lib/engine/availability.js";
+import type { ItemId, QuestId } from "#lib/types/tracker-data.js";
 
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { buildCutsceneQuestMap } from "../../extract/cutscene-quest-map.js";
@@ -12,9 +14,6 @@ import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accum
 import { SourceAccumulator } from "../source-accumulator.js";
 import { collectNaturalSources } from "./natural.js";
 import { collectStoreSources } from "./stores.js";
-
-import type { DayContext } from "#lib/engine/availability.js";
-import type { ItemId, QuestId } from "#lib/types/tracker-data.js";
 
 describe("crop acquisition with real assets", () => {
   it("gives every seeded crop a seasonal route and a quest-gated greenhouse route", () => {

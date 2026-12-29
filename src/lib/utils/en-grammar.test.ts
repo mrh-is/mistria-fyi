@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { MinesBiomeId, StoreId } from "#lib/types/tracker-data.js";
+
 import {
   displayQuestName,
   formatBiomeName,
@@ -7,8 +9,6 @@ import {
   withIndefiniteArticle,
   withoutDefiniteArticle,
 } from "./en-grammar.js";
-
-import type { MinesBiomeId, StoreId } from "#lib/types/tracker-data.js";
 
 describe("withIndefiniteArticle", () => {
   it("uses 'an' for vowel-starting names", () => {

@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -16,7 +17,6 @@ import {
   renderReport,
   reportPasses,
 } from "./game-update-report.js";
-
 import type { SpriteCheck } from "./game-update-report.js";
 
 const script = fileURLToPath(new URL("game-update-report.ts", import.meta.url));

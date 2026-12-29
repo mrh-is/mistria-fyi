@@ -1,6 +1,7 @@
 import { describe, expect, it, test } from "vitest";
 
 import { progressOfExtraction } from "#lib/engine/import-save.js";
+import type { ExtractedField, SaveExtraction, SaveFields } from "#lib/engine/import-save.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import { applySyncBundle } from "#lib/engine/sync-apply.js";
@@ -14,15 +15,13 @@ import {
   serializeProgress,
   withoutDeviceLocal,
 } from "#lib/stores/progress-storage.js";
-import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
-
-import type { ExtractedField, SaveExtraction, SaveFields } from "#lib/engine/import-save.js";
 import type {
   FarmSwitchBackup,
   IngressPolicy,
   LoadedProgress,
   StoredDocument,
 } from "#lib/stores/progress-storage.js";
+import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 
 const FIXTURES = import.meta.glob<StoredDocument>("./progress-storage-fixtures/v*.json", {

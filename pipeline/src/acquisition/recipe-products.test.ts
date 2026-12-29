@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 
+import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
+
 import { deriveRecipeProductSources } from "./recipe-products.js";
 import { SourceAccumulator } from "./source-accumulator.js";
-
-import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
 test("links each recipe product to its recipe", () => {
   const recipeId = "essence_stone_giant" as RecipeId;

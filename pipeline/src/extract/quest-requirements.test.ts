@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { assignQuestRequirements } from "./quest-requirements.js";
-
-import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
 
 function questRegistry(): TrackerData["quests"] {
   return {

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import VillagerRecordHarness from "#lib/components/villager-record.test-harness.svelte";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
-
 import type { Villager, VillagerId } from "#lib/types/tracker-data.js";
 
 const balor: Villager = { birthday: { day: 10, season: "summer" } };
