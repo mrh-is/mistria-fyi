@@ -16,7 +16,7 @@ import { toItemId, toRecipeId } from "../ids.js";
 import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { createRequirementContext } from "../parse/requirements.js";
-import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
+import type { CutsceneQuestMap } from "./cutscene-quest-entry.js";
 import { craftingMenuProducts } from "./recipe-menus.js";
 
 interface RecipeNameSource {

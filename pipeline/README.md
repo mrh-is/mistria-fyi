@@ -249,7 +249,9 @@ first, then its `store` value, and preserves a numeric zero.
 
 ## Processor map
 
-Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most modules.
+Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most modules. Where one job
+spans several files, the row names the entry point, & its imports lead to the rest. For example,
+`collectors/rewards.ts` calls `letter-rewards.ts` & the other `*-rewards.ts` files beside it.
 
 ### Input & orchestration
 
@@ -300,7 +302,8 @@ else, so a new game version surfaces immediately.
 | `treasure-chest-tiers.ts` | `fishing.chest_tables`                | Treasure chest tiers.                                                                                                                                       |
 | `localize/ui-strings.ts`  | `misc_local`                          | The `ui` locale chunk: category names, seasons, quest types, almanac labels, and `tier_<n>`. Collapses gendered markup to `<they>`; throws on other markup. |
 | `villagers.ts`            | `npcs`                                | Villager registry and icon-sprite index. Throws when a villager lacks `icon_sprite`.                                                                        |
-| `sprites.ts`              | `assets.zip` or extracted PNGs        | Stages webp conversions for items and villagers; `publishSprites` writes them.                                                                              |
+| `sprites.ts`              | `assets.zip` or extracted PNGs        | Stages webp conversions for items and villagers; `publishSprites` in `sprite-staging.ts` writes them.                                                       |
+| `entity-art.ts`           | Sprite candidates from the extractors | Stages webp conversions for other entities, & lists the ones with no art.                                                                                   |
 
 ### Acquisition
 
@@ -368,7 +371,8 @@ and a product can become visible through any of its sources.
 | `extract/quest-chains.ts`              | Story prerequisites, heart-level chains, crown, Stillwell, & Tali order, and raw fetch-quest requirements; includes reviewed story overrides. |
 | `acquisition/requirement-projector.ts` | Projects native requirements into both acquisition & spoiler conditions; see the acquisition section.                                         |
 | `enrich/availability-projection.ts`    | Converts availability conditions into visibility conditions.                                                                                  |
-| `enrich/entity-visibility.ts`          | Hardcoded store, villager, and category gates; heart-level changes; and visibility for items, recipes, cosmetics, animals, spells, & quests.  |
+| `enrich/entity-visibility.ts`          | Hardcoded store, villager, and category gates; and visibility for items, recipes, cosmetics, animals, spells, & quests.                       |
+| `enrich/heart-level-changes.ts`        | Heart-level changes from cutscenes, keyed by the quest each cutscene maps to.                                                                 |
 
 ### Quest requirements
 

@@ -4,7 +4,8 @@ import type { ItemId } from "#lib/types/tracker-data.js";
 
 import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
 import { SourceAccumulator } from "../source-accumulator.js";
-import { buildBaitRanges, buildFishBiomeMap, collectNaturalSources } from "./natural.js";
+import { buildBaitRanges, buildFishBiomeMap } from "./fish-sources.js";
+import { collectNaturalSources } from "./natural.js";
 
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({

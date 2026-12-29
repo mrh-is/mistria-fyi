@@ -1,7 +1,7 @@
 import { isRecord, lookup } from "#lib/utils/record.js";
 
 import type { SourceFieldLocation } from "../data-shapes.js";
-import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
+import type { CutsceneQuestMap } from "../extract/cutscene-quest-entry.js";
 import type { ResolutionState } from "../extractor-helpers.js";
 
 /**

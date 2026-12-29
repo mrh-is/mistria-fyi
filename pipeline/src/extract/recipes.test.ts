@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
 import { makeFiddle as makeFiddleBase } from "../test-helpers.js";
-import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
+import type { CutsceneQuestMap } from "./cutscene-quest-entry.js";
 import { assignRecipeStations } from "./recipe-menus.js";
 import { deriveRecipeLocaleNames, extractRecipes } from "./recipes.js";
 

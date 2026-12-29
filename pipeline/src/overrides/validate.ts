@@ -1,6 +1,6 @@
 import { isRecord, lookup } from "#lib/utils/record.js";
 
-import { extractSealCutsceneQuests } from "../extract/cutscene-quest-map.js";
+import { extractSealCutsceneQuests } from "../extract/seal-cutscene-quests.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { getCutsceneRecords } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";

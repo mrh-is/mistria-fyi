@@ -4,7 +4,7 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { ItemId, PerkId, QuestId, VillagerId } from "#lib/types/tracker-data.js";
 
 import { assembleTrackerData } from "./assemble.js";
-import type { AssembleOptions } from "./assemble.js";
+import type { AssembleOptions } from "./assemble/context.js";
 import { APP_UI_STRINGS } from "./localize/ui-strings.js";
 import { createMemoryLocalizer, makeFiddle } from "./test-helpers.js";
 
