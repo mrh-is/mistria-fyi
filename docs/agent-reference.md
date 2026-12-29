@@ -252,7 +252,7 @@ These rules rest on `AGENTS.md` alone:
   [docs/development-workflow.md](development-workflow.md#linting--formatting) says which tool owns
   which rule & how to suppress each.
 - **Imports:**
-  - oxfmt sorts imports with its default groups: Node built-ins, packages, `#` & `$app` internals,
+  - oxfmt sorts imports with its default groups: Node built-ins, packages (with `$app`), `#` paths,
     then relative paths. Type imports sort with the rest. It never moves a side-effect import.
   - Import `src/lib` through the `#lib` subpath import, declared in `package.json`’s `imports`.
     SvelteKit 3 removed the `$lib` alias.
