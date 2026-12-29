@@ -135,7 +135,10 @@ const extractMuseumAndRecipes = ({ diagnostics, fiddle, localizer }: AssemblyCon
     recipeMemberItems,
     recipeNameSources,
     recipes: recipeDrafts,
-  } = extractRecipes(fiddle, cutsceneQuestMap, diagnostics, recipeSources);
+  } = extractRecipes(fiddle, cutsceneQuestMap, {
+    sharedDiagnostics: diagnostics,
+    sharedSources: recipeSources,
+  });
   return {
     cutsceneQuestMap,
     museum,
@@ -157,12 +160,10 @@ const extractItemRegistries = (
     iconSpritesByItemId,
     items: itemMetadata,
     localeNames: itemLocaleNames,
-  } = extractAlmanac(
-    fiddle,
-    localizer,
-    diagnostics,
-    options.reviewedItemVariants ?? ITEM_VARIANT_SETS,
-  );
+  } = extractAlmanac(fiddle, localizer, {
+    reviewedVariants: options.reviewedItemVariants ?? ITEM_VARIANT_SETS,
+    sharedDiagnostics: diagnostics,
+  });
   const recipeLocaleNames = deriveRecipeLocaleNames(recipeNameSources, itemLocaleNames);
   const { animals: animalDrafts, localeNames: animalLocaleNames } = extractAnimals(
     fiddle,
@@ -315,7 +316,10 @@ const extractMountAndRequirements = (
     localeNames: mountLocaleNames,
     mount,
     perkLocaleNames: mountPerkLocaleNames,
-  } = extractMount(fiddle, localizer, requirementContext, new Set(skillPerkIds({ skills })));
+  } = extractMount(fiddle, localizer, {
+    requirementContext,
+    skillPerkIds: new Set(skillPerkIds({ skills })),
+  });
   const allPerkLocaleNames = recordMap(perkLocaleNames, (names, locale) => ({
     ...names,
     ...mountPerkLocaleNames[locale],
@@ -363,14 +367,16 @@ const collectNativeAcquisition = (
     sources: recipeSources,
   };
   deriveRecipeProductSources(recipeMemberItems, accumulators.itemSources);
-  collectNaturalSources(
+  collectNaturalSources(fiddle, accumulators.itemSources, {
+    cosmeticAccumulator: accumulators.cosmeticSources,
+    petCosmeticAccumulator: accumulators.petCosmeticSources,
+    sharedDiagnostics: diagnostics,
+  });
+  collectRecipeAcquisitionSources(
     fiddle,
-    accumulators.itemSources,
-    accumulators.cosmeticSources,
-    accumulators.petCosmeticSources,
-    diagnostics,
+    { recipes: recipeContext, requirements: requirementContext },
+    accumulators,
   );
-  collectRecipeAcquisitionSources(fiddle, recipeContext, requirementContext, accumulators);
   for (const recipeId of recordKeys(recipeDrafts)) {
     recipeDrafts[recipeId].sources = recipeSources.get(recipeId);
   }
@@ -394,11 +400,9 @@ const applyAssemblyOverrides = (
   { cosmeticSources, itemSources }: SourceAccumulators,
 ): void => {
   const overrideDiagnostics = applyReviewedOverrides(
-    itemMetadata,
-    cosmeticDrafts,
-    itemSources,
-    cosmeticSources,
     options.reviewedOverrides ?? getReviewedOverrides(fiddle),
+    { itemAccumulator: itemSources, items: itemMetadata },
+    { cosmeticAccumulator: cosmeticSources, cosmetics: cosmeticDrafts },
   );
   for (const diagnostic of overrideDiagnostics) {
     diagnostics.add({ ...diagnostic, fieldPath: `${diagnostic.namespace}.${diagnostic.targetId}` });
@@ -677,7 +681,10 @@ const enrichTrackerData = (
 ): void => {
   stampVillagerVisibility(trackerData);
   stampStoreVisibility(trackerData);
-  assignEntityVisibility(trackerData, cutsceneQuestMap, fiddle, questChainsRaw);
+  assignEntityVisibility(trackerData, fiddle, {
+    cutsceneMap: cutsceneQuestMap,
+    questChains: questChainsRaw,
+  });
   assignQuestRequirements(fiddle, trackerData.quests, cutsceneQuestMap);
   validateStationUnlockQuests(trackerData);
 };

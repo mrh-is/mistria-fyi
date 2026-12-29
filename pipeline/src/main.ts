@@ -309,24 +309,18 @@ const stagePipelineSprites = async (
 ): Promise<StagedSprite[] | undefined> => {
   console.log("\nStep 6: Extracting item, villager, & Everything sprites...");
   const zipPath = resolveSpriteArchivePath(assetsDir, version);
-  const itemSpriteResult = await extractSprites(
-    assetsDir,
-    iconSpritesByItemId,
-    SPRITES_OUTPUT_ROOT,
+  const itemSpriteResult = await extractSprites(assetsDir, iconSpritesByItemId, {
+    outputDir: SPRITES_OUTPUT_ROOT,
     zipPath,
-  );
-  const villagerSpriteResult = await extractVillagerSprites(
-    assetsDir,
-    iconSpritesByVillagerId,
-    SPRITES_OUTPUT_ROOT,
+  });
+  const villagerSpriteResult = await extractVillagerSprites(assetsDir, iconSpritesByVillagerId, {
+    outputDir: SPRITES_OUTPUT_ROOT,
     zipPath,
-  );
+  });
   const entitySpriteResult = await extractEntitySprites(
     assetsDir,
-    entitySpriteCandidates,
-    NO_ART_ENTITIES,
-    SPRITES_OUTPUT_ROOT,
-    zipPath,
+    { candidates: entitySpriteCandidates, noArt: NO_ART_ENTITIES },
+    { outputDir: SPRITES_OUTPUT_ROOT, zipPath },
   );
   if (!checkPipelineSprites(itemSpriteResult, villagerSpriteResult, entitySpriteResult)) {
     return;
@@ -415,11 +409,9 @@ const reportMissingSprites = (missing: readonly string[]): boolean => {
 const runVillagerSpritesOnly = async (fiddle: ParsedGameData, assetsDir: string): Promise<void> => {
   console.log("Step 2: Extracting villager sprites...");
   const iconSpritesByVillagerId = extractVillagerIconSprites(fiddle);
-  const result = await extractVillagerSprites(
-    assetsDir,
-    iconSpritesByVillagerId,
-    SPRITES_OUTPUT_ROOT,
-  );
+  const result = await extractVillagerSprites(assetsDir, iconSpritesByVillagerId, {
+    outputDir: SPRITES_OUTPUT_ROOT,
+  });
   logSpriteExtraction("Villagers", result);
   if (reportMissingSprites(result.missing)) {
     return;

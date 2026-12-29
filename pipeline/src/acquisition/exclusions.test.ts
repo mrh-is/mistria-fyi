@@ -21,7 +21,9 @@ describe("cosmetic exclusions", () => {
       validateCosmeticExclusionSources(fiddle, cosmetics);
     }).not.toThrow();
 
-    collectNaturalSources(fiddle, new SourceAccumulator("items"), cosmetics);
+    collectNaturalSources(fiddle, new SourceAccumulator("items"), {
+      cosmeticAccumulator: cosmetics,
+    });
 
     expect(cosmetics.get("head_flower_hat" as CosmeticId)).toStrictEqual([
       {

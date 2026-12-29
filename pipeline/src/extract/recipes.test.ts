@@ -145,8 +145,10 @@ describe(extractRecipes, () => {
       },
     });
 
-    const { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes } =
-      extractRecipes(fiddle);
+    const { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes } = extractRecipes(
+      fiddle,
+      undefined,
+    );
     const recipe = recipes["sapling_chair" as RecipeId];
 
     expect(recipe).toBeDefined();

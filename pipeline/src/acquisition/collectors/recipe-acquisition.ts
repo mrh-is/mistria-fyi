@@ -15,11 +15,15 @@ interface OtherSourceAccumulators {
   petCosmeticSources: SourceAccumulator<"petCosmetics">;
 }
 
+interface RecipeCollectionContext {
+  recipes: RecipeAcquisitionContext;
+  requirements: RequirementContext;
+}
+
 /** Collects recipe acquisition alongside the item & cosmetic sources from the same data. */
 export const collectRecipeAcquisitionSources = (
   fiddle: ParsedGameData,
-  recipeContext: RecipeAcquisitionContext,
-  requirementContext: RequirementContext,
+  { recipes, requirements }: RecipeCollectionContext,
   {
     animalCosmeticSources,
     cosmeticSources,
@@ -27,23 +31,15 @@ export const collectRecipeAcquisitionSources = (
     petCosmeticSources,
   }: OtherSourceAccumulators,
 ): void => {
-  collectRewardSources(
-    fiddle,
-    itemSources,
-    cosmeticSources,
-    animalCosmeticSources,
-    petCosmeticSources,
-    recipeContext,
-    requirementContext,
-  );
-  collectStoreSources(
-    fiddle,
-    requirementContext,
-    itemSources,
-    cosmeticSources,
-    animalCosmeticSources,
-    recipeContext,
-  );
-  collectExplorationSources(fiddle, itemSources, cosmeticSources, recipeContext);
-  collectRecipeOnlySources(fiddle, recipeContext);
+  const targets = {
+    accumulator: itemSources,
+    animalCosmeticAccumulator: animalCosmeticSources,
+    cosmeticAccumulator: cosmeticSources,
+    petCosmeticAccumulator: petCosmeticSources,
+    recipes,
+  };
+  collectRewardSources(fiddle, targets, requirements);
+  collectStoreSources(fiddle, requirements, targets);
+  collectExplorationSources(fiddle, targets);
+  collectRecipeOnlySources(fiddle, recipes);
 };

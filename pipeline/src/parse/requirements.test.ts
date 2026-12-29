@@ -43,8 +43,7 @@ describe(parseRequirements, () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
     const result = parseRequirements(
       { reached_skill_level: { ranching: 20 } },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       testSourceLocation,
     );
 
@@ -57,8 +56,7 @@ describe(parseRequirements, () => {
     });
     const result = parseRequirements(
       { repaired_general_store: true },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       testSourceLocation,
     );
 
@@ -82,8 +80,7 @@ describe(parseRequirements, () => {
 
     const result = parseRequirements(
       { broke_bell: true },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       testSourceLocation,
     );
 
@@ -116,8 +113,7 @@ describe(parseRequirements, () => {
     expect(() =>
       parseRequirements(
         { cycle_a: true },
-        namedRequirements,
-        primitivePredicates,
+        { namedRequirements, primitivePredicates },
         testSourceLocation,
       ),
     ).toThrow(/cycle_a -> cycle_b -> cycle_a/u);
@@ -129,8 +125,7 @@ describe(parseRequirements, () => {
     expect(
       parseRequirements(
         { constructor: true },
-        namedRequirements,
-        primitivePredicates,
+        { namedRequirements, primitivePredicates },
         testSourceLocation,
       ),
     ).toStrictEqual({ predicate: "constructor", value: true });
@@ -141,8 +136,7 @@ describe(parseRequirements, () => {
     // `unknown_requirement` is neither primitive nor named
     const result = parseRequirements(
       { unknown_requirement: true },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       testSourceLocation,
     );
 
@@ -155,8 +149,7 @@ describe(parseRequirements, () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
     const result = parseRequirements(
       { has_perk: "steady_supplies", is_season: "spring" },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       testSourceLocation,
     );
 
@@ -172,8 +165,7 @@ describe(parseRequirements, () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
     const result = parseRequirements(
       { or: [{ is_season: "spring" }, { is_season: "summer" }] },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       testSourceLocation,
     );
 
@@ -199,8 +191,7 @@ describe(parseRequirements, () => {
 
     const result = parseRequirements(
       { broke_bell: true },
-      namedRequirements,
-      primitivePredicates,
+      { namedRequirements, primitivePredicates },
       testSourceLocation,
     );
 

@@ -80,6 +80,11 @@ interface StagedSprite {
   outPath: string;
 }
 
+interface SpriteDestination {
+  outputDir: string;
+  zipPath?: string;
+}
+
 /**
  * Converts newly-needed item sprites to webp in memory without touching `outputDir`, writing one
  * output file per item ID under `outputDir/items/` (a sprite shared by several items, e.g. Aldarian
@@ -91,10 +96,13 @@ interface StagedSprite {
 const extractSprites = async (
   assetsDir: string,
   iconSpritesByItemId: Record<string, string>,
-  outputDir: string,
-  zipPath?: string,
+  destination: SpriteDestination,
 ): Promise<SpriteExtractionResult> =>
-  extractSpritesForKind(ITEM_SPRITE_KIND, assetsDir, iconSpritesByItemId, outputDir, true, zipPath);
+  extractSpritesForKind(
+    ITEM_SPRITE_KIND,
+    { assetsDir, iconSpritesByEntityId: iconSpritesByItemId },
+    destination,
+  );
 
 /**
  * Converts newly-needed villager sprites to webp in memory without touching `outputDir`, writing
@@ -104,16 +112,12 @@ const extractSprites = async (
 const extractVillagerSprites = async (
   assetsDir: string,
   iconSpritesByVillagerId: Record<string, string>,
-  outputDir: string,
-  zipPath?: string,
+  destination: SpriteDestination,
 ): Promise<SpriteExtractionResult> =>
   extractSpritesForKind(
     VILLAGER_SPRITE_KIND,
-    assetsDir,
-    iconSpritesByVillagerId,
-    outputDir,
-    false,
-    zipPath,
+    { assetsDir, iconSpritesByEntityId: iconSpritesByVillagerId },
+    destination,
   );
 
 /** Where Everything's other kinds keep their icons: the item icons, then the menu art. */
@@ -213,18 +217,21 @@ const stageEntitySprites = async (
     if (!data) {
       return;
     }
-    const counts = await stageEntitiesForSprite(
-      [id],
-      join(outputDir, kind),
-      () => convertToWebp(data),
+    const counts = await stageEntitiesForSprite([id], () => convertToWebp(data), {
+      entityOutputDir: join(outputDir, kind),
       staged,
-    );
+    });
     extracted += counts.extracted;
     skipped += counts.skipped;
   };
   await visitSortedSpriteCandidates({ candidates, noArt }, staleNoArt, stageEntity);
   return { extracted, missing, skipped, staged, staleNoArt, total };
 };
+
+interface EntitySpriteSelection {
+  candidates: EntitySpriteCandidates;
+  noArt: SpriteNoArt;
+}
 
 /**
  * Converts the icon of every entity in `candidates` to webp at `outputDir/<kind>/<id>.webp`,
@@ -234,18 +241,17 @@ const stageEntitySprites = async (
  */
 const extractEntitySprites = async (
   assetsDir: string,
-  candidates: EntitySpriteCandidates,
-  noArt: SpriteNoArt,
-  outputDir: string,
-  zipPath?: string,
+  targets: EntitySpriteSelection,
+  { outputDir, zipPath }: SpriteDestination,
 ): Promise<EntitySpriteExtractionResult> => {
+  const { candidates } = targets;
   const wanted = new Set(Object.values(candidates).flatMap((map) => Object.values(map).flat()));
   const resolvedZipPath = zipPath ?? resolveAssetsZipPath(assetsDir);
   const pngs = hasText(resolvedZipPath)
     ? await readZipSprites(ENTITY_SPRITE_KIND, resolvedZipPath, wanted)
     : readFilesystemSprites(ENTITY_SPRITE_KIND, assetsDir, wanted);
 
-  const result = await stageEntitySprites({ candidates, noArt }, pngs, outputDir);
+  const result = await stageEntitySprites(targets, pngs, outputDir);
   console.log(
     `  Sprites: ${result.total.toString()} entities across ${Object.keys(candidates).length.toString()} kinds, ` +
       `${pngs.size.toString()} source PNGs found`,
@@ -338,24 +344,32 @@ const collectSpriteTargets = (
   return { entityIdsBySprite, overriddenEntityIds };
 };
 
+interface SpriteInput {
+  assetsDir: string;
+  iconSpritesByEntityId: Record<string, string>;
+}
+
 const extractSpritesForKind = async (
   kind: SpriteKind,
-  assetsDir: string,
-  iconSpritesByEntityId: Record<string, string>,
-  outputDir: string,
-  applyOverrides: boolean,
-  zipPathOverride?: string,
+  { assetsDir, iconSpritesByEntityId }: SpriteInput,
+  { outputDir, zipPath: zipPathOverride }: SpriteDestination,
 ): Promise<SpriteExtractionResult> => {
   const { entityIdsBySprite, overriddenEntityIds } = collectSpriteTargets(
     iconSpritesByEntityId,
-    applyOverrides,
+    kind === ITEM_SPRITE_KIND,
   );
 
   const kindOutputDir = join(outputDir, kind.outputSubdir);
   const zipPath = zipPathOverride ?? resolveAssetsZipPath(assetsDir);
   const result = hasText(zipPath)
-    ? await extractSpritesFromZip(kind, zipPath, entityIdsBySprite, kindOutputDir)
-    : await extractSpritesFromFilesystem(kind, assetsDir, entityIdsBySprite, kindOutputDir);
+    ? await extractSpritesFromZip(kind, zipPath, {
+        entityIdsBySprite,
+        entityOutputDir: kindOutputDir,
+      })
+    : await extractSpritesFromFilesystem(kind, assetsDir, {
+        entityIdsBySprite,
+        entityOutputDir: kindOutputDir,
+      });
   result.overridden = overriddenEntityIds.length;
   return result;
 };
@@ -396,7 +410,7 @@ const stageGroupedSprites = async (
       return;
     }
 
-    const counts = await stageEntitiesForSprite(entityIds, entityOutputDir, loadWebp, staged);
+    const counts = await stageEntitiesForSprite(entityIds, loadWebp, { entityOutputDir, staged });
     extracted += counts.extracted;
     skipped += counts.skipped;
   };
@@ -408,11 +422,15 @@ const stageGroupedSprites = async (
   return { extracted, missing, skipped, staged };
 };
 
+interface SpriteStagingTarget {
+  entityIdsBySprite: Map<string, string[]>;
+  entityOutputDir: string;
+}
+
 const extractSpritesFromFilesystem = async (
   kind: SpriteKind,
   assetsDir: string,
-  entityIdsBySprite: Map<string, string[]>,
-  entityOutputDir: string,
+  { entityIdsBySprite, entityOutputDir }: SpriteStagingTarget,
 ): Promise<SpriteExtractionResult> => {
   const spriteIndex = requireFilesystemSpriteIndex(kind, assetsDir);
 
@@ -438,15 +456,9 @@ const extractSpritesFromFilesystem = async (
 const extractSpritesFromZip = async (
   kind: SpriteKind,
   zipPath: string,
-  entityIdsBySprite: Map<string, string[]>,
-  entityOutputDir: string,
+  { entityIdsBySprite, entityOutputDir }: SpriteStagingTarget,
 ): Promise<SpriteExtractionResult> => {
-  const spriteData = await readZipSprites(
-    kind,
-    zipPath,
-    new Set(entityIdsBySprite.keys()),
-    kind.outputSubdir,
-  );
+  const spriteData = await readZipSprites(kind, zipPath, new Set(entityIdsBySprite.keys()));
 
   if (spriteData.size === 0) {
     throw new Error(
@@ -561,12 +573,11 @@ const readZipSprites = async (
   kind: SpriteKind,
   zipPath: string,
   wanted: ReadonlySet<string>,
-  label = "entity",
 ): Promise<Map<string, Buffer>> => {
   const zipPrefixes = zipSearchPrefixes(kind);
   // Each kind opens its own handle: a fully iterated yauzl-promise ZipFile yields no entries again.
   const zipFile = await open(zipPath);
-  console.log(`  Reading ${label} sprites from ${zipPath}`);
+  console.log(`  Reading ${kind.outputSubdir || "entity"} sprites from ${zipPath}`);
   return readWantedZipSprites(zipFile, { kind, zipPrefixes }, wanted);
 };
 
@@ -578,12 +589,16 @@ const stageChangedSprite = (outPath: string, webpData: Buffer, staged: StagedSpr
   return true;
 };
 
+interface SpriteStaging {
+  entityOutputDir: string;
+  staged: StagedSprite[];
+}
+
 /** Stages one output file per entity ID sharing `spriteName`, converting the source data once. */
 const stageEntitiesForSprite = async (
   entityIds: readonly string[],
-  entityOutputDir: string,
   loadWebp: () => Promise<Buffer>,
-  staged: StagedSprite[],
+  { entityOutputDir, staged }: SpriteStaging,
 ): Promise<{ extracted: number; skipped: number }> => {
   let extracted = 0;
   let total = 0;

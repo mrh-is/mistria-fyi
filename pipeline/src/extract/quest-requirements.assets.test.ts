@@ -12,7 +12,7 @@ import { extractRecipes } from "./recipes.js";
 describe("quest requirements — real assets", () => {
   it("records every quest's start gates separately from its stages", () => {
     const fiddle = parseFiddle(requireGameAssetsDir()).data;
-    const { recipeIdByItemId } = extractRecipes(fiddle);
+    const { recipeIdByItemId } = extractRecipes(fiddle, undefined);
     const { quests } = extractQuests(fiddle, stubLocalizer(), recipeIdByItemId);
     assignQuestRequirements(fiddle, quests, buildCutsceneQuestMap(fiddle));
     const all = Object.values(quests).flatMap((group) => Object.values(group));

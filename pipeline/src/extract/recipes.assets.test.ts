@@ -14,7 +14,7 @@ describe("extractRecipes — real assets", () => {
     requireCraftingMenus(fiddle);
     evaluateExpressions(fiddle);
 
-    const { recipeMemberItems } = extractRecipes(fiddle);
+    const { recipeMemberItems } = extractRecipes(fiddle, undefined);
     const stations = assignRecipeStations(fiddle, recipeMemberItems);
 
     expect(stations.size).toBe(recipeMemberItems.size);
@@ -31,7 +31,7 @@ describe("extractRecipes — real assets", () => {
     requireCraftingMenus(fiddle);
     evaluateExpressions(fiddle);
 
-    const { recipeIdByItemId, recipeNameSources, recipes } = extractRecipes(fiddle);
+    const { recipeIdByItemId, recipeNameSources, recipes } = extractRecipes(fiddle, undefined);
 
     const totalRecipes = Object.keys(recipes).length;
 

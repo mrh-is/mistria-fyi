@@ -5,7 +5,6 @@ import { forEachItem } from "../extractor-helpers.js";
 import { getCutsceneRecords } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { entriesFromRecord, validateReviewedEntries } from "./entry.js";
-import type { ReviewedEntry } from "./entry.js";
 import { ITEM_EXCLUSION_ENTRIES, cosmeticExclusions } from "./exclusions.js";
 import {
   ANIMAL_FEEDING_REWARD_ENTRIES,
@@ -43,20 +42,12 @@ const nativeGate = (
   questId: string | undefined,
 ): boolean => questId !== undefined && record(target?.requirements).completed_quest === questId;
 
-const validate = <Value>(
-  label: string,
-  entries: readonly ReviewedEntry<Value>[],
-  targets: ReadonlySet<string>,
-  obsolete: (entry: ReviewedEntry<Value>) => boolean = () => false,
-): void => {
-  validateReviewedEntries(label, entries, targets, obsolete);
-};
 const ids = (values: Record<string, unknown>): Set<string> => new Set(Object.keys(values));
 
 const indexReviewedItems = (fiddle: ParsedGameData) => {
   const items: Record<string, Record<string, unknown>> = {};
   const subcategories = new Set<string>();
-  forEachItem(fiddle, (id, item, _category, subcategory) => {
+  forEachItem(fiddle, (id, item, { subCategory: subcategory }) => {
     items[id] = item;
     subcategories.add(subcategory);
   });
@@ -90,50 +81,46 @@ const validateReviewedQuestGates = (
   questIds: ReadonlySet<string>,
 ): void => {
   const sealCutscenes = extractSealCutsceneQuests(fiddle);
-  validate(
-    "cutscene quest",
-    CUTSCENE_QUEST_ENTRIES,
-    ids(cutscenes),
-    (entry) =>
+  validateReviewedEntries("cutscene quest", CUTSCENE_QUEST_ENTRIES, {
+    isNative: (entry) =>
       lookup(cutscenes, entry.id)?.quest_to_progress === entry.value.questId ||
       lookup(sealCutscenes, entry.id)?.questId === entry.value.questId,
-  );
-  validate("store gate", STORE_UNLOCK_QUESTS_ENTRIES, ids(stores), (entry) =>
-    nativeGate(stores[entry.id], entry.value),
-  );
-  validate(
-    "villager gate",
-    VILLAGER_GATES_ENTRIES,
-    ids(villagers),
-    (entry) =>
+    nativeIds: ids(cutscenes),
+  });
+  validateReviewedEntries("store gate", STORE_UNLOCK_QUESTS_ENTRIES, {
+    isNative: (entry) => nativeGate(stores[entry.id], entry.value),
+    nativeIds: ids(stores),
+  });
+  validateReviewedEntries("villager gate", VILLAGER_GATES_ENTRIES, {
+    isNative: (entry) =>
       entry.value.type === "questCompleted" && nativeGate(villagers[entry.id], entry.value.questId),
-  );
-  validate(
-    "spell quest",
-    SPELL_SOURCES_ENTRIES,
-    ids(spells),
-    (entry) => lookup(spells, entry.id)?.quest_to_unlock === entry.value,
-  );
-  validate("story prerequisite", STORY_PREREQUISITE_OVERRIDES_ENTRIES, questIds, (entry) => {
-    const native = Object.values({ ...records(fiddle.letters), ...cutscenes }).filter(
-      (source) =>
-        source.quest_to_start === entry.id ||
-        source.quest_to_progress === entry.id ||
-        (Array.isArray(source.quest_to_start) && source.quest_to_start.includes(entry.id)),
-    );
-    return entry.value.every((id) =>
-      native.some((source) => record(source.requirements).completed_quest === id),
-    );
+    nativeIds: ids(villagers),
+  });
+  validateReviewedEntries("spell quest", SPELL_SOURCES_ENTRIES, {
+    isNative: (entry) => lookup(spells, entry.id)?.quest_to_unlock === entry.value,
+    nativeIds: ids(spells),
+  });
+  validateReviewedEntries("story prerequisite", STORY_PREREQUISITE_OVERRIDES_ENTRIES, {
+    isNative: (entry) => {
+      const native = Object.values({ ...records(fiddle.letters), ...cutscenes }).filter(
+        (source) =>
+          source.quest_to_start === entry.id ||
+          source.quest_to_progress === entry.id ||
+          (Array.isArray(source.quest_to_start) && source.quest_to_start.includes(entry.id)),
+      );
+      return entry.value.every((id) =>
+        native.some((source) => record(source.requirements).completed_quest === id),
+      );
+    },
+    nativeIds: questIds,
   });
 };
 
 const validateCrownGate = (fiddle: ParsedGameData): void => {
-  validate(
-    "crown gate",
-    [CROWN_QUEST_GATE],
-    ids(record(fiddle.quests)),
-    () => record(record(fiddle.quests).crown_quests).renown_level !== undefined,
-  );
+  validateReviewedEntries("crown gate", [CROWN_QUEST_GATE], {
+    isNative: () => record(record(fiddle.quests).crown_quests).renown_level !== undefined,
+    nativeIds: ids(record(fiddle.quests)),
+  });
 };
 
 const validateReviewedRecipeTargets = (
@@ -141,9 +128,11 @@ const validateReviewedRecipeTargets = (
   subcategories: ReadonlySet<string>,
 ): void => {
   // Recipe obsolescence compares native collector snapshots in collectRecipeOnlySources.
-  validate("recipe perk category", PERK_BY_SUBCATEGORY_ENTRIES, subcategories);
-  validate("recipe perk item", PERK_BY_ITEM_ID_ENTRIES, ids(items));
-  validate("recipe exception", EXCEPTIONS_ENTRIES, ids(items));
+  validateReviewedEntries("recipe perk category", PERK_BY_SUBCATEGORY_ENTRIES, {
+    nativeIds: subcategories,
+  });
+  validateReviewedEntries("recipe perk item", PERK_BY_ITEM_ID_ENTRIES, { nativeIds: ids(items) });
+  validateReviewedEntries("recipe exception", EXCEPTIONS_ENTRIES, { nativeIds: ids(items) });
 };
 
 const validateReviewedWorldFacts = (
@@ -151,32 +140,34 @@ const validateReviewedWorldFacts = (
   { items, subcategories }: ReturnType<typeof indexReviewedItems>,
   { questIds, stores }: { questIds: ReadonlySet<string>; stores: ReturnType<typeof records> },
 ): void => {
-  validate("known store", KNOWN_STORES_ENTRIES, ids(stores));
-  validate(
-    "store action",
-    UPGRADE_ACTIONS_ENTRIES,
-    ids(stores),
-    (entry) => lookup(stores, entry.id)?.upgrade_action === entry.value,
-  );
-  validate(
-    "mine category",
-    MINE_SUBCAT_TO_BIOME_ENTRIES,
-    subcategories,
-    (entry) =>
+  validateReviewedEntries("known store", KNOWN_STORES_ENTRIES, { nativeIds: ids(stores) });
+  validateReviewedEntries("store action", UPGRADE_ACTIONS_ENTRIES, {
+    isNative: (entry) => lookup(stores, entry.id)?.upgrade_action === entry.value,
+    nativeIds: ids(stores),
+  });
+  validateReviewedEntries("mine category", MINE_SUBCAT_TO_BIOME_ENTRIES, {
+    isNative: (entry) =>
       record(record(fiddle.items).mines)[entry.id] !== undefined &&
       record(record(record(fiddle.items).mines)[entry.id]).biome_id === entry.value,
-  );
-  validate("mine seal floor", MINE_SEAL_FLOORS_ENTRIES, ids(record(fiddle.seals)));
-  validate("animal feeding reward", ANIMAL_FEEDING_REWARD_ENTRIES, ids(items));
+    nativeIds: subcategories,
+  });
+  validateReviewedEntries("mine seal floor", MINE_SEAL_FLOORS_ENTRIES, {
+    nativeIds: ids(record(fiddle.seals)),
+  });
+  validateReviewedEntries("animal feeding reward", ANIMAL_FEEDING_REWARD_ENTRIES, {
+    nativeIds: ids(items),
+  });
   validateReviewedRecipeTargets(items, subcategories);
-  validate(
+  validateReviewedEntries(
     "festival season",
     FESTIVAL_SEASON_MAP_ENTRIES.filter((entry) => entry.id === "harvest"),
-    ids(record(fiddle.festivals)),
-    (entry) => record(record(fiddle.festivals).harvest).season === entry.value,
+    {
+      isNative: (entry) => record(record(fiddle.festivals).harvest).season === entry.value,
+      nativeIds: ids(record(fiddle.festivals)),
+    },
   );
   validateCrownGate(fiddle);
-  validate("barn gate", [HAYDENS_BARN_GATE], questIds);
+  validateReviewedEntries("barn gate", [HAYDENS_BARN_GATE], { nativeIds: questIds });
 };
 
 const validateReviewedSkillsAndMount = (
@@ -185,33 +176,33 @@ const validateReviewedSkillsAndMount = (
 ): void => {
   const animals = record(record(fiddle.ranching).animals);
   const horseVariants = records(record(animals.horse).variants);
-  validate(
-    "mount appearance",
-    MOUNT_APPEARANCE_UNLOCK_ENTRIES,
-    new Set(Object.keys(horseVariants).filter((id) => horseVariants[id].acquirable === false)),
-  );
-  validate(
-    "dragon forge classification",
-    [DRAGON_FORGE_RULE],
-    new Set(
+  validateReviewedEntries("mount appearance", MOUNT_APPEARANCE_UNLOCK_ENTRIES, {
+    nativeIds: new Set(
+      Object.keys(horseVariants).filter((id) => horseVariants[id].acquirable === false),
+    ),
+  });
+  validateReviewedEntries("dragon forge classification", [DRAGON_FORGE_RULE], {
+    isNative: () =>
+      Object.entries(items)
+        .filter(([id]) => id.startsWith(DRAGON_FORGE_RULE.id))
+        .every(([, item]) => item.production_method === DRAGON_FORGE_RULE.value),
+    nativeIds: new Set(
       Object.keys(items)
         .filter((id) => id.startsWith(DRAGON_FORGE_RULE.id))
         .map(() => DRAGON_FORGE_RULE.id),
     ),
-    () =>
-      Object.entries(items)
-        .filter(([id]) => id.startsWith(DRAGON_FORGE_RULE.id))
-        .every(([, item]) => item.production_method === DRAGON_FORGE_RULE.value),
-  );
-  validate(
+  });
+  validateReviewedEntries(
     "skill name",
     entriesFromRecord(
       SKILL_ENGLISH_NAMES,
       "English ui/skill_menu source cache in game 1.0.5",
       "skills.toml lacks display names",
     ),
-    ids(record(fiddle.skills)),
-    (entry) => record(record(fiddle.skills)[entry.id]).name === entry.value,
+    {
+      isNative: (entry) => record(record(fiddle.skills)[entry.id]).name === entry.value,
+      nativeIds: ids(record(fiddle.skills)),
+    },
   );
 };
 
@@ -244,23 +235,27 @@ const validateReviewedSources = (
   items: ReturnType<typeof records>,
   assets: ReturnType<typeof records>,
 ): void => {
-  validate(
-    "cosmetic exclusion",
-    cosmeticExclusions(fiddle),
-    ids(assets),
-    (entry) =>
+  validateReviewedEntries("cosmetic exclusion", cosmeticExclusions(fiddle), {
+    isNative: (entry) =>
       lookup(assets, entry.id)?.default_unlocked === true ||
       (entry.id.startsWith("baby_back_") && lookup(assets, entry.id)?.name !== ""),
-  );
+    nativeIds: ids(assets),
+  });
   const misc = record(fiddle.misc);
   const price = record(misc.wishing_well).low_price;
   if (typeof price !== "number" || !Number.isFinite(price)) {
     throw new TypeError("Missing native wishing well low price");
   }
-  validate("items", reviewedSourceEntries(getItemOverrides(price)), ids(items));
-  validate("items", reviewedSourceEntries(ITEM_SOURCE_REPLACEMENTS), ids(items));
-  validate("item exclusion", ITEM_EXCLUSION_ENTRIES, ids(items));
-  validate("cosmetics", reviewedSourceEntries(COSMETIC_OVERRIDES), ids(assets));
+  validateReviewedEntries("items", reviewedSourceEntries(getItemOverrides(price)), {
+    nativeIds: ids(items),
+  });
+  validateReviewedEntries("items", reviewedSourceEntries(ITEM_SOURCE_REPLACEMENTS), {
+    nativeIds: ids(items),
+  });
+  validateReviewedEntries("item exclusion", ITEM_EXCLUSION_ENTRIES, { nativeIds: ids(items) });
+  validateReviewedEntries("cosmetics", reviewedSourceEntries(COSMETIC_OVERRIDES), {
+    nativeIds: ids(assets),
+  });
 };
 
 /** Production preflight: validate the complete reviewed registry against unfiltered native tables. */

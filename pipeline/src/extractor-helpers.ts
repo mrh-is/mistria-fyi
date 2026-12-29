@@ -54,6 +54,11 @@ const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestType> =>
   return new Map([...entries].toSorted(([left], [right]) => compareStrings(left, right)));
 };
 
+interface ItemCategoryPath {
+  subCategory: string;
+  topCategory: string;
+}
+
 /**
  * Iterates every non-default, non-null, object item record in the full
  * `items[topCategory][subCategory][itemId]` hierarchy.
@@ -66,12 +71,7 @@ const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestType> =>
  */
 const forEachItem = (
   fiddle: ParsedGameData,
-  onItem: (
-    itemId: string,
-    item: Record<string, unknown>,
-    topCategory: string,
-    subCategory: string,
-  ) => void,
+  onItem: (itemId: string, item: Record<string, unknown>, categoryPath: ItemCategoryPath) => void,
 ): void => {
   const items = tableAt(fiddle, "items");
   if (!items) {
@@ -82,7 +82,7 @@ const forEachItem = (
     for (const [subCat, categoryItems] of childTables(subCategories)) {
       const realItems = childTables(categoryItems).filter(([itemId]) => itemId !== "default");
       for (const [itemId, item] of realItems) {
-        onItem(itemId, item, topCat, subCat);
+        onItem(itemId, item, { subCategory: subCat, topCategory: topCat });
       }
     }
   }

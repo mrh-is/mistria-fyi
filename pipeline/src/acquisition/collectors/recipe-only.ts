@@ -69,7 +69,7 @@ export const collectRecipeOnlySources = (
     }
     recipes.sources.add(recipeId, source);
   };
-  forEachItem(fiddle, (itemId, item, category, subcategory) => {
+  forEachItem(fiddle, (itemId, item, { subCategory: subcategory, topCategory: category }) => {
     const recipeId = recipes.recipeIdByItemId.get(itemId);
     if (recipeId === undefined) {
       return;

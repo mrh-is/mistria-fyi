@@ -72,7 +72,7 @@ const renownRewardItemSprites = (
     trackerData.renown.rewards.flatMap((reward) => (reward.type === "item" ? [reward.itemId] : [])),
   );
   const result: Record<string, string> = {};
-  forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
+  forEachItem(fiddle, (itemId, item, { subCategory, topCategory }) => {
     if (!wanted.has(itemId)) {
       return;
     }
@@ -113,7 +113,7 @@ const animalVariantCandidates = (
     const variants = rawVariants(fiddle, animalId);
     for (const tier of animal.variantTiers) {
       for (const variantId of Object.keys(tier)) {
-        const uiKey = variantUiKey(fiddle, animalId, variants, variantId);
+        const uiKey = variantUiKey(fiddle, variantId, { animalId, variants });
         result[`${animalId}/${variantId}`] = hasText(uiKey)
           ? [`spr_ui_icon_animal_${animalId}_${uiKey}`]
           : [];
@@ -130,7 +130,7 @@ const mountAppearanceCandidates = (
   const variants = rawVariants(fiddle, "horse");
   const result: Record<string, readonly string[]> = {};
   for (const id of Object.keys(trackerData.mount.appearances)) {
-    const uiKey = variantUiKey(fiddle, "horse", variants, id);
+    const uiKey = variantUiKey(fiddle, id, { animalId: "horse", variants });
     if (!hasText(uiKey)) {
       throw new Error(`Mount appearance "${id}" has no male or female look in its horse variant`);
     }
@@ -232,7 +232,7 @@ const petSkinCandidates = (
   trackerData: TrackerData,
 ): Record<string, readonly string[]> => {
   const result: Record<string, readonly string[]> = {};
-  forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
+  forEachItem(fiddle, (itemId, item, { subCategory, topCategory }) => {
     if (item.pet_skin_unlock === undefined) {
       return;
     }
@@ -295,12 +295,16 @@ const rawVariants = (fiddle: ParsedGameData, animalId: string): Record<string, u
   return expectRecord(animal.variants, { fieldPath: "variants", sourcePath });
 };
 
+interface AnimalVariantTable {
+  animalId: string;
+  variants: Record<string, unknown>;
+}
+
 /** The female look's `ui_key` (or `key`), else the male's; undefined for a recolor-only variant. */
 const variantUiKey = (
   fiddle: ParsedGameData,
-  animalId: string,
-  variants: Record<string, unknown>,
   variantId: string,
+  { animalId, variants }: AnimalVariantTable,
 ): string | undefined => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${animalId}`);
   const variant = expectRecord(variants[variantId], {
