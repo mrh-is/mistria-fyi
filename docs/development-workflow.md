@@ -545,13 +545,13 @@ merging.
 
 `pnpm run lint` runs five tools, each covering what the others can't:
 
-| Tool       | Config                | Covers                                                                                    |
-| ---------- | --------------------- | ----------------------------------------------------------------------------------------- |
-| oxfmt      | `.oxfmtrc.json`       | Formatting, import-statement sorting, & Tailwind class sorting, in every file type        |
-| oxlint     | `oxlint.config.ts`    | Every script, including `.svelte` `<script>` blocks; type-aware rules through tsgolint    |
-| ESLint     | `eslint.config.js`    | `.svelte` & `.svelte.{js,ts}` only: eslint-plugin-svelte, template-aware unused variables |
-| Stylelint  | `stylelint.config.js` | Scoped CSS; see [styling](styling.md#lint-rules)                                          |
-| ShellCheck | `.shellcheckrc`       | Every tracked `*.sh`, through `pnpm run lint:shell`, which uses the system `shellcheck`   |
+| Tool       | Config                | Covers                                                                                  |
+| ---------- | --------------------- | --------------------------------------------------------------------------------------- |
+| oxfmt      | `.oxfmtrc.json`       | Formatting, import-statement sorting, & Tailwind class sorting, in every file type      |
+| oxlint     | `oxlint.config.ts`    | Every script, including `.svelte` `<script>` blocks; type-aware rules through tsgolint  |
+| ESLint     | `eslint.config.js`    | `.svelte` only: eslint-plugin-svelte, template-aware unused variables                   |
+| Stylelint  | `stylelint.config.js` | Scoped CSS; see [styling](styling.md#lint-rules)                                        |
+| ShellCheck | `.shellcheckrc`       | Every tracked `*.sh`, through `pnpm run lint:shell`, which uses the system `shellcheck` |
 
 oxlint enables every category except `nursery` & `restriction`, with the `eslint`, `typescript`,
 `unicorn`, `oxc`, `import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`),
@@ -595,7 +595,7 @@ change fails a test instead of silently dropping coverage:
 | Surface                    | Untyped oxlint rules | Type-aware oxlint rules | ESLint template rules |
 | -------------------------- | -------------------- | ----------------------- | --------------------- |
 | `.ts`                      | Yes                  | Yes                     | No                    |
-| `.svelte.ts`               | Yes                  | Yes                     | No                    |
+| `.svelte.ts`               | Yes, & Svelte’s      | Yes                     | No                    |
 | `.svelte` `<script>` block | Yes                  | **No** (gap)            | No                    |
 | `.svelte` template         | No                   | No                      | Yes                   |
 
@@ -609,6 +609,18 @@ This gap includes `typescript/switch-exhaustiveness-check`. For a union `switch`
 script, switch on a local variable and use `return value satisfies never;` in the `default` branch.
 `svelte-check` reports any union member that reaches that branch. You can also move the switch to a
 `.ts` module, where oxlint checks for missing cases.
+
+ESLint reads only `.svelte` files. It can go once Oxlint can do all of this:
+
+1. **Read Svelte templates, for its own rules & JS plugins.** `eslint-plugin-svelte` & our two local
+   rules check markup.
+2. **Track variables across the script & template.** A variable used only in the markup looks unused
+   to Oxlint, and one that only the markup assigns looks like it should be a `const`.
+3. **Know Svelte's runes.** Its `no-undef` reports `$state` & `$props` as undefined.
+4. **Run `no-restricted-syntax`,** which keeps `$props()` on `let`. A small local rule could replace
+   it.
+
+`.svelte.ts` files have no template, so Oxlint runs `eslint-plugin-svelte` on them as a JS plugin.
 
 The same test checks that oxfmt formats `.svelte` files. That needs `.oxfmtrc.json`'s `svelte`
 option; without it, `oxfmt --check` skips every `.svelte` file without saying so.
@@ -709,8 +721,8 @@ Suppressions follow the tool that owns the rule. Use `// oxlint-disable-next-lin
 for oxlint rules and `// eslint-disable-next-line svelte/<rule> -- reason` (or the
 `<!-- eslint-disable ... -->` form in templates) for ESLint rules. In `.svelte` files, ESLint
 reports an `eslint-disable` comment for a rule it doesn't run as unused, so use `oxlint-disable`
-there for oxlint's rules. For ShellCheck, put `# shellcheck disable=SC<code> # reason` on the line
-above the finding.
+there for oxlint's rules. In `.svelte.ts` files, every rule is oxlint's, including `svelte/*`. For
+ShellCheck, put `# shellcheck disable=SC<code> # reason` on the line above the finding.
 
 ### Full local matrix
 

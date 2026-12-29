@@ -1,7 +1,8 @@
 // Oxlint lints every script: `.ts`, `.js`, `.svelte.ts`, and `.svelte` `<script>` blocks.
 // Type-aware rules run through tsgolint, which covers everything except `.svelte` files.
-// Svelte template rules live in eslint.config.js. tests/lint-ownership.test.ts pins that boundary.
+// ESLint reads `.svelte` files, for the rules that need the template; see eslint.config.js. tests/lint-ownership.test.ts pins that boundary.
 // See docs/development-workflow.md#linting--formatting.
+import svelte from "eslint-plugin-svelte";
 import { defineConfig } from "oxlint";
 
 import type { OxlintConfig } from "oxlint";
@@ -169,6 +170,10 @@ const vitestPreferences: Rules = {
   "vitest/require-top-level-describe": "off", // Small test files don't need a wrapper.
 };
 
+const svelteRules: Rules = Object.fromEntries(
+  svelte.configs.recommended.flatMap(({ rules }) => Object.entries(rules ?? {})),
+);
+
 export default defineConfig({
   categories: {
     correctness: "error",
@@ -186,6 +191,16 @@ export default defineConfig({
   jsPlugins: ["eslint-plugin-perfectionist", "eslint-plugin-playwright"],
   options: { typeAware: true },
   overrides: [
+    {
+      // These files have no template, so Oxlint can run the Svelte plugin on them.
+      files: ["**/*.svelte.{js,ts}"],
+      jsPlugins: ["eslint-plugin-svelte"],
+      rules: {
+        ...svelteRules,
+        "eslint/no-restricted-globals": ["error", "Buffer", "process"], // They run in the browser.
+        "svelte/no-navigation-without-resolve": "off", // It can't see that `localizedHref()` returns a resolved path.
+      },
+    },
     {
       // SvelteKit requires a leading `_` on any extra export from a route file.
       files: ["src/routes/**/+*.ts"],

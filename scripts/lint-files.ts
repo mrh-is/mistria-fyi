@@ -33,7 +33,7 @@ export function lintCommands(files: string[] | undefined, fix: boolean): string[
     return [
       format,
       oxlint,
-      [...eslint, "**/*.svelte", "**/*.svelte.{js,ts}"],
+      [...eslint, "**/*.svelte"],
       [...stylelint, "src/**/*.{css,svelte}"],
       ...(fix ? [] : [directives, vendoredAssets, ["run", "lint:shell"]]),
     ];
@@ -42,7 +42,7 @@ export function lintCommands(files: string[] | undefined, fix: boolean): string[
     return [];
   }
   const scriptFiles = files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
-  const svelteFiles = files.filter((file) => /\.svelte(?:\.[jt]s)?$/u.test(file));
+  const svelteFiles = files.filter((file) => file.endsWith(".svelte"));
   const styleFiles = files.filter((file) => /^src[/\\].*\.(?:css|svelte)$/u.test(file));
   return [
     [...format, "--no-error-on-unmatched-pattern", "--", ...files],
