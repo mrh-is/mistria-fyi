@@ -39,7 +39,7 @@ describe("provenanceMark", () => {
 
     expect(finished[0]).toEqual(slash);
     expect(finished).toHaveLength(2);
-    expect(finished[1].transform).toBeDefined();
+    expect(finished[1].transform).toMatch(/\S/u);
   });
 
   it("draws each moment in its own tool when a quest's sources differ", () => {
