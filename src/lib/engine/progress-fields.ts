@@ -2,7 +2,7 @@ import { SEASONS, VILLAGER_RELATIONSHIPS } from "#lib/types/tracker-data.js";
 import type { Season, VillagerRelationship } from "#lib/types/tracker-data.js";
 import { CHILD_CHOICES, QUEST_STATES } from "#lib/types/user-progress.js";
 import type { MergeCounts, ProgressState, QuestState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { questStateRank, seasonOrdinal } from "./domain-primitives.js";
@@ -19,36 +19,36 @@ type ProgressField = keyof ProgressState;
 
 /** What a field of each shape holds, with its IDs & choices widened to strings. */
 interface ShapeValues {
-  "animal-lists": Record<string, Set<string>>;
-  choice: string;
-  choices: Record<string, string>;
-  flag: boolean;
-  level: number;
-  levels: Record<string, number>;
-  list: Set<string>;
+  readonly "animal-lists": Readonly<Record<string, ReadonlySet<string>>>;
+  readonly choice: string;
+  readonly choices: Readonly<Record<string, string>>;
+  readonly flag: boolean;
+  readonly level: number;
+  readonly levels: Readonly<Record<string, number>>;
+  readonly list: ReadonlySet<string>;
 }
 
 type FactKind = "level" | "quest" | "tick";
 
 interface ChoiceSpec {
-  choices: readonly string[];
-  default: string;
-  factKind: FactKind;
-  rank?: (value: string) => number;
+  readonly choices: readonly string[];
+  readonly default: string;
+  readonly factKind: FactKind;
+  readonly rank?: (value: string) => number;
 }
 
 type FieldSpec = {
   /** Feedback may expose this field. A new field needs an explicit privacy decision. */
-  feedback: boolean;
+  readonly feedback: boolean;
   /** Merge this as part of the household, which has its own rules. */
-  household?: true;
-  mergeCount?: keyof MergeCounts;
+  readonly household?: true;
+  readonly mergeCount?: keyof MergeCounts;
 } & (
-  | { clamp: (value: number) => number; shape: "level" | "levels" }
-  | ({ removeDefault?: true; shape: "choices" } & ChoiceSpec)
-  | { required?: true; shape: "list" }
-  | { shape: "animal-lists" | "flag" }
-  | ({ shape: "choice" } & ChoiceSpec)
+  | { readonly clamp: (value: number) => number; readonly shape: "level" | "levels" }
+  | ({ readonly removeDefault?: true; readonly shape: "choices" } & ChoiceSpec)
+  | { readonly required?: true; readonly shape: "list" }
+  | { readonly shape: "animal-lists" | "flag" }
+  | ({ readonly shape: "choice" } & ChoiceSpec)
 );
 
 type FieldShape<Value> =
@@ -67,10 +67,10 @@ type FieldShape<Value> =
               : "choices";
 
 type ProgressFieldSpecs = {
-  [Field in ProgressField]: {
-    shape: FieldShape<ProgressState[Field]>;
-  } & (Field extends keyof MergeCounts ? unknown : { mergeCount: keyof MergeCounts });
-} & Record<keyof ProgressState, FieldSpec>;
+  readonly [Field in ProgressField]: {
+    readonly shape: FieldShape<ProgressState[Field]>;
+  } & (Field extends keyof MergeCounts ? unknown : { readonly mergeCount: keyof MergeCounts });
+} & Readonly<Record<keyof ProgressState, FieldSpec>>;
 
 /** Shape, defaults, & policy metadata for every field that can become a progress fact. */
 const PROGRESS_FIELD_SPECS = {
@@ -158,20 +158,30 @@ const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
 
 /**
  * Reads a field's value as `shape`, for code that handles every field by shape. Throws when the
- * field has another shape or no value.
+ * field has another shape or no value. The result can change only when `progress` can;
+ * ProgressFieldSpecs ties a field's shape to its value's type.
  */
-const valueOfShape = <Shape extends FieldSpec["shape"]>(
-  progress: DeepReadonly<Partial<ProgressState>>,
+function valueOfShape<Shape extends FieldSpec["shape"]>(
+  progress: Mutable<ProgressState>,
   field: ProgressField,
   shape: Shape,
-): ShapeValues[Shape] => {
+): Mutable<ShapeValues>[Shape];
+function valueOfShape<Shape extends FieldSpec["shape"]>(
+  progress: Partial<ProgressState>,
+  field: ProgressField,
+  shape: Shape,
+): ShapeValues[Shape];
+function valueOfShape(
+  progress: Partial<ProgressState>,
+  field: ProgressField,
+  shape: FieldSpec["shape"],
+): unknown {
   const value = progress[field];
   if (value === undefined || PROGRESS_FIELD_SPECS[field].shape !== shape) {
     throw new TypeError(`${field} has no ${shape} value.`);
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the field has this shape, and ProgressFieldSpecs ties a field's shape to its value's type
-  return value as ShapeValues[Shape];
-};
+  return value;
+}
 
 const fieldFactKind = (spec: FieldSpec): FactKind => {
   if (spec.shape === "level" || spec.shape === "levels") {
@@ -212,14 +222,14 @@ const fieldDefault = (
 const createDefaultProgress = (
   SetType: new () => Set<string> = Set,
   animalIds: readonly string[] = [],
-): ProgressState =>
+): Mutable<ProgressState> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- fieldDefault builds each value from the shape that ProgressFieldSpecs ties to its type
   Object.fromEntries(
     PROGRESS_FIELDS.map((field) => [
       field,
       fieldDefault(PROGRESS_FIELD_SPECS[field], SetType, animalIds),
     ]),
-  ) as unknown as ProgressState;
+  ) as unknown as Mutable<ProgressState>;
 
 export {
   createDefaultProgress,

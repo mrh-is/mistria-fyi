@@ -14,6 +14,7 @@ import type { ReadSave } from "#lib/sync/read-save.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
+import { mutableCopy } from "#lib/utils/mutable.js";
 
 import { MAX_PROGRESS_ATTACHMENT_BYTES, progressAttachment } from "./progress-attachment.js";
 import { SyncLogSchema } from "./sync-log-schema.js";
@@ -261,7 +262,7 @@ const postedFeedback = async (
 };
 
 const saveWithUnknownItem = ({ bundle, saved }: OpenSave): ReadSave => {
-  const mutated = structuredClone(bundle);
+  const mutated = mutableCopy(bundle);
   mutated.player = {
     ...mutated.player,
     items_acquired: [

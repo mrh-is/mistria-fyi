@@ -20,13 +20,13 @@
 
   type Chip =
     | { icons: AppIcon[]; kind: "weathers"; label: string }
-    | { kind: "seasons"; label: string; seasons: Season[] }
+    | { kind: "seasons"; label: string; seasons: readonly Season[] }
     | { kind: "time"; label: string };
 
-  const isAllSeasons = (seasons: Season[]): boolean =>
+  const isAllSeasons = (seasons: readonly Season[]): boolean =>
     ALL_SEASONS.every((season) => seasons.includes(season));
 
-  const isAllWeathers = (weathers: Weather[], seasons?: Season[]): boolean => {
+  const isAllWeathers = (weathers: readonly Weather[], seasons?: readonly Season[]): boolean => {
     const availableWeathers = seasons?.length
       ? [...new Set(seasons.flatMap((season) => weathersForSeason(season)))]
       : ALL_WEATHERS;

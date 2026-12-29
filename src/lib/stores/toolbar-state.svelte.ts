@@ -3,6 +3,7 @@ import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
 import type { FilteredCounts } from "#lib/engine/shelves.js";
 import type { Source } from "#lib/types/acquisition.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 /** What one part of a page holds, given the current search & filters. */
 interface PageSearchCount {
@@ -41,7 +42,7 @@ class ToolbarState {
 
   /** The page's totals: what's on screen, & what the filters take from each shelf. */
   get pageSearchCount(): PageSearchCount {
-    const filtered: FilteredCounts = { completed: 0, notNow: 0, todo: 0 };
+    const filtered: Mutable<FilteredCounts> = { completed: 0, notNow: 0, todo: 0 };
     let visible = 0;
     for (const count of this.pageSearchCounters.values()) {
       const part = count();

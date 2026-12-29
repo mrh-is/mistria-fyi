@@ -27,28 +27,28 @@ const CHILD_CHOICES = ["no", "undeclared", "yes"] as const;
 const QUEST_STATES = ["completed", "none", "obtained"] as const;
 type ChildChoice = (typeof CHILD_CHOICES)[number];
 interface ProgressState {
-  almanac: Set<ItemId>;
-  almanacRecipes: Set<RecipeId>;
-  animalCosmetics: Partial<Record<AnimalId, Set<CosmeticId>>>;
-  animals: Partial<Record<AnimalId, Set<AnimalVariantId>>>;
-  breakUpsDisabled: boolean;
-  childChoice: ChildChoice;
-  cosmetics: Set<CosmeticId>;
-  hasUpperFloor: boolean;
-  heartLevels: Partial<Record<VillagerId, number>>;
-  mineFloor: number;
-  mountAppearances: Set<MountAppearanceId>;
-  museum: Set<ItemId>;
-  petCosmetics: Set<PetCosmeticSetId>;
-  petSkins: Set<PetSkinId>;
-  questStates: Partial<Record<QuestId, QuestState>>;
-  reachedSeason: Season;
-  renown: number;
-  skillLevels: Partial<Record<SkillId, number>>;
+  readonly almanac: ReadonlySet<ItemId>;
+  readonly almanacRecipes: ReadonlySet<RecipeId>;
+  readonly animalCosmetics: Readonly<Partial<Record<AnimalId, ReadonlySet<CosmeticId>>>>;
+  readonly animals: Readonly<Partial<Record<AnimalId, ReadonlySet<AnimalVariantId>>>>;
+  readonly breakUpsDisabled: boolean;
+  readonly childChoice: ChildChoice;
+  readonly cosmetics: ReadonlySet<CosmeticId>;
+  readonly hasUpperFloor: boolean;
+  readonly heartLevels: Readonly<Partial<Record<VillagerId, number>>>;
+  readonly mineFloor: number;
+  readonly mountAppearances: ReadonlySet<MountAppearanceId>;
+  readonly museum: ReadonlySet<ItemId>;
+  readonly petCosmetics: ReadonlySet<PetCosmeticSetId>;
+  readonly petSkins: ReadonlySet<PetSkinId>;
+  readonly questStates: Readonly<Partial<Record<QuestId, QuestState>>>;
+  readonly reachedSeason: Season;
+  readonly renown: number;
+  readonly skillLevels: Readonly<Partial<Record<SkillId, number>>>;
   /** Player spells, unlocked through mine progression but usable anywhere. */
-  spells: Set<SpellId>;
-  unlockedPerks: Set<PerkId>;
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>;
+  readonly spells: ReadonlySet<SpellId>;
+  readonly unlockedPerks: ReadonlySet<PerkId>;
+  readonly villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>;
 }
 
 /**
@@ -58,51 +58,51 @@ interface ProgressState {
  */
 type MergeConflict =
   | {
-      incomingChildChoice: Exclude<ChildChoice, "undeclared">;
-      kind: "childChoice";
-      localChildChoice: Exclude<ChildChoice, "undeclared">;
-      villagerId: VillagerId;
+      readonly incomingChildChoice: Exclude<ChildChoice, "undeclared">;
+      readonly kind: "childChoice";
+      readonly localChildChoice: Exclude<ChildChoice, "undeclared">;
+      readonly villagerId: VillagerId;
     }
   | {
-      incomingRelationship: VillagerRelationship;
-      kind: "relationship";
-      localRelationship: VillagerRelationship;
-      villagerId: VillagerId;
+      readonly incomingRelationship: VillagerRelationship;
+      readonly kind: "relationship";
+      readonly localRelationship: VillagerRelationship;
+      readonly villagerId: VillagerId;
     }
   | {
-      incomingVillagerId: VillagerId;
-      kind: "spouse";
-      localVillagerId: VillagerId;
+      readonly incomingVillagerId: VillagerId;
+      readonly kind: "spouse";
+      readonly localVillagerId: VillagerId;
     };
 
 interface MergeCounts {
-  almanac: number;
-  almanacRecipes: number;
-  animalCosmetics: number;
-  animals: number;
-  breakUpsDisabled: number;
-  childChoice: number;
-  cosmetics: number;
-  hasUpperFloor: number;
-  heartLevels: number;
-  mineFloor: number;
-  mountAppearances: number;
-  museum: number;
-  perks: number;
-  petCosmetics: number;
-  petSkins: number;
-  quests: number;
-  reachedSeason: number;
-  renown: number;
-  skillLevels: number;
-  spells: number;
-  villagerRelationships: number;
+  readonly almanac: number;
+  readonly almanacRecipes: number;
+  readonly animalCosmetics: number;
+  readonly animals: number;
+  readonly breakUpsDisabled: number;
+  readonly childChoice: number;
+  readonly cosmetics: number;
+  readonly hasUpperFloor: number;
+  readonly heartLevels: number;
+  readonly mineFloor: number;
+  readonly mountAppearances: number;
+  readonly museum: number;
+  readonly perks: number;
+  readonly petCosmetics: number;
+  readonly petSkins: number;
+  readonly quests: number;
+  readonly reachedSeason: number;
+  readonly renown: number;
+  readonly skillLevels: number;
+  readonly spells: number;
+  readonly villagerRelationships: number;
 }
 
 /** What the store’s `mergeFromSave` applied and what it skipped rather than guessing. */
 interface MergeResult {
-  conflicts: MergeConflict[];
-  counts: MergeCounts;
+  readonly conflicts: readonly MergeConflict[];
+  readonly counts: MergeCounts;
 }
 
 type QuestState = (typeof QUEST_STATES)[number];

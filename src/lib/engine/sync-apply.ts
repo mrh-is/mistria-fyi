@@ -12,6 +12,7 @@
  */
 
 import type { FarmIdentity } from "#lib/types/save-identity.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import type { SaveExtraction } from "./import-save/extraction.js";
@@ -37,9 +38,9 @@ import { cloneState } from "./sync-apply/entries.js";
  * counter of its envelope. A computer's own applies have only the hash.
  */
 interface SyncReceipt {
-  counter?: number;
-  hash: string;
-  mailboxId?: string;
+  readonly counter?: number;
+  readonly hash: string;
+  readonly mailboxId?: string;
 }
 
 /**
@@ -130,7 +131,7 @@ const olderSaveQuestion = (
 };
 
 const applyToFarm = (
-  base: SyncState,
+  base: Mutable<SyncState>,
   bundle: SyncBundle,
   options: ApplyToFarmOptions,
 ): SyncOutcome => {
@@ -173,7 +174,7 @@ const tracksProgress = (state: SyncState, fresh: SyncState): boolean => {
 const farmLabel = ({ saveNumber }: FarmIdentity): string => saveNumber ?? "unknown";
 
 const unknownSaveIds = (extraction: SaveExtraction): SyncResult["unknownIds"] => {
-  const unknownIds: SyncResult["unknownIds"] = {};
+  const unknownIds: Mutable<SyncResult["unknownIds"]> = {};
   for (const [field, extracted] of recordEntries(extraction.fields)) {
     const ids = extracted.diagnostics.flatMap((diagnostic) =>
       diagnostic.code === "unknown-id" ? [diagnostic.id] : [],

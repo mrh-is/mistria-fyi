@@ -3,9 +3,8 @@ import { getPartnerId } from "#lib/engine/relationships.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { ItemId, VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
-const isItemObtainable = (itemId: ItemId, completed: DeepReadonly<ProgressState>): boolean => {
+const isItemObtainable = (itemId: ItemId, completed: ProgressState): boolean => {
   if (completed.almanac.has(itemId) || completed.museum.has(itemId)) {
     return true;
   }
@@ -26,8 +25,8 @@ const isItemObtainable = (itemId: ItemId, completed: DeepReadonly<ProgressState>
 };
 
 const isAlmanacEntryObtainable = (
-  itemIds: ItemId[],
-  completed: DeepReadonly<ProgressState>,
+  itemIds: readonly ItemId[],
+  completed: ProgressState,
 ): boolean => {
   if (itemIds.some((id) => completed.almanac.has(id))) {
     return true;
@@ -38,7 +37,7 @@ const isAlmanacEntryObtainable = (
 
 const isSourceSuppressed = (
   source: Source,
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
+  villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>,
   partnerVillager: undefined | VillagerId,
 ): boolean => {
   if (source.type === "proposal") {

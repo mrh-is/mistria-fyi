@@ -7,7 +7,6 @@ import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import type { AnimalId, AnimalVariantId, CosmeticId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 const ALL_ANIMAL_IDS = recordKeys(trackerData.animals);
@@ -176,7 +175,7 @@ describe("animal map backfill on merge", () => {
   });
 });
 
-const getBackfilledState = async (): Promise<DeepReadonly<ProgressState>> => {
+const getBackfilledState = async (): Promise<ProgressState> => {
   vi.useFakeTimers();
   vi.stubGlobal("window", {});
   vi.stubGlobal("localStorage", makeStorage(buildStoredState()));

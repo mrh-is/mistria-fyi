@@ -123,7 +123,7 @@ const seasonLabelAbbr = (season: Season): string => SEASON_LABEL_ABBR[season]();
  * formatted separately because `formatRange` rejects an end before its start on older engines.
  * Minutes stay in: several locales render a bare hour as a bare number.
  */
-const timeRangeLabel = (hours: [number, number], locale: LocaleCode): string => {
+const timeRangeLabel = (hours: readonly [number, number], locale: LocaleCode): string => {
   const format = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",

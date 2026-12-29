@@ -1,6 +1,6 @@
 import type { JsonValue } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 /**
  * Where each progress fact came from & when, so applying a save can tell a fact the player set by
  * hand from one an earlier save or an inference set. Pure: the store records it.
@@ -28,29 +28,29 @@ interface FactProvenance {
    * On a completed quest, where its obtained moment came from, when that differs from `source`.
    * Absent when both moments share a source, and on quests completed before this was recorded.
    */
-  obtainedSource?: ProvenanceSource;
+  readonly obtainedSource?: ProvenanceSource;
   /**
    * The `playtime` of the last applied save when the fact was recorded: a save's own playtime for
    * `save`, or the playtime an edit came after. Absent before any save was applied, and for a save
    * whose playtime couldn't be read.
    */
-  playtime?: number;
-  source: ProvenanceSource;
+  readonly playtime?: number;
+  readonly source: ProvenanceSource;
 }
 
 /** Provenance keyed by {@link factKey}. */
-type ProvenanceRecord = Record<string, FactProvenance>;
+type ProvenanceRecord = Readonly<Record<string, FactProvenance>>;
 
 /**
  * A “keep mine” for one fact: the save's value the player declined. It holds until a save
  * reports a different value, and a manual edit of the fact clears it.
  */
 interface Resolution {
-  saveValue: JsonValue;
+  readonly saveValue: JsonValue;
 }
 
 /** Resolutions keyed by {@link factKey}. */
-type ResolutionRecord = Record<string, Resolution>;
+type ResolutionRecord = Readonly<Record<string, Resolution>>;
 
 /**
  * Where each fact came from & which save diffs the player resolved; carried by backups. Keyed by
@@ -58,14 +58,14 @@ type ResolutionRecord = Record<string, Resolution>;
  */
 interface ProgressHistory {
   /** The `playtime` of the last applied save, if any. */
-  lastSavePlaytime?: number;
+  readonly lastSavePlaytime?: number;
   /**
    * The last applied save's `playtime` couldn't be read, so `lastSavePlaytime` is only the ordering
    * baseline: edits made since record no playtime.
    */
-  lastSaveUnordered?: true;
-  provenance: ProvenanceRecord;
-  resolutions: ResolutionRecord;
+  readonly lastSaveUnordered?: true;
+  readonly provenance: ProvenanceRecord;
+  readonly resolutions: ResolutionRecord;
 }
 
 /** The playtime an edit records: the last applied save's, or none if it couldn't be read. */
@@ -76,7 +76,7 @@ const editPlaytime = (history: Readonly<ProgressHistory>): number | undefined =>
  * The key for one fact: its `ProgressState` field, then the IDs that locate it within the field
  * (`almanac/turnip`, `animals/chicken/red`, `mineFloor`). Game IDs never contain `/`.
  */
-const factKey = (field: string, ...ids: string[]): string => [field, ...ids].join("/");
+const factKey = (field: string, ...ids: readonly string[]): string => [field, ...ids].join("/");
 
 /** The `ProgressState` field a {@link factKey} belongs to. */
 const factFieldOf = (key: string): string => key.split("/", 1)[0];
@@ -85,7 +85,7 @@ const factFieldOf = (key: string): string => key.split("/", 1)[0];
  * Every non-default fact in `progress`, as its {@link factKey} & a comparable value. A fact absent
  * here is at its default: unticked, level zero, quest `none`, relationship `undecided`.
  */
-const progressFacts = (progress: DeepReadonly<Partial<ProgressState>>): Map<string, string> => {
+const progressFacts = (progress: Partial<ProgressState>): Map<string, string> => {
   const facts = new Map<string, string>();
   for (const field of PROGRESS_FIELDS) {
     const value = progress[field];
@@ -98,14 +98,14 @@ const progressFacts = (progress: DeepReadonly<Partial<ProgressState>>): Map<stri
 };
 
 interface FactCollection {
-  facts: Map<string, string>;
-  field: keyof ProgressState;
-  progress: DeepReadonly<Partial<ProgressState>>;
-  value: DeepReadonly<ProgressState>[keyof ProgressState];
+  readonly facts: Mutable<Map<string, string>>;
+  readonly field: keyof ProgressState;
+  readonly progress: Partial<ProgressState>;
+  readonly value: ProgressState[keyof ProgressState];
 }
 
 type SpecsByShape = {
-  [Shape in FieldSpec["shape"]]: Extract<
+  readonly [Shape in FieldSpec["shape"]]: Extract<
     (typeof PROGRESS_FIELD_SPECS)[keyof ProgressState],
     { shape: Shape }
   >;
@@ -182,8 +182,8 @@ const changedFacts = (
 };
 
 interface FactChange {
-  after: string | undefined;
-  before: string | undefined;
+  readonly after: string | undefined;
+  readonly before: string | undefined;
 }
 
 /**

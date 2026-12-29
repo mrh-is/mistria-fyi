@@ -8,7 +8,6 @@ import type { LocaleCode } from "#lib/types/locale.js";
 import type { QuestId, QuestType, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { displayQuestName } from "#lib/utils/en-grammar.js";
 import { hasText } from "#lib/utils/has-text.js";
 import { recordEntries } from "#lib/utils/record.js";
@@ -69,10 +68,7 @@ interface SortableRow {
  * their own; the craving row stands in for them at the end of the heart section, and it drops out
  * when it doesn't apply. Sections with no rows are omitted.
  */
-const buildQuestSections = (
-  completed: DeepReadonly<ProgressState>,
-  locale: LocaleCode,
-): QuestSection[] =>
+const buildQuestSections = (completed: ProgressState, locale: LocaleCode): QuestSection[] =>
   QUEST_TYPE_ORDER.map((questType) => ({
     questType,
     rows: sectionRows(questType, completed, locale),
@@ -81,7 +77,7 @@ const buildQuestSections = (
 /** One section's rows, sorted & labeled. */
 const sectionRows = (
   questType: QuestType,
-  completed: DeepReadonly<ProgressState>,
+  completed: ProgressState,
   locale: LocaleCode,
 ): QuestRow[] => {
   const quests = recordEntries(trackerData.quests[questType])
@@ -144,10 +140,7 @@ const comparator = (questType: QuestType, locale: LocaleCode): RowComparator => 
     chainPosition(chainOrder, left) - chainPosition(chainOrder, right) || byDetails(left, right);
 };
 
-const cravingRow = (
-  completed: DeepReadonly<ProgressState>,
-  locale: LocaleCode,
-): SortableRow | undefined => {
+const cravingRow = (completed: ProgressState, locale: LocaleCode): SortableRow | undefined => {
   const craving = getCravingQuest(completed);
   if (!craving.applicable) {
     return undefined;

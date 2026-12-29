@@ -21,6 +21,7 @@ import type {
   VillagerRelationship,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import type { LoadedProgress, RetainedProgress } from "./loaded-progress.js";
@@ -132,7 +133,7 @@ const splitStoredProgress = (stored: StoredProgress) => {
   return {
     known: {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- splitIds kept only the IDs this build knows for each field
-      ...(lists.known as Pick<ProgressState, ProgressListField>),
+      ...(lists.known as Pick<Mutable<ProgressState>, ProgressListField>),
       almanac: canonicalAlmanac(lists.known.almanac),
       animalCosmetics: animalCosmetics.known,
       animals: animals.known,
@@ -147,8 +148,8 @@ const splitStoredProgress = (stored: StoredProgress) => {
   };
 };
 
-const storedHistory = (stored: StoredProgress): ProgressHistory => {
-  const history: ProgressHistory = {
+const storedHistory = (stored: StoredProgress): Mutable<ProgressHistory> => {
+  const history: Mutable<ProgressHistory> = {
     provenance: withCanonicalAlmanacKeys(stored.provenance ?? {}),
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- parsed from JSON, so every saveValue is a JsonValue
     resolutions: withCanonicalAlmanacKeys((stored.resolutions ?? {}) as ResolutionRecord),
@@ -164,9 +165,9 @@ const storedHistory = (stored: StoredProgress): ProgressHistory => {
 
 /** Applies the engagement cascade. A relationship it changes is recorded as inferred. */
 const cascadeRelationships = (
-  relationships: Partial<Record<VillagerId, VillagerRelationship>>,
+  relationships: Mutable<ProgressState["villagerRelationships"]>,
   breakUpsDisabled: boolean,
-  history: ProgressHistory,
+  history: Mutable<ProgressHistory>,
 ): void => {
   const beforeCascade = { ...relationships };
   applyEngagementCascade(relationships, breakUpsDisabled);
@@ -190,7 +191,7 @@ const normalizeBlob = ({
   const history = storedHistory(stored);
   const breakUpsDisabled = stored.breakUpsDisabled ?? false;
   cascadeRelationships(known.villagerRelationships, breakUpsDisabled, history);
-  const progress: ProgressState = {
+  const progress: Mutable<ProgressState> = {
     ...known,
     breakUpsDisabled,
     childChoice: stored.childChoice ?? PROGRESS_FIELD_SPECS.childChoice.default,
@@ -242,7 +243,7 @@ const withCanonicalAlmanacKeys = <Value>(
  * records. Deserialized or merged state may predate newly added animals; this backfills empty sets
  * so downstream code can access maps without guarding missing keys.
  */
-const backfillAnimalMaps = (progress: ProgressState): void => {
+const backfillAnimalMaps = (progress: Mutable<ProgressState>): void => {
   for (const animalId of recordKeys(trackerData.animals)) {
     progress.animals[animalId] ??= new SvelteSet<AnimalVariantId>();
     progress.animalCosmetics[animalId] ??= new SvelteSet<CosmeticId>();

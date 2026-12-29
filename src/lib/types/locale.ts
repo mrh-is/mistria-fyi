@@ -11,19 +11,19 @@ const LOCALE_CODES = ["en", "ja", "zh-Hans", "zh-Hant", "es", "fr", "ko", "ru"] 
  * use no space at all.
  */
 interface InfusionFormat {
-  order: "Adjective" | "Noun";
-  space: string;
+  readonly order: "Adjective" | "Noun";
+  readonly space: string;
 }
 
 type LocaleCode = (typeof LOCALE_CODES)[number];
 
-type LocaleManifest = LocaleManifestEntry[];
+type LocaleManifest = readonly LocaleManifestEntry[];
 
 interface LocaleManifestEntry {
-  displayName: string;
-  infusion: InfusionFormat;
-  status: LocaleStatus;
-  tag: LocaleCode;
+  readonly displayName: string;
+  readonly infusion: InfusionFormat;
+  readonly status: LocaleStatus;
+  readonly tag: LocaleCode;
 }
 
 type LocaleStatus = "beta" | "stable";

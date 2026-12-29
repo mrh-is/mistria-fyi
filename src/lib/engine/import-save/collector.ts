@@ -19,7 +19,16 @@ interface FieldRecord {
   untracked: string[];
 }
 
-const createCollector = () => {
+/** What the readers report while they extract a save, by the field it concerns. */
+interface Collector {
+  readonly diagnostics: readonly SaveDiagnostic[];
+  readonly finish: <Value>(field: FieldKey, value: undefined | Value) => ExtractedField<Value>;
+  /** Records a diagnostic once, against every field it concerns. */
+  readonly report: (diagnostic: SaveDiagnostic, fields: readonly FieldKey[]) => void;
+  readonly untracked: (id: string, fields: readonly FieldKey[]) => void;
+}
+
+const createCollector = (): Collector => {
   const diagnostics: SaveDiagnostic[] = [];
   const records: Partial<Record<FieldKey, FieldRecord>> = {};
   const recordFor = (field: FieldKey) =>
@@ -27,7 +36,7 @@ const createCollector = () => {
 
   return {
     diagnostics,
-    finish<Value>(field: FieldKey, value: undefined | Value): ExtractedField<Value> {
+    finish(field, value) {
       const { diagnostics: fieldDiagnostics, untracked } = recordFor(field);
       const complete =
         value !== undefined &&
@@ -40,22 +49,19 @@ const createCollector = () => {
         value,
       };
     },
-    /** Records a diagnostic once, against every field it concerns. */
-    report(diagnostic: SaveDiagnostic, fields: readonly FieldKey[]): void {
+    report(diagnostic, fields) {
       diagnostics.push(diagnostic);
       for (const field of fields) {
         recordFor(field).diagnostics.push(diagnostic);
       }
     },
-    untracked(id: string, fields: readonly FieldKey[]): void {
+    untracked(id, fields) {
       for (const field of fields) {
         recordFor(field).untracked.push(id);
       }
     },
   };
 };
-
-type Collector = ReturnType<typeof createCollector>;
 
 export { createCollector };
 export type { Collector };

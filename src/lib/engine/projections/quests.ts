@@ -17,14 +17,14 @@ import type { QuestId, QuestType } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 interface QuestRow extends ChecklistRow {
-  id: QuestId;
+  readonly id: QuestId;
 }
 
 interface QuestsProjection extends CategoryProjection {
   /** The one row standing in for every pregnancy quest; it counts only while applicable. */
-  craving: CravingQuest;
+  readonly craving: CravingQuest;
   /** Every quest except pregnancy quests, which surface only through `craving`. */
-  rows: QuestRow[];
+  readonly rows: readonly QuestRow[];
 }
 
 const projectQuests = (
@@ -40,7 +40,10 @@ const projectQuests = (
 };
 
 const projectQuestType = (
-  { questType, quests }: { quests: (typeof trackerData.quests)[QuestType]; questType: QuestType },
+  {
+    questType,
+    quests,
+  }: Readonly<{ quests: (typeof trackerData.quests)[QuestType]; questType: QuestType }>,
   ctx: ProgressContext,
   options: CategoryProjectionOptions,
 ): QuestRow[] => {
@@ -60,12 +63,12 @@ const projectQuest = (
     quest,
     questType,
     typeOpen,
-  }: {
+  }: Readonly<{
     id: QuestId;
     quest: (typeof trackerData.quests)[QuestType][QuestId];
     questType: QuestType;
     typeOpen: boolean;
-  },
+  }>,
   ctx: ProgressContext,
   options: CategoryProjectionOptions,
 ): QuestRow => {

@@ -1,7 +1,7 @@
 /** The low & high ends of a random draw. */
 interface Range {
-  high: number;
-  low: number;
+  readonly high: number;
+  readonly low: number;
 }
 
 /** FNV-1a's published 32-bit constants. */

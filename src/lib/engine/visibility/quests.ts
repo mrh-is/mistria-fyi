@@ -1,7 +1,7 @@
 import type { QuestId, QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import type { QuestVisibility, VisibilityCondition } from "#lib/types/visibility.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import type { ConditionContext } from "./conditions.js";
@@ -10,7 +10,7 @@ import { evaluateCondition } from "./conditions.js";
 /** Quest fixpoint & villager discovery use derived quest statuses without claiming known villagers. */
 const questProgressContext = (
   recorded: ConditionContext,
-  questVisibility: Record<QuestId, QuestVisibility>,
+  questVisibility: Readonly<Record<QuestId, QuestVisibility>>,
 ): ConditionContext => ({
   ...recorded,
   isVillagerKnown: () => false,
@@ -24,7 +24,7 @@ const questProgressContext = (
  * prerequisite cycle stay "unavailable".
  */
 const deriveQuestVisibility = (
-  completed: DeepReadonly<ProgressState>,
+  completed: ProgressState,
   trackerData: TrackerData,
   recorded: ConditionContext,
 ): Record<QuestId, QuestVisibility> => {
@@ -38,10 +38,7 @@ const deriveQuestVisibility = (
   return questVisibility;
 };
 
-const initialQuestVisibility = (
-  completed: DeepReadonly<ProgressState>,
-  trackerData: TrackerData,
-) => {
+const initialQuestVisibility = (completed: ProgressState, trackerData: TrackerData) => {
   const questVisibility: Record<QuestId, QuestVisibility> = {};
   const pending: [QuestId, QuestType][] = [];
   for (const [questType, quests] of recordEntries(trackerData.quests)) {
@@ -64,15 +61,15 @@ const recordedQuestVisibility = (state: QuestState): QuestVisibility => {
 };
 
 interface QuestVisibilityContext {
-  completed: DeepReadonly<ProgressState>;
-  derived: ConditionContext;
-  recorded: ConditionContext;
-  trackerData: TrackerData;
+  readonly completed: ProgressState;
+  readonly derived: ConditionContext;
+  readonly recorded: ConditionContext;
+  readonly trackerData: TrackerData;
 }
 
 const updatePendingQuests = (
-  pending: [QuestId, QuestType][],
-  questVisibility: Record<QuestId, QuestVisibility>,
+  pending: readonly (readonly [QuestId, QuestType])[],
+  questVisibility: Mutable<Record<QuestId, QuestVisibility>>,
   context: QuestVisibilityContext,
 ): boolean => {
   let changed = false;
@@ -90,17 +87,17 @@ const updatePendingQuests = (
 };
 
 const evaluateOrderedChain = (
-  order: QuestId[],
+  order: readonly QuestId[],
   questId: QuestId,
   {
     baseCondition,
     completed,
     recorded,
-  }: {
+  }: Readonly<{
     baseCondition: VisibilityCondition;
-    completed: DeepReadonly<ProgressState>;
+    completed: ProgressState;
     recorded: ConditionContext;
-  },
+  }>,
 ): QuestVisibility => {
   const index = order.indexOf(questId);
   if (index === -1) {

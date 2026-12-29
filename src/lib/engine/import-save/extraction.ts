@@ -8,7 +8,7 @@ import type { DiagnosticIdSource } from "../diagnostic-id-sources.js";
 
 /** What a native save import changed, skipped as a conflict, or warned about. */
 interface SaveImportReport extends MergeResult {
-  warnings: SaveImportWarning[];
+  readonly warnings: readonly SaveImportWarning[];
 }
 
 /**
@@ -23,12 +23,18 @@ interface SaveImportReport extends MergeResult {
  * - `unrecognized-player`: a player section with no recognized progress fields.
  */
 type SaveImportWarning =
-  | { code: "level"; issue: LevelIssue; key: string; max: number; value: string }
-  | { code: "not-a-list"; path: string }
-  | { code: "not-an-object"; path: string }
-  | { code: "unknown-id"; id: string; path: DiagnosticIdSource }
-  | { code: "unreadable-entries"; count: number; path: string }
-  | { code: "unrecognized-player"; file: string };
+  | {
+      readonly code: "level";
+      readonly issue: LevelIssue;
+      readonly key: string;
+      readonly max: number;
+      readonly value: string;
+    }
+  | { readonly code: "not-a-list"; readonly path: string }
+  | { readonly code: "not-an-object"; readonly path: string }
+  | { readonly code: "unknown-id"; readonly id: string; readonly path: DiagnosticIdSource }
+  | { readonly code: "unreadable-entries"; readonly count: number; readonly path: string }
+  | { readonly code: "unrecognized-player"; readonly file: string };
 
 // ─── Extraction contract ────────────────────────────────────────────
 
@@ -50,55 +56,55 @@ type FieldCompleteness = "complete" | "unknown";
  * - Every {@link SaveImportWarning} code, which the import also shows the player.
  */
 type SaveDiagnostic =
-  | { code: "absent"; path: string }
-  | { code: "invalid-value"; path: string }
+  | { readonly code: "absent"; readonly path: string }
+  | { readonly code: "invalid-value"; readonly path: string }
   | SaveImportWarning;
 
 /** One fact extracted from a save. */
 interface ExtractedField<Value> {
-  completeness: FieldCompleteness;
+  readonly completeness: FieldCompleteness;
   /** The diagnostics that concern this field, in extraction order. */
-  diagnostics: SaveDiagnostic[];
+  readonly diagnostics: readonly SaveDiagnostic[];
   /** Game IDs the save lists that the tracker deliberately doesn't track; never a problem. */
-  untracked: string[];
+  readonly untracked: readonly string[];
   /** What the save records, or `undefined` when nothing could be read: never an invented empty. */
-  value: undefined | Value;
+  readonly value: undefined | Value;
 }
 
 /** The progress facts a save holds. */
 type ExtractedProgressKey = keyof ProgressState;
 
-type SaveFields = { [Key in ExtractedProgressKey]: ExtractedField<ProgressState[Key]> };
+type SaveFields = { readonly [Key in ExtractedProgressKey]: ExtractedField<ProgressState[Key]> };
 
 /** A game version as `info` records it (`{ major, minor, patch, pre }`). */
 interface GameVersion {
-  major: number;
-  minor: number;
-  patch: number;
-  pre: null | string;
+  readonly major: number;
+  readonly minor: number;
+  readonly patch: number;
+  readonly pre: null | string;
 }
 
 /** Facts that identify a save across imports, from its `info` & `header` sections. */
 interface SaveIdentity {
   /** `info.creation_version`: the game version that created the save, fixed for its lifetime. */
-  creationVersion: ExtractedField<GameVersion>;
+  readonly creationVersion: ExtractedField<GameVersion>;
   /** `header.playtime`, in seconds; it only grows as the save is played. */
-  playtime: ExtractedField<number>;
+  readonly playtime: ExtractedField<number>;
 }
 
 /** The in-game day the save was made on, from `gamedata.date` & `gamedata.weather`. */
 interface SaveDayFields {
-  day?: number;
-  season: ExtractedField<Season>;
-  weather: ExtractedField<Weather>;
+  readonly day?: number;
+  readonly season: ExtractedField<Season>;
+  readonly weather: ExtractedField<Weather>;
 }
 
 interface SaveExtraction {
-  day: SaveDayFields;
+  readonly day: SaveDayFields;
   /** Every diagnostic in extraction order, including section-level ones no field owns. */
-  diagnostics: SaveDiagnostic[];
-  fields: SaveFields;
-  identity: SaveIdentity;
+  readonly diagnostics: readonly SaveDiagnostic[];
+  readonly fields: SaveFields;
+  readonly identity: SaveIdentity;
 }
 
 type FieldKey = ExtractedProgressKey | keyof SaveDayFields | keyof SaveIdentity;

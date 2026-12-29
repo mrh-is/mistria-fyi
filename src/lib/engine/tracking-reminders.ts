@@ -22,13 +22,13 @@ type InstallNudgeMoment = "lane-chosen" | "milestone" | "open";
 
 interface InstallNudgeContext {
   /** A {@link progressFingerprint} of progress now. */
-  fingerprint: string;
-  hasAnyProgress: boolean;
+  readonly fingerprint: string;
+  readonly hasAnyProgress: boolean;
   /** An iPhone or iPad browser, not the home screen app, which keeps its own storage. */
-  iosBrowser: boolean;
-  lane: TrackingLane | undefined;
-  now: number;
-  reminders: DeepReadonly<TrackingReminders> | undefined;
+  readonly iosBrowser: boolean;
+  readonly lane: TrackingLane | undefined;
+  readonly now: number;
+  readonly reminders: DeepReadonly<TrackingReminders> | undefined;
 }
 
 /**
@@ -67,9 +67,9 @@ const shouldRepeatInstallNudge = (
 
 interface BackupSuggestionContext {
   /** How many facts progress holds now. */
-  factCount: number;
-  lane: TrackingLane | undefined;
-  reminders: DeepReadonly<TrackingReminders> | undefined;
+  readonly factCount: number;
+  readonly lane: TrackingLane | undefined;
+  readonly reminders: DeepReadonly<TrackingReminders> | undefined;
 }
 
 /**

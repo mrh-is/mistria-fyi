@@ -11,11 +11,11 @@ import type { AlmanacCategoryId, Item, ItemId, RecipeId } from "#lib/types/track
 import { recordEntries } from "#lib/utils/record.js";
 
 interface RecipeRow extends ChecklistRow {
-  id: RecipeId;
+  readonly id: RecipeId;
 }
 
 interface RecipesProjection extends CategoryProjection {
-  rows: RecipeRow[];
+  readonly rows: readonly RecipeRow[];
 }
 
 /** Every recipe is one step. Recipes gate on their own visibility. */
@@ -44,8 +44,8 @@ const recipeForItem = (item: Item): RecipeId | undefined =>
 
 interface RecipePlacement {
   /** The canonical item of the first almanac entry in this category that the recipe makes. */
-  itemId: ItemId;
-  recipeId: RecipeId;
+  readonly itemId: ItemId;
+  readonly recipeId: RecipeId;
 }
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own IDs, for the two treats the almanac leaves out

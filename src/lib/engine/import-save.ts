@@ -1,5 +1,6 @@
 import type { SaveDay } from "#lib/engine/world-state.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { readAnimalCosmetics, readAnimals, readMistmare } from "./import-save/animal-readers.js";
@@ -108,11 +109,11 @@ const finishSaveExtraction = (
     collections,
     world,
     household,
-  }: {
-    collections: ReturnType<typeof readCollections>["values"];
-    household: ReturnType<typeof readHousehold>;
-    world: ReturnType<typeof readWorldProgress>;
-  },
+  }: Readonly<{
+    collections: DeepReadonly<ReturnType<typeof readCollections>["values"]>;
+    household: DeepReadonly<ReturnType<typeof readHousehold>>;
+    world: DeepReadonly<ReturnType<typeof readWorldProgress>>;
+  }>,
   collector: Collector,
 ): SaveExtraction => {
   const { creationVersion, playtime } = readIdentity(bundle, collector);
@@ -197,7 +198,7 @@ const readCollections = (player: SectionReader, gamedata: SectionReader, collect
 };
 
 const finishSaveFields = (
-  values: { [Key in ExtractedProgressKey]: ProgressState[Key] | undefined },
+  values: { readonly [Key in ExtractedProgressKey]: ProgressState[Key] | undefined },
   collector: Collector,
 ): SaveFields => ({
   almanac: collector.finish("almanac", values.almanac),

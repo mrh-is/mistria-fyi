@@ -53,7 +53,7 @@
     reportEntityId: string;
     reportExtra?: Record<string, number | string>;
     segmentLookups?: SegmentLookups;
-    sources?: Source[];
+    sources?: readonly Source[];
     sprite?: SpriteRef;
     spriteClass?: string;
     /** Without a sprite: shows the category's placeholder glyph, for art the game doesn't have. */

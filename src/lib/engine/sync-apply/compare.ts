@@ -1,5 +1,6 @@
 import { trackerData } from "#lib/data/index.js";
 import type { QuestType } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import type { SaveExtraction } from "../import-save/extraction.js";
@@ -48,10 +49,10 @@ const QUEST_KIND = new Map<string, QuestType>(
 );
 
 interface ComparedField {
-  complete: boolean;
-  field: SyncField;
-  kind: FactKind;
-  save: ReturnType<typeof progressFacts>;
+  readonly complete: boolean;
+  readonly field: SyncField;
+  readonly kind: FactKind;
+  readonly save: ReadonlyMap<string, string>;
 }
 
 const compare = (base: SyncState, extraction: SaveExtraction): Comparison => {
@@ -139,11 +140,11 @@ const compareFact = (
 };
 
 interface FactAgreement {
-  household: boolean;
-  key: string;
-  provenance: ProgressHistory["provenance"][string] | undefined;
-  resolution: ProgressHistory["resolutions"][string] | undefined;
-  saveValue: string | undefined;
+  readonly household: boolean;
+  readonly key: string;
+  readonly provenance: ProgressHistory["provenance"][string] | undefined;
+  readonly resolution: ProgressHistory["resolutions"][string] | undefined;
+  readonly saveValue: string | undefined;
 }
 
 const settleAgreement = (
@@ -162,15 +163,15 @@ const settleAgreement = (
 };
 
 interface FactDisagreement extends FactAgreement {
-  complete: boolean;
-  field: SyncField;
-  id: string | undefined;
-  kind: FactKind;
-  localValue: string | undefined;
-  playtime: number | undefined;
+  readonly complete: boolean;
+  readonly field: SyncField;
+  readonly id: string | undefined;
+  readonly kind: FactKind;
+  readonly localValue: string | undefined;
+  readonly playtime: number | undefined;
 }
 
-const compareDisagreement = (fact: FactDisagreement, comparison: Comparison): void => {
+const compareDisagreement = (fact: FactDisagreement, comparison: Mutable<Comparison>): void => {
   const { complete, field, id, household, key, localValue, saveValue, resolution } = fact;
   const direction =
     factRank(field, saveValue) > factRank(field, localValue) ? "forward" : "backward";

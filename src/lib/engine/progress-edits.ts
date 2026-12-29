@@ -11,6 +11,7 @@ import type {
   VillagerRelationship,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { nextQuestState, seasonOrdinal } from "./domain-primitives.js";
@@ -25,11 +26,11 @@ import { appliedFact } from "./save-progress.js";
 
 /** The outcome of one quest transition, enough to undo exactly that call. */
 interface QuestCompletion {
-  newlyAdded: RecipeId[];
-  previousState: QuestState;
+  readonly newlyAdded: readonly RecipeId[];
+  readonly previousState: QuestState;
 }
 
-const withMembership = <Id>(items: Set<Id>, id: Id, included: boolean): Set<Id> => {
+const withMembership = <Id>(items: ReadonlySet<Id>, id: Id, included: boolean): ReadonlySet<Id> => {
   if (items.has(id) === included) {
     return items;
   }
@@ -43,14 +44,14 @@ const withMembership = <Id>(items: Set<Id>, id: Id, included: boolean): Set<Id> 
 };
 
 type CollectionItem<Field extends ProgressListField> =
-  ProgressState[Field] extends Set<infer Item extends string> ? Item : never;
+  ProgressState[Field] extends ReadonlySet<infer Item extends string> ? Item : never;
 
 const setCollectionMember = <Field extends ProgressListField>(
   progress: ProgressState,
   field: Field,
-  { id, included }: { id: CollectionItem<Field>; included: boolean },
+  { id, included }: Readonly<{ id: CollectionItem<Field>; included: boolean }>,
 ): ProgressState => {
-  const items: Set<string> = progress[field];
+  const items: ReadonlySet<string> = progress[field];
   return { ...progress, [field]: withMembership(items, id, included) };
 };
 
@@ -63,7 +64,7 @@ const setSimpleProgress = <Field extends "childChoice" | "hasUpperFloor">(
 const setAnimalCosmetic = (
   progress: ProgressState,
   animal: AnimalId,
-  { cosmetic, included }: { cosmetic: CosmeticId; included: boolean },
+  { cosmetic, included }: Readonly<{ cosmetic: CosmeticId; included: boolean }>,
 ): ProgressState => {
   const items = withMembership(progress.animalCosmetics[animal] ?? new Set(), cosmetic, included);
   return { ...progress, animalCosmetics: { ...progress.animalCosmetics, [animal]: items } };
@@ -72,7 +73,7 @@ const setAnimalCosmetic = (
 const setAnimalVariant = (
   progress: ProgressState,
   animal: AnimalId,
-  { included, variant }: { included: boolean; variant: AnimalVariantId },
+  { included, variant }: Readonly<{ included: boolean; variant: AnimalVariantId }>,
 ): ProgressState => {
   const items = withMembership(progress.animals[animal] ?? new Set(), variant, included);
   return { ...progress, animals: { ...progress.animals, [animal]: items } };
@@ -146,10 +147,12 @@ const completeQuestWithRecipes = (
     previousState === "obtained"
       ? [...new Set(recipes)].filter((recipe) => !progress.almanacRecipes.has(recipe))
       : [];
-  if (newlyAdded.length > 0) {
-    next.almanacRecipes = new Set([...progress.almanacRecipes, ...newlyAdded]);
+  const completion = { newlyAdded, previousState };
+  if (newlyAdded.length === 0) {
+    return { completion, progress: next };
   }
-  return { completion: { newlyAdded, previousState }, progress: next };
+  const almanacRecipes = new Set([...progress.almanacRecipes, ...newlyAdded]);
+  return { completion, progress: { ...next, almanacRecipes } };
 };
 
 const undoQuestWithRecipes = (
@@ -158,13 +161,14 @@ const undoQuestWithRecipes = (
   { newlyAdded, previousState }: QuestCompletion,
 ): ProgressState => {
   const next = setQuestState(progress, id, previousState);
-  if (newlyAdded.length > 0) {
-    next.almanacRecipes = new Set(progress.almanacRecipes);
-    for (const recipe of newlyAdded) {
-      next.almanacRecipes.delete(recipe);
-    }
+  if (newlyAdded.length === 0) {
+    return next;
   }
-  return next;
+  const almanacRecipes = new Set(progress.almanacRecipes);
+  for (const recipe of newlyAdded) {
+    almanacRecipes.delete(recipe);
+  }
+  return { ...next, almanacRecipes };
 };
 
 const addStarterItems = (
@@ -174,7 +178,7 @@ const addStarterItems = (
   progress: ProgressState;
 } => {
   const keys: string[] = [];
-  const add = <Id>(items: Set<Id>, id: Id, key: string): void => {
+  const add = <Id>(items: Mutable<Set<Id>>, id: Id, key: string): void => {
     if (items.has(id)) {
       return;
     }
@@ -194,7 +198,7 @@ const addStarterItems = (
   return { keys, progress: { ...progress, almanacRecipes, animals, cosmetics } };
 };
 
-type AddStarterFact = <Id>(items: Set<Id>, id: Id, key: string) => void;
+type AddStarterFact = <Id>(items: Mutable<Set<Id>>, id: Id, key: string) => void;
 
 const addStarterCosmetics = (existing: ProgressState["cosmetics"], add: AddStarterFact) => {
   const cosmetics = new Set(existing);
@@ -224,11 +228,11 @@ const addStarterTier = (
     animalId,
     tier,
     variants,
-  }: {
+  }: Readonly<{
     animalId: keyof typeof trackerData.animals;
     tier: (typeof trackerData.animals)[keyof typeof trackerData.animals]["variantTiers"][number];
-    variants: NonNullable<ProgressState["animals"][keyof ProgressState["animals"]]>;
-  },
+    variants: Mutable<Set<AnimalVariantId>>;
+  }>,
   add: AddStarterFact,
 ): void => {
   for (const [id, variant] of recordEntries(tier)) {
@@ -261,8 +265,11 @@ const removeStarterItems = (progress: ProgressState, keys: readonly string[]): P
 /** Diff the entire edit, including cascades, reversals, and inferred batches. */
 const editProvenance = (
   history: Readonly<ProgressHistory>,
-  { after, before }: { after: ReadonlyMap<string, string>; before: ReadonlyMap<string, string> },
-  { playtime, primary }: { playtime: number | undefined; primary: string | undefined },
+  {
+    after,
+    before,
+  }: Readonly<{ after: ReadonlyMap<string, string>; before: ReadonlyMap<string, string> }>,
+  { playtime, primary }: Readonly<{ playtime: number | undefined; primary: string | undefined }>,
 ): [string, FactProvenance][] =>
   changedFacts(before, after).map((key) => {
     const source = key === primary ? "manual" : "inferred";

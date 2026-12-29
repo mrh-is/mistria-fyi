@@ -12,7 +12,7 @@ import type {
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import type { ConditionByType } from "./conditions.js";
@@ -59,20 +59,20 @@ type ConditionDraft = Pick<
 >;
 
 type ConditionMutation =
-  | { floor: number; type: "mineFloor" }
-  | { level: number; skillId: SkillId; type: "skillLevel" }
-  | { level: number; type: "heartLevel"; villagerId: VillagerId }
-  | { level: number; type: "renownLevel" }
-  | { perkId: PerkId; type: "perkUnlocked" }
-  | { questId: QuestId; type: "questCompleted" }
-  | { season: Season; type: "reachedSeason" }
-  | { type: "hasUpperFloor" }
-  | { type: "married"; villagerId: VillagerId };
+  | { readonly floor: number; readonly type: "mineFloor" }
+  | { readonly level: number; readonly skillId: SkillId; readonly type: "skillLevel" }
+  | { readonly level: number; readonly type: "heartLevel"; readonly villagerId: VillagerId }
+  | { readonly level: number; readonly type: "renownLevel" }
+  | { readonly perkId: PerkId; readonly type: "perkUnlocked" }
+  | { readonly questId: QuestId; readonly type: "questCompleted" }
+  | { readonly season: Season; readonly type: "reachedSeason" }
+  | { readonly type: "hasUpperFloor" }
+  | { readonly type: "married"; readonly villagerId: VillagerId };
 
 /** Plans intended progress changes without mutating the caller's state. Apply via store setters. */
 const planConditionMutations = (
   condition: VisibilityCondition,
-  completed: DeepReadonly<ProgressState>,
+  completed: ProgressState,
   trackerData: TrackerData,
 ): ConditionMutation[] => {
   // Only these fields can be touched by prerequisite traversal; all other progress is read-only.
@@ -98,8 +98,8 @@ const planConditionMutations = (
 
 const appendScalarMutations = (
   draft: ConditionDraft,
-  completed: DeepReadonly<ProgressState>,
-  mutations: ConditionMutation[],
+  completed: ProgressState,
+  mutations: Mutable<ConditionMutation[]>,
 ): void => {
   if (draft.hasUpperFloor !== completed.hasUpperFloor) {
     mutations.push({ type: "hasUpperFloor" });
@@ -117,8 +117,8 @@ const appendScalarMutations = (
 
 const appendLevelMutations = (
   draft: ConditionDraft,
-  completed: DeepReadonly<ProgressState>,
-  mutations: ConditionMutation[],
+  completed: ProgressState,
+  mutations: Mutable<ConditionMutation[]>,
 ): void => {
   for (const [villagerId, level] of recordEntries(draft.heartLevels)) {
     if (level !== completed.heartLevels[villagerId]) {
@@ -134,8 +134,8 @@ const appendLevelMutations = (
 
 const appendUnlockMutations = (
   draft: ConditionDraft,
-  completed: DeepReadonly<ProgressState>,
-  mutations: ConditionMutation[],
+  completed: ProgressState,
+  mutations: Mutable<ConditionMutation[]>,
 ): void => {
   for (const perkId of draft.unlockedPerks) {
     if (!completed.unlockedPerks.has(perkId)) {
@@ -150,8 +150,8 @@ const appendUnlockMutations = (
 };
 
 interface DraftContext {
-  completed: ConditionDraft;
-  trackerData: TrackerData;
+  readonly completed: Mutable<ConditionDraft>;
+  readonly trackerData: TrackerData;
 }
 
 const planConditionMutationsInDraftByType = <Type extends keyof ConditionByType>(
@@ -165,7 +165,7 @@ const planConditionMutationsInDraftByType = <Type extends keyof ConditionByType>
 /** Mutates a private draft to preserve ordered prerequisite & OR-branch planning. */
 const planConditionMutationsInDraft = (
   condition: VisibilityCondition,
-  completed: ConditionDraft,
+  completed: Mutable<ConditionDraft>,
   trackerData: TrackerData,
 ): void => {
   planConditionMutationsInDraftByType(condition.type, condition, { completed, trackerData });
@@ -174,7 +174,7 @@ const planConditionMutationsInDraft = (
 const conditionPlanners: {
   [Type in keyof ConditionByType]: (
     condition: ConditionByType[Type],
-    completed: ConditionDraft,
+    completed: Mutable<ConditionDraft>,
     trackerData: TrackerData,
   ) => void;
 } = {
@@ -254,9 +254,12 @@ const findQuestType = (questId: QuestId, trackerData: TrackerData): QuestType | 
 };
 
 const markOrderedPredecessorsCompleted = (
-  order: QuestId[],
+  order: readonly QuestId[],
   questId: QuestId,
-  { completed, trackerData }: { completed: ConditionDraft; trackerData: TrackerData },
+  {
+    completed,
+    trackerData,
+  }: Readonly<{ completed: Mutable<ConditionDraft>; trackerData: TrackerData }>,
 ): void => {
   const index = order.indexOf(questId);
   if (index <= 0) {
@@ -270,7 +273,7 @@ const markOrderedPredecessorsCompleted = (
 /** Marks `questId` completed, first recursively completing everything it's chained behind. */
 const markQuestCompleted = (
   questId: QuestId,
-  completed: ConditionDraft,
+  completed: Mutable<ConditionDraft>,
   trackerData: TrackerData,
 ): void => {
   if (completed.questStates[questId] === "completed") {
@@ -282,7 +285,7 @@ const markQuestCompleted = (
 
 const markQuestPrerequisitesCompleted = (
   questId: QuestId,
-  completed: ConditionDraft,
+  completed: Mutable<ConditionDraft>,
   trackerData: TrackerData,
 ): void => {
   const questType = findQuestType(questId, trackerData);

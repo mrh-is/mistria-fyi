@@ -11,6 +11,8 @@ import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
 import type { ItemId, Season, Source, VillagerId } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
+import { mutableCopy } from "#lib/utils/mutable.js";
 import { recordEntries, recordValues } from "#lib/utils/record.js";
 
 import { isSourceDoable } from "./availability.js";
@@ -146,8 +148,8 @@ describe.each(SAVE_OBSERVATIONS)(
 );
 
 /** A deep copy of `bundle` with `edit` applied, so each case starts from the real save. */
-const mutated = (bundle: SaveBundle, edit: (copy: SaveBundle) => void): SaveBundle => {
-  const copy = structuredClone(bundle);
+const mutated = (bundle: SaveBundle, edit: (copy: Mutable<SaveBundle>) => void): SaveBundle => {
+  const copy = mutableCopy(bundle);
   edit(copy);
   return copy;
 };

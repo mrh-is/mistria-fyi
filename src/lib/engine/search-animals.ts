@@ -20,7 +20,9 @@ const searchAnimals = function* searchAnimals({
   }
 };
 
-type AnimalRowByKind = { [Kind in AnimalsRow["kind"]]: Extract<AnimalsRow, { kind: Kind }> };
+type AnimalRowByKind = {
+  readonly [Kind in AnimalsRow["kind"]]: Extract<AnimalsRow, { kind: Kind }>;
+};
 
 const animalCandidate = <Kind extends keyof AnimalRowByKind>(
   kind: Kind,
@@ -114,7 +116,7 @@ const collectible = <Chunk extends "mount" | "perks" | "pets/cosmetic_sets" | "p
     completed,
     id,
     nameId,
-  }: { chunk: Chunk; completed: boolean; id: string; nameId: LocalizedCategoryId[Chunk] },
+  }: Readonly<{ chunk: Chunk; completed: boolean; id: string; nameId: LocalizedCategoryId[Chunk] }>,
   locale: LocaleCode,
 ): SearchCandidate => {
   const name = getName(chunk, nameId, locale);

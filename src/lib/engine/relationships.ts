@@ -4,18 +4,18 @@ import { recordEntries } from "#lib/utils/record.js";
 
 /** The relationship facts a save merge treats as one unit: who the player is with, and kids. */
 interface Household {
-  breakUpsDisabled: boolean;
-  childChoice: ChildChoice;
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>;
+  readonly breakUpsDisabled: boolean;
+  readonly childChoice: ChildChoice;
+  readonly villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>;
 }
 
 type RelationshipActionValue = "married" | "no" | "platonic" | "proposed" | "romantic" | "yes";
 
 interface RelationshipPresentation {
-  actions: RelationshipActionValue[];
-  prompt?: RelationshipPrompt;
-  showsProposalWarning?: boolean;
-  status?: RelationshipStatus;
+  readonly actions: readonly RelationshipActionValue[];
+  readonly prompt?: RelationshipPrompt;
+  readonly showsProposalWarning?: boolean;
+  readonly status?: RelationshipStatus;
 }
 
 type RelationshipPrompt = "choose_path" | "household" | "next_note";
@@ -30,16 +30,16 @@ type RelationshipStatus =
   | "path_not_chosen";
 
 interface RelationshipPresentationInput {
-  breakUpsDisabled: boolean;
-  childChoice: ChildChoice;
-  level: number;
-  partnerVillager: undefined | VillagerId;
-  relationship: VillagerRelationship;
-  villagerId: VillagerId;
+  readonly breakUpsDisabled: boolean;
+  readonly childChoice: ChildChoice;
+  readonly level: number;
+  readonly partnerVillager: undefined | VillagerId;
+  readonly relationship: VillagerRelationship;
+  readonly villagerId: VillagerId;
 }
 
 const getSpouseId = (
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
+  villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>,
 ): undefined | VillagerId => {
   for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
     if (rel === "married") {
@@ -51,7 +51,7 @@ const getSpouseId = (
 
 /** A spouse takes precedence over an engagement left in inconsistent input. */
 const getPartnerId = (
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
+  villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>,
 ): undefined | VillagerId => {
   const spouse = getSpouseId(villagerRelationships);
   if (spouse !== undefined) {
@@ -66,7 +66,7 @@ const getPartnerId = (
 };
 
 const isRomantic = (
-  villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
+  villagerRelationships: Readonly<Partial<Record<VillagerId, VillagerRelationship>>>,
   villagerId: VillagerId,
 ): boolean => {
   const rel = villagerRelationships[villagerId];
@@ -98,10 +98,10 @@ const relationshipPresentation = ({
 };
 
 interface PresentationContext {
-  breakUpsDisabled: boolean;
-  childChoice: Household["childChoice"];
-  hasOtherPartner: boolean;
-  level: number;
+  readonly breakUpsDisabled: boolean;
+  readonly childChoice: Household["childChoice"];
+  readonly hasOtherPartner: boolean;
+  readonly level: number;
 }
 
 const relationshipPresentations: Record<

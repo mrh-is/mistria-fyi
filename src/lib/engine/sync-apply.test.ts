@@ -4,6 +4,8 @@ import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
 import type { FarmIdentity } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
+import { mutableCopy } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { PREGNANCY_QUEST_IDS } from "./craving-quest.js";
@@ -53,14 +55,14 @@ const syncState = ({
   farm?: FarmIdentity | null;
   lastSavePlaytime?: number;
   provenance?: Record<string, FactProvenance>;
-} & Record<string, unknown> = {}): SyncState => ({
+} & Record<string, unknown> = {}): Mutable<SyncState> => ({
   farm,
   history: {
     ...(lastSavePlaytime === undefined ? {} : { lastSavePlaytime }),
     provenance,
     resolutions: {},
   },
-  progress: progress(overrides),
+  progress: mutableCopy(progress(overrides)),
 });
 
 /** A new farm's start: nothing but a default unlock, as the store's default progress credits. */
@@ -79,7 +81,7 @@ const field = <Value>(
 const bundle = (
   fields: Record<string, unknown>,
   { farm = FARM, playtime }: { farm?: FarmIdentity; playtime?: number } = {},
-): SyncBundle => {
+): Mutable<SyncBundle> => {
   const absent = field(undefined, "unknown");
   const all = Object.fromEntries(
     (Object.keys(progress()) as (keyof ProgressState)[]).map((key) => {
@@ -97,7 +99,7 @@ const bundle = (
     fields: all,
     identity: { creationVersion: field(undefined, "unknown"), playtime: field(playtime) },
   };
-  return { extraction, farm };
+  return { extraction: mutableCopy(extraction), farm };
 };
 
 const factQuestion = (question: SyncQuestion) => requireKind(question, "facts");
@@ -127,7 +129,7 @@ const applied = (outcome: SyncOutcome): SyncResult => {
   return outcome.result;
 };
 
-const asked = (outcome: SyncOutcome): SyncQuestion[] => {
+const asked = (outcome: SyncOutcome): readonly SyncQuestion[] => {
   if (outcome.kind !== "ask") {
     throw new Error("Expected questions");
   }
@@ -139,7 +141,7 @@ const applyTo = (state: SyncState, incoming: SyncBundle): SyncResult =>
   applied(applySyncBundle(state, incoming, { fresh: FRESH }));
 
 /** What applying `incoming` over `state` asks first. */
-const askAbout = (state: SyncState, incoming: SyncBundle): SyncQuestion[] =>
+const askAbout = (state: SyncState, incoming: SyncBundle): readonly SyncQuestion[] =>
   asked(applySyncBundle(state, incoming, { fresh: FRESH }));
 
 /** Answers every question as `answer` asks, stage by stage, until the bundle applies. */
@@ -318,7 +320,7 @@ const unticked = (stamp?: number) =>
     },
   });
 
-const addManualTurnipWithoutPlaytime = (unordered: SyncState) => {
+const addManualTurnipWithoutPlaytime = (unordered: Mutable<SyncState>) => {
   unordered.progress.almanac.add(TURNIP as never);
   unordered.history.provenance[`almanac/${TURNIP}`] = { source: "manual" };
 };
@@ -326,7 +328,11 @@ const addManualTurnipWithoutPlaytime = (unordered: SyncState) => {
 const stateAfterUnorderedSave = () => {
   const ordered = applyTo(syncState(), bundle({ almanac: set() }, { playtime: 100 }));
   const unordered = applyTo(ordered.state, bundle({ almanac: set() })).state;
-  return unordered;
+  return {
+    ...unordered,
+    history: mutableCopy(unordered.history),
+    progress: mutableCopy(unordered.progress),
+  };
 };
 
 describe("applySyncBundle: manual edits & playtime ordering", () => {
@@ -1072,7 +1078,7 @@ const quests = () =>
   );
 const sources = ["inferred", "manual", "save", "unknown"] as const;
 
-const randomState = (): SyncState => {
+const randomState = (): Mutable<SyncState> => {
   const state = syncState({
     almanac: some(ITEMS, pick([0.2, 0.9])),
     childChoice: pick(["no", "undeclared", "yes"]),
@@ -1090,7 +1096,7 @@ const randomState = (): SyncState => {
   return state;
 };
 
-const randomBundle = (): SyncBundle => {
+const randomBundle = (): Mutable<SyncBundle> => {
   const completeness = () => pick(["complete", "unknown"] as const);
   const almanac = some(ITEMS, pick([0.1, 0.5]));
   return bundle(

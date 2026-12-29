@@ -61,7 +61,7 @@ interface ProgressSnapshot {
   history: Readonly<ProgressHistory>;
   /** The last manual import; absent writes `null`. */
   lastImport?: DeepReadonly<null | SaveImportMetadata>;
-  progress: DeepReadonly<ProgressState>;
+  progress: ProgressState;
   retained: DeepReadonly<RetainedProgress>;
   worldState: Readonly<WorldState>;
 }

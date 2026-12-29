@@ -40,14 +40,14 @@ interface SourceGroupRow {
   /** Can't be acted on yet, whatever "Show spoilers" reveals. */
   locked?: boolean;
   obtainable: boolean;
-  sources: Source[];
+  sources: readonly Source[];
   spoilered?: boolean;
   visibility?: VisibilityCondition;
 }
 
 interface SourceSection<Row extends SourceGroupRow> extends SourceInstance {
   completed: number;
-  rows: { doable: boolean; entry: Row; sources: Source[] }[];
+  rows: { doable: boolean; entry: Row; sources: readonly Source[] }[];
   spoilered: boolean;
   state: "done" | "later" | "now";
   total: number;
@@ -180,7 +180,7 @@ const sectionState = <Row extends SourceGroupRow>(
 
 /** Whether every row in the section comes only from sources the player hasn't reached. */
 const isSectionSpoilered = (
-  rows: readonly { sources: Source[] }[],
+  rows: readonly { sources: readonly Source[] }[],
   spoilerState: UserProgressionState,
 ): boolean =>
   rows.length > 0 &&
@@ -211,7 +211,7 @@ const toSection = <Row extends SourceGroupRow>(
 };
 
 interface SourceGroupFilters {
-  matchesSources?: (sources: Source[]) => boolean;
+  matchesSources?: (sources: readonly Source[]) => boolean;
   /** What decides a spoiler mask. Unlike availability, this can know about “Show spoilers”. */
   spoilerState?: UserProgressionState;
 }

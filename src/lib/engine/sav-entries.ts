@@ -18,7 +18,7 @@ const writeSavBytes = (view: DataView, offset: number, bytes: Uint8Array): numbe
   return offset + U64_BYTES + bytes.length;
 };
 
-const encodeSavEntries = (entries: SavEntry[]): Uint8Array<ArrayBuffer> => {
+const encodeSavEntries = (entries: readonly SavEntry[]): Uint8Array<ArrayBuffer> => {
   const length = entries.reduce(
     (total, { data, nameBytes }) => total + 2 * U64_BYTES + nameBytes.length + data.length,
     U64_BYTES,
@@ -36,9 +36,9 @@ const encodeSavEntries = (entries: SavEntry[]): Uint8Array<ArrayBuffer> => {
 
 /** One entry of the container, with its bytes unread. */
 interface SavEntry {
-  data: Uint8Array;
-  name: string;
-  nameBytes: Uint8Array;
+  readonly data: Uint8Array;
+  readonly name: string;
+  readonly nameBytes: Uint8Array;
 }
 
 /**

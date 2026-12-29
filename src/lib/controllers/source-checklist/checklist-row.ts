@@ -46,7 +46,7 @@ interface SourceChecklistRow extends SourceGroupRow {
 interface RowInput {
   category: CategoryKey;
   completed: boolean;
-  entity: { sources: Source[]; visibility?: VisibilityCondition };
+  entity: { sources: readonly Source[]; visibility?: VisibilityCondition };
   extra?: Partial<SourceChecklistRow>;
   id: string;
   name: string;

@@ -2,23 +2,23 @@ import type { VillagerId } from "#lib/types/tracker-data.js";
 
 type GameObservation<Value> =
   | {
-      source: {
-        evidence: string;
-        observedOn: string;
-        observer: string;
+      readonly source: {
+        readonly evidence: string;
+        readonly observedOn: string;
+        readonly observer: string;
       };
-      status: "confirmed";
-      value: Value;
+      readonly status: "confirmed";
+      readonly value: Value;
     }
-  | { status: "pending" };
+  | { readonly status: "pending" };
 
 interface SaveObservations {
-  file: string;
-  gameVersion: string;
-  mineFloor: GameObservation<number>;
-  museum: GameObservation<{ donated: string[]; notDonated: string[] }>;
-  sha256: string;
-  spouse: GameObservation<null | VillagerId>;
+  readonly file: string;
+  readonly gameVersion: string;
+  readonly mineFloor: GameObservation<number>;
+  readonly museum: GameObservation<{ donated: string[]; notDonated: string[] }>;
+  readonly sha256: string;
+  readonly spouse: GameObservation<null | VillagerId>;
 }
 
 // These records describe exact private snapshots, independently of trackerData.version.

@@ -3,13 +3,13 @@
  * `header` & `info` hold the facts that identify a save (its playtime & creation version).
  */
 interface SaveBundle {
-  gamedata?: SaveSection;
-  header?: SaveSection;
-  info?: SaveSection;
-  player?: SaveSection;
-  quests?: SaveSection;
+  readonly gamedata?: SaveSection;
+  readonly header?: SaveSection;
+  readonly info?: SaveSection;
+  readonly player?: SaveSection;
+  readonly quests?: SaveSection;
   /** Random game number in a native save filename, independent of its autosave/manual slot. */
-  saveNumber?: string;
+  readonly saveNumber?: string;
 }
 
 /** The sections that record progress; a bundle needs at least one of them to import. */
@@ -22,7 +22,7 @@ type SaveSectionName = (typeof IDENTITY_SECTIONS)[number] | (typeof PROGRESS_SEC
  * One parsed save section. Its fields are untrusted JSON until `extractSave` reads them field by
  * field.
  */
-type SaveSection = Record<string, unknown>;
+type SaveSection = Readonly<Record<string, unknown>>;
 
 const isProgressSection = (name: string): name is (typeof PROGRESS_SECTIONS)[number] =>
   (PROGRESS_SECTIONS as readonly string[]).includes(name);

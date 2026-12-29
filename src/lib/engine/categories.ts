@@ -34,16 +34,19 @@ import { recordKeys, recordMap, recordValues } from "#lib/utils/record.js";
  */
 interface CategoryDefinition {
   /** The category's rows & progress totals in one context. */
-  project: (ctx: ProgressContext, options?: CategoryProjectionOptions) => CategoryProjection;
+  readonly project: (
+    ctx: ProgressContext,
+    options?: CategoryProjectionOptions,
+  ) => CategoryProjection;
   /** The category's page, under `src/routes/(category)/`. */
-  route: Path;
+  readonly route: Path;
   /** Search candidates read from the category's own projection; omitted, it has no results. */
-  search?: (context: SearchContext) => Iterable<SearchCandidate>;
+  readonly search?: (context: SearchContext) => Iterable<SearchCandidate>;
   /**
    * Whether its rows have sources. A sourced category lists its rows in the source checklist & has
    * source filters; an unsourced one joins the Progress group when `/everything` groups by source.
    */
-  sourced: boolean;
+  readonly sourced: boolean;
 }
 
 /**
@@ -75,7 +78,7 @@ const CATEGORIES = {
   },
 } as const satisfies Record<string, CategoryDefinition>;
 
-type AllProgress = Record<CategoryKey, CategoryProgress>;
+type AllProgress = Readonly<Record<CategoryKey, CategoryProgress>>;
 type CategoryKey = keyof typeof CATEGORIES;
 
 /** Category keys the cross-category search produces results for: those with `search`. */

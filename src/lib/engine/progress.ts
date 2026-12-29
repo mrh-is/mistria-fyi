@@ -5,7 +5,6 @@ import type { UserProgressionState } from "#lib/engine/visibility/conditions.js"
 import type { WorldDay } from "#lib/engine/world-state.js";
 import type { MuseumWingId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordValues } from "#lib/utils/record.js";
 
 const MAX_HEART_LEVEL = 10;
@@ -15,15 +14,15 @@ const MAX_SKILL_LEVEL = 60;
 
 interface CategoryProgress {
   /** Finished steps, whatever the filters show. */
-  completed: number;
+  readonly completed: number;
   /** Finished steps the filters show. */
-  completedShown: number;
+  readonly completedShown: number;
   /** Unfinished steps doable today through a source the filters show. */
-  todo: number;
+  readonly todo: number;
   /** Every step, whatever the filters show. */
-  total: number;
+  readonly total: number;
   /** Unfinished steps the filters show that aren't doable today. */
-  waiting: number;
+  readonly waiting: number;
 }
 
 /** Why `normalizeLevel` changed or rejected its input; absent when the value was already valid. */
@@ -32,17 +31,17 @@ type LevelIssue = "above-max" | "negative" | "not-a-number";
 // ─── Helpers ────────────────────────────────────────────────────────
 
 interface NormalizedLevel {
-  issue?: LevelIssue;
-  value: number;
+  readonly issue?: LevelIssue;
+  readonly value: number;
 }
 
 /** What category projections read: progress, & what decides whether a row is doable today. */
 interface ProgressContext extends DayContext {
-  progress: DeepReadonly<ProgressState>;
+  readonly progress: ProgressState;
 }
 
 const createProgressContext = (
-  progress: DeepReadonly<ProgressState>,
+  progress: ProgressState,
   progressionState: UserProgressionState,
   worldState: WorldDay,
 ): ProgressContext => {
@@ -95,10 +94,7 @@ const getMaxRenownLevel = (): number => {
   return lastRank.levels.end;
 };
 
-const isVillagerComplete = (
-  villagerId: VillagerId,
-  completed: DeepReadonly<ProgressState>,
-): boolean => {
+const isVillagerComplete = (villagerId: VillagerId, completed: ProgressState): boolean => {
   const level = completed.heartLevels[villagerId] ?? 0;
   return level >= MAX_HEART_LEVEL && isRelationshipSettled(villagerId, completed);
 };
@@ -132,10 +128,7 @@ const normalizeLevel = (level: unknown, max: number): NormalizedLevel => {
  * A non-dateable Villager has nothing to settle. A dateable one settles as platonic, as dating
  * when someone else is the partner, or as married once the household declares its child choice.
  */
-const isRelationshipSettled = (
-  villagerId: VillagerId,
-  completed: DeepReadonly<ProgressState>,
-): boolean => {
+const isRelationshipSettled = (villagerId: VillagerId, completed: ProgressState): boolean => {
   if (!trackerData.villagers[villagerId].dateable) {
     return true;
   }

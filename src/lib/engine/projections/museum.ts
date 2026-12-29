@@ -12,17 +12,17 @@ import type { ItemId, MuseumWingId, MuseumWingSetId } from "#lib/types/tracker-d
 import { recordEntries } from "#lib/utils/record.js";
 
 interface MuseumRow extends ShelfRow {
-  id: ItemId;
+  readonly id: ItemId;
   /** Unobtainable items, such as a declined spouse's gifts, don't count; donated ones always do. */
-  obtainable: boolean;
-  setId: MuseumWingSetId;
-  spoilered: boolean;
-  wingId: MuseumWingId;
+  readonly obtainable: boolean;
+  readonly setId: MuseumWingSetId;
+  readonly spoilered: boolean;
+  readonly wingId: MuseumWingId;
 }
 
 interface MuseumProjection extends CategoryProjection {
   /** One row per set membership, in wing & set order. */
-  rows: MuseumRow[];
+  readonly rows: readonly MuseumRow[];
 }
 
 /** Museum rows use raw item IDs; their completion is the museum's own, independent of the almanac. */

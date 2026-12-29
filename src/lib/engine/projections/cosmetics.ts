@@ -11,11 +11,11 @@ import type { CosmeticId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 interface CosmeticRow extends ChecklistRow {
-  id: CosmeticId;
+  readonly id: CosmeticId;
 }
 
 interface CosmeticsProjection extends CategoryProjection {
-  rows: CosmeticRow[];
+  readonly rows: readonly CosmeticRow[];
 }
 
 /** Every cosmetic is one step. */

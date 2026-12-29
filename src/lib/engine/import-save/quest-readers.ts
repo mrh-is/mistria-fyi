@@ -2,6 +2,7 @@ import { trackerData } from "#lib/data/index.js";
 import { availableDefaultRecipeIds } from "#lib/engine/quest-rewards.js";
 import type { QuestId, RecipeId, TrackerData } from "#lib/types/tracker-data.js";
 import type { QuestState } from "#lib/types/user-progress.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import type { DiagnosticIdSource } from "../diagnostic-id-sources.js";
@@ -12,13 +13,16 @@ import type { SectionReader } from "./section-reader.js";
 import { reportUnreadableEntries } from "./section-reader.js";
 
 interface RankQuestProgress {
-  facts: SaveSection | undefined;
-  foundQuests: Record<string, QuestState>;
-  renown: number | undefined;
+  readonly facts: SaveSection | undefined;
+  readonly foundQuests: Mutable<Record<string, QuestState>>;
+  readonly renown: number | undefined;
 }
 
 const readTownRankQuest = (
-  { questId, quest }: { quest: TrackerData["quests"]["story"][QuestId]; questId: QuestId },
+  {
+    questId,
+    quest,
+  }: Readonly<{ quest: TrackerData["quests"]["story"][QuestId]; questId: QuestId }>,
   { facts, foundQuests, renown }: RankQuestProgress,
   collector: Collector,
 ) => {
@@ -72,7 +76,7 @@ const readQuestProgress = (
   );
   const foundQuests: Record<string, QuestState> = {};
   const importQuests = (
-    ids: string[] | undefined,
+    ids: readonly string[] | undefined,
     path: DiagnosticIdSource,
     questState: QuestState,
   ) => {
@@ -101,8 +105,8 @@ const readQuestProgress = (
 };
 
 const creditQuestRecipes = (
-  almanacRecipes: Set<RecipeId>,
-  foundQuests: Record<string, QuestState>,
+  almanacRecipes: Mutable<Set<RecipeId>>,
+  foundQuests: Readonly<Record<string, QuestState>>,
 ) => {
   for (const id of availableDefaultRecipeIds((questId) => foundQuests[questId] === "completed")) {
     almanacRecipes.add(id);
@@ -125,7 +129,7 @@ const readActiveQuestNames = (raw: unknown, collector: Collector): string[] | un
   return names;
 };
 
-const activeQuestNames = (entries: unknown[]): string[] => {
+const activeQuestNames = (entries: readonly unknown[]): string[] => {
   const names: string[] = [];
   for (const entry of entries) {
     const name = isSaveSection(entry) ? entry.quest_name : undefined;

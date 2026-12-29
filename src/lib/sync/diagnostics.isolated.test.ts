@@ -9,6 +9,8 @@ import {
   MAX_SYNC_LOG_BYTES,
   SyncLogSchema,
 } from "#lib/feedback/sync-log-schema.js";
+import type { Mutable } from "#lib/utils/mutable.js";
+import { mutableCopy } from "#lib/utils/mutable.js";
 
 import { createSyncDiagnostics } from "./diagnostics.svelte.js";
 import type { PrivateValues } from "./diagnostics.svelte.js";
@@ -21,10 +23,13 @@ import type { ReadSave } from "./read-save.js";
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8" as FollowKey;
 const TOKEN = "HxwbGhkYFxYVFBMSERAPDg0MCwoJCAcGBQQDAgEAAAA";
 
-const fixture = async (): Promise<ReadSave> => ({
+const mutableExtraction = (...args: Parameters<typeof extractSave>) =>
+  mutableCopy(extractSave(...args));
+
+const fixture = async (): Promise<Mutable<ReadSave>> => ({
   completed: {},
   day: { season: undefined, weather: undefined },
-  extraction: extractSave({
+  extraction: mutableExtraction({
     player: {
       items_acquired: [
         "unknown_turnip_v2",
@@ -518,7 +523,7 @@ const expectRedactedByteLimit = (log: DiagnosticLog): void => {
 describe("public sync diagnostics: game IDs & payload limits", () => {
   it("exports game ID diagnostics without copying unrelated player-entered values", async () => {
     const save = await fixture();
-    save.extraction = extractSave({
+    save.extraction = mutableExtraction({
       gamedata: { maximum_mines_level: "Private Malformed Value" },
       player: {
         children: [{ name: "Private Child Name" }],

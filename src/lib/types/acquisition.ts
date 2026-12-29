@@ -17,7 +17,13 @@ type AvailabilityCondition =
 const CUTSCENE_SOURCE_IDS = ["elsie_dating_tutorial", "great_bird_0"] as const;
 type CutsceneSourceId = (typeof CUTSCENE_SOURCE_IDS)[number];
 const DATE_INSPIRATION_DROP_ACTIVITIES = ["dig_site", "fish", "mines_chest"] as const;
-type JsonValue = { [key: string]: JsonValue } | boolean | JsonValue[] | null | number | string;
+type JsonValue =
+  | { readonly [key: string]: JsonValue }
+  | boolean
+  | null
+  | number
+  | readonly JsonValue[]
+  | string;
 type LocationId = Brand<"LocationId"> & string;
 type MonsterId = Brand<"MonsterId"> & string;
 type Source = InferOutput<typeof SourceSchema>;
