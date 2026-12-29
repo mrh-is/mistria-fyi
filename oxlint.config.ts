@@ -47,7 +47,7 @@ export default defineConfig({
     // follow. The comment names the other side.
     "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
     "eslint/no-ternary": "off", // unicorn/prefer-ternary.
-    "eslint/require-await": "off", // typescript/require-await also knows when a function returns a promise.
+    "eslint/require-await": "off", // typescript/promise-function-async makes a function that returns a promise `async`, & typescript/return-await rejects the `await`.
     "eslint/sort-imports": "off", // The formatter sorts import statements; perfectionist sorts the names in them.
     "eslint/sort-keys": "off", // perfectionist/sort-objects, which allows domain groups.
     "import/no-named-export": "off", // SvelteKit reads `load`, `actions`, & other route exports by name.
@@ -302,6 +302,11 @@ export default defineConfig({
         "import/no-nodejs-modules": "off",
         "node/no-sync": "off",
       },
+    },
+    {
+      // No type-aware rule runs in these files, so nothing conflicts with this one.
+      files: ["**/*.svelte"],
+      rules: { "eslint/require-await": "error" },
     },
     {
       // The engine is pure domain logic: it must not reach up into stores, progress facades,
