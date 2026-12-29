@@ -1,7 +1,7 @@
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
 import { isRecord, lookup } from "#lib/utils/record.js";
 
-import { childTables, stringsIn, tableAt } from "../data-shapes.js";
+import { childTables, expectStringArray, optionalField, tableAt } from "../data-shapes.js";
 import { toQuestId, toVillagerId } from "../ids.js";
 import { STORY_PREREQUISITE_OVERRIDES } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -224,17 +224,8 @@ const extractRegistryOrder = (
   questGroups: Record<string, unknown> | undefined,
   registryKey: string,
 ): QuestId[] => {
-  const registry = questGroups?.[registryKey];
-  if (!isRecord(registry)) {
-    return [];
-  }
-
-  const { order } = registry;
-  if (!Array.isArray(order)) {
-    return [];
-  }
-
-  return stringsIn(order).map((id) => toQuestId(id));
+  const order = optionalField(tableAt(questGroups, registryKey), "order", expectStringArray);
+  return (order ?? []).map((id) => toQuestId(id));
 };
 
 /**

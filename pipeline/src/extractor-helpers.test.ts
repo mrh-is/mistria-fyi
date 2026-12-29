@@ -379,9 +379,8 @@ describe("forEachStockEntry", () => {
             {
               constant_stock: ["seeds"],
               random_stock: [{ item: "lamp" }],
-              seasonal: { spring: ["tulip"], summer: "not a list" },
+              seasonal: { spring: ["tulip"] },
             },
-            "not a category",
           ],
         },
       },
@@ -395,6 +394,19 @@ describe("forEachStockEntry", () => {
       ["general", "tulip", "spring"],
       ["general", { item: "lamp" }, undefined],
     ]);
+  });
+
+  it.each([
+    ["constant_stock", { constant_stock: "carrot" }],
+    ["random_stock", { random_stock: { item: "carrot" } }],
+    ["summer", { seasonal: { summer: "carrot" } }],
+    ["categories[0]", "carrot"],
+  ])("throws for a malformed %s instead of dropping its items", (field, category) => {
+    const fiddle = makeFiddle({ stores: { general: { categories: [category] } } });
+
+    expect(() => {
+      forEachStockEntry(fiddle, vi.fn<() => void>());
+    }).toThrow(field);
   });
 
   it("does nothing without stores", () => {

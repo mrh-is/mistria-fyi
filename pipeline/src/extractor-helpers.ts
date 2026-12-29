@@ -3,7 +3,9 @@ import { isRecord } from "#lib/utils/record.js";
 
 import {
   childTables,
+  expectArray,
   expectRecord,
+  expectRecordArray,
   optionalField,
   optionalString,
   tableAt,
@@ -167,7 +169,7 @@ export const firstRequiredItemId = (
 /**
  * Iterates every stock entry of every non-default store category: `constant_stock`, then each
  * `seasonal` list (with its season key), then `random_stock`. Entries are passed through untouched;
- * they may be item-ID strings or tables.
+ * they may be item-ID strings or tables. A stock list that isn't an array throws.
  */
 export const forEachStockEntry = (
   fiddle: ParsedGameData,
@@ -182,33 +184,19 @@ export const forEachStockEntry = (
     if (storeId === "default") {
       continue;
     }
-    const categories = Array.isArray(store.categories) ? (store.categories as unknown[]) : [];
 
-    for (const category of categories) {
-      if (!isRecord(category)) {
-        continue;
-      }
-
-      if (Array.isArray(category.constant_stock)) {
-        for (const entry of category.constant_stock as unknown[]) {
-          onEntry(storeId, entry, undefined);
-        }
+    for (const category of optionalField(store, "categories", expectRecordArray) ?? []) {
+      for (const entry of optionalField(category, "constant_stock", expectArray) ?? []) {
+        onEntry(storeId, entry, undefined);
       }
       const seasonal = tableAt(category, "seasonal");
-      if (seasonal) {
-        for (const [season, entries] of Object.entries(seasonal)) {
-          if (!Array.isArray(entries)) {
-            continue;
-          }
-          for (const entry of entries as unknown[]) {
-            onEntry(storeId, entry, season);
-          }
+      for (const season of Object.keys(seasonal ?? {})) {
+        for (const entry of optionalField(seasonal, season, expectArray) ?? []) {
+          onEntry(storeId, entry, season);
         }
       }
-      if (Array.isArray(category.random_stock)) {
-        for (const entry of category.random_stock as unknown[]) {
-          onEntry(storeId, entry, undefined);
-        }
+      for (const entry of optionalField(category, "random_stock", expectArray) ?? []) {
+        onEntry(storeId, entry, undefined);
       }
     }
   }

@@ -75,7 +75,8 @@ export const expectRecord = (
 };
 
 export const expectNumberArray = (value: unknown, context: SourceFieldLocation): number[] =>
-  expectArray(value, context).map((entry, index) =>
+  // `Array.from` visits a hole as `undefined`, which then throws. `.map()` would skip it.
+  Array.from(expectArray(value, context), (entry, index) =>
     expectNumber(entry, { ...context, fieldPath: `${context.fieldPath}[${index}]` }),
   );
 
@@ -89,7 +90,7 @@ export const expectArray = (value: unknown, context: SourceFieldLocation): unkno
 
 export const expectStringArray = (value: unknown, context: SourceFieldLocation): string[] => {
   const loc = context.entityId ? `${context.entityId}.${context.fieldPath}` : context.fieldPath;
-  return expectArray(value, context).map((entry, index) => {
+  return Array.from(expectArray(value, context), (entry, index) => {
     if (typeof entry !== "string") {
       throw new TypeError(
         `Expected string at index ${index} of ${loc} in ${context.sourcePath}, got ${typeof entry}`,
@@ -103,7 +104,7 @@ export const expectRecordArray = (
   value: unknown,
   context: SourceFieldLocation,
 ): Record<string, unknown>[] =>
-  expectArray(value, context).map((entry, index) =>
+  Array.from(expectArray(value, context), (entry, index) =>
     expectRecord(entry, { ...context, fieldPath: `${context.fieldPath}[${index}]` }),
   );
 

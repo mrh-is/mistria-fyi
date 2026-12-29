@@ -8,8 +8,10 @@ import { hasMember } from "#lib/utils/set.js";
 
 import {
   childTables,
+  describeLocation,
   expectNumberArray,
   expectOneOf,
+  expectStringArray,
   optionalBoolean,
   optionalField,
   optionalString,
@@ -17,6 +19,7 @@ import {
   tableAt,
   tableEntries,
 } from "../../data-shapes.js";
+import type { SourceFieldLocation } from "../../data-shapes.js";
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { forEachItem, minesBiomeId } from "../../extractor-helpers.js";
 import {
@@ -65,17 +68,17 @@ const buildNaturalAvailability = (
 ): AvailabilityCondition | undefined => {
   const conditions: AvailabilityCondition[] = [];
 
-  const seasons = parseSeasonsArray(data.seasons);
+  const seasons = parseSeasons(data);
   if (seasons) {
     conditions.push({ seasons, type: "season" });
   }
 
-  const weathers = parseWeathersArray(data.weather);
+  const weathers = parseWeathers(data);
   if (weathers) {
     conditions.push({ type: "weather", weathers });
   }
 
-  const hours = parseHours(data.hours);
+  const hours = parseHours(data);
   if (hours) {
     conditions.push({ end: hours[1], start: hours[0], type: "time" });
   }
@@ -144,7 +147,7 @@ const collectBugSources = (
     }
 
     const availability = buildNaturalAvailability(data);
-    const locations = parseStringArray(data.locations);
+    const locations = parseLimit(data, "locations");
     const locationIds = locations?.map((l) => toLocationId(l));
 
     accumulator.add(toItemId(bugId), {
@@ -268,6 +271,8 @@ const collectEarthlyEssenceCosmeticSources = (
 
 const ALL_SEASONS = new Set<Season>(SEASONS);
 
+const WATER_TYPES = ["ocean", "pond", "river"];
+
 const RARITY_ORDER = [
   "junk",
   "ultra_common",
@@ -378,10 +383,7 @@ const collectFishSources = (
 
     const targetId = optionalField(data, "item", toItemId) ?? toItemId(fishId);
 
-    const { retrieval } = data;
-    const retrievalArr = stringOrStringArray(retrieval);
-
-    const methods = new Set(retrievalArr.length > 0 ? retrievalArr : ["fishing"]);
+    const methods = new Set(parseLimit(data, "retrieval") ?? ["fishing"]);
     const isBaitOnly = data.bait_only === true;
     const rarity = optionalString(data, "rarity");
 
@@ -439,7 +441,7 @@ const collectFishSources = (
       continue;
     }
 
-    const waterTypes = parseWaterTypes(data.water_type);
+    const waterTypes = parseWaterTypes(data);
     const availability = buildNaturalAvailability(data);
 
     if (methods.has("fishing")) {
@@ -725,38 +727,65 @@ const matchingBaitItemIds = (rarity: string, baitRanges: BaitRange[]): ItemId[] 
   return baitRanges.filter((b) => idx >= b.minIdx && idx <= b.maxIdx).map((b) => b.itemId);
 };
 
-const parseHours = (hours: unknown): [number, number] | undefined => {
-  if (hours === false || hours === undefined || hours === null) {
-    return undefined;
-  }
-  if (Array.isArray(hours) && hours.length >= 2) {
-    const [start, end] = expectNumberArray(hours, { fieldPath: "hours", sourcePath: "fiddle" });
-    return [start, end];
-  }
-  return undefined;
+/** The start & end hours at `data.hours`, or `undefined` when it's absent or `false`. */
+const parseHours = (data: Record<string, unknown>): [number, number] | undefined =>
+  optionalField(data, "hours", (value, context) => {
+    if (value === false) {
+      return;
+    }
+    const hours = expectNumberArray(value, context);
+    if (hours.length !== 2) {
+      throw new Error(`Expected a start & end hour for ${describeLocation(context)}`);
+    }
+    return [hours[0], hours[1]];
+  });
+
+/**
+ * The names at `data[key]` that limit where, when, or how something is found, or `undefined` when
+ * the field is absent or `false`, which both mean no limit. An empty list or a repeated name throws,
+ * because either could pass for no limit.
+ */
+const parseLimit = (
+  data: Record<string, unknown>,
+  key: string,
+): NonEmptyArray<string> | undefined =>
+  optionalField(data, key, (value, context) => {
+    if (value === false) {
+      return;
+    }
+    const names = stringOrStringArray(value, context);
+    if (!isNonEmptyArray(names) || new Set(names).size !== names.length) {
+      throw new Error(
+        `Expected unique names for ${describeLocation(context)}, got ${JSON.stringify(value)}`,
+      );
+    }
+    return names;
+  });
+
+const parseSeasons = (data: Record<string, unknown>): NonEmptyArray<Season> | undefined => {
+  const seasons = parseLimit(data, "seasons")?.map((season) =>
+    expectOneOf(SEASONS, season, "seasons"),
+  );
+  return seasons && isNonEmptyArray(seasons) && seasons.length < SEASONS.length
+    ? seasons
+    : undefined;
 };
 
-const parseSeasonsArray = (seasons: unknown): NonEmptyArray<Season> | undefined => {
-  if (seasons === false || seasons === undefined || seasons === null) {
-    return undefined;
-  }
-  if (Array.isArray(seasons)) {
-    const arr = stringsIn(seasons).map((season) => expectOneOf(SEASONS, season, "seasons"));
-    return isNonEmptyArray(arr) && arr.length < SEASONS.length ? arr : undefined;
-  }
-  return undefined;
+const parseWaterTypes = (data: Record<string, unknown>): NonEmptyArray<WaterType> | undefined => {
+  const waterTypes = parseLimit(data, "water_type")?.map((type) =>
+    toWaterType(expectOneOf(WATER_TYPES, type, "water_type")),
+  );
+  return waterTypes && isNonEmptyArray(waterTypes) && waterTypes.length < WATER_TYPES.length
+    ? waterTypes
+    : undefined;
 };
+
+const parseWeathers = (data: Record<string, unknown>): undefined | Weather[] =>
+  parseLimit(data, "weather")?.map((weather) => expectOneOf(WEATHERS, weather, "weather"));
 
 /** Normalizes a TOML field that is either a single string or an array of strings. */
-const stringOrStringArray = (value: unknown): string[] => {
-  if (Array.isArray(value)) {
-    return value.filter((v): v is string => typeof v === "string");
-  }
-  if (typeof value === "string") {
-    return [value];
-  }
-  return [];
-};
+const stringOrStringArray = (value: unknown, context: SourceFieldLocation): string[] =>
+  typeof value === "string" ? [value] : expectStringArray(value, context);
 
 const forageEntryItemId = (entry: unknown): string | undefined => {
   if (typeof entry === "string") {
@@ -764,34 +793,6 @@ const forageEntryItemId = (entry: unknown): string | undefined => {
   }
   if (isRecord(entry)) {
     return optionalString(entry, "item");
-  }
-  return undefined;
-};
-
-const parseStringArray = (data: unknown): string[] | undefined => {
-  if (data === false || data === undefined || data === null) {
-    return undefined;
-  }
-  if (Array.isArray(data)) {
-    const arr = data.filter((v): v is string => typeof v === "string");
-    return arr.length > 0 ? arr : undefined;
-  }
-  return undefined;
-};
-
-const parseWaterTypes = (waterType: unknown): NonEmptyArray<WaterType> | undefined => {
-  const arr = stringOrStringArray(waterType).map((type) => toWaterType(type));
-  // All three water types together mean no restriction.
-  return isNonEmptyArray(arr) && arr.length !== 3 ? arr : undefined;
-};
-
-const parseWeathersArray = (weathers: unknown): undefined | Weather[] => {
-  if (weathers === false || weathers === undefined || weathers === null) {
-    return undefined;
-  }
-  if (Array.isArray(weathers)) {
-    const arr = stringsIn(weathers).map((weather) => expectOneOf(WEATHERS, weather, "weather"));
-    return arr.length > 0 ? arr : undefined;
   }
   return undefined;
 };

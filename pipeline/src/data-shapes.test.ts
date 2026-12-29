@@ -141,6 +141,15 @@ describe("arrays", () => {
     expect(() => expectRecordArray([{}, "b"], context)).toThrow("copper_sword.value[1]");
     expect(() => expectStringArray(["a", 1], context)).toThrow("Expected string at index 1");
   });
+
+  it("throws for a hole instead of skipping it", () => {
+    const holes: unknown[] = [];
+    holes.length = 1;
+
+    expect(() => expectNumberArray(holes, context)).toThrow("copper_sword.value[0]");
+    expect(() => expectRecordArray(holes, context)).toThrow("copper_sword.value[0]");
+    expect(() => expectStringArray(holes, context)).toThrow("Expected string at index 0");
+  });
 });
 
 describe("expectOneOf", () => {
