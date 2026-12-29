@@ -133,12 +133,15 @@ const describeMissingLicenses = (missing: readonly LicenseEntry[]): string => {
   );
 };
 
+/** The width of the line between packages. */
+const RULE_WIDTH = 72;
+
 /** The `licenses.txt` body: one block per package, sorted by name & version. */
 const renderLicenses = (
   entries: readonly LicenseEntry[],
   allowlist: Readonly<Record<string, string>> = LICENSE_ALLOWLIST,
 ): string => {
-  const rule = "=".repeat(72);
+  const rule = "=".repeat(RULE_WIDTH);
   const blocks = entries
     .toSorted(
       (left, right) =>
@@ -176,6 +179,8 @@ const cssImportedPackages = (css: string): string[] => {
   return [...names].toSorted(compareText);
 };
 
+const FENCE_LINE = "```\n";
+
 /**
  * The first fenced code block under a Markdown heading, which is how `THIRD-PARTY-NOTICES.md` holds
  * a license text. Throws when the heading or its block is missing, so a reworded notice fails the
@@ -183,12 +188,12 @@ const cssImportedPackages = (css: string): string[] => {
  */
 const noticeBlock = (markdown: string, heading: string): string => {
   const start = markdown.indexOf(`\n${heading}\n`);
-  const fence = start === -1 ? -1 : markdown.indexOf("```\n", start);
-  const end = fence === -1 ? -1 : markdown.indexOf("\n```", fence + 4);
+  const fence = start === -1 ? -1 : markdown.indexOf(FENCE_LINE, start);
+  const end = fence === -1 ? -1 : markdown.indexOf("\n```", fence + FENCE_LINE.length);
   if (end === -1) {
     throw new Error(`No fenced license text under "${heading}".`);
   }
-  return markdown.slice(fence + 4, end).trim();
+  return markdown.slice(fence + FENCE_LINE.length, end).trim();
 };
 
 /** Code copied into the project (not installed from npm) that carries its own license. */

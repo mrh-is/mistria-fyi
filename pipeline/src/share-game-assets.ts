@@ -34,6 +34,8 @@ import { expectNumber, expectRecord } from "./data-shapes.js";
 import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
 
+const U64_BYTES = 8;
+
 /** The gaming PC's Google Drive for desktop folder. Development Macs copy each release from it. */
 const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
 
@@ -104,7 +106,7 @@ const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string | unde
   let offset = 0;
   const readLength = () => {
     const value = Number(data.readBigUInt64LE(offset));
-    offset += 8;
+    offset += U64_BYTES;
     return value;
   };
   const entryCount = readLength();

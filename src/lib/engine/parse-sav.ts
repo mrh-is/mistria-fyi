@@ -1,3 +1,5 @@
+import { BYTES_PER_KB, BYTES_PER_MB } from "#lib/utils/units.js";
+
 import {
   hasProgressSection,
   isIdentitySection,
@@ -7,10 +9,17 @@ import {
 import type { SaveBundle } from "./save-bundle.js";
 
 /** Maximum compressed input size: over 27x the measured 298,271-byte late-game fixture. */
-const MAX_COMPRESSED_SIZE = 8 * 1024 * 1024;
+const MAX_COMPRESSED_SIZE = 8_388_608;
+const U32_BYTES = 4;
+const U64_BYTES = 8;
+/** How many values a u32 can hold. */
+const U32_RANGE = 0x1_00_00_00_00;
+/** Far more entries, & far longer names, than any real save has. */
+const MAX_ENTRIES = 10_000;
+const MAX_NAME_BYTES = 1000;
 
 /** Maximum output size: over 20x the measured 3,216,869-byte late-game fixture. */
-const MAX_DECOMPRESSED_SIZE = 64 * 1024 * 1024;
+const MAX_DECOMPRESSED_SIZE = 67_108_864;
 
 interface ParseSavLimits {
   maxCompressedSize: number;
@@ -127,8 +136,8 @@ const pruneSavArchive = async (
   }
   const kept = entries.filter(({ name }) => !PRUNED_SECTIONS.has(name));
   const length = kept.reduce(
-    (total, { data, nameBytes }) => total + 16 + nameBytes.length + data.length,
-    8,
+    (total, { data, nameBytes }) => total + 2 * U64_BYTES + nameBytes.length + data.length,
+    U64_BYTES,
   );
   const pruned = new Uint8Array(length);
   const view = new DataView(pruned.buffer);
@@ -136,14 +145,14 @@ const pruneSavArchive = async (
     view.setBigUint64(at, BigInt(value), true);
   };
   setU64(0, kept.length);
-  let offset = 8;
+  let offset = U64_BYTES;
   for (const { data, nameBytes } of kept) {
     setU64(offset, nameBytes.length);
-    pruned.set(nameBytes, offset + 8);
-    offset += 8 + nameBytes.length;
+    pruned.set(nameBytes, offset + U64_BYTES);
+    offset += U64_BYTES + nameBytes.length;
     setU64(offset, data.length);
-    pruned.set(data, offset + 8);
-    offset += 8 + data.length;
+    pruned.set(data, offset + U64_BYTES);
+    offset += U64_BYTES + data.length;
   }
   const compressed = new Blob([pruned]).stream().pipeThrough(new CompressionStream("deflate"));
   return new Uint8Array(await new Response(compressed).arrayBuffer());
@@ -218,38 +227,38 @@ const savEntries = function* savEntries(data: Uint8Array): Generator<SavEntry> {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const decoder = new TextDecoder();
 
-  if (data.length < 8) {
+  if (data.length < U64_BYTES) {
     throw corrupt("Not a valid .sav file: too short");
   }
 
   const entryCount = u64(view, 0);
-  if (entryCount > 10_000) {
+  if (entryCount > MAX_ENTRIES) {
     throw corrupt("Not a valid .sav file: implausible entry count");
   }
 
-  let offset = 8;
+  let offset = U64_BYTES;
 
   for (let index = 0; index < entryCount; index++) {
-    if (offset + 8 > data.length) {
+    if (offset + U64_BYTES > data.length) {
       throw corrupt("Unexpected end of .sav file while reading entry name length");
     }
 
     const nameLen = u64(view, offset);
-    offset += 8;
+    offset += U64_BYTES;
 
-    if (nameLen > 1000 || offset + nameLen > data.length) {
+    if (nameLen > MAX_NAME_BYTES || offset + nameLen > data.length) {
       throw corrupt("Not a valid .sav file: invalid entry name length");
     }
 
     const nameBytes = data.subarray(offset, offset + nameLen);
     offset += nameLen;
 
-    if (offset + 8 > data.length) {
+    if (offset + U64_BYTES > data.length) {
       throw corrupt("Unexpected end of .sav file while reading entry data length");
     }
 
     const dataLen = u64(view, offset);
-    offset += 8;
+    offset += U64_BYTES;
 
     if (offset + dataLen > data.length) {
       throw corrupt("Unexpected end of .sav file: entry data extends past end");
@@ -318,20 +327,20 @@ const tryParseJson = (text: string): unknown => {
 
 /** Format a byte count for the English debugging message; the UI formats sizes per locale. */
 const formatSize = (bytes: number): string => {
-  if (bytes < 1024) {
+  if (bytes < BYTES_PER_KB) {
     return `${bytes} B`;
   }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < BYTES_PER_MB) {
+    return `${(bytes / BYTES_PER_KB).toFixed(1)} KB`;
   }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
 };
 
 /** Read a u64 little-endian value as a JS number (safe for lengths up to 2^53). */
 const u64 = (view: DataView, offset: number): number => {
   const lo = view.getUint32(offset, true);
-  const hi = view.getUint32(offset + 4, true);
-  return lo + hi * 0x1_00_00_00_00;
+  const hi = view.getUint32(offset + U32_BYTES, true);
+  return lo + hi * U32_RANGE;
 };
 
 export {

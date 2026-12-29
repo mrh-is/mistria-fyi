@@ -56,8 +56,6 @@ const backlog: Rules = {
 // 3. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the
 // goal is none.
 const preferences: Rules = {
-  // Game data and layout constants are self-describing in place.
-  "eslint/no-magic-numbers": "off",
   // A named export keeps one name in every file that imports it.
   "import/prefer-default-export": "off",
   // Deep-readonly props & DOM types are impractical.
@@ -81,6 +79,8 @@ const withOptions: Rules = {
   "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
   // Vite & Wuchale only read these directives beside the code they mark.
   "eslint/no-inline-comments": ["error", { ignorePattern: "@(?:vite-ignore|wc-)" }],
+  // These numbers are steps, offsets, & halves. A union type like `2 | 3 | 4` can't use a constant.
+  "eslint/no-magic-numbers": ["error", { ignore: [-1, 0, 1, 2], ignoreNumericLiteralTypes: true }],
   // The default joins declarations, & `eslint/sort-vars` then wants them in alphabetical order.
   "eslint/one-var": ["error", "never"],
   // The formatter, oxfmt, sorts the statements.
@@ -221,6 +221,17 @@ export default defineConfig({
         "relay/test-runtime.ts",
       ],
       rules: { "typescript/no-unsafe-type-assertion": "off" },
+    },
+    {
+      // A test states its inputs & expected values in place, so naming each number would hide them.
+      files: [
+        "**/*.test.ts",
+        "pipeline/src/test-helpers.ts",
+        "relay/test-runtime.ts",
+        "src/lib/test-utils/**/*.ts",
+        "tests/**/*.ts",
+      ],
+      rules: { "eslint/no-magic-numbers": "off" },
     },
     {
       // Vitest rules apply to unit tests only; Playwright specs under tests/ use a different API.

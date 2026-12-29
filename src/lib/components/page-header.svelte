@@ -9,6 +9,7 @@
   import type { CategoryProgress } from "#lib/engine/progress.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let {
     backHref = "",
@@ -30,12 +31,14 @@
 
   const pct = $derived(
     progress !== undefined && progress.total > 0
-      ? Math.round((progress.completed / progress.total) * 100)
+      ? Math.round((progress.completed / progress.total) * FULL_PERCENT)
       : undefined,
   );
 
   const todoPct = $derived(
-    progress !== undefined && progress.total > 0 ? (progress.todo / progress.total) * 100 : 0,
+    progress !== undefined && progress.total > 0
+      ? (progress.todo / progress.total) * FULL_PERCENT
+      : 0,
   );
 </script>
 

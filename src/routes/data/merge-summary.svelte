@@ -14,6 +14,7 @@
   import type { ChildChoice, MergeConflict, MergeCounts } from "#lib/types/user-progress.js";
   import { formatNumber, formatPercent } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let {
     conflicts = [],
@@ -28,7 +29,7 @@
   let total = $derived(totalMergeCounts(counts));
   let overall = $derived(getOverallProgress(getAllProgress(userState.progressContext)));
   let percent = $derived(
-    overall.total > 0 ? Math.round((overall.completed / overall.total) * 100) : 0,
+    overall.total > 0 ? Math.round((overall.completed / overall.total) * FULL_PERCENT) : 0,
   );
 
   const childChoiceLabel = (choice: Exclude<ChildChoice, "undeclared">): string =>

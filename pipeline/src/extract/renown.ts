@@ -19,6 +19,8 @@ import { RANK_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
+const DEFAULT_LEVELS_PER_RANK = 10;
+
 interface TownRankExtraction {
   localeNames: Record<LocaleCode, Record<string, string>>;
   townRanks: TrackerData["renown"]["townRanks"];
@@ -69,7 +71,7 @@ const extractTownRanks = (fiddle: ParsedGameData, localizer: Localizer): TownRan
     return { localeNames, townRanks: [] };
   }
 
-  const levelsPerRank = optionalNumber(renown, "levels_per_rank") ?? 10;
+  const levelsPerRank = optionalNumber(renown, "levels_per_rank") ?? DEFAULT_LEVELS_PER_RANK;
 
   const sourceFile = sourceFileFor(fiddle, "renown");
   const rawRanks = expectRecordArray(renown.ranks, {

@@ -81,13 +81,8 @@ const extractSkills = (
           fieldPath: "skill_menu.defaults.category.level_requirements",
           sourcePath: sourceFileFor(fiddle, "ui.skill_menu.defaults"),
         });
-  const perkTierLevels = [
-    rawLevels[0] ?? 0,
-    rawLevels[1] ?? 0,
-    rawLevels[2] ?? 0,
-    rawLevels[3] ?? 0,
-    rawLevels[4] ?? 0,
-  ] as TrackerData["perkTierLevels"];
+  const [first = 0, second = 0, third = 0, fourth = 0, fifth = 0] = rawLevels;
+  const perkTierLevels: TrackerData["perkTierLevels"] = [first, second, third, fourth, fifth];
 
   const perksData = tableAt(fiddle, "perks");
 
@@ -125,7 +120,7 @@ const buildPerkTiers = (
     return tiers;
   }
 
-  for (let tierIdx = 0; tierIdx < 5; tierIdx++) {
+  for (let tierIdx = 0; tierIdx < tiers.length; tierIdx++) {
     const tierKey = `tier_${tierIdx + 1}`;
     const entries = Array.isArray(menu[tierKey]) ? (menu[tierKey] as unknown[]) : [];
 

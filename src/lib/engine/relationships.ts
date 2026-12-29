@@ -244,6 +244,11 @@ const relationshipBranch = (rel: VillagerRelationship): "platonic" | "romantic" 
   return "romantic";
 };
 
+/** The hearts at which a dateable villager offers the choice between friendship & romance. */
+const CHOOSE_PATH_HEARTS = 8;
+/** The hearts at which the player can propose. */
+const PROPOSAL_HEARTS = 10;
+
 const relationshipPresentation = ({
   breakUpsDisabled,
   childChoice,
@@ -255,7 +260,7 @@ const relationshipPresentation = ({
   const hasOtherPartner = partnerVillager !== null && partnerVillager !== villagerId;
 
   if (relationship === "undecided") {
-    if (level < 8) {
+    if (level < CHOOSE_PATH_HEARTS) {
       return { actions: [] };
     }
     return {
@@ -271,9 +276,9 @@ const relationshipPresentation = ({
 
   if (relationship === "romantic") {
     return {
-      actions: level >= 10 && !hasOtherPartner ? ["proposed"] : [],
-      prompt: level >= 10 && !hasOtherPartner ? "next_note" : undefined,
-      showsProposalWarning: level >= 10 && !hasOtherPartner && !breakUpsDisabled,
+      actions: level >= PROPOSAL_HEARTS && !hasOtherPartner ? ["proposed"] : [],
+      prompt: level >= PROPOSAL_HEARTS && !hasOtherPartner ? "next_note" : undefined,
+      showsProposalWarning: level >= PROPOSAL_HEARTS && !hasOtherPartner && !breakUpsDisabled,
       status: "dating",
     };
   }
@@ -300,24 +305,16 @@ const relationshipPresentation = ({
   };
 };
 
-/** Progress within a relationship branch; only meaningful when comparing two values on the same branch. */
-const relationshipRank = (rel: VillagerRelationship): number => {
-  switch (rel) {
-    case "married": {
-      return 3;
-    }
-    case "platonic":
-    case "romantic": {
-      return 1;
-    }
-    case "proposed": {
-      return 2;
-    }
-    case "undecided": {
-      return 0;
-    }
-  }
+const RELATIONSHIP_RANKS: Readonly<Record<VillagerRelationship, number>> = {
+  married: 3,
+  platonic: 1,
+  proposed: 2,
+  romantic: 1,
+  undecided: 0,
 };
+
+/** Progress within a relationship branch; only meaningful when comparing two values on the same branch. */
+const relationshipRank = (rel: VillagerRelationship): number => RELATIONSHIP_RANKS[rel];
 
 export {
   applyEngagementCascade,

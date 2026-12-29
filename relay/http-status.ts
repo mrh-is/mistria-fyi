@@ -1,0 +1,26 @@
+/** HTTP status codes the relay sends. It keeps its own copy instead of importing from `src/lib/`. */
+const HTTP_OK = 200;
+const HTTP_CREATED = 201;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_CONFLICT = 409;
+const HTTP_GONE = 410;
+const HTTP_CONTENT_TOO_LARGE = 413;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+
+export {
+  HTTP_BAD_REQUEST,
+  HTTP_CONFLICT,
+  HTTP_CONTENT_TOO_LARGE,
+  HTTP_CREATED,
+  HTTP_FORBIDDEN,
+  HTTP_GONE,
+  HTTP_METHOD_NOT_ALLOWED,
+  HTTP_NOT_FOUND,
+  HTTP_OK,
+  HTTP_SERVICE_UNAVAILABLE,
+  HTTP_UNAUTHORIZED,
+};

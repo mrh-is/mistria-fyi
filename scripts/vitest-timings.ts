@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import type { Reporter, TestModule } from "vitest/node";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import { MS_PER_SECOND } from "#lib/utils/units.ts";
 import { arrayOf, number, object, optional, parseJson, string } from "#scripts/lib/check-json";
 
 interface FileTiming {
@@ -67,13 +68,17 @@ const defaultLimits: FileLimits = { failMs: 15_000, warnMs: 5000 };
 const fileLimits = (file: string): FileLimits =>
   file === relayIntegrationFile ? relayLimits : defaultLimits;
 
+const MAX_WORKERS = 4;
+/** Shows seconds down to the millisecond. */
+const MS_DIGITS = 3;
+
 const vitestArguments = (coverage: boolean, cpus: number, filters: string[] = []): string[] => [
   "exec",
   "vitest",
   "run",
   "--project=!assets",
   "--project=!saves",
-  `--maxWorkers=${Math.max(1, Math.min(Math.floor(cpus / 2), 4))}`,
+  `--maxWorkers=${Math.max(1, Math.min(Math.floor(cpus / 2), MAX_WORKERS))}`,
   "--reporter=default",
   "--reporter=./scripts/vitest-timings.ts",
   ...(coverage ? ["--coverage"] : []),
@@ -114,7 +119,7 @@ const timingSummary = (
   return [
     "## Vitest timings",
     "",
-    `Wall time: ${(elapsedMs / 1000).toFixed(2)} s. A file over ${warnMs / 1000} s warns; a pull request fails if it changes a file over ${failMs / 1000} s (${relayLimits.failMs / 1000} s for ${relayIntegrationFile}). Files with retries only warn on timing. File times cover tests & hooks; wall time also includes startup, imports, setup, & report generation.`,
+    `Wall time: ${(elapsedMs / MS_PER_SECOND).toFixed(2)} s. A file over ${warnMs / MS_PER_SECOND} s warns; a pull request fails if it changes a file over ${failMs / MS_PER_SECOND} s (${relayLimits.failMs / MS_PER_SECOND} s for ${relayIntegrationFile}). Files with retries only warn on timing. File times cover tests & hooks; wall time also includes startup, imports, setup, & report generation.`,
     "",
     ...[...failures, ...warnings].map((message) => `- ${message}`),
     ...files.flatMap(({ file, project, retries = [] }) =>
@@ -130,7 +135,7 @@ const timingSummary = (
       .toSorted((left, right) => right.durationMs - left.durationMs)
       .map(
         ({ durationMs, file, project }) =>
-          `| ${project} | ${file} | ${(durationMs / 1000).toFixed(3)} |`,
+          `| ${project} | ${file} | ${(durationMs / MS_PER_SECOND).toFixed(MS_DIGITS)} |`,
       ),
     "",
   ].join("\n");

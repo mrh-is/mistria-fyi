@@ -2,8 +2,8 @@ import { CLIENT_VERSION_MESSAGE } from "#lib/pwa/client-versions.js";
 import type { ClientVersionMessage } from "#lib/pwa/client-versions.js";
 
 /** Failed installs retry on user/browser events at most this often. */
-const UPDATE_CHECK_INTERVAL_MS = 5 * 60_000;
-const UPDATE_RETRY_INTERVAL_MS = 60 * 60_000;
+const UPDATE_CHECK_INTERVAL_MS = 300_000;
+const UPDATE_RETRY_INTERVAL_MS = 3_600_000;
 
 interface AppUpdateOptions {
   container?: UpdateContainer;

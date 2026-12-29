@@ -1,3 +1,4 @@
+import { HTTP_OK } from "./http-status.js";
 import type { RelayState } from "./wire.js";
 
 interface Env {
@@ -29,22 +30,33 @@ type FailureKind = (typeof FAILURE_KINDS)[number];
 const FAILURE_HEADER = "X-Relay-Failure";
 
 const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-const MAX_ENVELOPE = 256 * 1024;
+const MINUTES_PER_HOUR = 60;
+const HOUR = MINUTES_PER_HOUR * MINUTE;
+const HOURS_PER_DAY = 24;
+const DAY = HOURS_PER_DAY * HOUR;
+const MS_PER_SECOND = 1000;
+const MAX_ENVELOPE = 262_144;
+/** The largest body a request other than an upload may have. */
+const MAX_SMALL_BODY = 4096;
+const HEX_RADIX = 16;
 const encoder = new TextEncoder();
 
-const json = (state: RelayState, status = 200): Response => Response.json({ state }, { status });
+const json = (state: RelayState, status = HTTP_OK): Response =>
+  Response.json({ state }, { status });
 
 const rateLimited = (retryAt: number): Response =>
   Response.json({ state: "rate-limited" } satisfies { state: RelayState }, {
-    headers: { "Retry-After": String(Math.max(1, Math.ceil((retryAt - Date.now()) / 1000))) },
+    headers: {
+      "Retry-After": String(Math.max(1, Math.ceil((retryAt - Date.now()) / MS_PER_SECOND))),
+    },
     status: 429,
   });
 
 const paused = (until: number): Response =>
   Response.json({ state: "paused", until } satisfies { state: RelayState; until: number }, {
-    headers: { "Retry-After": String(Math.max(1, Math.ceil((until - Date.now()) / 1000))) },
+    headers: {
+      "Retry-After": String(Math.max(1, Math.ceil((until - Date.now()) / MS_PER_SECOND))),
+    },
     status: 503,
   });
 
@@ -64,12 +76,16 @@ const isFailureKind = (value: null | string): value is FailureKind =>
 const bearer = (request: Request): string | undefined =>
   /^Bearer (?<token>[A-Za-z0-9_-]{43})$/u.exec(request.headers.get("Authorization") ?? "")?.[1];
 
+/** Bytes as lowercase hexadecimal text. */
+const toHex = (bytes: Uint8Array): string =>
+  Array.from(bytes, (byte) => byte.toString(HEX_RADIX).padStart(2, "0")).join("");
+
 const hash = async (value: ArrayBuffer | string): Promise<string> => {
   const digest = await crypto.subtle.digest(
     "SHA-256",
     typeof value === "string" ? encoder.encode(value) : value,
   );
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return toHex(new Uint8Array(digest));
 };
 
 /** Compare fixed-size secrets without a content-dependent early return. */
@@ -118,7 +134,7 @@ const bodyBytes = async (request: Request, maximum: number): Promise<ArrayBuffer
 };
 
 const smallJson = async (request: Request): Promise<null | Record<string, unknown>> => {
-  const bytes = await bodyBytes(request, 4096);
+  const bytes = await bodyBytes(request, MAX_SMALL_BODY);
   if (!bytes) {
     return null;
   }
@@ -143,15 +159,18 @@ export {
   FAILURE_HEADER,
   FAILURE_KINDS,
   hash,
+  HEX_RADIX,
   HOUR,
   isFailureKind,
   isRecord,
   json,
   MAX_ENVELOPE,
+  MAX_SMALL_BODY,
   MINUTE,
   paused,
   rateLimited,
   sameSecret,
   smallJson,
+  toHex,
 };
 export type { Env, FailureKind };

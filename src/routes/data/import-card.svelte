@@ -91,6 +91,8 @@
 
   // ── Save location dialog ──
   const SAV_PATH = String.raw`%LOCALAPPDATA%\FieldsOfMistria\saves`;
+  /** How long the button confirms the copy. */
+  const COPIED_LABEL_MS = 2000;
   let copied = $state(false);
 
   const copyPathAsync = async (): Promise<void> => {
@@ -98,7 +100,7 @@
     copied = true;
     setTimeout(() => {
       copied = false;
-    }, 2000);
+    }, COPIED_LABEL_MS);
   };
 
   /** The feedback draft: the error the player saw, then any redacted details for debugging. */

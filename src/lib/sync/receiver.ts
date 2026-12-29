@@ -36,7 +36,7 @@ const RECEIVER_LOCK = "mistria-fyi:sync-receiver";
 const RECEIVER_CHANNEL = "mistria-fyi:sync-receiver";
 
 const FIRST_RETRY_MS = 5000;
-const MAX_RETRY_MS = 5 * 60_000;
+const MAX_RETRY_MS = 300_000;
 
 /** What the device's sync is up to, in the terms its status button & notices need. */
 type ReceiverStatus =

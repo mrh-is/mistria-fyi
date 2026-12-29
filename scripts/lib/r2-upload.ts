@@ -14,9 +14,14 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import { HTTP_NOT_FOUND } from "#lib/utils/http-status.ts";
+import { MS_PER_SECOND } from "#lib/utils/units.ts";
 import { R2_UPLOAD_REFERENCES, loadOpSecrets } from "#scripts/lib/op-agent";
 import type { OpAgentRead } from "#scripts/lib/op-agent";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
+
+const DEFAULT_PARALLEL = 8;
+const MAX_PUT_ATTEMPTS = 3;
 
 /** Production asset origin; `src/lib/asset-origin.test.ts` keeps it in step with the app's. */
 const DEFAULT_ASSET_ORIGIN = "https://assets.mistria.fyi";
@@ -68,14 +73,14 @@ interface R2UploadIo {
 }
 
 const r2UploadOptionsFromEnv = (env: NodeJS.ProcessEnv = process.env): R2UploadOptions => {
-  const parallel = Number(env.PARALLEL ?? "8");
+  const parallel = Number(env.PARALLEL ?? DEFAULT_PARALLEL);
   return {
     bucket: env.R2_BUCKET ?? DEFAULT_BUCKET,
     dryRun: env.DRY_RUN === "1",
     force: env.FORCE === "1",
     hasUploadToken: Boolean(env.R2_UPLOAD_TOKEN),
     origin: env.ASSET_ORIGIN ?? DEFAULT_ASSET_ORIGIN,
-    parallel: Number.isInteger(parallel) && parallel > 0 ? parallel : 8,
+    parallel: Number.isInteger(parallel) && parallel > 0 ? parallel : DEFAULT_PARALLEL,
   };
 };
 
@@ -161,7 +166,7 @@ const defaultIo: R2UploadIo = {
     console.error(line);
   },
   putObject: runWrangler,
-  retryDelay: (attempt) => sleep(attempt * 1000),
+  retryDelay: (attempt) => sleep(attempt * MS_PER_SECOND),
 };
 
 /** How long one HEAD check may take before it counts as unreachable. */
@@ -192,7 +197,7 @@ const remoteStatus = async (
     return "unreachable";
   }
   // Only a 404 proves the object is absent; a 403, 429, or 5xx says nothing about it.
-  if (response.status === 404) {
+  if (response.status === HTTP_NOT_FOUND) {
     return "missing";
   }
   if (!response.ok) {
@@ -307,14 +312,14 @@ const uploadOne = async (
   ];
   // Wrangler occasionally fails with a transient "fetch failed"; retry before giving up.
   let result: WranglerResult = { ok: false, output: "" };
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
+  for (let attempt = 1; attempt <= MAX_PUT_ATTEMPTS; attempt += 1) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- each retry waits for the previous attempt
     result = await io.putObject(args);
     if (result.ok) {
       io.log(`put  ${key}`);
       return true;
     }
-    if (attempt < 3) {
+    if (attempt < MAX_PUT_ATTEMPTS) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- back off between sequential retries
       await io.retryDelay(attempt);
     }

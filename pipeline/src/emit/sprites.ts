@@ -13,6 +13,8 @@ import type { EntitySpriteCandidates, EntitySpriteKind } from "../extract/entity
 import { compareStrings } from "../ordering.js";
 import { resolveAssetsZipPath } from "../parse/assets-zip.js";
 
+const PNG_EXTENSION = ".png";
+
 const ITEM_SPRITE_SEARCH_DIRS = [
   join("animations", "Item Icons"),
   join("animations", "Placeables"),
@@ -230,8 +232,11 @@ const buildSpriteIndex = (kind: SpriteKind, rootDir: string, index: Map<string, 
     )) {
       if (entry.isDirectory()) {
         walk(join(dir, entry.name));
-      } else if (entry.name.endsWith(".png") && kind.matchesFilename(entry.name)) {
-        candidates.push({ path: join(dir, entry.name), spriteName: entry.name.slice(0, -4) });
+      } else if (entry.name.endsWith(PNG_EXTENSION) && kind.matchesFilename(entry.name)) {
+        candidates.push({
+          path: join(dir, entry.name),
+          spriteName: entry.name.slice(0, -PNG_EXTENSION.length),
+        });
       }
     }
   };
@@ -372,7 +377,7 @@ const extractSpritesFromZip = async (
       if (entry.filename.endsWith("/")) {
         return;
       }
-      if (!entry.filename.endsWith(".png")) {
+      if (!entry.filename.endsWith(PNG_EXTENSION)) {
         return;
       }
 
@@ -386,7 +391,7 @@ const extractSpritesFromZip = async (
         return;
       }
 
-      const spriteName = basename.slice(0, -4);
+      const spriteName = basename.slice(0, -PNG_EXTENSION.length);
       const selected = selectedPaths.get(spriteName);
       // Match disk lookup: search-directory priority, then sorted relative filename.
       const preferred =
@@ -500,7 +505,7 @@ const readZipSprites = async (
   const result = new Map<string, Buffer>();
   try {
     const readSprite = async (entry: Entry): Promise<void> => {
-      if (!entry.filename.endsWith(".png")) {
+      if (!entry.filename.endsWith(PNG_EXTENSION)) {
         return;
       }
       const priority = zipPrefixes.findIndex((prefix) => entry.filename.startsWith(prefix));
@@ -511,7 +516,7 @@ const readZipSprites = async (
       if (!kind.matchesFilename(basename)) {
         return;
       }
-      const name = basename.slice(0, -4);
+      const name = basename.slice(0, -PNG_EXTENSION.length);
       if (!wanted.has(name)) {
         return;
       }

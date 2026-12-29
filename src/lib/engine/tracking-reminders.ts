@@ -1,5 +1,6 @@
 import type { TrackingLane, TrackingReminders } from "#lib/sync/lane-state.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { MS_PER_DAY } from "#lib/utils/units.js";
 
 /**
  * When the data-loss reminders show (`docs/app-architecture.md` § Tracking lanes). Safari can clear
@@ -7,7 +8,8 @@ import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
  * home-screen nudge keeps its own: it returns once this long has passed since it last showed, and
  * only if progress changed meanwhile.
  */
-const INSTALL_NUDGE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+const INSTALL_NUDGE_COOLDOWN_DAYS = 3;
+const INSTALL_NUDGE_COOLDOWN_MS = INSTALL_NUDGE_COOLDOWN_DAYS * MS_PER_DAY;
 
 /** How many more facts tracked by hand earn another backup suggestion. */
 const BACKUP_SUGGESTION_INTERVAL = 100;
@@ -78,19 +80,25 @@ const shouldSuggestBackup = ({ factCount, lane, reminders }: BackupSuggestionCon
   return factCount - (reminders?.backupFacts ?? 0) >= BACKUP_SUGGESTION_INTERVAL;
 };
 
+/** FNV-1a's published 32-bit constants. */
+const FNV_OFFSET_BASIS = 0x81_1c_9d_c5;
+const FNV_PRIME = 0x01_00_01_93;
+/** The largest base `toString` writes, so the digest is as short as it can be. */
+const BASE_36 = 36;
+
 /**
  * A short, stable digest of progress facts (`progressFacts`), so a reminder can tell whether
  * progress changed since it showed without storing a copy. FNV-1a over the sorted facts.
  */
 const progressFingerprint = (facts: ReadonlyMap<string, string>): string => {
-  let hash = 0x81_1c_9d_c5;
+  let hash = FNV_OFFSET_BASIS;
   for (const key of [...facts.keys()].toSorted()) {
     for (const char of `${key}=${facts.get(key)};`) {
       hash ^= char.codePointAt(0) ?? 0;
-      hash = Math.imul(hash, 0x01_00_01_93) >>> 0;
+      hash = Math.imul(hash, FNV_PRIME) >>> 0;
     }
   }
-  return `${facts.size.toString(36)}-${hash.toString(36)}`;
+  return `${facts.size.toString(BASE_36)}-${hash.toString(BASE_36)}`;
 };
 
 export {

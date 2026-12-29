@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { MS_PER_DAY, MS_PER_SECOND } from "#lib/utils/units.ts";
 import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
 import { defaultCommandRunner, findMarkedIssue } from "#scripts/lib/github-issue";
 import type { CommandRunner } from "#scripts/lib/github-issue";
@@ -108,7 +109,7 @@ const median = (values: number[]): number => {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
 
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const seconds = (ms: number) => `${(ms / MS_PER_SECOND).toFixed(1)} s`;
 
 /** Every retry matters, regardless of sample count or whether the final attempt passed. */
 const retryFindings = (samples: TimingSample[]): string[] => {
@@ -130,7 +131,7 @@ const timingFindings = (samples: TimingSample[]): string[] => {
   const wallMs = median(samples.map(({ elapsedMs }) => elapsedMs));
   if (wallMs > WALL_LINE_MS) {
     findings.push(
-      `The Vitest step's median wall time is ${seconds(wallMs)}, over its ${WALL_LINE_MS / 1000} s line.`,
+      `The Vitest step's median wall time is ${seconds(wallMs)}, over its ${WALL_LINE_MS / MS_PER_SECOND} s line.`,
     );
   }
   const durations = Map.groupBy(
@@ -149,7 +150,7 @@ const timingFindings = (samples: TimingSample[]): string[] => {
     const { warnMs } = fileLimits(file);
     if (medianMs > warnMs) {
       findings.push(
-        `\`${file}\` has a median of ${seconds(medianMs)}, over its ${warnMs / 1000} s line.`,
+        `\`${file}\` has a median of ${seconds(medianMs)}, over its ${warnMs / MS_PER_SECOND} s line.`,
       );
     }
   }
@@ -233,7 +234,7 @@ const recentSamples = async (
     `--limit=${SAMPLE_RUNS * 2}`,
     "--json=databaseId,conclusion,createdAt",
   ]);
-  const oldestMs = Date.now() - TIMING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  const oldestMs = Date.now() - TIMING_RETENTION_DAYS * MS_PER_DAY;
   const runs = parseJson(listing, "gh run list", listedRuns);
   // Main always has past pushes, even when it's quiet, so an empty list means the query is wrong.
   if (runs.length === 0) {
@@ -331,10 +332,13 @@ const reportNightly = async (options: {
   });
 };
 
+const MAX_ERRORS = 10;
+const MAX_ERROR_LENGTH = 2000;
+
 const summarizePlaywrightReport = (report: unknown): string[] => {
   const errors: string[] = [];
   collectErrors(report, errors);
-  return [...new Set(errors)].slice(0, 10).map((error) => error.slice(0, 2000));
+  return [...new Set(errors)].slice(0, MAX_ERRORS).map((error) => error.slice(0, MAX_ERROR_LENGTH));
 };
 
 const collectErrors = (value: unknown, errors: string[]): void => {

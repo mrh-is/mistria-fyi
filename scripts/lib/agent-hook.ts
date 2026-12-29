@@ -73,7 +73,7 @@ const runPnpm = (args: string[], cwd: string): CommandResult => {
   const result = spawnSync(command.command, command.args, {
     cwd,
     encoding: "utf8",
-    maxBuffer: 8 * 1024 * 1024,
+    maxBuffer: 8_388_608,
     shell: command.shell,
   });
   return {
@@ -107,6 +107,9 @@ const sameRepository = (origin: string, directory: string): boolean => {
   return target !== undefined && target === commonDirOf(origin);
 };
 
+/** The exit code of a fatal Git error. */
+const GIT_FATAL = 128;
+
 /** Hooks apply only to the event checkout & linked worktrees of the configured project. */
 const hookRepositoryRoot = (cwd: string): string | undefined => {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
@@ -114,7 +117,7 @@ const hookRepositoryRoot = (cwd: string): string | undefined => {
     encoding: "utf8",
     env: { ...process.env, LC_ALL: "C" },
   });
-  if (result.status === 128 && /^fatal: not a git repository/mu.test(result.stderr)) {
+  if (result.status === GIT_FATAL && /^fatal: not a git repository/mu.test(result.stderr)) {
     return undefined;
   }
   if (result.status !== 0) {

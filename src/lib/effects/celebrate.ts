@@ -1,11 +1,23 @@
 import confetti from "canvas-confetti";
 
-import { confettiColors } from "#lib/utils/palette.js";
+import { CONFETTI_COLOR_COUNT, confettiColors } from "#lib/utils/palette.js";
+
+/** The token numbers of the first `count` confetti colors. */
+const firstColors = (count: number): number[] =>
+  Array.from({ length: count }, (_value, index) => index + 1);
+
+const SECTION_COLOR_COUNT = 5;
+const SECTION_COLORS = firstColors(SECTION_COLOR_COUNT);
+/** The bigger burst uses every color but this one. */
+const CATEGORY_OMITTED_COLOR = 5;
+const CATEGORY_COLORS = firstColors(CONFETTI_COLOR_COUNT).filter(
+  (number) => number !== CATEGORY_OMITTED_COLOR,
+);
 
 /** Fire a confetti burst for milestone completions (sections, categories). */
 const celebrate = (): void => {
   void confetti({
-    colors: confettiColors([1, 2, 3, 4, 5]),
+    colors: confettiColors(SECTION_COLORS),
     decay: 0.9,
     disableForReducedMotion: true,
     gravity: 1.2,
@@ -20,7 +32,7 @@ const celebrate = (): void => {
 /** Fire a bigger confetti burst for category-level completions. */
 const celebrateCategory = (): void => {
   const defaults = {
-    colors: confettiColors([1, 2, 3, 4, 6, 7]),
+    colors: confettiColors(CATEGORY_COLORS),
     decay: 0.92,
     disableForReducedMotion: true,
     gravity: 1,

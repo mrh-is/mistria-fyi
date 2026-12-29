@@ -1,7 +1,18 @@
 import {
+  HTTP_BAD_REQUEST,
+  HTTP_CONTENT_TOO_LARGE,
+  HTTP_FORBIDDEN,
+  HTTP_METHOD_NOT_ALLOWED,
+  HTTP_NOT_FOUND,
+  HTTP_SERVICE_UNAVAILABLE,
+  HTTP_UNAUTHORIZED,
+} from "./http-status.js";
+import {
   FAILURE_HEADER,
+  HEX_RADIX,
   HOUR,
   MAX_ENVELOPE,
+  MAX_SMALL_BODY,
   MINUTE,
   bearer,
   bodyBytes,
@@ -13,6 +24,7 @@ import {
   paused,
   rateLimited,
   sameSecret,
+  toHex,
 } from "./shared.js";
 import type { Env, FailureKind } from "./shared.js";
 import {
@@ -124,12 +136,24 @@ const pauseEnd = async (env: Env): Promise<number> => {
   return until;
 };
 
+const IPV4_PARTS = 4;
+const MAX_BYTE = 255;
+const BITS_PER_BYTE = 8;
+const IPV6_GROUPS = 8;
+/** An IPv6 group is 16 bits: four hexadecimal digits. */
+const IPV6_GROUP_DIGITS = 4;
+/** The groups that make up a /64 prefix. */
+const IPV6_PREFIX_GROUPS = 4;
+/** `::ffff:0:0/96`, which spells an IPv4 address in IPv6: five zero groups, then this one. */
+const IPV4_MAPPED_ZERO_GROUPS = 5;
+const IPV4_MAPPED_MARKER = 0xff_ff;
+
 /** Canonical IPv4 address or IPv6 /64; temporary IPv6 addresses share one budget. */
 const clientPrefix = (ip: string): null | string => {
   if (!ip.includes(":")) {
     const parts = ip.split(".");
-    return parts.length === 4 &&
-      parts.every((part) => /^\d{1,3}$/u.test(part) && Number(part) <= 255)
+    return parts.length === IPV4_PARTS &&
+      parts.every((part) => /^\d{1,3}$/u.test(part) && Number(part) <= MAX_BYTE)
       ? parts.map(Number).join(".")
       : null;
   }
@@ -147,16 +171,22 @@ const clientPrefix = (ip: string): null | string => {
   const tail = right ? right.split(":") : [];
   const groups = [
     ...head,
-    ...Array.from({ length: 8 - head.length - tail.length }, () => "0"),
+    ...Array.from({ length: IPV6_GROUPS - head.length - tail.length }, () => "0"),
     ...tail,
   ].map((group) => Number.parseInt(group, 16));
-  if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xff_ff) {
+  if (
+    groups.slice(0, IPV4_MAPPED_ZERO_GROUPS).every((group) => group === 0) &&
+    groups[IPV4_MAPPED_ZERO_GROUPS] === IPV4_MAPPED_MARKER
+  ) {
     // IPv4-mapped IPv6 uses the same address budget as its dotted-decimal spelling.
-    return [groups[6] >> 8, groups[6] & 255, groups[7] >> 8, groups[7] & 255].join(".");
+    return groups
+      .slice(IPV4_MAPPED_ZERO_GROUPS + 1)
+      .flatMap((group) => [group >> BITS_PER_BYTE, group & MAX_BYTE])
+      .join(".");
   }
   return `${groups
-    .slice(0, 4)
-    .map((group) => group.toString(16).padStart(4, "0"))
+    .slice(0, IPV6_PREFIX_GROUPS)
+    .map((group) => group.toString(HEX_RADIX).padStart(IPV6_GROUP_DIGITS, "0"))
     .join(":")}/64`;
 };
 
@@ -174,32 +204,30 @@ const clientBucket = async (prefix: string, secret: string): Promise<string> => 
     encoder.encode(`sync-create:${Math.floor(Date.now() / HOUR)}:${prefix}`),
   );
   // Deliberately many-to-one: no recoverable per-address pseudonym enters SQLite or its backups.
-  return Array.from(new Uint8Array(signature).subarray(0, 2), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return toHex(new Uint8Array(signature).subarray(0, 2));
 };
 
 const route = async (request: Request, env: Env): Promise<Response> => {
   const url = new URL(request.url);
   if (url.search) {
-    return json("bad-request", 400);
+    return json("bad-request", HTTP_BAD_REQUEST);
   }
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204 });
   }
   if (url.pathname === "/v1/admin/failures" && request.method === "GET") {
     if (!(await isAdmin(request, env))) {
-      return json("forbidden", 403);
+      return json("forbidden", HTTP_FORBIDDEN);
     }
     return control(env).fetch("https://control/failures");
   }
   if (url.pathname === "/v1/admin/pause" && request.method === "PUT") {
     if (!(await isAdmin(request, env))) {
-      return json("forbidden", 403);
+      return json("forbidden", HTTP_FORBIDDEN);
     }
-    const body = await bodyBytes(request, 4096);
+    const body = await bodyBytes(request, MAX_SMALL_BODY);
     if (!body) {
-      return json("too-large", 413);
+      return json("too-large", HTTP_CONTENT_TOO_LARGE);
     }
     const response = await control(env).fetch(
       new Request("https://control/pause", { body, method: "PUT" }),
@@ -213,22 +241,22 @@ const route = async (request: Request, env: Env): Promise<Response> => {
   }
   const match = MAILBOX_ROUTE.exec(url.pathname);
   if (!match) {
-    return json("not-found", 404);
+    return json("not-found", HTTP_NOT_FOUND);
   }
   const create = request.method === "POST" && !match[2];
   const upload = request.method === "PUT" && isEnvelopeSuffix(match[2]);
   const read = request.method === "GET" && !match[2];
   const retire = request.method === "DELETE" && !match[2];
   if (!create && !upload && !read && !retire) {
-    return json("method-not-allowed", 405);
+    return json("method-not-allowed", HTTP_METHOD_NOT_ALLOWED);
   }
   if (!read && bearer(request) === undefined) {
-    return json("unauthorized", 401);
+    return json("unauthorized", HTTP_UNAUTHORIZED);
   }
   const prefix =
     create || read ? clientPrefix(request.headers.get("CF-Connecting-IP") ?? "") : null;
   if ((create || read) && prefix === null) {
-    return json("bad-request", 400);
+    return json("bad-request", HTTP_BAD_REQUEST);
   }
   if (read && prefix !== null) {
     const limit = await env.READ_RATE.limit({ key: prefix });
@@ -270,9 +298,9 @@ const route = async (request: Request, env: Env): Promise<Response> => {
   }
   // Buffer bounded network input before any mailbox lock; a slow uplink cannot block followers.
   const body =
-    create || upload ? await bodyBytes(request, upload ? MAX_ENVELOPE : 4096) : undefined;
+    create || upload ? await bodyBytes(request, upload ? MAX_ENVELOPE : MAX_SMALL_BODY) : undefined;
   if (body === null) {
-    return json("too-large", 413);
+    return json("too-large", HTTP_CONTENT_TOO_LARGE);
   }
   const stub = env.MAILBOXES.get(env.MAILBOXES.idFromName(match[1]));
   // Never forward the client address, cookies, URLs with query strings, or incidental headers.
@@ -306,7 +334,7 @@ export default {
     } catch (error) {
       // No request, error, address, token, or payload logging: only a fixed kind is counted.
       failure = failureKind(error);
-      response = json("unavailable", 503);
+      response = json("unavailable", HTTP_SERVICE_UNAVAILABLE);
     }
     const headers = new Headers(response.headers);
     const reported = headers.get(FAILURE_HEADER);

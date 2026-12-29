@@ -43,6 +43,8 @@ import { PRERENDER_ENTRIES } from "./src/lib/i18n/prerender-entries.js";
 import { APP_DIRECTORY } from "./src/lib/pwa/config.js";
 import { cspDirectives } from "./src/lib/security/csp-directives.js";
 
+const DEFAULT_DEV_PORT = 5173;
+
 configureLocalWranglerEnv(import.meta.dirname);
 const wranglerTestDirectory = configureVitestWranglerEnv();
 if (hasText(wranglerTestDirectory)) {
@@ -280,7 +282,7 @@ export default defineConfig(({ command }) => ({
     // Claude Code's preview tool sets PORT when 5173 is already bound by another worktree's dev
     // server (`autoPort` in .claude/launch.json). Vite ignores PORT on its own, so read it here
     // and bind strictly so the server never drifts from the tab Claude opened.
-    port: Number(process.env.PORT) || 5173,
+    port: Number(process.env.PORT) || DEFAULT_DEV_PORT,
     strictPort: Boolean(process.env.PORT),
     watch: {
       // Miniflare (the adapter's platform proxy) writes its SQLite state under `.cloudflare/`

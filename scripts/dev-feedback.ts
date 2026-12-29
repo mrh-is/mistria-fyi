@@ -6,6 +6,10 @@ import path from "node:path";
 
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
+/** Shells report a signal as 128 plus its number. */
+const SIGINT_EXIT_CODE = 130;
+const SIGTERM_EXIT_CODE = 143;
+
 const repoRoot = path.resolve(import.meta.dirname, "..");
 
 type FeedbackDevChild = Pick<ChildProcess, "kill" | "on">;
@@ -46,9 +50,9 @@ const waitForFeedbackDev = async (
     if (code !== null) {
       finish(code);
     } else if (signal === "SIGINT") {
-      finish(130);
+      finish(SIGINT_EXIT_CODE);
     } else if (signal === "SIGTERM") {
-      finish(143);
+      finish(SIGTERM_EXIT_CODE);
     } else {
       finish(1);
     }

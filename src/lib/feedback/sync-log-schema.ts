@@ -56,18 +56,22 @@ const OutcomeSchema = picklist([
 
 const MAX_SYNC_EVENTS = 20;
 /** Leaves room for the message & an independently attached progress snapshot. */
-const MAX_SYNC_LOG_BYTES = 24 * 1024;
+const MAX_SYNC_LOG_BYTES = 24_576;
+const MAX_VERSION_LENGTH = 50;
+const MAX_UNKNOWN_IDS = 20;
 const CountSchema = pipe(number(), integer(), minValue(0));
 
 /** Also checked at the server boundary; extra keys are rejected rather than echoed into GitHub. */
 const SyncLogSchema = pipe(
   strictObject({
-    appBuild: pipe(string(), minLength(1), maxLength(50)),
+    appBuild: pipe(string(), minLength(1), maxLength(MAX_VERSION_LENGTH)),
     events: pipe(
       array(
         strictObject({
           farmHash: nullable(pipe(string(), regex(/^[a-f0-9]{64}$/u))),
-          gameVersion: nullable(pipe(string(), regex(/^\d+\.\d+\.\d+$/u), maxLength(50))),
+          gameVersion: nullable(
+            pipe(string(), regex(/^\d+\.\d+\.\d+$/u), maxLength(MAX_VERSION_LENGTH)),
+          ),
           outcome: OutcomeSchema,
           policies: pipe(
             array(
@@ -83,7 +87,10 @@ const SyncLogSchema = pipe(
             array(
               strictObject({
                 field: FieldSchema,
-                ids: pipe(array(pipe(string(), regex(/^[\w.:[\]-]{1,100}$/u))), maxLength(20)),
+                ids: pipe(
+                  array(pipe(string(), regex(/^[\w.:[\]-]{1,100}$/u))),
+                  maxLength(MAX_UNKNOWN_IDS),
+                ),
               }),
             ),
             maxLength(FieldSchema.options.length),
@@ -101,5 +108,5 @@ const SyncLogSchema = pipe(
 type SyncLog = InferOutput<typeof SyncLogSchema>;
 type SyncLogEvent = SyncLog["events"][number];
 
-export { MAX_SYNC_EVENTS, MAX_SYNC_LOG_BYTES, SyncLogSchema };
+export { MAX_SYNC_EVENTS, MAX_SYNC_LOG_BYTES, MAX_UNKNOWN_IDS, SyncLogSchema };
 export type { SyncLog, SyncLogEvent };

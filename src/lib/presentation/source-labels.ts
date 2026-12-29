@@ -2,6 +2,7 @@ import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
 import { trackerData } from "#lib/data/index.js";
 import { nameCollator } from "#lib/data/names.js";
 import { sourceFilterLabel } from "#lib/data/source-filters.js";
+import { DAYS_PER_SEASON } from "#lib/engine/game-calendar.js";
 import { isConditionVisible } from "#lib/engine/visibility.js";
 import type { UserProgressionState } from "#lib/engine/visibility.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
@@ -106,7 +107,7 @@ const sourceGameOrder = (section: SourceSection<SourceChecklistRow>): number | u
   const { source } = section;
   if (source && "festivalId" in source) {
     const { date } = trackerData.festivals[source.festivalId];
-    return ["spring", "summer", "fall", "winter"].indexOf(date.season) * 28 + date.day;
+    return ["spring", "summer", "fall", "winter"].indexOf(date.season) * DAYS_PER_SEASON + date.day;
   }
   if (source && "biomeId" in source && source.biomeId !== undefined) {
     return trackerData.mines.biomes.findIndex(({ id }) => id === source.biomeId);

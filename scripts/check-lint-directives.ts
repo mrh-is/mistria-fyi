@@ -42,7 +42,8 @@ const scriptComments = (file: string, text: string): Comment[] => {
     const raw = text.slice(pos, end);
     comments.push({
       line: source.getLineAndCharacterOfPosition(pos).line + 1,
-      text: kind === ts.SyntaxKind.SingleLineCommentTrivia ? raw.slice(2) : raw.slice(2, -2),
+      text:
+        kind === ts.SyntaxKind.SingleLineCommentTrivia ? raw.slice(2) : raw.slice(2, -"*/".length),
     });
   };
   const collect = (ranges: ts.CommentRange[] | undefined) => {

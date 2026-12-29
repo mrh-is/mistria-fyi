@@ -18,11 +18,14 @@
   );
   let names = $derived([metadata.farmName, metadata.playerName].filter(Boolean).join(" · "));
 
+  /** How often the "imported … ago" text catches up. */
+  const AGE_REFRESH_MS = 30_000;
+
   onMount(() => {
     now = Date.now();
     const timer = setInterval(() => {
       now = Date.now();
-    }, 30_000);
+    }, AGE_REFRESH_MS);
     return () => clearInterval(timer);
   });
 </script>

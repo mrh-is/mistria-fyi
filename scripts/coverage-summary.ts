@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { FULL_PERCENT } from "#lib/utils/units.ts";
 import { number, object, parseJson, recordOf } from "#scripts/lib/check-json";
 import type { Check } from "#scripts/lib/check-json";
 import { toPosixPath } from "#scripts/lib/paths";
@@ -47,7 +48,7 @@ const METRICS = ["lines", "branches", "functions", "statements"] as const;
 const LOWEST_FILE_COUNT = 10;
 
 const percent = (covered: number, total: number): string =>
-  `${total === 0 ? 100 : Number(((covered / total) * 100).toFixed(1))}%`;
+  `${total === 0 ? FULL_PERCENT : Number(((covered / total) * FULL_PERCENT).toFixed(1))}%`;
 
 const cell = ({ covered, total }: Pick<Metric, "covered" | "total">): string =>
   `${percent(covered, total)} (${covered}/${total})`;
@@ -67,7 +68,7 @@ const sumMetrics = (files: FileCoverage[]): Record<(typeof METRICS)[number], Met
 };
 
 /** Nothing to cover counts as fully covered, as it does in `percent`. */
-const sortValue = ({ pct }: Metric): number => (pct === "Unknown" ? 100 : pct);
+const sortValue = ({ pct }: Metric): number => (pct === "Unknown" ? FULL_PERCENT : pct);
 
 const row = (label: string, coverage: Record<(typeof METRICS)[number], Metric>): string =>
   `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;

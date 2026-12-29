@@ -16,6 +16,9 @@ import { OWNER_FILE } from "./playwright-preview-owner.js";
 import type { PreviewOwner } from "./playwright-preview-owner.js";
 import { STALL_MARKER } from "./vite-preview-watchdog.js";
 
+const PROBE_TIMEOUT_MS = 2000;
+const DEFAULT_PROBE_INTERVAL_MS = 5000;
+
 /**
  * Read PLAYWRIGHT_SKIP_BUILD. An unrecognized value throws: silently building would replace the
  * output that a concurrent `check:built` run is reading (#420).
@@ -129,7 +132,10 @@ const runPreview = (options: PreviewOptions): ChildProcess | undefined => {
     probing = true;
     let result: string;
     try {
-      const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(2000) });
+      const response = await fetch(url, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      });
       result = `HTTP ${String(response.status)}`;
       await response.body?.cancel();
     } catch (error) {
@@ -147,7 +153,7 @@ const runPreview = (options: PreviewOptions): ChildProcess | undefined => {
   };
   const timer = setInterval(() => {
     void probe();
-  }, options.probeIntervalMs ?? 5000);
+  }, options.probeIntervalMs ?? DEFAULT_PROBE_INTERVAL_MS);
   void probe();
   const stop = (signal: NodeJS.Signals): void => {
     log("shutdown", { lastProbe, pid: preview.pid, signal });

@@ -4,13 +4,14 @@
   import { getOverallProgress } from "#lib/engine/categories.js";
   import type { AllProgress } from "#lib/engine/categories.js";
   import { formatNumber, formatPercent, formatPercentParts } from "#lib/utils/format.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let { progress }: { progress: AllProgress } = $props();
 
   let overall = $derived.by(() => {
     const sum = getOverallProgress(progress);
     const { completed, total } = sum;
-    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    const pct = total > 0 ? Math.round((completed / total) * FULL_PERCENT) : 0;
     return { completed, pct, total };
   });
 </script>

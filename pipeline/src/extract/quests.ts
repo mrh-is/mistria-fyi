@@ -17,6 +17,9 @@ import { isPregnancyQuest } from "../overrides/game-facts.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
+/** The hearts of a married couple, who alone get these quests. */
+const PREGNANCY_HEART_LEVEL = 10;
+
 const extractQuests = (
   fiddle: ParsedGameData,
   localizer: Localizer,
@@ -81,7 +84,7 @@ const extractQuests = (
       );
       const isPregnancy = isPregnancyQuest(questId);
       result.heart[toQuestId(questId)] = {
-        heartLevel: isPregnancy ? 10 : 0,
+        heartLevel: isPregnancy ? PREGNANCY_HEART_LEVEL : 0,
         sources: [],
         villager,
       };

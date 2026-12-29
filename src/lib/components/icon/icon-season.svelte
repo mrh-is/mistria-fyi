@@ -9,7 +9,11 @@
 
   let { season, ...rest }: Props = $props();
 
-  const stroke = $derived(season === "summer" ? 1.5 * Number(rest.stroke ?? 2) : rest.stroke);
+  /** The sun's short rays look thin beside the other icons at the same stroke. */
+  const SUMMER_STROKE_SCALE = 1.5;
+  const stroke = $derived(
+    season === "summer" ? SUMMER_STROKE_SCALE * Number(rest.stroke ?? 2) : rest.stroke,
+  );
   const fallClass = $derived(season === "fall" ? "-scale-y-100 rotate-90" : "");
 
   const IconComp = $derived(SEASON_ICON[season]);

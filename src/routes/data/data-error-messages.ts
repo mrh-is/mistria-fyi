@@ -2,6 +2,7 @@ import type { SaveImportWarning } from "#lib/engine/import-save.js";
 import type { SavArchiveErrorDetail } from "#lib/engine/parse-sav.js";
 import { getLocale } from "#lib/i18n/locale-runtime.js";
 import { formatNumber } from "#lib/utils/format.js";
+import { BYTES_PER_KB, BYTES_PER_MB } from "#lib/utils/units.js";
 
 // Localized text for the structured errors & warnings the save import engine returns.
 // Save paths, file names, and IDs are save-format identifiers and stay untranslated.
@@ -51,13 +52,13 @@ const formatSaveImportWarning = (warning: SaveImportWarning): string => {
 
 /** Binary sizes, matching the engine's limits, with locale-formatted numbers & unit labels. */
 const scaleBytes = (bytes: number): [value: number, unit: string] => {
-  if (bytes < 1024) {
+  if (bytes < BYTES_PER_KB) {
     return [bytes, "byte"];
   }
-  if (bytes < 1024 * 1024) {
-    return [bytes / 1024, "kilobyte"];
+  if (bytes < BYTES_PER_MB) {
+    return [bytes / BYTES_PER_KB, "kilobyte"];
   }
-  return [bytes / (1024 * 1024), "megabyte"];
+  return [bytes / BYTES_PER_MB, "megabyte"];
 };
 
 const formatBytes = (bytes: number): string => {

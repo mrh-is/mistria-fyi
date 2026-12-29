@@ -1,7 +1,10 @@
 <script lang="ts">
   import type { IconProps } from "#lib/components/icon/icon-maps.js";
 
-  let { color = "currentColor", size = 24, stroke = 2, ...rest }: IconProps = $props();
+  /** The icon package's own default. */
+  const DEFAULT_SIZE = 24;
+
+  let { color = "currentColor", size = DEFAULT_SIZE, stroke = 2, ...rest }: IconProps = $props();
 </script>
 
 <svg

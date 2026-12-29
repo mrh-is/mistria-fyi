@@ -3,6 +3,8 @@ import { UNLOCALIZED_PATH_PREFIXES } from "#lib/i18n/locale-path.js";
 import { IMMUTABLE_DIRECTORY, VERSION_METADATA_PATH } from "#lib/pwa/config.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import { HTTP_FORBIDDEN, HTTP_FOUND, HTTP_GONE, HTTP_NOT_FOUND } from "#lib/utils/http-status.js";
+import { MS_PER_DAY } from "#lib/utils/units.js";
 
 const MAX_RUNTIME_ENTRIES = 50;
 const MAX_SPRITE_ENTRIES = 400;
@@ -387,7 +389,7 @@ const fetchRuntimeRequest = async (
   // which isn't redirected, is the one cached. Chromium & current WebKit return an opaque redirect
   // here instead, which passes through untouched.
   if (isNavigation && response.redirected && response.url !== "") {
-    return Response.redirect(response.url, 302);
+    return Response.redirect(response.url, HTTP_FOUND);
   }
   if (!response.ok) {
     return response;
@@ -442,7 +444,7 @@ const offlineLocaleRedirect = async (
   for (const target of new Set(targets)) {
     // oxlint-disable-next-line no-await-in-loop -- Targets are tried in preference order.
     if (await dependencies.matchCache(target)) {
-      return Response.redirect(target, 302);
+      return Response.redirect(target, HTTP_FOUND);
     }
   }
   return undefined;
@@ -539,10 +541,14 @@ const lastLocaleStore = (openCache: () => Promise<OfflineLocalesCache>): LastLoc
 };
 
 /** Statuses that mean a sprite was withdrawn on purpose (a takedown), not that the network hiccuped. */
-const WITHDRAWN_SPRITE_STATUSES: ReadonlySet<number> = new Set([403, 404, 410]);
+const WITHDRAWN_SPRITE_STATUSES: ReadonlySet<number> = new Set([
+  HTTP_FORBIDDEN,
+  HTTP_NOT_FOUND,
+  HTTP_GONE,
+]);
 
 /** A cached sprite younger than this (by its worker-set stamp) isn't revalidated on a hit. */
-const SPRITE_REVALIDATE_AFTER_MS = 24 * 60 * 60 * 1000;
+const SPRITE_REVALIDATE_AFTER_MS = MS_PER_DAY;
 
 /** Revalidations in flight, by sprite URL, so concurrent hits share one request & one outcome. */
 const spriteRevalidations = new Map<string, Promise<void>>();

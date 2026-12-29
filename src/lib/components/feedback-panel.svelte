@@ -24,6 +24,9 @@
   import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
   import { ensureTurnstileScript } from "#lib/turnstile.js";
 
+  /** How long the submit button shakes after a rejected form. */
+  const SHAKE_MS = 500;
+
   const TURNSTILE_SITE_KEY = "0x4AAAAAAEjKeNTnEDdgRcXX";
 
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
@@ -409,7 +412,7 @@
     clearTimeout(shakeTimer);
     shakeTimer = setTimeout(() => {
       submitShake = false;
-    }, 500);
+    }, SHAKE_MS);
   };
 
   const startPicking = (): void => {

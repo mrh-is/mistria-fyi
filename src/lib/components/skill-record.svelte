@@ -13,6 +13,7 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SkillId } from "#lib/types/tracker-data.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   /** The level bar's quarters, each spanning an equal share of `MAX_SKILL_LEVEL`. */
   const SEGMENT_COUNT = 4;
@@ -81,9 +82,9 @@
       return 0;
     }
     if (level >= segment.end) {
-      return 100;
+      return FULL_PERCENT;
     }
-    return ((level - segment.start) / (segment.end - segment.start)) * 100;
+    return ((level - segment.start) / (segment.end - segment.start)) * FULL_PERCENT;
   };
 
   const setLevelWithCelebration = (newLevel: number): void => {

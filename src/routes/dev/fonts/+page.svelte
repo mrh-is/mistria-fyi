@@ -41,7 +41,9 @@
     },
   ] as const;
 
-  const weights = [400, 500, 600, 700] as const;
+  const weights = Object.values({ bold: 700, medium: 500, regular: 400, semibold: 600 }).toSorted(
+    (left, right) => left - right,
+  );
   const manualSample = "Or start manually to check off the items you begin the game with.";
   const mobileSample =
     "Already tracking on another device? Scan its QR code to bring your progress here.";

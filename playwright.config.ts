@@ -3,13 +3,19 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { assessPreviewProbe, probePreviewOwner } from "./scripts/playwright-preview-owner.js";
 
+/** Each worktree hashes its path to a port of its own in this range. */
+const FIRST_TEST_PORT = 40_000;
+const PORT_RANGE = 10_000;
+const HASH_MULTIPLIER = 31;
+const CI_WORKERS = 4;
+
 const isCi = process.env.CI === "true";
 // oxlint-disable-next-line typescript/no-misused-spread -- code points are the unit the hash reads
 const worktreePortOffset = [...process.cwd()].reduce(
-  (hash, character) => (hash * 31 + (character.codePointAt(0) ?? 0)) % 10_000,
+  (hash, character) => (hash * HASH_MULTIPLIER + (character.codePointAt(0) ?? 0)) % PORT_RANGE,
   0,
 );
-const testPort = process.env.PLAYWRIGHT_PORT ?? String(40_000 + worktreePortOffset);
+const testPort = process.env.PLAYWRIGHT_PORT ?? String(FIRST_TEST_PORT + worktreePortOffset);
 const testUrl = `http://127.0.0.1:${testPort}`;
 
 // Playwright would also refuse a busy port (`reuseExistingServer: false`), but only with a generic
@@ -62,5 +68,5 @@ export default defineConfig({
     // Playwright's readiness probe sends none — check a locale-prefixed path instead.
     url: `${testUrl}/en`,
   },
-  workers: isCi ? 4 : undefined,
+  workers: isCi ? CI_WORKERS : undefined,
 });

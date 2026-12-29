@@ -198,7 +198,7 @@ const readAtRef = (root: string, ref: string): Json => {
   const text = execFileSync("git", ["show", `${ref}:${TRACKER_DATA_PATH}`], {
     cwd: root,
     encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
+    maxBuffer: 268_435_456,
     stdio: ["ignore", "pipe", "pipe"],
   });
   return parseJson(text, TRACKER_DATA_PATH, json);

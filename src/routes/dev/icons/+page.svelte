@@ -13,7 +13,7 @@
   import type { AppIcon } from "#lib/components/icon/icon-maps.js";
   import type { Season, Weather } from "#lib/types/tracker-data.js";
 
-  const sizes = [16, 24, 32] as const;
+  const sizes = Object.values({ compact: 16, default: 24, large: 32 });
   const seasons: Season[] = ["spring", "summer", "fall", "winter"];
   const weathers: Weather[] = ["calm", "inclement", "heavy_inclement", "special"];
 
