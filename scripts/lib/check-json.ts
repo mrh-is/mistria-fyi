@@ -5,7 +5,7 @@
  * This file imports nothing outside Node, because CI runs some scripts before `pnpm install`.
  */
 
-/** Returns `value` typed as `T`, or throws an error that names `path`. */
+/** Returns `value` typed as `Value`, or throws an error that names `path`. */
 export type Check<Value> = (value: unknown, path: string) => Value;
 
 const typeName = (value: unknown): string => {
@@ -86,7 +86,7 @@ export const object =
         checked[key] = field;
       }
     }
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop checked every field of `T`
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop checked every field of `Value`
     return checked as Value;
   };
 

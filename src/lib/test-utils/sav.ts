@@ -2,7 +2,7 @@ import { deflateSync } from "node:zlib";
 
 const encoder = new TextEncoder();
 
-/** Encode `n` as the 8-byte little-endian integer the `.sav` container uses for counts & lengths. */
+/** Encode `value` as the 8-byte little-endian integer the `.sav` container uses for counts & lengths. */
 export const u64LE = (value: number): Uint8Array<ArrayBuffer> => {
   const bytes = new Uint8Array(8);
   new DataView(bytes.buffer).setBigUint64(0, BigInt(value), true);
