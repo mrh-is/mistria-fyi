@@ -27,6 +27,7 @@
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { keepRetiring } from "#lib/sync/sharing.js";
+  import { HTTP_BAD_REQUEST } from "#lib/utils/http-status.js";
 
   import ErrorPage from "./+error.svelte";
 
@@ -59,7 +60,9 @@
   });
 
   let metadata = $derived(
-    page.status >= 400 ? errorPageMetadata(page.status, page.data.locale) : page.data.metadata,
+    page.status >= HTTP_BAD_REQUEST
+      ? errorPageMetadata(page.status, page.data.locale)
+      : page.data.metadata,
   );
   $effect(() => {
     if (page.data.catalogLoadFailed) {
@@ -77,11 +80,12 @@
   let fontStylesheet = $derived(localeFontStylesheet(page.data.locale));
   // Toasts sit 8 pixels above the toolbar (12 pixels of inset plus 44-pixel buttons), or above an
   // open toolbar panel so they never cover it.
+  const TOAST_GAP_PX = 8;
   const toastOffset = "calc(56px + env(safe-area-inset-bottom))";
   const toastAboveToolbar = "calc(64px + env(safe-area-inset-bottom))";
   let toastBottom = $derived(
     toolbarState.panelClearance > 0
-      ? `max(${toastAboveToolbar}, ${toolbarState.panelClearance + 8}px)`
+      ? `max(${toastAboveToolbar}, ${toolbarState.panelClearance + TOAST_GAP_PX}px)`
       : toastAboveToolbar,
   );
 

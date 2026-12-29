@@ -7,6 +7,7 @@ import { progressSyncing } from "#lib/progress/index.js";
 import { ensureTurnstileScript } from "#lib/turnstile.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { createDeferred } from "#lib/utils/deferred.js";
+import { MS_PER_SECOND } from "#lib/utils/units.js";
 
 import { createRelayClient, openFollowKey, pendingRetireFor, shareNewCode } from "./follow.js";
 import type {
@@ -91,7 +92,7 @@ const setTurnstileTokenSource = (source: () => Promise<string>): void => {
 };
 
 const FIRST_RETIRE_RETRY_MS = 5000;
-const MAX_RETIRE_RETRY_MS = 5 * 60_000;
+const MAX_RETIRE_RETRY_MS = 300_000;
 /** How long “Make a new code” waits on the old code's retire before moving on without it. */
 const RETIRE_SETTLE_MS = 3000;
 
@@ -121,7 +122,7 @@ const retireWait = (result: RetireResult, delay: number): number | undefined => 
   }
   let wait = delay;
   if (result.kind === "rate-limited" && result.retryAfterSeconds !== undefined) {
-    wait = Math.max(wait, result.retryAfterSeconds * 1000);
+    wait = Math.max(wait, result.retryAfterSeconds * MS_PER_SECOND);
   } else if (result.kind === "paused" && result.until !== undefined) {
     wait = Math.max(wait, result.until - Date.now());
   }

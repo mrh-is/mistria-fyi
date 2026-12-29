@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** `h2` through `h4`; the page's own title is the `h1`. */
+  export type HeadingLevel = 2 | 3 | 4;
+</script>
+
 <script lang="ts">
   import { page } from "$app/state";
   import IconInfoCircle from "@tabler/icons-svelte-runes/icons/info-circle";
@@ -27,7 +32,7 @@
     expanded?: boolean;
     /** Offers the explainer. Folds inside a section leave it to the page's own headings. */
     explains?: boolean;
-    level?: 2 | 3 | 4;
+    level?: HeadingLevel;
     onToggle?: () => void;
     shelf: Shelf;
   } = $props();

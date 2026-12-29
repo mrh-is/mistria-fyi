@@ -2,7 +2,7 @@ import { FEEDBACK_PROGRESS_FIELDS } from "#lib/engine/progress-fields.js";
 import { PROVENANCE_SOURCES } from "#lib/engine/provenance.js";
 
 /** Leaves room for a 24 KiB sync log, the maximum message, & issue formatting. */
-const MAX_PROGRESS_ATTACHMENT_BYTES = 32 * 1024;
+const MAX_PROGRESS_ATTACHMENT_BYTES = 32_768;
 
 const PUBLIC_PROGRESS_KEYS = new Set<string>(
   [

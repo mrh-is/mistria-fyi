@@ -89,6 +89,9 @@ import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { hasKey, recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
+/** The latest time a `Date` can hold. */
+const MAX_DATE_MS = 8_640_000_000_000_000;
+
 // ─── Migrations ─────────────────────────────────────────────────────
 
 /** A parsed blob on its way up the migration chain. */
@@ -263,7 +266,7 @@ const LastImportSchema = nullable(
       ),
       saveNumber: nullable(pipe(string(), regex(/^\d+$/u))),
     }),
-    importedAt: pipe(FiniteNumberSchema, minValue(0), maxValue(8_640_000_000_000_000)),
+    importedAt: pipe(FiniteNumberSchema, minValue(0), maxValue(MAX_DATE_MS)),
     playerName: nullable(string()),
   }),
 );

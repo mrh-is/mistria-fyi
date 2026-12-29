@@ -12,7 +12,14 @@ import { isProductionDeployment } from "#lib/server/deployment.js";
 import { GitHubAppAuthError, installationTokens } from "#lib/server/github-app-auth.js";
 import type { GitHubAppCredentials } from "#lib/server/github-app-auth.js";
 import { hasText } from "#lib/utils/has-text.js";
+import {
+  HTTP_BAD_REQUEST,
+  HTTP_FORBIDDEN,
+  HTTP_SERVICE_UNAVAILABLE,
+  HTTP_UNAUTHORIZED,
+} from "#lib/utils/http-status.js";
 import { isRecord } from "#lib/utils/record.js";
+import { SECONDS_PER_DAY } from "#lib/utils/units.js";
 
 import type { RequestHandler } from "./$types";
 
@@ -25,15 +32,20 @@ const MAX_EMAIL_LENGTH = 254;
 const MAX_ELEMENT_STRING_LENGTH = 200;
 const MAX_ENTITY_ID_LENGTH = 100;
 const MAX_EXTRA_KEYS = 10;
-const MAX_SAVE_DATA_BYTES = 50 * 1024;
-const MAX_PAYLOAD_BYTES = 100 * 1024;
+const MAX_SAVE_DATA_BYTES = 51_200;
+const MAX_PAYLOAD_BYTES = 102_400;
 /** GitHub counts characters; bytes are the stricter measure, & stay safe if that ever changes. */
 const MAX_ISSUE_BODY_BYTES = 65_536;
 const MAX_GITHUB_ERROR_LOG_LENGTH = 200;
 const GITHUB_TIMEOUT_MS = 10_000;
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 /** How long a reply address stays in KV. The privacy page states this period, so change both. */
-const EMAIL_RETENTION_SECONDS = 90 * 24 * 60 * 60;
+const EMAIL_RETENTION_DAYS = 90;
+const EMAIL_RETENTION_SECONDS = EMAIL_RETENTION_DAYS * SECONDS_PER_DAY;
+/** The longest title GitHub accepts. */
+const MAX_ISSUE_TITLE_LENGTH = 256;
+/** How much of a message becomes the title when nothing was selected. */
+const MESSAGE_TITLE_LENGTH = 80;
 const TURNSTILE_TIMEOUT_MS = 5000;
 
 interface FeedbackPayload {
@@ -157,15 +169,15 @@ const composeIssueBody = (payload: FeedbackPayload, indent?: number, omittedEven
 const deriveTitle = (payload: FeedbackPayload): string => {
   if (payload.selectedElement) {
     const title = `[Feedback] ${sanitizeTitlePart(payload.selectedElement.category)}: ${sanitizeTitlePart(payload.selectedElement.displayName)}`;
-    return truncateTitle(title, 256);
+    return truncateTitle(title, MAX_ISSUE_TITLE_LENGTH);
   }
 
   // eslint-disable-next-line no-control-regex -- stripping control characters from user input for issue title
   const sanitized = payload.message.replaceAll(/[\n\r\u0000-\u001F]/gu, " ").trim();
-  if (sanitized.length <= 80) {
+  if (sanitized.length <= MESSAGE_TITLE_LENGTH) {
     return `[Feedback] ${sanitized}`;
   }
-  const truncated = sanitized.slice(0, 80).replace(/\s+\S*$/u, "");
+  const truncated = sanitized.slice(0, MESSAGE_TITLE_LENGTH).replace(/\s+\S*$/u, "");
   return `[Feedback] ${truncated}…`;
 };
 
@@ -225,7 +237,7 @@ const getGitHubToken = async (credentials: GitHubAppCredentials): Promise<string
     } else {
       console.error("GitHub App token exchange request failed");
     }
-    httpError(503, GITHUB_UNAVAILABLE_MESSAGE);
+    httpError(HTTP_SERVICE_UNAVAILABLE, GITHUB_UNAVAILABLE_MESSAGE);
   }
 };
 
@@ -240,7 +252,7 @@ const resolveGitHubCredentials = (): GitHubAppCredentials => {
 
   const missingAppVariables = GITHUB_APP_VARIABLES.filter((name) => !hasText(env[name]?.trim()));
   console.error(`GitHub credentials are not configured: missing ${missingAppVariables.join(", ")}`);
-  httpError(503, "Feedback service temporarily unavailable");
+  httpError(HTTP_SERVICE_UNAVAILABLE, "Feedback service temporarily unavailable");
 };
 
 const sanitizeTitlePart = (value: string): string =>
@@ -264,14 +276,14 @@ const validateElementString = (value: unknown): string => {
     value.trim().length === 0 ||
     value.length > MAX_ELEMENT_STRING_LENGTH
   ) {
-    httpError(400, "Invalid selected element");
+    httpError(HTTP_BAD_REQUEST, "Invalid selected element");
   }
   return value;
 };
 
 const validatePayload = (body: unknown): FeedbackPayload => {
   if (!isRecord(body)) {
-    httpError(400, "Invalid request body");
+    httpError(HTTP_BAD_REQUEST, "Invalid request body");
   }
 
   const {
@@ -285,35 +297,35 @@ const validatePayload = (body: unknown): FeedbackPayload => {
   } = body;
 
   if (typeof message !== "string" || message.trim().length === 0) {
-    httpError(400, "Message is required");
+    httpError(HTTP_BAD_REQUEST, "Message is required");
   }
   if (message.length > MAX_MESSAGE_LENGTH) {
-    httpError(400, "Message too long");
+    httpError(HTTP_BAD_REQUEST, "Message too long");
   }
 
   if (typeof appVersion !== "string" || appVersion.length === 0) {
-    httpError(400, "App version is required");
+    httpError(HTTP_BAD_REQUEST, "App version is required");
   }
   if (appVersion.length > MAX_SHORT_STRING) {
-    httpError(400, "App version too long");
+    httpError(HTTP_BAD_REQUEST, "App version too long");
   }
 
   if (typeof gameDataVersion !== "string" || gameDataVersion.length === 0) {
-    httpError(400, "Game data version is required");
+    httpError(HTTP_BAD_REQUEST, "Game data version is required");
   }
   if (gameDataVersion.length > MAX_SHORT_STRING) {
-    httpError(400, "Game data version too long");
+    httpError(HTTP_BAD_REQUEST, "Game data version too long");
   }
 
   if (email !== undefined && email !== null) {
     if (typeof email !== "string") {
-      httpError(400, "Invalid email");
+      httpError(HTTP_BAD_REQUEST, "Invalid email");
     }
     if (email.length > MAX_EMAIL_LENGTH) {
-      httpError(400, "Email too long");
+      httpError(HTTP_BAD_REQUEST, "Email too long");
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) {
-      httpError(400, "Invalid email format");
+      httpError(HTTP_BAD_REQUEST, "Invalid email format");
     }
   }
 
@@ -321,7 +333,7 @@ const validatePayload = (body: unknown): FeedbackPayload => {
   if (rawSyncLog !== undefined) {
     const parsed = safeParse(SyncLogSchema, rawSyncLog);
     if (!parsed.success) {
-      httpError(400, "Invalid sync log");
+      httpError(HTTP_BAD_REQUEST, "Invalid sync log");
     }
     syncLog = parsed.output;
   }
@@ -329,17 +341,17 @@ const validatePayload = (body: unknown): FeedbackPayload => {
   let validatedSaveData: Record<string, unknown> | undefined;
   if (saveData !== undefined && saveData !== null) {
     if (!isRecord(saveData)) {
-      httpError(400, "Invalid save data");
+      httpError(HTTP_BAD_REQUEST, "Invalid save data");
     }
     if (new TextEncoder().encode(JSON.stringify(saveData)).byteLength > MAX_SAVE_DATA_BYTES) {
-      httpError(400, "Save data too large");
+      httpError(HTTP_BAD_REQUEST, "Save data too large");
     }
     validatedSaveData = progressAttachment(saveData);
     // Older clients send numbers; replacing short values with markers can enlarge the attachment.
     if (
       new TextEncoder().encode(JSON.stringify(validatedSaveData)).byteLength > MAX_SAVE_DATA_BYTES
     ) {
-      httpError(400, "Save data too large");
+      httpError(HTTP_BAD_REQUEST, "Save data too large");
     }
   }
 
@@ -359,18 +371,18 @@ const validateSelectedElement = (value: unknown): ReportTarget | undefined => {
     return undefined;
   }
   if (!isRecord(value)) {
-    httpError(400, "Invalid selected element");
+    httpError(HTTP_BAD_REQUEST, "Invalid selected element");
   }
 
   const record = value;
   const allowedKeys = new Set(["category", "displayName", "entityId", "extra", "page"]);
   if (Object.keys(record).some((key) => !allowedKeys.has(key))) {
-    httpError(400, "Invalid selected element");
+    httpError(HTTP_BAD_REQUEST, "Invalid selected element");
   }
 
   const category = validateElementString(record.category);
   if (!isReportCategory(category)) {
-    httpError(400, "Invalid selected element");
+    httpError(HTTP_BAD_REQUEST, "Invalid selected element");
   }
   const displayName = validateElementString(record.displayName);
   const page = validateElementString(record.page);
@@ -379,17 +391,17 @@ const validateSelectedElement = (value: unknown): ReportTarget | undefined => {
     entityId !== undefined &&
     (typeof entityId !== "string" || entityId.length > MAX_ENTITY_ID_LENGTH)
   ) {
-    httpError(400, "Invalid selected element");
+    httpError(HTTP_BAD_REQUEST, "Invalid selected element");
   }
 
   let extra: Record<string, number | string> | undefined;
   if (record.extra !== undefined) {
     if (typeof record.extra !== "object" || record.extra === null || Array.isArray(record.extra)) {
-      httpError(400, "Invalid selected element");
+      httpError(HTTP_BAD_REQUEST, "Invalid selected element");
     }
     const entries = Object.entries(record.extra);
     if (entries.length > MAX_EXTRA_KEYS) {
-      httpError(400, "Invalid selected element");
+      httpError(HTTP_BAD_REQUEST, "Invalid selected element");
     }
     if (
       entries.some(
@@ -400,7 +412,7 @@ const validateSelectedElement = (value: unknown): ReportTarget | undefined => {
           (typeof extraValue === "number" && !Number.isFinite(extraValue)),
       )
     ) {
-      httpError(400, "Invalid selected element");
+      httpError(HTTP_BAD_REQUEST, "Invalid selected element");
     }
     extra = Object.fromEntries(entries);
   }
@@ -424,7 +436,7 @@ const verifyTurnstile = async (token: string, secretKey: string): Promise<void> 
 
     if (!response.ok) {
       console.error(`Turnstile API error: ${String(response.status)}`);
-      httpError(503, "Verification service unavailable. Please try again.");
+      httpError(HTTP_SERVICE_UNAVAILABLE, "Verification service unavailable. Please try again.");
     }
 
     const result: unknown = await response.json();
@@ -432,14 +444,14 @@ const verifyTurnstile = async (token: string, secretKey: string): Promise<void> 
       throw new TypeError("Turnstile's answer has no success flag");
     }
     if (!result.success) {
-      httpError(403, "Verification failed. Please try again.");
+      httpError(HTTP_FORBIDDEN, "Verification failed. Please try again.");
     }
   } catch (error) {
     if (isHttpError(error)) {
       throw error;
     }
     console.error("Turnstile verification failed", error);
-    httpError(503, "Verification service unavailable. Please try again.");
+    httpError(HTTP_SERVICE_UNAVAILABLE, "Verification service unavailable. Please try again.");
   } finally {
     clearTimeout(timeout);
   }
@@ -449,7 +461,7 @@ const OPTIONS: RequestHandler = ({ request, url }) => {
   const origin = request.headers.get("origin") ?? "";
 
   if (origin && origin !== url.origin) {
-    httpError(403, "Forbidden");
+    httpError(HTTP_FORBIDDEN, "Forbidden");
   }
 
   return new Response(null, {
@@ -463,17 +475,17 @@ const POST: RequestHandler = async ({ request, url }) => {
   const allowedOrigin = url.origin;
 
   if (!hasText(origin) || origin !== allowedOrigin) {
-    httpError(403, "Forbidden");
+    httpError(HTTP_FORBIDDEN, "Forbidden");
   }
 
   const contentType = request.headers.get("content-type");
   if (contentType?.includes("application/json") !== true) {
-    httpError(400, "Content-Type must be application/json");
+    httpError(HTTP_BAD_REQUEST, "Content-Type must be application/json");
   }
 
   const contentLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_PAYLOAD_BYTES) {
-    httpError(400, "Request body too large");
+    httpError(HTTP_BAD_REQUEST, "Request body too large");
   }
 
   const rawText = await readBodyWithLimit(request, MAX_PAYLOAD_BYTES);
@@ -482,7 +494,7 @@ const POST: RequestHandler = async ({ request, url }) => {
   try {
     rawBody = JSON.parse(rawText) as unknown;
   } catch {
-    httpError(400, "Invalid JSON");
+    httpError(HTTP_BAD_REQUEST, "Invalid JSON");
   }
 
   const payload = validatePayload(rawBody);
@@ -492,7 +504,7 @@ const POST: RequestHandler = async ({ request, url }) => {
       ? (rawBody as Record<string, unknown>).turnstileToken
       : undefined;
   if (typeof turnstileToken !== "string" || turnstileToken.length === 0) {
-    httpError(400, "Verification token is required");
+    httpError(HTTP_BAD_REQUEST, "Verification token is required");
   }
 
   const turnstileSecret = env.TURNSTILE_SECRET_KEY;
@@ -506,7 +518,7 @@ const POST: RequestHandler = async ({ request, url }) => {
   }
   if (!turnstileSecret) {
     console.error("TURNSTILE_SECRET_KEY is not configured");
-    httpError(503, "Feedback service temporarily unavailable");
+    httpError(HTTP_SERVICE_UNAVAILABLE, "Feedback service temporarily unavailable");
   }
   await verifyTurnstile(turnstileToken, turnstileSecret);
 
@@ -515,7 +527,7 @@ const POST: RequestHandler = async ({ request, url }) => {
   const title = deriveTitle(payload);
   const body = buildIssueBody(payload);
   if (!fitsIssueBody(body)) {
-    httpError(400, "Feedback too large");
+    httpError(HTTP_BAD_REQUEST, "Feedback too large");
   }
 
   let issueUrl: string;
@@ -544,13 +556,13 @@ const POST: RequestHandler = async ({ request, url }) => {
     });
 
     if (!response.ok) {
-      if (response.status === 401) {
+      if (response.status === HTTP_UNAUTHORIZED) {
         // GitHub no longer accepts this installation token, so the next request fetches one, unless
         // another request has already cached a newer token.
         installationTokens.clear(token);
       }
       console.error("GitHub API error", await getGitHubFailureDiagnostics(response));
-      httpError(503, GITHUB_UNAVAILABLE_MESSAGE);
+      httpError(HTTP_SERVICE_UNAVAILABLE, GITHUB_UNAVAILABLE_MESSAGE);
     }
 
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- GitHub has already filed the issue, so rejecting an odd body here would invite a duplicate
@@ -567,7 +579,7 @@ const POST: RequestHandler = async ({ request, url }) => {
     } else {
       console.error("GitHub API request failed", error);
     }
-    httpError(503, GITHUB_UNAVAILABLE_MESSAGE);
+    httpError(HTTP_SERVICE_UNAVAILABLE, GITHUB_UNAVAILABLE_MESSAGE);
   } finally {
     clearTimeout(timeout);
   }
@@ -626,7 +638,7 @@ const concatChunks = (chunks: Uint8Array[]): Uint8Array => {
 const readBodyWithLimit = async (request: Request, maxBytes: number): Promise<string> => {
   const reader = request.body?.getReader();
   if (!reader) {
-    httpError(400, "Request body is required");
+    httpError(HTTP_BAD_REQUEST, "Request body is required");
   }
 
   const chunks: Uint8Array[] = [];
@@ -642,7 +654,7 @@ const readBodyWithLimit = async (request: Request, maxBytes: number): Promise<st
     totalBytes += value.byteLength;
     if (totalBytes > maxBytes) {
       void cancelQuietly(reader);
-      httpError(400, "Request body too large");
+      httpError(HTTP_BAD_REQUEST, "Request body too large");
     }
     chunks.push(value);
   }

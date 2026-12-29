@@ -1,3 +1,4 @@
+import { DAYS_PER_SEASON } from "#lib/engine/game-calendar.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
@@ -52,7 +53,7 @@ export const extractFestivals = (
       typeof day !== "number" ||
       !Number.isInteger(day) ||
       day < 1 ||
-      day > 28 ||
+      day > DAYS_PER_SEASON ||
       typeof season !== "string" ||
       !hasMember(VALID_SEASONS, season)
     ) {

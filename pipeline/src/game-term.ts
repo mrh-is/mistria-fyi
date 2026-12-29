@@ -9,6 +9,9 @@ import { searchGameTerms } from "./localize/game-term-search.js";
 import { readTranslationTable } from "./localize/localize.js";
 import { INPUT_ROOT, versionedAssetsDir } from "./parse/asset-input.js";
 
+/** Major, minor, & patch. */
+const VERSION_PARTS = 3;
+
 /**
  * The newest shared release, no newer than the supported one, that ships the English source caches
  * this search reads. From 1.0.9 the game ships none, so the search uses the last release that did.
@@ -31,7 +34,7 @@ const newestVersionWithSourceCaches = (): string => {
 };
 
 const compareParts = (left: readonly number[], right: readonly number[]): number => {
-  for (let index = 0; index < 3; index++) {
+  for (let index = 0; index < VERSION_PARTS; index++) {
     const difference = (left[index] ?? 0) - (right[index] ?? 0);
     if (difference !== 0) {
       return difference;

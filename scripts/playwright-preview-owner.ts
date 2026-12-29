@@ -6,6 +6,7 @@
 // has to run synchronously while the config loads. See #330.
 import { execFileSync } from "node:child_process";
 
+import { HTTP_OK } from "#lib/utils/http-status.ts";
 import { anything, nullable, number, object, parseJson } from "#scripts/lib/check-json";
 
 /** Served from the preview root; lives only in the local build output, never in `static/`. */
@@ -53,7 +54,7 @@ const assessPreviewProbe = (probe: PreviewProbe, url: string, checkout: string):
 
 /** Turns the owner file's HTTP response into a probe result. */
 const classifyOwnerResponse = (status: number, body: unknown): PreviewProbe => {
-  if (status !== 200) {
+  if (status !== HTTP_OK) {
     return { kind: "foreign", status };
   }
   if (

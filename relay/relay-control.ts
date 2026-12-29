@@ -1,3 +1,4 @@
+import { HTTP_BAD_REQUEST, HTTP_NOT_FOUND } from "./http-status.js";
 import { DAY, HOUR, isFailureKind, json, paused, rateLimited, smallJson } from "./shared.js";
 import type { FailureKind } from "./shared.js";
 
@@ -14,7 +15,14 @@ interface Usage {
   hour: number;
 }
 
-const utcDate = (time: number): string => new Date(time).toISOString().slice(0, 10);
+/** The longest an admin can pause the relay. */
+const MAX_PAUSE_DAYS = 7;
+const MAX_CREATES_PER_DAY = 200;
+const MAX_CLIENT_CREATES_PER_HOUR = 3;
+/** The length of `YYYY-MM-DD`. */
+const ISO_DATE_LENGTH = 10;
+
+const utcDate = (time: number): string => new Date(time).toISOString().slice(0, ISO_DATE_LENGTH);
 
 /** One account-wide cap & expiring kill switch, with no mailbox inventory or raw addresses. */
 export class RelayControl implements DurableObject {
@@ -41,16 +49,16 @@ export class RelayControl implements DurableObject {
       if (path === "/pause") {
         const body = await smallJson(request);
         if (!body) {
-          return json("bad-request", 400);
+          return json("bad-request", HTTP_BAD_REQUEST);
         }
         const until = body.until ?? now + DAY;
         if (
           typeof until !== "number" ||
           !Number.isSafeInteger(until) ||
           until < 0 ||
-          until > now + 7 * DAY
+          until > now + MAX_PAUSE_DAYS * DAY
         ) {
-          return json("bad-request", 400);
+          return json("bad-request", HTTP_BAD_REQUEST);
         }
         await this.ctx.storage.put("pausedUntil", until);
         return Response.json({ until });
@@ -60,19 +68,19 @@ export class RelayControl implements DurableObject {
         return paused(pausedUntil);
       }
       if (path !== "/admit") {
-        return json("not-found", 404);
+        return json("not-found", HTTP_NOT_FOUND);
       }
       const client = await request.text();
       if (!/^[\da-f]{4}$/u.test(client)) {
-        return json("bad-request", 400);
+        return json("bad-request", HTTP_BAD_REQUEST);
       }
       const day = Math.floor(now / DAY);
       const hour = Math.floor(now / HOUR);
       const previous = await this.ctx.storage.get<Usage>("usage");
       const clients = previous?.hour === hour ? previous.clients : {};
       const count = previous?.day === day ? previous.count : 0;
-      if (count >= 200 || (clients[client] ?? 0) >= 3) {
-        return rateLimited(count >= 200 ? (day + 1) * DAY : (hour + 1) * HOUR);
+      if (count >= MAX_CREATES_PER_DAY || (clients[client] ?? 0) >= MAX_CLIENT_CREATES_PER_HOUR) {
+        return rateLimited(count >= MAX_CREATES_PER_DAY ? (day + 1) * DAY : (hour + 1) * HOUR);
       }
       clients[client] = (clients[client] ?? 0) + 1;
       await this.ctx.storage.transaction(async (storage) => {
@@ -105,12 +113,12 @@ export class RelayControl implements DurableObject {
         count <= 0 ||
         count > MAX_FAILURE_BATCH
       ) {
-        return json("bad-request", 400);
+        return json("bad-request", HTTP_BAD_REQUEST);
       }
       entries.push([kind, count]);
     }
     if (entries.length === 0) {
-      return json("bad-request", 400);
+      return json("bad-request", HTTP_BAD_REQUEST);
     }
     const failures = await this.failures(now);
     const today = utcDate(now);

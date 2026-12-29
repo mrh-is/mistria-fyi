@@ -12,6 +12,8 @@ import { arrayOf, object, optional, parseJson, string } from "#scripts/lib/check
 import type { Check } from "#scripts/lib/check-json";
 import { toPosixPath } from "#scripts/lib/paths";
 
+const MAX_LISTED_ASSETS = 20;
+
 const WORKER_DIR = path.join(import.meta.dirname, "..", WORKER_OUTPUT);
 
 /** Files in the assets directory that configure Cloudflare or answer unknown URLs. */
@@ -118,11 +120,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(
       `${workerFirstAssets.length} static asset(s) would invoke the Worker instead of being served directly:`,
     );
-    for (const asset of workerFirstAssets.slice(0, 20)) {
+    for (const asset of workerFirstAssets.slice(0, MAX_LISTED_ASSETS)) {
       console.error(`  ${asset}`);
     }
-    if (workerFirstAssets.length > 20) {
-      console.error(`  … and ${workerFirstAssets.length - 20} more`);
+    if (workerFirstAssets.length > MAX_LISTED_ASSETS) {
+      console.error(`  … and ${workerFirstAssets.length - MAX_LISTED_ASSETS} more`);
     }
     failed = true;
   }

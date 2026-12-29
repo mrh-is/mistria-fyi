@@ -9,7 +9,7 @@
   const source = $derived(from === "about" || from === "data" ? from : undefined);
 
   /** Bump this whenever the policy's meaning changes. */
-  const LAST_UPDATED = Date.UTC(2026, 10, 5);
+  const LAST_UPDATED = Date.parse("2026-11-05T00:00:00Z");
 
   const lastUpdated = $derived(
     new Intl.DateTimeFormat(page.data.locale, { dateStyle: "long", timeZone: "UTC" }).format(

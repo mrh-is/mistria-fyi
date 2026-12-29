@@ -20,6 +20,7 @@ import type { UpdateHolds } from "#lib/pwa/update-holds.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { createDeferred } from "#lib/utils/deferred.js";
 import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
+import { MS_PER_SECOND } from "#lib/utils/units.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
 import {
@@ -60,7 +61,7 @@ const MOVED_AFTER_FAILED_POLLS = 2;
 /** The longest any one step may hold up the queue, & an update's reload with it. */
 const TASK_TIMEOUT_MS = 60_000;
 const FIRST_RETRY_MS = 5000;
-const MAX_RETRY_MS = 5 * 60_000;
+const MAX_RETRY_MS = 300_000;
 
 /** What the sync log records about an upload: the relay's answer, & nothing it was sent. */
 type UploadLogOutcome = Extract<
@@ -591,7 +592,9 @@ const createCourier = ({
       case "rate-limited": {
         // Uploading about once a minute is the relay's own limit, not trouble worth showing.
         scheduleRetry(
-          failure.retryAfterSeconds === undefined ? undefined : failure.retryAfterSeconds * 1000,
+          failure.retryAfterSeconds === undefined
+            ? undefined
+            : failure.retryAfterSeconds * MS_PER_SECOND,
         );
         return;
       }

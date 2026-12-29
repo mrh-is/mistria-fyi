@@ -6,6 +6,7 @@
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { MinesBiome } from "#lib/types/tracker-data.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   let {
     biomes,
@@ -58,14 +59,14 @@
       return 0;
     }
     const completed = Math.min(Math.max(floor - biome.floors.start + 1, 0), span);
-    return (completed / span) * 100;
+    return (completed / span) * FULL_PERCENT;
   };
 
   const segmentWidth = (biome: MinesBiome): number => {
     if (maxFloor <= 0) {
       return 0;
     }
-    return ((biome.floors.end - biome.floors.start + 1) / maxFloor) * 100;
+    return ((biome.floors.end - biome.floors.start + 1) / maxFloor) * FULL_PERCENT;
   };
 
   const updateFloor = (value: number): void => {

@@ -6,10 +6,9 @@
 import { gameDateAt } from "#lib/engine/game-calendar.js";
 import type { GameDate } from "#lib/engine/game-calendar.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { MS_PER_DAY } from "#lib/utils/units.js";
 
 import type { SaveBundle } from "./save-bundle.js";
-
-const MS_PER_DAY = 86_400_000;
 
 /** How many gaps a device remembers, enough to span a few play sessions & the days between them. */
 const REMEMBERED_GAPS = 32;

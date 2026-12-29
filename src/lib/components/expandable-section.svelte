@@ -15,6 +15,7 @@
   import type { ReportCategory } from "#lib/feedback/types.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import { formatNumber } from "#lib/utils/format.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   const feedbackContext = getFeedbackContext();
   const sectionGroupItem = getSectionGroupItem();
@@ -65,11 +66,13 @@
   );
   let percent = $derived(
     progress !== undefined && progress.total > 0 && boundedCount !== undefined
-      ? (boundedCount / progress.total) * 100
+      ? (boundedCount / progress.total) * FULL_PERCENT
       : 0,
   );
   let todoPercent = $derived(
-    progress !== undefined && progress.total > 0 ? (progress.todo / progress.total) * 100 : 0,
+    progress !== undefined && progress.total > 0
+      ? (progress.todo / progress.total) * FULL_PERCENT
+      : 0,
   );
   let shelf = $derived(progress === undefined ? undefined : progressShelf(progress));
   // A section with progress & no shelf has nothing the filters show, so it leaves the page. A

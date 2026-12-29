@@ -203,12 +203,15 @@
     });
   };
 
+  /** Waits for a pause in typing before the page filters. */
+  const SEARCH_DEBOUNCE_MS = 200;
+
   const handleSearchInput = (event: Event): void => {
     const target = event.target as HTMLInputElement;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       toolbarState.setSearchQuery(target.value);
-    }, 200);
+    }, SEARCH_DEBOUNCE_MS);
   };
 
   const openSearch = (): void => {

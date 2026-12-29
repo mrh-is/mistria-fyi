@@ -1,4 +1,5 @@
 import { isRecord } from "#lib/utils/record.js";
+import { MS_PER_SECOND } from "#lib/utils/units.js";
 /**
  * GitHub App authentication for server routes: signs an App JWT with Web Crypto, exchanges it for an
  * installation access token, & caches that token per isolate until shortly before it expires.
@@ -14,9 +15,9 @@ const USER_AGENT = "Mistria-Field-Guide-Feedback";
 /** GitHub rejects an `iat` in the future, so backdate it to absorb clock drift. */
 const JWT_BACKDATE_SECONDS = 60;
 /** GitHub caps an App JWT at ten minutes; stay under it. */
-const JWT_LIFETIME_SECONDS = 9 * 60;
+const JWT_LIFETIME_SECONDS = 540;
 /** Refresh this long before GitHub's `expires_at`, so a request never starts with a stale token. */
-const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+const REFRESH_MARGIN_MS = 300_000;
 const DEFAULT_TIMEOUT_MS = 10_000;
 /**
  * Downscopes every installation token to filing issues on this repository, so a permission or
@@ -131,7 +132,7 @@ const createAppJwt = async (
   nowMs: number,
 ): Promise<string> => {
   const key = await importPrivateKey(privateKeyPem);
-  const nowSeconds = Math.floor(nowMs / 1000);
+  const nowSeconds = Math.floor(nowMs / MS_PER_SECOND);
   const signingInput = `${base64UrlEncodeJson({ alg: "RS256", typ: "JWT" })}.${base64UrlEncodeJson({
     exp: nowSeconds + JWT_LIFETIME_SECONDS,
     iat: nowSeconds - JWT_BACKDATE_SECONDS,

@@ -47,6 +47,8 @@ import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import { projectRequirementExpressionToAvailability } from "../requirement-projector.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
+const DEFAULT_LOW_PRICE = 10;
+
 type LetterRewardSource = Extract<
   Source,
   { type: "donate_item" | "letter" | "reach_day" | "ship_item" | "spouseGift" | "wedding" }
@@ -310,7 +312,7 @@ const collectChickenStatueLootSources = (
       }
     }
   }
-  const lowCost = optionalNumber(chickenMisc, "low_price") ?? 10;
+  const lowCost = optionalNumber(chickenMisc, "low_price") ?? DEFAULT_LOW_PRICE;
   const highCost = optionalNumber(chickenMisc, "high_price") ?? lowCost;
 
   for (const [, tier] of childTables(chickenStatue)) {

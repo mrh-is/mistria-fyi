@@ -9,6 +9,8 @@ import type { MinesBiomeId, QuestType, StoreId } from "#lib/types/tracker-data.j
 import { requireBiome, requireEntry } from "#lib/utils/format.js";
 import type { BaseSegmentLookups } from "#lib/utils/format.js";
 
+const DEFINITE_ARTICLE = "The ";
+
 /** Shortens repetitive English quest name prefixes; other locales' names are shown as-is. */
 const displayQuestName = (name: string, questType: QuestType, locale: LocaleCode): string => {
   if (locale !== "en") {
@@ -39,8 +41,8 @@ const formatBiomeName = (
   if (locale !== "en") {
     return biome.name;
   }
-  if (biome.name.startsWith("The ")) {
-    return `the ${biome.name.slice(4)}`;
+  if (biome.name.startsWith(DEFINITE_ARTICLE)) {
+    return `the ${biome.name.slice(DEFINITE_ARTICLE.length)}`;
   }
   return `the ${biome.name}`;
 };
@@ -80,7 +82,7 @@ const withIndefiniteArticle = (name: string, locale: LocaleCode): string => {
 
 /** Drops a leading "The " in English, where the message supplies the article ("the The"). */
 const withoutDefiniteArticle = (name: string, locale: LocaleCode): string =>
-  locale === "en" && name.startsWith("The ") ? name.slice(4) : name;
+  locale === "en" && name.startsWith(DEFINITE_ARTICLE) ? name.slice(DEFINITE_ARTICLE.length) : name;
 
 export {
   displayQuestName,

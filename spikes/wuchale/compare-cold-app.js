@@ -44,7 +44,7 @@ const measure = async (origin, clientDir, route) => {
   });
   try {
     const response = await page.goto(url.href, { waitUntil: "domcontentloaded" });
-    assert.equal(response?.status(), 200);
+    assert.equal(response?.ok(), true);
     await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     assert.deepEqual(errors, []);

@@ -25,6 +25,19 @@ import {
   string,
 } from "valibot";
 
+import {
+  HTTP_BAD_REQUEST,
+  HTTP_CONFLICT,
+  HTTP_CONTENT_TOO_LARGE,
+  HTTP_CREATED,
+  HTTP_FORBIDDEN,
+  HTTP_GONE,
+  HTTP_NOT_FOUND,
+  HTTP_OK,
+  HTTP_SERVICE_UNAVAILABLE,
+  HTTP_TOO_MANY_REQUESTS,
+  HTTP_UNAUTHORIZED,
+} from "#lib/utils/http-status.js";
 import { isRecord } from "#lib/utils/record.js";
 import {
   ENVELOPE_CONTENT_TYPE,
@@ -59,6 +72,13 @@ const WRITE_TOKEN_BYTES = 32;
 const MAILBOX_ID_BYTES = 16;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
+/** AES-256. */
+const SEAL_KEY_BYTES = 32;
+const U32_BYTES = 4;
+const U64_BYTES = 8;
+const BITS_PER_BYTE = 8;
+const MAX_U16 = 0xff_ff;
+const MAX_FILE_NAME_LENGTH = 255;
 
 const MAILBOX_ID_INFO = "mistria-follow v1 id";
 const SEAL_KEY_INFO = "mistria-follow v1 seal";
@@ -188,7 +208,7 @@ const hkdf = async (
       salt: new Uint8Array(0),
     },
     material,
-    bytes * 8,
+    bytes * BITS_PER_BYTE,
   );
   return new Uint8Array(bits);
 };
@@ -201,7 +221,7 @@ const deriveFollowSecrets = async (key: FollowKey): Promise<FollowSecrets> => {
   }
   return {
     mailboxId: await hkdf(raw, MAILBOX_ID_INFO, MAILBOX_ID_BYTES),
-    sealKey: await hkdf(raw, SEAL_KEY_INFO, 32),
+    sealKey: await hkdf(raw, SEAL_KEY_INFO, SEAL_KEY_BYTES),
   };
 };
 
@@ -244,13 +264,13 @@ const envelopeAdditionalData = (
   if (!Number.isSafeInteger(counter) || counter < 1) {
     throw new Error("Invalid envelope counter");
   }
-  if (!Number.isInteger(version) || version < 0 || version > 0xff_ff) {
+  if (!Number.isInteger(version) || version < 0 || version > MAX_U16) {
     throw new Error("Invalid envelope version");
   }
   if (mailboxIdBytes.length !== MAILBOX_ID_BYTES) {
     throw new Error("Invalid mailbox ID");
   }
-  const data = new Uint8Array(2 + MAILBOX_ID_BYTES + 8);
+  const data = new Uint8Array(2 + MAILBOX_ID_BYTES + U64_BYTES);
   const view = new DataView(data.buffer);
   view.setUint16(0, version);
   data.set(mailboxIdBytes, 2);
@@ -329,7 +349,7 @@ interface SavePayload {
 }
 
 const SavePayloadHeaderSchema = strictObject({
-  fileName: pipe(string(), minLength(1), maxLength(255)),
+  fileName: pipe(string(), minLength(1), maxLength(MAX_FILE_NAME_LENGTH)),
   modified: pipe(number(), safeInteger(), minValue(0)),
   playtime: optional(pipe(number(), finite(), minValue(0))),
 });
@@ -337,26 +357,28 @@ const SavePayloadHeaderSchema = strictObject({
 /** The plaintext: the header's JSON length (u32, big-endian), its UTF-8 JSON, then the save. */
 const encodeSavePayload = ({ header, save }: SavePayload): Uint8Array<ArrayBuffer> => {
   const json = new TextEncoder().encode(JSON.stringify(parse(SavePayloadHeaderSchema, header)));
-  const payload = new Uint8Array(4 + json.length + save.length);
+  const payload = new Uint8Array(U32_BYTES + json.length + save.length);
   new DataView(payload.buffer).setUint32(0, json.length);
-  payload.set(json, 4);
-  payload.set(save, 4 + json.length);
+  payload.set(json, U32_BYTES);
+  payload.set(save, U32_BYTES + json.length);
   return payload;
 };
 
 const decodeSavePayload = (plaintext: Uint8Array<ArrayBuffer>): SavePayload => {
-  if (plaintext.length < 4) {
+  if (plaintext.length < U32_BYTES) {
     throw new EnvelopeError("Payload too short");
   }
   const view = new DataView(plaintext.buffer, plaintext.byteOffset, plaintext.byteLength);
   const length = view.getUint32(0);
-  if (4 + length > plaintext.length) {
+  if (U32_BYTES + length > plaintext.length) {
     throw new EnvelopeError("Payload header overruns");
   }
   let header: unknown;
   try {
     header = JSON.parse(
-      new TextDecoder("utf-8", { fatal: true }).decode(plaintext.subarray(4, 4 + length)),
+      new TextDecoder("utf-8", { fatal: true }).decode(
+        plaintext.subarray(U32_BYTES, U32_BYTES + length),
+      ),
     );
   } catch (error) {
     throw new EnvelopeError("Payload header unreadable", { cause: error });
@@ -365,7 +387,7 @@ const decodeSavePayload = (plaintext: Uint8Array<ArrayBuffer>): SavePayload => {
   if (!parsed.success) {
     throw new EnvelopeError("Payload header invalid");
   }
-  return { header: parsed.output, save: plaintext.slice(4 + length) };
+  return { header: parsed.output, save: plaintext.slice(U32_BYTES + length) };
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -439,13 +461,13 @@ const stateOf = async (response: Response): Promise<{ state?: RelayState; until?
 };
 
 const failureOf = async (response: Response): Promise<RelayFailure> => {
-  if (response.status === 429) {
+  if (response.status === HTTP_TOO_MANY_REQUESTS) {
     const retryAfter = Number(response.headers.get("Retry-After"));
     return Number.isFinite(retryAfter) && retryAfter > 0
       ? { kind: "rate-limited", retryAfterSeconds: retryAfter }
       : { kind: "rate-limited" };
   }
-  if (response.status === 503) {
+  if (response.status === HTTP_SERVICE_UNAVAILABLE) {
     const body = await stateOf(response);
     if (body.state === "paused") {
       return typeof body.until === "number"
@@ -458,7 +480,7 @@ const failureOf = async (response: Response): Promise<RelayFailure> => {
 
 /** A missing or wrong token, or a failed Turnstile check: an answer, not a lost connection. */
 const isRefusal = (response: Response): boolean =>
-  response.status === 401 || response.status === 403;
+  response.status === HTTP_UNAUTHORIZED || response.status === HTTP_FORBIDDEN;
 
 /** The relay's wire contract (`relay/README.md` § Wire contract) as plain results. */
 const createRelayClient = (
@@ -485,13 +507,13 @@ const createRelayClient = (
       if (response === undefined) {
         return { kind: "unreachable" };
       }
-      if (response.status === 200 || response.status === 201) {
+      if (response.status === HTTP_OK || response.status === HTTP_CREATED) {
         return { kind: "created" };
       }
-      if (response.status === 409) {
+      if (response.status === HTTP_CONFLICT) {
         return { kind: "conflict" };
       }
-      if (response.status === 410) {
+      if (response.status === HTTP_GONE) {
         return { kind: "retired" };
       }
       if (isRefusal(response)) {
@@ -507,13 +529,13 @@ const createRelayClient = (
       if (response === undefined) {
         return { kind: "unreachable" };
       }
-      if (response.status === 404) {
+      if (response.status === HTTP_NOT_FOUND) {
         return { kind: "absent" };
       }
-      if (response.status === 410) {
+      if (response.status === HTTP_GONE) {
         return { kind: "retired" };
       }
-      if (response.status !== 200) {
+      if (response.status !== HTTP_OK) {
         return failureOf(response);
       }
       if (response.headers.get("Content-Type")?.startsWith(ENVELOPE_CONTENT_TYPE) === true) {
@@ -542,10 +564,10 @@ const createRelayClient = (
         return { kind: "unreachable" };
       }
       // A `410` is also a terminal acknowledgment: an earlier attempt landed.
-      if (response.status === 200 || response.status === 410) {
+      if (response.status === HTTP_OK || response.status === HTTP_GONE) {
         return { kind: "retired" };
       }
-      if (isRefusal(response) || response.status === 404) {
+      if (isRefusal(response) || response.status === HTTP_NOT_FOUND) {
         return { kind: "refused" };
       }
       return failureOf(response);
@@ -565,22 +587,22 @@ const createRelayClient = (
       if (response === undefined) {
         return { kind: "unreachable" };
       }
-      if (response.status === 200) {
+      if (response.status === HTTP_OK) {
         return { kind: "stored" };
       }
-      if (response.status === 404 || response.status === 410) {
+      if (response.status === HTTP_NOT_FOUND || response.status === HTTP_GONE) {
         return { kind: "retired" };
       }
-      if (response.status === 409) {
+      if (response.status === HTTP_CONFLICT) {
         return { kind: "conflict" };
       }
-      if (response.status === 413) {
+      if (response.status === HTTP_CONTENT_TOO_LARGE) {
         return { kind: "too-large" };
       }
       if (isRefusal(response)) {
         return { kind: "refused" };
       }
-      if (response.status === 400) {
+      if (response.status === HTTP_BAD_REQUEST) {
         const body = await stateOf(response);
         if (body.state === "unsupported-version") {
           return { kind: "unsupported-version" };

@@ -14,6 +14,7 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   import type { PageProps } from "./$types";
 
@@ -34,8 +35,12 @@
   let allProgress = $derived(getAllProgress(userState.progressContext));
 
   let overall = $derived(getOverallProgress(allProgress));
-  let overallPct = $derived(overall.total > 0 ? (overall.completed / overall.total) * 100 : 0);
-  let overallTodoPct = $derived(overall.total > 0 ? (overall.todo / overall.total) * 100 : 0);
+  let overallPct = $derived(
+    overall.total > 0 ? (overall.completed / overall.total) * FULL_PERCENT : 0,
+  );
+  let overallTodoPct = $derived(
+    overall.total > 0 ? (overall.todo / overall.total) * FULL_PERCENT : 0,
+  );
   let totalCompleted = $derived(formatNumber(overall.completed, data.locale));
   let grandTotal = $derived(formatNumber(overall.total, data.locale));
 </script>

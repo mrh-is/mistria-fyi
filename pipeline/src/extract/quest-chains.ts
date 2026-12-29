@@ -213,9 +213,11 @@ const extractHeartChain = (
       seen.add(key);
       return true;
     });
+    // Quests below this level don't wait for the one before.
+    const FIRST_CHAINED_HEART_LEVEL = 4;
     entries.sort((left, right) => left.heartLevel - right.heartLevel);
     heart[villagerId] = entries.map((entry, index) => {
-      if (entry.heartLevel < 4 || index === 0) {
+      if (entry.heartLevel < FIRST_CHAINED_HEART_LEVEL || index === 0) {
         return { heartLevel: entry.heartLevel, questId: entry.questId };
       }
       return {

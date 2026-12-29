@@ -1,5 +1,6 @@
 import type { TownRank } from "#lib/types/tracker-data.js";
 import { townRankColor } from "#lib/utils/palette.js";
+import { FULL_PERCENT } from "#lib/utils/units.js";
 
 type RankState = "completed" | "current" | "upcoming";
 
@@ -43,10 +44,11 @@ const getRenownPresentation = (level: number, ranks: TownRank[]): RenownPresenta
     isMaxed: level >= maxLevel,
     levelsIntoRank,
     maxLevel,
-    overallPercent: maxLevel > 0 ? Math.min(Math.max((level / maxLevel) * 100, 0), 100) : 0,
+    overallPercent:
+      maxLevel > 0 ? Math.min(Math.max((level / maxLevel) * FULL_PERCENT, 0), FULL_PERCENT) : 0,
     rankColor: townRankColor(currentRankIndex),
     rankLevelSpan,
-    rankPercent: Math.min((levelsIntoRank / rankLevelSpan) * 100, 100),
+    rankPercent: Math.min((levelsIntoRank / rankLevelSpan) * FULL_PERCENT, FULL_PERCENT),
   };
 };
 

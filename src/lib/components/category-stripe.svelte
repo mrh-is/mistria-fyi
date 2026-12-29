@@ -6,6 +6,7 @@
   import type { CategoryKey } from "#lib/engine/categories.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
+  import { FULL_PERCENT } from "#lib/utils/units.js";
 
   /**
    * The presentational category stripe: a link with a name, note, count, ribbon icon, and progress
@@ -42,8 +43,8 @@
     todo?: number;
   } = $props();
 
-  let pct = $derived(categoryTotal > 0 ? (completed / categoryTotal) * 100 : 0);
-  let todoPct = $derived(categoryTotal > 0 ? (todo / categoryTotal) * 100 : 0);
+  let pct = $derived(categoryTotal > 0 ? (completed / categoryTotal) * FULL_PERCENT : 0);
+  let todoPct = $derived(categoryTotal > 0 ? (todo / categoryTotal) * FULL_PERCENT : 0);
   let isComplete = $derived(categoryTotal > 0 && completed >= categoryTotal);
 </script>
 

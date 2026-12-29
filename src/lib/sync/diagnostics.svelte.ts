@@ -5,15 +5,23 @@
  */
 import { isDiagnosticIdSource } from "#lib/engine/diagnostic-id-sources.js";
 import type { SyncDifference } from "#lib/engine/sync-apply.js";
-import { MAX_SYNC_EVENTS, MAX_SYNC_LOG_BYTES } from "#lib/feedback/sync-log-schema.js";
+import {
+  MAX_SYNC_EVENTS,
+  MAX_SYNC_LOG_BYTES,
+  MAX_UNKNOWN_IDS,
+} from "#lib/feedback/sync-log-schema.js";
 import type { SyncLog, SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
 import { recordEntries } from "#lib/utils/record.js";
+import { HEX_RADIX } from "#lib/utils/units.js";
 
 import { createDiagnosticRedaction } from "./diagnostic-redaction.js";
 import type { PrivateValues } from "./diagnostic-redaction.js";
 import { FOLLOW_PROTOCOL_VERSION, isFollowKey, mailboxIdFor } from "./follow.js";
 import type { SyncApplyOutcome } from "./lane-state.js";
 import type { ReadSave } from "./read-save.js";
+
+/** Kept free for the log's metadata. */
+const METADATA_RESERVE_BYTES = 1024;
 
 interface SyncDiagnostics {
   record: (
@@ -56,10 +64,11 @@ const createSyncDiagnostics = (): SyncDiagnostics => {
   };
 
   const retain = (next: typeof events): void => {
-    // Reserve metadata space, and measure UTF-8 bytes rather than string length.
+    // Measure UTF-8 bytes rather than string length.
     while (
       next.length > MAX_SYNC_EVENTS ||
-      new TextEncoder().encode(JSON.stringify(next)).byteLength > MAX_SYNC_LOG_BYTES - 1024
+      new TextEncoder().encode(JSON.stringify(next)).byteLength >
+        MAX_SYNC_LOG_BYTES - METADATA_RESERVE_BYTES
     ) {
       next.shift();
     }
@@ -109,7 +118,7 @@ const createSyncDiagnostics = (): SyncDiagnostics => {
                 : [],
             )
             .filter((id, index, all) => all.indexOf(id) === index)
-            .slice(0, Math.min(20, remainingIds));
+            .slice(0, Math.min(MAX_UNKNOWN_IDS, remainingIds));
           remainingIds -= ids.length;
           unknownFields.push({
             field,
@@ -143,7 +152,7 @@ const createSyncDiagnostics = (): SyncDiagnostics => {
             new TextEncoder().encode(`${salt}:${saveNumber}`),
           );
           farmHash = Array.from(new Uint8Array(digest), (byte) =>
-            byte.toString(16).padStart(2, "0"),
+            byte.toString(HEX_RADIX).padStart(2, "0"),
           ).join("");
         }
         add(

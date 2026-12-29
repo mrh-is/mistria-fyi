@@ -64,8 +64,8 @@ interface Environment {
 }
 
 const parseVersion = (text: string): [number, number, number] | undefined => {
-  const match = /(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)/u.exec(text);
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
+  const groups = /(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)/u.exec(text)?.groups;
+  return groups ? [Number(groups.major), Number(groups.minor), Number(groups.patch)] : undefined;
 };
 
 const check = (

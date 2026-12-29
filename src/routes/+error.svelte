@@ -3,11 +3,12 @@
   import IconHome from "@tabler/icons-svelte-runes/icons/home";
 
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
+  import { HTTP_SERVICE_UNAVAILABLE } from "#lib/utils/http-status.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
 
   // eslint-disable-next-line svelte/valid-prop-names-in-kit-pages -- The root layout also renders this page itself, when a catalog fails to load.
   let { catalogLoadFailed = false }: { catalogLoadFailed?: boolean } = $props();
-  let status = $derived(catalogLoadFailed ? 503 : page.status);
+  let status = $derived(catalogLoadFailed ? HTTP_SERVICE_UNAVAILABLE : page.status);
   const feedbackContext = getFeedbackContext();
 </script>
 

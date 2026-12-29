@@ -66,10 +66,11 @@ const measureClick = async (target: Locator, pathname: string, selector: string)
       if (!(element instanceof HTMLElement)) {
         throw new TypeError("Expected a clickable HTML element");
       }
+      const SAMPLE_MS = 20_000;
       const start = performance.now();
       // Activate the control without hover preloading.
       element.click();
-      while (performance.now() - start < 20_000) {
+      while (performance.now() - start < SAMPLE_MS) {
         const frame = Promise.withResolvers<number>();
         requestAnimationFrame(frame.resolve);
         // oxlint-disable-next-line eslint/no-await-in-loop -- Sample after each animation frame.
@@ -110,7 +111,7 @@ const waitForOfflineAssets = async (page: Page, assets: string[]) => {
 
 const loadHome = async (page: Page, origin: string, locale: "en" | "es") => {
   const response = await page.goto(new URL(`/${locale}`, origin).href);
-  assert.equal(response?.status(), 200);
+  assert.equal(response?.ok(), true);
   await expect(page.locator("html")).toHaveAttribute("data-hydrated", "true");
 };
 

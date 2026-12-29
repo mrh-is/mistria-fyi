@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import { MS_PER_SECOND } from "#lib/utils/units.ts";
 import { arrayOf, nullable, number, object, optional, string } from "#scripts/lib/check-json";
 import type { Check } from "#scripts/lib/check-json";
 
@@ -72,7 +73,8 @@ const EARLIEST_MILLISECONDS = 1e11;
 const formatBuildLogs = (lines: BuildLogLine[]): string =>
   lines
     .map(([timestamp, message]) => {
-      const milliseconds = timestamp < EARLIEST_MILLISECONDS ? timestamp * 1000 : timestamp;
+      const milliseconds =
+        timestamp < EARLIEST_MILLISECONDS ? timestamp * MS_PER_SECOND : timestamp;
       return `${new Date(milliseconds).toISOString()} ${message}`;
     })
     .join("\n");

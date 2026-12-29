@@ -13,6 +13,10 @@ import { toQuestId } from "../ids.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
+/** The kitchen ranks & tiers its recipe lists cover, counting from 1. */
+const KITCHEN_RANKS = Array.from({ length: 5 }, (_value, index) => index + 1);
+const KITCHEN_TIERS = Array.from({ length: 3 }, (_value, index) => index + 1);
+
 const STATION_MENUS = {
   blacksmithing: "blacksmithing",
   dragon_forge: "dragon_forging",
@@ -113,8 +117,8 @@ const craftingMenuProducts = (
     const inKitchen =
       (station === undefined || station === "cooking") &&
       Object.hasOwn(menus, "cooking") &&
-      ([1, 2, 3, 4, 5].some((rank) => rank === item.stars) ||
-        [1, 2, 3].some((tier) => tier === item.kitchen_tier_requirement));
+      (KITCHEN_RANKS.some((rank) => rank === item.stars) ||
+        KITCHEN_TIERS.some((tier) => tier === item.kitchen_tier_requirement));
     if (inKitchen || itemTags.some((tag) => tags.has(tag))) {
       products.add(id);
     }

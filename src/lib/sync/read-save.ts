@@ -37,6 +37,9 @@ const hashFile = async (file: File): Promise<string> => {
   return toBase64url(new Uint8Array(digest));
 };
 
+/** Major, minor, & patch. */
+const VERSION_PARTS = 3;
+
 /** Reads a `.sav` file. Throws `SavArchiveError` when it isn't one this build can read. */
 const readSaveFile = async (file: File, now = Date.now()): Promise<ReadSave> => {
   const bundle = await unpackSavFile(file);
@@ -47,7 +50,7 @@ const readSaveFile = async (file: File, now = Date.now()): Promise<ReadSave> => 
     ? [rawVersion.major, rawVersion.minor, rawVersion.patch]
     : [];
   const gameVersion =
-    parts.length === 3 &&
+    parts.length === VERSION_PARTS &&
     parts.every((part) => typeof part === "number" && Number.isSafeInteger(part) && part >= 0)
       ? parts.join(".")
       : null;

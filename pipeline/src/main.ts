@@ -10,6 +10,7 @@ import { resolve } from "node:path";
 import { NO_ART_ENTITIES } from "#lib/sprites/no-art.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import { hasText } from "#lib/utils/has-text.js";
+import { BYTES_PER_KB } from "#lib/utils/units.js";
 
 import { assembleTrackerData } from "./assemble.js";
 import type { LocaleChunk } from "./assemble.js";
@@ -211,7 +212,9 @@ const main = async (): Promise<void> => {
 
   console.log("Step 5: Staging outputs...");
   const staged: StagedFile[] = [{ content: json, path: resolve(APP_DATA_DIR, OUTPUT_FILE) }];
-  console.log(`  Staged: src/lib/data/${OUTPUT_FILE} (${(json.length / 1024).toFixed(1)} KB)`);
+  console.log(
+    `  Staged: src/lib/data/${OUTPUT_FILE} (${(json.length / BYTES_PER_KB).toFixed(1)} KB)`,
+  );
 
   const localeManifest = generateLocaleManifest(assetsDir);
   const localeManifestJson = `${JSON.stringify(localeManifest, null, 2)}\n`;
@@ -341,7 +344,7 @@ const stageLocaleChunks = (staged: StagedFile[], { byLocale, category }: LocaleC
   }
   console.log(
     `  Staged: src/lib/data/locales/*/${category}.json ` +
-      `(${LOCALE_CODES.length.toString()} locales, ${(totalBytes / 1024).toFixed(1)} KB total)`,
+      `(${LOCALE_CODES.length.toString()} locales, ${(totalBytes / BYTES_PER_KB).toFixed(1)} KB total)`,
   );
 };
 

@@ -15,7 +15,7 @@ const REDACTED = "[redacted]";
 /** Keep ordinary words such as `almanac` readable for a player named “Al”. */
 const MIN_SUBSTRING_NAME = 3;
 /** Separate from the public event budget; private patterns live only in this tab's closure. */
-const MAX_PRIVATE_PATTERN_BYTES = 16 * 1024;
+const MAX_PRIVATE_PATTERN_BYTES = 16_384;
 const ROMANIZED: ReadonlyMap<string, string> = new Map([
   ["ß", "ss"],
   ["æ", "ae"],

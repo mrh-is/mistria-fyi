@@ -14,6 +14,7 @@ import type {
   TreasureChestTierId,
   Weather,
 } from "#lib/types/tracker-data.js";
+import { FULL_PERCENT, HOURS_PER_DAY, MS_PER_HOUR } from "#lib/utils/units.js";
 
 const SEASON_LABEL_ABBR: Record<Season, () => string> = {
   fall: () => /* @wc-include */ "FAL",
@@ -108,11 +109,11 @@ const formatNumber = (value: number, locale: LocaleCode): string =>
 
 /** Formats a 0–100 whole-number percentage with the active locale's symbol and spacing. */
 const formatPercent = (value: number, locale: LocaleCode): string =>
-  new Intl.NumberFormat(locale, { style: "percent" }).format(value / 100);
+  new Intl.NumberFormat(locale, { style: "percent" }).format(value / FULL_PERCENT);
 
 /** {@link formatPercent} in pieces, so a page can style the sign wherever the locale puts it. */
 const formatPercentParts = (value: number, locale: LocaleCode): Intl.NumberFormatPart[] =>
-  new Intl.NumberFormat(locale, { style: "percent" }).formatToParts(value / 100);
+  new Intl.NumberFormat(locale, { style: "percent" }).formatToParts(value / FULL_PERCENT);
 
 const seasonLabelAbbr = (season: Season): string => SEASON_LABEL_ABBR[season]();
 
@@ -128,7 +129,7 @@ const timeRangeLabel = (hours: [number, number], locale: LocaleCode): string => 
     minute: "2-digit",
     timeZone: "UTC",
   });
-  const at = (hour: number) => format.format(Date.UTC(2000, 0, 1, hour % 24));
+  const at = (hour: number) => format.format((hour % HOURS_PER_DAY) * MS_PER_HOUR);
   return `${at(hours[0])}–${at(hours[1])}`;
 };
 

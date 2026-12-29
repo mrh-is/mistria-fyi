@@ -12,10 +12,13 @@
 
   let { progress }: { progress: AllProgress } = $props();
 
+  /** Room for a four-digit count, so the columns rarely shift. */
+  const MIN_COUNT_DIGITS = 4;
+
   // Both groups share number columns so grouped counts fit and every slash stays aligned.
   let countWidth = $derived(
     Math.max(
-      4,
+      MIN_COUNT_DIGITS,
       ...CATEGORY_KEYS.flatMap((key) => {
         const { completed, total } = progress[key];
         return [completed, total].map((count) => formatNumber(count, page.data.locale).length);
