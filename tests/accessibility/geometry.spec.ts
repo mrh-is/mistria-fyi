@@ -10,7 +10,7 @@ import {
   gotoRenderedApplication as gotoApplication,
   initializeApplication,
 } from "./support/application-state.js";
-import { requireBox, settledBox } from "./support/boxes.js";
+import { pixels, requireBox, settledBox } from "./support/boxes.js";
 import {
   collectVisibleElementBoxes,
   collectVisibleTargets,
@@ -107,15 +107,10 @@ test.describe("320-pixel reflow", () => {
     await gotoApplication(page, "/recipes");
     const metrics = await page.getByTestId("page-header-title").evaluate((heading) => {
       const style = getComputedStyle(heading);
-      return {
-        // oxlint-disable-next-line unicorn/prefer-number-coercion -- computed style values carry a "px" suffix that Number() rejects
-        fontSize: Number.parseFloat(style.fontSize),
-        // oxlint-disable-next-line unicorn/prefer-number-coercion -- computed style values carry a "px" suffix that Number() rejects
-        lineHeight: Number.parseFloat(style.lineHeight),
-      };
+      return { fontSize: style.fontSize, lineHeight: style.lineHeight };
     });
 
-    expect(metrics.lineHeight).toBeGreaterThan(metrics.fontSize);
+    expect(pixels(metrics.lineHeight)).toBeGreaterThan(pixels(metrics.fontSize));
   });
 });
 

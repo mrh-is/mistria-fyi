@@ -8,6 +8,9 @@ interface Box {
   y: number;
 }
 
+/** A computed length in pixels, such as "16px", as a number. */
+const pixels = (length: string): number => Number(length.replace(/px$/u, ""));
+
 /** The locator's bounding box, failing loudly where Playwright would return `null`. */
 const requireBox = async (locator: Locator): Promise<Box> => {
   const box = await locator.boundingBox();
@@ -49,5 +52,5 @@ const settledBox = async (locator: Locator): Promise<Box> => {
   return settled;
 };
 
-export { requireBox, settledBox };
+export { pixels, requireBox, settledBox };
 export type { Box };
