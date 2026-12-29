@@ -54,10 +54,6 @@ const defaultAssetsDir = (version = readCommittedGameVersion()): string => {
   return versionedAssetsDir(INPUT_ROOT, version);
 };
 
-/**
- * Resolves a game-files root to its `vX.Y.Z/assets` folder. A directory that holds `fiddle/` or
- * `assets.zip`, or holds no version folders, passes through unchanged.
- */
 const requireVersionedAssetsDir = (dir: string, version: string | undefined): string => {
   if (!hasText(version)) {
     throw new Error(`${dir} holds versioned game files. Pass --version=X.Y.Z to pick one.`);
@@ -69,6 +65,10 @@ const requireVersionedAssetsDir = (dir: string, version: string | undefined): st
   return versioned;
 };
 
+/**
+ * Resolves a game-files root to its `vX.Y.Z/assets` folder. A directory that holds `fiddle/` or
+ * `assets.zip`, or holds no version folders, passes through unchanged.
+ */
 const resolveVersionedAssetsDir = (dir: string, version: string | undefined): string => {
   if (existsSync(join(dir, "fiddle")) || existsSync(join(dir, "assets.zip"))) {
     return dir;

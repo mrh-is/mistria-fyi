@@ -16,7 +16,6 @@ const TARGET_LANGUAGES = recordKeys(GAME_LANGUAGE_TO_LOCALE).filter(
   (language) => language !== "eng",
 );
 
-/** Searches the union of English source caches, then joins raw target strings by native key. */
 const matchingEnglishTerms = (
   sources: readonly (readonly [string, ReturnType<TranslationTableSource>])[],
   needle: string,
@@ -32,6 +31,7 @@ const matchingEnglishTerms = (
   return englishByKey;
 };
 
+/** Searches the union of English source caches, then joins raw target strings by native key. */
 export const searchGameTerms = (
   query: string,
   loadTable: TranslationTableSource,

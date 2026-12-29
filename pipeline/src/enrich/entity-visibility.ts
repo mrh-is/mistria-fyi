@@ -129,11 +129,6 @@ const extractFetchQuestVisibility = (
   return result;
 };
 
-/**
- * Walks `cutscenes.toml` entries for `heart_level_changes` fields, grouping the resulting villager
- * heart-level bumps by the quest that triggers the cutscene (via the cutscene-quest map,
- * passed in by the caller rather than rebuilt here).
- */
 const readHeartBumps = (changes: unknown[]) => {
   const bumps: { level: number; villagerId: VillagerId }[] = [];
   const addBump = (change: Record<string, unknown>): void => {
@@ -159,6 +154,11 @@ const appendHeartBumps = (
   result[questId] = [...existing, ...bumps];
 };
 
+/**
+ * Walks `cutscenes.toml` entries for `heart_level_changes` fields, grouping the resulting villager
+ * heart-level bumps by the quest that triggers the cutscene (via the cutscene-quest map,
+ * passed in by the caller rather than rebuilt here).
+ */
 const extractHeartLevelChanges = (
   fiddle: ParsedGameData,
   cutsceneMap: CutsceneQuestMap,
