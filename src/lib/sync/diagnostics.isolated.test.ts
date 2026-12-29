@@ -1,5 +1,5 @@
 import { safeParse } from "valibot";
-import { describe, expect, it, test, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DIAGNOSTIC_ID_SOURCES } from "#lib/engine/diagnostic-id-sources.js";
 import { extractSave } from "#lib/engine/import-save.js";
@@ -55,48 +55,52 @@ const fixture = async (): Promise<ReadSave> => ({
 
 const NOTHING_PRIVATE = { credentials: [], farmNames: [], farmNumbers: [], playerNames: [] };
 
-test("withholds an ID from an unclassified source even when its text looks harmless", async () => {
-  const save = await fixture();
-  save.extraction.fields.almanac = {
-    completeness: "unknown",
-    diagnostics: [
-      {
-        code: "unknown-id",
-        id: "harmless_game_id",
-        path: "gamedata.pet.name",
-      } as unknown as SaveImportWarning,
-    ],
-    untracked: [],
-    value: new Set(),
-  };
-  const log = createSyncDiagnostics();
-  await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
+describe("unknown IDs in sync diagnostics", () => {
+  it("withholds an ID from an unclassified source even when its text looks harmless", async () => {
+    const save = await fixture();
+    save.extraction.fields.almanac = {
+      completeness: "unknown",
+      diagnostics: [
+        {
+          code: "unknown-id",
+          id: "harmless_game_id",
+          path: "gamedata.pet.name",
+        } as unknown as SaveImportWarning,
+      ],
+      untracked: [],
+      value: new Set(),
+    };
+    const log = createSyncDiagnostics();
+    await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
 
-  expect(
-    log.snapshot("build", "manual").events[0].unknownFields.find(({ field }) => field === "almanac")
-      ?.ids,
-  ).toStrictEqual(["[redacted]"]);
-});
+    expect(
+      log
+        .snapshot("build", "manual")
+        .events[0].unknownFields.find(({ field }) => field === "almanac")?.ids,
+    ).toStrictEqual(["[redacted]"]);
+  });
 
-test.each([
-  ...DIAGNOSTIC_ID_SOURCES,
-  "player.animal_variant_unlocks.cow",
-  "player.animal_cosmetic_unlocks.cow",
-] as const)("keeps game IDs from classified source %s", async (path) => {
-  const save = await fixture();
-  save.extraction.fields.almanac = {
-    completeness: "unknown",
-    diagnostics: [{ code: "unknown-id", id: "future_game_item", path }],
-    untracked: [],
-    value: new Set(),
-  };
-  const log = createSyncDiagnostics();
-  await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
+  it.each([
+    ...DIAGNOSTIC_ID_SOURCES,
+    "player.animal_variant_unlocks.cow",
+    "player.animal_cosmetic_unlocks.cow",
+  ] as const)("keeps game IDs from classified source %s", async (path) => {
+    const save = await fixture();
+    save.extraction.fields.almanac = {
+      completeness: "unknown",
+      diagnostics: [{ code: "unknown-id", id: "future_game_item", path }],
+      untracked: [],
+      value: new Set(),
+    };
+    const log = createSyncDiagnostics();
+    await log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
 
-  expect(
-    log.snapshot("build", "manual").events[0].unknownFields.find(({ field }) => field === "almanac")
-      ?.ids,
-  ).toStrictEqual(["future_game_item"]);
+    expect(
+      log
+        .snapshot("build", "manual")
+        .events[0].unknownFields.find(({ field }) => field === "almanac")?.ids,
+    ).toStrictEqual(["future_game_item"]);
+  });
 });
 
 /** The IDs a log publishes for a save holding `ids` & these names. */

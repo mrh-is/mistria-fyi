@@ -1,6 +1,6 @@
 import { encodeQR } from "qr";
 import type { QRCamera as Camera, QRCanvas, frameLoop } from "qr/dom.js";
-import { afterEach, describe, expect, it, test, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   QR_OPTIONS,
@@ -47,12 +47,14 @@ vi.mock(import("qr/dom.js"), () => {
   };
 });
 
-afterEach(() => {
+const tearDown = () => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-});
+};
 
 describe(generateFollowQr, () => {
+  afterEach(tearDown);
+
   it("renders the PNG at twice the display size", async () => {
     const payload = "x".repeat(400);
     const modules = encodeQR(payload, "raw", QR_OPTIONS).length;
@@ -71,6 +73,8 @@ describe(generateFollowQr, () => {
 });
 
 describe(closeScanner, () => {
+  afterEach(tearDown);
+
   it("stops and destroys an active scanner", () => {
     const scanner = { destroy: vi.fn<() => void>(), stop: vi.fn<() => void>() };
 
@@ -84,41 +88,45 @@ describe(closeScanner, () => {
   });
 });
 
-test("keeps QR modules on whole pixels at a readable size", () => {
-  expect(qrDisplayPixels(25)).toBe(200);
-  expect(qrDisplayPixels(101)).toBe(505);
-});
+describe("qR codes", () => {
+  afterEach(tearDown);
 
-test("scans a follow link once and releases the camera", async () => {
-  const getUserMedia = vi.fn<() => Promise<object>>().mockResolvedValue({});
-  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
-  vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "green" }));
-  const video = { srcObject: {} } as HTMLVideoElement;
-  const overlay = {} as HTMLCanvasElement;
-  const onResult = vi.fn<() => void>();
-  camera.readFrame.mockResolvedValue("https://mistria.fyi/en/sync#follow-link");
-
-  const scanner = await startQrCamera(video, overlay, onResult);
-
-  expect(getUserMedia).toHaveBeenCalledWith({
-    video: { facingMode: "environment", height: { ideal: 1080 }, width: { ideal: 1920 } },
+  it("keeps QR modules on whole pixels at a readable size", () => {
+    expect(qrDisplayPixels(25)).toBe(200);
+    expect(qrDisplayPixels(101)).toBe(505);
   });
-  expect(camera.frame).toBeTypeOf("function");
 
-  camera.frame?.(0);
-  await vi.waitFor(() => {
-    expect(onResult).toHaveBeenCalledTimes(1);
+  it("scans a follow link once and releases the camera", async () => {
+    const getUserMedia = vi.fn<() => Promise<object>>().mockResolvedValue({});
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "green" }));
+    const video = { srcObject: {} } as HTMLVideoElement;
+    const overlay = {} as HTMLCanvasElement;
+    const onResult = vi.fn<() => void>();
+    camera.readFrame.mockResolvedValue("https://mistria.fyi/en/sync#follow-link");
+
+    const scanner = await startQrCamera(video, overlay, onResult);
+
+    expect(getUserMedia).toHaveBeenCalledWith({
+      video: { facingMode: "environment", height: { ideal: 1080 }, width: { ideal: 1920 } },
+    });
+    expect(camera.frame).toBeTypeOf("function");
+
+    camera.frame?.(0);
+    await vi.waitFor(() => {
+      expect(onResult).toHaveBeenCalledTimes(1);
+    });
+    camera.frame?.(0);
+
+    expect(onResult).toHaveBeenCalledWith("https://mistria.fyi/en/sync#follow-link");
+    expect(camera.readFrame).toHaveBeenCalledExactlyOnceWith(expect.anything(), true);
+
+    scanner.stop();
+    scanner.destroy();
+
+    expect(camera.cancel).toHaveBeenCalledTimes(1);
+    expect(camera.stop).toHaveBeenCalledTimes(1);
+    expect(camera.clear).toHaveBeenCalledTimes(1);
+    expect(video.srcObject).toBeNull();
   });
-  camera.frame?.(0);
-
-  expect(onResult).toHaveBeenCalledWith("https://mistria.fyi/en/sync#follow-link");
-  expect(camera.readFrame).toHaveBeenCalledExactlyOnceWith(expect.anything(), true);
-
-  scanner.stop();
-  scanner.destroy();
-
-  expect(camera.cancel).toHaveBeenCalledTimes(1);
-  expect(camera.stop).toHaveBeenCalledTimes(1);
-  expect(camera.clear).toHaveBeenCalledTimes(1);
-  expect(video.srcObject).toBeNull();
 });

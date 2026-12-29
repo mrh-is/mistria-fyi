@@ -8,13 +8,13 @@ import { uploadSprites } from "#scripts/sprites/upload-sprites";
 
 const directories: string[] = [];
 
-afterEach(() => {
-  for (const directory of directories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-});
-
 describe(uploadSprites, () => {
+  afterEach(() => {
+    for (const directory of directories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
   it("fails when nothing is staged", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const missing = path.join(tmpdir(), "mistria-no-such-sprites");

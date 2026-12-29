@@ -9,12 +9,6 @@ import { trackedTestFiles } from "./tracked-test-files.js";
 
 const repositories: string[] = [];
 
-afterEach(() => {
-  for (const directory of repositories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-});
-
 const identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
 
 const git = (cwd: string, ...args: string[]): void => {
@@ -39,6 +33,12 @@ const repository = (): string => {
 };
 
 describe("tracked test files", () => {
+  afterEach(() => {
+    for (const directory of repositories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
   it("lists committed test files in every directory", () => {
     expect(trackedTestFiles(repository())).toStrictEqual([
       "a.test.ts",

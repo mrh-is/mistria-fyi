@@ -64,16 +64,20 @@ const openStore = async (initial?: string) => {
   return userState;
 };
 
-beforeEach(() => {
+const setUp = () => {
   vi.useFakeTimers();
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   await vi.runAllTimersAsync();
   vi.useRealTimers();
-});
+};
 
 describe("starting a syncing lane", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("erases progress & applies the first save in the write that records the lane", async () => {
     const backup = { backup: {}, farmName: "Old Farm" };
     const userState = await openStore(
@@ -150,6 +154,10 @@ describe("starting a syncing lane", () => {
 });
 
 describe("leaving a lane", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("keeps progress & history when the device stops syncing", async () => {
     const userState = await openStore(
       blob({
@@ -182,6 +190,10 @@ describe("leaving a lane", () => {
 });
 
 describe("the Data page's reset in a syncing lane", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("erases progress & the receipt but stays in the lane", async () => {
     const userState = await openStore(
       blob({ syncLane: { kind: "computer" }, syncReceipt: { counter: 3, hash: "h".repeat(43) } }),
@@ -196,6 +208,10 @@ describe("the Data page's reset in a syncing lane", () => {
 });
 
 describe("codes", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("retires a replaced code only once the new one is stored", async () => {
     const userState = await openStore(
       blob({ syncLane: { code: { key: KEY, token: TOKEN }, kind: "computer" } }),
@@ -238,6 +254,10 @@ describe("codes", () => {
 });
 
 describe("writes that don't land, & other tabs", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("gives progress back when the lane start can't be stored", async () => {
     const userState = await openStore(blob());
     const setItem = storage.setItem.bind(storage);
@@ -310,6 +330,10 @@ describe("writes that don't land, & other tabs", () => {
 });
 
 describe("cancelled lane changes", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("leaves live progress alone until the lane start's write lands", async () => {
     const gate = Promise.withResolvers<undefined>();
     const userState = await openStore(blob());

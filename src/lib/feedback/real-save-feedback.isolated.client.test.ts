@@ -82,9 +82,9 @@ const leakedLabels = (value: unknown, privateValues: Record<string, unknown>): s
   });
 };
 
-afterEach(() => vi.unstubAllGlobals());
-
 describe.skipIf(files.length === 0)("real saves in public feedback (local assets only)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it.each(files.map((name, index) => ({ index: index + 1, name })))(
     "applies local save $index & submits bounded private-free attachments",
     async ({ name }) => {

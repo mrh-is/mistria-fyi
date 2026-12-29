@@ -16,18 +16,18 @@ let isReachable: ReturnType<typeof vi.fn<() => Promise<boolean>>>;
 let events: EventTarget;
 let scheduler: SafeReload;
 
-beforeEach(() => {
+const setUp = () => {
   vi.useFakeTimers();
   holds = new UpdateHolds();
   reload = vi.fn<() => void>();
   isReachable = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
   events = new EventTarget();
   scheduler = createSafeReload({ events, holds, isReachable, now: Date.now, reload });
-});
+};
 
-afterEach(() => {
+const tearDown = () => {
   scheduler.stop();
-});
+};
 
 const append = (html: string): HTMLElement => {
   const template = document.createElement("template");
@@ -43,6 +43,10 @@ const advance = async (ms: number): Promise<void> => {
 };
 
 describe("busy detection", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it.each([
     ['<input type="text">', true],
     ["<input>", true],
@@ -84,6 +88,10 @@ describe("busy detection", () => {
 });
 
 describe(createSafeReload, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("never reloads or probes without an update", async () => {
     await advance(SAFE_RELOAD_POLL_MS * 10);
     document.dispatchEvent(new Event("visibilitychange"));
@@ -291,6 +299,10 @@ describe(createSafeReload, () => {
 });
 
 describe(holdUpdatesWhile, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("holds only while busy and releases through its cleanup", () => {
     expect(holdUpdatesWhile(false, holds)).toBeUndefined();
     expect(holds.held).toBe(false);

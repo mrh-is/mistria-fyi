@@ -9,30 +9,30 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const tempDirs: string[] = [];
 const wrappers: { childPidFile: string; wrapper: ReturnType<typeof spawn> }[] = [];
 
-afterEach(() => {
-  for (const { childPidFile, wrapper } of wrappers.splice(0)) {
-    if (wrapper.exitCode === null && wrapper.signalCode === null) {
-      wrapper.kill("SIGKILL");
-    }
-    if (existsSync(childPidFile)) {
-      const childPid = Number(readFileSync(childPidFile, "utf8"));
-      if (Number.isSafeInteger(childPid) && childPid > 0) {
-        try {
-          process.kill(childPid, "SIGKILL");
-        } catch (error) {
-          if (!(error instanceof Error) || !("code" in error) || error.code !== "ESRCH") {
-            throw error;
+describe("dev:feedback signal handling", () => {
+  afterEach(() => {
+    for (const { childPidFile, wrapper } of wrappers.splice(0)) {
+      if (wrapper.exitCode === null && wrapper.signalCode === null) {
+        wrapper.kill("SIGKILL");
+      }
+      if (existsSync(childPidFile)) {
+        const childPid = Number(readFileSync(childPidFile, "utf8"));
+        if (Number.isSafeInteger(childPid) && childPid > 0) {
+          try {
+            process.kill(childPid, "SIGKILL");
+          } catch (error) {
+            if (!(error instanceof Error) || !("code" in error) || error.code !== "ESRCH") {
+              throw error;
+            }
           }
         }
       }
     }
-  }
-  for (const dir of tempDirs.splice(0)) {
-    rmSync(dir, { force: true, recursive: true });
-  }
-});
+    for (const dir of tempDirs.splice(0)) {
+      rmSync(dir, { force: true, recursive: true });
+    }
+  });
 
-describe("dev:feedback signal handling", () => {
   it("removes generated vars when the wrapper receives Ctrl+C", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "feedback-dev-signal-"));
     tempDirs.push(dir);

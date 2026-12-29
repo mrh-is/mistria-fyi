@@ -15,16 +15,16 @@ const load = async () => {
   return import("./turnstile.js");
 };
 
-beforeEach(() => {
-  vi.stubGlobal("turnstile", undefined);
-  held = holdTurnstileScripts();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("ensureTurnstileScript", () => {
+  beforeEach(() => {
+    vi.stubGlobal("turnstile", undefined);
+    held = holdTurnstileScripts();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("does nothing when Turnstile is already here", async () => {
     vi.stubGlobal("turnstile", TURNSTILE);
     const { ensureTurnstileScript } = await load();

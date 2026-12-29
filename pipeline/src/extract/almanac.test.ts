@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it, test, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { AlmanacCategoryId } from "#lib/types/tracker-data.js";
 
@@ -32,14 +32,16 @@ const localizer: Localizer = {
   },
 };
 
-afterEach(() => {
+const tearDown = () => {
   vi.restoreAllMocks();
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
 describe(extractAlmanac, () => {
+  afterEach(tearDown);
+
   it("traverses valid items while preserving item-level exclusions", () => {
     const log = vi.spyOn(console, "log").mockReturnValue(undefined);
     const assetsDir = createAssetsFixture({
@@ -389,6 +391,8 @@ tags = ["crop"]
 });
 
 describe(readAlmanacCategories, () => {
+  afterEach(tearDown);
+
   it("defaults the label key to the category key and honors local_key", () => {
     const assetsDir = createAssetsFixture({
       "ui/menus/sub_menus/almanac.toml": `
@@ -439,6 +443,10 @@ const createAssetsFixture = (files: Record<string, string>): string => {
   return assetsDir;
 };
 
-test("rejects an empty almanac instead of emitting empty registries", () => {
-  expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/u);
+describe("an empty almanac", () => {
+  afterEach(tearDown);
+
+  it("rejects an empty almanac instead of emitting empty registries", () => {
+    expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/u);
+  });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   fileLimits,
@@ -140,13 +140,15 @@ describe(parseTouchedFiles, () => {
   });
 });
 
-test("leaves CPU headroom for CLI subprocesses without selecting zero workers", () => {
-  expect(vitestArguments(false, 1)).toContain("--maxWorkers=1");
-  expect(vitestArguments(false, 2)).toContain("--maxWorkers=1");
-  expect(vitestArguments(false, 4)).toContain("--maxWorkers=2");
-  expect(vitestArguments(true, 14)).toContain("--maxWorkers=4");
-  expect(vitestArguments(true, 14)).toContain("--coverage");
-  expect(vitestArguments(false, 4, ["scripts/example.test.ts"])).toContain(
-    "scripts/example.test.ts",
-  );
+describe("vitest workers", () => {
+  it("leaves CPU headroom for CLI subprocesses without selecting zero workers", () => {
+    expect(vitestArguments(false, 1)).toContain("--maxWorkers=1");
+    expect(vitestArguments(false, 2)).toContain("--maxWorkers=1");
+    expect(vitestArguments(false, 4)).toContain("--maxWorkers=2");
+    expect(vitestArguments(true, 14)).toContain("--maxWorkers=4");
+    expect(vitestArguments(true, 14)).toContain("--coverage");
+    expect(vitestArguments(false, 4, ["scripts/example.test.ts"])).toContain(
+      "scripts/example.test.ts",
+    );
+  });
 });

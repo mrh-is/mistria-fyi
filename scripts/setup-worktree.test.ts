@@ -11,11 +11,11 @@ import { planInstall, planLinks } from "./setup-worktree.js";
 const script = fileURLToPath(new URL("setup-worktree.ts", import.meta.url));
 const directories: string[] = [];
 
-afterEach(() => {
+const tearDown = () => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
 const temporaryDirectory = () => {
   const directory = mkdtempSync(join(tmpdir(), "mistria-setup-"));
@@ -54,6 +54,8 @@ const withFakePnpm = (pnpm: string): NodeJS.ProcessEnv => {
 };
 
 describe(planInstall, () => {
+  afterEach(tearDown);
+
   const codex = { CODEX_THREAD_ID: "fixture" };
   const store = "/Users/test/Library/pnpm/store";
 
@@ -103,6 +105,8 @@ describe(planInstall, () => {
 });
 
 describe(planLinks, () => {
+  afterEach(tearDown);
+
   it("links existing entries & skips missing, tracked, excluded, or already-present ones", () => {
     const root = temporaryDirectory();
     const main = join(root, "main");
@@ -170,6 +174,8 @@ process.exitCode = fails && process.argv.slice(2).join(" ").startsWith(fails) ? 
 };
 
 describe("setup-worktree", () => {
+  afterEach(tearDown);
+
   it.skipIf(process.platform !== "darwin")(
     "reports an unset Codex store without a stack trace or side effects",
     () => {

@@ -10,10 +10,6 @@ const localizer = stubLocalizer((input, locale) =>
 );
 const { localizeField } = localizer;
 
-beforeEach(() => {
-  localizeField.mockClear();
-});
-
 const stubLocalized = (perLocale: Partial<Record<LocaleCode, string>>): void => {
   localizeField.mockImplementationOnce((input) => ({
     fallbackLocales: [],
@@ -32,6 +28,10 @@ const stubLocalized = (perLocale: Partial<Record<LocaleCode, string>>): void => 
 };
 
 describe(extractUiStrings, () => {
+  beforeEach(() => {
+    localizeField.mockClear();
+  });
+
   it("localizes each requested misc_local key without a field segment", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const fiddle = makeFiddle({ misc_local: { crops: "Crops", tier_1: "Tier 1" } });

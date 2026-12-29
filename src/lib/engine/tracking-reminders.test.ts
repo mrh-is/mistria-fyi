@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   INSTALL_NUDGE_COOLDOWN_MS,
@@ -48,40 +48,44 @@ describe("install reminders", () => {
   );
 });
 
-test("suggests a backup for each further hundred facts tracked by hand", () => {
-  expect(shouldSuggestBackup({ factCount: 100, lane: "manual", reminders: undefined })).toBe(true);
-  expect(
-    shouldSuggestBackup({ factCount: 199, lane: "manual", reminders: { backupFacts: 100 } }),
-  ).toBe(false);
-  expect(
-    shouldSuggestBackup({ factCount: 200, lane: "manual", reminders: { backupFacts: 100 } }),
-  ).toBe(true);
-  expect(shouldSuggestBackup({ factCount: 200, lane: "sync", reminders: undefined })).toBe(false);
-  expect(shouldSuggestBackup({ factCount: 200, lane: undefined, reminders: undefined })).toBe(
-    false,
-  );
-});
+describe("backup reminders", () => {
+  it("suggests a backup for each further hundred facts tracked by hand", () => {
+    expect(shouldSuggestBackup({ factCount: 100, lane: "manual", reminders: undefined })).toBe(
+      true,
+    );
+    expect(
+      shouldSuggestBackup({ factCount: 199, lane: "manual", reminders: { backupFacts: 100 } }),
+    ).toBe(false);
+    expect(
+      shouldSuggestBackup({ factCount: 200, lane: "manual", reminders: { backupFacts: 100 } }),
+    ).toBe(true);
+    expect(shouldSuggestBackup({ factCount: 200, lane: "sync", reminders: undefined })).toBe(false);
+    expect(shouldSuggestBackup({ factCount: 200, lane: undefined, reminders: undefined })).toBe(
+      false,
+    );
+  });
 
-test("fingerprints facts independently of insertion order and detects changed values", () => {
-  const facts = new Map([
-    ["a", "1"],
-    ["b", "2"],
-  ]);
+  it("fingerprints facts independently of insertion order and detects changed values", () => {
+    const facts = new Map([
+      ["a", "1"],
+      ["b", "2"],
+    ]);
 
-  expect(progressFingerprint(facts)).toBe(
-    progressFingerprint(
-      new Map([
-        ["b", "2"],
-        ["a", "1"],
-      ]),
-    ),
-  );
-  expect(progressFingerprint(facts)).not.toBe(
-    progressFingerprint(
-      new Map([
-        ["a", "2"],
-        ["b", "2"],
-      ]),
-    ),
-  );
+    expect(progressFingerprint(facts)).toBe(
+      progressFingerprint(
+        new Map([
+          ["b", "2"],
+          ["a", "1"],
+        ]),
+      ),
+    );
+    expect(progressFingerprint(facts)).not.toBe(
+      progressFingerprint(
+        new Map([
+          ["a", "2"],
+          ["b", "2"],
+        ]),
+      ),
+    );
+  });
 });

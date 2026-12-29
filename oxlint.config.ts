@@ -160,8 +160,6 @@ const vitestBacklog: Rules = {
 const vitestPreferences: Rules = {
   // Typed, synchronous assertions can't silently skip.
   "vitest/prefer-expect-assertions": "off",
-  // Small test files don't need a wrapper.
-  "vitest/require-top-level-describe": "off",
 };
 
 const svelteRules: Rules = Object.fromEntries(

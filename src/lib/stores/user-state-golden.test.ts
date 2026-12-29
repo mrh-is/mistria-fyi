@@ -71,11 +71,11 @@ const MIGRATED_HISTORY = {
   resolutions: {},
 };
 
-afterEach(() => {
-  userState.resetAll();
-});
-
 describe("persisted format contract", () => {
+  afterEach(() => {
+    userState.resetAll();
+  });
+
   it("keeps the storage keys players' data lives under", () => {
     expect(PROGRESS_STORAGE_KEY).toBe("mistria-fyi:progress");
     expect(QUARANTINE_STORAGE_KEY).toBe("mistria-fyi:progress-quarantine");

@@ -288,15 +288,17 @@ const opened = async (sealed: SealedEnvelope, key: FollowKey = KEY) => {
   );
 };
 
-afterEach(async () => {
+const tearDown = async () => {
   for (const courier of open.splice(0)) {
     courier.stop();
   }
   await settle(0);
   vi.unstubAllGlobals();
-});
+};
 
 describe("watching", () => {
+  afterEach(tearDown);
+
   it("coalesces a burst of records into one read of the replaced file", async () => {
     const { applyLocal, make, observers } = await load();
     const file = fakeHandle();
@@ -478,6 +480,8 @@ describe("watching", () => {
 });
 
 describe("applying here", () => {
+  afterEach(tearDown);
+
   it("applies each new save without the relay, before any code exists", async () => {
     const { applyLocal, make, relay } = await load({ code: false });
     const courier = make();
@@ -534,6 +538,8 @@ describe("applying here", () => {
 });
 
 describe("uploading", () => {
+  afterEach(tearDown);
+
   it("prunes & seals with the file's details inside, the counter beside", async () => {
     const { make, relay } = await load();
     const courier = make();
@@ -799,6 +805,8 @@ const uploadOnce = async () => {
 };
 
 describe("at start & when showing the code", () => {
+  afterEach(tearDown);
+
   it("uploads at start when the save changed while the page was away", async () => {
     const { file, make, relay } = await uploadOnce();
     file.replace(saveBytes(200));
@@ -878,6 +886,8 @@ describe("at start & when showing the code", () => {
 });
 
 describe("one courier per profile", () => {
+  afterEach(tearDown);
+
   it("says another window has it, & takes over when that one goes", async () => {
     const locks = fakeLocks();
     const { make, statuses } = await load({ options: { locks: () => locks, pollMs: 60_000 } });
@@ -923,6 +933,8 @@ describe("one courier per profile", () => {
 });
 
 describe("the sync switch", () => {
+  afterEach(tearDown);
+
   it("does nothing off the computer lane", async () => {
     const { handles, make, relay } = await load({
       stored: { [PROGRESS_KEY]: blob({ syncLane: { key: KEY, kind: "following" } }) },
@@ -936,6 +948,8 @@ describe("the sync switch", () => {
 });
 
 describe("a step that never settles", () => {
+  afterEach(tearDown);
+
   it("gives up on an upload, retries it, & lets an update's reload through", async () => {
     const holds = new UpdateHolds();
     const { last, make, relay } = await load({
@@ -1024,6 +1038,8 @@ const visitBlocked = async (blocked: string) => {
 };
 
 describe("a store that loads blocked", () => {
+  afterEach(tearDown);
+
   it.each([
     ["from a newer build", JSON.stringify({ local: {}, version: 999 })],
     ["unreadable", "{not json"],
@@ -1063,6 +1079,8 @@ describe("a store that loads blocked", () => {
 });
 
 describe("races", () => {
+  afterEach(tearDown);
+
   it("still says a new code was made when storing it reaches `update` first", async () => {
     const { last, make, relay, userState } = await load();
     relay.upload.mockResolvedValueOnce({ kind: "retired" });
@@ -1308,6 +1326,8 @@ describe("races", () => {
 });
 
 describe("upload recovery across leadership & reloads", () => {
+  afterEach(tearDown);
+
   it.each(["pruning", "keys", "encryption"] as const)(
     "discards an old leader's save when it resumes during %s",
     async (stage) => {
@@ -1506,6 +1526,8 @@ describe("upload recovery across leadership & reloads", () => {
 });
 
 describe("a store blocked while the page is open", () => {
+  afterEach(tearDown);
+
   it("makes no new code it couldn't store", async () => {
     const renewCode = vi.fn<() => Promise<ShareResult>>(() =>
       Promise.resolve<ShareResult>({ kind: "unreachable" }),
@@ -1546,6 +1568,8 @@ describe("a store blocked while the page is open", () => {
 });
 
 describe("the sync log", () => {
+  afterEach(tearDown);
+
   it("records each upload's result, but not a retry that failed the same way again", async () => {
     const { make, relay } = await load();
     const log = vi.fn<NonNullable<CourierOptions["log"]>>();

@@ -7,18 +7,18 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const temporaryDirectories: string[] = [];
 
-afterEach(() => {
-  for (
-    let directory = temporaryDirectories.pop();
-    directory !== undefined;
-    directory = temporaryDirectories.pop()
-  ) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-});
-
 // The setup script supports only the Linux containers cloud agents run in.
 describe.skipIf(process.platform !== "linux")("setup-cloud-agent", () => {
+  afterEach(() => {
+    for (
+      let directory = temporaryDirectories.pop();
+      directory !== undefined;
+      directory = temporaryDirectories.pop()
+    ) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
   it("persists the managed Node path for login and interactive Bash shells", () => {
     const home = mkdtempSync(join(tmpdir(), "mistria-cloud-setup-"));
     temporaryDirectories.push(home);

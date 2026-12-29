@@ -150,11 +150,11 @@ const openRepository = (storage = memoryStorage(), locked = true) => {
   };
 };
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("progress repository", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("keeps counter-bearing write intents private", () => {
     type PublicIntent = Parameters<ReturnType<typeof createProgressRepository>["write"]>[0];
 

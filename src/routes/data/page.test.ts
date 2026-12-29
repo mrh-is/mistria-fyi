@@ -13,12 +13,12 @@ const disclosureState = (container: HTMLElement, title: string): null | string |
     ?.getAttribute("aria-expanded");
 };
 
-beforeEach(() => {
-  pageStub.reset();
-  pageStub.navigate("/en/data");
-});
-
 describe("data management page", () => {
+  beforeEach(() => {
+    pageStub.reset();
+    pageStub.navigate("/en/data");
+  });
+
   it("collects transfer, backup, and reset tools in the Field kit", () => {
     const { container, text } = renderToFragmentWithFeedback(DataPage, { props: {} });
 

@@ -94,7 +94,7 @@ const question = (
   reason: FactsQuestion["reason"],
 ): FactsQuestion => ({ differences: [], field, id: "q", kind: "facts", reason });
 
-beforeEach(async () => {
+const setUp = async () => {
   vi.setSystemTime(NOW);
   pageStub.reset();
   pageStub.navigate("/en");
@@ -106,16 +106,20 @@ beforeEach(async () => {
   const { syncReceiver } = await import("#lib/sync/receiver-state.svelte.js");
   report({ kind: "idle" });
   syncReceiver.reopenQuestion();
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   cleanup();
   await tick();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-});
+};
 
 describe("the question dialog", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const FARM: ReceiverStatus = {
     kind: "asking",
     questions: [{ farmName: "Saved Acres", id: "farm:1", kind: "farm" }],
@@ -234,6 +238,10 @@ describe("the question dialog", () => {
 });
 
 describe("the notes", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("says nothing while all is well", async () => {
     await renderNote();
     report({ kind: "up-to-date" });
@@ -289,6 +297,10 @@ describe("the notes", () => {
 });
 
 describe("the status panel", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("shows the last save file's time & in-game date", async () => {
     await loadStore({
       syncFreshness: {
@@ -322,6 +334,10 @@ describe("the status panel", () => {
 });
 
 describe("the gap", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const stale = { gaps: [DAY], modified: NOW - 5 * DAY };
 
   it("speaks up only for a follower, after an abnormally long gap", async () => {
@@ -356,6 +372,10 @@ describe("the gap", () => {
 });
 
 describe(factsQuestionBody, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("names the category & why it asks", () => {
     expect(factsQuestionBody(question("questStates", "many-removals"), "en")).toMatch(
       /^Quests: Your save file would take back/u,

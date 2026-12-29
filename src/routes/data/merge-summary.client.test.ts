@@ -30,11 +30,13 @@ const CASES: { expected: string; imported: Partial<ProgressState>; setup?: () =>
   },
 ];
 
-beforeEach(async () => {
+const setUp = async () => {
   await userState.startTrackingByHand();
-});
+};
 
 describe("merge summary integration", () => {
+  beforeEach(setUp);
+
   it("leads with overall progress, separately from import deltas", async () => {
     const outcome = await userState.mergeFromSave({ renown: 7 });
     if (outcome.kind !== "applied") {
@@ -79,6 +81,8 @@ describe("merge summary integration", () => {
 });
 
 describe("merge summary household conflicts", () => {
+  beforeEach(setUp);
+
   it("renders a spouse conflict with both villager names and a correction link", async () => {
     userState.setVillagerRelationship("adeline" as VillagerId, "married");
     const outcome = await userState.mergeFromSave({

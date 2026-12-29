@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
@@ -27,17 +27,19 @@ const makeFiddle = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   });
 
-test("rejects recipes that match zero or multiple station menus", () => {
-  const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
-  const menu = { categories: [{ sub_categories: [{ manual_order: ["widget"] }] }] };
+describe("recipes & station menus", () => {
+  it("rejects recipes that match zero or multiple station menus", () => {
+    const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
+    const menu = { categories: [{ sub_categories: [{ manual_order: ["widget"] }] }] };
 
-  expect(() => assignRecipeStations(makeFiddle(), members)).toThrow(/widget.*none/u);
-  expect(() =>
-    assignRecipeStations(
-      makeFiddle({ ui: { crafting: { milling: menu, refining: menu } } }),
-      members,
-    ),
-  ).toThrow(/widget.*mill, stone_refinery/u);
+    expect(() => assignRecipeStations(makeFiddle(), members)).toThrow(/widget.*none/u);
+    expect(() =>
+      assignRecipeStations(
+        makeFiddle({ ui: { crafting: { milling: menu, refining: menu } } }),
+        members,
+      ),
+    ).toThrow(/widget.*mill, stone_refinery/u);
+  });
 });
 
 /** A one-bundle set, the Void Chair, whose bundle scroll is stocked by `stores`. */

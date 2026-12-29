@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const reporter = { error: () => {} };
 
@@ -17,12 +17,14 @@ const leakMocks = () => {
 // test, independent of file order or worker scheduling.
 const originals = leakMocks();
 
-test("restores spies before a test runs", () => {
-  expect(reporter.error).toBe(originals.error);
-});
+describe("vitest cleanup", () => {
+  it("restores spies before a test runs", () => {
+    expect(reporter.error).toBe(originals.error);
+  });
 
-test("restores global stubs before a test runs", () => {
-  expect(Object.getOwnPropertyDescriptor(globalThis, "__vitestHygieneProbe")).toStrictEqual(
-    originals.global,
-  );
+  it("restores global stubs before a test runs", () => {
+    expect(Object.getOwnPropertyDescriptor(globalThis, "__vitestHygieneProbe")).toStrictEqual(
+      originals.global,
+    );
+  });
 });

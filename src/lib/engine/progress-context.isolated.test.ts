@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
@@ -24,20 +24,22 @@ vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
   };
 });
 
-test.each([
-  { museum: {}, name: "a missing Archaeology wing" },
-  { museum: { archaeology: { sets: { empty: { items: [] } } } }, name: "an empty set" },
-])("keeps the replicator locked with $name", ({ museum }) => {
-  readMuseum.mockReturnValue(museum);
-  const progress = makeCompletedState();
-  const ctx = createProgressContext(
-    progress,
-    deriveProgressionState(progress, trackerData, false),
-    {
-      season: "spring",
-      weather: "calm",
-    },
-  );
+describe("the progress context", () => {
+  it.each([
+    { museum: {}, name: "a missing Archaeology wing" },
+    { museum: { archaeology: { sets: { empty: { items: [] } } } }, name: "an empty set" },
+  ])("keeps the replicator locked with $name", ({ museum }) => {
+    readMuseum.mockReturnValue(museum);
+    const progress = makeCompletedState();
+    const ctx = createProgressContext(
+      progress,
+      deriveProgressionState(progress, trackerData, false),
+      {
+        season: "spring",
+        weather: "calm",
+      },
+    );
 
-  expect(ctx.replicatorUnlocked).toBe(false);
+    expect(ctx.replicatorUnlocked).toBe(false);
+  });
 });

@@ -15,11 +15,11 @@ vi.mock(import("#lib/engine/import-save.js"), async (importOriginal) => ({
   ),
 }));
 
-beforeEach(async () => {
-  await userState.startTrackingByHand();
-});
-
 describe("an unreadable save the archive reader doesn't recognize", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+  });
+
   it("links to the feedback form with the error & its redacted details as the draft", async () => {
     const { feedbackContext } = renderWithFeedback(ImportCard, { open: true });
     await fireEvent.change(screen.getByLabelText("Choose save files to import"), {

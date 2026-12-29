@@ -50,13 +50,13 @@ const shownToast = async (kind: PersistenceFailureKind): Promise<[string, ToastO
   return toastError.mock.calls[0] as unknown as [string, ToastOptions];
 };
 
-beforeEach(() => {
-  toastError.mockClear();
-  downloadJson.mockClear();
-  dismissPersistenceWarning.mockClear();
-});
-
 describe("<PersistenceWarning>", () => {
+  beforeEach(() => {
+    toastError.mockClear();
+    downloadJson.mockClear();
+    dismissPersistenceWarning.mockClear();
+  });
+
   it("offers a backup right in the toast when a save fails", async () => {
     const [title, options] = await shownToast("unavailable");
 

@@ -4,15 +4,19 @@ import { getAllProgress } from "#lib/engine/categories.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 
 // These tests assert the defaults, and files in a shared-registry project share `userState`.
-beforeEach(() => {
+const setUp = () => {
   userState.resetAll();
-});
+};
 
-afterEach(() => {
+const tearDown = () => {
   userState.resetAll();
-});
+};
 
 describe("spoilers & availability", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("leaves every shelf where it was when spoilers are shown", () => {
     const hidden = getAllProgress(userState.progressContext);
     userState.toggleShowSpoilers();
@@ -22,6 +26,10 @@ describe("spoilers & availability", () => {
 });
 
 describe("device preferences", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("keeps Everything grouping on this device across restore and reset, but outside backups", () => {
     expect(userState.state.everythingGrouping).toBe("category");
 

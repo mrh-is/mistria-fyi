@@ -14,11 +14,11 @@ const UNJUSTIFIED = "// eslint-disable-next-line no-console\nexport const x = 1;
 
 const fixtures: string[] = [];
 
-afterEach(() => {
+const tearDown = () => {
   for (const dir of fixtures.splice(0)) {
     rmSync(dir, { force: true, recursive: true });
   }
-});
+};
 
 /** A temporary Git repository whose index tracks `files`. */
 const trackedFixture = (files: Record<string, string>): string => {
@@ -36,6 +36,8 @@ const runChecker = (cwd: string, args: string[] = []) =>
   spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
 
 describe("unjustifiedDirectives in scripts", () => {
+  afterEach(tearDown);
+
   it("accepts directives that give a reason after --", () => {
     const text = [
       "// oxlint-disable-next-line no-await-in-loop -- Steps run in order.",
@@ -71,6 +73,8 @@ describe("unjustifiedDirectives in scripts", () => {
 });
 
 describe("unjustifiedDirectives in Svelte components", () => {
+  afterEach(tearDown);
+
   it("checks script & template comments, not strings or markup text", () => {
     const text = [
       '<script lang="ts">',
@@ -90,6 +94,8 @@ describe("unjustifiedDirectives in Svelte components", () => {
 });
 
 describe("check-lint-directives CLI", () => {
+  afterEach(tearDown);
+
   it("passes after an unstaged rename of a clean file", () => {
     const dir = trackedFixture({ "old.ts": CLEAN });
     renameSync(join(dir, "old.ts"), join(dir, "renamed.ts"));
@@ -135,6 +141,8 @@ describe("check-lint-directives CLI", () => {
 });
 
 describe(lintedFiles, () => {
+  afterEach(tearDown);
+
   it("keeps only files oxlint or ESLint lint", () => {
     expect(
       lintedFiles(["README.md", "a.ts", "b.svelte", "c.svelte.js", "d.mjs", "e.css", "f.sh"]),

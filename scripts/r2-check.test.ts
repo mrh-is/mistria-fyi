@@ -3,17 +3,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WranglerResult } from "#scripts/lib/r2-upload";
 import { checkR2Upload } from "#scripts/r2-check";
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-});
-
 const quiet = () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   return vi.spyOn(console, "error").mockImplementation(() => {});
 };
 
 describe(checkR2Upload, () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
   it("puts then deletes one probe object in the bucket", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     vi.stubEnv("R2_BUCKET", "staging");

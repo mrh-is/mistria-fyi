@@ -19,18 +19,18 @@ const props = {
   params: {},
 };
 
-beforeEach(() => {
-  userState.resetAll();
-  pageStub.reset();
-});
-
-// Files in a shared-registry project also share `userState`, so a later file must not inherit this
-// file's grouping & progress.
-afterEach(() => {
-  userState.resetAll();
-});
-
 describe("/everything page", () => {
+  beforeEach(() => {
+    userState.resetAll();
+    pageStub.reset();
+  });
+
+  // Files in a shared-registry project also share `userState`, so a later file must not inherit this
+  // file's grouping & progress.
+  afterEach(() => {
+    userState.resetAll();
+  });
+
   // A full render of every category is this file's main cost (#707); the default-state checks read
   // one shared, unmodified render.
   describe("in the default state", () => {

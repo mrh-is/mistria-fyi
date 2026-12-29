@@ -14,11 +14,13 @@ const row = (key: string, sources: Source[], completed = false): SourceGroupRow 
   sources,
 });
 
-beforeEach(() => {
+const setUp = () => {
   userState.resetAll();
-});
+};
 
 describe("source instances", () => {
+  beforeEach(setUp);
+
   it("splits locations and water types, and keeps named instances stable across facets", () => {
     expect(
       sourceInstances(source({ locationIds: ["beach", "narrows"], type: "forage" })).map(
@@ -51,6 +53,8 @@ describe("source instances", () => {
 });
 
 describe("source projection", () => {
+  beforeEach(setUp);
+
   it("duplicates a row by source, deduplicates seasonal stock within one source, and uses that source’s window", () => {
     const rows = [
       row("chair", [

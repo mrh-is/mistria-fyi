@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, test } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { animalNameId, getName } from "#lib/data/names.js";
@@ -11,9 +11,9 @@ import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { buildSourceChecklist } from "./source-checklist.js";
 
-beforeEach(() => {
+const setUp = () => {
   userState.resetAll();
-});
+};
 
 const fennelPlacements = () =>
   projectSourceGroups(
@@ -23,166 +23,176 @@ const fennelPlacements = () =>
     .flatMap((section) => section.rows)
     .filter(({ entry }) => entry.category === "quests" && entry.id === "request_for_fennel");
 
-test("keeps quest start gates in every source placement", () => {
-  const before = fennelPlacements();
+describe("the source checklist", () => {
+  beforeEach(setUp);
 
-  expect(before.length).toBeGreaterThan(0);
-  expect(before.every(({ doable }) => !doable)).toBe(true);
+  it("keeps quest start gates in every source placement", () => {
+    const before = fennelPlacements();
 
-  userState.toggleAlmanacItem("fennel" as ItemId);
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every(({ doable }) => !doable)).toBe(true);
 
-  expect(fennelPlacements().some(({ doable }) => doable)).toBe(true);
+    userState.toggleAlmanacItem("fennel" as ItemId);
 
-  userState.toggleAlmanacItem("fennel" as ItemId);
+    expect(fennelPlacements().some(({ doable }) => doable)).toBe(true);
 
-  expect(fennelPlacements().every(({ doable }) => !doable)).toBe(true);
-});
+    userState.toggleAlmanacItem("fennel" as ItemId);
 
-test("hides Song Crystals until the vendor introduction in Everything by source", () => {
-  const crystal = "song_crystal_reinas_theme";
-  const hasCrystal = (showSpoilers = false) =>
-    buildSourceChecklist(userState.progressContext, "en", showSpoilers).some(
-      (row) => row.id === crystal && row.category === "almanac",
-    );
-
-  expect(hasCrystal()).toBe(false);
-  expect(hasCrystal(true)).toBe(true);
-
-  userState.setQuestState("upgrade_the_saturday_market_plaza" as QuestId, "completed");
-
-  expect(hasCrystal()).toBe(false);
-
-  userState.setQuestState("meet_the_new_vendors" as QuestId, "completed");
-
-  expect(hasCrystal()).toBe(true);
-});
-
-test("preserves variant discovery spoilers & species context outside the animal’s section", () => {
-  const fixture = recordEntries(trackerData.animals).find(
-    ([, animal]) => animal.variantTiers.length > 2,
-  );
-  if (!fixture) {
-    throw new Error("No multi-tier animal fixture");
-  }
-  const [animalId, animal] = fixture;
-  const [variantId] = recordKeys(animal.variantTiers[1]);
-  const find = () =>
-    buildSourceChecklist(userState.progressContext, "en", userState.state.showSpoilers).find(
-      (row) => row.id === `${animalId}/${variantId}`,
-    );
-  const hidden = find();
-
-  expect(hidden?.spoilered).toBe(true);
-  expect(hidden?.subtitle).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
-  expect(hidden?.searchNames).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
-
-  const placement = projectSourceGroups(
-    buildSourceChecklist(userState.progressContext, "en"),
-    userState.progressContext,
-  )
-    .flatMap((section) => section.rows)
-    .find(({ entry }) => entry.key === hidden?.key);
-
-  expect(placement?.doable).toBe(false);
-
-  userState.toggleShowSpoilers();
-
-  expect(find()?.spoilered).toBe(false);
-
-  userState.toggleShowSpoilers();
-  userState.toggleAnimalVariant(animalId, recordKeys(animal.variantTiers[0])[0]);
-
-  expect(find()?.spoilered).toBe(false);
-
-  userState.toggleAnimalVariant(animalId, variantId);
-
-  expect(find()?.spoilered).toBe(false);
-});
-
-test("labels animal cosmetics with their localized species", () => {
-  const fixture = recordEntries(trackerData.animals).find(
-    ([, animal]) => recordKeys(animal.cosmetics).length > 0,
-  );
-  if (!fixture) {
-    throw new Error("No animal cosmetic fixture");
-  }
-  const [animalId, animal] = fixture;
-  const [cosmeticId] = recordKeys(animal.cosmetics);
-  const row = buildSourceChecklist(userState.progressContext, "en").find(
-    (candidate) => candidate.id === `${animalId}/${cosmeticId}`,
-  );
-
-  expect(row?.subtitle).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
-});
-
-test("projects tracked categories once per completion identity and includes every named source", () => {
-  const rows = buildSourceChecklist(userState.progressContext, "en");
-
-  expect(rows.length).toBeGreaterThan(1000);
-  expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
-  expect(new Set(rows.map((row) => row.category))).toStrictEqual(
-    new Set(["almanac", "museum", "recipes", "cosmetics", "animals", "quests", "mines"]),
-  );
-
-  const sections = projectSourceGroups(rows, userState.progressContext);
-
-  expect(sections.find((section) => section.id === "store-balor")?.rows.length).toBeGreaterThan(0);
-  expect(sections.find((section) => section.id === "fish-ocean")?.rows.length).toBeGreaterThan(0);
-
-  for (const { id } of trackerData.mines.biomes) {
-    expect(sections.find((section) => section.id === `mine-${id}`)?.rows.length).toBeGreaterThan(0);
-  }
-
-  expect(sections.some((section) => section.id.startsWith("festival-"))).toBe(true);
-});
-
-test("writes through the category’s existing toggle and returns an exact undo", () => {
-  const rows = buildSourceChecklist(userState.progressContext, "en");
-  const candidate = rows.find(
-    (row) =>
-      row.category === "almanac" &&
-      !row.completed &&
-      row.sources.some((source) => source.type === "store" && source.storeId === "balor"),
-  );
-
-  expect(candidate).toBeDefined();
-
-  if (!candidate) {
-    throw new Error("Missing Balor fixture");
-  }
-  const undo = candidate.toggle();
-  const after = buildSourceChecklist(userState.progressContext, "en").find(
-    (row) => row.key === candidate.key,
-  );
-
-  expect(after?.completed).toBe(true);
-
-  undo();
-
-  expect(
-    buildSourceChecklist(userState.progressContext, "en").find((row) => row.key === candidate.key)
-      ?.completed,
-  ).toBe(false);
-});
-
-test("carries an almanac row’s variant as its subtitle & a search term", () => {
-  const rows = buildSourceChecklist(userState.progressContext, "en");
-
-  expect(rows.find((row) => row.id === "animated_cloud_window_v1_oak")).toMatchObject({
-    name: "Animated Clouds Window",
-    searchTerms: ["Oak"],
-    subtitle: "Oak",
+    expect(fennelPlacements().every(({ doable }) => !doable)).toBe(true);
   });
 
-  const turnip = rows.find((row) => row.category === "almanac" && row.id === "turnip");
+  it("hides Song Crystals until the vendor introduction in Everything by source", () => {
+    const crystal = "song_crystal_reinas_theme";
+    const hasCrystal = (showSpoilers = false) =>
+      buildSourceChecklist(userState.progressContext, "en", showSpoilers).some(
+        (row) => row.id === crystal && row.category === "almanac",
+      );
 
-  expect(turnip?.subtitle).toBeUndefined();
-  expect(turnip?.searchTerms).toBeUndefined();
+    expect(hasCrystal()).toBe(false);
+    expect(hasCrystal(true)).toBe(true);
+
+    userState.setQuestState("upgrade_the_saturday_market_plaza" as QuestId, "completed");
+
+    expect(hasCrystal()).toBe(false);
+
+    userState.setQuestState("meet_the_new_vendors" as QuestId, "completed");
+
+    expect(hasCrystal()).toBe(true);
+  });
+
+  it("preserves variant discovery spoilers & species context outside the animal’s section", () => {
+    const fixture = recordEntries(trackerData.animals).find(
+      ([, animal]) => animal.variantTiers.length > 2,
+    );
+    if (!fixture) {
+      throw new Error("No multi-tier animal fixture");
+    }
+    const [animalId, animal] = fixture;
+    const [variantId] = recordKeys(animal.variantTiers[1]);
+    const find = () =>
+      buildSourceChecklist(userState.progressContext, "en", userState.state.showSpoilers).find(
+        (row) => row.id === `${animalId}/${variantId}`,
+      );
+    const hidden = find();
+
+    expect(hidden?.spoilered).toBe(true);
+    expect(hidden?.subtitle).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
+    expect(hidden?.searchNames).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
+
+    const placement = projectSourceGroups(
+      buildSourceChecklist(userState.progressContext, "en"),
+      userState.progressContext,
+    )
+      .flatMap((section) => section.rows)
+      .find(({ entry }) => entry.key === hidden?.key);
+
+    expect(placement?.doable).toBe(false);
+
+    userState.toggleShowSpoilers();
+
+    expect(find()?.spoilered).toBe(false);
+
+    userState.toggleShowSpoilers();
+    userState.toggleAnimalVariant(animalId, recordKeys(animal.variantTiers[0])[0]);
+
+    expect(find()?.spoilered).toBe(false);
+
+    userState.toggleAnimalVariant(animalId, variantId);
+
+    expect(find()?.spoilered).toBe(false);
+  });
+
+  it("labels animal cosmetics with their localized species", () => {
+    const fixture = recordEntries(trackerData.animals).find(
+      ([, animal]) => recordKeys(animal.cosmetics).length > 0,
+    );
+    if (!fixture) {
+      throw new Error("No animal cosmetic fixture");
+    }
+    const [animalId, animal] = fixture;
+    const [cosmeticId] = recordKeys(animal.cosmetics);
+    const row = buildSourceChecklist(userState.progressContext, "en").find(
+      (candidate) => candidate.id === `${animalId}/${cosmeticId}`,
+    );
+
+    expect(row?.subtitle).toContain(getName("animals", animalNameId(animalId, "core"), "en"));
+  });
+
+  it("projects tracked categories once per completion identity and includes every named source", () => {
+    const rows = buildSourceChecklist(userState.progressContext, "en");
+
+    expect(rows.length).toBeGreaterThan(1000);
+    expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
+    expect(new Set(rows.map((row) => row.category))).toStrictEqual(
+      new Set(["almanac", "museum", "recipes", "cosmetics", "animals", "quests", "mines"]),
+    );
+
+    const sections = projectSourceGroups(rows, userState.progressContext);
+
+    expect(sections.find((section) => section.id === "store-balor")?.rows.length).toBeGreaterThan(
+      0,
+    );
+    expect(sections.find((section) => section.id === "fish-ocean")?.rows.length).toBeGreaterThan(0);
+
+    for (const { id } of trackerData.mines.biomes) {
+      expect(sections.find((section) => section.id === `mine-${id}`)?.rows.length).toBeGreaterThan(
+        0,
+      );
+    }
+
+    expect(sections.some((section) => section.id.startsWith("festival-"))).toBe(true);
+  });
+
+  it("writes through the category’s existing toggle and returns an exact undo", () => {
+    const rows = buildSourceChecklist(userState.progressContext, "en");
+    const candidate = rows.find(
+      (row) =>
+        row.category === "almanac" &&
+        !row.completed &&
+        row.sources.some((source) => source.type === "store" && source.storeId === "balor"),
+    );
+
+    expect(candidate).toBeDefined();
+
+    if (!candidate) {
+      throw new Error("Missing Balor fixture");
+    }
+    const undo = candidate.toggle();
+    const after = buildSourceChecklist(userState.progressContext, "en").find(
+      (row) => row.key === candidate.key,
+    );
+
+    expect(after?.completed).toBe(true);
+
+    undo();
+
+    expect(
+      buildSourceChecklist(userState.progressContext, "en").find((row) => row.key === candidate.key)
+        ?.completed,
+    ).toBe(false);
+  });
+
+  it("carries an almanac row’s variant as its subtitle & a search term", () => {
+    const rows = buildSourceChecklist(userState.progressContext, "en");
+
+    expect(rows.find((row) => row.id === "animated_cloud_window_v1_oak")).toMatchObject({
+      name: "Animated Clouds Window",
+      searchTerms: ["Oak"],
+      subtitle: "Oak",
+    });
+
+    const turnip = rows.find((row) => row.category === "almanac" && row.id === "turnip");
+
+    expect(turnip?.subtitle).toBeUndefined();
+    expect(turnip?.searchTerms).toBeUndefined();
+  });
 });
 
 const revealedChecklist = () => buildSourceChecklist(userState.progressContext, "en", true);
 
 describe("sprite coverage", () => {
+  beforeEach(setUp);
+
   // A new row kind, or a new row of a kind without art, fails here until it gets a sprite or a
   // reasoned entry in `src/lib/sprites/no-art.ts`. The pipeline checks that each sprite exists.
   it("gives every Everything row a sprite or a no-art entry", () => {
@@ -219,12 +229,16 @@ describe("sprite coverage", () => {
   });
 });
 
-test("lists rows for exactly the categories the registry marks as sourced", () => {
-  const listed = new Set(
-    buildSourceChecklist(userState.progressContext, "en", true).map(({ category }) => category),
-  );
+describe("source checklist categories", () => {
+  beforeEach(setUp);
 
-  expect([...listed].toSorted()).toStrictEqual(
-    CATEGORY_KEYS.filter((key) => CATEGORIES[key].sourced).toSorted(),
-  );
+  it("lists rows for exactly the categories the registry marks as sourced", () => {
+    const listed = new Set(
+      buildSourceChecklist(userState.progressContext, "en", true).map(({ category }) => category),
+    );
+
+    expect([...listed].toSorted()).toStrictEqual(
+      CATEGORY_KEYS.filter((key) => CATEGORIES[key].sourced).toSorted(),
+    );
+  });
 });
