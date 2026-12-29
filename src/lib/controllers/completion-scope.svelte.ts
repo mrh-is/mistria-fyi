@@ -42,24 +42,15 @@ const getCompletionScope = (): CompletionScope | undefined =>
   getContext<CompletionScope | undefined>(COMPLETION_SCOPE);
 
 /**
- * Registers even while a category is collapsed, so progress edits can reveal or remove it. A section
- * changes lists once a completed row has had time to leave. Both copies wait the same time, so it
- * never shows in both lists, and focus inside it moves to a trigger that's still on the page.
+ * Whether the section counts as complete. It settles once a completed row has had time to leave, so
+ * a section changes lists only then.
  */
-const registerCompletionSection = (
-  complete: () => boolean,
-  enabled: () => boolean = () => true,
-): { readonly visible: boolean } => {
-  const scope = getCompletionScope();
-  const key = Symbol("section");
+const settleCompletion = (complete: () => boolean, enabled: boolean): (() => boolean) => {
   let settledComplete = $state(untrack(complete));
   let lastProgress = untrack(() => userState.state.progress);
-  const visible = $derived(!scope || !enabled() || scope.completed === settledComplete);
-  let wasVisible = untrack(() => visible);
-  let restoreFocus: (() => Promise<void>) | undefined;
-  $effect(() => {
-    if (!scope) {
-      return;
+  $effect((): (() => void) | undefined => {
+    if (!enabled) {
+      return undefined;
     }
     const next = complete();
     const { progress } = userState.state;
@@ -67,27 +58,37 @@ const registerCompletionSection = (
     if (progress !== lastProgress) {
       lastProgress = progress;
       settledComplete = next;
-      return;
+    } else if (next !== untrack(() => settledComplete)) {
+      return settleLater(() => {
+        settledComplete = next;
+      });
     }
-    if (next === untrack(() => settledComplete)) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      settledComplete = next;
-    }, ROW_LEAVE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
+    return undefined;
   });
+  return () => settledComplete;
+};
+
+/** Runs `settle` after a row has had time to leave. Returns a function that cancels it. */
+const settleLater = (settle: () => void): (() => void) => {
+  const timer = setTimeout(settle, ROW_LEAVE_MS);
+  return () => {
+    clearTimeout(timer);
+  };
+};
+
+/** Moves focus out of a section that hides, to a trigger that's still on the page. */
+const keepFocusOnPage = (visible: () => boolean): void => {
+  let wasVisible = untrack(visible);
+  let restoreFocus: (() => Promise<void>) | undefined;
   $effect.pre(() => {
-    if (wasVisible && !visible) {
+    if (wasVisible && !visible()) {
       restoreFocus = captureFocusFallback();
     }
-    wasVisible = visible;
+    wasVisible = visible();
   });
   $effect(() => {
     // Focus moves only after the row hides; reading `visible` also reruns this after each change.
-    if (visible) {
+    if (visible()) {
       return;
     }
     const restore = restoreFocus;
@@ -96,6 +97,21 @@ const registerCompletionSection = (
       void restore();
     }
   });
+};
+
+/**
+ * Registers even while a category is collapsed, so progress edits can reveal or remove it. Both of a
+ * section's copies wait the same time to change lists, so it never shows in both.
+ */
+const registerCompletionSection = (
+  complete: () => boolean,
+  enabled: () => boolean = () => true,
+): { readonly visible: boolean } => {
+  const scope = getCompletionScope();
+  const key = Symbol("section");
+  const settledComplete = settleCompletion(complete, scope !== undefined);
+  const visible = $derived(!scope || !enabled() || scope.completed === settledComplete());
+  keepFocusOnPage(() => visible);
   $effect(() => {
     if (!scope || !enabled()) {
       return;

@@ -105,18 +105,16 @@ const clearUndoToasts = (): void => {
   undoToasts.clear();
 };
 
-const showStackedUndoToast = (key: string, message: string, onUndo: () => void): void => {
-  // An edit waiting for a tracking lane hasn't happened, so there's nothing to undo yet.
-  if (userState.trackingLaneNeeded) {
-    return;
-  }
-  const previous = undoToasts.get(key);
-  if (previous !== undefined) {
-    toast.dismiss(previous);
-    undoToasts.delete(key);
-  }
-  // Undo toasts take only the slots other toasts leave free, dropping their oldest to make room,
-  // so a stack of undos never hides an error or the starter batch's undo. One always shows.
+const dismissUndoToast = (key: string, id: number | string): void => {
+  toast.dismiss(id);
+  undoToasts.delete(key);
+};
+
+/**
+ * Undo toasts take only the slots other toasts leave free, dropping their oldest to make room,
+ * so a stack of undos never hides an error or the starter batch's undo. One always shows.
+ */
+const makeRoom = (): void => {
   const undoIds = new Set(undoToasts.values());
   const others = toast.getActiveToasts().filter((active) => !undoIds.has(active.id)).length;
   const room = Math.max(1, VISIBLE_TOASTS - others);
@@ -124,9 +122,20 @@ const showStackedUndoToast = (key: string, message: string, onUndo: () => void):
     if (undoToasts.size < room) {
       break;
     }
-    toast.dismiss(oldestId);
-    undoToasts.delete(oldestKey);
+    dismissUndoToast(oldestKey, oldestId);
   }
+};
+
+const showStackedUndoToast = (key: string, message: string, onUndo: () => void): void => {
+  // An edit waiting for a tracking lane hasn't happened, so there's nothing to undo yet.
+  if (userState.trackingLaneNeeded) {
+    return;
+  }
+  const previous = undoToasts.get(key);
+  if (previous !== undefined) {
+    dismissUndoToast(key, previous);
+  }
+  makeRoom();
   const forget = (): void => {
     if (undoToasts.get(key) === id) {
       undoToasts.delete(key);

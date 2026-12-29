@@ -13,16 +13,20 @@ import { syncNotice } from "#lib/sync/notice.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { toastState } from "#lib/test-utils/sonner-state.js";
 
-const resetSharedState = (): void => {
+const resetStubs = (): void => {
   resetRowReveal();
   toastState.reset();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+};
 
-  // Clear failed, quarantined, or newer data before resetting the store. Clear again after its
-  // effects flush so neither the reset's own writes nor an old debounced save survive the test.
+/**
+ * Clears failed, quarantined, or newer data before resetting the store. Clears again after its
+ * effects flush so neither the reset's own writes nor an old debounced save survive the test.
+ */
+const resetStores = (): void => {
   localStorage.clear();
   userState.loadFromStorage();
   userState.resetAll();
@@ -33,10 +37,19 @@ const resetSharedState = (): void => {
   overwriteGetLocale();
   flushSync();
   localStorage.clear();
+};
+
+const resetPage = (): void => {
   sessionStorage.clear();
   document.body.replaceChildren();
   document.documentElement.classList.remove("dark");
   document.querySelector('meta[name="theme-color"]')?.remove();
+};
+
+const resetSharedState = (): void => {
+  resetStubs();
+  resetStores();
+  resetPage();
   trackingReminders.closeInstall();
   updateHolds.reset();
 };
@@ -44,28 +57,33 @@ const resetSharedState = (): void => {
 // Store initialization can write defaults before the first test on a fresh worker.
 beforeAll(resetSharedState);
 
+/** Unmounts the test's components & resets everything, noting whether an update hold leaked. */
+const tearDown = async (hold: { leaked: boolean }): Promise<void> => {
+  try {
+    await tick();
+  } finally {
+    try {
+      cleanup();
+    } finally {
+      hold.leaked = updateHolds.held;
+      resetSharedState();
+    }
+  }
+};
+
 // The outer hook runs even if a test fails. Unmount with the test's stubs still installed so
 // component teardown cancels its own timers, listeners, and frames through the same APIs it used.
 aroundEach(async (runTest) => {
   await setup();
-  let holdLeaked: boolean;
+  const hold = { leaked: false };
   try {
     await runTest();
   } finally {
-    try {
-      await tick();
-    } finally {
-      try {
-        cleanup();
-      } finally {
-        holdLeaked = updateHolds.held;
-        resetSharedState();
-      }
-    }
+    await tearDown(hold);
   }
   // Save import & backup restore release their reload holds when unmounted. This check follows the
   // `finally` so a failing test keeps its own error, and the reset keeps the next test unaffected.
-  if (holdLeaked) {
+  if (hold.leaked) {
     throw new Error("A client test left an app update hold active");
   }
 });

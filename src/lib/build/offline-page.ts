@@ -122,6 +122,32 @@ const localeCopy = (slots: readonly string[], messages: LocaleMessages): Offline
     return Object.fromEntries(values);
   });
 
+/** The app's fonts, theme tokens, & per-language font stacks, as a `<style>` element. */
+const pageStyle = (appCss: string): string => {
+  const fontFaces = appCss.match(FONT_FACE_RULE);
+  if (fontFaces === null) {
+    throw new Error("src/app.css has no top-level @font-face rules.");
+  }
+  const tokens = [requireRule(appCss, ROOT_RULE, ":root"), requireRule(appCss, DARK_RULE, ".dark")];
+  const fontStacks = appCss.match(LANG_RULE);
+  if (fontStacks === null) {
+    throw new Error("src/app.css has no top-level html:lang() rules.");
+  }
+  return `<style>\n${[...fontFaces, ...tokens, ...fontStacks].join("\n\n")}\n</style>`;
+};
+
+/** The elements of app.html that apply the player's saved theme. */
+const themeBootstrap = (appHtml: string): string => {
+  const theme = themeElements(appHtml);
+  if (!theme.some((element) => element.tag === "script")) {
+    throw new Error("src/app.html has no inline <script> theme bootstrap.");
+  }
+  if (!theme.some((element) => element.tag === "meta")) {
+    throw new Error('src/app.html has no <meta name="theme-color"> tag.');
+  }
+  return theme.map((element) => element.html).join("\n");
+};
+
 /**
  * The offline page with `template`'s theme slot filled from the app's own sources, so the page
  * follows them instead of a copy that drifts: `appCss`'s `@font-face` rules, light (`:root`) and
@@ -140,31 +166,12 @@ const renderOfflinePage = (
   if (!template.includes(OFFLINE_PAGE_SLOT)) {
     throw new Error(`The offline page template has no ${OFFLINE_PAGE_SLOT} slot.`);
   }
-  const fontFaces = appCss.match(FONT_FACE_RULE);
-  if (fontFaces === null) {
-    throw new Error("src/app.css has no top-level @font-face rules.");
-  }
-  const tokens = [requireRule(appCss, ROOT_RULE, ":root"), requireRule(appCss, DARK_RULE, ".dark")];
-  const fontStacks = appCss.match(LANG_RULE);
-  if (fontStacks === null) {
-    throw new Error("src/app.css has no top-level html:lang() rules.");
-  }
-
-  const theme = themeElements(appHtml);
-  if (!theme.some((element) => element.tag === "script")) {
-    throw new Error("src/app.html has no inline <script> theme bootstrap.");
-  }
-  if (!theme.some((element) => element.tag === "meta")) {
-    throw new Error('src/app.html has no <meta name="theme-color"> tag.');
-  }
-
-  const style = `<style>\n${[...fontFaces, ...tokens, ...fontStacks].join("\n\n")}\n</style>`;
-  const bootstrap = theme.map((element) => element.html).join("\n");
+  const head = `${pageStyle(appCss)}\n${themeBootstrap(appHtml)}`;
   // Split before the theme goes in, so nothing in app.css or app.html can read as a slot.
   const pieces = template.split(LOCALE_SLOT);
   const parts = pieces
     .filter((_value, index) => index % 2 === 0)
-    .map((part) => part.replace(OFFLINE_PAGE_SLOT, () => `${style}\n${bootstrap}`));
+    .map((part) => part.replace(OFFLINE_PAGE_SLOT, () => head));
   const slots = pieces.filter((_value, index) => index % 2 === 1);
   return { copy: localeCopy(slots, messages), parts, slots };
 };

@@ -155,294 +155,266 @@ const formatPerkLabel = (perkId: PerkId, lookups: SegmentLookups): Segments => {
   ];
 };
 
-const buildSourceSegments = (source: Source, lookups: SegmentLookups): Segments =>
-  inLocale(lookups.locale, () => formatSourceSegments(source, lookups));
+/** Each acquisition type's sources, for formatters that read their fields. */
+type SourceByType = { [Type in Source as Type["type"]]: Type };
 
-const formatSourceSegments = (source: Source, lookups: SegmentLookups): Segments => {
-  const { locale } = lookups;
-
-  switch (source.type) {
-    case "animal_product": {
-      if (source.animalId === undefined) {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID; requireEntry throws if it's missing
-        const perk = requireEntry(lookups.perks, "currency_of_care" as PerkId, "perks").name;
-        return [`Give your pet a treat, or feed crops to a farm animal with the ${perk} perk`];
-      }
-      const animal = requireEntry(lookups.animalNames, source.animalId, "animalNames");
-      return [`Collect from ${animal}`];
-    }
-    case "artifact_dig": {
-      const locations = buildLocationList(source.locationIds, lookups);
-      return [locations ? `Dig up at ${locations}` : "Dig up at an artifact dig site"];
-    }
-    case "artifact_replicator": {
-      const item = requireEntry(lookups.itemNames, source.originalItemId, "itemNames");
-      return [`Replicate from ${item}`];
-    }
-    case "bait_fish": {
-      return ["Catch with bait"];
-    }
-    case "breed": {
-      return ["Breed"];
-    }
-    case "bug_catch": {
-      const locations = buildLocationList(source.locationIds, lookups);
-      return [locations ? `Catch at ${locations}` : "Catch"];
-    }
-    case "chicken_statue": {
-      return "cost" in source
-        ? [`Obtain from the Chicken Statue (${String(source.cost)} beads)`]
-        : ["Obtain from the Chicken Statue after breeding every chicken tier"];
-    }
-    case "crop": {
-      const seed = requireEntry(lookups.itemNames, source.seedItemId, "itemNames");
-      return [source.greenhouse ? `Grow in the greenhouse from ${seed}` : `Grow from ${seed}`];
-    }
-    case "cutscene": {
-      return [buildCutsceneLabel(source.cutsceneId, lookups)];
-    }
-    case "date": {
-      return ["Receive on a date"];
-    }
-    case "date_inspiration": {
-      const item = requireEntry(lookups.itemNames, source.itemId, "itemNames");
-      return [`Find the ${item}`];
-    }
-    case "date_inspiration_drop": {
-      const date = requireEntry(lookups.dateNames, source.dateId, "dateNames");
-      if (source.activity === "mines_chest") {
-        return [
-          `Chance to find in Mines chests after unlocking any date, until you unlock the ${date}`,
-        ];
-      }
-      const location = requireEntry(lookups.locationNames, source.locationId, "locationNames");
-      return [
-        source.activity === "dig_site"
-          ? `Chance to dig up at dig sites on ${location} after unlocking any date, until you unlock the ${date}`
-          : `Find when you catch a fish at ${location} after unlocking any date, until you unlock the ${date}`,
-      ];
-    }
-    case "default": {
-      return ["Available from the start"];
-    }
-    case "letter": {
-      return [
-        source.trigger === "birthday" ? "Receive in a birthday letter" : "Receive in a letter",
-      ];
-    }
-    case "dive": {
-      const waters = buildWaterList(source.waterTypes, lookups);
-      return [waters ? `Dive in ${waters}` : "Dive"];
-    }
-    case "donate_item":
-    case "ship_item": {
-      const itemName = requireEntry(lookups.itemNames, source.triggerItemId, "itemNames");
-      const itemVis = lookups.itemVisibility[source.triggerItemId];
-      const nameWithArticle = withIndefiniteArticle(itemName, locale);
-      const itemSegment: SourceSegment =
-        itemVis && itemVis.type !== "always"
-          ? { condition: itemVis, unspoilered: [nameWithArticle] }
-          : nameWithArticle;
-      return fillMessage((slot) => {
-        const item = slot(itemSegment);
-        return source.type === "ship_item"
-          ? `Receive in a letter after shipping ${item}`
-          : `Receive in a letter after donating ${item}`;
-      });
-    }
-    case "engagement": {
-      return ["Receive from Elsie after getting to 10 hearts with a dateable villager"];
-    }
-    case "equipment": {
-      const item = requireEntry(lookups.itemNames, source.itemId, "itemNames");
-      return [`Use ${item}`];
-    }
-    case "festival": {
-      const festival = requireEntry(lookups.festivals, source.festivalId, "festivals").name;
-      const festivalDate = lookups.festivals[source.festivalId]?.date;
-      const date = festivalDate
-        ? formatDate(festivalDate.season, festivalDate.day, lookups.seasonNames)
-        : undefined;
-      if (source.storeId === undefined) {
-        return [
-          hasText(date) ? `Obtain at the ${festival} (${date})` : `Obtain at the ${festival}`,
-        ];
-      }
-      const store = formatStoreName(source.storeId, lookups.stores, lookups.locale);
-      return [
-        hasText(date)
-          ? `Purchase from ${store} at the ${festival} (${date})`
-          : `Purchase from ${store} at the ${festival}`,
-      ];
-    }
-    case "festival_activity": {
-      const festival = requireEntry(lookups.festivals, source.festivalId, "festivals").name;
-      return [`Participate in an activity at the ${festival}`];
-    }
-    case "fish": {
-      const waters = buildWaterList(source.waterTypes, lookups);
-      return [waters ? `Catch in ${waters}` : "Catch while fishing"];
-    }
-    case "fish_trap": {
-      return ["Catch in a fish trap (requires bait)"];
-    }
-    case "forage": {
-      const locations = buildLocationList(source.locationIds, lookups);
-      return [locations ? `Forage at ${locations}` : "Forage in the wild"];
-    }
-    case "lost_and_found": {
-      return ["Obtain from the Lost and Found chest"];
-    }
-    case "mine_floor": {
-      return [`Reach Mines floor ${String(source.floor)}`];
-    }
-    case "mine": {
-      const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
-      return fillMessage((slot) => `Mine in ${slot(biomeLabel)}`);
-    }
-    case "mine_fish": {
-      if (source.biomeId === undefined) {
-        return ["Fish in the Mines"];
-      }
-      const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
-      return fillMessage((slot) => `Fish in ${slot(biomeLabel)}`);
-    }
-    case "mines_chest": {
-      const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
-      if (source.perkId === undefined) {
-        return fillMessage((slot) => `Find in a Treasure Chest in ${slot(biomeLabel)}`);
-      }
-      const perkLabel = formatPerkLabel(source.perkId, lookups);
-      return fillMessage(
-        (slot) => `Find in a Treasure Chest in ${slot(biomeLabel)}, with ${slot(perkLabel)}`,
-      );
-    }
-    case "mines_dig_site": {
-      const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
-      if (!source.perkId) {
-        return fillMessage((slot) => `Dig up in ${slot(biomeLabel)}`);
-      }
-      const perk = plainPerkLabel(source.perkId, lookups);
-
-      return [
-        {
-          condition: { perkId: source.perkId, type: "perkUnlocked" },
-          unspoilered: fillMessage((slot) => `Dig up in ${slot(biomeLabel)}, with ${perk}`),
-        },
-      ];
-    }
-    case "monster": {
-      return [`Dropped by ${monsterName(source.monsterId, lookups)}`];
-    }
-    case "monster_feed": {
-      return [`Feed ${monsterName(source.monsterId, lookups)}`];
-    }
-    case "museum_donation": {
-      const wing = requireEntry(lookups.museumWingNames, source.wingId, "museumWingNames");
-      return [
-        plural(source.setCount, [
-          `Complete ${source.setCount} set in the ${wing} wing`,
-          `Complete ${source.setCount} sets in the ${wing} wing`,
-        ]),
-      ];
-    }
-    case "perk": {
-      const perkLabel = formatPerkLabel(source.perkId, lookups);
-      return fillMessage((slot) => `Unlock ${slot(perkLabel)}`);
-    }
-    case "horse_statue": {
-      return buildHorseStatueSegments(source, lookups);
-    }
-    case "perk_drop": {
-      const perkLabel = formatPerkLabel(source.perkId, lookups);
-      return fillMessage((slot) => `Random drop with ${slot(perkLabel)}`);
-    }
-    case "proposal": {
-      const villager = requireEntry(lookups.villagerNames, source.villagerId, "villagerNames");
-      return [`Propose to ${villager}`];
-    }
-    case "quest": {
-      return buildQuestSegments(source, lookups);
-    }
-    case "reach_day": {
-      const { day, season, year } = source.triggerDate;
-      const date =
-        year !== undefined && year !== 0
-          ? `${lookups.seasonNames[season]} ${String(day)}, Year ${String(year)}`
-          : formatDate(season, day, lookups.seasonNames);
-      return [`Receive in a letter after reaching ${date}`];
-    }
-    case "recipe": {
-      const recipe = requireEntry(lookups.recipeNames, source.recipeId, "recipeNames");
-      const stationId = requireEntry(lookups.recipeStations, source.recipeId, "recipeStations");
-      const station = CRAFTING_STATION_LABELS[stationId]();
-      return gatedSourceLabel(`Craft at ${station} via ${recipe}`, source.visibility);
-    }
-    case "renown": {
-      return [`Get the town rank to level ${String(source.level)}`];
-    }
-    case "ritual_chamber": {
-      const perkLabel = formatPerkLabel(source.perkId, lookups);
-      return fillMessage((slot) => `Craft at the Ritual Chamber with ${slot(perkLabel)}`);
-    }
-    case "scroll_bundle": {
-      const storeName = buildStoreName(source.storeId, lookups);
-      const qualifier = formatStoreQualifier(source, lookups);
-      const bundleName = requireEntry(lookups.itemNames, source.bundleItemId, "itemNames");
-      const bundleSegment: SourceSegment =
-        lookups.entityVisibility && lookups.entityVisibility.type !== "always"
-          ? { condition: lookups.entityVisibility, unspoilered: [bundleName] }
-          : bundleName;
-      return fillMessage((slot) =>
-        qualifier === undefined
-          ? `Purchase the ${slot(bundleSegment)} from ${slot(storeName)}`
-          : `Purchase the ${slot(bundleSegment)} from ${slot(storeName)} (${slot(qualifier)})`,
-      );
-    }
-    case "spouseGift": {
-      const villager = requireEntry(lookups.villagerNames, source.villagerId, "villagerNames");
-      return [`Get married to ${villager}`];
-    }
-    case "station": {
-      const station = requireEntry(lookups.stationNames, source.stationId, "stationNames");
-      return gatedSourceLabel(`Process at ${station}`, source.visibility);
-    }
-    case "store": {
-      const storeName = buildStoreName(source.storeId, lookups);
-      const qualifier = formatStoreQualifier(source, lookups);
-      return fillMessage((slot) =>
-        qualifier === undefined
-          ? `Purchase from ${slot(storeName)}`
-          : `Purchase from ${slot(storeName)} (${slot(qualifier)})`,
-      );
-    }
-    case "secret_chest": {
-      const location = requireEntry(lookups.locationNames, source.locationId, "locationNames");
-      return gatedSourceLabel(
-        `Find in the Gold Treasure Chest in the ${location}`,
-        source.visibility,
-      );
-    }
-    case "treasure_chest": {
-      const { name } = requireEntry(lookups.treasureChestTiers, source.tier, "treasureChestTiers");
-      return [`Fish up ${withIndefiniteArticle(name, locale)}`];
-    }
-    case "tree": {
-      const sapling = requireEntry(lookups.itemNames, source.saplingItemId, "itemNames");
-      return [`Harvest from ${sapling}`];
-    }
-    case "upgrade": {
-      return [UPGRADE_MESSAGES[source.upgradeId]()];
-    }
-
-    case "wedding": {
-      return ["Receive after getting married"];
-    }
-    case "wishing_well": {
-      return [`Obtain from the Wishing Well (${String(source.cost)}t)`];
-    }
-  }
+const formatItemLetter = (
+  source: SourceByType["donate_item" | "ship_item"],
+  lookups: SegmentLookups,
+): Segments => {
+  const itemName = requireEntry(lookups.itemNames, source.triggerItemId, "itemNames");
+  const itemVis = lookups.itemVisibility[source.triggerItemId];
+  const nameWithArticle = withIndefiniteArticle(itemName, lookups.locale);
+  const itemSegment: SourceSegment =
+    itemVis && itemVis.type !== "always"
+      ? { condition: itemVis, unspoilered: [nameWithArticle] }
+      : nameWithArticle;
+  return fillMessage((slot) => {
+    const item = slot(itemSegment);
+    return source.type === "ship_item"
+      ? `Receive in a letter after shipping ${item}`
+      : `Receive in a letter after donating ${item}`;
+  });
 };
+
+const SOURCE_FORMATTERS: {
+  [Type in keyof SourceByType]: (source: SourceByType[Type], lookups: SegmentLookups) => Segments;
+} = {
+  animal_product: (source, lookups) => {
+    if (source.animalId === undefined) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID; requireEntry throws if it's missing
+      const perk = requireEntry(lookups.perks, "currency_of_care" as PerkId, "perks").name;
+      return [`Give your pet a treat, or feed crops to a farm animal with the ${perk} perk`];
+    }
+    const animal = requireEntry(lookups.animalNames, source.animalId, "animalNames");
+    return [`Collect from ${animal}`];
+  },
+  artifact_dig: (source, lookups) => {
+    const locations = buildLocationList(source.locationIds, lookups);
+    return [locations ? `Dig up at ${locations}` : "Dig up at an artifact dig site"];
+  },
+  artifact_replicator: (source, lookups) => {
+    const item = requireEntry(lookups.itemNames, source.originalItemId, "itemNames");
+    return [`Replicate from ${item}`];
+  },
+  bait_fish: () => ["Catch with bait"],
+  breed: () => ["Breed"],
+  bug_catch: (source, lookups) => {
+    const locations = buildLocationList(source.locationIds, lookups);
+    return [locations ? `Catch at ${locations}` : "Catch"];
+  },
+  chicken_statue: (source) =>
+    "cost" in source
+      ? [`Obtain from the Chicken Statue (${String(source.cost)} beads)`]
+      : ["Obtain from the Chicken Statue after breeding every chicken tier"],
+  crop: (source, lookups) => {
+    const seed = requireEntry(lookups.itemNames, source.seedItemId, "itemNames");
+    return [source.greenhouse ? `Grow in the greenhouse from ${seed}` : `Grow from ${seed}`];
+  },
+  cutscene: (source, lookups) => [buildCutsceneLabel(source.cutsceneId, lookups)],
+  date: () => ["Receive on a date"],
+  date_inspiration: (source, lookups) => {
+    const item = requireEntry(lookups.itemNames, source.itemId, "itemNames");
+    return [`Find the ${item}`];
+  },
+  date_inspiration_drop: (source, lookups) => {
+    const date = requireEntry(lookups.dateNames, source.dateId, "dateNames");
+    if (source.activity === "mines_chest") {
+      return [
+        `Chance to find in Mines chests after unlocking any date, until you unlock the ${date}`,
+      ];
+    }
+    const location = requireEntry(lookups.locationNames, source.locationId, "locationNames");
+    return [
+      source.activity === "dig_site"
+        ? `Chance to dig up at dig sites on ${location} after unlocking any date, until you unlock the ${date}`
+        : `Find when you catch a fish at ${location} after unlocking any date, until you unlock the ${date}`,
+    ];
+  },
+  default: () => ["Available from the start"],
+  dive: (source, lookups) => {
+    const waters = buildWaterList(source.waterTypes, lookups);
+    return [waters ? `Dive in ${waters}` : "Dive"];
+  },
+  donate_item: formatItemLetter,
+  engagement: () => ["Receive from Elsie after getting to 10 hearts with a dateable villager"],
+  equipment: (source, lookups) => {
+    const item = requireEntry(lookups.itemNames, source.itemId, "itemNames");
+    return [`Use ${item}`];
+  },
+  festival: (source, lookups) => {
+    const festival = requireEntry(lookups.festivals, source.festivalId, "festivals").name;
+    const festivalDate = lookups.festivals[source.festivalId]?.date;
+    const date = festivalDate
+      ? formatDate(festivalDate.season, festivalDate.day, lookups.seasonNames)
+      : undefined;
+    if (source.storeId === undefined) {
+      return [hasText(date) ? `Obtain at the ${festival} (${date})` : `Obtain at the ${festival}`];
+    }
+    const store = formatStoreName(source.storeId, lookups.stores, lookups.locale);
+    return [
+      hasText(date)
+        ? `Purchase from ${store} at the ${festival} (${date})`
+        : `Purchase from ${store} at the ${festival}`,
+    ];
+  },
+  festival_activity: (source, lookups) => {
+    const festival = requireEntry(lookups.festivals, source.festivalId, "festivals").name;
+    return [`Participate in an activity at the ${festival}`];
+  },
+  fish: (source, lookups) => {
+    const waters = buildWaterList(source.waterTypes, lookups);
+    return [waters ? `Catch in ${waters}` : "Catch while fishing"];
+  },
+  fish_trap: () => ["Catch in a fish trap (requires bait)"],
+  forage: (source, lookups) => {
+    const locations = buildLocationList(source.locationIds, lookups);
+    return [locations ? `Forage at ${locations}` : "Forage in the wild"];
+  },
+  horse_statue: (source, lookups) => buildHorseStatueSegments(source, lookups),
+  letter: (source) => [
+    source.trigger === "birthday" ? "Receive in a birthday letter" : "Receive in a letter",
+  ],
+  lost_and_found: () => ["Obtain from the Lost and Found chest"],
+  mine: (source, lookups) => {
+    const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
+    return fillMessage((slot) => `Mine in ${slot(biomeLabel)}`);
+  },
+  mine_fish: (source, lookups) => {
+    if (source.biomeId === undefined) {
+      return ["Fish in the Mines"];
+    }
+    const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
+    return fillMessage((slot) => `Fish in ${slot(biomeLabel)}`);
+  },
+  mine_floor: (source) => [`Reach Mines floor ${String(source.floor)}`],
+  mines_chest: (source, lookups) => {
+    const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
+    if (source.perkId === undefined) {
+      return fillMessage((slot) => `Find in a Treasure Chest in ${slot(biomeLabel)}`);
+    }
+    const perkLabel = formatPerkLabel(source.perkId, lookups);
+    return fillMessage(
+      (slot) => `Find in a Treasure Chest in ${slot(biomeLabel)}, with ${slot(perkLabel)}`,
+    );
+  },
+  mines_dig_site: (source, lookups) => {
+    const biomeLabel = formatBiomeLabel(source.biomeId, lookups);
+    if (!source.perkId) {
+      return fillMessage((slot) => `Dig up in ${slot(biomeLabel)}`);
+    }
+    const perk = plainPerkLabel(source.perkId, lookups);
+
+    return [
+      {
+        condition: { perkId: source.perkId, type: "perkUnlocked" },
+        unspoilered: fillMessage((slot) => `Dig up in ${slot(biomeLabel)}, with ${perk}`),
+      },
+    ];
+  },
+  monster: (source, lookups) => [`Dropped by ${monsterName(source.monsterId, lookups)}`],
+  monster_feed: (source, lookups) => [`Feed ${monsterName(source.monsterId, lookups)}`],
+  museum_donation: (source, lookups) => {
+    const wing = requireEntry(lookups.museumWingNames, source.wingId, "museumWingNames");
+    return [
+      plural(source.setCount, [
+        `Complete ${source.setCount} set in the ${wing} wing`,
+        `Complete ${source.setCount} sets in the ${wing} wing`,
+      ]),
+    ];
+  },
+  perk: (source, lookups) => {
+    const perkLabel = formatPerkLabel(source.perkId, lookups);
+    return fillMessage((slot) => `Unlock ${slot(perkLabel)}`);
+  },
+  perk_drop: (source, lookups) => {
+    const perkLabel = formatPerkLabel(source.perkId, lookups);
+    return fillMessage((slot) => `Random drop with ${slot(perkLabel)}`);
+  },
+  proposal: (source, lookups) => {
+    const villager = requireEntry(lookups.villagerNames, source.villagerId, "villagerNames");
+    return [`Propose to ${villager}`];
+  },
+  quest: (source, lookups) => buildQuestSegments(source, lookups),
+  reach_day: (source, lookups) => {
+    const { day, season, year } = source.triggerDate;
+    const date =
+      year !== undefined && year !== 0
+        ? `${lookups.seasonNames[season]} ${String(day)}, Year ${String(year)}`
+        : formatDate(season, day, lookups.seasonNames);
+    return [`Receive in a letter after reaching ${date}`];
+  },
+  recipe: (source, lookups) => {
+    const recipe = requireEntry(lookups.recipeNames, source.recipeId, "recipeNames");
+    const stationId = requireEntry(lookups.recipeStations, source.recipeId, "recipeStations");
+    const station = CRAFTING_STATION_LABELS[stationId]();
+    return gatedSourceLabel(`Craft at ${station} via ${recipe}`, source.visibility);
+  },
+  renown: (source) => [`Get the town rank to level ${String(source.level)}`],
+  ritual_chamber: (source, lookups) => {
+    const perkLabel = formatPerkLabel(source.perkId, lookups);
+    return fillMessage((slot) => `Craft at the Ritual Chamber with ${slot(perkLabel)}`);
+  },
+  scroll_bundle: (source, lookups) => {
+    const storeName = buildStoreName(source.storeId, lookups);
+    const qualifier = formatStoreQualifier(source, lookups);
+    const bundleName = requireEntry(lookups.itemNames, source.bundleItemId, "itemNames");
+    const bundleSegment: SourceSegment =
+      lookups.entityVisibility && lookups.entityVisibility.type !== "always"
+        ? { condition: lookups.entityVisibility, unspoilered: [bundleName] }
+        : bundleName;
+    return fillMessage((slot) =>
+      qualifier === undefined
+        ? `Purchase the ${slot(bundleSegment)} from ${slot(storeName)}`
+        : `Purchase the ${slot(bundleSegment)} from ${slot(storeName)} (${slot(qualifier)})`,
+    );
+  },
+  secret_chest: (source, lookups) => {
+    const location = requireEntry(lookups.locationNames, source.locationId, "locationNames");
+    return gatedSourceLabel(
+      `Find in the Gold Treasure Chest in the ${location}`,
+      source.visibility,
+    );
+  },
+  ship_item: formatItemLetter,
+  spouseGift: (source, lookups) => {
+    const villager = requireEntry(lookups.villagerNames, source.villagerId, "villagerNames");
+    return [`Get married to ${villager}`];
+  },
+  station: (source, lookups) => {
+    const station = requireEntry(lookups.stationNames, source.stationId, "stationNames");
+    return gatedSourceLabel(`Process at ${station}`, source.visibility);
+  },
+  store: (source, lookups) => {
+    const storeName = buildStoreName(source.storeId, lookups);
+    const qualifier = formatStoreQualifier(source, lookups);
+    return fillMessage((slot) =>
+      qualifier === undefined
+        ? `Purchase from ${slot(storeName)}`
+        : `Purchase from ${slot(storeName)} (${slot(qualifier)})`,
+    );
+  },
+  treasure_chest: (source, lookups) => {
+    const { name } = requireEntry(lookups.treasureChestTiers, source.tier, "treasureChestTiers");
+    return [`Fish up ${withIndefiniteArticle(name, lookups.locale)}`];
+  },
+  tree: (source, lookups) => {
+    const sapling = requireEntry(lookups.itemNames, source.saplingItemId, "itemNames");
+    return [`Harvest from ${sapling}`];
+  },
+  upgrade: (source) => [UPGRADE_MESSAGES[source.upgradeId]()],
+  wedding: () => ["Receive after getting married"],
+  wishing_well: (source) => [`Obtain from the Wishing Well (${String(source.cost)}t)`],
+};
+
+const formatSource = <Type extends keyof SourceByType>(
+  type: Type,
+  source: SourceByType[Type],
+  lookups: SegmentLookups,
+): Segments => SOURCE_FORMATTERS[type](source, lookups);
+
+const buildSourceSegments = (source: Source, lookups: SegmentLookups): Segments =>
+  inLocale(lookups.locale, () => formatSource(source.type, source, lookups));
 
 const gatedSourceLabel = (label: string, condition?: VisibilityCondition): Segments =>
   condition && condition.type !== "always" ? [{ condition, unspoilered: [label] }] : [label];
@@ -458,6 +430,27 @@ const buildStoreQualifier = (
 ): SourceSegment | undefined =>
   inLocale(lookups.locale, () => formatStoreQualifier(source, lookups));
 
+/** What the player does to the store itself, then what its stock needs. */
+const storeClauses = (
+  { availability, storeId }: { availability?: AvailabilityCondition; storeId: StoreId },
+  sourceVisibility: VisibilityCondition,
+  lookups: SegmentLookups,
+): string[] => {
+  const storeGate = lookups.storeVisibility[storeId];
+  const hasStoreGate =
+    storeGate !== undefined &&
+    storeGate.type !== "always" &&
+    visibilityContains(sourceVisibility, storeGate);
+  const storeQuestIds = storeGate ? collectQuestIds(storeGate) : new Set<QuestId>();
+  const stockClauses = availability
+    ? describeStoreAvailability(availability, lookups, storeQuestIds)
+    : [];
+  return [
+    ...(hasStoreGate ? [storeActionClause(lookups.stores[storeId]?.upgradeAction)] : []),
+    ...(stockClauses ?? []).map(({ clause }) => clause),
+  ];
+};
+
 const formatStoreQualifier = (
   source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
   lookups: SegmentLookups,
@@ -468,23 +461,7 @@ const formatStoreQualifier = (
     return undefined;
   }
 
-  const storeGate = lookups.storeVisibility[source.storeId];
-  const hasStoreGate =
-    storeGate !== undefined &&
-    storeGate.type !== "always" &&
-    visibilityContains(sourceVisibility, storeGate);
-  const storeAction = hasStoreGate
-    ? storeActionClause(lookups.stores[source.storeId]?.upgradeAction)
-    : undefined;
-  const storeQuestIds = storeGate ? collectQuestIds(storeGate) : new Set<QuestId>();
-  const stockClauses = source.availability
-    ? describeStoreAvailability(source.availability, lookups, storeQuestIds)
-    : [];
-
-  const clauses = [
-    ...(hasText(storeAction) ? [storeAction] : []),
-    ...(stockClauses ?? []).map(({ clause }) => clause),
-  ];
+  const clauses = storeClauses(source, sourceVisibility, lookups);
   if (clauses.length === 0) {
     return undefined;
   }
@@ -780,118 +757,137 @@ const crownRequestSubject = (questName: string): string => {
 
 const same = (text: string): StoreClause => ({ branch: text, clause: text });
 
+/** Each condition type's conditions, for the describers that read their fields. */
+type ConditionByType = { [Type in AvailabilityCondition as Type["type"]]: Type };
+
+type AvailabilityDescriber<Type extends keyof ConditionByType> = (
+  condition: ConditionByType[Type],
+  lookups: SegmentLookups,
+  storeQuestIds: ReadonlySet<QuestId>,
+) => StoreClause[] | undefined;
+
+/** The store page already shows when a store sells the item, so these need no clause. */
+const needsNoClause = (): StoreClause[] => [];
+
+/** A condition with no phrase, which leaves the whole requirement out. */
+const hasNoClause = (): undefined => undefined;
+
+const describeQuest: AvailabilityDescriber<"quest"> = (
+  { questId, state },
+  lookups,
+  storeQuestIds,
+) => {
+  if (storeQuestIds.has(questId)) {
+    return [];
+  }
+  if (questId.startsWith("repair_")) {
+    return [same(/* @wc-include */ "after repairing")];
+  }
+  if (questId.startsWith("upgrade_")) {
+    return [same(/* @wc-include */ "after upgrading")];
+  }
+  const quest = requireEntry(lookups.questNames, questId, "questNames");
+  return state === "completed"
+    ? [
+        {
+          branch: /* @wc-include */ `completing ${quest}`,
+          clause: /* @wc-include */ `after completing ${quest}`,
+        },
+      ]
+    : [
+        {
+          branch: `${quest} is available`,
+          clause: /* @wc-include */ `once ${quest} is available`,
+        },
+      ];
+};
+
+const AVAILABILITY_DESCRIBERS: {
+  [Type in keyof ConditionByType]: AvailabilityDescriber<Type>;
+} = {
+  all: ({ conditions }, lookups, storeQuestIds) =>
+    conditions.flatMap((child) => describeStoreAvailability(child, lookups, storeQuestIds) ?? []),
+  always: needsNoClause,
+  any: ({ conditions }, lookups, storeQuestIds) => {
+    const branches = conditions.map(
+      (child) => describeStoreAvailability(child, lookups, storeQuestIds) ?? [],
+    );
+    if (branches.some((branch) => branch.length === 0)) {
+      return;
+    }
+    const options = formatAlternatives(
+      branches.map((branch) => branchLabel(branch)),
+      lookups.locale,
+    );
+    return [same(/* @wc-include */ `after one of: ${options}`)];
+  },
+  dateUnlocked: hasNoClause,
+  gamePredicate: hasNoClause,
+  hasUpperFloor: () => [same(/* @wc-include */ "after upgrading your home")],
+  heartLevel: (condition, lookups) => {
+    const villager = requireEntry(lookups.villagerNames, condition.villagerId, "villagerNames");
+    const level = String(condition.level);
+    return [
+      {
+        branch: `${level} hearts with ${villager}`,
+        clause: /* @wc-include */ `at ${level} hearts with ${villager}`,
+      },
+    ];
+  },
+  isDating: () => [same(/* @wc-include */ "while dating someone")],
+  itemAcquired: hasNoClause,
+  mineFloor: (condition) => {
+    const floor = String(condition.floor);
+    return [
+      {
+        branch: /* @wc-include */ `reaching Mines floor ${floor}`,
+        clause: /* @wc-include */ `after reaching Mines floor ${floor}`,
+      },
+    ];
+  },
+  not: hasNoClause,
+  perkUnlocked: ({ perkId }, lookups) => {
+    const perk = plainPerkLabel(perkId, lookups);
+    return [{ branch: perk, clause: /* @wc-include */ `with ${perk}` }];
+  },
+  quest: describeQuest,
+  reachedSeason: (condition, lookups) => {
+    const season = lookups.seasonNames[condition.season];
+    return [
+      {
+        branch: /* @wc-include */ `reaching ${season}`,
+        clause: /* @wc-include */ `after reaching ${season}`,
+      },
+    ];
+  },
+  renownLevel: hasNoClause,
+  season: needsNoClause,
+  skillLevel: (condition, lookups) => {
+    const skill = requireEntry(lookups.skillNames, condition.skillId, "skillNames");
+    const level = String(condition.level);
+    return [
+      {
+        branch: `${skill} level ${level}`,
+        clause: /* @wc-include */ `at ${skill} level ${level}`,
+      },
+    ];
+  },
+  time: needsNoClause,
+  weather: needsNoClause,
+};
+
+const describeCondition = <Type extends keyof ConditionByType>(
+  type: Type,
+  ...args: Parameters<AvailabilityDescriber<Type>>
+): StoreClause[] | undefined => AVAILABILITY_DESCRIBERS[type](...args);
+
+/** The clauses a condition needs, or `undefined` when one of its parts has no phrase. */
 const describeStoreAvailability = (
   condition: AvailabilityCondition,
   lookups: SegmentLookups,
   storeQuestIds: ReadonlySet<QuestId>,
-): StoreClause[] | undefined => {
-  switch (condition.type) {
-    case "all": {
-      return condition.conditions.flatMap(
-        (child) => describeStoreAvailability(child, lookups, storeQuestIds) ?? [],
-      );
-    }
-    case "always":
-    case "season":
-    case "time":
-    case "weather": {
-      return [];
-    }
-    case "any": {
-      const branches = condition.conditions.map((child) =>
-        describeStoreAvailability(child, lookups, storeQuestIds),
-      );
-      if (branches.some((branch) => !branch || branch.length === 0)) {
-        return undefined;
-      }
-      const options = formatAlternatives(
-        branches.map((branch) => branchLabel(branch ?? [])),
-        lookups.locale,
-      );
-      return [same(/* @wc-include */ `after one of: ${options}`)];
-    }
-    case "dateUnlocked":
-    case "gamePredicate":
-    case "itemAcquired":
-    case "renownLevel":
-    case "not": {
-      return undefined;
-    }
-    case "hasUpperFloor": {
-      return [same(/* @wc-include */ "after upgrading your home")];
-    }
-    case "heartLevel": {
-      const villager = requireEntry(lookups.villagerNames, condition.villagerId, "villagerNames");
-      const level = String(condition.level);
-      return [
-        {
-          branch: `${level} hearts with ${villager}`,
-          clause: /* @wc-include */ `at ${level} hearts with ${villager}`,
-        },
-      ];
-    }
-    case "isDating": {
-      return [same(/* @wc-include */ "while dating someone")];
-    }
-    case "mineFloor": {
-      const floor = String(condition.floor);
-      return [
-        {
-          branch: /* @wc-include */ `reaching Mines floor ${floor}`,
-          clause: /* @wc-include */ `after reaching Mines floor ${floor}`,
-        },
-      ];
-    }
-    case "perkUnlocked": {
-      const perk = plainPerkLabel(condition.perkId, lookups);
-      return [{ branch: perk, clause: /* @wc-include */ `with ${perk}` }];
-    }
-    case "quest": {
-      if (storeQuestIds.has(condition.questId)) {
-        return [];
-      }
-      if (condition.questId.startsWith("repair_")) {
-        return [same(/* @wc-include */ "after repairing")];
-      }
-      if (condition.questId.startsWith("upgrade_")) {
-        return [same(/* @wc-include */ "after upgrading")];
-      }
-      const quest = requireEntry(lookups.questNames, condition.questId, "questNames");
-      return condition.state === "completed"
-        ? [
-            {
-              branch: /* @wc-include */ `completing ${quest}`,
-              clause: /* @wc-include */ `after completing ${quest}`,
-            },
-          ]
-        : [
-            {
-              branch: `${quest} is available`,
-              clause: /* @wc-include */ `once ${quest} is available`,
-            },
-          ];
-    }
-    case "reachedSeason": {
-      const season = lookups.seasonNames[condition.season];
-      return [
-        {
-          branch: /* @wc-include */ `reaching ${season}`,
-          clause: /* @wc-include */ `after reaching ${season}`,
-        },
-      ];
-    }
-    case "skillLevel": {
-      const skill = requireEntry(lookups.skillNames, condition.skillId, "skillNames");
-      const level = String(condition.level);
-      return [
-        {
-          branch: `${skill} level ${level}`,
-          clause: /* @wc-include */ `at ${skill} level ${level}`,
-        },
-      ];
-    }
-  }
-};
+): StoreClause[] | undefined =>
+  describeCondition(condition.type, condition, lookups, storeQuestIds);
 
 /**
  * Renders a localized message whose placeholders hold segments rather than plain text. `render`
@@ -930,17 +926,8 @@ const formatConjunction = (items: string[], locale: LocaleCode): string =>
   new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
 
 const joinSegments = (...parts: (SourceSegment | SourceSegment[])[]): Segments => {
-  const flat: SourceSegment[] = [];
-  for (const part of parts) {
-    if (Array.isArray(part)) {
-      flat.push(...part);
-    } else {
-      flat.push(part);
-    }
-  }
-
   const merged: SourceSegment[] = [];
-  for (const segment of flat) {
+  for (const segment of parts.flat()) {
     const last = merged.at(-1);
     if (typeof segment === "string" && typeof last === "string") {
       merged[merged.length - 1] = last + segment;

@@ -52,18 +52,17 @@ const withSecurityHeaders = (response: Response): Response => {
   if (missing.length === 0) {
     return response;
   }
-  let target = response;
+  const addMissing = (target: Response): Response => {
+    for (const [name, value] of missing) {
+      target.headers.set(name, value);
+    }
+    return target;
+  };
   try {
-    for (const [name, value] of missing) {
-      target.headers.set(name, value);
-    }
+    return addMissing(response);
   } catch {
-    target = new Response(response.body, response);
-    for (const [name, value] of missing) {
-      target.headers.set(name, value);
-    }
+    return addMissing(new Response(response.body, response));
   }
-  return target;
 };
 
 export { SECURITY_HEADERS, serializeCsp, withSecurityHeaders };

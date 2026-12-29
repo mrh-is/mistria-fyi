@@ -346,6 +346,57 @@ const cacheSpriteResponse = async (
   );
 };
 
+/** Runs a cache write that never affects the response, even when it fails (a full quota). */
+const bestEffort = async (write: () => Promise<void>): Promise<void> => {
+  try {
+    await write();
+  } catch {
+    // The response the player gets doesn't depend on the cache.
+  }
+};
+
+/** What a request gets when the network can't answer it. */
+const offlineResponse = async (
+  request: Request,
+  dependencies: RuntimeRequestDependencies,
+): Promise<Response> => {
+  if (request.mode !== "navigate") {
+    return (await dependencies.matchCache(request)) ?? Response.error();
+  }
+  // A bare path's own cached response is its locale-picking stub, which may pick a locale with
+  // nothing cached; a cached locale page is the surer landing.
+  return (
+    (await offlineLocaleRedirect(request, dependencies)) ??
+    (await dependencies.matchCache(request)) ??
+    (await cachedPageWithoutQuery(request, dependencies)) ??
+    dependencies.offlinePage(await offlinePageLocale(request, dependencies.lastLocale))
+  );
+};
+
+/** Caches a response & records a page load's locale, after the response is on its way. */
+const keepResponse = (
+  request: Request,
+  response: Response,
+  dependencies: RuntimeRequestDependencies,
+): void => {
+  const { assetPaths, cache, lastLocale, maxEntries, pagePaths } = dependencies;
+  // Started now, so concurrent page loads record their locales in the order they arrived. Only a
+  // full page load counts, not a preload of another locale's data; the page reports the rest.
+  const locale =
+    request.mode === "navigate" ? localeOfPath(new URL(request.url).pathname) : undefined;
+  const remembered = locale ? lastLocale.remember(locale) : undefined;
+  // Copied now: the caller consumes the body once this function returns.
+  const copy = response.clone();
+  dependencies.waitUntil(
+    (async () => {
+      await bestEffort(() =>
+        cacheRuntimeResponse(cache, request, copy, assetPaths, pagePaths, maxEntries),
+      );
+      await remembered;
+    })(),
+  );
+};
+
 /**
  * Serves a request network-first, falling back to the cache and then the offline page. Only the
  * fetch decides between the two paths: the cache write is best-effort and happens off the response
@@ -363,61 +414,31 @@ const fetchRuntimeRequest = async (
   try {
     response = await dependencies.fetcher(request);
   } catch {
-    // A bare path's own cached response is its locale-picking stub, which may pick a locale with
-    // nothing cached; a cached locale page is the surer landing.
-    const redirect =
-      request.mode === "navigate" ? await offlineLocaleRedirect(request, dependencies) : undefined;
-    if (redirect) {
-      return redirect;
-    }
-    const cached =
-      (await dependencies.matchCache(request)) ??
-      (request.mode === "navigate"
-        ? await cachedPageWithoutQuery(request, dependencies)
-        : undefined);
-    if (cached) {
-      return cached;
-    }
-    if (request.mode !== "navigate") {
-      return Response.error();
-    }
-    return dependencies.offlinePage(await offlinePageLocale(request, dependencies.lastLocale));
+    return offlineResponse(request, dependencies);
   }
-  const isNavigation = request.mode === "navigate";
   // A navigation answered with a followed redirect is a network error (its redirect mode is
   // "manual"), so hand the browser the redirect itself. It navigates again, and that response,
   // which isn't redirected, is the one cached. Chromium & current WebKit return an opaque redirect
   // here instead, which passes through untouched.
-  if (isNavigation && response.redirected && response.url !== "") {
+  if (request.mode === "navigate" && response.redirected && response.url !== "") {
     return Response.redirect(response.url, HTTP_FOUND);
   }
-  if (!response.ok) {
-    return response;
+  if (response.ok) {
+    keepResponse(request, response, dependencies);
   }
-  // Started now, so concurrent page loads record their locales in the order they arrived. Only a
-  // full page load counts, not a preload of another locale's data; the page reports the rest.
-  const locale = isNavigation ? localeOfPath(new URL(request.url).pathname) : undefined;
-  const remembered = locale ? dependencies.lastLocale.remember(locale) : undefined;
-  // Copied now: the caller consumes the body once this function returns.
-  const copy = response.clone();
-  dependencies.waitUntil(
-    (async () => {
-      try {
-        await cacheRuntimeResponse(
-          dependencies.cache,
-          request,
-          copy,
-          dependencies.assetPaths,
-          dependencies.pagePaths,
-          dependencies.maxEntries,
-        );
-      } catch {
-        // Best-effort cache write: a failed write never affects the response.
-      }
-      await remembered;
-    })(),
-  );
   return response;
+};
+
+/** A bare path under every locale, the last-used one first, with its query & then without. */
+const localizedUrls = (url: URL, lastLocale: LocaleCode | undefined): Set<string> => {
+  const locales = new Set([...(lastLocale ? [lastLocale] : []), ...LOCALE_CODES]);
+  const rest = url.pathname === "/" ? "" : url.pathname;
+  return new Set(
+    [...locales].flatMap((locale) => [
+      new URL(`/${locale}${rest}${url.search}`, url).href,
+      new URL(`/${locale}${rest}`, url).href,
+    ]),
+  );
 };
 
 /**
@@ -434,14 +455,7 @@ const offlineLocaleRedirect = async (
   if (localeOfPath(url.pathname) || isUnlocalizedPath(url.pathname)) {
     return undefined;
   }
-  const lastLocale = await dependencies.lastLocale.read();
-  const locales = new Set([...(lastLocale ? [lastLocale] : []), ...LOCALE_CODES]);
-  const rest = url.pathname === "/" ? "" : url.pathname;
-  const targets = [...locales].flatMap((locale) => [
-    new URL(`/${locale}${rest}${url.search}`, url).href,
-    new URL(`/${locale}${rest}`, url).href,
-  ]);
-  for (const target of new Set(targets)) {
+  for (const target of localizedUrls(url, await dependencies.lastLocale.read())) {
     // oxlint-disable-next-line no-await-in-loop -- Targets are tried in preference order.
     if (await dependencies.matchCache(target)) {
       return Response.redirect(target, HTTP_FOUND);
@@ -553,6 +567,23 @@ const SPRITE_REVALIDATE_AFTER_MS = MS_PER_DAY;
 /** Revalidations in flight, by sprite URL, so concurrent hits share one request & one outcome. */
 const spriteRevalidations = new Map<string, Promise<void>>();
 
+const fetchUncachedSprite = async (
+  request: Request,
+  { cache, fetcher, maxEntries, waitUntil }: SpriteRequestDependencies,
+): Promise<Response> => {
+  let response: Response;
+  try {
+    response = await fetcher(request);
+  } catch {
+    return Response.error();
+  }
+  if (response.ok) {
+    const copy = response.clone();
+    waitUntil(bestEffort(() => cacheSpriteResponse(cache, request, copy, maxEntries)));
+  }
+  return response;
+};
+
 /**
  * Serves a sprite stale-while-revalidate. A cached copy returns at once, so sprites keep working
  * offline. Once its cached-at stamp is a day old (or missing), a background request revalidates it so
@@ -568,41 +599,19 @@ const fetchSpriteRequest = async (
   request: Request,
   dependencies: SpriteRequestDependencies,
 ): Promise<Response> => {
-  const { cache, maxEntries } = dependencies;
+  const { cache } = dependencies;
   const cached = await cache.match(request);
   if (cached) {
     dependencies.waitUntil(
-      (async () => {
-        try {
-          await (isSpriteStale(cached)
-            ? revalidateSprite(request, dependencies)
-            : touchSprite(request, cache));
-        } catch {
-          // Best-effort revalidation: a failed cache write leaves the entry as it was.
-        }
-      })(),
+      bestEffort(() =>
+        isSpriteStale(cached)
+          ? revalidateSprite(request, dependencies)
+          : touchSprite(request, cache),
+      ),
     );
     return cached;
   }
-  let response: Response;
-  try {
-    response = await dependencies.fetcher(request);
-  } catch {
-    return Response.error();
-  }
-  if (response.ok) {
-    const copy = response.clone();
-    dependencies.waitUntil(
-      (async () => {
-        try {
-          await cacheSpriteResponse(cache, request, copy, maxEntries);
-        } catch {
-          // Best-effort cache write: a failed write never affects the response.
-        }
-      })(),
-    );
-  }
-  return response;
+  return fetchUncachedSprite(request, dependencies);
 };
 
 /**
@@ -699,29 +708,22 @@ const fetchStrategy = (
   versionPath = `/${VERSION_METADATA_PATH}`,
   immutablePrefix = `/${IMMUTABLE_DIRECTORY}/`,
 ): FetchStrategy | undefined => {
-  if (request.method !== "GET") {
-    return undefined;
-  }
   const url = new URL(request.url);
+  const isSameOrigin = url.origin === origin;
   // Version checks must reach the network, including when an older cache holds this path.
-  if (url.origin === origin && url.pathname === versionPath) {
+  if (request.method !== "GET" || (isSameOrigin && url.pathname === versionPath)) {
     return undefined;
   }
-  if (assetPaths.has(url.pathname)) {
-    return "asset";
-  }
-  // Another version's build asset: a page still running that version imports it after this one
-  // took over, and the server no longer has it. Content-addressed, so any cache's copy is right.
-  if (url.origin === origin && url.pathname.startsWith(immutablePrefix)) {
+  // An immutable path may be another version's build asset: a page still running that version
+  // imports it after this one took over, and the server no longer has it. Content-addressed, so any
+  // cache's copy is right.
+  if (assetPaths.has(url.pathname) || (isSameOrigin && url.pathname.startsWith(immutablePrefix))) {
     return "asset";
   }
   if (isExternalSpriteAsset(url)) {
     return "sprite";
   }
-  if (isEligibleForRuntimeCaching(url, origin)) {
-    return "runtime";
-  }
-  return undefined;
+  return isEligibleForRuntimeCaching(url, origin) ? "runtime" : undefined;
 };
 
 /** Versioned, immutable font chunks: cached alongside build assets and exempt from LRU eviction. */

@@ -86,8 +86,8 @@ const base64UrlEncode = (bytes: Uint8Array): string => {
 const base64UrlEncodeJson = (value: unknown): string =>
   base64UrlEncode(new TextEncoder().encode(JSON.stringify(value)));
 
-/** Decodes a PKCS#8 PEM body, accepting newlines stored as literal `\n` (a common env-var paste). */
-const decodePkcs8Pem = (pem: string): Uint8Array<ArrayBuffer> => {
+/** A PKCS#8 PEM's base64, accepting newlines stored as literal `\n` (a common env-var paste). */
+const pkcs8PemBody = (pem: string): string => {
   const normalized = pem.replaceAll(String.raw`\n`, "\n");
   if (normalized.includes("-----BEGIN RSA PRIVATE KEY-----")) {
     throw new GitHubAppAuthError(
@@ -97,9 +97,11 @@ const decodePkcs8Pem = (pem: string): Uint8Array<ArrayBuffer> => {
   if (!normalized.includes("-----BEGIN PRIVATE KEY-----")) {
     throw new GitHubAppAuthError("GitHub App private key is not a PKCS#8 PEM (BEGIN PRIVATE KEY)");
   }
-  const body = normalized
-    .replaceAll(/-----(?:BEGIN|END) PRIVATE KEY-----/gu, "")
-    .replaceAll(/\s/gu, "");
+  return normalized.replaceAll(/-----(?:BEGIN|END) PRIVATE KEY-----/gu, "").replaceAll(/\s/gu, "");
+};
+
+const decodePkcs8Pem = (pem: string): Uint8Array<ArrayBuffer> => {
+  const body = pkcs8PemBody(pem);
   let binary: string;
   try {
     binary = atob(body);
@@ -165,6 +167,21 @@ const parseTokenResponse = (body: unknown): { expiresAt: number; token: string }
   throw new GitHubAppAuthError("GitHub App token response had no usable token or expiry");
 };
 
+const accessTokensUrl = ({ installationId }: GitHubAppCredentials): string =>
+  `${GITHUB_API}/app/installations/${encodeURIComponent(installationId)}/access_tokens`;
+
+const tokenRequest = (jwt: string): RequestInit => ({
+  body: JSON.stringify(TOKEN_SCOPE),
+  headers: {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${jwt}`,
+    "Content-Type": "application/json",
+    "User-Agent": USER_AGENT,
+    "X-GitHub-Api-Version": GITHUB_API_VERSION,
+  },
+  method: "POST",
+});
+
 /**
  * Creates a token provider with its own cache. Only a settled token is shared between callers: on a
  * Worker, a pending exchange belongs to the request that started it, and another request awaiting it
@@ -187,21 +204,10 @@ const createInstallationTokenProvider = (
     }, timeoutMs);
 
     try {
-      const response = await fetchFn(
-        `${GITHUB_API}/app/installations/${encodeURIComponent(credentials.installationId)}/access_tokens`,
-        {
-          body: JSON.stringify(TOKEN_SCOPE),
-          headers: {
-            Accept: "application/vnd.github+json",
-            Authorization: `Bearer ${jwt}`,
-            "Content-Type": "application/json",
-            "User-Agent": USER_AGENT,
-            "X-GitHub-Api-Version": GITHUB_API_VERSION,
-          },
-          method: "POST",
-          signal: controller.signal,
-        },
-      );
+      const response = await fetchFn(accessTokensUrl(credentials), {
+        ...tokenRequest(jwt),
+        signal: controller.signal,
+      });
       if (!response.ok) {
         throw new GitHubAppAuthError("GitHub App token exchange was refused", {
           requestId: response.headers.get("x-github-request-id"),

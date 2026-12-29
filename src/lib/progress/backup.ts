@@ -63,14 +63,12 @@ interface BackupFacade {
   readonly unreadableData: null | string;
 }
 
-const createBackupFacade = (
-  repository: Pick<
-    ProgressRepository,
-    "enableAfterReplace" | "newerDataBlocked" | "readStored" | "replace"
-  >,
-  shell: BackupShell,
-): BackupFacade => {
-  const restoreBackup = (json: string): BackupRestoreResult => {
+const backupRestorer =
+  (
+    repository: Pick<ProgressRepository, "enableAfterReplace" | "replace">,
+    shell: BackupShell,
+  ): BackupFacade["restoreBackup"] =>
+  (json) => {
     const result = readProgressBlob(json, "strict");
     if (result.kind === "newer") {
       return { error: "newer-version", ok: false };
@@ -84,6 +82,15 @@ const createBackupFacade = (
     repository.replace({ chooseManual: true });
     return { ok: true };
   };
+
+const createBackupFacade = (
+  repository: Pick<
+    ProgressRepository,
+    "enableAfterReplace" | "newerDataBlocked" | "readStored" | "replace"
+  >,
+  shell: BackupShell,
+): BackupFacade => {
+  const restoreBackup = backupRestorer(repository, shell);
 
   return {
     exportBackup(): string {

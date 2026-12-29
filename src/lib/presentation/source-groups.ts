@@ -53,73 +53,161 @@ interface SourceSection<Row extends SourceGroupRow> extends SourceInstance {
   total: number;
 }
 
+/** The fields that say when or how a source works, not which one it is. */
+const NON_IDENTITY_FIELDS = new Set([
+  "availability",
+  "visibility",
+  "type",
+  "cost",
+  "unlockCondition",
+  "trigger",
+  "questType",
+  "method",
+]);
+
+const identityText = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return value.join("-");
+  }
+  return typeof value === "string" ? value : JSON.stringify(value);
+};
+
+/** A source that no place, monster, quest, or villager names: every identifying field, but no gates. */
+const otherInstance = (source: Source): SourceInstance => {
+  const filter = SOURCE_FILTERS.find(({ types }) => types.includes(source.type));
+  if (!filter) {
+    throw new Error(`No source group for ${source.type}`);
+  }
+  const identity = Object.entries(source)
+    .filter(([key]) => !NON_IDENTITY_FIELDS.has(key))
+    .map(([, value]) => identityText(value));
+  return { group: filter.id, id: [source.type, ...identity].join("-"), source };
+};
+
+/** The one place a source belongs to, or `undefined` when it isn't tied to a single place. */
+const placeInstance = (source: Source): SourceInstance | undefined => {
+  if ("storeId" in source && source.type !== "festival") {
+    return { group: "stores", id: `store-${source.storeId}`, source };
+  }
+  if ("festivalId" in source) {
+    return { group: "festivals", id: `festival-${source.festivalId}`, source };
+  }
+  return "biomeId" in source && source.biomeId !== undefined
+    ? { group: "mines", id: `mine-${source.biomeId}`, source }
+    : undefined;
+};
+
+/** The monster, quest, or villager a source comes from. */
+const giverInstance = (source: Source): SourceInstance | undefined => {
+  if ("monsterId" in source) {
+    return { group: "monsters", id: `monster-${source.monsterId}`, source };
+  }
+  if (source.type === "quest") {
+    return { group: "quests", id: `quest-${source.questId}`, source };
+  }
+  return source.type === "spouseGift" || source.type === "proposal"
+    ? { group: "gifts", id: `${source.type}-${source.villagerId}`, source }
+    : undefined;
+};
+
 /**
  * Instances ignore stock facets, costs, & gates. A multi-location source is narrowed to one
  * location in each placement; facets of the same instance are reunited before checking availability.
  */
 const sourceInstances = (source: Source): SourceInstance[] => {
-  const instance = (
-    id: string,
-    group: SourceTypeGroup,
-    narrowed: Source = source,
-  ): SourceInstance => ({ group, id, source: narrowed });
-  if ("storeId" in source && source.type !== "festival") {
-    return [instance(`store-${source.storeId}`, "stores")];
-  }
-  if ("festivalId" in source) {
-    return [instance(`festival-${source.festivalId}`, "festivals")];
-  }
-  if ("biomeId" in source && source.biomeId !== undefined) {
-    return [instance(`mine-${source.biomeId}`, "mines")];
+  const place = placeInstance(source);
+  if (place) {
+    return [place];
   }
   if ("locationIds" in source && source.locationIds) {
-    return source.locationIds.map((id) =>
-      instance(`${source.type}-${id}`, "gathering", { ...source, locationIds: [id] }),
-    );
+    return source.locationIds.map((id) => ({
+      group: "gathering",
+      id: `${source.type}-${id}`,
+      source: { ...source, locationIds: [id] },
+    }));
   }
   if ("waterTypes" in source && source.waterTypes) {
-    return source.waterTypes.map((id) =>
-      instance(`${source.type}-${id}`, "fishing", { ...source, waterTypes: [id] }),
-    );
+    return source.waterTypes.map((id) => ({
+      group: "fishing",
+      id: `${source.type}-${id}`,
+      source: { ...source, waterTypes: [id] },
+    }));
   }
-  if ("monsterId" in source) {
-    return [instance(`monster-${source.monsterId}`, "monsters")];
+  return [giverInstance(source) ?? otherInstance(source)];
+};
+
+/** A row in one section, with only the sources that place it there. */
+interface Placement<Row extends SourceGroupRow> {
+  entry: Row;
+  sources: Source[];
+}
+
+type PlacedInstance<Row extends SourceGroupRow> = {
+  placements: Map<string, Placement<Row>>;
+} & SourceInstance;
+
+/** Every source instance the rows have, with the rows it places. */
+const placeRows = <Row extends SourceGroupRow>(entries: readonly Row[]): PlacedInstance<Row>[] => {
+  const sections = new Map<string, PlacedInstance<Row>>();
+  for (const entry of entries) {
+    const instances: SourceInstance[] =
+      entry.sources.length === 0
+        ? [{ group: "progress", id: "progress" }]
+        : entry.sources.flatMap(sourceInstances);
+    for (const instance of instances) {
+      const section = sections.get(instance.id) ?? {
+        ...instance,
+        placements: new Map<string, Placement<Row>>(),
+      };
+      sections.set(instance.id, section);
+      const placement = section.placements.get(entry.key) ?? { entry, sources: [] };
+      section.placements.set(entry.key, placement);
+      placement.sources.push(...(instance.source ? [instance.source] : []));
+    }
   }
-  if (source.type === "quest") {
-    return [instance(`quest-${source.questId}`, "quests")];
+  return [...sections.values()];
+};
+
+const sectionState = <Row extends SourceGroupRow>(
+  rows: SourceSection<Row>["rows"],
+): SourceSection<Row>["state"] => {
+  const remaining = rows.filter(({ entry }) => entry.obtainable && !entry.completed);
+  if (remaining.length === 0) {
+    return "done";
   }
-  if (source.type === "spouseGift" || source.type === "proposal") {
-    return [instance(`${source.type}-${source.villagerId}`, "gifts")];
-  }
-  const filter = SOURCE_FILTERS.find(({ types }) => types.includes(source.type));
-  if (!filter) {
-    throw new Error(`No source group for ${source.type}`);
-  }
-  // Remaining variants retain every identifying payload field, but never their mutable gates.
-  const identity = Object.entries(source)
-    .filter(
-      ([key]) =>
-        ![
-          "availability",
-          "visibility",
-          "type",
-          "cost",
-          "unlockCondition",
-          "trigger",
-          "questType",
-          "method",
-        ].includes(key),
-    )
-    .map(([, value]) => {
-      if (Array.isArray(value)) {
-        return value.join("-");
-      }
-      if (typeof value === "object") {
-        return JSON.stringify(value);
-      }
-      return String(value);
-    });
-  return [instance([source.type, ...identity].join("-"), filter.id)];
+  return remaining.some(({ doable }) => doable) ? "now" : "later";
+};
+
+/** Whether every row in the section comes only from sources the player hasn't reached. */
+const isSectionSpoilered = (
+  rows: readonly { sources: Source[] }[],
+  spoilerState: UserProgressionState,
+): boolean =>
+  rows.length > 0 &&
+  rows.every(
+    ({ sources }) =>
+      sources.length > 0 && sources.every((source) => !isSourceVisible(source, spoilerState)),
+  );
+
+const toSection = <Row extends SourceGroupRow>(
+  { placements, ...instance }: PlacedInstance<Row>,
+  ctx: DayContext,
+  spoilerState: UserProgressionState,
+): SourceSection<Row> => {
+  const rows = [...placements.values()].map(({ entry, sources }) => ({
+    doable: entry.locked !== true && isDoableToday({ sources, visibility: entry.visibility }, ctx),
+    entry,
+    sources,
+  }));
+  const counted = rows.filter(({ entry }) => entry.obtainable);
+  return {
+    ...instance,
+    completed: counted.filter(({ entry }) => entry.completed).length,
+    rows,
+    spoilered: isSectionSpoilered(rows, spoilerState),
+    state: sectionState(rows),
+    total: counted.length,
+  };
 };
 
 /** Project all placements before display filtering, so a hidden row cannot finish a source. */
@@ -129,65 +217,10 @@ const projectSourceGroups = <Row extends SourceGroupRow>(
   matchesSources: (sources: Source[]) => boolean = () => true,
   /** What decides a spoiler mask. Unlike availability, this can know about "Show spoilers". */
   spoilerState: UserProgressionState = ctx.progressionState,
-): SourceSection<Row>[] => {
-  const sections = new Map<
-    string,
-    { placements: Map<string, { entry: Row; sources: Source[] }> } & SourceInstance
-  >();
-  for (const entry of entries) {
-    const instances =
-      entry.sources.length === 0
-        ? [{ group: "progress" as const, id: "progress" }]
-        : entry.sources.flatMap(sourceInstances);
-    for (const instance of instances) {
-      const section = sections.get(instance.id) ?? {
-        ...instance,
-        placements: new Map<string, { entry: Row; sources: Source[] }>(),
-      };
-      sections.set(instance.id, section);
-      const placement = section.placements.get(entry.key) ?? { entry, sources: [] };
-      section.placements.set(entry.key, placement);
-      if (instance.source) {
-        placement.sources.push(instance.source);
-      }
-    }
-  }
-  return [...sections.values()].flatMap(({ placements, ...instance }) => {
-    const rows = [...placements.values()].map(({ entry, sources }) => ({
-      doable:
-        entry.locked !== true && isDoableToday({ sources, visibility: entry.visibility }, ctx),
-      entry,
-      sources,
-    }));
-    if (!matchesSources(rows.flatMap(({ sources }) => sources))) {
-      return [];
-    }
-    const counted = rows.filter(({ entry }) => entry.obtainable);
-    const remaining = counted.filter(({ entry }) => !entry.completed);
-    let state: SourceSection<Row>["state"] = "later";
-    if (remaining.length === 0) {
-      state = "done";
-    } else if (remaining.some(({ doable }) => doable)) {
-      state = "now";
-    }
-    return [
-      {
-        ...instance,
-        completed: counted.filter(({ entry }) => entry.completed).length,
-        rows,
-        spoilered:
-          rows.length > 0 &&
-          rows.every(
-            ({ sources }) =>
-              sources.length > 0 &&
-              sources.every((source) => !isSourceVisible(source, spoilerState)),
-          ),
-        state,
-        total: counted.length,
-      },
-    ];
-  });
-};
+): SourceSection<Row>[] =>
+  placeRows(entries)
+    .map((placed) => toSection(placed, ctx, spoilerState))
+    .filter(({ rows }) => matchesSources(rows.flatMap(({ sources }) => sources)));
 
 export { projectSourceGroups, SOURCE_TYPE_ORDER, sourceInstances };
 export type { SourceGroupRow, SourceInstance, SourceSection, SourceTypeGroup };

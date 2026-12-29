@@ -1514,7 +1514,7 @@
             "placeholders": [
               [
                 "0",
-                "withIndefiniteArticle(name, locale)"
+                "withIndefiniteArticle(name, lookups.locale)"
               ]
             ]
           }

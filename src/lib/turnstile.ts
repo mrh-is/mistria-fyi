@@ -9,9 +9,19 @@ const GLOBAL_POLL_MS = 50;
 /** The download under way, which every caller shares. A failed one leaves nothing behind. */
 let loading: Promise<void> | undefined;
 
+/** The script element, on the page & loading. */
+const addScript = (onLoad: () => void, onError: () => void): HTMLScriptElement => {
+  const script = document.createElement("script");
+  script.src = TURNSTILE_SCRIPT_SRC;
+  script.async = true;
+  script.addEventListener("load", onLoad);
+  script.addEventListener("error", onError);
+  document.head.append(script);
+  return script;
+};
+
 const loadScript = async (): Promise<void> => {
   const { promise, reject, resolve } = createDeferred<void>();
-  const script = document.createElement("script");
 
   const stop = (): void => {
     clearTimeout(timer);
@@ -25,24 +35,19 @@ const loadScript = async (): Promise<void> => {
   };
   // The global decides, not `load`: an earlier attempt's script can still arrive during this one.
   const finishIfReady = (): void => {
-    if (!globalThis.turnstile) {
-      return;
+    if (globalThis.turnstile) {
+      stop();
+      resolve();
     }
-    stop();
-    resolve();
   };
   const timer = setTimeout(() => {
     fail("Turnstile script load timeout");
   }, TURNSTILE_SCRIPT_TIMEOUT_MS);
   const poll = setInterval(finishIfReady, GLOBAL_POLL_MS);
 
-  script.src = TURNSTILE_SCRIPT_SRC;
-  script.async = true;
-  script.addEventListener("load", finishIfReady);
-  script.addEventListener("error", () => {
+  const script = addScript(finishIfReady, () => {
     fail("Turnstile script failed to load");
   });
-  document.head.append(script);
   return promise;
 };
 
