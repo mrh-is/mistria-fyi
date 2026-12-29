@@ -109,63 +109,135 @@ const collectEquipmentCosmeticSources = (
   });
 };
 
+interface ExplorationTargets {
+  accumulator: SourceAccumulator<"items">;
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">;
+  recipes: RecipeAcquisitionContext;
+}
+
+const addChestCosmetic = (
+  entry: Record<string, unknown>,
+  tier: string,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
+): void => {
+  const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
+  if (cosmeticId !== undefined) {
+    cosmeticAccumulator.add(cosmeticId, {
+      tier: toTreasureChestTierId(tier),
+      type: "treasure_chest",
+    });
+  }
+};
+
+const addChestRecipe = (
+  entry: Record<string, unknown>,
+  tier: string,
+  recipes: RecipeAcquisitionContext,
+): void => {
+  if (typeof entry.value === "string") {
+    addRecipeScrollSource(
+      entry.value,
+      { tier: toTreasureChestTierId(tier), type: "treasure_chest" },
+      recipes,
+      `fishing/chest_tables/${tier}`,
+    );
+  }
+};
+
+const collectFishingChestTier = (
+  tier: string,
+  table: Record<string, unknown>,
+  { accumulator, cosmeticAccumulator, recipes }: ExplorationTargets,
+): void => {
+  const items = Array.isArray(table.items) ? table.items : [];
+
+  const addChestEntry = (entry: Record<string, unknown>): void => {
+    const kind = optionalString(entry, "kind");
+
+    if (kind === "cosmetic") {
+      addChestCosmetic(entry, tier, cosmeticAccumulator);
+      return;
+    }
+
+    if (kind === "recipe") {
+      addChestRecipe(entry, tier, recipes);
+      return;
+    }
+
+    const value = optionalString(entry, "value");
+    if (hasText(value) && kind === "item") {
+      accumulator.add(toItemId(value), {
+        tier: toTreasureChestTierId(tier),
+        type: "treasure_chest",
+      });
+    }
+  };
+  for (const entry of tablesIn(items)) {
+    addChestEntry(entry);
+  }
+};
+
 const collectFishingChestSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void => {
-  const fishing = tableAt(fiddle, "fishing");
-  if (!fishing) {
-    return;
-  }
-
-  const chestTables = tableAt(fishing, "chest_tables");
+  const chestTables = tableAt(fiddle, "fishing", "chest_tables");
   if (!chestTables) {
     return;
   }
 
   for (const [tier, table] of tableEntries(chestTables)) {
-    const items = Array.isArray(table.items) ? table.items : [];
+    collectFishingChestTier(tier, table, { accumulator, cosmeticAccumulator, recipes });
+  }
+};
 
-    const addChestEntry = (entry: Record<string, unknown>): void => {
-      const kind = optionalString(entry, "kind");
-
-      if (kind === "cosmetic") {
-        const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
-        if (cosmeticId !== undefined) {
-          cosmeticAccumulator.add(cosmeticId, {
-            tier: toTreasureChestTierId(tier),
-            type: "treasure_chest",
-          });
-        }
-        return;
+const collectBiomeRecipes = (
+  biome: Record<string, unknown>,
+  biomeId: ReturnType<typeof minesBiomeId>,
+  recipes: RecipeAcquisitionContext,
+): void => {
+  for (const [arrayKey, source] of [
+    ["taste_maker", { biomeId, perkId: toPerkId("taste_maker"), type: "mines_chest" }],
+    ["furniture", { biomeId, perkId: toPerkId("natural_beauty"), type: "mines_dig_site" }],
+  ] as const) {
+    const products = Array.isArray(biome[arrayKey]) ? biome[arrayKey] : [];
+    const productIds = products.filter((product) => typeof product === "string");
+    for (const product of productIds) {
+      const recipeId = recipes.recipeIdByItemId.get(product);
+      if (recipeId !== undefined) {
+        recipes.sources.add(recipeId, source);
       }
-
-      if (kind === "recipe") {
-        if (typeof entry.value === "string") {
-          addRecipeScrollSource(
-            entry.value,
-            { tier: toTreasureChestTierId(tier), type: "treasure_chest" },
-            recipes,
-            `fishing/chest_tables/${tier}`,
-          );
-        }
-        return;
-      }
-
-      const value = optionalString(entry, "value");
-      if (hasText(value) && kind === "item") {
-        accumulator.add(toItemId(value), {
-          tier: toTreasureChestTierId(tier),
-          type: "treasure_chest",
-        });
-      }
-    };
-    for (const entry of tablesIn(items)) {
-      addChestEntry(entry);
     }
   }
+};
+
+const collectBiomeItems = (
+  biome: Record<string, unknown>,
+  biomeId: ReturnType<typeof minesBiomeId>,
+  accumulator: SourceAccumulator<"items">,
+): void => {
+  for (const key of ["armor", "furniture", "dungeon_delicacies", "taste_maker"]) {
+    const raw = biome[key];
+    const itemIds = Array.isArray(raw)
+      ? raw.filter((value): value is string => typeof value === "string")
+      : [];
+    for (const itemId of itemIds) {
+      accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
+    }
+  }
+};
+
+const readExplorationBiomes = (fiddle: ParsedGameData): undefined | unknown[] => {
+  const dungeons = tableAt(fiddle, "dungeons");
+  if (!dungeons) {
+    return;
+  }
+
+  const inner = tableAt(dungeons, "dungeons");
+  const biomes = inner?.biomes ?? dungeons.biomes;
+  return Array.isArray(biomes) ? biomes : undefined;
 };
 
 const collectMineBiomeSources = (
@@ -174,14 +246,8 @@ const collectMineBiomeSources = (
   cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void => {
-  const dungeons = tableAt(fiddle, "dungeons");
-  if (!dungeons) {
-    return;
-  }
-
-  const inner = tableAt(dungeons, "dungeons");
-  const biomes = inner?.biomes ?? dungeons.biomes;
-  if (!Array.isArray(biomes)) {
+  const biomes = readExplorationBiomes(fiddle);
+  if (!biomes) {
     return;
   }
 
@@ -192,19 +258,7 @@ const collectMineBiomeSources = (
 
     const name = optionalString(biome, "name") ?? `Biome ${index + 1}`;
     const biomeId = minesBiomeId(name);
-    for (const [arrayKey, source] of [
-      ["taste_maker", { biomeId, perkId: toPerkId("taste_maker"), type: "mines_chest" }],
-      ["furniture", { biomeId, perkId: toPerkId("natural_beauty"), type: "mines_dig_site" }],
-    ] as const) {
-      const products = Array.isArray(biome[arrayKey]) ? biome[arrayKey] : [];
-      const productIds = products.filter((product) => typeof product === "string");
-      for (const product of productIds) {
-        const recipeId = recipes.recipeIdByItemId.get(product);
-        if (recipeId !== undefined) {
-          recipes.sources.add(recipeId, source);
-        }
-      }
-    }
+    collectBiomeRecipes(biome, biomeId, recipes);
 
     const cosmetics = Array.isArray(biome.cosmetics)
       ? biome.cosmetics.filter((value): value is string => typeof value === "string")
@@ -213,36 +267,29 @@ const collectMineBiomeSources = (
       cosmeticAccumulator.add(toCosmeticId(cosmeticId), { biomeId, type: "mine" });
     }
 
-    const armor = Array.isArray(biome.armor)
-      ? biome.armor.filter((value): value is string => typeof value === "string")
-      : [];
-    for (const itemId of armor) {
-      accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
-    }
-
-    const furniture = Array.isArray(biome.furniture)
-      ? biome.furniture.filter((value): value is string => typeof value === "string")
-      : [];
-    for (const itemId of furniture) {
-      accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
-    }
-
-    const dungeonDelicacies = Array.isArray(biome.dungeon_delicacies)
-      ? biome.dungeon_delicacies.filter((value): value is string => typeof value === "string")
-      : [];
-    for (const itemId of dungeonDelicacies) {
-      accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
-    }
-
-    const tasteMaker = Array.isArray(biome.taste_maker)
-      ? biome.taste_maker.filter((value): value is string => typeof value === "string")
-      : [];
-    for (const itemId of tasteMaker) {
-      accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
-    }
+    collectBiomeItems(biome, biomeId, accumulator);
   };
   for (const [index, biome] of biomes.entries()) {
     addBiomeSources(index, biome);
+  }
+};
+
+const addPerfectOreMatch = (
+  mineralKey: string,
+  biomeId: ReturnType<typeof minesBiomeId>,
+  {
+    accumulator,
+    perfectItems,
+  }: { accumulator: SourceAccumulator<"items">; perfectItems: Set<string> },
+): void => {
+  const base = mineralKey.replace("ore_", "");
+  const candidates = [`perfect_${base}_ore`, `perfect_${base}`];
+  for (const candidate of candidates) {
+    if (perfectItems.has(candidate)) {
+      accumulator.add(toItemId(candidate), { biomeId, type: "mine" });
+      perfectItems.delete(candidate);
+      break;
+    }
   }
 };
 
@@ -250,14 +297,8 @@ const collectPerfectOreSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
 ): void => {
-  const dungeons = tableAt(fiddle, "dungeons");
-  if (!dungeons) {
-    return;
-  }
-
-  const inner = tableAt(dungeons, "dungeons");
-  const biomes = inner?.biomes ?? dungeons.biomes;
-  if (!Array.isArray(biomes)) {
+  const biomes = readExplorationBiomes(fiddle);
+  if (!biomes) {
     return;
   }
 
@@ -281,19 +322,47 @@ const collectPerfectOreSources = (
       (mineralKey) => hasText(mineralKey),
     );
     for (const mineralKey of mineralKeys) {
-      const base = mineralKey.replace("ore_", "");
-      const candidates = [`perfect_${base}_ore`, `perfect_${base}`];
-      for (const candidate of candidates) {
-        if (perfectItems.has(candidate)) {
-          accumulator.add(toItemId(candidate), { biomeId, type: "mine" });
-          perfectItems.delete(candidate);
-          break;
-        }
-      }
+      addPerfectOreMatch(mineralKey, biomeId, { accumulator, perfectItems });
     }
   };
   for (const [index, biome] of biomes.entries()) {
     addPerfectOres(index, biome);
+  }
+};
+
+const collectWishingWellEntry = (
+  entry: Record<string, unknown>,
+  cost: number,
+  { accumulator, cosmeticAccumulator, recipes }: ExplorationTargets,
+): void => {
+  const scrollTarget = scrollTargetOf(entry);
+  if (scrollTarget !== undefined) {
+    addRecipeScrollSource(scrollTarget, { cost, type: "wishing_well" }, recipes, "wishing_well");
+  }
+  if (typeof entry.cosmetic === "string") {
+    cosmeticAccumulator.add(toCosmeticId(entry.cosmetic), { cost, type: "wishing_well" });
+  }
+  const itemId = optionalField(entry, "item", toItemId);
+  if (itemId !== undefined) {
+    accumulator.add(itemId, {
+      cost,
+      type: "wishing_well",
+    });
+  }
+};
+
+const collectWishingWellRolls = (
+  wishingWell: Record<string, unknown>,
+  rollCosts: [string, number][],
+  targets: ExplorationTargets,
+): void => {
+  for (const [, tierData] of childTables(wishingWell)) {
+    for (const [rollKey, cost] of rollCosts) {
+      const roll = tierData[rollKey];
+      for (const entry of tablesIn(roll)) {
+        collectWishingWellEntry(entry, cost, targets);
+      }
+    }
   }
 };
 
@@ -314,32 +383,7 @@ const collectWishingWellSources = (
     ["large_roll", requireNumber(wellMisc?.high_price, "misc.wishing_well.high_price")],
   ];
 
-  for (const [, tierData] of childTables(wishingWell)) {
-    for (const [rollKey, cost] of rollCosts) {
-      const roll = tierData[rollKey];
-      for (const entry of tablesIn(roll)) {
-        const scrollTarget = scrollTargetOf(entry);
-        if (scrollTarget !== undefined) {
-          addRecipeScrollSource(
-            scrollTarget,
-            { cost, type: "wishing_well" },
-            recipes,
-            "wishing_well",
-          );
-        }
-        if (typeof entry.cosmetic === "string") {
-          cosmeticAccumulator.add(toCosmeticId(entry.cosmetic), { cost, type: "wishing_well" });
-        }
-        const itemId = optionalField(entry, "item", toItemId);
-        if (itemId !== undefined) {
-          accumulator.add(itemId, {
-            cost,
-            type: "wishing_well",
-          });
-        }
-      }
-    }
-  }
+  collectWishingWellRolls(wishingWell, rollCosts, { accumulator, cosmeticAccumulator, recipes });
 };
 
 const getArtifactSetItems = (fiddle: ParsedGameData, setName: string): string[] => {

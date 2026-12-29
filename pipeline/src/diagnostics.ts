@@ -19,6 +19,15 @@ interface ReviewedPipelineDiagnostic extends PipelineDiagnostic {
   reason: string;
 }
 
+const assertReviewableDiagnostic = (entry: ReviewedPipelineDiagnostic): void => {
+  if (entry.kind === "missing-target" || entry.kind === "obsolete-override") {
+    throw new Error(`Diagnostic ${entry.kind} cannot be allowlisted`);
+  }
+  if (!entry.reason.trim() || !entry.evidence.trim()) {
+    throw new Error("Reviewed diagnostics require both a reason and evidence");
+  }
+};
+
 /** One run’s data-quality findings, checked before any staged output is published. */
 class PipelineDiagnostics {
   readonly #entries: PipelineDiagnostic[] = [];
@@ -27,12 +36,7 @@ class PipelineDiagnostics {
   constructor(reviewed: readonly ReviewedPipelineDiagnostic[] = []) {
     const entries = new Map<string, ReviewedPipelineDiagnostic>();
     for (const entry of reviewed) {
-      if (entry.kind === "missing-target" || entry.kind === "obsolete-override") {
-        throw new Error(`Diagnostic ${entry.kind} cannot be allowlisted`);
-      }
-      if (!entry.reason.trim() || !entry.evidence.trim()) {
-        throw new Error("Reviewed diagnostics require both a reason and evidence");
-      }
+      assertReviewableDiagnostic(entry);
       const key = diagnosticKey(entry);
       if (entries.has(key)) {
         throw new Error(`Duplicate reviewed diagnostic: ${key}`);

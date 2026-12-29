@@ -10,6 +10,50 @@ import { toDateId, toItemId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
+const readDateFields = (
+  id: string,
+  date: ReturnType<typeof tableEntries>[number][1],
+  unlockItems: ReadonlyMap<string, string>,
+) => {
+  const name = optionalString(date, "name");
+  if (!hasText(name)) {
+    throw new Error(`Date "${id}" is missing a name`);
+  }
+
+  const unlockItemId = unlockItems.get(id);
+  if (!hasText(unlockItemId)) {
+    throw new Error(`Date "${id}" has no matching date_unlock item in fiddle.items`);
+  }
+  return { name, unlockItemId };
+};
+
+const addDate = (
+  [id, date]: ReturnType<typeof tableEntries>[number],
+  { localizer, unlockItems }: { localizer: Localizer; unlockItems: ReadonlyMap<string, string> },
+  {
+    result,
+    localeNames,
+  }: {
+    localeNames: Record<LocaleCode, Record<DateId, string>>;
+    result: Record<DateId, VillagerDate>;
+  },
+): void => {
+  const { name, unlockItemId } = readDateFields(id, date, unlockItems);
+  result[toDateId(id)] = {
+    sources: [{ itemId: toItemId(unlockItemId), type: "date_inspiration" }],
+  };
+  const { values } = localizer.localizeField({
+    category: "dates",
+    classification: "localizable",
+    englishValue: name,
+    field: "name",
+    id,
+  });
+  for (const locale of LOCALE_CODES) {
+    localeNames[locale][toDateId(id)] = values[locale];
+  }
+};
+
 const extractDates = (
   fiddle: ParsedGameData,
   localizer: Localizer,
@@ -27,31 +71,8 @@ const extractDates = (
 
   const result: Record<DateId, VillagerDate> = {};
 
-  const listedDates = tableEntries(dates).filter(([, date]) => date.unlisted !== true);
-  for (const [id, date] of listedDates) {
-    const name = optionalString(date, "name");
-    if (!hasText(name)) {
-      throw new Error(`Date "${id}" is missing a name`);
-    }
-
-    const unlockItemId = unlockItems.get(id);
-    if (!hasText(unlockItemId)) {
-      throw new Error(`Date "${id}" has no matching date_unlock item in fiddle.items`);
-    }
-
-    result[toDateId(id)] = {
-      sources: [{ itemId: toItemId(unlockItemId), type: "date_inspiration" }],
-    };
-    const { values } = localizer.localizeField({
-      category: "dates",
-      classification: "localizable",
-      englishValue: name,
-      field: "name",
-      id,
-    });
-    for (const locale of LOCALE_CODES) {
-      localeNames[locale][toDateId(id)] = values[locale];
-    }
+  for (const [id, date] of tableEntries(dates).filter(([, entry]) => entry.unlisted !== true)) {
+    addDate([id, date], { localizer, unlockItems }, { localeNames, result });
   }
 
   console.log(`  Dates: ${Object.keys(result).length}`);

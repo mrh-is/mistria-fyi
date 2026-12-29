@@ -38,6 +38,66 @@ const findSameNameRowSets = (rows: readonly { id: string; name: string }[]): Sam
     .toSorted((left, right) => compareStrings(left.name, right.name));
 };
 
+const checkReviewedDescription = (
+  id: string,
+  { actual, expected }: { actual: string | undefined; expected: string },
+  errors: string[],
+): void => {
+  if (actual !== expected) {
+    errors.push(
+      `Reviewed description for “${id}” changed: ${JSON.stringify(expected)} → ${JSON.stringify(actual)}`,
+    );
+  }
+};
+
+const recordSeenVariant = (
+  variant: ItemVariant,
+  setName: string,
+  { errors, seen }: { errors: string[]; seen: Set<ItemVariant> },
+): void => {
+  if (seen.has(variant)) {
+    errors.push(`Reviewed set “${setName}” repeats variant “${variant}”`);
+  }
+  seen.add(variant);
+};
+
+const recordReviewedVariants = (
+  { review, set }: { review: ItemVariantSet; set: SameNameRowSet },
+  descriptions: Readonly<Record<string, string | undefined>>,
+  { errors, variants }: { errors: string[]; variants: Map<ItemId, ItemVariant> },
+): void => {
+  const seen = new Set<ItemVariant>();
+  for (const [id, { description, variant }] of Object.entries(review.named)) {
+    checkReviewedDescription(id, { actual: descriptions[id], expected: description }, errors);
+    recordSeenVariant(variant, set.name, { errors, seen });
+    const itemId = toItemId(id);
+    const existing = variants.get(itemId);
+    if (existing !== undefined && existing !== variant) {
+      errors.push(`Reviewed row “${id}” has conflicting variants “${existing}” and “${variant}”`);
+    }
+    variants.set(itemId, variant);
+  }
+};
+
+const recordStaleReviews = (
+  unmatched: Set<string>,
+  reviewByKey: Map<string, ItemVariantSet>,
+  errors: string[],
+): void => {
+  for (const key of unmatched) {
+    const review = reviewByKey.get(key);
+    errors.push(
+      `Reviewed set “${review?.name ?? key}” (${key}) no longer matches any same-name almanac rows`,
+    );
+  }
+};
+
+const assertValidVariantReviews = (errors: string[]): void => {
+  if (errors.length > 0) {
+    throw new Error(`Item variant review is out of date:\n  - ${errors.join("\n  - ")}`);
+  }
+};
+
 /**
  * Checks every same-name set against the reviewed table and returns each named row’s variant. It
  * throws when a set isn’t covered, when a set’s rows or descriptions no longer match their review,
@@ -67,39 +127,27 @@ const resolveItemVariants = (
     if (review.name !== set.name) {
       errors.push(`Reviewed set “${review.name}” is now named “${set.name}”`);
     }
-    const seen = new Set<ItemVariant>();
-    for (const [id, { description, variant }] of Object.entries(review.named)) {
-      if (descriptions[id] !== description) {
-        errors.push(
-          `Reviewed description for “${id}” changed: ${JSON.stringify(description)} → ${JSON.stringify(descriptions[id])}`,
-        );
-      }
-      if (seen.has(variant)) {
-        errors.push(`Reviewed set “${set.name}” repeats variant “${variant}”`);
-      }
-      seen.add(variant);
-      const itemId = toItemId(id);
-      const existing = variants.get(itemId);
-      if (existing !== undefined && existing !== variant) {
-        errors.push(`Reviewed row “${id}” has conflicting variants “${existing}” and “${variant}”`);
-      }
-      variants.set(itemId, variant);
-    }
+    recordReviewedVariants({ review, set }, descriptions, { errors, variants });
   };
   for (const set of sets) {
     reviewSet(set);
   }
 
-  for (const key of unmatched) {
-    const review = reviewByKey.get(key);
-    errors.push(
-      `Reviewed set “${review?.name ?? key}” (${key}) no longer matches any same-name almanac rows`,
-    );
-  }
-  if (errors.length > 0) {
-    throw new Error(`Item variant review is out of date:\n  - ${errors.join("\n  - ")}`);
-  }
+  recordStaleReviews(unmatched, reviewByKey, errors);
+  assertValidVariantReviews(errors);
   return variants;
+};
+
+const proposeFromDescriptions = (ids: string[], texts: string[]): ItemVariantProposal => {
+  const diffs = differingTokens(texts.map((text) => text.match(/[\w'-]+|[^\w\s]/gu) ?? []));
+  const phrases = diffs.map((tokens) => toPhrase(tokens));
+  if (phrases.every(Boolean)) {
+    const review = sharesInnerToken(diffs)
+      ? ["The descriptions differ in more than one phrase; pick the one that names the row."]
+      : [];
+    return { from: "description", kind: "named", phrases: zip(ids, phrases), review };
+  }
+  return { kind: "unnamed", reason: "At least one description names no difference." };
 };
 
 /**
@@ -115,15 +163,7 @@ const proposeItemVariants = (
 ): ItemVariantProposal => {
   const texts = set.ids.map((id) => descriptions[id] ?? "");
   if (new Set(texts).size === texts.length) {
-    const diffs = differingTokens(texts.map((text) => text.match(/[\w'-]+|[^\w\s]/gu) ?? []));
-    const phrases = diffs.map((tokens) => toPhrase(tokens));
-    if (phrases.every(Boolean)) {
-      const review = sharesInnerToken(diffs)
-        ? ["The descriptions differ in more than one phrase; pick the one that names the row."]
-        : [];
-      return { from: "description", kind: "named", phrases: zip(set.ids, phrases), review };
-    }
-    return { kind: "unnamed", reason: "At least one description names no difference." };
+    return proposeFromDescriptions(set.ids, texts);
   }
   if (new Set(texts).size > 1) {
     return { kind: "unnamed", reason: "Some descriptions match while others differ." };

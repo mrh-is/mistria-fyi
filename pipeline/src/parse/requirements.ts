@@ -145,6 +145,46 @@ const parseOr = (
   throw new Error(`Expected array or object for "or" in ${context.sourcePath}, got ${typeof val}`);
 };
 
+interface RequirementEntryContext {
+  context: SourceFieldLocation;
+  namedRequirementStack: string[];
+  requirementResolutionContext: RequirementResolutionContext;
+}
+
+const parseNamedOrPrimitive = (
+  [key, val]: [string, unknown],
+  { context, namedRequirementStack, requirementResolutionContext }: RequirementEntryContext,
+): RequirementExpression => {
+  if (
+    !requirementResolutionContext.primitivePredicates.has(key) &&
+    Object.hasOwn(requirementResolutionContext.namedRequirements, key)
+  ) {
+    if (val !== true) {
+      throw new Error(
+        `Named requirement "${key}" must be true (boolean), got ${typeof val} in ${context.sourcePath}`,
+      );
+    }
+    return resolveNamed(key, requirementResolutionContext, context, namedRequirementStack);
+  }
+  // Dotted keys can be predicates with nested values (e.g., reached_skill_level.ranching = 20),
+  // and all otherwise-unknown keys become predicate leaves.
+  return { predicate: key, value: val };
+};
+
+const parseRequirementEntry = (
+  [key, val]: [string, unknown],
+  state: RequirementEntryContext,
+): RequirementExpression => {
+  const { context, namedRequirementStack, requirementResolutionContext } = state;
+  if (key === "or") {
+    return parseOr(val, requirementResolutionContext, context, namedRequirementStack);
+  }
+  if (key === "invert") {
+    return parseInvert(val, requirementResolutionContext, context, namedRequirementStack);
+  }
+  return parseNamedOrPrimitive([key, val], state);
+};
+
 /**
  * Named references must be literal `true`, are expanded recursively, are memoized, and report
  * cycles. Unknown keys deliberately remain predicate leaves for forward compatibility; this
@@ -156,40 +196,28 @@ const parseRequirementObject = (
   context: SourceFieldLocation,
   namedRequirementStack: string[],
 ): RequirementExpression => {
-  const entries = Object.entries(obj);
-  if (entries.length === 0) {
-    return { all: [] };
-  }
-
-  const conjuncts: RequirementExpression[] = [];
-
-  for (const [key, val] of entries) {
-    if (key === "or") {
-      conjuncts.push(parseOr(val, requirementResolutionContext, context, namedRequirementStack));
-    } else if (key === "invert") {
-      conjuncts.push(
-        parseInvert(val, requirementResolutionContext, context, namedRequirementStack),
-      );
-    } else if (requirementResolutionContext.primitivePredicates.has(key)) {
-      conjuncts.push({ predicate: key, value: val });
-    } else if (Object.hasOwn(requirementResolutionContext.namedRequirements, key)) {
-      if (val === true) {
-        conjuncts.push(
-          resolveNamed(key, requirementResolutionContext, context, namedRequirementStack),
-        );
-      } else {
-        throw new Error(
-          `Named requirement "${key}" must be true (boolean), got ${typeof val} in ${context.sourcePath}`,
-        );
-      }
-    } else {
-      // Dotted keys can be predicates with nested values (e.g., reached_skill_level.ranching = 20),
-      // and all otherwise-unknown keys become predicate leaves.
-      conjuncts.push({ predicate: key, value: val });
-    }
-  }
-
+  const state = { context, namedRequirementStack, requirementResolutionContext };
+  const conjuncts = Object.entries(obj).map((entry) => parseRequirementEntry(entry, state));
   return conjuncts.length === 1 ? conjuncts[0] : { all: conjuncts };
+};
+
+const requireNamedBody = (
+  name: string,
+  { context, namedRequirementStack, requirementResolutionContext }: RequirementEntryContext,
+) => {
+  const currentState = requirementResolutionContext.resolutionStateByName.get(name);
+  if (currentState === "visiting") {
+    const cycle = [...namedRequirementStack, name].join(" -> ");
+    throw new Error(`Requirement cycle: ${cycle} in ${context.sourcePath}`);
+  }
+
+  const body = lookup(requirementResolutionContext.namedRequirements, name);
+  if (!body) {
+    throw new Error(
+      `Unknown requirement "${name}" referenced by ${context.entityId ?? context.fieldPath} in ${context.sourcePath}`,
+    );
+  }
+  return body;
 };
 
 const resolveNamed = (
@@ -203,19 +231,11 @@ const resolveNamed = (
     return cached;
   }
 
-  const currentState = requirementResolutionContext.resolutionStateByName.get(name);
-  if (currentState === "visiting") {
-    const cycle = [...namedRequirementStack, name].join(" -> ");
-    throw new Error(`Requirement cycle: ${cycle} in ${context.sourcePath}`);
-  }
-
-  const body = lookup(requirementResolutionContext.namedRequirements, name);
-  if (!body) {
-    throw new Error(
-      `Unknown requirement "${name}" referenced by ${context.entityId ?? context.fieldPath} in ${context.sourcePath}`,
-    );
-  }
-
+  const body = requireNamedBody(name, {
+    context,
+    namedRequirementStack,
+    requirementResolutionContext,
+  });
   requirementResolutionContext.resolutionStateByName.set(name, "visiting");
   const newStack = [...namedRequirementStack, name];
   const resolved = parseRequirementObject(body, requirementResolutionContext, context, newStack);

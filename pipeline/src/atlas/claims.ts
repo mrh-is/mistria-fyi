@@ -52,6 +52,37 @@ const FILE_EXTENSIONS = new Set([
   "zip",
 ]);
 
+const addFiddleCallPaths = (node: ts.CallExpression, references: Set<string>): void => {
+  const addPathArgument = (index: number, argument: ts.Expression): void => {
+    const next = node.arguments.at(index + 1);
+    if (!isFiddle(argument) || next === undefined) {
+      return;
+    }
+    const named = literalPath(next, PATH_SEGMENTS);
+    if (named !== undefined) {
+      references.add(named);
+    }
+  };
+  for (const [index, argument] of node.arguments.entries()) {
+    addPathArgument(index, argument);
+  }
+};
+
+const addNodePaths = (node: ts.Node, references: Set<string>): void => {
+  const path = fiddlePath(node);
+  // Only the outermost access of a chain: `fiddle.dungeons.misc`, not also `fiddle.dungeons`.
+  if (path !== undefined && fiddlePath(node.parent) === undefined) {
+    references.add(path);
+  }
+  if (ts.isCallExpression(node)) {
+    addFiddleCallPaths(node, references);
+  }
+  const literal = literalPath(node, DOTTED_PATH);
+  if (literal !== undefined) {
+    references.add(literal);
+  }
+};
+
 /**
  * Extracts candidate dotted fiddle paths from one module's syntax tree, so comments & the text of
  * messages never count. It finds access chains on a `fiddle` value (`fiddle.dungeons?.misc`), a
@@ -66,47 +97,32 @@ const referencesInSource = function referencesInSource(source: string): string[]
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       return;
     }
-    const path = fiddlePath(node);
-    // Only the outermost access of a chain: `fiddle.dungeons.misc`, not also `fiddle.dungeons`.
-    if (path !== undefined && fiddlePath(node.parent) === undefined) {
-      references.add(path);
-    }
-    if (ts.isCallExpression(node)) {
-      const addPathArgument = (index: number, argument: ts.Expression): void => {
-        const next = node.arguments.at(index + 1);
-        if (!isFiddle(argument) || next === undefined) {
-          return;
-        }
-        const named = literalPath(next, PATH_SEGMENTS);
-        if (named !== undefined) {
-          references.add(named);
-        }
-      };
-      for (const [index, argument] of node.arguments.entries()) {
-        addPathArgument(index, argument);
-      }
-    }
-    const literal = literalPath(node, DOTTED_PATH);
-    if (literal !== undefined) {
-      references.add(literal);
-    }
+    addNodePaths(node, references);
     ts.forEachChild(node, visit);
   };
   visit(file);
   return [...references].toSorted(compareStrings);
 };
 
+const accessName = (
+  node: ts.ElementAccessExpression | ts.PropertyAccessExpression,
+): string | undefined => {
+  if (ts.isPropertyAccessExpression(node)) {
+    return node.name.text;
+  }
+  return ts.isStringLiteral(node.argumentExpression) ? node.argumentExpression.text : undefined;
+};
+
 /** The dotted path an access chain on a `fiddle` value reaches, or undefined. */
 const fiddlePath = (node: ts.Node | undefined): string | undefined => {
-  if (node === undefined) {
+  if (
+    node === undefined ||
+    (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node))
+  ) {
     return undefined;
   }
-  let name: string | undefined;
-  if (ts.isPropertyAccessExpression(node)) {
-    name = node.name.text;
-  } else if (ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression)) {
-    name = node.argumentExpression.text;
-  } else {
+  const name = accessName(node);
+  if (name === undefined) {
     return undefined;
   }
   if (isFiddle(node.expression)) {

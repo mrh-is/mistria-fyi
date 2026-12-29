@@ -66,6 +66,16 @@ interface SourceVisibilityContext {
   storeVisibility: Record<StoreId, VisibilityCondition>;
 }
 
+const assignAlmanacVisibility = (trackerData: TrackerData): void => {
+  for (const [id, questId] of Object.entries(ALMANAC_SECTION_UNLOCK_QUESTS)) {
+    const section = lookup(trackerData.almanac, toAlmanacCategoryId(id));
+    if (!section) {
+      throw new Error(`Missing Almanac section "${id}" for reviewed visibility gate`);
+    }
+    section.visibility = { questId, type: "questCompleted" };
+  }
+};
+
 const assignEntityVisibility = (
   trackerData: TrackerData,
   cutsceneMap: CutsceneQuestMap,
@@ -84,13 +94,7 @@ const assignEntityVisibility = (
 
   assignRecipeVisibility(trackerData, ctx);
   assignItemVisibility(trackerData, ctx);
-  for (const [id, questId] of Object.entries(ALMANAC_SECTION_UNLOCK_QUESTS)) {
-    const section = lookup(trackerData.almanac, toAlmanacCategoryId(id));
-    if (!section) {
-      throw new Error(`Missing Almanac section "${id}" for reviewed visibility gate`);
-    }
-    section.visibility = { questId, type: "questCompleted" };
-  }
+  assignAlmanacVisibility(trackerData);
   assignCosmeticVisibility(trackerData, ctx);
   assignMountVisibility(trackerData, ctx);
   assignAnimalVisibility(trackerData, fiddle);
@@ -125,6 +129,31 @@ const extractFetchQuestVisibility = (
   return result;
 };
 
+const readHeartBumps = (changes: unknown[]) => {
+  const bumps: { level: number; villagerId: VillagerId }[] = [];
+  const addBump = (change: Record<string, unknown>): void => {
+    const villagerId = change.npc_id;
+    const level = change.heart_level;
+    if (typeof villagerId !== "string" || typeof level !== "number") {
+      return;
+    }
+    bumps.push({ level, villagerId: toVillagerId(villagerId) });
+  };
+  for (const change of tablesIn(changes)) {
+    addBump(change);
+  }
+  return bumps;
+};
+
+const appendHeartBumps = (
+  questId: QuestId,
+  bumps: ReturnType<typeof readHeartBumps>,
+  result: Record<QuestId, ReturnType<typeof readHeartBumps>>,
+): void => {
+  const existing = result[questId] ?? [];
+  result[questId] = [...existing, ...bumps];
+};
+
 /**
  * Walks `cutscenes.toml` entries for `heart_level_changes` fields, grouping the resulting villager
  * heart-level bumps by the quest that triggers the cutscene (via the cutscene-quest map,
@@ -148,24 +177,12 @@ const extractHeartLevelChanges = (
       return;
     }
 
-    const bumps: { level: number; villagerId: VillagerId }[] = [];
-    const addBump = (change: Record<string, unknown>): void => {
-      const villagerId = change.npc_id;
-      const level = change.heart_level;
-      if (typeof villagerId !== "string" || typeof level !== "number") {
-        return;
-      }
-      bumps.push({ level, villagerId: toVillagerId(villagerId) });
-    };
-    for (const change of tablesIn(changes)) {
-      addBump(change);
-    }
+    const bumps = readHeartBumps(changes);
     if (bumps.length === 0) {
       return;
     }
 
-    const existing = result[entry.questId] ?? [];
-    result[entry.questId] = [...existing, ...bumps];
+    appendHeartBumps(entry.questId, bumps, result);
   };
   for (const [cutsceneId, cutscene] of tableEntries(cutscenes)) {
     addHeartBumps(cutsceneId, cutscene);
@@ -197,110 +214,157 @@ const stampVillagerVisibility = (trackerData: TrackerData): void => {
   }
 };
 
-const acquisitionSourceCondition = (
-  source: AcquisitionSource,
+type SourcesByType = {
+  [Tag in AcquisitionSource["type"]]: Extract<AcquisitionSource, { type: Tag }>;
+};
+
+const unconditionalEntitySource = (): VisibilityCondition => ALWAYS_VISIBLE;
+
+const entityGateForSecretChest = (
+  source: Extract<AcquisitionSource, { type: "secret_chest" }>,
+): VisibilityCondition => {
+  const questId = SECRET_CHEST_UNLOCK_QUESTS.get(source.locationId);
+  if (questId === undefined) {
+    throw new Error(`No reviewed secret chest gate for location ${source.locationId}`);
+  }
+  return { questId, type: "questCompleted" };
+};
+
+const entityGateForRecipe = (
+  source: Extract<AcquisitionSource, { type: "recipe" }>,
+  ctx: SourceVisibilityContext,
+): VisibilityCondition => lookup(ctx.recipes, source.recipeId)?.visibility ?? ALWAYS_VISIBLE;
+
+const entityGateForBaitFish = (): VisibilityCondition => ({
+  questId: toQuestId("apiaries_and_terrariums"),
+  type: "questCompleted",
+});
+
+const entityGateForHorseStatue = (
+  source: Extract<AcquisitionSource, { type: "horse_statue" }>,
+): VisibilityCondition =>
+  // A perk's own gate is the mount it names, which `assignMountVisibility` resolves.
+  "questId" in source ? { questId: source.questId, type: "questAvailable" } : ALWAYS_VISIBLE;
+
+const entityGateForFestival = (
+  source: Extract<AcquisitionSource, { type: "festival" }>,
+  ctx: SourceVisibilityContext,
+): VisibilityCondition =>
+  source.storeId === undefined
+    ? ALWAYS_VISIBLE
+    : storeGateCondition(source.storeId, ctx.storeVisibility);
+
+const entityGateForMine = (
+  source: Extract<AcquisitionSource, { type: "mine_fish" | "mine" }>,
   ctx: SourceVisibilityContext,
 ): VisibilityCondition => {
-  switch (source.type) {
-    case "animal_product":
-    case "artifact_dig":
-    case "artifact_replicator":
-    case "breed":
-    case "bug_catch":
-    case "chicken_statue":
-    case "crop":
-    case "cutscene":
-    case "date":
-    case "date_inspiration":
-    case "date_inspiration_drop":
-    case "default":
-    case "dive":
-    case "donate_item":
-    case "engagement":
-    case "equipment":
-    case "festival_activity":
-    case "fish":
-    case "fish_trap":
-    case "forage":
-    case "letter":
-    case "lost_and_found":
-    case "monster":
-    case "monster_feed":
-    case "museum_donation":
-    case "proposal":
-    case "reach_day":
-    case "ship_item":
-    case "spouseGift":
-    case "station":
-    case "treasure_chest":
-    case "tree":
-    case "wedding":
-    case "wishing_well": {
-      return ALWAYS_VISIBLE;
-    }
-    case "secret_chest": {
-      const questId = SECRET_CHEST_UNLOCK_QUESTS.get(source.locationId);
-      if (questId === undefined) {
-        throw new Error(`No reviewed secret chest gate for location ${source.locationId}`);
-      }
-      return { questId, type: "questCompleted" };
-    }
-    case "recipe": {
-      return lookup(ctx.recipes, source.recipeId)?.visibility ?? ALWAYS_VISIBLE;
-    }
-    case "bait_fish": {
-      return { questId: toQuestId("apiaries_and_terrariums"), type: "questCompleted" };
-    }
-    case "horse_statue": {
-      // A perk's own gate is the mount it names, which `assignMountVisibility` resolves.
-      return "questId" in source
-        ? { questId: source.questId, type: "questAvailable" }
-        : ALWAYS_VISIBLE;
-    }
-    case "festival": {
-      return source.storeId === undefined
-        ? ALWAYS_VISIBLE
-        : storeGateCondition(source.storeId, ctx.storeVisibility);
-    }
-    case "mine":
-    case "mine_fish": {
-      const floor = source.biomeId === undefined ? undefined : ctx.biomeFloor(source.biomeId);
-      return floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
-    }
-    case "mine_floor": {
-      return { floor: source.floor, type: "mineFloor" };
-    }
-    case "mines_chest":
-    case "mines_dig_site": {
-      const floor = ctx.biomeFloor(source.biomeId);
-      const minesCondition: VisibilityCondition =
-        floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
-      const perkCondition: VisibilityCondition =
-        source.perkId === undefined
-          ? ALWAYS_VISIBLE
-          : { perkId: source.perkId, type: "perkUnlocked" };
-      return andSimplify([minesCondition, perkCondition]);
-    }
-    case "perk":
-    case "perk_drop":
-    case "ritual_chamber": {
-      return { perkId: source.perkId, type: "perkUnlocked" };
-    }
-    case "quest": {
-      return { questId: source.questId, type: "questCompleted" };
-    }
-    case "renown": {
-      return { level: source.level, type: "renownLevel" };
-    }
-    case "scroll_bundle": {
-      return storeGateCondition(source.storeId, ctx.storeVisibility);
-    }
-    case "store":
-    case "upgrade": {
-      return storeGateCondition(source.storeId, ctx.storeVisibility);
-    }
-  }
+  const floor = source.biomeId === undefined ? undefined : ctx.biomeFloor(source.biomeId);
+  return floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
 };
+
+const entityGateForMineFloor = (
+  source: Extract<AcquisitionSource, { type: "mine_floor" }>,
+): VisibilityCondition => ({ floor: source.floor, type: "mineFloor" });
+
+const entityGateForMinesChest = (
+  source: Extract<AcquisitionSource, { type: "mines_chest" | "mines_dig_site" }>,
+  ctx: SourceVisibilityContext,
+): VisibilityCondition => {
+  const floor = ctx.biomeFloor(source.biomeId);
+  const minesCondition: VisibilityCondition =
+    floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
+  const perkCondition: VisibilityCondition =
+    source.perkId === undefined ? ALWAYS_VISIBLE : { perkId: source.perkId, type: "perkUnlocked" };
+  return andSimplify([minesCondition, perkCondition]);
+};
+
+const entityGateForPerk = (
+  source: Extract<AcquisitionSource, { type: "perk_drop" | "perk" | "ritual_chamber" }>,
+): VisibilityCondition => ({ perkId: source.perkId, type: "perkUnlocked" });
+
+const entityGateForQuest = (
+  source: Extract<AcquisitionSource, { type: "quest" }>,
+): VisibilityCondition => ({ questId: source.questId, type: "questCompleted" });
+
+const entityGateForRenown = (
+  source: Extract<AcquisitionSource, { type: "renown" }>,
+): VisibilityCondition => ({ level: source.level, type: "renownLevel" });
+
+const entityGateForScrollBundle = (
+  source: Extract<AcquisitionSource, { type: "scroll_bundle" }>,
+  ctx: SourceVisibilityContext,
+): VisibilityCondition => storeGateCondition(source.storeId, ctx.storeVisibility);
+
+const entityGateForStore = (
+  source: Extract<AcquisitionSource, { type: "store" | "upgrade" }>,
+  ctx: SourceVisibilityContext,
+): VisibilityCondition => storeGateCondition(source.storeId, ctx.storeVisibility);
+
+const ENTITY_SOURCE_GATES: {
+  [Tag in keyof SourcesByType]: (
+    source: SourcesByType[Tag],
+    ctx: SourceVisibilityContext,
+  ) => VisibilityCondition;
+} = {
+  animal_product: unconditionalEntitySource,
+  artifact_dig: unconditionalEntitySource,
+  artifact_replicator: unconditionalEntitySource,
+  bait_fish: entityGateForBaitFish,
+  breed: unconditionalEntitySource,
+  bug_catch: unconditionalEntitySource,
+  chicken_statue: unconditionalEntitySource,
+  crop: unconditionalEntitySource,
+  cutscene: unconditionalEntitySource,
+  date: unconditionalEntitySource,
+  date_inspiration: unconditionalEntitySource,
+  date_inspiration_drop: unconditionalEntitySource,
+  default: unconditionalEntitySource,
+  dive: unconditionalEntitySource,
+  donate_item: unconditionalEntitySource,
+  engagement: unconditionalEntitySource,
+  equipment: unconditionalEntitySource,
+  festival: entityGateForFestival,
+  festival_activity: unconditionalEntitySource,
+  fish: unconditionalEntitySource,
+  fish_trap: unconditionalEntitySource,
+  forage: unconditionalEntitySource,
+  horse_statue: entityGateForHorseStatue,
+  letter: unconditionalEntitySource,
+  lost_and_found: unconditionalEntitySource,
+  mine: entityGateForMine,
+  mine_fish: entityGateForMine,
+  mine_floor: entityGateForMineFloor,
+  mines_chest: entityGateForMinesChest,
+  mines_dig_site: entityGateForMinesChest,
+  monster: unconditionalEntitySource,
+  monster_feed: unconditionalEntitySource,
+  museum_donation: unconditionalEntitySource,
+  perk: entityGateForPerk,
+  perk_drop: entityGateForPerk,
+  proposal: unconditionalEntitySource,
+  quest: entityGateForQuest,
+  reach_day: unconditionalEntitySource,
+  recipe: entityGateForRecipe,
+  renown: entityGateForRenown,
+  ritual_chamber: entityGateForPerk,
+  scroll_bundle: entityGateForScrollBundle,
+  secret_chest: entityGateForSecretChest,
+  ship_item: unconditionalEntitySource,
+  spouseGift: unconditionalEntitySource,
+  station: unconditionalEntitySource,
+  store: entityGateForStore,
+  treasure_chest: unconditionalEntitySource,
+  tree: unconditionalEntitySource,
+  upgrade: entityGateForStore,
+  wedding: unconditionalEntitySource,
+  wishing_well: unconditionalEntitySource,
+};
+
+const acquisitionSourceCondition = <Tag extends keyof SourcesByType>(
+  source: SourcesByType[Tag],
+  type: Tag,
+  ctx: SourceVisibilityContext,
+): VisibilityCondition => ENTITY_SOURCE_GATES[type](source, ctx);
 
 const andSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 0) {
@@ -341,24 +405,10 @@ const assignItemVisibility = (trackerData: TrackerData, ctx: SourceVisibilityCon
 const isMount = (appearance: SourcedEntity): boolean =>
   appearance.sources.some((source) => source.type === "horse_statue" && "questId" in source);
 
-/**
- * Every other appearance is a skin for the Mistmare, so it stays hidden until the Mistmare itself
- * (the appearance the Horse Statue grants) is revealed, whatever its own source says.
- */
-const assignMountVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
-  const appearances = Object.values(trackerData.mount.appearances);
-  for (const appearance of appearances) {
-    assignSourcedEntityVisibility(appearance, ctx);
-  }
-  const mountGate = orSimplify(
-    appearances
-      .filter((appearance) => isMount(appearance))
-      .map((appearance) => appearance.visibility ?? ALWAYS_VISIBLE),
-  );
-  const petAppearances = appearances.filter((appearance) => !isMount(appearance));
-  for (const appearance of petAppearances) {
-    appearance.visibility = andSimplify([appearance.visibility ?? ALWAYS_VISIBLE, mountGate]);
-  }
+const assignMountPerkVisibility = (
+  trackerData: TrackerData,
+  ctx: SourceVisibilityContext,
+): void => {
   // The Horse Statue sells a perk only to a player who has the mount its source names.
   for (const perk of Object.values(trackerData.mount.perks)) {
     assignSourcedEntityVisibility(perk, ctx);
@@ -372,6 +422,34 @@ const assignMountVisibility = (trackerData: TrackerData, ctx: SourceVisibilityCo
     );
     perk.visibility = andSimplify([perk.visibility ?? ALWAYS_VISIBLE, ...mountGates]);
   }
+};
+
+const assignMountAppearanceVisibility = (
+  appearances: TrackerData["mount"]["appearances"][keyof TrackerData["mount"]["appearances"]][],
+  ctx: SourceVisibilityContext,
+): void => {
+  for (const appearance of appearances) {
+    assignSourcedEntityVisibility(appearance, ctx);
+  }
+  const mountGate = orSimplify(
+    appearances
+      .filter((appearance) => isMount(appearance))
+      .map((appearance) => appearance.visibility ?? ALWAYS_VISIBLE),
+  );
+  const petAppearances = appearances.filter((appearance) => !isMount(appearance));
+  for (const appearance of petAppearances) {
+    appearance.visibility = andSimplify([appearance.visibility ?? ALWAYS_VISIBLE, mountGate]);
+  }
+};
+
+/**
+ * Every other appearance is a skin for the Mistmare, so it stays hidden until the Mistmare itself
+ * (the appearance the Horse Statue grants) is revealed, whatever its own source says.
+ */
+const assignMountVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
+  const appearances = Object.values(trackerData.mount.appearances);
+  assignMountAppearanceVisibility(appearances, ctx);
+  assignMountPerkVisibility(trackerData, ctx);
 };
 
 const assignOrderedChain = (
@@ -397,34 +475,45 @@ const assignOrderedChain = (
   }
 };
 
-const assignQuestVisibility = (
-  trackerData: TrackerData,
-  cutsceneMap: CutsceneQuestMap,
-  chains: QuestChainData,
+const addPreviousRankGate = (
+  { questId, townRankLevel }: { questId: string; townRankLevel: number | undefined },
+  townRanks: TrackerData["renown"]["townRanks"],
+  conditions: VisibilityCondition[],
 ): void => {
-  const categoryVisibility = extractCategoryVisibility();
+  if (townRankLevel !== undefined) {
+    const targetIndex = townRanks.findIndex((rank) => rank.levels.start === townRankLevel);
+    const previousRank = targetIndex > 0 ? townRanks.at(targetIndex - 1) : undefined;
+    if (!previousRank) {
+      throw new Error(`Town rank quest "${questId}" has no preceding town rank`);
+    }
+    conditions.push({ level: previousRank.levels.start, type: "renownLevel" });
+  }
+};
 
+const assignStoryQuestVisibility = (
+  trackerData: TrackerData,
+  story: QuestChainData["story"],
+): void => {
   for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
-    const prerequisites = lookup(chains.story, toQuestId(questId))?.prerequisites ?? [];
+    const prerequisites = lookup(story, toQuestId(questId))?.prerequisites ?? [];
     const conditions: VisibilityCondition[] = prerequisites.map((prereq) => ({
       questId: prereq,
       type: "questCompleted",
     }));
-    if (quest.townRankLevel !== undefined) {
-      const targetIndex = trackerData.renown.townRanks.findIndex(
-        (rank) => rank.levels.start === quest.townRankLevel,
-      );
-      const previousRank =
-        targetIndex > 0 ? trackerData.renown.townRanks[targetIndex - 1] : undefined;
-      if (!previousRank) {
-        throw new Error(`Town rank quest "${questId}" has no preceding town rank`);
-      }
-      conditions.push({ level: previousRank.levels.start, type: "renownLevel" });
-    }
+    addPreviousRankGate(
+      { questId, townRankLevel: quest.townRankLevel },
+      trackerData.renown.townRanks,
+      conditions,
+    );
     quest.visibility = andSimplify(conditions);
   }
+};
 
-  for (const [villagerId, entries] of Object.entries(chains.heart)) {
+const assignHeartQuestVisibility = (
+  trackerData: TrackerData,
+  heart: QuestChainData["heart"],
+): void => {
+  for (const [villagerId, entries] of Object.entries(heart)) {
     const gateHeartQuest = (entry: {
       heartLevel: number;
       prerequisiteQuest?: QuestId | undefined;
@@ -448,6 +537,18 @@ const assignQuestVisibility = (
       gateHeartQuest(entry);
     }
   }
+};
+
+const assignQuestVisibility = (
+  trackerData: TrackerData,
+  cutsceneMap: CutsceneQuestMap,
+  chains: QuestChainData,
+): void => {
+  const categoryVisibility = extractCategoryVisibility();
+
+  assignStoryQuestVisibility(trackerData, chains.story);
+
+  assignHeartQuestVisibility(trackerData, chains.heart);
 
   const fetchVisibility = extractFetchQuestVisibility(chains.fetch, cutsceneMap);
   for (const [questId, quest] of Object.entries(trackerData.quests.fetch)) {
@@ -471,109 +572,154 @@ const assignRecipeVisibility = (trackerData: TrackerData, ctx: SourceVisibilityC
   }
 };
 
-const acquisitionSourceConditions = (
-  source: AcquisitionSource,
+interface SourceVisibility {
+  entity: VisibilityCondition;
+  source: VisibilityCondition;
+}
+
+const unconditionalSource = (
+  _source: AcquisitionSource,
+  _ctx: SourceVisibilityContext,
+  entity: VisibilityCondition,
+): SourceVisibility => ({ entity, source: ALWAYS_VISIBLE });
+
+const sourceGateForMineFloor = (
+  _source: AcquisitionSource,
+  _ctx: SourceVisibilityContext,
+  entity: VisibilityCondition,
+): SourceVisibility => ({ entity, source: entity });
+
+const sourceGateForMinesChest = (
+  source: Extract<AcquisitionSource, { type: "mines_chest" | "mines_dig_site" }>,
   ctx: SourceVisibilityContext,
-): { entity: VisibilityCondition; source: VisibilityCondition } => {
-  const entity = acquisitionSourceCondition(source, ctx);
+  entity: VisibilityCondition,
+): SourceVisibility => {
+  const floor = ctx.biomeFloor(source.biomeId);
+  const minesCondition: VisibilityCondition =
+    floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
+  return {
+    entity,
+    source: minesCondition,
+  };
+};
 
-  switch (source.type) {
-    case "animal_product":
-    case "artifact_dig":
-    case "artifact_replicator":
-    case "bait_fish":
-    case "breed":
-    case "bug_catch":
-    case "chicken_statue":
-    case "crop":
-    case "cutscene":
-    case "date":
-    case "date_inspiration":
-    case "date_inspiration_drop":
-    case "default":
-    case "dive":
-    case "donate_item":
-    case "engagement":
-    case "equipment":
-    case "festival":
-    case "festival_activity":
-    case "fish":
-    case "fish_trap":
-    case "forage":
-    case "letter":
-    case "lost_and_found":
-    case "mine":
-    case "mine_fish":
-    case "monster":
-    case "monster_feed":
-    case "museum_donation":
-    case "perk_drop":
-    case "proposal":
-    case "reach_day":
-    case "renown":
-    case "ritual_chamber":
-    case "ship_item":
-    case "spouseGift":
-    case "station":
-    case "treasure_chest":
-    case "tree":
-    case "upgrade":
-    case "wedding":
-    case "wishing_well": {
-      return { entity, source: ALWAYS_VISIBLE };
-    }
-    case "mine_floor":
-    case "recipe":
-    case "secret_chest": {
-      return { entity, source: entity };
-    }
-    case "mines_chest":
-    case "mines_dig_site": {
-      const floor = ctx.biomeFloor(source.biomeId);
-      const minesCondition: VisibilityCondition =
-        floor === undefined ? ALWAYS_VISIBLE : { floor, type: "mineFloor" };
-      return {
-        entity,
-        source: minesCondition,
-      };
-    }
-    case "perk": {
-      const perk = lookup(ctx.perks, source.perkId);
-      const level = perk ? ctx.perkTierLevels[perk.tier - 1] : undefined;
-      return {
-        entity,
-        source:
-          perk && level !== undefined
-            ? { level, skillId: perk.skillId, type: "skillLevel" }
-            : ALWAYS_VISIBLE,
-      };
-    }
-    case "horse_statue": {
-      return {
-        entity,
-        source:
-          "questId" in source
-            ? { questId: source.questId, type: "questAvailable" }
-            : ALWAYS_VISIBLE,
-      };
-    }
-    case "quest": {
-      return {
-        entity,
-        source: { questId: source.questId, type: "questAvailable" },
-      };
-    }
+const sourceGateForPerk = (
+  source: Extract<AcquisitionSource, { type: "perk" }>,
+  ctx: SourceVisibilityContext,
+  entity: VisibilityCondition,
+): SourceVisibility => {
+  const perk = lookup(ctx.perks, source.perkId);
+  const level = perk ? ctx.perkTierLevels[perk.tier - 1] : undefined;
+  return {
+    entity,
+    source:
+      perk && level !== undefined
+        ? { level, skillId: perk.skillId, type: "skillLevel" }
+        : ALWAYS_VISIBLE,
+  };
+};
 
-    case "scroll_bundle":
-    case "store": {
-      const storeGate = storeGateCondition(source.storeId, ctx.storeVisibility);
-      const stockGate = source.stockGate ?? ALWAYS_VISIBLE;
-      return {
-        entity: andSimplify([entity, stockGate]),
-        source: andSimplify([toAvailableVisibility(storeGate), toAvailableVisibility(stockGate)]),
-      };
-    }
-  }
+const sourceGateForHorseStatue = (
+  source: Extract<AcquisitionSource, { type: "horse_statue" }>,
+  _ctx: SourceVisibilityContext,
+  entity: VisibilityCondition,
+): SourceVisibility => ({
+  entity,
+  source:
+    "questId" in source ? { questId: source.questId, type: "questAvailable" } : ALWAYS_VISIBLE,
+});
+
+const sourceGateForQuest = (
+  source: Extract<AcquisitionSource, { type: "quest" }>,
+  _ctx: SourceVisibilityContext,
+  entity: VisibilityCondition,
+): SourceVisibility => ({
+  entity,
+  source: { questId: source.questId, type: "questAvailable" },
+});
+
+const sourceGateForScrollBundle = (
+  source: Extract<AcquisitionSource, { type: "scroll_bundle" | "store" }>,
+  ctx: SourceVisibilityContext,
+  entity: VisibilityCondition,
+): SourceVisibility => {
+  const storeGate = storeGateCondition(source.storeId, ctx.storeVisibility);
+  const stockGate = source.stockGate ?? ALWAYS_VISIBLE;
+  return {
+    entity: andSimplify([entity, stockGate]),
+    source: andSimplify([toAvailableVisibility(storeGate), toAvailableVisibility(stockGate)]),
+  };
+};
+
+const ACQUISITION_SOURCE_GATES: {
+  [Tag in keyof SourcesByType]: (
+    source: SourcesByType[Tag],
+    ctx: SourceVisibilityContext,
+    entity: VisibilityCondition,
+  ) => SourceVisibility;
+} = {
+  animal_product: unconditionalSource,
+  artifact_dig: unconditionalSource,
+  artifact_replicator: unconditionalSource,
+  bait_fish: unconditionalSource,
+  breed: unconditionalSource,
+  bug_catch: unconditionalSource,
+  chicken_statue: unconditionalSource,
+  crop: unconditionalSource,
+  cutscene: unconditionalSource,
+  date: unconditionalSource,
+  date_inspiration: unconditionalSource,
+  date_inspiration_drop: unconditionalSource,
+  default: unconditionalSource,
+  dive: unconditionalSource,
+  donate_item: unconditionalSource,
+  engagement: unconditionalSource,
+  equipment: unconditionalSource,
+  festival: unconditionalSource,
+  festival_activity: unconditionalSource,
+  fish: unconditionalSource,
+  fish_trap: unconditionalSource,
+  forage: unconditionalSource,
+  horse_statue: sourceGateForHorseStatue,
+  letter: unconditionalSource,
+  lost_and_found: unconditionalSource,
+  mine: unconditionalSource,
+  mine_fish: unconditionalSource,
+  mine_floor: sourceGateForMineFloor,
+  mines_chest: sourceGateForMinesChest,
+  mines_dig_site: sourceGateForMinesChest,
+  monster: unconditionalSource,
+  monster_feed: unconditionalSource,
+  museum_donation: unconditionalSource,
+  perk: sourceGateForPerk,
+  perk_drop: unconditionalSource,
+  proposal: unconditionalSource,
+  quest: sourceGateForQuest,
+  reach_day: unconditionalSource,
+  recipe: sourceGateForMineFloor,
+  renown: unconditionalSource,
+  ritual_chamber: unconditionalSource,
+  scroll_bundle: sourceGateForScrollBundle,
+  secret_chest: sourceGateForMineFloor,
+  ship_item: unconditionalSource,
+  spouseGift: unconditionalSource,
+  station: unconditionalSource,
+  store: sourceGateForScrollBundle,
+  treasure_chest: unconditionalSource,
+  tree: unconditionalSource,
+  upgrade: unconditionalSource,
+  wedding: unconditionalSource,
+  wishing_well: unconditionalSource,
+};
+
+const acquisitionSourceConditions = <Tag extends keyof SourcesByType>(
+  source: SourcesByType[Tag],
+  type: Tag,
+  ctx: SourceVisibilityContext,
+): SourceVisibility => {
+  const entity = acquisitionSourceCondition(source, type, ctx);
+
+  return ACQUISITION_SOURCE_GATES[type](source, ctx, entity);
 };
 
 const assignSourcedEntityVisibility = (
@@ -592,17 +738,28 @@ const assignSourcedEntityVisibility = (
   entity.visibility = orSimplify(computed.map(({ conditions }) => conditions.entity));
 };
 
+const applyMineFloorSpellGate = (
+  spellId: string,
+  spell: TrackerData["mines"]["spells"][SpellId],
+  ctx: SourceVisibilityContext,
+): boolean => {
+  const floor = lookup(SPELL_MINE_FLOORS, spellId);
+  if (floor !== undefined) {
+    const source: AcquisitionSource = { floor, type: "mine_floor" };
+    const conditions = computeSourceConditions(source, ctx);
+    spell.sources = [{ ...source, visibility: conditions.source }];
+    spell.visibility = conditions.entity;
+    return true;
+  }
+  return false;
+};
+
 const assignSpellVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   const setSpellSource = (
     spellId: string,
     spell: TrackerData["mines"]["spells"][SpellId],
   ): void => {
-    const floor = lookup(SPELL_MINE_FLOORS, spellId);
-    if (floor !== undefined) {
-      const source: AcquisitionSource = { floor, type: "mine_floor" };
-      const conditions = computeSourceConditions(source, ctx);
-      spell.sources = [{ ...source, visibility: conditions.source }];
-      spell.visibility = conditions.entity;
+    if (applyMineFloorSpellGate(spellId, spell, ctx)) {
       return;
     }
 
@@ -645,7 +802,7 @@ const computeSourceConditions = (
   source: AcquisitionSource,
   ctx: SourceVisibilityContext,
 ): { entity: VisibilityCondition; source: VisibilityCondition } => {
-  const variant = acquisitionSourceConditions(source, ctx);
+  const variant = acquisitionSourceConditions(source, source.type, ctx);
   const availabilityEntity = availabilityToVisibility(
     "availability" in source ? source.availability : undefined,
   );
@@ -675,50 +832,17 @@ const storeGateCondition = (
   storeVisibility: Record<StoreId, VisibilityCondition>,
 ): VisibilityCondition => storeVisibility[storeId] ?? ALWAYS_VISIBLE;
 
-const stripAllAlwaysVisibility = (trackerData: TrackerData): void => {
-  for (const item of Object.values(trackerData.items)) {
-    if (isAlwaysVisible(item.visibility)) {
-      delete item.visibility;
+const stripEntityVisibility = (
+  entities: Record<string, { visibility?: undefined | VisibilityCondition }>,
+): void => {
+  for (const entity of Object.values(entities)) {
+    if (isAlwaysVisible(entity.visibility)) {
+      delete entity.visibility;
     }
   }
-  for (const recipe of Object.values(trackerData.recipes)) {
-    if (isAlwaysVisible(recipe.visibility)) {
-      delete recipe.visibility;
-    }
-  }
-  for (const cosmetic of Object.values(trackerData.cosmetics)) {
-    if (isAlwaysVisible(cosmetic.visibility)) {
-      delete cosmetic.visibility;
-    }
-  }
-  for (const animal of Object.values(trackerData.animals)) {
-    if (isAlwaysVisible(animal.visibility)) {
-      delete animal.visibility;
-    }
-  }
-  for (const spell of Object.values(trackerData.mines.spells)) {
-    if (isAlwaysVisible(spell.visibility)) {
-      delete spell.visibility;
-    }
-  }
-  for (const questType of Object.values(trackerData.quests)) {
-    for (const quest of Object.values(questType)) {
-      if (isAlwaysVisible(quest.visibility)) {
-        delete quest.visibility;
-      }
-    }
-  }
-  for (const villager of Object.values(trackerData.villagers)) {
-    if (isAlwaysVisible(villager.visibility)) {
-      delete villager.visibility;
-    }
-  }
-  for (const store of Object.values(trackerData.stores)) {
-    if (isAlwaysVisible(store.visibility)) {
-      delete store.visibility;
-    }
-  }
+};
 
+const stripAcquisitionSourceVisibility = (trackerData: TrackerData): void => {
   for (const entity of [
     ...Object.values(trackerData.items),
     ...Object.values(trackerData.recipes),
@@ -730,7 +854,9 @@ const stripAllAlwaysVisibility = (trackerData: TrackerData): void => {
       }
     }
   }
+};
 
+const stripCategoryVisibility = (trackerData: TrackerData): void => {
   const filtered: Partial<Record<string, VisibilityCondition>> = {};
   for (const [key, vis] of Object.entries(trackerData.categoryVisibility)) {
     if (!isAlwaysVisible(vis)) {
@@ -738,6 +864,25 @@ const stripAllAlwaysVisibility = (trackerData: TrackerData): void => {
     }
   }
   trackerData.categoryVisibility = filtered;
+};
+
+const stripAllAlwaysVisibility = (trackerData: TrackerData): void => {
+  for (const entities of [
+    trackerData.items,
+    trackerData.recipes,
+    trackerData.cosmetics,
+    trackerData.animals,
+    trackerData.mines.spells,
+    ...Object.values(trackerData.quests),
+    trackerData.villagers,
+    trackerData.stores,
+  ]) {
+    stripEntityVisibility(entities);
+  }
+
+  stripAcquisitionSourceVisibility(trackerData);
+
+  stripCategoryVisibility(trackerData);
 };
 
 export {

@@ -45,6 +45,7 @@ const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
   walkDirectory(fiddleDir, fiddleDir, (entry) => {
     entries.push(entry);
   });
+
   for (const entry of entries.toSorted((left, right) =>
     compareStrings(left.relPath, right.relPath),
   )) {
@@ -57,6 +58,26 @@ const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
 
 /** Since 1.0.9, `assets.zip` entries sit at the archive root, such as `fiddle/items/crops.toml`. */
 const FIDDLE_ZIP_PREFIX = "fiddle/";
+
+const readZipTomlEntries = async (
+  zipPath: string,
+  paths: readonly string[] | undefined,
+): Promise<TomlEntry[]> => {
+  const entries: TomlEntry[] = [];
+  const zipFile = await open(zipPath);
+  try {
+    for await (const entry of zipFile) {
+      const tomlEntry = await zipEntryToTomlEntry(entry, paths);
+      if (tomlEntry) {
+        entries.push(tomlEntry);
+      }
+    }
+  } finally {
+    await zipFile.close();
+  }
+
+  return entries;
+};
 
 /**
  * Parses `fiddle/` directly out of the game's `assets.zip`, without extracting it to disk. Reads
@@ -74,18 +95,7 @@ const parseFiddleFromZip = async (
   const sourceFileByRootPath = new Map<string, string>();
   const data = attachProvenance({}, sourceFileByRootPath);
 
-  const entries: TomlEntry[] = [];
-  const zipFile = await open(zipPath);
-  try {
-    for await (const entry of zipFile) {
-      const tomlEntry = await zipEntryToTomlEntry(entry, paths);
-      if (tomlEntry) {
-        entries.push(tomlEntry);
-      }
-    }
-  } finally {
-    await zipFile.close();
-  }
+  const entries = await readZipTomlEntries(zipPath, paths);
 
   for (const entry of entries.toSorted((left, right) =>
     compareStrings(left.relPath, right.relPath),
@@ -184,6 +194,21 @@ const registerSource = (
   recordTableSource(parsed, keyPath.join("."), relPath);
 };
 
+const assignTomlRoot = (
+  current: Record<string, unknown>,
+  path: string[],
+  { value, sourceFile }: { sourceFile: string; value: Record<string, unknown> },
+): void => {
+  const lastKey = path.at(-1);
+  if (lastKey === undefined) {
+    throw new Error(`Empty assignment path from ${sourceFile}`);
+  }
+  if (lastKey in current) {
+    throw new Error(`Duplicate or colliding path ${path.join(".")} from ${sourceFile}`);
+  }
+  current[lastKey] = value;
+};
+
 const setNestedValue = (
   target: Record<string, unknown>,
   path: string[],
@@ -200,14 +225,7 @@ const setNestedValue = (
     current[key] = next;
     current = next;
   }
-  const lastKey = path.at(-1);
-  if (lastKey === undefined) {
-    throw new Error(`Empty assignment path from ${sourceFile}`);
-  }
-  if (lastKey in current) {
-    throw new Error(`Duplicate or colliding path ${path.join(".")} from ${sourceFile}`);
-  }
-  current[lastKey] = value;
+  assignTomlRoot(current, path, { sourceFile, value });
 };
 
 /** Fiddle's file stem & ancestor directories become domain-key segments. */
@@ -220,6 +238,15 @@ const fiddleKeyPath = (relPath: string): string[] => {
     parent = posix.dirname(parent);
   }
   return keys;
+};
+
+const readTomlFile = (rootDir: string, fullPath: string): TomlEntry => {
+  const relPath = toPosixPath(relative(rootDir, fullPath));
+  const keyPath = fiddleKeyPath(relPath);
+  const sourceKey = keyPath.join(".");
+  const text = readFileSync(fullPath, "utf8");
+
+  return { keyPath, relPath, sourceKey, text };
 };
 
 const walkDirectory = (dir: string, rootDir: string, onEntry: (entry: TomlEntry) => void): void => {
@@ -238,16 +265,28 @@ const walkDirectory = (dir: string, rootDir: string, onEntry: (entry: TomlEntry)
       return;
     }
 
-    const relPath = toPosixPath(relative(rootDir, fullPath));
-    const keyPath = fiddleKeyPath(relPath);
-    const sourceKey = keyPath.join(".");
-    const text = readFileSync(fullPath, "utf8");
-
-    onEntry({ keyPath, relPath, sourceKey, text });
+    onEntry(readTomlFile(rootDir, fullPath));
   };
   for (const entry of entries) {
     visitEntry(entry);
   }
+};
+
+const isFiddleToml = (filename: string): boolean =>
+  !filename.endsWith("/") &&
+  filename.startsWith(FIDDLE_ZIP_PREFIX) &&
+  filename.endsWith(".toml") &&
+  !filename.endsWith(".meta.toml");
+
+const readZipEntryText = async (entry: {
+  openReadStream: () => Promise<AsyncIterable<Buffer>>;
+}): Promise<string> => {
+  const stream = await entry.openReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 };
 
 /** Converts a zip entry to a TomlEntry by reading its content, or returns null if not a valid fiddle TOML file. */
@@ -258,13 +297,7 @@ const zipEntryToTomlEntry = async (
   },
   paths?: readonly string[],
 ): Promise<null | TomlEntry> => {
-  if (entry.filename.endsWith("/")) {
-    return null;
-  }
-  if (!entry.filename.startsWith(FIDDLE_ZIP_PREFIX)) {
-    return null;
-  }
-  if (!entry.filename.endsWith(".toml") || entry.filename.endsWith(".meta.toml")) {
+  if (!isFiddleToml(entry.filename)) {
     return null;
   }
 
@@ -278,12 +311,7 @@ const zipEntryToTomlEntry = async (
     return null;
   }
 
-  const stream = await entry.openReadStream();
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream) {
-    chunks.push(chunk);
-  }
-  const text = Buffer.concat(chunks).toString("utf8");
+  const text = await readZipEntryText(entry);
 
   return { keyPath, relPath, sourceKey, text };
 };

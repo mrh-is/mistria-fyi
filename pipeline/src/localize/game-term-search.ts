@@ -16,6 +16,21 @@ const TARGET_LANGUAGES = recordKeys(GAME_LANGUAGE_TO_LOCALE).filter(
   (language) => language !== "eng",
 );
 
+const matchingEnglishTerms = (
+  sources: readonly (readonly [string, ReturnType<TranslationTableSource>])[],
+  needle: string,
+) => {
+  const englishByKey = new Map<string, string>();
+  for (const [, source] of sources) {
+    for (const [key, english] of source) {
+      if (!englishByKey.has(key) && english.toLowerCase().includes(needle)) {
+        englishByKey.set(key, english);
+      }
+    }
+  }
+  return englishByKey;
+};
+
 /** Searches the union of English source caches, then joins raw target strings by native key. */
 export const searchGameTerms = (
   query: string,
@@ -26,17 +41,10 @@ export const searchGameTerms = (
     throw new Error("Pass an English word or phrase: pnpm run game-term -- cosmetic");
   }
 
-  const englishByKey = new Map<string, string>();
   const sources = TARGET_LANGUAGES.map(
     (language) => [language, loadTable(language, "source_caches")] as const,
   );
-  for (const [, source] of sources) {
-    for (const [key, english] of source) {
-      if (!englishByKey.has(key) && english.toLowerCase().includes(needle)) {
-        englishByKey.set(key, english);
-      }
-    }
-  }
+  const englishByKey = matchingEnglishTerms(sources, needle);
   if (englishByKey.size === 0) {
     return [];
   }

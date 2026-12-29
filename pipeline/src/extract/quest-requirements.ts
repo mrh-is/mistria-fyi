@@ -49,142 +49,9 @@ const QUEST_PREDICATES = new Set([
   "world_fact_is",
 ]);
 
-/**
- * RequestBoard.gml, Inbox.gml and Mist.gml gate quest activation outside the quest's stage
- * list. Several letters/scenes can start the same quest: those are alternatives, never siblings
- * of an AND. Stage requirements describe finishing a quest, so they aren't extracted here.
- */
-const assignQuestRequirements = (
-  fiddle: ParsedGameData,
-  quests: TrackerData["quests"],
-  cutsceneMap: CutsceneQuestMap,
-): void => {
-  const context = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);
-  const cutscenes = getCutsceneRecords(fiddle);
-  const starts = new Map<string, AvailabilityCondition[]>();
+type QuestStartCollector = (id: string, raw: unknown, location: SourceFieldLocation) => void;
 
-  const project = (
-    raw: unknown,
-    location: SourceFieldLocation,
-    questId: string | undefined,
-    scenes: string[] = [],
-  ): AvailabilityCondition => {
-    const expression = parseRequirements(
-      raw,
-      context.namedRequirements,
-      context.primitivePredicates,
-      location,
-    );
-    return visit(expression, location, questId, scenes);
-  };
-
-  const visit = (
-    expression: RequirementExpression,
-    location: SourceFieldLocation,
-    questId: string | undefined,
-    scenes: string[],
-  ): AvailabilityCondition => {
-    if ("all" in expression) {
-      return combine(
-        "all",
-        expression.all.map((child) => visit(child, location, questId, scenes)),
-      );
-    }
-    if ("any" in expression) {
-      return combine(
-        "any",
-        expression.any.map((child) => visit(child, location, questId, scenes)),
-      );
-    }
-    if ("not" in expression) {
-      return { condition: visit(expression.not, location, questId, scenes), type: "not" };
-    }
-    const { predicate, value } = expression;
-    if (!QUEST_PREDICATES.has(predicate)) {
-      throw new Error(
-        `Unrecognized quest requirement "${predicate}" at ${location.entityId}.${location.fieldPath} in ${location.sourcePath}`,
-      );
-    }
-    const projected = projectRequirementExpressionToAvailability(expression, context, location);
-    if (predicate === "reached_renown_level") {
-      return { level: expectNumber(value, location), type: "renownLevel" };
-    }
-    // A setup scene can map to the very quest we're unlocking. Follow its own native gates,
-    // rather than requiring that quest to already be available to start itself.
-    if (predicate === "seen_cutscene") {
-      const ids = typeof value === "string" ? [value] : expectStringArray(value, location);
-      return combine(
-        "all",
-        ids.map((id) => {
-          if (
-            questId !== undefined &&
-            lookup(cutsceneMap, id)?.questId === questId &&
-            cutsceneMap[id].phase === "available" &&
-            Object.hasOwn(cutscenes, id)
-          ) {
-            if (scenes.includes(id)) {
-              throw new Error(`Cyclic quest setup cutscene ${id} in ${location.sourcePath}`);
-            }
-            return project(
-              cutscenes[id].requirements,
-              {
-                entityId: id,
-                fieldPath: "requirements",
-                sourcePath: sourceFileFor(fiddle, "cutscenes"),
-              },
-              questId,
-              [...scenes, id],
-            );
-          }
-          return projectRequirementExpressionToAvailability(
-            { predicate, value: id },
-            context,
-            location,
-          );
-        }),
-      );
-    }
-    if (predicate === "acquired_item") {
-      const ids = typeof value === "string" ? [value] : expectStringArray(value, location);
-      return combine(
-        "all",
-        ids.map((itemId) => ({ itemId: toItemId(itemId), type: "itemAcquired" })),
-      );
-    }
-    if (predicate === "completed_quest" && typeof value !== "string") {
-      if (Array.isArray(value)) {
-        return combine(
-          "all",
-          value.map((entry) => visit({ predicate, value: entry }, location, questId, scenes)),
-        );
-      }
-      const record = expectRecord(value, location);
-      const id = toQuestId(expectString(record.quest, location));
-      return combine("all", [{ questId: id, state: "completed", type: "quest" }, projected]);
-    }
-    if (predicate === "reached_date" && typeof value === "object") {
-      const record = expectRecord(value, location);
-      const season = expectOneOf(
-        SEASONS,
-        record.season,
-        `${location.sourcePath} reached_date.season`,
-      );
-      return combine("all", [
-        record.exact === true
-          ? { seasons: [season], type: "season" }
-          : { season, type: "reachedSeason" },
-        projected,
-      ]);
-    }
-    return projected;
-  };
-
-  const addStart = (id: string, raw: unknown, location: SourceFieldLocation): void => {
-    const entries = starts.get(id) ?? [];
-    entries.push(project(raw, location, id));
-    starts.set(id, entries);
-  };
-
+const collectBoardStarts = (fiddle: ParsedGameData, addStart: QuestStartCollector): void => {
   const groups = tableAt(fiddle, "quests");
   const boardRequests = Object.entries(groups?.request_board ?? {}).filter(
     ([id]) => id !== "default",
@@ -197,6 +64,13 @@ const assignQuestRequirements = (
     };
     addStart(id, expectRecord(raw, location).requirements, location);
   }
+};
+
+const collectLetterAndCutsceneStarts = (
+  fiddle: ParsedGameData,
+  cutscenes: ReturnType<typeof getCutsceneRecords>,
+  addStart: QuestStartCollector,
+): void => {
   for (const [root, records] of [
     ["letters", tableAt(fiddle, "letters")],
     ["cutscenes", cutscenes],
@@ -223,7 +97,13 @@ const assignQuestRequirements = (
       addEntryStarts(id, raw);
     }
   }
+};
 
+const applyQuestStartRoutes = (
+  fiddle: ParsedGameData,
+  quests: TrackerData["quests"],
+  starts: Map<string, AvailabilityCondition[]>,
+): void => {
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (group, id) => {
     const quest = lookup(quests[QUEST_TYPE_BY_GROUP[group]], toQuestId(id));
     if (!quest) {
@@ -239,6 +119,272 @@ const assignQuestRequirements = (
       quest.startCondition = start;
     }
   });
+};
+
+type QuestPredicate = Extract<RequirementExpression, { predicate: string }>;
+interface QuestProjectionPath {
+  questId: string | undefined;
+  scenes: string[];
+}
+
+const projectAcquiredItems = (
+  value: unknown,
+  location: SourceFieldLocation,
+): AvailabilityCondition => {
+  const ids = typeof value === "string" ? [value] : expectStringArray(value, location);
+  return combine(
+    "all",
+    ids.map((itemId) => ({ itemId: toItemId(itemId), type: "itemAcquired" })),
+  );
+};
+
+const projectReachedDate = (
+  value: unknown,
+  location: SourceFieldLocation,
+  projected: AvailabilityCondition,
+): AvailabilityCondition => {
+  const record = expectRecord(value, location);
+  const season = expectOneOf(SEASONS, record.season, `${location.sourcePath} reached_date.season`);
+  return combine("all", [
+    record.exact === true
+      ? { seasons: [season], type: "season" }
+      : { season, type: "reachedSeason" },
+    projected,
+  ]);
+};
+
+const specializeQuestPredicate = (
+  { predicate, value }: QuestPredicate,
+  location: SourceFieldLocation,
+  projected: AvailabilityCondition,
+  {
+    projectSeen,
+    projectCompleted,
+  }: {
+    projectCompleted: (value: unknown) => AvailabilityCondition;
+    projectSeen: (value: unknown) => AvailabilityCondition;
+  },
+): AvailabilityCondition => {
+  if (predicate === "reached_renown_level") {
+    return { level: expectNumber(value, location), type: "renownLevel" };
+  }
+  if (predicate === "seen_cutscene") {
+    return projectSeen(value);
+  }
+  if (predicate === "acquired_item") {
+    return projectAcquiredItems(value, location);
+  }
+  if (predicate === "completed_quest" && typeof value !== "string") {
+    return projectCompleted(value);
+  }
+  return predicate === "reached_date" && typeof value === "object"
+    ? projectReachedDate(value, location, projected)
+    : projected;
+};
+
+type VisitQuestRequirement = (
+  expression: RequirementExpression,
+  location: SourceFieldLocation,
+  questId: string | undefined,
+  scenes: string[],
+) => AvailabilityCondition;
+
+type ProjectQuestRequirement = (
+  raw: unknown,
+  location: SourceFieldLocation,
+  questId: string | undefined,
+  scenes?: string[],
+) => AvailabilityCondition;
+
+interface CutsceneProjectionContext {
+  context: ReturnType<typeof createRequirementContext>;
+  cutsceneMap: CutsceneQuestMap;
+  cutscenes: ReturnType<typeof getCutsceneRecords>;
+  fiddle: ParsedGameData;
+  project: ProjectQuestRequirement;
+}
+
+const projectSeenCutscene = (
+  value: unknown,
+  {
+    location,
+    path: { questId, scenes },
+  }: { location: SourceFieldLocation; path: QuestProjectionPath },
+  { context, cutsceneMap, cutscenes, fiddle, project }: CutsceneProjectionContext,
+): AvailabilityCondition => {
+  const ids = typeof value === "string" ? [value] : expectStringArray(value, location);
+  return combine(
+    "all",
+    ids.map((id) => {
+      // A setup scene can map to the very quest we're unlocking. Follow its own native gates,
+      // rather than requiring that quest to already be available to start itself.
+      if (
+        questId !== undefined &&
+        lookup(cutsceneMap, id)?.questId === questId &&
+        cutsceneMap[id].phase === "available" &&
+        Object.hasOwn(cutscenes, id)
+      ) {
+        if (scenes.includes(id)) {
+          throw new Error(`Cyclic quest setup cutscene ${id} in ${location.sourcePath}`);
+        }
+        return project(
+          cutscenes[id].requirements,
+          {
+            entityId: id,
+            fieldPath: "requirements",
+            sourcePath: sourceFileFor(fiddle, "cutscenes"),
+          },
+          questId,
+          [...scenes, id],
+        );
+      }
+      return projectRequirementExpressionToAvailability(
+        { predicate: "seen_cutscene", value: id },
+        context,
+        location,
+      );
+    }),
+  );
+};
+
+const projectCompletedQuests = (
+  value: unknown,
+  location: SourceFieldLocation,
+  {
+    path: { questId, scenes },
+    projected,
+    visit,
+  }: { path: QuestProjectionPath; projected: AvailabilityCondition; visit: VisitQuestRequirement },
+): AvailabilityCondition => {
+  if (Array.isArray(value)) {
+    return combine(
+      "all",
+      value.map((entry) =>
+        visit({ predicate: "completed_quest", value: entry }, location, questId, scenes),
+      ),
+    );
+  }
+  const record = expectRecord(value, location);
+  const id = toQuestId(expectString(record.quest, location));
+  return combine("all", [{ questId: id, state: "completed", type: "quest" }, projected]);
+};
+
+const visitQuestRequirement = (
+  expression: RequirementExpression,
+  { location, questId, scenes }: { location: SourceFieldLocation } & QuestProjectionPath,
+  {
+    projectPredicate,
+    visit,
+  }: {
+    projectPredicate: (
+      expression: QuestPredicate,
+      location: SourceFieldLocation,
+      path: QuestProjectionPath,
+    ) => AvailabilityCondition;
+    visit: VisitQuestRequirement;
+  },
+): AvailabilityCondition => {
+  if ("all" in expression) {
+    return combine(
+      "all",
+      expression.all.map((child) => visit(child, location, questId, scenes)),
+    );
+  }
+  if ("any" in expression) {
+    return combine(
+      "any",
+      expression.any.map((child) => visit(child, location, questId, scenes)),
+    );
+  }
+  if ("not" in expression) {
+    return { condition: visit(expression.not, location, questId, scenes), type: "not" };
+  }
+  return projectPredicate(expression, location, { questId, scenes });
+};
+
+const requireQuestPredicate = (predicate: string, location: SourceFieldLocation): void => {
+  if (!QUEST_PREDICATES.has(predicate)) {
+    throw new Error(
+      `Unrecognized quest requirement "${predicate}" at ${location.entityId}.${location.fieldPath} in ${location.sourcePath}`,
+    );
+  }
+};
+
+const createQuestStartProjector = (
+  fiddle: ParsedGameData,
+  {
+    cutsceneMap,
+    cutscenes,
+  }: { cutsceneMap: CutsceneQuestMap; cutscenes: ReturnType<typeof getCutsceneRecords> },
+  context: ReturnType<typeof createRequirementContext>,
+) => {
+  const project = (
+    raw: unknown,
+    location: SourceFieldLocation,
+    questId: string | undefined,
+    scenes: string[] = [],
+  ): AvailabilityCondition => {
+    const expression = parseRequirements(
+      raw,
+      context.namedRequirements,
+      context.primitivePredicates,
+      location,
+    );
+    return visit(expression, location, questId, scenes);
+  };
+
+  const projectPredicate = (
+    expression: QuestPredicate,
+    location: SourceFieldLocation,
+    path: QuestProjectionPath,
+  ): AvailabilityCondition => {
+    requireQuestPredicate(expression.predicate, location);
+    const projected = projectRequirementExpressionToAvailability(expression, context, location);
+
+    return specializeQuestPredicate(expression, location, projected, {
+      projectCompleted: (value) =>
+        projectCompletedQuests(value, location, { path, projected, visit }),
+      projectSeen: (value) =>
+        projectSeenCutscene(
+          value,
+          { location, path },
+          { context, cutsceneMap, cutscenes, fiddle, project },
+        ),
+    });
+  };
+
+  const visit: VisitQuestRequirement = (expression, location, questId, scenes) =>
+    visitQuestRequirement(expression, { location, questId, scenes }, { projectPredicate, visit });
+
+  return project;
+};
+
+/**
+ * RequestBoard.gml, Inbox.gml and Mist.gml gate quest activation outside the quest's stage
+ * list. Several letters/scenes can start the same quest: those are alternatives, never siblings
+ * of an AND. Stage requirements describe finishing a quest, so they aren't extracted here.
+ */
+const assignQuestRequirements = (
+  fiddle: ParsedGameData,
+  quests: TrackerData["quests"],
+  cutsceneMap: CutsceneQuestMap,
+): void => {
+  const context = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);
+  const cutscenes = getCutsceneRecords(fiddle);
+  const starts = new Map<string, AvailabilityCondition[]>();
+
+  const project = createQuestStartProjector(fiddle, { cutsceneMap, cutscenes }, context);
+
+  const addStart = (id: string, raw: unknown, location: SourceFieldLocation): void => {
+    const entries = starts.get(id) ?? [];
+    entries.push(project(raw, location, id));
+    starts.set(id, entries);
+  };
+
+  collectBoardStarts(fiddle, addStart);
+  collectLetterAndCutsceneStarts(fiddle, cutscenes, addStart);
+
+  applyQuestStartRoutes(fiddle, quests, starts);
 };
 
 const combine = (type: "all" | "any", all: AvailabilityCondition[]): AvailabilityCondition => {

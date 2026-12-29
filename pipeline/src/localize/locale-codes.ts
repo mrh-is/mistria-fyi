@@ -8,6 +8,16 @@ import type { InfusionFormat, LocaleCode } from "#lib/types/locale.js";
 
 import { expectOneOf, expectRecord, expectString } from "../data-shapes.js";
 
+const assertLocaleCoverage = (): void => {
+  const mappedLocales = new Set(Object.values(GAME_LANGUAGE_TO_LOCALE));
+  const missingLocales = LOCALE_CODES.filter((locale) => !mappedLocales.has(locale));
+  if (missingLocales.length > 0) {
+    throw new Error(
+      `LOCALE_CODES has locale(s) no game language maps to: ${missingLocales.join(", ")}`,
+    );
+  }
+};
+
 /**
  * The game's own internal language codes, as they appear in `l10n.meta.toml` and as the filename
  * stem of each `translations/<code>.meta.toml` file. Never imported by app code — the app only
@@ -57,13 +67,7 @@ const assertGameLanguageMapExhaustive = (assetsDir: string): void => {
     );
   }
 
-  const mappedLocales = new Set(Object.values(GAME_LANGUAGE_TO_LOCALE));
-  const missingLocales = LOCALE_CODES.filter((locale) => !mappedLocales.has(locale));
-  if (missingLocales.length > 0) {
-    throw new Error(
-      `LOCALE_CODES has locale(s) no game language maps to: ${missingLocales.join(", ")}`,
-    );
-  }
+  assertLocaleCoverage();
 };
 
 /**

@@ -211,13 +211,11 @@ class AcquisitionSourceValidationError extends Error {
   }
 }
 
-const validateAcquisitionSources = (
-  trackerData: AcquisitionSourceAssembly,
+const validateItemAndRecipeRegistries = (
+  data: Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>,
   references: AcquisitionReferenceIndex,
+  diagnostics: AcquisitionSourceDiagnostic[],
 ): void => {
-  const diagnostics: AcquisitionSourceDiagnostic[] = [];
-  const data = trackerData as Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>;
-
   validateEntities("cosmetics", data.cosmetics, references, diagnostics, {
     missingSourceLabel: "Cosmetic",
     selfKind: "cosmetic",
@@ -230,16 +228,42 @@ const validateAcquisitionSources = (
     missingSourceLabel: "Recipe",
     selfKind: "recipe",
   });
+};
+
+const validateSourcedRegistries = (
+  data: Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>,
+  references: AcquisitionReferenceIndex,
+  diagnostics: AcquisitionSourceDiagnostic[],
+): void => {
   validateAnimals(data.animals, references, diagnostics);
   validatePets(data.pets, references, diagnostics);
   validateMount(data.mount, references, diagnostics);
   validateSpells(data.mines, references, diagnostics);
   validateQuests(data.quests, references, diagnostics);
+};
+
+const validateVisibilityRegistries = (
+  data: Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>,
+  references: AcquisitionReferenceIndex,
+  diagnostics: AcquisitionSourceDiagnostic[],
+): void => {
   validateVisibilityOnly("stores", data.stores, references, diagnostics);
   validateVisibilityOnly("villagers", data.villagers, references, diagnostics);
   validateCategoryVisibility(data.categoryVisibility, references, diagnostics);
   validateAlmanac(data.almanac, references, diagnostics);
   validateMuseum(data.museum, references, diagnostics);
+};
+
+const validateAcquisitionSources = (
+  trackerData: AcquisitionSourceAssembly,
+  references: AcquisitionReferenceIndex,
+): void => {
+  const diagnostics: AcquisitionSourceDiagnostic[] = [];
+  const data = trackerData as Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>;
+
+  validateItemAndRecipeRegistries(data, references, diagnostics);
+  validateSourcedRegistries(data, references, diagnostics);
+  validateVisibilityRegistries(data, references, diagnostics);
   validateRecipeCycles(data.recipes, diagnostics);
 
   diagnostics.sort(compareDiagnostics);
@@ -258,6 +282,46 @@ const compareDiagnostics = (
   compareStrings(left.message, right.message) ||
   compareStrings(left.sourcePath ?? "", right.sourcePath ?? "");
 
+const reportRecipeCycle = (
+  recipeId: string,
+  stack: string[],
+  diagnostics: AcquisitionSourceDiagnostic[],
+): void => {
+  const cycleStart = stack.indexOf(recipeId);
+  const cycle = [...stack.slice(cycleStart), recipeId];
+  diagnostics.push({
+    fieldPath: `recipes.${recipeId}.sources`,
+    kind: "recipe-cycle",
+    message: `Recipe source cycle: ${cycle.join(" -> ")}`,
+    targetId: recipeId,
+  });
+};
+
+const visitRecipeDependencies = (
+  recipeId: string,
+  graph: ReadonlyMap<string, readonly string[]>,
+  {
+    visiting,
+    resolved,
+    stack,
+    diagnostics,
+  }: {
+    diagnostics: AcquisitionSourceDiagnostic[];
+    resolved: Set<string>;
+    stack: string[];
+    visiting: Set<string>;
+  },
+): void => {
+  visiting.add(recipeId);
+  stack.push(recipeId);
+  for (const dependency of graph.get(recipeId) ?? []) {
+    findRecipeCycle(dependency, graph, visiting, resolved, stack, diagnostics);
+  }
+  stack.pop();
+  visiting.delete(recipeId);
+  resolved.add(recipeId);
+};
+
 const findRecipeCycle = (
   recipeId: string,
   graph: ReadonlyMap<string, readonly string[]>,
@@ -270,25 +334,23 @@ const findRecipeCycle = (
     return;
   }
   if (visiting.has(recipeId)) {
-    const cycleStart = stack.indexOf(recipeId);
-    const cycle = [...stack.slice(cycleStart), recipeId];
-    diagnostics.push({
-      fieldPath: `recipes.${recipeId}.sources`,
-      kind: "recipe-cycle",
-      message: `Recipe source cycle: ${cycle.join(" -> ")}`,
-      targetId: recipeId,
-    });
+    reportRecipeCycle(recipeId, stack, diagnostics);
     return;
   }
 
-  visiting.add(recipeId);
-  stack.push(recipeId);
-  for (const dependency of graph.get(recipeId) ?? []) {
-    findRecipeCycle(dependency, graph, visiting, resolved, stack, diagnostics);
+  visitRecipeDependencies(recipeId, graph, { diagnostics, resolved, stack, visiting });
+};
+
+const readDenseArrayElements = (value: unknown[]): undefined | unknown[] => {
+  const values: unknown[] = [];
+  for (let index = 0; index < value.length; index++) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, index);
+    if (descriptor?.enumerable !== true || !("value" in descriptor)) {
+      return undefined;
+    }
+    values.push(descriptor.value);
   }
-  stack.pop();
-  visiting.delete(recipeId);
-  resolved.add(recipeId);
+  return values;
 };
 
 const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
@@ -300,13 +362,9 @@ const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
     return undefined;
   }
   const descriptors = Object.getOwnPropertyDescriptors(value);
-  const values: unknown[] = [];
-  for (let index = 0; index < value.length; index++) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, index);
-    if (descriptor?.enumerable !== true || !("value" in descriptor)) {
-      return undefined;
-    }
-    values.push(descriptor.value);
+  const values = readDenseArrayElements(value);
+  if (!values) {
+    return undefined;
   }
   const validDescriptors = Object.entries(descriptors).every(([key, descriptor]) => {
     if (key === "length") {
@@ -328,6 +386,34 @@ const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
+const isJsonArray = (value: unknown[], active: Set<object>): boolean => {
+  const entries = getDenseJsonArrayValues(value);
+  if (!entries) {
+    return false;
+  }
+  for (const entry of entries) {
+    if (!isJsonValue(entry, active)) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const isJsonRecord = (value: object, active: Set<object>): boolean => {
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    return false;
+  }
+  if (!isRecord(value)) {
+    return false;
+  }
+  return Object.values(Object.getOwnPropertyDescriptors(value)).every(
+    (descriptor) =>
+      descriptor.enumerable === true &&
+      "value" in descriptor &&
+      isJsonValue(descriptor.value, active),
+  );
+};
+
 const isJsonValue = (value: unknown, active: Set<object>): boolean => {
   if (
     value === null ||
@@ -343,29 +429,9 @@ const isJsonValue = (value: unknown, active: Set<object>): boolean => {
   active.add(value);
   try {
     if (Array.isArray(value)) {
-      const entries = getDenseJsonArrayValues(value);
-      if (!entries) {
-        return false;
-      }
-      for (const entry of entries) {
-        if (!isJsonValue(entry, active)) {
-          return false;
-        }
-      }
-      return true;
+      return isJsonArray(value, active);
     }
-    if (Object.getOwnPropertySymbols(value).length > 0) {
-      return false;
-    }
-    if (!isRecord(value)) {
-      return false;
-    }
-    return Object.values(Object.getOwnPropertyDescriptors(value)).every(
-      (descriptor) =>
-        descriptor.enumerable === true &&
-        "value" in descriptor &&
-        isJsonValue(descriptor.value, active),
-    );
+    return isJsonRecord(value, active);
   } finally {
     active.delete(value);
   }
@@ -581,6 +647,376 @@ const requireStringArray = (
   return undefined;
 };
 
+interface ConditionValidationContext<SourceObject extends object | undefined> {
+  active: Set<object>;
+  diagnostics: AcquisitionSourceDiagnostic[];
+  fieldPath: string;
+  references: AcquisitionReferenceIndex;
+  source: SourceObject;
+  targetId: string;
+}
+
+const validateAvailabilityAll = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object>,
+): void => {
+  const conditions = getDenseJsonArrayValues(value.conditions);
+  if (conditions) {
+    for (let index = 0; index < conditions.length; index++) {
+      validateAvailability(
+        conditions[index],
+        targetId,
+        `${fieldPath}.conditions[${index}]`,
+        source,
+        references,
+        diagnostics,
+        active,
+      );
+    }
+  } else {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.conditions`,
+      "Expected a dense JSON array of availability conditions",
+      source,
+    );
+  }
+};
+
+const validateAvailabilityDateUnlocked = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, references, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  if (
+    "dateId" in value &&
+    requireString(value, "dateId", targetId, fieldPath, source, diagnostics)
+  ) {
+    reference(
+      diagnostics,
+      references,
+      "date",
+      value.dateId,
+      targetId,
+      `${fieldPath}.dateId`,
+      source,
+    );
+  }
+};
+
+const validateAvailabilityGamePredicate = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  requireString(value, "predicate", targetId, fieldPath, source, diagnostics);
+  if (!isJsonValue(value.value, new Set())) {
+    malformed(diagnostics, targetId, `${fieldPath}.value`, "Expected a JSON value", source);
+  }
+};
+
+const validateAvailabilityItemAcquired = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, references, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  reference(diagnostics, references, "item", value.itemId, targetId, `${fieldPath}.itemId`, source);
+};
+
+const validateAvailabilityHeartLevel = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, references, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
+  if (requireString(value, "villagerId", targetId, fieldPath, source, diagnostics)) {
+    reference(
+      diagnostics,
+      references,
+      "villager",
+      value.villagerId,
+      targetId,
+      `${fieldPath}.villagerId`,
+      source,
+    );
+  }
+};
+
+const validateAvailabilityMineFloor = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  requireNumber(value, "floor", targetId, fieldPath, source, diagnostics);
+};
+
+const validateAvailabilityRenownLevel = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
+};
+
+const validateAvailabilityNot = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object>,
+): void => {
+  validateAvailability(
+    value.condition,
+    targetId,
+    `${fieldPath}.condition`,
+    source,
+    references,
+    diagnostics,
+    active,
+  );
+};
+
+const validateAvailabilityPerkUnlocked = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, references, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  if (requireString(value, "perkId", targetId, fieldPath, source, diagnostics)) {
+    reference(
+      diagnostics,
+      references,
+      "perk",
+      value.perkId,
+      targetId,
+      `${fieldPath}.perkId`,
+      source,
+    );
+  }
+};
+
+const validateAvailabilityQuest = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, references, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  if (requireString(value, "questId", targetId, fieldPath, source, diagnostics)) {
+    reference(
+      diagnostics,
+      references,
+      "quest",
+      value.questId,
+      targetId,
+      `${fieldPath}.questId`,
+      source,
+    );
+  }
+  if (value.state !== "available" && value.state !== "completed") {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.state`,
+      'Expected "available" or "completed"',
+      source,
+    );
+  }
+};
+
+const validateAvailabilityReachedSeason = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  if (
+    requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
+    !SEASON_VALUES.has(value.season)
+  ) {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.season`,
+      `Unknown season "${value.season}"`,
+      source,
+    );
+  }
+};
+
+const validateAvailabilitySeason = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  const seasons = requireStringArray(value, "seasons", targetId, fieldPath, source, diagnostics);
+  for (const [index, season] of (seasons ?? []).entries()) {
+    if (!SEASON_VALUES.has(season)) {
+      malformed(
+        diagnostics,
+        targetId,
+        `${fieldPath}.seasons[${index}]`,
+        `Unknown season "${season}"`,
+        source,
+      );
+    }
+  }
+};
+
+const validateAvailabilitySkillLevel = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, references, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
+  if (requireString(value, "skillId", targetId, fieldPath, source, diagnostics)) {
+    reference(
+      diagnostics,
+      references,
+      "skill",
+      value.skillId,
+      targetId,
+      `${fieldPath}.skillId`,
+      source,
+    );
+  }
+};
+
+const validateAvailabilityTime = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  requireNumber(value, "end", targetId, fieldPath, source, diagnostics);
+  requireNumber(value, "start", targetId, fieldPath, source, diagnostics);
+};
+
+const validateAvailabilityWeather = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  const weathers = requireStringArray(value, "weathers", targetId, fieldPath, source, diagnostics);
+  for (const [index, weather] of (weathers ?? []).entries()) {
+    if (!WEATHER_VALUES.has(weather)) {
+      malformed(
+        diagnostics,
+        targetId,
+        `${fieldPath}.weathers[${index}]`,
+        `Unknown weather "${weather}"`,
+        source,
+      );
+    }
+  }
+};
+
+const validateAvailabilityDefault = (
+  _value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object>,
+): void => {
+  malformed(
+    diagnostics,
+    targetId,
+    `${fieldPath}.type`,
+    "Expected a known availability type",
+    source,
+  );
+};
+
+const AVAILABILITY_VALIDATORS = new Map<
+  string,
+  (value: Record<string, unknown>, context: ConditionValidationContext<object>) => void
+>([
+  ["all", validateAvailabilityAll],
+  ["any", validateAvailabilityAll],
+  ["dateUnlocked", validateAvailabilityDateUnlocked],
+  ["gamePredicate", validateAvailabilityGamePredicate],
+  ["itemAcquired", validateAvailabilityItemAcquired],
+  ["heartLevel", validateAvailabilityHeartLevel],
+  ["mineFloor", validateAvailabilityMineFloor],
+  ["renownLevel", validateAvailabilityRenownLevel],
+  ["not", validateAvailabilityNot],
+  ["perkUnlocked", validateAvailabilityPerkUnlocked],
+  ["quest", validateAvailabilityQuest],
+  ["reachedSeason", validateAvailabilityReachedSeason],
+  ["season", validateAvailabilitySeason],
+  ["skillLevel", validateAvailabilitySkillLevel],
+  ["time", validateAvailabilityTime],
+  ["weather", validateAvailabilityWeather],
+]);
+
+const AVAILABILITY_VALIDATORS_UNCONDITIONAL = new Set(["always", "hasUpperFloor", "isDating"]);
+
+const validateConditionFields = (
+  value: Record<string, unknown>,
+  { label, allowedFields, type }: { allowedFields: readonly string[]; label: string; type: string },
+  {
+    diagnostics,
+    fieldPath,
+    source,
+    targetId,
+  }: Pick<
+    ConditionValidationContext<object | undefined>,
+    "diagnostics" | "fieldPath" | "source" | "targetId"
+  >,
+): void => {
+  const allowed = new Set(["type", ...allowedFields]);
+  for (const key of Object.getOwnPropertyNames(value)) {
+    if (!allowed.has(key)) {
+      malformed(
+        diagnostics,
+        targetId,
+        `${fieldPath}.${key}`,
+        `Unexpected field for ${type} ${label}`,
+        source,
+      );
+    }
+  }
+};
+
+const dispatchAvailability = (
+  type: unknown,
+  value: Record<string, unknown>,
+  context: ConditionValidationContext<object>,
+): void => {
+  if (typeof type === "string") {
+    if (AVAILABILITY_VALIDATORS_UNCONDITIONAL.has(type)) {
+      return;
+    }
+    const validate = AVAILABILITY_VALIDATORS.get(type);
+    if (validate) {
+      validate(value, context);
+      return;
+    }
+  }
+  validateAvailabilityDefault(value, context);
+};
+
+const isValidConditionObject = (
+  value: unknown,
+  kind: "availability" | "visibility",
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    source,
+    targetId,
+  }: Omit<ConditionValidationContext<object | undefined>, "references">,
+): value is Record<string, unknown> => {
+  if (!isRecord(value)) {
+    malformed(
+      diagnostics,
+      targetId,
+      fieldPath,
+      kind === "availability"
+        ? "Expected an availability object"
+        : "Expected a visibility condition object",
+      source,
+    );
+    return false;
+  }
+  if (active.has(value)) {
+    malformed(diagnostics, targetId, fieldPath, `Expected an acyclic ${kind} tree`, source);
+    return false;
+  }
+  return validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics);
+};
+
 const validateAvailability = (
   value: unknown,
   targetId: string,
@@ -590,268 +1026,67 @@ const validateAvailability = (
   diagnostics: AcquisitionSourceDiagnostic[],
   active: Set<object>,
 ): void => {
-  if (!isRecord(value)) {
-    malformed(diagnostics, targetId, fieldPath, "Expected an availability object", source);
-    return;
-  }
-  if (active.has(value)) {
-    malformed(diagnostics, targetId, fieldPath, "Expected an acyclic availability tree", source);
-    return;
-  }
-  if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) {
+  if (
+    !isValidConditionObject(value, "availability", {
+      active,
+      diagnostics,
+      fieldPath,
+      source,
+      targetId,
+    })
+  ) {
     return;
   }
   const { type } = value;
   if (typeof type === "string" && hasKey(AVAILABILITY_FIELDS, type)) {
-    const allowedFields = new Set(["type", ...AVAILABILITY_FIELDS[type]]);
-    for (const key of Object.getOwnPropertyNames(value)) {
-      if (!allowedFields.has(key)) {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.${key}`,
-          `Unexpected field for ${type} availability`,
-          source,
-        );
-      }
-    }
+    validateConditionFields(
+      value,
+      { allowedFields: AVAILABILITY_FIELDS[type], label: "availability", type },
+      { diagnostics, fieldPath, source, targetId },
+    );
   }
   active.add(value);
   try {
-    switch (type) {
-      case "all":
-      case "any": {
-        const conditions = getDenseJsonArrayValues(value.conditions);
-        if (conditions) {
-          for (let index = 0; index < conditions.length; index++) {
-            validateAvailability(
-              conditions[index],
-              targetId,
-              `${fieldPath}.conditions[${index}]`,
-              source,
-              references,
-              diagnostics,
-              active,
-            );
-          }
-        } else {
-          malformed(
-            diagnostics,
-            targetId,
-            `${fieldPath}.conditions`,
-            "Expected a dense JSON array of availability conditions",
-            source,
-          );
-        }
-        break;
-      }
-      case "always": {
-        return;
-      }
-      case "dateUnlocked": {
-        if (
-          "dateId" in value &&
-          requireString(value, "dateId", targetId, fieldPath, source, diagnostics)
-        ) {
-          reference(
-            diagnostics,
-            references,
-            "date",
-            value.dateId,
-            targetId,
-            `${fieldPath}.dateId`,
-            source,
-          );
-        }
-        return;
-      }
-      case "gamePredicate": {
-        requireString(value, "predicate", targetId, fieldPath, source, diagnostics);
-        if (!isJsonValue(value.value, new Set())) {
-          malformed(diagnostics, targetId, `${fieldPath}.value`, "Expected a JSON value", source);
-        }
-        break;
-      }
-      case "hasUpperFloor":
-      case "isDating": {
-        return;
-      }
-      case "itemAcquired": {
-        reference(
-          diagnostics,
-          references,
-          "item",
-          value.itemId,
-          targetId,
-          `${fieldPath}.itemId`,
-          source,
-        );
-        return;
-      }
-      case "heartLevel": {
-        requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
-        if (requireString(value, "villagerId", targetId, fieldPath, source, diagnostics)) {
-          reference(
-            diagnostics,
-            references,
-            "villager",
-            value.villagerId,
-            targetId,
-            `${fieldPath}.villagerId`,
-            source,
-          );
-        }
-        return;
-      }
-      case "mineFloor": {
-        requireNumber(value, "floor", targetId, fieldPath, source, diagnostics);
-        return;
-      }
-      case "renownLevel": {
-        requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
-        return;
-      }
-      case "not": {
-        validateAvailability(
-          value.condition,
-          targetId,
-          `${fieldPath}.condition`,
-          source,
-          references,
-          diagnostics,
-          active,
-        );
-        return;
-      }
-      case "perkUnlocked": {
-        if (requireString(value, "perkId", targetId, fieldPath, source, diagnostics)) {
-          reference(
-            diagnostics,
-            references,
-            "perk",
-            value.perkId,
-            targetId,
-            `${fieldPath}.perkId`,
-            source,
-          );
-        }
-        return;
-      }
-      case "quest": {
-        if (requireString(value, "questId", targetId, fieldPath, source, diagnostics)) {
-          reference(
-            diagnostics,
-            references,
-            "quest",
-            value.questId,
-            targetId,
-            `${fieldPath}.questId`,
-            source,
-          );
-        }
-        if (value.state !== "available" && value.state !== "completed") {
-          malformed(
-            diagnostics,
-            targetId,
-            `${fieldPath}.state`,
-            'Expected "available" or "completed"',
-            source,
-          );
-        }
-        return;
-      }
-      case "reachedSeason": {
-        if (
-          requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
-          !SEASON_VALUES.has(value.season)
-        ) {
-          malformed(
-            diagnostics,
-            targetId,
-            `${fieldPath}.season`,
-            `Unknown season "${value.season}"`,
-            source,
-          );
-        }
-        return;
-      }
-      case "season": {
-        const seasons = requireStringArray(
-          value,
-          "seasons",
-          targetId,
-          fieldPath,
-          source,
-          diagnostics,
-        );
-        for (const [index, season] of (seasons ?? []).entries()) {
-          if (!SEASON_VALUES.has(season)) {
-            malformed(
-              diagnostics,
-              targetId,
-              `${fieldPath}.seasons[${index}]`,
-              `Unknown season "${season}"`,
-              source,
-            );
-          }
-        }
-        return;
-      }
-      case "skillLevel": {
-        requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
-        if (requireString(value, "skillId", targetId, fieldPath, source, diagnostics)) {
-          reference(
-            diagnostics,
-            references,
-            "skill",
-            value.skillId,
-            targetId,
-            `${fieldPath}.skillId`,
-            source,
-          );
-        }
-        return;
-      }
-      case "time": {
-        requireNumber(value, "end", targetId, fieldPath, source, diagnostics);
-        requireNumber(value, "start", targetId, fieldPath, source, diagnostics);
-        return;
-      }
-      case "weather": {
-        const weathers = requireStringArray(
-          value,
-          "weathers",
-          targetId,
-          fieldPath,
-          source,
-          diagnostics,
-        );
-        for (const [index, weather] of (weathers ?? []).entries()) {
-          if (!WEATHER_VALUES.has(weather)) {
-            malformed(
-              diagnostics,
-              targetId,
-              `${fieldPath}.weathers[${index}]`,
-              `Unknown weather "${weather}"`,
-              source,
-            );
-          }
-        }
-        return;
-      }
-      default: {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.type`,
-          "Expected a known availability type",
-          source,
-        );
-      }
-    }
+    dispatchAvailability(type, value, {
+      active,
+      diagnostics,
+      fieldPath,
+      references,
+      source,
+      targetId,
+    });
   } finally {
     active.delete(value);
   }
+};
+
+const validateConditionProperty = (
+  [key, descriptor]: [string, PropertyDescriptor],
+  {
+    diagnostics,
+    fieldPath,
+    source,
+    targetId,
+  }: Pick<
+    ConditionValidationContext<object | undefined>,
+    "diagnostics" | "fieldPath" | "source" | "targetId"
+  >,
+): boolean => {
+  if (descriptor.enumerable !== true) {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.${key}`,
+      "Expected an enumerable data property",
+      source,
+    );
+    return false;
+  }
+  if (!("value" in descriptor)) {
+    malformed(diagnostics, targetId, `${fieldPath}.${key}`, "Expected a data property", source);
+    return false;
+  }
+  return true;
 };
 
 const validateAvailabilityPropertyShape = (
@@ -873,19 +1108,9 @@ const validateAvailabilityPropertyShape = (
     valid = false;
   }
   for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(value))) {
-    if (descriptor.enumerable !== true) {
-      malformed(
-        diagnostics,
-        targetId,
-        `${fieldPath}.${key}`,
-        "Expected an enumerable data property",
-        source,
-      );
-      valid = false;
-    } else if (!("value" in descriptor)) {
-      malformed(diagnostics, targetId, `${fieldPath}.${key}`, "Expected a data property", source);
-      valid = false;
-    }
+    valid =
+      validateConditionProperty([key, descriptor], { diagnostics, fieldPath, source, targetId }) &&
+      valid;
   }
   return valid;
 };
@@ -939,6 +1164,42 @@ const validateCost = (
   }
 };
 
+const validateEntitySources = (
+  entity: Record<string, unknown>,
+  {
+    targetId,
+    entityPath,
+    options,
+  }: { entityPath: string; options: EntityCollectionOptions; targetId: string },
+  {
+    references,
+    diagnostics,
+  }: Pick<ConditionValidationContext<object>, "diagnostics" | "references">,
+): void => {
+  const entitySources = entity.sources;
+  if (!Array.isArray(entitySources)) {
+    malformed(
+      diagnostics,
+      targetId,
+      `${entityPath}.sources`,
+      "Expected an array of acquisition sources",
+      undefined,
+    );
+    return;
+  }
+  if (hasText(options.missingSourceLabel) && entitySources.length === 0) {
+    diagnostics.push({
+      fieldPath: `${entityPath}.sources`,
+      kind: "missing-source",
+      message: `${options.missingSourceLabel} "${targetId}" has no acquisition sources`,
+      targetId,
+    });
+  }
+  for (const [index, source] of entitySources.entries()) {
+    validateSource(source, targetId, `${entityPath}.sources[${index}]`, references, diagnostics);
+  }
+};
+
 const validateEntities = (
   collectionPath: string,
   entities: unknown,
@@ -960,28 +1221,7 @@ const validateEntities = (
       return;
     }
     validateEntityVisibility(entity, targetId, entityPath, references, diagnostics);
-    const entitySources = entity.sources;
-    if (!Array.isArray(entitySources)) {
-      malformed(
-        diagnostics,
-        targetId,
-        `${entityPath}.sources`,
-        "Expected an array of acquisition sources",
-        undefined,
-      );
-      return;
-    }
-    if (hasText(options.missingSourceLabel) && entitySources.length === 0) {
-      diagnostics.push({
-        fieldPath: `${entityPath}.sources`,
-        kind: "missing-source",
-        message: `${options.missingSourceLabel} "${targetId}" has no acquisition sources`,
-        targetId,
-      });
-    }
-    for (const [index, source] of entitySources.entries()) {
-      validateSource(source, targetId, `${entityPath}.sources[${index}]`, references, diagnostics);
-    }
+    validateEntitySources(entity, { entityPath, options, targetId }, { diagnostics, references });
   };
   for (const [targetId, entity] of sortedEntries(record)) {
     validateTarget(targetId, entity);
@@ -1024,14 +1264,7 @@ const validateReachedDay = (
   }
 };
 
-const validateRecipeCycles = (
-  recipes: unknown,
-  diagnostics: AcquisitionSourceDiagnostic[],
-): void => {
-  // Shape problems are reported by validateEntities; cycle detection only follows valid edges.
-  if (!isRecord(recipes)) {
-    return;
-  }
+const buildRecipeDependencyGraph = (recipes: Record<string, unknown>): Map<string, string[]> => {
   const graph = new Map<string, string[]>();
   for (const [recipeId, recipe] of Object.entries(recipes)) {
     const recipeSources = isRecord(recipe) ? recipe.sources : undefined;
@@ -1044,12 +1277,52 @@ const validateRecipeCycles = (
       .toSorted((left, right) => compareStrings(left, right));
     graph.set(recipeId, dependencies);
   }
+  return graph;
+};
+
+const validateRecipeCycles = (
+  recipes: unknown,
+  diagnostics: AcquisitionSourceDiagnostic[],
+): void => {
+  // Shape problems are reported by validateEntities; cycle detection only follows valid edges.
+  if (!isRecord(recipes)) {
+    return;
+  }
+  const graph = buildRecipeDependencyGraph(recipes);
 
   const resolved = new Set<string>();
   const visiting = new Set<string>();
   const stack: string[] = [];
   for (const recipeId of [...graph.keys()].toSorted((left, right) => compareStrings(left, right))) {
     findRecipeCycle(recipeId, graph, visiting, resolved, stack, diagnostics);
+  }
+};
+
+const validateSourceFields = (
+  source: Record<string, unknown>,
+  type: keyof typeof SOURCE_FIELDS,
+  {
+    targetId,
+    fieldPath,
+    diagnostics,
+  }: Pick<ConditionValidationContext<object>, "diagnostics" | "fieldPath" | "targetId">,
+): void => {
+  const allowedFields = new Set([
+    "type",
+    ...SOURCE_FIELDS[type],
+    ...(type === "chicken_statue" ? ["cost", "unlockCondition"] : []),
+    ...(type === "default" ? [] : SOURCE_DETAIL_FIELDS),
+  ]);
+  for (const field of Object.keys(source)) {
+    if (!allowedFields.has(field)) {
+      malformed(
+        diagnostics,
+        targetId,
+        `${fieldPath}.${field}`,
+        `Unexpected field for ${type} source`,
+        source,
+      );
+    }
   }
 };
 
@@ -1075,23 +1348,7 @@ const validateSource = (
     return;
   }
 
-  const allowedFields = new Set([
-    "type",
-    ...SOURCE_FIELDS[source.type],
-    ...(source.type === "chicken_statue" ? ["cost", "unlockCondition"] : []),
-    ...(source.type === "default" ? [] : SOURCE_DETAIL_FIELDS),
-  ]);
-  for (const field of Object.keys(source)) {
-    if (!allowedFields.has(field)) {
-      malformed(
-        diagnostics,
-        targetId,
-        `${fieldPath}.${field}`,
-        `Unexpected field for ${source.type} source`,
-        source,
-      );
-    }
-  }
+  validateSourceFields(source, source.type, { diagnostics, fieldPath, targetId });
 
   validateCommonSourceFields(source, targetId, fieldPath, references, diagnostics);
   validateVariantFields(source, targetId, fieldPath, references, diagnostics);
@@ -1117,358 +1374,493 @@ const validateTriggeredItem = (
   }
 };
 
-const validateVariantFields = (
+interface VariantValidationContext {
+  diagnostics: AcquisitionSourceDiagnostic[];
+  fieldPath: string;
+  references: AcquisitionReferenceIndex;
+  requiredNumbers: string[];
+  requiredStrings: string[];
+  stringReferences: [string, AcquisitionReferenceKind][];
+  targetId: string;
+}
+
+const validateSourceAnimalProduct = (
   source: Record<string, unknown>,
-  targetId: string,
-  fieldPath: string,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  { stringReferences }: VariantValidationContext,
 ): void => {
-  const stringReferences: [string, AcquisitionReferenceKind][] = [];
-  const requiredNumbers: string[] = [];
-  const requiredStrings: string[] = [];
-
-  switch (source.type) {
-    case "animal_product": {
-      if (source.animalId !== undefined) {
-        stringReferences.push(["animalId", "animal"]);
-      }
-      break;
-    }
-    case "artifact_dig":
-    case "bug_catch":
-    case "forage": {
-      optionalReferenceArray(
-        source,
-        "locationIds",
-        "location",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      break;
-    }
-    case "artifact_replicator": {
-      stringReferences.push(["originalItemId", "item"]);
-      break;
-    }
-    case "bait_fish":
-    case "fish_trap": {
-      requiredReferenceArray(
-        source,
-        "baitItemIds",
-        "item",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      break;
-    }
-    case "chicken_statue": {
-      if ("cost" in source && "unlockCondition" in source) {
-        malformed(
-          diagnostics,
-          targetId,
-          fieldPath,
-          "Chicken Statue sources must have either a cost or an unlock condition, not both",
-          source,
-        );
-      } else if ("cost" in source) {
-        requireNumber(source, "cost", targetId, fieldPath, source, diagnostics);
-      } else if (source.unlockCondition !== "breed_all_chicken_tiers") {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.unlockCondition`,
-          'Expected unlockCondition "breed_all_chicken_tiers"',
-          source,
-        );
-      }
-      break;
-    }
-    case "crop": {
-      stringReferences.push(["seedItemId", "item"]);
-      break;
-    }
-    case "date": {
-      stringReferences.push(["dateId", "date"]);
-      break;
-    }
-    case "cutscene": {
-      stringReferences.push(["cutsceneId", "cutscene"]);
-      if (!(CUTSCENE_SOURCE_IDS as readonly unknown[]).includes(source.cutsceneId)) {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.cutsceneId`,
-          "Expected a reviewed cutscene id",
-          source,
-        );
-      }
-      break;
-    }
-    case "date_inspiration": {
-      stringReferences.push(["itemId", "item"]);
-      break;
-    }
-    case "date_inspiration_drop": {
-      stringReferences.push(["dateId", "date"]);
-      if (!(DATE_INSPIRATION_DROP_ACTIVITIES as readonly unknown[]).includes(source.activity)) {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.activity`,
-          "Expected a date inspiration drop activity",
-          source,
-        );
-      } else if (source.activity === "mines_chest") {
-        if ("locationId" in source) {
-          malformed(
-            diagnostics,
-            targetId,
-            `${fieldPath}.locationId`,
-            "A Mines chest drop has no location",
-            source,
-          );
-        }
-      } else {
-        stringReferences.push(["locationId", "location"]);
-      }
-      break;
-    }
-    case "dive":
-    case "fish": {
-      optionalReferenceArray(
-        source,
-        "waterTypes",
-        "waterType",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      break;
-    }
-    case "donate_item":
-    case "ship_item": {
-      validateTriggeredItem(source, targetId, fieldPath, references, diagnostics);
-      break;
-    }
-    case "equipment": {
-      stringReferences.push(["itemId", "item"]);
-      break;
-    }
-    case "festival": {
-      stringReferences.push(["festivalId", "festival"]);
-      optionalReference(source, "storeId", "store", targetId, fieldPath, references, diagnostics);
-      break;
-    }
-    case "festival_activity": {
-      stringReferences.push(["activityId", "activity"], ["festivalId", "festival"]);
-      break;
-    }
-    case "mine": {
-      stringReferences.push(["biomeId", "biome"]);
-      break;
-    }
-    case "mine_floor": {
-      requiredNumbers.push("floor");
-      break;
-    }
-    case "mine_fish": {
-      optionalReference(source, "biomeId", "biome", targetId, fieldPath, references, diagnostics);
-      break;
-    }
-    case "mines_chest": {
-      stringReferences.push(["biomeId", "biome"]);
-      optionalReference(
-        source,
-        "lootGroup",
-        "dungeonLootGroup",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      optionalReference(source, "perkId", "perk", targetId, fieldPath, references, diagnostics);
-      break;
-    }
-    case "mines_dig_site": {
-      stringReferences.push(["biomeId", "biome"], ["perkId", "perk"]);
-      break;
-    }
-    case "monster":
-    case "monster_feed": {
-      stringReferences.push(["monsterId", "monster"]);
-      break;
-    }
-    case "museum_donation": {
-      requiredNumbers.push("setCount");
-      stringReferences.push(["wingId", "wing"]);
-      break;
-    }
-    case "perk":
-    case "ritual_chamber": {
-      stringReferences.push(["perkId", "perk"]);
-      break;
-    }
-    case "perk_drop": {
-      stringReferences.push(["perkId", "perk"]);
-      if (source.activity !== "crop_harvest") {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.activity`,
-          'Expected "crop_harvest"',
-          source,
-        );
-      }
-      break;
-    }
-    case "proposal": {
-      stringReferences.push(["villagerId", "villager"]);
-      break;
-    }
-    case "quest": {
-      stringReferences.push(["questId", "quest"]);
-      optionalReference(
-        source,
-        "challengeRecipeId",
-        "recipe",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      optionalReference(
-        source,
-        "choiceId",
-        "dialogueChoice",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      optionalReference(
-        source,
-        "requestedItemId",
-        "item",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      optionalReference(
-        source,
-        "questType",
-        "questType",
-        targetId,
-        fieldPath,
-        references,
-        diagnostics,
-      );
-      if (source.trigger !== "completion" && source.trigger !== "dialogue_choice") {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.trigger`,
-          "Expected a quest trigger",
-          source,
-        );
-      }
-      break;
-    }
-    case "reach_day": {
-      validateReachedDay(source, targetId, fieldPath, diagnostics);
-      break;
-    }
-    case "letter": {
-      stringReferences.push(["letterId", "letter"]);
-      if (source.trigger !== "birthday" && source.trigger !== "condition") {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.trigger`,
-          "Expected a letter trigger",
-          source,
-        );
-      }
-      break;
-    }
-    case "recipe": {
-      stringReferences.push(["recipeId", "recipe"]);
-      break;
-    }
-    case "renown": {
-      requiredNumbers.push("level");
-      break;
-    }
-    case "scroll_bundle": {
-      stringReferences.push(["bundleItemId", "item"], ["storeId", "store"]);
-      break;
-    }
-    case "spouseGift": {
-      stringReferences.push(["villagerId", "villager"]);
-      break;
-    }
-    case "station": {
-      stringReferences.push(["stationId", "station"]);
-      break;
-    }
-    case "secret_chest": {
-      stringReferences.push(["locationId", "location"]);
-      break;
-    }
-    case "store": {
-      stringReferences.push(["storeId", "store"]);
-      break;
-    }
-    case "treasure_chest": {
-      stringReferences.push(["tier", "treasureChestTier"]);
-      break;
-    }
-    case "tree": {
-      stringReferences.push(["saplingItemId", "item"]);
-      break;
-    }
-    case "upgrade": {
-      stringReferences.push(["storeId", "store"]);
-      if (!(UPGRADE_IDS as readonly unknown[]).includes(source.upgradeId)) {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.upgradeId`,
-          "Expected an upgrade id",
-          source,
-        );
-      }
-      break;
-    }
-    case "horse_statue": {
-      requiredNumbers.push("cost");
-      // The Mistmare names the quest that repairs the statue; its perks name the Mistmare instead.
-      if ("questId" in source && "mountAppearanceId" in source) {
-        malformed(
-          diagnostics,
-          targetId,
-          fieldPath,
-          "Horse Statue sources must name either a quest or a mount appearance, not both",
-          source,
-        );
-      } else if ("mountAppearanceId" in source) {
-        stringReferences.push(["mountAppearanceId", "mountAppearance"]);
-      } else {
-        stringReferences.push(["questId", "quest"]);
-      }
-      break;
-    }
-    case "wishing_well": {
-      break;
-    }
+  if (source.animalId !== undefined) {
+    stringReferences.push(["animalId", "animal"]);
   }
+};
 
+const validateSourceArtifactDig = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, targetId }: VariantValidationContext,
+): void => {
+  optionalReferenceArray(
+    source,
+    "locationIds",
+    "location",
+    targetId,
+    fieldPath,
+    references,
+    diagnostics,
+  );
+};
+
+const validateSourceArtifactReplicator = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["originalItemId", "item"]);
+};
+
+const validateSourceBaitFish = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, targetId }: VariantValidationContext,
+): void => {
+  requiredReferenceArray(
+    source,
+    "baitItemIds",
+    "item",
+    targetId,
+    fieldPath,
+    references,
+    diagnostics,
+  );
+};
+
+const validateSourceChickenStatue = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, targetId }: VariantValidationContext,
+): void => {
+  if ("cost" in source && "unlockCondition" in source) {
+    malformed(
+      diagnostics,
+      targetId,
+      fieldPath,
+      "Chicken Statue sources must have either a cost or an unlock condition, not both",
+      source,
+    );
+  } else if ("cost" in source) {
+    requireNumber(source, "cost", targetId, fieldPath, source, diagnostics);
+  } else if (source.unlockCondition !== "breed_all_chicken_tiers") {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.unlockCondition`,
+      'Expected unlockCondition "breed_all_chicken_tiers"',
+      source,
+    );
+  }
+};
+
+const validateSourceCrop = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["seedItemId", "item"]);
+};
+
+const validateSourceDate = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["dateId", "date"]);
+};
+
+const validateSourceCutscene = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["cutsceneId", "cutscene"]);
+  if (!(CUTSCENE_SOURCE_IDS as readonly unknown[]).includes(source.cutsceneId)) {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.cutsceneId`,
+      "Expected a reviewed cutscene id",
+      source,
+    );
+  }
+};
+
+const validateSourceDateInspiration = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["itemId", "item"]);
+};
+
+const validateSourceDateInspirationDrop = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["dateId", "date"]);
+  if (!(DATE_INSPIRATION_DROP_ACTIVITIES as readonly unknown[]).includes(source.activity)) {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.activity`,
+      "Expected a date inspiration drop activity",
+      source,
+    );
+  } else if (source.activity === "mines_chest") {
+    if ("locationId" in source) {
+      malformed(
+        diagnostics,
+        targetId,
+        `${fieldPath}.locationId`,
+        "A Mines chest drop has no location",
+        source,
+      );
+    }
+  } else {
+    stringReferences.push(["locationId", "location"]);
+  }
+};
+
+const validateSourceDive = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, targetId }: VariantValidationContext,
+): void => {
+  optionalReferenceArray(
+    source,
+    "waterTypes",
+    "waterType",
+    targetId,
+    fieldPath,
+    references,
+    diagnostics,
+  );
+};
+
+const validateSourceDonateItem = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, targetId }: VariantValidationContext,
+): void => {
+  validateTriggeredItem(source, targetId, fieldPath, references, diagnostics);
+};
+
+const validateSourceEquipment = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["itemId", "item"]);
+};
+
+const validateSourceFestival = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["festivalId", "festival"]);
+  optionalReference(source, "storeId", "store", targetId, fieldPath, references, diagnostics);
+};
+
+const validateSourceFestivalActivity = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["activityId", "activity"], ["festivalId", "festival"]);
+};
+
+const validateSourceMine = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["biomeId", "biome"]);
+};
+
+const validateSourceMineFloor = (
+  _source: Record<string, unknown>,
+  { requiredNumbers }: VariantValidationContext,
+): void => {
+  requiredNumbers.push("floor");
+};
+
+const validateSourceMineFish = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, targetId }: VariantValidationContext,
+): void => {
+  optionalReference(source, "biomeId", "biome", targetId, fieldPath, references, diagnostics);
+};
+
+const validateSourceMinesChest = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["biomeId", "biome"]);
+  optionalReference(
+    source,
+    "lootGroup",
+    "dungeonLootGroup",
+    targetId,
+    fieldPath,
+    references,
+    diagnostics,
+  );
+  optionalReference(source, "perkId", "perk", targetId, fieldPath, references, diagnostics);
+};
+
+const validateSourceMinesDigSite = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["biomeId", "biome"], ["perkId", "perk"]);
+};
+
+const validateSourceMonster = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["monsterId", "monster"]);
+};
+
+const validateSourceMuseumDonation = (
+  _source: Record<string, unknown>,
+  { requiredNumbers, stringReferences }: VariantValidationContext,
+): void => {
+  requiredNumbers.push("setCount");
+  stringReferences.push(["wingId", "wing"]);
+};
+
+const validateSourcePerk = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["perkId", "perk"]);
+};
+
+const validateSourcePerkDrop = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["perkId", "perk"]);
+  if (source.activity !== "crop_harvest") {
+    malformed(diagnostics, targetId, `${fieldPath}.activity`, 'Expected "crop_harvest"', source);
+  }
+};
+
+const validateSourceProposal = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["villagerId", "villager"]);
+};
+
+const validateSourceQuest = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, references, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["questId", "quest"]);
+  optionalReference(
+    source,
+    "challengeRecipeId",
+    "recipe",
+    targetId,
+    fieldPath,
+    references,
+    diagnostics,
+  );
+  optionalReference(
+    source,
+    "choiceId",
+    "dialogueChoice",
+    targetId,
+    fieldPath,
+    references,
+    diagnostics,
+  );
+  optionalReference(
+    source,
+    "requestedItemId",
+    "item",
+    targetId,
+    fieldPath,
+    references,
+    diagnostics,
+  );
+  optionalReference(source, "questType", "questType", targetId, fieldPath, references, diagnostics);
+  if (source.trigger !== "completion" && source.trigger !== "dialogue_choice") {
+    malformed(diagnostics, targetId, `${fieldPath}.trigger`, "Expected a quest trigger", source);
+  }
+};
+
+const validateSourceReachDay = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, targetId }: VariantValidationContext,
+): void => {
+  validateReachedDay(source, targetId, fieldPath, diagnostics);
+};
+
+const validateSourceLetter = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["letterId", "letter"]);
+  if (source.trigger !== "birthday" && source.trigger !== "condition") {
+    malformed(diagnostics, targetId, `${fieldPath}.trigger`, "Expected a letter trigger", source);
+  }
+};
+
+const validateSourceRecipe = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["recipeId", "recipe"]);
+};
+
+const validateSourceRenown = (
+  _source: Record<string, unknown>,
+  { requiredNumbers }: VariantValidationContext,
+): void => {
+  requiredNumbers.push("level");
+};
+
+const validateSourceScrollBundle = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["bundleItemId", "item"], ["storeId", "store"]);
+};
+
+const validateSourceSpouseGift = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["villagerId", "villager"]);
+};
+
+const validateSourceStation = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["stationId", "station"]);
+};
+
+const validateSourceSecretChest = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["locationId", "location"]);
+};
+
+const validateSourceStore = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["storeId", "store"]);
+};
+
+const validateSourceTreasureChest = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["tier", "treasureChestTier"]);
+};
+
+const validateSourceTree = (
+  _source: Record<string, unknown>,
+  { stringReferences }: VariantValidationContext,
+): void => {
+  stringReferences.push(["saplingItemId", "item"]);
+};
+
+const validateSourceUpgrade = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  stringReferences.push(["storeId", "store"]);
+  if (!(UPGRADE_IDS as readonly unknown[]).includes(source.upgradeId)) {
+    malformed(diagnostics, targetId, `${fieldPath}.upgradeId`, "Expected an upgrade id", source);
+  }
+};
+
+const validateSourceHorseStatue = (
+  source: Record<string, unknown>,
+  { diagnostics, fieldPath, requiredNumbers, stringReferences, targetId }: VariantValidationContext,
+): void => {
+  requiredNumbers.push("cost");
+  // The Mistmare names the quest that repairs the statue; its perks name the Mistmare instead.
+  if ("questId" in source && "mountAppearanceId" in source) {
+    malformed(
+      diagnostics,
+      targetId,
+      fieldPath,
+      "Horse Statue sources must name either a quest or a mount appearance, not both",
+      source,
+    );
+  } else if ("mountAppearanceId" in source) {
+    stringReferences.push(["mountAppearanceId", "mountAppearance"]);
+  } else {
+    stringReferences.push(["questId", "quest"]);
+  }
+};
+
+const SOURCE_VALIDATORS = new Map<
+  string,
+  (source: Record<string, unknown>, context: VariantValidationContext) => void
+>([
+  ["animal_product", validateSourceAnimalProduct],
+  ["artifact_dig", validateSourceArtifactDig],
+  ["bug_catch", validateSourceArtifactDig],
+  ["forage", validateSourceArtifactDig],
+  ["artifact_replicator", validateSourceArtifactReplicator],
+  ["bait_fish", validateSourceBaitFish],
+  ["fish_trap", validateSourceBaitFish],
+  ["chicken_statue", validateSourceChickenStatue],
+  ["crop", validateSourceCrop],
+  ["date", validateSourceDate],
+  ["cutscene", validateSourceCutscene],
+  ["date_inspiration", validateSourceDateInspiration],
+  ["date_inspiration_drop", validateSourceDateInspirationDrop],
+  ["dive", validateSourceDive],
+  ["fish", validateSourceDive],
+  ["donate_item", validateSourceDonateItem],
+  ["ship_item", validateSourceDonateItem],
+  ["equipment", validateSourceEquipment],
+  ["festival", validateSourceFestival],
+  ["festival_activity", validateSourceFestivalActivity],
+  ["mine", validateSourceMine],
+  ["mine_floor", validateSourceMineFloor],
+  ["mine_fish", validateSourceMineFish],
+  ["mines_chest", validateSourceMinesChest],
+  ["mines_dig_site", validateSourceMinesDigSite],
+  ["monster", validateSourceMonster],
+  ["monster_feed", validateSourceMonster],
+  ["museum_donation", validateSourceMuseumDonation],
+  ["perk", validateSourcePerk],
+  ["ritual_chamber", validateSourcePerk],
+  ["perk_drop", validateSourcePerkDrop],
+  ["proposal", validateSourceProposal],
+  ["quest", validateSourceQuest],
+  ["reach_day", validateSourceReachDay],
+  ["letter", validateSourceLetter],
+  ["recipe", validateSourceRecipe],
+  ["renown", validateSourceRenown],
+  ["scroll_bundle", validateSourceScrollBundle],
+  ["spouseGift", validateSourceSpouseGift],
+  ["station", validateSourceStation],
+  ["secret_chest", validateSourceSecretChest],
+  ["store", validateSourceStore],
+  ["treasure_chest", validateSourceTreasureChest],
+  ["tree", validateSourceTree],
+  ["upgrade", validateSourceUpgrade],
+  ["horse_statue", validateSourceHorseStatue],
+]);
+
+const validateCollectedSourceFields = (
+  source: Record<string, unknown>,
+  {
+    diagnostics,
+    fieldPath,
+    references,
+    requiredNumbers,
+    requiredStrings,
+    stringReferences,
+    targetId,
+  }: VariantValidationContext,
+): void => {
   for (const [field, kind] of stringReferences) {
     if (requireString(source, field, targetId, fieldPath, source, diagnostics)) {
       reference(
@@ -1488,6 +1880,40 @@ const validateVariantFields = (
   for (const field of requiredStrings) {
     requireString(source, field, targetId, fieldPath, source, diagnostics);
   }
+};
+
+const validateVariantFields = (
+  source: Record<string, unknown>,
+  targetId: string,
+  fieldPath: string,
+  references: AcquisitionReferenceIndex,
+  diagnostics: AcquisitionSourceDiagnostic[],
+): void => {
+  const stringReferences: [string, AcquisitionReferenceKind][] = [];
+  const requiredNumbers: string[] = [];
+  const requiredStrings: string[] = [];
+
+  if (typeof source.type === "string") {
+    SOURCE_VALIDATORS.get(source.type)?.(source, {
+      diagnostics,
+      fieldPath,
+      references,
+      requiredNumbers,
+      requiredStrings,
+      stringReferences,
+      targetId,
+    });
+  }
+
+  validateCollectedSourceFields(source, {
+    diagnostics,
+    fieldPath,
+    references,
+    requiredNumbers,
+    requiredStrings,
+    stringReferences,
+    targetId,
+  });
 };
 
 const requireRecord = (
@@ -1529,6 +1955,79 @@ const validateIdArray = (
   }
 };
 
+const validateAlmanacCategoryVisibility = (
+  categoryRecord: Record<string, unknown>,
+  { categoryId, categoryPath }: { categoryId: string; categoryPath: string },
+  {
+    references,
+    diagnostics,
+  }: Pick<ConditionValidationContext<object>, "diagnostics" | "references">,
+): void => {
+  if (categoryRecord.visibility !== undefined) {
+    validateVisibility(
+      categoryRecord.visibility,
+      categoryId,
+      `${categoryPath}.visibility`,
+      undefined,
+      references,
+      diagnostics,
+      new Set(),
+    );
+  }
+};
+
+const getAlmanacEntries = (
+  categoryRecord: Record<string, unknown>,
+  { categoryId, categoryPath }: { categoryId: string; categoryPath: string },
+  diagnostics: AcquisitionSourceDiagnostic[],
+): undefined | unknown[] => {
+  const entries = getDenseJsonArrayValues(categoryRecord.items);
+  if (!entries) {
+    malformed(
+      diagnostics,
+      categoryId,
+      `${categoryPath}.items`,
+      "Expected an array of almanac entries",
+      undefined,
+    );
+    return undefined;
+  }
+  return entries;
+};
+
+const validateAlmanacEntry = (
+  entry: unknown,
+  { categoryId, entryPath }: { categoryId: string; entryPath: string },
+  {
+    diagnostics,
+    references,
+  }: Pick<ConditionValidationContext<object>, "diagnostics" | "references">,
+): void => {
+  const entryRecord = requireRecord(entry, categoryId, entryPath, diagnostics);
+  if (!entryRecord) {
+    return;
+  }
+  validateIdArray(
+    entryRecord.itemIds,
+    "item",
+    categoryId,
+    `${entryPath}.itemIds`,
+    references,
+    diagnostics,
+    { nonEmpty: true },
+  );
+  if ("recipeId" in entryRecord) {
+    reference(
+      diagnostics,
+      references,
+      "recipe",
+      entryRecord.recipeId,
+      categoryId,
+      `${entryPath}.recipeId`,
+    );
+  }
+};
+
 const validateAlmanac = (
   almanac: unknown,
   references: AcquisitionReferenceIndex,
@@ -1544,56 +2043,22 @@ const validateAlmanac = (
     if (!categoryRecord) {
       return;
     }
-    if (categoryRecord.visibility !== undefined) {
-      validateVisibility(
-        categoryRecord.visibility,
-        categoryId,
-        `${categoryPath}.visibility`,
-        undefined,
-        references,
-        diagnostics,
-        new Set(),
-      );
-    }
-    const entries = getDenseJsonArrayValues(categoryRecord.items);
+    validateAlmanacCategoryVisibility(
+      categoryRecord,
+      { categoryId, categoryPath },
+      { diagnostics, references },
+    );
+    const entries = getAlmanacEntries(categoryRecord, { categoryId, categoryPath }, diagnostics);
     if (!entries) {
-      malformed(
-        diagnostics,
-        categoryId,
-        `${categoryPath}.items`,
-        "Expected an array of almanac entries",
-        undefined,
-      );
       return;
     }
-    const validateEntry = (index: number, entry: unknown): void => {
-      const entryPath = `${categoryPath}.items[${index}]`;
-      const entryRecord = requireRecord(entry, categoryId, entryPath, diagnostics);
-      if (!entryRecord) {
-        return;
-      }
-      validateIdArray(
-        entryRecord.itemIds,
-        "item",
-        categoryId,
-        `${entryPath}.itemIds`,
-        references,
-        diagnostics,
-        { nonEmpty: true },
-      );
-      if ("recipeId" in entryRecord) {
-        reference(
-          diagnostics,
-          references,
-          "recipe",
-          entryRecord.recipeId,
-          categoryId,
-          `${entryPath}.recipeId`,
-        );
-      }
-    };
+
     for (const [index, entry] of entries.entries()) {
-      validateEntry(index, entry);
+      validateAlmanacEntry(
+        entry,
+        { categoryId, entryPath: `${categoryPath}.items[${index}]` },
+        { diagnostics, references },
+      );
     }
   };
   for (const [categoryId, category] of sortedEntries(categories)) {
@@ -1736,6 +2201,90 @@ const validatePets = (
   validateEntities("pets.skins", record.skins, references, diagnostics);
 };
 
+const validateHeartLevelChanges = (
+  value: unknown,
+  { questId, fieldPath }: { fieldPath: string; questId: string },
+  {
+    references,
+    diagnostics,
+  }: Pick<ConditionValidationContext<object>, "diagnostics" | "references">,
+): void => {
+  const changes = getDenseJsonArrayValues(value);
+  if (!changes) {
+    malformed(diagnostics, questId, fieldPath, "Expected an array of changes", undefined);
+    return;
+  }
+  const validateChange = (index: number, change: unknown): void => {
+    const changePath = `${fieldPath}[${index}]`;
+    const changeRecord = requireRecord(change, questId, changePath, diagnostics);
+    if (!changeRecord) {
+      return;
+    }
+    requireNumber(changeRecord, "level", questId, changePath, undefined, diagnostics);
+    reference(
+      diagnostics,
+      references,
+      "villager",
+      changeRecord.villagerId,
+      questId,
+      `${changePath}.villagerId`,
+    );
+  };
+  for (const [index, change] of changes.entries()) {
+    validateChange(index, change);
+  }
+};
+
+const hasQuestField = (
+  quest: Record<string, unknown>,
+  rule: QuestFieldRule,
+  {
+    questId,
+    fieldPath,
+    diagnostics,
+  }: { diagnostics: AcquisitionSourceDiagnostic[]; fieldPath: string; questId: string },
+): boolean => {
+  if (!(rule.field in quest)) {
+    if (rule.required) {
+      malformed(diagnostics, questId, fieldPath, "Expected a value", undefined);
+    }
+    return false;
+  }
+  return true;
+};
+
+const validateRuleValue = (
+  quest: Record<string, unknown>,
+  { rule, value }: { rule: QuestFieldRule; value: unknown },
+  {
+    diagnostics,
+    fieldPath,
+    questId,
+    questPath,
+    references,
+  }: {
+    diagnostics: AcquisitionSourceDiagnostic[];
+    fieldPath: string;
+    questId: string;
+    questPath: string;
+    references: AcquisitionReferenceIndex;
+  },
+): void => {
+  switch (rule.type) {
+    case "heartLevelChanges": {
+      validateHeartLevelChanges(value, { fieldPath, questId }, { diagnostics, references });
+      return;
+    }
+    case "number": {
+      requireNumber(quest, rule.field, questId, questPath, undefined, diagnostics);
+      return;
+    }
+    case "reference": {
+      reference(diagnostics, references, rule.kind, value, questId, fieldPath);
+    }
+  }
+};
+
 const validateQuestFields = (
   quest: Record<string, unknown>,
   rules: readonly QuestFieldRule[],
@@ -1746,50 +2295,15 @@ const validateQuestFields = (
 ): void => {
   const validateField = (rule: QuestFieldRule): void => {
     const fieldPath = `${questPath}.${rule.field}`;
-    if (!(rule.field in quest)) {
-      if (rule.required) {
-        malformed(diagnostics, questId, fieldPath, "Expected a value", undefined);
-      }
+    if (!hasQuestField(quest, rule, { diagnostics, fieldPath, questId })) {
       return;
     }
     const value = quest[rule.field];
-    switch (rule.type) {
-      case "heartLevelChanges": {
-        const changes = getDenseJsonArrayValues(value);
-        if (!changes) {
-          malformed(diagnostics, questId, fieldPath, "Expected an array of changes", undefined);
-          break;
-        }
-        const validateChange = (index: number, change: unknown): void => {
-          const changePath = `${fieldPath}[${index}]`;
-          const changeRecord = requireRecord(change, questId, changePath, diagnostics);
-          if (!changeRecord) {
-            return;
-          }
-          requireNumber(changeRecord, "level", questId, changePath, undefined, diagnostics);
-          reference(
-            diagnostics,
-            references,
-            "villager",
-            changeRecord.villagerId,
-            questId,
-            `${changePath}.villagerId`,
-          );
-        };
-        for (const [index, change] of changes.entries()) {
-          validateChange(index, change);
-        }
-        break;
-      }
-      case "number": {
-        requireNumber(quest, rule.field, questId, questPath, undefined, diagnostics);
-        break;
-      }
-      case "reference": {
-        reference(diagnostics, references, rule.kind, value, questId, fieldPath);
-        break;
-      }
-    }
+    validateRuleValue(
+      quest,
+      { rule, value },
+      { diagnostics, fieldPath, questId, questPath, references },
+    );
   };
   for (const rule of rules) {
     validateField(rule);
@@ -1858,6 +2372,248 @@ const validateSpells = (
   validateEntities("mines.spells", record.spells, references, diagnostics);
 };
 
+const visibilityReference = (
+  value: Record<string, unknown>,
+  { field, kind }: { field: string; kind: AcquisitionReferenceKind },
+  {
+    targetId,
+    fieldPath,
+    source,
+    references,
+    diagnostics,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  if (requireString(value, field, targetId, fieldPath, source, diagnostics)) {
+    reference(
+      diagnostics,
+      references,
+      kind,
+      value[field],
+      targetId,
+      `${fieldPath}.${field}`,
+      source,
+    );
+  }
+};
+
+const validateVisibilityAnd = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  const conditions = getDenseJsonArrayValues(value.conditions);
+  if (!conditions || conditions.length === 0) {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.conditions`,
+      "Expected a non-empty array of visibility conditions",
+      source,
+    );
+    return;
+  }
+  for (const [index, condition] of conditions.entries()) {
+    validateVisibility(
+      condition,
+      targetId,
+      `${fieldPath}.conditions[${index}]`,
+      source,
+      references,
+      diagnostics,
+      active,
+    );
+  }
+};
+
+const validateVisibilityHeartLevel = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
+  visibilityReference(
+    value,
+    { field: "villagerId", kind: "villager" },
+    { active, diagnostics, fieldPath, references, source, targetId },
+  );
+};
+
+const validateVisibilityMarried = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  visibilityReference(
+    value,
+    { field: "villagerId", kind: "villager" },
+    { active, diagnostics, fieldPath, references, source, targetId },
+  );
+};
+
+const validateVisibilityMineFloor = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object | undefined>,
+): void => {
+  requireNumber(value, "floor", targetId, fieldPath, source, diagnostics);
+};
+
+const validateVisibilityPerkUnlocked = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  visibilityReference(
+    value,
+    { field: "perkId", kind: "perk" },
+    { active, diagnostics, fieldPath, references, source, targetId },
+  );
+};
+
+const validateVisibilityQuestAvailable = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  visibilityReference(
+    value,
+    { field: "questId", kind: "quest" },
+    { active, diagnostics, fieldPath, references, source, targetId },
+  );
+};
+
+const validateVisibilityStation = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  visibilityReference(
+    value,
+    { field: "stationId", kind: "station" },
+    { active, diagnostics, fieldPath, references, source, targetId },
+  );
+};
+
+const validateVisibilityReachedSeason = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object | undefined>,
+): void => {
+  if (
+    requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
+    !SEASON_VALUES.has(value.season)
+  ) {
+    malformed(
+      diagnostics,
+      targetId,
+      `${fieldPath}.season`,
+      `Unknown season "${value.season}"`,
+      source,
+    );
+  }
+};
+
+const validateVisibilityRenownLevel = (
+  value: Record<string, unknown>,
+  { diagnostics, fieldPath, source, targetId }: ConditionValidationContext<object | undefined>,
+): void => {
+  requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
+};
+
+const validateVisibilitySkillLevel = (
+  value: Record<string, unknown>,
+  {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  }: ConditionValidationContext<object | undefined>,
+): void => {
+  requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
+  visibilityReference(
+    value,
+    { field: "skillId", kind: "skill" },
+    { active, diagnostics, fieldPath, references, source, targetId },
+  );
+};
+
+type VisibilityValidator = (
+  value: Record<string, unknown>,
+  context: ConditionValidationContext<object | undefined>,
+) => void;
+
+/** For the types that hold no data, so there's nothing to check. */
+const noVisibilityFields: VisibilityValidator = () => {};
+
+/** Every visibility type needs an entry, so a new one can't skip validation unnoticed. */
+const VISIBILITY_VALIDATORS: Record<keyof typeof VISIBILITY_FIELDS, VisibilityValidator> = {
+  always: noVisibilityFields,
+  and: validateVisibilityAnd,
+  hasUpperFloor: noVisibilityFields,
+  heartLevel: validateVisibilityHeartLevel,
+  isDating: noVisibilityFields,
+  married: validateVisibilityMarried,
+  mineFloor: validateVisibilityMineFloor,
+  or: validateVisibilityAnd,
+  perkUnlocked: validateVisibilityPerkUnlocked,
+  questAvailable: validateVisibilityQuestAvailable,
+  questCompleted: validateVisibilityQuestAvailable,
+  reachedSeason: validateVisibilityReachedSeason,
+  renownLevel: validateVisibilityRenownLevel,
+  skillLevel: validateVisibilitySkillLevel,
+  station: validateVisibilityStation,
+  villagerKnown: validateVisibilityMarried,
+};
+
+const runVisibilityValidator = (
+  type: keyof typeof VISIBILITY_FIELDS,
+  value: Record<string, unknown>,
+  context: ConditionValidationContext<object | undefined>,
+): void => {
+  context.active.add(value);
+  try {
+    VISIBILITY_VALIDATORS[type](value, context);
+  } finally {
+    context.active.delete(value);
+  }
+};
+
 const validateVisibility = (
   value: unknown,
   targetId: string,
@@ -1867,15 +2623,15 @@ const validateVisibility = (
   diagnostics: AcquisitionSourceDiagnostic[],
   active: Set<object>,
 ): void => {
-  if (!isRecord(value)) {
-    malformed(diagnostics, targetId, fieldPath, "Expected a visibility condition object", source);
-    return;
-  }
-  if (active.has(value)) {
-    malformed(diagnostics, targetId, fieldPath, "Expected an acyclic visibility tree", source);
-    return;
-  }
-  if (!validateAvailabilityPropertyShape(value, targetId, fieldPath, source, diagnostics)) {
+  if (
+    !isValidConditionObject(value, "visibility", {
+      active,
+      diagnostics,
+      fieldPath,
+      source,
+      targetId,
+    })
+  ) {
     return;
   }
   const { type } = value;
@@ -1889,121 +2645,19 @@ const validateVisibility = (
     );
     return;
   }
-  const allowedFields = new Set<string>(["type", ...VISIBILITY_FIELDS[type]]);
-  for (const key of Object.getOwnPropertyNames(value)) {
-    if (!allowedFields.has(key)) {
-      malformed(
-        diagnostics,
-        targetId,
-        `${fieldPath}.${key}`,
-        `Unexpected field for ${type} visibility`,
-        source,
-      );
-    }
-  }
-
-  const visibilityReference = (field: string, kind: AcquisitionReferenceKind): void => {
-    if (requireString(value, field, targetId, fieldPath, source, diagnostics)) {
-      reference(
-        diagnostics,
-        references,
-        kind,
-        value[field],
-        targetId,
-        `${fieldPath}.${field}`,
-        source,
-      );
-    }
-  };
-
-  active.add(value);
-  try {
-    switch (type) {
-      case "always":
-      case "hasUpperFloor":
-      case "isDating": {
-        return;
-      }
-      case "and":
-      case "or": {
-        const conditions = getDenseJsonArrayValues(value.conditions);
-        if (!conditions || conditions.length === 0) {
-          malformed(
-            diagnostics,
-            targetId,
-            `${fieldPath}.conditions`,
-            "Expected a non-empty array of visibility conditions",
-            source,
-          );
-          return;
-        }
-        for (const [index, condition] of conditions.entries()) {
-          validateVisibility(
-            condition,
-            targetId,
-            `${fieldPath}.conditions[${index}]`,
-            source,
-            references,
-            diagnostics,
-            active,
-          );
-        }
-        return;
-      }
-      case "heartLevel": {
-        requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
-        visibilityReference("villagerId", "villager");
-        return;
-      }
-      case "married":
-      case "villagerKnown": {
-        visibilityReference("villagerId", "villager");
-        return;
-      }
-      case "mineFloor": {
-        requireNumber(value, "floor", targetId, fieldPath, source, diagnostics);
-        return;
-      }
-      case "perkUnlocked": {
-        visibilityReference("perkId", "perk");
-        return;
-      }
-      case "questAvailable":
-      case "questCompleted": {
-        visibilityReference("questId", "quest");
-        return;
-      }
-      case "station": {
-        visibilityReference("stationId", "station");
-        return;
-      }
-      case "reachedSeason": {
-        if (
-          requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
-          !SEASON_VALUES.has(value.season)
-        ) {
-          malformed(
-            diagnostics,
-            targetId,
-            `${fieldPath}.season`,
-            `Unknown season "${value.season}"`,
-            source,
-          );
-        }
-        return;
-      }
-      case "renownLevel": {
-        requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
-        return;
-      }
-      case "skillLevel": {
-        requireNumber(value, "level", targetId, fieldPath, source, diagnostics);
-        visibilityReference("skillId", "skill");
-      }
-    }
-  } finally {
-    active.delete(value);
-  }
+  validateConditionFields(
+    value,
+    { allowedFields: VISIBILITY_FIELDS[type], label: "visibility", type },
+    { diagnostics, fieldPath, source, targetId },
+  );
+  runVisibilityValidator(type, value, {
+    active,
+    diagnostics,
+    fieldPath,
+    references,
+    source,
+    targetId,
+  });
 };
 
 /** Validates the `visibility` of entities that carry no acquisition sources. */

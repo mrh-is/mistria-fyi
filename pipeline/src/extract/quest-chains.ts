@@ -8,6 +8,7 @@ import {
   tableAt,
   tablesIn,
 } from "../data-shapes.js";
+import { appendToMultimap } from "../extractor-helpers.js";
 import { toQuestId, toVillagerId } from "../ids.js";
 import { STORY_PREREQUISITE_OVERRIDES } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -34,6 +35,23 @@ interface HeartChainEntry {
   villagerId: VillagerId;
 }
 
+const summarizeQuestChains = ({
+  cooking,
+  crown,
+  fetch,
+  heart,
+  mission,
+  story,
+}: QuestChainData): QuestChainData => {
+  console.log(
+    `  Quest chains: ${Object.keys(story).length} story, ${Object.keys(heart).length} heart villagers, ` +
+      `${crown.length} crown, ${mission.length} mission, ${cooking.length} cooking,` +
+      `${Object.keys(fetch).length} fetch`,
+  );
+
+  return { cooking, crown, fetch, heart, mission, story };
+};
+
 /**
  * Walks four data sources to build the raw quest-chain skeleton the app's `deriveProgressionState`
  * uses to gate unavailable content: story prerequisites and heart-level chains come from
@@ -54,13 +72,7 @@ const extractQuestChains = (fiddle: ParsedGameData): QuestChainData => {
   const cooking = extractRegistryOrder(questGroups, "tali_registry");
   const fetch = extractFetchChain(fiddle, questGroups);
 
-  console.log(
-    `  Quest chains: ${Object.keys(story).length} story, ${Object.keys(heart).length} heart villagers, ` +
-      `${crown.length} crown, ${mission.length} mission, ${cooking.length} cooking,` +
-      `${Object.keys(fetch).length} fetch`,
-  );
-
-  return { cooking, crown, fetch, heart, mission, story };
+  return summarizeQuestChains({ cooking, crown, fetch, heart, mission, story });
 };
 
 /**
@@ -84,20 +96,19 @@ const extractCompletedQuestId = (requirements: unknown): QuestId | undefined => 
   return undefined;
 };
 
-const extractFetchChain = (
-  fiddle: ParsedGameData,
-  questGroups: Record<string, unknown> | undefined,
-): Record<QuestId, RequirementExpression> => {
-  const fetch: Record<QuestId, RequirementExpression> = {};
-  const requestBoard = tableAt(questGroups, "request_board");
-  if (!requestBoard) {
-    return fetch;
-  }
-
+const readFetchRequirementDefinitions = (fiddle: ParsedGameData) => {
   const requirementsData = tableAt(fiddle, "requirements");
-  const { namedRequirements, primitivePredicates } = requirementsData
+  return requirementsData
     ? buildRequirementDefinitions(requirementsData)
     : { namedRequirements: {}, primitivePredicates: new Set<string>() };
+};
+
+const collectFetchQuestRequirements = (
+  requestBoard: Record<string, unknown>,
+  fiddle: ParsedGameData,
+  fetch: Record<QuestId, RequirementExpression>,
+): void => {
+  const { namedRequirements, primitivePredicates } = readFetchRequirementDefinitions(fiddle);
 
   const realRequests = childTables(requestBoard).filter(([questId]) => questId !== "default");
   for (const [questId, entry] of realRequests) {
@@ -109,21 +120,48 @@ const extractFetchChain = (
     });
     fetch[toQuestId(questId)] = expression;
   }
+};
 
+const extractFetchChain = (
+  fiddle: ParsedGameData,
+  questGroups: Record<string, unknown> | undefined,
+): Record<QuestId, RequirementExpression> => {
+  const fetch: Record<QuestId, RequirementExpression> = {};
+  const requestBoard = tableAt(questGroups, "request_board");
+  if (!requestBoard) {
+    return fetch;
+  }
+
+  collectFetchQuestRequirements(requestBoard, fiddle, fetch);
   return fetch;
 };
 
-/**
- * Groups heart-level letters by the villager key named in the letter's own `reached_heart_level`
- * requirement, not the triggered quest's `npc_for_icon` — the two diverge for cross-villager gates
- * like Landen's "Bird Song", which is gated on Ryis's heart level.
- */
-const extractHeartChain = (
-  letters: Record<string, unknown> | undefined,
-  questGroups: Record<string, unknown> | undefined,
-): Record<VillagerId, { heartLevel: number; prerequisiteQuest?: QuestId; questId: QuestId }[]> => {
-  const entriesByVillager = new Map<VillagerId, HeartChainEntry[]>();
+const addHeartChainQuest = (
+  questId: string,
+  requirements: Record<string, unknown>,
+  entriesByVillager: Map<VillagerId, HeartChainEntry[]>,
+): void => {
+  const reachedHeartLevel = requirements.reached_heart_level;
+  if (!isRecord(reachedHeartLevel)) {
+    return;
+  }
 
+  const [villagerId, level] = Object.entries(reachedHeartLevel).at(0) ?? [];
+  if (villagerId === undefined || typeof level !== "number") {
+    return;
+  }
+
+  appendToMultimap(entriesByVillager, toVillagerId(villagerId), {
+    heartLevel: level,
+    questId: toQuestId(questId),
+    villagerId: toVillagerId(villagerId),
+  });
+};
+
+const collectLetterHeartQuests = (
+  letters: Record<string, unknown> | undefined,
+  entriesByVillager: Map<VillagerId, HeartChainEntry[]>,
+): void => {
   if (letters) {
     const addLetterQuest = (letterId: string, letter: Record<string, unknown>): void => {
       if (letterId === "default") {
@@ -139,29 +177,18 @@ const extractHeartChain = (
       if (!isRecord(requirements)) {
         return;
       }
-      const reachedHeartLevel = requirements.reached_heart_level;
-      if (!isRecord(reachedHeartLevel)) {
-        return;
-      }
-
-      const [villagerId, level] = Object.entries(reachedHeartLevel).at(0) ?? [];
-      if (villagerId === undefined || typeof level !== "number") {
-        return;
-      }
-
-      const entries = entriesByVillager.get(toVillagerId(villagerId)) ?? [];
-      entries.push({
-        heartLevel: level,
-        questId: toQuestId(questId),
-        villagerId: toVillagerId(villagerId),
-      });
-      entriesByVillager.set(toVillagerId(villagerId), entries);
+      addHeartChainQuest(questId, requirements, entriesByVillager);
     };
     for (const [letterId, letter] of childTables(letters)) {
       addLetterQuest(letterId, letter);
     }
   }
+};
 
+const collectBoardHeartQuests = (
+  questGroups: Record<string, unknown> | undefined,
+  entriesByVillager: Map<VillagerId, HeartChainEntry[]>,
+): void => {
   const requestBoard = tableAt(questGroups, "request_board");
   if (requestBoard) {
     const addRequestQuest = (questId: string, entry: Record<string, unknown>): void => {
@@ -173,46 +200,48 @@ const extractHeartChain = (
       if (!requirements) {
         return;
       }
-      const reachedHeartLevel = requirements.reached_heart_level;
-      if (!isRecord(reachedHeartLevel)) {
-        return;
-      }
-
-      const [villagerId, level] = Object.entries(reachedHeartLevel).at(0) ?? [];
-      if (villagerId === undefined || typeof level !== "number") {
-        return;
-      }
-
-      const entries = entriesByVillager.get(toVillagerId(villagerId)) ?? [];
-      entries.push({
-        heartLevel: level,
-        questId: toQuestId(questId),
-        villagerId: toVillagerId(villagerId),
-      });
-      entriesByVillager.set(toVillagerId(villagerId), entries);
+      addHeartChainQuest(questId, requirements, entriesByVillager);
     };
     for (const [questId, entry] of childTables(requestBoard)) {
       addRequestQuest(questId, entry);
     }
   }
+};
 
+const uniqueHeartQuests = (rawEntries: HeartChainEntry[]): HeartChainEntry[] => {
+  // Some Villagers have alternate letter variants (e.g. branching by a world-state flag) that gate
+  // the same quest at the same heart level; collapse those duplicates before chaining.
+  const seen = new Set<string>();
+  return rawEntries.filter((entry) => {
+    const key = `${entry.heartLevel}:${entry.questId}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+};
+
+/**
+ * Groups heart-level letters by the villager key named in the letter's own `reached_heart_level`
+ * requirement, not the triggered quest's `npc_for_icon` — the two diverge for cross-villager gates
+ * like Landen's "Bird Song", which is gated on Ryis's heart level.
+ */
+const extractHeartChain = (
+  letters: Record<string, unknown> | undefined,
+  questGroups: Record<string, unknown> | undefined,
+): Record<VillagerId, { heartLevel: number; prerequisiteQuest?: QuestId; questId: QuestId }[]> => {
+  const entriesByVillager = new Map<VillagerId, HeartChainEntry[]>();
+
+  collectLetterHeartQuests(letters, entriesByVillager);
+  collectBoardHeartQuests(questGroups, entriesByVillager);
   const heart: Record<
     VillagerId,
     { heartLevel: number; prerequisiteQuest?: QuestId; questId: QuestId }[]
   > = {};
 
   for (const [villagerId, rawEntries] of entriesByVillager) {
-    // Some Villagers have alternate letter variants (e.g. branching by a world-state flag) that gate
-    // the same quest at the same heart level; collapse those duplicates before chaining.
-    const seen = new Set<string>();
-    const entries = rawEntries.filter((entry) => {
-      const key = `${entry.heartLevel}:${entry.questId}`;
-      if (seen.has(key)) {
-        return false;
-      }
-      seen.add(key);
-      return true;
-    });
+    const entries = uniqueHeartQuests(rawEntries);
     // Quests below this level don't wait for the one before.
     const FIRST_CHAINED_HEART_LEVEL = 4;
     entries.sort((left, right) => left.heartLevel - right.heartLevel);
@@ -239,11 +268,83 @@ const extractRegistryOrder = (
   return (order ?? []).map((id) => toQuestId(id));
 };
 
+const storyQuestsFromTrigger = (
+  entry: Record<string, unknown>,
+  story: QuestChainData["story"],
+): string[] => {
+  const questToStart = entry.quest_to_start;
+  const questToProgress = entry.quest_to_progress;
+  const candidates = Array.isArray(questToStart)
+    ? [...(questToStart as unknown[]), questToProgress]
+    : [questToStart, questToProgress];
+
+  return candidates.filter((id): id is string => typeof id === "string" && id in story);
+};
+
+const addTriggeredPrerequisites = (
+  triggeredQuestIds: string[],
+  prerequisiteId: QuestId,
+  story: QuestChainData["story"],
+): void => {
+  for (const questId of triggeredQuestIds) {
+    const chainEntry = story[toQuestId(questId)];
+    if (!chainEntry.prerequisites.includes(prerequisiteId)) {
+      chainEntry.prerequisites.push(prerequisiteId);
+    }
+  }
+};
+
+const collectStoryPrerequisites = (
+  {
+    letters,
+    cutscenes,
+  }: {
+    cutscenes: Record<string, unknown> | undefined;
+    letters: Record<string, unknown> | undefined;
+  },
+  story: QuestChainData["story"],
+): void => {
+  for (const source of [letters, cutscenes].filter((table) => table !== undefined)) {
+    const addPrerequisites = (entry: Record<string, unknown>): void => {
+      const triggeredQuestIds = storyQuestsFromTrigger(entry, story);
+      if (triggeredQuestIds.length === 0) {
+        return;
+      }
+
+      const prerequisiteId = extractCompletedQuestId(entry.requirements);
+      if (prerequisiteId === undefined) {
+        return;
+      }
+
+      addTriggeredPrerequisites(triggeredQuestIds, prerequisiteId, story);
+    };
+    for (const entry of tablesIn(Object.values(source))) {
+      addPrerequisites(entry);
+    }
+  }
+};
+
 /**
  * Hardcoded story-quest prerequisites for quests whose triggering mechanism (cutscene, quest
  * reward, or location gate) can't be extracted from letters or cutscene `completed_quest` fields.
  * Each entry maps a quest to the quest(s) that must be completed before it becomes available.
  */
+const applyStoryPrerequisiteOverrides = (story: QuestChainData["story"]): void => {
+  const addPrerequisiteOverride = (questId: string, prerequisites: QuestId[]): void => {
+    const chainEntry = lookup(story, toQuestId(questId));
+    if (!chainEntry) {
+      return;
+    }
+    for (const prereq of prerequisites) {
+      if (!chainEntry.prerequisites.includes(prereq)) {
+        chainEntry.prerequisites.push(prereq);
+      }
+    }
+  };
+  for (const [questId, prerequisites] of Object.entries(STORY_PREREQUISITE_OVERRIDES)) {
+    addPrerequisiteOverride(questId, prerequisites);
+  }
+};
 
 /**
  * Story-quest IDs come from the `story_quests` quest group; every one gets a `story` entry, with
@@ -269,53 +370,8 @@ const extractStoryChain = (
     story[toQuestId(questId)] = { prerequisites: [] };
   }
 
-  for (const source of [letters, cutscenes].filter((table) => table !== undefined)) {
-    const addPrerequisites = (entry: Record<string, unknown>): void => {
-      const questToStart = entry.quest_to_start;
-      const questToProgress = entry.quest_to_progress;
-      const candidates = Array.isArray(questToStart)
-        ? [...(questToStart as unknown[]), questToProgress]
-        : [questToStart, questToProgress];
-
-      const triggeredQuestIds = candidates.filter(
-        (id): id is string => typeof id === "string" && id in story,
-      );
-      if (triggeredQuestIds.length === 0) {
-        return;
-      }
-
-      const prerequisiteId = extractCompletedQuestId(entry.requirements);
-      if (prerequisiteId === undefined) {
-        return;
-      }
-
-      for (const questId of triggeredQuestIds) {
-        const chainEntry = story[toQuestId(questId)];
-        if (!chainEntry.prerequisites.includes(prerequisiteId)) {
-          chainEntry.prerequisites.push(prerequisiteId);
-        }
-      }
-    };
-    for (const entry of tablesIn(Object.values(source))) {
-      addPrerequisites(entry);
-    }
-  }
-
-  const addPrerequisiteOverride = (questId: string, prerequisites: QuestId[]): void => {
-    const chainEntry = lookup(story, toQuestId(questId));
-    if (!chainEntry) {
-      return;
-    }
-    for (const prereq of prerequisites) {
-      if (!chainEntry.prerequisites.includes(prereq)) {
-        chainEntry.prerequisites.push(prereq);
-      }
-    }
-  };
-  for (const [questId, prerequisites] of Object.entries(STORY_PREREQUISITE_OVERRIDES)) {
-    addPrerequisiteOverride(questId, prerequisites);
-  }
-
+  collectStoryPrerequisites({ cutscenes, letters }, story);
+  applyStoryPrerequisiteOverrides(story);
   return story;
 };
 

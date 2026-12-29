@@ -21,6 +21,36 @@ const PIPELINE_SRC = fileURLToPath(new URL("..", import.meta.url));
 const OUTPUT_ROOT = fileURLToPath(new URL("../../output", import.meta.url));
 const DEFAULT_OUT_DIR = join(OUTPUT_ROOT, "asset-atlas");
 
+const writeAtlasDiff = (diff: ReturnType<typeof diffAtlases>, outDir: string): void => {
+  const stem = `diff-v${diff.before}-v${diff.after}`;
+  writeFileSync(join(outDir, `${stem}.json`), `${JSON.stringify(diff, null, 2)}\n`);
+  writeFileSync(join(outDir, `${stem}.md`), renderDiff(diff));
+  console.log(`Wrote ${join(outDir, `${stem}.md`)}`);
+  console.log(
+    `  ${diff.files.added.length} files added, ${diff.files.removed.length} removed; ` +
+      `${diff.fiddle.changed.length} fiddle roots with changed keys`,
+  );
+};
+
+const writeAtlasComparison = (
+  {
+    root,
+    outDir,
+    version,
+    compare,
+  }: { compare: string; outDir: string; root: string; version: string },
+  references: Parameters<typeof buildAtlas>[2],
+  atlas: AssetAtlas,
+): void => {
+  const compareDir = resolveVersionedAssetsDir(root, compare);
+  if (compareDir === resolveVersionedAssetsDir(root, version)) {
+    throw new Error(`--compare needs a game-files root with vX.Y.Z folders; ${root} has none.`);
+  }
+  const before = writeAtlas(root, compare, references, outDir);
+  const diff = diffAtlases(before, atlas);
+  writeAtlasDiff(diff, outDir);
+};
+
 const main = (options: AtlasCliOptions): void => {
   const root = options.assetsDir === undefined ? INPUT_ROOT : resolveCallerPath(options.assetsDir);
   const outDir =
@@ -35,19 +65,10 @@ const main = (options: AtlasCliOptions): void => {
     return;
   }
 
-  const compareDir = resolveVersionedAssetsDir(root, options.compare);
-  if (compareDir === resolveVersionedAssetsDir(root, options.version)) {
-    throw new Error(`--compare needs a game-files root with vX.Y.Z folders; ${root} has none.`);
-  }
-  const before = writeAtlas(root, options.compare, references, outDir);
-  const diff = diffAtlases(before, atlas);
-  const stem = `diff-v${diff.before}-v${diff.after}`;
-  writeFileSync(join(outDir, `${stem}.json`), `${JSON.stringify(diff, null, 2)}\n`);
-  writeFileSync(join(outDir, `${stem}.md`), renderDiff(diff));
-  console.log(`Wrote ${join(outDir, `${stem}.md`)}`);
-  console.log(
-    `  ${diff.files.added.length} files added, ${diff.files.removed.length} removed; ` +
-      `${diff.fiddle.changed.length} fiddle roots with changed keys`,
+  writeAtlasComparison(
+    { compare: options.compare, outDir, root, version: options.version },
+    references,
+    atlas,
   );
 };
 

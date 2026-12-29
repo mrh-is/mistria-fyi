@@ -34,7 +34,6 @@ type Animal = InferOutput<typeof schemas.AnimalSchema>;
 type AnimalVariant = InferOutput<typeof schemas.AnimalVariantSchema>;
 type AnimalVariantTier = InferOutput<typeof schemas.AnimalVariantTierSchema>;
 type Cosmetic = InferOutput<typeof schemas.CosmeticSchema>;
-type CosmeticSlotMeta = InferOutput<typeof schemas.CosmeticSlotMetaSchema>;
 type Item = InferOutput<typeof schemas.ItemSchema>;
 type MinesBiome = InferOutput<typeof schemas.MinesBiomeSchema>;
 type MineSeal = InferOutput<typeof schemas.MineSealSchema>;
@@ -189,7 +188,6 @@ export type {
   Cosmetic,
   CosmeticId,
   CosmeticSlot,
-  CosmeticSlotMeta,
   CraftingStationId,
   DateId,
   FestivalId,

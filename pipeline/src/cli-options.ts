@@ -15,84 +15,73 @@ interface CliOptions {
   villagerSpritesOnly: boolean;
 }
 
-/** Parses the pipeline's public CLI before reading game assets or writing outputs. */
-const parseCliOptions = (args: readonly string[]): CliOptions => {
-  const options: CliOptions = {
-    parseOnly: false,
-    sprites: false,
-    villagerSpritesOnly: false,
-  };
-  const seen = new Set<string>();
-  const readArgument = (arg: string): void => {
-    if (!arg.startsWith("-")) {
-      if (options.assetsDir !== undefined) {
-        throw new Error("Pass at most one assets directory.");
-      }
-      options.assetsDir = arg;
-      return;
-    }
-    const parts = arg.split("=", 2);
-    const [name] = parts;
-    const value = parts.at(1);
-    if (seen.has(name)) {
-      throw new Error(`Duplicate option: ${name}`);
-    }
-    seen.add(name);
-    switch (name) {
-      case "--help": {
-        if (value !== undefined) {
-          throw new Error(`Unknown option: ${arg}`);
-        }
-        options.help = true;
-        break;
-      }
-      case "--parse-only": {
-        if (value !== undefined) {
-          throw new Error(`Unknown option: ${arg}`);
-        }
-        options.parseOnly = true;
-        break;
-      }
-      case "--parse-profile": {
-        if (value !== "canonical") {
-          throw new Error(`Unknown parse profile: ${value ?? "(missing)"}`);
-        }
-        options.parseProfile = value;
-        break;
-      }
-      case "--sprites": {
-        if (value !== undefined) {
-          throw new Error(`Unknown option: ${arg}`);
-        }
-        options.sprites = true;
-        break;
-      }
-      case "--version": {
-        if (!hasText(value)) {
-          throw new Error("Pass --version=X.Y.Z or --version=current.");
-        }
-        options.version = value === "current" ? CURRENT_GAME_VERSION : value;
-        break;
-      }
-      case "--villager-sprites-only": {
-        if (value !== undefined) {
-          throw new Error(`Unknown option: ${arg}`);
-        }
-        options.villagerSpritesOnly = true;
-        break;
-      }
-      default: {
-        throw new Error(`Unknown option: ${arg}`);
-      }
-    }
-  };
-  const passedArguments = args.filter((arg) => arg !== "--");
-  for (const arg of passedArguments) {
-    readArgument(arg);
+const readAssetsDirectory = (options: CliOptions, arg: string): void => {
+  if (options.assetsDir !== undefined) {
+    throw new Error("Pass at most one assets directory.");
   }
-  if (options.help) {
-    return options;
+  options.assetsDir = arg;
+};
+
+const readBooleanFlag =
+  (key: "help" | "parseOnly" | "sprites" | "villagerSpritesOnly") =>
+  (options: CliOptions, value: string | undefined, arg: string): void => {
+    if (value !== undefined) {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+    options[key] = true;
+  };
+
+const CLI_FLAGS = new Map<
+  string,
+  (options: CliOptions, value: string | undefined, arg: string) => void
+>([
+  ["--help", readBooleanFlag("help")],
+  ["--parse-only", readBooleanFlag("parseOnly")],
+  ["--sprites", readBooleanFlag("sprites")],
+  ["--villager-sprites-only", readBooleanFlag("villagerSpritesOnly")],
+  [
+    "--parse-profile",
+    (options, value) => {
+      if (value !== "canonical") {
+        throw new Error(`Unknown parse profile: ${value ?? "(missing)"}`);
+      }
+      options.parseProfile = value;
+    },
+  ],
+  [
+    "--version",
+    (options, value) => {
+      if (!hasText(value)) {
+        throw new Error("Pass --version=X.Y.Z or --version=current.");
+      }
+      options.version = value === "current" ? CURRENT_GAME_VERSION : value;
+    },
+  ],
+]);
+
+const applyCliFlag = (arg: string, [name, value]: string[], options: CliOptions): void => {
+  const flag = CLI_FLAGS.get(name);
+  if (!flag) {
+    throw new Error(`Unknown option: ${arg}`);
   }
+  flag(options, value, arg);
+};
+
+const readArgument = (arg: string, options: CliOptions, seen: Set<string>): void => {
+  if (!arg.startsWith("-")) {
+    readAssetsDirectory(options, arg);
+    return;
+  }
+  const parts = arg.split("=", 2);
+  const [name] = parts;
+  if (seen.has(name)) {
+    throw new Error(`Duplicate option: ${name}`);
+  }
+  seen.add(name);
+  applyCliFlag(arg, parts, options);
+};
+
+const validateCliOptions = (options: CliOptions): void => {
   if (options.parseProfile && !options.parseOnly) {
     throw new Error("--parse-profile requires --parse-only.");
   }
@@ -102,6 +91,24 @@ const parseCliOptions = (args: readonly string[]): CliOptions => {
   if (options.sprites && options.villagerSpritesOnly) {
     throw new Error("Choose --sprites or --villager-sprites-only.");
   }
+};
+
+/** Parses the pipeline's public CLI before reading game assets or writing outputs. */
+const parseCliOptions = (args: readonly string[]): CliOptions => {
+  const options: CliOptions = {
+    parseOnly: false,
+    sprites: false,
+    villagerSpritesOnly: false,
+  };
+  const seen = new Set<string>();
+  const passedArguments = args.filter((arg) => arg !== "--");
+  for (const arg of passedArguments) {
+    readArgument(arg, options, seen);
+  }
+  if (options.help) {
+    return options;
+  }
+  validateCliOptions(options);
   return options;
 };
 

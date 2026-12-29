@@ -256,7 +256,7 @@ export default defineConfig({
       // folder passes.
       files: [
         "**/*.test.ts",
-        "pipeline/**",
+        "pipeline/src/overrides/sources.ts",
         "src/lib/stores/{progress-repository,progress-shell.svelte}.ts",
         "src/lib/sync/{courier,receiver}.ts",
         "tests/**",

@@ -16,6 +16,101 @@ interface ValueEvaluationContext {
   resolutionStateByValuePath: Map<string, ResolutionState>;
 }
 
+const indexItem = (
+  {
+    itemId,
+    item,
+    itemRoot,
+    sourceFile,
+  }: { item: unknown; itemId: string; itemRoot: string; sourceFile: string },
+  fiddle: ParsedGameData,
+  { itemRootPathById, itemsById }: Pick<ValueEvaluationContext, "itemRootPathById" | "itemsById">,
+): void => {
+  if (isRecord(item)) {
+    const priorRoot = itemRootPathById.get(itemId);
+    if (hasText(priorRoot)) {
+      throw new Error(
+        `Duplicate item ID "${itemId}" in ${sourceFile} and ${sourceFileFor(fiddle, priorRoot)}`,
+      );
+    }
+    itemsById.set(itemId, item);
+    itemRootPathById.set(itemId, itemRoot);
+  }
+};
+
+const indexItemsInFile = (
+  fiddle: ParsedGameData,
+  { itemRoot, itemsInFile }: { itemRoot: string; itemsInFile: unknown },
+  { itemRootPathById, itemsById }: Pick<ValueEvaluationContext, "itemRootPathById" | "itemsById">,
+): void => {
+  const sourceFile = sourceFileFor(fiddle, itemRoot);
+  for (const [itemId, item] of Object.entries(
+    expectRecord(itemsInFile, { fieldPath: itemRoot, sourcePath: sourceFile }),
+  )) {
+    indexItem({ item, itemId, itemRoot, sourceFile }, fiddle, { itemRootPathById, itemsById });
+  }
+};
+
+const indexItems = (fiddle: ParsedGameData, itemsRoot: Record<string, unknown>) => {
+  const itemsById = new Map<string, Record<string, unknown>>();
+  const itemRootPathById = new Map<string, string>();
+  for (const [categoryId, categoryFiles] of Object.entries(itemsRoot)) {
+    for (const [fileStem, itemsInFile] of Object.entries(
+      expectRecord(categoryFiles, { fieldPath: `items.${categoryId}`, sourcePath: "fiddle" }),
+    )) {
+      indexItemsInFile(
+        fiddle,
+        { itemRoot: `items.${categoryId}.${fileStem}`, itemsInFile },
+        { itemRootPathById, itemsById },
+      );
+    }
+  }
+  return { itemRootPathById, itemsById };
+};
+
+const resolveItemValues = (context: ValueEvaluationContext): number => {
+  let resolved = 0;
+
+  for (const [itemId, item] of context.itemsById) {
+    const value = tableAt(item, "value");
+    if (typeof value?.bin === "string") {
+      resolveValueField(itemId, "bin", context);
+      resolved++;
+    }
+    if (typeof value?.store === "string") {
+      resolveValueField(itemId, "store", context);
+      resolved++;
+    }
+  }
+  return resolved;
+};
+
+const checkValue = (
+  itemId: string,
+  item: Record<string, unknown>,
+  context: ValueEvaluationContext,
+): void => {
+  const value = tableAt(item, "value");
+  if (!value) {
+    return;
+  }
+  for (const field of ["bin", "store"] as const) {
+    if (typeof value[field] === "string") {
+      throw itemError(
+        context,
+        itemId,
+        `Unresolved expression "${value[field]}" on "${itemId}.value.${field}"`,
+      );
+    }
+  }
+};
+const checkResolvedItems = (context: ValueEvaluationContext): void => {
+  // Enforce complete resolution: no string expressions should remain
+  for (const [itemId, item] of context.itemsById) {
+    checkValue(itemId, item, context);
+  }
+};
+
 /**
  * Resolves supported item value expressions by mutating the parsed tree in place.
  * Item IDs must be globally unique across item TOML files. Only `self.recipe * N` and
@@ -29,30 +124,7 @@ const evaluateExpressions = (fiddle: ParsedGameData): void => {
     return;
   }
 
-  const itemsById = new Map<string, Record<string, unknown>>();
-  const itemRootPathById = new Map<string, string>();
-  for (const [categoryId, categoryFiles] of Object.entries(itemsRoot)) {
-    for (const [fileStem, itemsInFile] of Object.entries(
-      expectRecord(categoryFiles, { fieldPath: `items.${categoryId}`, sourcePath: "fiddle" }),
-    )) {
-      const itemRoot = `items.${categoryId}.${fileStem}`;
-      const sourceFile = sourceFileFor(fiddle, itemRoot);
-      for (const [itemId, item] of Object.entries(
-        expectRecord(itemsInFile, { fieldPath: itemRoot, sourcePath: sourceFile }),
-      )) {
-        if (isRecord(item)) {
-          const priorRoot = itemRootPathById.get(itemId);
-          if (hasText(priorRoot)) {
-            throw new Error(
-              `Duplicate item ID "${itemId}" in ${sourceFile} and ${sourceFileFor(fiddle, priorRoot)}`,
-            );
-          }
-          itemsById.set(itemId, item);
-          itemRootPathById.set(itemId, itemRoot);
-        }
-      }
-    }
-  }
+  const { itemRootPathById, itemsById } = indexItems(fiddle, itemsRoot);
 
   const context: ValueEvaluationContext = {
     dependencyPathStack: [],
@@ -61,41 +133,71 @@ const evaluateExpressions = (fiddle: ParsedGameData): void => {
     itemsById,
     resolutionStateByValuePath: new Map(),
   };
-  let resolved = 0;
+  const resolved = resolveItemValues(context);
 
-  for (const [itemId, item] of itemsById) {
-    const value = tableAt(item, "value");
-    if (typeof value?.bin === "string") {
-      resolveValueField(itemId, "bin", context);
-      resolved++;
-    }
-    if (typeof value?.store === "string") {
-      resolveValueField(itemId, "store", context);
-      resolved++;
-    }
-  }
-
-  const checkValue = (itemId: string, item: Record<string, unknown>): void => {
-    const value = tableAt(item, "value");
-    if (!value) {
-      return;
-    }
-    for (const field of ["bin", "store"] as const) {
-      if (typeof value[field] === "string") {
-        throw itemError(
-          context,
-          itemId,
-          `Unresolved expression "${value[field]}" on "${itemId}.value.${field}"`,
-        );
-      }
-    }
-  };
-  // Enforce complete resolution: no string expressions should remain
-  for (const [itemId, item] of itemsById) {
-    checkValue(itemId, item);
-  }
+  checkResolvedItems(context);
 
   console.log(`  Expressions: ${resolved} values resolved`);
+};
+
+const ingredientCount = (
+  ingredient: Record<string, unknown>,
+  { itemId, ingredientItemId }: { ingredientItemId: string; itemId: string },
+  context: ValueEvaluationContext,
+): number => {
+  if (
+    ingredient.count !== undefined &&
+    (typeof ingredient.count !== "number" || ingredient.count <= 0)
+  ) {
+    throw itemError(
+      context,
+      itemId,
+      `Recipe for "${itemId}" has invalid count for "${ingredientItemId}"`,
+    );
+  }
+  return ingredient.count ?? 1;
+};
+
+const resolveIngredientValue = (
+  ingredientItemId: string,
+  itemId: string,
+  context: ValueEvaluationContext,
+): number => {
+  const ingredientItem = context.itemsById.get(ingredientItemId);
+  if (!ingredientItem) {
+    throw itemError(
+      context,
+      itemId,
+      `Recipe for "${itemId}" references missing item "${ingredientItemId}"`,
+    );
+  }
+
+  let ingredientValue = resolveValueField(ingredientItemId, "bin", context, itemId);
+  ingredientValue ??= resolveValueField(ingredientItemId, "store", context, itemId);
+  if (typeof ingredientValue !== "number") {
+    throw itemError(
+      context,
+      itemId,
+      `Recipe for "${itemId}" uses "${ingredientItemId}", which has neither numeric bin nor store value`,
+    );
+  }
+  return ingredientValue;
+};
+
+const readIngredientItemId = (
+  ingredient: Record<string, unknown>,
+  itemId: string,
+  context: ValueEvaluationContext,
+): string | undefined => {
+  const ingredientItemId = optionalString(ingredient, "item");
+  if (!hasText(ingredientItemId)) {
+    // Skip non-item recipe costs (time, essence)
+    if (typeof ingredient.hours === "number" || typeof ingredient.essence === "number") {
+      return;
+    }
+    throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
+  }
+  return ingredientItemId;
 };
 
 const calculateRecipeCost = (
@@ -113,44 +215,14 @@ const calculateRecipeCost = (
     if (!isRecord(ingredient)) {
       throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
     }
-    const ingredientItemId = optionalString(ingredient, "item");
-    if (!hasText(ingredientItemId)) {
-      // Skip non-item recipe costs (time, essence)
-      if (typeof ingredient.hours === "number" || typeof ingredient.essence === "number") {
-        return;
-      }
-      throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
-    }
-    if (
-      ingredient.count !== undefined &&
-      (typeof ingredient.count !== "number" || ingredient.count <= 0)
-    ) {
-      throw itemError(
-        context,
-        itemId,
-        `Recipe for "${itemId}" has invalid count for "${ingredientItemId}"`,
-      );
-    }
-    const count = ingredient.count ?? 1;
-
-    const ingredientItem = context.itemsById.get(ingredientItemId);
-    if (!ingredientItem) {
-      throw itemError(
-        context,
-        itemId,
-        `Recipe for "${itemId}" references missing item "${ingredientItemId}"`,
-      );
+    const ingredientItemId = readIngredientItemId(ingredient, itemId, context);
+    if (ingredientItemId === undefined) {
+      return;
     }
 
-    let ingredientValue = resolveValueField(ingredientItemId, "bin", context, itemId);
-    ingredientValue ??= resolveValueField(ingredientItemId, "store", context, itemId);
-    if (typeof ingredientValue !== "number") {
-      throw itemError(
-        context,
-        itemId,
-        `Recipe for "${itemId}" uses "${ingredientItemId}", which has neither numeric bin nor store value`,
-      );
-    }
+    const count = ingredientCount(ingredient, { ingredientItemId, itemId }, context);
+
+    const ingredientValue = resolveIngredientValue(ingredientItemId, itemId, context);
     total += ingredientValue * count;
   };
   // Recipe costs ignore numeric `hours` and `essence` entries, default missing counts to one,
@@ -170,6 +242,45 @@ const itemError = (context: ValueEvaluationContext, itemId: string, message: str
   return new Error(`${message} in ${sourceFileFor(context.fiddle, itemRoot)}`);
 };
 
+const resolveRecipeExpression = (
+  {
+    expression,
+    item,
+    itemId,
+  }: { expression: string; item: Record<string, unknown>; itemId: string },
+  selfRecipeMatch: RegExpExecArray,
+  context: ValueEvaluationContext,
+): number => {
+  const multiplier = Number(selfRecipeMatch[1]);
+  if (!Number.isFinite(multiplier) || multiplier <= 0) {
+    throw itemError(
+      context,
+      itemId,
+      `Invalid recipe multiplier "${selfRecipeMatch[1]}" in expression "${expression}" on item "${itemId}"`,
+    );
+  }
+  const recipeCost = calculateRecipeCost(itemId, item, context);
+  return Math.round(recipeCost * multiplier);
+};
+
+const resolveStoreExpression = (
+  { expression, itemId }: { expression: string; itemId: string },
+  refStoreMatch: RegExpExecArray,
+  context: ValueEvaluationContext,
+): number => {
+  const [, referencedItemId] = refStoreMatch;
+  const count = Math.trunc(Number(refStoreMatch[2]));
+  const referencedStoreValue = resolveValueField(referencedItemId, "store", context, itemId);
+  if (typeof referencedStoreValue !== "number") {
+    throw itemError(
+      context,
+      itemId,
+      `Expression "${expression}" on item "${itemId}": "${referencedItemId}.store" is not a number (got ${typeof referencedStoreValue})`,
+    );
+  }
+  return referencedStoreValue * count;
+};
+
 const resolveExpression = (
   expression: string,
   itemId: string,
@@ -181,31 +292,12 @@ const resolveExpression = (
   // accepted.
   const selfRecipeMatch = /^self\.recipe\s*\*\s*(?<multiplier>\d+(?:\.\d+)?)$/u.exec(expression);
   if (selfRecipeMatch) {
-    const multiplier = Number(selfRecipeMatch[1]);
-    if (!Number.isFinite(multiplier) || multiplier <= 0) {
-      throw itemError(
-        context,
-        itemId,
-        `Invalid recipe multiplier "${selfRecipeMatch[1]}" in expression "${expression}" on item "${itemId}"`,
-      );
-    }
-    const recipeCost = calculateRecipeCost(itemId, item, context);
-    return Math.round(recipeCost * multiplier);
+    return resolveRecipeExpression({ expression, item, itemId }, selfRecipeMatch, context);
   }
 
   const refStoreMatch = /^(?<item>\w+)\.store\s*\*\s*(?<count>\d+)$/u.exec(expression);
   if (refStoreMatch) {
-    const [, referencedItemId] = refStoreMatch;
-    const count = Math.trunc(Number(refStoreMatch[2]));
-    const referencedStoreValue = resolveValueField(referencedItemId, "store", context, itemId);
-    if (typeof referencedStoreValue !== "number") {
-      throw itemError(
-        context,
-        itemId,
-        `Expression "${expression}" on item "${itemId}": "${referencedItemId}.store" is not a number (got ${typeof referencedStoreValue})`,
-      );
-    }
-    return referencedStoreValue * count;
+    return resolveStoreExpression({ expression, itemId }, refStoreMatch, context);
   }
 
   throw itemError(
@@ -213,6 +305,54 @@ const resolveExpression = (
     itemId,
     `Unknown expression pattern "${expression}" on item "${itemId}"`,
   );
+};
+
+const beginValueResolution = (
+  key: string,
+  itemId: string,
+  context: ValueEvaluationContext,
+): void => {
+  if (context.resolutionStateByValuePath.get(key) === "visiting") {
+    throw itemError(
+      context,
+      itemId,
+      `Value cycle: ${[...context.dependencyPathStack, key].join(" -> ")}`,
+    );
+  }
+  context.resolutionStateByValuePath.set(key, "visiting");
+  context.dependencyPathStack.push(key);
+};
+
+const resolveItemExpression = (
+  raw: unknown,
+  {
+    itemId,
+    field,
+    item,
+    value,
+  }: {
+    field: ResolvableValueField;
+    item: Record<string, unknown>;
+    itemId: string;
+    value: Record<string, unknown>;
+  },
+  context: ValueEvaluationContext,
+): number => {
+  if (typeof raw !== "string") {
+    throw itemError(
+      context,
+      itemId,
+      `Item "${itemId}" value.${field} must be a number or expression`,
+    );
+  }
+
+  const key = `${itemId}.value.${field}`;
+  beginValueResolution(key, itemId, context);
+  const resolved = resolveExpression(raw, itemId, item, context);
+  context.dependencyPathStack.pop();
+  context.resolutionStateByValuePath.set(key, "resolved");
+  value[field] = resolved;
+  return resolved;
 };
 
 const resolveValueField = (
@@ -226,39 +366,14 @@ const resolveValueField = (
     throw itemError(context, requesterId, `Value dependency references missing item "${itemId}"`);
   }
   const value = tableAt(item, "value");
-  if (!value) {
-    return undefined;
-  }
-  const raw = value[field];
-  if (raw === undefined) {
+  const raw = value?.[field];
+  if (!value || raw === undefined) {
     return undefined;
   }
   if (typeof raw === "number") {
     return raw;
   }
-  if (typeof raw !== "string") {
-    throw itemError(
-      context,
-      itemId,
-      `Item "${itemId}" value.${field} must be a number or expression`,
-    );
-  }
-
-  const key = `${itemId}.value.${field}`;
-  if (context.resolutionStateByValuePath.get(key) === "visiting") {
-    throw itemError(
-      context,
-      itemId,
-      `Value cycle: ${[...context.dependencyPathStack, key].join(" -> ")}`,
-    );
-  }
-  context.resolutionStateByValuePath.set(key, "visiting");
-  context.dependencyPathStack.push(key);
-  const resolved = resolveExpression(raw, itemId, item, context);
-  context.dependencyPathStack.pop();
-  context.resolutionStateByValuePath.set(key, "resolved");
-  value[field] = resolved;
-  return resolved;
+  return resolveItemExpression(raw, { field, item, itemId, value }, context);
 };
 
 export { evaluateExpressions };

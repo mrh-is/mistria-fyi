@@ -65,22 +65,11 @@ const assignRecipeStations = (
   return stationByRecipe;
 };
 
-/** Mirrors the item selection in CraftingMenu.gml. Partial fiddles can omit the menu data. */
-const craftingMenuProducts = (
+const collectCraftingMenuEntries = (
   fiddle: ParsedGameData,
-  station?: string,
-): Set<string> | undefined => {
-  const ui = tableAt(fiddle, "ui");
-  if (ui?.crafting === undefined) {
-    return undefined;
-  }
-
-  const products = new Set<string>();
-  const tags = new Set<string>();
-  const menus = expectRecord(ui.crafting, { fieldPath: "crafting", sourcePath: "ui/crafting/" });
-  const stationMenus = Object.entries(menus).filter(
-    ([name]) => name !== "layout" && (station === undefined || name === station),
-  );
+  stationMenus: [string, unknown][],
+  { products, tags }: { products: Set<string>; tags: Set<string> },
+): void => {
   for (const [name, menu] of stationMenus) {
     const sourcePath = sourceFileFor(fiddle, `ui.crafting.${name}`);
     const { categories } = expectRecord(menu, { fieldPath: name, sourcePath });
@@ -107,6 +96,25 @@ const craftingMenuProducts = (
       }
     }
   }
+};
+
+/** Mirrors the item selection in CraftingMenu.gml. Partial fiddles can omit the menu data. */
+const craftingMenuProducts = (
+  fiddle: ParsedGameData,
+  station?: string,
+): Set<string> | undefined => {
+  const ui = tableAt(fiddle, "ui");
+  if (ui?.crafting === undefined) {
+    return undefined;
+  }
+
+  const products = new Set<string>();
+  const tags = new Set<string>();
+  const menus = expectRecord(ui.crafting, { fieldPath: "crafting", sourcePath: "ui/crafting/" });
+  const stationMenus = Object.entries(menus).filter(
+    ([name]) => name !== "layout" && (station === undefined || name === station),
+  );
+  collectCraftingMenuEntries(fiddle, stationMenus, { products, tags });
 
   forEachItem(fiddle, (id, item) => {
     if (!Array.isArray(item.recipe)) {
