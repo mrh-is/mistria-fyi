@@ -66,7 +66,7 @@ function requestBody(fetchMock: ReturnType<typeof vi.fn>): Record<string, unknow
 }
 
 function outcomes(outline: string): string[] {
-  return [...outline.matchAll(/outcome: (\S+)/g)].map((match) => match[1]);
+  return [...outline.matchAll(/outcome: (\S+)/gu)].map((match) => match[1]);
 }
 
 describe("FeedbackPanel", () => {
@@ -623,6 +623,22 @@ describe("FeedbackPanel", () => {
     expect(email).toHaveFocus();
   });
 
+  it.each([
+    ["me@example.com", false],
+    // One emoji is one character to a Unicode pattern, and a domain's last part needs two.
+    ["me@example.😀", true],
+  ])("checks the length of the last part of %s", async (address, invalid) => {
+    renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
+    await fireEvent.click(
+      screen.getByRole("checkbox", { name: (name) => name.includes("Email me back") }),
+    );
+    const email = screen.getByRole("textbox", { name: "Your email" });
+    await fireEvent.input(email, { target: { value: address } });
+    await fireEvent.blur(email);
+
+    expect(email.getAttribute("aria-invalid") === "true").toBe(invalid);
+  });
+
   it("preserves a dismissed draft", async () => {
     const view = renderWithFeedback(FeedbackPanel, {
       onClose: vi.fn(),
@@ -837,7 +853,7 @@ describe("FeedbackPanel", () => {
     });
     held.fail();
 
-    expect(await screen.findByRole("link", { name: /GitHub/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /GitHub/u })).toBeInTheDocument();
 
     await view.rerender({ onClose: vi.fn(), open: false });
     await view.rerender({ onClose: vi.fn(), open: true });
@@ -850,7 +866,7 @@ describe("FeedbackPanel", () => {
       expect(render).toHaveBeenCalledTimes(1);
     });
 
-    expect(screen.queryByRole("link", { name: /GitHub/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /GitHub/u })).toBeNull();
   });
 
   it("offers the GitHub fallback as a link when Turnstile fails", async () => {
@@ -864,7 +880,7 @@ describe("FeedbackPanel", () => {
     };
     renderWithFeedback(FeedbackPanel, { onClose: vi.fn(), open: true });
 
-    const link = await screen.findByRole("link", { name: /GitHub/ });
+    const link = await screen.findByRole("link", { name: /GitHub/u });
 
     expect(link).toHaveAttribute("href", "https://github.com/mrh-is/mistria-fyi/issues/new");
     expect(link).toHaveAttribute("target", "_blank");

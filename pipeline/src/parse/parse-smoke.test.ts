@@ -13,7 +13,7 @@ describe("checkParseSmoke", () => {
     }).not.toThrow();
     expect(() => {
       checkParseSmoke(parsed, "canonical");
-    }).toThrow(/Expected 298/);
+    }).toThrow(/Expected 298/u);
   });
 
   it("rejects an empty parsed tree", () => {
@@ -21,6 +21,6 @@ describe("checkParseSmoke", () => {
 
     expect(() => {
       checkParseSmoke(parsed);
-    }).toThrow(/No TOML files/);
+    }).toThrow(/No TOML files/u);
   });
 });

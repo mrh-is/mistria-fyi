@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const USAGE = "Usage: pnpm run worktree:new <slug> [starting-branch]";
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
 
 function git(args: string[], inherit = false): number {
   const result = spawnSync("git", args, { stdio: inherit ? "inherit" : "ignore" });
@@ -39,7 +39,10 @@ function main(args: string[]): number {
   // Always resolve to the main checkout, even when invoked from inside another worktree.
   // `git worktree list` lists the main worktree first.
   const repoRoot = resolve(
-    (gitOutput(["worktree", "list", "--porcelain"]).split("\n")[0] ?? "").replace(/^worktree /, ""),
+    (gitOutput(["worktree", "list", "--porcelain"]).split("\n")[0] ?? "").replace(
+      /^worktree /u,
+      "",
+    ),
   );
   const worktreeDir = join(repoRoot, ".worktrees", slug);
 

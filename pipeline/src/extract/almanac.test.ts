@@ -204,7 +204,7 @@ tags = ["furniture"]
       { itemIds: ["lamp"] },
     ]);
     expect(() => extractAlmanac(fiddle, localizer)).toThrow(
-      /“Cobweb Left” \(cobweb_left, cobweb_left_dark\) aren’t in the reviewed table/,
+      /“Cobweb Left” \(cobweb_left, cobweb_left_dark\) aren’t in the reviewed table/u,
     );
   });
 
@@ -415,7 +415,7 @@ local_key = "ui/fishing"
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    expect(() => readAlmanacCategories(fiddle)).toThrow(/expected "misc_local\/<key>"/);
+    expect(() => readAlmanacCategories(fiddle)).toThrow(/expected "misc_local\/<key>"/u);
   });
 });
 
@@ -434,5 +434,5 @@ function createAssetsFixture(files: Record<string, string>): string {
 }
 
 it("rejects an empty almanac instead of emitting empty registries", () => {
-  expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/);
+  expect(() => extractAlmanac(makeFiddle({ items: {} }), localizer)).toThrow(/empty-almanac/u);
 });

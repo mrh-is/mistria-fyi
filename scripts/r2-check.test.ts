@@ -31,7 +31,7 @@ describe("checkR2Upload", () => {
       ["r2", "object", "put"],
       ["r2", "object", "delete"],
     ]);
-    expect(calls[0]?.[3]).toMatch(/^staging\/tmp\/r2-check-.+\.txt$/);
+    expect(calls[0]?.[3]).toMatch(/^staging\/tmp\/r2-check-.+\.txt$/u);
     expect(calls[1]?.[3]).toBe(calls[0]?.[3]);
   });
 

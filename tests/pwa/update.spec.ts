@@ -37,7 +37,7 @@ function cacheNames(page: Page): Promise<string[]> {
 function deployNewVersion(version: string): { newVersion: string; restore: () => void } {
   const original = readFileSync(WORKER_PATH, "utf8");
   const originalMetadata = readFileSync(VERSION_PATH, "utf8");
-  const newVersion = version.replace(/\w(?=\W*$)/, (last) => (last === "x" ? "y" : "x"));
+  const newVersion = version.replace(/\w(?=\W*$)/u, (last) => (last === "x" ? "y" : "x"));
   const updated = original.replaceAll(version, newVersion);
   if (updated === original) throw new Error(`The built worker doesn't contain "${version}"`);
   writeFileSync(WORKER_PATH, updated);
@@ -118,18 +118,18 @@ test("keeps offline navigation to an unopened category working while an update w
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     await page
-      .getByRole("link", { name: /^Recipes/ })
+      .getByRole("link", { name: /^Recipes/u })
       .first()
       .click();
-    await expect(page).toHaveURL(/\/en\/recipes$/);
+    await expect(page).toHaveURL(/\/en\/recipes$/u);
     await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
     expect(await stillSameDocument(page)).toBe(true);
 
     await page.goBack();
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
     expect(await stillSameDocument(page)).toBe(true);
     await page.goForward();
-    await expect(page).toHaveURL(/\/en\/recipes$/);
+    await expect(page).toHaveURL(/\/en\/recipes$/u);
     await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
     expect(await stillSameDocument(page)).toBe(true);
 
@@ -302,7 +302,7 @@ test("reloads an uncontrolled page from the network even with an old active work
 
   // Hydration can finish after `load`. Slowing its entry chunk keeps that order on every run, so
   // the wait for hydration below stays necessary.
-  const hydrationEntry = /\/_app\/immutable\/entry\/start\./;
+  const hydrationEntry = /\/_app\/immutable\/entry\/start\./u;
   await context.route(hydrationEntry, async (route) => {
     await new Promise((resolve) => {
       setTimeout(resolve, 500);
@@ -483,8 +483,8 @@ test("relaunches offline in a language chosen while a new version was installing
 
     await page.getByRole("button", { name: "Quick settings" }).click();
     await page.getByRole("button", { name: "Choose language" }).click();
-    await page.getByRole("button", { name: /^日本語/ }).click();
-    await expect(page).toHaveURL(/\/ja$/);
+    await page.getByRole("button", { name: /^日本語/u }).click();
+    await expect(page).toHaveURL(/\/ja$/u);
     await expect.poll(() => lastLocale(page)).toBe("ja");
     // Let the active version finish caching Japanese's pages first. Chromium stops it for the
     // takeover once idle, and a request restarting it then holds the takeover off: under
@@ -515,7 +515,7 @@ test("relaunches offline in a language chosen while a new version was installing
     await page.close();
     const relaunched = await context.newPage();
     await relaunched.goto("/");
-    await expect(relaunched).toHaveURL(/\/ja$/);
+    await expect(relaunched).toHaveURL(/\/ja$/u);
     await expect(relaunched.getByRole("main")).toBeVisible();
   } finally {
     restore();
@@ -561,9 +561,9 @@ test("relaunches offline after a new version failed to fetch the last-used home 
     await page.close();
     const relaunched = await context.newPage();
     await relaunched.goto("/");
-    await expect(relaunched).toHaveURL(/\/en$/);
+    await expect(relaunched).toHaveURL(/\/en$/u);
     await expect(relaunched.getByRole("main")).toBeVisible();
-    await expect(relaunched.getByRole("heading", { name: /offline/i })).toBeHidden();
+    await expect(relaunched.getByRole("heading", { name: /offline/iu })).toBeHidden();
     expect(await cacheNames(relaunched)).toContain(oldCache);
 
     // Back online, the next load's message caches the home page in the new version, and the old
@@ -618,7 +618,7 @@ test("precaches `/` & each offline locale's pages when a new version installs", 
     await page.close();
     const relaunched = await context.newPage();
     await relaunched.goto("/");
-    await expect(relaunched).toHaveURL(/\/fr$/);
+    await expect(relaunched).toHaveURL(/\/fr$/u);
     await expect(relaunched.getByRole("main")).toBeVisible();
   } finally {
     restore();

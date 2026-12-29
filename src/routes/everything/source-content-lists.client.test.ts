@@ -55,12 +55,12 @@ it("splits source types around a single Completed divider and opens an anchored 
 
   expect(finishedType).toHaveAttribute("aria-expanded", "false");
   expect(view.getByRole("button", { name: "Fishing" })).toHaveAttribute("aria-expanded", "true");
-  expect(within(completed).queryByRole("button", { name: /Balor/ })).not.toBeInTheDocument();
+  expect(within(completed).queryByRole("button", { name: /Balor/u })).not.toBeInTheDocument();
   expect(completed.querySelector("#sources-stores")).not.toBeNull();
 
   await fireEvent.click(finishedType);
 
-  expect(within(completed).getByRole("button", { name: /Balor/ })).toBeInTheDocument();
+  expect(within(completed).getByRole("button", { name: /Balor/u })).toBeInTheDocument();
 
   await fireEvent.click(finishedType);
   await view.rerender({ anchor: "sources-stores" });
@@ -133,7 +133,7 @@ it("names the Almanac variant in the source view’s checkbox label", () => {
 });
 
 const openFishing = async (view: ReturnType<typeof renderWithFeedback>) => {
-  await fireEvent.click(view.getByRole("button", { name: /Ocean/ }));
+  await fireEvent.click(view.getByRole("button", { name: /Ocean/u }));
   await tick();
   return view.getByRole("button", { name: "Check Anchovy" });
 };

@@ -18,7 +18,7 @@ const WORD_SEPARATORS = /[\s\p{Pd}]+/u;
 export function foldName(text: string, locale: LocaleCode): string {
   // Printable ASCII needs no normalization, mark removal, or kana conversion. All supported locales use
   // the same ASCII case mapping, so avoid the Unicode pipeline for these common names & queries.
-  if (/^[\u0020-\u007E]*$/.test(text)) return text.toLowerCase();
+  if (/^[\u0020-\u007E]*$/u.test(text)) return text.toLowerCase();
 
   return text
     .normalize("NFKC")

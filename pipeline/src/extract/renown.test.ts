@@ -32,7 +32,7 @@ describe("extractRenownRewards", () => {
     const rewards = reward === undefined ? [{ purse: 100 }] : [{ purse: 100 }, reward];
 
     expect(() => extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 2)).toThrow(
-      /renown reward at level 2/i,
+      /renown reward at level 2/iu,
     );
   });
 });

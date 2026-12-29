@@ -58,7 +58,7 @@ test.describe("browser accessibility preferences", () => {
 
       await settings.getByRole("button", { name: "Close Quick settings" }).click();
 
-      await page.getByRole("button", { name: /^Season & weather/ }).click();
+      await page.getByRole("button", { name: /^Season & weather/u }).click();
       const clock = page.getByRole("dialog", { name: "Season & weather" });
       for (const name of ["Summer", "Rain"]) {
         const option = clock.getByRole("radio", { name });
@@ -131,13 +131,13 @@ test.describe("browser accessibility preferences", () => {
     await page.emulateMedia({ forcedColors: "active" });
     await initializeApplication(page, "light", createStoredState());
     await gotoApplication(page, "/almanac");
-    const artifacts = page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ });
+    const artifacts = page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u });
     await artifacts.focus();
     await artifacts.press("Enter");
     await expect(artifacts).toHaveAttribute("aria-expanded", "true");
     await waitForRendering(page);
     await page.keyboard.press("Tab");
-    const completion = page.getByRole("button", { name: /^Check / }).first();
+    const completion = page.getByRole("button", { name: /^Check /u }).first();
     await expect(completion).toBeFocused();
 
     expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);

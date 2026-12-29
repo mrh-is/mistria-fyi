@@ -100,7 +100,7 @@ describe("VillagerRecord", () => {
       view.getByRole("group", { name: "Hidden villager relationship level, 0 of 10" }),
     ).toBeInTheDocument();
     expect(view.getByRole("button", { name: "Decrease hidden villager hearts" })).toBeDisabled();
-    expect(view.queryByRole("button", { name: /Adeline hearts/ })).not.toBeInTheDocument();
+    expect(view.queryByRole("button", { name: /Adeline hearts/u })).not.toBeInTheDocument();
 
     await fireEvent.click(view.getByRole("button", { name: "Reveal spoiler" }));
 
@@ -142,7 +142,7 @@ describe("VillagerRecord", () => {
     });
 
     expect(view.getByRole("button", { name: "Record proposal" })).toHaveAccessibleDescription(
-      /Getting engaged moves everyone else/i,
+      /Getting engaged moves everyone else/iu,
     );
 
     await fireEvent.click(view.getByRole("button", { name: "Record proposal" }));
@@ -195,7 +195,7 @@ describe("VillagerRecord", () => {
       name: "Adeline",
       villager: adeline,
     });
-    const group = view.getByRole("group", { name: /Adeline relationship level/ });
+    const group = view.getByRole("group", { name: /Adeline relationship level/u });
 
     expect(group).not.toHaveAttribute("aria-live");
 

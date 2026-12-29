@@ -33,13 +33,13 @@ it("rejects recipes that match zero or multiple station menus", () => {
   const members = new Map([["widget" as RecipeId, ["widget" as ItemId]]]);
   const menu = { categories: [{ sub_categories: [{ manual_order: ["widget"] }] }] };
 
-  expect(() => assignRecipeStations(makeFiddle(), members)).toThrow(/widget.*none/);
+  expect(() => assignRecipeStations(makeFiddle(), members)).toThrow(/widget.*none/u);
   expect(() =>
     assignRecipeStations(
       makeFiddle({ ui: { crafting: { milling: menu, refining: menu } } }),
       members,
     ),
-  ).toThrow(/widget.*mill, stone_refinery/);
+  ).toThrow(/widget.*mill, stone_refinery/u);
 });
 
 /** A one-bundle set, the Void Chair, whose bundle scroll is stocked by `stores`. */
@@ -216,7 +216,7 @@ describe("extractRecipes", () => {
       },
     });
 
-    expect(() => extractRecipes(fiddle)).toThrow(/mixed.*recipe_is_default/);
+    expect(() => extractRecipes(fiddle)).toThrow(/mixed.*recipe_is_default/u);
   });
 
   it("maps quest crafting_scroll rewards to recipe sources", () => {
@@ -370,7 +370,7 @@ describe("extractRecipes", () => {
       },
     });
 
-    expect(() => extractRecipes(fiddle)).toThrow(/unknown_dish.*no matching item/);
+    expect(() => extractRecipes(fiddle)).toThrow(/unknown_dish.*no matching item/u);
   });
 
   it.each([
@@ -399,7 +399,7 @@ describe("extractRecipes", () => {
       },
     });
 
-    expect(() => extractRecipes(fiddle)).toThrow(/recipe-id-collision/);
+    expect(() => extractRecipes(fiddle)).toThrow(/recipe-id-collision/u);
   });
 
   it("maps letter recipe_scroll with shipped_item requirement", () => {
@@ -1619,7 +1619,7 @@ describe("extractRecipes — stock requirement metadata", () => {
       });
 
       expect(() => extractRecipes(fiddle)).toThrow(
-        /Scroll bundle set "void_set_tag" has conflicting store listings/,
+        /Scroll bundle set "void_set_tag" has conflicting store listings/u,
       );
     });
   });

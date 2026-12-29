@@ -158,7 +158,7 @@ describe("save import", () => {
     expect(history).toHaveTextContent("Fern · Ada");
     expect(history).toHaveTextContent("Last imported now");
     expect(history).toHaveTextContent("unknown version");
-    expect(screen.getByText(/Created in unknown version/)).not.toBeVisible();
+    expect(screen.getByText(/Created in unknown version/u)).not.toBeVisible();
     expect(history.querySelector("summary")).toHaveTextContent("Save details");
     expect(userState.state.lastImport?.identity).toEqual({
       creationVersion: null,
@@ -276,7 +276,7 @@ describe("save import", () => {
       });
     }
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/^Choose a \.sav file\.$/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Choose a \.sav file\.$/u);
     expect(userState.exportBackup()).toBe(before);
   });
 

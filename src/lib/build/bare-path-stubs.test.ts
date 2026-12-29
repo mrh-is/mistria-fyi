@@ -14,7 +14,7 @@ function rules(content: string): string[][] {
   return content
     .split("\n")
     .filter((line) => line !== "" && !line.startsWith("#"))
-    .map((line) => line.split(/\s+/));
+    .map((line) => line.split(/\s+/u));
 }
 
 describe("renderRedirectsFile", () => {

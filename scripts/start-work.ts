@@ -134,7 +134,7 @@ function linkedIssue(pr: PullRequest, repositoryUrl: string): string | undefined
       issues.add(url.slice(`${repositoryUrl}/issues/`.length));
     }
   }
-  for (const match of pr.body.matchAll(/^\s*(?:Closes|Refs) #([1-9]\d*)\s*$/gim)) {
+  for (const match of pr.body.matchAll(/^\s*(?:Closes|Refs) #([1-9]\d*)\s*$/gimu)) {
     if (match[1]) {
       issues.add(match[1]);
     }
@@ -156,8 +156,8 @@ function setupExisting(): void {
 
 export function startWork(args: string[]): void {
   const [mode, target = "", detail = "", agent = "", owner, ...extra] = args;
-  const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-  const number = /^[1-9]\d*$/;
+  const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
+  const number = /^[1-9]\d*$/u;
   if (mode === "task" && args.length === 2 && (slug.test(target) || target === "--current")) {
     if (target === "--current") {
       setupExisting();
@@ -171,7 +171,7 @@ export function startWork(args: string[]): void {
   if (
     !(issueMode || prMode) ||
     !number.test(target) ||
-    !/^[a-z][a-z0-9-]*$/.test(agent) ||
+    !/^[a-z][a-z0-9-]*$/u.test(agent) ||
     extra.length > 0
   ) {
     throw new Error(

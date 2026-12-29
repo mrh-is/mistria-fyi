@@ -28,7 +28,7 @@ const COMMITTED_TRACKER_DATA = fileURLToPath(
   new URL("../../../src/lib/data/tracker-data.json", import.meta.url),
 );
 
-const VERSION_FOLDER = /^v\d+\.\d+\.\d+$/;
+const VERSION_FOLDER = /^v\d+\.\d+\.\d+$/u;
 
 /** A game-files root holds one `vX.Y.Z/assets` folder per release. */
 export function versionedAssetsDir(root: string, version: string): string {

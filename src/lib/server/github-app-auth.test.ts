@@ -68,13 +68,13 @@ describe("createAppJwt", () => {
     const jwt = await createAppJwt("123456", privateKeyPem, NOW_MS);
 
     expect(jwt.split(".")).toHaveLength(3);
-    expect(jwt).toMatch(/^[\w-]+\.[\w-]+\.[\w-]+$/);
+    expect(jwt).toMatch(/^[\w-]+\.[\w-]+\.[\w-]+$/u);
   });
 
   it("accepts a key stored with escaped newlines", async () => {
     const escaped = privateKeyPem.replaceAll("\n", String.raw`\n`);
 
-    await expect(createAppJwt("123456", escaped, NOW_MS)).resolves.toMatch(/^[\w-]+\./);
+    await expect(createAppJwt("123456", escaped, NOW_MS)).resolves.toMatch(/^[\w-]+\./u);
   });
 
   it("rejects a PKCS#1 key without echoing it", async () => {
@@ -84,7 +84,7 @@ describe("createAppJwt", () => {
       message: expect.not.stringContaining(privateKeyPem.split("\n")[1]) as unknown,
       name: "GitHubAppAuthError",
     });
-    await expect(createAppJwt("123456", pkcs1, NOW_MS)).rejects.toThrow(/PKCS#8/);
+    await expect(createAppJwt("123456", pkcs1, NOW_MS)).rejects.toThrow(/PKCS#8/u);
   });
 
   it("rejects key material that does not import, without echoing it", async () => {
@@ -125,7 +125,7 @@ describe("createInstallationTokenProvider", () => {
 
     const authorization = headers.get("Authorization") ?? "";
 
-    expect(authorization).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/);
+    expect(authorization).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/u);
 
     const [, payload] = authorization.slice("Bearer ".length).split(".");
 

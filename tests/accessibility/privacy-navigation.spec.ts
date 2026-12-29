@@ -10,7 +10,7 @@ for (const { entry, link, path } of [
     await page.getByRole("button", { name: "Quick settings" }).click();
     await page.getByRole("link", { exact: true, name: entry }).click();
     await page.getByRole("link", { exact: true, name: link }).click();
-    await expect(page).toHaveURL(new RegExp(`/en/privacy\\?from=${path}$`));
+    await expect(page).toHaveURL(new RegExp(`/en/privacy\\?from=${path}$`, "u"));
     await page.reload();
 
     if (path === "about") {
@@ -28,9 +28,9 @@ for (const { entry, link, path } of [
       }
     }
     await page.getByRole("link", { exact: true, name: "Go back" }).click();
-    await expect(page).toHaveURL(new RegExp(`/en/${path}$`));
+    await expect(page).toHaveURL(new RegExp(`/en/${path}$`, "u"));
     await page.getByRole("link", { name: "Back to home" }).click();
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
     await waitForRendering(page);
   });
 }
@@ -41,7 +41,7 @@ for (const query of ["", "?from=https://external.example"]) {
   }) => {
     await gotoApplication(page, `/en/privacy${query}`);
     await page.getByRole("link", { name: "Back to home" }).click();
-    await expect(page).toHaveURL(/\/en$/);
+    await expect(page).toHaveURL(/\/en$/u);
     await waitForRendering(page);
   });
 }

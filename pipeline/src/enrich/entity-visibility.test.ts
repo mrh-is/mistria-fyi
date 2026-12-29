@@ -363,7 +363,7 @@ describe("assignEntityVisibility — Almanac sections", () => {
 
     expect(() => {
       assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    }).toThrow(/missing Almanac section "song_crystal"/i);
+    }).toThrow(/missing Almanac section "song_crystal"/iu);
   });
 });
 
@@ -398,7 +398,7 @@ describe("assignEntityVisibility — items", () => {
 
     expect(() => {
       assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    }).toThrow(/secret chest.*unknown_room/i);
+    }).toThrow(/secret chest.*unknown_room/iu);
   });
 
   it.each([
@@ -1393,7 +1393,7 @@ describe("assignEntityVisibility — quests", () => {
 
     expect(() => {
       assignEntityVisibility(trackerData, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
-    }).toThrow(/rank_quest.*preceding.*rank/);
+    }).toThrow(/rank_quest.*preceding.*rank/u);
   });
 });
 

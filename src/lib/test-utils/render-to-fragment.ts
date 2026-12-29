@@ -35,6 +35,6 @@ export function renderToFragment<Props extends Record<string, unknown>>(
     container: container as unknown as HTMLElement,
     html: body,
     queries: within(container as unknown as HTMLElement),
-    text: container.textContent.replaceAll(/\s+/g, " ").trim(),
+    text: container.textContent.replaceAll(/\s+/gu, " ").trim(),
   };
 }

@@ -28,7 +28,7 @@ export interface DeviceTraits {
   mac: boolean;
 }
 
-const MOBILE_OS = /iPhone|iPad|iPod|Android/;
+const MOBILE_OS = /iPhone|iPad|iPod|Android/u;
 
 export function detectDevice(signals: DeviceSignals): DeviceTraits {
   const { maxTouchPoints, userAgent } = signals;

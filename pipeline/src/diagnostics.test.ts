@@ -27,7 +27,7 @@ describe("pipeline diagnostics", () => {
 
     expect(() => {
       diagnostics.validate();
-    }).toThrow(/biome-less-forageable.*test/);
+    }).toThrow(/biome-less-forageable.*test/u);
   });
 
   it("allows only an exact reviewed diagnostic", () => {
@@ -45,22 +45,24 @@ describe("pipeline diagnostics", () => {
 
     expect(() => {
       diagnostics.validate();
-    }).toThrow(/Pipeline diagnostics/);
+    }).toThrow(/Pipeline diagnostics/u);
   });
 
   it("rejects obsolete allowlist entries", () => {
     expect(() => {
       new PipelineDiagnostics([reviewed]).validate();
-    }).toThrow(/Obsolete/);
+    }).toThrow(/Obsolete/u);
   });
 
   it.each(["missing-target", "obsolete-override"] as const)("never allows %s", (kind) => {
-    expect(() => new PipelineDiagnostics([{ ...reviewed, kind }])).toThrow(/cannot be allowlisted/);
+    expect(() => new PipelineDiagnostics([{ ...reviewed, kind }])).toThrow(
+      /cannot be allowlisted/u,
+    );
   });
 
   it.each(["reason", "evidence"] as const)("requires %s", (field) => {
     expect(() => new PipelineDiagnostics([{ ...reviewed, [field]: "" }])).toThrow(
-      /reason.*evidence/,
+      /reason.*evidence/u,
     );
   });
 });

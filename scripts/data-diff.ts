@@ -23,7 +23,7 @@ export type Change =
   | { kind: "added"; path: string; value: Json }
   | { kind: "removed"; path: string; value: Json };
 
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/u;
 
 function isObject(value: Json): value is Record<string, Json> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

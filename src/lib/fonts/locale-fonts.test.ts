@@ -22,16 +22,16 @@ function declaredFamilies(locale: string): Set<string> {
     resolve(repositoryRoot, `src/lib/fonts/locale-fonts-${locale}.css`),
     "utf8",
   );
-  return new Set([...css.matchAll(/font-family:"([^"]+)"/g)].map(([, family]) => family));
+  return new Set([...css.matchAll(/font-family:"([^"]+)"/gu)].map(([, family]) => family));
 }
 
 /** Collects the `--font-*` declarations from every `html:lang(<locale>)` block that names the locale. */
 function localeFontRoles(locale: string): Map<string, string> {
   const roles = new Map<string, string>();
-  const blocks = appCss.matchAll(/((?:html:lang\([\w-]+\),?\s*)+)\{([^}]*)\}/g);
+  const blocks = appCss.matchAll(/((?:html:lang\([\w-]+\),?\s*)+)\{([^}]*)\}/gu);
   for (const [, selectors, body] of blocks) {
     if (!selectors.includes(`html:lang(${locale})`)) continue;
-    for (const [, role, value] of body.matchAll(/--font-([\w-]+):\s*([^;]+);/g)) {
+    for (const [, role, value] of body.matchAll(/--font-([\w-]+):\s*([^;]+);/gu)) {
       roles.set(role, value);
     }
   }
@@ -54,7 +54,7 @@ describe("locale font stacks", () => {
     const declared = declaredFamilies(locale);
     for (const [role, stack] of localeFontRoles(locale)) {
       if (!FONT_ROLES.includes(role as (typeof FONT_ROLES)[number])) continue;
-      for (const [, family] of stack.matchAll(/"([^"]+)"/g)) {
+      for (const [, family] of stack.matchAll(/"([^"]+)"/gu)) {
         if (BASE_FAMILIES.has(family)) continue;
 
         expect(declared.has(family), `${family} in --font-${role} for ${locale}`).toBe(true);
@@ -68,7 +68,7 @@ describe("locale font stacks", () => {
     }
 
     expect(localeFontRoles("ru").get("display-style")).toBeUndefined();
-    expect(appCss).toMatch(/--font-display-style: italic;/);
+    expect(appCss).toMatch(/--font-display-style: italic;/u);
   });
 
   it("gives Russian a Cyrillic-complete stack with no Latin-only faces", () => {
@@ -79,7 +79,7 @@ describe("locale font stacks", () => {
   });
 
   it("pins the brand mark to Instrument Serif in every locale", () => {
-    expect(appCss).toMatch(/--font-brand: "Instrument Serif"/);
+    expect(appCss).toMatch(/--font-brand: "Instrument Serif"/u);
 
     for (const locale of FONT_LOCALES) {
       expect(localeFontRoles(locale).has("brand")).toBe(false);
@@ -91,13 +91,13 @@ describe("locale font stacks", () => {
       resolve(repositoryRoot, `src/lib/fonts/locale-fonts-${locale}.css`),
       "utf8",
     );
-    const urls = [...css.matchAll(/url\(([^)]+)\)/g)].map(([, url]) => url);
+    const urls = [...css.matchAll(/url\(([^)]+)\)/gu)].map(([, url]) => url);
 
     expect(urls.length).toBeGreaterThan(0);
 
     for (const url of urls) {
       expect(url).toMatch(
-        /^https:\/\/assets\.mistria\.fyi\/fonts\/[\w-]+-\d+(\.\d+)*\/[^/]+\.woff2$/,
+        /^https:\/\/assets\.mistria\.fyi\/fonts\/[\w-]+-\d+(\.\d+)*\/[^/]+\.woff2$/u,
       );
     }
   });

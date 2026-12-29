@@ -15,14 +15,15 @@ export function builtLocaleChunks(clientDir = CLIENT_OUTPUT): Record<string, str
   return Object.fromEntries(
     LOCALE_CODES.map((locale) => {
       const property = `[{,]\\s*["']?${locale}["']?\\s*:\\s*`;
-      const list = new RegExp(`${property}\\[([^\\]]*)\\]`).exec(worker)?.[1];
+      const list = new RegExp(`${property}\\[([^\\]]*)\\]`, "u").exec(worker)?.[1];
       if (list !== undefined) {
-        return [locale, [...list.matchAll(/["'`]([^"'`]+)["'`]/g)].map(([, path]) => path)];
+        return [locale, [...list.matchAll(/["'`]([^"'`]+)["'`]/gu)].map(([, path]) => path)];
       }
       // The minifier also represents longer arrays as a string followed by .split(",").
-      const packed = new RegExp(`${property}(["'\`])([^"'\`]+)\\1\\.split\\(["'\`],["'\`]\\)`).exec(
-        worker,
-      )?.[2];
+      const packed = new RegExp(
+        `${property}(["'\`])([^"'\`]+)\\1\\.split\\(["'\`],["'\`]\\)`,
+        "u",
+      ).exec(worker)?.[2];
       return [locale, packed?.split(",") ?? []];
     }),
   );

@@ -25,7 +25,7 @@
   } = $props();
 
   const rawInstanceId = $props.id();
-  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/g, "-");
+  const instanceId = rawInstanceId.replaceAll(/[^a-zA-Z0-9_-]/gu, "-");
 
   let isChecked = $derived(state === "checked");
   let isObtained = $derived(state === "obtained");

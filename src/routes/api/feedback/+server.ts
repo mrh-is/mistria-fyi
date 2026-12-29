@@ -159,16 +159,16 @@ function deriveTitle(payload: FeedbackPayload): string {
   }
 
   // eslint-disable-next-line no-control-regex -- stripping control characters from user input for issue title
-  const sanitized = payload.message.replaceAll(/[\n\r\u0000-\u001F]/g, " ").trim();
+  const sanitized = payload.message.replaceAll(/[\n\r\u0000-\u001F]/gu, " ").trim();
   if (sanitized.length <= 80) {
     return `[Feedback] ${sanitized}`;
   }
-  const truncated = sanitized.slice(0, 80).replace(/\s+\S*$/, "");
+  const truncated = sanitized.slice(0, 80).replace(/\s+\S*$/u, "");
   return `[Feedback] ${truncated}…`;
 }
 
 function escapeMarkdown(value: string): string {
-  return value.replaceAll(/([*_`<>[\]\\|~#@])/g, String.raw`\$1`);
+  return value.replaceAll(/([*_`<>[\]\\|~#@])/gu, String.raw`\$1`);
 }
 
 /**
@@ -180,7 +180,7 @@ function escapeMentions(value: string): string {
 }
 
 function formatBodyValue(value: string): string {
-  return escapeMarkdown(value.replaceAll(/[\r\n]+/g, " ").trim());
+  return escapeMarkdown(value.replaceAll(/[\r\n]+/gu, " ").trim());
 }
 
 async function getGitHubFailureDiagnostics(response: Response): Promise<GitHubFailureDiagnostics> {
@@ -191,7 +191,7 @@ async function getGitHubFailureDiagnostics(response: Response): Promise<GitHubFa
     if (typeof body === "object" && body !== null && "message" in body) {
       const rawMessage = (body as Record<string, unknown>).message;
       if (typeof rawMessage === "string") {
-        message = rawMessage.replaceAll(/\s+/g, " ").trim().slice(0, MAX_GITHUB_ERROR_LOG_LENGTH);
+        message = rawMessage.replaceAll(/\s+/gu, " ").trim().slice(0, MAX_GITHUB_ERROR_LOG_LENGTH);
       }
     }
   } catch {
@@ -245,14 +245,14 @@ function resolveGitHubCredentials(): GitHubAppCredentials {
 
 function sanitizeTitlePart(value: string): string {
   // eslint-disable-next-line no-control-regex -- stripping control characters from user input for issue title
-  return value.replaceAll(/[\n\r\u0000-\u001F]/g, " ").trim();
+  return value.replaceAll(/[\n\r\u0000-\u001F]/gu, " ").trim();
 }
 
 function truncateTitle(value: string, maxLength: number): string {
   if (value.length <= maxLength) return value;
   const truncated = value
     .slice(0, maxLength - 1)
-    .replace(/\s+\S*$/, "")
+    .replace(/\s+\S*$/u, "")
     .trimEnd();
   return `${truncated}…`;
 }
@@ -311,7 +311,7 @@ function validatePayload(body: unknown): FeedbackPayload {
     if (email.length > MAX_EMAIL_LENGTH) {
       httpError(400, "Email too long");
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) {
       httpError(400, "Invalid email format");
     }
   }

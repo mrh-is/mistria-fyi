@@ -55,15 +55,15 @@ function claudeAllowed(kind: "exec" | "run"): string[] {
     permissions: { allow: string[] };
   };
   return permissions.allow.flatMap((entry) => {
-    const match = new RegExp(`^Bash\\(pnpm ${kind} (\\S+) \\*\\)$`).exec(entry);
+    const match = new RegExp(`^Bash\\(pnpm ${kind} (\\S+) \\*\\)$`, "u").exec(entry);
     return match ? [match[1]] : [];
   });
 }
 
 function codexAllowed(kind: "exec" | "run"): string[] {
   const rules = readFileSync(".codex/rules/default.rules", "utf8");
-  const match = new RegExp(`"pnpm",\\s*"${kind}",\\s*\\[([^\\]]*)\\]`).exec(rules);
-  return [...(match?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((quoted) => quoted[1]);
+  const match = new RegExp(`"pnpm",\\s*"${kind}",\\s*\\[([^\\]]*)\\]`, "u").exec(rules);
+  return [...(match?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map((quoted) => quoted[1]);
 }
 
 const sources = { claude: claudeAllowed, codex: codexAllowed };
@@ -108,12 +108,12 @@ describe("package-manager deny lists", () => {
       permissions: { deny: string[] };
     };
     const claudeDenied = permissions.deny.flatMap((entry) => {
-      const match = /^Bash\((\S+) \*\)$/.exec(entry);
+      const match = /^Bash\((\S+) \*\)$/u.exec(entry);
       return match ? [match[1]] : [];
     });
     const rules = readFileSync(".codex/rules/default.rules", "utf8");
-    const forbidden = /pattern\s*=\s*\[\[([^\]]*)\]\],\s*decision\s*=\s*"forbidden"/.exec(rules);
-    const codexDenied = [...(forbidden?.[1] ?? "").matchAll(/"([^"]+)"/g)].map(
+    const forbidden = /pattern\s*=\s*\[\[([^\]]*)\]\],\s*decision\s*=\s*"forbidden"/u.exec(rules);
+    const codexDenied = [...(forbidden?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map(
       (quoted) => quoted[1],
     );
     const required = ["bun", "npm", "npx", "pnpx", "yarn"];
@@ -151,7 +151,7 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
   const formatter = "agent-tool-hook.ts";
 
   it("formats file-tool edits & patches, but not shell commands", () => {
-    const matcher = new RegExp(`^(?:${find("PostToolUse", formatter)?.matcher ?? ""})$`);
+    const matcher = new RegExp(`^(?:${find("PostToolUse", formatter)?.matcher ?? ""})$`, "u");
     for (const tool of ["apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit"]) {
       expect(matcher.test(tool), `PostToolUse: ${tool}`).toBe(true);
     }
@@ -179,7 +179,7 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
   it("has exactly one formatting handler", () => {
     const handlers = (hooks.PostToolUse ?? [])
       .flatMap((entry) => entry.hooks)
-      .filter((hook) => /(?:format-agent-edit|agent-tool-hook)\.ts/.test(hook.command));
+      .filter((hook) => /(?:format-agent-edit|agent-tool-hook)\.ts/u.test(hook.command));
 
     expect(handlers).toHaveLength(1);
     expect(handlers[0].command).toContain(formatter);

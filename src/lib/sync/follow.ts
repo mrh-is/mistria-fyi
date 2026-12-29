@@ -51,7 +51,7 @@ const TAG_BYTES = 16;
 export const MAILBOX_ID_INFO = "mistria-follow v1 id";
 export const SEAL_KEY_INFO = "mistria-follow v1 seal";
 
-const BASE64URL = /^[A-Za-z0-9_-]+$/;
+const BASE64URL = /^[A-Za-z0-9_-]+$/u;
 
 // ---------------------------------------------------------------------------------------------
 // Encoding
@@ -59,7 +59,7 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/;
 export function toBase64url(bytes: Uint8Array<ArrayBuffer>): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCodePoint(byte);
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/[=]+$/, "");
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/[=]+$/u, "");
 }
 
 /**
@@ -122,7 +122,7 @@ export function buildFollowLink(key: FollowKey, origin: string = FOLLOW_LINK_ORI
 export function parseFollowLink(text: string): FollowKey | undefined {
   const trimmed = text.trim();
   if (trimmed === "") return undefined;
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//iu.test(trimmed) ? trimmed : `https://${trimmed}`;
   let url: URL;
   try {
     url = new URL(withScheme);
@@ -131,7 +131,7 @@ export function parseFollowLink(text: string): FollowKey | undefined {
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
   if (url.search !== "") return undefined;
-  if (!/^(?:\/[A-Za-z-]+)?\/sync\/?$/.test(url.pathname)) return undefined;
+  if (!/^(?:\/[A-Za-z-]+)?\/sync\/?$/u.test(url.pathname)) return undefined;
   const key = url.hash.slice(1);
   return isFollowKey(key) ? key : undefined;
 }

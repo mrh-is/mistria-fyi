@@ -42,18 +42,18 @@ test("keeps the visited locale offline and leaves other locales to download on d
 
   // A category this session never opened still renders its names offline.
   await page
-    .getByRole("link", { name: /^Recipes/ })
+    .getByRole("link", { name: /^Recipes/u })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/en\/recipes$/);
+  await expect(page).toHaveURL(/\/en\/recipes$/u);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   // Sitewide search, on the home page, loads every category's names on first open.
   await page.goBack();
-  await expect(page).toHaveURL(/\/en$/);
+  await expect(page).toHaveURL(/\/en$/u);
   await page.getByRole("button", { name: "Search" }).click();
   await page.getByRole("textbox", { name: "Search items" }).fill("turnip");
-  await expect(page.getByRole("status").filter({ hasText: /\d+ results?/ })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /\d+ results?/u })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
 
   // An incomplete locale explains itself instead of navigating to a broken page.
@@ -65,7 +65,7 @@ test("keeps the visited locale offline and leaves other locales to download on d
       hasText: "Go online to download the Japanese text, then try again.",
     }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/\/en$/);
+  await expect(page).toHaveURL(/\/en$/u);
 });
 
 test("runs bilingual search and hydrates an unopened route offline", async ({ context, page }) => {

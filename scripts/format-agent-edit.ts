@@ -26,8 +26,8 @@ function formatFiles(cwd: string, targets: string[]): string[] {
       !unmerged.has(rel.split(sep).join("/")) &&
       existsSync(resolve(cwd, file)) &&
       statSync(resolve(cwd, file)).isFile() &&
-      /\.(?:[cm]?[jt]sx?|svelte|css|jsonc?|md|html?|ya?ml|toml)$/i.test(file) &&
-      !/(?:^|[/\\])src[/\\]lib[/\\](?:components[/\\]ui(?:[/\\]|$)|data[/\\]tracker-data\.json$)/.test(
+      /\.(?:[cm]?[jt]sx?|svelte|css|jsonc?|md|html?|ya?ml|toml)$/iu.test(file) &&
+      !/(?:^|[/\\])src[/\\]lib[/\\](?:components[/\\]ui(?:[/\\]|$)|data[/\\]tracker-data\.json$)/u.test(
         canonicalPath(cwd, file),
       )
     );

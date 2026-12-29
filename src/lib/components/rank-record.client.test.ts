@@ -28,7 +28,7 @@ describe("RankRecord", () => {
       "data-rank-state",
       expected,
     );
-    expect(view.getByText(new RegExp(expected, "i"))).toBeInTheDocument();
+    expect(view.getByText(new RegExp(expected, "iu"))).toBeInTheDocument();
   });
 
   it("shows a partially filled current mark from the inclusive range", () => {
@@ -51,7 +51,7 @@ describe("RankRecord", () => {
     });
 
     expect(view.getByRole("button", { name: "Reveal spoiler" })).toBeInTheDocument();
-    expect(view.queryByRole("listitem", { name: /Secret rank/ })).not.toBeInTheDocument();
+    expect(view.queryByRole("listitem", { name: /Secret rank/u })).not.toBeInTheDocument();
 
     await fireEvent.click(view.getByRole("button", { name: "Reveal spoiler" }));
 

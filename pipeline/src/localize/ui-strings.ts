@@ -59,14 +59,14 @@ export const APP_UI_STRINGS: readonly UiStringRequest[] = [
  * languages that write one are listed; the rest pass through untouched.
  */
 const LEADING_ARTICLE: Partial<Record<LocaleCode, RegExp>> = {
-  en: /^The\s+/i,
-  es: /^(?:El|La|Los|Las)\s+/i,
-  fr: /^(?:Le|La|Les)\s+|^L'/i,
+  en: /^The\s+/iu,
+  es: /^(?:El|La|Los|Las)\s+/iu,
+  fr: /^(?:Le|La|Les)\s+|^L'/iu,
 };
 
 /** Player-gender variants: `<he>…</he><she>…</she><they>…</they>`. */
-const GENDER_VARIANT = /<(he|she|they)>(.*?)<\/\1>/g;
-const ANY_TAG = /<[a-z_]+>/;
+const GENDER_VARIANT = /<(he|she|they)>(.*?)<\/\1>/gu;
+const ANY_TAG = /<[a-z_]+>/u;
 
 /**
  * Game UI vocabulary the app displays verbatim: almanac category labels, animal variant tier

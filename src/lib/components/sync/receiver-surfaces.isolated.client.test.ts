@@ -83,7 +83,7 @@ describe("the status button", () => {
   it("appears on a syncing device, with its dot & slip after a long gap", async () => {
     await loadStore();
     await renderToolbar();
-    const button = screen.getByRole("button", { name: /^Save file sync:/ });
+    const button = screen.getByRole("button", { name: /^Save file sync:/u });
 
     expect(button).toHaveAccessibleName("Save file sync: no new saves in a while");
     expect(screen.getByText("Haven’t heard from your game in 5 days")).toBeVisible();
@@ -103,7 +103,7 @@ describe("the status button", () => {
   it("closes its panel when the lane ends (F8)", async () => {
     await loadStore();
     await renderToolbar();
-    await fireEvent.click(screen.getByRole("button", { name: /^Save file sync:/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Save file sync:/u }));
     await tick();
 
     expect(screen.getByText("Last save file")).toBeVisible();
@@ -112,7 +112,7 @@ describe("the status button", () => {
     await userState.stopSyncing();
     await tick();
 
-    expect(screen.queryByRole("button", { name: /^Save file sync:/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Save file sync:/u })).toBeNull();
 
     // The panel animates out.
     await waitFor(() => {
@@ -125,7 +125,7 @@ describe("the farm-switch backup", () => {
   it("is offered by name, confirms, & restores", async () => {
     await loadStore();
     await renderCard();
-    const offer = screen.getByRole("button", { name: /^Backup of Old Acres, from / });
+    const offer = screen.getByRole("button", { name: /^Backup of Old Acres, from /u });
     await fireEvent.click(offer);
     await tick();
 

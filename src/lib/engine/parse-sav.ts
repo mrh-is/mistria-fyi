@@ -83,7 +83,7 @@ export async function parseSavArchive(
     throw corrupt("Save file is not valid compressed data", { cause: error });
   }
   const bundle = extractBundle(decompressed);
-  const saveNumber = /^game-(\d+)-(?:autosave|\d+)\.sav$/i.exec(file.name)?.[1];
+  const saveNumber = /^game-(\d+)-(?:autosave|\d+)\.sav$/iu.exec(file.name)?.[1];
   if (saveNumber !== undefined) bundle.saveNumber = saveNumber;
   return bundle;
 }

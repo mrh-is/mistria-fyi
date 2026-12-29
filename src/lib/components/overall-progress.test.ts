@@ -29,7 +29,7 @@ describe("OverallProgress", () => {
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^0 of ${formatNumber(expectedTotal, "en")} completed overall, 0%$`),
+        name: new RegExp(`^0 of ${formatNumber(expectedTotal, "en")} completed overall, 0%$`, "u"),
       }),
     ).toBeTruthy();
   });
@@ -57,7 +57,7 @@ describe("OverallProgress", () => {
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^全体で${formatNumber(expectedTotal, "ja")}件中0件完了、0%$`),
+        name: new RegExp(`^全体で${formatNumber(expectedTotal, "ja")}件中0件完了、0%$`, "u"),
       }),
     ).toBeTruthy();
   });
@@ -75,7 +75,10 @@ describe("OverallProgress", () => {
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^Всего выполнено 0 из ${formatNumber(expectedTotal, "ru")}, 0\u00A0%$`),
+        name: new RegExp(
+          `^Всего выполнено 0 из ${formatNumber(expectedTotal, "ru")}, 0\u00A0%$`,
+          "u",
+        ),
       }),
     ).toBeTruthy();
   });

@@ -103,7 +103,7 @@ const STORE_ACTION_CLAUSES: Record<StoreUpgradeAction, LocalizedLabel> = {
   repair: () => /* @wc-include */ "after repairing",
 };
 
-const SLOT_MARKER = /(\d+)/;
+const SLOT_MARKER = /(\d+)/u;
 
 export function buildBiomeLabel(biomeId: MinesBiomeId, lookups: SegmentLookups): Segments {
   return inLocale(lookups.locale, () => formatBiomeLabel(biomeId, lookups));
@@ -723,9 +723,9 @@ function collectQuestIds(condition: VisibilityCondition): Set<QuestId> {
  * it. Locales separate the prefix with a colon (`:` or `：`) or, in Japanese, a line break.
  */
 function crownRequestSubject(questName: string): string {
-  const subject = questName.replace(/^[^:：\n]*[:：\n]\s*/, "");
+  const subject = questName.replace(/^[^:：\n]*[:：\n]\s*/u, "");
   if (subject !== questName) return subject;
-  return questName.replace(/^Crown Request\s*/, "");
+  return questName.replace(/^Crown Request\s*/u, "");
 }
 
 function same(text: string): StoreClause {

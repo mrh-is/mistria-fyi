@@ -22,8 +22,8 @@ interface Comment {
   text: string;
 }
 
-const DIRECTIVE = /^(?:eslint|oxlint)-disable(?:-next-line|-line)?(?:\s|$)/;
-const REASON = /\s--\s+\S/;
+const DIRECTIVE = /^(?:eslint|oxlint)-disable(?:-next-line|-line)?(?:\s|$)/u;
+const REASON = /\s--\s+\S/u;
 
 /** Every comment in a JavaScript or TypeScript file, in source order. */
 function scriptComments(file: string, text: string): Comment[] {
@@ -93,7 +93,7 @@ export function unjustifiedDirectives(file: string, text: string): number[] {
 
 /** The files oxlint or ESLint lint, so the directives that can appear in them. */
 export function lintedFiles(files: string[]): string[] {
-  return files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/.test(file));
+  return files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

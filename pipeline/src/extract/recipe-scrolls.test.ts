@@ -40,7 +40,7 @@ describe("extractRecipeScrollUnlocks", () => {
     });
 
     expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(
-      /orphan_scroll.*no matching recipe/,
+      /orphan_scroll.*no matching recipe/u,
     );
   });
 
@@ -55,6 +55,6 @@ describe("extractRecipeScrollUnlocks", () => {
       items: { other: { misc: { ring_scroll: { set_unlock: null } } } },
     });
 
-    expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(/set_unlock/);
+    expect(() => extractRecipeScrollUnlocks(fiddle, recipeIds)).toThrow(/set_unlock/u);
   });
 });

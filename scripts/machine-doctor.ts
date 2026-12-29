@@ -63,7 +63,7 @@ export interface Environment {
 }
 
 export function parseVersion(text: string): [number, number, number] | undefined {
-  const match = /(\d+)\.(\d+)\.(\d+)/.exec(text);
+  const match = /(\d+)\.(\d+)\.(\d+)/u.exec(text);
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
 }
 
@@ -116,7 +116,7 @@ export function checkNode(machine: Environment): CheckResult {
   const pinned = machine.read(join(machine.root, ".node-version"))?.trim();
   const manifest = machine.read(join(machine.root, "package.json"));
   const range = readEnginesNode(manifest);
-  const bounds = /^>=\s*(\d+\.\d+\.\d+)\s+<\s*(\d+\.\d+\.\d+)$/.exec(range?.trim() ?? "");
+  const bounds = /^>=\s*(\d+\.\d+\.\d+)\s+<\s*(\d+\.\d+\.\d+)$/u.exec(range?.trim() ?? "");
   const min = bounds ? parseVersion(bounds[1]) : undefined;
   const max = bounds ? parseVersion(bounds[2]) : undefined;
   if (!min || !max) {
@@ -149,7 +149,7 @@ export function checkNode(machine: Environment): CheckResult {
 
 export function checkPnpm(machine: Environment): CheckResult {
   const manifest = machine.read(join(machine.root, "package.json"));
-  const pinned = /"packageManager":\s*"pnpm@([^"]+)"/.exec(manifest ?? "")?.[1];
+  const pinned = /"packageManager":\s*"pnpm@([^"]+)"/u.exec(manifest ?? "")?.[1];
   const major = pinned ? parseVersion(pinned)?.[0] : undefined;
   // Homebrew's unversioned pnpm formula tracks pnpm's newest major, so name the pinned one.
   const version = major === undefined ? "pnpm" : `pnpm ${major}`;
@@ -167,7 +167,7 @@ export function checkPnpm(machine: Environment): CheckResult {
         "wrong",
         result.errorCode === "ETIMEDOUT"
           ? "pnpm --version timed out after 20 seconds"
-          : result.stdout.trim().split(/\r?\n/)[0] || "pnpm --version failed",
+          : result.stdout.trim().split(/\r?\n/u)[0] || "pnpm --version failed",
       );
     }
     return missingTool(
@@ -403,7 +403,7 @@ export function checkGameAssets(machine: Environment): CheckResult {
     .list(input)
     .filter(
       (entry) =>
-        /^v\d+\.\d+\.\d+$/.test(entry) && machine.exists(join(input, entry, "assets", "fiddle")),
+        /^v\d+\.\d+\.\d+$/u.test(entry) && machine.exists(join(input, entry, "assets", "fiddle")),
     )
     .toSorted((left, right) => left.localeCompare(right, "en", { numeric: true }));
   const wanted = `v${CURRENT_GAME_VERSION}`;

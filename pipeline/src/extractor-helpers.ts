@@ -197,9 +197,9 @@ export function forEachStockEntry(
  */
 export function minesBiomeId(name: string): MinesBiomeId {
   return name
-    .replace(/^The\s+/i, "")
+    .replace(/^The\s+/iu, "")
     .toLowerCase()
-    .replaceAll(/\s+/g, "_") as MinesBiomeId;
+    .replaceAll(/\s+/gu, "_") as MinesBiomeId;
 }
 
 /** The recipe a scroll entry teaches: `recipe_scroll`, falling back to `crafting_scroll`. */

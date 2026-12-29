@@ -344,7 +344,7 @@ describe("firstRequiredItemId", () => {
     ["a number", 5],
   ])("rejects %s instead of guessing", (_label, hasItem) => {
     expect(() => firstRequiredItemId("fetch_turnips", questRequiring(hasItem))).toThrow(
-      /quest "fetch_turnips" stage 0 has_item/,
+      /quest "fetch_turnips" stage 0 has_item/u,
     );
   });
 });

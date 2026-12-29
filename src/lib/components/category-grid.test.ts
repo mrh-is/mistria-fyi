@@ -83,7 +83,7 @@ describe("CategoryGrid", () => {
       },
     });
 
-    expect(queries.queryByRole("link", { name: /^Almanac/ })).toBeNull();
+    expect(queries.queryByRole("link", { name: /^Almanac/u })).toBeNull();
   });
 
   it("localizes the active and completed group labels and heading", () => {

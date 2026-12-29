@@ -17,7 +17,7 @@ async function openMountSection(): Promise<void> {
   renderWithFeedback(MountAppearancesSection, {
     locale: "en",
   });
-  const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`);
+  const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`, "u");
   await fireEvent.click(await screen.findByRole("button", { name: mountName }));
 }
 

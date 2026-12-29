@@ -194,7 +194,7 @@ describe("stepProcess", () => {
 
   it("refuses forwarded arguments when the launch goes through a shell", () => {
     expect(() => stepProcess(lint, ["--base", "HEAD^1"], {}, "win32")).toThrow(
-      /Cannot pass arguments to lint through a shell/,
+      /Cannot pass arguments to lint through a shell/u,
     );
   });
 

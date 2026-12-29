@@ -170,7 +170,7 @@ export default defineConfig(({ command }) => ({
             // Keep the data in a chunk of its own. Otherwise it shares one with whatever library
             // code every route also imports, so a game-data update re-downloads that code and a
             // dependency bump re-downloads the data.
-            { name: "tracker-data", test: /\/src\/lib\/data\/tracker-data\.json$/ },
+            { name: "tracker-data", test: /\/src\/lib\/data\/tracker-data\.json$/u },
           ],
         },
       },

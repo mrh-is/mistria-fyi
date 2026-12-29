@@ -57,11 +57,11 @@ describe("SearchResults chunk loading", () => {
       expect(names.loadNames).toHaveBeenCalledWith("en", NAME_CHUNKS);
     });
 
-    expect(screen.queryAllByRole("button", { name: /カブ/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /カブ/u })).toHaveLength(0);
 
     release?.();
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /カブ/ }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button", { name: /カブ/u }).length).toBeGreaterThan(0);
     });
   });
 
@@ -81,7 +81,7 @@ describe("SearchResults chunk loading", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /カブ/ }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button", { name: /カブ/u }).length).toBeGreaterThan(0);
     });
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("SearchResults chunk loading", () => {
       resolve();
     }
     await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: /カブ/ }).length).toBeGreaterThan(0);
+      expect(screen.getAllByRole("button", { name: /カブ/u }).length).toBeGreaterThan(0);
     });
 
     names.loadNames.mockClear();

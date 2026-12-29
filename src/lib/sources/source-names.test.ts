@@ -39,7 +39,7 @@ describe("buildLocationNames", () => {
   });
 
   it("lowercases English articles, since names only appear mid-sentence", () => {
-    for (const name of Object.values(buildLocationNames("en"))) expect(name).not.toMatch(/^The /);
+    for (const name of Object.values(buildLocationNames("en"))) expect(name).not.toMatch(/^The /u);
   });
 
   it("names the Bell Tower's unnamed upper floor after the building", () => {

@@ -113,7 +113,7 @@ describe("ordinal English localization guard", () => {
   it("rejects a source value that differs from the expected English ordinal", () => {
     expect(() =>
       createMemoryLocalizer({}).localizeField({ ...hairInput, englishValue: "Medium Hair" }),
-    ).toThrow(/English localization mismatch for ordinal key/);
+    ).toThrow(/English localization mismatch for ordinal key/u);
   });
 
   it.each(["Medium Hair", undefined])(
@@ -124,7 +124,7 @@ describe("ordinal English localization guard", () => {
         translations: { fra: { [hairKey]: "Cheveux courts" } },
       });
 
-      expect(() => localizer.localizeField(hairInput)).toThrow(/English localization mismatch/);
+      expect(() => localizer.localizeField(hairInput)).toThrow(/English localization mismatch/u);
     },
   );
 
@@ -177,7 +177,7 @@ describe("a release without source caches", () => {
 
   it("still rejects fiddle English that differs from the expected ordinal", () => {
     expect(() => localizer.localizeField({ ...hairInput, englishValue: "Medium Hair" })).toThrow(
-      /English localization mismatch for ordinal key/,
+      /English localization mismatch for ordinal key/u,
     );
   });
 });
@@ -215,7 +215,7 @@ describe("source caches by release", () => {
     const assetsDir = createAssetsFixture({ "../localization/translations/fra.meta.toml": "" });
 
     expect(() => createAssetsLocalizer(assetsDir, "1.0.8")).toThrow(
-      /game 1\.0\.8 shipped English source caches/,
+      /game 1\.0\.8 shipped English source caches/u,
     );
     expect(() => createAssetsLocalizer(assetsDir, "1.0.9")).not.toThrow();
   });

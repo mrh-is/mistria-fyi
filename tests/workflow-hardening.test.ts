@@ -23,7 +23,7 @@ interface Workflow {
 }
 
 const dir = ".github/workflows";
-const files = readdirSync(dir).filter((name) => /\.ya?ml$/.test(name));
+const files = readdirSync(dir).filter((name) => /\.ya?ml$/u.test(name));
 const workflows = files.map((name) => {
   const source = readFileSync(`${dir}/${name}`, "utf8");
   return { name, source, workflow: parse(source) as Workflow };
@@ -45,7 +45,7 @@ const unsafeTriggers = new Set([
   "workflow_run",
 ]);
 const secretReferences =
-  /wrangler|pages deploy|\bcf (?:deploy|previews)|sprites:upload|fonts:upload|CLOUDFLARE_|secrets\./;
+  /wrangler|pages deploy|\bcf (?:deploy|previews)|sprites:upload|fonts:upload|CLOUDFLARE_|secrets\./u;
 /**
  * The one exception: ci.yml's "Real saves" job reads private test saves with a read-only R2 token
  * (#466). Pull requests from forks get no secrets, & the token can't write. Only these exact lines
@@ -95,8 +95,8 @@ describe("workflow hardening", () => {
 
       const missingPinOrComment = source
         .split("\n")
-        .filter((line) => /^\s*-?\s*uses:/.test(line))
-        .filter((line) => !/@[a-f0-9]{40} # v\d+(\.\d+)*$/.test(line));
+        .filter((line) => /^\s*-?\s*uses:/u.test(line))
+        .filter((line) => !/@[a-f0-9]{40} # v\d+(\.\d+)*$/u.test(line));
 
       expect(missingPinOrComment).toEqual([]);
     });

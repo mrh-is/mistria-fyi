@@ -91,7 +91,7 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
   if (cutscenes) {
     for (const cutsceneId of Object.keys(cutscenes)) {
       if (cutsceneId === "default" || cutsceneId in map) continue;
-      const ptMatch = /^(.+)_pt_(\d+)$/.exec(cutsceneId);
+      const ptMatch = /^(.+)_pt_(\d+)$/u.exec(cutsceneId);
       if (!ptMatch) continue;
       const baseId = ptMatch[1];
       const partNumber = Math.trunc(Number(ptMatch[2]));

@@ -41,7 +41,7 @@ function confirmedValue<T>(observation: GameObservation<T>): T {
   if (observation.status !== "confirmed") throw new Error("Game observation is still pending");
 
   expect(observation.source.observer.trim()).not.toBe("");
-  expect(observation.source.observedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(observation.source.observedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   expect(observation.source.evidence.trim()).not.toBe("");
 
   return observation.value;
@@ -135,7 +135,7 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   it("reads the native farm number and creation version without using display names as identity", () => {
     expect(readSaveIdentity(bundle).identity).toEqual({
       creationVersion: bundle.info?.creation_version,
-      saveNumber: /^game-(\d+)-/.exec(name)?.[1],
+      saveNumber: /^game-(\d+)-/u.exec(name)?.[1],
     });
   });
 

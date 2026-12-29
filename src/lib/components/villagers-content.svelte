@@ -39,7 +39,7 @@
 
   let villagers = $derived(buildVillagerRoster(locale));
   // A villager linked by hash (e.g. from search) opens the fold they sit in.
-  let targetedId = $derived(page.url.hash.replace(/^#villager-/, ""));
+  let targetedId = $derived(page.url.hash.replace(/^#villager-/u, ""));
   let nameFilter = $derived(toolbarState.searchQuery);
   // The alphabet index can jump to anyone, so using it opens the folds.
   let indexOpenedFolds = $state(false);

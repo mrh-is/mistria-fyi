@@ -17,7 +17,7 @@ describe("ExpandableSection", () => {
     const contentId = trigger.getAttribute("aria-controls");
     if (!contentId) throw new Error("Expected disclosure trigger to control section content");
 
-    expect(contentId).toMatch(/^expandable-.+-spells$/);
+    expect(contentId).toMatch(/^expandable-.+-spells$/u);
 
     await tick();
 
@@ -125,7 +125,7 @@ describe("ExpandableSection", () => {
       "true",
     );
     // A section with nothing to count sits on no shelf, so it leaves the page.
-    expect(empty.queryByRole("button", { name: /^Empty/ })).toBeNull();
+    expect(empty.queryByRole("button", { name: /^Empty/u })).toBeNull();
   });
 
   it("registers when reportCategory is provided", async () => {

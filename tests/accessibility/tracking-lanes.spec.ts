@@ -34,8 +34,8 @@ for (const [theme, width] of [
     await waitForRendering(page);
     await page.screenshot({ path: testInfo.outputPath(`home-${width}.png`) });
     await gotoApplication(page, "/almanac");
-    await page.getByRole("button", { name: /^Artifacts, 0 of/ }).click();
-    const first = page.getByRole("button", { name: /^Check (?!spoilered item)/ }).first();
+    await page.getByRole("button", { name: /^Artifacts, 0 of/u }).click();
+    const first = page.getByRole("button", { name: /^Check (?!spoilered item)/u }).first();
     const name = await first.getAttribute("aria-label");
     expect(name).toBeTruthy();
     await first.click();
@@ -48,7 +48,7 @@ for (const [theme, width] of [
     await expect(chooser).toBeHidden();
     await expect(page.getByRole("button", { exact: true, name: name ?? "" })).toBeVisible();
     await first.click();
-    await chooser.getByRole("button", { name: /I’ll track it all by hand/ }).click();
+    await chooser.getByRole("button", { name: /I’ll track it all by hand/u }).click();
     const install = page.getByRole("dialog", { name: "Let’s keep your progress safe" });
     await expect(install).toBeVisible();
     await analyzeAccessibility(
@@ -61,7 +61,7 @@ for (const [theme, width] of [
     const download = page.waitForEvent("download");
     await install.getByRole("button", { name: "Export backup" }).click();
     const downloaded = await download;
-    expect(downloaded.suggestedFilename()).toMatch(/^mistria-field-guide-backup-/);
+    expect(downloaded.suggestedFilename()).toMatch(/^mistria-field-guide-backup-/u);
     await install.getByRole("button", { name: "I’ve installed it" }).click();
     await expect(install).toBeHidden();
     await expect
@@ -95,8 +95,8 @@ for (const [theme, width] of [
     await gotoApplication(page, "/sync");
     await waitForRendering(page);
     await page.screenshot({ path: testInfo.outputPath(`sync-${width}.png`) });
-    await page.getByRole("button", { name: /track.*by hand/i }).click();
-    await expect(page).toHaveURL(/\/en\/?$/);
+    await page.getByRole("button", { name: /track.*by hand/iu }).click();
+    await expect(page).toHaveURL(/\/en\/?$/u);
     await expect(page.getByRole("heading", { name: "Ready to get started?" })).toBeHidden();
   });
 }

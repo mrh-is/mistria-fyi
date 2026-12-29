@@ -18,11 +18,12 @@ const EXECUTABLE_SCRIPT_TYPES = new Set([
 
 // Follows the HTML tokenizer: a start tag's quoted attribute values may contain `>`, and in the
 // script's text, `</script` (any case) ends the element only when whitespace, `/`, or `>` follows
-// it, whatever else that end tag holds (`</script foo>`); `</scripts>` & `</script-x>` don't.
+// it, whatever else that end tag holds (`</script foo>`); `</scripts>` & `</script-x>` don't. The tag
+// names spell out both cases because the `i` & `u` flags together also match `ſ` (the long s) as `s`.
 const SCRIPT_ELEMENT =
-  /<script(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi;
+  /<[Ss][Cc][Rr][Ii][Pp][Tt](?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/[Ss][Cc][Rr][Ii][Pp][Tt](?=[\s/>])[^>]*>/gu;
 // One attribute: a name, then an optional double-quoted, single-quoted, or bare value.
-const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/g;
+const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?/gu;
 
 function sha256Source(content: string): CspScriptHash {
   return `sha256-${createHash("sha256").update(content, "utf8").digest("base64")}`;

@@ -124,7 +124,7 @@ function expectNoSecrets(output: string): void {
   expect(output).not.toContain("ghp_test_token");
   expect(output).not.toContain("test-turnstile-secret");
   // A JWT is three base64url segments, & an App JWT's header always starts with `eyJ`.
-  expect(output).not.toMatch(/eyJ[\w-]+\.[\w-]+\.[\w-]+/);
+  expect(output).not.toMatch(/eyJ[\w-]+\.[\w-]+\.[\w-]+/u);
 }
 
 function countCalls(
@@ -507,7 +507,7 @@ describe("POST /api/feedback", () => {
 
     expect(issue.body).toContain(String.raw`cc \@octocat and \@mrh-is/maintainers`);
     expect(issue.body).toContain(String.raw`- **Name:** \@octocat`);
-    expect(issue.body).not.toMatch(/(?<!\\)@/);
+    expect(issue.body).not.toMatch(/(?<!\\)@/u);
   });
 
   it("formats selected element metadata in the issue title and body", async () => {
@@ -796,8 +796,8 @@ describe("POST /api/feedback", () => {
     const body = JSON.parse(options.body as string) as { title: string };
 
     expect(body.title.length).toBeLessThanOrEqual(100);
-    expect(body.title).toMatch(/…$/);
-    expect(body.title).toMatch(/^\[Feedback\] /);
+    expect(body.title).toMatch(/…$/u);
+    expect(body.title).toMatch(/^\[Feedback\] /u);
   });
 
   it("returns 400 when turnstileToken is missing", async () => {
@@ -1076,7 +1076,7 @@ describe("POST /api/feedback GitHub credentials", () => {
     ).rejects.toMatchObject({ status: 503 });
 
     expect(consoleError).toHaveBeenCalledWith(
-      expect.stringMatching(/^GitHub App authentication failed: .*PKCS#8/),
+      expect.stringMatching(/^GitHub App authentication failed: .*PKCS#8/u),
     );
     expect(countCalls(fetchMock, (url) => new URL(url).host === "api.github.com")).toBe(0);
 

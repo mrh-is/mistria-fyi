@@ -110,7 +110,7 @@ export function proposeItemVariants(
 ): ItemVariantProposal {
   const texts = set.ids.map((id) => descriptions[id] ?? "");
   if (new Set(texts).size === texts.length) {
-    const diffs = differingTokens(texts.map((text) => text.match(/[\w'-]+|[^\w\s]/g) ?? []));
+    const diffs = differingTokens(texts.map((text) => text.match(/[\w'-]+|[^\w\s]/gu) ?? []));
     const phrases = diffs.map((tokens) => toPhrase(tokens));
     if (phrases.every(Boolean)) {
       const review = sharesInnerToken(diffs)
@@ -127,7 +127,7 @@ export function proposeItemVariants(
   const phrases = differingTokens(set.ids.map((id) => id.split("_"))).map((tokens) =>
     tokens.join(" "),
   );
-  if (phrases.every((phrase) => phrase && !/^v\d+$/.test(phrase))) {
+  if (phrases.every((phrase) => phrase && !/^v\d+$/u.test(phrase))) {
     return {
       from: "id",
       kind: "named",
@@ -165,8 +165,8 @@ function sharesInnerToken(diffs: readonly string[][]): boolean {
 /** Drops leading articles & trailing punctuation: “An orange” → “orange”. */
 function toPhrase(tokens: readonly string[]): string {
   const words = [...tokens];
-  while (words.length > 0 && /^(a|an)$/i.test(words[0])) words.shift();
-  while (words.length > 0 && /^[^\w]+$/.test(words.at(-1) ?? "")) words.pop();
+  while (words.length > 0 && /^(a|an)$/iu.test(words[0])) words.shift();
+  while (words.length > 0 && /^[^\w]+$/u.test(words.at(-1) ?? "")) words.pop();
   return words.join(" ").toLowerCase();
 }
 

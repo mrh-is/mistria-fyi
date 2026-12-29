@@ -45,6 +45,16 @@ describe("proposeItemVariants", () => {
     ).toMatchObject({ phrases: { chest_aqua: "aqua", chest_light_brown: "light brown" } });
   });
 
+  it("keeps an emoji that differs between descriptions whole", () => {
+    // Without the regex `u` flag, 🐱 & 🐶 would split into halves, and only the second half differs.
+    expect(
+      proposeItemVariants(
+        { ids: ["mug_a", "mug_b"], name: "Mug" },
+        { mug_a: "A mug with a 🐱 cat face.", mug_b: "A mug with a 🐶 dog face." },
+      ),
+    ).toMatchObject({ phrases: { mug_a: "🐱 cat", mug_b: "🐶 dog" } });
+  });
+
   it("flags descriptions that differ in more than one phrase", () => {
     const proposal = proposeItemVariants(
       { ids: ["cabinet_v1", "cabinet_v2"], name: "Cabinet" },
@@ -118,13 +128,13 @@ describe("resolveItemVariants", () => {
     const descriptions = { bottle_v1: "A broken bottle.", bottle_v2: "A broken bottle." };
 
     expect(() => resolveItemVariants([set], descriptions, [])).toThrow(
-      /“Broken Bottle”.*aren’t in the reviewed table; proposal: .*"kind":"unnamed"/,
+      /“Broken Bottle”.*aren’t in the reviewed table; proposal: .*"kind":"unnamed"/u,
     );
   });
 
   it("throws on an uncovered set, with a proposal", () => {
     expect(() => resolveItemVariants([cobwebs.set], cobwebs.descriptions, [])).toThrow(
-      /“Cobweb Left”.*aren’t in the reviewed table; proposal: .*"cobweb_left_dark":"purple"/,
+      /“Cobweb Left”.*aren’t in the reviewed table; proposal: .*"cobweb_left_dark":"purple"/u,
     );
   });
 
@@ -142,12 +152,12 @@ describe("resolveItemVariants", () => {
 
     expect(() =>
       resolveItemVariants([cobwebs.set, overlap], descriptions, [...reviewed, conflicting]),
-    ).toThrow(/“cobweb_left_dark” has conflicting variants “purple” and “white”/);
+    ).toThrow(/“cobweb_left_dark” has conflicting variants “purple” and “white”/u);
   });
 
   it("throws on a reviewed set that no longer occurs", () => {
     expect(() => resolveItemVariants([], {}, reviewed)).toThrow(
-      /“Cobweb Left” \(cobweb_left, cobweb_left_dark\) no longer matches/,
+      /“Cobweb Left” \(cobweb_left, cobweb_left_dark\) no longer matches/u,
     );
   });
 
@@ -155,7 +165,7 @@ describe("resolveItemVariants", () => {
     const grown = { ...cobwebs.set, ids: [...cobwebs.set.ids, "cobweb_left_gold"] };
 
     expect(() => resolveItemVariants([grown], cobwebs.descriptions, reviewed)).toThrow(
-      /aren’t in the reviewed table[\s\S]*no longer matches/,
+      /aren’t in the reviewed table[\s\S]*no longer matches/u,
     );
   });
 
@@ -163,7 +173,7 @@ describe("resolveItemVariants", () => {
     const reworded = { ...cobwebs.descriptions, cobweb_left_dark: "A dark cobweb, left version." };
 
     expect(() => resolveItemVariants([cobwebs.set], reworded, reviewed)).toThrow(
-      /description for “cobweb_left_dark” changed/,
+      /description for “cobweb_left_dark” changed/u,
     );
   });
 
@@ -182,7 +192,7 @@ describe("resolveItemVariants", () => {
     ];
 
     expect(() => resolveItemVariants([cobwebs.set], cobwebs.descriptions, repeated)).toThrow(
-      /repeats variant “white”/,
+      /repeats variant “white”/u,
     );
   });
 });

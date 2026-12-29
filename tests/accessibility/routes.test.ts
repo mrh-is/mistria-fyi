@@ -12,11 +12,11 @@ const EXCLUDED_PREFIXES = ["/dev/"];
 function applicationRoutes(): string[] {
   const paths = new Set<string>();
   for (const entry of readdirSync("src/routes", { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || !/^\+page\.(svelte|ts)$/.test(entry.name)) continue;
+    if (!entry.isFile() || !/^\+page\.(svelte|ts)$/u.test(entry.name)) continue;
     const segments = toPosixPath(entry.parentPath)
-      .replace(/^src\/routes\/?/, "")
+      .replace(/^src\/routes\/?/u, "")
       .split("/")
-      .filter((segment) => segment !== "" && !/^\(.*\)$/.test(segment));
+      .filter((segment) => segment !== "" && !/^\(.*\)$/u.test(segment));
     paths.add(`/${segments.join("/")}`);
   }
   return [...paths]

@@ -192,26 +192,26 @@ describe("compareData", () => {
   });
 
   it("throws on a domain of the wrong shape instead of guessing", () => {
-    expect(() => compareData(data(), data({ items: [] }))).toThrow(/items/);
+    expect(() => compareData(data(), data({ items: [] }))).toThrow(/items/u);
     expect(() => compareData(data(), data({ almanac: { fish: { items: "x" } } }))).toThrow(
-      /almanac.fish.items/,
+      /almanac.fish.items/u,
     );
-    expect(() => compareData([], data())).toThrow(/baseline/);
+    expect(() => compareData([], data())).toThrow(/baseline/u);
   });
 
   it("throws on a missing ID or a repeated one instead of coercing or overwriting", () => {
     expect(() =>
       compareData(data(), data({ mines: { biomes: [{ floors: [1, 5] }], spells: {} } })),
-    ).toThrow(/mines.biomes\[\].id/);
+    ).toThrow(/mines.biomes\[\].id/u);
     expect(() =>
       compareData(data(), data({ almanac: { fish: { items: [{ itemIds: [7] }] } } })),
-    ).toThrow(/almanac.fish item IDs/);
+    ).toThrow(/almanac.fish item IDs/u);
     expect(() =>
       compareData(
         data(),
         data({ almanac: { fish: { items: [{ itemIds: ["bass"] }, { itemIds: ["bass"] }] } } }),
       ),
-    ).toThrow(/bass repeats/);
+    ).toThrow(/bass repeats/u);
   });
 });
 

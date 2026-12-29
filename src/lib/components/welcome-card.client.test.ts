@@ -19,7 +19,7 @@ describe("WelcomeCard", () => {
       screen
         .getByRole("link", { name: (name) => name.startsWith("Sync from my farm automagically") })
         .getAttribute("href"),
-    ).toMatch(/\/sync$/);
+    ).toMatch(/\/sync$/u);
 
     await fireEvent.click(
       screen.getByRole("button", { name: (name) => name.startsWith("I’ll track it all by hand") }),

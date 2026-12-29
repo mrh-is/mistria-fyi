@@ -108,7 +108,7 @@ describe("bare-path stub script", () => {
 
 /** Every `<link rel="alternate">` in `html`, as sorted `hreflang href` pairs. */
 function alternates(html: string): string[] {
-  return [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/?>/g)]
+  return [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/?>/gu)]
     .map(([, hreflang, href]) => `${hreflang} ${href}`)
     .toSorted();
 }

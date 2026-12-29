@@ -37,7 +37,7 @@ it("moves a section finished by a row toggle under Completed once the row has le
   for (const { canonicalId } of section.rows) {
     if (canonicalId !== lastRow.canonicalId) userState.toggleAlmanacItem(canonicalId);
   }
-  const sectionName = new RegExp(`^${RegExp.escape(getName("ui", section.id, "en"))},`);
+  const sectionName = new RegExp(`^${RegExp.escape(getName("ui", section.id, "en"))},`, "u");
   const lastRowName = getAlmanacEntryNames(lastRow.entry, "en")[0];
 
   renderWithFeedback(AlmanacContent, { locale: "en" });

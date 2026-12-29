@@ -24,9 +24,9 @@ export const ALLOWED_FONT_FILES = new Set([
   "static/fonts/petrona-latin.woff2",
 ]);
 
-const FONT_FILE = /\.(?:woff2?|ttf|otf|eot|ttc|otc|dfont)$/i;
+const FONT_FILE = /\.(?:woff2?|ttf|otf|eot|ttc|otc|dfont)$/iu;
 const BINARY_FILE =
-  /\.(?:png|webp|jpe?g|gif|ico|avif|woff2?|ttf|otf|eot|ttc|otc|dfont|zip|sav|pdf|wasm)$/i;
+  /\.(?:png|webp|jpe?g|gif|ico|avif|woff2?|ttf|otf|eot|ttc|otc|dfont|zip|sav|pdf|wasm)$/iu;
 /**
  * One base64 character, standard or URL-safe, optionally followed by a line break & indentation,
  * so wrapped base64 (76 columns from `base64` & Python) still forms one run.
@@ -39,12 +39,12 @@ const B64 = String.raw`[A-Za-z0-9+/_-](?:\r?\n[ \t]*)?`;
  */
 const INLINE_FONT = new RegExp(
   String.raw`data:(?:font/|application/(?:x-)?font|application/vnd\.ms-fontobject)|(?:d09GMg|d09GRg|T1RUTw|AAEAAA|dHJ1ZQ|dHRjZg)(?:${B64}){100,}`,
-  "g",
+  "gu",
 );
 /** The base64 magic of WebP (`RIFF`), PNG, JPEG, & GIF, followed by a body over about 150 bytes. */
 const INLINE_IMAGE = new RegExp(
   String.raw`(?:UklGR|iVBORw0KGgo|/9j/|_9j_|R0lGOD)(?:${B64}){200,}`,
-  "g",
+  "gu",
 );
 
 /** Each 1-based line where a global pattern's match starts, once per line. */

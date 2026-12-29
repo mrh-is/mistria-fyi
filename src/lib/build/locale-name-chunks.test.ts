@@ -24,7 +24,7 @@ describe("localeNameChunks", () => {
   });
 
   it("throws when no locale name chunks are present, rather than precaching every locale", () => {
-    expect(() => localeNameChunks({})).toThrow(/no locale name chunks/);
+    expect(() => localeNameChunks({})).toThrow(/no locale name chunks/u);
   });
 
   it("ignores modules outside the locale name tree", () => {
@@ -33,7 +33,7 @@ describe("localeNameChunks", () => {
       "src/lib/data/tracker-data.json": { file: "_app/immutable/chunks/T.js" },
     };
 
-    expect(() => localeNameChunks(manifest)).toThrow(/no locale name chunks/);
+    expect(() => localeNameChunks(manifest)).toThrow(/no locale name chunks/u);
   });
 });
 
@@ -41,7 +41,7 @@ describe("assertLocaleNameChunksInlined", () => {
   it("throws when the service worker never received the map", () => {
     expect(() => {
       assertLocaleNameChunksInlined(false);
-    }).toThrow(/__LOCALE_NAME_CHUNKS__/);
+    }).toThrow(/__LOCALE_NAME_CHUNKS__/u);
     expect(() => {
       assertLocaleNameChunksInlined(true);
     }).not.toThrow();

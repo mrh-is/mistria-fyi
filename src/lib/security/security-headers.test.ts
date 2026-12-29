@@ -127,6 +127,11 @@ describe("inlineScriptHashes", () => {
     );
   });
 
+  it("ignores a tag spelled with ſ (the long s), which isn't a script to a browser", () => {
+    expect(inlineScriptHashes("<\u017Fcript><script>alert(1)</script>")).toEqual([ALERT_HASH]);
+    expect(inlineScriptHashes("<\u017Fcript>x</\u017Fcript>")).toEqual([]);
+  });
+
   it("reads attributes only outside quoted values", () => {
     expect(inlineScriptHashes('<script data-note="src=x">alert(1)</script>')).toEqual([ALERT_HASH]);
     expect(

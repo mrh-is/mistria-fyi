@@ -126,7 +126,7 @@ describe("the question dialog", () => {
     report({ kind: "asking", questions: [{ farmName: null, id: "farm:2", kind: "farm" }] });
     await tick();
 
-    expect(screen.getByText(/We found a farm in this save file/)).toBeVisible();
+    expect(screen.getByText(/We found a farm in this save file/u)).toBeVisible();
   });
 
   it("starts the receiver & tells it each time the lane, store, or receipt changes", async () => {
@@ -188,7 +188,7 @@ describe("the question dialog", () => {
 
     expect(screen.getByText("Is this the farm you’ve been tracking?")).toBeVisible();
     // The save's farm, whatever the stored progress is called (F5).
-    expect(screen.getByText(/This save file is for Saved Acres/)).toBeVisible();
+    expect(screen.getByText(/This save file is for Saved Acres/u)).toBeVisible();
 
     await fireEvent.click(screen.getByRole("button", { name: "Yep, same farm" }));
 
@@ -225,7 +225,7 @@ describe("the question dialog", () => {
     });
     await tick();
 
-    expect(screen.getByText(/replaces your backup of Old Acres/)).toBeVisible();
+    expect(screen.getByText(/replaces your backup of Old Acres/u)).toBeVisible();
 
     await fireEvent.click(screen.getByRole("button", { name: "Replace it" }));
 
@@ -305,7 +305,7 @@ describe("the status panel", () => {
     expect(screen.getByText("Your gaming computer")).toBeVisible();
     expect(screen.getByText("Last save file")).toBeVisible();
     expect(screen.getByText("In-game date")).toBeVisible();
-    expect(screen.getByText(/14, Year 2/)).toBeVisible();
+    expect(screen.getByText(/14, Year 2/u)).toBeVisible();
     expect(screen.getByRole("link", { name: "Sync & data settings" })).toBeVisible();
   });
 
@@ -358,7 +358,7 @@ describe("the gap", () => {
 describe("factsQuestionBody", () => {
   it("names the category & why it asks", () => {
     expect(factsQuestionBody(question("questStates", "many-removals"), "en")).toMatch(
-      /^Quests: Your save file would take back/,
+      /^Quests: Your save file would take back/u,
     );
     expect(factsQuestionBody(question("reachedSeason", "level-decrease"), "en")).toBe(
       "Your farm: Your save file has lower levels than this device.",

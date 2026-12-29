@@ -77,7 +77,7 @@ describe("SkillRecord", () => {
       id: skillId,
       name: "Mining",
     });
-    const editButton = () => view.getByRole("button", { name: /Edit Mining level, currently/ });
+    const editButton = () => view.getByRole("button", { name: /Edit Mining level, currently/u });
 
     await fireEvent.click(editButton());
     let input = view.getByRole("spinbutton", { name: "Mining level" });
@@ -111,7 +111,7 @@ describe("SkillRecord", () => {
     const record = view.container.querySelector("[data-skill-record]");
 
     expect(record?.querySelector("[data-skill-perks]")).not.toBeNull();
-    expect(view.getByRole("button", { name: /^Mining perks, \d+ locked$/ })).toHaveAttribute(
+    expect(view.getByRole("button", { name: /^Mining perks, \d+ locked$/u })).toHaveAttribute(
       "aria-expanded",
       "false",
     );

@@ -100,7 +100,7 @@ describe("extractPetSkins", () => {
       ]),
     ) as never;
 
-    expect(() => extractPetSkins(fiddle, itemLocaleNames)).toThrow(/"pet_skin_mimic".*"ko"/);
+    expect(() => extractPetSkins(fiddle, itemLocaleNames)).toThrow(/"pet_skin_mimic".*"ko"/u);
   });
 
   it("returns empty record when no pet skin items exist", () => {

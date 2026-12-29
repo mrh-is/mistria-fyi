@@ -112,7 +112,7 @@ export function extractAnimals(fiddle: ParsedGameData, localizer: Localizer): An
           fieldPath: "name",
           sourcePath,
         });
-        const stripped = rawName.replace(new RegExp(`\\b${speciesName}\\b\\s*`, "i"), "").trim();
+        const stripped = rawName.replace(new RegExp(`\\b${speciesName}\\b\\s*`, "iu"), "").trim();
         const sources: Source[] = breedCosmetics.has(cid) ? [{ type: "breed" }] : [];
         cosmetics[cid as CosmeticId] = { sources };
         localizeAnimalName(localeNames, localizer, id, "cosmetics", cid, stripped || rawName);

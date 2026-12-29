@@ -44,7 +44,7 @@ test.describe("@readiness application readiness", () => {
   test("rendering waits for fonts and images after hydration", async ({ page }) => {
     const { promise: assetGate, resolve: releaseAssets } = Promise.withResolvers<undefined>();
     const requests = new Set<string>();
-    await page.route(/\/(?:fonts\/petrona-latin\.woff2|icon-192\.png)$/, async (route) => {
+    await page.route(/\/(?:fonts\/petrona-latin\.woff2|icon-192\.png)$/u, async (route) => {
       requests.add(route.request().resourceType());
       await assetGate;
       await route.continue();
@@ -80,9 +80,9 @@ test.describe("@readiness application readiness", () => {
     await initializeApplication(page, "dark", createStoredState({ showSpoilers: true }));
     await gotoApplication(page, "/almanac");
     await expectResolvedTheme(page, "dark");
-    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/ }).click();
+    await page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u }).click();
     await page.getByRole("button", { expanded: false, name: "Not now" }).first().click();
-    await expect(page.getByRole("button", { name: /^Check / }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Check /u }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Reveal spoiler" })).toHaveCount(0);
   });
 });

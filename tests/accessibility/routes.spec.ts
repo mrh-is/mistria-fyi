@@ -28,7 +28,7 @@ test("retired settings route returns the plain not-found page", async ({ page })
   const response = await page.goto("/en/settings?section=import");
 
   expect(response?.status()).toBe(404);
-  await expect(page).toHaveURL(/\/en\/settings\?section=import$/);
+  await expect(page).toHaveURL(/\/en\/settings\?section=import$/u);
   await expect(page.getByText("Not Found", { exact: true })).toBeVisible();
 });
 

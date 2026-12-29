@@ -115,7 +115,7 @@ describe("shareGameAssets", () => {
     await shareGameAssets(options);
 
     expect(existsSync(join(assets, "keep.txt"))).toBe(true);
-    expect(messages.join("\n")).toMatch(/already exists; skipping/);
+    expect(messages.join("\n")).toMatch(/already exists; skipping/u);
 
     await shareGameAssets({ ...options, force: true });
 
@@ -136,7 +136,7 @@ describe("shareGameAssets", () => {
     await shareGameAssets(options);
 
     expect(readFileSync(shared)).toEqual(newerShared);
-    expect(messages.join("\n")).toMatch(/kept newer copy/);
+    expect(messages.join("\n")).toMatch(/kept newer copy/u);
   });
 
   it("writes nothing on a dry run", async () => {
@@ -154,7 +154,7 @@ describe("shareGameAssets", () => {
 
     await expect(
       shareGameAssets({ ...options, driveDir: join(options.driveDir, "nope") }),
-    ).rejects.toThrow(/Drive folder not found/);
+    ).rejects.toThrow(/Drive folder not found/u);
   });
 });
 

@@ -41,6 +41,6 @@ describe("data error messages", () => {
 
     overwriteGetLocale(() => "fr");
 
-    expect(formatSavArchiveError(detail)).toMatch(/fait 9,3\s?Mo\./);
+    expect(formatSavArchiveError(detail)).toMatch(/fait 9,3\s?Mo\./u);
   });
 });

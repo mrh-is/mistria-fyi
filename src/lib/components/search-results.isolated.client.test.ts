@@ -65,10 +65,10 @@ describe("SearchResults pictures", () => {
 
     renderWithFeedback(SearchResults, { locale: "en", query: "Adeline" });
 
-    const link = screen.getByRole("link", { name: /^Adeline relationship level/ });
+    const link = screen.getByRole("link", { name: /^Adeline relationship level/u });
     const portrait = link.querySelector("img");
 
-    expect(portrait?.getAttribute("src")).toMatch(/\/sprites\/villagers\/adeline\.webp\?/);
+    expect(portrait?.getAttribute("src")).toMatch(/\/sprites\/villagers\/adeline\.webp\?/u);
     expect(portrait).toHaveAttribute("alt", "");
     expect(portrait?.closest("[aria-hidden='true']")).not.toBeNull();
   });
@@ -78,7 +78,7 @@ describe("SearchResults pictures", () => {
 
     renderWithFeedback(SearchResults, { locale: "en", query: "Adeline" });
 
-    const link = screen.getByRole("link", { name: /^Adeline relationship level/ });
+    const link = screen.getByRole("link", { name: /^Adeline relationship level/u });
 
     expect(link.querySelector("img")).toBeNull();
     expect(within(link).getByTestId("villager-portrait-fallback")).toHaveTextContent("A");
@@ -111,7 +111,7 @@ describe("SearchResults completion dispatch", () => {
     renderWithFeedback(SearchResults, { locale: "en", query: "Adeline" });
     const link = screen.getByRole("link", { name: "Adeline relationship level, 9 of 10" });
 
-    expect(link).toHaveAttribute("href", expect.stringMatching(/\/villagers#villager-adeline$/));
+    expect(link).toHaveAttribute("href", expect.stringMatching(/\/villagers#villager-adeline$/u));
     expect(screen.queryByRole("button", { name: "Check Adeline" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Uncheck Adeline" })).toBeNull();
     expect(userState.state.progress.heartLevels[id]).toBe(9);

@@ -17,13 +17,13 @@ export function displayQuestName(name: string, questType: QuestType, locale: Loc
     // "Request for a {item}" / "Request for {item}" → "{item}"
     // "Important Request for a Moon Fruit" → "Moon Fruit (Important)"
     if (name.startsWith("Important ")) {
-      return `${name.replace(/^Important Request [Ff]or (an? )?/, "")} (Important)`;
+      return `${name.replace(/^Important Request [Ff]or (an? )?/u, "")} (Important)`;
     }
-    return name.replace(/^Request [Ff]or (an? )?/, "");
+    return name.replace(/^Request [Ff]or (an? )?/u, "");
   }
   if (questType === "crown") {
     // "Crown Request: {item}" or "Crown Request {item}" → "{item}"
-    return name.replace(/^Crown Request:?\s*/, "");
+    return name.replace(/^Crown Request:?\s*/u, "");
   }
   return name;
 }

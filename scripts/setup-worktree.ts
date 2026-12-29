@@ -76,7 +76,7 @@ export function planLinks(repoRoot: string, worktreeDir: string, patterns: strin
       const destination = join(worktreeDir, relativePath);
       if (
         LOCAL_SECRET_PATHS.has(relativePath) ||
-        /^\.env\.(?!example$|test$)[^/]+$/.test(relativePath)
+        /^\.env\.(?!example$|test$)[^/]+$/u.test(relativePath)
       ) {
         continue;
       }
@@ -93,14 +93,15 @@ export function planLinks(repoRoot: string, worktreeDir: string, patterns: strin
 function expandFilePattern(repoRoot: string, pattern: string): string[] {
   const parent = posix.dirname(pattern);
   const name = posix.basename(pattern);
-  if (!/[*?]/.test(name)) {
+  if (!/[*?]/u.test(name)) {
     return [pattern];
   }
   const matcher = new RegExp(
     `^${name
-      .replaceAll(/[.+^${}()|[\]\\]/g, String.raw`\$&`)
+      .replaceAll(/[.+^${}()|[\]\\]/gu, String.raw`\$&`)
       .replaceAll("*", ".*")
       .replaceAll("?", ".")}$`,
+    "u",
   );
   try {
     return readdirSync(join(repoRoot, parent))
@@ -234,7 +235,7 @@ function main(): number {
   const worktreeDir = resolve(git("rev-parse", "--show-toplevel"));
   // `git worktree list` lists the main worktree first.
   const repoRoot = resolve(
-    (git("worktree", "list", "--porcelain").split("\n")[0] ?? "").replace(/^worktree /, ""),
+    (git("worktree", "list", "--porcelain").split("\n")[0] ?? "").replace(/^worktree /u, ""),
   );
   if (worktreeDir === repoRoot) {
     console.error(`error: ${worktreeDir} is the main checkout; run this inside a linked worktree.`);
@@ -246,7 +247,7 @@ function main(): number {
   warnAboutAgentConfig(repoRoot);
   const links = planLinks(repoRoot, worktreeDir, [
     ...SHARED_DIRECTORIES,
-    ...readFileSync(join(repoRoot, ".worktreeinclude"), "utf8").split(/\r?\n/),
+    ...readFileSync(join(repoRoot, ".worktreeinclude"), "utf8").split(/\r?\n/u),
   ]);
   for (const plan of links) {
     linkEntry(plan);

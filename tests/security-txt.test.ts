@@ -5,7 +5,7 @@ const file = readFileSync(new URL("../static/.well-known/security.txt", import.m
 const securityPolicy = readFileSync(new URL("../SECURITY.md", import.meta.url), "utf8");
 
 function field(name: string): string | undefined {
-  return new RegExp(`^${name}: (.+)$`, "m").exec(file)?.[1];
+  return new RegExp(`^${name}: (.+)$`, "mu").exec(file)?.[1];
 }
 
 describe("security.txt (RFC 9116)", () => {

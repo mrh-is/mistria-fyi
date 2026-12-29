@@ -484,7 +484,7 @@ function reference(
 }
 
 function referenceLabel(kind: AcquisitionReferenceKind): string {
-  return kind.replaceAll(/[A-Z]/g, (character) => ` ${character.toLowerCase()}`);
+  return kind.replaceAll(/[A-Z]/gu, (character) => ` ${character.toLowerCase()}`);
 }
 
 function requiredReferenceArray(

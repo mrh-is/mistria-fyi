@@ -133,7 +133,7 @@ describe("FilterPanel interactions", () => {
     toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
     render(FilterPanel);
 
-    const sourceTypes = screen.getByRole("button", { name: /^Source types/ });
+    const sourceTypes = screen.getByRole("button", { name: /^Source types/u });
 
     expect(sourceTypes).toHaveAttribute("aria-expanded", "false");
     expect(sourceTypes).toHaveTextContent("Source types All types");
@@ -173,7 +173,7 @@ describe("FilterPanel interactions", () => {
       ids.map((id) => sourceFilter(id)),
     );
     render(FilterPanel);
-    const sourceTypes = screen.getByRole("button", { name: /^Source types/ });
+    const sourceTypes = screen.getByRole("button", { name: /^Source types/u });
 
     expect(sourceTypes).toHaveTextContent("Source types All types");
 
@@ -181,7 +181,7 @@ describe("FilterPanel interactions", () => {
     for (const id of ids) {
       toolbarState.toggleSourceFilter(sourceFilter(id));
       flushSync();
-      summaries.push(sourceTypes.textContent.replaceAll(/\s+/g, " ").trim());
+      summaries.push(sourceTypes.textContent.replaceAll(/\s+/gu, " ").trim());
     }
 
     expect(summaries).toEqual([
@@ -207,7 +207,7 @@ describe("FilterPanel interactions", () => {
     render(FilterPanel);
     await tick();
 
-    const show = screen.getByRole("button", { name: /^Show/ });
+    const show = screen.getByRole("button", { name: /^Show/u });
 
     expect(show).toHaveAttribute("aria-expanded", "false");
     expect(show).toHaveTextContent("Show Obtainable");
@@ -228,12 +228,12 @@ describe("FilterPanel interactions", () => {
     emulatePhone();
     toolbarState.registerSourceFilters("test", [gatheringFilter]);
     const first = render(FilterPanel);
-    await fireEvent.click(screen.getByRole("button", { name: /^Source types/ }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Source types/u }));
     first.unmount();
 
     render(FilterPanel);
 
-    expect(screen.getByRole("button", { name: /^Source types/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Source types/u })).toHaveAttribute(
       "aria-expanded",
       "true",
     );

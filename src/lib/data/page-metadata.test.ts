@@ -168,7 +168,7 @@ describe("crawler files", () => {
     const entries = await pageMetadataEntries();
     const sitemapResponse = await getSitemap();
     const sitemap = await sitemapResponse.text();
-    const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
+    const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/gu)].map((match) => match[1]);
     const expected = entries
       .filter(({ metadata }) => metadata.robots === undefined)
       .flatMap(({ path }) =>
