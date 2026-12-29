@@ -259,6 +259,7 @@ describe("workflow jobs", () => {
     [["relay/worker.ts"], true, false],
     [["relay/wrangler.toml"], true, false],
     [["src/lib/sync/follow.ts"], true, false],
+    [["src/lib/utils/has-text.ts"], true, true],
     [["scripts/verify.ts"], false, true],
     [["scripts/sprites/sprite-manifest.ts"], false, true],
     [["pipeline/src/main.ts"], false, true],

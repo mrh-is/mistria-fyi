@@ -8,7 +8,7 @@ import { isRecord } from "#lib/utils/record.js";
 
 import { expectOneOf, expectStringArray, optionalField } from "../../data-shapes.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
-import { forEachItem, forEachStockEntry } from "../../extractor-helpers.js";
+import { forEachItem, forEachStockEntry, scrollTargetOf } from "../../extractor-helpers.js";
 import { toAnimalId, toCosmeticId, toItemId, toStoreId } from "../../ids.js";
 import { sourceFileFor } from "../../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
@@ -174,13 +174,13 @@ const processStoreEntry = (
     return;
   }
 
-  const scrollTarget = entry.recipe_scroll ?? entry.crafting_scroll;
+  const scrollTarget = scrollTargetOf(entry);
   const includedRecipeId =
     entry.include_recipe === true && typeof entry.item === "string"
       ? recipes.recipeIdByItemId.get(entry.item)
       : undefined;
-  const recipeTarget = typeof scrollTarget === "string" ? scrollTarget : includedRecipeId;
-  if (hasText(recipeTarget)) {
+  const recipeTarget = scrollTarget ?? includedRecipeId;
+  if (recipeTarget !== undefined) {
     const projected = projectStockRequirements(
       entry.requirements,
       `${storeId}/${recipeTarget}`,
@@ -191,7 +191,7 @@ const processStoreEntry = (
       ...buildStoreSource(storeId, availability),
       ...(projected.visibility.type === "always" ? {} : { stockGate: projected.visibility }),
     };
-    if (typeof scrollTarget === "string") {
+    if (scrollTarget !== undefined) {
       addRecipeScrollSource(scrollTarget, source, recipes, `stores/${storeId}`);
     } else if (includedRecipeId !== undefined) {
       recipes.sources.add(includedRecipeId, source);

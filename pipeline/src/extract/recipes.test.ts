@@ -832,6 +832,14 @@ describe("extractRecipes", () => {
     expect(console.log).toHaveBeenCalledWith(expect.stringContaining("ore_gold"));
   });
 
+  it("rejects a malformed recipe_is_default on an item without a recipe", () => {
+    const fiddle = makeFiddle({
+      items: { other: { materials: { ore_gold: { name: "Gold Ore", recipe_is_default: 1 } } } },
+    });
+
+    expect(() => extractRecipes(fiddle)).toThrow("Expected boolean for recipe_is_default");
+  });
+
   it("retains repaired-store availability on recipe stock", () => {
     const fiddle = makeFiddle({
       items: {

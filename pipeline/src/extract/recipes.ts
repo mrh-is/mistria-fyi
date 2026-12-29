@@ -9,7 +9,7 @@ import { collectRecipeAcquisitionSources } from "../acquisition/collectors/recip
 import type { RecipeAcquisitionContext } from "../acquisition/recipe-target.js";
 import type { SourceDraft } from "../acquisition/required-sources.js";
 import { SourceAccumulator } from "../acquisition/source-accumulator.js";
-import { optionalString, tableAt } from "../data-shapes.js";
+import { optionalBoolean, optionalString, tableAt } from "../data-shapes.js";
 import { PipelineDiagnostics } from "../diagnostics.js";
 import { appendToMultimap, forEachItem } from "../extractor-helpers.js";
 import { toItemId, toRecipeId } from "../ids.js";
@@ -153,7 +153,7 @@ const collectRecipeEntries = (fiddle: ParsedGameData): RawRecipeEntry[] => {
     }
 
     const hasRecipe = Array.isArray(item.recipe) || typeof item.recipe_key === "string";
-    const isDefault = item.recipe_is_default === true;
+    const isDefault = optionalBoolean(item, "recipe_is_default") === true;
 
     if (!hasRecipe && isDefault) {
       console.log(

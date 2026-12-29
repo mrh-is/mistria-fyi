@@ -4,10 +4,10 @@ import { isRecord } from "#lib/utils/record.js";
 import {
   childTables,
   expectArray,
+  expectNonEmptyString,
   expectRecord,
   expectRecordArray,
   optionalField,
-  optionalString,
   tableAt,
 } from "./data-shapes.js";
 import { toMinesBiomeId, toQuestId } from "./ids.js";
@@ -214,9 +214,13 @@ export const minesBiomeId = (name: string): MinesBiomeId =>
       .replaceAll(/\s+/gu, "_"),
   );
 
-/** The recipe a scroll entry teaches: `recipe_scroll`, falling back to `crafting_scroll`. */
+/**
+ * The recipe a scroll entry teaches: `recipe_scroll`, falling back to `crafting_scroll`. An empty or
+ * non-text value throws.
+ */
 export const scrollTargetOf = (entry: Record<string, unknown>): string | undefined =>
-  optionalString(entry, "recipe_scroll") ?? optionalString(entry, "crafting_scroll");
+  optionalField(entry, "recipe_scroll", expectNonEmptyString) ??
+  optionalField(entry, "crafting_scroll", expectNonEmptyString);
 
 /** A snake_case id as English words ("fruit_tree" becomes "Fruit Tree"), for ids with no game name. */
 export const titleCase = (key: string): string =>

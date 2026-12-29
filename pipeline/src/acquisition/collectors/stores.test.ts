@@ -171,6 +171,19 @@ describe("collectStoreSources", () => {
     }).toThrow("Expected item ID");
   });
 
+  it.each([{ recipe_scroll: "" }, { recipe_scroll: 5 }, { crafting_scroll: "" }])(
+    "rejects a malformed scroll: %j",
+    (entry) => {
+      const fiddle = makeFiddle({
+        stores: { general: { categories: [{ constant_stock: [entry] }] } },
+      });
+
+      expect(() => {
+        collectStoreSources(fiddle, defaultContext, new SourceAccumulator("items"));
+      }).toThrow("Expected nonempty string for");
+    },
+  );
+
   it("handles cosmetic stock entries", () => {
     const fiddle = makeFiddle({
       stores: {

@@ -325,7 +325,7 @@ const collectWishingWellSources = (
           continue;
         }
         const scrollTarget = scrollTargetOf(entry);
-        if (hasText(scrollTarget)) {
+        if (scrollTarget !== undefined) {
           addRecipeScrollSource(
             scrollTarget,
             { cost, type: "wishing_well" },

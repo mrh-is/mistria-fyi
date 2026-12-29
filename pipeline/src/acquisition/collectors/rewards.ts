@@ -6,7 +6,6 @@ import { isRecord, lookup } from "#lib/utils/record.js";
 
 import {
   childTables,
-  expectArray,
   expectNumber,
   expectRecord,
   expectRecordArray,
@@ -326,7 +325,7 @@ const collectChickenStatueLootSources = (
           continue;
         }
         const scrollTarget = scrollTargetOf(entry);
-        if (hasText(scrollTarget)) {
+        if (scrollTarget !== undefined) {
           addRecipeScrollSource(
             scrollTarget,
             { cost, type: "chicken_statue" },
@@ -464,7 +463,7 @@ const collectFestivalStockSources = (
           type: "festival",
         };
         const scrollTarget = scrollTargetOf(entry);
-        if (hasText(scrollTarget)) {
+        if (scrollTarget !== undefined) {
           addRecipeScrollSource(
             scrollTarget,
             source,
@@ -536,7 +535,7 @@ const collectLetterRewardSources = (
       }
 
       const scrollTarget = scrollTargetOf(entry);
-      if (hasText(scrollTarget)) {
+      if (scrollTarget !== undefined) {
         addRecipeScrollSource(scrollTarget, source, recipes, `letters/${letterId}`);
         continue;
       }
@@ -578,7 +577,7 @@ const collectMuseumDonationRewardSources = (
         }
 
         const scrollTarget = scrollTargetOf(entry);
-        if (hasText(scrollTarget)) {
+        if (scrollTarget !== undefined) {
           addRecipeScrollSource(
             scrollTarget,
             {
@@ -784,7 +783,7 @@ const processQuestRewards = (
     }
     const scrollTarget = scrollTargetOf(reward);
     if (
-      hasText(scrollTarget) &&
+      scrollTarget !== undefined &&
       ["fetch_quests", "stillwell_challenges", "story_quests", "tali_challenges"].includes(
         nativeQuestGroup,
       )
@@ -843,7 +842,7 @@ const processQuestRewards = (
 
     for (const tier of optionalField(reward, "tiers", expectRecordArray) ?? []) {
       processQuestRewards(
-        optionalField(tier, "rewards", expectArray) ?? [],
+        optionalField(tier, "rewards", expectRecordArray) ?? [],
         questId,
         accumulator,
         cosmeticAccumulator,
