@@ -55,8 +55,6 @@ const preferences: Rules = {
   "import/prefer-default-export": "off",
   // Deep-readonly props & DOM types are impractical.
   "typescript/prefer-readonly-parameter-types": "off",
-  // DOM, JSON, and Svelte APIs speak `null`.
-  "unicorn/no-null": "off",
 };
 
 // On, with an option that differs from the rule's default. Each option needs a reason, too.
@@ -283,6 +281,36 @@ export default defineConfig({
       // A `nursery` rule. TypeScript reports undefined names itself, so only untyped files need it.
       files: ["**/*.{js,cjs,mjs}"],
       rules: { "no-undef": "error" },
+    },
+    {
+      // Tests feed in bad input, saved progress, & stand-ins for browser & Node APIs, which all
+      // contain `null`.
+      files: ["**/*.test.ts", "src/lib/test-utils/**", "src/vitest-setup.ts"],
+      rules: { "unicorn/no-null": "off" },
+    },
+    {
+      // Stored progress & saved farm details contain `null`, and the sync log's schema requires it.
+      files: [
+        "src/lib/engine/{save-identity,sync-apply}.ts",
+        "src/lib/stores/progress-{import-write,repository,shell.svelte,storage,writer}.ts",
+        "src/lib/stores/user-state.svelte.ts",
+        "src/lib/sync/{diagnostics.svelte,read-save}.ts",
+      ],
+      rules: { "unicorn/no-null": "off" },
+    },
+    {
+      // These wrap Bits UI, which gives `ref` a default, and Svelte throws when such a prop is bound
+      // to `undefined`.
+      files: ["src/lib/components/ui/**"],
+      rules: { "unicorn/no-null": "off" },
+    },
+    {
+      // Wuchale's file system, runtime, & AI options take `null` for “none”.
+      files: [
+        "scripts/{check-wuchale-catalogs,compile-wuchale,vite-wuchale}.ts",
+        "wuchale.config.ts",
+      ],
+      rules: { "unicorn/no-null": "off" },
     },
     {
       // Command-line tools print to the console.

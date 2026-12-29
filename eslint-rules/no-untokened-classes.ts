@@ -30,7 +30,7 @@ const listedExpressions = (expression: Expression) => {
 };
 
 /** The expressions inside one whose static text can reach the class attribute. */
-const nestedExpressions = (expression: Expression): (Expression | null)[] => {
+const nestedExpressions = (expression: Expression): (Expression | null | undefined)[] => {
   if (expression.type === "ConditionalExpression") {
     return [expression.consequent, expression.alternate];
   }
@@ -41,7 +41,7 @@ const nestedExpressions = (expression: Expression): (Expression | null)[] => {
   if (expression.type === "ObjectExpression") {
     // In `cn({ "text-red-700": danger })`, the keys are the classes; the values are conditions.
     return expression.properties.map((property) =>
-      property.type === "Property" && property.key.type === "Literal" ? property.key : null,
+      property.type === "Property" && property.key.type === "Literal" ? property.key : undefined,
     );
   }
   return listedExpressions(expression).map((item) =>

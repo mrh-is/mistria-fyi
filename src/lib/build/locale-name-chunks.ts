@@ -78,7 +78,7 @@ const localeNameChunksPlugin = (): Plugin => {
     name: "mfg:locale-name-chunks",
     renderChunk(code) {
       if (this.environment.name !== "serviceWorker" || !code.includes(LOCALE_NAME_CHUNKS_DEFINE)) {
-        return null;
+        return;
       }
       const manifestPath = path.resolve(root, ".svelte-kit/output/client/.vite/manifest.json");
       if (!existsSync(manifestPath)) {
@@ -92,6 +92,7 @@ const localeNameChunksPlugin = (): Plugin => {
           new RegExp(`\\b${LOCALE_NAME_CHUNKS_DEFINE}\\b`, "gu"),
           `(${JSON.stringify(chunks)})`,
         ),
+        // oxlint-disable-next-line unicorn/no-null -- Rollup reads `null` as “the source map still fits”
         map: null,
       };
     },

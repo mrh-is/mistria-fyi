@@ -97,7 +97,7 @@ const buildIssueBody = (payload: FeedbackPayload): string => {
 
 const jsonBlock = (value: unknown, indent?: number): string[] => [
   "```json",
-  JSON.stringify(value, null, indent),
+  JSON.stringify(value, undefined, indent),
   "```",
 ];
 
@@ -498,7 +498,7 @@ const OPTIONS: RequestHandler = ({ request, url }) => {
     httpError(HTTP_FORBIDDEN, "Forbidden");
   }
 
-  return new Response(null, {
+  return new Response(undefined, {
     headers: corsHeaders(url.origin),
     status: 204,
   });

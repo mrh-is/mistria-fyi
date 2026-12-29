@@ -37,7 +37,7 @@ const sourceFromTransfer = (
   const file = item?.getAsFile() ?? transfer?.files[0];
   const asked = item?.getAsFileSystemHandle?.();
   return (async () => {
-    const handle = await asked?.catch(() => null);
+    const handle = await asked?.catch((): undefined => undefined);
     if (handle?.kind === "file") {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a handle whose kind is "file" is a FileSystemFileHandle; the added method is optional
       return { handle: handle as SaveFileHandle, kind: "handle" };

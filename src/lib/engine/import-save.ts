@@ -935,7 +935,7 @@ const creditPregnancySpouse = (
     collector.report({ code: "invalid-value", path: `gamedata.t2_world_facts.${key}` }, [
       "villagerRelationships",
     ]);
-  } else if (!explicit && getSpouseId(relationships) === null) {
+  } else if (!explicit && getSpouseId(relationships) === undefined) {
     relationships[pregnancyVillagerId] = "married";
   }
 };

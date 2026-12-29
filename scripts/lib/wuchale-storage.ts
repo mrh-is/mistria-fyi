@@ -122,7 +122,7 @@ export const partitionedStorage =
         await fs.mkdir(directory);
         await Promise.all(
           files.map(async ({ file, shard }) => {
-            const content = `${JSON.stringify(partitions.get(shard), null, 2)}\n`;
+            const content = `${JSON.stringify(partitions.get(shard), undefined, 2)}\n`;
             if ((await fs.read(file)) !== content) {
               await fs.write(file, content);
             }

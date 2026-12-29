@@ -19,7 +19,7 @@ describe(createSpoilerGuard, () => {
     const guard = createSpoilerGuard();
 
     expect(guard.open).toBe(false);
-    expect(guard.condition).toBeNull();
+    expect(guard.condition).toBeUndefined();
   });
 
   it("opens & holds the action without running it", () => {
@@ -39,7 +39,7 @@ describe(createSpoilerGuard, () => {
     guard.requestGuardedAction(undefined, vi.fn<() => void>());
 
     expect(guard.open).toBe(true);
-    expect(guard.condition).toBeNull();
+    expect(guard.condition).toBeUndefined();
   });
 
   it("cancel drops the action & leaves progress untouched", () => {
@@ -51,7 +51,7 @@ describe(createSpoilerGuard, () => {
 
     expect(action).not.toHaveBeenCalled();
     expect(guard.open).toBe(false);
-    expect(guard.condition).toBeNull();
+    expect(guard.condition).toBeUndefined();
     expect(userState.state.progress.mineFloor).toBe(0);
 
     guard.proceed();
@@ -69,7 +69,7 @@ describe(createSpoilerGuard, () => {
 
     expect(action).toHaveBeenCalledTimes(1);
     expect(guard.open).toBe(false);
-    expect(guard.condition).toBeNull();
+    expect(guard.condition).toBeUndefined();
     expect(userState.state.progress.mineFloor).toBe(0);
   });
 });
@@ -89,7 +89,7 @@ describe("spoiler guard prerequisite recording", () => {
     expect(action).toHaveBeenCalledTimes(1);
     expect(userState.state.progress.mineFloor).toBe(12);
     expect(guard.open).toBe(false);
-    expect(guard.condition).toBeNull();
+    expect(guard.condition).toBeUndefined();
   });
 
   it("applies level caps through store setters before running the action", () => {

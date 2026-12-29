@@ -35,7 +35,7 @@
   let scanning = $state(false);
   let pasted = $state("");
   let pasteError = $state(false);
-  let cameraError = $state<null | string>(null);
+  let cameraError = $state<string>();
   let pasteField = $state<HTMLInputElement>();
 
   const scanBody = $derived(
@@ -117,7 +117,7 @@
         class="w-full"
         disabled={pending}
         onclick={() => {
-          cameraError = null;
+          cameraError = undefined;
           scanning = true;
         }}
       >

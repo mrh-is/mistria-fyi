@@ -15,7 +15,7 @@
 
   let { active, feedbackContext }: { active: boolean; feedbackContext: FeedbackContext } = $props();
 
-  let cancelButton = $state<HTMLButtonElement | null>(null);
+  let cancelButton = $state<HTMLButtonElement>();
   let highlights = $state<Highlight[]>([]);
   let wasPicking = false;
 
@@ -82,7 +82,7 @@
     const focusable = [
       cancelButton,
       ...document.querySelectorAll<HTMLButtonElement>("[data-feedback-picker-target]"),
-    ].filter((element): element is HTMLButtonElement => element !== null);
+    ].filter((element): element is HTMLButtonElement => Boolean(element));
     const currentIndex = focusable.indexOf(document.activeElement as HTMLButtonElement);
     const direction = event.shiftKey ? -1 : 1;
     const nextIndex =

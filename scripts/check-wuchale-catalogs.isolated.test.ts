@@ -77,7 +77,7 @@ describe("the Wuchale catalog check", () => {
 
       const rows = JSON.parse(initial) as { translations: Record<string, string> }[];
       rows[0].translations.es = "Abre tu cuaderno";
-      const translated = `${JSON.stringify(rows, null, 2)}\n`;
+      const translated = `${JSON.stringify(rows, undefined, 2)}\n`;
       await writeFile(catalog, translated);
 
       await expect(checkCatalogs(config, root)).resolves.toStrictEqual([]);

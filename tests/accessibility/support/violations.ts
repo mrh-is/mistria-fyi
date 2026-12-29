@@ -23,7 +23,7 @@ interface AxeFinding extends AxeRunContext {
   failureSummary: string;
   help: string;
   helpUrl: string;
-  impact: ImpactValue;
+  impact: ImpactValue | undefined;
   rule: string;
   target: string;
 }
@@ -42,7 +42,7 @@ const flattenAxeViolations = (violations: Result[], context: AxeRunContext): Axe
       failureSummary: node.failureSummary ?? "No failure summary was provided.",
       help: violation.help,
       helpUrl: violation.helpUrl,
-      impact: node.impact ?? violation.impact ?? null,
+      impact: node.impact ?? violation.impact,
       rule: violation.id,
       target: formatTarget(node.target),
     })),

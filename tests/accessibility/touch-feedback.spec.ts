@@ -32,7 +32,7 @@ const scrollFromControl = async (page: Page, target: Locator, paint = target): P
   const originalUrl = page.url();
   await expect
     .poll(() => page.evaluate((key) => localStorage.getItem(key), PROGRESS_STORAGE_KEY))
-    .not.toBe(null);
+    .not.toBeNull();
   const originalProgress = await page.evaluate(
     (key) => localStorage.getItem(key),
     PROGRESS_STORAGE_KEY,

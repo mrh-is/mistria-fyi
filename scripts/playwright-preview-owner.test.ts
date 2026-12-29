@@ -23,7 +23,7 @@ describe(classifyOwnerResponse, () => {
 
 describe(assessPreviewProbe, () => {
   it("allows a free port", () => {
-    expect(assessPreviewProbe({ kind: "unreachable" }, url, checkout)).toBeNull();
+    expect(assessPreviewProbe({ kind: "unreachable" }, url, checkout)).toBeUndefined();
   });
 
   it("names the other checkout when its preview holds the port", () => {

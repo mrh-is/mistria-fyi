@@ -32,8 +32,8 @@
   const WAITING_POLL_MS = 30_000;
 
   let device = $state(currentDevice());
-  let override = $state<"computer" | "phone" | null>(null);
-  const computer = $derived(override === null ? device.computer : override === "computer");
+  let override = $state<"computer" | "phone">();
+  const computer = $derived(override === undefined ? device.computer : override === "computer");
 
   type View = "computer" | "follow" | "start";
   let ready = $state(false);

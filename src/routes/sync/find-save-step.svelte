@@ -12,11 +12,11 @@
   import { messageParts } from "#lib/utils/message-parts.js";
 
   let {
-    hint = null,
+    hint,
     onread,
   }: {
     /** Shown above the drop box after “Hmm, no, try that again”. */
-    hint?: null | string;
+    hint?: string | undefined;
     onread: (save: ReadSave, source: SaveSource) => void;
   } = $props();
 

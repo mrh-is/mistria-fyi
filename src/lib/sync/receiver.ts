@@ -61,8 +61,8 @@ type ReceiverStatus =
 interface SyncTell {
   applied: boolean;
   kept: boolean;
-  /** Set on a farm switch: the outgoing farm's name, `null` when it had none. */
-  switchedFrom?: { farmName: null | string };
+  /** Set on a farm switch: the outgoing farm's name, missing when it had none. */
+  switchedFrom?: { farmName: null | string | undefined };
 }
 
 type LocalSaveResult = "unreadable" | SyncApplyOutcome["kind"];
@@ -124,7 +124,10 @@ const defaultLocks = (): LockManager | undefined => {
   return navigator?.locks;
 };
 
-const tellOf = (result: SyncResult, outgoingFarm: null | string): SyncTell | undefined => {
+const tellOf = (
+  result: SyncResult,
+  outgoingFarm: null | string | undefined,
+): SyncTell | undefined => {
   const applied = result.differences.some(
     ({ applied: wrote, policy }) => wrote && policy === "apply-and-tell",
   );
@@ -354,7 +357,7 @@ const createReceiver = ({
       return undefined;
     }
     const { request, save } = pending;
-    const outgoingFarm = progressImport.lastImport?.farmName ?? null;
+    const outgoingFarm = progressImport.lastImport?.farmName;
     const outgoingPlayer = progressImport.lastImport?.playerName;
     const lane = progressSyncing.syncLane;
     const privateValues = {

@@ -19,7 +19,7 @@ interface UserProgressionState {
   heartLevels: Partial<Record<VillagerId, number>>;
   isDating: boolean;
   knownVillagers: Set<VillagerId>;
-  marriedVillager: null | VillagerId;
+  marriedVillager: undefined | VillagerId;
   mineFloor: number;
   questVisibility: Record<QuestId, QuestVisibility>;
   reachedSeason: Season;
@@ -231,7 +231,7 @@ const planConditionMutations = (
   appendLevelMutations(draft, completed, mutations);
   appendUnlockMutations(draft, completed, mutations);
   const spouse = getSpouseId(draft.villagerRelationships);
-  if (spouse !== null && spouse !== getSpouseId(completed.villagerRelationships)) {
+  if (spouse !== undefined && spouse !== getSpouseId(completed.villagerRelationships)) {
     mutations.push({ type: "married", villagerId: spouse });
   }
   return mutations;
@@ -336,7 +336,7 @@ const conditionPlanners: {
   },
   isDating: () => {},
   married: (condition, completed) => {
-    if (getSpouseId(completed.villagerRelationships) === null) {
+    if (getSpouseId(completed.villagerRelationships) === undefined) {
       completed.villagerRelationships[condition.villagerId] = "married";
       applyEngagementCascade(completed.villagerRelationships, completed.breakUpsDisabled);
     }

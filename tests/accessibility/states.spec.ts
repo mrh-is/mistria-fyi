@@ -30,7 +30,7 @@ test.describe("stateful accessibility", () => {
     const state =
       testInfo.title.includes("spoiler-hidden") || testInfo.title.includes("completed rows")
         ? createStoredState()
-        : null;
+        : undefined;
     await initializeApplication(page, "light", state);
   });
 

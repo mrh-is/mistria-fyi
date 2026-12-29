@@ -9,7 +9,7 @@ import type { TranslationTableSource } from "./localize.js";
 interface GameTermMatch {
   key: string;
   sourceDifferences: Partial<Record<LocaleCode, string>>;
-  text: Record<LocaleCode, null | string>;
+  text: Record<LocaleCode, string | undefined>;
 }
 
 const TARGET_LANGUAGES = recordKeys(GAME_LANGUAGE_TO_LOCALE).filter(
@@ -57,14 +57,21 @@ export const searchGameTerms = (
   return [...englishByKey]
     .toSorted(([left], [right]) => (left < right ? -1 : Number(left > right)))
     .map(([key, english]) => {
-      const text = recordFromKeys<LocaleCode, null | string>(LOCALE_CODES, () => null);
+      const text = recordFromKeys<LocaleCode, string | undefined>(
+        LOCALE_CODES,
+        (): undefined => undefined,
+      );
       text.en = english;
       const sourceDifferences: GameTermMatch["sourceDifferences"] = {};
       for (const { locale, source, target } of tables) {
         const value = target.get(key);
         const cachedEnglish = source.get(key);
-        text[locale] = hasText(value?.trim()) ? value : null;
-        if (text[locale] !== null && cachedEnglish !== undefined && cachedEnglish !== english) {
+        text[locale] = hasText(value?.trim()) ? value : undefined;
+        if (
+          text[locale] !== undefined &&
+          cachedEnglish !== undefined &&
+          cachedEnglish !== english
+        ) {
           sourceDifferences[locale] = cachedEnglish;
         }
       }

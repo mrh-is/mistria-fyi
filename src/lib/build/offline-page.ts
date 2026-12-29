@@ -195,7 +195,7 @@ const offlinePagePlugin = (): Plugin => {
     enforce: "pre",
     load(id) {
       if (id !== RESOLVED_OFFLINE_PAGE_MODULE) {
-        return null;
+        return;
       }
       const read = (file: string): string => {
         const source = path.resolve(root, file);
@@ -212,7 +212,7 @@ const offlinePagePlugin = (): Plugin => {
     },
     name: "mfg:offline-page",
     resolveId(id) {
-      return id === OFFLINE_PAGE_MODULE ? RESOLVED_OFFLINE_PAGE_MODULE : null;
+      return id === OFFLINE_PAGE_MODULE ? RESOLVED_OFFLINE_PAGE_MODULE : undefined;
     },
   };
 };

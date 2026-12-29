@@ -23,7 +23,7 @@ const DEFAULT_OUT_DIR = join(OUTPUT_ROOT, "asset-atlas");
 
 const writeAtlasDiff = (diff: ReturnType<typeof diffAtlases>, outDir: string): void => {
   const stem = `diff-v${diff.before}-v${diff.after}`;
-  writeFileSync(join(outDir, `${stem}.json`), `${JSON.stringify(diff, null, 2)}\n`);
+  writeFileSync(join(outDir, `${stem}.json`), `${JSON.stringify(diff, undefined, 2)}\n`);
   writeFileSync(join(outDir, `${stem}.md`), renderDiff(diff));
   console.log(`Wrote ${join(outDir, `${stem}.md`)}`);
   console.log(
@@ -83,7 +83,7 @@ const writeAtlas = (
   { references, outDir }: AtlasDestination,
 ): AssetAtlas => {
   const atlas = buildAtlas(resolveVersionedAssetsDir(root, version), version, references);
-  writeFileSync(join(outDir, `v${version}.json`), `${JSON.stringify(atlas, null, 2)}\n`);
+  writeFileSync(join(outDir, `v${version}.json`), `${JSON.stringify(atlas, undefined, 2)}\n`);
   writeFileSync(join(outDir, `v${version}.md`), renderAtlas(atlas));
   const claimed = atlas.fiddle.filter((file) => file.claims.length > 0).length;
   console.log(`Wrote ${join(outDir, `v${version}.md`)}`);

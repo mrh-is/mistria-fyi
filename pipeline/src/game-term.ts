@@ -2,7 +2,7 @@ import "../../scripts/lib/require-pinned-node.js";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { recordEntries } from "#lib/utils/record.js";
+import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import { CURRENT_GAME_VERSION } from "./game-version.js";
 import { searchGameTerms } from "./localize/game-term-search.js";
@@ -63,8 +63,9 @@ try {
   }
   for (const { key, sourceDifferences, text } of matches) {
     console.log(key);
-    for (const [locale, value] of recordEntries(text)) {
-      console.log(`  ${locale}: ${value === null ? "(missing)" : JSON.stringify(value)}`);
+    for (const locale of LOCALE_CODES) {
+      const value = text[locale];
+      console.log(`  ${locale}: ${value === undefined ? "(missing)" : JSON.stringify(value)}`);
       const source = sourceDifferences[locale];
       if (source !== undefined) {
         console.log(`    English source: ${JSON.stringify(source)}`);

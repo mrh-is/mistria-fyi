@@ -10,7 +10,7 @@
     animateOut = false,
     children,
     closeLabel,
-    element = $bindable(null),
+    element = $bindable(),
     focus,
     label,
     onClose,
@@ -21,7 +21,7 @@
     animateOut?: boolean;
     children: Snippet;
     closeLabel: string;
-    element?: HTMLElement | null;
+    element?: HTMLElement | undefined;
     focus?: Attachment<HTMLElement>;
     label?: string;
     onClose: () => void;

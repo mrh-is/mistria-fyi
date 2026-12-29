@@ -12,7 +12,7 @@
 
   let open = $state(false);
   /** A locale the player tried to switch to while offline, before it was downloaded. */
-  let unavailableLocale = $state<LocaleCode | null>(null);
+  let unavailableLocale = $state<LocaleCode>();
   const locales = localeManifest as LocaleManifest;
   let currentLocale = $derived(page.data.locale);
   let currentLocaleName = $derived(
@@ -22,7 +22,7 @@
   let languageNames = $derived(new Intl.DisplayNames([currentLocale], { type: "language" }));
 
   const select = async (locale: LocaleCode): Promise<void> => {
-    unavailableLocale = null;
+    unavailableLocale = undefined;
     if (!(await localePreference.select(locale))) {
       unavailableLocale = locale;
     }

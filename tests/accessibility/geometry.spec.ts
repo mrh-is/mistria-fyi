@@ -61,7 +61,7 @@ test.describe("320-pixel reflow", () => {
       async ({ page }) => {
         await gotoApplication(page, route.path);
         const violations = findOverflow(await collectVisibleElementBoxes(page), 320);
-        expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+        expect(violations, JSON.stringify(violations, undefined, 2)).toEqual([]);
       },
     );
   }
@@ -198,7 +198,7 @@ test.describe("interactive target geometry", () => {
     async ({ page }) => {
       await gotoApplication(page, "/");
       const violations = findTargetSizeViolations(await collectVisibleTargets(page));
-      expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+      expect(violations, JSON.stringify(violations, undefined, 2)).toEqual([]);
     },
   );
 
@@ -331,11 +331,11 @@ test.describe("tracker paper geometry", () => {
           '[data-testid="tracker-paper-surface"]',
         );
         if (!source || !next) {
-          return null;
+          return;
         }
         return next.getBoundingClientRect().top - source.getBoundingClientRect().bottom;
       });
-      if (gap === null) {
+      if (gap === undefined) {
         throw new Error("Expected the open source paper and a following row");
       }
       expect(Math.abs(gap - 6)).toBeLessThanOrEqual(0.5);

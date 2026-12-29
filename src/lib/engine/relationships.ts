@@ -39,28 +39,28 @@ interface RelationshipPresentationInput {
   breakUpsDisabled: boolean;
   childChoice: ChildChoice;
   level: number;
-  partnerVillager: null | VillagerId;
+  partnerVillager: undefined | VillagerId;
   relationship: VillagerRelationship;
   villagerId: VillagerId;
 }
 
 const getSpouseId = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-): null | VillagerId => {
+): undefined | VillagerId => {
   for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
     if (rel === "married") {
       return villagerId;
     }
   }
-  return null;
+  return undefined;
 };
 
 /** A spouse takes precedence over an engagement left in inconsistent input. */
 const getPartnerId = (
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
-): null | VillagerId => {
+): undefined | VillagerId => {
   const spouse = getSpouseId(villagerRelationships);
-  if (spouse !== null) {
+  if (spouse !== undefined) {
     return spouse;
   }
   for (const [villagerId, relationship] of recordEntries(villagerRelationships)) {
@@ -68,7 +68,7 @@ const getPartnerId = (
       return villagerId;
     }
   }
-  return null;
+  return undefined;
 };
 
 const isRomantic = (
@@ -112,7 +112,7 @@ const startHouseholdMerge = (local: Readonly<Household>, incoming: Partial<House
   const correctOldCascade =
     breakUpsDisabled &&
     !local.breakUpsDisabled &&
-    getPartnerId(local.villagerRelationships) !== null;
+    getPartnerId(local.villagerRelationships) !== undefined;
   const counts = {
     breakUpsDisabled: Number(breakUpsDisabled !== local.breakUpsDisabled),
     childChoice: 0,
@@ -134,7 +134,7 @@ type HouseholdMerge = ReturnType<typeof startHouseholdMerge>;
 const mergeRelationships = (
   merge: HouseholdMerge,
   importedRelationships: Household["villagerRelationships"] | undefined,
-): null | VillagerId => {
+): undefined | VillagerId => {
   const localMarried = getSpouseId(merge.villagerRelationships);
   if (!importedRelationships) {
     return localMarried;
@@ -160,15 +160,15 @@ const mergeSpouse = (
   {
     importedMarried,
     localMarried,
-  }: { importedMarried: null | VillagerId; localMarried: null | VillagerId },
+  }: { importedMarried: undefined | VillagerId; localMarried: undefined | VillagerId },
   importedRelationships: Household["villagerRelationships"],
-): null | VillagerId => {
-  if (localMarried === null && importedMarried !== null) {
+): undefined | VillagerId => {
+  if (localMarried === undefined && importedMarried !== undefined) {
     addImportedSpouse(merge, importedMarried);
     return importedMarried;
   }
-  if (localMarried === null) {
-    return null;
+  if (localMarried === undefined) {
+    return undefined;
   }
   return settleLocalSpouse(
     merge.conflicts,
@@ -191,16 +191,16 @@ const settleLocalSpouse = (
   {
     importedMarried,
     localMarried,
-  }: { importedMarried: null | VillagerId; localMarried: VillagerId },
+  }: { importedMarried: undefined | VillagerId; localMarried: VillagerId },
   importedRelationships: Household["villagerRelationships"],
-): null | VillagerId => {
-  if (importedMarried !== null && importedMarried !== localMarried) {
+): undefined | VillagerId => {
+  if (importedMarried !== undefined && importedMarried !== localMarried) {
     conflicts.push({
       incomingVillagerId: importedMarried,
       kind: "spouse",
       localVillagerId: localMarried,
     });
-    return null;
+    return undefined;
   }
   const importedLocalSpouseRel = importedRelationships[localMarried];
   if (importedLocalSpouseRel && importedLocalSpouseRel !== "married") {
@@ -210,7 +210,7 @@ const settleLocalSpouse = (
       localRelationship: "married",
       villagerId: localMarried,
     });
-    return null;
+    return undefined;
   }
   return localMarried;
 };
@@ -253,10 +253,10 @@ const relationshipMovesForward = (
 const mergeChildChoice = (
   { childChoice, conflicts, counts }: HouseholdMerge,
   importedChoice: Household["childChoice"] | undefined,
-  householdVillagerId: null | VillagerId,
+  householdVillagerId: undefined | VillagerId,
 ): Household["childChoice"] => {
   if (
-    householdVillagerId === null ||
+    householdVillagerId === undefined ||
     importedChoice === undefined ||
     importedChoice === "undeclared"
   ) {
@@ -286,7 +286,7 @@ const applyEngagementCascade = (
     return;
   }
   const partnerVillager = getPartnerId(villagerRelationships);
-  if (partnerVillager === null) {
+  if (partnerVillager === undefined) {
     return;
   }
   for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
@@ -324,7 +324,7 @@ const relationshipPresentation = ({
   relationship,
   villagerId,
 }: RelationshipPresentationInput): RelationshipPresentation => {
-  const hasOtherPartner = partnerVillager !== null && partnerVillager !== villagerId;
+  const hasOtherPartner = partnerVillager !== undefined && partnerVillager !== villagerId;
 
   return relationshipPresentations[relationship]({
     breakUpsDisabled,

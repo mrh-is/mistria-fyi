@@ -286,16 +286,16 @@ const readZipEntryText = async (entry: {
   return Buffer.concat(chunks).toString("utf8");
 };
 
-/** Converts a zip entry to a TomlEntry by reading its content, or returns null if not a valid fiddle TOML file. */
+/** Converts a zip entry to a TomlEntry by reading its content, or returns undefined if not a valid fiddle TOML file. */
 const zipEntryToTomlEntry = async (
   entry: {
     filename: string;
     openReadStream: () => Promise<AsyncIterable<Buffer>>;
   },
   paths?: readonly string[],
-): Promise<null | TomlEntry> => {
+): Promise<TomlEntry | undefined> => {
   if (!isFiddleToml(entry.filename)) {
-    return null;
+    return undefined;
   }
 
   const relPath = entry.filename.slice(FIDDLE_ZIP_PREFIX.length);
@@ -305,7 +305,7 @@ const zipEntryToTomlEntry = async (
     paths !== undefined &&
     !paths.some((wantedPath) => sourceKey === wantedPath || sourceKey.startsWith(`${wantedPath}.`))
   ) {
-    return null;
+    return undefined;
   }
 
   const text = await readZipEntryText(entry);
