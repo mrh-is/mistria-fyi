@@ -14,7 +14,7 @@ import { SAVE_OBSERVATIONS } from "./import-save.observations.js";
 import { parseSavArchive } from "./parse-sav.js";
 import { createProgressContext } from "./progress.js";
 import { readSaveIdentity } from "./save-identity.js";
-import { applySync } from "./sync-apply.js";
+import { applySyncBundle } from "./sync-apply.js";
 import { deriveProgressionState } from "./visibility.js";
 import { applySaveDay } from "./world-state.js";
 
@@ -352,7 +352,7 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
     }),
   };
   const incoming = { extraction: extractSave(bundle), farm: readSaveIdentity(bundle).identity };
-  const outcome = applySync(state, incoming, { fresh });
+  const outcome = applySyncBundle(state, incoming, { fresh });
 
   expect(outcome.kind).toBe("ask");
 
@@ -384,7 +384,7 @@ it("keeps the many-removals household warning for a late save over pre-provenanc
   expect(question.differences.every(({ reason }) => reason === "many-removals")).toBe(true);
 
   for (const answer of ["keep", "accept"] as const) {
-    const settled = applySync(state, incoming, { answers: { [question.id]: answer }, fresh });
+    const settled = applySyncBundle(state, incoming, { answers: { [question.id]: answer }, fresh });
 
     expect(settled.kind).toBe("applied");
 

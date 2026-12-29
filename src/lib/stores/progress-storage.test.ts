@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { progressOfExtraction } from "#lib/engine/import-save.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
-import { applySync } from "#lib/engine/sync-apply.js";
+import { applySyncBundle } from "#lib/engine/sync-apply.js";
 import {
   emptyProgressHistory,
   emptyRetainedProgress,
@@ -92,7 +92,7 @@ it("carries a non-default value for every progress field through sync, import, &
     ) as unknown as SaveFields,
     identity: { creationVersion: extracted(creationVersion), playtime: extracted(30) },
   };
-  const outcome = applySync(blank(), { extraction, farm }, { fresh: blank() });
+  const outcome = applySyncBundle(blank(), { extraction, farm }, { fresh: blank() });
   if (outcome.kind !== "applied") {
     throw new Error(`Expected sync to apply, got ${outcome.kind}`);
   }

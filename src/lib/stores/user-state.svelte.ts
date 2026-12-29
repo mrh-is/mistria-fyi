@@ -72,7 +72,7 @@ export const progressImport = createImportFacade(repository, {
   },
 });
 
-export const progressSync = createSyncFacade(repository, {
+export const progressSyncing = createSyncFacade(repository, {
   get canStartTrackingByHand() {
     return hand.canStartTrackingByHand;
   },
@@ -184,5 +184,5 @@ const core = {
 export const userState = Object.defineProperties(core, {
   ...Object.getOwnPropertyDescriptors(hand.actions),
   ...Object.getOwnPropertyDescriptors(progressBackup),
-  ...Object.getOwnPropertyDescriptors(progressSync),
-}) as typeof core & typeof hand.actions & typeof progressBackup & typeof progressSync;
+  ...Object.getOwnPropertyDescriptors(progressSyncing),
+}) as typeof core & typeof hand.actions & typeof progressBackup & typeof progressSyncing;

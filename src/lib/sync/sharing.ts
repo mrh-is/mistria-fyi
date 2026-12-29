@@ -3,7 +3,7 @@
  * record their results. Each write lands before the request that depends on it, so a code appears
  * only once its mailbox exists, & a code is retired only once the write that stopped it landed.
  */
-import { progressSync } from "#lib/progress/index.js";
+import { progressSyncing } from "#lib/progress/index.js";
 import { ensureTurnstileScript } from "#lib/turnstile.js";
 
 import { createRelayClient, openFollowKey, pendingRetireFor, shareNewCode } from "./follow.js";
@@ -109,14 +109,14 @@ let retireGeneration = 0;
 let knownPending = "";
 
 function pendingIds(): string {
-  return progressSync.syncPendingRetires
+  return progressSyncing.syncPendingRetires
     .map(({ mailboxId }) => mailboxId)
     .toSorted()
     .join(",");
 }
 
 function isPending(mailboxId: MailboxId): boolean {
-  return progressSync.syncPendingRetires.some((pending) => pending.mailboxId === mailboxId);
+  return progressSyncing.syncPendingRetires.some((pending) => pending.mailboxId === mailboxId);
 }
 
 /** How long to wait before trying again, or `undefined` when only the player coming back can help. */
@@ -171,7 +171,7 @@ async function retireOne(pending: DeepReadonly<PendingRetire>): Promise<void> {
   try {
     result = await relay.retire(pending.mailboxId, pending.token);
     if (result.kind === "retired") {
-      await progressSync.confirmRetired([pending]);
+      await progressSyncing.confirmRetired([pending]);
     }
   } catch {
     result = { kind: "unreachable" };
@@ -191,7 +191,9 @@ async function retireOne(pending: DeepReadonly<PendingRetire>): Promise<void> {
  */
 export async function retryPendingRetires(): Promise<void> {
   retireDelays.clear();
-  const idle = progressSync.syncPendingRetires.filter(({ mailboxId }) => !retiring.has(mailboxId));
+  const idle = progressSyncing.syncPendingRetires.filter(
+    ({ mailboxId }) => !retiring.has(mailboxId),
+  );
   for (const { mailboxId } of idle) {
     clearRetireTimer(mailboxId);
   }
@@ -204,7 +206,7 @@ export async function retryPendingRetires(): Promise<void> {
  * this is safe to call whenever the player comes back.
  */
 export async function resumeStoppedRetires(): Promise<void> {
-  const stopped = progressSync.syncPendingRetires.filter(
+  const stopped = progressSyncing.syncPendingRetires.filter(
     ({ mailboxId }) => !retiring.has(mailboxId) && !retireTimers.has(mailboxId),
   );
   await Promise.all(stopped.map((pending) => retireOne(pending)));
@@ -286,7 +288,7 @@ export async function shareCode(): Promise<ShareResult> {
   if (result.kind !== "shared") {
     return result;
   }
-  if (await progressSync.setSharedCode(result.code)) {
+  if (await progressSyncing.setSharedCode(result.code)) {
     return result;
   }
   await abandon(result.code);
@@ -298,14 +300,14 @@ export async function shareCode(): Promise<ShareResult> {
  * one can't be made, the old one keeps working.
  */
 export async function makeNewCode(): Promise<ShareResult> {
-  const lane = progressSync.syncLane;
+  const lane = progressSyncing.syncLane;
   const old = lane?.kind === "computer" ? lane.code : undefined;
   const result = await shareNewCode(relay, turnstileToken);
   if (result.kind !== "shared") {
     return result;
   }
   const replaced = old ? { code: old, retire: await pendingRetireFor(old) } : undefined;
-  if (!(await progressSync.setSharedCode(result.code, replaced))) {
+  if (!(await progressSyncing.setSharedCode(result.code, replaced))) {
     // The new code never stored (or another tab replaced the old one first), so whichever code is
     // stored keeps working.
     await abandon(result.code);
@@ -320,10 +322,10 @@ export async function makeNewCode(): Promise<ShareResult> {
  * in that same write & retired after it.
  */
 export async function stopSyncing(): Promise<void> {
-  const lane = progressSync.syncLane;
+  const lane = progressSyncing.syncLane;
   const code = lane?.kind === "computer" ? lane.code : undefined;
   const stopped = code ? { code, retire: await pendingRetireFor(code) } : undefined;
-  if (await progressSync.stopSyncing(stopped)) {
+  if (await progressSyncing.stopSyncing(stopped)) {
     await retryPendingRetires();
   }
 }
@@ -375,7 +377,9 @@ export async function followCode(
     return { kind: "unreachable" };
   }
   const stamp = stampOf(save, { counter: opened.counter, mailboxId: opened.mailboxId });
-  if (!(await progressSync.startSyncLane({ key, kind: "following" }, save, stillWanted, stamp))) {
+  if (
+    !(await progressSyncing.startSyncLane({ key, kind: "following" }, save, stillWanted, stamp))
+  ) {
     return { kind: "unreachable" };
   }
   return { kind: "applied", save };
@@ -400,7 +404,7 @@ export async function switchCode(
     return { kind: "unreadable" };
   }
   // Checked again inside the write lock, so leaving while it waits switches nothing.
-  if (!stillWanted() || !(await progressSync.switchFollowKey(key, stillWanted))) {
+  if (!stillWanted() || !(await progressSyncing.switchFollowKey(key, stillWanted))) {
     return { kind: "unreachable" };
   }
   return { kind: "applied", save };

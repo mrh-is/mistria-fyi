@@ -141,7 +141,7 @@ export default defineConfig({
         ],
       },
     ],
-    "node/no-sync": ["error", { ignores: ["applySync", "flushSync", "progressSync"] }], // Svelte's `flushSync` & this app's save sync aren't blocking I/O.
+    "node/no-sync": ["error", { ignores: ["flushSync"] }], // Svelte's `flushSync` isn't blocking I/O.
     // The default lets `string | undefined` be added to a string, which puts "undefined" in the text.
     "typescript/restrict-plus-operands": ["error", { allowNullish: false }],
     // A needless `default` would hide the next union member.
