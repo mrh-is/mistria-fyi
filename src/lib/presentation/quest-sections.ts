@@ -90,17 +90,14 @@ export function buildQuestSections(
 
     sortable.sort(comparator(questType, locale));
     const duplicateNames = findDuplicateNames(sortable.map(({ row }) => row.displayName));
-    const rows = sortable.map(({ row, villager }) =>
-      row.kind === "quest"
-        ? {
-            ...row,
-            subtitle: inLocale(locale, () =>
-              questSubtitle(row, villager, questType, duplicateNames, locale),
-            ),
-          }
-        : row,
-    );
-    sections.push({ questType, rows });
+    for (const { row, villager } of sortable) {
+      if (row.kind === "quest") {
+        row.subtitle = inLocale(locale, () =>
+          questSubtitle(row, villager, questType, duplicateNames, locale),
+        );
+      }
+    }
+    sections.push({ questType, rows: sortable.map(({ row }) => row) });
   }
   return sections;
 }

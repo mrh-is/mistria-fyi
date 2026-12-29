@@ -12,7 +12,9 @@ export interface VillagerRosterEntry extends Villager {
 
 export function buildVillagerRoster(locale: LocaleCode): VillagerRosterEntry[] {
   const collator = nameCollator(locale);
-  return recordEntries(trackerData.villagers)
-    .map(([id, villager]) => ({ ...villager, id, name: getName("villagers", id, locale) }))
-    .toSorted((a, b) => collator.compare(a.name, b.name));
+  const roster: VillagerRosterEntry[] = [];
+  for (const [id, villager] of recordEntries(trackerData.villagers)) {
+    roster.push({ ...villager, id, name: getName("villagers", id, locale) });
+  }
+  return roster.toSorted((a, b) => collator.compare(a.name, b.name));
 }

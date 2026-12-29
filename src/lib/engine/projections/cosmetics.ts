@@ -24,10 +24,11 @@ export function projectCosmetics(
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): CosmeticsProjection {
-  const rows = recordEntries(trackerData.cosmetics).map(([id, cosmetic]): CosmeticRow => ({
-    ...shelfFacts(cosmetic, ctx.progress.cosmetics.has(id), ctx, options.showsSource),
-    id,
-    spoilered: isSpoilered(cosmetic.visibility, options.progressionState),
-  }));
+  const rows = recordEntries(trackerData.cosmetics).map(([id, cosmetic]): CosmeticRow =>
+    Object.assign(shelfFacts(cosmetic, ctx.progress.cosmetics.has(id), ctx, options.showsSource), {
+      id,
+      spoilered: isSpoilered(cosmetic.visibility, options.progressionState),
+    }),
+  );
   return { rows, totals: countShelfRows(rows) };
 }

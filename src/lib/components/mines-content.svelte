@@ -102,12 +102,13 @@
 
   let spells = $derived(
     Object.entries(trackerData.mines.spells)
-      .map(([id, spell]) => ({
-        id: id as SpellId,
-        name: getName("spells", id as SpellId, locale),
-        sources: spell.sources,
-        ...pageShelfFacts(spell, userState.state.progress.spells.has(id as SpellId)),
-      }))
+      .map(([id, spell]) =>
+        Object.assign(pageShelfFacts(spell, userState.state.progress.spells.has(id as SpellId)), {
+          id: id as SpellId,
+          name: getName("spells", id as SpellId, locale),
+          sources: spell.sources,
+        }),
+      )
       .toSorted((a, b) => nameCollator(locale).compare(a.name, b.name)),
   );
 

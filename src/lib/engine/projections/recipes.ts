@@ -24,11 +24,15 @@ export function projectRecipes(
   ctx: ProgressContext,
   options: CategoryProjectionOptions = {},
 ): RecipesProjection {
-  const rows = recordEntries(trackerData.recipes).map(([id, recipe]): RecipeRow => ({
-    ...shelfFacts(recipe, ctx.progress.almanacRecipes.has(id), ctx, options.showsSource),
-    id,
-    spoilered: isSpoilered(recipe.visibility, options.progressionState),
-  }));
+  const rows = recordEntries(trackerData.recipes).map(([id, recipe]): RecipeRow =>
+    Object.assign(
+      shelfFacts(recipe, ctx.progress.almanacRecipes.has(id), ctx, options.showsSource),
+      {
+        id,
+        spoilered: isSpoilered(recipe.visibility, options.progressionState),
+      },
+    ),
+  );
   return { rows, totals: countShelfRows(rows) };
 }
 

@@ -74,10 +74,10 @@ function inventoryFolders(assetsDir: string): FolderInventory[] {
     folders.set(name, folder);
   }
   return [...folders.values()]
-    .map((folder) => ({
-      ...folder,
-      extensions: sortedRecord(folder.extensions),
-      files: folder.files.toSorted(compareStrings),
+    .map(({ extensions, files, name }) => ({
+      extensions: sortedRecord(extensions),
+      files: files.toSorted(compareStrings),
+      name,
     }))
     .toSorted((a, b) => compareStrings(a.name, b.name));
 }

@@ -102,7 +102,7 @@ export function renderHeadersFile(
 ): string {
   const rootHashes = prerenderedPages
     .filter((page) => page.path === "/")
-    .flatMap((page) => [...inlineScriptHashes(page.html)]);
+    .flatMap((page) => inlineScriptHashes(page.html));
   const headers: [string, string][] = [
     ["Content-Security-Policy", serializeCsp(withScriptHashes(directives, rootHashes))],
     ...Object.entries(SECURITY_HEADERS),

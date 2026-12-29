@@ -685,6 +685,11 @@ browser has; use `v` only for a pattern that needs its set operations, as
 `tests/localization/allowed-latin.ts` does. With `i`, both flags also match `ſ` as `s` & the Kelvin
 sign as `k`.
 
+`oxc/no-map-spread` flags a `map` callback that copies each object with a spread. Don't take its
+suggested fix, `Object.assign(item, …)`, unless the callback just created `item`: on tracker data or
+progress, it changes the object every other reader shares. Name the fields the result needs, or
+build the list in a loop.
+
 `eslint/capitalized-comments` skips a comment that starts with a path, file name, or identifier,
 such as `void_stone` or `localStorage`. A lowercase tool name, such as pnpm, still counts as a word,
 so reword the comment instead of letting the automatic fix write “Pnpm”.

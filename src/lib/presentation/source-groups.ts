@@ -154,11 +154,10 @@ export function projectSourceGroups<Row extends SourceGroupRow>(
     }
   }
   return [...sections.values()].flatMap(({ placements, ...instance }) => {
-    const rows = [...placements.values()].map((placement) => ({
-      ...placement,
-      doable:
-        !placement.entry.locked &&
-        isDoableToday({ sources: placement.sources, visibility: placement.entry.visibility }, ctx),
+    const rows = [...placements.values()].map(({ entry, sources }) => ({
+      doable: !entry.locked && isDoableToday({ sources, visibility: entry.visibility }, ctx),
+      entry,
+      sources,
     }));
     if (!matchesSources(rows.flatMap(({ sources }) => sources))) {
       return [];

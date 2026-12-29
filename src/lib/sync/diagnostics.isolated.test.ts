@@ -219,7 +219,7 @@ describe("public sync diagnostics", () => {
     expect(
       v.safeParse(SyncLogSchema, {
         appBuild: "build",
-        events: events.map((event) => ({ ...event, playtime: 123 })),
+        events: [{ ...events[0], playtime: 123 }],
         lane: "manual",
         protocolVersion: 1,
       }).success,

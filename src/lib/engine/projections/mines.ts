@@ -72,10 +72,9 @@ export function projectMines(
   options: CategoryProjectionOptions = {},
 ): MinesProjection {
   const maxFloor = getMaxMineFloor();
-  const spells = recordEntries(trackerData.mines.spells).map(([id, spell]): SpellRow => ({
-    ...shelfFacts(spell, ctx.progress.spells.has(id), ctx, options.showsSource),
-    id,
-  }));
+  const spells = recordEntries(trackerData.mines.spells).map(([id, spell]): SpellRow =>
+    Object.assign(shelfFacts(spell, ctx.progress.spells.has(id), ctx, options.showsSource), { id }),
+  );
   return {
     floor: ctx.progress.mineFloor,
     maxFloor,

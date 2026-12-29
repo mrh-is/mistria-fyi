@@ -78,9 +78,11 @@
   }));
 
   let sectionViews = $derived(
-    projection.sections.map((section) => ({
-      ...section,
-      visibleRows: section.visibleRows
+    projection.sections.map(({ canonicalIds, id, progress, visibleRows }) => ({
+      canonicalIds,
+      id,
+      progress,
+      visibleRows: visibleRows
         .map((row) => ({
           ...row,
           name: getAlmanacEntryNames(row.entry, locale)[0],

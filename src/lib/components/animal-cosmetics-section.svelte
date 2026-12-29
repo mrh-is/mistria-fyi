@@ -62,13 +62,14 @@
     const cosmeticIds = recordEntries(animal.cosmetics).map(([id]) => id);
     const visibleItems = cosmeticIds
       .filter((id) => isCosmeticVisible(animalId, id))
-      .map((id): AnimalSubcategoryRowProps<CosmeticId> => ({
-        ...cosmeticFacts(animalId, id),
-        id,
-        name: getName("animals", animalNameId(animalId, "cosmetics", id), locale),
-        sources: animal.cosmetics[id].sources,
-        spoilered: false,
-      }));
+      .map((id): AnimalSubcategoryRowProps<CosmeticId> =>
+        Object.assign(cosmeticFacts(animalId, id), {
+          id,
+          name: getName("animals", animalNameId(animalId, "cosmetics", id), locale),
+          sources: animal.cosmetics[id].sources,
+          spoilered: false,
+        }),
+      );
     return {
       displayableItemCount: visibleItems.length,
       isVisible: isSpeciesVisible(animalId),

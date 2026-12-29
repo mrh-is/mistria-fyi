@@ -43,7 +43,7 @@ describe("extractRenownRewards", () => {
 
 function extractTownRanks(fiddle: ReturnType<typeof makeFiddleBase>) {
   const { localeNames, townRanks } = extractLocalizedTownRanks(fiddle, stubLocalizer());
-  return townRanks.map((rank, index) => ({ ...rank, name: localeNames.en[index.toString()] }));
+  return townRanks.map(({ levels }, index) => ({ levels, name: localeNames.en[index.toString()] }));
 }
 
 function makeFiddle(overrides: Record<string, unknown> = {}) {
