@@ -148,6 +148,11 @@ const themeBootstrap = (appHtml: string): string => {
   return theme.map((element) => element.html).join("\n");
 };
 
+interface OfflinePageAssets {
+  appCss: string;
+  appHtml: string;
+}
+
 /**
  * The offline page with `template`'s theme slot filled from the app's own sources, so the page
  * follows them instead of a copy that drifts: `appCss`'s `@font-face` rules, light (`:root`) and
@@ -159,8 +164,7 @@ const themeBootstrap = (appHtml: string): string => {
  */
 const renderOfflinePage = (
   template: string,
-  appCss: string,
-  appHtml: string,
+  { appCss, appHtml }: OfflinePageAssets,
   messages: LocaleMessages,
 ): OfflinePage => {
   if (!template.includes(OFFLINE_PAGE_SLOT)) {
@@ -201,8 +205,7 @@ const offlinePagePlugin = (): Plugin => {
       const messages = offlineCatalogMessages(read("src/lib/i18n/catalogs/offline.json"));
       const page = renderOfflinePage(
         read("src/service-worker/offline.html"),
-        read("src/app.css"),
-        read("src/app.html"),
+        { appCss: read("src/app.css"), appHtml: read("src/app.html") },
         messages,
       );
       return `export default ${JSON.stringify(page)};`;

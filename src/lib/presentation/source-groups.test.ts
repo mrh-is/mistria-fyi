@@ -141,9 +141,9 @@ describe("source projection", () => {
         source({ type: "fish", waterTypes: ["ocean"] }),
       ]),
     ];
-    const sections = projectSourceGroups(rows, userState.progressContext, (sources) =>
-      sources.every((candidate) => candidate.type !== "store"),
-    );
+    const sections = projectSourceGroups(rows, userState.progressContext, {
+      matchesSources: (sources) => sources.every((candidate) => candidate.type !== "store"),
+    });
 
     expect(sections.map((section) => section.id)).toStrictEqual(["progress", "fish-ocean"]);
   });

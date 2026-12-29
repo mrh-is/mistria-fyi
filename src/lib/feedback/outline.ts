@@ -93,9 +93,20 @@ const shownValue = (value: unknown): NonNullable<OutlineLine["value"]> => {
   return { kind: scalarKind(value), text: scalarText(value) };
 };
 
-const entriesOf = (value: object): [string, unknown][] => Object.entries(value);
+type OutlineEntry = [key: string, value: unknown];
 
-const pushEntry = (out: OutlineLine[], lead: number, key: string, value: unknown, dash = false) => {
+interface EntryPosition {
+  dash?: boolean;
+  lead: number;
+}
+
+const entriesOf = (value: object): OutlineEntry[] => Object.entries(value);
+
+const pushEntry = (
+  out: OutlineLine[],
+  [key, value]: OutlineEntry,
+  { dash = false, lead }: EntryPosition,
+) => {
   const keyStart = lead + (dash ? 2 : 0);
   const hang = keyStart + key.length + 2;
   if (isNested(value)) {
@@ -114,10 +125,10 @@ const pushItem = (out: OutlineLine[], lead: number, item: unknown) => {
     out.push({ dash: true, hang: lead + 2, lead });
     pushChildren(out, lead + 2, item);
   } else {
-    const [[firstKey, firstValue], ...rest] = entriesOf(item);
-    pushEntry(out, lead, firstKey, firstValue, true);
-    for (const [key, value] of rest) {
-      pushEntry(out, lead + 2, key, value);
+    const [first, ...rest] = entriesOf(item);
+    pushEntry(out, first, { dash: true, lead });
+    for (const entry of rest) {
+      pushEntry(out, entry, { lead: lead + 2 });
     }
   }
 };
@@ -128,8 +139,8 @@ const pushChildren = (out: OutlineLine[], lead: number, value: object) => {
       pushItem(out, lead, item);
     }
   } else {
-    for (const [key, child] of entriesOf(value)) {
-      pushEntry(out, lead, key, child);
+    for (const entry of entriesOf(value)) {
+      pushEntry(out, entry, { lead });
     }
   }
 };

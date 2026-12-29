@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { hasText } from "#lib/utils/has-text.ts";
 
 import capturedAudit from "./fixtures/nightly-audit.json";
+import type { CommandRunner } from "./lib/github-issue.js";
 import {
   TIMING_RETENTION_DAYS,
   auditFindings,
@@ -57,8 +58,7 @@ describe("auditFindings", () => {
       expect(run).toHaveBeenCalledExactlyOnceWith(
         "pnpm",
         ["audit", "--audit-level=moderate", "--json"],
-        undefined,
-        [0, 1],
+        { acceptedExitCodes: [0, 1] },
       );
       expect(findings).toHaveLength(1);
       expect(findings[0]).toContain("`deepmerge`");
@@ -265,7 +265,7 @@ const artifactRunner = (
 
 const recorder = (issues: { body: string; number: number }[]) => {
   const calls: { args: string[]; input?: string }[] = [];
-  const run = (_command: string, args: string[], input?: string) => {
+  const run: CommandRunner = (_command, args, { input } = {}) => {
     calls.push({ args, input });
     return Promise.resolve(args[1] === "list" ? JSON.stringify(issues) : "");
   };
@@ -273,18 +273,22 @@ const recorder = (issues: { body: string; number: number }[]) => {
   return { run, writes };
 };
 
+interface NightlyScenario {
+  audit?: Error | string;
+  issues?: { body: string; number: number }[];
+  overrides?: RunOverrides;
+}
+
 /** Answers listings for the issue search & for `runIds`, recording anything that writes. */
 const nightlyRunner = (
   runIds: number[],
   unreadable: number[],
-  audit: Error | string = clearAudit,
-  issues: { body: string; number: number }[] = [],
-  overrides: RunOverrides = {},
+  { audit = clearAudit, issues = [], overrides = {} }: NightlyScenario = {},
 ) => {
   const artifacts = artifactRunner(runIds, unreadable, overrides);
   const writes: string[][] = [];
   const bodies: string[] = [];
-  const run = (command: string, args: string[], input?: string) => {
+  const run: CommandRunner = (command, args, { input } = {}) => {
     if (command === "pnpm") {
       return audit instanceof Error ? Promise.reject(audit) : Promise.resolve(audit);
     }
@@ -354,7 +358,10 @@ describe("reportNightly", () => {
   const workflowUrl = "https://example.test/run";
 
   it("publishes retries despite insufficient samples & retains earlier timing warnings", async () => {
-    const { bodies, run, writes } = nightlyRunner([-1], [], clearAudit, [previousReport]);
+    const { bodies, run, writes } = nightlyRunner([-1], [], {
+      audit: clearAudit,
+      issues: [previousReport],
+    });
     vi.spyOn(console, "warn").mockReturnValue();
     await reportNightly({ run, workflowUrl });
 
@@ -388,7 +395,11 @@ describe("reportNightly", () => {
     { name: "every artifact has expired", overrides: { createdAt: daysAgo(15) } },
     { name: "the only recent runs were cancelled", overrides: { conclusion: "cancelled" } },
   ])("passes without touching the issue when $name", async ({ overrides }) => {
-    const { run, writes } = nightlyRunner([1, 2], [1, 2], clearAudit, [previousReport], overrides);
+    const { run, writes } = nightlyRunner([1, 2], [1, 2], {
+      audit: clearAudit,
+      issues: [previousReport],
+      overrides,
+    });
     vi.spyOn(console, "warn").mockReturnValue();
     await reportNightly({ run, workflowUrl });
 
@@ -398,9 +409,10 @@ describe("reportNightly", () => {
   });
 
   it("leaves everything alone with too few samples to trust a median", async () => {
-    const { run, writes } = nightlyRunner([1, 2], [], clearAudit, [
-      { body: "<!-- mistria-nightly-report -->\nold findings", number: 42 },
-    ]);
+    const { run, writes } = nightlyRunner([1, 2], [], {
+      audit: clearAudit,
+      issues: [{ body: "<!-- mistria-nightly-report -->\nold findings", number: 42 }],
+    });
     vi.spyOn(console, "warn").mockReturnValue();
     await reportNightly({ run, workflowUrl });
 
@@ -410,7 +422,10 @@ describe("reportNightly", () => {
   });
 
   it("closes the existing issue only after timing & advisories both clear", async () => {
-    const { run, writes } = nightlyRunner([1, 2, 3], [], clearAudit, [previousReport]);
+    const { run, writes } = nightlyRunner([1, 2, 3], [], {
+      audit: clearAudit,
+      issues: [previousReport],
+    });
     await reportNightly({ run, workflowUrl });
 
     expect(writes.map((args) => args.slice(0, 3))).toStrictEqual([
@@ -427,7 +442,9 @@ describe("reportNightly", () => {
   });
 
   it("reports advisories together with timing findings", async () => {
-    const { bodies, run, writes } = nightlyRunner([200_000, 200_001, 200_002], [], advisoryAudit());
+    const { bodies, run, writes } = nightlyRunner([200_000, 200_001, 200_002], [], {
+      audit: advisoryAudit(),
+    });
     await reportNightly({ run, workflowUrl });
 
     expect(writes.map((args) => args.slice(0, 2))).toStrictEqual([["issue", "create"]]);
@@ -439,7 +456,7 @@ describe("reportNightly", () => {
   it.each([{ ids: [1] }, { ids: [1, 2] }])(
     "reports advisories despite insufficient timing samples: $ids",
     async ({ ids }) => {
-      const { bodies, run, writes } = nightlyRunner(ids, [], advisoryAudit());
+      const { bodies, run, writes } = nightlyRunner(ids, [], { audit: advisoryAudit() });
       vi.spyOn(console, "warn").mockReturnValue();
       await reportNightly({ run, workflowUrl });
 
@@ -453,11 +470,12 @@ describe("reportNightly", () => {
 
   it("retains timing warnings across repeated incomplete updates & replaces old advisories", async () => {
     vi.spyOn(console, "warn").mockReturnValue();
-    const first = nightlyRunner([1], [], advisoryAudit(), [previousReport]);
+    const first = nightlyRunner([1], [], { audit: advisoryAudit(), issues: [previousReport] });
     await reportNightly({ run: first.run, workflowUrl });
-    const second = nightlyRunner([1, 2], [], advisoryAudit(), [
-      { body: first.bodies[0], number: 42 },
-    ]);
+    const second = nightlyRunner([1, 2], [], {
+      audit: advisoryAudit(),
+      issues: [{ body: first.bodies[0], number: 42 }],
+    });
     await reportNightly({ run: second.run, workflowUrl });
 
     expect(first.writes.map((args) => args.slice(0, 3))).toStrictEqual([["issue", "edit", "42"]]);
@@ -476,7 +494,10 @@ describe("reportNightly", () => {
   });
 
   it("updates the existing issue with advisories before failing on zero timing samples", async () => {
-    const { bodies, run, writes } = nightlyRunner([1], [1], advisoryAudit(), [previousReport]);
+    const { bodies, run, writes } = nightlyRunner([1], [1], {
+      audit: advisoryAudit(),
+      issues: [previousReport],
+    });
     vi.spyOn(console, "warn").mockReturnValue();
 
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("No timing samples");
@@ -495,7 +516,7 @@ describe("reportNightly", () => {
   it.each(["not json", '{"error":{"code":"ECONNRESET"}}', new Error("pnpm exited with status 2")])(
     "fails without changing the issue when the audit couldn't run: %s",
     async (audit) => {
-      const { run, writes } = nightlyRunner([1, 2, 3], [], audit);
+      const { run, writes } = nightlyRunner([1, 2, 3], [], { audit });
 
       await expect(reportNightly({ run, workflowUrl })).rejects.toThrow(
         /JSON|Dependency audit|pnpm exited/u,
@@ -505,11 +526,11 @@ describe("reportNightly", () => {
   );
 
   it("publishes advisories even when listing timing runs fails", async () => {
-    const runner = nightlyRunner([], [], advisoryAudit(), [previousReport]);
-    const run = (command: string, args: string[], input?: string) =>
+    const runner = nightlyRunner([], [], { audit: advisoryAudit(), issues: [previousReport] });
+    const run: CommandRunner = (command, args, execution) =>
       args[0] === "run"
         ? Promise.reject(new Error("cannot list runs"))
-        : runner.run(command, args, input);
+        : runner.run(command, args, execution);
 
     await expect(reportNightly({ run, workflowUrl })).rejects.toThrow("cannot list runs");
     expect(runner.bodies[0]).toContain("`deepmerge`");
@@ -593,7 +614,7 @@ describe("accessibility issue sync", () => {
 
   it("creates one attributed issue using argument arrays and stdin", async () => {
     const calls: { args: string[]; input?: string }[] = [];
-    const run = (_command: string, args: string[], input?: string): Promise<string> => {
+    const run: CommandRunner = (_command, args, { input } = {}) => {
       calls.push({ args, input });
       return Promise.resolve(args[1] === "list" ? "[]" : "");
     };

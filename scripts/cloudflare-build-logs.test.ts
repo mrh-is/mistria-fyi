@@ -43,13 +43,13 @@ describe("fetchBuildLogs", () => {
       Promise.resolve(Response.json({ result: { lines: [] } })),
     );
 
-    await fetchBuildLogs("https://example.com/logs", "token", fetchMock);
+    await fetchBuildLogs("https://example.com/logs", "token", { fetchImpl: fetchMock });
 
     expect(fetchMock).toHaveBeenCalledWith("https://example.com/logs", {
       headers: { Authorization: "Bearer token" },
     });
 
-    await fetchBuildLogs("https://example.com/logs", undefined, fetchMock);
+    await fetchBuildLogs("https://example.com/logs", undefined, { fetchImpl: fetchMock });
 
     expect(fetchMock).toHaveBeenLastCalledWith("https://example.com/logs", {});
   });
@@ -65,7 +65,7 @@ describe("fetchBuildLogs", () => {
     );
 
     await expect(
-      fetchBuildLogs("https://example.com/logs", undefined, fetchMock),
+      fetchBuildLogs("https://example.com/logs", undefined, { fetchImpl: fetchMock }),
     ).resolves.toStrictEqual([
       [1, "one"],
       [2, "two"],
@@ -82,7 +82,7 @@ describe("fetchBuildLogs", () => {
       Promise.resolve(Response.json({ result: { cursor: "same", lines: [[1, "one"]] } })),
     );
 
-    await fetchBuildLogs("https://example.com/logs", undefined, fetchMock);
+    await fetchBuildLogs("https://example.com/logs", undefined, { fetchImpl: fetchMock });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -92,9 +92,9 @@ describe("fetchBuildLogs", () => {
       Promise.resolve(new Response("forbidden", { status: 403 })),
     );
 
-    await expect(fetchBuildLogs("https://example.com/logs", undefined, fetchMock)).rejects.toThrow(
-      "Cloudflare returned HTTP 403: forbidden",
-    );
+    await expect(
+      fetchBuildLogs("https://example.com/logs", undefined, { fetchImpl: fetchMock }),
+    ).rejects.toThrow("Cloudflare returned HTTP 403: forbidden");
   });
 });
 

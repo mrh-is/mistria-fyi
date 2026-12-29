@@ -146,20 +146,28 @@
     }
   };
 
+  interface QuestCompletionDisplay {
+    covered?: boolean;
+    section: QuestSection;
+    visibility?: VisibilityCondition;
+  }
+
   const completeQuest = (
     questId: QuestId,
     displayName: string,
-    section: QuestSection,
-    visibility?: VisibilityCondition,
-    covered = false,
+    { covered = false, section, visibility }: QuestCompletionDisplay,
   ): void => {
     checkOff.run({
       category: "quests",
       covered,
       finish: (completion) => {
         if (completion) {
-          showQuestToast(displayName, getQuestState(questId), completion.newlyAdded, locale, () => {
-            userState.undoQuestWithRecipes(questId, completion);
+          showQuestToast(displayName, getQuestState(questId), {
+            locale,
+            newlyAdded: completion.newlyAdded,
+            onUndo: () => {
+              userState.undoQuestWithRecipes(questId, completion);
+            },
           });
         }
         return false;
@@ -219,7 +227,8 @@
                 sources={[]}
                 subtitle={row.subtitle}
                 onToggle={() => {
-                  if (row.questId) completeQuest(row.questId, row.displayName, questSection);
+                  if (row.questId)
+                    completeQuest(row.questId, row.displayName, { section: questSection });
                 }}
               />
             {:else}
@@ -237,7 +246,11 @@
                 sources={row.sources}
                 subtitle={row.subtitle}
                 onToggle={(covered) =>
-                  completeQuest(row.id, row.displayName, questSection, row.visibility, covered)
+                  completeQuest(row.id, row.displayName, {
+                    covered,
+                    section: questSection,
+                    visibility: row.visibility,
+                  })
                 }
               />
             {/if}

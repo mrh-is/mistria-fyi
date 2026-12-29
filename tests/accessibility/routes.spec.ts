@@ -64,15 +64,14 @@ test.describe("route accessibility journeys", () => {
         await analyzeAccessibility(
           page,
           { route: route.path, state: "initial", theme: "light" },
-          testInfo,
+          { testInfo },
         );
         await page.emulateMedia({ colorScheme: "dark" });
         await expectResolvedTheme(page, "dark");
         await analyzeAccessibility(
           page,
           { route: route.path, state: "initial", theme: "dark" },
-          testInfo,
-          themeSensitiveRules,
+          { rules: themeSensitiveRules, testInfo },
         );
       },
     );

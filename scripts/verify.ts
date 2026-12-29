@@ -142,6 +142,11 @@ const planSteps = (args: string[]): undefined | VerifyStep[] => {
   return STEPS.filter(({ matrix }) => included.has(matrix)).map((definition) => toStep(definition));
 };
 
+interface StepEnvironment {
+  env?: NodeJS.ProcessEnv;
+  platform?: NodeJS.Platform;
+}
+
 /**
  * The process a step starts. Forwarded arguments are refused when the launch goes through a shell
  * (Windows with no `npm_execpath`, so `cmd.exe` would reinterpret `^`, `&`, & friends in them);
@@ -150,8 +155,7 @@ const planSteps = (args: string[]): undefined | VerifyStep[] => {
 const stepProcess = (
   definition: StepDefinition,
   forwarded: readonly string[] = [],
-  env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform,
+  { env = process.env, platform = process.platform }: StepEnvironment = {},
 ): { args: string[]; command: string; shell: boolean } => {
   const args = [...definition.command.args, ...forwarded];
   if (definition.command.kind === "node") {

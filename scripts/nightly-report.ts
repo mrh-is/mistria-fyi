@@ -100,7 +100,7 @@ const readAdvisories = (output: unknown): unknown[] => {
 const auditFindings = async (run: CommandRunner): Promise<string[]> => {
   // Audit exits one for findings. Only this call accepts it; unusable JSON still fails below.
   const output: unknown = JSON.parse(
-    await run("pnpm", ["audit", "--audit-level=moderate", "--json"], undefined, [0, 1]),
+    await run("pnpm", ["audit", "--audit-level=moderate", "--json"], { acceptedExitCodes: [0, 1] }),
   );
   const advisories = readAdvisories(output);
   if (!advisories.every((advisory) => isAdvisory(advisory))) {
@@ -173,7 +173,9 @@ const timingFindings = (samples: TimingSample[]): string[] => {
 
 /** Comments on the issue that its checks recovered, then closes it. */
 const closeIssue = async (run: CommandRunner, issue: number, lines: string[]): Promise<void> => {
-  await run("gh", ["issue", "comment", String(issue), "--body-file", "-"], lines.join("\n"));
+  await run("gh", ["issue", "comment", String(issue), "--body-file", "-"], {
+    input: lines.join("\n"),
+  });
   await run("gh", ["issue", "close", String(issue)]);
 };
 
@@ -221,7 +223,7 @@ const synchronizeNightlyIssue = async (options: {
       issue === undefined
         ? ["issue", "create", "--title", TITLE, "--type", ISSUE_TYPE, "--body-file", "-"]
         : ["issue", "edit", String(issue.number), "--body-file", "-"];
-    await run("gh", args, nightlyBody(findings, workflowUrl));
+    await run("gh", args, { input: nightlyBody(findings, workflowUrl) });
   } else if (issue !== undefined) {
     const link = `[Workflow run](${workflowUrl})`;
     const lines = ["The nightly report is clear.", "", link, "", "Agent: claude-code"];
@@ -431,7 +433,7 @@ const synchronizeAccessibilityIssue = async (options: {
       issue === undefined
         ? ["issue", "create", "--title", ACCESSIBILITY_TITLE, "--type", "Bug", "--body-file", "-"]
         : ["issue", "comment", String(issue.number), "--body-file", "-"];
-    await run("gh", args, body);
+    await run("gh", args, { input: body });
   } else if (issue !== undefined) {
     await closeIssue(run, issue.number, [
       "The scheduled accessibility suite has recovered.",

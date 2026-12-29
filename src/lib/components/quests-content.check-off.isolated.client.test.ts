@@ -61,15 +61,16 @@ test("confirms a spoilered quest and undoes its completion and recipe reward", a
 
   expect(userState.state.progress.questStates[questId]).toBe("completed");
   expect(userState.state.progress.almanacRecipes.has(recipeId)).toBe(true);
-  expect(showQuestToast).toHaveBeenLastCalledWith(
-    name,
-    "completed",
-    [recipeId],
-    "en",
-    expect.any(Function),
-  );
 
-  const undo = vi.mocked(showQuestToast).mock.lastCall?.[4];
+  const undoMatcher: unknown = expect.any(Function);
+
+  expect(showQuestToast).toHaveBeenLastCalledWith(name, "completed", {
+    locale: "en",
+    newlyAdded: [recipeId],
+    onUndo: undoMatcher,
+  });
+
+  const undo = vi.mocked(showQuestToast).mock.lastCall?.[2].onUndo;
   if (!undo) {
     throw new Error("Expected the completion toast’s undo callback");
   }

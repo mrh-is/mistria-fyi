@@ -62,13 +62,13 @@ const recordKeys = <Key extends string, Value>(record: Record<Key, Value>): Key[
   Object.keys(record) as Key[];
 const recordMap = <Key extends string, Value, Mapped>(
   record: Record<Key, Value>,
-  callbackfn: (value: Value, key: Key, index: number, record: Record<Key, Value>) => Mapped,
+  callbackfn: (value: Value, key: Key, index: number) => Mapped,
   thisArg?: unknown,
 ): Record<Key, Mapped> => {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop below fills every key before this returns
   const result = {} as Record<Key, Mapped>;
   for (const [index, key] of recordKeys(record).entries()) {
-    result[key] = callbackfn.call(thisArg, record[key], key, index, record);
+    result[key] = callbackfn.call(thisArg, record[key], key, index);
   }
   return result;
 };

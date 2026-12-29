@@ -130,23 +130,35 @@ describe("questToastMessage", () => {
   const [firstRecipe, secondRecipe] = recordKeys(trackerData.recipes);
 
   it("describes each state a quest toggle lands on", () => {
-    expect(questToastMessage("Fishing", "obtained", [], "en")).toBe("Started “Fishing”");
-    expect(questToastMessage("Fishing", "completed", [], "en")).toBe("Checked off “Fishing”");
-    expect(questToastMessage("Fishing", "none", [], "en")).toBe("Reset “Fishing”");
+    expect(questToastMessage("Fishing", "obtained", { locale: "en", newlyAdded: [] })).toBe(
+      "Started “Fishing”",
+    );
+    expect(questToastMessage("Fishing", "completed", { locale: "en", newlyAdded: [] })).toBe(
+      "Checked off “Fishing”",
+    );
+    expect(questToastMessage("Fishing", "none", { locale: "en", newlyAdded: [] })).toBe(
+      "Reset “Fishing”",
+    );
   });
 
   it("names a single unlocked recipe", () => {
-    expect(questToastMessage("Fishing", "completed", [firstRecipe], "en")).toBe(
-      `Checked off “Fishing” and unlocked “${getName("recipes", firstRecipe, "en")}”`,
-    );
+    expect(
+      questToastMessage("Fishing", "completed", { locale: "en", newlyAdded: [firstRecipe] }),
+    ).toBe(`Checked off “Fishing” and unlocked “${getName("recipes", firstRecipe, "en")}”`);
   });
 
   it("counts several unlocked recipes", () => {
-    expect(questToastMessage("Fishing", "completed", [firstRecipe, secondRecipe], "en")).toBe(
-      "Checked off “Fishing” and unlocked 2 recipes",
-    );
     expect(
-      questToastMessage("Fishing", "completed", [firstRecipe, secondRecipe, firstRecipe], "ru"),
+      questToastMessage("Fishing", "completed", {
+        locale: "en",
+        newlyAdded: [firstRecipe, secondRecipe],
+      }),
+    ).toBe("Checked off “Fishing” and unlocked 2 recipes");
+    expect(
+      questToastMessage("Fishing", "completed", {
+        locale: "ru",
+        newlyAdded: [firstRecipe, secondRecipe, firstRecipe],
+      }),
     ).toBe("Отмечено: «Fishing», открыто 3 рецепта");
   });
 });
@@ -163,7 +175,7 @@ describe("showQuestToast", () => {
   it("uses the undo toast's timeout and undo action", () => {
     const onUndo = vi.fn<() => void>();
 
-    showQuestToast("Fishing", "completed", [], "en", onUndo);
+    showQuestToast("Fishing", "completed", { locale: "en", newlyAdded: [], onUndo });
 
     const [message, options] = lastToast();
 
@@ -178,12 +190,20 @@ describe("showQuestToast", () => {
 
   it("stacks with check-off toasts and replaces its own quest's toast", () => {
     showUndoToast("Copper Sword", true, vi.fn<() => void>());
-    showQuestToast("Fishing", "obtained", [], "en", vi.fn<() => void>());
+    showQuestToast("Fishing", "obtained", {
+      locale: "en",
+      newlyAdded: [],
+      onUndo: vi.fn<() => void>(),
+    });
     const questId = toast.mock.results.at(-1)?.value as string;
 
     expect(dismiss).not.toHaveBeenCalled();
 
-    showQuestToast("Fishing", "completed", [], "en", vi.fn<() => void>());
+    showQuestToast("Fishing", "completed", {
+      locale: "en",
+      newlyAdded: [],
+      onUndo: vi.fn<() => void>(),
+    });
 
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(questId);
   });

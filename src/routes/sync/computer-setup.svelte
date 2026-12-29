@@ -68,12 +68,9 @@
     // “Yep!” applies the save here, in the write that starts the computer lane.
     const chosen = source;
     void (async () => {
-      const started = await userState.startSyncLane(
-        { kind: "computer" },
-        save,
-        undefined,
-        stampOf(save),
-      );
+      const started = await userState.startSyncLane({ kind: "computer" }, save, {
+        stamp: stampOf(save),
+      });
       if (started && chosen) {
         await syncCourier.take(chosen);
       }

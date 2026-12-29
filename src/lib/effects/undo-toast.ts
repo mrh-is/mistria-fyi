@@ -18,19 +18,22 @@ const VISIBLE_TOASTS = 3;
  */
 const undoToasts = new Map<string, number | string>();
 
+interface QuestToastCopy {
+  locale: LocaleCode;
+  newlyAdded: readonly RecipeId[];
+}
+
 /** The toast copy for a quest toggle that landed on `state`, unlocking `newlyAdded` recipes. */
 const questToastMessage = (
   name: string,
   state: QuestState,
-  newlyAdded: readonly RecipeId[],
-  locale: LocaleCode,
-): string => inLocale(locale, () => formatQuestToast(name, state, newlyAdded, locale));
+  { newlyAdded, locale }: QuestToastCopy,
+): string => inLocale(locale, () => formatQuestToast(name, state, { locale, newlyAdded }));
 
 const formatQuestToast = (
   name: string,
   state: QuestState,
-  newlyAdded: readonly RecipeId[],
-  locale: LocaleCode,
+  { newlyAdded, locale }: QuestToastCopy,
 ): string => {
   if (state === "obtained") {
     return `Started “${name}”`;
@@ -51,6 +54,10 @@ const formatQuestToast = (
   return `Checked off “${name}”`;
 };
 
+interface QuestToast extends QuestToastCopy {
+  onUndo: () => void;
+}
+
 /**
  * Show the undo toast for a quest toggle. It shares the check-off toast's slot, so it replaces
  * whichever undo toast is visible.
@@ -58,14 +65,12 @@ const formatQuestToast = (
 const showQuestToast = (
   name: string,
   state: QuestState,
-  newlyAdded: readonly RecipeId[],
-  locale: LocaleCode,
-  onUndo: () => void,
+  { newlyAdded, locale, onUndo }: QuestToast,
 ): void => {
   inLocale(locale, () => {
     showStackedUndoToast(
       `quest:${name}`,
-      formatQuestToast(name, state, newlyAdded, locale),
+      formatQuestToast(name, state, { locale, newlyAdded }),
       onUndo,
     );
   });

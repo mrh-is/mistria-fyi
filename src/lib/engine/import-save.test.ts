@@ -673,11 +673,15 @@ const worldFacts = (
   gamedata: { t2_world_facts: Record<string, unknown> };
 } => ({ gamedata: { t2_world_facts: extra } });
 
+interface LevelBounds {
+  max: number;
+  value: string;
+}
+
 const levelWarning = (
   issue: LevelIssue,
   key: string,
-  value: string,
-  max: number,
+  { value, max }: LevelBounds,
 ): { code: "level"; issue: LevelIssue; key: string; max: number; value: string } => ({
   code: "level",
   issue,
@@ -722,9 +726,12 @@ describe("numeric level domains", () => {
     expect(completed.skillLevels?.[FARMING]).toBe(MAX_SKILL_LEVEL);
     expect(completed.renown).toBe(getMaxRenownLevel());
     expect(warnings).toStrictEqual([
-      levelWarning("above-max", "maximum_mines_level", "9999", getMaxMineFloor() - 1),
-      levelWarning("above-max", "adeline_heart_level", "99", MAX_HEART_LEVEL),
-      levelWarning("above-max", "farming_level", "999", MAX_SKILL_LEVEL),
+      levelWarning("above-max", "maximum_mines_level", {
+        max: getMaxMineFloor() - 1,
+        value: "9999",
+      }),
+      levelWarning("above-max", "adeline_heart_level", { max: MAX_HEART_LEVEL, value: "99" }),
+      levelWarning("above-max", "farming_level", { max: MAX_SKILL_LEVEL, value: "999" }),
     ]);
   });
 
@@ -748,8 +755,8 @@ describe("numeric level domains", () => {
     expect(completed.skillLevels?.[FARMING]).toBeUndefined();
     expect(completed.renown).toBeUndefined();
     expect(warnings).toStrictEqual([
-      levelWarning("negative", "adeline_heart_level", "-1", MAX_HEART_LEVEL),
-      levelWarning("negative", "farming_level", "-0.5", MAX_SKILL_LEVEL),
+      levelWarning("negative", "adeline_heart_level", { max: MAX_HEART_LEVEL, value: "-1" }),
+      levelWarning("negative", "farming_level", { max: MAX_SKILL_LEVEL, value: "-0.5" }),
     ]);
   });
 
@@ -770,9 +777,12 @@ describe("numeric level domains", () => {
     expect(completed.skillLevels?.[FARMING]).toBeUndefined();
     expect(completed.renown).toBeUndefined();
     expect(warnings).toStrictEqual([
-      levelWarning("not-a-number", "maximum_mines_level", "NaN", getMaxMineFloor() - 1),
-      levelWarning("not-a-number", "adeline_heart_level", '"12"', MAX_HEART_LEVEL),
-      levelWarning("not-a-number", "farming_level", "Infinity", MAX_SKILL_LEVEL),
+      levelWarning("not-a-number", "maximum_mines_level", {
+        max: getMaxMineFloor() - 1,
+        value: "NaN",
+      }),
+      levelWarning("not-a-number", "adeline_heart_level", { max: MAX_HEART_LEVEL, value: '"12"' }),
+      levelWarning("not-a-number", "farming_level", { max: MAX_SKILL_LEVEL, value: "Infinity" }),
     ]);
   });
 
@@ -809,7 +819,10 @@ describe("zero-indexed mine floors", () => {
 
     expect(completed.mineFloor).toBe(getMaxMineFloor());
     expect(warnings).toStrictEqual([
-      levelWarning("above-max", "maximum_mines_level", "100", getMaxMineFloor() - 1),
+      levelWarning("above-max", "maximum_mines_level", {
+        max: getMaxMineFloor() - 1,
+        value: "100",
+      }),
     ]);
   });
 

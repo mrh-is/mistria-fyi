@@ -46,7 +46,7 @@ test("retries a refused follower socket, rereads the mailbox, & receives a relay
   const receiver = createReceiver({
     channel: () => {},
     read,
-    subscribe: (id, subscriber) => subscribeToMailbox(id, subscriber, origin, Socket),
+    subscribe: (id, subscriber) => subscribeToMailbox(id, subscriber, { Socket, origin }),
   });
   const occupied = new Set<
     NonNullable<Awaited<ReturnType<typeof mf.dispatchFetch>>["webSocket"]>

@@ -33,8 +33,7 @@ const MESSAGES = messagesFor(
 const renderReal = (): ReturnType<typeof renderOfflinePage> =>
   renderOfflinePage(
     read("src/service-worker/offline.html"),
-    read("src/app.css"),
-    read("src/app.html"),
+    { appCss: read("src/app.css"), appHtml: read("src/app.html") },
     REAL_MESSAGES,
   );
 
@@ -89,7 +88,7 @@ const TEMPLATE = `<html lang="%offline.lang%" dir="%offline.dir%"><head>${OFFLIN
 
 /** `TEMPLATE` rendered in `locale`, from `appCss` & `appHtml`. */
 const render = (appCss = APP_CSS, appHtml = APP_HTML, locale: "en" | "ja" = "en"): string =>
-  offlinePageHtml(renderOfflinePage(TEMPLATE, appCss, appHtml, MESSAGES), locale, undefined);
+  offlinePageHtml(renderOfflinePage(TEMPLATE, { appCss, appHtml }, MESSAGES), locale, undefined);
 
 describe("renderOfflinePage", () => {
   it("fills the slot with app.css's fonts, theme tokens & locale font stacks and app.html's theme bootstrap", () => {
@@ -145,8 +144,7 @@ describe("renderOfflinePage", () => {
   it("never reads a slot from the app's own sources", () => {
     const page = renderOfflinePage(
       TEMPLATE,
-      APP_CSS,
-      `${APP_HTML}<script>"%copy.heading%"</script>`,
+      { appCss: APP_CSS, appHtml: `${APP_HTML}<script>"%copy.heading%"</script>` },
       MESSAGES,
     );
 
@@ -161,39 +159,64 @@ describe("renderOfflinePage", () => {
   });
 
   it("throws when the template has no slot", () => {
-    expect(() => renderOfflinePage("<html></html>", APP_CSS, APP_HTML, MESSAGES)).toThrow(/slot/u);
+    expect(() =>
+      renderOfflinePage("<html></html>", { appCss: APP_CSS, appHtml: APP_HTML }, MESSAGES),
+    ).toThrow(/slot/u);
   });
 
   it("throws when app.css has no font faces, theme blocks or locale font stacks", () => {
     expect(() =>
-      renderOfflinePage(TEMPLATE, ":root {\n}\n.dark {\n}\n", APP_HTML, MESSAGES),
+      renderOfflinePage(
+        TEMPLATE,
+        { appCss: ":root {\n}\n.dark {\n}\n", appHtml: APP_HTML },
+        MESSAGES,
+      ),
     ).toThrow(/@font-face/u);
     expect(() =>
-      renderOfflinePage(TEMPLATE, APP_CSS.replace(".dark", ".night"), APP_HTML, MESSAGES),
+      renderOfflinePage(
+        TEMPLATE,
+        { appCss: APP_CSS.replace(".dark", ".night"), appHtml: APP_HTML },
+        MESSAGES,
+      ),
     ).toThrow(/\.dark/u);
     expect(() =>
-      renderOfflinePage(TEMPLATE, APP_CSS.replaceAll("html:lang", "body:lang"), APP_HTML, MESSAGES),
+      renderOfflinePage(
+        TEMPLATE,
+        { appCss: APP_CSS.replaceAll("html:lang", "body:lang"), appHtml: APP_HTML },
+        MESSAGES,
+      ),
     ).toThrow(/html:lang/u);
   });
 
   it("throws when app.html has no theme bootstrap", () => {
     expect(() =>
-      renderOfflinePage(TEMPLATE, APP_CSS, '<meta name="theme-color" content="#fff" />', MESSAGES),
+      renderOfflinePage(
+        TEMPLATE,
+        { appCss: APP_CSS, appHtml: '<meta name="theme-color" content="#fff" />' },
+        MESSAGES,
+      ),
     ).toThrow(/script/u);
     expect(() =>
-      renderOfflinePage(TEMPLATE, APP_CSS, "<script>document.title = 'x';</script>", MESSAGES),
+      renderOfflinePage(
+        TEMPLATE,
+        { appCss: APP_CSS, appHtml: "<script>document.title = 'x';</script>" },
+        MESSAGES,
+      ),
     ).toThrow(/theme-color/u);
   });
 
   it("throws for a missing English message or one with placeholders", () => {
     expect(() =>
-      renderOfflinePage(TEMPLATE, APP_CSS, APP_HTML, messagesFor({ heading: "Offline" })),
+      renderOfflinePage(
+        TEMPLATE,
+        { appCss: APP_CSS, appHtml: APP_HTML },
+        messagesFor({ heading: "Offline" }),
+      ),
     ).toThrow(/offline\.json has no en plain-text "retry"/u);
     expect(() =>
       renderOfflinePage(
         TEMPLATE,
-        APP_CSS,
-        APP_HTML,
+        { appCss: APP_CSS, appHtml: APP_HTML },
         messagesFor({ heading: "Offline", retry: "Retry" }, { fr: { retry: "Réessayer {count}" } }),
       ),
     ).toThrow(/offline\.json's fr "retry" has placeholders/u);

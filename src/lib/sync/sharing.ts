@@ -413,7 +413,7 @@ const followCode = async (
   }
   const stamp = stampOf(save, { counter: opened.counter, mailboxId: opened.mailboxId });
   if (
-    !(await progressSyncing.startSyncLane({ key, kind: "following" }, save, stillWanted, stamp))
+    !(await progressSyncing.startSyncLane({ key, kind: "following" }, save, { stamp, stillWanted }))
   ) {
     return { kind: "unreachable" };
   }

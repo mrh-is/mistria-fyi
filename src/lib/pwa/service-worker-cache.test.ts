@@ -187,7 +187,7 @@ describe("service-worker runtime cache eligibility", () => {
 describe("service-worker fetch strategy", () => {
   const assetPaths = new Set(["/_app/immutable/entry/start.js"]);
   const strategyFor = (url: string, method = "GET") =>
-    fetchStrategy({ method, url }, assetPaths, ORIGIN);
+    fetchStrategy({ method, url }, assetPaths, { origin: ORIGIN });
 
   it("routes cached requests to their cache", () => {
     expect(strategyFor(`${ORIGIN}/_app/immutable/entry/start.js`)).toBe("asset");
@@ -206,9 +206,11 @@ describe("service-worker fetch strategy", () => {
       fetchStrategy(
         { method: "GET", url: `${ORIGIN}/guide/_app/immutable/chunks/older.js` },
         assetPaths,
-        ORIGIN,
-        "/guide/_app/version.json",
-        "/guide/_app/immutable/",
+        {
+          immutablePrefix: "/guide/_app/immutable/",
+          origin: ORIGIN,
+          versionPath: "/guide/_app/version.json",
+        },
       ),
     ).toBe("asset");
   });
@@ -229,12 +231,10 @@ describe("service-worker fetch strategy", () => {
     const versionPath = "/guide/_app/version.json";
 
     expect(
-      fetchStrategy(
-        { method: "GET", url: `${ORIGIN}${versionPath}?v=1` },
-        new Set([versionPath]),
-        ORIGIN,
+      fetchStrategy({ method: "GET", url: `${ORIGIN}${versionPath}?v=1` }, new Set([versionPath]), {
+        origin: ORIGIN,
         versionPath,
-      ),
+      }),
     ).toBeUndefined();
     expect(strategyFor(`${ORIGIN}/_app/version.json.backup`)).toBe("runtime");
   });
@@ -678,7 +678,7 @@ describe("service-worker locale home pages", () => {
       return Promise.resolve(new Response("ja home"));
     };
 
-    await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(true);
+    await expect(cacheLocaleHome(cache, "ja", { base: `${ORIGIN}/`, fetcher })).resolves.toBe(true);
 
     expect(fetched).toStrictEqual(["/ja"]);
     await expect(cachedText(cache, new Request(`${ORIGIN}/ja`))).resolves.toBe("ja home");
@@ -689,7 +689,7 @@ describe("service-worker locale home pages", () => {
     await cache.put(`${ORIGIN}/ja`, new Response("cached"));
     const fetcher = vi.fn<(request: Request) => Promise<Response>>();
 
-    await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(true);
+    await expect(cacheLocaleHome(cache, "ja", { base: `${ORIGIN}/`, fetcher })).resolves.toBe(true);
 
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -701,7 +701,9 @@ describe("service-worker locale home pages", () => {
     const cache = new MemoryCache();
     const fetcher = respondWith(response());
 
-    await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(false);
+    await expect(cacheLocaleHome(cache, "ja", { base: `${ORIGIN}/`, fetcher })).resolves.toBe(
+      false,
+    );
 
     expect(cache.entries.size).toBe(0);
   });
@@ -750,7 +752,10 @@ describe("service-worker page precache", () => {
     const cache = new MemoryCache();
 
     await expect(
-      precachePages(cache, ["/", "/en", "/ja", "/fr"], `${ORIGIN}/`, unreliableFetcher),
+      precachePages(cache, ["/", "/en", "/ja", "/fr"], {
+        base: `${ORIGIN}/`,
+        fetcher: unreliableFetcher,
+      }),
     ).resolves.toStrictEqual(["/ja", "/fr"]);
 
     await expect(cachedText(cache, new Request(`${ORIGIN}/`))).resolves.toBe("page /");
@@ -765,9 +770,9 @@ describe("service-worker page precache", () => {
       Promise.resolve(new Response(request.url)),
     );
 
-    await expect(precachePages(cache, ["/", "/en"], `${ORIGIN}/`, fetcher)).resolves.toStrictEqual(
-      [],
-    );
+    await expect(
+      precachePages(cache, ["/", "/en"], { base: `${ORIGIN}/`, fetcher }),
+    ).resolves.toStrictEqual([]);
 
     expect(fetcher).toHaveBeenCalledTimes(1);
     await expect(cachedText(cache, new Request(`${ORIGIN}/en`))).resolves.toBe("cached");
@@ -798,7 +803,11 @@ describe("service-worker obsolete caches", () => {
     });
 
     await expect(
-      obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`),
+      obsoleteCaches(
+        caches,
+        { current: "cache-new", older: OLDER },
+        { base: `${ORIGIN}/`, lastLocale: "ja" },
+      ),
     ).resolves.toStrictEqual(OLDER);
   });
 
@@ -807,7 +816,11 @@ describe("service-worker obsolete caches", () => {
     const caches = storage({ "cache-new": ["/en"], "cache-old": ["/ja"], "cache-older": ["/en"] });
 
     await expect(
-      obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`),
+      obsoleteCaches(
+        caches,
+        { current: "cache-new", older: OLDER },
+        { base: `${ORIGIN}/`, lastLocale: "ja" },
+      ),
     ).resolves.toStrictEqual(["cache-older"]);
   });
 
@@ -816,7 +829,11 @@ describe("service-worker obsolete caches", () => {
     const caches = storage({ "cache-new": [], "cache-v1": ["/ja"], "cache-v2": ["/ja"] });
 
     await expect(
-      obsoleteCaches(caches, "cache-new", ["cache-v1", "cache-v2"], "ja", `${ORIGIN}/`),
+      obsoleteCaches(
+        caches,
+        { current: "cache-new", older: ["cache-v1", "cache-v2"] },
+        { base: `${ORIGIN}/`, lastLocale: "ja" },
+      ),
     ).resolves.toStrictEqual(["cache-v1"]);
   });
 
@@ -824,7 +841,11 @@ describe("service-worker obsolete caches", () => {
     const caches = storage({ "cache-new": [], "cache-old": ["/en"] });
 
     await expect(
-      obsoleteCaches(caches, "cache-new", OLDER, undefined, `${ORIGIN}/`),
+      obsoleteCaches(
+        caches,
+        { current: "cache-new", older: OLDER },
+        { base: `${ORIGIN}/`, lastLocale: undefined },
+      ),
     ).resolves.toStrictEqual(OLDER);
   });
 
@@ -843,13 +864,28 @@ describe("service-worker obsolete caches", () => {
   });
 
   // Cache names are deterministic per commit, so a rollback's new version can reuse a kept name.
-  it.each<[string, ServiceWorkerState | undefined, object, boolean]>([
-    ["active with no other version", "activated", {}, true],
-    ["still activating", "activating", {}, false],
-    ["without self.serviceWorker", undefined, {}, false],
-    ["with a version installing", "activated", { installing: {} }, false],
-    ["with a version waiting", "activated", { waiting: {} }, false],
-  ])("deletes kept caches only when %s", (_label, state, others, expected) => {
+  it.each<{
+    expected: boolean;
+    label: string;
+    others: object;
+    state: ServiceWorkerState | undefined;
+  }>([
+    { expected: true, label: "active with no other version", others: {}, state: "activated" },
+    { expected: false, label: "still activating", others: {}, state: "activating" },
+    { expected: false, label: "without self.serviceWorker", others: {}, state: undefined },
+    {
+      expected: false,
+      label: "with a version installing",
+      others: { installing: {} },
+      state: "activated",
+    },
+    {
+      expected: false,
+      label: "with a version waiting",
+      others: { waiting: {} },
+      state: "activated",
+    },
+  ])("deletes kept caches only when $label", ({ state, others, expected }) => {
     const registration = { installing: null, waiting: null, ...others };
 
     expect(mayDeleteRetainedCaches(state, registration)).toBe(expected);
@@ -869,11 +905,8 @@ describe("service-worker eviction path", () => {
 
     await cacheRuntimeResponse(
       cache,
-      new Request(`${ORIGIN}/newest`),
-      new Response("new"),
-      new Set(["/favicon.png"]),
-      new Set(),
-      50,
+      { request: new Request(`${ORIGIN}/newest`), response: new Response("new") },
+      { assetPaths: new Set(["/favicon.png"]), maxEntries: 50, pagePaths: new Set() },
     );
 
     await expect(cache.match(`${ORIGIN}/page-0`)).resolves.toBeUndefined();
@@ -896,11 +929,8 @@ describe("service-worker eviction path", () => {
 
     await cacheRuntimeResponse(
       cache,
-      new Request(`${ORIGIN}/newest`),
-      new Response("new"),
-      new Set(),
-      new Set(["/en/museum"]),
-      2,
+      { request: new Request(`${ORIGIN}/newest`), response: new Response("new") },
+      { assetPaths: new Set(), maxEntries: 2, pagePaths: new Set(["/en/museum"]) },
     );
 
     await expect(cache.match(`${ORIGIN}/`)).resolves.toBeDefined();
@@ -927,22 +957,20 @@ describe("service-worker font asset handling", () => {
   it("exempts font chunks from LRU eviction", async () => {
     const cache = new MemoryCache();
     const font = new Request("https://assets.mistria.fyi/fonts/lora-5.3.0/lora-cyrillic-400.woff2");
-    await cacheRuntimeResponse(cache, font, new Response("font"), new Set(), new Set(), 1);
     await cacheRuntimeResponse(
       cache,
-      new Request(`${ORIGIN}/animals`),
-      new Response("a"),
-      new Set(),
-      new Set(),
-      1,
+      { request: font, response: new Response("font") },
+      { assetPaths: new Set(), maxEntries: 1, pagePaths: new Set() },
     );
     await cacheRuntimeResponse(
       cache,
-      new Request(`${ORIGIN}/fish`),
-      new Response("b"),
-      new Set(),
-      new Set(),
-      1,
+      { request: new Request(`${ORIGIN}/animals`), response: new Response("a") },
+      { assetPaths: new Set(), maxEntries: 1, pagePaths: new Set() },
+    );
+    await cacheRuntimeResponse(
+      cache,
+      { request: new Request(`${ORIGIN}/fish`), response: new Response("b") },
+      { assetPaths: new Set(), maxEntries: 1, pagePaths: new Set() },
     );
 
     await expect(cache.match(font)).resolves.toBeDefined();
@@ -1244,7 +1272,10 @@ describe("service-worker sprite asset handling", () => {
       ),
     );
 
-    await cacheSpriteResponse(cache, new Request(spriteUrl("spr_newest")), new Response("newest"));
+    await cacheSpriteResponse(cache, {
+      request: new Request(spriteUrl("spr_newest")),
+      response: new Response("newest"),
+    });
 
     await expect(cache.match(spriteUrl("spr_0"))).resolves.toBeUndefined();
     await expect(cache.match(spriteUrl("spr_newest"))).resolves.toBeDefined();
@@ -1262,7 +1293,11 @@ describe("service-worker sprite asset handling", () => {
 
     await fetchSpriteRequest(new Request(spriteUrl("spr_a")), deps);
     await deps.settled();
-    await cacheSpriteResponse(cache, new Request(spriteUrl("spr_c")), new Response("c"), 2);
+    await cacheSpriteResponse(
+      cache,
+      { request: new Request(spriteUrl("spr_c")), response: new Response("c") },
+      2,
+    );
 
     await expect(cache.match(spriteUrl("spr_a"))).resolves.toBeDefined();
     await expect(cache.match(spriteUrl("spr_b"))).resolves.toBeUndefined();
@@ -1275,7 +1310,10 @@ describe("service-worker sprite asset handling", () => {
     await cache.put(spriteUrl("spr_b", 1), new Response("b1"));
     await cache.put(spriteUrl("spr_legacy", null), new Response("legacy"));
 
-    await cacheSpriteResponse(cache, new Request(spriteUrl("spr_a", 2)), new Response("a2"));
+    await cacheSpriteResponse(cache, {
+      request: new Request(spriteUrl("spr_a", 2)),
+      response: new Response("a2"),
+    });
 
     expect([...cache.entries.keys()]).toStrictEqual([spriteUrl("spr_a", 2)]);
   });
@@ -1288,7 +1326,10 @@ describe("service-worker sprite asset handling", () => {
       ),
     );
 
-    await cacheSpriteResponse(cache, new Request(spriteUrl("spr_old", 1)), new Response("old"));
+    await cacheSpriteResponse(cache, {
+      request: new Request(spriteUrl("spr_old", 1)),
+      response: new Response("old"),
+    });
 
     await expect(cache.match(spriteUrl("spr_0", 2))).resolves.toBeDefined();
     await expect(cache.match(spriteUrl("spr_old", 1))).resolves.toBeUndefined();
@@ -1300,7 +1341,11 @@ describe("service-worker sprite asset handling", () => {
     await cache.put(spriteUrl("spr_old_a", 1), new Response("a"));
     await cache.put(spriteUrl("spr_new", 2), new Response("new"));
 
-    await cacheSpriteResponse(cache, new Request(spriteUrl("spr_old_b", 1)), new Response("b"), 2);
+    await cacheSpriteResponse(
+      cache,
+      { request: new Request(spriteUrl("spr_old_b", 1)), response: new Response("b") },
+      2,
+    );
 
     expect([...cache.entries.keys()]).toStrictEqual([
       spriteUrl("spr_new", 2),
@@ -1312,7 +1357,10 @@ describe("service-worker sprite asset handling", () => {
     const cache = new MemoryCache();
     await cache.put(spriteUrl("spr_a", 2), new Response("a2"));
 
-    await cacheSpriteResponse(cache, new Request(spriteUrl("spr_b", 1)), new Response("b1"));
+    await cacheSpriteResponse(cache, {
+      request: new Request(spriteUrl("spr_b", 1)),
+      response: new Response("b1"),
+    });
 
     await expect(cache.match(spriteUrl("spr_a", 2))).resolves.toBeDefined();
     await expect(cache.match(spriteUrl("spr_b", 1))).resolves.toBeDefined();

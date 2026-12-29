@@ -144,7 +144,7 @@ const mergeManualImport = (
     captured.lastImport = importMetadata(farms.stored ?? farms.captured, metadata);
   }
   const { clocks, loaded } = mergeWithStored(request, captured, current);
-  loaded.worldState = resolveImportDay(clocks.stored, clocks.merged, day, farmChanged);
+  loaded.worldState = resolveImportDay(clocks.stored, clocks.merged, { day, farmChanged });
   // A manual import chooses its lane in the same durable write as its progress.
   loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
   return { clocks, farmChanged, loaded, playtime: editPlaytime(captured.history), result };
@@ -161,12 +161,10 @@ const mergeWithStored = (
     return { clocks: { captured: worldState, merged, stored: worldState }, loaded: captured };
   }
   const baseline = readImportSnapshot(base);
-  const loaded = mergeCapturedImport(
-    current,
-    captured,
-    baseline?.history ?? emptyProgressHistory(),
-    options.metadata !== undefined,
-  );
+  const loaded = mergeCapturedImport(current, captured, {
+    baseHistory: baseline?.history ?? emptyProgressHistory(),
+    importedSave: options.metadata !== undefined,
+  });
   const clockBase =
     baseline?.worldState ??
     readImportSnapshot(fallbackClockBase)?.worldState ??
@@ -186,7 +184,11 @@ const rebaseLaterProgress = (
 ): void => {
   rebaseProgressEdits(live.progress, original.progress, progress);
   const laterEdits = changedFacts(progressFacts(original.progress), progressFacts(progress));
-  rebaseImportEdits(live.history, original.history, history, laterEdits, playtime);
+  rebaseImportEdits(
+    live.history,
+    { after: history, before: original.history },
+    { changed: laterEdits, playtime },
+  );
 };
 
 /** The stored merge plus later edits, which stay in memory & eligible for the next auto-save. */
@@ -206,7 +208,10 @@ const withLaterEdits = (
   const { clocks, farmChanged } = merged;
   const laterBase = readImportSnapshot(edits.clockBase)?.worldState ?? clocks.captured;
   const liveClock = rebaseWorldDay(clocks.merged, laterBase, edits.clock);
-  live.worldState = resolveImportDay(clocks.stored, liveClock, request.options.day, farmChanged);
+  live.worldState = resolveImportDay(clocks.stored, liveClock, {
+    day: request.options.day,
+    farmChanged,
+  });
   return live;
 };
 
@@ -274,12 +279,16 @@ const importMetadata = (
   };
 };
 
+interface CapturedImportHistory {
+  baseHistory: ProgressHistory;
+  importedSave: boolean;
+}
+
 /** Reconciles the captured preview, including unsaved edits, with what another tab stored. */
 const mergeCapturedImport = (
   stored: LoadedProgress,
   captured: LoadedProgress,
-  baseHistory: ProgressHistory,
-  importedSave: boolean,
+  { baseHistory, importedSave }: CapturedImportHistory,
 ): LoadedProgress => {
   const storedFacts = progressFacts(stored.progress);
   mergeProgress(stored.progress, captured.progress);
@@ -294,19 +303,20 @@ const mergeCapturedImport = (
   // confirms a guess for the value the merge kept.
   rebaseHistory(
     stored.history,
-    baseHistory,
-    captured.history,
-    (key, { source }) =>
-      (source === "save" || source === "unknown") &&
-      !(
-        source === "save" &&
-        Object.hasOwn(storedProvenance, key) &&
-        holdsGuess(storedProvenance[key]) &&
-        capturedFacts.get(key) === mergedFacts.get(key)
-      ) &&
-      storedFacts.has(key) &&
-      storedFacts.get(key) === mergedFacts.get(key),
-    importedSave,
+    { after: captured.history, before: baseHistory },
+    {
+      appliedSave: importedSave,
+      keepTarget: (key, { source }) =>
+        (source === "save" || source === "unknown") &&
+        !(
+          source === "save" &&
+          Object.hasOwn(storedProvenance, key) &&
+          holdsGuess(storedProvenance[key]) &&
+          capturedFacts.get(key) === mergedFacts.get(key)
+        ) &&
+        storedFacts.has(key) &&
+        storedFacts.get(key) === mergedFacts.get(key),
+    },
   );
   return stored;
 };
@@ -375,6 +385,16 @@ const rebaseProgressEdits = (
   }
 };
 
+interface HistoryChange {
+  after: Readonly<ProgressHistory>;
+  before: Readonly<ProgressHistory>;
+}
+
+interface HistoryRebasePolicy {
+  appliedSave?: boolean;
+  keepTarget?: (key: string, entry: FactProvenance) => boolean;
+}
+
 /**
  * Rebases history as {@link rebaseProgressEdits} rebases progress: each entry `after` added,
  * changed, or removed since `before` applies to `target`, and every other entry keeps `target`'s.
@@ -383,13 +403,15 @@ const rebaseProgressEdits = (
  */
 const rebaseHistory = (
   target: ProgressHistory,
-  before: Readonly<ProgressHistory>,
-  after: Readonly<ProgressHistory>,
-  keepTarget?: (key: string, entry: FactProvenance) => boolean,
-  appliedSave = false,
+  { before, after }: HistoryChange,
+  { keepTarget, appliedSave = false }: HistoryRebasePolicy = {},
 ): void => {
-  rebaseEntries(target.provenance, before.provenance, after.provenance, keepTarget);
-  rebaseEntries(target.resolutions, before.resolutions, after.resolutions);
+  rebaseEntries(
+    target.provenance,
+    { after: after.provenance, before: before.provenance },
+    keepTarget,
+  );
+  rebaseEntries(target.resolutions, { after: after.resolutions, before: before.resolutions });
   // The baseline's two fields describe one save, so they move together. A save `after` applied
   // replaces it even when the save left it as it was.
   if (
@@ -423,15 +445,23 @@ const withPlaytime = <Record extends { playtime?: number }>(
   return copy;
 };
 
+interface ImportHistoryChange {
+  after: ProgressHistory;
+  before: ProgressHistory;
+}
+
+interface ImportEditTiming {
+  changed: string[];
+  playtime: number | undefined;
+}
+
 /** Edits made after import confirmation carry the accepted save's playtime once it lands. */
 const rebaseImportEdits = (
   target: ProgressHistory,
-  before: ProgressHistory,
-  after: ProgressHistory,
-  changed: string[],
-  playtime: number | undefined,
+  { before, after }: ImportHistoryChange,
+  { changed, playtime }: ImportEditTiming,
 ): void => {
-  rebaseHistory(target, before, after);
+  rebaseHistory(target, { after, before });
   const previous = editPlaytime(before);
   for (const key of changed) {
     const record = Object.hasOwn(after.provenance, key) ? after.provenance[key] : undefined;
@@ -442,11 +472,15 @@ const rebaseImportEdits = (
   }
 };
 
+interface EntryChanges<Value> {
+  after: Readonly<Record<string, Value>>;
+  before: Readonly<Record<string, Value>>;
+}
+
 /** As {@link rebaseHistory}, entry by entry; `keepTarget` keeps `target`'s for a changed entry. */
 const rebaseEntries = <Value>(
   target: Record<string, Value>,
-  before: Readonly<Record<string, Value>>,
-  after: Readonly<Record<string, Value>>,
+  { before, after }: EntryChanges<Value>,
   keepTarget?: (key: string, entry: Value) => boolean,
 ): void => {
   const mergeKey = (key: string): void => {
@@ -472,12 +506,16 @@ const readImportSnapshot = (json: null | string | undefined): LoadedProgress | u
   return read?.kind === "ok" ? read.loaded : undefined;
 };
 
+interface ImportedDay {
+  day: SaveDay | undefined;
+  farmChanged: boolean;
+}
+
 /** Apply the save & normalize once, after all clock edits have been combined. */
 const resolveImportDay = (
   stored: WorldState,
   clock: WorldState,
-  day: SaveDay | undefined,
-  farmChanged: boolean,
+  { day, farmChanged }: ImportedDay,
 ): WorldState => {
   if (
     !day &&

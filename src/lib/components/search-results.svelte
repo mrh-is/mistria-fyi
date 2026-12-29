@@ -151,8 +151,12 @@
       return;
     }
     const newState = userState.state.progress.questStates[questId] ?? "none";
-    showQuestToast(result.name, newState, completion.newlyAdded, locale, () => {
-      userState.undoQuestWithRecipes(questId, completion);
+    showQuestToast(result.name, newState, {
+      locale,
+      newlyAdded: completion.newlyAdded,
+      onUndo: () => {
+        userState.undoQuestWithRecipes(questId, completion);
+      },
     });
   };
 

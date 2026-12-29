@@ -374,8 +374,12 @@ describe("buildStoreQualifier", () => {
 
 describe("formatDateLabel", () => {
   it("formats as Season day", () => {
-    expect(formatDateLabel("winter", 3, BASE_LOOKUPS.seasonNames, "en")).toBe("Winter 3");
-    expect(formatDateLabel("fall", 10, BASE_LOOKUPS.seasonNames, "en")).toBe("Fall 10");
+    expect(
+      formatDateLabel("winter", 3, { locale: "en", seasonNames: BASE_LOOKUPS.seasonNames }),
+    ).toBe("Winter 3");
+    expect(
+      formatDateLabel("fall", 10, { locale: "en", seasonNames: BASE_LOOKUPS.seasonNames }),
+    ).toBe("Fall 10");
   });
 });
 

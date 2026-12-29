@@ -41,7 +41,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/almanac", state: "visibility-panel-expanded", theme: "light" },
-      testInfo,
+      { testInfo },
     );
   });
 
@@ -52,7 +52,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/", state: "populated-search", theme: "light" },
-      testInfo,
+      { testInfo },
     );
 
     await page.getByRole("textbox", { name: "Search items" }).fill("zzzz-no-result");
@@ -60,7 +60,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/", state: "empty-search", theme: "light" },
-      testInfo,
+      { testInfo },
     );
   });
 
@@ -103,7 +103,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/", state: "feedback-validation-error", theme: "light" },
-      testInfo,
+      { testInfo },
     );
   });
 
@@ -123,7 +123,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/almanac", state: "spoiler-hidden", theme: "light" },
-      testInfo,
+      { testInfo },
     );
 
     await page.getByRole("button", { name: "Cancel" }).click();
@@ -134,7 +134,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/almanac", state: "spoiler-revealed", theme: "light" },
-      testInfo,
+      { testInfo },
     );
   });
 
@@ -148,7 +148,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/almanac", state: "completed-row-hidden-with-undo", theme: "light" },
-      testInfo,
+      { testInfo },
     );
 
     await page.getByRole("button", { expanded: false, name: "Completed" }).first().click();
@@ -156,7 +156,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/almanac", state: "completed-row-shown", theme: "light" },
-      testInfo,
+      { testInfo },
     );
   });
 
@@ -170,7 +170,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/data", state: "save-location-dialog", theme: "light" },
-      testInfo,
+      { testInfo },
     );
     await page.getByRole("button", { name: "Got it" }).click();
 
@@ -188,7 +188,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/data", state: "import-details-expanded", theme: "light" },
-      testInfo,
+      { testInfo },
     );
     await page.getByText("What we added", { exact: true }).click();
     await page.getByText("Save details", { exact: true }).click();
@@ -201,7 +201,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/data", state: "import-empty-result", theme: "light" },
-      testInfo,
+      { testInfo },
     );
 
     const player = await readFile(progressPlayerPath, "utf8");
@@ -217,7 +217,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/data", state: "import-success-warning", theme: "light" },
-      testInfo,
+      { testInfo },
     );
 
     await fileInput.setInputFiles({
@@ -229,7 +229,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/data", state: "import-error", theme: "light" },
-      testInfo,
+      { testInfo },
     );
   });
 
@@ -239,7 +239,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/data", state: "device-guidance", theme: "light" },
-      testInfo,
+      { testInfo },
     );
     await page.getByRole("button", { exact: true, name: "Go to Backup & restore" }).click();
     await expect(page.getByRole("button", { name: "Export backup" })).toBeVisible();
@@ -260,7 +260,7 @@ test.describe("stateful accessibility", () => {
     await analyzeAccessibility(
       page,
       { route: "/data", state: "backup-restore-error", theme: "light" },
-      testInfo,
+      { testInfo },
     );
   });
 });
@@ -273,6 +273,6 @@ test("dark expanded settings state passes axe", async ({ page }, testInfo) => {
   await analyzeAccessibility(
     page,
     { route: "/data", state: "danger-zone-expanded", theme: "dark" },
-    testInfo,
+    { testInfo },
   );
 });

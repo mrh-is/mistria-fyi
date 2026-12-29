@@ -210,13 +210,17 @@ const toSection = <Row extends SourceGroupRow>(
   };
 };
 
+interface SourceGroupFilters {
+  matchesSources?: (sources: Source[]) => boolean;
+  /** What decides a spoiler mask. Unlike availability, this can know about “Show spoilers”. */
+  spoilerState?: UserProgressionState;
+}
+
 /** Project all placements before display filtering, so a hidden row cannot finish a source. */
 const projectSourceGroups = <Row extends SourceGroupRow>(
   entries: readonly Row[],
   ctx: DayContext,
-  matchesSources: (sources: Source[]) => boolean = () => true,
-  /** What decides a spoiler mask. Unlike availability, this can know about "Show spoilers". */
-  spoilerState: UserProgressionState = ctx.progressionState,
+  { matchesSources = () => true, spoilerState = ctx.progressionState }: SourceGroupFilters = {},
 ): SourceSection<Row>[] =>
   placeRows(entries)
     .map((placed) => toSection(placed, ctx, spoilerState))

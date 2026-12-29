@@ -256,7 +256,10 @@ const createProgressRepository = (
       return false;
     }
     const stored = storedResult.value;
-    const plan = planStoredWrite(intent.kind, stored, lastKnownStoredValue, live.local.syncLane);
+    const plan = planStoredWrite(intent.kind, stored, {
+      known: lastKnownStoredValue,
+      liveLane: live.local.syncLane,
+    });
     switch (plan.kind) {
       case "sync-active": {
         if (intent.kind === "merge") {
@@ -488,14 +491,14 @@ const createProgressRepository = (
       settle({ kind: "stale" });
       return false;
     }
-    const plan = planSyncApply(
-      current.loaded,
-      live.local,
-      request,
-      live.emptyProgress(),
-      backupReplacementQuestion,
-      Date.now(),
-    );
+    const { local } = live;
+    const fresh = live.emptyProgress();
+    const plan = planSyncApply(current.loaded, request, {
+      backupQuestion: backupReplacementQuestion,
+      fresh,
+      local,
+      now: Date.now(),
+    });
     if (plan.kind === "outcome") {
       settle(plan.outcome);
       return false;

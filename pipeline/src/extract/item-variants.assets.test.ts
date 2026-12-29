@@ -38,12 +38,14 @@ describe("item variants — real assets", () => {
     expect(new Set(variantByItem.values())).toStrictEqual(new Set(ITEM_VARIANTS));
 
     const items: Record<string, { category: string; description: string }> = {};
-    forEachItem(fiddle, (id, item, topCategory, subCategory) => {
+    const onItem = vi.fn<Parameters<typeof forEachItem>[1]>();
+    forEachItem(fiddle, onItem);
+    for (const [id, item, topCategory, subCategory] of onItem.mock.calls) {
       items[id] = {
         category: `items/${topCategory}/${subCategory}`,
         description: String(item.description),
       };
-    });
+    }
     // Check the stored translations directly so an English fallback cannot satisfy the test.
     const variantMessages: { translations: Partial<Record<LocaleCode, string | string[]>> }[] =
       acquisitionCatalog.filter(({ references }) =>

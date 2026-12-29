@@ -198,21 +198,24 @@ describe("stepProcess", () => {
   }
 
   it("refuses forwarded arguments when the launch goes through a shell", () => {
-    expect(() => stepProcess(lint, ["--base", "HEAD^1"], {}, "win32")).toThrow(
+    expect(() => stepProcess(lint, ["--base", "HEAD^1"], { env: {}, platform: "win32" })).toThrow(
       /Cannot pass arguments to lint through a shell/u,
     );
   });
 
   it("passes forwarded arguments when pnpm launches directly, or on a platform with no shell", () => {
-    const direct = stepProcess(lint, ["--base", "HEAD^1"], { npm_execpath: "/pnpm.cjs" }, "win32");
+    const direct = stepProcess(lint, ["--base", "HEAD^1"], {
+      env: { npm_execpath: "/pnpm.cjs" },
+      platform: "win32",
+    });
 
     expect(direct.shell).toBe(false);
     expect(direct.args).toStrictEqual(["/pnpm.cjs", "run", "lint", "--base", "HEAD^1"]);
-    expect(stepProcess(lint, ["--x"], {}, "linux").shell).toBe(false);
+    expect(stepProcess(lint, ["--x"], { env: {}, platform: "linux" }).shell).toBe(false);
   });
 
   it("starts a Node step under the running Node, even where pnpm would need a shell", () => {
-    const spec = stepProcess(budgets, ["--x"], {}, "win32");
+    const spec = stepProcess(budgets, ["--x"], { env: {}, platform: "win32" });
 
     expect(spec).toStrictEqual({
       args: ["scripts/vitest-timings.ts", "--x"],
@@ -222,7 +225,7 @@ describe("stepProcess", () => {
   });
 
   it("allows no arguments through a shell, as before", () => {
-    expect(stepProcess(lint, [], {}, "win32").shell).toBe(true);
+    expect(stepProcess(lint, [], { env: {}, platform: "win32" }).shell).toBe(true);
   });
 });
 
