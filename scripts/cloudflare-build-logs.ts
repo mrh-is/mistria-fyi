@@ -38,15 +38,13 @@ const fetchBuildLogs = async (
   fetchImpl: FetchLike = fetch,
   cursor?: string,
 ): Promise<BuildLogLine[]> => {
-  const options: RequestInit = hasText(apiToken)
-    ? { headers: { Authorization: `Bearer ${apiToken}` } }
-    : {};
   const query = hasText(cursor) ? `?${new URLSearchParams({ cursor }).toString()}` : "";
-  const response = await fetchImpl(`${url}${query}`, options);
-
+  const response = await fetchImpl(
+    `${url}${query}`,
+    hasText(apiToken) ? { headers: { Authorization: `Bearer ${apiToken}` } } : {},
+  );
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Cloudflare returned HTTP ${response.status}: ${body}`);
+    throw new Error(`Cloudflare returned HTTP ${response.status}: ${await response.text()}`);
   }
 
   const { result } = buildLogPage(await response.json(), "build logs");

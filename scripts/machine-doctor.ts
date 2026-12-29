@@ -63,7 +63,9 @@ interface Environment {
   writable: (path: string) => boolean;
 }
 
-const parseVersion = (text: string): [number, number, number] | undefined => {
+type Version = [number, number, number];
+
+const parseVersion = (text: string): undefined | Version => {
   const groups = /(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)/u.exec(text)?.groups;
   return groups ? [Number(groups.major), Number(groups.minor), Number(groups.patch)] : undefined;
 };
@@ -119,6 +121,26 @@ const readEnginesNode = (manifest: string | undefined): string | undefined => {
 const brewVersioned = (formula: string): string =>
   `brew install ${formula} && brew link --force ${formula}`;
 
+/** The `engines.node` bounds, or `undefined` when they aren't a `>=` & `<` pair. */
+const engineBounds = (range: string | undefined): { max: Version; min: Version } | undefined => {
+  const bounds = /^>=\s*(?<min>\d+\.\d+\.\d+)\s+<\s*(?<max>\d+\.\d+\.\d+)$/u.exec(
+    range?.trim() ?? "",
+  );
+  const min = bounds ? parseVersion(bounds[1]) : undefined;
+  const max = bounds ? parseVersion(bounds[2]) : undefined;
+  return min && max ? { max, min } : undefined;
+};
+
+const nodeInstallHint = (platform: NodeJS.Platform, pinned: string | undefined): string => {
+  // The unversioned Homebrew & winget packages track Node's newest major, which can leave engines.
+  const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
+  const installers: Partial<Record<NodeJS.Platform, string>> = {
+    darwin: `${brewVersioned(`node@${major ?? "<major>"}`)} (brew unlink node first if Homebrew's newer node is linked)`,
+    win32: "winget install OpenJS.NodeJS.LTS",
+  };
+  return installers[platform] ?? "use your package manager";
+};
+
 /**
  * The shell's Node only has to satisfy package.json's `engines`: `devEngines.runtime` makes every
  * `pnpm run` & `pnpm exec` use `.node-version`'s release, and this script & Claude's hooks, which
@@ -126,14 +148,9 @@ const brewVersioned = (formula: string): string =>
  */
 const checkNode = (machine: Environment): CheckResult => {
   const pinned = machine.read(join(machine.root, ".node-version"))?.trim();
-  const manifest = machine.read(join(machine.root, "package.json"));
-  const range = readEnginesNode(manifest);
-  const bounds = /^>=\s*(?<min>\d+\.\d+\.\d+)\s+<\s*(?<max>\d+\.\d+\.\d+)$/u.exec(
-    range?.trim() ?? "",
-  );
-  const min = bounds ? parseVersion(bounds[1]) : undefined;
-  const max = bounds ? parseVersion(bounds[2]) : undefined;
-  if (!min || !max) {
+  const range = readEnginesNode(machine.read(join(machine.root, "package.json")));
+  const bounds = engineBounds(range);
+  if (!bounds) {
     return check(
       "node",
       "Node.js",
@@ -142,15 +159,9 @@ const checkNode = (machine: Environment): CheckResult => {
       "Declare engines.node in package.json as a >= & < pair",
     );
   }
-  // The unversioned Homebrew & winget packages track Node's newest major, which can leave engines.
-  const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
-  const installers: Partial<Record<NodeJS.Platform, string>> = {
-    darwin: `${brewVersioned(`node@${major ?? "<major>"}`)} (brew unlink node first if Homebrew's newer node is linked)`,
-    win32: "winget install OpenJS.NodeJS.LTS",
-  };
-  const fix = `Install a Node release within package.json engines (${range}): ${installers[machine.platform] ?? "use your package manager"}; pnpm supplies ${pinned ?? "the pinned release"} for scripts, so no version manager is needed`;
   const have = parseVersion(machine.nodeVersion);
-  if (!have || compareVersions(have, min) < 0 || compareVersions(have, max) >= 0) {
+  if (!have || compareVersions(have, bounds.min) < 0 || compareVersions(have, bounds.max) >= 0) {
+    const fix = `Install a Node release within package.json engines (${range}): ${nodeInstallHint(machine.platform, pinned)}; pnpm supplies ${pinned ?? "the pinned release"} for scripts, so no version manager is needed`;
     return check("node", "Node.js", "wrong", `found ${machine.nodeVersion}, outside ${range}`, fix);
   }
   return check(
@@ -161,29 +172,9 @@ const checkNode = (machine: Environment): CheckResult => {
   );
 };
 
-const checkPnpm = (machine: Environment): CheckResult => {
-  const manifest = machine.read(join(machine.root, "package.json"));
-  const pinned = /"packageManager":\s*"pnpm@(?<version>[^"]+)"/u.exec(manifest ?? "")?.[1];
-  const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
-  // Homebrew's unversioned pnpm formula tracks pnpm's newest major, so name the pinned one.
-  const version = major === undefined ? "pnpm" : `pnpm ${major}`;
-  const brew = brewVersioned(`pnpm@${major ?? "<major>"}`);
-  const install =
-    machine.platform === "darwin"
-      ? brew
-      : `Install ${version}; docs/machine-setup.md lists installers`;
-  const result = machine.run("pnpm", ["--version"]);
-  if (!result.ok) {
-    if (result.errorCode !== "ENOENT") {
-      return check(
-        "pnpm",
-        "pnpm",
-        "wrong",
-        result.errorCode === "ETIMEDOUT"
-          ? "pnpm --version timed out after 20 seconds"
-          : result.stdout.trim().split(/\r?\n/u)[0] || "pnpm --version failed",
-      );
-    }
+/** The result when `pnpm --version` fails. A missing pnpm is one cause of several. */
+const pnpmFailure = (machine: Environment, result: CommandOutput, install: string): CheckResult => {
+  if (result.errorCode === "ENOENT") {
     return missingTool(
       "pnpm",
       "pnpm",
@@ -192,19 +183,39 @@ const checkPnpm = (machine: Environment): CheckResult => {
         : install,
     );
   }
-  const have = result.stdout.trim();
-  if (major !== undefined && major !== parseVersion(have)?.[0]) {
-    return check(
-      "pnpm",
-      "pnpm",
-      "wrong",
-      `found ${have}, package.json pins ${pinned}; the launcher major should match`,
-      machine.platform === "darwin"
-        ? `pnpm self-update ${major}; for Homebrew's pnpm, brew uninstall pnpm && ${brew}`
-        : `pnpm self-update ${major}`,
-    );
+  return check(
+    "pnpm",
+    "pnpm",
+    "wrong",
+    result.errorCode === "ETIMEDOUT"
+      ? "pnpm --version timed out after 20 seconds"
+      : result.stdout.trim().split(/\r?\n/u)[0] || "pnpm --version failed",
+  );
+};
+
+const checkPnpm = (machine: Environment): CheckResult => {
+  const manifest = machine.read(join(machine.root, "package.json"));
+  const pinned = /"packageManager":\s*"pnpm@(?<version>[^"]+)"/u.exec(manifest ?? "")?.[1];
+  const major = hasText(pinned) ? parseVersion(pinned)?.[0] : undefined;
+  // Homebrew's unversioned pnpm formula tracks pnpm's newest major, so name the pinned one.
+  const brew = brewVersioned(`pnpm@${major ?? "<major>"}`);
+  const isMac = machine.platform === "darwin";
+  const result = machine.run("pnpm", ["--version"]);
+  if (!result.ok) {
+    const other = `Install ${major === undefined ? "pnpm" : `pnpm ${major}`}; docs/machine-setup.md lists installers`;
+    return pnpmFailure(machine, result, isMac ? brew : other);
   }
-  return check("pnpm", "pnpm", "ok", have);
+  return major === undefined || major === parseVersion(result.stdout)?.[0]
+    ? check("pnpm", "pnpm", "ok", result.stdout.trim())
+    : check(
+        "pnpm",
+        "pnpm",
+        "wrong",
+        `found ${result.stdout.trim()}, package.json pins ${pinned}; the launcher major should match`,
+        isMac
+          ? `pnpm self-update ${major}; for Homebrew's pnpm, brew uninstall pnpm && ${brew}`
+          : `pnpm self-update ${major}`,
+      );
 };
 
 const checkShellcheck = (machine: Environment): CheckResult =>
@@ -216,56 +227,84 @@ const checkShellcheck = (machine: Environment): CheckResult =>
         installHint("shellcheck", "koalaman.shellcheck", machine.platform),
       );
 
-const checkGit = (machine: Environment): CheckResult[] => {
-  const version = machine.run("git", ["--version"]);
-  if (!version.ok) {
-    return [missingTool("git", "Git", installHint("git", "Git.Git", machine.platform))];
+const checkLongPaths = (machine: Environment): CheckResult[] => {
+  if (machine.platform !== "win32") {
+    return [];
   }
-  const results = [check("git", "Git", "ok", version.stdout.trim())];
-  if (machine.platform === "win32") {
-    const longpaths = machine.run("git", ["config", "--global", "--get", "core.longpaths"]);
-    results.push(
-      longpaths.stdout.trim() === "true"
-        ? check("git-longpaths", "Git long paths", "ok", "core.longpaths is true")
-        : check(
-            "git-longpaths",
-            "Git long paths",
-            "wrong",
-            "core.longpaths is not true",
-            "git config --global core.longpaths true",
-          ),
-    );
-  }
-  const remote = machine.run("git", ["-C", machine.root, "remote", "get-url", "origin"]);
-  if (remote.ok) {
-    // Only the scheme is inspected; the URL is never printed because it can embed a token.
-    results.push(
-      remote.stdout.trim().startsWith("https://")
-        ? check("git-remote", "HTTPS remote", "ok", "origin uses HTTPS")
-        : check(
-            "git-remote",
-            "HTTPS remote",
-            "wrong",
-            "origin does not use HTTPS (docs/agent-workflow.md, git identity)",
-            "git remote set-url origin https://github.com/mrh-is/mistria-fyi.git",
-          ),
-    );
-  }
-  const hooksPath = machine.run("git", ["-C", machine.root, "config", "--get", "core.hooksPath"]);
-  results.push(
-    hooksPath.ok && hooksPath.stdout.trim()
-      ? check("git-hooks", "Git hooks", "ok", "core.hooksPath is configured")
+  const longpaths = machine.run("git", ["config", "--global", "--get", "core.longpaths"]);
+  return [
+    longpaths.stdout.trim() === "true"
+      ? check("git-longpaths", "Git long paths", "ok", "core.longpaths is true")
       : check(
-          "git-hooks",
-          "Git hooks",
-          "manual",
-          "core.hooksPath is unset; configure it once per clone from the main checkout",
-          "git config --local core.hooksPath .husky/_",
+          "git-longpaths",
+          "Git long paths",
+          "wrong",
+          "core.longpaths is not true",
+          "git config --global core.longpaths true",
         ),
-  );
+  ];
+};
+
+const checkRemote = (machine: Environment): CheckResult[] => {
+  const remote = machine.run("git", ["-C", machine.root, "remote", "get-url", "origin"]);
+  if (!remote.ok) {
+    return [];
+  }
+  // Only the scheme is inspected; the URL is never printed because it can embed a token.
+  return [
+    remote.stdout.trim().startsWith("https://")
+      ? check("git-remote", "HTTPS remote", "ok", "origin uses HTTPS")
+      : check(
+          "git-remote",
+          "HTTPS remote",
+          "wrong",
+          "origin does not use HTTPS (docs/agent-workflow.md, git identity)",
+          "git remote set-url origin https://github.com/mrh-is/mistria-fyi.git",
+        ),
+  ];
+};
+
+const checkHooks = (machine: Environment): CheckResult => {
+  const hooksPath = machine.run("git", ["-C", machine.root, "config", "--get", "core.hooksPath"]);
+  return hooksPath.ok && hooksPath.stdout.trim()
+    ? check("git-hooks", "Git hooks", "ok", "core.hooksPath is configured")
+    : check(
+        "git-hooks",
+        "Git hooks",
+        "manual",
+        "core.hooksPath is unset; configure it once per clone from the main checkout",
+        "git config --local core.hooksPath .husky/_",
+      );
+};
+
+/** `tag.gpgsign` turns every `git tag` into a signed annotated tag, which needs a message & a key. */
+const checkTagSigning = (machine: Environment, hasKey: boolean): CheckResult[] => {
+  const tagSigning = machine.run("git", ["config", "--get", "tag.gpgsign"]);
+  if (tagSigning.stdout.trim() !== "true") {
+    return [];
+  }
+  return [
+    hasKey
+      ? check(
+          "git-tag-signing",
+          "Tag signing",
+          "ok",
+          "tag.gpgsign is on; scripts & tests that run `git tag` need -m or -c tag.gpgsign=false",
+        )
+      : check(
+          "git-tag-signing",
+          "Tag signing",
+          "wrong",
+          "tag.gpgsign is on without user.signingkey, so every `git tag` fails",
+          "git config --global --unset tag.gpgsign, or configure a signing key",
+        ),
+  ];
+};
+
+const checkSigning = (machine: Environment): CheckResult[] => {
   const signing = machine.run("git", ["config", "--get", "commit.gpgsign"]);
   const key = machine.run("git", ["config", "--get", "user.signingkey"]);
-  results.push(
+  return [
     signing.stdout.trim() === "true" && key.ok
       ? check("git-signing", "Commit signing", "ok", "commit.gpgsign is on and a key is configured")
       : check(
@@ -275,28 +314,21 @@ const checkGit = (machine: Environment): CheckResult[] => {
           "not configured; unsigned commits are acceptable only in cloud sandboxes",
           "Configure a local SSH signing key per docs/agent-workflow.md, git identity (gpg.format = ssh, gpg.ssh.program = ssh-keygen)",
         ),
-  );
-  // `tag.gpgsign` turns every `git tag` into a signed annotated tag, which needs a message & a key.
-  const tagSigning = machine.run("git", ["config", "--get", "tag.gpgsign"]);
-  if (tagSigning.stdout.trim() === "true") {
-    results.push(
-      key.ok
-        ? check(
-            "git-tag-signing",
-            "Tag signing",
-            "ok",
-            "tag.gpgsign is on; scripts & tests that run `git tag` need -m or -c tag.gpgsign=false",
-          )
-        : check(
-            "git-tag-signing",
-            "Tag signing",
-            "wrong",
-            "tag.gpgsign is on without user.signingkey, so every `git tag` fails",
-            "git config --global --unset tag.gpgsign, or configure a signing key",
-          ),
-    );
-  }
-  return results;
+    ...checkTagSigning(machine, key.ok),
+  ];
+};
+
+const checkGit = (machine: Environment): CheckResult[] => {
+  const version = machine.run("git", ["--version"]);
+  return version.ok
+    ? [
+        check("git", "Git", "ok", version.stdout.trim()),
+        ...checkLongPaths(machine),
+        ...checkRemote(machine),
+        checkHooks(machine),
+        ...checkSigning(machine),
+      ]
+    : [missingTool("git", "Git", installHint("git", "Git.Git", machine.platform))];
 };
 
 const checkGh = (machine: Environment): CheckResult[] => {
@@ -350,26 +382,27 @@ const playwrightCacheDirectory = (machine: Environment): string => {
 const PLAYWRIGHT_BROWSERS = ["chromium", "chromium-headless-shell"];
 
 /**
- * The browser revisions the installed playwright-core expects, from its browsers.json, or undefined
- * before `pnpm install`. pnpm links each package's dependencies beside its real folder, so the
- * chain from `@playwright/test` through `playwright` reaches the playwright-core it runs.
+ * The folder of the playwright-core that `@playwright/test` runs, or undefined before
+ * `pnpm install`. pnpm links each package's dependencies beside its real folder, so the chain from
+ * `@playwright/test` through `playwright` reaches it.
  */
+const playwrightCoreFolder = (machine: Environment): string | undefined => {
+  const test = machine.realpath(join(machine.root, "node_modules", "@playwright/test"));
+  const playwright =
+    test === undefined ? undefined : machine.realpath(join(dirname(dirname(test)), "playwright"));
+  return playwright === undefined
+    ? undefined
+    : machine.realpath(join(dirname(playwright), "playwright-core"));
+};
+
+/** The browser revisions the installed playwright-core expects, from its browsers.json. */
 const playwrightRevisions = (machine: Environment): Map<string, string> | undefined => {
-  let dependent = "@playwright/test";
-  let folder = machine.realpath(join(machine.root, "node_modules", dependent));
-  for (const dependency of ["playwright", "playwright-core"]) {
-    if (folder === undefined) {
-      return undefined;
-    }
-    const siblings = dependent.startsWith("@") ? dirname(dirname(folder)) : dirname(folder);
-    folder = machine.realpath(join(siblings, dependency));
-    dependent = dependency;
-  }
+  const folder = playwrightCoreFolder(machine);
   if (folder === undefined) {
     return undefined;
   }
-  const text = machine.read(join(folder, "browsers.json"));
   try {
+    const text = machine.read(join(folder, "browsers.json"));
     const { browsers } = parseJson(text ?? "", "browsers.json", browserList);
     return new Map(browsers.map(({ name, revision }) => [name, revision]));
   } catch {
@@ -435,53 +468,63 @@ const checkGameAssets = (machine: Environment): CheckResult => {
       );
 };
 
-const checkPnpmStore = (machine: Environment): CheckResult | undefined => {
-  if (!hasText(machine.env.CODEX_THREAD_ID) && !hasText(machine.env.CODEX_SANDBOX)) {
-    return undefined;
-  }
-  const label = "pnpm store outside the repo";
-  const fix =
-    "Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells";
-  const configured = machine.env.pnpm_config_store_dir;
+/** What's wrong with the configured store folder, before asking pnpm, or `undefined`. */
+const storeFolderProblem = (
+  machine: Environment,
+  configured: string | undefined,
+): string | undefined => {
   if (!hasText(configured)) {
     // Version 11 of pnpm reads only pnpm_config_* variables, so the npm_config_* spelling is silently
     // ignored.
-    const detail = hasText(machine.env.npm_config_store_dir)
+    return hasText(machine.env.npm_config_store_dir)
       ? "only the legacy npm_config_store_dir is set, which pnpm 11 ignores"
       : "pnpm_config_store_dir is unset; pnpm may create a repo-local .pnpm-store";
-    return check("pnpm-store", label, "wrong", detail, fix);
   }
   if (!isAbsolute(configured) || isInside(configured, machine.root)) {
-    return check("pnpm-store", label, "wrong", `${configured} is not outside the repo`, fix);
+    return `${configured} is not outside the repo`;
   }
   const database = join(configured, "v11", "index.db");
   const unwritable = [configured, ...(machine.exists(database) ? [database] : [])].find(
     (path) => !machine.writable(path),
   );
-  if (hasText(unwritable)) {
-    return check(
-      "pnpm-store",
-      label,
-      "wrong",
-      `${unwritable} is not writable from this shell`,
-      fix,
-    );
-  }
+  return hasText(unwritable) ? `${unwritable} is not writable from this shell` : undefined;
+};
+
+/** The store pnpm resolves, & what's wrong with it, if anything. */
+const resolvedStore = (
+  machine: Environment,
+  configured: string,
+): { problem?: string; store: string } => {
   const effective = machine.run("pnpm", ["--dir", machine.root, "config", "get", "store-dir"]);
+  const store = effective.stdout.trim();
   if (!effective.ok) {
-    const [reason] = effective.stdout.trim().split("\n");
-    return check(
-      "pnpm-store",
-      label,
-      "wrong",
-      `pnpm could not report its store${reason ? `: ${reason}` : ""}`,
-      fix,
-    );
+    const [reason] = store.split("\n");
+    return { problem: `pnpm could not report its store${reason ? `: ${reason}` : ""}`, store };
   }
-  const resolved = effective.stdout.trim();
-  return resolve(resolved) === resolve(configured)
-    ? check("pnpm-store", label, "ok", resolved)
-    : check("pnpm-store", label, "wrong", `pnpm uses ${resolved}, not ${configured}`, fix);
+  return resolve(store) === resolve(configured)
+    ? { store }
+    : { problem: `pnpm uses ${store}, not ${configured}`, store };
+};
+
+const checkPnpmStore = (machine: Environment): CheckResult | undefined => {
+  if (!hasText(machine.env.CODEX_THREAD_ID) && !hasText(machine.env.CODEX_SANDBOX)) {
+    return undefined;
+  }
+  const configured = machine.env.pnpm_config_store_dir;
+  const folderProblem = storeFolderProblem(machine, configured);
+  const { problem, store } =
+    folderProblem === undefined
+      ? resolvedStore(machine, configured ?? "")
+      : { problem: folderProblem, store: "" };
+  return problem === undefined
+    ? check("pnpm-store", "pnpm store outside the repo", "ok", store)
+    : check(
+        "pnpm-store",
+        "pnpm store outside the repo",
+        "wrong",
+        problem,
+        "Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells",
+      );
 };
 
 /** Checks that op-agent is available for local secret resolution. */
@@ -578,20 +621,30 @@ interface SectionReport {
   skipped: boolean;
 }
 
+const usageError = (problem: string): Error =>
+  new Error(
+    `${problem}\nusage: node scripts/machine-doctor.ts [--for <section>[,<section>...]]; sections: ${SECTION_NAMES.join(", ")}`,
+  );
+
+/** The value of `--for a,b` or `--for=a,b`, when it's the only argument. */
+const forValue = ([flag = "", ...rest]: string[]): string | undefined => {
+  if (flag.startsWith("--for=")) {
+    return rest.length === 0 ? flag.slice("--for=".length) : undefined;
+  }
+  return flag === "--for" && rest.length === 1 ? rest[0] : undefined;
+};
+
 /**
  * Reads `--for a,b` or `--for=a,b` from the arguments after the script path. Core is always
  * included; no flag selects every section. Throws on unknown sections or arguments.
  */
 const parseSections = (args: string[]): Section[] => {
-  const usage = `usage: node scripts/machine-doctor.ts [--for <section>[,<section>...]]; sections: ${SECTION_NAMES.join(", ")}`;
   if (args.length === 0) {
     return [...SECTION_NAMES];
   }
-  const [flag, next] = args;
-  const inline = flag.startsWith("--for=") ? flag.slice("--for=".length) : undefined;
-  const value = inline ?? (flag === "--for" ? next : undefined);
-  if (value === undefined || args.length > (inline === undefined ? 2 : 1)) {
-    throw new Error(`unexpected arguments: ${args.join(" ")}\n${usage}`);
+  const value = forValue(args);
+  if (value === undefined) {
+    throw usageError(`unexpected arguments: ${args.join(" ")}`);
   }
   const names = value
     .split(",")
@@ -599,8 +652,8 @@ const parseSections = (args: string[]): Section[] => {
     .filter(Boolean);
   const unknown = names.filter((name) => !Object.hasOwn(SECTIONS, name));
   if (names.length === 0 || unknown.length > 0) {
-    throw new Error(
-      `${names.length === 0 ? "no section named" : `unknown section: ${unknown.join(", ")}`}\n${usage}`,
+    throw usageError(
+      names.length === 0 ? "no section named" : `unknown section: ${unknown.join(", ")}`,
     );
   }
   return SECTION_NAMES.filter((name) => name === "core" || names.includes(name));
@@ -624,40 +677,44 @@ const exitCode = (reports: SectionReport[]): number =>
     ? 1
     : 0;
 
-const formatReport = (reports: SectionReport[]): string => {
-  const marks: Record<CheckStatus, string> = {
-    manual: "[todo]   ",
-    missing: "[missing]",
-    ok: "[ok]     ",
-    wrong: "[wrong]  ",
-  };
-  const checked = reports.filter((report) => !report.skipped);
-  const skipped = reports.filter((report) => report.skipped).map((report) => report.section);
-  const lines = checked.flatMap(({ results, section }, index) => [
-    ...(index > 0 ? [""] : []),
+const CHECK_MARKS: Record<CheckStatus, string> = {
+  manual: "[todo]   ",
+  missing: "[missing]",
+  ok: "[ok]     ",
+  wrong: "[wrong]  ",
+};
+
+const formatSection = ({ results, section }: SectionReport): string =>
+  [
     `${SECTIONS[section].title}:`,
     ...results.flatMap((result) => [
-      `${marks[result.status]} ${result.label}: ${result.detail}`,
+      `${CHECK_MARKS[result.status]} ${result.label}: ${result.detail}`,
       ...(result.status !== "ok" && hasText(result.fix) ? [`          fix: ${result.fix}`] : []),
     ]),
-  ]);
-  if (skipped.length > 0) {
-    lines.push("", `Skipped: ${skipped.join(", ")}. Name a section in --for to check it.`);
-  }
-  const results = checked.flatMap((report) => report.results);
+  ].join("\n");
+
+const formatVerdict = (results: CheckResult[]): string => {
   const problems = results.filter(
-    (result) => result.status === "missing" || result.status === "wrong",
+    ({ status }) => status === "missing" || status === "wrong",
   ).length;
-  const todo = results.some((result) => result.status === "manual")
+  const todo = results.some(({ status }) => status === "manual")
     ? " Steps marked [todo] are manual; see docs/machine-setup.md."
     : "";
-  lines.push(
-    "",
-    problems === 0
-      ? `All checked prerequisites pass.${todo}`
-      : `${problems} prerequisite(s) need attention. This script changes nothing; follow docs/machine-setup.md.`,
-  );
-  return lines.join("\n");
+  return problems === 0
+    ? `All checked prerequisites pass.${todo}`
+    : `${problems} prerequisite(s) need attention. This script changes nothing; follow docs/machine-setup.md.`;
+};
+
+const formatReport = (reports: SectionReport[]): string => {
+  const checked = reports.filter((report) => !report.skipped);
+  const skipped = reports.filter((report) => report.skipped).map((report) => report.section);
+  return [
+    ...checked.map((report) => formatSection(report)),
+    ...(skipped.length > 0
+      ? [`Skipped: ${skipped.join(", ")}. Name a section in --for to check it.`]
+      : []),
+    formatVerdict(checked.flatMap(({ results }) => results)),
+  ].join("\n\n");
 };
 
 type ProcessRunner = (
@@ -665,6 +722,49 @@ type ProcessRunner = (
   args: string[] | undefined,
   options: SpawnSyncOptionsWithStringEncoding,
 ) => SpawnSyncReturns<string>;
+
+/** The function's result, or `fallback` when it throws. */
+const attempt = <Value, Fallback>(read: () => Value, fallback: Fallback): Fallback | Value => {
+  try {
+    return read();
+  } catch {
+    return fallback;
+  }
+};
+
+const PROBE_OPTIONS: SpawnSyncOptionsWithStringEncoding = {
+  encoding: "utf8",
+  stdio: ["ignore", "pipe", "pipe"],
+  timeout: 20_000,
+};
+
+const toCommandOutput = ({
+  error,
+  status,
+  stderr,
+  stdout,
+}: SpawnSyncReturns<string>): CommandOutput => ({
+  errorCode: error && "code" in error && typeof error.code === "string" ? error.code : undefined,
+  ok: status === 0,
+  // Both streams are null when the command can't start, which `join` turns into "".
+  stdout: [stdout, stderr].join(""),
+});
+
+/**
+ * Node spawns Windows .cmd shims such as pnpm.cmd only through a shell. The shell gets one string,
+ * since Node deprecates (DEP0190) shell with an args array; pnpm's arguments are fixed literals, so
+ * joining them is safe.
+ */
+const runWindowsPnpm = (runProcess: ProcessRunner, args: string[]): CommandOutput => {
+  // `cmd.exe` starts successfully even when pnpm is absent. Check PATH before invoking the
+  // shim so a shell-level failure cannot disguise a missing pnpm installation.
+  const located = runProcess("where.exe", ["pnpm"], PROBE_OPTIONS);
+  return located.status === 1
+    ? { errorCode: "ENOENT", ok: false, stdout: "" }
+    : toCommandOutput(
+        runProcess(["pnpm", ...args].join(" "), undefined, { ...PROBE_OPTIONS, shell: true }),
+      );
+};
 
 const realEnvironment = (
   root: string,
@@ -675,70 +775,23 @@ const realEnvironment = (
   env: process.env,
   exists: existsSync,
   home: homedir(),
-  list: (path) => {
-    try {
-      return readdirSync(path);
-    } catch {
-      return [];
-    }
-  },
+  list: (path) => attempt(() => readdirSync(path), []),
   nodeVersion: process.versions.node,
   platform,
-  read: (path): string | undefined => {
-    try {
-      return readFileSync(path, "utf8");
-    } catch {
-      return undefined;
-    }
-  },
-  realpath: (path): string | undefined => {
-    try {
-      return realpathSync(path);
-    } catch {
-      return undefined;
-    }
-  },
+  read: (path) => attempt(() => readFileSync(path, "utf8"), undefined),
+  realpath: (path) => attempt(() => realpathSync(path), undefined),
   root,
-  run: (command, args) => {
-    const options: SpawnSyncOptionsWithStringEncoding = {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: 20_000,
-    };
-    const windowsPnpm = platform === "win32" && command === "pnpm";
-    if (windowsPnpm) {
-      // `cmd.exe` starts successfully even when pnpm is absent. Check PATH before invoking the
-      // shim so a shell-level failure cannot disguise a missing pnpm installation.
-      const located = runProcess("where.exe", ["pnpm"], options);
-      if (located.status === 1) {
-        return { errorCode: "ENOENT", ok: false, stdout: "" };
-      }
-    }
-    // Node spawns Windows .cmd shims such as pnpm.cmd only through a shell. Every other probe is
-    // a real executable, so it runs without one and keeps paths with spaces (machine.root)
-    // intact. The shell gets one string, since Node deprecates (DEP0190) shell with an args
-    // array; pnpm's arguments are fixed literals, so joining them is safe.
-    const result = windowsPnpm
-      ? runProcess([command, ...args].join(" "), undefined, { ...options, shell: true })
-      : runProcess(command, args, options);
-    return {
-      errorCode:
-        result.error && "code" in result.error && typeof result.error.code === "string"
-          ? result.error.code
-          : undefined,
-      ok: result.status === 0,
-      // Both streams are null when the command can't start, which `join` turns into "".
-      stdout: [result.stdout, result.stderr].join(""),
-    };
-  },
-  writable: (path) => {
-    try {
+  // Every probe but Windows pnpm is a real executable, so it runs without a shell and keeps paths
+  // with spaces (machine.root) intact.
+  run: (command, args) =>
+    platform === "win32" && command === "pnpm"
+      ? runWindowsPnpm(runProcess, args)
+      : toCommandOutput(runProcess(command, args, PROBE_OPTIONS)),
+  writable: (path) =>
+    attempt(() => {
       accessSync(path, constants.W_OK);
       return true;
-    } catch {
-      return false;
-    }
-  },
+    }, false),
 });
 
 if (process.argv[1] && import.meta.filename === process.argv[1]) {

@@ -233,6 +233,30 @@ const warnAboutAgentConfig = (repoRoot: string): void => {
   }
 };
 
+const linkSharedEntries = (repoRoot: string, worktreeDir: string): void => {
+  const links = planLinks(repoRoot, worktreeDir, [
+    ...SHARED_DIRECTORIES,
+    ...readFileSync(join(repoRoot, ".worktreeinclude"), "utf8").split(/\r?\n/u),
+  ]);
+  for (const plan of links) {
+    linkEntry(plan);
+  }
+};
+
+const setUp = (repoRoot: string, worktreeDir: string): number => {
+  // Plan the install first: it refuses a misconfigured Codex store before anything is linked.
+  const install = planInstall(process.platform, process.env);
+  warnAboutAgentConfig(repoRoot);
+  linkSharedEntries(repoRoot, worktreeDir);
+  const options: SpawnSyncOptions = {
+    cwd: worktreeDir,
+    env: { ...process.env, ...install.env },
+    stdio: "inherit",
+  };
+  const installed = runPnpm(install.installArgs, options);
+  return installed === 0 ? runPnpm(["run", "prepare"], options) : installed;
+};
+
 const main = (): number => {
   // A session keeps its hooks until it restarts, so an old hook's flag can still arrive here.
   if (process.argv.length > 2) {
@@ -248,24 +272,7 @@ const main = (): number => {
     console.error(`error: ${worktreeDir} is the main checkout; run this inside a linked worktree.`);
     return 1;
   }
-
-  // Plan the install first: it refuses a misconfigured Codex store before anything is linked.
-  const install = planInstall(process.platform, process.env);
-  warnAboutAgentConfig(repoRoot);
-  const links = planLinks(repoRoot, worktreeDir, [
-    ...SHARED_DIRECTORIES,
-    ...readFileSync(join(repoRoot, ".worktreeinclude"), "utf8").split(/\r?\n/u),
-  ]);
-  for (const plan of links) {
-    linkEntry(plan);
-  }
-  const options: SpawnSyncOptions = {
-    cwd: worktreeDir,
-    env: { ...process.env, ...install.env },
-    stdio: "inherit",
-  };
-  const installed = runPnpm(install.installArgs, options);
-  return installed === 0 ? runPnpm(["run", "prepare"], options) : installed;
+  return setUp(repoRoot, worktreeDir);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

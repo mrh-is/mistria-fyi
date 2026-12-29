@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { chromium } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -63,31 +64,35 @@ const createIcon = async (size: number, maskable = false): Promise<Buffer> => {
     .toBuffer();
 };
 
-const createOgImage = async (): Promise<void> => {
-  const port = 48_171;
-  const server = spawn(
-    "pnpm",
-    ["exec", "vite", "dev", "--host", "127.0.0.1", "--port", String(port)],
-    {
-      cwd: ROOT,
-      stdio: "ignore",
-    },
-  );
-  try {
-    for (let attempt = 0; attempt < SERVER_READY_ATTEMPTS; attempt += 1) {
-      try {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- readiness polling must retry sequentially until the dev server answers
-        await fetch(`http://127.0.0.1:${port}/dev/og-image`);
-        break;
-      } catch {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- delay between sequential readiness retries
-        await sleep(SERVER_READY_DELAY_MS);
-      }
+const waitForServer = async (url: string): Promise<void> => {
+  for (let attempt = 0; attempt < SERVER_READY_ATTEMPTS; attempt += 1) {
+    try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- readiness polling must retry sequentially until the dev server answers
+      await fetch(url);
+      break;
+    } catch {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- delay between sequential readiness retries
+      await sleep(SERVER_READY_DELAY_MS);
     }
+  }
+};
+
+const screenshotOgImage = async (page: Page, url: string): Promise<void> => {
+  await page.goto(url, { waitUntil: "networkidle" });
+  await page.screenshot({ path: join(STATIC, "og-image.png") });
+};
+
+const createOgImage = async (): Promise<void> => {
+  const port = "48171";
+  const url = `http://127.0.0.1:${port}/dev/og-image`;
+  const server = spawn("pnpm", ["exec", "vite", "dev", "--host", "127.0.0.1", "--port", port], {
+    cwd: ROOT,
+    stdio: "ignore",
+  });
+  try {
+    await waitForServer(url);
     const browser = await chromium.launch();
-    const page = await browser.newPage({ viewport: { height: 630, width: 1200 } });
-    await page.goto(`http://127.0.0.1:${port}/dev/og-image`, { waitUntil: "networkidle" });
-    await page.screenshot({ path: join(STATIC, "og-image.png") });
+    await screenshotOgImage(await browser.newPage({ viewport: { height: 630, width: 1200 } }), url);
     await browser.close();
   } finally {
     server.kill();

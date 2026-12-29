@@ -20,23 +20,18 @@ interface SignalSource {
   once: (event: "exit", listener: () => void) => SignalSource;
 }
 
-const waitForFeedbackDev = async (
-  child: FeedbackDevChild,
-  cleanup: () => void,
-  signals: SignalSource = process,
-): Promise<number> => {
-  const { promise, resolve } = Promise.withResolvers<number>();
-  let finished = false;
-  const finish = (code: number): void => {
-    if (finished) {
-      return;
-    }
-    finished = true;
-    cleanup();
-    signals.off("SIGINT", onSigint);
-    signals.off("SIGTERM", onSigterm);
-    resolve(code);
-  };
+const feedbackExitCode = (code: null | number, signal: NodeJS.Signals | null): number => {
+  if (code !== null) {
+    return code;
+  }
+  if (signal === "SIGINT") {
+    return SIGINT_EXIT_CODE;
+  }
+  return signal === "SIGTERM" ? SIGTERM_EXIT_CODE : 1;
+};
+
+/** Passes interrupts on to the child. Returns a function that stops doing so. */
+const forwardSignals = (child: FeedbackDevChild, signals: SignalSource): (() => void) => {
   const onSigint = (): void => {
     child.kill("SIGINT");
   };
@@ -45,23 +40,36 @@ const waitForFeedbackDev = async (
   };
   signals.on("SIGINT", onSigint);
   signals.on("SIGTERM", onSigterm);
-  signals.once("exit", cleanup);
-  child.on("close", (code, signal) => {
-    if (code !== null) {
-      finish(code);
-    } else if (signal === "SIGINT") {
-      finish(SIGINT_EXIT_CODE);
-    } else if (signal === "SIGTERM") {
-      finish(SIGTERM_EXIT_CODE);
-    } else {
-      finish(1);
+  return () => {
+    signals.off("SIGINT", onSigint);
+    signals.off("SIGTERM", onSigterm);
+  };
+};
+
+const waitForFeedbackDev = async (
+  child: FeedbackDevChild,
+  cleanup: () => void,
+  signals: SignalSource = process,
+): Promise<number> => {
+  const { promise, resolve } = Promise.withResolvers<number>();
+  let finished = false;
+  const stopForwarding = forwardSignals(child, signals);
+  const finish = (code: number): void => {
+    if (!finished) {
+      finished = true;
+      cleanup();
+      stopForwarding();
+      resolve(code);
     }
     signals.off("exit", cleanup);
+  };
+  signals.once("exit", cleanup);
+  child.on("close", (code, signal) => {
+    finish(feedbackExitCode(code, signal));
   });
   child.on("error", (error) => {
     console.error(error.message);
     finish(1);
-    signals.off("exit", cleanup);
   });
   return promise;
 };

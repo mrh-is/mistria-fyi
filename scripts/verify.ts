@@ -111,30 +111,34 @@ const toStep = ({ env, name }: StepDefinition, args?: string[]): VerifyStep => (
   name,
 });
 
+/** The step that `args[stepFlag]` names. Everything after the flag belongs to the step. */
+const planOneStep = (args: string[], stepFlag: number): undefined | VerifyStep[] => {
+  const definition = STEPS.find(({ name }) => name === args[stepFlag]?.slice("--step=".length));
+  // Matrix flags do not combine with it.
+  const leading = args.slice(0, stepFlag).filter((arg) => arg !== "--");
+  return definition === undefined || leading.length > 0
+    ? undefined
+    : [toStep(definition, args.slice(stepFlag + 1))];
+};
+
+const MATRIX_FLAGS: Partial<Record<string, readonly Matrix[]>> = {
+  "--": [],
+  "--all": ["assets", "browser"],
+  "--assets": ["assets"],
+  "--browser": ["browser"],
+};
+
 /** The ordered steps for the given arguments, or `undefined` for an unknown flag or step. */
 const planSteps = (args: string[]): undefined | VerifyStep[] => {
   const stepFlag = args.findIndex((arg) => arg.startsWith("--step="));
   if (stepFlag !== -1) {
-    const definition = STEPS.find(({ name }) => name === args[stepFlag]?.slice("--step=".length));
-    // Everything else after the flag belongs to the step; matrix flags do not combine with it.
-    const forwarded = args.slice(stepFlag + 1);
-    const leading = args.slice(0, stepFlag).filter((arg) => arg !== "--");
-    return definition === undefined || leading.length > 0
-      ? undefined
-      : [toStep(definition, forwarded)];
+    return planOneStep(args, stepFlag);
   }
-  const included = new Set<Matrix>(["default"]);
-  for (const arg of args) {
-    if (arg === "--assets") {
-      included.add("assets");
-    } else if (arg === "--browser") {
-      included.add("browser");
-    } else if (arg === "--all") {
-      included.add("assets").add("browser");
-    } else if (arg !== "--") {
-      return undefined;
-    }
+  const matrices = args.map((arg) => MATRIX_FLAGS[arg]);
+  if (matrices.includes(undefined)) {
+    return undefined;
   }
+  const included = new Set<Matrix | undefined>(["default", ...matrices.flat()]);
   return STEPS.filter(({ matrix }) => included.has(matrix)).map((definition) => toStep(definition));
 };
 
@@ -163,36 +167,42 @@ const stepProcess = (
   return launch;
 };
 
-/** Streams each step’s output immediately, including startup & timeout diagnostics. */
-const runStep = (step: VerifyStep): Promise<number> => {
+/** The process to start for a step, or `undefined`, with the reason printed, if there's none. */
+const findProcess = (step: VerifyStep): ReturnType<typeof stepProcess> | undefined => {
   const definition = STEPS.find(({ name }) => name === step.name);
-  if (definition === undefined) {
-    return Promise.resolve(2);
-  }
-  let spec: ReturnType<typeof stepProcess>;
   try {
-    spec = stepProcess(definition, step.args);
+    return definition && stepProcess(definition, step.args);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
+    return undefined;
+  }
+};
+
+/** Streams each step’s output immediately, including startup & timeout diagnostics. */
+const runStep = (step: VerifyStep): Promise<number> => {
+  const spec = findProcess(step);
+  if (spec === undefined) {
     return Promise.resolve(2);
   }
-  const { args: spawnArgs, command, shell } = spec;
-  const child = spawn(command, spawnArgs, {
-    env: { ...process.env, ...step.env },
-    shell,
-    stdio: "inherit",
-  });
+  const { args, command, shell } = spec;
+  const env = { ...process.env, ...step.env };
+  const child = spawn(command, args, { env, shell, stdio: "inherit" });
   const { promise, resolve } = Promise.withResolvers<number>();
   child.on("error", (error) => {
-    console.error(
-      `Could not start ${definition.command.kind === "node" ? "node" : "pnpm"}: ${error.message}`,
-    );
+    console.error(`Could not start ${command}: ${error.message}`);
     resolve(1);
   });
   child.on("close", (code) => {
     resolve(code ?? 1);
   });
   return promise;
+};
+
+const runAndReport = async (step: VerifyStep): Promise<number> => {
+  console.log(`\n--- ${step.name} ---`);
+  const status = await runStep(step);
+  console.log(status === 0 ? `✓ ${step.name}` : `✗ ${step.name} (exit ${String(status)})`);
+  return status;
 };
 
 const main = async (args: string[]): Promise<number> => {
@@ -202,15 +212,12 @@ const main = async (args: string[]): Promise<number> => {
     return 2;
   }
   for (const step of steps) {
-    console.log(`\n--- ${step.name} ---`);
     // Steps run in order & stop at the first failure; later steps reuse earlier output (the build).
     // oxlint-disable-next-line no-await-in-loop -- Steps share output, so they run in sequence.
-    const status = await runStep(step);
+    const status = await runAndReport(step);
     if (status !== 0) {
-      console.log(`✗ ${step.name} (exit ${String(status)})`);
       return status;
     }
-    console.log(`✓ ${step.name}`);
   }
   console.log("\n=== All checks passed ===");
   return 0;

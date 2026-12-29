@@ -44,37 +44,38 @@ const spriteKeys = (
     ]),
   ].toSorted();
 
+/** Whether the directory holds a sprite at any depth: `alpaca/bowtie` nests its file a level down. */
+const hasSprites = (dir: string): boolean =>
+  existsSync(dir) &&
+  readdirSync(dir, { recursive: true }).some((name) => String(name).endsWith(".webp"));
+
 const buildSpriteManifest = async (
   spritesDir: string,
   keys: readonly string[],
 ): Promise<SpriteManifest> => {
   const kinds = new Set([...SPRITE_KINDS, ...keys.map((key) => key.slice(0, key.indexOf("/")))]);
-  for (const kind of kinds) {
-    const dir = join(spritesDir, kind);
-    // A partial tree (e.g. only `sprites:villagers`) would silently turn every sprite into a 404.
-    // Recursive: an ID with a slash (`alpaca/bowtie`) nests its file a level down.
-    if (
-      !existsSync(dir) ||
-      !readdirSync(dir, { recursive: true }).some((name) => String(name).endsWith(".webp"))
-    ) {
-      throw new Error(
-        `No staged ${kind} sprites in ${dir}; run pnpm run pipeline -- <path> --sprites first.`,
-      );
-    }
+  // A partial tree (e.g. only `sprites:villagers`) would silently turn every sprite into a 404.
+  const missing = [...kinds].find((kind) => !hasSprites(join(spritesDir, kind)));
+  if (missing !== undefined) {
+    throw new Error(
+      `No staged ${missing} sprites in ${join(spritesDir, missing)}; run pnpm run pipeline -- <path> --sprites first.`,
+    );
   }
-
   const manifest: SpriteManifest = {};
   for (const key of keys) {
-    const path = join(spritesDir, `${key}.webp`);
-    if (existsSync(path)) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- sequential reads keep peak memory flat across ~2,700 files
-      const { height, width } = await sharp(readFileSync(path)).metadata();
-      manifest[key] = `${String(width)}x${String(height)}`;
-    } else {
-      manifest[key] = null;
-    }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- sequential reads keep peak memory flat across ~2,700 files
+    manifest[key] = await spriteSize(join(spritesDir, `${key}.webp`));
   }
   return manifest;
+};
+
+/** The sprite's `<width>x<height>`, or null when it has no file. */
+const spriteSize = async (path: string): Promise<null | string> => {
+  if (!existsSync(path)) {
+    return null;
+  }
+  const { height, width } = await sharp(readFileSync(path)).metadata();
+  return `${String(width)}x${String(height)}`;
 };
 
 /** Sizes the browser fixture can't serve yet; each needs a synthetic `<size>.webp` committed. */
