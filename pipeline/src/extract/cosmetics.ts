@@ -205,7 +205,7 @@ const readSlotSubCategories = (
     subCategoryLocaleNames,
   }: Readonly<{
     localizer: Localizer;
-    subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"];
+    subCategoryLocaleNames: Mutable<CosmeticExtraction["subCategoryLocaleNames"]>;
   }>,
 ): string[] => {
   const entries = expectArray(rawEntries, {
@@ -232,7 +232,7 @@ const readCustomizationSlots = (
     subCategoryLocaleNames,
   }: Readonly<{
     localizer: Localizer;
-    subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"];
+    subCategoryLocaleNames: Mutable<CosmeticExtraction["subCategoryLocaleNames"]>;
   }>,
 ): CosmeticExtraction["cosmeticSlots"] => {
   const cosmeticSlots: Stateful<CosmeticExtraction["cosmeticSlots"]> = {};

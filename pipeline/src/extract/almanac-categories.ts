@@ -131,10 +131,10 @@ const addCategorizedItem = (
     fallbackCounts,
     localizer,
   }: Readonly<{
-    fallbackCounts: Readonly<Record<LocaleCode, number>>;
+    fallbackCounts: Mutable<Record<LocaleCode, number>>;
     iconSpritesByItemId: Mutable<ItemIconSpriteIndex>;
     items: Mutable<ItemMetadataIndex>;
-    localeNames: Readonly<Record<LocaleCode, Readonly<Record<ItemId, string>>>>;
+    localeNames: Mutable<Record<LocaleCode, Record<ItemId, string>>>;
     localizer: Localizer;
   }>,
 ): void => {
@@ -164,8 +164,8 @@ const categorizeAlmanacItems = (
     localeNames,
     fallbackCounts,
   }: Readonly<{
-    fallbackCounts: Readonly<Record<LocaleCode, number>>;
-    localeNames: Readonly<Record<LocaleCode, Readonly<Record<ItemId, string>>>>;
+    fallbackCounts: Mutable<Record<LocaleCode, number>>;
+    localeNames: Mutable<Record<LocaleCode, Record<ItemId, string>>>;
   }>,
 ) => {
   const tagToCategoryIndices = indexCategoryTags(rawCategories);

@@ -117,7 +117,7 @@ const collectMountAppearances = (
     localeNames,
   }: Readonly<{
     appearances: Stateful<Mount["appearances"]>;
-    localeNames: MountExtraction["localeNames"];
+    localeNames: Mutable<MountExtraction["localeNames"]>;
   }>,
 ): void => {
   const unacquirableVariants = tableEntries(variants).filter(
@@ -138,7 +138,7 @@ const extractMountAppearances = (
     requirementContext,
   }: Readonly<{ fiddle: ParsedGameData; requirementContext: RequirementContext }>,
   localizer: Localizer,
-  localeNames: MountExtraction["localeNames"],
+  localeNames: Mutable<MountExtraction["localeNames"]>,
 ): Mount["appearances"] => {
   const variants = requireHorseVariants(fiddle);
 
@@ -146,7 +146,7 @@ const extractMountAppearances = (
   const sourcePath = sourceFileFor(fiddle, "ranching.animals.horse");
   const unlockSources = mountAppearanceUnlockSources(requirementContext);
 
-  const appearances: Mount["appearances"] = {};
+  const appearances: Stateful<Mount["appearances"]> = {};
   collectMountAppearances(
     { sourcePath, unlockSources, variants },
     { fiddle, localizer, miscLocal },

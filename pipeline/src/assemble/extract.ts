@@ -5,7 +5,7 @@ import { lookup, recordMap } from "#lib/utils/record.js";
 
 import { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import { tableAt } from "../data-shapes.js";
-import type { EditableTrackerData } from "../enrich/editable-tracker-data.js";
+import type { EditableRegistry, EditableTrackerData } from "../enrich/editable-tracker-data.js";
 import { readAlmanacCategories } from "../extract/almanac-categories.js";
 import { extractAlmanac } from "../extract/almanac.js";
 import { extractAnimals } from "../extract/animals.js";
@@ -244,7 +244,14 @@ const extractAssemblyData = (context: AssemblyContext) => {
   return { ...recipeData, ...itemData, ...people, ...world, ...mountData, uiLocaleNames };
 };
 
-type AssemblyData = ReturnType<typeof extractAssemblyData>;
+type ExtractedData = ReturnType<typeof extractAssemblyData>;
+
+type DraftKey = "cosmeticDrafts" | "petCosmeticDrafts" | "petSkinDrafts" | "recipeDrafts";
+
+/** What extraction found. Assembly adds sources to the drafts, & heart level changes to quests. */
+type AssemblyData = {
+  readonly [Key in DraftKey]: EditableRegistry<ExtractedData[Key]>;
+} & { readonly quests: EditableTrackerData["quests"] } & Omit<ExtractedData, "quests" | DraftKey>;
 
 export { extractAssemblyData };
 export type { AssemblyData };

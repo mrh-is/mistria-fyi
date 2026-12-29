@@ -72,7 +72,11 @@ const applyCliFlag = (
   flag(options, value, arg);
 };
 
-const readArgument = (arg: string, options: CliOptions, seen: Mutable<Set<string>>): void => {
+const readArgument = (
+  arg: string,
+  options: Mutable<CliOptions>,
+  seen: Mutable<Set<string>>,
+): void => {
   if (!arg.startsWith("-")) {
     readAssetsDirectory(options, arg);
     return;
@@ -100,7 +104,7 @@ const validateCliOptions = (options: CliOptions): void => {
 
 /** Parses the pipeline's public CLI before reading game assets or writing outputs. */
 const parseCliOptions = (args: readonly string[]): CliOptions => {
-  const options: CliOptions = {
+  const options: Mutable<CliOptions> = {
     parseOnly: false,
     sprites: false,
     villagerSpritesOnly: false,

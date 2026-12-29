@@ -148,8 +148,8 @@ const buildAlmanac = (
     localeNames,
     fallbackCounts,
   }: Readonly<{
-    fallbackCounts: Readonly<Record<LocaleCode, number>>;
-    localeNames: Readonly<Record<LocaleCode, Readonly<Record<ItemId, string>>>>;
+    fallbackCounts: Mutable<Record<LocaleCode, number>>;
+    localeNames: Mutable<Record<LocaleCode, Record<ItemId, string>>>;
   }>,
 ) => {
   const { allItems, namelessItems } = collectAlmanacItems(fiddle);

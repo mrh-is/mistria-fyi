@@ -107,7 +107,7 @@ const collectMountPerks = (
     mountAppearanceId: MountAppearanceId;
     skillPerkIds: ReadonlySet<string>;
   }>,
-  perkLocaleNames: MountPerkExtraction["perkLocaleNames"],
+  perkLocaleNames: Mutable<MountPerkExtraction["perkLocaleNames"]>,
 ): Mount["perks"] => {
   const perksData = tableAt(fiddle, "perks");
   const perks: Stateful<Mount["perks"]> = {};

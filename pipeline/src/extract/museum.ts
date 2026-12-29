@@ -67,7 +67,7 @@ const readMuseumSets = (
     wingId: string;
   }>,
   localizer: Localizer,
-  localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>,
+  localeNames: Mutable<Record<LocaleCode, Record<string, string>>>,
 ) => {
   const setOrder = lookup(setOrders, wingId);
   const orderedSetIds = setOrder && setOrder.length > 0 ? setOrder : Object.keys(rawSets);
@@ -140,7 +140,7 @@ const logMuseumCounts = (result: Readonly<Record<MuseumWingId, MuseumWing>>): vo
 const collectMuseumWings = (
   { fiddle, wings }: Readonly<{ fiddle: ParsedGameData; wings: Readonly<Record<string, unknown>> }>,
   localizer: Localizer,
-  localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>,
+  localeNames: Mutable<Record<LocaleCode, Record<string, string>>>,
 ): TrackerData["museum"] => {
   const { setOrders, wingOrder } = readMuseumOrdering(fiddle);
   const orderedWingIds = wingOrder.length > 0 ? wingOrder : Object.keys(wings);

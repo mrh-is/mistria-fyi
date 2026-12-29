@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 
 import { hasText } from "#lib/utils/has-text.ts";
+import type { Mutable } from "#lib/utils/mutable.js";
 import type { OpAgentRead } from "#scripts/lib/op-agent";
 import { R2_UPLOAD_REFERENCES, loadOpSecrets } from "#scripts/lib/op-agent";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
@@ -17,7 +18,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 
 /** Fills upload credentials from 1Password. A nonempty shell value wins. */
 const loadR2UploadSecrets = async (
-  env: Readonly<NodeJS.ProcessEnv> = process.env,
+  env: Mutable<NodeJS.ProcessEnv> = process.env,
   read?: OpAgentRead,
 ): Promise<void> => {
   await loadOpSecrets(R2_UPLOAD_REFERENCES, env, read);

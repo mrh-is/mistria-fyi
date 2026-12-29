@@ -51,7 +51,7 @@ const skillNameInput = (
 
 interface SkillExtraction {
   readonly localeNames: Mutable<Record<LocaleCode, Record<SkillId, string>>>;
-  readonly perkLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<PerkId, string>>>>;
+  readonly perkLocaleNames: Mutable<Record<LocaleCode, Record<PerkId, string>>>;
   readonly perkTierLevels: TrackerData["perkTierLevels"];
   readonly skills: Stateful<TrackerData["skills"]>;
 }
@@ -170,7 +170,7 @@ const populatePerkTiers = (
     perkLocaleNames,
   }: Readonly<{
     localizer: Localizer;
-    perkLocaleNames: Mutable<SkillExtraction["perkLocaleNames"]>;
+    perkLocaleNames: SkillExtraction["perkLocaleNames"];
     perksData: ReturnType<typeof tableAt>;
   }>,
 ): void => {
@@ -211,7 +211,7 @@ interface PerkTables {
 
 interface PerkLocalization {
   readonly localizer: Localizer;
-  readonly perkLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<PerkId, string>>>>;
+  readonly perkLocaleNames: Mutable<Record<LocaleCode, Record<PerkId, string>>>;
 }
 
 const buildPerkTiers = (

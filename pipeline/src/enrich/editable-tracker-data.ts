@@ -33,6 +33,7 @@ type EditableTrackerData = {
   readonly quests: {
     readonly [Type in keyof TrackerData["quests"]]: EditableRegistry<TrackerData["quests"][Type]>;
   };
-} & Omit<TrackerData, "mines" | "mount" | "quests" | EditableKey>;
+} & Omit<TrackerData, "categoryVisibility" | "mines" | "mount" | "quests" | EditableKey> &
+  Stateful<Pick<TrackerData, "categoryVisibility">>;
 
 export type { EditableRegistry, EditableTrackerData };

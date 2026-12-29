@@ -86,7 +86,7 @@ const mapStageQueries = (
 
 const mapQuestStageCutscenes = (
   questGroups: ReturnType<typeof tableAt>,
-  map: CutsceneQuestMap,
+  map: Mutable<CutsceneQuestMap>,
 ): void => {
   if (questGroups) {
     for (const group of tablesIn(Object.values(questGroups))) {
@@ -157,7 +157,7 @@ const claimSetupQuest = (
 
 const mapSetupCutscenes = (
   cutscenes: ReturnType<typeof getCutsceneRecords>,
-  map: CutsceneQuestMap,
+  map: Mutable<CutsceneQuestMap>,
 ): void => {
   const setupQuests = new Map<string, QuestId>();
   const mapSetupCutscene = (
@@ -212,7 +212,7 @@ const mapNativeQuestCutscenes = (
     cutscenes: ReturnType<typeof getCutsceneRecords>;
     questGroups: ReturnType<typeof tableAt>;
   }>,
-  map: CutsceneQuestMap,
+  map: Mutable<CutsceneQuestMap>,
 ): void => {
   // Source 1: Explicit quest_to_start / quest_to_progress on cutscene entries
 
@@ -223,7 +223,7 @@ const mapNativeQuestCutscenes = (
 };
 
 const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap => {
-  const map: CutsceneQuestMap = {};
+  const map: Mutable<CutsceneQuestMap> = {};
 
   const questGroups = tableAt(fiddle, "quests");
   const allQuestIds = collectQuestIds(questGroups);
