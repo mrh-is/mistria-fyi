@@ -143,6 +143,37 @@ test("feedback backdrop covers overscroll while the form and toolbar receive cli
   await expect(dialog).toBeHidden();
 });
 
+test("feedback preview attachment toggles across its whole footer row", async ({ page }) => {
+  await initializeApplication(page, "light");
+  await page.setViewportSize({ height: 844, width: 390 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await gotoApplication(page, "/");
+  await page.getByRole("button", { exact: true, name: "Send feedback" }).click();
+  const form = page.getByRole("dialog", { name: "Send feedback" });
+  await form.getByRole("button", { name: "Peek at my progress" }).click();
+  const preview = page.getByRole("dialog", { name: "Your progress" });
+  const attachment = preview.locator(".preview-sheet__attach");
+  const checkbox = attachment.getByRole("checkbox", { name: "Attach progress" });
+  const row = await requireBox(attachment);
+  const point = { x: row.x + row.width / 2 };
+
+  expect(row.height).toBeGreaterThanOrEqual(44);
+
+  for (const y of [row.y + 1, row.y + row.height - 2]) {
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("label")?.getAttribute("for"),
+      { ...point, y },
+    );
+
+    expect(hit).toBe("preview-sheet-attach");
+    await expect(checkbox).not.toBeChecked();
+    await page.mouse.click(point.x, y);
+    await expect(checkbox).toBeChecked();
+    await page.mouse.click(point.x, y);
+    await expect(checkbox).not.toBeChecked();
+  }
+});
+
 test("feedback extras info button keeps its own tap area above the first row", async ({ page }) => {
   await initializeApplication(page, "light");
   await page.setViewportSize({ height: 844, width: 390 });
