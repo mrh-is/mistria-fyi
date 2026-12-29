@@ -434,7 +434,8 @@ export function checkPnpmStore(machine: Environment): CheckResult | undefined {
     "Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells";
   const configured = machine.env.pnpm_config_store_dir;
   if (!configured) {
-    // pnpm 11 reads only pnpm_config_* variables, so the npm_config_* spelling is silently ignored.
+    // Version 11 of pnpm reads only pnpm_config_* variables, so the npm_config_* spelling is silently
+    // ignored.
     const detail = machine.env.npm_config_store_dir
       ? "only the legacy npm_config_store_dir is set, which pnpm 11 ignores"
       : "pnpm_config_store_dir is unset; pnpm may create a repo-local .pnpm-store";

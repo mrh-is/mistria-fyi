@@ -54,7 +54,8 @@ export async function summarizeFailureContext(options: {
         "databaseId,conclusion",
       ]),
     ) as MainRun[];
-    // gh lists newest first. Never reach past a green run to find an older matching failure.
+    // The `gh` CLI lists newest first. Never reach past a green run to find an older matching
+    // failure.
     const main = runs.find(({ conclusion }) => conclusion !== "cancelled");
     if (main?.conclusion !== "failure") {
       return "";

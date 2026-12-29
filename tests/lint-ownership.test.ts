@@ -49,7 +49,7 @@ function oxlintRules(): Map<string, Set<string>> {
       "json",
       probeDirectory,
     ],
-    // oxlint exits nonzero because the probes have errors; the report is still on stdout.
+    // Oxlint exits nonzero because the probes have errors; the report is still on stdout.
     { encoding: "utf8" },
   );
   const report = JSON.parse(stdout) as OxlintReport;

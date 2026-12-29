@@ -96,7 +96,7 @@ const rule: Rule.RuleModule = {
         }
         context.report({
           data: { route: JSON.stringify(route.trim()) },
-          // svelte-eslint-parser nodes carry the `loc` and `range` ESLint reports need.
+          // Nodes from svelte-eslint-parser carry the `loc` and `range` ESLint reports need.
           loc: node.loc,
           messageId: "rawInternalHref",
         });

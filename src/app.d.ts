@@ -23,8 +23,6 @@ interface TurnstileRenderOptions {
 
 declare global {
   namespace App {
-    // interface Error {}
-    // interface Locals {}
     interface PageData {
       locale: LocaleCode;
       metadata: PageMetadata;

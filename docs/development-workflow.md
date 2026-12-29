@@ -666,7 +666,6 @@ The backlog's counts are from December 28, 2026:
 | `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                                        |
 | `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                                       |
 | `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided                        |
-| `eslint/capitalized-comments`                   | 82       | A pass over comments that start with an identifier                                         |
 | `eslint/prefer-destructuring`                   | 52       | A cleanup pass, for objects only                                                           |
 | `unicorn/prefer-query-selector`                 | 9        | Same                                                                                       |
 | `jsdoc/require-param-type`                      | 5        | Same                                                                                       |
@@ -690,6 +689,10 @@ disable the rule on that line and say why the assertion is safe. The rule is off
 browser has; use `v` only for a pattern that needs its set operations, as
 `tests/localization/allowed-latin.ts` does. With `i`, both flags also match `ſ` as `s` & the Kelvin
 sign as `k`.
+
+`eslint/capitalized-comments` skips a comment that starts with a path, file name, or identifier,
+such as `void_stone` or `localStorage`. A lowercase tool name, such as pnpm, still counts as a word,
+so reword the comment instead of letting the automatic fix write “Pnpm”.
 
 `eslint/no-await-in-loop` is on everywhere except Playwright specs, whose awaits drive one page
 through ordered steps. Elsewhere, an intentionally sequential loop carries a disable comment naming

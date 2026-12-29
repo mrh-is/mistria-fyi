@@ -122,7 +122,7 @@ const plainNodeTestOptions = {
  */
 const sharedRegistry = { isolate: false };
 
-/** happy-dom & Testing Library, shared by the `client` & `client-isolated` projects. */
+/** The happy-dom & Testing Library setup, shared by the `client` & `client-isolated` projects. */
 const clientTestOptions = {
   environment: "happy-dom" as const,
   // Warm two-worker runs are faster with threads.

@@ -66,7 +66,7 @@ export default defineConfig(
       // Makes the browser-only `globals` meaningful: `process` & `Buffer` in client code are flagged.
       "no-undef": "error",
       "svelte/no-navigation-without-resolve": "off",
-      // oxlint's `prefer-const` is off for these files because it can't tell runes from
+      // Oxlint's `prefer-const` is off for these files because it can't tell runes from
       // reassignable bindings; the Svelte-aware version exempts `$props()` & friends.
       "svelte/prefer-const": "error",
     },
@@ -75,7 +75,7 @@ export default defineConfig(
     files: ["**/*.svelte"],
     plugins: { "@typescript-eslint": ts.plugin },
     rules: {
-      // oxlint sees only the `<script>` block, so it can't tell when a variable is used only in the
+      // Oxlint sees only the `<script>` block, so it can't tell when a variable is used only in the
       // template and skips the check in `.svelte` files. svelte-eslint-parser's scope analysis can.
       // (oxlint still checks `.svelte.ts` files, which have no template.)
       // `_` marks a binding that's unused on purpose, which oxlint allows by default & ESLint doesn't.

@@ -42,7 +42,6 @@
 
     // 2. Backlog: wanted, but today's code breaks it. Remove each line as its findings are fixed.
     // The doc has the counts & what each one waits for.
-    "eslint/capitalized-comments": "off",
     "eslint/max-depth": "off",
     "eslint/max-lines": "off",
     "eslint/max-lines-per-function": "off",
@@ -91,6 +90,19 @@
           "wc-ignore",
           "wc-include"
         ]
+      }
+    ],
+    // A comment can continue the one above it, sit inside an expression, or start with a code name:
+    // a path, file name, or identifier (`docs/sync.md`, `void_stone`, `localStorage`). Without the
+    // pattern, the automatic fix capitalizes those names & the `svelte-ignore` directive. It also lets
+    // through a first word with a period or slash inside, such as “e.g.” or “and/or”.
+    "eslint/capitalized-comments": [
+      "error",
+      "always",
+      {
+        "ignoreConsecutiveComments": true,
+        "ignoreInlineComments": true,
+        "ignorePattern": "svelte-ignore\\b|\\S*[._/]\\w|[a-z]+[A-Z]"
       }
     ],
     "eslint/func-style": ["error", "declaration", { "allowArrowFunctions": true }], // Arrow functions are for callbacks & short helpers.

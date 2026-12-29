@@ -44,36 +44,36 @@ export function buildStoredZip(files: Record<string, Buffer | string>): Buffer {
 
     const localHeader = Buffer.alloc(30);
     localHeader.writeUInt32LE(0x04_03_4b_50, 0);
-    localHeader.writeUInt16LE(20, 4); // version needed
-    localHeader.writeUInt16LE(0, 6); // general purpose flag
-    localHeader.writeUInt16LE(0, 8); // compression method: stored
-    localHeader.writeUInt16LE(0, 10); // mod time
-    localHeader.writeUInt16LE(0x21, 12); // mod date
+    localHeader.writeUInt16LE(20, 4); // Version needed
+    localHeader.writeUInt16LE(0, 6); // General purpose flag
+    localHeader.writeUInt16LE(0, 8); // Compression method: stored
+    localHeader.writeUInt16LE(0, 10); // Mod time
+    localHeader.writeUInt16LE(0x21, 12); // Mod date
     localHeader.writeUInt32LE(crc, 14);
-    localHeader.writeUInt32LE(dataBuf.length, 18); // compressed size
-    localHeader.writeUInt32LE(dataBuf.length, 22); // uncompressed size
+    localHeader.writeUInt32LE(dataBuf.length, 18); // Compressed size
+    localHeader.writeUInt32LE(dataBuf.length, 22); // Uncompressed size
     localHeader.writeUInt16LE(nameBuf.length, 26);
-    localHeader.writeUInt16LE(0, 28); // extra field length
+    localHeader.writeUInt16LE(0, 28); // Extra field length
     localParts.push(localHeader, nameBuf, dataBuf);
 
     const centralHeader = Buffer.alloc(46);
     centralHeader.writeUInt32LE(0x02_01_4b_50, 0);
-    centralHeader.writeUInt16LE(20, 4); // version made by
-    centralHeader.writeUInt16LE(20, 6); // version needed
-    centralHeader.writeUInt16LE(0, 8); // general purpose flag
-    centralHeader.writeUInt16LE(0, 10); // compression method
-    centralHeader.writeUInt16LE(0, 12); // mod time
-    centralHeader.writeUInt16LE(0x21, 14); // mod date
+    centralHeader.writeUInt16LE(20, 4); // Version made by
+    centralHeader.writeUInt16LE(20, 6); // Version needed
+    centralHeader.writeUInt16LE(0, 8); // General purpose flag
+    centralHeader.writeUInt16LE(0, 10); // Compression method
+    centralHeader.writeUInt16LE(0, 12); // Mod time
+    centralHeader.writeUInt16LE(0x21, 14); // Mod date
     centralHeader.writeUInt32LE(crc, 16);
-    centralHeader.writeUInt32LE(dataBuf.length, 20); // compressed size
-    centralHeader.writeUInt32LE(dataBuf.length, 24); // uncompressed size
+    centralHeader.writeUInt32LE(dataBuf.length, 20); // Compressed size
+    centralHeader.writeUInt32LE(dataBuf.length, 24); // Uncompressed size
     centralHeader.writeUInt16LE(nameBuf.length, 28);
-    centralHeader.writeUInt16LE(0, 30); // extra field length
-    centralHeader.writeUInt16LE(0, 32); // comment length
-    centralHeader.writeUInt16LE(0, 34); // disk number start
-    centralHeader.writeUInt16LE(0, 36); // internal attributes
-    centralHeader.writeUInt32LE(0, 38); // external attributes
-    centralHeader.writeUInt32LE(offset, 42); // relative offset of local header
+    centralHeader.writeUInt16LE(0, 30); // Extra field length
+    centralHeader.writeUInt16LE(0, 32); // Comment length
+    centralHeader.writeUInt16LE(0, 34); // Disk number start
+    centralHeader.writeUInt16LE(0, 36); // Internal attributes
+    centralHeader.writeUInt32LE(0, 38); // External attributes
+    centralHeader.writeUInt32LE(offset, 42); // Relative offset of local header
     centralParts.push(centralHeader, nameBuf);
 
     offset += localHeader.length + nameBuf.length + dataBuf.length;
@@ -84,13 +84,13 @@ export function buildStoredZip(files: Record<string, Buffer | string>): Buffer {
 
   const eocd = Buffer.alloc(22);
   eocd.writeUInt32LE(0x06_05_4b_50, 0);
-  eocd.writeUInt16LE(0, 4); // disk number
-  eocd.writeUInt16LE(0, 6); // disk where central directory starts
-  eocd.writeUInt16LE(Object.keys(files).length, 8); // records on this disk
-  eocd.writeUInt16LE(Object.keys(files).length, 10); // total records
-  eocd.writeUInt32LE(centralSection.length, 12); // size of central directory
-  eocd.writeUInt32LE(localSection.length, 16); // offset of central directory
-  eocd.writeUInt16LE(0, 20); // comment length
+  eocd.writeUInt16LE(0, 4); // Disk number
+  eocd.writeUInt16LE(0, 6); // Disk where central directory starts
+  eocd.writeUInt16LE(Object.keys(files).length, 8); // Records on this disk
+  eocd.writeUInt16LE(Object.keys(files).length, 10); // Total records
+  eocd.writeUInt32LE(centralSection.length, 12); // Size of central directory
+  eocd.writeUInt32LE(localSection.length, 16); // Offset of central directory
+  eocd.writeUInt16LE(0, 20); // Comment length
 
   return Buffer.concat([localSection, centralSection, eocd]);
 }
