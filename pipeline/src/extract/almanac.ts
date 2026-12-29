@@ -5,14 +5,24 @@ import type {
   AlmanacCategoryId,
   AlmanacEntry,
   ItemId,
-  RecipeId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
 import { ITEM_EXCLUSIONS } from "../acquisition/exclusions.js";
-import { expectArray, expectStringArray } from "../data-shapes.js";
+import {
+  expectRecordArray,
+  expectString,
+  expectStringArray,
+  optionalBoolean,
+  optionalString,
+  stringsIn,
+  tableAt,
+  tableEntries,
+} from "../data-shapes.js";
 import { PipelineDiagnostics } from "../diagnostics.js";
 import { forEachItem } from "../extractor-helpers.js";
+import { toAlmanacCategoryId, toItemId, toRecipeId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { compareStrings } from "../ordering.js";
 import type { ItemVariantSet } from "../overrides/item-variants.js";
@@ -56,14 +66,8 @@ export const extractAlmanac = (
   localeNames: Record<LocaleCode, Record<ItemId, string>>;
 } => {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<ItemId, string>
-  >;
-  const fallbackCounts = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, 0])) as Record<
-    LocaleCode,
-    number
-  >;
+  const localeNames = recordFromKeys<LocaleCode, Record<ItemId, string>>(LOCALE_CODES, () => ({}));
+  const fallbackCounts = recordFromKeys<LocaleCode, number>(LOCALE_CODES, () => 0);
   const emptyResult = {
     almanac: {},
     iconSpritesByItemId: {},
@@ -106,11 +110,11 @@ export const extractAlmanac = (
     if (chestIds.has(itemId)) {
       return;
     }
-    if (ITEM_EXCLUSIONS.has(itemId as ItemId)) {
+    if (ITEM_EXCLUSIONS.has(toItemId(itemId))) {
       return;
     }
 
-    const rawName = item.name as string | undefined;
+    const rawName = optionalString(item, "name");
     if (!rawName) {
       namelessItems.push(`${topCategory}/${subCategory}/${itemId} (missing name)`);
       return;
@@ -121,15 +125,13 @@ export const extractAlmanac = (
       return;
     }
 
-    const iconSprite = item.icon_sprite as string | undefined;
+    const iconSprite = optionalString(item, "icon_sprite");
     if (!iconSprite) {
       throw new Error(`Missing icon_sprite for item "${itemId}" in ${topCategory}/${subCategory}`);
     }
 
-    const tags = Array.isArray(item.tags)
-      ? (item.tags as unknown[]).filter((v): v is string => typeof v === "string")
-      : [];
-    const recipeKey = item.recipe_key as string | undefined;
+    const tags = stringsIn(item.tags);
+    const recipeKey = optionalString(item, "recipe_key");
 
     allItems.push({
       description: typeof item.description === "string" ? item.description : undefined,
@@ -183,7 +185,7 @@ export const extractAlmanac = (
 
     const categoryKey =
       assignedIdx === undefined ? item.topCategory : rawCategories[assignedIdx].key;
-    const itemId = item.id as ItemId;
+    const itemId = toItemId(item.id);
     items[item.id] = { category: categoryKey };
     iconSpritesByItemId[item.id] = item.iconSprite;
     const { fallbackLocales, values } = localizer.localizeField({
@@ -236,7 +238,7 @@ export const extractAlmanac = (
       continue;
     }
 
-    almanac[cat.key as AlmanacCategoryId] = {
+    almanac[toAlmanacCategoryId(cat.key)] = {
       items: entries.map(({ itemIds, recipeId }) => {
         const entry: AlmanacEntry = { itemIds };
         if (recipeId) {
@@ -284,44 +286,47 @@ export const extractAlmanac = (
  * localized by {@link extractUiStrings}, not stored here.
  */
 export const readAlmanacCategories = (fiddle: ParsedGameData): RawAlmanacCategory[] => {
-  const ui = fiddle.ui as Record<string, unknown> | undefined;
-  const menus = ui?.menus as Record<string, unknown> | undefined;
-  const subMenus = menus?.sub_menus as Record<string, unknown> | undefined;
-  const almanac = subMenus?.almanac as Record<string, unknown> | undefined;
+  const ui = tableAt(fiddle, "ui");
+  const menus = tableAt(ui, "menus");
+  const subMenus = tableAt(menus, "sub_menus");
+  const almanac = tableAt(subMenus, "almanac");
   if (!almanac?.categories) {
     return [];
   }
 
   const sourceFile = sourceFileFor(fiddle, "ui.menus.sub_menus.almanac.categories");
-  const arr = expectArray<Record<string, unknown>>(almanac.categories, {
+  const arr = expectRecordArray(almanac.categories, {
     fieldPath: "almanac.categories",
     sourcePath: sourceFile,
   });
 
-  return arr.map((cat: Record<string, unknown>) => ({
-    key: cat.key as string,
-    localKey: readLocalKey(cat, sourceFile),
-    tags: expectStringArray(cat.tags, {
-      entityId: cat.key as string,
-      fieldPath: "tags",
+  return arr.map((cat) => {
+    const key = expectString(cat.key, {
+      fieldPath: "almanac.categories.key",
       sourcePath: sourceFile,
-    }),
-  }));
+    });
+    return {
+      key,
+      localKey: readLocalKey(key, cat.local_key, sourceFile),
+      tags: expectStringArray(cat.tags, {
+        entityId: key,
+        fieldPath: "tags",
+        sourcePath: sourceFile,
+      }),
+    };
+  });
 };
 
 const buildChestIdSet = (fiddle: ParsedGameData): Set<string> => {
-  const fish = fiddle.fish as Record<string, Record<string, unknown>> | undefined;
+  const fish = tableAt(fiddle, "fish");
   if (!fish) {
     return new Set();
   }
 
   const ids = new Set<string>();
-  for (const [fishId, data] of Object.entries(fish)) {
-    if (fishId === "default") {
-      continue;
-    }
-    if (data.is_chest === true) {
-      const itemId = (data.item as string | undefined) ?? "";
+  for (const [, data] of tableEntries(fish)) {
+    if (optionalBoolean(data, "is_chest")) {
+      const itemId = optionalString(data, "item") ?? "";
       if (itemId) {
         ids.add(itemId);
       }
@@ -355,20 +360,18 @@ const collapseColorways = (
   return [...groups].map(([groupKey, members]) => {
     members.sort((a, b) => compareStrings(a.id, b.id));
     const entry: { sortName: string } & AlmanacEntry = {
-      itemIds: members.map(({ id }) => id as ItemId),
+      itemIds: members.map(({ id }) => toItemId(id)),
       sortName: members[0].name,
     };
     if (recipeKeys.has(groupKey)) {
-      entry.recipeId = groupKey as RecipeId;
+      entry.recipeId = toRecipeId(groupKey);
     }
     return entry;
   });
 };
 
 /** `local_key` is a full l10n key (`misc_local/<key>`); only the `misc_local` namespace is expected. */
-const readLocalKey = (cat: Record<string, unknown>, sourceFile: string): string => {
-  const key = cat.key as string;
-  const localKey = cat.local_key;
+const readLocalKey = (key: string, localKey: unknown, sourceFile: string): string => {
   if (localKey === undefined) {
     return key;
   }

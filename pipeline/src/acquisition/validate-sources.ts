@@ -7,6 +7,7 @@ import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import type { QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { hasKey } from "#lib/utils/record.js";
 
 import { compareStrings } from "../ordering.js";
 import type { AcquisitionReferenceIndex, AcquisitionReferenceKind } from "./reference-index.js";
@@ -186,7 +187,6 @@ const SOURCE_FIELDS = {
   wishing_well: ["cost"],
 } as const satisfies Record<Source["type"], readonly string[]>;
 
-const SOURCE_TYPES = new Set<string>(Object.keys(SOURCE_FIELDS));
 const SOURCE_DETAIL_FIELDS = ["availability", "cost", "visibility", "weight"];
 
 export class AcquisitionSourceValidationError extends Error {
@@ -301,7 +301,7 @@ const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
   const descriptors = Object.getOwnPropertyDescriptors(value);
   const values: unknown[] = [];
   for (let index = 0; index < value.length; index++) {
-    const descriptor = descriptors[index];
+    const descriptor = Object.getOwnPropertyDescriptor(value, index);
     if (!descriptor?.enumerable || !("value" in descriptor)) {
       return undefined;
     }
@@ -445,8 +445,9 @@ const optionalReferenceArray = (
   if (!(field in source)) {
     return;
   }
-  if (requireStringArray(source, field, targetId, fieldPath, source, diagnostics)) {
-    for (const [index, id] of (source[field] as string[]).entries()) {
+  const ids = requireStringArray(source, field, targetId, fieldPath, source, diagnostics);
+  if (ids) {
+    for (const [index, id] of ids.entries()) {
       reference(
         diagnostics,
         references,
@@ -515,8 +516,9 @@ const requiredReferenceArray = (
   references: AcquisitionReferenceIndex,
   diagnostics: AcquisitionSourceDiagnostic[],
 ): void => {
-  if (requireStringArray(source, field, targetId, fieldPath, source, diagnostics)) {
-    for (const [index, id] of (source[field] as string[]).entries()) {
+  const ids = requireStringArray(source, field, targetId, fieldPath, source, diagnostics);
+  if (ids) {
+    for (const [index, id] of ids.entries()) {
       reference(
         diagnostics,
         references,
@@ -545,14 +547,14 @@ const requireNumber = (
   return false;
 };
 
-const requireString = (
+const requireString = <Field extends string>(
   value: Record<string, unknown>,
-  field: string,
+  field: Field,
   targetId: string,
   fieldPath: string,
   source: object | undefined,
   diagnostics: AcquisitionSourceDiagnostic[],
-): boolean => {
+): value is Record<Field, string> & Record<string, unknown> => {
   if (typeof value[field] === "string") {
     return true;
   }
@@ -569,20 +571,8 @@ const requireStringArray = (
   diagnostics: AcquisitionSourceDiagnostic[],
 ): string[] | undefined => {
   const entries = getDenseJsonArrayValues(value[field]);
-  if (entries) {
-    for (const entry of entries) {
-      if (typeof entry !== "string") {
-        malformed(
-          diagnostics,
-          targetId,
-          `${fieldPath}.${field}`,
-          "Expected an array of strings",
-          source,
-        );
-        return undefined;
-      }
-    }
-    return entries as string[];
+  if (entries?.every((entry) => typeof entry === "string")) {
+    return entries;
   }
   malformed(diagnostics, targetId, `${fieldPath}.${field}`, "Expected an array of strings", source);
   return undefined;
@@ -609,11 +599,8 @@ const validateAvailability = (
     return;
   }
   const { type } = value;
-  if (typeof type === "string" && type in AVAILABILITY_FIELDS) {
-    const allowedFields = new Set([
-      "type",
-      ...AVAILABILITY_FIELDS[type as AvailabilityCondition["type"]],
-    ]);
+  if (typeof type === "string" && hasKey(AVAILABILITY_FIELDS, type)) {
+    const allowedFields = new Set(["type", ...AVAILABILITY_FIELDS[type]]);
     for (const key of Object.getOwnPropertyNames(value)) {
       if (!allowedFields.has(key)) {
         malformed(
@@ -773,13 +760,13 @@ const validateAvailability = (
       case "reachedSeason": {
         if (
           requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
-          !SEASON_VALUES.has(value.season as string)
+          !SEASON_VALUES.has(value.season)
         ) {
           malformed(
             diagnostics,
             targetId,
             `${fieldPath}.season`,
-            `Unknown season "${value.season as string}"`,
+            `Unknown season "${value.season}"`,
             source,
           );
         }
@@ -1044,8 +1031,9 @@ const validateRecipeCycles = (
     const recipeSources = isRecord(recipe) ? recipe.sources : undefined;
     const dependencies = (Array.isArray(recipeSources) ? recipeSources : [])
       .filter((source) => isRecord(source))
-      .filter((source) => source.type === "recipe" && typeof source.recipeId === "string")
-      .map((source) => source.recipeId as string)
+      .flatMap((source) =>
+        source.type === "recipe" && typeof source.recipeId === "string" ? [source.recipeId] : [],
+      )
       .filter((dependency) => dependency in recipes)
       .toSorted((left, right) => compareStrings(left, right));
     graph.set(recipeId, dependencies);
@@ -1070,7 +1058,7 @@ const validateSource = (
     malformed(diagnostics, targetId, fieldPath, "Expected an acquisition source object", undefined);
     return;
   }
-  if (typeof source.type !== "string" || !SOURCE_TYPES.has(source.type)) {
+  if (typeof source.type !== "string" || !hasKey(SOURCE_FIELDS, source.type)) {
     malformed(
       diagnostics,
       targetId,
@@ -1083,7 +1071,7 @@ const validateSource = (
 
   const allowedFields = new Set([
     "type",
-    ...SOURCE_FIELDS[source.type as Source["type"]],
+    ...SOURCE_FIELDS[source.type],
     ...(source.type === "chicken_statue" ? ["cost", "unlockCondition"] : []),
     ...(source.type === "default" ? [] : SOURCE_DETAIL_FIELDS),
   ]);
@@ -1792,7 +1780,7 @@ const validateQuests = (
   }
   for (const [questType, group] of sortedEntries(groups)) {
     const groupPath = `quests.${questType}`;
-    if (!Object.hasOwn(QUEST_FIELDS, questType)) {
+    if (!hasKey(QUEST_FIELDS, questType)) {
       malformed(diagnostics, questType, groupPath, "Expected a known quest type", undefined);
       continue;
     }
@@ -1815,7 +1803,7 @@ const validateQuests = (
       }
       validateQuestFields(
         quest,
-        QUEST_FIELDS[questType as QuestType],
+        QUEST_FIELDS[questType],
         questId,
         `${groupPath}.${questId}`,
         references,
@@ -1858,7 +1846,7 @@ const validateVisibility = (
     return;
   }
   const { type } = value;
-  if (typeof type !== "string" || !Object.hasOwn(VISIBILITY_FIELDS, type)) {
+  if (typeof type !== "string" || !hasKey(VISIBILITY_FIELDS, type)) {
     malformed(
       diagnostics,
       targetId,
@@ -1868,8 +1856,7 @@ const validateVisibility = (
     );
     return;
   }
-  const visibilityType = type as VisibilityCondition["type"];
-  const allowedFields = new Set<string>(["type", ...VISIBILITY_FIELDS[visibilityType]]);
+  const allowedFields = new Set<string>(["type", ...VISIBILITY_FIELDS[type]]);
   for (const key of Object.getOwnPropertyNames(value)) {
     if (!allowedFields.has(key)) {
       malformed(
@@ -1898,7 +1885,7 @@ const validateVisibility = (
 
   active.add(value);
   try {
-    switch (visibilityType) {
+    switch (type) {
       case "always":
       case "hasUpperFloor":
       case "isDating": {
@@ -1960,13 +1947,13 @@ const validateVisibility = (
       case "reachedSeason": {
         if (
           requireString(value, "season", targetId, fieldPath, source, diagnostics) &&
-          !SEASON_VALUES.has(value.season as string)
+          !SEASON_VALUES.has(value.season)
         ) {
           malformed(
             diagnostics,
             targetId,
             `${fieldPath}.season`,
-            `Unknown season "${value.season as string}"`,
+            `Unknown season "${value.season}"`,
             source,
           );
         }

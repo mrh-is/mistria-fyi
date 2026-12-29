@@ -32,7 +32,9 @@ export const parseCliOptions = (args: readonly string[]): CliOptions => {
       options.assetsDir = arg;
       continue;
     }
-    const [name, value] = arg.split("=", 2);
+    const parts = arg.split("=", 2);
+    const [name] = parts;
+    const value = parts.at(1);
     if (seen.has(name)) {
       throw new Error(`Duplicate option: ${name}`);
     }

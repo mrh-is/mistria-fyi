@@ -2,12 +2,16 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { FestivalId, Season, TrackerData } from "#lib/types/tracker-data.js";
+import { isRecord, recordFromKeys } from "#lib/utils/record.js";
+import { hasMember } from "#lib/utils/set.js";
 
+import { childTables, tableAt } from "../data-shapes.js";
+import { toFestivalId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
-const VALID_SEASONS = new Set<string>(SEASONS);
+const VALID_SEASONS = new Set<Season>(SEASONS);
 
 export const extractFestivals = (
   fiddle: ParsedGameData,
@@ -16,48 +20,44 @@ export const extractFestivals = (
   festivals: TrackerData["festivals"];
   localeNames: Record<LocaleCode, Record<FestivalId, string>>;
 } => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<FestivalId, string>
-  >;
-  const festivals = fiddle.festivals as Record<string, unknown> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<FestivalId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const festivals = tableAt(fiddle, "festivals");
   if (!festivals) {
     return { festivals: {}, localeNames };
   }
 
   const result = {} as TrackerData["festivals"];
-  for (const festivalId of Object.keys(festivals).toSorted(compareStrings)) {
+  const sortedFestivals = childTables(festivals).toSorted(([a], [b]) => compareStrings(a, b));
+  for (const [festivalId, festival] of sortedFestivals) {
     if (festivalId === "default") {
       continue;
     }
 
-    const festival = festivals[festivalId];
-    if (typeof festival !== "object" || festival === null) {
-      continue;
-    }
-
-    const { name } = festival as Record<string, unknown>;
+    const { name } = festival;
     if (typeof name !== "string") {
       continue;
     }
 
-    const dateObj = (festival as Record<string, unknown>).date;
-    if (typeof dateObj !== "object" || dateObj === null || Array.isArray(dateObj)) {
+    const dateObj = festival.date;
+    if (!isRecord(dateObj)) {
       throw new Error(`Festival "${festivalId}" has no valid date`);
     }
-    const { day, season } = dateObj as Record<string, unknown>;
+    const { day, season } = dateObj;
     if (
       typeof day !== "number" ||
       !Number.isInteger(day) ||
       day < 1 ||
       day > 28 ||
       typeof season !== "string" ||
-      !VALID_SEASONS.has(season)
+      !hasMember(VALID_SEASONS, season)
     ) {
       throw new Error(`Festival "${festivalId}" has no valid date`);
     }
 
-    result[festivalId as FestivalId] = { date: { day, season: season as Season } };
+    result[toFestivalId(festivalId)] = { date: { day, season } };
     const { values } = localizer.localizeField({
       category: "festivals",
       classification: "localizable",
@@ -66,7 +66,7 @@ export const extractFestivals = (
       id: festivalId,
     });
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][festivalId as FestivalId] = values[locale];
+      localeNames[locale][toFestivalId(festivalId)] = values[locale];
     }
   }
 

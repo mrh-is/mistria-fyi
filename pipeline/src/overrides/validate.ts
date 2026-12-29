@@ -1,3 +1,5 @@
+import { isRecord, lookup } from "#lib/utils/record.js";
+
 import { extractSealCutsceneQuests } from "../extract/cutscene-quest-map.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { getCutsceneRecords } from "../parse/parse-fiddle.js";
@@ -33,10 +35,7 @@ import {
   reviewedSourceEntries,
 } from "./sources.js";
 
-const record = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+const record = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 const records = (value: unknown): Record<string, Record<string, unknown>> =>
   Object.fromEntries(Object.entries(record(value)).map(([id, entry]) => [id, record(entry)]));
 const nativeGate = (
@@ -62,10 +61,9 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     items[id] = item;
     subcategories.add(subcategory);
   });
-  const quests = Object.assign({}, ...Object.values(records(fiddle.quests))) as Record<
-    string,
-    unknown
-  >;
+  const quests = Object.fromEntries(
+    Object.values(records(fiddle.quests)).flatMap((group) => Object.entries(group)),
+  );
   const stores = records(fiddle.stores);
   const villagers = records(fiddle.npcs);
   const spells = records(fiddle.spells);
@@ -79,8 +77,8 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     CUTSCENE_QUEST_ENTRIES,
     ids(cutscenes),
     (entry) =>
-      cutscenes[entry.id]?.quest_to_progress === entry.value.questId ||
-      sealCutscenes[entry.id]?.questId === entry.value.questId,
+      lookup(cutscenes, entry.id)?.quest_to_progress === entry.value.questId ||
+      lookup(sealCutscenes, entry.id)?.questId === entry.value.questId,
   );
   validate("store gate", STORE_UNLOCK_QUESTS_ENTRIES, ids(stores), (entry) =>
     nativeGate(stores[entry.id], entry.value),
@@ -90,14 +88,13 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     VILLAGER_GATES_ENTRIES,
     ids(villagers),
     (entry) =>
-      entry.value?.type === "questCompleted" &&
-      nativeGate(villagers[entry.id], entry.value.questId),
+      entry.value.type === "questCompleted" && nativeGate(villagers[entry.id], entry.value.questId),
   );
   validate(
     "spell quest",
     SPELL_SOURCES_ENTRIES,
     ids(spells),
-    (entry) => spells[entry.id]?.quest_to_unlock === entry.value,
+    (entry) => lookup(spells, entry.id)?.quest_to_unlock === entry.value,
   );
   validate("story prerequisite", STORY_PREREQUISITE_OVERRIDES_ENTRIES, questIds, (entry) => {
     const native = Object.values({ ...records(fiddle.letters), ...cutscenes }).filter(
@@ -106,7 +103,7 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
         source.quest_to_progress === entry.id ||
         (Array.isArray(source.quest_to_start) && source.quest_to_start.includes(entry.id)),
     );
-    return entry.value?.every((id) =>
+    return entry.value.every((id) =>
       native.some((source) => record(source.requirements).completed_quest === id),
     );
   });
@@ -115,7 +112,7 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     "store action",
     UPGRADE_ACTIONS_ENTRIES,
     ids(stores),
-    (entry) => stores[entry.id]?.upgrade_action === entry.value,
+    (entry) => lookup(stores, entry.id)?.upgrade_action === entry.value,
   );
   validate(
     "mine category",
@@ -177,12 +174,12 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     ...STORE_UNLOCK_QUESTS_ENTRIES.map(({ value }) => value),
     ...SPELL_SOURCES_ENTRIES.map(({ value }) => value),
     ...CUTSCENE_QUEST_ENTRIES.map(({ value }) => value.questId),
-    ...STORY_PREREQUISITE_OVERRIDES_ENTRIES.flatMap(({ value }) => value ?? []),
+    ...STORY_PREREQUISITE_OVERRIDES_ENTRIES.flatMap(({ value }) => value),
     ...VILLAGER_GATES_ENTRIES.flatMap(({ value }) =>
-      value?.type === "questCompleted" ? [value.questId] : [],
+      value.type === "questCompleted" ? [value.questId] : [],
     ),
   ]) {
-    if (questId !== undefined && !questIds.has(questId)) {
+    if (!questIds.has(questId)) {
       throw new Error(`Missing reviewed quest reference: ${questId}`);
     }
   }
@@ -196,8 +193,8 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     cosmeticExclusions(fiddle),
     ids(assets),
     (entry) =>
-      assets[entry.id]?.default_unlocked === true ||
-      (entry.id.startsWith("baby_back_") && assets[entry.id]?.name !== ""),
+      lookup(assets, entry.id)?.default_unlocked === true ||
+      (entry.id.startsWith("baby_back_") && lookup(assets, entry.id)?.name !== ""),
   );
   const misc = record(fiddle.misc);
   const price = record(misc.wishing_well).low_price;

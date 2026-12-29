@@ -224,6 +224,15 @@ describe("extractQuestChains — registry ordering", () => {
     expect(result.crown).toStrictEqual(["crown_request_crops", "crown_request_fish"]);
   });
 
+  it.each([
+    ["an entry", [7, "crown_request_fish"]],
+    ["the whole list", "crown_request_fish"],
+  ])("throws when %s in a registry is malformed", (_label, order) => {
+    const fiddle = makeFiddle({ quests: { crown_registry: { order } } });
+
+    expect(() => extractQuestChains(fiddle as never)).toThrow(/^Expected .*order in/u);
+  });
+
   it("extracts mission quest order from stillwell_registry", () => {
     const fiddle = makeFiddle({
       quests: {

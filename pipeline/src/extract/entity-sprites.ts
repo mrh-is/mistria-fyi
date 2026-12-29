@@ -1,7 +1,7 @@
 import type { SpriteKind } from "#lib/sprites/sprite-url.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
 
-import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
+import { expectArray, expectNonEmptyString, expectRecord, tableAt } from "../data-shapes.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -67,12 +67,12 @@ export const renownRewardItemSprites = (
   fiddle: ParsedGameData,
   trackerData: TrackerData,
 ): Record<string, string> => {
-  const wanted = new Set(
+  const wanted = new Set<string>(
     trackerData.renown.rewards.flatMap((reward) => (reward.type === "item" ? [reward.itemId] : [])),
   );
   const result: Record<string, string> = {};
   forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
-    if (!wanted.has(itemId as never)) {
+    if (!wanted.has(itemId)) {
       return;
     }
     result[itemId] = expectNonEmptyString(item.icon_sprite, {
@@ -143,7 +143,7 @@ const mountPerkCandidates = (
   trackerData: TrackerData,
 ): Record<string, readonly string[]> => {
   const sourcePath = sourceFileFor(fiddle, "ui.skill_menu.mount");
-  const ui = expectRecord((fiddle.ui as Record<string, unknown> | undefined)?.skill_menu, {
+  const ui = expectRecord(tableAt(fiddle, "ui")?.skill_menu, {
     fieldPath: "skill_menu",
     sourcePath,
   });
@@ -153,7 +153,7 @@ const mountPerkCandidates = (
     if (!key.startsWith("tier_")) {
       continue;
     }
-    for (const [index, entry] of expectArray<unknown>(value, {
+    for (const [index, entry] of expectArray(value, {
       fieldPath: key,
       sourcePath,
     }).entries()) {
@@ -271,25 +271,19 @@ const spellCandidates = (
   );
 };
 
-const rawVariants = (
-  fiddle: ParsedGameData,
-  animalId: string,
-): Record<string, Record<string, unknown>> => {
+const rawVariants = (fiddle: ParsedGameData, animalId: string): Record<string, unknown> => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${animalId}`);
   const ranching = expectRecord(fiddle.ranching, { fieldPath: "ranching", sourcePath });
   const animals = expectRecord(ranching.animals, { fieldPath: "animals", sourcePath });
   const animal = expectRecord(animals[animalId], { fieldPath: animalId, sourcePath });
-  return expectRecord(animal.variants, { fieldPath: "variants", sourcePath }) as Record<
-    string,
-    Record<string, unknown>
-  >;
+  return expectRecord(animal.variants, { fieldPath: "variants", sourcePath });
 };
 
 /** The female look's `ui_key` (or `key`), else the male's; undefined for a recolor-only variant. */
 const variantUiKey = (
   fiddle: ParsedGameData,
   animalId: string,
-  variants: Record<string, Record<string, unknown>>,
+  variants: Record<string, unknown>,
   variantId: string,
 ): string | undefined => {
   const sourcePath = sourceFileFor(fiddle, `ranching.animals.${animalId}`);

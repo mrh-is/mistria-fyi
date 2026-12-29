@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 
 import { toPosixPath } from "../../../scripts/lib/paths.js";
+import { expectRecord } from "../data-shapes.js";
 import { compareStrings } from "../ordering.js";
 import { fiddleKeyPath, parseFiddle } from "../parse/parse-fiddle.js";
 import { claimsFor } from "./claims.js";
@@ -125,11 +126,11 @@ const valueAt = (
   data: Record<string, unknown>,
   keyPath: readonly string[],
 ): Record<string, unknown> => {
-  let current: unknown = data;
+  let current = data;
   for (const key of keyPath) {
-    current = (current as Record<string, unknown>)[key];
+    current = expectRecord(current[key], { fieldPath: keyPath.join("."), sourcePath: "fiddle" });
   }
-  return current as Record<string, unknown>;
+  return current;
 };
 
 /**

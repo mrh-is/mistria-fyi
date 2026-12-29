@@ -78,11 +78,25 @@ const SAVE_1_0_4 = buildSav({
 
 describe("readSaveGameVersion", () => {
   it("reads the version that last wrote the save", () => {
-    expect(readSaveGameVersion(SAVE_1_0_4)).toBe("1.0.4");
+    expect(readSaveGameVersion(SAVE_1_0_4, "game-1-autosave.sav")).toBe("1.0.4");
   });
 
   it("returns undefined without an info entry", () => {
-    expect(readSaveGameVersion(buildSav({ player: {} }))).toBeUndefined();
+    expect(readSaveGameVersion(buildSav({ player: {} }), "game-1-autosave.sav")).toBeUndefined();
+  });
+
+  it("treats a null version as missing", () => {
+    const save = buildSav({ info: { version: null } });
+
+    expect(readSaveGameVersion(save, "game-1-autosave.sav")).toBeUndefined();
+  });
+
+  it("names the save whose version is malformed", () => {
+    const save = buildSav({ info: { version: { major: "1", minor: 0, patch: 4 } } });
+
+    expect(() => readSaveGameVersion(save, "game-1-autosave.sav")).toThrow(
+      "info.version.major in game-1-autosave.sav",
+    );
   });
 });
 

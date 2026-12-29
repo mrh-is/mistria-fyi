@@ -1,7 +1,10 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { StoreId, TrackerData } from "#lib/types/tracker-data.js";
+import { lookup, recordFromKeys } from "#lib/utils/record.js";
 
+import { childTables, tableAt } from "../data-shapes.js";
+import { toStoreId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { compareStrings } from "../ordering.js";
 import { KNOWN_STORES, UPGRADE_ACTIONS } from "../overrides/game-facts.js";
@@ -11,27 +14,21 @@ export const extractStoresMeta = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): { localeNames: Record<LocaleCode, Record<StoreId, string>>; stores: TrackerData["stores"] } => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<StoreId, string>
-  >;
-  const stores = fiddle.stores as Record<string, Record<string, unknown>> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<StoreId, string>>(LOCALE_CODES, () => ({}));
+  const stores = tableAt(fiddle, "stores");
   if (!stores) {
     return { localeNames, stores: {} };
   }
 
   const result = {} as TrackerData["stores"];
 
-  for (const storeId of Object.keys(stores).toSorted(compareStrings)) {
+  const sortedStores = childTables(stores).toSorted(([a], [b]) => compareStrings(a, b));
+  for (const [storeId, store] of sortedStores) {
     if (storeId === "default") {
       continue;
     }
-    const store = stores[storeId];
-    if (typeof store !== "object" || store === null) {
-      continue;
-    }
 
-    if (!KNOWN_STORES[storeId]) {
+    if (!lookup(KNOWN_STORES, storeId)) {
       throw new Error(`Unknown store "${storeId}" — add it to KNOWN_STORES in stores-meta.ts`);
     }
 
@@ -40,8 +37,8 @@ export const extractStoresMeta = (
       throw new TypeError(`Store "${storeId}" has no name in stores.toml — check data assembly`);
     }
 
-    const upgradeAction = UPGRADE_ACTIONS[storeId];
-    result[storeId as StoreId] = upgradeAction ? { upgradeAction } : {};
+    const upgradeAction = lookup(UPGRADE_ACTIONS, storeId);
+    result[toStoreId(storeId)] = upgradeAction ? { upgradeAction } : {};
     const { values } = localizer.localizeField({
       category: "stores",
       classification: "localizable",
@@ -50,7 +47,7 @@ export const extractStoresMeta = (
       id: storeId,
     });
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][storeId as StoreId] = values[locale];
+      localeNames[locale][toStoreId(storeId)] = values[locale];
     }
   }
 

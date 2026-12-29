@@ -1,7 +1,11 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import { SEASONS } from "#lib/types/tracker-data.js";
 import type { Season, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
+import { expectOneOf, optionalString, tableAt, tableEntries } from "../data-shapes.js";
+import { toVillagerId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
@@ -57,17 +61,17 @@ export const extractVillagers = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): VillagerExtraction => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<VillagerId, string>
-  >;
+  const localeNames = recordFromKeys<LocaleCode, Record<VillagerId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
 
   const records = collectVillagerRecords(fiddle, false);
-  const result = {} as Record<VillagerId, TrackerData["villagers"][VillagerId]>;
+  const result: Record<VillagerId, TrackerData["villagers"][VillagerId]> = {};
   const iconSpritesByVillagerId: VillagerIconSpriteIndex = {};
 
   for (const record of records) {
-    result[record.id as VillagerId] = {
+    result[toVillagerId(record.id)] = {
       birthday: record.birthday,
       ...(record.dateable ? { dateable: record.dateable } : {}),
     };
@@ -84,7 +88,7 @@ export const extractVillagers = (
     });
 
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][record.id as VillagerId] = values[locale];
+      localeNames[locale][toVillagerId(record.id)] = values[locale];
     }
   }
 
@@ -102,34 +106,33 @@ const collectVillagerRecords = (
   requireIconSprite = true,
 ): RawVillagerRecord[] => {
   // "npcs" here is the game's own asset folder / localization key namespace, not our naming.
-  const npcs = fiddle.npcs as Record<string, Record<string, unknown>> | undefined;
+  const npcs = tableAt(fiddle, "npcs");
   if (!npcs) {
     return [];
   }
 
   const records: RawVillagerRecord[] = [];
-  for (const [id, rawVillager] of Object.entries(npcs)) {
-    if (id === "default") {
-      continue;
-    }
-
-    const name = rawVillager.name as string | undefined;
+  for (const [id, rawVillager] of tableEntries(npcs)) {
+    const name = optionalString(rawVillager, "name");
     if (!name) {
       continue;
     }
 
-    const birthday = rawVillager.birthday as { day?: number; season?: string } | undefined;
+    const birthday = tableAt(rawVillager, "birthday");
     if (!birthday?.season || typeof birthday.day !== "number") {
       continue;
     }
 
-    const iconSprite = rawVillager.icon_sprite as string | undefined;
+    const iconSprite = optionalString(rawVillager, "icon_sprite");
     if (requireIconSprite && !iconSprite) {
       throw new Error(`Missing icon_sprite for villager "${id}"`);
     }
 
     records.push({
-      birthday: { day: birthday.day, season: birthday.season as Season },
+      birthday: {
+        day: birthday.day,
+        season: expectOneOf(SEASONS, birthday.season, `npcs.${id}.birthday.season`),
+      },
       dateable: rawVillager.dateable === true,
       iconSprite,
       id,

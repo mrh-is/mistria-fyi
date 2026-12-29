@@ -2,6 +2,8 @@ import "../../scripts/lib/require-pinned-node.js";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { recordEntries } from "#lib/utils/record.js";
+
 import { CURRENT_GAME_VERSION } from "./game-version.js";
 import { searchGameTerms } from "./localize/game-term-search.js";
 import { readTranslationTable } from "./localize/localize.js";
@@ -21,7 +23,7 @@ const newestVersionWithSourceCaches = (): string => {
     )
     .filter(({ parts }) => compareParts(parts, CURRENT_GAME_VERSION.split(".").map(Number)) <= 0)
     .toSorted((a, b) => compareParts(b.parts, a.parts));
-  const [newest] = candidates;
+  const newest = candidates.at(0);
   if (!newest) {
     throw new Error(`No release in ${INPUT_ROOT} has localization/source_caches/.`);
   }
@@ -58,9 +60,9 @@ try {
   }
   for (const { key, sourceDifferences, text } of matches) {
     console.log(key);
-    for (const [locale, value] of Object.entries(text)) {
+    for (const [locale, value] of recordEntries(text)) {
       console.log(`  ${locale}: ${value === null ? "(missing)" : JSON.stringify(value)}`);
-      const source = sourceDifferences[locale as keyof typeof sourceDifferences];
+      const source = sourceDifferences[locale];
       if (source !== undefined) {
         console.log(`    English source: ${JSON.stringify(source)}`);
       }

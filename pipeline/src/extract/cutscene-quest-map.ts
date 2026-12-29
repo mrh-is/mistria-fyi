@@ -1,6 +1,15 @@
 import type { QuestId } from "#lib/types/tracker-data.js";
+import { isRecord } from "#lib/utils/record.js";
 
-import { expectNumber, expectRecord, expectString, expectStringArray } from "../data-shapes.js";
+import {
+  childTables,
+  expectNumber,
+  expectRecord,
+  expectString,
+  expectStringArray,
+  tableAt,
+} from "../data-shapes.js";
+import { toQuestId } from "../ids.js";
 import { CUTSCENE_QUESTS } from "../overrides/game-facts.js";
 import { getCutsceneRecords, sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -17,7 +26,7 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
 
   // Collect all known quest IDs (skip "default" placeholder entries)
   const allQuestIds = new Set<string>();
-  const questGroups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
+  const questGroups = tableAt(fiddle, "quests");
   if (questGroups) {
     for (const group of Object.values(questGroups)) {
       if (typeof group === "object" && group !== null) {
@@ -33,60 +42,61 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   // Source 1: Explicit quest_to_start / quest_to_progress on cutscene entries
   const cutscenes = getCutsceneRecords(fiddle);
 
-  if (cutscenes) {
-    for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-      if (cutsceneId === "default" || typeof cutscene !== "object" || cutscene === null) {
-        continue;
-      }
+  for (const [cutsceneId, cutscene] of childTables(cutscenes)) {
+    if (cutsceneId === "default") {
+      continue;
+    }
 
-      const questToStart = questToStartId(fiddle, cutsceneId, cutscene.quest_to_start);
-      if (questToStart !== undefined) {
-        map[cutsceneId] = { phase: "available", questId: questToStart };
-      }
-      if (cutscene.quest_to_progress !== undefined) {
-        map[cutsceneId] = {
-          phase: "completed",
-          questId: expectString(cutscene.quest_to_progress, {
+    const questToStart = questToStartId(fiddle, cutsceneId, cutscene.quest_to_start);
+    if (questToStart !== undefined) {
+      map[cutsceneId] = { phase: "available", questId: questToStart };
+    }
+    if (cutscene.quest_to_progress !== undefined) {
+      map[cutsceneId] = {
+        phase: "completed",
+        questId: toQuestId(
+          expectString(cutscene.quest_to_progress, {
             entityId: cutsceneId,
             fieldPath: "quest_to_progress",
             sourcePath: sourceFileFor(fiddle, "cutscenes"),
-          }) as QuestId,
-        };
-      }
+          }),
+        ),
+      };
     }
   }
 
   // Source 2: Quest stage queries[].cutscene references
   if (questGroups) {
     for (const group of Object.values(questGroups)) {
-      if (typeof group !== "object" || group === null) {
+      if (!isRecord(group)) {
         continue;
       }
+      // Registry groups also hold an `order` array, which is no quest.
       for (const [questId, quest] of Object.entries(group)) {
-        if (questId === "default" || typeof quest !== "object" || quest === null) {
+        if (questId === "default" || !isRecord(quest)) {
           continue;
         }
-        const { stages } = quest as Record<string, unknown>;
+        const { stages } = quest;
         if (!Array.isArray(stages)) {
           continue;
         }
         for (const stage of stages) {
-          if (typeof stage !== "object" || stage === null) {
+          if (!isRecord(stage)) {
             continue;
           }
-          const { queries } = stage as Record<string, unknown>;
+          const { queries } = stage;
           if (!Array.isArray(queries)) {
             continue;
           }
           for (const query of queries) {
-            if (typeof query !== "object" || query === null) {
+            if (!isRecord(query)) {
               continue;
             }
-            const cutsceneRef = (query as Record<string, unknown>).cutscene;
+            const cutsceneRef = query.cutscene;
             if (typeof cutsceneRef === "string" && !(cutsceneRef in map)) {
               map[cutsceneRef] = {
                 phase: "available",
-                questId: questId as QuestId,
+                questId: toQuestId(questId),
               };
             }
           }
@@ -103,23 +113,21 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   }
 
   // Source 4: Naming convention — strip _pt_N suffix, match against quest IDs
-  if (cutscenes) {
-    for (const cutsceneId of Object.keys(cutscenes)) {
-      if (cutsceneId === "default" || cutsceneId in map) {
-        continue;
-      }
-      const ptMatch = /^(.+)_pt_(\d+)$/u.exec(cutsceneId);
-      if (!ptMatch) {
-        continue;
-      }
-      const [, baseId] = ptMatch;
-      const partNumber = Math.trunc(Number(ptMatch[2]));
-      if (allQuestIds.has(baseId)) {
-        map[cutsceneId] = {
-          phase: partNumber >= 2 ? "completed" : "available",
-          questId: baseId as QuestId,
-        };
-      }
+  for (const cutsceneId of Object.keys(cutscenes)) {
+    if (cutsceneId === "default" || cutsceneId in map) {
+      continue;
+    }
+    const ptMatch = /^(.+)_pt_(\d+)$/u.exec(cutsceneId);
+    if (!ptMatch) {
+      continue;
+    }
+    const [, baseId] = ptMatch;
+    const partNumber = Math.trunc(Number(ptMatch[2]));
+    if (allQuestIds.has(baseId)) {
+      map[cutsceneId] = {
+        phase: partNumber >= 2 ? "completed" : "available",
+        questId: toQuestId(baseId),
+      };
     }
   }
 
@@ -129,39 +137,37 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   // A follow-up with other gates (a day, a season) is skipped: seeing the setup scene wouldn't
   // imply the quest. Native links from sources 1–4 win; a reviewed entry or two quests claiming
   // one setup scene throw, so a game update can't silently remap either.
-  if (cutscenes) {
-    const setupQuests = new Map<string, QuestId>();
-    for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-      if (cutsceneId === "default" || typeof cutscene !== "object" || cutscene === null) {
-        continue;
-      }
-      if (typeof cutscene.quest_to_start !== "string") {
-        continue;
-      }
-      const requirements = cutscene.requirements as Record<string, unknown> | undefined;
-      const setupId = requirements?.seen_cutscene;
-      if (typeof setupId !== "string" || Object.keys(requirements ?? {}).length !== 1) {
-        continue;
-      }
-      if (setupId in map && !setupQuests.has(setupId)) {
-        continue;
-      }
-
-      const questId = cutscene.quest_to_start as QuestId;
-      if (Object.hasOwn(CUTSCENE_QUESTS, setupId)) {
-        throw new Error(
-          `Setup cutscene "${setupId}" starts "${questId}" but has a reviewed CUTSCENE_QUEST_ENTRIES mapping; reconcile them`,
-        );
-      }
-      const claimed = setupQuests.get(setupId);
-      if (claimed !== undefined && claimed !== questId) {
-        throw new Error(
-          `Setup cutscene "${setupId}" gates both "${claimed}" and "${questId}"; add a reviewed CUTSCENE_QUEST_ENTRIES mapping`,
-        );
-      }
-      setupQuests.set(setupId, questId);
-      map[setupId] = { phase: "available", questId };
+  const setupQuests = new Map<string, QuestId>();
+  for (const [cutsceneId, cutscene] of childTables(cutscenes)) {
+    if (cutsceneId === "default") {
+      continue;
     }
+    if (typeof cutscene.quest_to_start !== "string") {
+      continue;
+    }
+    const requirements = tableAt(cutscene, "requirements");
+    const setupId = requirements?.seen_cutscene;
+    if (typeof setupId !== "string" || Object.keys(requirements ?? {}).length !== 1) {
+      continue;
+    }
+    if (setupId in map && !setupQuests.has(setupId)) {
+      continue;
+    }
+
+    const questId = toQuestId(cutscene.quest_to_start);
+    if (Object.hasOwn(CUTSCENE_QUESTS, setupId)) {
+      throw new Error(
+        `Setup cutscene "${setupId}" starts "${questId}" but has a reviewed CUTSCENE_QUEST_ENTRIES mapping; reconcile them`,
+      );
+    }
+    const claimed = setupQuests.get(setupId);
+    if (claimed !== undefined && claimed !== questId) {
+      throw new Error(
+        `Setup cutscene "${setupId}" gates both "${claimed}" and "${questId}"; add a reviewed CUTSCENE_QUEST_ENTRIES mapping`,
+      );
+    }
+    setupQuests.set(setupId, questId);
+    map[setupId] = { phase: "available", questId };
   }
 
   // Explicit overrides for cutscenes that cannot be derived from quest data
@@ -191,13 +197,13 @@ const questToStartId = (
     sourcePath: sourceFileFor(fiddle, "cutscenes"),
   };
   if (!Array.isArray(value)) {
-    return expectString(value, context) as QuestId;
+    return toQuestId(expectString(value, context));
   }
-  const [first] = expectStringArray(value, context);
+  const first = expectStringArray(value, context).at(0);
   if (first === undefined) {
     throw new Error(`Expected at least one quest for ${cutsceneId}.quest_to_start`);
   }
-  return first as QuestId;
+  return toQuestId(first);
 };
 
 /**
@@ -237,7 +243,7 @@ export const extractSealCutsceneQuests = (fiddle: ParsedGameData): CutsceneQuest
     if (cutsceneId in map) {
       throw new Error(`Duplicate seal cutscene ${cutsceneId} in ${sourcePath}`);
     }
-    map[cutsceneId] = { phase: "completed", questId: questId as QuestId };
+    map[cutsceneId] = { phase: "completed", questId: toQuestId(questId) };
   }
   return map;
 };
@@ -245,16 +251,17 @@ export const extractSealCutsceneQuests = (fiddle: ParsedGameData): CutsceneQuest
 /** Counts each quest's stages, keyed by quest ID; quests without a stage list are omitted. */
 const questStageCounts = (fiddle: ParsedGameData): Map<string, number> => {
   const counts = new Map<string, number>();
-  const groups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
+  const groups = tableAt(fiddle, "quests");
   for (const group of Object.values(groups ?? {})) {
-    if (typeof group !== "object" || group === null) {
+    if (!isRecord(group)) {
       continue;
     }
+    // Registry groups also hold an `order` array, which is no quest.
     for (const [questId, quest] of Object.entries(group)) {
-      if (questId === "default" || typeof quest !== "object" || quest === null) {
+      if (questId === "default" || !isRecord(quest)) {
         continue;
       }
-      const { stages } = quest as Record<string, unknown>;
+      const { stages } = quest;
       if (Array.isArray(stages)) {
         counts.set(questId, stages.length);
       }

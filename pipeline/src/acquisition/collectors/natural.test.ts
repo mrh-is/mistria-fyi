@@ -70,6 +70,50 @@ describe("collectNaturalSources", () => {
       ]);
     });
 
+    it("adds no limits for false fields or every season & water type", () => {
+      const acc = new SourceAccumulator("items");
+      collectNaturalSources(
+        makeFiddle({
+          fish: {
+            bass: {
+              hours: false,
+              seasons: ["spring", "summer", "fall", "winter"],
+              water_type: ["river", "pond", "ocean"],
+              weather: false,
+            },
+            carp: { seasons: false },
+          },
+        }),
+        acc,
+      );
+
+      expect(acc.get("bass" as ItemId)).toStrictEqual([{ type: "fish" }]);
+      expect(acc.get("carp" as ItemId)).toStrictEqual([{ type: "fish" }]);
+    });
+
+    it.each([
+      ["seasons", [7]],
+      ["seasons", []],
+      ["seasons", 7],
+      ["seasons", ["spring", "spring", "spring", "spring"]],
+      ["seasons", ["autumn"]],
+      ["weather", [7]],
+      ["weather", ["fog"]],
+      ["hours", [6]],
+      ["hours", "6"],
+      ["water_type", ["river", "river", "river"]],
+      ["water_type", ["river", "pond", "lava"]],
+      ["water_type", [7]],
+      ["retrieval", [7]],
+      ["retrieval", []],
+    ])("throws for %s = %j instead of dropping the limit", (field, value) => {
+      const fiddle = makeFiddle({ fish: { bass: { [field]: value } } });
+
+      expect(() => {
+        collectNaturalSources(fiddle, new SourceAccumulator("items"));
+      }).toThrow(field);
+    });
+
     it("uses the item field as target ID when present", () => {
       const fiddle = makeFiddle({
         fish: {

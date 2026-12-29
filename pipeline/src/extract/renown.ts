@@ -1,8 +1,18 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { CosmeticId, ItemId, TrackerData } from "#lib/types/tracker-data.js";
+import type { TrackerData } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
-import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
+import {
+  expectArray,
+  expectNonEmptyString,
+  expectRecord,
+  expectRecordArray,
+  optionalNumber,
+  optionalString,
+  tableAt,
+} from "../data-shapes.js";
+import { toCosmeticId, toItemId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { RANK_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
@@ -17,13 +27,13 @@ export const extractRenownRewards = (
   fiddle: ParsedGameData,
   maxLevel: number,
 ): TrackerData["renown"]["rewards"] => {
-  const renown = fiddle.renown as Record<string, unknown> | undefined;
+  const renown = tableAt(fiddle, "renown");
   if (!renown) {
     return [];
   }
 
   const sourcePath = sourceFileFor(fiddle, "renown");
-  const rewards = expectArray<unknown>(renown.rewards, { fieldPath: "renown.rewards", sourcePath });
+  const rewards = expectArray(renown.rewards, { fieldPath: "renown.rewards", sourcePath });
   if (rewards.length > maxLevel) {
     throw new Error(`Unexpected renown reward at level ${maxLevel + 1} in ${sourcePath}`);
   }
@@ -38,11 +48,11 @@ export const extractRenownRewards = (
         return { amount: purse, type: "money" };
       }
       if (Object.hasOwn(reward, "item")) {
-        return { itemId: expectNonEmptyString(item, context) as ItemId, type: "item" };
+        return { itemId: toItemId(expectNonEmptyString(item, context)), type: "item" };
       }
       if (Object.hasOwn(reward, "cosmetic")) {
         return {
-          cosmeticId: expectNonEmptyString(cosmetic, context) as CosmeticId,
+          cosmeticId: toCosmeticId(expectNonEmptyString(cosmetic, context)),
           type: "cosmetic",
         };
       }
@@ -55,19 +65,16 @@ export const extractTownRanks = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): TownRankExtraction => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<string, string>
-  >;
-  const renown = fiddle.renown as Record<string, unknown> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<string, string>>(LOCALE_CODES, () => ({}));
+  const renown = tableAt(fiddle, "renown");
   if (!renown) {
     return { localeNames, townRanks: [] };
   }
 
-  const levelsPerRank = (renown.levels_per_rank as number | undefined) ?? 10;
+  const levelsPerRank = optionalNumber(renown, "levels_per_rank") ?? 10;
 
   const sourceFile = sourceFileFor(fiddle, "renown");
-  const rawRanks = expectArray<Record<string, unknown>>(renown.ranks, {
+  const rawRanks = expectRecordArray(renown.ranks, {
     fieldPath: "renown.ranks",
     sourcePath: sourceFile,
   });
@@ -75,7 +82,7 @@ export const extractTownRanks = (
   // The game uses N-1 full ranks + 1 cap rank at the ceiling level
   const maxLevel = (rawRanks.length - 1) * levelsPerRank;
   const townRanks: TrackerData["renown"]["townRanks"] = rawRanks.map((r, i) => {
-    const name = r.name as string | undefined;
+    const name = optionalString(r, "name");
     if (!name) {
       throw new Error(`Town rank at ordinal ${i} has no English name`);
     }

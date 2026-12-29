@@ -1,3 +1,5 @@
+import { recordEntries } from "#lib/utils/record.js";
+
 export interface AcquisitionReferenceIndexInput {
   emitted?: AcquisitionReferenceRegistries;
   excluded?: AcquisitionReferenceRegistries;
@@ -103,10 +105,7 @@ export class AcquisitionReferenceIndex {
     addRegistries(input.native, this.#references);
     const reviewed = emptyReferenceSets();
     addRegistries(input.reviewed, reviewed);
-    for (const [kind, ids] of Object.entries(reviewed) as [
-      AcquisitionReferenceKind,
-      Set<string>,
-    ][]) {
+    for (const [kind, ids] of recordEntries(reviewed)) {
       for (const id of ids) {
         if (this.#references[kind].has(id)) {
           throw new Error(
@@ -139,13 +138,7 @@ const addRegistries = (
   if (!registries) {
     return;
   }
-  for (const [registryName, registry] of Object.entries(registries) as [
-    keyof AcquisitionReferenceRegistries,
-    ReferenceRegistry | undefined,
-  ][]) {
-    if (!registry) {
-      continue;
-    }
+  for (const [registryName, registry] of recordEntries(registries)) {
     const kind = REGISTRY_KIND[registryName];
     for (const id of registryIds(registryName, registry)) {
       target[kind].add(id);
@@ -194,7 +187,7 @@ const emptyReferenceSets = (): Record<AcquisitionReferenceKind, Set<string>> => 
 });
 
 const isIterable = (value: ReferenceRegistry): value is Iterable<{ id: string } | string> =>
-  typeof value === "object" && value !== null && Symbol.iterator in value;
+  Symbol.iterator in value;
 
 const registryIds = (
   registryName: keyof AcquisitionReferenceRegistries,

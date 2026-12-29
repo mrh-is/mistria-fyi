@@ -1,6 +1,8 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
+import { tableAt } from "../data-shapes.js";
 import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { Localizer } from "./localize.js";
@@ -80,11 +82,8 @@ export const extractUiStrings = (
   localizer: Localizer,
   requests: readonly UiStringRequest[],
 ): UiStringExtraction => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<string, string>
-  >;
-  const miscLocal = fiddle.misc_local as Record<string, unknown> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<string, string>>(LOCALE_CODES, () => ({}));
+  const miscLocal = tableAt(fiddle, "misc_local");
   if (!miscLocal) {
     throw new Error("fiddle/misc_local.toml is missing; UI strings need it");
   }

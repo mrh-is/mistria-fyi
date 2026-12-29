@@ -10,9 +10,19 @@ import type {
   AnimalVariantTier,
   CosmeticId,
 } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { SourceDraft } from "../acquisition/required-sources.js";
-import { expectNonEmptyString } from "../data-shapes.js";
+import {
+  expectNonEmptyString,
+  expectRecord,
+  optionalBoolean,
+  optionalNumber,
+  optionalString,
+  tableAt,
+  tableEntries,
+} from "../data-shapes.js";
+import { toAnimalId, toAnimalVariantId, toCosmeticId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -32,43 +42,41 @@ export interface AnimalExtraction {
  * Variants are grouped into tiers; default-unlocked variants always land in tier 1.
  */
 export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): AnimalExtraction => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<string, string>
-  >;
-  const ranching = fiddle.ranching as Record<string, unknown> | undefined;
-  const animals = ranching?.animals as Record<string, Record<string, unknown>> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<string, string>>(LOCALE_CODES, () => ({}));
+  const ranching = tableAt(fiddle, "ranching");
+  const animals = tableAt(ranching, "animals");
   if (!animals) {
     return { animals: {}, localeNames };
   }
 
-  const result = {} as Record<AnimalId, AnimalDraft>;
+  const result: Record<AnimalId, AnimalDraft> = {};
   let skippedVariants = 0;
 
-  for (const [id, animal] of Object.entries(animals)) {
-    if (id === "default") {
-      continue;
-    }
-
+  for (const [id, animal] of tableEntries(animals)) {
     const sourcePath = sourceFileFor(fiddle, `ranching.animals.${id}`);
 
-    const core = animal.core as Record<string, unknown> | undefined;
-    const rawVariants = animal.variants as Record<string, Record<string, unknown>> | undefined;
-    const rawCosmetics = animal.cosmetics as Record<string, Record<string, unknown>> | undefined;
+    const core = tableAt(animal, "core");
+    const rawVariants = tableAt(animal, "variants");
+    const rawCosmetics = tableAt(animal, "cosmetics");
 
     const tierBuckets = new Map<number, Record<AnimalVariantId, AnimalVariant>>();
     if (rawVariants) {
-      for (const [vid, v] of Object.entries(rawVariants)) {
+      for (const [vid, rawVariant] of Object.entries(rawVariants)) {
         if (vid === "default") {
           skippedVariants++;
           continue;
         }
-        if ((v.acquirable as boolean | undefined) === false) {
+        const v = expectRecord(rawVariant, {
+          entityId: id,
+          fieldPath: `variants.${vid}`,
+          sourcePath,
+        });
+        if (v.acquirable === false) {
           skippedVariants++;
           continue;
         }
-        const isDefaultUnlocked = (v.default_unlocked as boolean | undefined) ?? false;
-        const tier = isDefaultUnlocked ? 1 : ((v.tier as number | undefined) ?? 1);
+        const isDefaultUnlocked = optionalBoolean(v, "default_unlocked") ?? false;
+        const tier = isDefaultUnlocked ? 1 : (optionalNumber(v, "tier") ?? 1);
         const source: Extract<Source, { type: "breed" | "default" }> = isDefaultUnlocked
           ? { type: "default" }
           : { type: "breed" };
@@ -82,7 +90,7 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
           fieldPath: "name",
           sourcePath,
         });
-        bucket[vid as AnimalVariantId] = { source };
+        bucket[toAnimalVariantId(vid)] = { source };
         localizeAnimalName(localeNames, localizer, id, "variants", vid, name);
       }
     }
@@ -98,23 +106,17 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
     localizeAnimalName(localeNames, localizer, id, "core", undefined, speciesName);
     const breedCosmetics = new Set<string>();
     if (rawVariants) {
-      for (const [vid, v] of Object.entries(rawVariants)) {
-        if (vid === "default") {
-          continue;
-        }
-        const defaultCosmetic = v.default_cosmetic as string | undefined;
+      for (const [, v] of tableEntries(rawVariants)) {
+        const defaultCosmetic = optionalString(v, "default_cosmetic");
         if (defaultCosmetic) {
           breedCosmetics.add(defaultCosmetic);
         }
       }
     }
 
-    const cosmetics = {} as Record<CosmeticId, SourceDraft<AnimalCosmetic>>;
+    const cosmetics: Record<CosmeticId, SourceDraft<AnimalCosmetic>> = {};
     if (rawCosmetics) {
-      for (const [cid, c] of Object.entries(rawCosmetics)) {
-        if (cid === "default") {
-          continue;
-        }
+      for (const [cid, c] of tableEntries(rawCosmetics)) {
         const rawName = expectNonEmptyString(c.name, {
           entityId: `ranching.animals.${id}.cosmetics.${cid}`,
           fieldPath: "name",
@@ -122,12 +124,12 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
         });
         const stripped = rawName.replace(new RegExp(`\\b${speciesName}\\b\\s*`, "iu"), "").trim();
         const sources: Source[] = breedCosmetics.has(cid) ? [{ type: "breed" }] : [];
-        cosmetics[cid as CosmeticId] = { sources };
+        cosmetics[toCosmeticId(cid)] = { sources };
         localizeAnimalName(localeNames, localizer, id, "cosmetics", cid, stripped || rawName);
       }
     }
 
-    result[id as AnimalId] = {
+    result[toAnimalId(id)] = {
       cosmetics,
       variantTiers,
     };

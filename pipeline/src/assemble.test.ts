@@ -191,7 +191,7 @@ describe("assembleTrackerData", () => {
       sources: [],
       villager: "adeline",
     });
-    expect(trackerData.villagers["taliferro" as VillagerId]?.visibility).toStrictEqual({
+    expect(trackerData.villagers["taliferro" as VillagerId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
       type: "questCompleted",
     });
@@ -276,7 +276,7 @@ describe("assembleTrackerData", () => {
       },
     });
 
-    expect(trackerData.items[turnip]?.sources).toStrictEqual([wishingWell, { type: "default" }]);
+    expect(trackerData.items[turnip].sources).toStrictEqual([wishingWell, { type: "default" }]);
   });
 
   it("fails instead of returning data when a reviewed override has no target", () => {

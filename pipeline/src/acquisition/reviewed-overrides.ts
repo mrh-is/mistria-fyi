@@ -2,6 +2,8 @@ import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
+import { tableAt } from "../data-shapes.js";
+import { toItemId } from "../ids.js";
 import {
   COSMETIC_OVERRIDES,
   ITEM_SOURCE_REPLACEMENTS,
@@ -27,8 +29,8 @@ export interface ReviewedOverrides {
 
 /** The reviewed overrides for the installed game version. */
 export const getReviewedOverrides = (fiddle: ParsedGameData): ReviewedOverrides => {
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
-  const well = misc?.wishing_well as Record<string, unknown> | undefined;
+  const misc = tableAt(fiddle, "misc");
+  const well = tableAt(misc, "wishing_well");
   const price = well?.low_price;
   if (typeof price !== "number" || !Number.isFinite(price)) {
     throw new TypeError("Missing native misc.wishing_well.low_price for reviewed rewards");
@@ -167,14 +169,14 @@ export const collectDefaultItemSources = (
   accumulator: SourceAccumulator<"items">,
   items: Readonly<Record<string, unknown>>,
 ): void => {
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
-  const ariStats = misc?.ari_stats as Record<string, unknown> | undefined;
+  const misc = tableAt(fiddle, "misc");
+  const ariStats = tableAt(misc, "ari_stats");
 
   const startingInventory = ariStats?.starting_inventory;
   if (Array.isArray(startingInventory)) {
     for (const itemId of startingInventory) {
       if (typeof itemId === "string" && itemId in items) {
-        accumulator.add(itemId as ItemId, DEFAULT_SOURCE, {
+        accumulator.add(toItemId(itemId), DEFAULT_SOURCE, {
           fieldPath: `misc.ari_stats.starting_inventory`,
           sourcePath: "misc.toml",
         });
@@ -182,11 +184,11 @@ export const collectDefaultItemSources = (
     }
   }
 
-  const startingArmor = ariStats?.starting_armor as Record<string, string> | undefined;
+  const startingArmor = tableAt(ariStats, "starting_armor");
   if (startingArmor) {
     for (const [slot, itemId] of Object.entries(startingArmor)) {
       if (typeof itemId === "string" && itemId in items) {
-        accumulator.add(itemId as ItemId, DEFAULT_SOURCE, {
+        accumulator.add(toItemId(itemId), DEFAULT_SOURCE, {
           fieldPath: `misc.ari_stats.starting_armor.${slot}`,
           sourcePath: "misc.toml",
         });

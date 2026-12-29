@@ -1,3 +1,6 @@
+import { isRecord } from "#lib/utils/record.js";
+
+import { expectRecord, optionalString, tableAt } from "../data-shapes.js";
 import type { ResolutionState } from "../extractor-helpers.js";
 import { sourceFileFor } from "./parse-fiddle.js";
 import type { ParsedGameData } from "./parse-fiddle.js";
@@ -20,9 +23,7 @@ interface ValueEvaluationContext {
  * `bin` or `store` value must become numeric before extraction.
  */
 export const evaluateExpressions = (fiddle: ParsedGameData): void => {
-  const itemsRoot = fiddle.items as
-    | Record<string, Record<string, Record<string, Record<string, unknown>>>>
-    | undefined;
+  const itemsRoot = tableAt(fiddle, "items");
   if (!itemsRoot) {
     return;
   }
@@ -30,11 +31,15 @@ export const evaluateExpressions = (fiddle: ParsedGameData): void => {
   const itemsById = new Map<string, Record<string, unknown>>();
   const itemRootPathById = new Map<string, string>();
   for (const [categoryId, categoryFiles] of Object.entries(itemsRoot)) {
-    for (const [fileStem, itemsInFile] of Object.entries(categoryFiles)) {
+    for (const [fileStem, itemsInFile] of Object.entries(
+      expectRecord(categoryFiles, { fieldPath: `items.${categoryId}`, sourcePath: "fiddle" }),
+    )) {
       const itemRoot = `items.${categoryId}.${fileStem}`;
       const sourceFile = sourceFileFor(fiddle, itemRoot);
-      for (const [itemId, item] of Object.entries(itemsInFile)) {
-        if (typeof item === "object" && item !== null) {
+      for (const [itemId, item] of Object.entries(
+        expectRecord(itemsInFile, { fieldPath: itemRoot, sourcePath: sourceFile }),
+      )) {
+        if (isRecord(item)) {
           const priorRoot = itemRootPathById.get(itemId);
           if (priorRoot) {
             throw new Error(
@@ -58,7 +63,7 @@ export const evaluateExpressions = (fiddle: ParsedGameData): void => {
   let resolved = 0;
 
   for (const [itemId, item] of itemsById) {
-    const value = item.value as Record<string, unknown> | undefined;
+    const value = tableAt(item, "value");
     if (typeof value?.bin === "string") {
       resolveValueField(itemId, "bin", context);
       resolved++;
@@ -71,7 +76,7 @@ export const evaluateExpressions = (fiddle: ParsedGameData): void => {
 
   // Enforce complete resolution: no string expressions should remain
   for (const [itemId, item] of itemsById) {
-    const value = item.value as Record<string, unknown> | undefined;
+    const value = tableAt(item, "value");
     if (!value) {
       continue;
     }
@@ -103,21 +108,20 @@ const calculateRecipeCost = (
   // Recipe costs ignore numeric `hours` and `essence` entries, default missing counts to one,
   // reject invalid counts, prefer `bin`, fall back to `store`, and preserve zero as valid.
   for (const ingredient of recipe) {
-    if (typeof ingredient !== "object" || ingredient === null) {
+    if (!isRecord(ingredient)) {
       throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
     }
-    const ingredientData = ingredient as Record<string, unknown>;
-    const ingredientItemId = ingredientData.item as string | undefined;
+    const ingredientItemId = optionalString(ingredient, "item");
     if (!ingredientItemId) {
       // Skip non-item recipe costs (time, essence)
-      if (typeof ingredientData.hours === "number" || typeof ingredientData.essence === "number") {
+      if (typeof ingredient.hours === "number" || typeof ingredient.essence === "number") {
         continue;
       }
       throw itemError(context, itemId, `Malformed recipe entry on item "${itemId}"`);
     }
     if (
-      ingredientData.count !== undefined &&
-      (typeof ingredientData.count !== "number" || ingredientData.count <= 0)
+      ingredient.count !== undefined &&
+      (typeof ingredient.count !== "number" || ingredient.count <= 0)
     ) {
       throw itemError(
         context,
@@ -125,7 +129,7 @@ const calculateRecipeCost = (
         `Recipe for "${itemId}" has invalid count for "${ingredientItemId}"`,
       );
     }
-    const count = ingredientData.count ?? 1;
+    const count = ingredient.count ?? 1;
 
     const ingredientItem = context.itemsById.get(ingredientItemId);
     if (!ingredientItem) {
@@ -214,7 +218,7 @@ const resolveValueField = (
   if (!item) {
     throw itemError(context, requesterId, `Value dependency references missing item "${itemId}"`);
   }
-  const value = item.value as Record<string, unknown> | undefined;
+  const value = tableAt(item, "value");
   if (!value) {
     return undefined;
   }

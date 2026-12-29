@@ -1,6 +1,8 @@
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
 
 import type { SourceAccumulator } from "../acquisition/source-accumulator.js";
+import { stringsIn, tableAt } from "../data-shapes.js";
+import { toCosmeticId, toItemId } from "../ids.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { ReviewedEntry } from "./entry.js";
 
@@ -20,8 +22,8 @@ export const UNRESOLVED_COSMETIC_EXCLUSIONS: ReviewedEntry<boolean>[] = [
   },
 ];
 export const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolean>[] => {
-  const assets = fiddle.player_assets as Record<string, Record<string, unknown>> | undefined;
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
+  const assets = tableAt(fiddle, "player_assets");
+  const misc = tableAt(fiddle, "misc");
   const seridia = misc?.seridia_armor;
   if (
     seridia !== undefined &&
@@ -39,7 +41,7 @@ export const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolea
         reason: "Internal baby-carrying presentation asset",
         value: true,
       })),
-    ...(Array.isArray(seridia) ? (seridia as string[]) : []).map((id) => ({
+    ...stringsIn(seridia).map((id) => ({
       evidence: "misc.seridia_armor lists this player_assets entry as Seridia costume equipment",
       id,
       reason: "Villager outfit asset",
@@ -49,7 +51,7 @@ export const cosmeticExclusions = (fiddle: ParsedGameData): ReviewedEntry<boolea
   ];
 };
 export const getExcludedCosmeticIds = (fiddle: ParsedGameData): ReadonlySet<CosmeticId> =>
-  new Set(cosmeticExclusions(fiddle).map(({ id }) => id as CosmeticId));
+  new Set(cosmeticExclusions(fiddle).map(({ id }) => toCosmeticId(id)));
 
 /** Native acquisition collectors define the encodings; validate before excluded drafts are skipped. */
 export const validateCosmeticExclusionSources = (
@@ -57,7 +59,7 @@ export const validateCosmeticExclusionSources = (
   nativeSources: SourceAccumulator<"cosmetics">,
 ): void => {
   for (const entry of cosmeticExclusions(fiddle)) {
-    if (nativeSources.get(entry.id as CosmeticId).length > 0) {
+    if (nativeSources.get(toCosmeticId(entry.id)).length > 0) {
       throw new Error(
         `Obsolete reviewed cosmetic exclusion entry now encoded in native acquisition sources: ${entry.id}`,
       );
@@ -89,7 +91,7 @@ export const ITEM_EXCLUSION_ENTRIES: ReviewedEntry<boolean>[] = [
   },
 ];
 export const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
-  ITEM_EXCLUSION_ENTRIES.map(({ id }) => id as ItemId),
+  ITEM_EXCLUSION_ENTRIES.map(({ id }) => toItemId(id)),
 );
 
 /**
@@ -98,7 +100,7 @@ export const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
  */
 export const validateItemExclusionSources = (nativeSources: SourceAccumulator<"items">): void => {
   for (const { id } of ITEM_EXCLUSION_ENTRIES) {
-    if (nativeSources.get(id as ItemId).length > 0) {
+    if (nativeSources.get(toItemId(id)).length > 0) {
       throw new Error(
         `Obsolete reviewed item exclusion entry now encoded in native acquisition sources: ${id}`,
       );

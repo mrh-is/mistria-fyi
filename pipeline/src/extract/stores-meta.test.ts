@@ -37,6 +37,12 @@ describe("extractStoresMeta", () => {
     expect(localeNames.ja["general" as StoreId]).toBe("General Store");
   });
 
+  it("rejects a store that is an array of tables", () => {
+    const fiddle = makeFiddle({ stores: { new_shop: [{ name: "New Shop" }] } });
+
+    expect(() => extractStoresMeta(fiddle, localizer)).toThrow("Expected record for new_shop");
+  });
+
   it("uses the canonical store name from game data", () => {
     const fiddle = makeFiddle({
       stores: {

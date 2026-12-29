@@ -51,8 +51,8 @@ describe("letter acquisition — real assets", () => {
 
     expect(birthday.trigger).toBe("birthday");
     expect(birthday.availability?.type).toBe("all");
-    expect(JSON.stringify(birthday?.availability)).toContain('"is_player_birthday"');
-    expect(JSON.stringify(birthday?.availability)).toContain('"heartLevel"');
-    expect(JSON.stringify(birthday?.availability)).toContain('"world_fact_is"');
+    expect(JSON.stringify(birthday.availability)).toContain('"is_player_birthday"');
+    expect(JSON.stringify(birthday.availability)).toContain('"heartLevel"');
+    expect(JSON.stringify(birthday.availability)).toContain('"world_fact_is"');
   });
 });

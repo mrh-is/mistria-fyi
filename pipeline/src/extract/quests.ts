@@ -1,20 +1,16 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type {
-  ItemId,
-  QuestId,
-  QuestType,
-  RecipeId,
-  TrackerData,
-  VillagerId,
-} from "#lib/types/tracker-data.js";
+import type { QuestId, RecipeId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
+import { recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
+import { expectRecordArray, optionalString, tableAt, tablesIn } from "../data-shapes.js";
 import {
   QUEST_TYPE_BY_GROUP,
   TRACKED_QUEST_GROUPS,
   firstRequiredItemId,
   forEachQuest,
 } from "../extractor-helpers.js";
+import { toItemId, toQuestId, toVillagerId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { isPregnancyQuest } from "../overrides/game-facts.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
@@ -25,13 +21,8 @@ export const extractQuests = (
   localizer: Localizer,
   recipeIdByItemId?: Map<string, RecipeId>,
 ): { localeNames: Record<LocaleCode, Record<QuestId, string>>; quests: TrackerData["quests"] } => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<QuestId, string>
-  >;
-  const quests = fiddle.quests as
-    | Record<string, Record<string, Record<string, unknown>>>
-    | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<QuestId, string>>(LOCALE_CODES, () => ({}));
+  const quests = tableAt(fiddle, "quests");
   if (!quests) {
     return {
       localeNames,
@@ -49,8 +40,8 @@ export const extractQuests = (
   };
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (tomlType, questId, quest) => {
-    const outputType = QUEST_TYPE_BY_GROUP[tomlType as keyof typeof QUEST_TYPE_BY_GROUP];
-    const name = (quest.name as string | undefined) ?? questId;
+    const outputType = QUEST_TYPE_BY_GROUP[tomlType];
+    const name = optionalString(quest, "name") ?? questId;
     const { values } = localizer.localizeField({
       category: `quests/${tomlType}`,
       classification: "localizable",
@@ -59,7 +50,7 @@ export const extractQuests = (
       id: questId,
     });
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][questId as QuestId] = values[locale];
+      localeNames[locale][toQuestId(questId)] = values[locale];
     }
 
     if (outputType === "fetch") {
@@ -75,8 +66,8 @@ export const extractQuests = (
         recipeIdByItemId,
         sourceFileFor(fiddle, `quests.${tomlType}`),
       );
-      result.fetch[questId as QuestId] = {
-        itemId: itemId as ItemId,
+      result.fetch[toQuestId(questId)] = {
+        itemId: toItemId(itemId),
         villager,
         ...(rewardRecipeId ? { rewardRecipeId } : {}),
         sources: [],
@@ -88,24 +79,24 @@ export const extractQuests = (
         sourceFileFor(fiddle, `quests.${tomlType}`),
       );
       const isPregnancy = isPregnancyQuest(questId);
-      result.heart[questId as QuestId] = {
+      result.heart[toQuestId(questId)] = {
         heartLevel: isPregnancy ? 10 : 0,
         sources: [],
         villager,
       };
     } else if (outputType === "cooking") {
       const recipeId = extractCookingQuestRecipeId(questId, quest, recipeIdByItemId);
-      result.cooking[questId as QuestId] = {
+      result.cooking[toQuestId(questId)] = {
         recipeId,
         sources: [],
       };
     } else {
-      result[outputType][questId as QuestId] = { sources: [] };
+      result[outputType][toQuestId(questId)] = { sources: [] };
     }
   });
 
   const total = Object.values(result).reduce((n, g) => n + Object.keys(g).length, 0);
-  const breakdown = (Object.keys(result) as QuestType[])
+  const breakdown = recordKeys(result)
     .map((t) => `${t}: ${Object.keys(result[t]).length}`)
     .join(", ");
   console.log(`  Quests: ${total} (${breakdown})`);
@@ -144,11 +135,15 @@ const extractRewardRecipeId = (
   recipeIdByItemId: Map<string, RecipeId> | undefined,
   sourceFile: string,
 ): RecipeId | undefined => {
-  const rewards = quest.rewards as Record<string, unknown>[] | undefined;
+  const { rewards } = quest;
   if (!Array.isArray(rewards)) {
     return undefined;
   }
-  for (const reward of rewards) {
+  for (const reward of expectRecordArray(rewards, {
+    entityId: questId,
+    fieldPath: "rewards",
+    sourcePath: sourceFile,
+  })) {
     let field: "crafting_scroll" | "recipe_scroll";
     if ("recipe_scroll" in reward) {
       field = "recipe_scroll";
@@ -181,20 +176,12 @@ const extractQuestVillager = (
   if (typeof villager !== "string" || villager.length === 0) {
     throw new Error(`Quest "${questId}" has no villager in ${sourceFile}`);
   }
-  return villager as VillagerId;
+  return toVillagerId(villager);
 };
 
 const extractStageQueryVillager = (quest: Record<string, unknown>): string | undefined => {
-  const stages = quest.stages as Record<string, unknown>[] | undefined;
-  if (!Array.isArray(stages)) {
-    return undefined;
-  }
-  for (const stage of stages) {
-    const queries = stage.queries as Record<string, unknown>[] | undefined;
-    if (!Array.isArray(queries)) {
-      continue;
-    }
-    for (const query of queries) {
+  for (const stage of tablesIn(quest.stages)) {
+    for (const query of tablesIn(stage.queries)) {
       if (typeof query.npc === "string") {
         return query.npc;
       }

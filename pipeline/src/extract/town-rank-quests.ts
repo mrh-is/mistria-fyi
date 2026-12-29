@@ -2,6 +2,7 @@ import type { QuestId, TownRank } from "#lib/types/tracker-data.js";
 
 import { expectArray, expectNumber, expectRecord } from "../data-shapes.js";
 import { forEachQuest } from "../extractor-helpers.js";
+import { toQuestId } from "../ids.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
@@ -17,7 +18,7 @@ export const extractTownRankQuestLevels = (
     }
     const sourcePath = sourceFileFor(fiddle, "quests.story_quests");
     const context = { entityId: questId, sourcePath };
-    const stages = expectArray<unknown>(quest.stages, { ...context, fieldPath: "stages" });
+    const stages = expectArray(quest.stages, { ...context, fieldPath: "stages" });
     if (stages.length !== 1) {
       throw new Error(
         `Town rank quest "${questId}" must have exactly one rank objective in ${sourcePath}`,
@@ -43,7 +44,7 @@ export const extractTownRankQuestLevels = (
         `Town rank quest "${questId}" has no matching town rank for level ${level} in ${sourcePath}`,
       );
     }
-    levels.set(questId as QuestId, level);
+    levels.set(toQuestId(questId), level);
   });
   return levels;
 };

@@ -1,5 +1,6 @@
 import type { AvailabilityCondition } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { mapNonEmpty } from "#lib/utils/record.js";
 
 import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
 
@@ -14,10 +15,7 @@ export const availabilityToVisibility = (
     case "all":
     case "any": {
       return simplifyCondition({
-        conditions: condition.conditions.map(availabilityToVisibility) as [
-          VisibilityCondition,
-          ...VisibilityCondition[],
-        ],
+        conditions: mapNonEmpty(condition.conditions, availabilityToVisibility),
         type: condition.type === "all" ? "and" : "or",
       });
     }
@@ -69,10 +67,7 @@ export const toAvailableVisibility = (condition: VisibilityCondition): Visibilit
     case "and":
     case "or": {
       return simplifyCondition({
-        conditions: condition.conditions.map(toAvailableVisibility) as [
-          VisibilityCondition,
-          ...VisibilityCondition[],
-        ],
+        conditions: mapNonEmpty(condition.conditions, toAvailableVisibility),
         type: condition.type,
       });
     }

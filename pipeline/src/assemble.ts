@@ -9,7 +9,13 @@ import type { Item, ItemId, QuestId, TrackerData, VillagerId } from "#lib/types/
  * writes none: localization arrives through an injected {@link Localizer}, and `main.ts` owns
  * argument parsing, staging, & publishing.
  */
-import { isNonEmptyArray, recordEntries, recordMap } from "#lib/utils/record.js";
+import {
+  isNonEmptyArray,
+  lookup,
+  recordEntries,
+  recordKeys,
+  recordMap,
+} from "#lib/utils/record.js";
 
 import { AnimalCosmeticSourceAccumulator } from "./acquisition/animal-cosmetic-source-accumulator.js";
 import { collectNaturalSources } from "./acquisition/collectors/natural.js";
@@ -30,6 +36,7 @@ import type { ReviewedOverrides } from "./acquisition/reviewed-overrides.js";
 import { REVIEWED_NON_NATIVE_REFERENCES } from "./acquisition/reviewed-references.js";
 import { SourceAccumulator } from "./acquisition/source-accumulator.js";
 import { validateAcquisitionSources } from "./acquisition/validate-sources.js";
+import { optionalString, tableAt } from "./data-shapes.js";
 import { PipelineDiagnostics } from "./diagnostics.js";
 import type { ReviewedPipelineDiagnostic } from "./diagnostics.js";
 import {
@@ -70,6 +77,7 @@ import { extractTreasureChestTiers } from "./extract/treasure-chest-tiers.js";
 import { extractVillagers } from "./extract/villagers.js";
 import type { VillagerIconSpriteIndex } from "./extract/villagers.js";
 import { forEachItem } from "./extractor-helpers.js";
+import { toItemId } from "./ids.js";
 import type { Localizer } from "./localize/localize.js";
 import { APP_UI_STRINGS, extractUiStrings, tierKeys } from "./localize/ui-strings.js";
 import {
@@ -183,7 +191,7 @@ export const assembleTrackerData = (
     recipeIdByItemId,
   );
   for (const [questId, level] of extractTownRankQuestLevels(fiddle, townRanks)) {
-    const quest = quests.story[questId];
+    const quest = lookup(quests.story, questId);
     if (!quest) {
       throw new Error(`Town rank quest "${questId}" is absent from the story registry`);
     }
@@ -216,7 +224,7 @@ export const assembleTrackerData = (
   ]);
 
   const requirementContext = createRequirementContext(
-    fiddle.requirements as Record<string, unknown> | undefined,
+    tableAt(fiddle, "requirements"),
     cutsceneQuestMap,
   );
   const {
@@ -247,7 +255,7 @@ export const assembleTrackerData = (
     itemSources,
     petCosmeticSources,
   });
-  for (const recipeId of Object.keys(recipeDrafts) as (keyof typeof recipeDrafts)[]) {
+  for (const recipeId of recordKeys(recipeDrafts)) {
     recipeDrafts[recipeId].sources = recipeSources.get(recipeId);
   }
   collectDefaultItemSources(fiddle, itemSources, itemMetadata);
@@ -269,7 +277,7 @@ export const assembleTrackerData = (
 
   // Attach inline acquisition sources to cosmetics
   for (const [cosmeticId, sources] of cosmeticSources.entries()) {
-    const cosmetic = cosmeticDrafts[cosmeticId];
+    const cosmetic = lookup(cosmeticDrafts, cosmeticId);
     if (cosmetic && isNonEmptyArray(sources)) {
       cosmetic.sources = sources;
     }
@@ -277,7 +285,7 @@ export const assembleTrackerData = (
 
   // Attach sources to animal cosmetics
   for (const { animalId, cosmeticId, sources } of animalCosmeticSources.animalCosmeticEntries()) {
-    const cosmetic = animalDrafts[animalId]?.cosmetics[cosmeticId];
+    const cosmetic = lookup(lookup(animalDrafts, animalId)?.cosmetics ?? {}, cosmeticId);
     if (!cosmetic) {
       continue;
     }
@@ -286,7 +294,7 @@ export const assembleTrackerData = (
 
   // Attach sources to pet cosmetic sets
   for (const [setId, sources] of petCosmeticSources.entries()) {
-    const set = petCosmeticDrafts[setId];
+    const set = lookup(petCosmeticDrafts, setId);
     if (set && isNonEmptyArray(sources)) {
       set.sources = sources;
     }
@@ -295,7 +303,7 @@ export const assembleTrackerData = (
   // Attach sources to pet skins by finding items with matching pet_skin_unlock field
   const petSkinItemMap = new Map<string, string>();
   forEachItem(fiddle, (itemId, item) => {
-    const skinUnlock = item.pet_skin_unlock as string | undefined;
+    const skinUnlock = optionalString(item, "pet_skin_unlock");
     if (skinUnlock) {
       petSkinItemMap.set(skinUnlock, itemId);
     }
@@ -303,7 +311,7 @@ export const assembleTrackerData = (
   for (const [skinId, skin] of Object.entries(petSkinDrafts)) {
     const itemId = petSkinItemMap.get(skinId);
     if (itemId) {
-      const itemSrc = itemSources.get(itemId as ItemId);
+      const itemSrc = itemSources.get(toItemId(itemId));
       if (isNonEmptyArray(itemSrc)) {
         skin.sources = itemSrc;
       }
@@ -313,11 +321,14 @@ export const assembleTrackerData = (
   // Every kind below promises a non-empty `SourceTuple`, so finalizing throws on the first entity
   // that has no sources rather than emitting an empty list under that type.
   const scrollUnlocks = extractRecipeScrollUnlocks(fiddle, recipeIdByItemId);
-  const items: Record<ItemId, Item> = recordMap(itemMetadata, ({ category }, itemId) => ({
-    category,
-    ...(scrollUnlocks[itemId as ItemId] ? { recipeUnlocks: scrollUnlocks[itemId as ItemId] } : {}),
-    sources: requireSources(`items.${itemId}`, itemSources.get(itemId as ItemId)),
-  }));
+  const items: Record<ItemId, Item> = recordMap(itemMetadata, ({ category }, rawItemId) => {
+    const itemId = toItemId(rawItemId);
+    return {
+      category,
+      ...(scrollUnlocks[itemId] ? { recipeUnlocks: scrollUnlocks[itemId] } : {}),
+      sources: requireSources(`items.${itemId}`, itemSources.get(itemId)),
+    };
+  });
   const cosmetics = finalizeSources("cosmetics", cosmeticDrafts);
   const recipeStations = assignRecipeStations(fiddle, recipeMemberItems);
   const recipes = recordMap(finalizeSources("recipes", recipeDrafts), (recipe, recipeId) => {
@@ -355,7 +366,7 @@ export const assembleTrackerData = (
   const categoryVisibilityData = extractCategoryVisibility();
 
   for (const [questId, changes] of recordEntries(heartLevelChangesData)) {
-    const quest = quests.story[questId];
+    const quest = lookup(quests.story, questId);
     if (quest) {
       quest.heartLevelChanges = changes;
     }
@@ -364,9 +375,9 @@ export const assembleTrackerData = (
 
   console.log("Step 4: Assembling tracker-data.json...");
   const pregnancyQuestByVillager: Partial<Record<VillagerId, QuestId>> = {};
-  for (const [questId, quest] of Object.entries(quests.heart)) {
+  for (const [questId, quest] of recordEntries(quests.heart)) {
     if (isPregnancyQuest(questId)) {
-      pregnancyQuestByVillager[(quest as { villager: VillagerId }).villager] = questId as QuestId;
+      pregnancyQuestByVillager[quest.villager] = questId;
     }
   }
 

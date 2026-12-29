@@ -1,23 +1,18 @@
-import type { LocationId, Source } from "#lib/types/acquisition.js";
-import type {
-  MinesBiomeId,
-  QuestId,
-  Season,
-  StoreId,
-  StoreUpgradeAction,
-} from "#lib/types/tracker-data.js";
+import type { Source } from "#lib/types/acquisition.js";
+import type { QuestId, Season, StoreUpgradeAction } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
+import { toLocationId, toMinesBiomeId, toQuestId, toStoreId } from "../ids.js";
 import { entriesFromRecord, entriesToRecord } from "./entry.js";
 
 export const STORE_UNLOCK_QUESTS_ENTRIES = entriesFromRecord<QuestId>(
   {
-    darcy: "repair_the_bridge" as QuestId,
-    louis: "repair_the_bridge" as QuestId,
-    merri: "repair_the_bridge" as QuestId,
-    vera: "repair_the_bridge" as QuestId,
-    wheedle: "upgrade_the_saturday_market" as QuestId,
-    zorel: "upgrade_the_saturday_market_plaza" as QuestId,
+    darcy: toQuestId("repair_the_bridge"),
+    louis: toQuestId("repair_the_bridge"),
+    merri: toQuestId("repair_the_bridge"),
+    vera: toQuestId("repair_the_bridge"),
+    wheedle: toQuestId("upgrade_the_saturday_market"),
+    zorel: toQuestId("upgrade_the_saturday_market_plaza"),
   },
   "stores.toml merchant entries; story repair quests in quests/story_quests.toml",
   "Merchant unlock edges are runtime-only",
@@ -26,20 +21,20 @@ export const STORE_UNLOCK_QUESTS = entriesToRecord(STORE_UNLOCK_QUESTS_ENTRIES);
 
 export const VILLAGER_GATES_ENTRIES = entriesFromRecord<VisibilityCondition>(
   {
-    caldarus: { questId: "breaking_the_fire_seal" as QuestId, type: "questCompleted" },
-    darcy: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
-    louis: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
-    merri: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
-    seridia: { questId: "breaking_the_final_seal" as QuestId, type: "questCompleted" },
+    caldarus: { questId: toQuestId("breaking_the_fire_seal"), type: "questCompleted" },
+    darcy: { questId: toQuestId("repair_the_bridge"), type: "questCompleted" },
+    louis: { questId: toQuestId("repair_the_bridge"), type: "questCompleted" },
+    merri: { questId: toQuestId("repair_the_bridge"), type: "questCompleted" },
+    seridia: { questId: toQuestId("breaking_the_final_seal"), type: "questCompleted" },
     stillwell: {
-      questId: "upgrade_the_saturday_market_plaza" as QuestId,
+      questId: toQuestId("upgrade_the_saturday_market_plaza"),
       type: "questCompleted",
     },
-    taliferro: { questId: "upgrade_the_saturday_market" as QuestId, type: "questCompleted" },
-    vera: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
-    wheedle: { questId: "upgrade_the_saturday_market" as QuestId, type: "questCompleted" },
+    taliferro: { questId: toQuestId("upgrade_the_saturday_market"), type: "questCompleted" },
+    vera: { questId: toQuestId("repair_the_bridge"), type: "questCompleted" },
+    wheedle: { questId: toQuestId("upgrade_the_saturday_market"), type: "questCompleted" },
     zorel: {
-      questId: "upgrade_the_saturday_market_plaza" as QuestId,
+      questId: toQuestId("upgrade_the_saturday_market_plaza"),
       type: "questCompleted",
     },
   },
@@ -50,22 +45,22 @@ export const VILLAGER_GATES = entriesToRecord(VILLAGER_GATES_ENTRIES);
 
 export const ALMANAC_SECTION_UNLOCK_QUESTS: Record<string, QuestId> = {
   // The met_npc requirement in quests/story_quests.toml checks both Stillwell and Zorel.
-  song_crystal: "meet_the_new_vendors" as QuestId,
+  song_crystal: toQuestId("meet_the_new_vendors"),
 };
 
 export const SECRET_CHEST_UNLOCK_QUESTS = new Map<string, QuestId>([
   // `world_mod.toml`: the tower door opens in repair_the_bell_tower_pt_2.
-  ["bell_tower_f2", "repair_the_bell_tower" as QuestId],
+  ["bell_tower_f2", toQuestId("repair_the_bell_tower")],
   // `obj_beach_secret_build_mod_obj.gml`: Fire Breath opens the Beach Cave.
-  ["beach_secret", "breaking_the_fire_seal" as QuestId],
+  ["beach_secret", toQuestId("breaking_the_fire_seal")],
 ]);
 
 export const SPELL_SOURCES_ENTRIES = entriesFromRecord<QuestId>(
   {
-    fire_breath: "breaking_the_fire_seal" as QuestId,
-    growth: "the_earth_tablet" as QuestId,
-    sacred_light: "find_the_magic_key" as QuestId,
-    summon_rain: "the_water_tablet" as QuestId,
+    fire_breath: toQuestId("breaking_the_fire_seal"),
+    growth: toQuestId("the_earth_tablet"),
+    sacred_light: toQuestId("find_the_magic_key"),
+    summon_rain: toQuestId("the_water_tablet"),
   },
   "spells.toml; post-seal cutscenes spell_to_unlock; story quest seal chain",
   "Post-seal cutscenes lack direct quest links",
@@ -83,13 +78,13 @@ export const SPELL_MINE_FLOORS = entriesToRecord(SPELL_MINE_FLOORS_ENTRIES);
 
 export const STORY_PREREQUISITE_OVERRIDES_ENTRIES = entriesFromRecord<QuestId[]>(
   {
-    ["breaking_the_final_seal" as QuestId]: ["the_dragonsworn_tablet" as QuestId],
-    ["breaking_the_fire_seal" as QuestId]: ["the_fire_tablet" as QuestId],
-    ["breaking_the_ruins_seal" as QuestId]: ["creating_the_void_mass" as QuestId],
-    ["creating_the_void_mass" as QuestId]: ["find_the_magic_key" as QuestId],
-    ["delivering_the_sealing_scroll" as QuestId]: ["procuring_the_sealing_scroll" as QuestId],
-    ["find_the_magic_key" as QuestId]: ["breaking_the_fire_seal" as QuestId],
-    ["the_dragonsworn_tablet" as QuestId]: ["breaking_the_ruins_seal" as QuestId],
+    [toQuestId("breaking_the_final_seal")]: [toQuestId("the_dragonsworn_tablet")],
+    [toQuestId("breaking_the_fire_seal")]: [toQuestId("the_fire_tablet")],
+    [toQuestId("breaking_the_ruins_seal")]: [toQuestId("creating_the_void_mass")],
+    [toQuestId("creating_the_void_mass")]: [toQuestId("find_the_magic_key")],
+    [toQuestId("delivering_the_sealing_scroll")]: [toQuestId("procuring_the_sealing_scroll")],
+    [toQuestId("find_the_magic_key")]: [toQuestId("breaking_the_fire_seal")],
+    [toQuestId("the_dragonsworn_tablet")]: [toQuestId("breaking_the_ruins_seal")],
   },
   "quests/story_quests.toml; letters.toml and cutscenes reviewed for quest triggers",
   "Runtime quest starts omit completed_quest prerequisite edges",
@@ -132,11 +127,11 @@ export const UPGRADE_ACTIONS = entriesToRecord(UPGRADE_ACTIONS_ENTRIES);
 
 export const MINE_SUBCAT_TO_BIOME_ENTRIES = entriesFromRecord(
   {
-    deep_earth: "deep_earth" as MinesBiomeId,
-    lava_caves: "lava_caves" as MinesBiomeId,
-    ruins: "ancient_ruins" as MinesBiomeId,
-    tide_caverns: "tide_caverns" as MinesBiomeId,
-    upper_mines: "upper_mines" as MinesBiomeId,
+    deep_earth: toMinesBiomeId("deep_earth"),
+    lava_caves: toMinesBiomeId("lava_caves"),
+    ruins: toMinesBiomeId("ancient_ruins"),
+    tide_caverns: toMinesBiomeId("tide_caverns"),
+    upper_mines: toMinesBiomeId("upper_mines"),
   },
   "items/mines category names and dungeons.toml biome names",
   "The ruins category uses the Ancient Ruins biome identifier",
@@ -185,13 +180,13 @@ export const EXCEPTIONS_ENTRIES = entriesFromRecord<Source>(
   {
     engagement_ring: { type: "engagement" },
     farm_bridge: {
-      storeId: "carpenter" as StoreId,
+      storeId: toStoreId("carpenter"),
       type: "upgrade",
       upgradeId: "farm_bridge",
     },
     kitchen_salt_and_pepper_shakers: { type: "default" },
-    stairs: { storeId: "carpenter" as StoreId, type: "upgrade", upgradeId: "stairs" },
-    water_sprite_statue_v1: { locationId: "beach_secret" as LocationId, type: "secret_chest" },
+    stairs: { storeId: toStoreId("carpenter"), type: "upgrade", upgradeId: "stairs" },
+    water_sprite_statue_v1: { locationId: toLocationId("beach_secret"), type: "secret_chest" },
   },
   "items furniture recipes; engagement, carpenter upgrades, and Beach Cave chest runtime rewards",
   "Recipe acquisition path is not represented by a native reward array",
@@ -227,7 +222,7 @@ export const HAYDENS_BARN_GATE = {
   evidence: "animals.toml unlock conditions and Hayden barn repair story quest",
   id: "repair_haydens_barn",
   reason: "Animal unlock predicate needs a quest projection",
-  value: "repair_haydens_barn" as QuestId,
+  value: toQuestId("repair_haydens_barn"),
 };
 export const DRAGON_FORGE_RULE = {
   evidence: "items/armor dragon_forged recipes and blacksmithing tag; dragon forge runtime station",
@@ -242,7 +237,7 @@ export const CUTSCENE_QUEST_ENTRIES = entriesFromRecord(
   {
     destroy_vines_eastern_road: {
       phase: "completed" as const,
-      questId: "breaking_the_fire_seal" as QuestId,
+      questId: toQuestId("breaking_the_fire_seal"),
     },
   },
   "cutscenes.toml post-seal scenes and story quest seal progression",

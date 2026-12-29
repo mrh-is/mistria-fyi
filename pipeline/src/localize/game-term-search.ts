@@ -1,7 +1,8 @@
+import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import { recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import { GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
-import type { GameLanguageCode } from "./locale-codes.js";
 import type { TranslationTableSource } from "./localize.js";
 
 interface GameTermMatch {
@@ -10,7 +11,7 @@ interface GameTermMatch {
   text: Record<LocaleCode, null | string>;
 }
 
-const TARGET_LANGUAGES = (Object.keys(GAME_LANGUAGE_TO_LOCALE) as GameLanguageCode[]).filter(
+const TARGET_LANGUAGES = recordKeys(GAME_LANGUAGE_TO_LOCALE).filter(
   (language) => language !== "eng",
 );
 
@@ -47,7 +48,8 @@ export const searchGameTerms = (
   return [...englishByKey]
     .toSorted(([a], [b]) => (a < b ? -1 : Number(a > b)))
     .map(([key, english]) => {
-      const text = { en: english } as Record<LocaleCode, null | string>;
+      const text = recordFromKeys<LocaleCode, null | string>(LOCALE_CODES, () => null);
+      text.en = english;
       const sourceDifferences: GameTermMatch["sourceDifferences"] = {};
       for (const { locale, source, target } of tables) {
         const value = target.get(key);

@@ -1,5 +1,16 @@
 import type { MinesBiomeId, QuestId, QuestType } from "#lib/types/tracker-data.js";
+import { isRecord } from "#lib/utils/record.js";
 
+import {
+  childTables,
+  expectArray,
+  expectRecord,
+  expectRecordArray,
+  optionalField,
+  optionalString,
+  tableAt,
+} from "./data-shapes.js";
+import { toMinesBiomeId, toQuestId } from "./ids.js";
 import { compareStrings } from "./ordering.js";
 import type { ParsedGameData } from "./parse/parse-fiddle.js";
 
@@ -31,8 +42,8 @@ export const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestT
   const entries = new Map<QuestId, QuestType>();
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (nativeGroup, questId) => {
-    const questType = QUEST_TYPE_BY_GROUP[nativeGroup as TrackedQuestGroup];
-    const typedQuestId = questId as QuestId;
+    const questType = QUEST_TYPE_BY_GROUP[nativeGroup];
+    const typedQuestId = toQuestId(questId);
     const existing = entries.get(typedQuestId);
     if (existing && existing !== questType) {
       throw new Error(`Quest "${questId}" appears in both ${existing} and ${questType} groups`);
@@ -50,7 +61,8 @@ export const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestT
  * Structural guards applied:
  * - absent `fiddle.items` root → no callbacks;
  * - `default` entries are skipped;
- * - null or non-object records are skipped.
+ * - null or non-object records are skipped;
+ * - an array in place of a table throws.
  */
 export const forEachItem = (
   fiddle: ParsedGameData,
@@ -61,23 +73,15 @@ export const forEachItem = (
     subCategory: string,
   ) => void,
 ): void => {
-  const items = fiddle.items as
-    | Record<string, Record<string, Record<string, Record<string, unknown>>>>
-    | undefined;
+  const items = tableAt(fiddle, "items");
   if (!items) {
     return;
   }
 
-  for (const [topCat, subCategories] of Object.entries(items)) {
-    if (typeof subCategories !== "object" || subCategories === null) {
-      continue;
-    }
-    for (const [subCat, categoryItems] of Object.entries(subCategories)) {
-      if (typeof categoryItems !== "object" || categoryItems === null) {
-        continue;
-      }
-      for (const [itemId, item] of Object.entries(categoryItems)) {
-        if (itemId === "default" || typeof item !== "object" || item === null) {
+  for (const [topCat, subCategories] of childTables(items)) {
+    for (const [subCat, categoryItems] of childTables(subCategories)) {
+      for (const [itemId, item] of childTables(categoryItems)) {
+        if (itemId === "default") {
           continue;
         }
         onItem(itemId, item, topCat, subCat);
@@ -92,30 +96,26 @@ export const forEachItem = (
  *
  * Structural guards applied:
  * - absent `fiddle.quests` root → no callbacks;
- * - missing or non-object group entries are skipped;
+ * - missing groups are skipped, and a group that isn't a table throws;
  * - `default` entries are skipped;
- * - null or non-object quest records are skipped.
+ * - null or non-object quest records are skipped;
+ * - an array in place of a quest record throws.
  */
-export const forEachQuest = (
+export const forEachQuest = <Group extends string>(
   fiddle: ParsedGameData,
-  questGroups: readonly string[],
-  onQuest: (questType: string, questId: string, quest: Record<string, unknown>) => void,
+  questGroups: readonly Group[],
+  onQuest: (questType: Group, questId: string, quest: Record<string, unknown>) => void,
 ): void => {
-  const quests = fiddle.quests as
-    | Record<string, Record<string, Record<string, unknown>>>
-    | undefined;
+  const quests = tableAt(fiddle, "quests");
   if (!quests) {
     return;
   }
 
   for (const questType of questGroups) {
-    const questGroup = quests[questType];
-    if (!questGroup || typeof questGroup !== "object") {
-      continue;
-    }
-
-    for (const [questId, quest] of Object.entries(questGroup)) {
-      if (questId === "default" || typeof quest !== "object" || quest === null) {
+    for (const [questId, quest] of childTables(
+      optionalField(quests, questType, expectRecord) ?? {},
+    )) {
+      if (questId === "default") {
         continue;
       }
       onQuest(questType, questId, quest);
@@ -150,14 +150,14 @@ export const firstRequiredItemId = (
 ): string | undefined => {
   const stages = Array.isArray(quest.stages) ? (quest.stages as unknown[]) : [];
   for (const [index, stage] of stages.entries()) {
-    if (typeof stage !== "object" || stage === null) {
+    if (!isRecord(stage)) {
       continue;
     }
-    const { requirements } = stage as Record<string, unknown>;
-    if (typeof requirements !== "object" || requirements === null) {
+    const { requirements } = stage;
+    if (!isRecord(requirements)) {
       continue;
     }
-    const hasItem = (requirements as Record<string, unknown>).has_item;
+    const hasItem = requirements.has_item;
     if (hasItem === undefined) {
       continue;
     }
@@ -169,49 +169,34 @@ export const firstRequiredItemId = (
 /**
  * Iterates every stock entry of every non-default store category: `constant_stock`, then each
  * `seasonal` list (with its season key), then `random_stock`. Entries are passed through untouched;
- * they may be item-ID strings or tables.
+ * they may be item-ID strings or tables. A stock list that isn't an array throws.
  */
 export const forEachStockEntry = (
   fiddle: ParsedGameData,
   onEntry: (storeId: string, entry: unknown, season: string | undefined) => void,
 ): void => {
-  const stores = fiddle.stores as Record<string, Record<string, unknown>> | undefined;
+  const stores = tableAt(fiddle, "stores");
   if (!stores) {
     return;
   }
 
-  for (const [storeId, store] of Object.entries(stores)) {
-    if (storeId === "default" || typeof store !== "object" || store === null) {
+  for (const [storeId, store] of childTables(stores)) {
+    if (storeId === "default") {
       continue;
     }
-    const categories = Array.isArray(store.categories) ? (store.categories as unknown[]) : [];
 
-    for (const category of categories) {
-      if (typeof category !== "object" || category === null) {
-        continue;
+    for (const category of optionalField(store, "categories", expectRecordArray) ?? []) {
+      for (const entry of optionalField(category, "constant_stock", expectArray) ?? []) {
+        onEntry(storeId, entry, undefined);
       }
-      const cat = category as Record<string, unknown>;
-
-      if (Array.isArray(cat.constant_stock)) {
-        for (const entry of cat.constant_stock as unknown[]) {
-          onEntry(storeId, entry, undefined);
+      const seasonal = tableAt(category, "seasonal");
+      for (const season of Object.keys(seasonal ?? {})) {
+        for (const entry of optionalField(seasonal, season, expectArray) ?? []) {
+          onEntry(storeId, entry, season);
         }
       }
-      const seasonal = cat.seasonal as Record<string, unknown> | undefined;
-      if (seasonal) {
-        for (const [season, entries] of Object.entries(seasonal)) {
-          if (!Array.isArray(entries)) {
-            continue;
-          }
-          for (const entry of entries as unknown[]) {
-            onEntry(storeId, entry, season);
-          }
-        }
-      }
-      if (Array.isArray(cat.random_stock)) {
-        for (const entry of cat.random_stock as unknown[]) {
-          onEntry(storeId, entry, undefined);
-        }
+      for (const entry of optionalField(category, "random_stock", expectArray) ?? []) {
+        onEntry(storeId, entry, undefined);
       }
     }
   }
@@ -222,14 +207,16 @@ export const forEachStockEntry = (
  * The game data has no native biome key, so every caller must share this one derivation.
  */
 export const minesBiomeId = (name: string): MinesBiomeId =>
-  name
-    .replace(/^The\s+/iu, "")
-    .toLowerCase()
-    .replaceAll(/\s+/gu, "_") as MinesBiomeId;
+  toMinesBiomeId(
+    name
+      .replace(/^The\s+/iu, "")
+      .toLowerCase()
+      .replaceAll(/\s+/gu, "_"),
+  );
 
 /** The recipe a scroll entry teaches: `recipe_scroll`, falling back to `crafting_scroll`. */
 export const scrollTargetOf = (entry: Record<string, unknown>): string | undefined =>
-  (entry.recipe_scroll as string | undefined) ?? (entry.crafting_scroll as string | undefined);
+  optionalString(entry, "recipe_scroll") ?? optionalString(entry, "crafting_scroll");
 
 /** A snake_case id as English words ("fruit_tree" becomes "Fruit Tree"), for ids with no game name. */
 export const titleCase = (key: string): string =>
@@ -261,7 +248,7 @@ const firstItemIdIn = (hasItem: unknown, context: string): string => {
 };
 
 const firstTableKey = (table: Record<string, unknown>, context: string): string => {
-  const [first] = Object.keys(table);
+  const first = Object.keys(table).at(0);
   if (first === undefined) {
     throw new TypeError(`Expected ${context} to name an item`);
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasKey, mapNonEmpty, recordEntries, recordFromKeys } from "./record.js";
+import { hasKey, lookup, mapNonEmpty, recordEntries, recordFromKeys } from "./record.js";
 
 describe("mapNonEmpty", () => {
   it("maps every element in order, keeping the result non-empty", () => {
@@ -54,5 +54,15 @@ describe("recordEntries", () => {
       ["c", false],
       ["d", null],
     ]);
+  });
+});
+
+describe("lookup", () => {
+  it("returns the entry, or undefined for a key the record lacks", () => {
+    const floors: Record<string, number> = { ruins: 0 };
+
+    expect(lookup(floors, "ruins")).toBe(0);
+    expect(lookup(floors, "caverns")).toBeUndefined();
+    expect(lookup(floors, "toString")).toBeUndefined();
   });
 });

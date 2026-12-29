@@ -73,6 +73,7 @@ export class SourceAccumulator<Namespace extends keyof TargetIds> {
   }
 
   toRecord(): Record<TargetIds[Namespace], Source[]> {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entries() yields only this namespace's IDs; Object.fromEntries widens them to string
     return Object.fromEntries(this.entries()) as Record<TargetIds[Namespace], Source[]>;
   }
 }
@@ -122,12 +123,12 @@ const stableJson = (value: unknown): string => {
     return `[${value.map((entry) => stableJson(entry)).join(",")}]`;
   }
   if (value !== null && typeof value === "object") {
-    const record = value as Record<string, unknown>;
+    const record: Record<string, unknown> = { ...value };
     const entries = Object.keys(record)
       .toSorted((left, right) => compareStrings(left, right))
       .filter((key) => record[key] !== undefined)
       .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`);
     return `{${entries.join(",")}}`;
   }
-  return JSON.stringify(value) ?? "null";
+  return value === undefined ? "null" : JSON.stringify(value);
 };

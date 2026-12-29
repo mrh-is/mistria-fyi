@@ -1,15 +1,21 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
-  ItemId,
   MuseumWing,
   MuseumWingId,
   MuseumWingSet,
   MuseumWingSetId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import { lookup, recordFromKeys } from "#lib/utils/record.js";
 
-import { expectArray, expectNonEmptyString, expectStringArray } from "../data-shapes.js";
+import {
+  expectNonEmptyString,
+  expectRecordArray,
+  expectStringArray,
+  tableAt,
+} from "../data-shapes.js";
+import { toItemId, toMuseumWingId, toMuseumWingSetId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -22,11 +28,8 @@ export const extractMuseum = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): { localeNames: Record<LocaleCode, Record<string, string>>; museum: TrackerData["museum"] } => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<string, string>
-  >;
-  const wings = fiddle.museum_wings as Record<string, Record<string, unknown>> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<string, string>>(LOCALE_CODES, () => ({}));
+  const wings = tableAt(fiddle, "museum_wings");
   if (!wings) {
     return { localeNames, museum: {} };
   }
@@ -37,24 +40,24 @@ export const extractMuseum = (
   const result: Record<MuseumWingId, MuseumWing> = {};
 
   for (const wingId of orderedWingIds) {
-    const wing = wings[wingId] as Record<string, unknown> | undefined;
+    const wing = tableAt(wings, wingId);
     if (!wing) {
       continue;
     }
 
-    const rawSets = wing.sets as Record<string, Record<string, unknown>> | undefined;
+    const rawSets = tableAt(wing, "sets");
     if (!rawSets) {
       continue;
     }
 
-    const setOrder = setOrders[wingId];
+    const setOrder = lookup(setOrders, wingId);
     const orderedSetIds = setOrder && setOrder.length > 0 ? setOrder : Object.keys(rawSets);
 
     const sourceFile = sourceFileFor(fiddle, `museum_wings.${wingId}`);
 
     const sets: Record<MuseumWingSetId, MuseumWingSet> = {};
     for (const setId of orderedSetIds) {
-      const set = rawSets[setId] as Record<string, unknown> | undefined;
+      const set = tableAt(rawSets, setId);
       if (!set) {
         continue;
       }
@@ -65,7 +68,7 @@ export const extractMuseum = (
         sourcePath: sourceFile,
       });
 
-      sets[setId as MuseumWingSetId] = { items: items as ItemId[] };
+      sets[toMuseumWingSetId(setId)] = { items: items.map((id) => toItemId(id)) };
       const name = expectNonEmptyString(set.name, {
         entityId: `museum_wings.${wingId}.sets.${setId}`,
         fieldPath: "name",
@@ -84,7 +87,7 @@ export const extractMuseum = (
       }
     }
 
-    result[wingId as MuseumWingId] = { sets };
+    result[toMuseumWingId(wingId)] = { sets };
     const name = expectNonEmptyString(wing.name, {
       entityId: `museum_wings.${wingId}`,
       fieldPath: "name",
@@ -119,17 +122,17 @@ const readMuseumOrdering = (
   setOrders: Record<string, string[]>;
   wingOrder: string[];
 } => {
-  const ui = fiddle.ui as Record<string, unknown> | undefined;
-  const menus = ui?.menus as Record<string, unknown> | undefined;
-  const standardMenus = menus?.standard_menus as Record<string, unknown> | undefined;
-  const museum = standardMenus?.museum as Record<string, unknown> | undefined;
+  const ui = tableAt(fiddle, "ui");
+  const menus = tableAt(ui, "menus");
+  const standardMenus = tableAt(menus, "standard_menus");
+  const museum = tableAt(standardMenus, "museum");
   if (!museum) {
     return { setOrders: {}, wingOrder: [] };
   }
 
   const sourceFile = sourceFileFor(fiddle, "ui.menus.standard_menus.museum");
 
-  const rawWings = expectArray<Record<string, unknown>>(museum.wings, {
+  const rawWings = expectRecordArray(museum.wings, {
     fieldPath: "museum.wings",
     sourcePath: sourceFile,
   });

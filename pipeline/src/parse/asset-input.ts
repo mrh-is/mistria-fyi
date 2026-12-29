@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 
 import { open } from "yauzl-promise";
 
+import { isRecord } from "#lib/utils/record.js";
+
 import { DEFAULT_WINDOWS_STEAM_ASSETS_DIR } from "./assets-zip.js";
 
 export const DEFAULT_WINDOWS_GAME_ARCHIVE = win32.join(
@@ -38,8 +40,8 @@ export const versionedAssetsDir = (root: string, version: string): string =>
 /** Reads the game version the committed tracker data was generated from. */
 export const readCommittedGameVersion = (): string | undefined => {
   try {
-    const data = JSON.parse(readFileSync(COMMITTED_TRACKER_DATA, "utf8")) as { version?: unknown };
-    return typeof data.version === "string" ? data.version : undefined;
+    const data: unknown = JSON.parse(readFileSync(COMMITTED_TRACKER_DATA, "utf8"));
+    return isRecord(data) && typeof data.version === "string" ? data.version : undefined;
   } catch {
     return undefined;
   }

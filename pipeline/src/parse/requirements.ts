@@ -1,3 +1,5 @@
+import { isRecord, lookup } from "#lib/utils/record.js";
+
 import type { SourceFieldLocation } from "../data-shapes.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
 import type { ResolutionState } from "../extractor-helpers.js";
@@ -47,14 +49,13 @@ export const buildRequirementDefinitions = (
   const namedRequirements: NamedRequirementDefinitions = {};
 
   for (const [key, value] of Object.entries(requirementsData)) {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    if (!isRecord(value)) {
       continue;
     }
-    const body = value as Record<string, unknown>;
-    if (Object.keys(body).length === 0) {
+    if (Object.keys(value).length === 0) {
       primitivePredicates.add(key);
     } else {
-      namedRequirements[key] = body;
+      namedRequirements[key] = value;
     }
   }
 
@@ -75,13 +76,12 @@ export const parseRequirements = (
   if (value === undefined || value === null) {
     return { all: [] };
   }
-  if (typeof value !== "object" || Array.isArray(value)) {
+  if (!isRecord(value)) {
     throw new TypeError(
       `Expected requirements object for ${context.entityId ?? context.fieldPath} in ${context.sourcePath}, got ${typeof value}`,
     );
   }
 
-  const obj = value as Record<string, unknown>;
   const requirementResolutionContext: RequirementResolutionContext = {
     cache: new Map(),
     namedRequirements,
@@ -89,7 +89,7 @@ export const parseRequirements = (
     resolutionStateByName: new Map(),
   };
 
-  return parseRequirementObject(obj, requirementResolutionContext, context, []);
+  return parseRequirementObject(value, requirementResolutionContext, context, []);
 };
 
 const parseInvert = (
@@ -98,11 +98,11 @@ const parseInvert = (
   context: SourceFieldLocation,
   namedRequirementStack: string[],
 ): RequirementExpression => {
-  if (typeof val !== "object" || val === null || Array.isArray(val)) {
+  if (!isRecord(val)) {
     throw new Error(`Expected object for "invert" in ${context.sourcePath}, got ${typeof val}`);
   }
   const inner = parseRequirementObject(
-    val as Record<string, unknown>,
+    val,
     requirementResolutionContext,
     context,
     namedRequirementStack,
@@ -118,9 +118,9 @@ const parseOr = (
 ): RequirementExpression => {
   if (Array.isArray(val)) {
     const alternatives: RequirementExpression[] = val.map((entry) => {
-      if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
+      if (isRecord(entry)) {
         return parseRequirementObject(
-          entry as Record<string, unknown>,
+          entry,
           requirementResolutionContext,
           context,
           namedRequirementStack,
@@ -130,10 +130,10 @@ const parseOr = (
     });
     return { any: alternatives };
   }
-  if (typeof val === "object" && val !== null) {
+  if (isRecord(val)) {
     // Single-entry or (e.g., or = { ... })
     return parseRequirementObject(
-      val as Record<string, unknown>,
+      val,
       requirementResolutionContext,
       context,
       namedRequirementStack,
@@ -206,7 +206,7 @@ const resolveNamed = (
     throw new Error(`Requirement cycle: ${cycle} in ${context.sourcePath}`);
   }
 
-  const body = requirementResolutionContext.namedRequirements[name];
+  const body = lookup(requirementResolutionContext.namedRequirements, name);
   if (!body) {
     throw new Error(
       `Unknown requirement "${name}" referenced by ${context.entityId ?? context.fieldPath} in ${context.sourcePath}`,

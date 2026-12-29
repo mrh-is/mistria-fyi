@@ -6,9 +6,12 @@ import type {
   PetSkin,
   PetSkinId,
 } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { SourceDraft } from "../acquisition/required-sources.js";
+import { optionalString, tableAt, tableEntries } from "../data-shapes.js";
 import { forEachItem, titleCase } from "../extractor-helpers.js";
+import { toPetCosmeticSetId, toPetSkinId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
@@ -19,20 +22,20 @@ export const extractPetCosmetics = (
   cosmetics: Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>>;
   localeNames: Record<LocaleCode, Record<PetCosmeticSetId, string>>;
 } => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<PetCosmeticSetId, string>
-  >;
-  const pets = fiddle.pets as Record<string, unknown> | undefined;
-  const sets = pets?.cosmetic_sets as Record<string, Record<string, unknown>> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<PetCosmeticSetId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const pets = tableAt(fiddle, "pets");
+  const sets = tableAt(pets, "cosmetic_sets");
   if (!sets) {
     return { cosmetics: {}, localeNames };
   }
 
-  const result = {} as Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>>;
-  for (const [id, set] of Object.entries(sets)) {
-    const name = (set.name as string | undefined) ?? titleCase(id);
-    result[id as PetCosmeticSetId] = { sources: [] };
+  const result: Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>> = {};
+  for (const [id, set] of tableEntries(sets)) {
+    const name = optionalString(set, "name") ?? titleCase(id);
+    result[toPetCosmeticSetId(id)] = { sources: [] };
     const { values } = localizer.localizeField({
       category: "pets/cosmetic_sets",
       classification: "localizable",
@@ -41,7 +44,7 @@ export const extractPetCosmetics = (
       id,
     });
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][id as PetCosmeticSetId] = values[locale];
+      localeNames[locale][toPetCosmeticSetId(id)] = values[locale];
     }
   }
 
@@ -62,19 +65,19 @@ export const extractPetSkins = (
   localeNames: Record<LocaleCode, Record<PetSkinId, string>>;
   skins: Record<PetSkinId, SourceDraft<PetSkin>>;
 } => {
-  const result = {} as Record<PetSkinId, SourceDraft<PetSkin>>;
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<PetSkinId, string>
-  >;
+  const result: Record<PetSkinId, SourceDraft<PetSkin>> = {};
+  const localeNames = recordFromKeys<LocaleCode, Record<PetSkinId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
 
   forEachItem(fiddle, (itemId, item) => {
-    const skinUnlock = item.pet_skin_unlock as string | undefined;
+    const skinUnlock = optionalString(item, "pet_skin_unlock");
     if (!skinUnlock) {
       return;
     }
 
-    const skinId = skinUnlock as PetSkinId;
+    const skinId = toPetSkinId(skinUnlock);
     result[skinId] = { sources: [] };
     for (const locale of LOCALE_CODES) {
       const name = itemLocaleNames[locale][itemId];

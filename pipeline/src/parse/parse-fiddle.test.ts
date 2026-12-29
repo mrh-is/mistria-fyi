@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { optionalString, tablesIn } from "../data-shapes.js";
+import { forEachItem } from "../extractor-helpers.js";
 import { createAssetsFixture, writeStoredZipFixture } from "../test-helpers.js";
 import { parseFiddle, parseFiddleFromZip, sourceFileFor } from "./parse-fiddle.js";
 
@@ -23,6 +25,20 @@ describe("parseFiddle", () => {
     expect(sourceFileFor(parsed.data, "items.other.cooked_dishes.turnip_soup.value.bin")).toBe(
       "items/other/cooked_dishes.toml",
     );
+  });
+
+  it("lets a field error name the entity & file it came from", () => {
+    const assetsDir = createAssetsFixture({
+      "items/cooking/meals.toml": "[soup]\nrecipe = [{ item = 5 }]",
+    });
+
+    expect(() => {
+      forEachItem(parseFiddle(assetsDir).data, (_itemId, item) => {
+        for (const ingredient of tablesIn(item.recipe)) {
+          optionalString(ingredient, "item");
+        }
+      });
+    }).toThrow("items.cooking.meals.soup.recipe[0].item in items/cooking/meals.toml");
   });
 
   it("reports the relative filename and dotted destination for malformed TOML", () => {

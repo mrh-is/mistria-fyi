@@ -6,6 +6,8 @@ import { parse } from "smol-toml";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { InfusionFormat, LocaleCode } from "#lib/types/locale.js";
 
+import { expectOneOf, expectRecord, expectString } from "../data-shapes.js";
+
 /**
  * The game's own internal language codes, as they appear in `l10n.meta.toml` and as the filename
  * stem of each `translations/<code>.meta.toml` file. Never imported by app code — the app only
@@ -32,6 +34,8 @@ export const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCo
   "zh-Hans": "zh-Hans",
   "zh-Hant": "zh-Hant",
 };
+
+const INFUSION_ORDERS = ["Adjective", "Noun"] as const satisfies readonly InfusionFormat["order"][];
 
 export interface GameLanguageMeta {
   displayName: string;
@@ -74,29 +78,27 @@ export const assertGameLanguageMapExhaustive = (assetsDir: string): void => {
  * Reads `l10n.meta.toml`'s `display_name`, `infusion_order`, and `infusion_space` fields,
  * keyed by game language code.
  */
-export const readGameLanguages = (
-  assetsDir: string,
-): Record<GameLanguageCode, GameLanguageMeta> => {
+export const readGameLanguages = (assetsDir: string): Record<string, GameLanguageMeta> => {
   const path = join(assetsDir, "localization", "l10n.meta.toml");
-  const toml = parse(readFileSync(path, "utf8")) as {
-    asset_properties: {
-      languages: Record<
-        string,
-        {
-          display_name: string;
-          infusion_order: InfusionFormat["order"];
-          infusion_space: string;
-        }
-      >;
-    };
-  };
-
-  const { languages } = toml.asset_properties;
-  const result = {} as Record<GameLanguageCode, GameLanguageMeta>;
-  for (const [code, meta] of Object.entries(languages)) {
-    result[code as GameLanguageCode] = {
-      displayName: meta.display_name,
-      infusion: { order: meta.infusion_order, space: meta.infusion_space },
+  const properties = expectRecord(parse(readFileSync(path, "utf8")).asset_properties, {
+    fieldPath: "asset_properties",
+    sourcePath: path,
+  });
+  const languages = expectRecord(properties.languages, {
+    fieldPath: "languages",
+    sourcePath: path,
+  });
+  const result: Record<string, GameLanguageMeta> = {};
+  for (const [code, rawMeta] of Object.entries(languages)) {
+    const meta = expectRecord(rawMeta, { fieldPath: code, sourcePath: path });
+    const text = (fieldPath: string): string =>
+      expectString(meta[fieldPath], { entityId: code, fieldPath, sourcePath: path });
+    result[code] = {
+      displayName: text("display_name"),
+      infusion: {
+        order: expectOneOf(INFUSION_ORDERS, meta.infusion_order, `${code}.infusion_order`),
+        space: text("infusion_space"),
+      },
     };
   }
   return result;

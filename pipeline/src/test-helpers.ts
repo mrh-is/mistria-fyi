@@ -8,6 +8,7 @@ import type { Mock } from "vitest";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { GameLanguageCode } from "./localize/locale-codes.js";
 import { createLocalizer } from "./localize/localize.js";
@@ -172,12 +173,9 @@ export const stubLocalizer = (
 ): StubLocalizer => ({
   localizeField: vi.fn<Localizer["localizeField"]>((input) => ({
     fallbackLocales: [],
-    values: Object.fromEntries(
-      LOCALE_CODES.map((locale) => [
-        locale,
-        locale === "en" ? input.englishValue : (translate(input, locale) ?? input.englishValue),
-      ]),
-    ) as Record<LocaleCode, string>,
+    values: recordFromKeys<LocaleCode, string>(LOCALE_CODES, (locale) =>
+      locale === "en" ? input.englishValue : (translate(input, locale) ?? input.englishValue),
+    ),
   })),
 });
 

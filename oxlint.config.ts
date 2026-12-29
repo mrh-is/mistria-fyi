@@ -207,8 +207,8 @@ export default defineConfig({
     },
     {
       // Tests build fixtures by asserting: a partial object as a full type, or a literal as a
-      // branded ID. A wrong assertion there fails the test, not a player. The pipeline & scripts
-      // are deferred to #797.
+      // branded ID. A wrong assertion there fails the test, not a player. The scripts are
+      // deferred to #797.
       files: [
         "**/*.test.ts",
         "tests/**/*.ts",
@@ -217,7 +217,6 @@ export default defineConfig({
         "src/vitest-setup.ts",
         "relay/test-runtime.ts",
         "eslint-rules/**/*.ts",
-        "pipeline/**/*.ts",
         "scripts/**/*.ts",
       ],
       rules: { "typescript/no-unsafe-type-assertion": "off" },
@@ -259,12 +258,6 @@ export default defineConfig({
       // A `nursery` rule. TypeScript reports undefined names itself, so only untyped files need it.
       files: ["**/*.{js,cjs,mjs}"],
       rules: { "no-undef": "error" },
-    },
-    {
-      // The pipeline asserts types that game data can break, so a check that TypeScript calls
-      // unnecessary is what makes it throw. #797 replaces those assertions; turn this on after it.
-      files: ["pipeline/**/*.ts"],
-      rules: { "typescript/no-unnecessary-condition": "off" },
     },
     {
       // Command-line tools print to the console.

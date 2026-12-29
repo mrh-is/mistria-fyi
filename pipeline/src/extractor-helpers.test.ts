@@ -17,6 +17,10 @@ import { makeFiddle as makeFiddleBase } from "./test-helpers.js";
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ items: {}, quests: {}, ...overrides });
 
+const visitStoryQuests = (quests: unknown): void => {
+  forEachQuest(makeFiddle({ quests }), ["story_quests"], () => {});
+};
+
 describe("forEachItem", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -41,6 +45,14 @@ describe("forEachItem", () => {
     forEachItem(fiddle, (...args) => calls.push(args));
 
     expect(calls).toHaveLength(0);
+  });
+
+  it("rejects an array in place of an item", () => {
+    const fiddle = makeFiddle({ items: { cooking: { meals: { soup: [{ name: "Soup" }] } } } });
+
+    expect(() => {
+      forEachItem(fiddle, () => {});
+    }).toThrow("Expected record for soup");
   });
 
   it("skips default entries", () => {
@@ -272,6 +284,15 @@ describe("forEachQuest", () => {
     expect(types).toStrictEqual(["fetch_quests", "story_quests"]);
   });
 
+  it("rejects an array in place of a quest or a quest group", () => {
+    expect(() => {
+      visitStoryQuests({ story_quests: { mill: [{ name: "Mill" }] } });
+    }).toThrow("Expected record for mill");
+    expect(() => {
+      visitStoryQuests({ story_quests: [{ name: "Mill" }] });
+    }).toThrow("Expected record for story_quests");
+  });
+
   it("skips quest groups not present in fiddle", () => {
     const fiddle = makeFiddle({ quests: {} });
     const calls: unknown[][] = [];
@@ -358,9 +379,8 @@ describe("forEachStockEntry", () => {
             {
               constant_stock: ["seeds"],
               random_stock: [{ item: "lamp" }],
-              seasonal: { spring: ["tulip"], summer: "not a list" },
+              seasonal: { spring: ["tulip"] },
             },
-            "not a category",
           ],
         },
       },
@@ -374,6 +394,19 @@ describe("forEachStockEntry", () => {
       ["general", "tulip", "spring"],
       ["general", { item: "lamp" }, undefined],
     ]);
+  });
+
+  it.each([
+    ["constant_stock", { constant_stock: "carrot" }],
+    ["random_stock", { random_stock: { item: "carrot" } }],
+    ["summer", { seasonal: { summer: "carrot" } }],
+    ["categories[0]", "carrot"],
+  ])("throws for a malformed %s instead of dropping its items", (field, category) => {
+    const fiddle = makeFiddle({ stores: { general: { categories: [category] } } });
+
+    expect(() => {
+      forEachStockEntry(fiddle, vi.fn<() => void>());
+    }).toThrow(field);
   });
 
   it("does nothing without stores", () => {

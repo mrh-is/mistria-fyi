@@ -1,3 +1,5 @@
+import { isRecord } from "#lib/utils/record.js";
+
 import type { ParsedGameDataResult } from "./parse-fiddle.js";
 
 const CANONICAL_PATHS = ["items.other.cooked_dishes", "npcs.holt", "dungeons.dungeons.biomes"];
@@ -19,12 +21,12 @@ export const checkParseSmoke = (parsed: ParsedGameDataResult, profile?: "canonic
     }
     let current: unknown = parsed.data;
     for (const part of path.split(".")) {
-      if (typeof current !== "object" || current === null || Array.isArray(current)) {
+      if (!isRecord(current)) {
         throw new Error(`Missing parsed root: ${path}`);
       }
-      current = (current as Record<string, unknown>)[part];
+      current = current[part];
     }
-    if (typeof current !== "object" || current === null || Array.isArray(current)) {
+    if (!isRecord(current)) {
       throw new Error(`Missing parsed root: ${path}`);
     }
   }
@@ -35,7 +37,7 @@ export const checkParseSmoke = (parsed: ParsedGameDataResult, profile?: "canonic
     for (const path of CANONICAL_PATHS) {
       let current: unknown = parsed.data;
       for (const part of path.split(".")) {
-        current = (current as Record<string, unknown> | undefined)?.[part];
+        current = isRecord(current) ? current[part] : undefined;
       }
       if (current === undefined) {
         throw new Error(`Missing representative path: ${path}`);
