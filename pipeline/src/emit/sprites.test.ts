@@ -6,12 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EntitySpriteCandidates } from "../extract/entity-sprites.js";
 import { writeStoredZipFixture } from "../test-helpers.js";
-import {
-  extractEntitySprites,
-  extractSprites,
-  extractVillagerSprites,
-  publishSprites,
-} from "./sprites.js";
+import { extractEntitySprites } from "./entity-art.js";
+import { publishSprites } from "./sprite-staging.js";
+import { extractSprites, extractVillagerSprites } from "./sprites.js";
 
 const temporaryDirectories: string[] = [];
 

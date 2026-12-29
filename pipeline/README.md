@@ -249,7 +249,9 @@ first, then its `store` value, and preserves a numeric zero.
 
 ## Processor map
 
-Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most modules.
+Paths are relative to `pipeline/src/`. Colocated `*.test.ts` files cover most modules. Where one job
+spans several files, the row names the entry point, & its imports lead to the rest. For example,
+`collectors/rewards.ts` calls `letter-rewards.ts` & the other `*-rewards.ts` files beside it.
 
 ### Input & orchestration
 
@@ -300,7 +302,7 @@ else, so a new game version surfaces immediately.
 | `treasure-chest-tiers.ts` | `fishing.chest_tables`                | Treasure chest tiers.                                                                                                                                       |
 | `localize/ui-strings.ts`  | `misc_local`                          | The `ui` locale chunk: category names, seasons, quest types, almanac labels, and `tier_<n>`. Collapses gendered markup to `<they>`; throws on other markup. |
 | `villagers.ts`            | `npcs`                                | Villager registry and icon-sprite index. Throws when a villager lacks `icon_sprite`.                                                                        |
-| `sprites.ts`              | `assets.zip` or extracted PNGs        | Stages webp conversions for items and villagers; `publishSprites` writes them.                                                                              |
+| `sprites.ts`              | `assets.zip` or extracted PNGs        | Stages webp conversions for items and villagers; `publishSprites` in `sprite-staging.ts` writes them.                                                       |
 
 ### Acquisition
 

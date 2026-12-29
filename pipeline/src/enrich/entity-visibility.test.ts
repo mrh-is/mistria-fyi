@@ -17,18 +17,20 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 
-import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
+import type { CutsceneQuestMap } from "../extract/cutscene-quest-entry.js";
 import type { QuestChainData } from "../extract/quest-chains.js";
 import { makeFiddle as makeFiddleWithProvenance } from "../test-helpers.js";
 import {
-  CROWN_QUEST_RENOWN_LEVEL,
   assignEntityVisibility,
-  extractCategoryVisibility,
-  extractFetchQuestVisibility,
-  extractHeartLevelChanges,
   stampStoreVisibility,
   stampVillagerVisibility,
 } from "./entity-visibility.js";
+import { extractHeartLevelChanges } from "./heart-level-changes.js";
+import {
+  CROWN_QUEST_RENOWN_LEVEL,
+  extractCategoryVisibility,
+  extractFetchQuestVisibility,
+} from "./quest-visibility.js";
 
 // TypeScript only narrows after an assertion function whose variable has a written type.
 const assertSourceWithDetails: (

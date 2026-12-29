@@ -9,7 +9,8 @@ import type { AlmanacCategoryId } from "#lib/types/tracker-data.js";
 import type { Localizer } from "../localize/localize.js";
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { makeFiddle } from "../test-helpers.js";
-import { extractAlmanac, readAlmanacCategories } from "./almanac.js";
+import { readAlmanacCategories } from "./almanac-categories.js";
+import { extractAlmanac } from "./almanac.js";
 
 const temporaryDirectories: string[] = [];
 

@@ -1,0 +1,165 @@
+import type { QuestId, TrackerData } from "#lib/types/tracker-data.js";
+import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { lookup } from "#lib/utils/record.js";
+
+import { resolveToVisibility } from "../acquisition/requirement-projector.js";
+import type { CutsceneQuestMap } from "../extract/cutscene-quest-entry.js";
+import type { QuestChainData } from "../extract/quest-chains.js";
+import { toQuestId, toVillagerId } from "../ids.js";
+import { CROWN_QUEST_GATE } from "../overrides/game-facts.js";
+import type { RequirementExpression } from "../parse/requirements.js";
+import { andSimplify } from "./source-visibility.js";
+import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
+
+/**
+ * Crown requests start once Town Rank reaches Iron Star (renown level 40). The game then waits a
+ * few days before the first request and offers one per week; visibility ignores that cooldown.
+ */
+const CROWN_QUEST_RENOWN_LEVEL = CROWN_QUEST_GATE.value;
+
+interface QuestVisibilityInputs {
+  cutsceneMap: CutsceneQuestMap;
+  questChains: QuestChainData;
+}
+
+/** Hardcoded category visibility gates (see pipeline/README.md, reviewed game facts). */
+const extractCategoryVisibility = (): Record<string, VisibilityCondition> => ({
+  cooking: { type: "villagerKnown", villagerId: toVillagerId("taliferro") },
+  crown: { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
+  fetch: ALWAYS_VISIBLE,
+  heart: ALWAYS_VISIBLE,
+  mission: { type: "villagerKnown", villagerId: toVillagerId("stillwell") },
+  story: ALWAYS_VISIBLE,
+});
+
+/**
+ * Resolves the request board's raw `RequirementExpression` fetch-quest requirements (
+ * `questChains.fetch`, already extracted by the caller) into `VisibilityCondition`s via the requirement
+ * resolver.
+ */
+const extractFetchQuestVisibility = (
+  fetchRequirements: Record<QuestId, RequirementExpression>,
+  cutsceneMap: CutsceneQuestMap,
+): Record<QuestId, VisibilityCondition> => {
+  const result: Record<QuestId, VisibilityCondition> = {};
+  for (const [questId, expression] of Object.entries(fetchRequirements)) {
+    result[toQuestId(questId)] = simplifyCondition(resolveToVisibility(expression, cutsceneMap));
+  }
+  return result;
+};
+
+const assignOrderedChain = (
+  questGroup: Record<QuestId, { visibility?: VisibilityCondition }> | undefined,
+  order: QuestId[],
+  baseCondition: VisibilityCondition,
+): void => {
+  if (!questGroup) {
+    return;
+  }
+  const gateQuest = (index: number, questId: QuestId): void => {
+    const quest = lookup(questGroup, questId);
+    if (!quest) {
+      return;
+    }
+    quest.visibility =
+      index === 0
+        ? baseCondition
+        : andSimplify([baseCondition, { questId: order[index - 1], type: "questCompleted" }]);
+  };
+  for (const [index, questId] of order.entries()) {
+    gateQuest(index, questId);
+  }
+};
+
+const addPreviousRankGate = (
+  { questId, townRankLevel }: { questId: string; townRankLevel: number | undefined },
+  townRanks: TrackerData["renown"]["townRanks"],
+  conditions: VisibilityCondition[],
+): void => {
+  if (townRankLevel !== undefined) {
+    const targetIndex = townRanks.findIndex((rank) => rank.levels.start === townRankLevel);
+    const previousRank = targetIndex > 0 ? townRanks.at(targetIndex - 1) : undefined;
+    if (!previousRank) {
+      throw new Error(`Town rank quest "${questId}" has no preceding town rank`);
+    }
+    conditions.push({ level: previousRank.levels.start, type: "renownLevel" });
+  }
+};
+
+const assignStoryQuestVisibility = (
+  trackerData: TrackerData,
+  story: QuestChainData["story"],
+): void => {
+  for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
+    const prerequisites = lookup(story, toQuestId(questId))?.prerequisites ?? [];
+    const conditions: VisibilityCondition[] = prerequisites.map((prereq) => ({
+      questId: prereq,
+      type: "questCompleted",
+    }));
+    addPreviousRankGate(
+      { questId, townRankLevel: quest.townRankLevel },
+      trackerData.renown.townRanks,
+      conditions,
+    );
+    quest.visibility = andSimplify(conditions);
+  }
+};
+
+const assignHeartQuestVisibility = (
+  trackerData: TrackerData,
+  heart: QuestChainData["heart"],
+): void => {
+  for (const [villagerId, entries] of Object.entries(heart)) {
+    const gateHeartQuest = (entry: {
+      heartLevel: number;
+      prerequisiteQuest?: QuestId | undefined;
+      questId: QuestId;
+    }): void => {
+      const quest = lookup(trackerData.quests.heart, entry.questId);
+      if (!quest) {
+        return;
+      }
+      quest.heartLevel = entry.heartLevel;
+      const conditions: VisibilityCondition[] = [
+        { type: "villagerKnown", villagerId: toVillagerId(villagerId) },
+        { level: entry.heartLevel, type: "heartLevel", villagerId: toVillagerId(villagerId) },
+      ];
+      if (entry.prerequisiteQuest !== undefined) {
+        conditions.push({ questId: entry.prerequisiteQuest, type: "questCompleted" });
+      }
+      quest.visibility = andSimplify(conditions);
+    };
+    for (const entry of entries) {
+      gateHeartQuest(entry);
+    }
+  }
+};
+
+const assignQuestVisibility = (
+  trackerData: TrackerData,
+  cutsceneMap: CutsceneQuestMap,
+  chains: QuestChainData,
+): void => {
+  const categoryVisibility = extractCategoryVisibility();
+
+  assignStoryQuestVisibility(trackerData, chains.story);
+
+  assignHeartQuestVisibility(trackerData, chains.heart);
+
+  const fetchVisibility = extractFetchQuestVisibility(chains.fetch, cutsceneMap);
+  for (const [questId, quest] of Object.entries(trackerData.quests.fetch)) {
+    quest.visibility = fetchVisibility[toQuestId(questId)] ?? ALWAYS_VISIBLE;
+  }
+
+  assignOrderedChain(trackerData.quests.crown, chains.crown, categoryVisibility.crown);
+  assignOrderedChain(trackerData.quests.mission, chains.mission, categoryVisibility.mission);
+  assignOrderedChain(trackerData.quests.cooking, chains.cooking, categoryVisibility.cooking);
+};
+
+export {
+  assignQuestVisibility,
+  CROWN_QUEST_RENOWN_LEVEL,
+  extractCategoryVisibility,
+  extractFetchQuestVisibility,
+};
+export type { QuestVisibilityInputs };
