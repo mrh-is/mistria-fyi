@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import Stepper from "#lib/components/stepper.svelte";
 
-describe("Stepper accessibility", () => {
+describe("<Stepper> accessibility", () => {
   it("groups its controls with the current value", () => {
     render(Stepper, {
       decrementLabel: "Decrease Mining level",
@@ -32,7 +32,7 @@ describe("Stepper accessibility", () => {
   });
 });
 
-describe("Stepper appearance", () => {
+describe("<Stepper> appearance", () => {
   it("takes its hover & focus accent from the caller", () => {
     render(Stepper, {
       accentColor: "var(--color-category-mines)",

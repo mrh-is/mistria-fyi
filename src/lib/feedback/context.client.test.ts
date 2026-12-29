@@ -11,7 +11,7 @@ const metadata: ReportTarget = {
   page: "/recipes",
 };
 
-describe("FeedbackContext", () => {
+describe("feedback context", () => {
   it("registers, updates, and removes reportable elements", () => {
     const context = new FeedbackContext();
     const element = document.createElement("div");

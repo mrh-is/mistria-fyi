@@ -4,7 +4,7 @@ import CategoryCard from "#lib/components/category-card.svelte";
 import { overwriteGetLocale } from "#lib/i18n/locale-runtime.js";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 
-describe("CategoryCard", () => {
+describe("<CategoryCard>", () => {
   afterEach(() => {
     overwriteGetLocale();
   });

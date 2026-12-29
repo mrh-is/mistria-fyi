@@ -9,7 +9,7 @@ function renderPanel(props: { isModal?: boolean; withHeaderAction?: boolean } = 
   return onClose;
 }
 
-describe("FoldoutPanel", () => {
+describe("<FoldoutPanel>", () => {
   it("exposes itself as a labelled modal dialog with a close control", async () => {
     const onClose = renderPanel();
 

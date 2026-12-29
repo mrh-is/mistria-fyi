@@ -10,7 +10,7 @@ import { SPRITE_PREVIEW_FADE_MS, SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-t
 
 import type { LocaleCode } from "#lib/types/locale.js";
 
-describe("TrackerRow localized checkbox labels", () => {
+describe("<TrackerRow> localized checkbox labels", () => {
   it.each<{
     locale: LocaleCode;
     plain: string;
@@ -45,7 +45,7 @@ describe("TrackerRow localized checkbox labels", () => {
   });
 });
 
-describe("TrackerRow reportable metadata", () => {
+describe("<TrackerRow> reportable metadata", () => {
   it("names the variant when checking & unchecking a row", async () => {
     const onToggle = vi.fn();
     const view = renderWithFeedback(TrackerRow, {
@@ -333,7 +333,7 @@ function previewLayer(container: HTMLElement): Element | null {
   return container.querySelector("[data-sprite-layer='preview']");
 }
 
-describe("TrackerRow sprite preview", () => {
+describe("<TrackerRow> sprite preview", () => {
   const props = {
     display: { mode: "incomplete" },
     fact: "almanac/turnip",

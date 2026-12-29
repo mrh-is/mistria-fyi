@@ -16,7 +16,7 @@ function miningRecord() {
   return screen.queryByRole("button", { name: /^Edit Mining level/u });
 }
 
-describe("SkillsContent", () => {
+describe("<SkillsContent>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });

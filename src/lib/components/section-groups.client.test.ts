@@ -16,7 +16,7 @@ interface Section {
   waiting?: boolean;
 }
 
-describe("SectionGroups", () => {
+describe("<SectionGroups>", () => {
   it("sorts sections onto their shelves", async () => {
     renderGroups([
       { count: 1, id: "Artifacts", total: 3 },

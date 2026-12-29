@@ -17,7 +17,7 @@ const balor: Villager = {
   birthday: { day: 10, season: "summer" },
 };
 
-describe("VillagerRecord", () => {
+describe("<VillagerRecord>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     // The happy-dom environment never loads images, so it reports every one as finished; a browser's

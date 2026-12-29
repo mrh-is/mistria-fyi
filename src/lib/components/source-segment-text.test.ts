@@ -12,7 +12,7 @@ afterEach(() => {
   overwriteGetLocale();
 });
 
-describe("SourceSegmentText", () => {
+describe("<SourceSegmentText>", () => {
   it("localizes the screen-reader label for spoilered source text", () => {
     overwriteGetLocale(() => "fr");
     const { container } = renderToFragment(SourceSegmentText, {

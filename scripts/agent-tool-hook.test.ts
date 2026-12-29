@@ -52,7 +52,7 @@ const edit = (cwd: string, file_path: string, tool_name = "Edit"): HookInput => 
 });
 const hookScript = fileURLToPath(new URL("agent-tool-hook.ts", import.meta.url));
 
-describe("Shared agent tool upkeep", () => {
+describe("shared agent tool upkeep", () => {
   it.each(["Edit", "Write", "MultiEdit"])("formats a %s", (tool_name) => {
     const { root, worktree } = fixture();
     writeFileSync(join(worktree, "new.ts"), "const value=1");

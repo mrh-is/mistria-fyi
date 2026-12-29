@@ -31,7 +31,7 @@ function registerVisibleElement(context: FeedbackContext): HTMLElement {
   return element;
 }
 
-describe("FeedbackPicker", () => {
+describe("<FeedbackPicker>", () => {
   beforeEach(() => {
     vi.spyOn(globalThis, "requestAnimationFrame").mockReturnValue(1);
     vi.spyOn(globalThis, "cancelAnimationFrame").mockReturnValue(undefined);

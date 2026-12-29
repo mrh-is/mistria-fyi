@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import PageHeader from "#lib/components/page-header.svelte";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 
-describe("PageHeader", () => {
+describe("<PageHeader>", () => {
   it("renders category identity in an edge ribbon with linear progress", () => {
     const { container, queries } = renderToFragment(PageHeader, {
       props: {

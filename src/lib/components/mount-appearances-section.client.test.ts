@@ -26,7 +26,7 @@ beforeEach(async () => {
   userState.toggleShowSpoilers();
 });
 
-describe("MountAppearancesSection", () => {
+describe("<MountAppearancesSection>", () => {
   it("groups appearances & perks in separate subsections, counted in the Mount total", async () => {
     await openMountSection();
     const total =

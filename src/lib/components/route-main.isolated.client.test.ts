@@ -31,7 +31,7 @@ function main(): HTMLElement {
   return element;
 }
 
-describe("RouteMain", () => {
+describe("<RouteMain>", () => {
   it("paints a full load without the fade", () => {
     render(RouteMain, { children });
 

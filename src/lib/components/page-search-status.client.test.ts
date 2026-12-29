@@ -29,7 +29,7 @@ async function search(query: string) {
   return view;
 }
 
-describe("PageSearchStatus", () => {
+describe("<PageSearchStatus>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });

@@ -10,7 +10,7 @@ beforeEach(async () => {
   await userState.startTrackingByHand();
 });
 
-describe("DangerZoneCard", () => {
+describe("<DangerZoneCard>", () => {
   it("asks for confirmation before resetting and keeps progress when cancelled", async () => {
     enableSpoilers();
     render(DangerZoneCard, { open: true });

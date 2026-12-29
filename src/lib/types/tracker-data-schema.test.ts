@@ -8,7 +8,7 @@ import type { InferOutput } from "valibot";
 
 import type { ItemId, Source, TrackerData } from "./tracker-data.js";
 
-describe("TrackerDataSchema", () => {
+describe("tracker data schema", () => {
   it("preserves fixed-scroll grants while allowing items without them", () => {
     for (const recipeUnlocks of [undefined, ["engagement_ring"], ["chair", "table"]]) {
       const item = {

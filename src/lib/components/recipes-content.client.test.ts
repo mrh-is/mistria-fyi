@@ -11,7 +11,7 @@ import { recordValues } from "#lib/utils/record.js";
 
 import type { ItemId } from "#lib/types/tracker-data.js";
 
-describe("RecipesContent", () => {
+describe("<RecipesContent>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });

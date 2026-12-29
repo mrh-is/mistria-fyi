@@ -25,7 +25,7 @@ async function finishReveal(): Promise<void> {
   }
 }
 
-describe("SearchResults progressive reveal", () => {
+describe("<SearchResults> progressive reveal", () => {
   beforeEach(() => {
     frames = [];
     fixtures.rows = Array.from({ length: 120 }, (_, index) => ({

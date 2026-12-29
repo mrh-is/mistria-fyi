@@ -13,7 +13,7 @@ const entries = [
   { id: "villager-zara", name: "Zara" },
 ];
 
-describe("VillagerAlphabetIndex", () => {
+describe("<VillagerAlphabetIndex>", () => {
   afterEach(() => {
     reducedMotion.current = false;
     vi.restoreAllMocks();

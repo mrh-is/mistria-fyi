@@ -8,7 +8,7 @@ function weatherStrip() {
   return screen.getByRole("radiogroup", { name: "Weather" });
 }
 
-describe("ClockPanel", () => {
+describe("<ClockPanel>", () => {
   it("selects a season and relabels the weather strip for it", async () => {
     render(ClockPanel);
 

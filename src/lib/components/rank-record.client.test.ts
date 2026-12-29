@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import RankRecordHarness from "#lib/components/rank-record.test-harness.svelte";
 
-describe("RankRecord", () => {
+describe("<RankRecord>", () => {
   it.each([
     {
       currentLevel: 10,

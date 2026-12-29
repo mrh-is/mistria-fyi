@@ -27,7 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Localizer key derivation & fallback", () => {
+describe("localizer key derivation & fallback", () => {
   it("derives category/id/field keys and records locales that fall back to English", () => {
     const localizer = createMemoryLocalizer({
       translations: { jpn: { "npcs/balor/name": "バロル" }, spa: { "npcs/balor/name": "Balor" } },

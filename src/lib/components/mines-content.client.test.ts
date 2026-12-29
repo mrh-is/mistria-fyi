@@ -19,7 +19,7 @@ async function confirm(name: string): Promise<void> {
   await tick();
 }
 
-describe("MinesContent floor stepper", () => {
+describe("<MinesContent> floor stepper", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     renderWithFeedback(MinesContent, { compact: true, locale: "en" });

@@ -11,7 +11,7 @@ const biomes: MinesBiome[] = [
   { floors: { start: 41, end: 60 }, id: "deep_earth" as MinesBiomeId },
 ];
 
-describe("MineFloorRecord", () => {
+describe("<MineFloorRecord>", () => {
   it("segments progress by biome without presenting a slider handle", () => {
     const view = render(MineFloorRecordHarness, { biomes, initialFloor: 21 });
     const segments = view.container.querySelectorAll("[data-mine-biome-segment]");

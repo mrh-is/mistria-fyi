@@ -23,7 +23,7 @@ afterEach(() => {
   showQuestToast.mockReset();
 });
 
-describe("SearchResults category tags", () => {
+describe("<SearchResults> category tags", () => {
   it("pairs each tag's category name with a decorative icon for narrow screens", () => {
     const { name } = overlappingFixture();
 
@@ -39,7 +39,7 @@ describe("SearchResults category tags", () => {
   });
 });
 
-describe("SearchResults pictures", () => {
+describe("<SearchResults> pictures", () => {
   it("pictures almanac and museum rows with their item under their category's accent", () => {
     const { id, name } = overlappingFixture();
 
@@ -93,7 +93,7 @@ describe("SearchResults pictures", () => {
   });
 });
 
-describe("SearchResults completion dispatch", () => {
+describe("<SearchResults> completion dispatch", () => {
   it("names the Almanac variant in search checkbox labels", async () => {
     userState.toggleShowSpoilers();
     const view = renderWithFeedback(SearchResults, { locale: "en", query: "oak window" });

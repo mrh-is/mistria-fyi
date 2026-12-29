@@ -22,7 +22,7 @@ function completeQuest(id: QuestId): QuestCompletion {
   return completion;
 }
 
-describe("Villager progression", () => {
+describe("villager progression", () => {
   afterEach(() => {
     userState.resetAll();
   });

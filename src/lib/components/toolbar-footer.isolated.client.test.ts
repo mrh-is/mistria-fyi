@@ -68,7 +68,7 @@ afterEach(async () => {
   await tick();
 });
 
-describe("ToolbarFooter panels", () => {
+describe("<ToolbarFooter> panels", () => {
   it.each(["Search", "Quick settings"])(
     "keeps replacement %s focus when feedback closes",
     async (replacement) => {
@@ -265,7 +265,7 @@ describe("ToolbarFooter panels", () => {
   });
 });
 
-describe("ToolbarFooter search", () => {
+describe("<ToolbarFooter> search", () => {
   it("offers search only when the page's toolbar config enables it", () => {
     renderToolbar({ search: false });
 
@@ -346,7 +346,7 @@ describe("ToolbarFooter search", () => {
   });
 });
 
-describe("ToolbarFooter filters", () => {
+describe("<ToolbarFooter> filters", () => {
   it("includes unobtainable rows in filter status and reset", async () => {
     toolbarState.registerSourceFilters("almanac", []);
     renderToolbar();
@@ -403,7 +403,7 @@ function clockButton() {
   return screen.getByRole("button", { name: /^Season & weather/u });
 }
 
-describe("ToolbarFooter clock", () => {
+describe("<ToolbarFooter> clock", () => {
   it("puts search, filter, & clock in that order, so the tab sits at the screen edge", () => {
     renderToolbar({ clock: true, filter: true, search: true });
 
@@ -452,7 +452,7 @@ describe("ToolbarFooter clock", () => {
   });
 });
 
-describe("ToolbarFooter picker state", () => {
+describe("<ToolbarFooter> picker state", () => {
   it("hides the toolbar & marks the page overlay-active while the panel's picker runs", async () => {
     const { feedbackContext } = renderToolbar();
     const target = document.createElement("div");

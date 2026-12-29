@@ -235,7 +235,7 @@ const fenced = (body: string, heading: string): unknown => {
   return JSON.parse(section.slice(start, section.indexOf("\n```", start)));
 };
 
-describe("POST /api/feedback", () => {
+describe("/api/feedback", () => {
   it("excludes unclassified progress and provenance fields from older clients", async () => {
     const body = await fileIssue({
       saveData: {
@@ -916,7 +916,7 @@ describe("POST /api/feedback", () => {
   });
 });
 
-describe("POST /api/feedback GitHub credentials", () => {
+describe("/api/feedback GitHub credentials", () => {
   it("files the issue with an App installation token when the App is configured", async () => {
     const fetchMock = routingFetchMock();
     const response = await callPost(makeRequest(validPayload), {
@@ -1119,7 +1119,7 @@ describe("POST /api/feedback GitHub credentials", () => {
   });
 });
 
-describe("POST /api/feedback on a preview build", () => {
+describe("/api/feedback on a preview build", () => {
   beforeEach(() => {
     deployment.isProductionDeployment = false;
   });
@@ -1193,7 +1193,7 @@ describe("POST /api/feedback on a preview build", () => {
   });
 });
 
-describe("POST /api/feedback on a production build", () => {
+describe("/api/feedback on a production build", () => {
   it("files the issue even when the request asks for a dry run or comes from a preview host", async () => {
     const fetchMock = routingFetchMock();
     const request = new Request("https://preview-mistria-fyi.example.workers.dev/api/feedback", {
@@ -1226,7 +1226,7 @@ describe("POST /api/feedback on a production build", () => {
   });
 });
 
-describe("OPTIONS /api/feedback", () => {
+describe("/api/feedback preflight requests", () => {
   it("returns CORS headers", async () => {
     const request = new Request("https://mistria.fyi/api/feedback", {
       headers: { Origin: "https://mistria.fyi" },

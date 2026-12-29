@@ -8,7 +8,7 @@ import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 import { formatNumber } from "#lib/utils/format.js";
 import { page } from "$app/state";
 
-describe("OverallProgress", () => {
+describe("<OverallProgress>", () => {
   beforeEach(() => {
     userState.resetAll();
   });

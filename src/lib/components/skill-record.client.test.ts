@@ -10,7 +10,7 @@ import type { SkillId } from "#lib/types/tracker-data.js";
 
 const skillId = "mining" as SkillId;
 
-describe("SkillRecord", () => {
+describe("<SkillRecord>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });

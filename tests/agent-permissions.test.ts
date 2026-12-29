@@ -89,7 +89,7 @@ describe.each(Object.entries(sources))("%s permission allowlist", (_name, allowe
   });
 });
 
-describe("NOT_ALLOWED", () => {
+describe("commands that aren't allowed", () => {
   it("lists only scripts that exist", () => {
     expect(Object.keys(NOT_ALLOWED).filter((script) => !scripts.includes(script))).toEqual([]);
   });
@@ -123,7 +123,7 @@ describe("package-manager deny lists", () => {
   });
 });
 
-describe("Claude Code file deny rules", () => {
+describe("file deny rules for Claude Code", () => {
   // Claude Code applies Read deny rules to Grep & Glob, and Edit deny rules to every file-editing
   // tool. Shell commands aren't covered unless the sandbox is enabled; Codex has no equivalent rule.
   it("denies tracker-data reads & edits", () => {

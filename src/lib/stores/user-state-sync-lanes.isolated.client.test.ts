@@ -185,7 +185,7 @@ describe("leaving a lane", () => {
   });
 });
 
-describe("Data's reset in a syncing lane", () => {
+describe("the Data page's reset in a syncing lane", () => {
   it("erases progress & the receipt but stays in the lane", async () => {
     const userState = await openStore(
       blob({ syncLane: { kind: "computer" }, syncReceipt: { counter: 3, hash: "h".repeat(43) } }),

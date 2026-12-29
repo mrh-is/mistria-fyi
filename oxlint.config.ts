@@ -198,7 +198,6 @@ export default defineConfig({
       plugins: ["vitest"],
       rules: {
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // They reset shared fakes; `beforeAll` & `afterAll` let tests share state.
-        "vitest/prefer-lowercase-title": ["error", { ignore: ["describe"] }], // A `describe` title can start with a type or component name.
 
         // 1. Conflicts, as in the main list.
         "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals.

@@ -508,7 +508,7 @@ describe("festivals structural integrity", () => {
 
 // ─── Villagers ──────────────────────────────────────────────────────────
 
-describe("Villager structural integrity", () => {
+describe("villager structural integrity", () => {
   const validSeasons = ["spring", "summer", "fall", "winter"];
 
   it("every Villager has a birthday with valid season and day", () => {

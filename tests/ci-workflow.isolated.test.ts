@@ -183,7 +183,7 @@ function runDetector(event: string, files: string[], ageSeconds: number): Record
   }
 }
 
-describe("CI workflow triggers", () => {
+describe("workflow triggers", () => {
   // Losing one of these stops its checks without failing anything: the schedule runs the nightly
   // jobs, & pushes to main run the full suite & produce the nightly report's samples.
   it("runs for pull requests, main pushes, & the nightly schedule", () => {
@@ -200,7 +200,7 @@ describe("CI workflow triggers", () => {
   });
 });
 
-describe("CI workflow jobs", () => {
+describe("workflow jobs", () => {
   // Lint runs on a separate runner from `check`, which is the only script that generates
   // .svelte-kit/tsconfig.json (required by oxlint's type-aware rules).
   it("generates SvelteKit's config before linting", () => {
@@ -404,7 +404,7 @@ describe("CI workflow jobs", () => {
   });
 });
 
-describe("CI workflow quiet nights", () => {
+describe("workflow on quiet nights", () => {
   it("runs everything until main's latest commit is over two days old", () => {
     expect(detectNight(47 * HOUR_SECONDS)).toMatchObject({ browser: "true", quiet: "false" });
     expect(detectNight(49 * HOUR_SECONDS)).toMatchObject({ browser: "false", quiet: "true" });
@@ -446,7 +446,7 @@ describe("CI workflow quiet nights", () => {
   });
 });
 
-describe("CI workflow browser suites", () => {
+describe("workflow browser suites", () => {
   it("preserves hidden static assets in the build artifact served by browser suites", () => {
     const upload = jobs.build.steps?.find((step) => step.with?.name === "build-output");
 
@@ -558,7 +558,7 @@ describe("CI workflow browser suites", () => {
   });
 });
 
-describe("CI workflow audit", () => {
+describe("workflow audit", () => {
   it.each(["pull_request", "push"])("detects dependency changes on %s", (event) => {
     for (const file of [
       "package.json",
@@ -606,7 +606,7 @@ describe("CI workflow audit", () => {
   });
 });
 
-describe("CI workflow gate", () => {
+describe("workflow gate", () => {
   it("keeps failure context best-effort & preserves the final result check", () => {
     const steps = jobs["ci-passed"].steps ?? [];
     const contextIndex = steps.findIndex(
@@ -672,7 +672,7 @@ describe("CI workflow gate", () => {
   });
 });
 
-describe("Guarded paths workflow", () => {
+describe("guarded paths workflow", () => {
   const source = readFileSync(".github/workflows/guarded-paths.yml", "utf8");
 
   // `opened` & multiple `labeled` events can arrive together. Even cancel-in-progress: false

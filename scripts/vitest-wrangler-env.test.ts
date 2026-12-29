@@ -24,7 +24,7 @@ function configure(env: NodeJS.ProcessEnv): string | undefined {
   return directory;
 }
 
-describe("Vitest Wrangler environment", () => {
+describe("the Vitest Wrangler environment", () => {
   it.each([undefined, "false"])("leaves non-test environments unchanged (%s)", (vitest) => {
     const env = { VITEST: vitest };
 
@@ -66,7 +66,7 @@ describe("Vitest Wrangler environment", () => {
   });
 });
 
-describe("Local Wrangler environment", () => {
+describe("the local Wrangler environment", () => {
   const checkout = "/repo/worktree";
 
   it("keeps dev & preview registry and log writes inside the checkout", () => {
@@ -94,7 +94,7 @@ describe("Local Wrangler environment", () => {
   });
 });
 
-describe("Cloudflare platform proxy persistence", () => {
+describe("platform proxy persistence", () => {
   it("gives a Playwright preview its own directory", () => {
     expect(
       resolvePlatformProxyPersistence({ MISTRIA_PREVIEW_PERSIST_DIR: "/preview/state" }),

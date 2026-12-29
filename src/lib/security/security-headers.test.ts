@@ -29,7 +29,7 @@ const PRODUCTION_CSP = [
   "worker-src 'self' blob:",
 ].join("; ");
 
-describe("Content-Security-Policy", () => {
+describe("content security policy", () => {
   it("serializes the production policy", () => {
     expect(serializeCsp(CSP_DIRECTIVES)).toBe(PRODUCTION_CSP);
   });

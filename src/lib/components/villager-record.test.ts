@@ -7,7 +7,7 @@ import type { Villager, VillagerId } from "#lib/types/tracker-data.js";
 
 const balor: Villager = { birthday: { day: 10, season: "summer" } };
 
-describe("VillagerRecord SSR", () => {
+describe("<VillagerRecord> SSR", () => {
   it("renders the sprite without an inline event handler the CSP would block", () => {
     const { container } = renderToFragment(VillagerRecordHarness, {
       props: { id: "balor" as VillagerId, name: "Balor", villager: balor },

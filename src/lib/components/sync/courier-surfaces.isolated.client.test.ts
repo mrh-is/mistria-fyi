@@ -336,7 +336,7 @@ describe("the notes", () => {
   });
 });
 
-describe("Data's sync card", () => {
+describe("the Data page's sync card", () => {
   it("shows a stored retire as under way until the relay confirms, then announces it", async () => {
     const retire = { mailboxId: "AAAAAAAAAAAAAAAAAAAAAA", token: TOKEN };
     const answer = Promise.withResolvers<RetireResult>();

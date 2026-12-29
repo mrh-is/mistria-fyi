@@ -21,7 +21,7 @@ function runner(pr = jobs("Test"), main = jobs("Test"), runs = mainRuns) {
 
 const options = { repository: "mrh-is/mistria-fyi", runId: "200" };
 
-describe("CI failure context", () => {
+describe("failure context from CI", () => {
   it("names shared failures, including exact matrix names, & links the latest non-cancelled main push", async () => {
     const run = runner(jobs("Test", "Accessibility (1/4)", "CI passed", "Lint"), {
       jobs: [

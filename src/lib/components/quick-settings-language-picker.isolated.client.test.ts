@@ -18,7 +18,7 @@ async function chooseLanguage(name: string): Promise<void> {
   await fireEvent.click(screen.getByRole("button", { name }));
 }
 
-describe("QuickSettingsLanguagePicker", () => {
+describe("<QuickSettingsLanguagePicker>", () => {
   it("explains, in the reader's language, why an undownloaded language can't open offline", async () => {
     select.mockResolvedValue(false);
 

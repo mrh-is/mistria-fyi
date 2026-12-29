@@ -5,7 +5,7 @@ import { itemSprite } from "#lib/sprites/sprite-url.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
 
-describe("TrackerRow", () => {
+describe("<TrackerRow>", () => {
   beforeEach(() => {
     userState.resetAll();
   });

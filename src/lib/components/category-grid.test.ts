@@ -24,7 +24,7 @@ const oneActiveOneComplete = {
   almanac: { completed: 1, completedShown: 1, todo: 1, total: 2, waiting: 0 },
 };
 
-describe("CategoryGrid", () => {
+describe("<CategoryGrid>", () => {
   afterEach(() => {
     overwriteGetLocale();
   });

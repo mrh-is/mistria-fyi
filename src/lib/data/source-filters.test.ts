@@ -16,7 +16,7 @@ function filter(id: string) {
   return match;
 }
 
-describe("SOURCE_FILTERS", () => {
+describe("source filters", () => {
   it("covers every source type exactly once", () => {
     const allSourceTypes = new Set(Object.keys(SOURCE_ICON));
     const filteredTypes = SOURCE_FILTERS.flatMap((group) => group.types);

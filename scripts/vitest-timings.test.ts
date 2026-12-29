@@ -19,7 +19,7 @@ const timing = (durationMs: number, file = "scripts/example.test.ts") => ({
 });
 const touched = (...files: string[]) => new Set(files);
 
-describe("Vitest timing limits", () => {
+describe("timing limits for Vitest", () => {
   it("says nothing about a file at the warning line", () => {
     expect(timingResults([timing(5000)], touched())).toEqual({ failures: [], warnings: [] });
   });

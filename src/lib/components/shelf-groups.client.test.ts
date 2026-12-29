@@ -18,7 +18,7 @@ const group = createRawSnippet<[readonly Row[]]>((rows) => ({
       .join(", ")}</div>`,
 }));
 
-describe("ShelfGroups during search", () => {
+describe("<ShelfGroups> during search", () => {
   it("labels the first shelf when only Not now rows match", async () => {
     const view = render(ShelfGroups<Row>, {
       forceOpen: true,

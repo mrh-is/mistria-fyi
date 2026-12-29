@@ -34,7 +34,7 @@ test("labels the matching shelf without the unfiltered section's shelf heading",
   expect(view.getByRole("heading", { level: 2, name: "To do" })).toBeVisible();
 });
 
-describe("QuestsContent empty sections", () => {
+describe("<QuestsContent> empty sections", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     userState.toggleShowSpoilers();

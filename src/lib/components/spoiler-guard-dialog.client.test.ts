@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import SpoilerGuardDialog from "#lib/components/spoiler-guard-dialog.svelte";
 import { createSpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
 
-describe("SpoilerGuardDialog", () => {
+describe("<SpoilerGuardDialog>", () => {
   it("renders nothing until the guard holds a condition", () => {
     const guard = createSpoilerGuard();
     render(SpoilerGuardDialog, { guard });

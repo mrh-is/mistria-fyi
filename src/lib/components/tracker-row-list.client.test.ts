@@ -43,7 +43,7 @@ async function runFrames(): Promise<void> {
   }
 }
 
-describe("TrackerRowList", () => {
+describe("<TrackerRowList>", () => {
   beforeEach(() => {
     queuedFrames = [];
     vi.stubGlobal("requestAnimationFrame", (onFrame: FrameRequestCallback) => {

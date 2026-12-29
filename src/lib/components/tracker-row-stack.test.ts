@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import TrackerRowStack from "#lib/components/tracker-row-stack.svelte";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 
-describe("TrackerRowStack", () => {
+describe("<TrackerRowStack>", () => {
   it("renders a direct row sequence with explicit source states", () => {
     const children = createRawSnippet(() => ({
       render: () => `

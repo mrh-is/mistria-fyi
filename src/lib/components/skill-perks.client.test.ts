@@ -33,7 +33,7 @@ function toggle() {
   return screen.getByRole("button", { name: /^Mining perks, /u });
 }
 
-describe("SkillPerks", () => {
+describe("<SkillPerks>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     spoilerGuard = createSpoilerGuard();
