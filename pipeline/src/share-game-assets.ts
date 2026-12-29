@@ -1,13 +1,15 @@
 /**
- * Shares an installed Fields of Mistria release with the development machines that don't have the
- * game. It extracts the structured asset subtrees from the Steam install's `assets.zip` into
+ * Shares an installed Fields of Mistria release with the pipeline & other machines. It extracts the
+ * structured asset subtrees from the Steam install's `assets.zip` into
  * `<drive>/v<game version>/assets/`, and files each local autosave under
- * `<drive>/v<version that wrote it>/save/`. Run it on the gaming PC after every game update:
+ * `<drive>/v<version that wrote it>/save/`. Run it after every game update, on the Windows gaming PC
+ * or a Mac with the game:
  *
  *   pnpm run game-assets:share [-- --dry-run] [--force] [--drive=<dir>] [--archive=<assets.zip>]
  *                                 [--saves=<dir>] [--version=X.Y.Z] [--help]
  *
- * See docs/game-version-update-protocol.md#share-the-extracted-assets.
+ * See docs/game-version-update-protocol.md#share-the-extracted-assets. Files shared from Windows
+ * still need copying to each Mac (#local-game-files).
  */
 import "../../scripts/lib/require-pinned-node.js";
 import {
@@ -135,7 +137,7 @@ export const shareGameAssets = async (options: ShareOptions): Promise<void> => {
   const { driveDir, log } = options;
   if (!existsSync(driveDir)) {
     throw new Error(
-      `Drive folder not found: ${driveDir}. Pass --drive=<dir> or set MISTRIA_DRIVE_DIR.`,
+      `Shared folder not found: ${driveDir}. Pass --drive=<dir>, set MISTRIA_DRIVE_DIR, or on a Mac link pipeline/input to your local game files.`,
     );
   }
   await shareAssets(options);

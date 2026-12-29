@@ -97,13 +97,16 @@ the repository, such as `~/Projects/mistria-game-files`. In the main checkout, `
 symlink to that folder, and worktree setup links each worktree back to the main checkout’s. The
 pipeline picks `vX.Y.Z/assets` from `--version`.
 
-Nothing syncs Google Drive to the local folder. After sharing a release from the Windows PC, copy
-its whole `vX.Y.Z` folder from Drive into the local folder. A release shared from the Mac itself is
-already there.
+Nothing syncs Google Drive to the local folder. After sharing from the Windows PC, copy the new
+release’s `vX.Y.Z` folder from Drive into the local folder. Then copy any older `vX.Y.Z/save/` files
+that the command listed as `copy`: it files each autosave by the version that last wrote it, so one
+run can update several releases. Anything shared from the Mac itself is already there.
 
-To link the folder on a new machine, run this in the main checkout:
+To link the folder on a new machine, run this in the main checkout. If `pipeline/input` is already a
+symlink, remove the link first; otherwise `ln` creates the new one inside its target.
 
 ```sh
+mkdir -p ~/Projects/mistria-game-files
 ln -s ~/Projects/mistria-game-files pipeline/input
 ```
 
