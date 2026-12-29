@@ -1,8 +1,5 @@
 const BASE64URL = /^[A-Za-z0-9_-]+$/u;
 
-// ---------------------------------------------------------------------------------------------
-// Encoding
-
 const toBase64url = (bytes: Uint8Array<ArrayBuffer>): string => {
   let binary = "";
   for (const byte of bytes) {

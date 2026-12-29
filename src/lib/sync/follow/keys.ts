@@ -1,3 +1,9 @@
+/**
+ * HKDF-SHA-256 over the follow key derives the mailbox ID, the only part the relay sees, & the
+ * AES-GCM sealing key. Version 1 pins that suite with no negotiation; a different suite means a new
+ * protocol version.
+ */
+
 import type { FollowKey } from "./codes.js";
 import { KEY_BYTES } from "./codes.js";
 import { fromBase64url, toBase64url } from "./encoding.js";
@@ -15,9 +21,6 @@ const SEAL_KEY_INFO = "mistria-follow v1 seal";
 
 /** A mailbox ID: the derived 128 bits as 22 characters of base64url. */
 type MailboxId = string;
-
-// ---------------------------------------------------------------------------------------------
-// Keys
 
 /** What a follow key derives: the raw bytes, for the fixed-vector tests & the AES key import. */
 interface FollowSecrets {

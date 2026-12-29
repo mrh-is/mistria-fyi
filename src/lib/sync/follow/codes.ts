@@ -1,3 +1,9 @@
+/**
+ * The follow link is `https://mistria.fyi/sync#<key>`; the key never reaches a server. Building &
+ * parsing the link each go through one function ({@link buildFollowLink} &
+ * {@link parseFollowLink}), so a change to the link's form changes only them.
+ */
+
 import { fromBase64url, randomBytes, toBase64url } from "./encoding.js";
 
 /** The production origin a follow link names. */
@@ -9,9 +15,6 @@ const FOLLOW_LINK_PATH = "/sync";
 const KEY_BYTES = 32;
 
 const WRITE_TOKEN_BYTES = 32;
-
-// ---------------------------------------------------------------------------------------------
-// The follow link
 
 /** A follow key: 32 random bytes as 43 characters of base64url. */
 type FollowKey = { readonly __followKey: unique symbol } & string;

@@ -19,9 +19,6 @@ const U32_BYTES = 4;
 
 const MAX_FILE_NAME_LENGTH = 255;
 
-// ---------------------------------------------------------------------------------------------
-// The payload inside an envelope
-
 /** What travels inside the ciphertext beside the save, never beside it. */
 interface SavePayloadHeader {
   /** The save file's name, e.g. `game-1315159680-autosave.sav`. */

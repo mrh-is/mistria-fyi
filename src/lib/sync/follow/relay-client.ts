@@ -40,9 +40,6 @@ const RETIRE_TIMEOUT_MS = 30_000;
 /** How long an upload may take, well past the 256 KB a slow connection has to send. */
 const UPLOAD_TIMEOUT_MS = 60_000;
 
-// ---------------------------------------------------------------------------------------------
-// The relay
-
 /** Why a relay request didn't do what was asked, in the terms the setup copy needs. */
 type RelayFailure =
   | { kind: "paused"; until?: number }

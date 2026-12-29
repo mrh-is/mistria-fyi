@@ -108,7 +108,7 @@ class CourierLead {
     }
   }
 
-  /** Runs one attempt at the lead. It rejects when the lock fails, or once another window steals it. */
+  /** Runs `work`, which rejects when the lock fails or another window steals it: the lead is lost. */
   async #attempt(work: (attempt: number) => Promise<void>): Promise<void> {
     const attempt = this.#attempts;
     try {

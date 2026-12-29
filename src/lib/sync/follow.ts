@@ -1,14 +1,6 @@
 /**
- * Following a save file through one long-lived code: the follow link, the keys it derives, the
- * sealed envelope, & the relay's mailbox API. See `docs/sync.md` § The follow link, § Mailboxes, &
- * § Following.
- *
- * The link is `https://mistria.fyi/sync#<key>`; the key never reaches a server. HKDF-SHA-256 over
- * the key derives the mailbox ID, the only part the relay sees, & the AES-GCM sealing key. Version 1
- * pins that suite with no negotiation; a different suite means a new protocol version.
- *
- * Building & parsing the link each go through one function ({@link buildFollowLink} &
- * {@link parseFollowLink}), so a change to the link's form changes only them.
+ * Following a save file through one long-lived code: sharing a new code, & opening one. See
+ * `docs/sync.md` § The follow link, § Mailboxes, & § Following.
  */
 
 import { FOLLOW_PROTOCOL_VERSION } from "#relay/wire";
@@ -27,9 +19,6 @@ import type {
   RelayFailure,
   RelayRefusal,
 } from "./follow/relay-client.js";
-
-// ---------------------------------------------------------------------------------------------
-// Sharing & opening
 
 /** A code this device shares: its key & the write token only this device holds. */
 interface SharedCode {

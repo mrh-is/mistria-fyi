@@ -10,9 +10,6 @@ const U64_BYTES = 8;
 
 const MAX_U16 = 0xff_ff;
 
-// ---------------------------------------------------------------------------------------------
-// The envelope
-
 /** What each envelope authenticates beside its ciphertext. */
 interface EnvelopeContext {
   counter: number;
