@@ -1,14 +1,14 @@
-import type { SyncAnswer } from "#lib/engine/sync-apply/contract.js";
 /**
  * The page's one receiver, & what its status means for the status button, the notes, & the question
  * dialog. See `docs/sync-setup.md` § Living with it.
  */
+import type { SyncAnswer } from "#lib/engine/sync-apply/contract.js";
 import { abnormalGapDays } from "#lib/engine/sync-freshness.js";
 import { progressSyncing } from "#lib/progress/index.js";
 
 import type { SyncApplyQuestion } from "./lane-state.js";
 import { createReceiver } from "./receiver.js";
-import type { ReceiverStatus, SyncTell } from "./receiver/contract.js";
+import type { LocalSaveResult, ReceiverStatus, SyncTell } from "./receiver/contract.js";
 
 /** The statuses that need the player, which get the dot & a note. */
 const NEEDS_A_LOOK: ReadonlySet<ReceiverStatus["kind"]> = new Set<ReceiverStatus["kind"]>([
@@ -75,7 +75,9 @@ export const syncReceiver = {
   answer(id: string, answer: SyncAnswer): Promise<void> {
     return receiver.answer(id, answer);
   },
-  applyLocalSave: receiver.applyLocalSave,
+  applyLocalSave(file: File): Promise<LocalSaveResult> {
+    return receiver.applyLocalSave(file);
+  },
   /** Cancels the waiting question: it keeps the dot, & opens again with the next page load. */
   dismissQuestion(): void {
     dismissed = questionsKey(status);

@@ -6,10 +6,6 @@ import type { RelayClient } from "../follow/relay-client.js";
 import type { LocalSaveResult } from "../receiver/contract.js";
 import type { SaveFileHandle, SaveHandleStore, SaveSource } from "../save-source.js";
 
-const FIRST_RETRY_MS = 5000;
-
-const MAX_RETRY_MS = 300_000;
-
 /** What the sync log records about an upload: the relay's answer, & nothing it was sent. */
 type UploadLogOutcome = Extract<
   SyncLogEvent["outcome"],
@@ -107,7 +103,7 @@ interface SaveRead {
   hash: string;
 }
 
-export { FIRST_RETRY_MS, IDLE_COURIER, MAX_RETRY_MS };
+export { IDLE_COURIER };
 export type {
   Courier,
   CourierOptions,
