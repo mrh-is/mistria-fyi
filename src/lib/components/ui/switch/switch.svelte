@@ -29,7 +29,7 @@
   <SwitchPrimitive.Thumb
     data-slot="switch-thumb"
     class={cn(
-      "pointer-events-none flex size-4 items-center justify-center rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground",
+      "pointer-events-none flex size-4 items-center justify-center rounded-full bg-background ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 [&:dir(rtl)]:data-[state=checked]:-translate-x-[calc(100%-2px)] dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground",
     )}
   >
     {#if thumbIcon}
