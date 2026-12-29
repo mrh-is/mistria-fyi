@@ -160,7 +160,7 @@ describe("save import", () => {
     expect(history).toHaveTextContent("unknown version");
     expect(screen.getByText(/Created in unknown version/u)).not.toBeVisible();
     expect(history.querySelector("summary")).toHaveTextContent("Save details");
-    expect(userState.state.lastImport?.identity).toEqual({
+    expect(userState.state.lastImport?.identity).toStrictEqual({
       creationVersion: null,
       saveNumber: null,
     });
@@ -187,7 +187,7 @@ describe("save import", () => {
     });
     await screen.findByRole("alert");
 
-    expect(userState.state.lastImport).toEqual(metadata);
+    expect(userState.state.lastImport).toStrictEqual(metadata);
   });
 
   it("announces no new data on a repeated import after a successful source-file summary", async () => {
@@ -242,7 +242,7 @@ describe("save import", () => {
     });
 
     expect(userState.lastSavePlaytime).toBe(3600.25);
-    expect(userState.provenanceOf(`cosmetics/${cosmeticId}`)).toEqual({
+    expect(userState.provenanceOf(`cosmetics/${cosmeticId}`)).toStrictEqual({
       playtime: 3600.25,
       source: "save",
     });

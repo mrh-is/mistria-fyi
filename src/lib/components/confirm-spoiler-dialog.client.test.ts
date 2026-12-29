@@ -35,7 +35,7 @@ describe("<ConfirmSpoilerDialog>", () => {
     });
 
     expect(dialog).toHaveTextContent("You haven’t even revealed its name!");
-    expect(buttonNames(dialog)).toEqual([
+    expect(buttonNames(dialog)).toStrictEqual([
       "Never mind",
       "YOLO (just this one thing)",
       "YOLO, and prerequisites",
@@ -48,7 +48,7 @@ describe("<ConfirmSpoilerDialog>", () => {
       name: "Check off this item?",
     });
 
-    expect(buttonNames(dialog)).toEqual(["Never mind", "YOLO"]);
+    expect(buttonNames(dialog)).toStrictEqual(["Never mind", "YOLO"]);
   });
 
   it("names a revealed item & asks plainly", async () => {
@@ -60,7 +60,7 @@ describe("<ConfirmSpoilerDialog>", () => {
     expect(dialog).toHaveTextContent(
       "Based on your tracked progress, it doesn’t seem like you should be able to get this yet.",
     );
-    expect(buttonNames(dialog)).toEqual([
+    expect(buttonNames(dialog)).toStrictEqual([
       "Never mind",
       "Yes, just this one",
       "Yes, and prerequisites too",
@@ -73,7 +73,7 @@ describe("<ConfirmSpoilerDialog>", () => {
       name: "Check off Copper Ore?",
     });
 
-    expect(buttonNames(dialog)).toEqual(["Never mind", "Yes"]);
+    expect(buttonNames(dialog)).toStrictEqual(["Never mind", "Yes"]);
   });
 
   it("names the floor past an unbroken seal", async () => {
@@ -85,7 +85,7 @@ describe("<ConfirmSpoilerDialog>", () => {
     expect(dialog).toHaveTextContent(
       "Based on your tracked progress, you haven’t broken the seal on the way there yet. Are you sure?",
     );
-    expect(buttonNames(dialog)).toEqual([
+    expect(buttonNames(dialog)).toStrictEqual([
       "Never mind",
       "Yes, just this one",
       "Yes, and prerequisites too",

@@ -29,6 +29,6 @@ describe("getName — no runtime English fallback", () => {
     );
 
     expect(hasNames("ja", ["villagers"])).toBe(true);
-    expect(getNameTable("villagers", "ja")).toEqual({ balor: "バロル" });
+    expect(getNameTable("villagers", "ja")).toStrictEqual({ balor: "バロル" });
   });
 });

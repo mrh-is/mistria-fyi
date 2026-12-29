@@ -48,7 +48,7 @@ describe("parseRequirements", () => {
       testSourceLocation,
     );
 
-    expect(result).toEqual({ predicate: "reached_skill_level", value: { ranching: 20 } });
+    expect(result).toStrictEqual({ predicate: "reached_skill_level", value: { ranching: 20 } });
   });
 
   it("resolves a named requirement to its primitive", () => {
@@ -62,7 +62,7 @@ describe("parseRequirements", () => {
       testSourceLocation,
     );
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       predicate: "seen_cutscene",
       value: "repair_the_general_store_pt_2",
     });
@@ -96,7 +96,7 @@ describe("parseRequirements", () => {
     const predicateEntry = all.find((e) => "predicate" in e);
     const notEntry = all.find((e) => "not" in e);
 
-    expect(predicateEntry).toEqual({
+    expect(predicateEntry).toStrictEqual({
       predicate: "seen_cutscene",
       value: "repair_the_bell_tower_pt_1",
     });
@@ -133,7 +133,7 @@ describe("parseRequirements", () => {
         primitivePredicates,
         testSourceLocation,
       ),
-    ).toEqual({ predicate: "constructor", value: true });
+    ).toStrictEqual({ predicate: "constructor", value: true });
   });
 
   it("preserves unknown keys as predicate leaves", () => {
@@ -148,7 +148,7 @@ describe("parseRequirements", () => {
 
     // Unknown keys are treated as predicates (not errors) since we can't distinguish
     // all possible future predicate keys from typos at parse time
-    expect(result).toEqual({ predicate: "unknown_requirement", value: true });
+    expect(result).toStrictEqual({ predicate: "unknown_requirement", value: true });
   });
 
   it("handles multiple sibling keys as implicit all", () => {
@@ -160,7 +160,7 @@ describe("parseRequirements", () => {
       testSourceLocation,
     );
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       all: [
         { predicate: "has_perk", value: "steady_supplies" },
         { predicate: "is_season", value: "spring" },
@@ -177,7 +177,7 @@ describe("parseRequirements", () => {
       testSourceLocation,
     );
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       any: [
         { predicate: "is_season", value: "spring" },
         { predicate: "is_season", value: "summer" },
@@ -227,7 +227,7 @@ describe("buildRequirementDefinitions", () => {
     expect(primitivePredicates.has("is_season")).toBe(true);
     expect(primitivePredicates.has("seen_cutscene")).toBe(true);
     expect(primitivePredicates.has("repaired_general_store")).toBe(false);
-    expect(namedRequirements.repaired_general_store).toEqual({
+    expect(namedRequirements.repaired_general_store).toStrictEqual({
       seen_cutscene: "repair_the_general_store_pt_2",
     });
   });
@@ -245,11 +245,11 @@ describe("createRequirementContext", () => {
       },
     );
 
-    expect(context.primitivePredicates).toEqual(new Set(["has_perk"]));
-    expect(context.namedRequirements).toEqual({
+    expect(context.primitivePredicates).toStrictEqual(new Set(["has_perk"]));
+    expect(context.namedRequirements).toStrictEqual({
       repaired_general_store: { seen_cutscene: "repair_general_store" },
     });
-    expect(context.cutsceneMap).toEqual({
+    expect(context.cutsceneMap).toStrictEqual({
       repair_general_store: {
         phase: "completed",
         questId: "repair_the_general_store",

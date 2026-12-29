@@ -161,7 +161,7 @@ describe("start work", () => {
     expect(() => {
       startWork(["issue", "123", "fix-navigation", "codex"]);
     }).toThrow("setup failed");
-    expect(issueEdits()).toEqual([]);
+    expect(issueEdits()).toStrictEqual([]);
   });
 
   it("refuses to start an issue with an open implementation PR", () => {
@@ -181,7 +181,7 @@ describe("start work", () => {
       ["pr", "view", url, "--json", "state", "--jq", ".state"],
       expect.anything(),
     );
-    expect(issueEdits()).toEqual([]);
+    expect(issueEdits()).toStrictEqual([]);
   });
 
   it("sets up and verifies the complete issue claim", () => {
@@ -197,7 +197,7 @@ describe("start work", () => {
       [expect.stringMatching(/new-worktree\.ts$/u), "123-fix-navigation"],
       { stdio: "inherit" },
     );
-    expect(issueEdits()).toEqual([
+    expect(issueEdits()).toStrictEqual([
       ["gh", ["issue", "edit", "123", "--add-assignee", "billyleet"], { stdio: "inherit" }],
     ]);
     expect(updateIssue).toHaveBeenCalledWith("123", ["status=In progress", "agent=codex"]);
@@ -257,7 +257,7 @@ describe("start work", () => {
       [expect.stringMatching(/setup-worktree\.ts$/u)],
       { stdio: "inherit" },
     );
-    expect(issueEdits()).toEqual([
+    expect(issueEdits()).toStrictEqual([
       ["gh", ["issue", "edit", "123", "--add-assignee", "billyleet"], { stdio: "inherit" }],
     ]);
     expect(updateIssue).toHaveBeenCalledWith("123", ["status=In progress", "agent=-"]);
@@ -323,7 +323,7 @@ describe("start work", () => {
       startWork(["takeover", "456", "--current", "codex"]);
     }).toThrow(message);
     expect(exec).not.toHaveBeenCalledWith("gh", ["pr", "checkout", "456"], expect.anything());
-    expect(issueEdits()).toEqual([]);
+    expect(issueEdits()).toStrictEqual([]);
   });
 
   it.each([
@@ -346,7 +346,7 @@ describe("start work", () => {
       expect(() => {
         startWork(["takeover", "456", "--current", "codex"]);
       }).toThrow("handoff could not be verified");
-      expect(issueEdits()).toEqual([]);
+      expect(issueEdits()).toStrictEqual([]);
       expect(warn).toHaveBeenCalledTimes(closedIssue ? 0 : 1);
     } finally {
       warn.mockRestore();

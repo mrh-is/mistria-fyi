@@ -17,7 +17,7 @@ describe("spoilers & availability", () => {
     const hidden = getAllProgress(userState.progressContext);
     userState.toggleShowSpoilers();
 
-    expect(getAllProgress(userState.progressContext)).toEqual(hidden);
+    expect(getAllProgress(userState.progressContext)).toStrictEqual(hidden);
   });
 });
 
@@ -28,7 +28,7 @@ describe("device preferences", () => {
     const backup = userState.exportBackup();
     userState.setEverythingGrouping("source");
 
-    expect(userState.restoreBackup(backup)).toEqual({ ok: true });
+    expect(userState.restoreBackup(backup)).toStrictEqual({ ok: true });
     expect(userState.state.everythingGrouping).toBe("source");
 
     userState.resetProgress();
@@ -53,7 +53,7 @@ describe("device preferences", () => {
     const backup = userState.exportBackup();
     userState.toggleShowSpoilers();
 
-    expect(userState.restoreBackup(backup)).toEqual({ ok: true });
+    expect(userState.restoreBackup(backup)).toStrictEqual({ ok: true });
     expect(userState.state.showSpoilers).toBe(true);
   });
 

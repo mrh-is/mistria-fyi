@@ -40,7 +40,7 @@ describe("categoryKeyForPathname", () => {
 describe("sortCategoryKeysByName", () => {
   it("sorts categories by their displayed names", () => {
     // Animals, Skills, Villagers: villagers sorts by its displayed name, not its key.
-    expect(sortCategoryKeysByName(["skills", "villagers", "animals"], "en")).toEqual([
+    expect(sortCategoryKeysByName(["skills", "villagers", "animals"], "en")).toStrictEqual([
       "animals",
       "skills",
       "villagers",

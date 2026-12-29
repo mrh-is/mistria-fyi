@@ -38,9 +38,14 @@ describe("content security policy", () => {
   it("allows an overridden sprite origin for images & the service worker's fetches", () => {
     const directives = cspDirectives("http://localhost:8080/assets");
 
-    expect(directives["img-src"]).toEqual(["self", "data:", "blob:", "http://localhost:8080"]);
-    expect(directives["font-src"]).toEqual(CSP_DIRECTIVES["font-src"]);
-    expect(directives["connect-src"]).toEqual([
+    expect(directives["img-src"]).toStrictEqual([
+      "self",
+      "data:",
+      "blob:",
+      "http://localhost:8080",
+    ]);
+    expect(directives["font-src"]).toStrictEqual(CSP_DIRECTIVES["font-src"]);
+    expect(directives["connect-src"]).toStrictEqual([
       "self",
       "https://challenges.cloudflare.com",
       "https://assets.mistria.fyi",
@@ -77,7 +82,7 @@ describe("content security policy", () => {
   it("allows every inline script in app.html by hash, not by nonce", () => {
     expect(appHtml).not.toContain("%sveltekit.nonce%");
     expect(APP_HTML_SCRIPT_HASHES).toHaveLength(2);
-    expect(inlineScriptHashes(appHtml)).toEqual(APP_HTML_SCRIPT_HASHES);
+    expect(inlineScriptHashes(appHtml)).toStrictEqual(APP_HTML_SCRIPT_HASHES);
 
     for (const hash of APP_HTML_SCRIPT_HASHES) {
       expect(CSP_DIRECTIVES["script-src"]).toContain(hash);
@@ -88,10 +93,10 @@ describe("content security policy", () => {
 describe("inlineScriptHashes", () => {
   it("hashes the exact text of each executable inline script", () => {
     // `echo -n 'alert(1)' | openssl dgst -sha256 -binary | base64`
-    expect(inlineScriptHashes("<script>alert(1)</script>")).toEqual([
+    expect(inlineScriptHashes("<script>alert(1)</script>")).toStrictEqual([
       "sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI=",
     ]);
-    expect(inlineScriptHashes('<script type="module">alert(1)</script>')).toEqual([
+    expect(inlineScriptHashes('<script type="module">alert(1)</script>')).toStrictEqual([
       "sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI=",
     ]);
   });
@@ -106,7 +111,7 @@ describe("inlineScriptHashes", () => {
     ["upper case", "<script>alert(1)</SCRIPT>"],
     ["mixed case & attributes", "<script>alert(1)</ScRiPt\fx=y>"],
   ])("ends a script at an end tag with %s, as the HTML tokenizer does", (_, html) => {
-    expect(inlineScriptHashes(html)).toEqual([ALERT_HASH]);
+    expect(inlineScriptHashes(html)).toStrictEqual([ALERT_HASH]);
   });
 
   // The script's text runs on to the real end tag, so the hash covers all of it:
@@ -118,29 +123,37 @@ describe("inlineScriptHashes", () => {
     ],
     ["<script>alert(1)</scripts>x</script>", "sha256-Y3Ok4pGzPQXsXfZr+5cxkBF7/BnDL8KI7idwyorjrQA="],
   ])("doesn't end a script at a longer tag name: %s", (html, hash) => {
-    expect(inlineScriptHashes(html)).toEqual([hash]);
+    expect(inlineScriptHashes(html)).toStrictEqual([hash]);
   });
 
   it("reads a start tag whose quoted attribute values contain `>`", () => {
-    expect(inlineScriptHashes('<script data-x="a>b">alert(1)</script>')).toEqual([ALERT_HASH]);
-    expect(inlineScriptHashes("<script data-x='a>b'>alert(1)</script>")).toEqual([ALERT_HASH]);
+    expect(inlineScriptHashes('<script data-x="a>b">alert(1)</script>')).toStrictEqual([
+      ALERT_HASH,
+    ]);
+    expect(inlineScriptHashes("<script data-x='a>b'>alert(1)</script>")).toStrictEqual([
+      ALERT_HASH,
+    ]);
     // The `type` after a `>`-bearing value is still read, so the data block stays unhashed.
-    expect(inlineScriptHashes('<script data-x="a>b" type="application/json">{}</script>')).toEqual(
-      [],
-    );
+    expect(
+      inlineScriptHashes('<script data-x="a>b" type="application/json">{}</script>'),
+    ).toStrictEqual([]);
   });
 
   it("ignores a tag spelled with ſ (the long s), which isn't a script to a browser", () => {
-    expect(inlineScriptHashes("<\u017Fcript><script>alert(1)</script>")).toEqual([ALERT_HASH]);
-    expect(inlineScriptHashes("<\u017Fcript>x</\u017Fcript>")).toEqual([]);
+    expect(inlineScriptHashes("<\u017Fcript><script>alert(1)</script>")).toStrictEqual([
+      ALERT_HASH,
+    ]);
+    expect(inlineScriptHashes("<\u017Fcript>x</\u017Fcript>")).toStrictEqual([]);
   });
 
   it("reads attributes only outside quoted values", () => {
-    expect(inlineScriptHashes('<script data-note="src=x">alert(1)</script>')).toEqual([ALERT_HASH]);
+    expect(inlineScriptHashes('<script data-note="src=x">alert(1)</script>')).toStrictEqual([
+      ALERT_HASH,
+    ]);
     expect(
       inlineScriptHashes('<script data-note="type=application/json">alert(1)</script>'),
-    ).toEqual([ALERT_HASH]);
-    expect(inlineScriptHashes('<script SRC="/a.js"></script>')).toEqual([]);
+    ).toStrictEqual([ALERT_HASH]);
+    expect(inlineScriptHashes('<script SRC="/a.js"></script>')).toStrictEqual([]);
   });
 
   it("skips external scripts, inert data blocks, & duplicates", () => {

@@ -28,7 +28,7 @@ describe("reviewed overrides", () => {
         makeFiddle({ misc: { wishing_well: { low_price: 350 } } }),
       );
 
-      expect(overrides.items["dragon_mosaic_flooring" as ItemId]).toEqual([
+      expect(overrides.items["dragon_mosaic_flooring" as ItemId]).toStrictEqual([
         { cost: 350, type: "wishing_well" },
       ]);
       expect(() => getReviewedOverrides(makeFiddle())).toThrow("Missing native");
@@ -39,7 +39,7 @@ describe("reviewed overrides", () => {
         .flatMap((sources) => sources ?? [])
         .filter((source) => source.type === "quest" && source.questType !== undefined);
 
-      expect(typed).toEqual([]);
+      expect(typed).toStrictEqual([]);
     });
 
     it("every item override has a target ID and at least one source", () => {
@@ -54,13 +54,13 @@ describe("reviewed overrides", () => {
     });
 
     it("records the Big Egg as the one-time all-chicken-tiers reward", () => {
-      expect(ITEM_OVERRIDES["big_egg" as ItemId]).toEqual([
+      expect(ITEM_OVERRIDES["big_egg" as ItemId]).toStrictEqual([
         { type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" },
       ]);
     });
 
     it("replaces Void Herb with quest-gated foraging throughout the Mines", () => {
-      expect(ITEM_SOURCE_REPLACEMENTS["void_herb" as ItemId]).toEqual([
+      expect(ITEM_SOURCE_REPLACEMENTS["void_herb" as ItemId]).toStrictEqual([
         {
           availability: {
             questId: "find_the_magic_key",
@@ -89,7 +89,7 @@ describe("reviewed overrides", () => {
         ],
       ],
     ] as const)("replaces %s with its reviewed runtime source", (itemId, expected) => {
-      expect(ITEM_SOURCE_REPLACEMENTS[itemId as ItemId]).toEqual(expected);
+      expect(ITEM_SOURCE_REPLACEMENTS[itemId as ItemId]).toStrictEqual(expected);
     });
 
     it("every cosmetic override has a target ID and at least one source", () => {
@@ -144,7 +144,7 @@ describe("reviewed overrides", () => {
         const source = sources[0] as Extract<Source, { type: "lost_and_found" }>;
 
         expect(source.type).toBe("lost_and_found");
-        expect(source.visibility).toEqual({
+        expect(source.visibility).toStrictEqual({
           questId: "lost_and_found",
           type: "questCompleted",
         });
@@ -192,10 +192,10 @@ describe("reviewed overrides", () => {
         REVIEWED_OVERRIDES,
       );
 
-      expect(items.get("void_herb" as ItemId)).toEqual(
+      expect(items.get("void_herb" as ItemId)).toStrictEqual(
         ITEM_SOURCE_REPLACEMENTS["void_herb" as ItemId],
       );
-      expect(items.get("other_item" as ItemId)).toEqual([{ type: "default" }]);
+      expect(items.get("other_item" as ItemId)).toStrictEqual([{ type: "default" }]);
     });
 
     it("adds overrides to accumulators for targets that exist in registries", () => {
@@ -359,7 +359,7 @@ describe("reviewed overrides", () => {
 
       expect(adds).toHaveLength(1);
       expect(adds[0][0]).toBe("default_hat");
-      expect(adds[0][1]).toEqual({ type: "default" });
+      expect(adds[0][1]).toStrictEqual({ type: "default" });
     });
 
     it("does not add default for cosmetics without default source", () => {
@@ -398,7 +398,7 @@ describe("reviewed overrides", () => {
 
       expect(adds).toHaveLength(1);
       expect(adds[0][0]).toBe("sword_worn");
-      expect(adds[0][1]).toEqual({ type: "default" });
+      expect(adds[0][1]).toStrictEqual({ type: "default" });
     });
 
     it("adds default sources for starting armor items", () => {
@@ -431,7 +431,7 @@ describe("reviewed overrides", () => {
 
       const ids = adds.map(([id]) => id).toSorted();
 
-      expect(ids).toEqual(["cloth_chestpiece", "cloth_helmet", "cloth_shoes"]);
+      expect(ids).toStrictEqual(["cloth_chestpiece", "cloth_helmet", "cloth_shoes"]);
     });
 
     it("skips starting items not in the item registry", () => {

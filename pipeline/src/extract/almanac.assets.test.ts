@@ -35,7 +35,7 @@ describe("extractAlmanac — real assets", () => {
     expect(materials.items.some((entry) => entry.itemIds.includes("perfect_ruby" as ItemId))).toBe(
       true,
     );
-    expect(furniture.items.filter((entry) => entry.recipeId === "emerald_bed")).toEqual([
+    expect(furniture.items.filter((entry) => entry.recipeId === "emerald_bed")).toStrictEqual([
       {
         itemIds: [
           "emerald_bed_v1",

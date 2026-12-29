@@ -178,7 +178,10 @@ const expectUnknownIdsRetained = (store: {
     "spells",
     "unlockedPerks",
   ]) {
-    expect([field, written.progress[field]]).toEqual([field, expect.arrayContaining([UNKNOWN_ID])]);
+    expect([field, written.progress[field]]).toStrictEqual([
+      field,
+      expect.arrayContaining([UNKNOWN_ID]),
+    ]);
   }
   for (const field of [
     "animalCosmetics",
@@ -188,7 +191,7 @@ const expectUnknownIdsRetained = (store: {
     "skillLevels",
     "villagerRelationships",
   ]) {
-    expect([field, Object.keys(written.progress[field] ?? {})]).toEqual([
+    expect([field, Object.keys(written.progress[field] ?? {})]).toStrictEqual([
       field,
       expect.arrayContaining([UNKNOWN_ID]),
     ]);
@@ -283,7 +286,7 @@ describe("persisted-state normalization", () => {
     userState.loadFromStorage();
 
     expect(userState.persistenceFailed).toBe(false);
-    expect(userState.state.worldState).toEqual({ season: "spring", weather: "calm" });
+    expect(userState.state.worldState).toStrictEqual({ season: "spring", weather: "calm" });
     expect(userState.state.progress.childChoice).toBe("undeclared");
     expect(userState.state.progress.reachedSeason).toBe("spring");
     expect(userState.state.progress.mineFloor).toBe(getMaxMineFloor());
@@ -302,7 +305,7 @@ describe("persisted-state normalization", () => {
   it("keeps IDs removed from tracker data out of progress but in a restored backup", async () => {
     const { userState } = await import("#lib/stores/user-state.svelte.js");
 
-    expect(userState.restoreBackup(buildStoredState())).toEqual({ ok: true });
+    expect(userState.restoreBackup(buildStoredState())).toStrictEqual({ ok: true });
 
     expectUnknownIdsRetained(userState);
 

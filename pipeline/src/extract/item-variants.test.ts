@@ -19,7 +19,7 @@ describe("findSameNameRowSets", () => {
         { id: "lamp", name: "Lamp" },
         { id: "rug_a", name: "Rug" },
       ]),
-    ).toEqual([{ ids: ["rug_a", "rug_b"], name: "Rug" }]);
+    ).toStrictEqual([{ ids: ["rug_a", "rug_b"], name: "Rug" }]);
   });
 });
 
@@ -27,7 +27,7 @@ describe("proposeItemVariants", () => {
   it("names rows from their descriptions before their IDs", () => {
     // The ID says “dark”, but the game’s own wording says “purple”; the shared “left version”
     // isn’t part of either name.
-    expect(proposeItemVariants(cobwebs.set, cobwebs.descriptions)).toEqual({
+    expect(proposeItemVariants(cobwebs.set, cobwebs.descriptions)).toStrictEqual({
       from: "description",
       kind: "named",
       phrases: { cobweb_left: "white", cobweb_left_dark: "purple" },
@@ -114,7 +114,7 @@ describe("resolveItemVariants", () => {
   ];
 
   it("returns each reviewed row’s variant", () => {
-    expect(resolveItemVariants([cobwebs.set], cobwebs.descriptions, reviewed)).toEqual(
+    expect(resolveItemVariants([cobwebs.set], cobwebs.descriptions, reviewed)).toStrictEqual(
       new Map([
         ["cobweb_left", "white"],
         ["cobweb_left_dark", "purple"],

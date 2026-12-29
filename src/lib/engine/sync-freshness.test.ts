@@ -14,7 +14,7 @@ const HOUR = 3_600_000;
 
 describe("readGameDate", () => {
   it("starts at Spring 1, Year 1", () => {
-    expect(readGameDate({ gamedata: { date: 0 } })).toEqual({
+    expect(readGameDate({ gamedata: { date: 0 } })).toStrictEqual({
       day: 1,
       season: "spring",
       year: 1,
@@ -24,7 +24,7 @@ describe("readGameDate", () => {
   it("counts seasons & years on the game's calendar", () => {
     const days = 112 + 28 + 13;
 
-    expect(readGameDate({ gamedata: { date: days * GAME_DAY + 100 } })).toEqual({
+    expect(readGameDate({ gamedata: { date: days * GAME_DAY + 100 } })).toStrictEqual({
       day: 14,
       season: "summer",
       year: 2,
@@ -41,20 +41,20 @@ describe("readGameDate", () => {
 
 describe("nextFreshness", () => {
   it("records the first save with no gap to learn", () => {
-    expect(nextFreshness(undefined, 1000, undefined)).toEqual({ gaps: [], modified: 1000 });
+    expect(nextFreshness(undefined, 1000, undefined)).toStrictEqual({ gaps: [], modified: 1000 });
   });
 
   it("learns the gap between saves", () => {
     const first = nextFreshness(undefined, 1000, undefined);
 
-    expect(nextFreshness(first, 1000 + HOUR, undefined).gaps).toEqual([HOUR]);
+    expect(nextFreshness(first, 1000 + HOUR, undefined).gaps).toStrictEqual([HOUR]);
   });
 
   it("learns nothing from a save re-sent unchanged, or one older than the last", () => {
     const first = nextFreshness(undefined, 5000, undefined);
 
-    expect(nextFreshness(first, 5000, undefined).gaps).toEqual([]);
-    expect(nextFreshness(first, 4000, undefined)).toEqual({ gaps: [], modified: 4000 });
+    expect(nextFreshness(first, 5000, undefined).gaps).toStrictEqual([]);
+    expect(nextFreshness(first, 4000, undefined)).toStrictEqual({ gaps: [], modified: 4000 });
   });
 
   it("keeps only the most recent gaps", () => {
@@ -72,7 +72,7 @@ describe("nextFreshness", () => {
     const date = { day: 3, season: "fall", year: 1 } as const;
     const first = nextFreshness(undefined, 0, date);
 
-    expect(first.gameDate).toEqual(date);
+    expect(first.gameDate).toStrictEqual(date);
     expect(nextFreshness(first, 1, undefined).gameDate).toBeUndefined();
   });
 });

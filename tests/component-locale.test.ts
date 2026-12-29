@@ -38,7 +38,7 @@ describe("component locale convention", () => {
       /\bgetLocale\b/u.test(readFileSync(join(root, file), "utf8")),
     );
 
-    expect(offenders).toEqual([]);
+    expect(offenders).toStrictEqual([]);
   });
 
   it("never defaults a locale prop", () => {
@@ -49,6 +49,6 @@ describe("component locale convention", () => {
       return destructuring !== null && /\blocale\s*=/u.test(destructuring[1]);
     });
 
-    expect(offenders).toEqual([]);
+    expect(offenders).toStrictEqual([]);
   });
 });

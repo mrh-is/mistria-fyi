@@ -26,7 +26,7 @@ describe("checkR2Upload", () => {
 
     await expect(checkR2Upload(run)).resolves.toBe(0);
 
-    expect(calls.map((args) => args.slice(0, 3))).toEqual([
+    expect(calls.map((args) => args.slice(0, 3))).toStrictEqual([
       ["r2", "object", "put"],
       ["r2", "object", "delete"],
     ]);
@@ -54,7 +54,7 @@ describe("checkR2Upload", () => {
 
     await expect(checkR2Upload(run)).resolves.toBe(1);
 
-    expect(run.mock.calls.map(([args]) => args[2])).toEqual(["put", "delete"]);
+    expect(run.mock.calls.map(([args]) => args[2])).toStrictEqual(["put", "delete"]);
   });
 
   it("fails & names the probe when the put succeeds but the delete fails", async () => {

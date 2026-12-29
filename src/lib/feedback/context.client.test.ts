@@ -16,12 +16,12 @@ describe("feedback context", () => {
     const element = document.createElement("div");
     const cleanup = context.reportableAttachment(metadata)(element);
 
-    expect(context.registrations.get(element)).toEqual(metadata);
+    expect(context.registrations.get(element)).toStrictEqual(metadata);
 
     const updated = { ...metadata, displayName: "Tomato Soup recipe" };
     const secondCleanup = context.reportableAttachment(updated)(element);
 
-    expect(context.registrations.get(element)).toEqual(updated);
+    expect(context.registrations.get(element)).toStrictEqual(updated);
 
     secondCleanup?.();
     cleanup?.();

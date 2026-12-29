@@ -68,11 +68,13 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
 
     const restored = read(json);
 
-    expect(progressFacts(restored.progress)).toEqual(progressFacts(accepted.result.state.progress));
+    expect(progressFacts(restored.progress)).toStrictEqual(
+      progressFacts(accepted.result.state.progress),
+    );
     expect(restored.progress.childChoice).toBe("yes");
     expect(restored.progress.breakUpsDisabled).toBe(true);
-    expect(restored.history).toEqual(accepted.result.state.history);
-    expect(restored.retained).toEqual(loaded.retained);
+    expect(restored.history).toStrictEqual(accepted.result.state.history);
+    expect(restored.retained).toStrictEqual(loaded.retained);
 
     // An unordered manual edit asks; keeping it survives strict backup restore & a fresh apply.
     restored.history.provenance.breakUpsDisabled = { source: "manual" };
@@ -103,6 +105,6 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
 
     expect(repeated.kind).toBe("applied");
     expect(reloaded.progress.breakUpsDisabled).toBe(true);
-    expect(reloaded.history.resolutions.breakUpsDisabled).toEqual({ saveValue: null });
+    expect(reloaded.history.resolutions.breakUpsDisabled).toStrictEqual({ saveValue: null });
   });
 });

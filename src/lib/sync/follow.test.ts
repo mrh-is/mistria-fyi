@@ -124,7 +124,9 @@ describe("the envelope", () => {
     const b = await sealEnvelope(keys, { counter: 1, version: 1 }, plaintext);
 
     expect(hex(a.subarray(0, 12))).not.toBe(hex(b.subarray(0, 12)));
-    await expect(openEnvelope(keys, { counter: 1, version: 1 }, a)).resolves.toEqual(plaintext);
+    await expect(openEnvelope(keys, { counter: 1, version: 1 }, a)).resolves.toStrictEqual(
+      plaintext,
+    );
   });
 
   it("rejects a tampered envelope", async () => {
@@ -161,7 +163,7 @@ describe("the envelope", () => {
       save: new Uint8Array([9, 8, 7]),
     };
 
-    expect(decodeSavePayload(encodeSavePayload(payload))).toEqual(payload);
+    expect(decodeSavePayload(encodeSavePayload(payload))).toStrictEqual(payload);
     expect(() => decodeSavePayload(new Uint8Array([0, 0, 0, 9, 1]))).toThrow(EnvelopeError);
   });
 });
@@ -207,13 +209,17 @@ describe("the relay client", () => {
     const fetcher = vi.fn<() => Promise<Response>>(() => Promise.resolve(dequeue(responses)));
     const relay = createRelayClient("https://relay.test", fetcher);
 
-    await expect(relay.create("id", "token", "challenge")).resolves.toEqual({ kind: "created" });
-    await expect(relay.create("id", "token", "challenge")).resolves.toEqual({ kind: "conflict" });
-    await expect(relay.create("id", "token", "challenge")).resolves.toEqual({
+    await expect(relay.create("id", "token", "challenge")).resolves.toStrictEqual({
+      kind: "created",
+    });
+    await expect(relay.create("id", "token", "challenge")).resolves.toStrictEqual({
+      kind: "conflict",
+    });
+    await expect(relay.create("id", "token", "challenge")).resolves.toStrictEqual({
       kind: "paused",
       until: 99,
     });
-    await expect(relay.create("id", "token", "challenge")).resolves.toEqual({
+    await expect(relay.create("id", "token", "challenge")).resolves.toStrictEqual({
       kind: "rate-limited",
       retryAfterSeconds: 30,
     });
@@ -243,14 +249,14 @@ describe("the relay client", () => {
       Promise.resolve(dequeue(responses)),
     );
 
-    await expect(relay.read("id")).resolves.toEqual({
+    await expect(relay.read("id")).resolves.toStrictEqual({
       counter: 4,
       envelope: new Uint8Array([1, 2, 3]),
       kind: "envelope",
       version: 1,
     });
-    await expect(relay.read("id")).resolves.toEqual({ kind: "empty" });
-    await expect(relay.read("id")).resolves.toEqual({ kind: "retired" });
+    await expect(relay.read("id")).resolves.toStrictEqual({ kind: "empty" });
+    await expect(relay.read("id")).resolves.toStrictEqual({ kind: "retired" });
   });
 
   it("uploads with only the protocol version & counter beside the envelope", async () => {
@@ -260,7 +266,7 @@ describe("the relay client", () => {
 
     await expect(
       relay.upload("id", "token", { counter: 7, envelope, version: 1 }),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       kind: "stored",
     });
     expect(fetcher).toHaveBeenCalledWith(
@@ -291,7 +297,7 @@ describe("the relay client", () => {
 
     await expect(
       relay.upload("id", "token", { counter: 1, envelope: new Uint8Array(), version: 1 }),
-    ).resolves.toEqual({ kind });
+    ).resolves.toStrictEqual({ kind });
   });
 
   it("counts a 410 as a confirmed retire & a network failure as unreachable", async () => {
@@ -301,8 +307,8 @@ describe("the relay client", () => {
       return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
     });
 
-    await expect(relay.retire("id", "token")).resolves.toEqual({ kind: "retired" });
-    await expect(relay.retire("id", "token")).resolves.toEqual({ kind: "unreachable" });
+    await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "retired" });
+    await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "unreachable" });
   });
 
   it.each([401, 403])(
@@ -313,8 +319,10 @@ describe("the relay client", () => {
       );
       const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
 
-      await expect(relay.create("id", "token", "challenge")).resolves.toEqual({ kind: "refused" });
-      await expect(relay.upload("id", "token", sealed)).resolves.toEqual({ kind: "refused" });
+      await expect(relay.create("id", "token", "challenge")).resolves.toStrictEqual({
+        kind: "refused",
+      });
+      await expect(relay.upload("id", "token", sealed)).resolves.toStrictEqual({ kind: "refused" });
     },
   );
 
@@ -327,15 +335,17 @@ describe("the relay client", () => {
     });
     const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
 
-    await expect(relay.create("id", "token", "challenge")).resolves.toEqual({
+    await expect(relay.create("id", "token", "challenge")).resolves.toStrictEqual({
       kind: "unreachable",
     });
-    await expect(relay.read("id")).resolves.toEqual({ kind: "unreachable" });
-    await expect(relay.retire("id", "token")).resolves.toEqual({ kind: "unreachable" });
-    await expect(relay.upload("id", "token", sealed)).resolves.toEqual({ kind: "unreachable" });
+    await expect(relay.read("id")).resolves.toStrictEqual({ kind: "unreachable" });
+    await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "unreachable" });
+    await expect(relay.upload("id", "token", sealed)).resolves.toStrictEqual({
+      kind: "unreachable",
+    });
     expect(signals).toHaveLength(4);
     expect(signals.every((signal) => signal instanceof AbortSignal)).toBe(true);
-    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([30_000, 30_000, 30_000, 60_000]);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toStrictEqual([30_000, 30_000, 30_000, 60_000]);
   });
 
   it("reads an upload's unsupported-version answer, & no other 400, as a version mismatch", async () => {
@@ -352,10 +362,12 @@ describe("the relay client", () => {
     });
     const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
 
-    await expect(relay.upload("id", "token", sealed)).resolves.toEqual({
+    await expect(relay.upload("id", "token", sealed)).resolves.toStrictEqual({
       kind: "unsupported-version",
     });
-    await expect(relay.upload("id", "token", sealed)).resolves.toEqual({ kind: "unreachable" });
+    await expect(relay.upload("id", "token", sealed)).resolves.toStrictEqual({
+      kind: "unreachable",
+    });
   });
 
   it.each([401, 403, 404])(
@@ -365,7 +377,7 @@ describe("the relay client", () => {
         Promise.resolve(new Response(null, { status })),
       );
 
-      await expect(relay.retire("id", "token")).resolves.toEqual({ kind: "refused" });
+      await expect(relay.retire("id", "token")).resolves.toStrictEqual({ kind: "refused" });
     },
   );
 });
@@ -406,7 +418,9 @@ describe("sharing a code", () => {
   it("returns no code during the kill switch", async () => {
     const create = vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "paused", until: 5 });
 
-    await expect(shareNewCode(relayStub({ create }), () => Promise.resolve("c"))).resolves.toEqual({
+    await expect(
+      shareNewCode(relayStub({ create }), () => Promise.resolve("c")),
+    ).resolves.toStrictEqual({
       kind: "paused",
       until: 5,
     });
@@ -417,7 +431,7 @@ describe("sharing a code", () => {
 
     await expect(
       shareNewCode(relayStub({ create }), () => Promise.reject(new Error("no"))),
-    ).resolves.toEqual({ kind: "unreachable" });
+    ).resolves.toStrictEqual({ kind: "unreachable" });
     expect(create).not.toHaveBeenCalled();
   });
 });
@@ -445,16 +459,16 @@ describe("opening a code", () => {
       KEY_0_TO_31,
     );
 
-    expect(result).toEqual({ kind: "invalid" });
+    expect(result).toStrictEqual({ kind: "invalid" });
   });
 
   it("passes through empty, retired, & unknown mailboxes", async () => {
     const answers: ReadResult[] = [{ kind: "empty" }, { kind: "retired" }, { kind: "absent" }];
     const relay = relayStub({ read: () => Promise.resolve(dequeue(answers)) });
 
-    await expect(openFollowKey(relay, KEY_0_TO_31)).resolves.toEqual({ kind: "empty" });
-    await expect(openFollowKey(relay, KEY_0_TO_31)).resolves.toEqual({ kind: "retired" });
-    await expect(openFollowKey(relay, KEY_0_TO_31)).resolves.toEqual({ kind: "invalid" });
+    await expect(openFollowKey(relay, KEY_0_TO_31)).resolves.toStrictEqual({ kind: "empty" });
+    await expect(openFollowKey(relay, KEY_0_TO_31)).resolves.toStrictEqual({ kind: "retired" });
+    await expect(openFollowKey(relay, KEY_0_TO_31)).resolves.toStrictEqual({ kind: "invalid" });
   });
 
   it("refuses another protocol version without decrypting", async () => {
@@ -462,14 +476,14 @@ describe("opening a code", () => {
 
     await expect(
       openFollowKey(relayStub({ read: () => Promise.resolve(read) }), KEY_0_TO_31),
-    ).resolves.toEqual({ kind: "unsupported-version", version: 2 });
+    ).resolves.toStrictEqual({ kind: "unsupported-version", version: 2 });
     expect(FOLLOW_PROTOCOL_VERSION).toBe(1);
   });
 });
 
 describe("retiring", () => {
   it("keeps only what the relay needs, never the key", async () => {
-    await expect(pendingRetireFor({ key: KEY_0_TO_31, token: "a" })).resolves.toEqual({
+    await expect(pendingRetireFor({ key: KEY_0_TO_31, token: "a" })).resolves.toStrictEqual({
       mailboxId: "Um4iPaITziwZ-9gBeM0c6g",
       token: "a",
     });
@@ -478,8 +492,10 @@ describe("retiring", () => {
 
 describe("parseMailboxPush", () => {
   it("reads each state the relay pushes", () => {
-    expect(parseMailboxPush(JSON.stringify({ state: "empty" }))).toEqual({ kind: "empty" });
-    expect(parseMailboxPush(JSON.stringify({ state: "retired" }))).toEqual({ kind: "retired" });
+    expect(parseMailboxPush(JSON.stringify({ state: "empty" }))).toStrictEqual({ kind: "empty" });
+    expect(parseMailboxPush(JSON.stringify({ state: "retired" }))).toStrictEqual({
+      kind: "retired",
+    });
     expect(
       parseMailboxPush(
         JSON.stringify({
@@ -489,7 +505,7 @@ describe("parseMailboxPush", () => {
           version: 1,
         }),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       counter: 3,
       envelope: Uint8Array.from([1, 2]),
       kind: "envelope",
@@ -546,7 +562,7 @@ describe("subscribeToMailbox", () => {
     );
     socket?.dispatchEvent(new MessageEvent("message", { data: "not a push" }));
 
-    expect(onpush.mock.calls).toEqual([[{ kind: "empty" }]]);
+    expect(onpush.mock.calls).toStrictEqual([[{ kind: "empty" }]]);
 
     socket?.dispatchEvent(new Event("error"));
     socket?.dispatchEvent(new Event("close"));
@@ -611,7 +627,9 @@ describe("reading a mailbox that misbehaves", () => {
     });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response);
 
-    await expect(createRelayClient("https://relay.test", fetcher).read("box")).resolves.toEqual({
+    await expect(
+      createRelayClient("https://relay.test", fetcher).read("box"),
+    ).resolves.toStrictEqual({
       kind: "unreachable",
     });
   });

@@ -17,7 +17,7 @@ const mark = (input: Partial<MarkInput> = {}) =>
 
 describe("provenanceMark", () => {
   it.each(SOURCES)("draws the same %s mark for the same fact", (source) => {
-    expect(mark({ source })).toEqual(mark({ source }));
+    expect(mark({ source })).toStrictEqual(mark({ source }));
   });
 
   it.each(SOURCES)("varies a %s mark from fact to fact", (source) => {
@@ -37,7 +37,7 @@ describe("provenanceMark", () => {
     const [slash] = mark({ fact, source, state: "obtained", twoMoments: true });
     const finished = mark({ fact, source, twoMoments: true });
 
-    expect(finished[0]).toEqual(slash);
+    expect(finished[0]).toStrictEqual(slash);
     expect(finished).toHaveLength(2);
     expect(finished[1].transform).toBeDefined();
   });
@@ -47,14 +47,14 @@ describe("provenanceMark", () => {
     const [slash] = mark({ fact, source: "save", state: "obtained", twoMoments: true });
     const finished = mark({ fact, obtainedSource: "save", source: "manual", twoMoments: true });
 
-    expect(finished[0]).toEqual(slash);
+    expect(finished[0]).toStrictEqual(slash);
     expect(finished[1].filter).toContain("mark-pen-");
   });
 
   it("draws both strokes in the quest's source when its obtained moment is unrecorded", () => {
     const layers = mark({ fact: "questStates/bait", source: "save", twoMoments: true });
 
-    expect(layers.map(({ filter }) => filter.split("-")[1])).toEqual(["stamp", "stamp"]);
+    expect(layers.map(({ filter }) => filter.split("-")[1])).toStrictEqual(["stamp", "stamp"]);
   });
 
   it("stays within the stamp's fade range, and only the stamp has one", () => {

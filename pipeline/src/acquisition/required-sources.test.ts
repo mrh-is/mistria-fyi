@@ -29,8 +29,8 @@ describe("finalizeSources", () => {
     ]);
     const finalized = finalizeSources("cosmetics", drafts);
 
-    expect(finalized).toEqual(drafts);
-    expect(Object.keys(finalized)).toEqual(["b_hat", "a_hat"]);
+    expect(finalized).toStrictEqual(drafts);
+    expect(Object.keys(finalized)).toStrictEqual(["b_hat", "a_hat"]);
   });
 
   it("throws on the first entity without sources, naming its path", () => {

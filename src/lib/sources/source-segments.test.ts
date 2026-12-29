@@ -99,7 +99,7 @@ describe("buildPerkLabel", () => {
   it("creates conditional node with skill name and tier always visible", () => {
     const result = buildPerkLabel("taste_maker" as PerkId, BASE_LOOKUPS);
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       {
         condition: { level: 1, skillId: "cooking", type: "skillLevel" },
         spoilered: ["the ", { spoilered: true }, " perk (Cooking tier 1)"],
@@ -121,7 +121,7 @@ describe("buildPerkLabel", () => {
       },
     };
 
-    expect(buildPerkLabel("master_chef" as PerkId, lookups)).toEqual([
+    expect(buildPerkLabel("master_chef" as PerkId, lookups)).toStrictEqual([
       {
         condition: { level: 20, skillId: "cooking", type: "skillLevel" },
         spoilered: ["the ", { spoilered: true }, " perk (Cooking tier 5)"],
@@ -135,7 +135,7 @@ describe("buildBiomeLabel", () => {
   it("creates conditional node with floor range spoilered", () => {
     const result = buildBiomeLabel("tide_caverns" as MinesBiomeId, BASE_LOOKUPS);
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       {
         condition: { floor: 20, type: "mineFloor" },
         spoilered: [
@@ -184,7 +184,7 @@ describe("buildStoreQualifier", () => {
       lookups,
     );
 
-    expect(result).toEqual({
+    expect(result).toStrictEqual({
       condition: vis,
       spoilered: [{ spoilered: true }],
       unspoilered: ["after repairing"],
@@ -227,7 +227,7 @@ describe("buildStoreQualifier", () => {
       },
     };
 
-    expect(buildStoreQualifier(source, lookups)).toEqual({
+    expect(buildStoreQualifier(source, lookups)).toStrictEqual({
       condition: source.visibility,
       spoilered: [{ spoilered: true }],
       unspoilered: ["after repairing"],
@@ -291,7 +291,7 @@ describe("buildStoreQualifier", () => {
       visibility: visibility as unknown as VisibilityCondition,
     };
 
-    expect(buildStoreQualifier(source, STORE_LOOKUPS)).toEqual({
+    expect(buildStoreQualifier(source, STORE_LOOKUPS)).toStrictEqual({
       condition: source.visibility,
       spoilered: [{ spoilered: true }],
       unspoilered: [unspoilered],
@@ -392,25 +392,27 @@ describe("buildSourceSegments — simple types", () => {
     };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, locationNames: { mines: "Mines" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Forage at Mines"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Forage at Mines"]);
   });
 
   it("default", () => {
     const source: Source = { type: "default" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Available from the start"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Available from the start"]);
   });
 
   it("renown", () => {
     const source: Source = { level: 3, type: "renown" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Get the town rank to level 3"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
+      "Get the town rank to level 3",
+    ]);
   });
 
   it("floor in the Mines", () => {
     const source: Source = { floor: 10, type: "mine_floor" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Reach Mines floor 10"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Reach Mines floor 10"]);
   });
 
   it("museum donation", () => {
@@ -424,7 +426,7 @@ describe("buildSourceSegments — simple types", () => {
       museumWingNames: { archaeology: "Archaeology" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Complete 3 sets in the Archaeology wing",
     ]);
   });
@@ -435,7 +437,7 @@ describe("buildSourceSegments — simple types", () => {
       type: "chicken_statue",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Obtain from the Chicken Statue (10 beads)",
     ]);
   });
@@ -446,7 +448,7 @@ describe("buildSourceSegments — simple types", () => {
       unlockCondition: "breed_all_chicken_tiers",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Obtain from the Chicken Statue after breeding every chicken tier",
     ]);
   });
@@ -458,7 +460,7 @@ describe("buildSourceSegments — simple types", () => {
       type: "horse_statue",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Buy at the Horse Statue (200 essence) once you have the Mistmare",
     ]);
   });
@@ -469,7 +471,7 @@ describe("buildSourceSegments — simple types", () => {
       type: "wishing_well",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Obtain from the Wishing Well (500t)",
     ]);
   });
@@ -484,13 +486,13 @@ describe("buildSourceSegments — simple types", () => {
       treasureChestTiers: { ["gold" as TreasureChestTierId]: { name: "Golden Treasure Box" } },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Fish up a Golden Treasure Box"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Fish up a Golden Treasure Box"]);
   });
 
   it("lost and found", () => {
     const source: Source = { type: "lost_and_found" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Obtain from the Lost and Found chest",
     ]);
   });
@@ -499,7 +501,7 @@ describe("buildSourceSegments — simple types", () => {
     const source: Source = { locationId: "beach_secret" as LocationId, type: "secret_chest" };
     const lookups = { ...BASE_LOOKUPS, locationNames: { beach_secret: "Beach Cave" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Find in the Gold Treasure Chest in the Beach Cave",
     ]);
   });
@@ -516,7 +518,7 @@ describe("buildSourceSegments — simple types", () => {
     };
     const lookups = { ...BASE_LOOKUPS, locationNames: { bell_tower_f2: "Bell Tower" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       { condition: visibility, unspoilered: ["Find in the Gold Treasure Chest in the Bell Tower"] },
     ]);
   });
@@ -528,7 +530,9 @@ describe("buildSourceSegments — simple types", () => {
       upgradeId: "stairs",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Upgrade your home a fourth time"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
+      "Upgrade your home a fourth time",
+    ]);
   });
 
   it("upgrade — farm_bridge", () => {
@@ -538,13 +542,13 @@ describe("buildSourceSegments — simple types", () => {
       upgradeId: "farm_bridge",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Expand your farm"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Expand your farm"]);
   });
 
   it("engagement", () => {
     const source: Source = { type: "engagement" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Receive from Elsie after getting to 10 hearts with a dateable villager",
     ]);
   });
@@ -562,7 +566,7 @@ describe("buildSourceSegments — store", () => {
     const source: Source = { storeId: "darcy" as StoreId, type: "store" };
     const result = buildSourceSegments(source, lookups);
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       "Purchase from ",
       {
         condition: { questId: "repair_the_bridge", type: "questCompleted" },
@@ -589,7 +593,7 @@ describe("buildSourceSegments — store", () => {
     };
     const result = buildSourceSegments(source, lookups);
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       "Purchase from ",
       {
         condition: { questId: "repair_the_inn", type: "questCompleted" },
@@ -633,7 +637,7 @@ describe("buildSourceSegments — scroll_bundle", () => {
       visibility: sourceVisibility,
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Purchase the ",
       {
         condition: { questId: "repair_the_general_store", type: "questCompleted" },
@@ -662,7 +666,7 @@ describe("buildSourceSegments — letter and perk", () => {
         { letterId: "birthday_gift", trigger: "birthday", type: "letter" },
         BASE_LOOKUPS,
       ),
-    ).toEqual(["Receive in a birthday letter"]);
+    ).toStrictEqual(["Receive in a birthday letter"]);
   });
 
   it("gates a shipped item name with item visibility", () => {
@@ -679,7 +683,7 @@ describe("buildSourceSegments — letter and perk", () => {
       type: "ship_item",
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Receive in a letter after shipping ",
       { condition: { floor: 40, type: "mineFloor" }, unspoilered: ["a Crystal Berries"] },
     ]);
@@ -697,7 +701,7 @@ describe("buildSourceSegments — letter and perk", () => {
       type: "donate_item",
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Receive in a letter after donating ",
       { condition: { floor: 20, type: "mineFloor" }, unspoilered: ["a Cave Kelp"] },
     ]);
@@ -709,7 +713,7 @@ describe("buildSourceSegments — letter and perk", () => {
       type: "reach_day",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Receive in a letter after reaching Winter 3",
     ]);
   });
@@ -736,7 +740,7 @@ describe("buildSourceSegments — festival", () => {
       type: "festival",
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Purchase from Souvenir Stall at the Harvest Festival (Fall 10)",
     ]);
   });
@@ -751,7 +755,7 @@ describe("buildSourceSegments — mines_chest (worked example: Chickpea Curry)",
     };
     const result = buildSourceSegments(source, BASE_LOOKUPS);
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       "Find in a Treasure Chest in ",
       {
         condition: { floor: 20, type: "mineFloor" },
@@ -822,7 +826,7 @@ describe("buildSourceSegments — quest types", () => {
     };
     const result = buildSourceSegments(source, lookups);
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       "Complete the ",
       {
         condition: { questId: "unusual_seed", type: "questAvailable" },
@@ -851,7 +855,7 @@ describe("buildSourceSegments — quest types", () => {
     };
     const result = buildSourceSegments(source, lookups);
 
-    expect(result).toEqual([
+    expect(result).toStrictEqual([
       "Complete ",
       {
         condition: { questId: "repair_the_bridge", type: "questCompleted" },
@@ -903,7 +907,7 @@ describe("buildSourceSegments — quest types", () => {
       villagerVisibility: { ["eiland" as VillagerId]: { type: "always" } },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Complete Eiland’s request for ",
       {
         condition: { questId: "request_for_berries", type: "questAvailable" },
@@ -928,7 +932,7 @@ describe("buildSourceSegments — quest types", () => {
       recipeNames: { ["crispy_fried_earthshroom" as RecipeId]: "Crispy Fried Earthshroom" },
     });
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       {
         condition: { type: "villagerKnown", villagerId: "taliferro" },
         unspoilered: [
@@ -972,7 +976,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       },
     });
 
-    expect(buildSourceSegments({ type: "animal_product" }, lookups)).toEqual([
+    expect(buildSourceSegments({ type: "animal_product" }, lookups)).toStrictEqual([
       "Give your pet a treat, or feed crops to a farm animal with the Currency Of Care perk",
     ]);
   });
@@ -984,7 +988,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       animalNames: { ["alpaca" as AnimalId]: "Alpaca" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Collect from Alpaca"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Collect from Alpaca"]);
   });
 
   it("animal_product throws for an animal with no name", () => {
@@ -1005,13 +1009,17 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       locationNames: { eastern_road: "Eastern Road", narrows: "Narrows" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Dig up at Narrows or Eastern Road"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
+      "Dig up at Narrows or Eastern Road",
+    ]);
   });
 
   it("artifact_dig without locations", () => {
     const source: Source = { type: "artifact_dig" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Dig up at an artifact dig site"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
+      "Dig up at an artifact dig site",
+    ]);
   });
 
   it("artifact_replicator", () => {
@@ -1024,7 +1032,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       itemNames: { ["ancient_vase" as ItemId]: "Ancient Vase" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Replicate from Ancient Vase"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Replicate from Ancient Vase"]);
   });
 
   it("bug_catch with locations", () => {
@@ -1037,13 +1045,15 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       locationNames: { eastern_road: "Eastern Road", narrows: "Narrows" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Catch at Narrows or Eastern Road"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
+      "Catch at Narrows or Eastern Road",
+    ]);
   });
 
   it("bug_catch without locations", () => {
     const source: Source = { type: "bug_catch" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Catch"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Catch"]);
   });
 
   it("crop from seed", () => {
@@ -1058,7 +1068,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
     const result = buildSourceSegments(source, lookups);
 
     expect(result[0]).toContain("Grow");
-    expect(result).toEqual(["Grow from Turnip Seeds"]);
+    expect(result).toStrictEqual(["Grow from Turnip Seeds"]);
   });
 
   it("distinguishes greenhouse growing from seasonal growing", () => {
@@ -1073,20 +1083,20 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
         ...BASE_LOOKUPS,
         itemNames: { ["seed_carrot" as ItemId]: "Carrot Seeds" },
       }),
-    ).toEqual(["Grow in the greenhouse from Carrot Seeds"]);
+    ).toStrictEqual(["Grow in the greenhouse from Carrot Seeds"]);
   });
 
   it("date", () => {
     const source: Source = { dateId: "date_1" as DateId, type: "date" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Receive on a date"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Receive on a date"]);
   });
 
   it("date_inspiration with known item name", () => {
     const source: Source = { itemId: "inn_menu" as ItemId, type: "date_inspiration" };
     const lookups = { ...BASE_LOOKUPS, itemNames: { inn_menu: "Inn Menu" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Find the Inn Menu"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Find the Inn Menu"]);
   });
 
   it("date_inspiration_drop names the location & the date it unlocks", () => {
@@ -1098,7 +1108,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
     };
     const lookups = { ...BASE_LOOKUPS, locationNames: { eastern_road: "the Eastern Road" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Chance to dig up at dig sites on the Eastern Road after unlocking any date, until you unlock the Park Date",
     ]);
   });
@@ -1110,7 +1120,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       type: "date_inspiration_drop",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Chance to find in Mines chests after unlocking any date, until you unlock the Park Date",
     ]);
   });
@@ -1131,7 +1141,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
     const source: Source = { cutsceneId: "elsie_dating_tutorial", type: "cutscene" };
     const lookups = { ...BASE_LOOKUPS, villagerNames: { ["elsie" as VillagerId]: "Elsie" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Receive during Elsie’s dating tutorial",
     ]);
   });
@@ -1139,7 +1149,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   it("cutscene for the Great Bird", () => {
     const source: Source = { cutsceneId: "great_bird_0", type: "cutscene" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Receive in a cutscene after you marry",
     ]);
   });
@@ -1156,13 +1166,13 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
     const source: Source = { type: "dive", waterTypes: ["ocean" as WaterType] };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, waterNames: { ocean: "Ocean" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Dive in Ocean"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Dive in Ocean"]);
   });
 
   it("dive without water types", () => {
     const source: Source = { type: "dive" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Dive"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Dive"]);
   });
 
   it("equipment", () => {
@@ -1172,7 +1182,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       itemNames: { ["fishing_rod" as ItemId]: "Fishing Rod" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Use Fishing Rod"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Use Fishing Rod"]);
   });
 
   it("festival_activity", () => {
@@ -1191,7 +1201,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       "Participate in an activity at the Harvest Festival",
     ]);
   });
@@ -1202,13 +1212,13 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
     const result = buildSourceSegments(source, lookups);
 
     expect(result[0]).toContain("Catch");
-    expect(result).toEqual(["Catch in River"]);
+    expect(result).toStrictEqual(["Catch in River"]);
   });
 
   it("fish without water types", () => {
     const source: Source = { type: "fish" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Catch while fishing"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Catch while fishing"]);
   });
 
   it("fish_trap", () => {
@@ -1217,7 +1227,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       type: "fish_trap",
     };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual([
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
       "Catch in a fish trap (requires bait)",
     ]);
   });
@@ -1232,13 +1242,13 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       locationNames: { narrows: "Narrows" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Forage at Narrows"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Forage at Narrows"]);
   });
 
   it("forage without locations", () => {
     const source: Source = { type: "forage" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Forage in the wild"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Forage in the wild"]);
   });
 
   it("mine wraps biome label", () => {
@@ -1256,14 +1266,14 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
     const source: Source = { monsterId: "slime" as MonsterId, type: "monster" };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, monsterNames: { slime: "Slime" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Dropped by Slime"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Dropped by Slime"]);
   });
 
   it("monster_feed", () => {
     const source: Source = { monsterId: "slime" as MonsterId, type: "monster_feed" };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, monsterNames: { slime: "Slime" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Feed Slime"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Feed Slime"]);
   });
 
   it("perk_drop", () => {
@@ -1285,7 +1295,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       villagerNames: { elsie: "Elsie" } as Record<VillagerId, string>,
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Propose to Elsie"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Propose to Elsie"]);
   });
 
   it("recipe", () => {
@@ -1299,7 +1309,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       recipeStations: { ["iron_ingot" as RecipeId]: "dragon_forge" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Craft at Dragon Forge via Iron Ingot"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
+      "Craft at Dragon Forge via Iron Ingot",
+    ]);
   });
 
   it("ritual_chamber", () => {
@@ -1314,7 +1326,7 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
     const source: Source = { stationId: "forge" as StationId, type: "station" };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, stationNames: { forge: "Forge" } };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Process at Forge"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Process at Forge"]);
   });
 
   it("covers a locked production source even when its item is visible", () => {
@@ -1328,7 +1340,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
     expect(
       buildSourceSegments({ recipeId, type: "recipe", visibility: condition }, lookups),
-    ).toEqual([{ condition, unspoilered: ["Craft at Stone Refinery via Giant Essence Stone"] }]);
+    ).toStrictEqual([
+      { condition, unspoilered: ["Craft at Stone Refinery via Giant Essence Stone"] },
+    ]);
   });
 
   it("tree", () => {
@@ -1338,13 +1352,15 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       itemNames: { ["apple_sapling" as ItemId]: "Apple Sapling" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual(["Harvest from Apple Sapling"]);
+    expect(buildSourceSegments(source, lookups)).toStrictEqual(["Harvest from Apple Sapling"]);
   });
 
   it("wedding", () => {
     const source: Source = { type: "wedding" };
 
-    expect(buildSourceSegments(source, BASE_LOOKUPS)).toEqual(["Receive after getting married"]);
+    expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual([
+      "Receive after getting married",
+    ]);
   });
 });
 
@@ -1362,17 +1378,17 @@ describe("buildSourceSegments — localized rendering", () => {
   it("drops English articles from store & chest names outside English", () => {
     expect(
       buildSourceSegments({ storeId: "general" as StoreId, type: "store" }, FR_LOOKUPS),
-    ).toEqual(["Acheter à\u00A0: Magasin général"]);
+    ).toStrictEqual(["Acheter à\u00A0: Magasin général"]);
     expect(
       buildSourceSegments(
         { tier: "gold" as TreasureChestTierId, type: "treasure_chest" },
         FR_LOOKUPS,
       ),
-    ).toEqual(["Pêcher\u00A0: Coffre au trésor en or"]);
+    ).toStrictEqual(["Pêcher\u00A0: Coffre au trésor en or"]);
   });
 
   it("renders the biome label with the locale's floor range & spoilering", () => {
-    expect(buildBiomeLabel("tide_caverns" as MinesBiomeId, FR_LOOKUPS)).toEqual([
+    expect(buildBiomeLabel("tide_caverns" as MinesBiomeId, FR_LOOKUPS)).toStrictEqual([
       {
         condition: { floor: 20, type: "mineFloor" },
         spoilered: [
@@ -1402,7 +1418,7 @@ describe("buildSourceSegments — localized rendering", () => {
         },
         lookups,
       ),
-    ).toEqual(["Pêcher\u00A0: Étang, Rivière ou Mer"]);
+    ).toStrictEqual(["Pêcher\u00A0: Étang, Rivière ou Mer"]);
   });
 
   it("places gated segments where the locale's word order puts them", () => {
@@ -1428,7 +1444,7 @@ describe("buildSourceSegments — localized rendering", () => {
       visibility: { questId: "request_for_berries" as QuestId, type: "questAvailable" },
     };
 
-    expect(buildSourceSegments(source, lookups)).toEqual([
+    expect(buildSourceSegments(source, lookups)).toStrictEqual([
       {
         condition: { questId: "repair_the_bridge", type: "questCompleted" },
         unspoilered: ["エイランド"],
@@ -1478,14 +1494,14 @@ describe("buildSourceSegments — localized rendering", () => {
       unspoilered: [name],
     });
 
-    expect(render("en", "General Store")).toEqual([
+    expect(render("en", "General Store")).toStrictEqual([
       "Purchase from ",
       storeGate("the General Store"),
       " (",
       qualifier("after repairing and after reaching Mines floor 20", " and "),
       ")",
     ]);
-    expect(render("ja", "雑貨屋")).toEqual([
+    expect(render("ja", "雑貨屋")).toStrictEqual([
       qualifier("修理後、鉱坑20階に到達した後", "、"),
       "、",
       storeGate("雑貨屋"),
@@ -1507,11 +1523,13 @@ describe("buildSourceSegments — localized rendering", () => {
         questNames: { ["crown_crops" as QuestId]: name },
       });
 
-    expect(render("en", "Crown Request: Crops")).toEqual(["Complete the Crown Request for Crops"]);
-    expect(render("ja", "ロイヤルリクエスト\n作物")).toEqual([
+    expect(render("en", "Crown Request: Crops")).toStrictEqual([
+      "Complete the Crown Request for Crops",
+    ]);
+    expect(render("ja", "ロイヤルリクエスト\n作物")).toStrictEqual([
       "ロイヤルリクエスト「作物」を完了する",
     ]);
-    expect(render("fr", "Requête royale : récoltes")).toEqual([
+    expect(render("fr", "Requête royale : récoltes")).toStrictEqual([
       "Terminer la requête royale\u00A0: récoltes",
     ]);
   });
@@ -1530,8 +1548,10 @@ describe("buildSourceSegments — localized rendering", () => {
         questNames: { ["the_caldosian_vault" as QuestId]: name },
       });
 
-    expect(render("en", "The Caldosian Vault")).toEqual(["Complete the Caldosian Vault quest"]);
-    expect(render("fr", "La chambre forte caldosienne")).toEqual([
+    expect(render("en", "The Caldosian Vault")).toStrictEqual([
+      "Complete the Caldosian Vault quest",
+    ]);
+    expect(render("fr", "La chambre forte caldosienne")).toStrictEqual([
       "Terminer la quête\u00A0: La chambre forte caldosienne",
     ]);
   });

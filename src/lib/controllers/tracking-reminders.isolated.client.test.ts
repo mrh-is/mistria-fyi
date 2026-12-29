@@ -93,7 +93,7 @@ test.each([false, true])(
 
     expect(store.state.progress.mineFloor).toBe(7);
     expect(store.trackingLane).toBe("manual");
-    expect(store.reminders).toEqual(reminders);
+    expect(store.reminders).toStrictEqual(reminders);
 
     await controller.opened();
     await vi.runAllTimersAsync();

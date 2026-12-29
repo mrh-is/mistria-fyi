@@ -77,7 +77,7 @@ describe("extractRecipes — real assets", () => {
       expect(nameSource.itemId.length).toBeGreaterThan(0);
     }
 
-    expect(recipeNameSources["mermaid_bed" as RecipeId]).toEqual({
+    expect(recipeNameSources["mermaid_bed" as RecipeId]).toStrictEqual({
       englishName: "Mermaid Bed",
       itemId: "mermaid_bed_v1",
     });

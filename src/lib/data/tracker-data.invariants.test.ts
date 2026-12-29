@@ -74,7 +74,7 @@ describe("non-empty collections", () => {
   it("orders mine seals by floor, each inside the mines & broken by a tracked quest", () => {
     const { seals } = trackerData.mines;
 
-    expect(seals.map(({ floor, id }) => [id, floor])).toEqual([
+    expect(seals.map(({ floor, id }) => [id, floor])).toStrictEqual([
       ["water", 20],
       ["earth", 40],
       ["fire", 60],
@@ -157,18 +157,20 @@ describe("localized structural contracts", () => {
 
 describe("source integrity", () => {
   it("uses the reviewed Void Herb source in generated data", () => {
-    expect(trackerData.items["void_herb" as keyof typeof trackerData.items]?.sources).toEqual([
-      {
-        availability: {
-          questId: "find_the_magic_key",
-          state: "completed",
-          type: "quest",
+    expect(trackerData.items["void_herb" as keyof typeof trackerData.items]?.sources).toStrictEqual(
+      [
+        {
+          availability: {
+            questId: "find_the_magic_key",
+            state: "completed",
+            type: "quest",
+          },
+          locationIds: ["mines"],
+          type: "forage",
+          visibility: { questId: "find_the_magic_key", type: "questAvailable" },
         },
-        locationIds: ["mines"],
-        type: "forage",
-        visibility: { questId: "find_the_magic_key", type: "questAvailable" },
-      },
-    ]);
+      ],
+    );
   });
 
   it("every item has at least one source", () => {
@@ -179,7 +181,7 @@ describe("source integrity", () => {
       }
     }
 
-    expect(missing, `Items without sources: ${missing.join(", ")}`).toEqual([]);
+    expect(missing, `Items without sources: ${missing.join(", ")}`).toStrictEqual([]);
   });
 
   it("every recipe has at least one source", () => {
@@ -190,7 +192,7 @@ describe("source integrity", () => {
       }
     }
 
-    expect(missing, `Recipes without sources: ${missing.join(", ")}`).toEqual([]);
+    expect(missing, `Recipes without sources: ${missing.join(", ")}`).toStrictEqual([]);
   });
 
   it("every cosmetic has at least one source", () => {
@@ -201,7 +203,7 @@ describe("source integrity", () => {
       }
     }
 
-    expect(missing, `Cosmetics without sources: ${missing.join(", ")}`).toEqual([]);
+    expect(missing, `Cosmetics without sources: ${missing.join(", ")}`).toStrictEqual([]);
   });
 
   it("most mine spells have at least one source", () => {
@@ -237,7 +239,7 @@ describe("reference integrity", () => {
       }
     }
 
-    expect(invalid, `Invalid almanac item refs: ${invalid.join(", ")}`).toEqual([]);
+    expect(invalid, `Invalid almanac item refs: ${invalid.join(", ")}`).toStrictEqual([]);
   });
 
   it("museum wing sets reference valid item IDs", () => {
@@ -252,7 +254,7 @@ describe("reference integrity", () => {
       }
     }
 
-    expect(invalid, `Invalid museum item refs: ${invalid.join(", ")}`).toEqual([]);
+    expect(invalid, `Invalid museum item refs: ${invalid.join(", ")}`).toStrictEqual([]);
   });
 
   it("store sources reference valid store IDs", () => {
@@ -265,7 +267,7 @@ describe("reference integrity", () => {
       }
     }
 
-    expect(invalid, `Invalid store refs: ${invalid.join(", ")}`).toEqual([]);
+    expect(invalid, `Invalid store refs: ${invalid.join(", ")}`).toStrictEqual([]);
   });
 
   it("references valid Villager IDs from every source that names a Villager", () => {
@@ -282,7 +284,9 @@ describe("reference integrity", () => {
       }
     }
 
-    expect(invalid, `Invalid Villager refs in item sources: ${invalid.join(", ")}`).toEqual([]);
+    expect(invalid, `Invalid Villager refs in item sources: ${invalid.join(", ")}`).toStrictEqual(
+      [],
+    );
   });
 
   /* eslint-disable @typescript-eslint/no-unnecessary-condition -- Runtime JSON is cast via
@@ -296,7 +300,9 @@ describe("reference integrity", () => {
       }
     }
 
-    expect(invalid, `Fetch quests referencing missing items: ${invalid.join(", ")}`).toEqual([]);
+    expect(invalid, `Fetch quests referencing missing items: ${invalid.join(", ")}`).toStrictEqual(
+      [],
+    );
   });
 
   it("every heart quest references a valid Villager", () => {
@@ -307,9 +313,10 @@ describe("reference integrity", () => {
       }
     }
 
-    expect(invalid, `Heart quests referencing missing Villagers: ${invalid.join(", ")}`).toEqual(
-      [],
-    );
+    expect(
+      invalid,
+      `Heart quests referencing missing Villagers: ${invalid.join(", ")}`,
+    ).toStrictEqual([]);
   });
 
   it("every cooking quest references a valid recipe", () => {
@@ -320,9 +327,10 @@ describe("reference integrity", () => {
       }
     }
 
-    expect(invalid, `Cooking quests referencing missing recipes: ${invalid.join(", ")}`).toEqual(
-      [],
-    );
+    expect(
+      invalid,
+      `Cooking quests referencing missing recipes: ${invalid.join(", ")}`,
+    ).toStrictEqual([]);
   });
   /* eslint-enable @typescript-eslint/no-unnecessary-condition */
 });
@@ -361,7 +369,7 @@ describe("no duplicate IDs", () => {
     }
     const dupes = allIds.filter((id, i) => allIds.indexOf(id) !== i);
 
-    expect(dupes, `Duplicate quest IDs: ${dupes.join(", ")}`).toEqual([]);
+    expect(dupes, `Duplicate quest IDs: ${dupes.join(", ")}`).toStrictEqual([]);
   });
 
   it("no duplicate almanac canonical IDs within a category", () => {
@@ -369,7 +377,10 @@ describe("no duplicate IDs", () => {
       const canonicalIds = cat.items.map((entry) => entry.itemIds[0]);
       const dupes = canonicalIds.filter((id, i) => canonicalIds.indexOf(id) !== i);
 
-      expect(dupes, `Duplicate canonical IDs in almanac/${catId}: ${dupes.join(", ")}`).toEqual([]);
+      expect(
+        dupes,
+        `Duplicate canonical IDs in almanac/${catId}: ${dupes.join(", ")}`,
+      ).toStrictEqual([]);
     }
   });
 
@@ -378,9 +389,10 @@ describe("no duplicate IDs", () => {
       for (const [setId, set] of recordEntries(wing.sets)) {
         const dupes = set.items.filter((id, i) => set.items.indexOf(id) !== i);
 
-        expect(dupes, `Duplicate items in museum/${wingId}/${setId}: ${dupes.join(", ")}`).toEqual(
-          [],
-        );
+        expect(
+          dupes,
+          `Duplicate items in museum/${wingId}/${setId}: ${dupes.join(", ")}`,
+        ).toStrictEqual([]);
       }
     }
   });

@@ -83,7 +83,7 @@ describe("progressShelf", () => {
 
 describe("countShelfRows", () => {
   it("keeps the full total & completed count, whatever the filters show", () => {
-    expect(countShelfRows([todo, waiting, done, hiddenDone, hiddenTodo])).toEqual({
+    expect(countShelfRows([todo, waiting, done, hiddenDone, hiddenTodo])).toStrictEqual({
       completed: 2,
       completedShown: 1,
       todo: 1,
@@ -97,11 +97,11 @@ describe("addProgress", () => {
   it("sums every field, so a parent's shelf matches its parts", () => {
     const sum = addProgress([countShelfRows([todo, done]), countShelfRows([waiting])]);
 
-    expect(sum).toEqual({ completed: 1, completedShown: 1, todo: 1, total: 3, waiting: 1 });
+    expect(sum).toStrictEqual({ completed: 1, completedShown: 1, todo: 1, total: 3, waiting: 1 });
   });
 
   it("starts empty", () => {
-    expect(addProgress([])).toEqual(emptyProgress());
+    expect(addProgress([])).toStrictEqual(emptyProgress());
   });
 });
 
@@ -116,10 +116,14 @@ describe("filteredCounts", () => {
   it("counts what the filters took from each shelf", () => {
     expect(
       filteredCounts([todo, waiting, done, doableElsewhere, hiddenTodo, hiddenWaiting, hiddenDone]),
-    ).toEqual({ completed: 1, notNow: 1, todo: 2 });
+    ).toStrictEqual({ completed: 1, notNow: 1, todo: 2 });
   });
 
   it("is empty when nothing is filtered", () => {
-    expect(filteredCounts([todo, waiting, done])).toEqual({ completed: 0, notNow: 0, todo: 0 });
+    expect(filteredCounts([todo, waiting, done])).toStrictEqual({
+      completed: 0,
+      notNow: 0,
+      todo: 0,
+    });
   });
 });

@@ -121,7 +121,7 @@ describe("createCheckOff", () => {
     expect(toggle).not.toHaveBeenCalled();
     expect(checkOff.guard.open).toBe(true);
     expect(checkOff.guard.condition).toBe(hidden);
-    expect(checkOff.guard.subject).toEqual({ name: "Apple" });
+    expect(checkOff.guard.subject).toStrictEqual({ name: "Apple" });
 
     checkOff.guard.proceed();
 
@@ -192,13 +192,16 @@ describe("createCheckOff", () => {
   it("derives a row's display from completion, spoilers, and leaving", () => {
     const { checkOff, done } = setup();
 
-    expect(checkOff.rowDisplay("a", undefined)).toEqual({ dimmed: false, mode: "incomplete" });
-    expect(checkOff.rowDisplay("a", hidden)).toEqual({ mode: "spoilered" });
+    expect(checkOff.rowDisplay("a", undefined)).toStrictEqual({
+      dimmed: false,
+      mode: "incomplete",
+    });
+    expect(checkOff.rowDisplay("a", hidden)).toStrictEqual({ mode: "spoilered" });
 
     checkOff.onToggle(row, false);
 
     expect(done.has("a")).toBe(true);
-    expect(checkOff.rowDisplay("a", undefined)).toEqual({ leaving: true, mode: "completed" });
+    expect(checkOff.rowDisplay("a", undefined)).toStrictEqual({ leaving: true, mode: "completed" });
   });
 });
 
@@ -233,12 +236,12 @@ describe("createRowCheckOff", () => {
       });
 
       expect(checkOff.guard.open).toBe(true);
-      expect(order).toEqual([]);
+      expect(order).toStrictEqual([]);
       expect(checkOff.isLeaving("quest")).toBe(false);
 
       checkOff.guard.proceed();
 
-      expect(order).toEqual(["hold", "toggle", "finish"]);
+      expect(order).toStrictEqual(["hold", "toggle", "finish"]);
       expect(finish).toHaveBeenCalledExactlyOnceWith(result);
       expect(checkOff.isLeaving("quest")).toBe(completed);
 

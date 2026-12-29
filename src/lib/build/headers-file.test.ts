@@ -22,7 +22,7 @@ const page = (pagePath: string, startScript: string) => ({
 
 describe("renderHeadersFile", () => {
   it("applies the CSP and every security header to all routes", () => {
-    expect(renderHeadersFile(CSP_DIRECTIVES).split("\n")).toEqual([
+    expect(renderHeadersFile(CSP_DIRECTIVES).split("\n")).toStrictEqual([
       "# Generated at build time from src/lib/security/. Do not edit; it is not committed.",
       "/*",
       `  Content-Security-Policy: ${PRODUCTION_CSP}`,

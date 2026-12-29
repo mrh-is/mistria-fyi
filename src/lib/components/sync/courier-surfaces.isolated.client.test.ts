@@ -531,7 +531,7 @@ describe("computer setup", () => {
       expect(fake.take).toHaveBeenCalledTimes(1);
     });
 
-    expect(userState.syncLane).toEqual({ kind: "computer" });
+    expect(userState.syncLane).toStrictEqual({ kind: "computer" });
 
     await fireEvent.click(
       await screen.findByRole("button", { name: "No thanks, I’ll track here" }),

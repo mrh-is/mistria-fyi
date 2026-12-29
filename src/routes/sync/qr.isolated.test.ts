@@ -58,7 +58,7 @@ describe("generateFollowQr", () => {
     const modules = encodeQR(payload, "raw", QR_OPTIONS).length;
     const displayPixels = qrDisplayPixels(modules);
 
-    await expect(generateFollowQr(payload)).resolves.toEqual({
+    await expect(generateFollowQr(payload)).resolves.toStrictEqual({
       dataUrl: "data:image/png;base64,QUJD",
       displayPixels,
     });

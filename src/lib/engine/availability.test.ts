@@ -119,10 +119,12 @@ describe("isSourceDoable", () => {
       const visible = src();
       const hidden = src(undefined, repairVisibility);
 
-      expect(getSourceDisclosure([visible, hidden, hidden], spring.progressionState)).toEqual({
-        hiddenCount: 2,
-        visibleSources: [visible],
-      });
+      expect(getSourceDisclosure([visible, hidden, hidden], spring.progressionState)).toStrictEqual(
+        {
+          hiddenCount: 2,
+          visibleSources: [visible],
+        },
+      );
     });
 
     it("reveals hidden sources only when their own gate is met or spoilers are shown", () => {
@@ -130,11 +132,11 @@ describe("isSourceDoable", () => {
       const repaired = context("spring", { questVisibility: { [repairQuest]: "completed" } });
       const spoilers = context("spring", { showSpoilers: true });
 
-      expect(getSourceDisclosure([hidden], repaired.progressionState)).toEqual({
+      expect(getSourceDisclosure([hidden], repaired.progressionState)).toStrictEqual({
         hiddenCount: 0,
         visibleSources: [hidden],
       });
-      expect(getSourceDisclosure([hidden], spoilers.progressionState)).toEqual({
+      expect(getSourceDisclosure([hidden], spoilers.progressionState)).toStrictEqual({
         hiddenCount: 0,
         visibleSources: [hidden],
       });
@@ -393,7 +395,7 @@ describe("isRowShown", () => {
 
 describe("getDisplayBadges", () => {
   it("returns an empty object when no sources have availability conditions", () => {
-    expect(getDisplayBadges([src(), src()])).toEqual({});
+    expect(getDisplayBadges([src(), src()])).toStrictEqual({});
   });
 
   it("extracts seasons, weathers, and time range from a single source", () => {
@@ -402,7 +404,7 @@ describe("getDisplayBadges", () => {
       type: "all",
     };
 
-    expect(getDisplayBadges([src(condition)])).toEqual({
+    expect(getDisplayBadges([src(condition)])).toStrictEqual({
       seasons: ["spring"],
       timeRange: [6, 12],
       weathers: ["calm"],
@@ -412,6 +414,6 @@ describe("getDisplayBadges", () => {
   it("merges badges across multiple sources, keeping the first found for each kind", () => {
     const sources = [src(seasonCondition(["spring"])), src(seasonCondition(["winter"]))];
 
-    expect(getDisplayBadges(sources)).toEqual({ seasons: ["spring"] });
+    expect(getDisplayBadges(sources)).toStrictEqual({ seasons: ["spring"] });
   });
 });

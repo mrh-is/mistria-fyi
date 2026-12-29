@@ -54,7 +54,7 @@ describe("/everything page", () => {
         (element) => element.id.replace("category-", ""),
       );
 
-      expect(renderedOrder).toEqual(expectedOrder);
+      expect(renderedOrder).toStrictEqual(expectedOrder);
     });
 
     it("reconciles the header total with every rendered category, recipes included", () => {

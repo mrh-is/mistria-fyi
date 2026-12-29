@@ -36,7 +36,7 @@ describe("privacy policy", () => {
 
     const bold = [...container.querySelectorAll("strong")].map((node) => node.textContent);
 
-    expect(bold).toEqual(expect.arrayContaining(["public issue", "publicly visible"]));
+    expect(bold).toStrictEqual(expect.arrayContaining(["public issue", "publicly visible"]));
     expect(text).toContain(
       "is used to create a public issue on the GitHub issue tracker so I can find",
     );

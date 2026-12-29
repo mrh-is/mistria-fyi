@@ -27,7 +27,7 @@ describe("<SectionGroups>", () => {
     await tick();
 
     // A section with nothing to count sits on no shelf.
-    expect(headingOrder()).toEqual([
+    expect(headingOrder()).toStrictEqual([
       "To do",
       "Artifacts",
       "Fish",
@@ -45,7 +45,7 @@ describe("<SectionGroups>", () => {
     ]);
     await tick();
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Bugs"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Bugs"]);
   });
 
   it("starts Not now & Completed closed, and reopens them on request", async () => {
@@ -56,7 +56,14 @@ describe("<SectionGroups>", () => {
     ]);
     await tick();
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Not now", "Bugs", "Completed", "Crops"]);
+    expect(headingOrder()).toStrictEqual([
+      "To do",
+      "Artifacts",
+      "Not now",
+      "Bugs",
+      "Completed",
+      "Crops",
+    ]);
     expect(screen.queryByRole("button", { name: /^Bugs,/u })).toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Not now" }));
@@ -90,7 +97,7 @@ describe("<SectionGroups>", () => {
     renderGroups([{ count: 2, id: "Spells", total: 2 }]);
     await tick();
 
-    expect(headingOrder()).toEqual(["Spells"]);
+    expect(headingOrder()).toStrictEqual(["Spells"]);
   });
 
   it("drops a held section from the completed group once it stops rendering", async () => {
@@ -102,7 +109,7 @@ describe("<SectionGroups>", () => {
     ]);
     await tick();
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Crops", "Completed", "Bugs"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Crops", "Completed", "Bugs"]);
 
     grouping.hold("Bugs");
     await view.rerender({
@@ -114,7 +121,7 @@ describe("<SectionGroups>", () => {
     });
     await tick();
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Crops"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Crops"]);
   });
 
   it("regroups a section as soon as its counts change outside a toggle", async () => {
@@ -132,7 +139,7 @@ describe("<SectionGroups>", () => {
     });
     await tick();
 
-    expect(headingOrder()).toEqual(["To do", "Bugs", "Completed", "Artifacts"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Bugs", "Completed", "Artifacts"]);
   });
 
   it("moves a section finished by a toggle only after the row-leaving window", async () => {
@@ -155,11 +162,11 @@ describe("<SectionGroups>", () => {
     });
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Bugs"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Bugs"]);
 
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(headingOrder()).toEqual(["To do", "Bugs", "Completed", "Artifacts"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Bugs", "Completed", "Artifacts"]);
 
     await fireEvent.click(screen.getByRole("button", { expanded: false, name: "Completed" }));
 
@@ -187,11 +194,11 @@ describe("<SectionGroups>", () => {
     });
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Completed", "Bugs"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Completed", "Bugs"]);
 
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Bugs"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Bugs"]);
   });
 
   it("restarts the window when a held section is toggled again", async () => {
@@ -213,11 +220,11 @@ describe("<SectionGroups>", () => {
     grouping.hold("Artifacts");
     await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 1);
 
-    expect(headingOrder()).toEqual(["To do", "Artifacts", "Bugs"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Artifacts", "Bugs"]);
 
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(headingOrder()).toEqual(["To do", "Bugs", "Completed", "Artifacts"]);
+    expect(headingOrder()).toStrictEqual(["To do", "Bugs", "Completed", "Artifacts"]);
   });
 
   it("clears pending hold timers when it unmounts", async () => {

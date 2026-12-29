@@ -23,7 +23,7 @@ describe("source filters in ToolbarState", () => {
     state.registerSourceFilters("museum", [storeFilter]);
     state.registerSourceFilters("recipes", [gatheringFilter]);
 
-    expect(state.sourceFilters.map(({ id }) => id)).toEqual(["gathering", "stores"]);
+    expect(state.sourceFilters.map(({ id }) => id)).toStrictEqual(["gathering", "stores"]);
   });
 
   it("preserves the filter array when the registered IDs do not change", () => {
@@ -43,7 +43,7 @@ describe("source filters in ToolbarState", () => {
 
     state.unregisterSourceFilters("museum");
 
-    expect(state.sourceFilters.map(({ id }) => id)).toEqual(["stores"]);
+    expect(state.sourceFilters.map(({ id }) => id)).toStrictEqual(["stores"]);
   });
 
   it("matches any active covered source and always admits uncovered or absent sources", () => {
@@ -68,8 +68,8 @@ describe("source filters in ToolbarState", () => {
 
     state.resetSourceFilters();
 
-    expect([...state.enabledSourceFilterIds]).toEqual(["gathering", "stores"]);
-    expect(state.sourceFilters.map(({ id }) => id)).toEqual(["gathering", "stores"]);
+    expect([...state.enabledSourceFilterIds]).toStrictEqual(["gathering", "stores"]);
+    expect(state.sourceFilters.map(({ id }) => id)).toStrictEqual(["gathering", "stores"]);
   });
 
   it("reports isSourceFilterNarrowing when some groups are hidden", () => {
@@ -105,6 +105,6 @@ describe("source filters in ToolbarState", () => {
     state.registerSourceFilters("mines", [gatheringFilter]);
 
     expect(state.isSourceFilterNarrowing).toBe(false);
-    expect([...state.enabledSourceFilterIds]).toEqual(["gathering"]);
+    expect([...state.enabledSourceFilterIds]).toStrictEqual(["gathering"]);
   });
 });

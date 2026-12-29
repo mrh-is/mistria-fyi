@@ -63,7 +63,7 @@ describe("checkRoutes", () => {
   it("passes when only the API runs the Worker, ignoring Cloudflare's own files", async () => {
     await writeConfig({ notFoundHandling: "404-page", runWorkerFirst: ["/api/*"] });
 
-    await expect(checkRoutes(dir)).resolves.toEqual({
+    await expect(checkRoutes(dir)).resolves.toStrictEqual({
       assetCount: 2,
       notFoundHandling: "404-page",
       workerFirstAssets: [],

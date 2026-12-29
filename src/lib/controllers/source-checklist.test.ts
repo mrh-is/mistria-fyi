@@ -120,7 +120,7 @@ test("projects tracked categories once per completion identity and includes ever
 
   expect(rows.length).toBeGreaterThan(1000);
   expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
-  expect(new Set(rows.map((row) => row.category))).toEqual(
+  expect(new Set(rows.map((row) => row.category))).toStrictEqual(
     new Set(["almanac", "museum", "recipes", "cosmetics", "animals", "quests", "mines"]),
   );
 
@@ -190,7 +190,7 @@ describe("sprite coverage", () => {
       .filter(({ art }) => !art)
       .map(({ id, reportCategory }) => `${reportCategory}:${id}`);
 
-    expect(gaps).toEqual([]);
+    expect(gaps).toStrictEqual([]);
   });
 
   it("lists the same rows the sprite report enumerates", () => {
@@ -201,14 +201,14 @@ describe("sprite coverage", () => {
       .map(({ id, reportCategory }) => `${reportCategory}:${id}`)
       .filter((key) => !report.has(key));
 
-    expect(missing).toEqual([]);
+    expect(missing).toStrictEqual([]);
   });
 
   it("pictures a cosmetic with its wardrobe icon & a recolored animal with the placeholder", () => {
     const all = revealedChecklist();
     const cosmetic = all.find(({ reportCategory }) => reportCategory === "cosmetic");
 
-    expect(cosmetic?.art).toEqual({
+    expect(cosmetic?.art).toStrictEqual({
       kind: "sprite",
       sprite: { id: cosmetic?.id, kind: "cosmetics" },
     });
@@ -224,7 +224,7 @@ test("lists rows for exactly the categories the registry marks as sourced", () =
     buildSourceChecklist(userState.progressContext, "en", true).map(({ category }) => category),
   );
 
-  expect([...listed].toSorted()).toEqual(
+  expect([...listed].toSorted()).toStrictEqual(
     CATEGORY_KEYS.filter((key) => CATEGORIES[key].sourced).toSorted(),
   );
 });

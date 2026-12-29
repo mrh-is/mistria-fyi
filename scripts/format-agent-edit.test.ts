@@ -24,7 +24,7 @@ const fixture = () => {
   const git = (...args: string[]) => {
     const result = spawnSync("git", args, { cwd, encoding: "utf8" });
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
   };
   git("init");
   git("config", "user.name", "Test");
@@ -76,7 +76,7 @@ describe("format after agent edit", () => {
       encoding: "utf8",
     });
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
 
     writeFileSync(join(cwd, "new.md"), "new");
     const run = vi.fn<() => { output: string; status: number }>(() => ({ output: "", status: 0 }));

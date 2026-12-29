@@ -13,8 +13,8 @@ describe("source accumulators", () => {
     items.add("shared_id" as ItemId, { type: "default" });
     cosmetics.add("shared_id" as CosmeticId, { level: 20, type: "renown" });
 
-    expect(items.toRecord()).toEqual({ shared_id: [{ type: "default" }] });
-    expect(cosmetics.toRecord()).toEqual({ shared_id: [{ level: 20, type: "renown" }] });
+    expect(items.toRecord()).toStrictEqual({ shared_id: [{ type: "default" }] });
+    expect(cosmetics.toRecord()).toStrictEqual({ shared_id: [{ level: 20, type: "renown" }] });
   });
 
   it("sorts target IDs and sources by canonical JSON", () => {
@@ -24,7 +24,7 @@ describe("source accumulators", () => {
     sources.add("a_item" as ItemId, { storeId: "z_store" as never, type: "store" });
     sources.add("a_item" as ItemId, { level: 5, type: "renown" });
 
-    expect(sources.toRecord()).toEqual({
+    expect(sources.toRecord()).toStrictEqual({
       a_item: [
         { level: 5, type: "renown" },
         { storeId: "z_store", type: "store" },
@@ -107,7 +107,7 @@ describe("source accumulators", () => {
       reversed.add(target, source);
     }
 
-    expect(first.get(target)).toEqual(reversed.get(target));
+    expect(first.get(target)).toStrictEqual(reversed.get(target));
     expect(first.get(target)).toHaveLength(3);
     expect(first.get(target)).toContainEqual(paths[0]);
     expect(first.get(target)).toContainEqual(paths[1]);
@@ -125,9 +125,9 @@ describe("source accumulators", () => {
       { locationIds: ["mines" as never], type: "forage" },
     ]);
 
-    expect(accumulator.get("void_herb" as ItemId)).toEqual([
+    expect(accumulator.get("void_herb" as ItemId)).toStrictEqual([
       { locationIds: ["mines"], type: "forage" },
     ]);
-    expect(accumulator.get("other_item" as ItemId)).toEqual([{ type: "default" }]);
+    expect(accumulator.get("other_item" as ItemId)).toStrictEqual([{ type: "default" }]);
   });
 });

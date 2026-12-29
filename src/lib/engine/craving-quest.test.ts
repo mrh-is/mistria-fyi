@@ -24,7 +24,7 @@ describe("pregnancy quest IDs", () => {
 
 describe("getCravingQuest", () => {
   it("is an applicable placeholder before marriage", () => {
-    expect(getCravingQuest(makeCompletedState())).toEqual({
+    expect(getCravingQuest(makeCompletedState())).toStrictEqual({
       applicable: true,
       completed: false,
       questId: undefined,
@@ -55,7 +55,7 @@ describe("getCravingQuest", () => {
       makeCompletedState({ childChoice: "yes", villagerRelationships: married("adeline") }),
     );
 
-    expect(pending).toEqual({
+    expect(pending).toStrictEqual({
       applicable: true,
       completed: false,
       questId: adelinePregnancy,

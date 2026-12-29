@@ -399,7 +399,7 @@ describe("<ToolbarFooter> clock", () => {
 
     const buttons = within(screen.getByRole("navigation")).getAllByRole("button");
 
-    expect(buttons.slice(-3).map((button) => button.getAttribute("aria-label"))).toEqual([
+    expect(buttons.slice(-3).map((button) => button.getAttribute("aria-label"))).toStrictEqual([
       "Search",
       "Visibility filters",
       "Season & weather: Spring, Sun",

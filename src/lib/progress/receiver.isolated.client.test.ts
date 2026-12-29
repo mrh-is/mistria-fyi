@@ -427,7 +427,7 @@ describe("one tab leads", () => {
       await receiver.answer(questionId(receiver.status), "new-farm");
     }
 
-    await expect(publishedIdsBeside("kept_id")).resolves.toEqual(["kept_id", "[redacted]"]);
+    await expect(publishedIdsBeside("kept_id")).resolves.toStrictEqual(["kept_id", "[redacted]"]);
   });
 
   it("redacts a computer's names & credentials from unknown IDs", async () => {
@@ -456,7 +456,10 @@ describe("one tab leads", () => {
       ),
     );
 
-    await expect(publishedIdsBeside("kept_pc_id")).resolves.toEqual(["kept_pc_id", "[redacted]"]);
+    await expect(publishedIdsBeside("kept_pc_id")).resolves.toStrictEqual([
+      "kept_pc_id",
+      "[redacted]",
+    ]);
   });
 
   it("only the lock's holder reads, & a queued tab takes over when it goes", async () => {
@@ -524,13 +527,13 @@ describe("applying", () => {
     const { local, progress, worldState } = stored();
 
     expect(progress.reachedSeason).toBe("summer");
-    expect(worldState).toEqual({ day: 14, season: "summer", weather: "calm" });
-    expect(local.syncReceipt).toEqual({
+    expect(worldState).toStrictEqual({ day: 14, season: "summer", weather: "calm" });
+    expect(local.syncReceipt).toStrictEqual({
       counter: 4,
       hash: expect.stringMatching(/^[\w-]{43}$/u) as string,
       mailboxId: await mailboxIdFor(KEY),
     });
-    expect(local.syncFreshness).toEqual({
+    expect(local.syncFreshness).toStrictEqual({
       gameDate: { day: 14, season: "summer", year: 1 },
       gaps: [],
       modified: 1004,
@@ -589,7 +592,7 @@ describe("applying", () => {
     receiver.start();
     await untilKind(receiver, "up-to-date");
 
-    expect(stored().local.syncReceipt).toEqual(receipt);
+    expect(stored().local.syncReceipt).toStrictEqual(receipt);
 
     relay.sockets[0].onpush(await envelope(5, saveBytes(SEASON)));
     await vi.waitFor(() => {
@@ -640,7 +643,7 @@ describe("applying", () => {
       expect(statuses.slice(statusCount)).toContainEqual({ kind: "up-to-date" });
     });
 
-    expect(userState.syncLane).toEqual(FOLLOWING);
+    expect(userState.syncLane).toStrictEqual(FOLLOWING);
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
     expect(userState.state.progress.reachedSeason).toBe("summer");
   });
@@ -867,7 +870,7 @@ describe("questions", () => {
     receiver.start();
     await untilKind(receiver, "asking");
 
-    expect(askedKinds(receiver.status)).toEqual(["facts"]);
+    expect(askedKinds(receiver.status)).toStrictEqual(["facts"]);
     expect(writes.count()).toBe(0);
     expect(stored().local.syncReceipt).toBeUndefined();
 
@@ -887,7 +890,7 @@ describe("questions", () => {
     await receiver.answer(questionId(receiver.status), "keep");
 
     expect(userState.state.progress.reachedSeason).toBe("fall");
-    expect(userState.resolutionOf("reachedSeason")).toEqual({ saveValue: "summer" });
+    expect(userState.resolutionOf("reachedSeason")).toStrictEqual({ saveValue: "summer" });
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
   });
 
@@ -946,7 +949,7 @@ describe("questions", () => {
     );
     await receiver.answer(asked, "accept");
 
-    expect(askedKinds(receiver.status)).toEqual(["facts"]);
+    expect(askedKinds(receiver.status)).toStrictEqual(["facts"]);
     expect(questionId(receiver.status)).not.toBe(asked);
     expect(userState.state.progress.reachedSeason).toBe("winter");
   });
@@ -959,7 +962,7 @@ describe("questions", () => {
     relay.sockets[0].onpush(await envelope(5, saveBytes(2 * SEASON + GAME_DAY)));
     await untilKind(receiver, "up-to-date");
 
-    expect(receiver.status).toEqual({ kind: "up-to-date" });
+    expect(receiver.status).toStrictEqual({ kind: "up-to-date" });
     expect(userState.state.progress.reachedSeason).toBe("fall");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 5 });
   });
@@ -986,14 +989,14 @@ describe("questions", () => {
     receiver.start();
     await untilKind(receiver, "asking");
 
-    expect(askedKinds(receiver.status)).toEqual(["farm"]);
+    expect(askedKinds(receiver.status)).toStrictEqual(["farm"]);
 
     await receiver.answer(questionId(receiver.status), "same-farm");
 
     expect(receiver.status.kind).toBe("up-to-date");
     expect(userState.state.progress.renown).toBe(3);
     expect(userState.state.lastImport?.identity.saveNumber).toBe("1315159680");
-    expect(tells).toEqual([]);
+    expect(tells).toStrictEqual([]);
   });
 
   it("asks before rolling back to an older save", async () => {
@@ -1002,7 +1005,7 @@ describe("questions", () => {
     receiver.start();
     await untilKind(receiver, "asking");
 
-    expect(askedKinds(receiver.status)).toEqual(["older-save"]);
+    expect(askedKinds(receiver.status)).toStrictEqual(["older-save"]);
 
     await receiver.answer(questionId(receiver.status), "keep");
 
@@ -1029,7 +1032,7 @@ describe("questions", () => {
     const { receiver, tells } = await load(mine, relay);
     receiver.start();
     await vi.waitFor(() => {
-      expect(tells).toEqual([{ applied: true, kept: false }]);
+      expect(tells).toStrictEqual([{ applied: true, kept: false }]);
     });
   });
 
@@ -1049,7 +1052,7 @@ describe("questions", () => {
     const { receiver, tells, userState } = await load(mine, relay);
     receiver.start();
     await vi.waitFor(() => {
-      expect(tells).toEqual([{ applied: false, kept: true }]);
+      expect(tells).toStrictEqual([{ applied: false, kept: true }]);
     });
 
     expect(userState.state.progress.reachedSeason).toBe("summer");
@@ -1106,7 +1109,11 @@ describe("switching farms", () => {
     await untilKind(receiver, "up-to-date");
 
     expect(userState.farmSwitchBackup?.farmName).toBe("Rosewood");
-    expect(userState.state.worldState).toEqual({ day: 1, season: "summer", weather: "inclement" });
+    expect(userState.state.worldState).toStrictEqual({
+      day: 1,
+      season: "summer",
+      weather: "inclement",
+    });
   });
 
   it("does not carry over the old farm's day when the new save is undated", async () => {
@@ -1125,7 +1132,7 @@ describe("switching farms", () => {
 
     const { local, worldState } = stored();
 
-    expect(worldState).toEqual({ season: "spring", weather: "inclement" });
+    expect(worldState).toStrictEqual({ season: "spring", weather: "inclement" });
     expect(local.farmSwitchBackup).toMatchObject({ backup: { worldState: { day: 17 } } });
   });
 
@@ -1217,7 +1224,7 @@ describe("switching farms", () => {
         });
       });
 
-      expect(held).toEqual([]);
+      expect(held).toStrictEqual([]);
     },
   );
 
@@ -1234,14 +1241,14 @@ describe("switching farms", () => {
     expect(writes.count()).toBe(1);
     expect(userState.state.progress.renown).toBe(0);
     expect(userState.farmSwitchBackup?.farmName).toBe("Rosewood");
-    expect(tells).toEqual([
+    expect(tells).toStrictEqual([
       { applied: false, kept: false, switchedFrom: { farmName: "Rosewood" } },
     ]);
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
 
-    expect(userState.restoreFarmSwitchBackup()).toEqual({ ok: true });
+    expect(userState.restoreFarmSwitchBackup()).toStrictEqual({ ok: true });
     expect(userState.state.progress.renown).toBe(3);
-    expect(userState.syncLane).toEqual(FOLLOWING);
+    expect(userState.syncLane).toStrictEqual(FOLLOWING);
   });
 
   it("says so before replacing an existing backup", async () => {
@@ -1420,7 +1427,7 @@ describe("what the review found", () => {
     relay.sockets[0].onpush(await envelope(5, GARBAGE));
     await receiver.answer(asked, "accept");
 
-    expect(statuses.slice(statusCount)).toEqual([{ kind: "unreadable" }]);
+    expect(statuses.slice(statusCount)).toStrictEqual([{ kind: "unreadable" }]);
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
     expect(receiver.status.kind).toBe("unreadable");
   });
@@ -1436,7 +1443,7 @@ describe("what the review found", () => {
     relay.sockets[0].onpush(await envelope(5, saveBytes(SEASON), { version: 2 }));
     await receiver.answer(asked, "accept");
 
-    expect(statuses.slice(statusCount)).toEqual([{ kind: "update-here" }]);
+    expect(statuses.slice(statusCount)).toStrictEqual([{ kind: "update-here" }]);
     expect(receiver.status.kind).toBe("update-here");
   });
 
@@ -1451,7 +1458,7 @@ describe("what the review found", () => {
     socket.onpush(await envelope(6, saveBytes(2 * SEASON + GAME_DAY)));
     await untilKind(receiver, "up-to-date");
 
-    expect(statuses.slice(statusCount)).toEqual([{ kind: "up-to-date" }]);
+    expect(statuses.slice(statusCount)).toStrictEqual([{ kind: "up-to-date" }]);
     expect(receiver.status.kind).toBe("up-to-date");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 6 });
   });
@@ -1466,7 +1473,7 @@ describe("what the review found", () => {
     relay.sockets[0].onpush({ kind: "retired" });
     await receiver.answer(asked, "accept");
 
-    expect(statuses.slice(statusCount)).toEqual([{ kind: "retired" }]);
+    expect(statuses.slice(statusCount)).toStrictEqual([{ kind: "retired" }]);
     expect(receiver.status.kind).toBe("retired");
     expect(stored().local.syncReceipt).toMatchObject({ counter: 4 });
   });
@@ -1555,9 +1562,9 @@ describe("what the review found", () => {
     const { local } = stored();
 
     expect(local.syncReceipt).toBeUndefined();
-    expect(local.syncLane).toEqual(FOLLOWING);
+    expect(local.syncLane).toStrictEqual(FOLLOWING);
     expect(local.farmSwitchBackup).toMatchObject({ farmName: "Kept" });
-    expect(local.syncPendingRetires).toEqual(syncPendingRetires);
+    expect(local.syncPendingRetires).toStrictEqual(syncPendingRetires);
   });
 
   it("treats a read that throws as unreachable (F13)", async () => {

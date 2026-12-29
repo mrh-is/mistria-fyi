@@ -43,7 +43,7 @@ describe("buildBaseSegmentLookups", () => {
       ),
     );
 
-    expect(lookups.perks).toEqual(Object.fromEntries(expected));
+    expect(lookups.perks).toStrictEqual(Object.fromEntries(expected));
   });
 
   it("reuses the static lookup tables across calls while keeping spoilered stores contextual", () => {
@@ -78,6 +78,6 @@ describe("buildBaseSegmentLookups", () => {
       }
     });
 
-    expect(failures).toEqual([]);
+    expect(failures).toStrictEqual([]);
   });
 });

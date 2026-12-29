@@ -161,7 +161,7 @@ describe("serialized progress writes", () => {
       vi.stubGlobal("navigator", {});
       const { userState } = await openTab();
 
-      expect(userState.state.worldState).toEqual(worldState);
+      expect(userState.state.worldState).toStrictEqual(worldState);
 
       const day = { season: undefined, weather: undefined };
       const metadata = different ? secondFarm : firstFarm;
@@ -191,11 +191,11 @@ describe("serialized progress writes", () => {
 
       const expected = different ? { season: "spring", weather: "inclement" } : worldState;
 
-      expect(userState.state.worldState).toEqual(expected);
+      expect(userState.state.worldState).toStrictEqual(expected);
 
       const reloaded = await openTab();
 
-      expect(reloaded.userState.state.worldState).toEqual(expected);
+      expect(reloaded.userState.state.worldState).toStrictEqual(expected);
     },
   );
 
@@ -239,7 +239,7 @@ describe("serialized progress writes", () => {
     const reloaded = await openTab();
 
     expect(reloaded.userState.state.progress).toMatchObject({ mineFloor: 10, renown: 12 });
-    expect(reloaded.userState.state.lastImport).toEqual(secondFarm);
+    expect(reloaded.userState.state.lastImport).toStrictEqual(secondFarm);
     await expect(
       reloaded.userState.mergeFromSave({}, { metadata: firstFarm }),
     ).resolves.toMatchObject({ kind: "ask" });
@@ -266,14 +266,14 @@ describe("serialized progress writes", () => {
     await held;
     await vi.advanceTimersByTimeAsync(1);
 
-    await expect(pending).resolves.toEqual({ kind: "sync-active" });
+    await expect(pending).resolves.toStrictEqual({ kind: "sync-active" });
     expect(tab.userState.exportBackup()).toBe(before);
     expect(storage.getItem(PROGRESS_KEY)).toBe(synced);
 
     const reloaded = await openTab();
 
     expect(reloaded.userState.state.progress).toMatchObject({ mineFloor: 0, renown: 12 });
-    expect(reloaded.userState.syncLane).toEqual({ kind: "computer" });
+    expect(reloaded.userState.syncLane).toStrictEqual({ kind: "computer" });
   });
 
   it("persists captured import metadata with the locked merge and hydrates it", async () => {
@@ -324,7 +324,7 @@ describe("serialized progress writes", () => {
     void tab.userState.mergeFromSave({ mineFloor: 10 });
     await settle(tab.PERSIST_DEBOUNCE_MS);
 
-    expect(tab.userState.state.lastImport).toEqual(metadata);
+    expect(tab.userState.state.lastImport).toStrictEqual(metadata);
     expect(JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null")).toHaveProperty(
       "lastImport",
       metadata,
@@ -379,7 +379,7 @@ describe("serialized progress writes", () => {
       const other = buildState(12);
       storage.setItem(PROGRESS_KEY, other);
 
-      expect(tab.userState.restoreBackup(buildState(20))).toEqual({ ok: true });
+      expect(tab.userState.restoreBackup(buildState(20))).toStrictEqual({ ok: true });
 
       // A storage event can also replace memory while the restore waits for the lock.
       if (storageEvent) {
@@ -391,7 +391,7 @@ describe("serialized progress writes", () => {
 
       expect(storedRenown(storage)).toBe(20);
       expect(tab.userState.state.progress.renown).toBe(20);
-      expect(writes.map(({ value }) => storedRenownOf(value))).toEqual([12, 20]);
+      expect(writes.map(({ value }) => storedRenownOf(value))).toStrictEqual([12, 20]);
     },
   );
 
@@ -439,7 +439,7 @@ describe("serialized progress writes", () => {
     await settle(tab.PERSIST_DEBOUNCE_MS);
 
     await expect(first).resolves.toMatchObject({ kind: "applied" });
-    await expect(overlapping).resolves.toEqual({ kind: "busy" });
+    await expect(overlapping).resolves.toStrictEqual({ kind: "busy" });
 
     const retry = tab.userState.mergeFromSave({ hasUpperFloor: true }, { metadata: firstFarm });
     await settle(tab.PERSIST_DEBOUNCE_MS);
@@ -507,7 +507,7 @@ describe("serialized progress writes", () => {
 
     const reloaded = await openTab();
 
-    expect(reloaded.userState.state.progress.villagerRelationships).toEqual({
+    expect(reloaded.userState.state.progress.villagerRelationships).toStrictEqual({
       adeline: "married",
       balor: "platonic",
     });
@@ -528,7 +528,7 @@ describe("serialized progress writes", () => {
     await held;
     await settle(tab.PERSIST_DEBOUNCE_MS);
 
-    expect(writes.map(({ value }) => storedRenownOf(value))).toEqual([20, 21]);
+    expect(writes.map(({ value }) => storedRenownOf(value))).toStrictEqual([20, 21]);
     expect(tab.userState.state.progress.renown).toBe(21);
   });
 
@@ -586,7 +586,7 @@ describe("serialized progress writes", () => {
       }
       await vi.advanceTimersByTimeAsync(other.PERSIST_DEBOUNCE_MS);
 
-      expect(state.requests).toEqual([WRITE_LOCK, WRITE_LOCK]);
+      expect(state.requests).toStrictEqual([WRITE_LOCK, WRITE_LOCK]);
 
       if (editWeather) {
         starting.userState.setWeather("heavy_inclement");
@@ -601,7 +601,7 @@ describe("serialized progress writes", () => {
         },
       );
 
-      expect(starting.userState.state.worldState).toEqual({
+      expect(starting.userState.state.worldState).toStrictEqual({
         season: "spring",
         weather: editWeather ? "heavy_inclement" : "calm",
       });
@@ -626,7 +626,7 @@ describe("serialized progress writes", () => {
       await settle(starting.PERSIST_DEBOUNCE_MS);
 
       await expect(started).resolves.toBe(true);
-      expect(starting.userState.state.worldState).toEqual(clock);
+      expect(starting.userState.state.worldState).toStrictEqual(clock);
       expect(JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null")).toMatchObject({
         local: { syncLane: { kind: "computer" } },
         progress: { mineFloor: 10, renown: 0 },
@@ -635,7 +635,7 @@ describe("serialized progress writes", () => {
 
       const reloaded = await openTab();
 
-      expect(reloaded.userState.state.worldState).toEqual(clock);
+      expect(reloaded.userState.state.worldState).toStrictEqual(clock);
     },
   );
 
@@ -660,17 +660,20 @@ describe("serialized progress writes", () => {
         worldState: { season: "fall", weather: "inclement" },
       });
       // The importing tab never receives the other tab's storage event.
-      expect(importing.userState.state.worldState).toEqual({ season: "spring", weather: "calm" });
+      expect(importing.userState.state.worldState).toStrictEqual({
+        season: "spring",
+        weather: "calm",
+      });
 
       const pending = importing.userState.mergeFromSave({ mineFloor: 10 }, day ? { day } : {});
       await settle(importing.PERSIST_DEBOUNCE_MS);
 
       await expect(pending).resolves.toMatchObject({ kind: "applied" });
-      expect(importing.userState.state.worldState).toEqual({ season, weather: "inclement" });
+      expect(importing.userState.state.worldState).toStrictEqual({ season, weather: "inclement" });
 
       const reloaded = await openTab();
 
-      expect(reloaded.userState.state.worldState).toEqual({ season, weather: "inclement" });
+      expect(reloaded.userState.state.worldState).toStrictEqual({ season, weather: "inclement" });
     },
   );
 
@@ -690,7 +693,7 @@ describe("serialized progress writes", () => {
       }
       tab.tabWindow.dispatch("storage", { key: PROGRESS_KEY, newValue });
 
-      expect(tab.userState.state.worldState).toEqual(original);
+      expect(tab.userState.state.worldState).toStrictEqual(original);
 
       const latest = { season: "summer", weather: "heavy_inclement" };
       storage.setItem(PROGRESS_KEY, buildState(5, { worldState: latest }));
@@ -698,7 +701,7 @@ describe("serialized progress writes", () => {
       await settle(tab.PERSIST_DEBOUNCE_MS);
 
       await expect(pending).resolves.toMatchObject({ kind: "applied" });
-      expect(tab.userState.state.worldState).toEqual(latest);
+      expect(tab.userState.state.worldState).toStrictEqual(latest);
       expect(JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null")).toMatchObject({
         worldState: latest,
       });
@@ -724,7 +727,7 @@ describe("serialized progress writes", () => {
       progress: { almanac: ["future-item"], mineFloor: 10, renown: 5 },
       worldState: { season: "fall", weather: "inclement" },
     });
-    expect(tab.userState.state.worldState).toEqual({ season: "fall", weather: "inclement" });
+    expect(tab.userState.state.worldState).toStrictEqual({ season: "fall", weather: "inclement" });
   });
 
   it.each([false, true])(
@@ -753,12 +756,18 @@ describe("serialized progress writes", () => {
       expect(JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null")).toMatchObject({
         worldState: { season: "fall", weather: "heavy_inclement" },
       });
-      expect(tab.userState.state.worldState).toEqual({ season: "fall", weather: "inclement" });
+      expect(tab.userState.state.worldState).toStrictEqual({
+        season: "fall",
+        weather: "inclement",
+      });
 
       await settle(tab.PERSIST_DEBOUNCE_MS);
       const reloaded = await openTab();
 
-      expect(reloaded.userState.state.worldState).toEqual({ season: "fall", weather: "inclement" });
+      expect(reloaded.userState.state.worldState).toStrictEqual({
+        season: "fall",
+        weather: "inclement",
+      });
     },
   );
 
@@ -784,7 +793,7 @@ describe("serialized progress writes", () => {
     expect(JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null")).toMatchObject({
       worldState: { season: "summer", weather: "calm" },
     });
-    expect(tab.userState.state.worldState).toEqual({ season: "fall", weather: "special" });
+    expect(tab.userState.state.worldState).toStrictEqual({ season: "fall", weather: "special" });
   });
 
   it("rebases later removals, decreases, & record deletions onto a queued import", async () => {
@@ -825,7 +834,7 @@ describe("serialized progress writes", () => {
     vi.stubGlobal("navigator", { locks });
     const tab = await openTab();
 
-    expect(tab.userState.provenanceOf("renown")).toEqual({ source: "unknown" });
+    expect(tab.userState.provenanceOf("renown")).toStrictEqual({ source: "unknown" });
 
     const other = JSON.parse(buildState(12, {}, CURRENT_SERIALIZATION_VERSION)) as {
       progress: Record<string, unknown>;
@@ -856,8 +865,8 @@ describe("serialized progress writes", () => {
     expect(JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null")).toMatchObject({
       progress: { ...history, renown: 12 },
     });
-    expect(tab.userState.provenanceOf("renown")).toEqual({ source: "manual" });
-    expect(tab.userState.resolutionOf("mineFloor")).toEqual({ saveValue: 4 });
+    expect(tab.userState.provenanceOf("renown")).toStrictEqual({ source: "manual" });
+    expect(tab.userState.resolutionOf("mineFloor")).toStrictEqual({ saveValue: 4 });
   });
 
   it("keeps an importing tab's unordered save over another tab's ordered one", async () => {
@@ -891,7 +900,7 @@ describe("serialized progress writes", () => {
 
     tab.userState.setRenown(3);
 
-    expect(tab.userState.provenanceOf("renown")).toEqual({ source: "manual" });
+    expect(tab.userState.provenanceOf("renown")).toStrictEqual({ source: "manual" });
   });
 
   it("leaves a fact's stored provenance alone when an importing tab's save agrees", async () => {
@@ -945,7 +954,10 @@ describe("serialized progress writes", () => {
     expect(JSON.parse(storage.getItem(PROGRESS_KEY) ?? "null")).toMatchObject({
       progress: { provenance: { "almanac/turnip": { playtime: 50, source: "save" } } },
     });
-    expect(tab.userState.provenanceOf("almanac/turnip")).toEqual({ playtime: 50, source: "save" });
+    expect(tab.userState.provenanceOf("almanac/turnip")).toStrictEqual({
+      playtime: 50,
+      source: "save",
+    });
   });
 
   it("keeps another tab's manual edit over a promotion the importing tab made", async () => {
@@ -996,7 +1008,7 @@ describe("serialized progress writes", () => {
       progress: { provenance: Record<string, unknown> };
     };
 
-    expect(written.progress.provenance[key]).toEqual({ playtime: 40, source: "save" });
+    expect(written.progress.provenance[key]).toStrictEqual({ playtime: 40, source: "save" });
   });
 
   it.each(["inferred", "unknown"])(
@@ -1050,7 +1062,7 @@ describe("serialized progress writes", () => {
         provenance: { mineFloor: { playtime: 50, source: "save" } },
       },
     });
-    expect(tab.userState.provenanceOf("mineFloor")).toEqual({ playtime: 50, source: "save" });
+    expect(tab.userState.provenanceOf("mineFloor")).toStrictEqual({ playtime: 50, source: "save" });
   });
 
   it("rebases the history of edits made after a queued import", async () => {
@@ -1090,7 +1102,7 @@ describe("serialized progress writes", () => {
       // The manual edit of renown cleared its “keep mine”.
       resolutions: {},
     });
-    expect(tab.userState.provenanceOf("museum/turnip")).toEqual({ source: "manual" });
+    expect(tab.userState.provenanceOf("museum/turnip")).toStrictEqual({ source: "manual" });
   });
 
   it("writes multiple confirmed replacements in order without reverting memory", async () => {
@@ -1108,7 +1120,7 @@ describe("serialized progress writes", () => {
     await held;
     await settle(tab.PERSIST_DEBOUNCE_MS);
 
-    expect(writes.map(({ value }) => storedRenownOf(value))).toEqual([20, 0]);
+    expect(writes.map(({ value }) => storedRenownOf(value))).toStrictEqual([20, 0]);
     expect(tab.userState.state.progress.renown).toBe(0);
   });
 
@@ -1124,13 +1136,13 @@ describe("serialized progress writes", () => {
     tab.userState.resetProgress();
     await settle(0);
 
-    expect(tab.userState.restoreBackup(buildState(9))).toEqual({ ok: true });
+    expect(tab.userState.restoreBackup(buildState(9))).toStrictEqual({ ok: true });
 
     await settle(0);
 
-    expect(writes.map(({ value }) => storedRenownOf(value))).toEqual([4, 0, 9]);
+    expect(writes.map(({ value }) => storedRenownOf(value))).toStrictEqual([4, 0, 9]);
     expect(writes.every(({ held }) => held)).toBe(true);
-    expect(new Set(state.requests)).toEqual(new Set([WRITE_LOCK]));
+    expect(new Set(state.requests)).toStrictEqual(new Set([WRITE_LOCK]));
   });
 
   it("doesn't let a stale tab's auto-save overwrite another tab's confirmed write", async () => {
@@ -1148,12 +1160,12 @@ describe("serialized progress writes", () => {
     stale.userState.setRenown(5);
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(confirming.userState.restoreBackup(buildState(20))).toEqual({ ok: true });
+    expect(confirming.userState.restoreBackup(buildState(20))).toStrictEqual({ ok: true });
 
     await settle(stale.PERSIST_DEBOUNCE_MS);
 
     expect(storedRenown(storage)).toBe(20);
-    expect(writes.map(({ value }) => storedRenownOf(value))).toEqual([20]);
+    expect(writes.map(({ value }) => storedRenownOf(value))).toStrictEqual([20]);
     expect(stale.userState.state.progress.renown).toBe(20);
 
     const reloaded = await openTab();
@@ -1176,10 +1188,10 @@ describe("serialized progress writes", () => {
     // already queued when the player confirms the restore, rather than merely scheduled.
     await vi.advanceTimersByTimeAsync(tab.PERSIST_DEBOUNCE_MS);
 
-    expect(state.requests).toEqual([WRITE_LOCK, WRITE_LOCK]);
-    expect(tab.userState.restoreBackup(buildState(20))).toEqual({ ok: true });
-    expect(state.requests).toEqual([WRITE_LOCK, WRITE_LOCK, WRITE_LOCK]);
-    expect(writes).toEqual([]);
+    expect(state.requests).toStrictEqual([WRITE_LOCK, WRITE_LOCK]);
+    expect(tab.userState.restoreBackup(buildState(20))).toStrictEqual({ ok: true });
+    expect(state.requests).toStrictEqual([WRITE_LOCK, WRITE_LOCK, WRITE_LOCK]);
+    expect(writes).toStrictEqual([]);
     expect(tab.userState.state.progress.renown).toBe(20);
 
     // A later edit must follow the captured restore, never leak through the superseded write.
@@ -1188,7 +1200,7 @@ describe("serialized progress writes", () => {
     await held;
     await settle(tab.PERSIST_DEBOUNCE_MS);
 
-    expect(writes.map(({ value }) => storedRenownOf(value))).toEqual([20, 21]);
+    expect(writes.map(({ value }) => storedRenownOf(value))).toStrictEqual([20, 21]);
     expect(storedRenown(storage)).toBe(21);
     expect(tab.userState.state.progress.renown).toBe(21);
 
@@ -1207,7 +1219,7 @@ describe("serialized progress writes", () => {
     const newer = buildState(30, {}, NEWER_VERSION);
     storage.setItem(PROGRESS_KEY, newer);
 
-    expect(tab.userState.restoreBackup(buildState(20))).toEqual({ ok: true });
+    expect(tab.userState.restoreBackup(buildState(20))).toStrictEqual({ ok: true });
 
     await settle(0);
 
@@ -1227,7 +1239,7 @@ describe("serialized progress writes", () => {
     tab.tabWindow.dispatch("pagehide");
 
     expect(storedRenown(storage)).toBe(6);
-    expect(writes).toEqual([{ held: false, value: storage.getItem(PROGRESS_KEY) }]);
+    expect(writes).toStrictEqual([{ held: false, value: storage.getItem(PROGRESS_KEY) }]);
 
     // Another tab writes; a later flush adopts its value rather than writing over it.
     const other = buildState(40);
@@ -1327,7 +1339,7 @@ describe("this device's local section", () => {
 
     const { local: _local, ...withoutLocal } = JSON.parse(newer) as Record<string, unknown>;
 
-    expect(exported).toEqual(withoutLocal);
+    expect(exported).toStrictEqual(withoutLocal);
   });
 
   it("survives a restore, which never brings a backup's own section in", async () => {
@@ -1339,7 +1351,7 @@ describe("this device's local section", () => {
       local: { syncReceipt: { counter: 1, hash: "h".repeat(43) } },
     });
 
-    expect(tab.userState.restoreBackup(foreign)).toEqual({ ok: true });
+    expect(tab.userState.restoreBackup(foreign)).toStrictEqual({ ok: true });
 
     await settle(0);
 

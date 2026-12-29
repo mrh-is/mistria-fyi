@@ -27,7 +27,7 @@ describe("<VillagerAlphabetIndex>", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     const view = render(VillagerAlphabetIndexHarness, { entries });
 
-    expect(view.getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(view.getAllByRole("button").map((button) => button.textContent)).toStrictEqual([
       "A",
       "B",
       "Z",
@@ -51,7 +51,7 @@ describe("<VillagerAlphabetIndex>", () => {
       locale: "fr",
     });
 
-    expect(view.getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(view.getAllByRole("button").map((button) => button.textContent)).toStrictEqual([
       "D",
       "E",
       "Z",

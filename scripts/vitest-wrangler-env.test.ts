@@ -30,7 +30,7 @@ describe("the Vitest Wrangler environment", () => {
     const env = { VITEST: vitest };
 
     expect(configure(env)).toBeUndefined();
-    expect(env).toEqual({ VITEST: vitest });
+    expect(env).toStrictEqual({ VITEST: vitest });
   });
 
   it("creates writable, isolated defaults for logs & the worker registry", () => {
@@ -63,7 +63,7 @@ describe("the Vitest Wrangler environment", () => {
     const inherited = { ...env };
 
     expect(configure(inherited)).toBeUndefined();
-    expect(inherited).toEqual(env);
+    expect(inherited).toStrictEqual(env);
   });
 });
 
@@ -74,7 +74,7 @@ describe("the local Wrangler environment", () => {
     const env: NodeJS.ProcessEnv = {};
     configureLocalWranglerEnv(checkout, env);
 
-    expect(env).toEqual({
+    expect(env).toStrictEqual({
       WRANGLER_LOG_PATH: join(checkout, ".wrangler", "logs"),
       WRANGLER_REGISTRY_PATH: join(checkout, ".wrangler", "registry"),
     });
@@ -91,7 +91,7 @@ describe("the local Wrangler environment", () => {
     const env: NodeJS.ProcessEnv = { VITEST: "true" };
     configureLocalWranglerEnv(checkout, env);
 
-    expect(env).toEqual({ VITEST: "true" });
+    expect(env).toStrictEqual({ VITEST: "true" });
   });
 });
 
@@ -99,7 +99,7 @@ describe("platform proxy persistence", () => {
   it("gives a Playwright preview its own directory", () => {
     expect(
       resolvePlatformProxyPersistence({ MISTRIA_PREVIEW_PERSIST_DIR: "/preview/state" }),
-    ).toEqual({
+    ).toStrictEqual({
       path: "/preview/state",
     });
   });

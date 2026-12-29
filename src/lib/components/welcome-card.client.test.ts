@@ -47,7 +47,7 @@ describe("<WelcomeCard>", () => {
 
     notice?.undo();
 
-    expect([...userState.state.progress.almanacRecipes]).toEqual([STARTER_RECIPE]);
+    expect([...userState.state.progress.almanacRecipes]).toStrictEqual([STARTER_RECIPE]);
     expect(userState.state.progress.cosmetics.size).toBe(0);
     expect(
       Object.values(userState.state.progress.animals).every((variants) => !variants?.size),
@@ -67,7 +67,7 @@ describe("<WelcomeCard>", () => {
 
     notice?.undo();
 
-    expect([...userState.state.progress.almanacRecipes]).toEqual([STARTER_RECIPE]);
+    expect([...userState.state.progress.almanacRecipes]).toStrictEqual([STARTER_RECIPE]);
     expect(userState.state.progress.almanac.has("turnip" as ItemId)).toBe(true);
   });
 
@@ -80,7 +80,7 @@ describe("<WelcomeCard>", () => {
     const backup = userState.exportBackup();
     userState.resetAll();
 
-    expect(userState.restoreBackup(backup)).toEqual({ ok: true });
+    expect(userState.restoreBackup(backup)).toStrictEqual({ ok: true });
 
     userState.toggleAlmanacItem("turnip" as ItemId);
 

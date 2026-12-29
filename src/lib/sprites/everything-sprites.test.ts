@@ -12,15 +12,15 @@ import { NO_ART_ENTITIES } from "./no-art.js";
 
 describe("everythingRowArt", () => {
   it("keys an entity's sprite by its own ID under its kind", () => {
-    expect(everythingRowArt("cosmetic", "hair_afro")).toEqual({
+    expect(everythingRowArt("cosmetic", "hair_afro")).toStrictEqual({
       kind: "sprite",
       sprite: { id: "hair_afro", kind: "cosmetics" },
     });
-    expect(everythingRowArt("animal-cosmetics", "alpaca/bowtie")).toEqual({
+    expect(everythingRowArt("animal-cosmetics", "alpaca/bowtie")).toStrictEqual({
       kind: "sprite",
       sprite: { id: "alpaca/bowtie", kind: "animal-cosmetics" },
     });
-    expect(everythingRowArt("museum-item", "apple")).toEqual({
+    expect(everythingRowArt("museum-item", "apple")).toStrictEqual({
       kind: "sprite",
       sprite: { id: "apple", kind: "items" },
     });
@@ -32,7 +32,7 @@ describe("everythingRowArt", () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(
       new Set(rows.map(({ art }) => (art?.kind === "sprite" ? art.sprite.kind : art))),
-    ).toEqual(new Set(["items"]));
+    ).toStrictEqual(new Set(["items"]));
   });
 
   it("gives listed rows the placeholder, with the reason", () => {
@@ -53,7 +53,7 @@ describe("no-art list", () => {
     );
     const stale = Object.keys(NO_ART_ENTITIES["animal-variants"]).filter((id) => !variants.has(id));
 
-    expect(stale).toEqual([]);
+    expect(stale).toStrictEqual([]);
   });
 });
 
@@ -76,7 +76,7 @@ describe("renownRewardSprites", () => {
       trackerData.renown.rewards.filter(({ type }) => type !== "money").length,
     );
     expect(rewards.every(({ sprite }) => sprite !== undefined)).toBe(true);
-    expect(rewards.find(({ id }) => id === "treasure_box_gold")?.sprite).toEqual({
+    expect(rewards.find(({ id }) => id === "treasure_box_gold")?.sprite).toStrictEqual({
       id: "treasure_box_gold",
       kind: "items",
     });
@@ -87,7 +87,7 @@ describe("everythingSpriteKeys", () => {
   it("covers each kind's sprites, sorted & without duplicates", () => {
     const keys = everythingSpriteKeys();
 
-    expect(keys).toEqual([...new Set(keys)].toSorted());
+    expect(keys).toStrictEqual([...new Set(keys)].toSorted());
     expect(keys).toContain("cosmetics/hair_afro");
     expect(keys).toContain("mount-perks/horsepower");
     expect(keys).toContain("items/treasure_box_gold");

@@ -103,18 +103,18 @@ const search = (query: string, completed?: Partial<ProgressState>) =>
 
 describe("empty and whitespace queries", () => {
   it("returns empty for empty string", () => {
-    expect(search("")).toEqual([]);
+    expect(search("")).toStrictEqual([]);
   });
 
   it("returns empty for whitespace-only", () => {
-    expect(search("   ")).toEqual([]);
+    expect(search("   ")).toStrictEqual([]);
   });
 
   it("trims surrounding whitespace before matching", () => {
     const [[firstItemId]] = recordEntries(trackerData.items);
     const name = getName("items", firstItemId, "en");
 
-    expect(search(`  ${name}  `)).toEqual(search(name));
+    expect(search(`  ${name}  `)).toStrictEqual(search(name));
   });
 });
 
@@ -126,7 +126,7 @@ describe("spaces & hyphens", () => {
   });
 
   it("returns nothing for a query of only separators", () => {
-    expect(search(" - ")).toEqual([]);
+    expect(search(" - ")).toStrictEqual([]);
   });
 });
 
@@ -362,9 +362,9 @@ describe("complete results", () => {
 
     const resultKeys = new Set(results.map((result) => `${result.category}:${result.id}`));
 
-    expect(expected.filter((result) => !resultKeys.has(`${result.category}:${result.id}`))).toEqual(
-      [],
-    );
+    expect(
+      expected.filter((result) => !resultKeys.has(`${result.category}:${result.id}`)),
+    ).toStrictEqual([]);
     expect(resultKeys.size).toBe(results.length);
   });
 });
@@ -427,7 +427,7 @@ describe("cross-category ranking", () => {
     expect(tiers.some((names) => names.length >= 2)).toBe(true);
 
     for (const names of tiers) {
-      expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)));
+      expect(names).toStrictEqual(names.toSorted((a, b) => a.localeCompare(b)));
     }
   });
 
@@ -657,7 +657,7 @@ describe("items in both the almanac and the museum", () => {
       (r) => r.id === itemId && (r.category === "almanac" || r.category === "museum"),
     );
 
-    expect(matches.map((r) => r.category).toSorted()).toEqual(["almanac", "museum"]);
+    expect(matches.map((r) => r.category).toSorted()).toStrictEqual(["almanac", "museum"]);
   });
 
   it("reads completion for each result from its own namespace", () => {

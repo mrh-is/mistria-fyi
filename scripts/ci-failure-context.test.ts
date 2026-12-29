@@ -36,7 +36,7 @@ describe("failure context from CI", () => {
     expect(summary).not.toMatch(/CI passed|Lint|Accessibility \(2\/4\)/u);
     expect(summary).toContain("https://github.com/mrh-is/mistria-fyi/actions/runs/100");
     expect(summary).toContain("doesn’t establish a shared cause");
-    expect(run.mock.calls).toEqual([
+    expect(run.mock.calls).toStrictEqual([
       ["gh", ["run", "view", "200", "--repo", options.repository, "--json", "jobs"]],
       [
         "gh",

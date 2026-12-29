@@ -17,7 +17,7 @@ describe("trackedPerkIds", () => {
       },
     } as unknown as Pick<TrackerData, "mount" | "skills">;
 
-    expect(trackedPerkIds(data)).toEqual([
+    expect(trackedPerkIds(data)).toStrictEqual([
       "fishing_1",
       "fishing_5",
       "mining_1",
@@ -37,6 +37,6 @@ describe("skillPerkIds", () => {
       skills: { mining: { perkTiers: [{ mining_1: {} }, {}, {}, {}, { mining_5: {} }] } },
     } as unknown as Pick<TrackerData, "mount" | "skills">;
 
-    expect(skillPerkIds(data)).toEqual(["mining_1", "mining_5"]);
+    expect(skillPerkIds(data)).toStrictEqual(["mining_1", "mining_5"]);
   });
 });

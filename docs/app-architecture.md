@@ -461,9 +461,10 @@ is unchanged.
 - **Imports** — a shared component imports another through its `#lib/components/` path, never a
   relative one, so a file doesn't mix both styles.
 - **No test-only props** — a production component doesn't take props that only tests or the share
-  image set. Tests stub the dependency instead (`vi.mock("svelte/motion")` for reduced motion), and
-  a variant with its own inputs gets its own component: `og-share-card.svelte` renders the
-  presentational `category-stripe.svelte` directly rather than overriding `category-card.svelte`.
+  image set. Tests stub the dependency instead (`vi.mock(import("svelte/motion"))` for reduced
+  motion), and a variant with its own inputs gets its own component: `og-share-card.svelte` renders
+  the presentational `category-stripe.svelte` directly rather than overriding
+  `category-card.svelte`.
 - **Domain constants** — derive values from the engine's constants (`DEFAULT_AVAILABILITY_WINDOWS`,
   `MAX_SKILL_LEVEL`) instead of restating them.
 

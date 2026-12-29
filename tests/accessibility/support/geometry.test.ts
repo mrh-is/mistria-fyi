@@ -13,7 +13,7 @@ describe("accessibility geometry diagnostics", () => {
         ],
         320,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       { label: "Previous", left: -4, right: 40, selector: "#previous", viewportWidth: 320 },
       { label: "Next", left: 300, right: 328, selector: "#next", viewportWidth: 320 },
     ]);
@@ -50,7 +50,7 @@ describe("accessibility geometry diagnostics", () => {
           width: 16,
         },
       ]),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it("reports crowded undersized targets and selected 44-pixel targets", () => {
@@ -84,7 +84,7 @@ describe("accessibility geometry diagnostics", () => {
       },
     ];
 
-    expect(findTargetSizeViolations(targets, new Set(["#primary"]))).toEqual([
+    expect(findTargetSizeViolations(targets, new Set(["#primary"]))).toStrictEqual([
       expect.objectContaining({ label: "First", minimum: 24, selector: "#first" }),
       expect.objectContaining({ label: "Second", minimum: 24, selector: "#second" }),
       expect.objectContaining({ label: "Primary", minimum: 44, selector: "#primary" }),

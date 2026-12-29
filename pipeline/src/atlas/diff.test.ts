@@ -42,7 +42,7 @@ const after = atlas(
 
 describe("diffAtlases", () => {
   it("reports added & removed files, roots, & keys, and reshaped keys", () => {
-    expect(diffAtlases(before, after)).toEqual({
+    expect(diffAtlases(before, after)).toStrictEqual({
       after: "1.1.0",
       before: "1.0.0",
       fiddle: {
@@ -66,8 +66,8 @@ describe("diffAtlases", () => {
   it("reports nothing between identical atlases", () => {
     const diff = diffAtlases(after, after);
 
-    expect(diff.files).toEqual({ added: [], removed: [] });
-    expect(diff.fiddle).toEqual({ added: [], changed: [], removed: [] });
+    expect(diff.files).toStrictEqual({ added: [], removed: [] });
+    expect(diff.fiddle).toStrictEqual({ added: [], changed: [], removed: [] });
   });
 });
 

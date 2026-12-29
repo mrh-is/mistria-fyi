@@ -24,9 +24,9 @@ describe("feedback progress redaction", () => {
       count: 4000,
       summarized: true,
     });
-    expect(attachment.almanac).toEqual({ count: 4000, summarized: true });
+    expect(attachment.almanac).toStrictEqual({ count: 4000, summarized: true });
     expect(attachment.renown).toBe(7);
-    expect(progressAttachment(attachment)).toEqual(attachment);
+    expect(progressAttachment(attachment)).toStrictEqual(attachment);
     expect(progress.almanac).toHaveLength(4000);
   });
 
@@ -46,7 +46,7 @@ describe("feedback progress redaction", () => {
         },
         resolutions: { renown: { privateReceipt: "secret", saveValue: 7 } },
       }),
-    ).toEqual({
+    ).toStrictEqual({
       almanac: ["future_game_item"],
       provenance: { renown: { obtainedSource: "manual", playtime: "[redacted]", source: "save" } },
       resolutions: { renown: { saveValue: 7 } },
@@ -60,7 +60,7 @@ describe("feedback progress redaction", () => {
       renown: 1234,
     };
 
-    expect(progressAttachment(progress)).toEqual(progress);
+    expect(progressAttachment(progress)).toStrictEqual(progress);
   });
 
   it("redacts by source key regardless of the value, without mutating the backup", () => {
@@ -74,7 +74,7 @@ describe("feedback progress redaction", () => {
     };
     const redacted = progressAttachment(progress);
 
-    expect(redacted).toEqual({
+    expect(redacted).toStrictEqual({
       lastSavePlaytime: "[redacted]",
       provenance: {
         first: { playtime: "[redacted]", source: "save" },
@@ -83,7 +83,7 @@ describe("feedback progress redaction", () => {
       renown: 1234,
     });
     expect(progress.lastSavePlaytime).toBe(0);
-    expect(progress.provenance.first.playtime).toEqual({ unexpected: "private-value" });
-    expect(progressAttachment(redacted)).toEqual(redacted);
+    expect(progress.provenance.first.playtime).toStrictEqual({ unexpected: "private-value" });
+    expect(progressAttachment(redacted)).toStrictEqual(redacted);
   });
 });

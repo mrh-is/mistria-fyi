@@ -29,7 +29,7 @@ describe("searchGameTerms", () => {
         : new Map();
     });
 
-    expect(hits).toEqual([
+    expect(hits).toStrictEqual([
       {
         key: "misc_local/notice",
         sourceDifferences: {},
@@ -64,7 +64,7 @@ describe("searchGameTerms", () => {
   it("returns no rows for an unmatched search", () => {
     expect(
       searchGameTerms("seal", () => new Map([["misc_local/select", "Select Cosmetic"]])),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   it("rejects a blank search before loading game tables", () => {

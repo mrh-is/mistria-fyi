@@ -13,7 +13,7 @@ import {
 
 describe("seasons", () => {
   it("orders seasons chronologically", () => {
-    expect(SEASON_ORDER).toEqual(["spring", "summer", "fall", "winter"]);
+    expect(SEASON_ORDER).toStrictEqual(["spring", "summer", "fall", "winter"]);
   });
 
   it("round-trips ordinals", () => {

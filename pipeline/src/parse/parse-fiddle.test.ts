@@ -81,7 +81,11 @@ describe("parseFiddleFromZip", () => {
       ),
     );
 
-    expect([...zip.sourceFileByRootPath.keys()]).toEqual(["alpha.ant", "alpha.zebra", "zebra"]);
+    expect([...zip.sourceFileByRootPath.keys()]).toStrictEqual([
+      "alpha.ant",
+      "alpha.zebra",
+      "zebra",
+    ]);
     expect(JSON.stringify(zip.data)).toBe(JSON.stringify(disk.data));
   });
 

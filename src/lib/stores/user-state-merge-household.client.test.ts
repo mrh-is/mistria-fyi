@@ -50,7 +50,7 @@ describe("mergeFromSave household policy", () => {
       villagerRelationships: { [ADELINE]: "married", [BALOR]: "romantic" },
     });
 
-    expect(result.conflicts).toEqual([]);
+    expect(result.conflicts).toStrictEqual([]);
     expect(userState.state.progress.villagerRelationships[BALOR]).toBe("romantic");
     expect(userState.state.progress.breakUpsDisabled).toBe(true);
   });
@@ -68,7 +68,7 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.childChoice).toBe("yes");
     expect(counts.villagerRelationships).toBe(1);
     expect(counts.childChoice).toBe(1);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("flags a same-spouse child-choice conflict and keeps the local choice", async () => {
@@ -82,7 +82,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.childChoice).toBe("yes");
     expect(counts.childChoice).toBe(0);
-    expect(conflicts).toEqual([
+    expect(conflicts).toStrictEqual([
       {
         incomingChildChoice: "no",
         kind: "childChoice",
@@ -102,7 +102,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.childChoice).toBe("yes");
     expect(counts.childChoice).toBe(1);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("no-ops when the incoming child choice is undeclared", async () => {
@@ -116,7 +116,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.childChoice).toBe("yes");
     expect(counts.childChoice).toBe(0);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("treats a different incoming spouse as one household conflict and keeps the local marriage", async () => {
@@ -133,7 +133,7 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.childChoice).toBe("yes");
     expect(counts.villagerRelationships).toBe(0);
     expect(counts.childChoice).toBe(0);
-    expect(conflicts).toEqual([
+    expect(conflicts).toStrictEqual([
       { incomingVillagerId: BALOR, kind: "spouse", localVillagerId: ADELINE },
     ]);
   });
@@ -147,7 +147,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.villagerRelationships[ADELINE]).toBe("married");
     expect(counts.villagerRelationships).toBe(0);
-    expect(conflicts).toEqual([
+    expect(conflicts).toStrictEqual([
       {
         incomingRelationship: "romantic",
         kind: "relationship",
@@ -168,7 +168,7 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.villagerRelationships[BALOR]).toBe("proposed");
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("romantic");
     expect(counts.villagerRelationships).toBe(1);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("no-ops when the local spouse is omitted from the incoming data", async () => {
@@ -183,7 +183,7 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("platonic");
     expect(userState.state.progress.childChoice).toBe("yes");
     expect(counts.villagerRelationships).toBe(1);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("ignores a child choice when neither side has a spouse", async () => {
@@ -191,7 +191,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.childChoice).toBe("undeclared");
     expect(counts.childChoice).toBe(0);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("applies a forward move within a branch silently when no spouse is involved", async () => {
@@ -203,7 +203,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("proposed");
     expect(counts.villagerRelationships).toBe(1);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("flags a cross-branch move as a conflict without a spouse involved", async () => {
@@ -215,7 +215,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("romantic");
     expect(counts.villagerRelationships).toBe(0);
-    expect(conflicts).toEqual([
+    expect(conflicts).toStrictEqual([
       {
         incomingRelationship: "platonic",
         kind: "relationship",
@@ -234,7 +234,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("proposed");
     expect(counts.villagerRelationships).toBe(0);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("merges nonconflicting additive relationship data alongside other progress", async () => {
@@ -247,7 +247,7 @@ describe("mergeFromSave household policy", () => {
     expect(userState.state.progress.renown).toBe(5);
     expect(counts.villagerRelationships).toBe(1);
     expect(counts.renown).toBe(5);
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("cascades a new marriage over a locally proposed villager, allowing that one downgrade", async () => {
@@ -259,7 +259,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.villagerRelationships[ADELINE]).toBe("married");
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("platonic");
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("does not falsely flag a conflict for a villager the marriage cascade will flatten anyway", async () => {
@@ -272,7 +272,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.villagerRelationships[ADELINE]).toBe("married");
     expect(userState.state.progress.villagerRelationships[CELINE]).toBe("platonic");
-    expect(conflicts).toEqual([]);
+    expect(conflicts).toStrictEqual([]);
   });
 
   it("never applies a child choice when the local spouse's marriage is itself disputed", async () => {
@@ -285,7 +285,7 @@ describe("mergeFromSave household policy", () => {
 
     expect(userState.state.progress.childChoice).toBe("undeclared");
     expect(counts.childChoice).toBe(0);
-    expect(conflicts).toEqual([
+    expect(conflicts).toStrictEqual([
       {
         incomingRelationship: "romantic",
         kind: "relationship",

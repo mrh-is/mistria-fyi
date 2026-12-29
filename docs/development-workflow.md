@@ -697,7 +697,7 @@ progress, it changes the object every other reader shares. Name the fields the r
 build the list in a loop.
 
 `vitest/valid-expect` allows one argument, so put what a failing loop should name in the compared
-value: `expect([key, total]).toEqual([key, 3])`. `vitest/prefer-lowercase-title` applies to
+value: `expect([key, total]).toStrictEqual([key, 3])`. `vitest/prefer-lowercase-title` applies to
 `describe`, too; write a component's name as `<SearchResults>`.
 
 `vitest/no-hooks` allows `beforeEach` & `afterEach`. Instead of `beforeAll`, load shared read-only

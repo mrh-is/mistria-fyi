@@ -71,7 +71,7 @@ describe("axe violation policy", () => {
     };
     const assessment = assessAxeResults(axeResults([moderate]), context, []);
 
-    expect(assessment.failures).toEqual([]);
+    expect(assessment.failures).toStrictEqual([]);
     expect(assessment.reported).toHaveLength(1);
   });
 

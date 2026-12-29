@@ -94,7 +94,9 @@ test("orders festivals by calendar, biomes by depth, and completed sources last"
   };
   const biomes = trackerData.mines.biomes.map(({ id }) => wrap(`mine-${id}`));
 
-  expect(biomes.toReversed().toSorted((a, b) => compareSourceSections(a, b, "en"))).toEqual(biomes);
+  expect(biomes.toReversed().toSorted((a, b) => compareSourceSections(a, b, "en"))).toStrictEqual(
+    biomes,
+  );
 
   const [first, second] = biomes;
 

@@ -16,7 +16,7 @@ describe("extractMuseum", () => {
   it("returns empty record when museum_wings is absent", () => {
     const fiddle = makeFiddleBase({ ui: {} });
 
-    expect(extractMuseum(fiddle, localizer).museum).toEqual({});
+    expect(extractMuseum(fiddle, localizer).museum).toStrictEqual({});
   });
 
   it("extracts wings and sets as records", () => {
@@ -36,7 +36,7 @@ describe("extractMuseum", () => {
 
     const { localeNames, museum } = extractMuseum(fiddle, localizer);
 
-    expect(museum).toEqual({
+    expect(museum).toStrictEqual({
       archaeology: {
         sets: {
           aldarian: {
@@ -111,7 +111,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toEqual(["gamma", "beta"]);
+    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toStrictEqual(["gamma", "beta"]);
   });
 
   it("skips wings referenced in UI order but missing from data", () => {
@@ -135,7 +135,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toEqual(["alpha"]);
+    expect(Object.keys(extractMuseum(fiddle, localizer).museum)).toStrictEqual(["alpha"]);
   });
 
   it("respects set ordering from UI menus", () => {
@@ -165,7 +165,7 @@ describe("extractMuseum", () => {
     const { museum: result } = extractMuseum(fiddle, localizer);
     const sets = result[Object.keys(result)[0] as keyof typeof result];
 
-    expect(Object.keys((sets as { sets: Record<string, unknown> }).sets)).toEqual([
+    expect(Object.keys((sets as { sets: Record<string, unknown> }).sets)).toStrictEqual([
       "relics",
       "aldarian",
       "fossils",
@@ -181,7 +181,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(extractMuseum(fiddle, localizer).museum).toEqual({});
+    expect(extractMuseum(fiddle, localizer).museum).toStrictEqual({});
   });
 
   it("handles multiple wings with multiple sets", () => {
@@ -203,7 +203,7 @@ describe("extractMuseum", () => {
       },
     });
 
-    expect(extractMuseum(fiddle, localizer).museum).toEqual({
+    expect(extractMuseum(fiddle, localizer).museum).toStrictEqual({
       archaeology: {
         sets: {
           aldarian: { items: ["sword"] },

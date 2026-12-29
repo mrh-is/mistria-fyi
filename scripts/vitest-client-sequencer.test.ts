@@ -20,8 +20,8 @@ describe("shared client file shuffle", () => {
 
     expect(shuffled[0]).toBe(app);
     expect(shuffled[5]).toBe(relay);
-    expect(shuffled.filter((file) => file.project.name === "client")).not.toEqual(clients);
-    expect(new Set(shuffled)).toEqual(new Set(files));
+    expect(shuffled.filter((file) => file.project.name === "client")).not.toStrictEqual(clients);
+    expect(new Set(shuffled)).toStrictEqual(new Set(files));
     expect(shuffled).toHaveLength(files.length);
   });
 
@@ -31,7 +31,7 @@ describe("shared client file shuffle", () => {
         ({ project }) => project.name === "client",
       );
 
-    expect(order(files, 496)).toEqual(order(files.toReversed(), 496));
-    expect(order(files, 496)).not.toEqual(order(files, 17));
+    expect(order(files, 496)).toStrictEqual(order(files.toReversed(), 496));
+    expect(order(files, 496)).not.toStrictEqual(order(files, 17));
   });
 });

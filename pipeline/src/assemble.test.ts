@@ -172,32 +172,34 @@ describe("assembleTrackerData", () => {
     );
 
     expect(trackerData.version).toBe("1.0.0");
-    expect(trackerData.items[turnip]).toEqual({
+    expect(trackerData.items[turnip]).toStrictEqual({
       category: "crops",
       sources: [{ type: "default" }],
     });
-    expect(trackerData.almanac).toEqual({
+    expect(trackerData.almanac).toStrictEqual({
       crops: { items: [{ itemIds: ["turnip"] }] },
       song_crystal: {
         items: [{ itemIds: ["song_crystal_farm_boy"] }],
         visibility: { questId: "meet_the_new_vendors", type: "questCompleted" },
       },
     });
-    expect(trackerData.pregnancyQuestByVillager).toEqual({ adeline: "adeline_pregnancy_request" });
-    expect(trackerData.quests.heart["adeline_pregnancy_request" as QuestId]).toEqual({
+    expect(trackerData.pregnancyQuestByVillager).toStrictEqual({
+      adeline: "adeline_pregnancy_request",
+    });
+    expect(trackerData.quests.heart["adeline_pregnancy_request" as QuestId]).toStrictEqual({
       heartLevel: 10,
       sources: [],
       villager: "adeline",
     });
-    expect(trackerData.villagers["taliferro" as VillagerId]?.visibility).toEqual({
+    expect(trackerData.villagers["taliferro" as VillagerId]?.visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
       type: "questCompleted",
     });
-    expect(trackerData.categoryVisibility.cooking).toEqual({
+    expect(trackerData.categoryVisibility.cooking).toStrictEqual({
       type: "villagerKnown",
       villagerId: "taliferro",
     });
-    expect(trackerData.mount.perks["horsepower" as PerkId]).toEqual({
+    expect(trackerData.mount.perks["horsepower" as PerkId]).toStrictEqual({
       sources: [
         {
           cost: 200,
@@ -209,17 +211,21 @@ describe("assembleTrackerData", () => {
       // The perk needs the Mistmare, so it shares the Mistmare's gate.
       visibility: { questId: "find_the_weathervane", type: "questAvailable" },
     });
-    expect(iconSpritesByItemId).toEqual({
+    expect(iconSpritesByItemId).toStrictEqual({
       song_crystal_farm_boy: "spr_ui_item_song_crystal_farm_boy",
       turnip: "spr_ui_item_turnip",
     });
-    expect(Object.keys(iconSpritesByVillagerId)).toEqual(["adeline", "stillwell", "taliferro"]);
+    expect(Object.keys(iconSpritesByVillagerId)).toStrictEqual([
+      "adeline",
+      "stillwell",
+      "taliferro",
+    ]);
   });
 
   it("localizes chunks through the injected localizer, in staging order", () => {
     const { localeChunks } = assembleTrackerData(syntheticFiddle(), localizer, options);
 
-    expect(localeChunks.map((chunk) => chunk.category)).toEqual([
+    expect(localeChunks.map((chunk) => chunk.category)).toStrictEqual([
       "villagers",
       "dates",
       "festivals",
@@ -252,7 +258,7 @@ describe("assembleTrackerData", () => {
 
     expect(villagers?.byLocale.ja.adeline).toBe("アデリン");
     expect(villagers?.byLocale.fr.adeline).toBe("Adeline");
-    expect(localeChunks.find((chunk) => chunk.category === "items")?.byLocale.en).toEqual({
+    expect(localeChunks.find((chunk) => chunk.category === "items")?.byLocale.en).toStrictEqual({
       song_crystal_farm_boy: "Song Crystal - Farm Boy",
       turnip: "Turnip",
     });
@@ -270,7 +276,7 @@ describe("assembleTrackerData", () => {
       },
     });
 
-    expect(trackerData.items[turnip]?.sources).toEqual([wishingWell, { type: "default" }]);
+    expect(trackerData.items[turnip]?.sources).toStrictEqual([wishingWell, { type: "default" }]);
   });
 
   it("fails instead of returning data when a reviewed override has no target", () => {

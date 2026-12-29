@@ -98,18 +98,18 @@ describe("starting a syncing lane", () => {
 
     const after = stored();
 
-    expect(after.progress.almanac).toEqual([SAVED_ITEM]);
+    expect(after.progress.almanac).toStrictEqual([SAVED_ITEM]);
     expect(after.progress.renown).toBe(0);
-    expect(after.worldState).toEqual({ season: "fall", weather: "special" });
+    expect(after.worldState).toStrictEqual({ season: "fall", weather: "special" });
     expect(after.lastImport?.farmName).toBe("Sunny Meadow");
-    expect(after.local).toEqual({
+    expect(after.local).toStrictEqual({
       farmSwitchBackup: backup,
       syncLane: { key: KEY, kind: "following" },
       syncPendingRetires: [RETIRE],
       trackingLane: "sync",
     });
-    expect(userState.syncLane).toEqual({ key: KEY, kind: "following" });
-    expect(userState.provenanceOf(`almanac/${SAVED_ITEM}`)).toEqual({
+    expect(userState.syncLane).toStrictEqual({ key: KEY, kind: "following" });
+    expect(userState.provenanceOf(`almanac/${SAVED_ITEM}`)).toStrictEqual({
       playtime: 3600,
       source: "save",
     });
@@ -130,7 +130,7 @@ describe("starting a syncing lane", () => {
     const day = { season: "fall", weather: undefined } as const;
     await userState.startSyncLane({ kind: "computer" }, { ...SAVE, day });
 
-    expect(stored().worldState).toEqual({ season: "fall", weather: "inclement" });
+    expect(stored().worldState).toStrictEqual({ season: "fall", weather: "inclement" });
 
     await userState.stopSyncing();
     await userState.startSyncLane(
@@ -138,7 +138,7 @@ describe("starting a syncing lane", () => {
       { ...SAVE, day: { season: undefined, weather: undefined } },
     );
 
-    expect(stored().worldState).toEqual({ season: "fall", weather: "inclement" });
+    expect(stored().worldState).toStrictEqual({ season: "fall", weather: "inclement" });
   });
 
   it("leaves the lane & key out of a backup", async () => {
@@ -160,9 +160,9 @@ describe("leaving a lane", () => {
     await userState.stopSyncing();
     const after = stored();
 
-    expect(after.progress.almanac).toEqual([HAND_ITEM]);
+    expect(after.progress.almanac).toStrictEqual([HAND_ITEM]);
     expect(after.progress.renown).toBe(7);
-    expect(after.local).toEqual({ trackingLane: "manual" });
+    expect(after.local).toStrictEqual({ trackingLane: "manual" });
     expect(userState.syncLane).toBeUndefined();
   });
 
@@ -172,12 +172,12 @@ describe("leaving a lane", () => {
     );
     await userState.stopSyncing({ code: { key: KEY, token: TOKEN }, retire: RETIRE });
 
-    expect(stored().local).toEqual({ syncPendingRetires: [RETIRE], trackingLane: "manual" });
-    expect(userState.syncPendingRetires).toEqual([RETIRE]);
+    expect(stored().local).toStrictEqual({ syncPendingRetires: [RETIRE], trackingLane: "manual" });
+    expect(userState.syncPendingRetires).toStrictEqual([RETIRE]);
 
     await userState.confirmRetired([RETIRE]);
 
-    expect(stored().local).toEqual({ trackingLane: "manual" });
+    expect(stored().local).toStrictEqual({ trackingLane: "manual" });
   });
 });
 
@@ -190,8 +190,8 @@ describe("the Data page's reset in a syncing lane", () => {
     const after = stored();
 
     expect(after.progress.renown).toBe(0);
-    expect(after.local).toEqual({ syncLane: { kind: "computer" }, trackingLane: "sync" });
-    expect(userState.syncLane).toEqual({ kind: "computer" });
+    expect(after.local).toStrictEqual({ syncLane: { kind: "computer" }, trackingLane: "sync" });
+    expect(userState.syncLane).toStrictEqual({ kind: "computer" });
   });
 });
 
@@ -205,7 +205,7 @@ describe("codes", () => {
       { code: { key: KEY, token: TOKEN }, retire: RETIRE },
     );
 
-    expect(stored().local).toEqual({
+    expect(stored().local).toStrictEqual({
       syncLane: { code: { key: OTHER_KEY, token: TOKEN }, kind: "computer" },
       syncPendingRetires: [RETIRE],
       trackingLane: "sync",
@@ -221,7 +221,7 @@ describe("codes", () => {
     );
     await userState.switchFollowKey(OTHER_KEY);
 
-    expect(stored().local).toEqual({
+    expect(stored().local).toStrictEqual({
       syncLane: { key: OTHER_KEY, kind: "following" },
       trackingLane: "sync",
     });
@@ -256,7 +256,7 @@ describe("writes that don't land, & other tabs", () => {
 
     await expect(userState.stopSyncing()).resolves.toBe(true);
     expect(stored().progress.renown).toBe(7);
-    expect(stored().progress.almanac).toEqual([HAND_ITEM]);
+    expect(stored().progress.almanac).toStrictEqual([HAND_ITEM]);
   });
 
   it("starts no lane once the player has left, checked as the write runs", async () => {
@@ -337,7 +337,7 @@ describe("cancelled lane changes", () => {
     expect(userState.state.progress.renown).toBe(8);
     expect(userState.state.progress.almanac.has(HAND_ITEM)).toBe(true);
     expect(userState.syncLane).toBeUndefined();
-    expect(stored().local).toEqual({ trackingLane: "manual" });
+    expect(stored().local).toStrictEqual({ trackingLane: "manual" });
   });
 
   it("keeps the followed key when a switch is cancelled inside the lock", async () => {
@@ -349,7 +349,7 @@ describe("cancelled lane changes", () => {
     );
 
     await expect(userState.switchFollowKey(OTHER_KEY, () => false)).resolves.toBe(false);
-    expect(stored().local).toEqual({
+    expect(stored().local).toStrictEqual({
       syncLane: { key: KEY, kind: "following" },
       syncReceipt: { counter: 3, hash: "h".repeat(43) },
     });

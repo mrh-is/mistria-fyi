@@ -58,7 +58,7 @@ describe("planInstall", () => {
   const store = "/Users/test/Library/pnpm/store";
 
   it("pins install & prepare to an external store for local Codex on macOS", () => {
-    expect(planInstall("darwin", { ...codex, pnpm_config_store_dir: store })).toEqual({
+    expect(planInstall("darwin", { ...codex, pnpm_config_store_dir: store })).toStrictEqual({
       env: {
         pnpm_config_confirm_modules_purge: "false",
         pnpm_config_store_dir: store,
@@ -95,7 +95,7 @@ describe("planInstall", () => {
   });
 
   it.each(["linux", "win32"] as const)("leaves %s pnpm settings alone", (platform) => {
-    expect(planInstall(platform, codex)).toEqual({
+    expect(planInstall(platform, codex)).toStrictEqual({
       env: {},
       installArgs: ["install", "--frozen-lockfile"],
     });
@@ -125,7 +125,7 @@ describe("planLinks", () => {
       "",
     ]);
 
-    expect(plans).toEqual([
+    expect(plans).toStrictEqual([
       {
         destination: join(worktree, "pipeline/input"),
         directory: true,
@@ -214,7 +214,7 @@ describe("setup-worktree", () => {
 
     const result = run();
 
-    expect([result.status, result.stderr]).toEqual([0, expect.any(String)]);
+    expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
     expect(result.stderr).toContain("warning:");
     expect(result.stderr).toContain(".claude/settings.json");
     expect(result.stderr).toContain(".codex/hooks.json");
@@ -242,7 +242,7 @@ describe("setup-worktree", () => {
 
     const rerun = run();
 
-    expect([rerun.status, rerun.stderr]).toEqual([0, expect.any(String)]);
+    expect([rerun.status, rerun.stderr]).toStrictEqual([0, expect.any(String)]);
   });
 
   it("leaves the main checkout's inputs intact when the worktree is force-removed", () => {

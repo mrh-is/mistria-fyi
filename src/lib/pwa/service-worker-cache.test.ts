@@ -453,7 +453,7 @@ describe("service-worker offline page locale", () => {
     await fetchRuntimeRequest(navigation("/es/missing"), deps);
     await fetchRuntimeRequest(navigation("/missing"), deps);
 
-    expect(deps.offlinePage.mock.calls).toEqual([["es"], ["ko"]]);
+    expect(deps.offlinePage.mock.calls).toStrictEqual([["es"], ["ko"]]);
   });
 });
 
@@ -694,7 +694,7 @@ describe("service-worker locale home pages", () => {
 
     await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(true);
 
-    expect(fetched).toEqual(["/ja"]);
+    expect(fetched).toStrictEqual(["/ja"]);
     await expect(cachedText(cache, new Request(`${ORIGIN}/ja`))).resolves.toBe("ja home");
   });
 
@@ -743,7 +743,7 @@ describe("service-worker page precache", () => {
   ]);
 
   it("lists `/` & every prerendered page of each offline locale, once each", () => {
-    expect(offlinePagePaths(["ja", "en", "ja"], PRERENDERED)).toEqual([
+    expect(offlinePagePaths(["ja", "en", "ja"], PRERENDERED)).toStrictEqual([
       "/",
       "/ja",
       "/ja/data",
@@ -754,12 +754,16 @@ describe("service-worker page precache", () => {
   });
 
   it("keeps each locale to its own pages, even one whose code prefixes another's", () => {
-    expect(offlinePagePaths(["zh-Hans"], PRERENDERED)).toEqual(["/", "/zh-Hans", "/zh-Hans/data"]);
+    expect(offlinePagePaths(["zh-Hans"], PRERENDERED)).toStrictEqual([
+      "/",
+      "/zh-Hans",
+      "/zh-Hans/data",
+    ]);
   });
 
   it("leaves out a locale the build didn't prerender, an unknown locale, & unlocalized files", () => {
-    expect(offlinePagePaths(["fr", "ko", "xx"], PRERENDERED)).toEqual(["/", "/fr"]);
-    expect(offlinePagePaths(["en"], new Set())).toEqual(["/"]);
+    expect(offlinePagePaths(["fr", "ko", "xx"], PRERENDERED)).toStrictEqual(["/", "/fr"]);
+    expect(offlinePagePaths(["en"], new Set())).toStrictEqual(["/"]);
   });
 
   it("caches every page, keeping the rest when one fails", async () => {
@@ -767,7 +771,7 @@ describe("service-worker page precache", () => {
 
     await expect(
       precachePages(cache, ["/", "/en", "/ja", "/fr"], `${ORIGIN}/`, unreliableFetcher),
-    ).resolves.toEqual(["/ja", "/fr"]);
+    ).resolves.toStrictEqual(["/ja", "/fr"]);
 
     await expect(cachedText(cache, new Request(`${ORIGIN}/`))).resolves.toBe("page /");
     await expect(cachedText(cache, new Request(`${ORIGIN}/en`))).resolves.toBe("page /en");
@@ -781,7 +785,9 @@ describe("service-worker page precache", () => {
       Promise.resolve(new Response(request.url)),
     );
 
-    await expect(precachePages(cache, ["/", "/en"], `${ORIGIN}/`, fetcher)).resolves.toEqual([]);
+    await expect(precachePages(cache, ["/", "/en"], `${ORIGIN}/`, fetcher)).resolves.toStrictEqual(
+      [],
+    );
 
     expect(fetcher).toHaveBeenCalledTimes(1);
     await expect(cachedText(cache, new Request(`${ORIGIN}/en`))).resolves.toBe("cached");
@@ -811,18 +817,18 @@ describe("service-worker obsolete caches", () => {
       "cache-older": ["/ja"],
     });
 
-    await expect(obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`)).resolves.toEqual(
-      OLDER,
-    );
+    await expect(
+      obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`),
+    ).resolves.toStrictEqual(OLDER);
   });
 
   // The new version's own fetch of the home page failed, during install or offline (#18).
   it("keeps an older version that holds the only copy of the last-used home page", async () => {
     const caches = storage({ "cache-new": ["/en"], "cache-old": ["/ja"], "cache-older": ["/en"] });
 
-    await expect(obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`)).resolves.toEqual([
-      "cache-older",
-    ]);
+    await expect(
+      obsoleteCaches(caches, "cache-new", OLDER, "ja", `${ORIGIN}/`),
+    ).resolves.toStrictEqual(["cache-older"]);
   });
 
   // `caches.keys()` lists caches in creation order, so the last one listed is the newest.
@@ -831,7 +837,7 @@ describe("service-worker obsolete caches", () => {
 
     await expect(
       obsoleteCaches(caches, "cache-new", ["cache-v1", "cache-v2"], "ja", `${ORIGIN}/`),
-    ).resolves.toEqual(["cache-v1"]);
+    ).resolves.toStrictEqual(["cache-v1"]);
   });
 
   it("lists every older version when no locale has been used", async () => {
@@ -839,21 +845,21 @@ describe("service-worker obsolete caches", () => {
 
     await expect(
       obsoleteCaches(caches, "cache-new", OLDER, undefined, `${ORIGIN}/`),
-    ).resolves.toEqual(OLDER);
+    ).resolves.toStrictEqual(OLDER);
   });
 
   it("persists the caches an activation kept, reading a corrupt record as none", async () => {
     const cache = new MemoryCache();
 
-    await expect(readRetainedCaches(cache)).resolves.toEqual([]);
+    await expect(readRetainedCaches(cache)).resolves.toStrictEqual([]);
 
     await rememberRetainedCaches(cache, ["cache-old"]);
 
-    await expect(readRetainedCaches(cache)).resolves.toEqual(["cache-old"]);
+    await expect(readRetainedCaches(cache)).resolves.toStrictEqual(["cache-old"]);
 
     await cache.put(`${ORIGIN}/__retained-caches`, new Response("{not json"));
 
-    await expect(readRetainedCaches(cache)).resolves.toEqual([]);
+    await expect(readRetainedCaches(cache)).resolves.toStrictEqual([]);
   });
 
   // Cache names are deterministic per commit, so a rollback's new version can reuse a kept name.
@@ -1294,7 +1300,7 @@ describe("service-worker sprite asset handling", () => {
 
     await cacheSpriteResponse(cache, new Request(spriteUrl("spr_a", 2)), new Response("a2"));
 
-    expect([...cache.entries.keys()]).toEqual([spriteUrl("spr_a", 2)]);
+    expect([...cache.entries.keys()]).toStrictEqual([spriteUrl("spr_a", 2)]);
   });
 
   it("never evicts a newer generation to make room for an older one", async () => {
@@ -1319,7 +1325,10 @@ describe("service-worker sprite asset handling", () => {
 
     await cacheSpriteResponse(cache, new Request(spriteUrl("spr_old_b", 1)), new Response("b"), 2);
 
-    expect([...cache.entries.keys()]).toEqual([spriteUrl("spr_new", 2), spriteUrl("spr_old_b", 1)]);
+    expect([...cache.entries.keys()]).toStrictEqual([
+      spriteUrl("spr_new", 2),
+      spriteUrl("spr_old_b", 1),
+    ]);
   });
 
   it("keeps newer-generation sprites when an older tab caches one", async () => {
@@ -1352,10 +1361,10 @@ describe("service-worker locale name chunks", () => {
         { locales: ["ja", "en", "ja", "xx"], type: CACHE_LOCALES_MESSAGE },
         CHUNKS,
       ),
-    ).toEqual(["ja", "en"]);
+    ).toStrictEqual(["ja", "en"]);
     expect(
       parseCacheLocalesMessage({ locales: ["constructor"], type: CACHE_LOCALES_MESSAGE }, CHUNKS),
-    ).toEqual([]);
+    ).toStrictEqual([]);
     expect(parseCacheLocalesMessage({ locales: ["ja"], type: "other" }, CHUNKS)).toBeUndefined();
     expect(parseCacheLocalesMessage({ type: CACHE_LOCALES_MESSAGE }, CHUNKS)).toBeUndefined();
     expect(parseCacheLocalesMessage("mfg:cache-locales", CHUNKS)).toBeUndefined();
@@ -1365,9 +1374,9 @@ describe("service-worker locale name chunks", () => {
   it("caches every chunk of the requested locales and nothing else", async () => {
     const cache = new MemoryCache();
 
-    await expect(cacheLocaleChunks(cache, ["en"], CHUNKS)).resolves.toEqual([]);
+    await expect(cacheLocaleChunks(cache, ["en"], CHUNKS)).resolves.toStrictEqual([]);
 
-    expect(cache.added).toEqual(CHUNKS.en);
+    expect(cache.added).toStrictEqual(CHUNKS.en);
     await expect(cache.match(`${ORIGIN}/_app/immutable/chunks/ja-a.js`)).resolves.toBeUndefined();
   });
 
@@ -1377,13 +1386,13 @@ describe("service-worker locale name chunks", () => {
 
     await cacheLocaleChunks(cache, ["en"], CHUNKS);
 
-    expect(cache.added).toEqual(["/_app/immutable/chunks/en-b.js"]);
+    expect(cache.added).toStrictEqual(["/_app/immutable/chunks/en-b.js"]);
   });
 
   it("keeps the chunks that arrived when one fails, and reports the failure", async () => {
     const cache = new MemoryCache(new Set(["/_app/immutable/chunks/en-a.js"]));
 
-    await expect(cacheLocaleChunks(cache, ["en", "ja"], CHUNKS)).resolves.toEqual([
+    await expect(cacheLocaleChunks(cache, ["en", "ja"], CHUNKS)).resolves.toStrictEqual([
       "/_app/immutable/chunks/en-a.js",
     ]);
 
@@ -1394,19 +1403,19 @@ describe("service-worker locale name chunks", () => {
   it("remembers offline locales as a growing set", async () => {
     const cache = new MemoryCache();
 
-    await expect(readOfflineLocales(cache)).resolves.toEqual([]);
+    await expect(readOfflineLocales(cache)).resolves.toStrictEqual([]);
 
     await rememberOfflineLocales(cache, ["ja", "en"]);
     await rememberOfflineLocales(cache, ["en", "fr"]);
 
-    await expect(readOfflineLocales(cache)).resolves.toEqual(["en", "fr", "ja"]);
+    await expect(readOfflineLocales(cache)).resolves.toStrictEqual(["en", "fr", "ja"]);
   });
 
   it("treats a corrupt offline-locale record as empty", async () => {
     const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/__offline-locales`, new Response("{not json"));
 
-    await expect(readOfflineLocales(cache)).resolves.toEqual([]);
+    await expect(readOfflineLocales(cache)).resolves.toStrictEqual([]);
   });
 });
 

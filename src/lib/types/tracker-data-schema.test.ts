@@ -15,7 +15,7 @@ describe("tracker data schema", () => {
         ...(recipeUnlocks ? { recipeUnlocks } : {}),
       };
 
-      expect(parse(ItemSchema, item)).toEqual(item);
+      expect(parse(ItemSchema, item)).toStrictEqual(item);
     }
   });
 
@@ -33,7 +33,7 @@ describe("tracker data schema", () => {
   );
 
   it("accepts the committed output without stripping or transforming fields", () => {
-    expect(parse(TrackerDataSchema, trackerDataJson)).toEqual(trackerDataJson);
+    expect(parse(TrackerDataSchema, trackerDataJson)).toStrictEqual(trackerDataJson);
 
     expectTypeOf<InferOutput<typeof TrackerDataSchema>>().toEqualTypeOf<TrackerData>();
     expectTypeOf<TrackerData["items"][ItemId]["sources"][0]>().toEqualTypeOf<Source>();

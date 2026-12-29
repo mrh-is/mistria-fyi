@@ -34,7 +34,7 @@ describe("availabilityToVisibility", () => {
       { level: 15, skillId: "woodcrafting", type: "skillLevel" },
     ],
   ] as const)("projects supported leaf %#", (availability, expected) => {
-    expect(availabilityToVisibility(availability as AvailabilityCondition)).toEqual(expected);
+    expect(availabilityToVisibility(availability as AvailabilityCondition)).toStrictEqual(expected);
   });
 
   it("projects and simplifies nested all and any conditions", () => {
@@ -56,7 +56,7 @@ describe("availabilityToVisibility", () => {
       type: "all",
     };
 
-    expect(availabilityToVisibility(condition)).toEqual({
+    expect(availabilityToVisibility(condition)).toStrictEqual({
       conditions: [
         { floor: 20, type: "mineFloor" },
         { questId: "find_the_magic_key", type: "questCompleted" },
@@ -72,7 +72,7 @@ describe("availabilityToVisibility", () => {
     { end: 1800, start: 600, type: "time" },
     { type: "weather", weathers: ["sunny"] },
   ] as const)("conservatively reveals unsupported condition %#", (condition) => {
-    expect(availabilityToVisibility(condition as AvailabilityCondition)).toEqual({
+    expect(availabilityToVisibility(condition as AvailabilityCondition)).toStrictEqual({
       type: "always",
     });
   });
@@ -86,11 +86,11 @@ describe("availabilityToVisibility", () => {
         ],
         type: "any",
       }),
-    ).toEqual({ type: "always" });
+    ).toStrictEqual({ type: "always" });
   });
 
   it("defaults missing availability to always", () => {
-    expect(availabilityToVisibility()).toEqual({ type: "always" });
+    expect(availabilityToVisibility()).toStrictEqual({ type: "always" });
   });
 });
 
@@ -110,7 +110,7 @@ describe("toAvailableVisibility", () => {
       type: "and",
     };
 
-    expect(toAvailableVisibility(condition)).toEqual({
+    expect(toAvailableVisibility(condition)).toStrictEqual({
       conditions: [
         { questId: "repair_the_bridge", type: "questAvailable" },
         {

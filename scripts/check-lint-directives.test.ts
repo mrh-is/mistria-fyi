@@ -44,7 +44,7 @@ describe("unjustifiedDirectives in scripts", () => {
       "const x = 1; // eslint-disable-line no-console -- Debug output.",
     ].join("\n");
 
-    expect(unjustifiedDirectives("a.ts", text)).toEqual([]);
+    expect(unjustifiedDirectives("a.ts", text)).toStrictEqual([]);
   });
 
   it("reports the line number of each directive without a reason", () => {
@@ -55,7 +55,7 @@ describe("unjustifiedDirectives in scripts", () => {
       "// eslint-disable-next-line no-console --",
     ].join("\n");
 
-    expect(unjustifiedDirectives("a.js", text)).toEqual([1, 2, 3, 4]);
+    expect(unjustifiedDirectives("a.js", text)).toStrictEqual([1, 2, 3, 4]);
   });
 
   it("ignores enable directives, prose, & directive-shaped strings", () => {
@@ -66,7 +66,7 @@ describe("unjustifiedDirectives in scripts", () => {
       "const template = `/* eslint-disable */`;",
     ].join("\n");
 
-    expect(unjustifiedDirectives("a.ts", text)).toEqual([]);
+    expect(unjustifiedDirectives("a.ts", text)).toStrictEqual([]);
   });
 });
 
@@ -85,7 +85,7 @@ describe("unjustifiedDirectives in Svelte components", () => {
       "<p>eslint-disable is plain text here</p>",
     ].join("\n");
 
-    expect(unjustifiedDirectives("a.svelte", text)).toEqual([4, 9]);
+    expect(unjustifiedDirectives("a.svelte", text)).toStrictEqual([4, 9]);
   });
 });
 
@@ -138,6 +138,6 @@ describe("lintedFiles", () => {
   it("keeps only files oxlint or ESLint lint", () => {
     expect(
       lintedFiles(["README.md", "a.ts", "b.svelte", "c.svelte.js", "d.mjs", "e.css", "f.sh"]),
-    ).toEqual(["a.ts", "b.svelte", "c.svelte.js", "d.mjs"]);
+    ).toStrictEqual(["a.ts", "b.svelte", "c.svelte.js", "d.mjs"]);
   });
 });

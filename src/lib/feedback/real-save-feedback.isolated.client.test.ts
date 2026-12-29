@@ -147,7 +147,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         saved.extraction.diagnostics
           .filter((entry) => entry.code === "unknown-id")
           .map(() => "unknown-id"),
-      ).toEqual([]);
+      ).toStrictEqual([]);
 
       const log = createSyncDiagnostics();
       await log.record(saved, outcome, {
@@ -190,12 +190,12 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         ),
       };
 
-      expect(leakedLabels(syncLog, privateValues)).toEqual([]);
-      expect(leakedLabels(attachment, privateValues)).toEqual([]);
+      expect(leakedLabels(syncLog, privateValues)).toStrictEqual([]);
+      expect(leakedLabels(attachment, privateValues)).toStrictEqual([]);
       expect(new TextEncoder().encode(JSON.stringify(attachment)).byteLength).toBeLessThanOrEqual(
         MAX_PROGRESS_ATTACHMENT_BYTES,
       );
-      expect(progressAttachment(attachment)).toEqual(attachment);
+      expect(progressAttachment(attachment)).toStrictEqual(attachment);
       expect(
         isSaveSection(attachment.provenance) && attachment.provenance.summarized === true,
       ).toBe(new TextEncoder().encode(JSON.stringify(raw.progress)).byteLength > 50 * 1024);
@@ -250,7 +250,7 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         (match) => JSON.parse(match[1]) as unknown,
       );
 
-      expect(leakedLabels(jsonBlocks, privateValues)).toEqual([]);
+      expect(leakedLabels(jsonBlocks, privateValues)).toStrictEqual([]);
 
       const mutated = structuredClone(bundle);
       mutated.player = {

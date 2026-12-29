@@ -65,11 +65,11 @@ describe("progress feature facades", () => {
       kind: "applied",
     });
     expect(userState.state.progress).toMatchObject({ mineFloor: 10, renown: 4 });
-    expect(progressImport.lastImport).toEqual(metadata);
+    expect(progressImport.lastImport).toStrictEqual(metadata);
     expect(progressBackup.exportBackup()).toBe(userState.exportBackup());
     expect(JSON.parse(progressBackup.exportBackup())).not.toHaveProperty("local");
 
-    expect(userState.restoreBackup(blob(2))).toEqual({ ok: true });
+    expect(userState.restoreBackup(blob(2))).toStrictEqual({ ok: true });
     expect(progressImport.lastImport).toBeNull();
 
     const restored = JSON.parse(progressBackup.exportBackup()) as { progress: { renown: number } };
@@ -78,7 +78,10 @@ describe("progress feature facades", () => {
 
     const before = progressBackup.exportBackup();
 
-    expect(progressBackup.restoreBackup("broken")).toEqual({ error: "malformed-json", ok: false });
+    expect(progressBackup.restoreBackup("broken")).toStrictEqual({
+      error: "malformed-json",
+      ok: false,
+    });
     expect(userState.exportBackup()).toBe(before);
   });
 
@@ -94,8 +97,8 @@ describe("progress feature facades", () => {
       Object.assign(new Event("storage"), { key: PROGRESS_KEY, newValue: synced }),
     );
 
-    expect(progressSyncing.syncLane).toEqual({ kind: "computer" });
-    expect(userState.syncLane).toEqual({ kind: "computer" });
+    expect(progressSyncing.syncLane).toStrictEqual({ kind: "computer" });
+    expect(userState.syncLane).toStrictEqual({ kind: "computer" });
     expect(userState.trackingLane).toBe("sync");
     expect(progressSyncing.syncBlocked).toBe(false);
 

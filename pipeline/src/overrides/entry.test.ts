@@ -29,6 +29,6 @@ describe("reviewed entries", () => {
   it("projects validated values without provenance in output", () => {
     validateReviewedEntries("test", [entry], new Set(["one"]), () => false);
 
-    expect(entriesToRecord([entry])).toEqual({ one: 1 });
+    expect(entriesToRecord([entry])).toStrictEqual({ one: 1 });
   });
 });

@@ -106,7 +106,7 @@ describe("progress write decisions", () => {
   it.each(["auto-save", "merge", "replace", "local", "staged", "sync"] as const)(
     "adopts newer data without overwriting or quarantining it during %s",
     (mode) => {
-      expect(planStoredWrite(mode, newer, base, undefined)).toEqual({
+      expect(planStoredWrite(mode, newer, base, undefined)).toStrictEqual({
         kind: "adopt",
         newer: true,
         value: newer,
@@ -115,7 +115,7 @@ describe("progress write decisions", () => {
   );
 
   it("blocks sync on unreadable data even though manual import can preserve it and proceed", () => {
-    expect(planStoredWrite("sync", unreadable, base, undefined)).toEqual({
+    expect(planStoredWrite("sync", unreadable, base, undefined)).toStrictEqual({
       kind: "quarantine",
       value: unreadable,
     });
@@ -124,9 +124,9 @@ describe("progress write decisions", () => {
   it("blocks an import while either the live or locked stored lane is syncing", () => {
     const lane = { key: "a".repeat(43), kind: "following" } as const;
 
-    expect(planStoredWrite("merge", base, base, lane)).toEqual({ kind: "sync-active" });
+    expect(planStoredWrite("merge", base, base, lane)).toStrictEqual({ kind: "sync-active" });
     expect(
       planStoredWrite("merge", progressJson(6, 20, { syncLane: lane }), base, undefined),
-    ).toEqual({ kind: "sync-active" });
+    ).toStrictEqual({ kind: "sync-active" });
   });
 });

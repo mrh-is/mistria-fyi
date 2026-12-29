@@ -21,7 +21,7 @@ describe("browser network fixtures", () => {
         readFileSync(new URL(`fixtures/${size}.webp`, import.meta.url)),
       ).metadata();
 
-      expect([size, [metadata.width, metadata.height]]).toEqual([size, [width, height]]);
+      expect([size, [metadata.width, metadata.height]]).toStrictEqual([size, [width, height]]);
     }
   });
 
@@ -29,7 +29,7 @@ describe("browser network fixtures", () => {
     expect(
       Object.keys(dimensions),
       "Sprite manifest is stale; stage sprites & run pnpm run sprites:manifest",
-    ).toEqual(spriteKeys(trackerData, everythingSpriteKeys()));
+    ).toStrictEqual(spriteKeys(trackerData, everythingSpriteKeys()));
   });
 
   // Items keep a few reviewed production 404s (`MISSING_SPRITE_OVERRIDES`); every other kind's
@@ -42,9 +42,10 @@ describe("browser network fixtures", () => {
         (dimensions as Record<string, null | string>)[key] === null,
     );
 
-    expect(missing, "Stage these sprites, or list the rows in src/lib/sprites/no-art.ts").toEqual(
-      [],
-    );
+    expect(
+      missing,
+      "Stage these sprites, or list the rows in src/lib/sprites/no-art.ts",
+    ).toStrictEqual([]);
   });
 
   it("requires every browser spec to use the guarded test fixture", () => {

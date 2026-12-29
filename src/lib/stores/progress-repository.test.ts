@@ -177,8 +177,8 @@ describe("progress repository", () => {
     await tab.gate.release();
 
     expect(tab.stored().progress.renown).toBe(10);
-    expect(tab.gate.state.names).toEqual([PROGRESS_WRITE_LOCK]);
-    expect(tab.writes).toEqual([
+    expect(tab.gate.state.names).toStrictEqual([PROGRESS_WRITE_LOCK]);
+    expect(tab.writes).toStrictEqual([
       { held: true, key: PROGRESS_STORAGE_KEY, value: expect.any(String) as unknown },
     ]);
   });
@@ -241,7 +241,7 @@ describe("progress repository", () => {
       const progressWrites = tab.writes.filter((write) => write.key === PROGRESS_STORAGE_KEY);
 
       expect(progressWrites).toHaveLength(writeCount);
-      expect(progressWrites.map((write) => write.held)).toEqual(
+      expect(progressWrites.map((write) => write.held)).toStrictEqual(
         Array.from({ length: writeCount }, () => true),
       );
 
@@ -303,7 +303,7 @@ describe("progress repository", () => {
     tab.repository.replace();
     await tab.gate.releaseOne();
 
-    expect(tab.writes).toEqual([]);
+    expect(tab.writes).toStrictEqual([]);
     expect(tab.stored().progress.renown).toBe(4);
 
     await tab.gate.release();
@@ -379,7 +379,7 @@ describe("progress repository", () => {
 
     expect(reloaded.loaded.progress).toMatchObject({ mineFloor: 10, renown: 2 });
     expect(reloaded.loaded.progress.museum.has(turnip)).toBe(false);
-    expect(reloaded.loaded.history.provenance.renown).toEqual({ source: "manual" });
+    expect(reloaded.loaded.history.provenance.renown).toStrictEqual({ source: "manual" });
   });
 
   it("flushes pagehide synchronously & resyncs on pageshow without browser globals", () => {
@@ -423,7 +423,10 @@ describe("progress repository", () => {
       Object.assign(new Event("storage"), { key: PREFERENCES_STORAGE_KEY, newValue: "{}" }),
     );
 
-    expect(tab.live.preferences).toEqual({ everythingGrouping: "source", showSpoilers: true });
+    expect(tab.live.preferences).toStrictEqual({
+      everythingGrouping: "source",
+      showSpoilers: true,
+    });
 
     tab.repository.dispose();
     tab.events.dispatchEvent(

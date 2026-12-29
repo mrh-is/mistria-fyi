@@ -135,18 +135,18 @@ describe("isConditionVisible", () => {
 
       const level = (index + 1) * 10;
 
-      expect([id, isConditionVisible(quest.visibility, makeState({ renown: 0 }))]).toEqual([
+      expect([id, isConditionVisible(quest.visibility, makeState({ renown: 0 }))]).toStrictEqual([
         id,
         false,
       ]);
-      expect([id, isConditionVisible(quest.visibility, makeState({ renown: level - 1 }))]).toEqual([
+      expect([
         id,
-        false,
-      ]);
-      expect([id, isConditionVisible(quest.visibility, makeState({ renown: level }))]).toEqual([
+        isConditionVisible(quest.visibility, makeState({ renown: level - 1 })),
+      ]).toStrictEqual([id, false]);
+      expect([
         id,
-        true,
-      ]);
+        isConditionVisible(quest.visibility, makeState({ renown: level })),
+      ]).toStrictEqual([id, true]);
     }
   });
 
@@ -660,7 +660,7 @@ describe("deriveProgressionState", () => {
         ),
       );
       for (const result of results) {
-        expect(result).toEqual(results[0]);
+        expect(result).toStrictEqual(results[0]);
       }
 
       expect(results[0][signScroll]).toBe("available");
@@ -751,8 +751,8 @@ describe("planConditionMutations", () => {
       makeTrackerData(),
     );
 
-    expect(completed).toEqual(before);
-    expect(mutations).toEqual([
+    expect(completed).toStrictEqual(before);
+    expect(mutations).toStrictEqual([
       { level: 20, type: "renownLevel" },
       { perkId, type: "perkUnlocked" },
       { type: "married", villagerId: holt },
@@ -763,7 +763,7 @@ describe("planConditionMutations", () => {
     const completed = makeCompletedState();
     planConditionMutations({ type: "always" }, completed, makeTrackerData());
 
-    expect(completed).toEqual(makeCompletedState());
+    expect(completed).toStrictEqual(makeCompletedState());
   });
 
   it("does nothing for villagerKnown (not invertible)", () => {
@@ -774,7 +774,7 @@ describe("planConditionMutations", () => {
       makeTrackerData(),
     );
 
-    expect(completed.questStates).toEqual({});
+    expect(completed.questStates).toStrictEqual({});
   });
 
   it("sets mineFloor to max of current and required", () => {

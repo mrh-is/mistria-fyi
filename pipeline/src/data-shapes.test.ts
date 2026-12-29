@@ -8,7 +8,7 @@ describe("parsed field guards", () => {
   it("returns valid values", () => {
     expect(expectString("", context)).toBe("");
     expect(expectNumber(0, context)).toBe(0);
-    expect(expectNumberArray([0, 5], context)).toEqual([0, 5]);
+    expect(expectNumberArray([0, 5], context)).toStrictEqual([0, 5]);
 
     const record = { id: "axe" };
 

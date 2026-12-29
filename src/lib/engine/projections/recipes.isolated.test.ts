@@ -41,7 +41,7 @@ vi.mock(import("#lib/data/names.js"), async (importOriginal) => ({
 
 describe("recipe placement semantic fixture", () => {
   it("selects canonical products, deduplicates within categories, & omits empty categories", () => {
-    expect(recipePlacements()).toEqual([
+    expect(recipePlacements()).toStrictEqual([
       { categoryId: "fish", recipes: [{ itemId: "first", recipeId: "shared" }] },
       {
         categoryId: "materials",
@@ -73,7 +73,7 @@ describe("recipe placement semantic fixture", () => {
         const { id, sprite } = candidate.result();
         return { id, sprite };
       }),
-    ).toEqual([
+    ).toStrictEqual([
       { id: "other", sprite: "other" },
       { id: "shared", sprite: "first" },
       { id: "unlisted", sprite: undefined },

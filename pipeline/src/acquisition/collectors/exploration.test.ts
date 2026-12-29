@@ -47,10 +47,10 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("scrap_metal_helmet" as ItemId)).toEqual([
+      expect(acc.get("scrap_metal_helmet" as ItemId)).toStrictEqual([
         { biomeId: "upper_mines", type: "mine" },
       ]);
-      expect(acc.get("scrap_metal_chestpiece" as ItemId)).toEqual([
+      expect(acc.get("scrap_metal_chestpiece" as ItemId)).toStrictEqual([
         { biomeId: "upper_mines", type: "mine" },
       ]);
     });
@@ -71,7 +71,7 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(cosAcc.get("head_miners_helmet" as CosmeticId)).toEqual([
+      expect(cosAcc.get("head_miners_helmet" as CosmeticId)).toStrictEqual([
         { biomeId: "upper_mines", type: "mine" },
       ]);
     });
@@ -92,7 +92,7 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("miners_copper_node" as ItemId)).toEqual([
+      expect(acc.get("miners_copper_node" as ItemId)).toStrictEqual([
         { biomeId: "upper_mines", type: "mine" },
       ]);
     });
@@ -113,7 +113,7 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("baked_sweetroot" as ItemId)).toEqual([
+      expect(acc.get("baked_sweetroot" as ItemId)).toStrictEqual([
         { biomeId: "upper_mines", type: "mine" },
       ]);
     });
@@ -132,8 +132,10 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("item_a" as ItemId)).toEqual([{ biomeId: "upper_mines", type: "mine" }]);
-      expect(acc.get("item_b" as ItemId)).toEqual([{ biomeId: "tide_caverns", type: "mine" }]);
+      expect(acc.get("item_a" as ItemId)).toStrictEqual([{ biomeId: "upper_mines", type: "mine" }]);
+      expect(acc.get("item_b" as ItemId)).toStrictEqual([
+        { biomeId: "tide_caverns", type: "mine" },
+      ]);
     });
   });
 
@@ -153,7 +155,7 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("canned_sardines" as ItemId)).toEqual([
+      expect(acc.get("canned_sardines" as ItemId)).toStrictEqual([
         { tier: "wood", type: "treasure_chest" },
       ]);
     });
@@ -175,7 +177,7 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(cosAcc.get("back_gear_ancient_witch_broom" as CosmeticId)).toEqual([
+      expect(cosAcc.get("back_gear_ancient_witch_broom" as CosmeticId)).toStrictEqual([
         { tier: "abyss", type: "treasure_chest" },
       ]);
     });
@@ -198,7 +200,7 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("canned_sardines" as ItemId)).toEqual([
+      expect(acc.get("canned_sardines" as ItemId)).toStrictEqual([
         { tier: "wood", type: "treasure_chest" },
       ]);
     });
@@ -217,8 +219,10 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("seaweed" as ItemId)).toEqual([{ tier: "wood", type: "treasure_chest" }]);
-      expect(acc.get("ore_sapphire" as ItemId)).toEqual([
+      expect(acc.get("seaweed" as ItemId)).toStrictEqual([
+        { tier: "wood", type: "treasure_chest" },
+      ]);
+      expect(acc.get("ore_sapphire" as ItemId)).toStrictEqual([
         { tier: "copper", type: "treasure_chest" },
       ]);
     });
@@ -245,12 +249,14 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("small_prize" as ItemId)).toEqual([{ cost: 100, type: "wishing_well" }]);
-      expect(acc.get("dragon_road_wall" as ItemId)).toEqual([{ cost: 500, type: "wishing_well" }]);
-      expect(cosAcc.get("head_teapot" as CosmeticId)).toEqual([
+      expect(acc.get("small_prize" as ItemId)).toStrictEqual([{ cost: 100, type: "wishing_well" }]);
+      expect(acc.get("dragon_road_wall" as ItemId)).toStrictEqual([
         { cost: 500, type: "wishing_well" },
       ]);
-      expect(cosAcc.get("head_soup_pot" as CosmeticId)).toEqual([
+      expect(cosAcc.get("head_teapot" as CosmeticId)).toStrictEqual([
+        { cost: 500, type: "wishing_well" },
+      ]);
+      expect(cosAcc.get("head_soup_pot" as CosmeticId)).toStrictEqual([
         { cost: 100, type: "wishing_well" },
       ]);
     });
@@ -271,8 +277,8 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("peat" as ItemId)).toEqual([{ type: "artifact_dig" }]);
-      expect(acc.get("sod" as ItemId)).toEqual([{ type: "artifact_dig" }]);
+      expect(acc.get("peat" as ItemId)).toStrictEqual([{ type: "artifact_dig" }]);
+      expect(acc.get("sod" as ItemId)).toStrictEqual([{ type: "artifact_dig" }]);
     });
 
     it("includes location IDs when artifact belongs to a location set", () => {
@@ -301,10 +307,10 @@ describe("collectExplorationSources", () => {
       const cosAcc = new SourceAccumulator("cosmetics");
       collectExplorationSources(fiddle, acc, cosAcc);
 
-      expect(acc.get("aldarian_sword" as ItemId)).toEqual([
+      expect(acc.get("aldarian_sword" as ItemId)).toStrictEqual([
         { locationIds: ["narrows"], type: "artifact_dig" },
       ]);
-      expect(acc.get("peat" as ItemId)).toEqual([{ type: "artifact_dig" }]);
+      expect(acc.get("peat" as ItemId)).toStrictEqual([{ type: "artifact_dig" }]);
     });
 
     it("handles empty loot table", () => {

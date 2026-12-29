@@ -103,13 +103,17 @@ describe("wranglerEnv", () => {
         PATH: "/bin",
         R2_UPLOAD_TOKEN: "r2-admin",
       }),
-    ).toEqual({ CLOUDFLARE_API_TOKEN: "r2-admin", PATH: "/bin", R2_UPLOAD_TOKEN: "r2-admin" });
+    ).toStrictEqual({
+      CLOUDFLARE_API_TOKEN: "r2-admin",
+      PATH: "/bin",
+      R2_UPLOAD_TOKEN: "r2-admin",
+    });
   });
 
   it("drops an inherited CLOUDFLARE_API_TOKEN without an upload token", () => {
     expect(
       wranglerEnv({ CLOUDFLARE_API_TOKEN: "builds-read", PATH: "/bin", R2_UPLOAD_TOKEN: "" }),
-    ).toEqual({ PATH: "/bin", R2_UPLOAD_TOKEN: "" });
+    ).toStrictEqual({ PATH: "/bin", R2_UPLOAD_TOKEN: "" });
   });
 });
 
@@ -122,7 +126,7 @@ describe("loadR2UploadSecrets", () => {
 
     await loadR2UploadSecrets(env, read);
 
-    expect(env).toEqual({ CLOUDFLARE_ACCOUNT_ID: "account-id", R2_UPLOAD_TOKEN: "r2-admin" });
+    expect(env).toStrictEqual({ CLOUDFLARE_ACCOUNT_ID: "account-id", R2_UPLOAD_TOKEN: "r2-admin" });
   });
 
   it("lets a nonempty environment value win over 1Password", async () => {
@@ -133,13 +137,16 @@ describe("loadR2UploadSecrets", () => {
 
     await loadR2UploadSecrets(env, read);
 
-    expect(env).toEqual({ CLOUDFLARE_ACCOUNT_ID: "account-id", R2_UPLOAD_TOKEN: "from-shell" });
+    expect(env).toStrictEqual({
+      CLOUDFLARE_ACCOUNT_ID: "account-id",
+      R2_UPLOAD_TOKEN: "from-shell",
+    });
   });
 });
 
 describe("r2UploadOptionsFromEnv", () => {
   it("defaults to the production bucket & origin", () => {
-    expect(r2UploadOptionsFromEnv({})).toEqual({
+    expect(r2UploadOptionsFromEnv({})).toStrictEqual({
       bucket: "mistria-fyi-assets",
       dryRun: false,
       force: false,
@@ -159,7 +166,7 @@ describe("r2UploadOptionsFromEnv", () => {
         R2_BUCKET: "staging",
         R2_UPLOAD_TOKEN: "r2-admin",
       }),
-    ).toEqual({
+    ).toStrictEqual({
       bucket: "staging",
       dryRun: true,
       force: true,
@@ -174,7 +181,11 @@ describe("listFiles", () => {
   it("lists nested files as sorted, `/`-separated relative paths", async () => {
     const dir = tree({ "b.webp": "", "items/a.webp": "", "items/deep/c.webp": "" });
 
-    await expect(listFiles(dir)).resolves.toEqual(["b.webp", "items/a.webp", "items/deep/c.webp"]);
+    await expect(listFiles(dir)).resolves.toStrictEqual([
+      "b.webp",
+      "items/a.webp",
+      "items/deep/c.webp",
+    ]);
   });
 });
 
@@ -195,11 +206,11 @@ describe("findPendingUploads", () => {
       }),
     });
 
-    await expect(findPendingUploads(sprites(dir), options, io)).resolves.toEqual([
+    await expect(findPendingUploads(sprites(dir), options, io)).resolves.toStrictEqual([
       { key: "sprites/items/changed.webp", status: "changed" },
       { key: "sprites/items/new.webp", status: "missing" },
     ]);
-    expect(io.puts).toEqual([]);
+    expect(io.puts).toStrictEqual([]);
   });
 
   it("reports an unreachable origin as unknown instead of as a file to upload", async () => {
@@ -207,7 +218,7 @@ describe("findPendingUploads", () => {
     const io = fakeIo();
     io.fetch = () => Promise.reject(new TypeError("fetch failed"));
 
-    await expect(findPendingUploads(sprites(dir), options, io)).resolves.toEqual([
+    await expect(findPendingUploads(sprites(dir), options, io)).resolves.toStrictEqual([
       { key: "sprites/a.webp", status: "unreachable" },
     ]);
   });
@@ -220,14 +231,14 @@ describe("findPendingUploads", () => {
       "https://assets.example/sprites/c.webp": new Response(null, { status: 200 }),
     });
 
-    await expect(findPendingUploads(sprites(dir), options, io)).resolves.toEqual([
+    await expect(findPendingUploads(sprites(dir), options, io)).resolves.toStrictEqual([
       { key: "sprites/a.webp", status: "unreachable" },
       { key: "sprites/b.webp", status: "unreachable" },
       { key: "sprites/c.webp", status: "unreachable" },
     ]);
     await expect(
       findPendingUploads({ ...sprites(dir), skipMode: "exists" }, options, io),
-    ).resolves.toEqual([
+    ).resolves.toStrictEqual([
       { key: "sprites/a.webp", status: "unreachable" },
       { key: "sprites/b.webp", status: "unreachable" },
     ]);
@@ -257,7 +268,7 @@ describe("findPendingUploads", () => {
 
     await expect(
       findPendingUploads({ ...sprites(dir), skipMode: "exists" }, options, io),
-    ).resolves.toEqual([]);
+    ).resolves.toStrictEqual([]);
   });
 });
 
@@ -272,7 +283,7 @@ describe("r2UploadTree", () => {
 
     await expect(r2UploadTree(sprites(dir), options, io)).resolves.toBe(true);
 
-    expect(io.puts).toEqual([
+    expect(io.puts).toStrictEqual([
       [
         "r2",
         "object",
@@ -287,7 +298,7 @@ describe("r2UploadTree", () => {
         "public, max-age=86400",
       ],
     ]);
-    expect(io.lines.toSorted()).toEqual([
+    expect(io.lines.toSorted()).toStrictEqual([
       "Done: 2 objects staged for bucket",
       "put  sprites/items/new.webp",
       "skip sprites/items/same.webp",
@@ -320,7 +331,7 @@ describe("r2UploadTree", () => {
     await r2UploadTree(sprites(dir), options, io);
     await r2UploadTree(sprites(dir), options, io);
 
-    expect(io.puts).toEqual([]);
+    expect(io.puts).toStrictEqual([]);
     // Each check gets its own cache key, so a check can't hit an edge copy cached by an earlier one.
     expect(new Set(fetched).size).toBe(2);
   });
@@ -338,7 +349,7 @@ describe("r2UploadTree", () => {
 
     await r2UploadTree(fonts, options, io);
 
-    expect(io.puts.map((args) => args[3])).toEqual(["bucket/fonts/f/2.woff2"]);
+    expect(io.puts.map((args) => args[3])).toStrictEqual(["bucket/fonts/f/2.woff2"]);
     expect(io.puts[0]?.at(-1)).toBe(IMMUTABLE_CACHE_CONTROL);
   });
 
@@ -358,7 +369,7 @@ describe("r2UploadTree", () => {
     const dryRun = fakeIo();
     await r2UploadTree(sprites(dir), { ...options, dryRun: true }, dryRun);
 
-    expect(dryRun.puts).toEqual([]);
+    expect(dryRun.puts).toStrictEqual([]);
     expect(dryRun.lines).toContain("would put sprites/a.webp");
   });
 
@@ -370,9 +381,9 @@ describe("r2UploadTree", () => {
       r2UploadTree(sprites(dir), { ...options, hasUploadToken: false }, io),
     ).resolves.toBe(false);
 
-    expect(io.puts).toEqual([]);
-    expect(io.lines).toEqual([]);
-    expect(io.errors).toEqual([
+    expect(io.puts).toStrictEqual([]);
+    expect(io.lines).toStrictEqual([]);
+    expect(io.errors).toStrictEqual([
       "R2_UPLOAD_TOKEN is not set in the environment or 1Password; uploads never fall back to wrangler login. Set it up per docs/machine-setup.md (R2 upload token), or preview with DRY_RUN=1.",
     ]);
   });
@@ -404,18 +415,18 @@ describe("r2UploadTree", () => {
 
     await expect(r2UploadTree(sprites(dir), { ...options, parallel: 1 }, io)).resolves.toBe(false);
 
-    expect(io.puts.map((args) => args[3])).toEqual([
+    expect(io.puts.map((args) => args[3])).toStrictEqual([
       "bucket/sprites/a.webp",
       "bucket/sprites/a.webp",
       "bucket/sprites/a.webp",
       "bucket/sprites/b.webp",
     ]);
-    expect(io.errors).toEqual([
+    expect(io.errors).toStrictEqual([
       "FAILED sprites/a.webp",
       "  wrangler: fetch failed",
       "  wrangler: retry later",
       "Some uploads failed; rerun to retry them.",
     ]);
-    expect(io.lines).toEqual(["put  sprites/b.webp"]);
+    expect(io.lines).toStrictEqual(["put  sprites/b.webp"]);
   });
 });

@@ -15,37 +15,37 @@ describe("findRecipesForQuest", () => {
   });
 
   it("returns recipe IDs for a quest that awards one recipe", () => {
-    expect(findRecipesForQuest(ONE_REWARD_QUEST)).toEqual([ONE_REWARD_RECIPE]);
+    expect(findRecipesForQuest(ONE_REWARD_QUEST)).toStrictEqual([ONE_REWARD_RECIPE]);
   });
 
   it("returns all recipe IDs for a quest that awards multiple recipes", () => {
-    expect(findRecipesForQuest(MULTIPLE_REWARD_QUEST)).toEqual(MULTIPLE_REWARD_RECIPES);
+    expect(findRecipesForQuest(MULTIPLE_REWARD_QUEST)).toStrictEqual(MULTIPLE_REWARD_RECIPES);
   });
 
   it("returns an empty array for a quest that awards no recipes", () => {
     const noRewardQuestId = "this_quest_id_does_not_exist" as QuestId;
 
-    expect(findRecipesForQuest(noRewardQuestId)).toEqual([]);
+    expect(findRecipesForQuest(noRewardQuestId)).toStrictEqual([]);
   });
 
   it("matches only by questId, not questType", () => {
-    expect(findRecipesForQuest(ONE_REWARD_QUEST)).toEqual([ONE_REWARD_RECIPE]);
-    expect(findRecipesForQuest(MULTIPLE_REWARD_QUEST)).toEqual(MULTIPLE_REWARD_RECIPES);
+    expect(findRecipesForQuest(ONE_REWARD_QUEST)).toStrictEqual([ONE_REWARD_RECIPE]);
+    expect(findRecipesForQuest(MULTIPLE_REWARD_QUEST)).toStrictEqual(MULTIPLE_REWARD_RECIPES);
   });
 });
 
 describe("recipeDisplayNames", () => {
   it("returns the first presentation name for each recipe", () => {
-    expect(recipeDisplayNames([ONE_REWARD_RECIPE], "en")).toEqual(["Herb Planter"]);
+    expect(recipeDisplayNames([ONE_REWARD_RECIPE], "en")).toStrictEqual(["Herb Planter"]);
   });
 
   it("deduplicates presentation names", () => {
-    expect(recipeDisplayNames([ONE_REWARD_RECIPE, ONE_REWARD_RECIPE], "en")).toEqual([
+    expect(recipeDisplayNames([ONE_REWARD_RECIPE, ONE_REWARD_RECIPE], "en")).toStrictEqual([
       "Herb Planter",
     ]);
   });
 
   it("returns empty array for empty input", () => {
-    expect(recipeDisplayNames([], "en")).toEqual([]);
+    expect(recipeDisplayNames([], "en")).toStrictEqual([]);
   });
 });

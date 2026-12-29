@@ -60,7 +60,10 @@ test("requires every configured route catalog at build time and ignores extra fi
         default: typeof routeCatalogsModule;
       };
 
-      expect(Object.keys(loaders)).toEqual(["route.1.en.compiled.js", "route.1.ja.compiled.js"]);
+      expect(Object.keys(loaders)).toStrictEqual([
+        "route.1.en.compiled.js",
+        "route.1.ja.compiled.js",
+      ]);
       await expect(loaders["route.1.en.compiled.js"]?.()).resolves.toMatchObject({
         c: ["English"],
       });
