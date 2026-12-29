@@ -769,7 +769,7 @@ type AvailabilityDescriber<Type extends keyof ConditionByType> = (
 /** The store page already shows when a store sells the item, so these need no clause. */
 const needsNoClause = (): StoreClause[] => [];
 
-/** A condition with no phrase, which leaves the whole requirement out. */
+/** A condition with no phrase. `all` skips it; `any` leaves out its whole list. */
 const hasNoClause = (): undefined => undefined;
 
 const describeQuest: AvailabilityDescriber<"quest"> = (
@@ -881,7 +881,7 @@ const describeCondition = <Type extends keyof ConditionByType>(
   ...args: Parameters<AvailabilityDescriber<Type>>
 ): StoreClause[] | undefined => AVAILABILITY_DESCRIBERS[type](...args);
 
-/** The clauses a condition needs, or `undefined` when one of its parts has no phrase. */
+/** The clauses a condition needs, or `undefined` when it has no phrase. */
 const describeStoreAvailability = (
   condition: AvailabilityCondition,
   lookups: SegmentLookups,
