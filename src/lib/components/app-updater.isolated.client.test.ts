@@ -23,7 +23,7 @@ const { isReachable, navigation, reload } = vi.hoisted(() => ({
       navigation.before.push(handler);
     },
   },
-  reload: vi.fn(),
+  reload: vi.fn<() => void>(),
 }));
 
 vi.mock(import("$app/navigation"), () => navigation);
@@ -36,8 +36,8 @@ vi.mock(import("#lib/pwa/safe-reload.js"), async (importOriginal) => {
   };
 });
 
-const assign = vi.fn();
-const pageReload = vi.fn();
+const assign = vi.fn<() => void>();
+const pageReload = vi.fn<() => void>();
 
 beforeEach(() => {
   isReachable.mockResolvedValue(true);
@@ -62,7 +62,7 @@ afterEach(() => {
 });
 
 const linkTo = (href: string) => {
-  const cancel = vi.fn();
+  const cancel = vi.fn<() => void>();
   const event = {
     cancel,
     to: { url: new URL(href) },

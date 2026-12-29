@@ -35,7 +35,7 @@ beforeEach(() => {
       obtainable: true,
       reportCategory: "almanac-item",
       sources: [{ storeId: "balor" as StoreId, type: "store" }],
-      toggle: vi.fn(() => vi.fn()),
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
     },
     {
       category: "almanac",
@@ -47,7 +47,7 @@ beforeEach(() => {
       obtainable: true,
       reportCategory: "almanac-item",
       sources: [{ type: "fish", waterTypes: ["ocean" as WaterType] }],
-      toggle: vi.fn(() => vi.fn()),
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
     },
     {
       category: "almanac",
@@ -59,7 +59,7 @@ beforeEach(() => {
       obtainable: true,
       reportCategory: "almanac-item",
       sources: [],
-      toggle: vi.fn(() => vi.fn()),
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
     },
   ]);
 });

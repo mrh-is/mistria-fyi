@@ -6,12 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PersistenceFailureKind, userState } from "#lib/stores/user-state.svelte.js";
 
 const failure = vi.hoisted(() => ({ kind: "unavailable" as PersistenceFailureKind }));
-const toastError = vi.hoisted(() => vi.fn(() => "toast-id"));
-const downloadJson = vi.hoisted(() => vi.fn());
-const dismissPersistenceWarning = vi.hoisted(() => vi.fn());
+const toastError = vi.hoisted(() => vi.fn<() => string>(() => "toast-id"));
+const downloadJson = vi.hoisted(() => vi.fn<() => void>());
+const dismissPersistenceWarning = vi.hoisted(() => vi.fn<() => void>());
 
 vi.mock(import("svelte-sonner"), () => ({
-  toast: { dismiss: vi.fn(), error: toastError } as unknown as typeof sonnerToast,
+  toast: { dismiss: vi.fn<() => void>(), error: toastError } as unknown as typeof sonnerToast,
 }));
 vi.mock(import("#lib/utils/download.js"), () => ({
   BACKUP_FILE_PREFIX: "mistria-field-guide-backup" as const,

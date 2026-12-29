@@ -17,12 +17,12 @@ interface UndoToastOptions {
   onAutoClose: () => void;
 }
 
-const dismiss = vi.hoisted(() => vi.fn());
+const dismiss = vi.hoisted(() => vi.fn<typeof sonnerToast.dismiss>());
 /** Toasts other than undos that the page is showing, such as an error. */
 const otherToasts = vi.hoisted((): { id: string }[] => []);
 const toast = vi.hoisted(() => {
   let nextId = 0;
-  return vi.fn((_message: string, _options: UndoToastOptions): string => {
+  return vi.fn<(_message: string, _options: UndoToastOptions) => string>((_message, _options) => {
     nextId += 1;
     return `toast-${nextId}`;
   });
@@ -59,7 +59,7 @@ describe("showUndoToast", () => {
   });
 
   it("keeps the undo action available for an extended timeout", () => {
-    const onUndo = vi.fn();
+    const onUndo = vi.fn<() => void>();
 
     showUndoToast("Copper Sword", true, onUndo);
 
@@ -75,19 +75,19 @@ describe("showUndoToast", () => {
   });
 
   it("stacks undo toasts for different items", () => {
-    showUndoToast("Copper Sword", true, vi.fn());
-    showUndoToast("Chub", true, vi.fn());
+    showUndoToast("Copper Sword", true, vi.fn<() => void>());
+    showUndoToast("Chub", true, vi.fn<() => void>());
 
     expect(toast).toHaveBeenCalledTimes(2);
     expect(dismiss).not.toHaveBeenCalled();
   });
 
   it("replaces an item's own toast, since an older undo would flip it the wrong way", () => {
-    showUndoToast("Copper Sword", true, vi.fn());
+    showUndoToast("Copper Sword", true, vi.fn<() => void>());
     const firstId = toast.mock.results.at(-1)?.value as string;
-    showUndoToast("Chub", true, vi.fn());
+    showUndoToast("Chub", true, vi.fn<() => void>());
 
-    showUndoToast("Copper Sword", false, vi.fn());
+    showUndoToast("Copper Sword", false, vi.fn<() => void>());
 
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(firstId);
     expect(dismiss.mock.invocationCallOrder[0]).toBeLessThan(
@@ -96,31 +96,31 @@ describe("showUndoToast", () => {
   });
 
   it("keeps at most three undo toasts, dropping the oldest", () => {
-    showUndoToast("Copper Sword", true, vi.fn());
+    showUndoToast("Copper Sword", true, vi.fn<() => void>());
     const oldestId = toast.mock.results.at(-1)?.value as string;
-    showUndoToast("Chub", true, vi.fn());
-    showUndoToast("Carp", true, vi.fn());
+    showUndoToast("Chub", true, vi.fn<() => void>());
+    showUndoToast("Carp", true, vi.fn<() => void>());
 
-    showUndoToast("Perch", true, vi.fn());
+    showUndoToast("Perch", true, vi.fn<() => void>());
 
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(oldestId);
   });
 
   it("leaves the slots other toasts hold, so undos never hide an error", () => {
     otherToasts.push({ id: "save-error" }, { id: "starter-items" });
-    showUndoToast("Copper Sword", true, vi.fn());
+    showUndoToast("Copper Sword", true, vi.fn<() => void>());
     const firstId = toast.mock.results.at(-1)?.value as string;
 
-    showUndoToast("Chub", true, vi.fn());
+    showUndoToast("Chub", true, vi.fn<() => void>());
 
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(firstId);
   });
 
   it("frees an item's slot once its toast closes", () => {
-    showUndoToast("Copper Sword", true, vi.fn());
+    showUndoToast("Copper Sword", true, vi.fn<() => void>());
     lastToast()[1].onAutoClose();
 
-    showUndoToast("Copper Sword", false, vi.fn());
+    showUndoToast("Copper Sword", false, vi.fn<() => void>());
 
     expect(dismiss).not.toHaveBeenCalled();
   });
@@ -161,7 +161,7 @@ describe("showQuestToast", () => {
   });
 
   it("uses the undo toast's timeout and undo action", () => {
-    const onUndo = vi.fn();
+    const onUndo = vi.fn<() => void>();
 
     showQuestToast("Fishing", "completed", [], "en", onUndo);
 
@@ -177,13 +177,13 @@ describe("showQuestToast", () => {
   });
 
   it("stacks with check-off toasts and replaces its own quest's toast", () => {
-    showUndoToast("Copper Sword", true, vi.fn());
-    showQuestToast("Fishing", "obtained", [], "en", vi.fn());
+    showUndoToast("Copper Sword", true, vi.fn<() => void>());
+    showQuestToast("Fishing", "obtained", [], "en", vi.fn<() => void>());
     const questId = toast.mock.results.at(-1)?.value as string;
 
     expect(dismiss).not.toHaveBeenCalled();
 
-    showQuestToast("Fishing", "completed", [], "en", vi.fn());
+    showQuestToast("Fishing", "completed", [], "en", vi.fn<() => void>());
 
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(questId);
   });

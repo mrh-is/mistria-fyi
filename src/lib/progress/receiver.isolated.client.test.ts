@@ -127,17 +127,19 @@ const fakeRelay = (initial?: ReadResult) => {
   let latest: ReadResult = initial ?? { kind: "empty" };
   const sockets: MailboxSubscriber[] = [];
   return {
-    read: vi.fn(() => Promise.resolve(latest)),
+    read: vi.fn<() => Promise<ReadResult>>(() => Promise.resolve(latest)),
     set(next: ReadResult) {
       latest = next;
     },
     sockets,
-    subscribe: vi.fn((_id: string, subscriber: MailboxSubscriber) => {
-      sockets.push(subscriber);
-      return () => {
-        sockets.splice(sockets.indexOf(subscriber), 1);
-      };
-    }),
+    subscribe: vi.fn<(_id: string, subscriber: MailboxSubscriber) => () => void>(
+      (_id: string, subscriber: MailboxSubscriber) => {
+        sockets.push(subscriber);
+        return () => {
+          sockets.splice(sockets.indexOf(subscriber), 1);
+        };
+      },
+    ),
   };
 };
 
@@ -1192,7 +1194,7 @@ describe("switching farms", () => {
         channel: linkedChannels(defer),
       });
       const held: SyncTell[] = [];
-      const received = vi.fn((tell: SyncTell) => held.push(tell));
+      const received = vi.fn<(tell: SyncTell) => number>((tell) => held.push(tell));
       const leader: Receiver = make({
         ontell: () => {
           leader.tellsShown();

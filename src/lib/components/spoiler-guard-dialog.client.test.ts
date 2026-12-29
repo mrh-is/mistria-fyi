@@ -15,7 +15,7 @@ describe("<SpoilerGuardDialog>", () => {
 
   it("opens for a guarded action & runs it on confirm", async () => {
     const guard = createSpoilerGuard();
-    const action = vi.fn();
+    const action = vi.fn<() => void>();
     render(SpoilerGuardDialog, { guard });
 
     guard.requestGuardedAction({ floor: 20, type: "mineFloor" }, action);

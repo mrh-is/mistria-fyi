@@ -200,14 +200,19 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         isSaveSection(attachment.provenance) && attachment.provenance.summarized === true,
       ).toBe(new TextEncoder().encode(JSON.stringify(raw.progress)).byteLength > 50 * 1024);
 
-      const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
-        if (url.includes("turnstile")) {
-          return Promise.resolve(Response.json({ success: true }));
-        }
-        return Promise.resolve(
-          Response.json({ html_url: "https://example.com/feedback/1", number: 1 }, { status: 201 }),
-        );
-      });
+      const fetchMock = vi.fn<(url: string, _options?: RequestInit) => Promise<Response>>(
+        (url, _options) => {
+          if (url.includes("turnstile")) {
+            return Promise.resolve(Response.json({ success: true }));
+          }
+          return Promise.resolve(
+            Response.json(
+              { html_url: "https://example.com/feedback/1", number: 1 },
+              { status: 201 },
+            ),
+          );
+        },
+      );
       vi.stubGlobal("fetch", fetchMock);
       const url = new URL("https://mistria.fyi/api/feedback");
       const request = new Request(url.toString(), {

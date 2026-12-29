@@ -1,18 +1,21 @@
+import type { goto } from "$app/navigation";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ReadSave } from "#lib/sync/read-save.js";
+import type { retryPendingRetires, switchCode } from "#lib/sync/sharing.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
 const navigation = vi.hoisted(() => ({
-  afterNavigate: vi.fn(),
-  goto: vi.fn(),
-  replaceState: vi.fn(),
+  afterNavigate: vi.fn<() => void>(),
+  goto: vi.fn<typeof goto>(),
+  replaceState: vi.fn<() => Promise<void>>(),
 }));
 const mocks = vi.hoisted(() => ({
-  retryPendingRetires: vi.fn(),
-  switchCode: vi.fn(),
+  retryPendingRetires: vi.fn<typeof retryPendingRetires>(),
+  switchCode: vi.fn<typeof switchCode>(),
 }));
 vi.mock(import("#lib/sync/sharing.js"), async (importOriginal) => {
   const sharing = await importOriginal();
@@ -67,9 +70,10 @@ afterEach(async () => {
 
 describe("switching to a code without a save", () => {
   it("retries the same code until a save applies without changing the current lane", async () => {
-    mocks.switchCode
-      .mockResolvedValueOnce({ kind: "empty" })
-      .mockResolvedValueOnce({ kind: "applied", save: { modified: 1_700_000_000_000 } });
+    mocks.switchCode.mockResolvedValueOnce({ kind: "empty" }).mockResolvedValueOnce({
+      kind: "applied",
+      save: { modified: 1_700_000_000_000 } as ReadSave,
+    });
     vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
 
     const [{ userState }, { default: SyncPage }] = await Promise.all([

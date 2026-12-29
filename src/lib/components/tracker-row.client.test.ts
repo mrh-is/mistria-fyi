@@ -29,7 +29,7 @@ describe("<TrackerRow> localized checkbox labels", () => {
       display: { mode: "incomplete" },
       fact: "almanac/window",
       name: "Window",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "window",
       subtitle: "Oak",
@@ -46,7 +46,7 @@ describe("<TrackerRow> localized checkbox labels", () => {
 
 describe("<TrackerRow> reportable metadata", () => {
   it("names the variant when checking & unchecking a row", async () => {
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(TrackerRow, {
       display: { mode: "incomplete" },
       fact: "almanac/animated_clouds_window_oak",
@@ -78,7 +78,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "spoilered" },
       fact: "almanac/animated_clouds_window_oak",
       name: itemName,
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "animated_clouds_window_oak",
       subtitle: "Oak",
@@ -98,7 +98,7 @@ describe("<TrackerRow> reportable metadata", () => {
   });
 
   it("tells the toggle whether the name was still covered, so the guard can word its dialog", async () => {
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     renderWithFeedback(TrackerRow, {
       display: { mode: "spoilered" },
       fact: "almanac/copper_ore",
@@ -123,7 +123,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "spoilered" },
       fact: "almanac/turnip",
       name: "Turnip",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "turnip",
       sprite: itemSprite("turnip"),
@@ -139,7 +139,7 @@ describe("<TrackerRow> reportable metadata", () => {
 
   it("registers the whole row and preserves completion behavior", async () => {
     const feedbackContext = new FeedbackContext();
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(
       TrackerRow,
       {
@@ -177,7 +177,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Amberjack",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "amberjack",
       sources: [{ type: "default" }],
@@ -243,7 +243,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Amberjack",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "amberjack",
       sources: [{ type: "default" }],
@@ -252,7 +252,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Cod",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "cod",
       sources: [{ type: "default" }],
@@ -292,7 +292,7 @@ describe("<TrackerRow> reportable metadata", () => {
           display: { leaving: true, mode: "completed" },
           fact: "almanac/turnip",
           name: "First item",
-          onToggle: vi.fn(),
+          onToggle: vi.fn<() => void>(),
           reportCategory: "almanac-item",
           reportEntityId: "first",
         });
@@ -304,7 +304,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Second item",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "second",
     });
@@ -343,7 +343,7 @@ describe("<TrackerRow> sprite preview", () => {
 
   it("reveals the full sprite for a few seconds without toggling the row", async () => {
     vi.useFakeTimers();
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(TrackerRow, { ...props, onToggle });
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
 
@@ -365,7 +365,7 @@ describe("<TrackerRow> sprite preview", () => {
 
   it("restarts the hold when activated again", async () => {
     vi.useFakeTimers();
-    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn() });
+    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn<() => void>() });
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
 
     await fireEvent.click(button);
@@ -378,7 +378,7 @@ describe("<TrackerRow> sprite preview", () => {
   });
 
   it("is a focusable native button, so Enter & Space activate it", async () => {
-    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn() });
+    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn<() => void>() });
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
 
     expect(button.tagName).toBe("BUTTON");
@@ -398,7 +398,7 @@ describe("<TrackerRow> sprite preview", () => {
     renderWithFeedback(TrackerRow, {
       ...props,
       display: { mode: "completed" },
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
     });
 
     expect(screen.queryByRole("button", { name: /in color/u })).toBeNull();
@@ -408,7 +408,7 @@ describe("<TrackerRow> sprite preview", () => {
     const view = renderWithFeedback(TrackerRow, {
       ...props,
       display: { mode: "spoilered" },
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
     });
 
     expect(screen.queryByRole("button", { name: /in color/u })).toBeNull();

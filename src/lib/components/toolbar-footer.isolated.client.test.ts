@@ -41,9 +41,9 @@ beforeEach(() => {
   pageStub.reset();
   navigation.afterNavigate.mockClear();
   vi.stubGlobal("turnstile", {
-    remove: vi.fn(),
-    render: vi.fn(() => "test-widget"),
-    reset: vi.fn(),
+    remove: vi.fn<() => void>(),
+    render: vi.fn<() => string>(() => "test-widget"),
+    reset: vi.fn<() => void>(),
   });
 });
 

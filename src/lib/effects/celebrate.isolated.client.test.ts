@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { celebrate, celebrateCategory } from "#lib/effects/celebrate.js";
 
-const confetti = vi.hoisted(() => vi.fn());
+const confetti = vi.hoisted(() => vi.fn<typeof confettiModule>());
 
 vi.mock(import("canvas-confetti"), () => ({
   default: confetti as unknown as typeof confettiModule,

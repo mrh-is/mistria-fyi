@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 import TransferCard from "./transfer-card.svelte";
 
 test("points players to sync and backup restore instead of progress codes", async () => {
-  const onOpenBackup = vi.fn();
+  const onOpenBackup = vi.fn<() => void>();
   render(TransferCard, { onOpenBackup, open: true });
 
   expect(screen.getByRole("link", { name: "Set up sync" })).toHaveAttribute("href", "/en/sync");

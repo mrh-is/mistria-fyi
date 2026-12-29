@@ -7,8 +7,8 @@ import { userState } from "#lib/stores/user-state.svelte.js";
 import { celebrateProgress } from "./celebration.js";
 
 vi.mock(import("#lib/effects/celebrate.js"), () => ({
-  celebrate: vi.fn(),
-  celebrateCategory: vi.fn(),
+  celebrate: vi.fn<() => void>(),
+  celebrateCategory: vi.fn<() => void>(),
 }));
 
 beforeEach(() => {

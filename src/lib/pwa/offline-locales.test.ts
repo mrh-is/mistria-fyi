@@ -5,7 +5,7 @@ import { CACHE_LOCALES_MESSAGE } from "#lib/pwa/service-worker-cache.js";
 import { ensureLocaleCachedOffline, keepLocaleOffline } from "./offline-locales.js";
 
 const container = () => {
-  const postMessage = vi.fn();
+  const postMessage = vi.fn<() => void>();
   const ready = Promise.resolve({
     active: { postMessage },
   } as unknown as ServiceWorkerRegistration);
@@ -40,9 +40,9 @@ describe("keepLocaleOffline", () => {
   });
 
   it("also asks a new version installing or waiting to take over", async () => {
-    const active = vi.fn();
-    const installing = vi.fn();
-    const waiting = vi.fn();
+    const active = vi.fn<() => void>();
+    const installing = vi.fn<() => void>();
+    const waiting = vi.fn<() => void>();
     const ready = Promise.resolve({
       active: { postMessage: active },
       installing: { postMessage: installing },
@@ -68,11 +68,13 @@ describe("keepLocaleOffline", () => {
 });
 
 const controller = (reply?: (data: unknown) => { failed: string[] }) => {
-  const postMessage = vi.fn((data: unknown, [port]: [MessagePort]) => {
-    if (reply) {
-      port.postMessage(reply(data));
-    }
-  });
+  const postMessage = vi.fn<(data: unknown, ports: [MessagePort]) => void>(
+    (data: unknown, [port]: [MessagePort]) => {
+      if (reply) {
+        port.postMessage(reply(data));
+      }
+    },
+  );
   return { controller: { postMessage } as unknown as ServiceWorker, postMessage };
 };
 

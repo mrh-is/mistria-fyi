@@ -23,12 +23,12 @@ const emulatePhone = (): void => {
   vi.spyOn(globalThis, "matchMedia").mockImplementation(
     (query: string) =>
       ({
-        addEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
+        addEventListener: vi.fn<() => void>(),
+        dispatchEvent: vi.fn<() => void>(),
         matches: true,
         media: query,
         onchange: null,
-        removeEventListener: vi.fn(),
+        removeEventListener: vi.fn<() => void>(),
       }) as unknown as MediaQueryList,
   );
 };

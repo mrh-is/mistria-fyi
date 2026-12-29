@@ -22,7 +22,9 @@ vi.mock(import("#lib/stores/user-state.svelte.js"), () => ({
     state: { progress: {} },
   } as unknown as typeof userState,
 }));
-vi.mock(import("#lib/effects/undo-toast.js"), () => ({ showUndoToast: vi.fn() }));
+vi.mock(import("#lib/effects/undo-toast.js"), () => ({
+  showUndoToast: vi.fn<(itemName: string, completed: boolean, onUndo: () => void) => void>(),
+}));
 // A condition is visible once it's in `revealed`; no condition is always visible.
 const revealed = new Set<unknown>();
 vi.mock(import("#lib/engine/visibility.js"), () => ({
@@ -34,8 +36,8 @@ const hidden = { type: "hasUpperFloor" } as unknown as VisibilityCondition;
 
 const setup = (options: { animateLeaving?: boolean } = {}) => {
   const done = new Set<string>();
-  const hold = vi.fn();
-  const toggle = vi.fn((id: string) => {
+  const hold = vi.fn<() => void>();
+  const toggle = vi.fn<(id: string) => void>((id) => {
     if (!done.delete(id)) {
       done.add(id);
     }
@@ -178,10 +180,10 @@ describe("createCheckOff", () => {
     const shared = first.guard;
     const checkOff = createCheckOff<string, string>({
       category: "mines",
-      grouping: { hold: vi.fn() },
+      grouping: { hold: vi.fn<(key: string) => void>() },
       guard: shared,
       isCompleted: () => false,
-      toggle: vi.fn(),
+      toggle: vi.fn<(id: string) => void>(),
     });
 
     expect(checkOff.guard).toBe(shared);
@@ -206,8 +208,8 @@ describe("createRowCheckOff", () => {
     try {
       const checkOff = createRowCheckOff<string>();
       const order: string[] = [];
-      const result = { undo: vi.fn() };
-      const finish = vi.fn(() => {
+      const result = { undo: vi.fn<() => void>() };
+      const finish = vi.fn<() => boolean>(() => {
         order.push("finish");
         return completed;
       });

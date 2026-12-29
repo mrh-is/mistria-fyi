@@ -39,7 +39,7 @@ describe("<FeedbackPicker>", () => {
   it("renders a highlight for each visible reportable element", async () => {
     const context = new FeedbackContext();
     const element = registerVisibleElement(context);
-    context.startPicking(vi.fn());
+    context.startPicking(vi.fn<() => void>());
     const view = render(FeedbackPicker, { active: true, feedbackContext: context });
 
     const target = await screen.findByRole("button", {
@@ -58,8 +58,8 @@ describe("<FeedbackPicker>", () => {
   it("selects the highlighted element without activating the underlying control", async () => {
     const context = new FeedbackContext();
     const element = registerVisibleElement(context);
-    const underlyingClick = vi.fn();
-    const onSelect = vi.fn();
+    const underlyingClick = vi.fn<() => void>();
+    const onSelect = vi.fn<() => void>();
     element.addEventListener("click", underlyingClick);
     context.startPicking(onSelect);
     render(FeedbackPicker, { active: true, feedbackContext: context });
@@ -77,7 +77,7 @@ describe("<FeedbackPicker>", () => {
 
   it("cancels with Escape", async () => {
     const context = new FeedbackContext();
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<() => void>();
     context.startPicking(onSelect);
     render(FeedbackPicker, { active: true, feedbackContext: context });
 
@@ -90,7 +90,7 @@ describe("<FeedbackPicker>", () => {
   it("cycles focus between cancel and reportable elements", async () => {
     const context = new FeedbackContext();
     const element = registerVisibleElement(context);
-    context.startPicking(vi.fn());
+    context.startPicking(vi.fn<() => void>());
     render(FeedbackPicker, { active: true, feedbackContext: context });
 
     const cancel = await screen.findByRole("button", { name: "Cancel item picker" });
@@ -115,7 +115,7 @@ describe("<FeedbackPicker>", () => {
       ({ bottom: -1, height: 0, left: 0, right: 0, top: -1, width: 0, x: 0, y: -1 }) as DOMRect;
     document.body.append(element);
     context.reportableAttachment(metadata)(element);
-    context.startPicking(vi.fn());
+    context.startPicking(vi.fn<() => void>());
     render(FeedbackPicker, { active: true, feedbackContext: context });
 
     expect(screen.queryByRole("button", { name: "Report feedback about Tomato Soup" })).toBeNull();

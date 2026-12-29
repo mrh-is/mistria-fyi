@@ -27,7 +27,7 @@ describe("data cards", () => {
 
   it("summarizes device transfer while collapsed", () => {
     const { container, text } = renderToFragment(TransferCard, {
-      props: { onOpenBackup: vi.fn(), open: false },
+      props: { onOpenBackup: vi.fn<() => void>(), open: false },
     });
 
     expect(

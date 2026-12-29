@@ -12,10 +12,12 @@ const recipeId = "kitchen_herb_planter" as RecipeId;
 const name = "Bell Berry Bakewell Tart Challenge";
 
 vi.mock(import("#lib/effects/celebrate.js"), () => ({
-  celebrate: vi.fn(),
-  celebrateCategory: vi.fn(),
+  celebrate: vi.fn<() => void>(),
+  celebrateCategory: vi.fn<() => void>(),
 }));
-vi.mock(import("#lib/effects/undo-toast.js"), () => ({ showQuestToast: vi.fn() }));
+vi.mock(import("#lib/effects/undo-toast.js"), () => ({
+  showQuestToast: vi.fn<typeof showQuestToast>(),
+}));
 vi.mock(import("#lib/presentation/quest-sections.js"), () => ({
   buildQuestSections: () => [
     {

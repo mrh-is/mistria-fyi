@@ -164,8 +164,8 @@ const mockPlatform = (overrides?: {
   env: {
     FEEDBACK_EMAIL_STORE: {
       put: overrides?.kvPutFail
-        ? vi.fn().mockRejectedValue(new Error("KV write failed"))
-        : vi.fn().mockResolvedValue(undefined),
+        ? vi.fn<() => Promise<never>>().mockRejectedValue(new Error("KV write failed"))
+        : vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined),
     } as unknown as { env: WorkerEnv }["env"]["FEEDBACK_EMAIL_STORE"],
     GITHUB_APP_ID: "123456",
     GITHUB_APP_INSTALLATION_ID: "7890",
@@ -178,7 +178,7 @@ const mockPlatform = (overrides?: {
 const routingFetchMock = (
   overrides: { github?: Response; installationToken?: Response; turnstile?: Response } = {},
 ): ReturnType<typeof vi.fn> =>
-  vi.fn((url: string) => {
+  vi.fn<(url: string) => Promise<Response>>((url) => {
     if (typeof url === "string" && url.includes("turnstile")) {
       return Promise.resolve(overrides.turnstile ?? turnstileSuccessResponse());
     }
@@ -459,7 +459,7 @@ describe("/api/feedback", () => {
   it("includes email note in issue body when email provided", async () => {
     const fetchMock = mockGitHubSuccess();
     const request = makeRequest({ ...validPayload, email: "user@example.com" });
-    const kvPut = vi.fn().mockResolvedValue(undefined);
+    const kvPut = vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined);
     const platform = mockPlatform();
     (platform.env.FEEDBACK_EMAIL_STORE as unknown as { put: typeof kvPut }).put = kvPut;
     await callPost(request, { fetchMock, platform });
@@ -703,7 +703,7 @@ describe("/api/feedback", () => {
 
   it("returns 503 when the GitHub request fails", async () => {
     const request = makeRequest(validPayload);
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (typeof url === "string" && url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
@@ -816,7 +816,7 @@ describe("/api/feedback", () => {
   );
 
   it("returns 503 when Turnstile verification request fails", async () => {
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (typeof url === "string" && url.includes("turnstile")) {
         return Promise.reject(new TypeError("fetch failed"));
       }
@@ -938,7 +938,7 @@ describe("/api/feedback GitHub credentials", () => {
   });
 
   it("reuses the cached installation token across requests", async () => {
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
@@ -958,7 +958,7 @@ describe("/api/feedback GitHub credentials", () => {
   it("drops the cached installation token when GitHub rejects it", async () => {
     vi.spyOn(console, "error").mockReturnValue(undefined);
     let issueStatus = 401;
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
@@ -1092,7 +1092,7 @@ describe("/api/feedback GitHub credentials", () => {
 
   it("returns 503 without logging the error when the token exchange request throws", async () => {
     const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>((url) => {
       if (url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }

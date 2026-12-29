@@ -4,14 +4,17 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 
-const notifications = vi.hoisted(() => ({ dismiss: vi.fn(), show: vi.fn(() => 1) }));
+const notifications = vi.hoisted(() => ({
+  dismiss: vi.fn<() => void>(),
+  show: vi.fn<() => number>(() => 1),
+}));
 vi.mock(import("svelte-sonner"), () => ({
   toast: Object.assign(notifications.show, {
     dismiss: notifications.dismiss,
   }) as unknown as typeof sonnerToast,
 }));
 
-const persist = vi.fn(() => Promise.resolve(false));
+const persist = vi.fn<() => Promise<boolean>>(() => Promise.resolve(false));
 
 const open = async (ios = true) => {
   vi.stubGlobal("navigator", {
@@ -151,10 +154,12 @@ test("queues an install check while a backup write waits for another tab", async
   expect(store.factCount).toBeGreaterThanOrEqual(100);
 
   const gate = Promise.withResolvers<undefined>();
-  const request = vi.fn(async (_name: string, action: () => unknown) => {
-    await gate.promise;
-    return action();
-  });
+  const request = vi.fn<(_name: string, action: () => unknown) => Promise<unknown>>(
+    async (_name: string, action: () => unknown) => {
+      await gate.promise;
+      return action();
+    },
+  );
   vi.stubGlobal("navigator", {
     locks: { request },
     maxTouchPoints: 5,

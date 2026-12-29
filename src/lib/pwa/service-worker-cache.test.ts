@@ -88,7 +88,9 @@ const dependencies = (cache: MemoryCache, fetcher: (request: Request) => Promise
     lastLocale: lastLocaleStore(() => Promise.resolve(lastMemoryCache)),
     lastMemoryCache,
     matchCache: (request: RequestInfo | URL) => cache.match(request),
-    offlinePage: vi.fn((_locale: LocaleCode) => new Response("offline page")),
+    offlinePage: vi.fn<(_locale: LocaleCode) => Response>(
+      (_locale) => new Response("offline page"),
+    ),
     pagePaths: new Set(["/", "/en", "/en/data"]),
     settled: () => Promise.all(pending),
     waitUntil: (promise: Promise<unknown>) => {
@@ -235,7 +237,10 @@ describe("service-worker runtime request path", () => {
     const cache = new MemoryCache();
     const request = navigation("/en");
     await cache.put(request, new Response("old build"));
-    const deps = dependencies(cache, vi.fn().mockResolvedValue(new Response("new build")));
+    const deps = dependencies(
+      cache,
+      vi.fn<(request: Request) => Promise<Response>>().mockResolvedValue(new Response("new build")),
+    );
 
     const response = await fetchRuntimeRequest(request, deps);
 
@@ -252,7 +257,9 @@ describe("service-worker runtime request path", () => {
 
     const deps = dependencies(
       cache,
-      vi.fn().mockResolvedValue(new Response("fresh", { status: 200 })),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(new Response("fresh", { status: 200 })),
     );
 
     const response = await fetchRuntimeRequest(request, deps);
@@ -270,7 +277,9 @@ describe("service-worker runtime request path", () => {
     const request = navigation("/en/animals");
     const deps = dependencies(
       cache,
-      vi.fn().mockResolvedValue(new Response("fresh", { status: 200 })),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(new Response("fresh", { status: 200 })),
     );
 
     const response = await fetchRuntimeRequest(request, deps);
@@ -289,7 +298,9 @@ describe("service-worker runtime request path", () => {
     vi.spyOn(cache, "put").mockRejectedValue(new DOMException("Full", "QuotaExceededError"));
     const deps = dependencies(
       cache,
-      vi.fn().mockResolvedValue(new Response("fresh", { status: 200 })),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(new Response("fresh", { status: 200 })),
     );
 
     const response = await fetchRuntimeRequest(request, deps);
@@ -304,7 +315,12 @@ describe("service-worker runtime request path", () => {
 
     const response = await fetchRuntimeRequest(
       request,
-      dependencies(cache, vi.fn().mockResolvedValue(new Response("bad", { status }))),
+      dependencies(
+        cache,
+        vi
+          .fn<(request: Request) => Promise<Response>>()
+          .mockResolvedValue(new Response("bad", { status })),
+      ),
     );
 
     expect(response.status).toBe(status);
@@ -318,7 +334,12 @@ describe("service-worker runtime request path", () => {
 
     await fetchRuntimeRequest(
       request,
-      dependencies(cache, vi.fn().mockResolvedValue(new Response("failure", { status: 500 }))),
+      dependencies(
+        cache,
+        vi
+          .fn<(request: Request) => Promise<Response>>()
+          .mockResolvedValue(new Response("failure", { status: 500 })),
+      ),
     );
 
     const stored = await cache.match(request);
@@ -333,7 +354,7 @@ describe("service-worker runtime request path", () => {
 
     const response = await fetchRuntimeRequest(
       request,
-      dependencies(cache, vi.fn().mockRejectedValue(new Error("offline"))),
+      dependencies(cache, vi.fn<() => Promise<never>>().mockRejectedValue(new Error("offline"))),
     );
 
     await expect(response.text()).resolves.toBe("cached");
@@ -346,7 +367,7 @@ describe("service-worker runtime request path", () => {
 
     const response = await fetchRuntimeRequest(
       request,
-      dependencies(cache, vi.fn().mockRejectedValue(new Error("offline"))),
+      dependencies(cache, vi.fn<() => Promise<never>>().mockRejectedValue(new Error("offline"))),
     );
 
     await expect(response.text()).resolves.toBe("offline page");
@@ -391,7 +412,8 @@ describe("service-worker runtime request path", () => {
 });
 
 /** A fetcher that fails as `fetch` does without a network. */
-const offline = () => vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+const offline = () =>
+  vi.fn<() => Promise<never>>().mockRejectedValue(new TypeError("Failed to fetch"));
 
 describe("service-worker offline page locale", () => {
   it.each([
@@ -399,7 +421,11 @@ describe("service-worker offline page locale", () => {
     ["/zh-Hant", "zh-Hant"],
     ["/ru/animals?q=cow", "ru"],
   ] as const)("speaks the locale prefix of %s", async (path, locale) => {
-    const lastLocale = { read: vi.fn(() => Promise.resolve<LocaleCode>("fr")) };
+    const lastLocale = {
+      read: vi.fn<() => Promise<"en" | "es" | "fr" | "ja" | "ko" | "ru" | "zh-Hans" | "zh-Hant">>(
+        () => Promise.resolve<LocaleCode>("fr"),
+      ),
+    };
 
     await expect(offlinePageLocale(navigation(path), lastLocale)).resolves.toBe(locale);
     expect(lastLocale.read).not.toHaveBeenCalled();
@@ -513,7 +539,10 @@ describe("service-worker offline launch from start_url", () => {
   );
 
   it("remembers the locale of the latest page load, not of preloaded data", async () => {
-    const deps = dependencies(new MemoryCache(), vi.fn().mockResolvedValue(new Response("ok")));
+    const deps = dependencies(
+      new MemoryCache(),
+      vi.fn<(request: Request) => Promise<Response>>().mockResolvedValue(new Response("ok")),
+    );
 
     await fetchRuntimeRequest(navigation("/ja"), deps);
     await fetchRuntimeRequest(navigation("/zh-Hans/animals"), deps);
@@ -532,7 +561,9 @@ describe("service-worker offline launch from start_url", () => {
     const request = new Request(`${ORIGIN}/en/animals/__data.json`);
     const deps = dependencies(
       cache,
-      vi.fn().mockResolvedValue(redirectedResponse("data", "/en/other/__data.json")),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(redirectedResponse("data", "/en/other/__data.json")),
     );
 
     await fetchRuntimeRequest(request, deps);
@@ -547,7 +578,9 @@ describe("service-worker offline launch from start_url", () => {
       const cache = new MemoryCache();
       const deps = dependencies(
         cache,
-        vi.fn().mockResolvedValue(redirectedResponse("landed", location)),
+        vi
+          .fn<(request: Request) => Promise<Response>>()
+          .mockResolvedValue(redirectedResponse("landed", location)),
       );
 
       const response = await fetchRuntimeRequest(navigation("/"), deps);
@@ -668,7 +701,7 @@ describe("service-worker locale home pages", () => {
   it("doesn't refetch a home page that's already cached", async () => {
     const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/ja`, new Response("cached"));
-    const fetcher = vi.fn();
+    const fetcher = vi.fn<(request: Request) => Promise<Response>>();
 
     await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(true);
 
@@ -682,7 +715,12 @@ describe("service-worker locale home pages", () => {
     const cache = new MemoryCache();
 
     await expect(
-      cacheLocaleHome(cache, "ja", `${ORIGIN}/`, vi.fn().mockResolvedValue(response())),
+      cacheLocaleHome(
+        cache,
+        "ja",
+        `${ORIGIN}/`,
+        vi.fn<(request: Request) => Promise<Response>>().mockResolvedValue(response()),
+      ),
     ).resolves.toBe(false);
 
     expect(cache.entries.size).toBe(0);
@@ -739,7 +777,9 @@ describe("service-worker page precache", () => {
   it("doesn't refetch a page that's already cached", async () => {
     const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/en`, new Response("cached"));
-    const fetcher = vi.fn((request: Request) => Promise.resolve(new Response(request.url)));
+    const fetcher = vi.fn<(request: Request) => Promise<Response>>((request) =>
+      Promise.resolve(new Response(request.url)),
+    );
 
     await expect(precachePages(cache, ["/", "/en"], `${ORIGIN}/`, fetcher)).resolves.toEqual([]);
 
@@ -967,7 +1007,9 @@ describe("service-worker sprite asset handling", () => {
     const cache = new MemoryCache();
     const sprite = new Request(spriteUrl("spr_ui_item_apple"));
     await cache.put(sprite, new Response("cached sprite"));
-    const fetcher = vi.fn().mockResolvedValue(new Response("fresh sprite", { status: 200 }));
+    const fetcher = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValue(new Response("fresh sprite", { status: 200 }));
     const deps = spriteDependencies(cache, fetcher);
 
     const response = await fetchSpriteRequest(sprite, deps);
@@ -982,13 +1024,15 @@ describe("service-worker sprite asset handling", () => {
     const cache = new MemoryCache();
     const sprite = new Request(spriteUrl("spr_ui_item_apple"));
     await cache.put(sprite, new Response("cached sprite"));
-    const fetcher = vi.fn().mockResolvedValue(new Response("fresh sprite", { status: 200 }));
+    const fetcher = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValue(new Response("fresh sprite", { status: 200 }));
     const deps = spriteDependencies(cache, fetcher);
 
     await fetchSpriteRequest(sprite, deps);
     await deps.settled();
 
-    const revalidation = fetcher.mock.calls[0]?.[0] as Request;
+    const revalidation = fetcher.mock.calls[0]?.[0];
 
     expect(revalidation.url).toBe(sprite.url);
     expect(revalidation.cache).toBe("no-cache");
@@ -1002,7 +1046,9 @@ describe("service-worker sprite asset handling", () => {
       await cache.put(sprite, new Response("cached sprite"));
       const deps = spriteDependencies(
         cache,
-        vi.fn().mockResolvedValue(new Response("gone", { status })),
+        vi
+          .fn<(request: Request) => Promise<Response>>()
+          .mockResolvedValue(new Response("gone", { status })),
       );
 
       const response = await fetchSpriteRequest(sprite, deps);
@@ -1024,7 +1070,9 @@ describe("service-worker sprite asset handling", () => {
       sprite,
       new Response("cached sprite", { headers: { [SPRITE_CACHED_AT_HEADER]: stamp } }),
     );
-    const fetcher = vi.fn().mockResolvedValue(new Response("gone", { status: 404 }));
+    const fetcher = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValue(new Response("gone", { status: 404 }));
     const deps = spriteDependencies(cache, fetcher);
 
     const response = await fetchSpriteRequest(sprite, deps);
@@ -1040,7 +1088,9 @@ describe("service-worker sprite asset handling", () => {
     const sprite = new Request(spriteUrl("spr_ui_item_race"));
     await cache.put(sprite, new Response("cached sprite"));
     const deferred = Promise.withResolvers<Response>();
-    const fetcher = vi.fn().mockReturnValueOnce(deferred.promise);
+    const fetcher = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockReturnValueOnce(deferred.promise);
     fetcher.mockRejectedValue(new Error("offline"));
     const first = spriteDependencies(cache, fetcher);
     const second = spriteDependencies(cache, fetcher);
@@ -1062,7 +1112,9 @@ describe("service-worker sprite asset handling", () => {
     cache.entries.set(sprite.url, new Response("cached sprite"));
     const deps = spriteDependencies(
       cache,
-      vi.fn().mockResolvedValue(new Response("fresh", { status: 200 })),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(new Response("fresh", { status: 200 })),
     );
 
     await fetchSpriteRequest(sprite, deps);
@@ -1075,7 +1127,9 @@ describe("service-worker sprite asset handling", () => {
     const cache = new MemoryCache();
     const sprite = new Request(spriteUrl("spr_ui_item_apple"));
     // A CORS response from R2 exposes neither Date nor any other unsafelisted header.
-    const fetcher = vi.fn().mockResolvedValue(new Response("sprite", { status: 200 }));
+    const fetcher = vi
+      .fn<(request: Request) => Promise<Response>>()
+      .mockResolvedValue(new Response("sprite", { status: 200 }));
     const first = spriteDependencies(cache, fetcher);
     await fetchSpriteRequest(sprite, first);
     await first.settled();
@@ -1100,7 +1154,9 @@ describe("service-worker sprite asset handling", () => {
     await cache.put(sprite, new Response("cached sprite"));
     const deps = spriteDependencies(
       cache,
-      vi.fn().mockResolvedValue(new Response("oops", { status: 503 })),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(new Response("oops", { status: 503 })),
     );
 
     await fetchSpriteRequest(sprite, deps);
@@ -1114,7 +1170,9 @@ describe("service-worker sprite asset handling", () => {
     const sprite = new Request(spriteUrl("spr_ui_item_apple"));
     const deps = spriteDependencies(
       cache,
-      vi.fn().mockResolvedValue(new Response("sprite", { status: 200 })),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(new Response("sprite", { status: 200 })),
     );
 
     const response = await fetchSpriteRequest(sprite, deps);
@@ -1133,7 +1191,10 @@ describe("service-worker sprite asset handling", () => {
     // An <img>/<image> fetched without crossorigin="anonymous" yields an opaque response here:
     // status 0, ok false. Response.error() models the same "not ok" shape fetchSpriteRequest
     // gates on; a real opaque Response can't be constructed directly in this test environment.
-    const deps = spriteDependencies(cache, vi.fn().mockResolvedValue(Response.error()));
+    const deps = spriteDependencies(
+      cache,
+      vi.fn<(request: Request) => Promise<Response>>().mockResolvedValue(Response.error()),
+    );
 
     const response = await fetchSpriteRequest(sprite, deps);
     await deps.settled();
@@ -1147,7 +1208,9 @@ describe("service-worker sprite asset handling", () => {
     const sprite = new Request(spriteUrl("spr_ui_item_missing"));
     const deps = spriteDependencies(
       cache,
-      vi.fn().mockResolvedValue(new Response("not found", { status: 404 })),
+      vi
+        .fn<(request: Request) => Promise<Response>>()
+        .mockResolvedValue(new Response("not found", { status: 404 })),
     );
 
     const response = await fetchSpriteRequest(sprite, deps);
@@ -1162,7 +1225,10 @@ describe("service-worker sprite asset handling", () => {
     const sprite = new Request(spriteUrl("spr_ui_item_apple"));
     await cache.put(sprite, new Response("cached sprite"));
 
-    const deps = spriteDependencies(cache, vi.fn().mockRejectedValue(new Error("offline")));
+    const deps = spriteDependencies(
+      cache,
+      vi.fn<() => Promise<never>>().mockRejectedValue(new Error("offline")),
+    );
 
     const response = await fetchSpriteRequest(sprite, deps);
     await deps.settled();
@@ -1177,7 +1243,10 @@ describe("service-worker sprite asset handling", () => {
 
     const response = await fetchSpriteRequest(
       sprite,
-      spriteDependencies(cache, vi.fn().mockRejectedValue(new Error("network failure"))),
+      spriteDependencies(
+        cache,
+        vi.fn<() => Promise<never>>().mockRejectedValue(new Error("network failure")),
+      ),
     );
 
     expect(response.type).toBe("error");
@@ -1203,7 +1272,10 @@ describe("service-worker sprite asset handling", () => {
     const cache = new MemoryCache();
     await cache.put(spriteUrl("spr_a"), new Response("a"));
     await cache.put(spriteUrl("spr_b"), new Response("b"));
-    const deps = spriteDependencies(cache, vi.fn().mockRejectedValue(new Error("offline")));
+    const deps = spriteDependencies(
+      cache,
+      vi.fn<() => Promise<never>>().mockRejectedValue(new Error("offline")),
+    );
 
     await fetchSpriteRequest(new Request(spriteUrl("spr_a")), deps);
     await deps.settled();

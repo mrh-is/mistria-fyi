@@ -32,7 +32,7 @@ beforeEach(async () => {
       obtainable: true,
       reportCategory: "almanac-item",
       sources: [{ storeId: "balor" as StoreId, type: "store" }],
-      toggle: vi.fn(() => vi.fn()),
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
     },
   ]);
 });

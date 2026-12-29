@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 const runtime = vi.hoisted(() => ({
-  getLocale: vi.fn((): LocaleCode => "ja"),
+  getLocale: vi.fn<() => LocaleCode>((): LocaleCode => "ja"),
 }));
 
-const names = vi.hoisted(() => ({ loadNames: vi.fn(() => Promise.resolve()) }));
+const names = vi.hoisted(() => ({
+  loadNames: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+}));
 
 vi.mock(import("#lib/i18n/locale-runtime.js"), () => runtime);
 vi.mock(import("#lib/data/names.js"), () => names);

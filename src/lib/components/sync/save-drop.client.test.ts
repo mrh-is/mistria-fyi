@@ -28,7 +28,7 @@ const paste = (payload: unknown, target: EventTarget = document.body): boolean =
 /** Makes this browser one with file handles, or one without, like Firefox. */
 const givesHandles = (gives: boolean): void => {
   vi.stubGlobal("DataTransferItem", {
-    prototype: gives ? { getAsFileSystemHandle: vi.fn() } : {},
+    prototype: gives ? { getAsFileSystemHandle: vi.fn<() => void>() } : {},
   });
 };
 
@@ -64,7 +64,7 @@ describe("dropping", () => {
 
   it("guides toward copying first, then emphasizes the drop box without disabling it", async () => {
     vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-    render(FindSaveStep, { onread: vi.fn() });
+    render(FindSaveStep, { onread: vi.fn<() => void>() });
     const box = screen.getByRole("group");
     const copyHalf = screen.getByRole("button", { name: "Copy" }).closest(".find__half");
     const dropHalf = box.closest(".find__half");
@@ -87,7 +87,7 @@ describe("dropping", () => {
   });
 
   it("also advances the guidance when the path is copied by hand", async () => {
-    render(FindSaveStep, { onread: vi.fn() });
+    render(FindSaveStep, { onread: vi.fn<() => void>() });
     const path = screen.getByText(/%LOCALAPPDATA%/u);
     const selection = document.getSelection();
     const range = document.createRange();
@@ -109,7 +109,7 @@ describe("dropping", () => {
       "~/Library/Application Support/CrossOver/Bottles/Steam/drive_c/users/crossover/AppData/Local/FieldsOfMistria/saves",
     ],
   ])("shows the save folder & Finder steps for “%s”", async (name, folder) => {
-    render(FindSaveStep, { onread: vi.fn() });
+    render(FindSaveStep, { onread: vi.fn<() => void>() });
     await fireEvent.click(screen.getByRole("button", { name: /On Linux, Steam Deck, or a Mac/u }));
     await fireEvent.click(screen.getByRole("radio", { name }));
 
@@ -121,7 +121,7 @@ describe("dropping", () => {
   });
 
   it("reads a file dropped before copying the path", async () => {
-    const onread = vi.fn();
+    const onread = vi.fn<() => void>();
     render(FindSaveStep, { onread });
     await fireEvent.drop(screen.getByRole("group"), { dataTransfer: transfer() });
 
@@ -147,7 +147,7 @@ describe("dropping", () => {
   });
 
   it("says when it couldn't read that file, & lets the player try another", async () => {
-    const onsource = vi.fn(() => Promise.reject(new Error("Not a save")));
+    const onsource = vi.fn<() => Promise<never>>(() => Promise.reject(new Error("Not a save")));
     renderDrop({}, onsource);
     await fireEvent.drop(screen.getByRole("group", { name: "Drop it here" }), {
       dataTransfer: transfer(),
@@ -225,8 +225,8 @@ describe("pasting", () => {
   });
 
   it("keeps its ids apart with two drop boxes on the page", async () => {
-    render(SaveDrop, { label: "One", onsource: vi.fn(), platform: "windows" });
-    render(SaveDrop, { label: "Two", onsource: vi.fn(), platform: "windows" });
+    render(SaveDrop, { label: "One", onsource: vi.fn<() => Promise<void>>(), platform: "windows" });
+    render(SaveDrop, { label: "Two", onsource: vi.fn<() => Promise<void>>(), platform: "windows" });
     const [first, second] = screen.getAllByRole("button", { name: "Can’t drag?" });
     await fireEvent.click(first);
     await fireEvent.click(second);

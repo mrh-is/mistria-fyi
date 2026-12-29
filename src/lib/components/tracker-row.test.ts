@@ -22,7 +22,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "spoilered" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sprite: itemSprite("cherry_cobbler"),
       },
     });
@@ -42,7 +42,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "completed" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sprite: itemSprite("cherry_cobbler"),
       },
     });
@@ -60,7 +60,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sprite: itemSprite("cherry_cobbler"),
       },
     });
@@ -79,7 +79,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "completed" },
         fact: "questStates/a_new_friend",
         name: "A New Friend",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         reportCategory: "quest",
         reportEntityId: "a_new_friend",
         spritePlaceholder: true,
@@ -103,7 +103,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
       },
     });
 
@@ -116,7 +116,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "completed" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
       },
     });
 
@@ -130,7 +130,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
         sources: [{ type: "default" }],
       },
     });
@@ -161,7 +161,7 @@ describe("<TrackerRow>", () => {
         display: { mode: "incomplete" },
         ...reportProps,
         name: "Cherry Cobbler",
-        onToggle: vi.fn(),
+        onToggle: vi.fn<() => void>(),
       },
     });
 

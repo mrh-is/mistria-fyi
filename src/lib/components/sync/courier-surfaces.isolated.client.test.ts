@@ -1,3 +1,4 @@
+import type { afterNavigate, goto } from "$app/navigation";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +10,10 @@ import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { buildSavFile } from "#lib/test-utils/sav.js";
 
 vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock(import("$app/navigation"), () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
+vi.mock(import("$app/navigation"), () => ({
+  afterNavigate: vi.fn<typeof afterNavigate>(),
+  goto: vi.fn<typeof goto>(),
+}));
 // Drawing a code needs a canvas, which the test environment doesn't have.
 vi.mock(import("../../../routes/sync/qr.js"), () => ({
   generateFollowQr: () =>
@@ -18,15 +22,15 @@ vi.mock(import("../../../routes/sync/qr.js"), () => ({
 
 /** The courier under the page's state, so a test can say what it reports. */
 const fake = vi.hoisted(() => ({
-  check: vi.fn(() => Promise.resolve()),
+  check: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   options: undefined as CourierOptions | undefined,
-  reallow: vi.fn(() => Promise.resolve()),
-  resume: vi.fn(),
-  retry: vi.fn(),
-  start: vi.fn(),
-  stop: vi.fn(),
-  take: vi.fn(() => Promise.resolve()),
-  update: vi.fn(),
+  reallow: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  resume: vi.fn<() => void>(),
+  retry: vi.fn<() => void>(),
+  start: vi.fn<() => void>(),
+  stop: vi.fn<() => void>(),
+  take: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  update: vi.fn<() => void>(),
 }));
 vi.mock(import("#lib/sync/courier.js"), () => {
   const idle: CourierStatus = {
@@ -141,7 +145,7 @@ const renderSetup = async () => {
   const userState = await loadStore({});
   const relay = await relayWith();
   const { default: Setup } = await import("../../../routes/sync/computer-setup.svelte");
-  render(Setup, { announce: vi.fn(), linkOrigin: "https://mistria.fyi" });
+  render(Setup, { announce: vi.fn<() => void>(), linkOrigin: "https://mistria.fyi" });
   await tick();
   return { relay, userState };
 };
@@ -458,7 +462,7 @@ describe("sharing", () => {
     const relay = await renderCodeArea(
       { syncLane: { kind: "computer" } },
       {
-        create: vi.fn(() => created.promise),
+        create: vi.fn<() => Promise<{ kind: "created" }>>(() => created.promise),
       },
     );
     await fireEvent.click(screen.getByRole("button", { name: "Show code" }));
@@ -481,7 +485,9 @@ describe("sharing", () => {
   it("keeps the code hidden when the mailbox can't be made", async () => {
     await renderCodeArea(
       { syncLane: { kind: "computer" } },
-      { create: vi.fn().mockResolvedValue({ kind: "unreachable" }) },
+      {
+        create: vi.fn<() => Promise<{ kind: string }>>().mockResolvedValue({ kind: "unreachable" }),
+      },
     );
     await fireEvent.click(screen.getByRole("button", { name: "Show code" }));
     await waitFor(() => {
@@ -495,7 +501,7 @@ describe("sharing", () => {
   it("says the relay turned the code down, & offers “Try again”", async () => {
     await renderCodeArea(
       { syncLane: { kind: "computer" } },
-      { create: vi.fn().mockResolvedValue({ kind: "refused" }) },
+      { create: vi.fn<() => Promise<{ kind: string }>>().mockResolvedValue({ kind: "refused" }) },
     );
     await fireEvent.click(screen.getByRole("button", { name: "Show code" }));
     await waitFor(() => {
@@ -577,7 +583,7 @@ describe("the done screen", () => {
     await loadStore({ syncLane: { kind: "computer" } });
     await relayWith();
     const { default: Setup } = await import("../../../routes/sync/computer-setup.svelte");
-    render(Setup, { announce: vi.fn(), linkOrigin: "https://mistria.fyi" });
+    render(Setup, { announce: vi.fn<() => void>(), linkOrigin: "https://mistria.fyi" });
     report({ source: "unknown", trouble: "other-window" });
     await tick();
     await fireEvent.click(

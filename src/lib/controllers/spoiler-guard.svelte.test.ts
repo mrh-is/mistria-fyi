@@ -22,7 +22,7 @@ describe("createSpoilerGuard", () => {
 
   it("opens & holds the action without running it", () => {
     const guard = createSpoilerGuard();
-    const action = vi.fn();
+    const action = vi.fn<() => void>();
 
     guard.requestGuardedAction(FLOOR_CONDITION, action);
 
@@ -34,7 +34,7 @@ describe("createSpoilerGuard", () => {
   it("treats an undefined condition as none", () => {
     const guard = createSpoilerGuard();
 
-    guard.requestGuardedAction(undefined, vi.fn());
+    guard.requestGuardedAction(undefined, vi.fn<() => void>());
 
     expect(guard.open).toBe(true);
     expect(guard.condition).toBeNull();
@@ -42,7 +42,7 @@ describe("createSpoilerGuard", () => {
 
   it("cancel drops the action & leaves progress untouched", () => {
     const guard = createSpoilerGuard();
-    const action = vi.fn();
+    const action = vi.fn<() => void>();
     guard.requestGuardedAction(FLOOR_CONDITION, action);
 
     guard.cancel();
@@ -59,7 +59,7 @@ describe("createSpoilerGuard", () => {
 
   it("proceed runs the action once without changing progress", () => {
     const guard = createSpoilerGuard();
-    const action = vi.fn();
+    const action = vi.fn<() => void>();
     guard.requestGuardedAction(FLOOR_CONDITION, action);
 
     guard.proceed();
@@ -73,7 +73,7 @@ describe("createSpoilerGuard", () => {
 
   it("proceedAndRecordPrerequisites satisfies the condition, then runs the action", () => {
     const guard = createSpoilerGuard();
-    const action = vi.fn(() => {
+    const action = vi.fn<() => void>(() => {
       expect(userState.state.progress.mineFloor).toBe(12);
     });
     guard.requestGuardedAction(FLOOR_CONDITION, action);
@@ -98,7 +98,7 @@ describe("createSpoilerGuard", () => {
     const villagerId = "holt" as VillagerId;
     userState.setChildChoice("yes");
     const guard = createSpoilerGuard();
-    guard.requestGuardedAction({ type: "married", villagerId }, vi.fn());
+    guard.requestGuardedAction({ type: "married", villagerId }, vi.fn<() => void>());
     guard.proceedAndRecordPrerequisites();
 
     expect(userState.state.progress.villagerRelationships[villagerId]).toBe("married");
@@ -122,7 +122,7 @@ describe("createSpoilerGuard", () => {
 
   it("proceedAndRecordPrerequisites with no condition still runs the action", () => {
     const guard = createSpoilerGuard();
-    const action = vi.fn();
+    const action = vi.fn<() => void>();
     guard.requestGuardedAction(undefined, action);
 
     guard.proceedAndRecordPrerequisites();
@@ -133,7 +133,7 @@ describe("createSpoilerGuard", () => {
 
   it("lets the dialog close itself by assigning open", () => {
     const guard = createSpoilerGuard();
-    guard.requestGuardedAction(FLOOR_CONDITION, vi.fn());
+    guard.requestGuardedAction(FLOOR_CONDITION, vi.fn<() => void>());
 
     guard.open = false;
 

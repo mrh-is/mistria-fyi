@@ -73,7 +73,7 @@ describe("withBarePathStubs", () => {
     const projectDirectory = directory;
     let seenByAdapter: string | undefined;
     const inner: Adapter = {
-      adapt: vi.fn(() => {
+      adapt: vi.fn<() => void>(() => {
         seenByAdapter = readFileSync(path.join(projectDirectory, "_redirects"), "utf8");
       }),
       name: "inner",

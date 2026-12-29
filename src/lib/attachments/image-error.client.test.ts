@@ -11,21 +11,21 @@ const imageInState = (state: { complete: boolean; naturalWidth: number }): HTMLI
 
 describe("imageError", () => {
   it("reports an image that failed before it attached", () => {
-    const onError = vi.fn();
+    const onError = vi.fn<() => void>();
     imageError(onError)(imageInState({ complete: true, naturalWidth: 0 }));
 
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it("leaves a loaded image alone", () => {
-    const onError = vi.fn();
+    const onError = vi.fn<() => void>();
     imageError(onError)(imageInState({ complete: true, naturalWidth: 44 }));
 
     expect(onError).not.toHaveBeenCalled();
   });
 
   it("reports a later failure", () => {
-    const onError = vi.fn();
+    const onError = vi.fn<() => void>();
     const image = imageInState({ complete: false, naturalWidth: 0 });
     imageError(onError)(image);
     image.dispatchEvent(new Event("error"));
@@ -34,7 +34,7 @@ describe("imageError", () => {
   });
 
   it("stops listening once detached", () => {
-    const onError = vi.fn();
+    const onError = vi.fn<() => void>();
     const image = imageInState({ complete: false, naturalWidth: 0 });
     const detach = imageError(onError)(image);
     if (typeof detach === "function") {

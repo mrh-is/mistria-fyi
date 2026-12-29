@@ -49,7 +49,7 @@ describe("auditFindings", () => {
   it.each(["moderate", "high", "critical"])(
     "reports %s advisories with actionable links",
     async (severity) => {
-      const run = vi.fn().mockResolvedValue(advisoryAudit(severity));
+      const run = vi.fn<() => Promise<string>>().mockResolvedValue(advisoryAudit(severity));
       const findings = await auditFindings(run);
 
       expect(run).toHaveBeenCalledExactlyOnceWith(
@@ -668,7 +668,7 @@ describe("accessibility issue sync", () => {
   });
 
   it("leaves GitHub alone when CI skipped the suites on a quiet night", async () => {
-    const run = vi.fn();
+    const run = vi.fn<() => Promise<string>>();
     await synchronizeAccessibilityIssue({
       quiet: true,
       result: "skipped",

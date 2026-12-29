@@ -48,7 +48,7 @@ describe("checkR2Upload", () => {
   it("still deletes the probe when the put fails, since the put may have written it", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     quiet();
-    const run = vi.fn((_args: string[]) =>
+    const run = vi.fn<(_args: string[]) => Promise<WranglerResult>>((_args) =>
       Promise.resolve<WranglerResult>({ ok: false, output: "Authentication error" }),
     );
 
@@ -60,7 +60,7 @@ describe("checkR2Upload", () => {
   it("fails & names the probe when the put succeeds but the delete fails", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     const errors = quiet();
-    const run = vi.fn((args: string[]) =>
+    const run = vi.fn<(args: string[]) => Promise<WranglerResult>>((args) =>
       Promise.resolve<WranglerResult>({ ok: args[2] === "put", output: "" }),
     );
 

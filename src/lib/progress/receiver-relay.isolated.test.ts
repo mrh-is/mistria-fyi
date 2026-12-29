@@ -32,9 +32,9 @@ test("retries a refused follower socket, rereads the mailbox, & receives a relay
   const key = generateFollowKey();
   const token = generateWriteToken();
   const { mailboxId } = await deriveFollowKeys(key);
-  const read = vi.fn(relay.read);
-  const opened = vi.fn();
-  const refused = vi.fn();
+  const read = vi.fn<typeof relay.read>(relay.read);
+  const opened = vi.fn<() => void>();
+  const refused = vi.fn<() => void>();
   // Node's WebSocket accepts extra handshake headers, standing in for the Cloudflare edge.
   const Socket = class extends WebSocket {
     constructor(url: string | URL) {

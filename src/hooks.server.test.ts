@@ -68,7 +68,7 @@ const PASS_THROUGH = new Response("pass-through");
 
 describe("barePathStub", () => {
   it("passes through a path that already has a locale prefix", async () => {
-    const resolve = vi.fn().mockResolvedValue(PASS_THROUGH);
+    const resolve = vi.fn<() => Promise<Response>>().mockResolvedValue(PASS_THROUGH);
     const response = await barePathStub({
       event: makeEvent("/en/almanac"),
       resolve,
@@ -79,7 +79,7 @@ describe("barePathStub", () => {
   });
 
   it("passes through /api and /sitemap.xml unmodified", async () => {
-    const resolve = vi.fn().mockResolvedValue(PASS_THROUGH);
+    const resolve = vi.fn<() => Promise<Response>>().mockResolvedValue(PASS_THROUGH);
 
     await barePathStub({ event: makeEvent("/api/feedback"), resolve });
     await barePathStub({ event: makeEvent("/sitemap.xml"), resolve });
@@ -92,7 +92,7 @@ describe("barePathStub", () => {
     ["/ZH-HANT", "/zh-Hant"],
     ["/EN/villagers?x=1", "/en/villagers?x=1"],
   ])("permanently redirects the miscased locale in %s", async (path, location) => {
-    const resolve = vi.fn();
+    const resolve = vi.fn<() => Promise<Response>>();
     const response = await barePathStub({ event: makeEvent(path), resolve });
 
     expect(resolve).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ describe("barePathStub", () => {
   it.each(["/", "/almanac", "/data"])(
     "serves %s the same stub page the static build does",
     async (path) => {
-      const resolve = vi.fn();
+      const resolve = vi.fn<() => Promise<Response>>();
       const response = await barePathStub({ event: makeEvent(`${path}?q=1`), resolve });
 
       expect(resolve).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe("barePathStub", () => {
   );
 
   it("leaves an unknown bare path to the not-found page", async () => {
-    const resolve = vi.fn().mockResolvedValue(PASS_THROUGH);
+    const resolve = vi.fn<() => Promise<Response>>().mockResolvedValue(PASS_THROUGH);
     const response = await barePathStub({ event: makeEvent("/characters"), resolve });
 
     expect(response).toBe(PASS_THROUGH);
@@ -125,7 +125,7 @@ describe("securityHeaders", () => {
   it("adds the security headers to server-rendered responses", async () => {
     const response = await securityHeaders({
       event: makeEvent("/en/almanac"),
-      resolve: vi.fn().mockResolvedValue(new Response("page")),
+      resolve: vi.fn<() => Promise<Response>>().mockResolvedValue(new Response("page")),
     });
 
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");

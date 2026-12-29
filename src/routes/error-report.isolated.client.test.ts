@@ -1,3 +1,4 @@
+import type { AfterNavigate, afterNavigate } from "$app/navigation";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -10,7 +11,9 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 import ErrorPage from "./+error.svelte";
 
-const navigation = vi.hoisted(() => ({ afterNavigate: vi.fn() }));
+const navigation = vi.hoisted(() => ({
+  afterNavigate: vi.fn<typeof afterNavigate>(),
+}));
 vi.mock(import("$app/navigation"), () => navigation);
 vi.mock(import("$app/env"), () => ({ dev: true, version: "test-app-version" }));
 
@@ -22,12 +25,12 @@ beforeEach(() => {
   pageStub.navigate("/en/private-path?private-query=secret");
   navigation.afterNavigate.mockClear();
   vi.stubGlobal("turnstile", {
-    remove: vi.fn(),
+    remove: vi.fn<() => void>(),
     render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
       options.callback("test-token");
       return "test-widget";
     },
-    reset: vi.fn(),
+    reset: vi.fn<() => void>(),
   });
 });
 
@@ -52,7 +55,7 @@ test("offers reports for errors, without offering one for missing pages", () => 
 });
 
 test("opens an editable draft without submitting, and cancels without sending", async () => {
-  const fetchMock = vi.fn();
+  const fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchMock);
   renderError();
   const message = await openReport();
@@ -75,7 +78,7 @@ test("opens an editable draft without submitting, and cancels without sending", 
 });
 
 test("submits only reviewed text and existing versions by default", async () => {
-  const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
   vi.stubGlobal("fetch", fetchMock);
   renderError();
   const message = await openReport();
@@ -108,10 +111,8 @@ test("returns to ordinary feedback after navigation, without reopening the repor
   renderError();
   await openReport();
   pageStub.navigate("/en/museum");
-  const afterNavigate = navigation.afterNavigate.mock.calls[0][0] as (event: {
-    shallow: boolean;
-  }) => void;
-  afterNavigate({ shallow: false });
+  const [[afterNavigate]] = navigation.afterNavigate.mock.calls;
+  afterNavigate({ shallow: false } as AfterNavigate);
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -123,7 +124,7 @@ test("returns to ordinary feedback after navigation, without reopening the repor
 test.each([true, false])(
   "keeps progress and contact opt-in, including reversal (%s)",
   async (include) => {
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ dryRun: true }));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(userState, "exportBackup").mockReturnValue(
       JSON.stringify({ progress: { renown: 7 } }),
@@ -158,9 +159,9 @@ test.each(["server", "network"])("keeps the edited report after a %s failure", a
   const fetchMock =
     failure === "server"
       ? vi
-          .fn()
+          .fn<typeof fetch>()
           .mockResolvedValue(Response.json({ message: "Please try again later." }, { status: 503 }))
-      : vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+      : vi.fn<() => Promise<never>>().mockRejectedValue(new TypeError("Failed to fetch"));
   vi.stubGlobal("fetch", fetchMock);
   renderError();
   const message = await openReport();

@@ -377,7 +377,7 @@ describe("forEachStockEntry", () => {
   });
 
   it("does nothing without stores", () => {
-    const onEntry = vi.fn();
+    const onEntry = vi.fn<() => void>();
     forEachStockEntry(makeFiddle(), onEntry);
 
     expect(onEntry).not.toHaveBeenCalled();
