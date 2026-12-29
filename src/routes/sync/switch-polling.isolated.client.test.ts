@@ -85,7 +85,7 @@ describe("switching to a code without a save", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Switch it" }));
     await tick();
 
-    expect(await screen.findByRole("heading", { name: "Almost there" })).toBeVisible();
+    await expect(screen.findByRole("heading", { name: "Almost there" })).resolves.toBeVisible();
     expect(userState.syncLane).toEqual({ key: CURRENT_KEY, kind: "following" });
     expect(userState.state.progress.renown).toBe(3);
     expect(mocks.switchCode).toHaveBeenCalledTimes(1);

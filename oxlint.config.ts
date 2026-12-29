@@ -230,7 +230,6 @@ export default defineConfig({
         // 1. Conflicts, as in the main list.
         "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals.
         "vitest/prefer-called-once": "off", // vitest/prefer-called-times states every count the same way.
-        "vitest/prefer-expect-resolves": "off", // typescript/await-thenable rejects jest-dom matchers under `.resolves`.
         "vitest/prefer-to-be-falsy": "off", // vitest/prefer-strict-boolean-matchers (in the backlog) & the `toBe(false)` it keeps.
         "vitest/prefer-to-be-truthy": "off", // Same.
 

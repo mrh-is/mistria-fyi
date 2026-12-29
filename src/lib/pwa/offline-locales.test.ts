@@ -80,7 +80,7 @@ describe("ensureLocaleCachedOffline", () => {
   it("asks the controlling worker to cache just that locale", async () => {
     const { controller: worker, postMessage } = controller(() => ({ failed: [] }));
 
-    expect(await ensureLocaleCachedOffline("ja", { controller: worker })).toBe(true);
+    await expect(ensureLocaleCachedOffline("ja", { controller: worker })).resolves.toBe(true);
 
     expect(postMessage).toHaveBeenCalledWith({ type: CACHE_LOCALES_MESSAGE, locales: ["ja"] }, [
       expect.any(MessagePort),
@@ -92,16 +92,16 @@ describe("ensureLocaleCachedOffline", () => {
       failed: ["/_app/immutable/chunks/ja-a.js"],
     }));
 
-    expect(await ensureLocaleCachedOffline("ja", { controller: worker })).toBe(false);
+    await expect(ensureLocaleCachedOffline("ja", { controller: worker })).resolves.toBe(false);
   });
 
   it("reports the locale unavailable when the worker never answers", async () => {
     const { controller: worker } = controller();
 
-    expect(await ensureLocaleCachedOffline("ja", { controller: worker }, 10)).toBe(false);
+    await expect(ensureLocaleCachedOffline("ja", { controller: worker }, 10)).resolves.toBe(false);
   });
 
   it("has no answer without a controlling worker", async () => {
-    expect(await ensureLocaleCachedOffline("ja", { controller: null })).toBeUndefined();
+    await expect(ensureLocaleCachedOffline("ja", { controller: null })).resolves.toBeUndefined();
   });
 });

@@ -35,7 +35,7 @@ describe("BackupCard export", () => {
     }
 
     expect(blob.type).toBe("application/json");
-    expect(await blob.text()).toBe(userState.exportBackup());
+    await expect(blob.text()).resolves.toBe(userState.exportBackup());
 
     expect(click).toHaveBeenCalledTimes(1);
 
@@ -75,7 +75,7 @@ describe("BackupCard restore", () => {
 
     await restoreFromFile(new File(["{not json"], "broken.json", { type: "application/json" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "This doesn’t look like a backup file, so we left your progress as it was. Make sure you picked one you downloaded from here.",
     );
     expect(screen.getByRole("status")).toHaveTextContent("");
@@ -87,7 +87,7 @@ describe("BackupCard restore", () => {
 
     await restoreFromFile(new File(['{"version":1}'], "partial.json"));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "This backup is missing some data, so we left your progress as it was. It might be damaged, or from a different app.",
     );
   });
@@ -98,7 +98,7 @@ describe("BackupCard restore", () => {
     const future = JSON.stringify({ version: CURRENT_SERIALIZATION_VERSION + 1 });
     await restoreFromFile(new File([future], "future.json"));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "A time traveler! That backup seems to be from a future version of the field guide. To be safe, we left your progress as it was. Reload this page to get the latest update, then try again.",
     );
   });
@@ -110,7 +110,7 @@ describe("BackupCard restore", () => {
 
     await restoreFromFile(file);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "We couldn’t open that file, so we left your progress as it was. Make sure you picked a backup you downloaded from here.",
     );
     expect(screen.getByRole("button", { name: "Restore from backup" })).toBeEnabled();
@@ -156,7 +156,7 @@ describe("BackupCard unreadable data", () => {
       throw new TypeError("Expected the unreadable download to use a Blob");
     }
 
-    expect(await blob.text()).toBe(invalid);
+    await expect(blob.text()).resolves.toBe(invalid);
 
     const anchor = click.mock.instances[0] as HTMLAnchorElement;
 

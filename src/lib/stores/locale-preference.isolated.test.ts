@@ -25,7 +25,7 @@ describe("localePreference", () => {
   });
 
   it("persists the locale and client-navigates to the same page", async () => {
-    expect(await localePreference.select("ja")).toBe(true);
+    await expect(localePreference.select("ja")).resolves.toBe(true);
 
     expect(ensureLocaleCachedOffline).toHaveBeenCalledWith("ja");
     expect(rememberLocale).toHaveBeenCalledWith("ja");
@@ -35,7 +35,7 @@ describe("localePreference", () => {
   it("stays put when the locale can't be fully downloaded (offline, not yet cached)", async () => {
     ensureLocaleCachedOffline.mockResolvedValue(false);
 
-    expect(await localePreference.select("zh-Hans")).toBe(false);
+    await expect(localePreference.select("zh-Hans")).resolves.toBe(false);
 
     expect(rememberLocale).not.toHaveBeenCalled();
     expect(goto).not.toHaveBeenCalled();
@@ -44,7 +44,7 @@ describe("localePreference", () => {
   it("switches without a service worker, which has no offline cache to consult", async () => {
     ensureLocaleCachedOffline.mockResolvedValue(undefined);
 
-    expect(await localePreference.select("ko")).toBe(true);
+    await expect(localePreference.select("ko")).resolves.toBe(true);
 
     expect(goto).toHaveBeenCalledWith("/ko/almanac");
   });

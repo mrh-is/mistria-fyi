@@ -268,7 +268,7 @@ describe("serialized progress writes", () => {
     await held;
     await vi.advanceTimersByTimeAsync(1);
 
-    expect(await pending).toEqual({ kind: "sync-active" });
+    await expect(pending).resolves.toEqual({ kind: "sync-active" });
     expect(tab.userState.exportBackup()).toBe(before);
     expect(storage.getItem(PROGRESS_KEY)).toBe(synced);
 

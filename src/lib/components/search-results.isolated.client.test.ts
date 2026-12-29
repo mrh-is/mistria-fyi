@@ -98,9 +98,9 @@ describe("SearchResults completion dispatch", () => {
     userState.toggleShowSpoilers();
     const view = renderWithFeedback(SearchResults, { locale: "en", query: "oak window" });
 
-    expect(
-      await view.findByRole("button", { name: "Check Animated Clouds Window, Oak" }),
-    ).toBeInTheDocument();
+    await expect(
+      view.findByRole("button", { name: "Check Animated Clouds Window, Oak" }),
+    ).resolves.toBeInTheDocument();
     expect(view.queryByRole("button", { name: "Check Animated Clouds Window" })).toBeNull();
   });
 

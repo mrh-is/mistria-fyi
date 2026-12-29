@@ -75,7 +75,7 @@ describe("parseSavArchive", () => {
   ])("retains the save number from %s without treating the slot as identity", async (name) => {
     const file = await compressToFile(buildRawSav({ player: { items_acquired: [] } }), name);
 
-    expect(await parseSavArchive(file)).toHaveProperty("saveNumber", "123456");
+    await expect(parseSavArchive(file)).resolves.toHaveProperty("saveNumber", "123456");
   });
 
   it("imports a renamed save without inventing its number", async () => {

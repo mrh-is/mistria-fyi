@@ -427,7 +427,7 @@ describe("one tab leads", () => {
       await receiver.answer(questionId(receiver.status), "new-farm");
     }
 
-    expect(await publishedIdsBeside("kept_id")).toEqual(["kept_id", "[redacted]"]);
+    await expect(publishedIdsBeside("kept_id")).resolves.toEqual(["kept_id", "[redacted]"]);
   });
 
   it("redacts a computer's names & credentials from unknown IDs", async () => {
@@ -456,7 +456,7 @@ describe("one tab leads", () => {
       ),
     );
 
-    expect(await publishedIdsBeside("kept_pc_id")).toEqual(["kept_pc_id", "[redacted]"]);
+    await expect(publishedIdsBeside("kept_pc_id")).resolves.toEqual(["kept_pc_id", "[redacted]"]);
   });
 
   it("only the lock's holder reads, & a queued tab takes over when it goes", async () => {
@@ -660,7 +660,7 @@ describe("applying", () => {
       expect(queuedBarrier).toBeDefined();
     });
 
-    expect(await queuedBarrier).toBe("stale");
+    await expect(queuedBarrier).resolves.toBe("stale");
     expect(userState.syncLane).toBeUndefined();
     expect(userState.syncReceipt).toBeUndefined();
     expect(localStorage.getItem(PROGRESS_KEY)).not.toContain("syncReceipt");
@@ -1292,8 +1292,8 @@ describe("the computer's own saves", () => {
       receiver.start();
       const current = file(saveBytes(2 * SEASON, 100));
 
-      expect(await receiver.applyLocalSave(current)).toBe("applied");
-      expect(await receiver.applyLocalSave(file(saveBytes(SEASON, 10)))).toBe("ask");
+      await expect(receiver.applyLocalSave(current)).resolves.toBe("applied");
+      await expect(receiver.applyLocalSave(file(saveBytes(SEASON, 10)))).resolves.toBe("ask");
 
       const asked = questionId(receiver.status);
       const before = localStorage.getItem(PROGRESS_KEY);
@@ -1302,7 +1302,7 @@ describe("the computer's own saves", () => {
       // An answer already queued behind the newest file cannot resurrect the old save either.
       const answering = queuedAnswer ? receiver.answer(asked, "keep") : Promise.resolve();
 
-      expect(await skipped).toBe("skipped");
+      await expect(skipped).resolves.toBe("skipped");
 
       await answering;
 
@@ -1328,14 +1328,14 @@ describe("the computer's own saves", () => {
 
     expect(relay.subscribe).not.toHaveBeenCalled();
 
-    expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("applied");
+    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("applied");
     expect(writes.count()).toBe(1);
     expect(userState.syncReceipt?.mailboxId).toBeUndefined();
     expect(userState.syncReceipt?.hash).toMatch(/^[\w-]{43}$/u);
 
-    expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("skipped");
+    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("skipped");
     expect(writes.count()).toBe(1);
-    expect(await receiver.applyLocalSave(file(saveBytes(2 * SEASON)))).toBe("applied");
+    await expect(receiver.applyLocalSave(file(saveBytes(2 * SEASON)))).resolves.toBe("applied");
     expect(writes.count()).toBe(2);
   });
 
@@ -1343,7 +1343,7 @@ describe("the computer's own saves", () => {
     const newer = blob({ syncLane: { kind: "computer" } }, { version: 99 });
     const { receiver } = await load(newer, fakeRelay());
 
-    expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("blocked");
+    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("blocked");
     expect(localStorage.getItem(PROGRESS_KEY)).toBe(newer);
   });
 
@@ -1351,7 +1351,7 @@ describe("the computer's own saves", () => {
     const { receiver } = await load(computer, fakeRelay());
     const garbage = Uint8Array.from([1, 2, 3]);
 
-    expect(await receiver.applyLocalSave(file(garbage))).toBe("unreadable");
+    await expect(receiver.applyLocalSave(file(garbage))).resolves.toBe("unreadable");
 
     expectNothingApplied();
   });
@@ -1359,7 +1359,7 @@ describe("the computer's own saves", () => {
   it("refuses a save once the lane has stopped", async () => {
     const { receiver } = await load(blob({}), fakeRelay());
 
-    expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("stale");
+    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("stale");
   });
 });
 
@@ -1514,7 +1514,7 @@ describe("what the review found", () => {
       throw new Error("quota");
     };
 
-    expect(await receiver.applyLocalSave(file(saveBytes(SEASON)))).toBe("write-failed");
+    await expect(receiver.applyLocalSave(file(saveBytes(SEASON)))).resolves.toBe("write-failed");
     expect(receiver.status.kind).toBe("write-failed");
 
     localStorage.setItem = setItem;

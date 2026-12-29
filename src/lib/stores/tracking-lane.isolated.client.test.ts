@@ -34,7 +34,7 @@ it("holds the first edit until a manual lane is durable, then survives a fresh l
   expect(store.trackingLaneNeeded).toBe(true);
   expect(store.state.progress.almanac.has(item)).toBe(false);
   expect(storage.getItem(key)).toBeNull();
-  expect(await store.startTrackingByHand()).toBe(true);
+  await expect(store.startTrackingByHand()).resolves.toBe(true);
   expect(store.trackingLane).toBe("manual");
   expect(store.state.progress.almanac.has(item)).toBe(true);
 
@@ -68,7 +68,7 @@ it("does not apply an edit if storing the lane fails", async () => {
     throw new DOMException("Full", "QuotaExceededError");
   };
 
-  expect(await store.startTrackingByHand()).toBe(false);
+  await expect(store.startTrackingByHand()).resolves.toBe(false);
   expect(store.state.progress.almanac.has(item)).toBe(false);
   expect(storage.getItem(key)).toBeNull();
 });
@@ -136,7 +136,7 @@ it.each([false, true])(
       playtime: 100,
     };
 
-    expect(await store.startSyncLane({ kind: "computer" }, save)).toBe(true);
+    await expect(store.startSyncLane({ kind: "computer" }, save)).resolves.toBe(true);
     expect(store.trackingLane).toBe("sync");
     expect(store.state.progress.almanac.has(item)).toBe(true);
   },

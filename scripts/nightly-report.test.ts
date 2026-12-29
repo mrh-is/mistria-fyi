@@ -66,15 +66,17 @@ describe("auditFindings", () => {
   );
 
   it("ignores the captured low advisory & lower severities", async () => {
-    expect(await auditFindings(() => Promise.resolve(JSON.stringify(capturedAudit)))).toEqual([]);
-    expect(await auditFindings(() => Promise.resolve(advisoryAudit("info")))).toEqual([]);
+    await expect(
+      auditFindings(() => Promise.resolve(JSON.stringify(capturedAudit))),
+    ).resolves.toEqual([]);
+    await expect(auditFindings(() => Promise.resolve(advisoryAudit("info")))).resolves.toEqual([]);
   });
 
   it("uses filtered advisories, since metadata still counts accepted exceptions", async () => {
     const report = JSON.parse(clearAudit) as typeof capturedAudit;
     report.metadata.vulnerabilities.high = 1;
 
-    expect(await auditFindings(() => Promise.resolve(JSON.stringify(report)))).toEqual([]);
+    await expect(auditFindings(() => Promise.resolve(JSON.stringify(report)))).resolves.toEqual([]);
   });
 
   it.each([
@@ -301,7 +303,7 @@ describe("recentSamples", () => {
   it("reads the timing artifacts from pushes to main, which don't collect coverage", async () => {
     const { listings, run } = artifactRunner([1, 2]);
 
-    expect(await recentSamples(run)).toEqual({
+    await expect(recentSamples(run)).resolves.toEqual({
       samples: [sample(1), sample(2)],
       unreadableRuns: 0,
     });
@@ -331,7 +333,7 @@ describe("recentSamples", () => {
       createdAt: daysAgo(TIMING_RETENTION_DAYS + 1),
     });
 
-    expect(await recentSamples(run)).toEqual({ samples: [], unreadableRuns: 0 });
+    await expect(recentSamples(run)).resolves.toEqual({ samples: [], unreadableRuns: 0 });
     expect(downloaded).toEqual([]);
   });
 

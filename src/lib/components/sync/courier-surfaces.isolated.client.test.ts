@@ -245,7 +245,7 @@ describe("the notes", () => {
     await tick();
     await dropSave(new File(["nope"], "notes.sav"), "Drop your autosave here");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.",
     );
     expect(fake.take).not.toHaveBeenCalled();

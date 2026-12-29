@@ -25,7 +25,7 @@ describe("QuickSettingsLanguagePicker", () => {
     await chooseLanguage("简体中文 Beta translation");
 
     expect(select).toHaveBeenCalledWith("zh-Hans");
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    await expect(screen.findByRole("status")).resolves.toHaveTextContent(
       "Go online to download the Simplified Chinese text, then try again.",
     );
   });

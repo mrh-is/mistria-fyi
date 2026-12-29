@@ -511,7 +511,7 @@ describe("FeedbackPanel", () => {
       page: "/recipes",
     });
 
-    expect(await screen.findByText("Tomato Soup")).toBeInTheDocument();
+    await expect(screen.findByText("Tomato Soup")).resolves.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Change" })).toHaveFocus();
@@ -838,7 +838,7 @@ describe("FeedbackPanel", () => {
     });
     await fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "We couldn’t send your feedback. Check that you’re online, then please try again.",
     );
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
@@ -853,7 +853,7 @@ describe("FeedbackPanel", () => {
     });
     held.fail();
 
-    expect(await screen.findByRole("link", { name: /GitHub/u })).toBeInTheDocument();
+    await expect(screen.findByRole("link", { name: /GitHub/u })).resolves.toBeInTheDocument();
 
     await view.rerender({ onClose: vi.fn(), open: false });
     await view.rerender({ onClose: vi.fn(), open: true });

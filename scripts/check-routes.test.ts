@@ -62,7 +62,7 @@ describe("checkRoutes", () => {
   it("passes when only the API runs the Worker, ignoring Cloudflare's own files", async () => {
     await writeConfig({ notFoundHandling: "404-page", runWorkerFirst: ["/api/*"] });
 
-    expect(await checkRoutes(dir)).toEqual({
+    await expect(checkRoutes(dir)).resolves.toEqual({
       assetCount: 2,
       notFoundHandling: "404-page",
       workerFirstAssets: [],
@@ -72,13 +72,13 @@ describe("checkRoutes", () => {
   it("reports a page by its served path's match", async () => {
     await writeConfig({ notFoundHandling: "404-page", runWorkerFirst: ["/en/data"] });
 
-    expect(await checkRoutes(dir)).toMatchObject({ workerFirstAssets: ["/en/data.html"] });
+    await expect(checkRoutes(dir)).resolves.toMatchObject({ workerFirstAssets: ["/en/data.html"] });
   });
 
   it("reports every asset when the Worker runs first everywhere", async () => {
     await writeConfig({ runWorkerFirst: true });
 
-    expect(await checkRoutes(dir)).toMatchObject({
+    await expect(checkRoutes(dir)).resolves.toMatchObject({
       notFoundHandling: undefined,
       workerFirstAssets: ["/en/data.html", "/robots.txt"],
     });
@@ -87,7 +87,7 @@ describe("checkRoutes", () => {
   it("reads a config without asset settings as serving every asset directly", async () => {
     await writeConfig();
 
-    expect(await checkRoutes(dir)).toMatchObject({
+    await expect(checkRoutes(dir)).resolves.toMatchObject({
       notFoundHandling: undefined,
       workerFirstAssets: [],
     });

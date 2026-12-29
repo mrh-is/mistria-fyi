@@ -35,7 +35,7 @@ describe("RecipesContent", () => {
 
     const view = renderWithFeedback(RecipesContent, { locale: "en" });
 
-    expect(await view.findByText(name)).toBeInTheDocument();
+    await expect(view.findByText(name)).resolves.toBeInTheDocument();
   });
 });
 

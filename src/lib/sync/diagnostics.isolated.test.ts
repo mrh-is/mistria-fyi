@@ -278,7 +278,7 @@ describe("public sync diagnostics", () => {
   it("keeps game-owned IDs without guessing personal information from their shape", async () => {
     const ids = ["future_item_2027_01_02", "prototype_15551234567", "192.168.1.10"];
 
-    expect(await publishedIds(ids, { farm: ["Rose Farm"], player: ["Bo"] })).toEqual(ids);
+    await expect(publishedIds(ids, { farm: ["Rose Farm"], player: ["Bo"] })).resolves.toEqual(ids);
   });
 
   it("redacts buffered IDs as soon as a later save supplies a missing name", async () => {
@@ -358,8 +358,8 @@ describe("public sync diagnostics", () => {
   });
 
   it("redacts all IDs rather than forgetting private values when its comparison budget fills", async () => {
-    expect(
-      await publishedIds(
+    await expect(
+      publishedIds(
         ["ordinary_new_id"],
         { farm: [], player: [] },
         {
@@ -367,7 +367,7 @@ describe("public sync diagnostics", () => {
           credentials: ["x".repeat(17 * 1024)],
         },
       ),
-    ).toEqual(["[redacted]"]);
+    ).resolves.toEqual(["[redacted]"]);
   });
 
   it("rechecks an event whose hashing finishes after a private name becomes known", async () => {

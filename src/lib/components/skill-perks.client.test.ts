@@ -158,7 +158,9 @@ describe("SkillPerks", () => {
     spoilerGuard.proceed();
 
     expect(userState.state.progress.unlockedPerks.has(lockedPerk)).toBe(true);
-    expect(await screen.findByRole("button", { name: `Uncheck ${lockedPerkName}` })).toBeVisible();
+    await expect(
+      screen.findByRole("button", { name: `Uncheck ${lockedPerkName}` }),
+    ).resolves.toBeVisible();
   });
 
   it("reveals a spoilered name without unlocking the perk", async () => {
@@ -167,7 +169,7 @@ describe("SkillPerks", () => {
 
     await fireEvent.click(screen.getAllByRole("button", { name: "Reveal spoiler" })[0]);
 
-    expect(await screen.findByText(firstPerkName)).toBeInTheDocument();
+    await expect(screen.findByText(firstPerkName)).resolves.toBeInTheDocument();
     expect(userState.state.progress.unlockedPerks.has(firstPerk)).toBe(false);
   });
 
@@ -249,7 +251,7 @@ describe("SkillPerks", () => {
       const revealButtons = within(tier3).getAllByRole("button", { name: "Reveal spoiler" });
       await Promise.all(revealButtons.map((button) => fireEvent.click(button)));
 
-      expect(await screen.findByText(/^unlocks \d+ recipes$/u)).toBeVisible();
+      await expect(screen.findByText(/^unlocks \d+ recipes$/u)).resolves.toBeVisible();
     });
 
     it("notes a perk's almanac & cosmetics unlocks separately", async () => {

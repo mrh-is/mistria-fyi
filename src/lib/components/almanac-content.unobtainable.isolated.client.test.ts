@@ -43,7 +43,7 @@ it("reveals an unobtainable row with the filter and hides it again", async () =>
   await fireEvent.click(toggle);
 
   expect(toggle).toBeChecked();
-  expect(await view.findByText("Turnip", { exact: true })).toBeInTheDocument();
+  await expect(view.findByText("Turnip", { exact: true })).resolves.toBeInTheDocument();
 
   await fireEvent.click(toggle);
   await waitFor(() => {

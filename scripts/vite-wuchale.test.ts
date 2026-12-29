@@ -144,8 +144,8 @@ it("transforms messages against the current catalog while another process owns t
 
       expect(render(1)).toBe("one item");
       expect(render(2)).toBe("many items");
-      expect(await readFile(compiledPath, "utf8")).toBe(previousCatalog);
-      expect(await readFile(pidPath, "utf8")).toBe(previousOwner);
+      await expect(readFile(compiledPath, "utf8")).resolves.toBe(previousCatalog);
+      await expect(readFile(pidPath, "utf8")).resolves.toBe(previousOwner);
     } finally {
       await server.close();
     }

@@ -41,11 +41,11 @@ describe("request locale", () => {
     });
     firstRequest.resolve(undefined);
 
-    expect(await japanese.text()).toBe("en fr en ja");
+    await expect(japanese.text()).resolves.toBe("en fr en ja");
 
     const spanishResponse = await spanish;
 
-    expect(await spanishResponse.text()).toBe("es es ltr");
+    await expect(spanishResponse.text()).resolves.toBe("es es ltr");
   });
 
   it("restores the request locale when a synchronous lookup throws", async () => {
@@ -62,7 +62,7 @@ describe("request locale", () => {
       },
     });
 
-    expect(await response.text()).toBe("es");
+    await expect(response.text()).resolves.toBe("es");
   });
 });
 
@@ -111,7 +111,7 @@ describe("barePathStub", () => {
       expect(resolve).not.toHaveBeenCalled();
       expect(response.status).toBe(200);
       expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
-      expect(await response.text()).toBe(renderBarePathStub(path));
+      await expect(response.text()).resolves.toBe(renderBarePathStub(path));
     },
   );
 
