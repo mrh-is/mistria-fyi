@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-import * as sourceChecklist from "#lib/controllers/source-checklist.js";
 import { pageMetadata } from "#lib/data/page-metadata.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
@@ -10,6 +9,8 @@ import AllPage from "./+page.svelte";
 
 import type { WaterType } from "#lib/types/acquisition.js";
 import type { StoreId } from "#lib/types/tracker-data.js";
+
+const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 
 const props = {
   data: {

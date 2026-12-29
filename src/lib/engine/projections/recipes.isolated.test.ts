@@ -6,15 +6,13 @@ import { searchRecipes } from "#lib/engine/search-providers.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 
-import type * as DataModule from "#lib/data/index.js";
-import type * as NamesModule from "#lib/data/names.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
 
 // A semantic fixture: two products share a recipe, a colorway has a different recipe, one
 // recipe spans categories, & a valid product is absent from the almanac. Expectations below
 // are literal outcomes, independent of recipeForItem & recipePlacements.
-vi.mock("#lib/data/index.js", async (importOriginal) => {
-  const original = await importOriginal<typeof DataModule>();
+vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
+  const original = await importOriginal();
   const fixture = {
     almanac: {
       fish: { items: [{ itemIds: ["first", "colorway"] }, { itemIds: ["second"] }] },
@@ -37,8 +35,8 @@ vi.mock("#lib/data/index.js", async (importOriginal) => {
   };
 });
 
-vi.mock("#lib/data/names.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof NamesModule>()),
+vi.mock(import("#lib/data/names.js"), async (importOriginal) => ({
+  ...(await importOriginal()),
   getName: (_chunk: string, id: string) => id,
 }));
 

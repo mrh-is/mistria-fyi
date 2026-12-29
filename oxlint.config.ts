@@ -305,11 +305,6 @@ export default defineConfig({
       },
     },
     {
-      // Tests spy on a module's exports & type its mock through a namespace import.
-      files: ["**/*.test.ts"],
-      rules: { "import/no-namespace": "off" },
-    },
-    {
       // The engine is pure domain logic: it must not reach up into stores, progress facades,
       // components, or messages, even for types. Shared domain types live in `src/lib/types/`.
       // Options replace the base rule's, so each layer's list includes the icon restriction.

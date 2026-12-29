@@ -1,7 +1,6 @@
 import { tick } from "svelte";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import * as sourceChecklist from "#lib/controllers/source-checklist.js";
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
 import { getMaxRenownLevel, MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
@@ -14,6 +13,8 @@ import { recordKeys } from "#lib/utils/record.js";
 import SourceContent from "./source-content.test-harness.svelte";
 
 import type { StoreId } from "#lib/types/tracker-data.js";
+
+const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 
 const firstSkill = recordKeys(trackerData.skills)[0];
 

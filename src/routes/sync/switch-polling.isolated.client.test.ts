@@ -5,16 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-import type * as SharingModule from "#lib/sync/sharing.js";
-
 const mocks = vi.hoisted(() => ({
   goto: vi.fn(),
   replaceState: vi.fn(),
   retryPendingRetires: vi.fn(),
   switchCode: vi.fn(),
 }));
-vi.mock("#lib/sync/sharing.js", async (importOriginal) => {
-  const sharing = await importOriginal<typeof SharingModule>();
+vi.mock(import("#lib/sync/sharing.js"), async (importOriginal) => {
+  const sharing = await importOriginal();
   return {
     ...sharing,
     retryPendingRetires: mocks.retryPendingRetires,

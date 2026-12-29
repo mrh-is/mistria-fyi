@@ -6,12 +6,10 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 import ImportCard from "./import-card.svelte";
 
-import type * as ImportSave from "#lib/engine/import-save.js";
-
 // The archive reader only throws `SavArchiveError` for the failures it recognizes; anything else is
 // the unexpected case this file covers, so the mock stays out of the main import tests.
-vi.mock("#lib/engine/import-save.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof ImportSave>()),
+vi.mock(import("#lib/engine/import-save.js"), async (importOriginal) => ({
+  ...(await importOriginal()),
   unpackSavFile: vi.fn(() => Promise.reject(new RangeError(`offset "Hollyhock" is out of bounds`))),
 }));
 
