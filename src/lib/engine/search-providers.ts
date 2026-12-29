@@ -20,7 +20,6 @@ import { hasText } from "#lib/utils/has-text.js";
  * `spoilered` mean the same thing in every provider; providers only decide which rows to offer,
  * how to name them, & which item their category page pictures (`sprite`).
  */
-/* oxlint-disable jsdoc/require-yields -- every provider shares the contract documented on CategoryDefinition.search */
 
 /** One result per collapsed row, by canonical ID; a row in several sections appears once. */
 export const searchAlmanac = function* searchAlmanac({
@@ -223,7 +222,6 @@ export const searchVillagers = function* searchVillagers({
     yield simple("villagers", row.id, row.completed, locale);
   }
 };
-/* oxlint-enable jsdoc/require-yields */
 
 /**
  * A pet or mount collectible (a Mistmare perk included): its name is also its full name, so ranking

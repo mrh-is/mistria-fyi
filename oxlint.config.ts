@@ -54,8 +54,6 @@ const preferences: Rules = {
   "import/exports-last": "off", // Exports sit beside their implementation.
   "import/group-exports": "off", // Same.
   "import/prefer-default-export": "off", // A named export keeps one name in every file that imports it.
-  "jsdoc/require-param": "off", // TypeScript signatures document parameters; JSDoc is prose.
-  "jsdoc/require-returns": "off", // Same.
   "typescript/prefer-readonly-parameter-types": "off", // Deep-readonly props & DOM types are impractical.
   "unicorn/no-null": "off", // DOM, JSON, and Svelte APIs speak `null`.
 };
@@ -82,24 +80,6 @@ const withOptions: Rules = {
         "**/require-pinned-node*",
         "#lib/stores/theme.svelte.js",
         "@testing-library/jest-dom/vitest",
-      ],
-    },
-  ],
-  // `ignore` replaces the default list. Wuchale & Vite directives must stay plain block comments.
-  "jsdoc/no-bad-blocks": [
-    "error",
-    {
-      ignore: [
-        "__NO_SIDE_EFFECTS__",
-        "__PURE__",
-        "ts-check",
-        "ts-expect-error",
-        "ts-ignore",
-        "ts-nocheck",
-        "vite-ignore",
-        "wc-context:",
-        "wc-ignore",
-        "wc-include",
       ],
     },
   ],
@@ -346,7 +326,7 @@ export default defineConfig({
       },
     },
   ],
-  plugins: ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node", "jsdoc"],
+  plugins: ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node"],
   rules: {
     ...conflicts,
     ...backlog,
