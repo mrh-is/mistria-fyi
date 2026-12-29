@@ -110,11 +110,11 @@ interface Pending {
 }
 
 type ChannelMessage =
-  | { type: "answer"; answer: SyncAnswer; id: string }
+  | { answer: SyncAnswer; id: string; type: "answer" }
+  | { status: ReceiverStatus; type: "status" }
+  | { tell: SyncTell; type: "tell" }
   | { type: "hello" }
   | { type: "refresh" }
-  | { type: "status"; status: ReceiverStatus }
-  | { type: "tell"; tell: SyncTell }
   | { type: "tells-shown" };
 
 function defaultChannel(): BroadcastChannel | undefined {

@@ -8,9 +8,9 @@ import type { SourcedEntity } from "./tracker-data.js";
 export type ActivityId = Brand<"ActivityId"> & string;
 /** Recursive edges require an explicit annotation; the schema owns all leaf payloads. */
 export type AvailabilityCondition =
-  | { type: "all"; conditions: NonEmptyArray<AvailabilityCondition> }
-  | { type: "any"; conditions: NonEmptyArray<AvailabilityCondition> }
-  | { type: "not"; condition: AvailabilityCondition }
+  | { condition: AvailabilityCondition; type: "not" }
+  | { conditions: NonEmptyArray<AvailabilityCondition>; type: "all" }
+  | { conditions: NonEmptyArray<AvailabilityCondition>; type: "any" }
   | InferOutput<typeof AvailabilityLeafSchema>;
 /** Reviewed cutscenes with no native player-facing name. */
 export const CUTSCENE_SOURCE_IDS = ["elsie_dating_tutorial", "great_bird_0"] as const;

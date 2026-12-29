@@ -76,7 +76,7 @@
     }
   }
 
-  function segmentFill(segment: { start: number; end: number }): number {
+  function segmentFill(segment: { end: number; start: number }): number {
     if (level <= segment.start) {
       return 0;
     }

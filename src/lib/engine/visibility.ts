@@ -208,15 +208,15 @@ type ConditionDraft = Pick<
 >;
 
 export type ConditionMutation =
+  | { floor: number; type: "mineFloor" }
+  | { level: number; skillId: SkillId; type: "skillLevel" }
+  | { level: number; type: "heartLevel"; villagerId: VillagerId }
+  | { level: number; type: "renownLevel" }
+  | { perkId: PerkId; type: "perkUnlocked" }
+  | { questId: QuestId; type: "questCompleted" }
+  | { season: Season; type: "reachedSeason" }
   | { type: "hasUpperFloor" }
-  | { type: "heartLevel"; level: number; villagerId: VillagerId }
-  | { type: "married"; villagerId: VillagerId }
-  | { type: "mineFloor"; floor: number }
-  | { type: "perkUnlocked"; perkId: PerkId }
-  | { type: "questCompleted"; questId: QuestId }
-  | { type: "reachedSeason"; season: Season }
-  | { type: "renownLevel"; level: number }
-  | { type: "skillLevel"; level: number; skillId: SkillId };
+  | { type: "married"; villagerId: VillagerId };
 
 /** Plans intended progress changes without mutating the caller's state. Apply via store setters. */
 export function planConditionMutations(

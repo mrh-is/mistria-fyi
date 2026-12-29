@@ -60,9 +60,9 @@ interface EntityCollectionOptions {
 }
 
 type QuestFieldRule =
-  | { type: "heartLevelChanges"; field: string; required: boolean }
-  | { type: "number"; field: string; required: boolean }
-  | { type: "reference"; field: string; kind: AcquisitionReferenceKind; required: boolean };
+  | { field: string; kind: AcquisitionReferenceKind; required: boolean; type: "reference" }
+  | { field: string; required: boolean; type: "heartLevelChanges" }
+  | { field: string; required: boolean; type: "number" };
 
 const DIAGNOSTIC_ORDER: Record<AcquisitionSourceDiagnosticKind, number> = {
   "excluded-id-reference": 3,

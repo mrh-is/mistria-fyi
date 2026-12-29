@@ -13,16 +13,6 @@ const iconPackageRoot = {
   name: "@tabler/icons-svelte-runes",
 };
 
-// `type` leads a discriminated union, and `start` precedes `end`.
-const domainGroups = {
-  customGroups: [
-    { elementNamePattern: "^start$", groupName: "range-start" },
-    { elementNamePattern: "^end$", groupName: "range-end" },
-    { elementNamePattern: "^type$", groupName: "type-discriminator" },
-  ],
-  groups: ["type-discriminator", "range-start", "range-end", "unknown"],
-};
-
 type Rules = NonNullable<OxlintConfig["rules"]>;
 
 // Every category except `nursery` & `restriction` is on, and each rule starts with its default
@@ -152,7 +142,7 @@ const sorting: Rules = {
   "perfectionist/sort-interfaces": "error",
   "perfectionist/sort-intersection-types": "error",
   "perfectionist/sort-named-exports": "error",
-  "perfectionist/sort-object-types": ["error", domainGroups],
+  "perfectionist/sort-object-types": "error",
   "perfectionist/sort-union-types": "error",
 };
 

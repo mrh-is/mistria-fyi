@@ -454,14 +454,14 @@ function gatedSourceLabel(label: string, condition?: VisibilityCondition): Segme
  * locale's conjunction, so the message alone decides where the qualifier sits in the sentence.
  */
 export function buildStoreQualifier(
-  source: { type: "scroll_bundle" | "store"; storeId: StoreId } & Source,
+  source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
   lookups: SegmentLookups,
 ): SourceSegment | undefined {
   return inLocale(lookups.locale, () => formatStoreQualifier(source, lookups));
 }
 
 function formatStoreQualifier(
-  source: { type: "scroll_bundle" | "store"; storeId: StoreId } & Source,
+  source: { storeId: StoreId; type: "scroll_bundle" | "store" } & Source,
   lookups: SegmentLookups,
 ): SourceSegment | undefined {
   const { locale } = lookups;

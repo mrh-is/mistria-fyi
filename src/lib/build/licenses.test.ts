@@ -243,7 +243,7 @@ describe("noticeBlock", () => {
 describe("licensesPlugin", () => {
   type GenerateBundle = (
     this: {
-      emitFile: (file: { type: string; fileName: string; source: string }) => void;
+      emitFile: (file: { fileName: string; source: string; type: string }) => void;
       environment: { name: string };
       error: (message: string) => never;
     },
@@ -254,7 +254,7 @@ describe("licensesPlugin", () => {
   function run(plugin: Plugin, environment: string, ids: string[]) {
     const emitted: { fileName: string; source: string }[] = [];
     const context = {
-      emitFile: (file: { type: string; fileName: string; source: string }) => emitted.push(file),
+      emitFile: (file: { fileName: string; source: string; type: string }) => emitted.push(file),
       environment: { name: environment },
       error: (message: string): never => {
         throw new Error(message);
