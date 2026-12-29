@@ -1,20 +1,32 @@
-import * as v from "valibot";
+import {
+  array,
+  check,
+  integer,
+  maxLength,
+  minLength,
+  minValue,
+  nullable,
+  number,
+  picklist,
+  pipe,
+  regex,
+  strictObject,
+  string,
+} from "valibot";
 
 import { FEEDBACK_PROGRESS_FIELDS } from "#lib/engine/progress-fields.js";
 
+import type { InferOutput } from "valibot";
+
 /** Deliberately closed: neither save paths nor arbitrary object keys belong in public feedback. */
-const FieldSchema = v.picklist([
-  ...FEEDBACK_PROGRESS_FIELDS,
-  "creationVersion",
-  "playtime",
-] as const);
-const PolicySchema = v.picklist([
+const FieldSchema = picklist([...FEEDBACK_PROGRESS_FIELDS, "creationVersion", "playtime"] as const);
+const PolicySchema = picklist([
   "apply-and-tell",
   "apply-silently",
   "ask-first",
   "keep-local-and-tell",
 ]);
-const OutcomeSchema = v.picklist([
+const OutcomeSchema = picklist([
   "applied",
   "ask",
   "skipped",
@@ -46,49 +58,46 @@ const OutcomeSchema = v.picklist([
 export const MAX_SYNC_EVENTS = 20;
 /** Leaves room for the message & an independently attached progress snapshot. */
 export const MAX_SYNC_LOG_BYTES = 24 * 1024;
-const CountSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
+const CountSchema = pipe(number(), integer(), minValue(0));
 
 /** Also checked at the server boundary; extra keys are rejected rather than echoed into GitHub. */
-export const SyncLogSchema = v.pipe(
-  v.strictObject({
-    appBuild: v.pipe(v.string(), v.minLength(1), v.maxLength(50)),
-    events: v.pipe(
-      v.array(
-        v.strictObject({
-          farmHash: v.nullable(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/u))),
-          gameVersion: v.nullable(v.pipe(v.string(), v.regex(/^\d+\.\d+\.\d+$/u), v.maxLength(50))),
+export const SyncLogSchema = pipe(
+  strictObject({
+    appBuild: pipe(string(), minLength(1), maxLength(50)),
+    events: pipe(
+      array(
+        strictObject({
+          farmHash: nullable(pipe(string(), regex(/^[a-f0-9]{64}$/u))),
+          gameVersion: nullable(pipe(string(), regex(/^\d+\.\d+\.\d+$/u), maxLength(50))),
           outcome: OutcomeSchema,
-          policies: v.pipe(
-            v.array(
-              v.strictObject({
+          policies: pipe(
+            array(
+              strictObject({
                 count: CountSchema,
                 field: FieldSchema,
                 policy: PolicySchema,
               }),
             ),
-            v.maxLength(FEEDBACK_PROGRESS_FIELDS.length * PolicySchema.options.length),
+            maxLength(FEEDBACK_PROGRESS_FIELDS.length * PolicySchema.options.length),
           ),
-          unknownFields: v.pipe(
-            v.array(
-              v.strictObject({
+          unknownFields: pipe(
+            array(
+              strictObject({
                 field: FieldSchema,
-                ids: v.pipe(
-                  v.array(v.pipe(v.string(), v.regex(/^[\w.:[\]-]{1,100}$/u))),
-                  v.maxLength(20),
-                ),
+                ids: pipe(array(pipe(string(), regex(/^[\w.:[\]-]{1,100}$/u))), maxLength(20)),
               }),
             ),
-            v.maxLength(FieldSchema.options.length),
+            maxLength(FieldSchema.options.length),
           ),
         }),
       ),
-      v.maxLength(MAX_SYNC_EVENTS),
+      maxLength(MAX_SYNC_EVENTS),
     ),
-    lane: v.picklist(["manual", "computer", "following"]),
+    lane: picklist(["manual", "computer", "following"]),
     protocolVersion: CountSchema,
   }),
-  v.check((log) => new TextEncoder().encode(JSON.stringify(log)).byteLength <= MAX_SYNC_LOG_BYTES),
+  check((log) => new TextEncoder().encode(JSON.stringify(log)).byteLength <= MAX_SYNC_LOG_BYTES),
 );
 
-export type SyncLog = v.InferOutput<typeof SyncLogSchema>;
+export type SyncLog = InferOutput<typeof SyncLogSchema>;
 export type SyncLogEvent = SyncLog["events"][number];

@@ -1,7 +1,7 @@
 /* eslint-disable no-console -- server-side error logging */
 import { error as httpError, isHttpError } from "@sveltejs/kit";
 import { env } from "cloudflare:workers";
-import * as v from "valibot";
+import { safeParse } from "valibot";
 
 import { progressAttachment } from "#lib/feedback/progress-attachment.js";
 import { SyncLogSchema } from "#lib/feedback/sync-log-schema.js";
@@ -323,7 +323,7 @@ function validatePayload(body: unknown): FeedbackPayload {
 
   let syncLog: SyncLog | undefined;
   if (rawSyncLog !== undefined) {
-    const parsed = v.safeParse(SyncLogSchema, rawSyncLog);
+    const parsed = safeParse(SyncLogSchema, rawSyncLog);
     if (!parsed.success) {
       httpError(400, "Invalid sync log");
     }

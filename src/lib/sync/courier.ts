@@ -9,7 +9,7 @@
  * Every read, apply, & upload attempt takes its turn on one queue, under an update hold, so a waiting
  * app update reloads the page right after an upload lands & never during one.
  */
-import * as v from "valibot";
+import { minValue, number, object, optional, pipe, safeInteger, safeParse, string } from "valibot";
 
 import { pruneSavArchive } from "#lib/engine/parse-sav.js";
 import { progressSyncing } from "#lib/progress/index.js";
@@ -29,6 +29,8 @@ import {
 import { readSaveFile } from "./read-save.js";
 import { fileOf, indexedDbHandleStore } from "./save-source.js";
 import { makeNewCode, relayClient } from "./sharing.js";
+
+import type { InferOutput } from "valibot";
 
 import type { SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
 import type { UpdateHolds } from "#lib/pwa/update-holds.js";
@@ -160,18 +162,18 @@ export interface Courier {
   update: () => void;
 }
 
-const UploadLedgerSchema = v.object({
+const UploadLedgerSchema = object({
   /**
    * The shared code, copied from the lane. A store that loads quarantined or from a newer build can't
    * show its lane, & this is what keeps uploads going until it's sorted out.
    */
-  code: v.optional(v.object({ key: v.string(), token: v.string() })),
+  code: optional(object({ key: string(), token: string() })),
   /** The highest counter ever reserved, in any mailbox. */
-  counter: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  hash: v.optional(v.string()),
-  mailboxId: v.optional(v.string()),
+  counter: pipe(number(), safeInteger(), minValue(0)),
+  hash: optional(string()),
+  mailboxId: optional(string()),
 });
-type UploadLedger = v.InferOutput<typeof UploadLedgerSchema>;
+type UploadLedger = InferOutput<typeof UploadLedgerSchema>;
 
 function readLedger(): UploadLedger {
   const stored = tryGetItem(SYNC_UPLOADS_STORAGE_KEY);
@@ -179,7 +181,7 @@ function readLedger(): UploadLedger {
     return { counter: 0 };
   }
   try {
-    const parsed = v.safeParse(UploadLedgerSchema, JSON.parse(stored.value));
+    const parsed = safeParse(UploadLedgerSchema, JSON.parse(stored.value));
     return parsed.success ? parsed.output : { counter: 0 };
   } catch {
     return { counter: 0 };

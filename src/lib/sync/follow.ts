@@ -18,7 +18,20 @@ import {
  * Building & parsing the link each go through one function ({@link buildFollowLink} &
  * {@link parseFollowLink}), so a change to the link's form changes only them.
  */
-import * as v from "valibot";
+import {
+  finite,
+  maxLength,
+  minLength,
+  minValue,
+  number,
+  optional,
+  parse,
+  pipe,
+  safeInteger,
+  safeParse,
+  strictObject,
+  string,
+} from "valibot";
 
 import { isRecord } from "#lib/utils/record.js";
 
@@ -324,15 +337,15 @@ export interface SavePayload {
   save: Uint8Array<ArrayBuffer>;
 }
 
-const SavePayloadHeaderSchema = v.strictObject({
-  fileName: v.pipe(v.string(), v.minLength(1), v.maxLength(255)),
-  modified: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  playtime: v.optional(v.pipe(v.number(), v.finite(), v.minValue(0))),
+const SavePayloadHeaderSchema = strictObject({
+  fileName: pipe(string(), minLength(1), maxLength(255)),
+  modified: pipe(number(), safeInteger(), minValue(0)),
+  playtime: optional(pipe(number(), finite(), minValue(0))),
 });
 
 /** The plaintext: the header's JSON length (u32, big-endian), its UTF-8 JSON, then the save. */
 export function encodeSavePayload({ header, save }: SavePayload): Uint8Array<ArrayBuffer> {
-  const json = new TextEncoder().encode(JSON.stringify(v.parse(SavePayloadHeaderSchema, header)));
+  const json = new TextEncoder().encode(JSON.stringify(parse(SavePayloadHeaderSchema, header)));
   const payload = new Uint8Array(4 + json.length + save.length);
   new DataView(payload.buffer).setUint32(0, json.length);
   payload.set(json, 4);
@@ -357,7 +370,7 @@ export function decodeSavePayload(plaintext: Uint8Array<ArrayBuffer>): SavePaylo
   } catch (error) {
     throw new EnvelopeError("Payload header unreadable", { cause: error });
   }
-  const parsed = v.safeParse(SavePayloadHeaderSchema, header);
+  const parsed = safeParse(SavePayloadHeaderSchema, header);
   if (!parsed.success) {
     throw new EnvelopeError("Payload header invalid");
   }

@@ -1,8 +1,10 @@
-import * as v from "valibot";
+import { parse, safeParse } from "valibot";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import trackerDataJson from "../data/tracker-data.json";
 import { ItemSchema, TrackerDataSchema } from "./tracker-data-schema.js";
+
+import type { InferOutput } from "valibot";
 
 import type { ItemId, Source, TrackerData } from "./tracker-data.js";
 
@@ -15,7 +17,7 @@ describe("TrackerDataSchema", () => {
         ...(recipeUnlocks ? { recipeUnlocks } : {}),
       };
 
-      expect(v.parse(ItemSchema, item)).toEqual(item);
+      expect(parse(ItemSchema, item)).toEqual(item);
     }
   });
 
@@ -23,7 +25,7 @@ describe("TrackerDataSchema", () => {
     "rejects malformed scroll grants: %j",
     (recipeUnlocks) => {
       expect(
-        v.safeParse(ItemSchema, {
+        safeParse(ItemSchema, {
           category: "misc",
           recipeUnlocks,
           sources: [{ type: "default" }],
@@ -33,9 +35,9 @@ describe("TrackerDataSchema", () => {
   );
 
   it("accepts the committed output without stripping or transforming fields", () => {
-    expect(v.parse(TrackerDataSchema, trackerDataJson)).toEqual(trackerDataJson);
+    expect(parse(TrackerDataSchema, trackerDataJson)).toEqual(trackerDataJson);
 
-    expectTypeOf<v.InferOutput<typeof TrackerDataSchema>>().toEqualTypeOf<TrackerData>();
+    expectTypeOf<InferOutput<typeof TrackerDataSchema>>().toEqualTypeOf<TrackerData>();
     expectTypeOf<TrackerData["items"][ItemId]["sources"][0]>().toEqualTypeOf<Source>();
   });
 
@@ -71,9 +73,7 @@ describe("TrackerDataSchema", () => {
     ],
     ["renown", { ...trackerDataJson.renown, townRanks: [{ levels: { start: 1, end: Infinity } }] }],
   ])("rejects a malformed %s section", (key, value) => {
-    expect(v.safeParse(TrackerDataSchema, { ...trackerDataJson, [key]: value }).success).toBe(
-      false,
-    );
+    expect(safeParse(TrackerDataSchema, { ...trackerDataJson, [key]: value }).success).toBe(false);
   });
 
   it.each([
@@ -88,15 +88,15 @@ describe("TrackerDataSchema", () => {
       recipes: { test: { sources: [{ type: "store", availability, storeId: "shop" }] } },
     };
 
-    expect(v.safeParse(TrackerDataSchema, data).success).toBe(false);
+    expect(safeParse(TrackerDataSchema, data).success).toBe(false);
   });
 
   it("rejects unknown fields instead of silently discarding pipeline mistakes", () => {
-    expect(v.safeParse(TrackerDataSchema, { ...trackerDataJson, unexpected: true }).success).toBe(
+    expect(safeParse(TrackerDataSchema, { ...trackerDataJson, unexpected: true }).success).toBe(
       false,
     );
     expect(
-      v.safeParse(TrackerDataSchema, {
+      safeParse(TrackerDataSchema, {
         ...trackerDataJson,
         villagers: { test: { birthday: { day: 1, season: "spring" }, name: "Untranslated" } },
       }).success,
@@ -113,7 +113,7 @@ describe("TrackerDataSchema", () => {
     };
 
     expect(
-      v.safeParse(TrackerDataSchema, {
+      safeParse(TrackerDataSchema, {
         ...trackerDataJson,
         categoryVisibility: { story: { type: "and", conditions: [{ type: "always" }] } },
         recipes: {
@@ -129,6 +129,6 @@ describe("TrackerDataSchema", () => {
   it("rejects an incomplete crafting station registry", () => {
     const { stone_refinery: _refinery, ...stations } = trackerDataJson.stations;
 
-    expect(v.safeParse(TrackerDataSchema, { ...trackerDataJson, stations }).success).toBe(false);
+    expect(safeParse(TrackerDataSchema, { ...trackerDataJson, stations }).success).toBe(false);
   });
 });

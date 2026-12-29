@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Dialog as DialogPrimitive } from "bits-ui";
 
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
+  import { Dialog } from "#lib/components/ui/dialog/index.js";
 
   import type { Snippet } from "svelte";
 
@@ -17,7 +17,7 @@
   hole, string, reinforcement ring, & entrance animation) lives here; callers supply the body and
   footer. The --color-tag-* palette is defined in src/app.css, so caller content can use it too.
 -->
-<Dialog.Root bind:open>
+<Dialog bind:open>
   <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay class="tag-dialog__overlay" />
     <DialogPrimitive.Content class="tag-dialog tag-dialog--{size}">
@@ -34,7 +34,7 @@
       </div>
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
-</Dialog.Root>
+</Dialog>
 
 <style>
   .tag-wrap {

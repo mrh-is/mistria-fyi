@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import * as v from "valibot";
+import { safeParse } from "valibot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UpdateHolds } from "#lib/pwa/update-holds.js";
@@ -1788,7 +1788,7 @@ describe("the sync log", () => {
       expect(text).not.toContain(secret);
     }
 
-    expect(v.safeParse(SyncLogSchema, syncDiagnostics.snapshot("build", "computer")).success).toBe(
+    expect(safeParse(SyncLogSchema, syncDiagnostics.snapshot("build", "computer")).success).toBe(
       true,
     );
   });

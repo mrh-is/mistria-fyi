@@ -109,7 +109,6 @@ export default defineConfig({
         VariableDeclarator: { array: false, object: true },
       },
     ],
-    "import/no-namespace": ["error", { ignore: ["#lib/components/ui/**", "valibot"] }], // Component families, such as `Dialog.Root`; Valibot documents `* as v`.
     "import/no-unassigned-import": [
       "error",
       // The Node version guard, the theme store's startup, & jest-dom's matchers run on import.

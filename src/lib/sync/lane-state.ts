@@ -1,6 +1,25 @@
-import * as v from "valibot";
+import {
+  array,
+  fallback,
+  finite,
+  literal,
+  looseObject,
+  minValue,
+  number,
+  object,
+  optional,
+  picklist,
+  pipe,
+  regex,
+  safeInteger,
+  string,
+  unknown,
+  variant,
+} from "valibot";
 
 import { SEASONS } from "#lib/types/tracker-data.js";
+
+import type { InferOutput } from "valibot";
 
 import type { GameDate } from "#lib/engine/game-calendar.js";
 import type { SaveExtraction } from "#lib/engine/import-save.js";
@@ -10,48 +29,48 @@ import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
-const FiniteNumberSchema = v.pipe(v.number(), v.finite());
+const FiniteNumberSchema = pipe(number(), finite());
 
-const SyncSecretSchema = v.pipe(v.string(), v.regex(/^[\w-]{43}$/u));
+const SyncSecretSchema = pipe(string(), regex(/^[\w-]{43}$/u));
 
 /**
  * The device's sync lane (`docs/sync.md` § Following). Tracking by hand, the default, has none. The
  * computer lane holds the code it shares, once its mailbox exists; a following lane, the key it
  * follows.
  */
-const SyncLaneSchema = v.variant("kind", [
-  v.object({
-    code: v.optional(v.object({ key: SyncSecretSchema, token: SyncSecretSchema })),
-    kind: v.literal("computer"),
+const SyncLaneSchema = variant("kind", [
+  object({
+    code: optional(object({ key: SyncSecretSchema, token: SyncSecretSchema })),
+    kind: literal("computer"),
   }),
-  v.object({ key: SyncSecretSchema, kind: v.literal("following") }),
+  object({ key: SyncSecretSchema, kind: literal("following") }),
 ]);
-export type SyncLane = v.InferOutput<typeof SyncLaneSchema>;
+export type SyncLane = InferOutput<typeof SyncLaneSchema>;
 
 /** A code waiting for the relay to confirm its retirement: its mailbox & write token. */
-const PendingRetireSchema = v.object({
-  mailboxId: v.pipe(v.string(), v.regex(/^[\w-]{22}$/u)),
+const PendingRetireSchema = object({
+  mailboxId: pipe(string(), regex(/^[\w-]{22}$/u)),
   token: SyncSecretSchema,
 });
 
 /** What this device last applied; see `receiptCovers` in `sync-apply.ts`. */
-const SyncReceiptSchema = v.object({
-  counter: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
+const SyncReceiptSchema = object({
+  counter: optional(pipe(number(), safeInteger(), minValue(1))),
   hash: SyncSecretSchema,
-  mailboxId: v.optional(v.pipe(v.string(), v.regex(/^[\w-]{22}$/u))),
+  mailboxId: optional(pipe(string(), regex(/^[\w-]{22}$/u))),
 });
 
 /** The last save file's time & date, & the gaps learned between saves; see `sync-freshness.ts`. */
-const SyncFreshnessSchema = v.object({
-  gameDate: v.optional(
-    v.object({
-      day: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
-      season: v.picklist(SEASONS),
-      year: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+const SyncFreshnessSchema = object({
+  gameDate: optional(
+    object({
+      day: pipe(number(), safeInteger(), minValue(1)),
+      season: picklist(SEASONS),
+      year: pipe(number(), safeInteger(), minValue(1)),
     }),
   ),
-  gaps: v.array(v.pipe(FiniteNumberSchema, v.minValue(0))),
-  modified: v.pipe(FiniteNumberSchema, v.minValue(0)),
+  gaps: array(pipe(FiniteNumberSchema, minValue(0))),
+  modified: pipe(FiniteNumberSchema, minValue(0)),
 });
 
 /**
@@ -62,8 +81,8 @@ const SyncFreshnessSchema = v.object({
 export const TRACKING_LANES = ["manual", "sync"] as const;
 export type TrackingLane = (typeof TRACKING_LANES)[number];
 
-const TimestampSchema = v.pipe(FiniteNumberSchema, v.minValue(0));
-const FactCountSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
+const TimestampSchema = pipe(FiniteNumberSchema, minValue(0));
+const FactCountSchema = pipe(number(), safeInteger(), minValue(0));
 
 /**
  * The reminders this device has shown; see `tracking-reminders.ts`. `install` is the home-screen
@@ -71,22 +90,22 @@ const FactCountSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
  * they've installed the app. `backupFacts` is how many facts progress held when a backup was last
  * suggested or downloaded.
  */
-const TrackingRemindersSchema = v.object({
-  backupFacts: v.fallback(v.optional(FactCountSchema), undefined),
-  install: v.fallback(
-    v.optional(
-      v.object({
-        dismissed: v.optional(v.literal(true)),
-        fingerprint: v.optional(v.string()),
-        shownAt: v.optional(TimestampSchema),
+const TrackingRemindersSchema = object({
+  backupFacts: fallback(optional(FactCountSchema), undefined),
+  install: fallback(
+    optional(
+      object({
+        dismissed: optional(literal(true)),
+        fingerprint: optional(string()),
+        shownAt: optional(TimestampSchema),
       }),
     ),
     undefined,
   ),
   // Keep the old field readable so opening unchanged progress doesn't rewrite it.
-  lastOpenedAt: v.fallback(v.optional(TimestampSchema), undefined),
+  lastOpenedAt: fallback(optional(TimestampSchema), undefined),
 });
-export type TrackingReminders = v.InferOutput<typeof TrackingRemindersSchema>;
+export type TrackingReminders = InferOutput<typeof TrackingRemindersSchema>;
 
 /**
  * This device's own data under the progress key, which never leaves it: exports leave it out and
@@ -98,16 +117,16 @@ export type TrackingReminders = v.InferOutput<typeof TrackingRemindersSchema>;
  * lane, retire list, receipt, freshness, or reminder record is dropped rather than quarantining
  * progress; losing a receipt only applies the latest save again.
  */
-export const DeviceLocalSchema = v.looseObject({
-  farmSwitchBackup: v.optional(v.unknown()),
-  reminders: v.fallback(v.optional(TrackingRemindersSchema), undefined),
-  syncFreshness: v.fallback(v.optional(SyncFreshnessSchema), undefined),
-  syncLane: v.fallback(v.optional(SyncLaneSchema), undefined),
-  syncPendingRetires: v.fallback(v.optional(v.array(PendingRetireSchema)), undefined),
-  syncReceipt: v.fallback(v.optional(SyncReceiptSchema), undefined),
-  trackingLane: v.fallback(v.optional(v.picklist(TRACKING_LANES)), undefined),
+export const DeviceLocalSchema = looseObject({
+  farmSwitchBackup: optional(unknown()),
+  reminders: fallback(optional(TrackingRemindersSchema), undefined),
+  syncFreshness: fallback(optional(SyncFreshnessSchema), undefined),
+  syncLane: fallback(optional(SyncLaneSchema), undefined),
+  syncPendingRetires: fallback(optional(array(PendingRetireSchema)), undefined),
+  syncReceipt: fallback(optional(SyncReceiptSchema), undefined),
+  trackingLane: fallback(optional(picklist(TRACKING_LANES)), undefined),
 });
-export type DeviceLocalState = v.InferOutput<typeof DeviceLocalSchema>;
+export type DeviceLocalState = InferOutput<typeof DeviceLocalSchema>;
 
 /** A copy of the stored `local` section that a patch can change. */
 export function copyDeviceLocal(stored: DeepReadonly<DeviceLocalState>): DeviceLocalState {
