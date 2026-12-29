@@ -7,6 +7,8 @@ import { pathToFileURL } from "node:url";
 
 import type { Reporter, TestModule } from "vitest/node";
 
+import { arrayOf, number, object, optional, parseJson, string } from "#scripts/lib/check-json";
+
 export interface FileTiming {
   durationMs: number;
   file: string;
@@ -20,6 +22,17 @@ export interface TestRetry {
   retryCount: number;
   state: string;
 }
+
+export const fileTimings = arrayOf(
+  object<FileTiming>({
+    durationMs: number,
+    file: string,
+    project: string,
+    retries: optional(
+      arrayOf(object<TestRetry>({ name: string, retryCount: number, state: string })),
+    ),
+  }),
+);
 
 export const retryWarnings = (files: FileTiming[]): string[] =>
   files.flatMap(({ file, project, retries = [] }) =>
@@ -173,7 +186,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   let succeeded = result.status === 0;
   let files: FileTiming[] = [];
   try {
-    ({ files } = JSON.parse(readFileSync(reportPath, "utf8")) as { files: FileTiming[] });
+    ({ files } = parseJson(
+      readFileSync(reportPath, "utf8"),
+      "Vitest timing report",
+      object<{ files: FileTiming[] }>({ files: fileTimings }),
+    ));
   } catch (error) {
     console.error("Missing or invalid Vitest timing report", error);
     succeeded = false;

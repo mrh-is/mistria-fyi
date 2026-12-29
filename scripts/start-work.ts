@@ -4,6 +4,8 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { checkAssignments, readIssue, updateIssue } from "#scripts/issue-fields";
+import { arrayOf, object, parseJson, string } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
 
 interface Issue {
   assignees: { login: string }[];
@@ -20,6 +22,26 @@ interface PullRequest {
   state: string;
 }
 
+const assigneesField = arrayOf(object<{ login: string }>({ login: string }));
+const links = arrayOf(object<{ url: string }>({ url: string }));
+
+const issueResponse = object<Issue>({
+  assignees: assigneesField,
+  blockedBy: object<Issue["blockedBy"]>({
+    nodes: arrayOf(object<{ state: string }>({ state: string })),
+  }),
+  closedByPullRequestsReferences: links,
+  labels: arrayOf(object<{ name: string }>({ name: string })),
+  state: string,
+});
+
+const pullRequestResponse = object<PullRequest>({
+  assignees: assigneesField,
+  body: string,
+  closingIssuesReferences: links,
+  state: string,
+});
+
 const read = (command: string, args: string[]): string =>
   execFileSync(command, args, {
     encoding: "utf8",
@@ -30,16 +52,20 @@ const run = (command: string, args: string[]): void => {
   execFileSync(command, args, { stdio: "inherit" });
 };
 
-const ghJson = (args: string[]): unknown => JSON.parse(read("gh", args));
+const ghJson = <T>(args: string[], check: Check<T>): T =>
+  parseJson(read("gh", args), `gh ${args.slice(0, 2).join(" ")}`, check);
 
 const issueView = (number: string): Issue =>
-  ghJson([
-    "issue",
-    "view",
-    number,
-    "--json",
-    "state,assignees,labels,blockedBy,closedByPullRequestsReferences",
-  ]) as Issue;
+  ghJson(
+    [
+      "issue",
+      "view",
+      number,
+      "--json",
+      "state,assignees,labels,blockedBy,closedByPullRequestsReferences",
+    ],
+    issueResponse,
+  );
 
 const checkIssue = (number: string, issue: Issue, takeover: boolean, login: string): void => {
   if (
@@ -199,13 +225,10 @@ export const startWork = (args: string[]): void => {
     return;
   }
   checkCurrent();
-  const pr = ghJson([
-    "pr",
-    "view",
-    target,
-    "--json",
-    "state,body,assignees,closingIssuesReferences",
-  ]) as PullRequest;
+  const pr = ghJson(
+    ["pr", "view", target, "--json", "state,body,assignees,closingIssuesReferences"],
+    pullRequestResponse,
+  );
   if (pr.state !== "OPEN") {
     throw new Error("Takeover requires an open PR.");
   }
@@ -232,10 +255,10 @@ export const startWork = (args: string[]): void => {
     }
   }
   run("gh", edit);
-  const { assignees } = ghJson(["pr", "view", target, "--json", "assignees"]) as Pick<
-    PullRequest,
-    "assignees"
-  >;
+  const { assignees } = ghJson(
+    ["pr", "view", target, "--json", "assignees"],
+    object<Pick<PullRequest, "assignees">>({ assignees: assigneesField }),
+  );
   if (assignees.length !== 1 || assignees[0]?.login !== login) {
     throw new Error(`PR #${target} handoff could not be verified. Check its current assignees.`);
   }

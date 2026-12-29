@@ -2,12 +2,27 @@ import "#scripts/lib/require-pinned-node";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
+import { arrayOf, nullable, number, object, optional, string } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
+
 /** A log line's Unix timestamp & its text. */
 type BuildLogLine = [timestamp: number, message: string];
 
 interface BuildLogPage {
-  result: { cursor?: string; lines?: BuildLogLine[] };
+  result: { cursor?: null | string; lines?: BuildLogLine[] | null };
 }
+
+const buildLogLine: Check<BuildLogLine> = (value, path) => {
+  const entries = Array.isArray(value) ? value : [];
+  return [number(entries[0], `${path}[0]`), string(entries[1], `${path}[1]`)];
+};
+
+const buildLogPage = object<BuildLogPage>({
+  result: object<BuildLogPage["result"]>({
+    cursor: optional(nullable(string)),
+    lines: optional(nullable(arrayOf(buildLogLine))),
+  }),
+});
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -30,7 +45,7 @@ export const fetchBuildLogs = async (
     throw new Error(`Cloudflare returned HTTP ${response.status}: ${body}`);
   }
 
-  const { result } = (await response.json()) as BuildLogPage;
+  const { result } = buildLogPage(await response.json(), "build logs");
   const lines = result.lines ?? [];
   if (lines.length === 0 || !result.cursor || result.cursor === cursor) {
     return lines;

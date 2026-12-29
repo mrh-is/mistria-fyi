@@ -2,6 +2,9 @@ import "#scripts/lib/require-pinned-node";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { arrayOf, object, optional, parseJson, string } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
+
 /**
  * Label gate for generated paths (AGENTS.md, architecture boundaries), run by the "Guarded paths" workflow.
  *
@@ -26,6 +29,10 @@ export interface PullFile {
   previous_filename?: string;
 }
 
+const pullFiles: Check<PullFile[]> = arrayOf(
+  object<PullFile>({ filename: string, previous_filename: optional(string) }),
+);
+
 /** One error per guarded path set that changed without its label. */
 export const missingLabels = (files: PullFile[], labels: string[]): string[] => {
   const paths = files.flatMap((file) =>
@@ -49,8 +56,8 @@ export const missingDataDiff = (files: PullFile[], body: string): string[] =>
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Usage: check-guarded-paths.ts <files-json> with PR_BODY & PR_LABELS (JSON array) in the
   // environment.
-  const files = JSON.parse(readFileSync(process.argv[2] ?? "", "utf8")) as PullFile[];
-  const labels = JSON.parse(process.env.PR_LABELS ?? "[]") as string[];
+  const files = parseJson(readFileSync(process.argv[2] ?? "", "utf8"), "pull files", pullFiles);
+  const labels = parseJson(process.env.PR_LABELS ?? "[]", "PR_LABELS", arrayOf(string));
   const errors = [
     ...missingLabels(files, labels),
     ...missingDataDiff(files, process.env.PR_BODY ?? ""),

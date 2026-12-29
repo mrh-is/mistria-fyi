@@ -72,7 +72,7 @@ const isSvelteAttribute = (node: { type: string }): node is AST.SvelteAttribute 
   node.type === "SvelteAttribute";
 
 const isClassDirective = (node: { type: string }): node is AST.SvelteClassDirective =>
-  node.type === "SvelteDirective" && (node as AST.SvelteDirective).kind === "Class";
+  node.type === "SvelteDirective" && "kind" in node && node.kind === "Class";
 
 const rule: Rule.RuleModule = {
   create(context) {

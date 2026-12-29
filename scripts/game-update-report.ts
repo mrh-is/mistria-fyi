@@ -131,8 +131,14 @@ const museumSetMembers = (data: Record<string, unknown>): Entries =>
     "museum set member",
   );
 
-const almanacItems = (value: unknown, label: string): [string, Record<string, unknown>][] => {
-  const rows: [string, Record<string, unknown>][] = [];
+interface AlmanacItem {
+  category: string;
+  entry: Record<string, unknown>;
+  itemIds: string[];
+}
+
+const almanacItems = (value: unknown, label: string): AlmanacItem[] => {
+  const rows: AlmanacItem[] = [];
   for (const [category, entry] of Object.entries(record(value, label))) {
     const { items } = record(entry, `${label}.${category}`);
     if (!Array.isArray(items)) {
@@ -142,10 +148,8 @@ const almanacItems = (value: unknown, label: string): [string, Record<string, un
       if (!isRecord(item) || !Array.isArray(item.itemIds) || item.itemIds.length === 0) {
         throw new Error(`Expected every ${label}.${category} entry to have item IDs.`);
       }
-      for (const itemId of item.itemIds) {
-        idOf(itemId, `${label}.${category} item IDs`);
-      }
-      rows.push([category, item]);
+      const itemIds = item.itemIds.map((itemId) => idOf(itemId, `${label}.${category} item IDs`));
+      rows.push({ category, entry: item, itemIds });
     }
   }
   return rows;
@@ -161,10 +165,9 @@ export const DOMAINS: readonly Domain[] = [
     // An entry's ID is its canonical (first) member, so a regrouping shows as a removal & addition.
     entries: (data) =>
       uniqueEntries(
-        almanacItems(data.almanac, "almanac").map(([category, entry]): [string, unknown] => [
-          `${category}/${(entry.itemIds as string[])[0]}`,
-          entry,
-        ]),
+        almanacItems(data.almanac, "almanac").map(
+          ({ category, entry, itemIds }): [string, unknown] => [`${category}/${itemIds[0]}`, entry],
+        ),
         "almanac entry",
       ),
     name: "almanac entries (canonical ID)",
@@ -172,11 +175,8 @@ export const DOMAINS: readonly Domain[] = [
   {
     entries: (data) =>
       uniqueEntries(
-        almanacItems(data.almanac, "almanac").flatMap(([category, entry]) =>
-          (entry.itemIds as string[]).map((itemId): [string, unknown] => [
-            `${category}/${itemId}`,
-            entry,
-          ]),
+        almanacItems(data.almanac, "almanac").flatMap(({ category, entry, itemIds }) =>
+          itemIds.map((itemId): [string, unknown] => [`${category}/${itemId}`, entry]),
         ),
         "almanac member",
       ),

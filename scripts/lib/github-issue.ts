@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 
+import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
+
 export type CommandRunner = (
   command: string,
   args: string[],
@@ -11,6 +13,8 @@ export interface IssueSummary {
   body: string;
   number: number;
 }
+
+const issueSummaries = arrayOf(object<IssueSummary>({ body: string, number }));
 
 export const defaultCommandRunner = async (
   command: string,
@@ -52,6 +56,6 @@ export const findMarkedIssue = async (
     "--json",
     "number,body",
   ]);
-  const issues = JSON.parse(output) as IssueSummary[];
+  const issues = parseJson(output, "gh issue list", issueSummaries);
   return issues.find((issue) => issue.body.includes(marker));
 };

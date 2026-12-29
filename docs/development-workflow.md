@@ -678,15 +678,13 @@ backlog, & preferences. The Vitest override repeats them for the test rules. A b
 wanted, but today's code breaks it; the sub-issues of #805 cover each one. Fix the findings, then
 delete the line.
 
-`typescript/no-unsafe-type-assertion` is on for app, relay, & pipeline code. Check a value with a
-type guard or a helper, such as `hasKey` in `src/lib/utils/record.ts`. The pipeline reads game data
-with the helpers in `pipeline/src/data-shapes.ts` & `pipeline/src/ids.ts`, which throw on a value
-they don't expect. Where TypeScript can't follow the proof, disable the rule on that line and say
-why the assertion is safe. The rule is off in two places:
-
-- **Tests:** fixtures assert partial objects & branded IDs on purpose, and a wrong assertion there
-  fails the test.
-- **`scripts/` & `eslint-rules/`:** they have 38 findings, which #797 tracks.
+`typescript/no-unsafe-type-assertion` is on outside tests. Check a value with a type guard or a
+helper, such as `hasKey` in `src/lib/utils/record.ts`. The pipeline reads game data with the helpers
+in `pipeline/src/data-shapes.ts` & `pipeline/src/ids.ts`, and the scripts read JSON with
+`scripts/lib/check-json.ts`; all of them throw on a value they don’t expect. Where TypeScript can’t
+follow the proof, disable the rule on that line and say why the assertion is safe. The rule is off
+in tests, because fixtures assert partial objects & branded IDs on purpose, and a wrong assertion
+there fails the test.
 
 `eslint/require-unicode-regexp` accepts the `u` or `v` flag. Write `u`, which every supported
 browser has; use `v` only for a pattern that needs its set operations, as

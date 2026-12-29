@@ -3,7 +3,48 @@ import path from "node:path";
 import { getKey } from "wuchale";
 import type { Item, StorageFactory } from "wuchale";
 
+import {
+  anything,
+  arrayOf,
+  nullable,
+  object,
+  optional,
+  parseJson,
+  recordOf,
+  string,
+} from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
+
 type Row = { translations: Record<string, string | string[]> } & Omit<Item, "translations">;
+
+type FileRef = Item["references"][number];
+type FileRefEntry = NonNullable<FileRef["refs"][number]>;
+
+const placeholder: Check<[string, string]> = (value, location) => {
+  const entries = arrayOf(string)(value, location);
+  return [string(entries[0], `${location}[0]`), string(entries[1], `${location}[1]`)];
+};
+
+const rows = arrayOf(
+  object<Row>({
+    attribs: recordOf(anything),
+    context: optional(string),
+    references: arrayOf(
+      object<FileRef>({
+        file: string,
+        refs: arrayOf(
+          nullable(
+            object<FileRefEntry>({ link: optional(string), placeholders: arrayOf(placeholder) }),
+          ),
+        ),
+      }),
+    ),
+    translations: recordOf((value, location) =>
+      typeof value === "string" ? value : arrayOf(string)(value, location),
+    ),
+    urlAdapters: arrayOf(string),
+  }),
+);
 
 const compare = (left: string, right: string): number =>
   left < right ? -1 : Number(left !== right);
@@ -28,8 +69,7 @@ export const partitionedStorage =
         const contents = await Promise.all(files.map(async (file) => fs.read(file)));
         for (const [index, file] of files.entries()) {
           const content = contents[index];
-          const rows = content === null ? [] : (JSON.parse(content) as Row[]);
-          for (const row of rows) {
+          for (const row of content === null ? [] : parseJson(content, file, rows)) {
             const item = { ...row, translations: new Map(Object.entries(row.translations)) };
             const id = identity(item);
             if (items.has(id)) {

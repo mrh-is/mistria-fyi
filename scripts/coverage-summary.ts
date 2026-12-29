@@ -9,11 +9,14 @@ import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { number, object, parseJson, recordOf } from "#scripts/lib/check-json";
+import type { Check } from "#scripts/lib/check-json";
 import { toPosixPath } from "#scripts/lib/paths";
 
 interface Metric {
   covered: number;
-  pct: number;
+  /** Istanbul writes "Unknown" when there was nothing to measure. */
+  pct: "Unknown" | number;
   total: number;
 }
 
@@ -25,6 +28,18 @@ export interface FileCoverage {
 }
 
 export type CoverageSummary = Record<string, FileCoverage>;
+
+const percentage: Check<Metric["pct"]> = (value, path) =>
+  value === "Unknown" ? value : number(value, path);
+const checkMetric = object<Metric>({ covered: number, pct: percentage, total: number });
+export const coverageSummary = recordOf(
+  object<FileCoverage>({
+    branches: checkMetric,
+    functions: checkMetric,
+    lines: checkMetric,
+    statements: checkMetric,
+  }),
+);
 
 /** The areas `vite.config.ts` measures, in the order the table lists them. */
 const AREAS = ["src/lib/engine/", "src/lib/stores/", "pipeline/src/"] as const;
@@ -51,6 +66,9 @@ const sumMetrics = (files: FileCoverage[]): Record<(typeof METRICS)[number], Met
   };
 };
 
+/** Nothing to cover counts as fully covered, as it does in `percent`. */
+const sortValue = ({ pct }: Metric): number => (pct === "Unknown" ? 100 : pct);
+
 const row = (label: string, coverage: Record<(typeof METRICS)[number], Metric>): string =>
   `| ${label} | ${METRICS.map((metric) => cell(coverage[metric])).join(" | ")} |`;
 
@@ -69,7 +87,7 @@ export const formatCoverageSummary = (summary: CoverageSummary, root: string): s
   const totalRow = "total" in summary ? [row("**Total**", summary.total)] : [];
 
   const lowest = files
-    .toSorted((first, second) => first.coverage.lines.pct - second.coverage.lines.pct)
+    .toSorted((first, second) => sortValue(first.coverage.lines) - sortValue(second.coverage.lines))
     .slice(0, LOWEST_FILE_COUNT)
     .map(({ coverage, path }) => `| \`${path}\` | ${cell(coverage.lines)} |`);
 
@@ -97,8 +115,10 @@ export const formatCoverageSummary = (summary: CoverageSummary, root: string): s
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = resolve(import.meta.dirname, "..");
-  const summary = JSON.parse(
+  const summary = parseJson(
     readFileSync(resolve(root, "coverage/coverage-summary.json"), "utf8"),
-  ) as CoverageSummary;
+    "coverage-summary.json",
+    coverageSummary,
+  );
   process.stdout.write(formatCoverageSummary(summary, root));
 }

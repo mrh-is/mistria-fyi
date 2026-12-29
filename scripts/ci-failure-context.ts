@@ -2,6 +2,7 @@ import "#scripts/lib/require-pinned-node";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
 import { defaultCommandRunner } from "#scripts/lib/github-issue";
 import type { CommandRunner } from "#scripts/lib/github-issue";
 
@@ -14,6 +15,11 @@ interface MainRun {
   databaseId: number;
 }
 
+const runJobs = object<RunJobs>({
+  jobs: arrayOf(object<RunJobs["jobs"][number]>({ conclusion: string, name: string })),
+});
+const mainRuns = arrayOf(object<MainRun>({ conclusion: string, databaseId: number }));
+
 /** A job name match is context for an investigation, never evidence that a PR is safe. */
 export const summarizeFailureContext = async (options: {
   repository: string;
@@ -23,16 +29,18 @@ export const summarizeFailureContext = async (options: {
   const { repository, runId } = options;
   const run = options.run ?? defaultCommandRunner;
   try {
-    const current = JSON.parse(
+    const current = parseJson(
       await run("gh", ["run", "view", runId, "--repo", repository, "--json", "jobs"]),
-    ) as RunJobs;
+      "gh run view",
+      runJobs,
+    );
     const failures = current.jobs.filter(
       ({ conclusion, name }) => conclusion === "failure" && name !== "CI passed",
     );
     if (failures.length === 0) {
       return "";
     }
-    const runs = JSON.parse(
+    const runs = parseJson(
       await run("gh", [
         "run",
         "list",
@@ -51,14 +59,16 @@ export const summarizeFailureContext = async (options: {
         "--json",
         "databaseId,conclusion",
       ]),
-    ) as MainRun[];
+      "gh run list",
+      mainRuns,
+    );
     // The `gh` CLI lists newest first. Never reach past a green run to find an older matching
     // failure.
     const main = runs.find(({ conclusion }) => conclusion !== "cancelled");
     if (main?.conclusion !== "failure") {
       return "";
     }
-    const baseline = JSON.parse(
+    const baseline = parseJson(
       await run("gh", [
         "run",
         "view",
@@ -68,7 +78,9 @@ export const summarizeFailureContext = async (options: {
         "--json",
         "jobs",
       ]),
-    ) as RunJobs;
+      "gh run view",
+      runJobs,
+    );
     const failedOnMain = new Set(
       baseline.jobs.filter(({ conclusion }) => conclusion === "failure").map(({ name }) => name),
     );

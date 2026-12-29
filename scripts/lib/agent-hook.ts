@@ -2,33 +2,33 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 
+import { anything, isRecord, object, optional, parseJson, string } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 export interface HookInput {
   cwd?: string;
   hook_event_name?: string;
-  session_id?: string;
-  /** Copilot’s Claude-compatible events include a timestamp, but no stable `tool_use_id`. */
-  timestamp?: string;
-  tool_input?:
-    | {
-        command?: unknown;
-        content?: unknown;
-        edits?: unknown;
-        file_path?: unknown;
-        /** Grep's file filter. */
-        glob?: unknown;
-        new_string?: unknown;
-        notebook_path?: unknown;
-        old_string?: unknown;
-        path?: unknown;
-      }
-    | string;
+  /** Nothing here reads `session_id`, `timestamp`, or `tool_use_id`, & their types vary by client. */
+  session_id?: unknown;
+  timestamp?: unknown;
+  /** Its shape depends on the tool, so each reader narrows the parts it needs. */
+  tool_input?: unknown;
   tool_name?: string;
-  tool_use_id?: string;
+  tool_use_id?: unknown;
 }
 
-export const readHookInput = (): HookInput => JSON.parse(readFileSync(0, "utf8")) as HookInput;
+const hookInput = object<HookInput>({
+  cwd: optional(string),
+  hook_event_name: optional(string),
+  session_id: anything,
+  timestamp: anything,
+  tool_input: anything,
+  tool_name: optional(string),
+  tool_use_id: anything,
+});
+
+export const readHookInput = (): HookInput =>
+  parseJson(readFileSync(0, "utf8"), "hook input", hookInput);
 
 /** Resolve existing symlinks, including the parent of a file that hasn't been created yet. */
 export const canonicalPath = (cwd: string, target: string): string => {
@@ -44,16 +44,17 @@ export const canonicalPath = (cwd: string, target: string): string => {
 
 /** File tools & the path headers of Codex's patch format; never inspect patch content. */
 export const editPaths = (input: HookInput): string[] => {
-  const tool = input.tool_input;
-  if (typeof tool === "string" || input.tool_name === "apply_patch") {
-    const patch = typeof tool === "string" ? tool : tool?.command;
+  const text = typeof input.tool_input === "string" ? input.tool_input : undefined;
+  const tool = isRecord(input.tool_input) ? input.tool_input : {};
+  if (text !== undefined || input.tool_name === "apply_patch") {
+    const patch = text ?? tool.command;
     return typeof patch === "string"
       ? [...patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gmu)].map(
           (match) => match[1].trim(),
         )
       : [];
   }
-  return [tool?.file_path, tool?.notebook_path, tool?.path].filter(
+  return [tool.file_path, tool.notebook_path, tool.path].filter(
     (value): value is string => typeof value === "string" && value !== "",
   );
 };

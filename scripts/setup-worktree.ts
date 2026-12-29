@@ -25,6 +25,7 @@ import {
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { hasErrorCode } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 export interface LinkPlan {
@@ -139,7 +140,7 @@ export const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.pl
   try {
     symlinkSync(plan.source, plan.destination, "file");
   } catch (error) {
-    if (platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") {
+    if (platform !== "win32" || !hasErrorCode(error, "EPERM")) {
       throw error;
     }
     linkSync(plan.source, plan.destination);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveUpdates } from "#scripts/issue-fields";
+import { namedFields, resolveUpdates, showResponse } from "#scripts/issue-fields";
 import type { Catalog } from "#scripts/issue-fields";
 
 const catalog: Catalog = {
@@ -20,6 +20,31 @@ const catalog: Catalog = {
   ],
   types: [{ id: "T_BUG", name: "Bug" }],
 };
+
+describe("namedFields", () => {
+  it("skips a value with no field & one of another type", () => {
+    const { issue } = showResponse(
+      {
+        repository: {
+          issue: {
+            issueFieldValues: {
+              nodes: [
+                { field: { name: "Agent" }, name: "Claude" },
+                { field: null, name: "Old" },
+                {},
+              ],
+            },
+            issueType: null,
+            status: { name: "Todo" },
+          },
+        },
+      },
+      "GitHub response.data",
+    ).repository;
+
+    expect(namedFields(issue)).toStrictEqual({ Agent: "Claude" });
+  });
+});
 
 describe("resolveUpdates", () => {
   it("resolves names without regard to case", () => {
