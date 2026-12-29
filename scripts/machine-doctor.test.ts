@@ -31,7 +31,9 @@ const files: Record<string, string> = {
   "package.json": '{"engines": {"node": ">=24.15.0 <27.0.0"}, "packageManager": "pnpm@11.28.2"}',
 };
 
-function machine(overrides: { commands?: Record<string, string> } & Partial<Environment> = {}) {
+function machine(
+  overrides: { commands?: Partial<Record<string, string>> } & Partial<Environment> = {},
+) {
   const { commands = {}, ...rest } = overrides;
   const environment: Environment = {
     env: {},

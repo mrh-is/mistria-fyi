@@ -58,7 +58,7 @@ function scriptComments(file: string, text: string): Comment[] {
 function svelteComments(text: string): Comment[] {
   const root = parse(text, { modern: true });
   const comments: Comment[] = root.comments.map((comment) => ({
-    line: comment.loc?.start.line ?? 0,
+    line: comment.loc.start.line,
     text: comment.value,
   }));
   const visit = (value: unknown) => {

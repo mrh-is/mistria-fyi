@@ -196,7 +196,7 @@ function apply(id: string, updates: Update[]): void {
 }
 
 export interface IssueState {
-  fields: Record<string, string>;
+  fields: Partial<Record<string, string>>;
   status: null | string;
   type: null | string;
 }
@@ -254,8 +254,8 @@ export function updateIssue(number: string, assignments: string[]): void {
 }
 
 export function issueFields(args: string[]): void {
-  const [command, number = "", ...rest] = args;
-  if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command ?? "")) {
+  const [command = "", number = "", ...rest] = args;
+  if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command)) {
     throw new Error(USAGE);
   }
   if (command === "get") {

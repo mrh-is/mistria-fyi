@@ -275,13 +275,15 @@ export default defineConfig({
       rules: { "no-undef": "error" },
     },
     {
-      // Pipeline & scripts are CLI tools: console output is intentional, and game data is loosely
-      // typed, so defensive checks against `unknown` casts are valid
+      // The pipeline asserts types that game data can break, so a check that TypeScript calls
+      // unnecessary is what makes it throw. #797 replaces those assertions; turn this on after it.
+      files: ["pipeline/**/*.ts"],
+      rules: { "typescript/no-unnecessary-condition": "off" },
+    },
+    {
+      // Command-line tools print to the console.
       files: ["pipeline/**/*.ts", "scripts/**/*.ts"],
-      rules: {
-        "no-console": "off",
-        "typescript/no-unnecessary-condition": "off",
-      },
+      rules: { "no-console": "off" },
     },
     {
       // Node programs: tools, tests, & build steps. The app & relay code can't use these APIs.

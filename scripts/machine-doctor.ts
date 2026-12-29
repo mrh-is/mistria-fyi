@@ -716,7 +716,8 @@ export function realEnvironment(
             ? result.error.code
             : undefined,
         ok: result.status === 0,
-        stdout: `${result.stdout ?? ""}${result.stderr ?? ""}`,
+        // Both streams are null when the command can't start, which `join` turns into "".
+        stdout: [result.stdout, result.stderr].join(""),
       };
     },
     writable: (path) => {

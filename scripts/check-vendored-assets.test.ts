@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ALLOWED_FONT_FILES, findVendoredAssets } from "./check-vendored-assets.js";
 
-const check = (files: Record<string, string>) =>
+const check = (files: Partial<Record<string, string>>) =>
   findVendoredAssets(Object.keys(files), (file) => {
     const text = files[file];
     if (text === undefined) {

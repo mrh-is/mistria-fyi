@@ -215,8 +215,8 @@ function warnAboutAgentConfig(repoRoot: string): void {
     ],
     { encoding: "utf8" },
   );
-  const changed = result.stdout?.trim();
-  if (result.status === 0 && changed) {
+  const changed = result.status === 0 ? result.stdout.trim() : "";
+  if (changed) {
     console.warn(
       "warning: Claude Code or Codex hooks and configuration differ between local main and fetched " +
         `origin/main:\n  ${changed.replaceAll("\n", "\n  ")}\n` +
