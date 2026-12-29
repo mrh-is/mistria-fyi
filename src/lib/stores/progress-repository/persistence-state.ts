@@ -35,7 +35,10 @@ class PersistenceState {
     return this.#preferencesReady;
   }
 
-  /** Whether an explicit write may go ahead while blocked, since quarantine holds the old value. */
+  /**
+   * Whether an import may be written while blocked, since quarantine holds the old value. Other
+   * writes wait for {@link enableAfterReplace}.
+   */
   get quarantineAvailable(): boolean {
     return this.#quarantineAvailable;
   }

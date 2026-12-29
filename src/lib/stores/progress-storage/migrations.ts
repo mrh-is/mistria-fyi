@@ -8,8 +8,6 @@ import type { LoadedProgress } from "./loaded-progress.js";
 import { normalizeBlob } from "./normalize.js";
 import { RepairBlobSchema } from "./schemas.js";
 
-// ─── Migrations ─────────────────────────────────────────────────────
-
 /** A parsed blob on its way up the migration chain. */
 type StoredDocument = Record<string, unknown>;
 

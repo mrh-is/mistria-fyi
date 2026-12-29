@@ -38,8 +38,6 @@ import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 /** The latest time a `Date` can hold. */
 const MAX_DATE_MS = 8_640_000_000_000_000;
 
-// ─── Schema ─────────────────────────────────────────────────────────
-
 /**
  * Version 1 backups once allowed 12 hearts, above the game's real maximum of 10. Strict restore
  * still accepts those levels, and normalization clamps them to `MAX_HEART_LEVEL`.
@@ -226,7 +224,7 @@ type SerializedState = InferInput<typeof StrictBlobSchema>;
 
 type ValidatedBlob = InferOutput<typeof RepairBlobSchema>;
 
-/** How strictly an ingress path treats a malformed value; see the module comment. */
+/** How strictly an ingress path treats a malformed value; see `../progress-storage.ts`. */
 type IngressPolicy = "repair" | "strict";
 
 const SCHEMAS = {

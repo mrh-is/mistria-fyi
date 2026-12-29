@@ -6,8 +6,6 @@ import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 
-// ─── Reading ────────────────────────────────────────────────────────
-
 type WorldState = WorldDay;
 
 const createDefaultWorldState = (): WorldState => ({ season: "spring", weather: "calm" });

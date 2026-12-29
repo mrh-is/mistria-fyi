@@ -14,8 +14,6 @@ import { recordEntries, recordFromKeys } from "#lib/utils/record.js";
 import type { RetainedProgress, WorldState } from "./loaded-progress.js";
 import type { SerializedState } from "./schemas.js";
 
-// ─── Writing ────────────────────────────────────────────────────────
-
 const sortedUnion = (known: Iterable<string>, retained: readonly string[] = []): string[] =>
   [...new Set([...known, ...retained])].toSorted();
 
