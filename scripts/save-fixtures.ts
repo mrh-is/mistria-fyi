@@ -18,7 +18,7 @@ import { pathToFileURL } from "node:url";
 
 import { SAVE_OBSERVATIONS } from "#lib/engine/import-save.observations.ts";
 import { hasText } from "#lib/utils/has-text.ts";
-import { loadR2UploadSecrets, runWrangler } from "#scripts/lib/r2-upload";
+import { loadR2UploadSecrets, runWrangler } from "#scripts/lib/r2-upload/wrangler";
 
 const SAVES_BUCKET = "mistria-fyi-private";
 const INPUT_DIR = path.join(import.meta.dirname, "../pipeline/input");

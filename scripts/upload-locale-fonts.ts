@@ -10,7 +10,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { loadR2UploadSecrets, r2UploadOptionsFromEnv, r2UploadTree } from "#scripts/lib/r2-upload";
+import { r2UploadOptionsFromEnv, r2UploadTree } from "#scripts/lib/r2-upload";
+import { loadR2UploadSecrets } from "#scripts/lib/r2-upload/wrangler";
 
 const uploadLocaleFonts = async (distDir: string): Promise<number> => {
   // Keys are the paths under the dist dir (fonts/...).

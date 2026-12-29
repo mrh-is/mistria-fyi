@@ -9,22 +9,19 @@ import { CURRENT_GAME_VERSION } from "#game-version";
 import {
   SECTIONS,
   SECTION_NAMES,
-  checkGameAssets,
-  checkGh,
-  checkGit,
-  checkNode,
-  checkPlaywright,
-  checkPnpm,
-  checkPnpmStore,
-  checkR2Token,
   exitCode,
   formatReport,
   parseSections,
-  parseVersion,
-  realEnvironment,
   runChecks,
 } from "./machine-doctor.js";
-import type { CommandOutput, Environment, ProcessRunner } from "./machine-doctor.js";
+import { checkGameAssets, checkPnpmStore, checkR2Token } from "./machine-doctor/asset-checks.js";
+import { parseVersion } from "./machine-doctor/check.js";
+import type { CommandOutput, Environment } from "./machine-doctor/check.js";
+import { realEnvironment } from "./machine-doctor/environment.js";
+import type { ProcessRunner } from "./machine-doctor/environment.js";
+import { checkGh, checkGit } from "./machine-doctor/git-checks.js";
+import { checkPlaywright } from "./machine-doctor/playwright-check.js";
+import { checkNode, checkPnpm } from "./machine-doctor/runtime-checks.js";
 
 const none: CommandOutput = { errorCode: "ENOENT", ok: false, stdout: "" };
 const files: Record<string, string> = {

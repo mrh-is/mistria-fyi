@@ -7,34 +7,28 @@
 // R2_UPLOAD_TOKEN is set (a real upload refuses to start without it). The upload scripts first fill
 // R2_UPLOAD_TOKEN & CLOUDFLARE_ACCOUNT_ID from 1Password (see `loadR2UploadSecrets`).
 // Wrangler itself gets R2_UPLOAD_TOKEN as its CLOUDFLARE_API_TOKEN (see `wranglerEnv`).
-import { spawn } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { hasText } from "#lib/utils/has-text.ts";
-import { HTTP_NOT_FOUND } from "#lib/utils/http-status.ts";
 import { MS_PER_SECOND } from "#lib/utils/units.ts";
-import { R2_UPLOAD_REFERENCES, loadOpSecrets } from "#scripts/lib/op-agent";
-import type { OpAgentRead } from "#scripts/lib/op-agent";
-import { pnpmCommand } from "#scripts/lib/pnpm-command";
+import type { R2UploadIo, RemoteStatus, SkipMode } from "#scripts/lib/r2-upload/remote-status";
+import { isCurrent, remoteStatus } from "#scripts/lib/r2-upload/remote-status";
+import { runWrangler } from "#scripts/lib/r2-upload/wrangler";
+import type { WranglerResult } from "#scripts/lib/r2-upload/wrangler";
 
 const DEFAULT_PARALLEL = 8;
+
 const MAX_PUT_ATTEMPTS = 3;
 
 /** Production asset origin; `src/lib/asset-origin.test.ts` keeps it in step with the app's. */
 const DEFAULT_ASSET_ORIGIN = "https://assets.mistria.fyi";
+
 const DEFAULT_BUCKET = "mistria-fyi-assets";
+
 /** Right for versioned keys (locale fonts); keys overwritten in place pass a revalidating one. */
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
-
-/** How an upload decides a remote object is already current. */
-type SkipMode =
-  /** The public object's ETag equals the local file's MD5 (keys overwritten in place). */
-  | "etag"
-  /** The public object exists (keys that never change once uploaded). */
-  | "exists";
 
 interface R2UploadOptions {
   bucket: string;
@@ -55,21 +49,6 @@ interface R2UploadTree {
   extension: string;
   keyPrefix: string;
   skipMode: SkipMode;
-}
-
-/** The result of one `wrangler r2 object put`. */
-interface WranglerResult {
-  ok: boolean;
-  output: string;
-}
-
-/** Side effects, injectable for tests. */
-interface R2UploadIo {
-  fetch: typeof fetch;
-  log: (line: string) => void;
-  logError: (line: string) => void;
-  putObject: (args: string[]) => Promise<WranglerResult>;
-  retryDelay: (attempt: number) => Promise<void>;
 }
 
 const r2UploadOptionsFromEnv = (env: NodeJS.ProcessEnv = process.env): R2UploadOptions => {
@@ -95,68 +74,6 @@ const listFiles = async (dir: string): Promise<string[]> => {
     .toSorted();
 };
 
-/** The repository root, so `pnpm exec` finds the workspace's Wrangler from any working directory. */
-const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
-
-/** Fills upload credentials from 1Password. A nonempty shell value wins. */
-const loadR2UploadSecrets = async (
-  env: NodeJS.ProcessEnv = process.env,
-  read?: OpAgentRead,
-): Promise<void> => {
-  await loadOpSecrets(R2_UPLOAD_REFERENCES, env, read);
-};
-
-/**
- * Wrangler's environment: `R2_UPLOAD_TOKEN` becomes its `CLOUDFLARE_API_TOKEN`, for this child
- * only. A separate name keeps the R2 token from replacing the read-only build-log token that
- * `cloudflare:logs` & cloud agents hold in `CLOUDFLARE_API_TOKEN` (docs/cloud-agent-environments.md).
- * Wrangler also loads `.env` & `.env.local` from the repository root, but a nonempty process value
- * wins over them, so the token set here always reaches it. Without `R2_UPLOAD_TOKEN`, the inherited
- * token is dropped, and `r2UploadTree` refuses to upload, so no upload reaches Wrangler without the
- * token. A `.env` that defines `CLOUDFLARE_API_TOKEN` would still apply to a direct call then; an
- * empty value can't block it, because Wrangler's `.env` loader treats an empty process value as
- * unset.
- */
-const wranglerEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => {
-  const { CLOUDFLARE_API_TOKEN: _inherited, ...rest } = env;
-  return hasText(env.R2_UPLOAD_TOKEN)
-    ? { ...rest, CLOUDFLARE_API_TOKEN: env.R2_UPLOAD_TOKEN }
-    : rest;
-};
-
-/**
- * Runs the workspace's own Wrangler (a direct dependency, whose native
- * deps `allowBuilds` in pnpm-workspace.yaml already approves) through pnpm's own executable, so no
- * shell shim is involved. `pnpx` would install a separate copy that ignores that approval.
- */
-const runWrangler = async (
-  args: string[],
-  env: NodeJS.ProcessEnv = wranglerEnv(),
-): Promise<WranglerResult> => {
-  const pnpm = pnpmCommand(["exec", "wrangler", ...args]);
-  const { promise, resolve } = Promise.withResolvers<WranglerResult>();
-  const child = spawn(pnpm.command, pnpm.args, {
-    cwd: REPO_ROOT,
-    env,
-    shell: pnpm.shell,
-    windowsHide: true,
-  });
-  let output = "";
-  child.stdout.on("data", (chunk: Buffer) => {
-    output += chunk.toString();
-  });
-  child.stderr.on("data", (chunk: Buffer) => {
-    output += chunk.toString();
-  });
-  child.on("error", (error) => {
-    resolve({ ok: false, output: `${output}${error.message}` });
-  });
-  child.on("close", (code) => {
-    resolve({ ok: code === 0, output });
-  });
-  return promise;
-};
-
 const defaultIo: R2UploadIo = {
   fetch: (input, init) => fetch(input, init),
   log: (line) => {
@@ -168,69 +85,6 @@ const defaultIo: R2UploadIo = {
   putObject: runWrangler,
   retryDelay: (attempt) => sleep(attempt * MS_PER_SECOND),
 };
-
-/** How long one HEAD check may take before it counts as unreachable. */
-const CHECK_TIMEOUT_MS = 30_000;
-
-/**
- * How a local file compares with the public object: `current` (nothing to upload), `changed` (the
- * object exists but its ETag differs), `missing` (no such object), or `unreachable` (the check
- * itself failed, so the answer is unknown).
- */
-type RemoteStatus = "changed" | "current" | "missing" | "unreachable";
-
-/** The public object's response to a HEAD request, or `undefined` when nothing answered. */
-const headObject = async (url: string, io: R2UploadIo): Promise<Response | undefined> => {
-  try {
-    // A unique query string misses the edge cache, which can hold a superseded copy of the bare URL
-    // (one uploaded with the year-long immutable policy stays stale there long after a re-upload).
-    return await io.fetch(`${url}?check=${randomUUID()}`, {
-      method: "HEAD",
-      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
-    });
-  } catch {
-    return undefined;
-  }
-};
-
-const compareEtag = async (response: Response, file: string): Promise<RemoteStatus> => {
-  const etag = response.headers.get("etag")?.replaceAll('"', "");
-  if (!hasText(etag)) {
-    return "unreachable";
-  }
-  const md5 = createHash("md5")
-    .update(await readFile(file))
-    .digest("hex");
-  return etag === md5 ? "current" : "changed";
-};
-
-interface RemoteCheckContext {
-  io: R2UploadIo;
-  skipMode: SkipMode;
-}
-
-const remoteStatus = async (
-  url: string,
-  file: string,
-  { skipMode, io }: RemoteCheckContext,
-): Promise<RemoteStatus> => {
-  const response = await headObject(url, io);
-  // Only a 404 proves the object is absent; a 403, 429, or 5xx says nothing about it.
-  if (response?.status === HTTP_NOT_FOUND) {
-    return "missing";
-  }
-  if (response?.ok !== true) {
-    return "unreachable";
-  }
-  return skipMode === "exists" ? "current" : compareEtag(response, file);
-};
-
-/** An unreachable check counts as not current, so an upload still happens. */
-const isCurrent = async (
-  url: string,
-  file: string,
-  { skipMode, io }: RemoteCheckContext,
-): Promise<boolean> => (await remoteStatus(url, file, { io, skipMode })) === "current";
 
 /** Runs `task` on each of `files`, at most `parallel` at a time. */
 const forEachPooled = async (
@@ -398,18 +252,7 @@ export {
   findPendingUploads,
   IMMUTABLE_CACHE_CONTROL,
   listFiles,
-  loadR2UploadSecrets,
   r2UploadOptionsFromEnv,
   r2UploadTree,
-  runWrangler,
-  wranglerEnv,
 };
-export type {
-  PendingUpload,
-  R2UploadIo,
-  R2UploadOptions,
-  R2UploadTree,
-  RemoteStatus,
-  SkipMode,
-  WranglerResult,
-};
+export type { PendingUpload, R2UploadOptions, R2UploadTree };

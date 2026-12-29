@@ -5,7 +5,7 @@ import { PassThrough } from "node:stream";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runWrangler } from "#scripts/lib/r2-upload";
+import { runWrangler } from "#scripts/lib/r2-upload/wrangler";
 
 const spawnMock = vi.hoisted(() => vi.fn<typeof spawn>());
 

@@ -140,7 +140,7 @@ formatters receive the destination locale, and the small error catalog is bundle
 without a successful catalog load. The game vocabulary still uses its separate name chunks.
 
 Acquisition sources ("Purchase from the General Store (after repairing)") are sentences assembled
-from game names, and parts of them can be spoilered or gated behind progress. `source-segments.ts`
+from game names, and parts of them can be spoilered or gated behind progress. `source-segments/`
 writes each complete sentence in source, and `fillMessage` fills its placeholders with segments
 rather than plain text: it passes private-use markers into the message, then splits the result at
 the markers, so each locale's word order decides where a gated name lands. A message that drops a
@@ -160,8 +160,9 @@ Korean, & Chinese.
 
 Most names come from game-translated chunks. Farm animals use `animals` `<id>/core`, museum wings
 use `museum_wings`, and locations use `locations` (`locations/<id>/name`). Processing stations such
-as apiaries use item names. Crafting station labels are extracted from `source-segments.ts`. The
-game leaves some source names untranslated or unnamed, so `source-names.ts` fills the gaps:
+as apiaries use item names. Crafting station labels are extracted from
+`source-segments/fixed-labels.ts`. The game leaves some source names untranslated or unnamed, so
+`source-names.ts` fills the gaps:
 
 - **Monsters:** the game has no full monster name. Since 1.0.7 a `pets.toml` variant carries only a
   bare qualifier (“Copper”, “Default”) shown under its pet kind, and three monsters have no variant.

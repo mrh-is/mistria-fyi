@@ -11,6 +11,7 @@
  * See docs/game-version-update-protocol.md#share-the-extracted-assets. Files shared from Windows
  * still need copying to each Mac (#local-game-files).
  */
+
 import "../../scripts/lib/require-pinned-node.js";
 import {
   copyFileSync,
@@ -26,15 +27,12 @@ import { homedir } from "node:os";
 import { dirname, join, posix, win32 } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { inflateSync } from "node:zlib";
 
 import { hasText } from "#lib/utils/has-text.js";
 
-import { expectNumber, expectRecord } from "./data-shapes.js";
 import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
-
-const U64_BYTES = 8;
+import { readSaveGameVersion } from "./share-game-assets/save-version.js";
 
 /** The gaming PC's Google Drive for desktop folder. Development Macs copy each release from it. */
 const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
@@ -96,63 +94,6 @@ interface ShareOptions {
   savesDir: string | undefined;
   version: string;
 }
-
-const readSaveInfoVersion = (text: string, sourcePath: string): string | undefined => {
-  const info = expectRecord(JSON.parse(text), {
-    fieldPath: "info",
-    sourcePath,
-  });
-  if (info.version === undefined || info.version === null) {
-    return undefined;
-  }
-  const version = expectRecord(info.version, { fieldPath: "info.version", sourcePath });
-  return ["major", "minor", "patch"]
-    .map((part) => expectNumber(version[part], { fieldPath: `info.version.${part}`, sourcePath }))
-    .join(".");
-};
-
-const createSaveEntryReader = (data: Buffer) => {
-  let offset = 0;
-  const readLength = () => {
-    const value = Number(data.readBigUInt64LE(offset));
-    offset += U64_BYTES;
-    return value;
-  };
-  const readEntryHeader = () => {
-    const nameLength = readLength();
-    const name = data.toString("utf8", offset, offset + nameLength);
-    offset += nameLength;
-    const length = readLength();
-    return { length, name };
-  };
-  return {
-    readEntryHeader,
-    readLength,
-    readText: (length: number) => data.toString("utf8", offset, offset + length),
-    skip: (length: number) => {
-      offset += length;
-    },
-  };
-};
-
-/**
- * The game version that last wrote a `.sav` file, from its `info` entry, or `undefined` when the save
- * has none. `sourcePath` names the file in an error.
- */
-const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string | undefined => {
-  const data = Buffer.from(inflateSync(sav));
-  const { readEntryHeader, readLength, readText, skip } = createSaveEntryReader(data);
-
-  const entryCount = readLength();
-  for (let index = 0; index < entryCount; index++) {
-    const { length, name } = readEntryHeader();
-    if (name === "info") {
-      return readSaveInfoVersion(readText(length), sourcePath);
-    }
-    skip(length);
-  }
-  return undefined;
-};
 
 const shareGameAssets = async (options: ShareOptions): Promise<void> => {
   const { driveDir, log } = options;
@@ -338,11 +279,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   }
 }
-
 export {
   DEFAULT_WINDOWS_DRIVE_DIR,
   defaultShareLocations,
-  readSaveGameVersion,
   SHARED_ARCHIVE_PREFIXES,
   shareGameAssets,
 };

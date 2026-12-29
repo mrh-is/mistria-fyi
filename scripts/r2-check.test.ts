@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { WranglerResult } from "#scripts/lib/r2-upload";
+import type { WranglerResult } from "#scripts/lib/r2-upload/wrangler";
 import { checkR2Upload } from "#scripts/r2-check";
 
 const quiet = () => {

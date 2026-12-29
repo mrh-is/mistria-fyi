@@ -5,21 +5,17 @@ import { hasText } from "#lib/utils/has-text.js";
 
 import type { CliOptions } from "./cli-options.js";
 import { parseCliOptions, resolveCallerPath } from "./cli-options.js";
-import { optionalString, tableAt } from "./data-shapes.js";
 import { errorMessage } from "./error-message.js";
 import { fail } from "./fail.js";
 import { assertGameLanguageMapExhaustive } from "./localize/locale-codes.js";
-import { readCommittedGameVersion, resolveVersionedAssetsDir } from "./parse/asset-input.js";
+import { resolveVersionedAssetsDir } from "./parse/asset-input.js";
 import {
   DEFAULT_WINDOWS_STEAM_ASSETS_DIR,
   defaultMacSteamAssetsDir,
   defaultSteamAssetsDir,
-  readInstalledGameVersion,
   resolveAssetsZipPath,
 } from "./parse/assets-zip.js";
 import { parseFiddle, parseFiddleFromZip } from "./parse/parse-fiddle.js";
-import type { ParsedGameData } from "./parse/parse-fiddle.js";
-import { OUTPUT_FILE } from "./pipeline-output.js";
 
 /** The default Steam install's `assets.zip` folder, when the game is installed there. */
 const installedAssetsDir = (): string | undefined => {
@@ -105,34 +101,5 @@ const parsePipelineInput = async (
     : parseFiddleFromZip(fiddleSource.zipPath, options.villagerSpritesOnly ? ["npcs"] : undefined);
 };
 
-const resolvePipelineVersion = (
-  options: CliOptions,
-  assetsDir: string,
-  fiddle: ParsedGameData,
-): string | undefined => {
-  const misc = tableAt(fiddle, "misc");
-  const version =
-    options.version ??
-    optionalString(misc, "version") ??
-    readInstalledGameVersion(resolveAssetsZipPath(assetsDir));
-  if (!hasText(version)) {
-    const committedVersion = readCommittedGameVersion();
-    fail(
-      "❌ No game version found. Pass --version=X.Y.Z (or --version=current) or ensure misc.version exists.",
-      ...(hasText(committedVersion)
-        ? [`  The committed ${OUTPUT_FILE} was generated from ${committedVersion}.`]
-        : []),
-    );
-    return;
-  }
-  return version;
-};
-
-export {
-  parsePipelineInput,
-  readPipelineOptions,
-  resolveFiddleSource,
-  resolvePipelineAssets,
-  resolvePipelineVersion,
-};
+export { parsePipelineInput, readPipelineOptions, resolveFiddleSource, resolvePipelineAssets };
 export type { FiddleSource };

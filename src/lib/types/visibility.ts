@@ -2,7 +2,7 @@ import type { InferOutput } from "valibot";
 
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
-import type { VisibilityLeafSchema } from "./tracker-data-schema.js";
+import type { VisibilityLeafSchema } from "./tracker-data-schema/conditions.js";
 
 type QuestVisibility = "available" | "completed" | "unavailable";
 

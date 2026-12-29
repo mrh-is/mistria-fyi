@@ -218,8 +218,8 @@ upload will send, new & changed; post that run’s report, since it records the 
 lists nothing. It fails when the staged directory is missing, empty, or holds anything but `.webp`
 files, & warns when an added item or villager has no staged sprite. `--skip-sprites` omits the check
 when no sprites are staged, & the report then says production was not checked. It does not infer
-renames. `DOMAINS` in `scripts/game-update-report.ts` is the domain list, & its `COVERAGE` map is
-typed against the tracker-data contract, so a new top-level key must be classified there.
+renames. `DOMAINS` in `scripts/game-update-report/domains.ts` is the domain list, & its `COVERAGE`
+map is typed against the tracker-data contract, so a new top-level key must be classified there.
 
 Then inspect what the report cannot: value-only changes, relationships and dates, perk tiers,
 progression ranges, visibility conditions, & acquisition sources, along with the review of each

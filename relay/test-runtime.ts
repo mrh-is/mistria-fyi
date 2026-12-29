@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import type { V4ModuleDefinition, V4SharedOptions, V4WorkerOptions } from "miniflare";
@@ -7,9 +7,19 @@ import ts from "typescript";
 const TEST_ADMIN = "placeholder-admin-token-for-local-tests";
 const TEST_ORIGIN = "https://relay.mistria.fyi";
 
-const relayTestModules = (workerSuffix = ""): Promise<V4ModuleDefinition[]> =>
-  Promise.all(
-    ["worker", "mailbox", "relay-control", "shared", "http-status", "wire"].map(async (name) => {
+/** The Worker's modules, entry first: every file here except the tests & this one. */
+const relayModuleNames = async (): Promise<string[]> => {
+  const files = await readdir(new URL(".", import.meta.url));
+  const names = files
+    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+    .map((file) => file.slice(0, -".ts".length));
+  return ["worker", ...names.filter((name) => name !== "worker" && name !== "test-runtime")];
+};
+
+const relayTestModules = async (workerSuffix = ""): Promise<V4ModuleDefinition[]> => {
+  const names = await relayModuleNames();
+  return Promise.all(
+    names.map(async (name) => {
       const source = await readFile(new URL(`${name}.ts`, import.meta.url), "utf8");
       const { outputText } = ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2024 },
@@ -21,6 +31,7 @@ const relayTestModules = (workerSuffix = ""): Promise<V4ModuleDefinition[]> =>
       };
     }),
   );
+};
 
 const relayTestRuntime = (
   modules: V4ModuleDefinition[],

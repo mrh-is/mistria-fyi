@@ -8,7 +8,7 @@ import playwrightPackage from "@playwright/test/package.json";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 
-import { TIMING_ARTIFACT, TIMING_RETENTION_DAYS } from "../scripts/nightly-report.js";
+import { TIMING_ARTIFACT, TIMING_RETENTION_DAYS } from "../scripts/nightly-report/samples.js";
 import { STEPS } from "../scripts/verify.js";
 import { runNode } from "./run-node.js";
 

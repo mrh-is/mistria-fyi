@@ -5,36 +5,44 @@ import { describe, expect, it, vi } from "vitest";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 import {
-  CACHE_LOCALES_MESSAGE,
-  MAX_SPRITE_ENTRIES,
-  SKIP_WAITING_MESSAGE,
-  SPRITE_CACHED_AT_HEADER,
-  cacheLocaleChunks,
-  cacheLocaleHome,
-  cacheRuntimeResponse,
-  cacheSpriteResponse,
-  fetchRuntimeRequest,
-  fetchSpriteRequest,
   fetchStrategy,
   isEligibleForRuntimeCaching,
+  localeFontStylesheetAsset,
+} from "./service-worker-cache.js";
+import {
   isExternalFontAsset,
   isExternalSpriteAsset,
   isLazyAsset,
-  isSkipWaitingRequest,
+} from "./service-worker-cache/asset-kinds.js";
+import {
+  CACHE_LOCALES_MESSAGE,
+  cacheLocaleChunks,
   lastLocaleStore,
-  localeFontStylesheetAsset,
-  mayDeleteRetainedCaches,
-  obsoleteCaches,
-  offlinePageLocale,
-  offlinePagePaths,
   parseCacheLocalesMessage,
   parseCurrentLocale,
-  precachePages,
   readOfflineLocales,
-  readRetainedCaches,
   rememberOfflineLocales,
+} from "./service-worker-cache/locales.js";
+import { cacheLocaleHome, offlinePagePaths, precachePages } from "./service-worker-cache/pages.js";
+import {
+  cacheRuntimeResponse,
+  fetchRuntimeRequest,
+  offlinePageLocale,
+} from "./service-worker-cache/runtime.js";
+import {
+  MAX_SPRITE_ENTRIES,
+  SPRITE_CACHED_AT_HEADER,
+  cacheSpriteResponse,
+  fetchSpriteRequest,
+} from "./service-worker-cache/sprites.js";
+import {
+  SKIP_WAITING_MESSAGE,
+  isSkipWaitingRequest,
+  mayDeleteRetainedCaches,
+  obsoleteCaches,
+  readRetainedCaches,
   rememberRetainedCaches,
-} from "./service-worker-cache.js";
+} from "./service-worker-cache/versions.js";
 
 const ORIGIN = "https://mistria.fyi";
 

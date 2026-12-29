@@ -7,7 +7,7 @@ import {
   buildMonsterNames,
   buildWaterNames,
 } from "#lib/sources/source-names.js";
-import type { SegmentLookups } from "#lib/sources/source-segments.js";
+import type { SegmentLookups } from "#lib/sources/source-segments/segments.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { StoreId } from "#lib/types/tracker-data.js";
 import { recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";

@@ -3,7 +3,7 @@
   import RestrictionBadges from "#lib/components/restriction-badges.svelte";
   import SourceSegmentText from "#lib/components/source-segment-text.svelte";
   import type { DisplayBadges } from "#lib/engine/availability-condition.js";
-  import type { SourceSegment } from "#lib/sources/source-segments.js";
+  import type { SourceSegment } from "#lib/sources/source-segments/segments.js";
   import type { Source } from "#lib/types/acquisition.js";
 
   let {

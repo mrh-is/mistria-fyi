@@ -12,7 +12,7 @@
   import { registerPageSearch } from "#lib/controllers/page-search.svelte.js";
   import { createSectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
   import { buildSourceChecklist } from "#lib/controllers/source-checklist.js";
-  import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
+  import type { SourceChecklistRow } from "#lib/controllers/source-checklist/checklist-row.js";
   import { registerSourceFilters } from "#lib/controllers/source-filter-registration.svelte.js";
   import { categoryForKey, sortCategoryKeysByName } from "#lib/data/categories.js";
   import { trackerData, trackerIndex } from "#lib/data/index.js";
