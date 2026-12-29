@@ -50,12 +50,15 @@ export const compareFarms = (tracked: FarmIdentity | null, incoming: FarmIdentit
 
 /** A version mismatch is evidence of different farms only when both versions are readable. */
 export const creationVersionsDiffer = (
-  a: FarmIdentity["creationVersion"],
-  b: FarmIdentity["creationVersion"],
+  left: FarmIdentity["creationVersion"],
+  right: FarmIdentity["creationVersion"],
 ): boolean =>
-  a !== null &&
-  b !== null &&
-  (a.major !== b.major || a.minor !== b.minor || a.patch !== b.patch || a.pre !== b.pre);
+  left !== null &&
+  right !== null &&
+  (left.major !== right.major ||
+    left.minor !== right.minor ||
+    left.patch !== right.patch ||
+    left.pre !== right.pre);
 
 /** The incoming identity, keeping any part only the stored one could read. */
 export const mergeFarmIdentity = (

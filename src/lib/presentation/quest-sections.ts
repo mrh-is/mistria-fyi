@@ -108,42 +108,45 @@ export const buildQuestSections = (
 const comparator = (
   questType: QuestType,
   locale: LocaleCode,
-): ((a: SortableRow, b: SortableRow) => number) => {
+): ((left: SortableRow, right: SortableRow) => number) => {
   const chainOrder = trackerData.questOrder[questType];
   const collator = nameCollator(locale);
   const villagerName = (villager?: VillagerId): string =>
     villager === undefined ? "" : getName("villagers", villager, locale);
 
-  return (a, b) => {
+  return (left, right) => {
     if (chainOrder) {
-      const aIdx = chainOrder.indexOf(a.row.id);
-      const bIdx = chainOrder.indexOf(b.row.id);
-      if (aIdx !== -1 && bIdx !== -1) {
-        return aIdx - bIdx;
+      const leftIndex = chainOrder.indexOf(left.row.id);
+      const rightIndex = chainOrder.indexOf(right.row.id);
+      if (leftIndex !== -1 && rightIndex !== -1) {
+        return leftIndex - rightIndex;
       }
-      if (aIdx !== -1) {
+      if (leftIndex !== -1) {
         return -1;
       }
-      if (bIdx !== -1) {
+      if (rightIndex !== -1) {
         return 1;
       }
     }
     if (questType === "heart") {
-      const aCraving = a.row.kind === "craving";
-      if (aCraving !== (b.row.kind === "craving")) {
-        return aCraving ? 1 : -1;
+      const isLeftCraving = left.row.kind === "craving";
+      if (isLeftCraving !== (right.row.kind === "craving")) {
+        return isLeftCraving ? 1 : -1;
       }
-      const villagerCmp = collator.compare(villagerName(a.villager), villagerName(b.villager));
+      const villagerCmp = collator.compare(
+        villagerName(left.villager),
+        villagerName(right.villager),
+      );
       if (villagerCmp !== 0) {
         return villagerCmp;
       }
-      return (a.heartLevel ?? 0) - (b.heartLevel ?? 0);
+      return (left.heartLevel ?? 0) - (right.heartLevel ?? 0);
     }
-    const nameCmp = collator.compare(a.row.displayName, b.row.displayName);
+    const nameCmp = collator.compare(left.row.displayName, right.row.displayName);
     if (nameCmp !== 0 || questType !== "fetch") {
       return nameCmp;
     }
-    return collator.compare(villagerName(a.villager), villagerName(b.villager));
+    return collator.compare(villagerName(left.villager), villagerName(right.villager));
   };
 };
 

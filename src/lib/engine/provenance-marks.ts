@@ -9,8 +9,8 @@
 import type { ProvenanceSource } from "./provenance.js";
 
 export type MarkElement =
-  | { animated?: boolean; d: string; kind: "stroke"; opacity?: number; width: string }
-  | { cx: string; cy: string; kind: "dot"; r: string }
+  | { animated?: boolean; kind: "stroke"; opacity?: number; path: string; width: string }
+  | { cx: string; cy: string; kind: "dot"; radius: string }
   | { kind: "bar"; transform: string };
 
 /** Uneven stamp pressure: a white-to-grey ramp, as a mask, across the 28-unit box. */
@@ -42,16 +42,16 @@ type Random = () => number;
 
 /** A seeded generator (FNV-1a into mulberry32). */
 const randomFrom = (key: string): Random => {
-  let a = 2_166_136_261;
+  let state = 2_166_136_261;
   for (const char of key) {
-    a = Math.imul(a ^ (char.codePointAt(0) ?? 0), 16_777_619);
+    state = Math.imul(state ^ (char.codePointAt(0) ?? 0), 16_777_619);
   }
   return () => {
     // Wraps to 32 bits, which `Math.trunc` wouldn't.
-    a = Math.imul(a + 0x6d_2b_79_f5, 1);
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+    state = Math.imul(state + 0x6d_2b_79_f5, 1);
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
   };
 };
 
@@ -117,20 +117,20 @@ const pen = (random: Random): ToolMark => {
     const normalY = (x1 - x0) / length;
     const bow = between(random, -1.8, 1.8);
     const bow2 = bow * between(random, 0.3, 1.3);
-    const at = (t: number, offset: number): string =>
-      `${fixed(x0 + (x1 - x0) * t + normalX * offset)} ${fixed(y0 + (y1 - y0) * t + normalY * offset)}`;
+    const at = (position: number, offset: number): string =>
+      `${fixed(x0 + (x1 - x0) * position + normalX * offset)} ${fixed(y0 + (y1 - y0) * position + normalY * offset)}`;
     const control1 = at(between(random, 0.25, 0.4), bow);
     const control2 = at(between(random, 0.6, 0.75), bow2);
-    const r = between(random, 1.1, 1.7);
+    const radius = between(random, 1.1, 1.7);
     const width = between(random, 2.1, 2.8);
     return [
       {
         ...(animated ? { animated } : {}),
-        d: `M${fixed(x0)} ${fixed(y0)} C${control1} ${control2} ${fixed(x1)} ${fixed(y1)}`,
         kind: "stroke",
+        path: `M${fixed(x0)} ${fixed(y0)} C${control1} ${control2} ${fixed(x1)} ${fixed(y1)}`,
         width: fixed(width, 2),
       },
-      { cx: fixed(x0, 2), cy: fixed(y0, 2), kind: "dot", r: fixed(r, 2) },
+      { cx: fixed(x0, 2), cy: fixed(y0, 2), kind: "dot", radius: fixed(radius, 2) },
     ];
   };
   const first = hand([21.9, 3.1], [6.6, 21.7], false);
@@ -181,10 +181,10 @@ const stamp = (random: Random): ToolMark => {
 const pencil = (random: Random): ToolMark => {
   const filter = pickFilter(random, "pencil");
   const later = misregister(random);
-  const stroke = (d: string, d2: string): MarkLayer => ({
+  const stroke = (path: string, secondPath: string): MarkLayer => ({
     elements: [
-      { d, kind: "stroke", width: "1.6" },
-      { d: d2, kind: "stroke", opacity: 0.6, width: "0.9" },
+      { kind: "stroke", path, width: "1.6" },
+      { kind: "stroke", opacity: 0.6, path: secondPath, width: "0.9" },
     ],
     filter,
     opacity: PENCIL_WEIGHT,
@@ -208,12 +208,12 @@ const pencil = (random: Random): ToolMark => {
 };
 
 const TYPED_SLASH: readonly MarkElement[] = [
-  { d: "M17.5 10.4 L10.7 18.4", kind: "stroke", width: "1.75" },
-  { d: "M15.9 10.4 H19 M9.2 18.4 H12.3", kind: "stroke", width: "1.25" },
+  { kind: "stroke", path: "M17.5 10.4 L10.7 18.4", width: "1.75" },
+  { kind: "stroke", path: "M15.9 10.4 H19 M9.2 18.4 H12.3", width: "1.25" },
 ];
 const TYPED_BACKSLASH: readonly MarkElement[] = [
-  { d: "M10.7 10.4 L17.5 18.4", kind: "stroke", width: "1.75" },
-  { d: "M9.2 10.4 H12.3 M15.9 18.4 H19", kind: "stroke", width: "1.25" },
+  { kind: "stroke", path: "M10.7 10.4 L17.5 18.4", width: "1.75" },
+  { kind: "stroke", path: "M9.2 10.4 H12.3 M15.9 18.4 H19", width: "1.25" },
 ];
 
 /** A small serifed x, struck a hair off level. A quest types `/`, then `\` a little further on. */

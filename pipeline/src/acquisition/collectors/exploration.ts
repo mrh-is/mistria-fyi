@@ -185,12 +185,12 @@ const collectMineBiomeSources = (
     return;
   }
 
-  const addBiomeSources = (i: number, biome: unknown): void => {
+  const addBiomeSources = (index: number, biome: unknown): void => {
     if (!isRecord(biome)) {
       return;
     }
 
-    const name = optionalString(biome, "name") ?? `Biome ${i + 1}`;
+    const name = optionalString(biome, "name") ?? `Biome ${index + 1}`;
     const biomeId = minesBiomeId(name);
     for (const [arrayKey, source] of [
       ["taste_maker", { biomeId, perkId: toPerkId("taste_maker"), type: "mines_chest" }],
@@ -207,42 +207,42 @@ const collectMineBiomeSources = (
     }
 
     const cosmetics = Array.isArray(biome.cosmetics)
-      ? biome.cosmetics.filter((v): v is string => typeof v === "string")
+      ? biome.cosmetics.filter((value): value is string => typeof value === "string")
       : [];
     for (const cosmeticId of cosmetics) {
       cosmeticAccumulator.add(toCosmeticId(cosmeticId), { biomeId, type: "mine" });
     }
 
     const armor = Array.isArray(biome.armor)
-      ? biome.armor.filter((v): v is string => typeof v === "string")
+      ? biome.armor.filter((value): value is string => typeof value === "string")
       : [];
     for (const itemId of armor) {
       accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
     }
 
     const furniture = Array.isArray(biome.furniture)
-      ? biome.furniture.filter((v): v is string => typeof v === "string")
+      ? biome.furniture.filter((value): value is string => typeof value === "string")
       : [];
     for (const itemId of furniture) {
       accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
     }
 
     const dungeonDelicacies = Array.isArray(biome.dungeon_delicacies)
-      ? biome.dungeon_delicacies.filter((v): v is string => typeof v === "string")
+      ? biome.dungeon_delicacies.filter((value): value is string => typeof value === "string")
       : [];
     for (const itemId of dungeonDelicacies) {
       accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
     }
 
     const tasteMaker = Array.isArray(biome.taste_maker)
-      ? biome.taste_maker.filter((v): v is string => typeof v === "string")
+      ? biome.taste_maker.filter((value): value is string => typeof value === "string")
       : [];
     for (const itemId of tasteMaker) {
       accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
     }
   };
-  for (const [i, biome] of biomes.entries()) {
-    addBiomeSources(i, biome);
+  for (const [index, biome] of biomes.entries()) {
+    addBiomeSources(index, biome);
   }
 };
 
@@ -269,12 +269,12 @@ const collectPerfectOreSources = (
     }
   });
 
-  const addPerfectOres = (i: number, biome: unknown): void => {
+  const addPerfectOres = (index: number, biome: unknown): void => {
     if (!isRecord(biome)) {
       return;
     }
 
-    const name = optionalString(biome, "name") ?? `Biome ${i + 1}`;
+    const name = optionalString(biome, "name") ?? `Biome ${index + 1}`;
     const biomeId = minesBiomeId(name);
 
     const mineralKeys = [optionalString(biome, "ore"), optionalString(biome, "gem")].filter(
@@ -292,8 +292,8 @@ const collectPerfectOreSources = (
       }
     }
   };
-  for (const [i, biome] of biomes.entries()) {
-    addPerfectOres(i, biome);
+  for (const [index, biome] of biomes.entries()) {
+    addPerfectOres(index, biome);
   }
 };
 

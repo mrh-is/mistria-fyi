@@ -134,7 +134,7 @@ const evaluateCondition = (
       return true;
     }
     case "and": {
-      return condition.conditions.every((c) => evaluateCondition(c, state));
+      return condition.conditions.every((nested) => evaluateCondition(nested, state));
     }
     case "hasUpperFloor": {
       return state.hasUpperFloor;
@@ -152,7 +152,7 @@ const evaluateCondition = (
       return state.mineFloor >= condition.floor;
     }
     case "or": {
-      return condition.conditions.some((c) => evaluateCondition(c, state));
+      return condition.conditions.some((nested) => evaluateCondition(nested, state));
     }
     case "perkUnlocked": {
       return state.unlockedPerks.has(condition.perkId);
@@ -546,8 +546,8 @@ const markOrderedPredecessorsCompleted = (
   if (index <= 0) {
     return;
   }
-  for (let i = 0; i < index; i++) {
-    markQuestCompleted(order[i], completed, trackerData);
+  for (let earlier = 0; earlier < index; earlier++) {
+    markQuestCompleted(order[earlier], completed, trackerData);
   }
 };
 

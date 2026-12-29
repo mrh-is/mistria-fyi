@@ -5,7 +5,7 @@ import { extractTownRanks as extractLocalizedTownRanks, extractRenownRewards } f
 
 describe("extractRenownRewards", () => {
   it("extracts each level from 1 through the cap, preserving every reward type", () => {
-    const rewards = Array.from({ length: 100 }, (_, index) => {
+    const rewards = Array.from({ length: 100 }, (_value, index) => {
       if (index === 1) {
         return { cosmetic: "head_adventurer_hood" };
       }
@@ -125,7 +125,7 @@ describe("extractTownRanks", () => {
     const fiddle = makeFiddle({
       renown: {
         levels_per_rank: 10,
-        ranks: Array.from({ length: 11 }, (_, i) => ({ name: `Rank ${i + 1}` })),
+        ranks: Array.from({ length: 11 }, (_value, index) => ({ name: `Rank ${index + 1}` })),
       },
     });
 

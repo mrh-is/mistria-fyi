@@ -223,11 +223,13 @@ describe("checkGit", () => {
   it("checks long paths only on Windows", () => {
     const commands = { "git --version": "git version 2.50.0" };
 
-    expect(checkGit(machine({ commands })).map((r) => r.id)).not.toContain("git-longpaths");
+    expect(checkGit(machine({ commands })).map((result) => result.id)).not.toContain(
+      "git-longpaths",
+    );
 
     const windows = checkGit(machine({ commands, platform: "win32" }));
 
-    expect(windows.find((r) => r.id === "git-longpaths")?.status).toBe("wrong");
+    expect(windows.find((result) => result.id === "git-longpaths")?.status).toBe("wrong");
   });
 
   it("never prints the remote URL & flags SSH remotes", () => {
@@ -235,7 +237,7 @@ describe("checkGit", () => {
       "git --version": "git version 2.50.0",
       "git -C /repo remote get-url origin": "git@github.com:mrh-is/mistria-fyi.git",
     };
-    const remote = checkGit(machine({ commands })).find((r) => r.id === "git-remote");
+    const remote = checkGit(machine({ commands })).find((result) => result.id === "git-remote");
 
     expect(remote?.status).toBe("wrong");
     expect(JSON.stringify(remote)).not.toContain("git@github.com");
@@ -244,13 +246,15 @@ describe("checkGit", () => {
   it("treats missing signing as a manual step, not a failure", () => {
     const results = checkGit(machine({ commands: { "git --version": "git version 2.50.0" } }));
 
-    expect(results.find((r) => r.id === "git-signing")?.status).toBe("manual");
+    expect(results.find((result) => result.id === "git-signing")?.status).toBe("manual");
   });
 
   it("reports tag signing only when tag.gpgsign is on", () => {
     const commands = { "git --version": "git version 2.50.0" };
 
-    expect(checkGit(machine({ commands })).map((r) => r.id)).not.toContain("git-tag-signing");
+    expect(checkGit(machine({ commands })).map((result) => result.id)).not.toContain(
+      "git-tag-signing",
+    );
   });
 
   it("warns that signed tags need a message when a key is configured", () => {
@@ -263,7 +267,7 @@ describe("checkGit", () => {
         },
       }),
     );
-    const tags = results.find((r) => r.id === "git-tag-signing");
+    const tags = results.find((result) => result.id === "git-tag-signing");
 
     expect(tags?.status).toBe("ok");
     expect(tags?.detail).toContain("tag.gpgsign=false");
@@ -278,7 +282,7 @@ describe("checkGit", () => {
         },
       }),
     );
-    const tags = results.find((r) => r.id === "git-tag-signing");
+    const tags = results.find((result) => result.id === "git-tag-signing");
 
     expect(tags?.status).toBe("wrong");
     expect(tags?.fix).toContain("git config --global --unset tag.gpgsign");
@@ -288,7 +292,7 @@ describe("checkGit", () => {
 describe("checkGh", () => {
   it("tells the user to log in rather than logging in", () => {
     const results = checkGh(machine({ commands: { "gh --version": "gh version 2" } }));
-    const auth = results.find((r) => r.id === "gh-auth");
+    const auth = results.find((result) => result.id === "gh-auth");
 
     expect(auth?.status).toBe("missing");
     expect(auth?.fix).toContain("gh auth login");
@@ -636,12 +640,10 @@ describe("report", () => {
 
     const coreOnly = runChecks(ready, parseSections(["--for", "core"]));
 
-    expect(coreOnly.filter((r) => r.skipped).map((r) => r.section)).toStrictEqual([
-      "browser",
-      "pipeline",
-      "release",
-    ]);
-    expect(coreOnly.find((r) => r.skipped)?.results).toStrictEqual([]);
+    expect(
+      coreOnly.filter((result) => result.skipped).map((result) => result.section),
+    ).toStrictEqual(["browser", "pipeline", "release"]);
+    expect(coreOnly.find((result) => result.skipped)?.results).toStrictEqual([]);
     expect(exitCode(coreOnly)).toBe(0);
     expect(exitCode(runChecks(ready, ["core", "release"]))).toBe(0);
     expect(exitCode(runChecks(ready, ["core", "pipeline"]))).toBe(1);

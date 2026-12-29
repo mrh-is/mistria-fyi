@@ -175,7 +175,7 @@ const collectRecipeEntries = (fiddle: ParsedGameData): RawRecipeEntry[] => {
 };
 
 const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): RecipeNameSource => {
-  const uniqueNames = [...new Set(group.map((e) => e.name))].toSorted(compareStrings);
+  const uniqueNames = [...new Set(group.map((entry) => entry.name))].toSorted(compareStrings);
   if (uniqueNames.length === 1) {
     return {
       englishName: uniqueNames[0],
@@ -188,7 +188,7 @@ const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): Reci
       (name) =>
         name.endsWith(" Single Bed") || (name.endsWith(" Bed") && !name.endsWith(" Double Bed")),
     );
-    const doubleBed = uniqueNames.find((n) => n.endsWith(" Double Bed"));
+    const doubleBed = uniqueNames.find((name) => name.endsWith(" Double Bed"));
     if (hasText(plainBed) && hasText(doubleBed)) {
       const prefix = doubleBed.slice(0, -" Double Bed".length);
       const [representative] = group

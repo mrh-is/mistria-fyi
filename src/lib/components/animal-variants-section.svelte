@@ -129,18 +129,18 @@
         tier,
       });
     });
-    visibleItems.sort((a, b) => {
-      if (a.tier !== b.tier) {
-        return a.tier - b.tier;
+    visibleItems.sort((left, right) => {
+      if (left.tier !== right.tier) {
+        return left.tier - right.tier;
       }
 
-      const orderA = SEASON_ORDER[a.season ?? "winter"];
-      const orderB = SEASON_ORDER[b.season ?? "winter"];
-      if (orderA !== orderB) {
-        return orderA - orderB;
+      const leftOrder = SEASON_ORDER[left.season ?? "winter"];
+      const rightOrder = SEASON_ORDER[right.season ?? "winter"];
+      if (leftOrder !== rightOrder) {
+        return leftOrder - rightOrder;
       }
 
-      return nameCollator(locale).compare(a.name, b.name);
+      return nameCollator(locale).compare(left.name, right.name);
     });
     return {
       displayableItemCount: visibleItems.length,

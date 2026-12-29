@@ -53,7 +53,7 @@ const run = (command: string, args: string[]): void => {
   execFileSync(command, args, { stdio: "inherit" });
 };
 
-const ghJson = <T>(args: string[], check: Check<T>): T =>
+const ghJson = <Value>(args: string[], check: Check<Value>): Value =>
   parseJson(read("gh", args), `gh ${args.slice(0, 2).join(" ")}`, check);
 
 const issueView = (number: string): Issue =>

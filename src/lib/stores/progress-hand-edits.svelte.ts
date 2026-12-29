@@ -94,14 +94,14 @@ export const createHandEdits = (
     Object.assign(shell.state.progress, next);
   };
 
-  const track = <T>(run: () => T, primary?: string): T => {
+  const track = <Value>(run: () => Value, primary?: string): Value => {
     if (tracking) {
       return run();
     }
     const before = shell.facts;
     const playtime = editPlaytime(shell.history);
     tracking = true;
-    let result: T;
+    let result: Value;
     try {
       result = run();
     } finally {
@@ -165,8 +165,12 @@ export const createHandEdits = (
   };
 
   /** Hold the first edit until a tracking lane is chosen. Nested edits share one provenance diff. */
-  const handEdit = <T>(run: () => T, primary?: string, addDefaults = true): T | undefined => {
-    const apply = (): T => {
+  const handEdit = <Value>(
+    run: () => Value,
+    primary?: string,
+    addDefaults = true,
+  ): undefined | Value => {
+    const apply = (): Value => {
       const starting = addDefaults && !tracking && canStartTrackingByHand;
       const result = track(run, primary);
       if (starting && shell.facts.size > 0) {

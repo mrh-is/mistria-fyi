@@ -104,7 +104,8 @@ export const extractSkills = (
   }
 
   const totalPerks = Object.values(skills).reduce(
-    (n, s) => n + s.perkTiers.reduce((m, t) => m + Object.keys(t).length, 0),
+    (total, skill) =>
+      total + skill.perkTiers.reduce((count, tier) => count + Object.keys(tier).length, 0),
     0,
   );
   console.log(`  Skills: ${Object.keys(skills).length}, ${totalPerks} perks`);

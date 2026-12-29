@@ -111,9 +111,13 @@ export const extractMuseum = (
     addWing(wingId);
   }
 
-  const totalSets = Object.values(result).reduce((n, w) => n + Object.keys(w.sets).length, 0);
+  const totalSets = Object.values(result).reduce(
+    (total, wing) => total + Object.keys(wing.sets).length,
+    0,
+  );
   const totalItems = Object.values(result).reduce(
-    (n, w) => n + Object.values(w.sets).reduce((m, s) => m + s.items.length, 0),
+    (total, wing) =>
+      total + Object.values(wing.sets).reduce((count, set) => count + set.items.length, 0),
     0,
   );
   console.log(

@@ -12,7 +12,7 @@ const row = createRawSnippet<[string]>((item) => ({
 }));
 
 const names = (count: number): string[] =>
-  Array.from({ length: count }, (_, index) => `Row ${index}`);
+  Array.from({ length: count }, (_value, index) => `Row ${index}`);
 
 const renderList = (props: { items: string[]; showEmpty?: boolean }) =>
   render(TrackerRowList<string>, { getKey: (item: string) => item, row, ...props });

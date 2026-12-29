@@ -75,10 +75,10 @@ export const hash = async (value: ArrayBuffer | string): Promise<string> => {
 
 /** Compare fixed-size secrets without a content-dependent early return. */
 export const sameSecret = async (left: string, right: string): Promise<boolean> => {
-  const [a, b] = await Promise.all([hash(left), hash(right)]);
+  const [leftHash, rightHash] = await Promise.all([hash(left), hash(right)]);
   let difference = 0;
-  for (let index = 0; index < a.length; index++) {
-    difference |= (a.codePointAt(index) ?? 0) ^ (b.codePointAt(index) ?? 0);
+  for (let index = 0; index < leftHash.length; index++) {
+    difference |= (leftHash.codePointAt(index) ?? 0) ^ (rightHash.codePointAt(index) ?? 0);
   }
   return difference === 0;
 };

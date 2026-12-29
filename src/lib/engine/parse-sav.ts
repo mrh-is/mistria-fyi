@@ -229,7 +229,7 @@ const savEntries = function* savEntries(data: Uint8Array): Generator<SavEntry> {
 
   let offset = 8;
 
-  for (let i = 0; i < entryCount; i++) {
+  for (let index = 0; index < entryCount; index++) {
     if (offset + 8 > data.length) {
       throw corrupt("Unexpected end of .sav file while reading entry name length");
     }

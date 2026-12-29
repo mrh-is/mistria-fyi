@@ -127,11 +127,11 @@ export const expectNonEmptyString = (value: unknown, context: SourceFieldLocatio
  * `table[key]` read by `parse`, or `undefined` when the field is absent. `parse` gets the field's
  * location for its error message.
  */
-export const optionalField = <T>(
+export const optionalField = <Value>(
   table: Record<string, unknown> | undefined,
   key: string,
-  parse: (value: unknown, context: SourceFieldLocation) => T,
-): T | undefined => {
+  parse: (value: unknown, context: SourceFieldLocation) => Value,
+): undefined | Value => {
   const value = table?.[key];
   return value === undefined ? undefined : parse(value, fieldLocation(table, key));
 };
@@ -213,11 +213,11 @@ export const stringsIn = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : [];
 
 /** `value` as the member of `allowed` it equals, such as a season. Anything else throws. */
-export const expectOneOf = <T extends string>(
-  allowed: readonly T[],
+export const expectOneOf = <Value extends string>(
+  allowed: readonly Value[],
   value: unknown,
   fieldPath: string,
-): T => {
+): Value => {
   const member = allowed.find((candidate) => candidate === value);
   if (member === undefined) {
     throw new TypeError(

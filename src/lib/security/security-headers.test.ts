@@ -110,7 +110,7 @@ describe("inlineScriptHashes", () => {
     ["a solidus", "<script>alert(1)</script/>"],
     ["upper case", "<script>alert(1)</SCRIPT>"],
     ["mixed case & attributes", "<script>alert(1)</ScRiPt\fx=y>"],
-  ])("ends a script at an end tag with %s, as the HTML tokenizer does", (_, html) => {
+  ])("ends a script at an end tag with %s, as the HTML tokenizer does", (_label, html) => {
     expect(inlineScriptHashes(html)).toStrictEqual([ALERT_HASH]);
   });
 

@@ -77,7 +77,7 @@ const inventoryFolders = (assetsDir: string): FolderInventory[] => {
       files: files.toSorted(compareStrings),
       name,
     }))
-    .toSorted((a, b) => compareStrings(a.name, b.name));
+    .toSorted((left, right) => compareStrings(left.name, right.name));
 };
 
 /** The top-level folder holding an assets-relative POSIX path, or {@link ROOT_FOLDER}. */
@@ -117,7 +117,7 @@ const inventoryFiddle = (
       }
       return { claims: claimsFor(rootPath, references), keys, rootPath, sourceFile };
     })
-    .toSorted((a, b) => compareStrings(a.rootPath, b.rootPath));
+    .toSorted((left, right) => compareStrings(left.rootPath, right.rootPath));
 };
 
 const valueAt = (
@@ -195,4 +195,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
 
 const sortedRecord = (record: Record<string, number>): Record<string, number> =>
-  Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => compareStrings(a, b)));
+  Object.fromEntries(
+    Object.entries(record).toSorted(([left], [right]) => compareStrings(left, right)),
+  );

@@ -5,17 +5,17 @@ import type { DeepPartial } from "./deep-partial.js";
 
 describe("deepMerge", () => {
   it("returns target unchanged if source is undefined", () => {
-    const target = { a: 1, b: "hello" };
+    const target = { count: 1, greeting: "hello" };
     const result = deepMerge(target);
 
-    expect(result).toStrictEqual({ a: 1, b: "hello" });
+    expect(result).toStrictEqual({ count: 1, greeting: "hello" });
   });
 
   it("shallow merges top-level primitive properties", () => {
-    const target = { a: 1, b: "hello", c: true };
-    const result = deepMerge(target, { b: "world" });
+    const target = { count: 1, enabled: true, greeting: "hello" };
+    const result = deepMerge(target, { greeting: "world" });
 
-    expect(result).toStrictEqual({ a: 1, b: "world", c: true });
+    expect(result).toStrictEqual({ count: 1, enabled: true, greeting: "world" });
   });
 
   it("deeply merges nested objects without overwriting peer properties", () => {

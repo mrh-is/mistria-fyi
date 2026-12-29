@@ -131,7 +131,7 @@ export const timingSummary = (
     "| Project | File | Tests & hooks (s) |",
     "| --- | --- | ---: |",
     ...files
-      .toSorted((a, b) => b.durationMs - a.durationMs)
+      .toSorted((left, right) => right.durationMs - left.durationMs)
       .map(
         ({ durationMs, file, project }) =>
           `| ${project} | ${file} | ${(durationMs / 1000).toFixed(3)} |`,

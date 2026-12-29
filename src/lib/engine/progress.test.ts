@@ -50,7 +50,7 @@ const ctx = (
   };
 };
 
-const firstKey = <K extends string>(record: Record<K, unknown>): K => recordKeys(record)[0];
+const firstKey = <Key extends string>(record: Record<Key, unknown>): Key => recordKeys(record)[0];
 
 const rel = (
   villager: string,
@@ -188,12 +188,12 @@ describe("getOverallProgress", () => {
   it("sums to the same totals as reducing every category directly", () => {
     const all = getAllProgress(ctx());
     const expected = { completed: 0, completedShown: 0, todo: 0, total: 0, waiting: 0 };
-    for (const p of Object.values(all)) {
-      expected.completed += p.completed;
-      expected.completedShown += p.completedShown;
-      expected.todo += p.todo;
-      expected.total += p.total;
-      expected.waiting += p.waiting;
+    for (const progress of Object.values(all)) {
+      expected.completed += progress.completed;
+      expected.completedShown += progress.completedShown;
+      expected.todo += progress.todo;
+      expected.total += progress.total;
+      expected.waiting += progress.waiting;
     }
 
     expect(getOverallProgress(all)).toStrictEqual(expected);
@@ -204,27 +204,27 @@ describe("getOverallProgress", () => {
 
 describe("getCategoryProgress", () => {
   it("matches getAllProgress for each category", () => {
-    const c = ctx();
-    const all = getAllProgress(c);
+    const context = ctx();
+    const all = getAllProgress(context);
     for (const key of recordKeys(all)) {
-      expect(getCategoryProgress(key, c)).toStrictEqual(all[key]);
+      expect(getCategoryProgress(key, context)).toStrictEqual(all[key]);
     }
   });
 });
 
 describe("isCategoryComplete", () => {
   it("is false for every category on a fresh save", () => {
-    const c = ctx();
-    for (const key of recordKeys(getAllProgress(c))) {
-      expect([key, isCategoryComplete(key, c)]).toStrictEqual([key, false]);
+    const context = ctx();
+    for (const key of recordKeys(getAllProgress(context))) {
+      expect([key, isCategoryComplete(key, context)]).toStrictEqual([key, false]);
     }
   });
 
   it("is true for every category on a fully completed save", () => {
-    const c = { ...ctx(), progress: fullyCompletedState() };
-    for (const [key, progress] of recordEntries(getAllProgress(c))) {
+    const context = { ...ctx(), progress: fullyCompletedState() };
+    for (const [key, progress] of recordEntries(getAllProgress(context))) {
       expect([key, progress.completed]).toStrictEqual([key, progress.total]);
-      expect([key, isCategoryComplete(key, c)]).toStrictEqual([key, true]);
+      expect([key, isCategoryComplete(key, context)]).toStrictEqual([key, true]);
     }
   });
 
@@ -254,11 +254,11 @@ describe("isCategoryComplete", () => {
       },
     };
     for (const [key, completed] of recordEntries(missingOne)) {
-      const c = { ...ctx(), completed };
-      const progress = getCategoryProgress(key, c);
+      const context = { ...ctx(), completed };
+      const progress = getCategoryProgress(key, context);
 
       expect([key, progress.completed < progress.total]).toStrictEqual([key, true]);
-      expect([key, isCategoryComplete(key, c)]).toStrictEqual([key, false]);
+      expect([key, isCategoryComplete(key, context)]).toStrictEqual([key, false]);
     }
   });
 

@@ -36,7 +36,7 @@ describe("getSpouseId", () => {
 // ─── isRomantic ───────────────────────────────────────────────────
 
 describe("isRomantic", () => {
-  const r = rels({
+  const relationships = rels({
     adeline: "romantic",
     balor: "proposed",
     caldarus: "married",
@@ -44,23 +44,23 @@ describe("isRomantic", () => {
   });
 
   it("returns true for romantic", () => {
-    expect(isRomantic(r, "adeline" as VillagerId)).toBe(true);
+    expect(isRomantic(relationships, "adeline" as VillagerId)).toBe(true);
   });
 
   it("returns true for proposed", () => {
-    expect(isRomantic(r, "balor" as VillagerId)).toBe(true);
+    expect(isRomantic(relationships, "balor" as VillagerId)).toBe(true);
   });
 
   it("returns true for married", () => {
-    expect(isRomantic(r, "caldarus" as VillagerId)).toBe(true);
+    expect(isRomantic(relationships, "caldarus" as VillagerId)).toBe(true);
   });
 
   it("returns false for platonic", () => {
-    expect(isRomantic(r, "celine" as VillagerId)).toBe(false);
+    expect(isRomantic(relationships, "celine" as VillagerId)).toBe(false);
   });
 
   it("returns false for undecided (absent)", () => {
-    expect(isRomantic(r, "juniper" as VillagerId)).toBe(false);
+    expect(isRomantic(relationships, "juniper" as VillagerId)).toBe(false);
   });
 });
 

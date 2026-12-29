@@ -103,11 +103,11 @@ export const readLicenseEntry = (root: string): LicenseEntry => {
 };
 
 /** Code-unit order, so the output never depends on the build machine's locale. */
-const compareText = (a: string, b: string): number => {
-  if (a < b) {
+const compareText = (left: string, right: string): number => {
+  if (left < right) {
     return -1;
   }
-  return a > b ? 1 : 0;
+  return left > right ? 1 : 0;
 };
 
 /** Drops repeat copies of one package version (pnpm can install the same version twice). */
@@ -140,7 +140,10 @@ export const renderLicenses = (
 ): string => {
   const rule = "=".repeat(72);
   const blocks = entries
-    .toSorted((a, b) => compareText(a.name, b.name) || compareText(a.version, b.version))
+    .toSorted(
+      (left, right) =>
+        compareText(left.name, right.name) || compareText(left.version, right.version),
+    )
     .map((entry) => {
       const heading = `${entry.name} ${entry.version}`.trim();
       const declared = entry.declared === undefined ? "" : `License: ${entry.declared}\n`;

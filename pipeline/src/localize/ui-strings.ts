@@ -103,8 +103,8 @@ export const extractUiStrings = (
     byId.set(id, { miscLocalKey, stripArticle });
   }
 
-  for (const [id, { miscLocalKey, stripArticle }] of [...byId].toSorted(([a], [b]) =>
-    compareStrings(a, b),
+  for (const [id, { miscLocalKey, stripArticle }] of [...byId].toSorted(([left], [right]) =>
+    compareStrings(left, right),
   )) {
     const english = miscLocal[miscLocalKey];
     if (typeof english !== "string" || english.length === 0) {
@@ -131,7 +131,7 @@ export const extractUiStrings = (
 
 /** `tier_1` … `tier_<count>`, the game's labels for animal variant tiers. */
 export const tierKeys = (count: number): string[] =>
-  Array.from({ length: count }, (_, index) => `tier_${(index + 1).toString()}`);
+  Array.from({ length: count }, (_value, index) => `tier_${(index + 1).toString()}`);
 
 /** Keeps the `<they>` branch of each gender variant, as the game does for a non-binary player. */
 const resolvePlayerGender = (value: string, miscLocalKey: string, locale: LocaleCode): string => {

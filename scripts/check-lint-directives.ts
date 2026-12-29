@@ -58,7 +58,7 @@ const scriptComments = (file: string, text: string): Comment[] => {
     }
   };
   visit(source);
-  return comments.toSorted((a, b) => a.line - b.line);
+  return comments.toSorted((left, right) => left.line - right.line);
 };
 
 /** Every script & template comment in a Svelte component, in source order. */
@@ -84,7 +84,7 @@ const svelteComments = (text: string): Comment[] => {
     }
   };
   visit(root.fragment);
-  return comments.toSorted((a, b) => a.line - b.line);
+  return comments.toSorted((left, right) => left.line - right.line);
 };
 
 /** The 1-based line numbers of disable directives without a `-- reason`. */

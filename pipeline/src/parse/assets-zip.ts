@@ -91,7 +91,7 @@ export const readInstalledGameVersion = (
  */
 export const resolveAssetsZipPath = (assetsDir: string): string | undefined => {
   const candidates = [resolve(assetsDir, "assets.zip"), resolve(assetsDir, "..", "assets.zip")];
-  return candidates.find((p) => existsSync(p));
+  return candidates.find((candidate) => existsSync(candidate));
 };
 
 /**

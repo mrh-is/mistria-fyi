@@ -111,24 +111,24 @@
     void copyPathAsync();
   };
 
-  const handleDragEnter = (e: DragEvent) => {
-    e.preventDefault();
+  const handleDragEnter = (event: DragEvent) => {
+    event.preventDefault();
     dragCounter++;
   };
 
-  const handleDragLeave = (e: DragEvent) => {
-    e.preventDefault();
+  const handleDragLeave = (event: DragEvent) => {
+    event.preventDefault();
     dragCounter--;
   };
 
-  const handleDragOver = (e: DragEvent) => {
-    e.preventDefault();
+  const handleDragOver = (event: DragEvent) => {
+    event.preventDefault();
   };
 
-  const handleDrop = (e: DragEvent) => {
-    e.preventDefault();
+  const handleDrop = (event: DragEvent) => {
+    event.preventDefault();
     dragCounter = 0;
-    const files = e.dataTransfer?.files;
+    const files = event.dataTransfer?.files;
     if (files?.length) {
       void importFiles([...files]);
     }
@@ -261,8 +261,8 @@
     }
   };
 
-  const handleInputChange = (e: Event) => {
-    const { files } = e.target as HTMLInputElement;
+  const handleInputChange = (event: Event) => {
+    const { files } = event.target as HTMLInputElement;
     if (files?.length) {
       void importFiles([...files]);
     }

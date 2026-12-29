@@ -163,9 +163,9 @@ export const renderOfflinePage = (
   // Split before the theme goes in, so nothing in app.css or app.html can read as a slot.
   const pieces = template.split(LOCALE_SLOT);
   const parts = pieces
-    .filter((_, index) => index % 2 === 0)
+    .filter((_value, index) => index % 2 === 0)
     .map((part) => part.replace(OFFLINE_PAGE_SLOT, () => `${style}\n${bootstrap}`));
-  const slots = pieces.filter((_, index) => index % 2 === 1);
+  const slots = pieces.filter((_value, index) => index % 2 === 1);
   return { copy: localeCopy(slots, messages), parts, slots };
 };
 

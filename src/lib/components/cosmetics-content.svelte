@@ -67,7 +67,7 @@
     isCategoryComplete("cosmetics", userState.progressContext);
 
   const isSlotComplete = (items: CosmeticEntry[]): boolean =>
-    items.every((c) => userState.state.progress.cosmetics.has(c.id));
+    items.every((cosmetic) => userState.state.progress.cosmetics.has(cosmetic.id));
 
   /**
    * The game's wardrobe slots have no text labels (they're icon tabs), so MFG names the split
@@ -113,7 +113,7 @@
         if (!cosmetics) {
           return [];
         }
-        cosmetics.sort((a, b) => nameCollator(locale).compare(a.name, b.name));
+        cosmetics.sort((left, right) => nameCollator(locale).compare(left.name, right.name));
         return [{ cosmetics, key, name: getName("cosmetics/subcategories", key, locale) }];
       });
       return [{ name, nested, slot, subCategories: groupSubCategories }];
@@ -149,7 +149,9 @@
     );
     return {
       filtered: filteredCounts(
-        cosmetics.filter((cosmetic) => matchesSearch(cosmetic)).map((c) => cosmeticFacts(c)),
+        cosmetics
+          .filter((cosmetic) => matchesSearch(cosmetic))
+          .map((cosmetic) => cosmeticFacts(cosmetic)),
       ),
       visible: cosmetics.filter((cosmetic) => isVisible(cosmetic)).length,
     };

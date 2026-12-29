@@ -37,7 +37,7 @@
         firsts.push({ id: entry.id, initial });
       }
     }
-    return firsts.toSorted((a, b) => collator.compare(a.initial, b.initial));
+    return firsts.toSorted((left, right) => collator.compare(left.initial, right.initial));
   });
 
   const activate = ({ id, initial }: { id: string; initial: string }): void => {

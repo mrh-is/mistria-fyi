@@ -22,7 +22,9 @@ export const extractStoresMeta = (
 
   const result = {} as TrackerData["stores"];
 
-  const sortedStores = childTables(stores).toSorted(([a], [b]) => compareStrings(a, b));
+  const sortedStores = childTables(stores).toSorted(([left], [right]) =>
+    compareStrings(left, right),
+  );
   const realStores = sortedStores.filter(([storeId]) => storeId !== "default");
   for (const [storeId, store] of realStores) {
     if (!lookup(KNOWN_STORES, storeId)) {

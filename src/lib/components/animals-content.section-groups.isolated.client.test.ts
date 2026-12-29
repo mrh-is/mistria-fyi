@@ -32,8 +32,8 @@ test("holds a sub-section finished by a row toggle, then moves it under Complete
   userState.toggleShowSpoilers();
   userState.setMineFloor(getMaxMineFloor());
   // Finished rows stay listed, so the finished section keeps rendering & can move.
-  const appearanceIds = recordKeys(trackerData.mount.appearances).toSorted((a, b) =>
-    nameCollator("en").compare(getName("mount", a, "en"), getName("mount", b, "en")),
+  const appearanceIds = recordKeys(trackerData.mount.appearances).toSorted((left, right) =>
+    nameCollator("en").compare(getName("mount", left, "en"), getName("mount", right, "en")),
   );
   const lastId = appearanceIds.at(-1);
   if (lastId === undefined) {

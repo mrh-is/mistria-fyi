@@ -78,7 +78,7 @@ const prerenderedCspRules = (
     hashesByPattern.set(pattern, hashes);
   }
   return [...hashesByPattern]
-    .toSorted(([a], [b]) => a.localeCompare(b))
+    .toSorted(([left], [right]) => left.localeCompare(right))
     .flatMap(([pattern, hashes]) => {
       const policy = serializeCsp(withScriptHashes(directives, hashes));
       return ["", pattern, "  ! Content-Security-Policy", `  Content-Security-Policy: ${policy}`];

@@ -46,7 +46,7 @@ const readOk = (json: string, policy: IngressPolicy): LoadedProgress => {
   return result.loaded;
 };
 
-const extracted = <T>(value: T): ExtractedField<T> => ({
+const extracted = <Value>(value: Value): ExtractedField<Value> => ({
   completeness: "complete",
   diagnostics: [],
   untracked: [],
@@ -188,14 +188,14 @@ describe("migration table", () => {
     const versions = Object.keys(MIGRATIONS).map(Number);
 
     expect(versions).toStrictEqual(
-      Array.from({ length: CURRENT_SERIALIZATION_VERSION }, (_, i) => i + 1),
+      Array.from({ length: CURRENT_SERIALIZATION_VERSION }, (_value, index) => index + 1),
     );
   });
 
   it("keeps a fixture for every version", () => {
     const fixtureVersions = Object.keys(FIXTURES)
       .map((path) => Number(/v(?<version>\d+)\.json$/u.exec(path)?.[1]))
-      .toSorted((a, b) => a - b);
+      .toSorted((left, right) => left - right);
 
     expect(fixtureVersions).toStrictEqual(Object.keys(MIGRATIONS).map(Number));
   });
@@ -701,7 +701,7 @@ describe("readProgressBlob", () => {
     ["fractional", 1.5],
     ["text", "1"],
     ["null", null],
-  ])("treats a %s version as unreadable", (_, version) => {
+  ])("treats a %s version as unreadable", (_label, version) => {
     for (const policy of POLICIES) {
       expect([policy, readProgressBlob(withVersion(version), policy)]).toStrictEqual([
         policy,
@@ -717,7 +717,7 @@ describe("readProgressBlob", () => {
     ["malformed JSON", "{not json"],
     ["a JSON string", '"progress"'],
     ["JSON null", "null"],
-  ])("treats %s as malformed", (_, json) => {
+  ])("treats %s as malformed", (_label, json) => {
     expect(readProgressBlob(json, "repair")).toStrictEqual({
       error: "malformed-json",
       kind: "unreadable",

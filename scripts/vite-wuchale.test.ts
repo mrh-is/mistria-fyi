@@ -64,12 +64,10 @@ test("requires every configured route catalog at build time and ignores extra fi
         "route.1.en.compiled.js",
         "route.1.ja.compiled.js",
       ]);
-      await expect(loaders["route.1.en.compiled.js"]?.()).resolves.toMatchObject({
-        c: ["English"],
-      });
-      await expect(loaders["route.1.ja.compiled.js"]?.()).resolves.toMatchObject({
-        c: ["Japanese"],
-      });
+      await expect(loaders["route.1.en.compiled.js"]?.()).resolves.toHaveProperty("c", ["English"]);
+      await expect(loaders["route.1.ja.compiled.js"]?.()).resolves.toHaveProperty("c", [
+        "Japanese",
+      ]);
     } finally {
       await server.close();
     }

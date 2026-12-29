@@ -232,11 +232,15 @@ describe("reviewed overrides", () => {
         REVIEWED_OVERRIDES,
       );
 
-      const missingTargetDiags = diagnostics.filter((d) => d.kind === "missing-target");
-      const obsoleteDiags = diagnostics.filter((d) => d.kind === "obsolete-override");
+      const missingTargetDiags = diagnostics.filter(
+        (diagnostic) => diagnostic.kind === "missing-target",
+      );
+      const obsoleteDiags = diagnostics.filter(
+        (diagnostic) => diagnostic.kind === "obsolete-override",
+      );
 
       expect(obsoleteDiags).toHaveLength(0);
-      expect(missingTargetDiags.every((d) => d.namespace === "items")).toBe(true);
+      expect(missingTargetDiags.every((diagnostic) => diagnostic.namespace === "items")).toBe(true);
 
       const voidCakeAdd = itemAdds.find(([id]) => id === ("void_cake" as ItemId));
 
@@ -265,9 +269,9 @@ describe("reviewed overrides", () => {
 
       expect(diagnostics.length).toBeGreaterThan(0);
 
-      for (const d of diagnostics) {
-        expect(d.kind).toBe("missing-target");
-        expect(d.targetId).toMatch(/\S/u);
+      for (const diagnostic of diagnostics) {
+        expect(diagnostic.kind).toBe("missing-target");
+        expect(diagnostic.targetId).toMatch(/\S/u);
       }
     });
 
@@ -299,7 +303,9 @@ describe("reviewed overrides", () => {
         REVIEWED_OVERRIDES,
       );
 
-      const obsoleteDiags = diagnostics.filter((d) => d.kind === "obsolete-override");
+      const obsoleteDiags = diagnostics.filter(
+        (diagnostic) => diagnostic.kind === "obsolete-override",
+      );
 
       expect(obsoleteDiags.length).toBeGreaterThan(0);
       expect(obsoleteDiags[0].targetId).toBe("void_cake");
@@ -333,7 +339,9 @@ describe("reviewed overrides", () => {
         REVIEWED_OVERRIDES,
       );
 
-      const obsoleteDiags = diagnostics.filter((d) => d.kind === "obsolete-override");
+      const obsoleteDiags = diagnostics.filter(
+        (diagnostic) => diagnostic.kind === "obsolete-override",
+      );
 
       expect(obsoleteDiags).toHaveLength(0);
 

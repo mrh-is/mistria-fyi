@@ -187,7 +187,7 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
   return () => {
     const own = new Set<Listener>();
     return {
-      addEventListener: (_: string, listener: Listener) => {
+      addEventListener: (_type: string, listener: Listener) => {
         own.add(listener);
         listeners.add(listener);
       },
@@ -213,7 +213,7 @@ const linkedChannels = (defer = false): (() => BroadcastChannel) => {
           deliver(listener);
         }
       },
-      removeEventListener: (_: string, listener: Listener) => {
+      removeEventListener: (_type: string, listener: Listener) => {
         own.delete(listener);
         listeners.delete(listener);
       },

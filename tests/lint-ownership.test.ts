@@ -270,7 +270,7 @@ describe("utils import boundary", () => {
           'import type { Relative } from "../stores/probe.js";',
           'import type { Sibling } from "#lib/utils/probe.js";',
           'import type { Data } from "#lib/data/probe.js";',
-          `export type Probe = ${layers.map((_, index) => `T${index}`).join(" | ")} | Relative | Sibling | Data;`,
+          `export type Probe = ${layers.map((_value, index) => `T${index}`).join(" | ")} | Relative | Sibling | Data;`,
         ].join("\n"),
       );
       const result = oxc("oxlint", ["--config", "oxlint.config.ts", "--format", "json", probe], {

@@ -51,7 +51,7 @@ const getDefaultAnimalVariants = (animalId: AnimalId): Set<AnimalVariantId> =>
 const day = (gamedata: Record<string, unknown>) => extractSave({ gamedata }).day;
 
 const forecast = (entries: Record<number, string>): string[] =>
-  Array.from({ length: DAYS_PER_SEASON }, (_, index) => entries[index] ?? "calm");
+  Array.from({ length: DAYS_PER_SEASON }, (_value, index) => entries[index] ?? "calm");
 
 describe("the save's day", () => {
   it("reads the current season past the first year & today's forecast entry", () => {
@@ -1255,7 +1255,9 @@ describe("extractSave", () => {
     ]);
     expect(extraction.fields.hasUpperFloor.value).toBeUndefined();
     expect(extraction.fields.renown.value).toBeUndefined();
-    expect(extraction.diagnostics.filter((d) => isSaveImportWarning(d))).toStrictEqual([]);
+    expect(
+      extraction.diagnostics.filter((diagnostic) => isSaveImportWarning(diagnostic)),
+    ).toStrictEqual([]);
   });
 
   it("retains the creation version & playtime that identify a save", () => {

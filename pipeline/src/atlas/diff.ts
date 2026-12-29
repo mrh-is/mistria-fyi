@@ -57,7 +57,7 @@ export const diffAtlases = (before: AssetAtlas, after: AssetAtlas): AtlasDiff =>
     before: before.version,
     fiddle: {
       added: missingFrom(afterRoots.keys(), beforeRoots),
-      changed: changed.toSorted((a, b) => compareStrings(a.rootPath, b.rootPath)),
+      changed: changed.toSorted((left, right) => compareStrings(left.rootPath, right.rootPath)),
       removed: missingFrom(beforeRoots.keys(), afterRoots),
     },
     files: {
@@ -83,7 +83,7 @@ const diffFiddleFile = (
   const diff = {
     addedKeys: missingFrom(afterKeys.keys(), beforeKeys),
     removedKeys: missingFrom(beforeKeys.keys(), afterKeys),
-    reshapedKeys: reshapedKeys.toSorted((a, b) => compareStrings(a.key, b.key)),
+    reshapedKeys: reshapedKeys.toSorted((left, right) => compareStrings(left.key, right.key)),
     rootPath: after.rootPath,
   };
   const unchanged =

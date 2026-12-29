@@ -87,7 +87,7 @@ const fitAttachment = (attachment: Record<string, unknown>): Record<string, unkn
       (entry): entry is [string, object] =>
         Array.isArray(entry[1]) || (isRecord(entry[1]) && entry[1].summarized !== true),
     )
-    .toSorted((a, b) => byteSize(b[1]) - byteSize(a[1]));
+    .toSorted((left, right) => byteSize(right[1]) - byteSize(left[1]));
   for (const [field, value] of collections) {
     if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) {
       break;

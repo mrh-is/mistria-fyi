@@ -514,7 +514,7 @@ describe("workflow browser suites", () => {
 
     expect(total).toBeGreaterThan(0);
     expect(shards.toSorted()).toStrictEqual(
-      Array.from({ length: total }, (_, index) => `${String(index + 1)}/${String(total)}`),
+      Array.from({ length: total }, (_value, index) => `${String(index + 1)}/${String(total)}`),
     );
   });
 

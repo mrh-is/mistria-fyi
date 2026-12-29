@@ -96,9 +96,12 @@ export const extractQuests = (
     }
   });
 
-  const total = Object.values(result).reduce((n, g) => n + Object.keys(g).length, 0);
+  const total = Object.values(result).reduce(
+    (count, group) => count + Object.keys(group).length,
+    0,
+  );
   const breakdown = recordKeys(result)
-    .map((t) => `${t}: ${Object.keys(result[t]).length}`)
+    .map((questType) => `${questType}: ${Object.keys(result[questType]).length}`)
     .join(", ");
   console.log(`  Quests: ${total} (${breakdown})`);
   return { localeNames, quests: result };

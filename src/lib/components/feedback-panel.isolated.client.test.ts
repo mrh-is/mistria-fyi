@@ -200,10 +200,13 @@ describe("<FeedbackPanel>", () => {
     vi.spyOn(userState, "exportBackup").mockReturnValue(
       JSON.stringify({
         progress: {
-          almanac: Array.from({ length: 5000 }, (_, i) => `long_game_item_identifier_${String(i)}`),
+          almanac: Array.from(
+            { length: 5000 },
+            (_value, index) => `long_game_item_identifier_${String(index)}`,
+          ),
           provenance: Object.fromEntries(
-            Array.from({ length: 4000 }, (_, i) => [
-              `almanac/${String(i)}`,
+            Array.from({ length: 4000 }, (_value, index) => [
+              `almanac/${String(index)}`,
               { playtime: 42, source: "save" },
             ]),
           ),

@@ -37,7 +37,7 @@ describe("renderRedirectsFile", () => {
   it("lists exact rules before splat rules", () => {
     const sources = rules(renderRedirectsFile()).map(([source]) => source.endsWith("/*"));
 
-    expect(sources).toStrictEqual(sources.toSorted((a, b) => Number(a) - Number(b)));
+    expect(sources).toStrictEqual(sources.toSorted((left, right) => Number(left) - Number(right)));
   });
 
   it("stays within Cloudflare's dynamic rule cap", () => {

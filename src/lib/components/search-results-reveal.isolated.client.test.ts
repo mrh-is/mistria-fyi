@@ -29,7 +29,7 @@ const finishReveal = async (): Promise<void> => {
 describe("<SearchResults> progressive reveal", () => {
   beforeEach(() => {
     frames = [];
-    fixtures.rows = Array.from({ length: 120 }, (_, index) => ({
+    fixtures.rows = Array.from({ length: 120 }, (_value, index) => ({
       available: true,
       category: "animals",
       completed: false,

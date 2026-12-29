@@ -65,7 +65,7 @@ export const applyReviewedOverrides = (
     const applyItemSource = (source: Source): void => {
       const identity = canonicalSourceJson(source);
       const existing = itemAccumulator.get(targetId);
-      if (existing.some((s) => canonicalSourceJson(s) === identity)) {
+      if (existing.some((candidate) => canonicalSourceJson(candidate) === identity)) {
         diagnostics.push({
           kind: "obsolete-override",
           message: `reviewed item override for "${targetId}" matches an existing native source — remove the override`,
@@ -136,7 +136,7 @@ export const applyReviewedOverrides = (
     const applyCosmeticSource = (source: Source): void => {
       const identity = canonicalSourceJson(source);
       const existing = cosmeticAccumulator.get(targetId);
-      if (existing.some((s) => canonicalSourceJson(s) === identity)) {
+      if (existing.some((candidate) => canonicalSourceJson(candidate) === identity)) {
         diagnostics.push({
           kind: "obsolete-override",
           message: `reviewed cosmetic override for "${targetId}" matches an existing native source — remove the override`,

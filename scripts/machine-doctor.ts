@@ -88,8 +88,8 @@ const installHint = (brew: string, winget: string, platform: NodeJS.Platform): s
     : `Install ${brew} with your package manager`;
 };
 
-const compareVersions = (a: [number, number, number], b: [number, number, number]): number =>
-  a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+const compareVersions = (left: [number, number, number], right: [number, number, number]): number =>
+  left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 
 interface Manifest {
   engines?: { node?: string };
@@ -645,8 +645,10 @@ export const formatReport = (reports: SectionReport[]): string => {
     lines.push("", `Skipped: ${skipped.join(", ")}. Name a section in --for to check it.`);
   }
   const results = checked.flatMap((report) => report.results);
-  const problems = results.filter((r) => r.status === "missing" || r.status === "wrong").length;
-  const todo = results.some((r) => r.status === "manual")
+  const problems = results.filter(
+    (result) => result.status === "missing" || result.status === "wrong",
+  ).length;
+  const todo = results.some((result) => result.status === "manual")
     ? " Steps marked [todo] are manual; see docs/machine-setup.md."
     : "";
   lines.push(

@@ -172,7 +172,7 @@ export const buildSourceChecklist = (
       case "variant": {
         const animal = trackerData.animals[row.animalId];
         const species = getName("animals", animalNameId(row.animalId, "core"), locale);
-        const tier = animal.variantTiers.findIndex((t) => row.variantId in t);
+        const tier = animal.variantTiers.findIndex((variants) => row.variantId in variants);
         const variant = animal.variantTiers[tier][row.variantId];
         add(
           "animals",

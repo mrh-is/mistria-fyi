@@ -182,9 +182,9 @@ describe("resolutionHolds", () => {
   it("holds while the save reports the value the player declined", () => {
     expect(resolutionHolds({ saveValue: 6 }, 6)).toBe(true);
 
-    const reordered = JSON.parse('{"b":[2],"a":1}') as JsonValue;
+    const reordered = JSON.parse('{"rows":[2],"count":1}') as JsonValue;
 
-    expect(resolutionHolds({ saveValue: { a: 1, b: [2] } }, reordered)).toBe(true);
+    expect(resolutionHolds({ saveValue: { count: 1, rows: [2] } }, reordered)).toBe(true);
   });
 
   it("lapses once the save's value changes, and is absent without a resolution", () => {

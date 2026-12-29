@@ -131,7 +131,7 @@ describe("tables", () => {
 
 describe("arrays", () => {
   it("keeps only the matching entries when the others are allowed", () => {
-    expect(tablesIn([{ a: 1 }, "b", null])).toStrictEqual([{ a: 1 }]);
+    expect(tablesIn([{ stars: 1 }, "b", null])).toStrictEqual([{ stars: 1 }]);
     expect(stringsIn(["a", 1, null])).toStrictEqual(["a"]);
     expect(tablesIn(undefined)).toStrictEqual([]);
     expect(stringsIn("a")).toStrictEqual([]);

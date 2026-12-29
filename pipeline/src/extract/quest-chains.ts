@@ -213,7 +213,7 @@ const extractHeartChain = (
       seen.add(key);
       return true;
     });
-    entries.sort((a, b) => a.heartLevel - b.heartLevel);
+    entries.sort((left, right) => left.heartLevel - right.heartLevel);
     heart[villagerId] = entries.map((entry, index) => {
       if (entry.heartLevel < 4 || index === 0) {
         return { heartLevel: entry.heartLevel, questId: entry.questId };

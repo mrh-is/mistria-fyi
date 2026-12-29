@@ -261,7 +261,7 @@ describe("stored preferences", () => {
     ["missing", undefined, false],
     ["malformed", "not json", false],
     ["retired windows", '{"availabilityWindows":["later"],"showSpoilers":true}', true],
-  ] as const)("reads %s values field by field", async (_, stored, showSpoilers) => {
+  ] as const)("reads %s values field by field", async (_label, stored, showSpoilers) => {
     vi.stubGlobal("window", {});
     vi.stubGlobal(
       "localStorage",

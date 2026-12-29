@@ -545,13 +545,13 @@ const collectMuseumDonationRewardSources = (
   for (const [wingId, wing] of childTables(wings)) {
     const rewards: unknown[] = Array.isArray(wing.rewards) ? wing.rewards : [];
 
-    const addDonationReward = (i: number, reward: unknown): void => {
+    const addDonationReward = (index: number, reward: unknown): void => {
       if (!isRecord(reward)) {
         return;
       }
 
       const entries = Array.isArray(reward.entries) ? reward.entries : [];
-      const setCount = i + 1;
+      const setCount = index + 1;
 
       const addDonationEntry = (entry: Record<string, unknown>): void => {
         const scrollTarget = scrollTargetOf(entry);
@@ -592,8 +592,8 @@ const collectMuseumDonationRewardSources = (
         addDonationEntry(entry);
       }
     };
-    for (const [i, reward] of rewards.entries()) {
-      addDonationReward(i, reward);
+    for (const [index, reward] of rewards.entries()) {
+      addDonationReward(index, reward);
     }
   }
 };
@@ -694,14 +694,14 @@ const collectRenownRewardSources = (
 
   const rewards: unknown[] = Array.isArray(renown.rewards) ? renown.rewards : [];
 
-  const addRenownReward = (i: number, reward: unknown): void => {
+  const addRenownReward = (index: number, reward: unknown): void => {
     if (!isRecord(reward)) {
       return;
     }
     if (typeof reward.item === "string") {
       const recipeId = recipes.recipeIdByItemId.get(reward.item);
       if (recipeId !== undefined) {
-        recipes.sources.add(recipeId, { level: i + 1, type: "renown" });
+        recipes.sources.add(recipeId, { level: index + 1, type: "renown" });
       }
     }
     const cosmeticId = optionalField(reward, "cosmetic", toCosmeticId);
@@ -712,7 +712,7 @@ const collectRenownRewardSources = (
     }
 
     const source: Source = {
-      level: i + 1,
+      level: index + 1,
       type: "renown",
     };
 
@@ -722,8 +722,8 @@ const collectRenownRewardSources = (
       cosmeticAccumulator.add(cosmeticId, source);
     }
   };
-  for (const [i, reward] of rewards.entries()) {
-    addRenownReward(i, reward);
+  for (const [index, reward] of rewards.entries()) {
+    addRenownReward(index, reward);
   }
 };
 

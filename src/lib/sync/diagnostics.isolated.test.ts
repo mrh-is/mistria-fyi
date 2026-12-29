@@ -502,7 +502,7 @@ describe("public sync diagnostics", () => {
   it("bounds events and returns independent snapshots", () => {
     const log = createSyncDiagnostics();
     log.status("unreadable");
-    for (let i = 0; i < MAX_SYNC_EVENTS; i++) {
+    for (let index = 0; index < MAX_SYNC_EVENTS; index++) {
       log.status("waiting");
     }
     const snapshot = log.snapshot("build", "manual");
@@ -566,9 +566,9 @@ describe("public sync diagnostics", () => {
     const save = await fixture();
     for (const field of Object.values(save.extraction.fields)) {
       field.completeness = "unknown";
-      field.diagnostics = Array.from({ length: 40 }, (_, i) => ({
+      field.diagnostics = Array.from({ length: 40 }, (_value, index) => ({
         code: "unknown-id",
-        id: `unknown_${i}_${"x".repeat(80)}`,
+        id: `unknown_${index}_${"x".repeat(80)}`,
         path: "player.items_acquired",
       }));
     }

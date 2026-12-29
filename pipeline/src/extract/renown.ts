@@ -39,7 +39,7 @@ export const extractRenownRewards = (
     throw new Error(`Unexpected renown reward at level ${maxLevel + 1} in ${sourcePath}`);
   }
 
-  return Array.from({ length: maxLevel }, (_, index) => {
+  return Array.from({ length: maxLevel }, (_value, index) => {
     const level = index + 1;
     const context = { fieldPath: `renown reward at level ${level}`, sourcePath };
     const reward = expectRecord(rewards[index], context);
@@ -82,26 +82,26 @@ export const extractTownRanks = (
 
   // The game uses N-1 full ranks + 1 cap rank at the ceiling level
   const maxLevel = (rawRanks.length - 1) * levelsPerRank;
-  const townRanks: TrackerData["renown"]["townRanks"] = rawRanks.map((r, i) => {
-    const name = optionalString(r, "name");
+  const townRanks: TrackerData["renown"]["townRanks"] = rawRanks.map((rank, index) => {
+    const name = optionalString(rank, "name");
     if (!hasText(name)) {
-      throw new Error(`Town rank at ordinal ${i} has no English name`);
+      throw new Error(`Town rank at ordinal ${index} has no English name`);
     }
     const { values } = localizer.localizeField({
       category: "renown/ranks",
       classification: "localizable",
       englishValue: name,
-      expectedEnglishValue: RANK_ENGLISH_NAMES[i],
+      expectedEnglishValue: RANK_ENGLISH_NAMES[index],
       field: "name",
-      id: i.toString(),
+      id: index.toString(),
     });
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][i.toString()] = values[locale];
+      localeNames[locale][index.toString()] = values[locale];
     }
     return {
       levels: {
-        end: Math.min((i + 1) * levelsPerRank - 1, maxLevel),
-        start: i * levelsPerRank,
+        end: Math.min((index + 1) * levelsPerRank - 1, maxLevel),
+        start: index * levelsPerRank,
       },
     };
   });

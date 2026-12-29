@@ -57,9 +57,9 @@ describe("nullable", () => {
 
 describe("recordOf", () => {
   it("checks every value", () => {
-    expect(recordOf(number)({ a: 1 }, "counts")).toStrictEqual({ a: 1 });
-    expect(() => recordOf(number)({ a: "1" }, "counts")).toThrow(
-      "Expected a number for counts.a, got string",
+    expect(recordOf(number)({ iron: 1 }, "counts")).toStrictEqual({ iron: 1 });
+    expect(() => recordOf(number)({ iron: "1" }, "counts")).toThrow(
+      "Expected a number for counts.iron, got string",
     );
   });
 });

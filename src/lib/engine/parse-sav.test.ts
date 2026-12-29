@@ -50,7 +50,7 @@ const compressToFile = async (raw: Uint8Array, name = "test.sav"): Promise<File>
   };
 
   const [, chunks] = await Promise.all([writeAndClose(), drain()]);
-  const totalLen = chunks.reduce((sum, c) => sum + c.length, 0);
+  const totalLen = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const compressed = new Uint8Array(totalLen);
   let offset = 0;
   for (const chunk of chunks) {
@@ -276,7 +276,7 @@ describe("parseSavArchive size bounds", () => {
   it.each([
     ["is not JSON", "{not json"],
     ["is not an object", "[1, 2]"],
-  ])("reports a recognized entry that %s as an invalid entry", async (_, text) => {
+  ])("reports a recognized entry that %s as an invalid entry", async (_label, text) => {
     const file = await compressToFile(buildRawSav({ quests: text }));
 
     await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({

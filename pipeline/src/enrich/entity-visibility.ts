@@ -73,7 +73,8 @@ export const assignEntityVisibility = (
   questChains: QuestChainData,
 ): void => {
   const ctx: SourceVisibilityContext = {
-    biomeFloor: (biomeId) => trackerData.mines.biomes.find((b) => b.id === biomeId)?.floors.start,
+    biomeFloor: (biomeId) =>
+      trackerData.mines.biomes.find((biome) => biome.id === biomeId)?.floors.start,
     perkTierLevels: trackerData.perkTierLevels,
     perks: buildFlatPerks(trackerData.skills),
     recipes: trackerData.recipes,
@@ -381,18 +382,18 @@ const assignOrderedChain = (
   if (!questGroup) {
     return;
   }
-  const gateQuest = (i: number, questId: QuestId): void => {
+  const gateQuest = (index: number, questId: QuestId): void => {
     const quest = lookup(questGroup, questId);
     if (!quest) {
       return;
     }
     quest.visibility =
-      i === 0
+      index === 0
         ? baseCondition
-        : andSimplify([baseCondition, { questId: order[i - 1], type: "questCompleted" }]);
+        : andSimplify([baseCondition, { questId: order[index - 1], type: "questCompleted" }]);
   };
-  for (const [i, questId] of order.entries()) {
-    gateQuest(i, questId);
+  for (const [index, questId] of order.entries()) {
+    gateQuest(index, questId);
   }
 };
 
@@ -656,8 +657,8 @@ const computeSourceConditions = (
   };
 };
 
-const isAlwaysVisible = (v: undefined | VisibilityCondition): boolean =>
-  v === undefined || v.type === "always";
+const isAlwaysVisible = (visibility: undefined | VisibilityCondition): boolean =>
+  visibility === undefined || visibility.type === "always";
 
 const orSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 0) {

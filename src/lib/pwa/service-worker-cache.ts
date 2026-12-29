@@ -109,7 +109,7 @@ export const cacheLocaleChunks = async (
       await cache.add(path);
     }),
   );
-  return paths.filter((_, index) => results[index]?.status === "rejected");
+  return paths.filter((_value, index) => results[index]?.status === "rejected");
 };
 
 /**
@@ -219,7 +219,7 @@ export const precachePages = async (
   const cached = await Promise.allSettled(
     paths.map((path) => cachePage(cache, path, base, fetcher)),
   );
-  return paths.filter((_, index) => {
+  return paths.filter((_value, index) => {
     const result = cached[index];
     return result.status !== "fulfilled" || !result.value;
   });
@@ -253,7 +253,7 @@ export const obsoleteCaches = async (
   const held = await Promise.all(older.map(async (name) => holdsHome(name)));
   // `older` is in creation order, so one cache at most stays: the newest that holds the page.
   const kept = held.lastIndexOf(true);
-  return older.filter((_, index) => index !== kept);
+  return older.filter((_value, index) => index !== kept);
 };
 
 /**

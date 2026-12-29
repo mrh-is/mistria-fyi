@@ -26,7 +26,7 @@ describe("theme constants", () => {
 
   it("match each theme's --color-paper token", () => {
     const paper = [...appCss.matchAll(/--color-paper:\s*(?<color>#[0-9a-f]{6})/giu)].map(
-      (m) => m[1],
+      (match) => match[1],
     );
 
     expect(paper).toStrictEqual([THEME_COLORS.light, THEME_COLORS.dark]);

@@ -87,16 +87,19 @@ export const sourceSectionLabel = (
 
 /** Completed sources sort last; festivals & biomes use game order, others localized names. */
 export const compareSourceSections = (
-  a: { name: string; section: SourceSection<SourceChecklistRow> },
-  b: { name: string; section: SourceSection<SourceChecklistRow> },
+  left: { name: string; section: SourceSection<SourceChecklistRow> },
+  right: { name: string; section: SourceSection<SourceChecklistRow> },
   locale: LocaleCode,
 ): number => {
-  const aOrder = sourceGameOrder(a.section);
-  const bOrder = sourceGameOrder(b.section);
-  if (aOrder !== undefined && bOrder !== undefined && aOrder !== bOrder) {
-    return aOrder - bOrder;
+  const leftOrder = sourceGameOrder(left.section);
+  const rightOrder = sourceGameOrder(right.section);
+  if (leftOrder !== undefined && rightOrder !== undefined && leftOrder !== rightOrder) {
+    return leftOrder - rightOrder;
   }
-  return nameCollator(locale).compare(a.name, b.name) || a.section.id.localeCompare(b.section.id);
+  return (
+    nameCollator(locale).compare(left.name, right.name) ||
+    left.section.id.localeCompare(right.section.id)
+  );
 };
 
 const sourceGameOrder = (section: SourceSection<SourceChecklistRow>): number | undefined => {

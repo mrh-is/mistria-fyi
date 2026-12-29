@@ -636,7 +636,7 @@ describe("deriveProgressionState", () => {
 
     it("resolves a chain whose prerequisites come later in key order", () => {
       const trackerData = makeOrderedTrackerData(
-        [story, ...allTypes.filter((t) => t !== story)],
+        [story, ...allTypes.filter((questType) => questType !== story)],
         storyQuests,
       );
       const completed = makeCompletedState({ questStates: { [summitStairs]: "completed" } });

@@ -77,7 +77,7 @@ interface StoreClause {
   clause: string;
 }
 
-type VisibilityLookup<T> = Partial<Record<keyof T, VisibilityCondition>>;
+type VisibilityLookup<Names> = Partial<Record<keyof Names, VisibilityCondition>>;
 
 const SPOILERED: SourceSegment = { spoilered: true };
 
@@ -750,7 +750,9 @@ const buildStoryQuestSegments = (
 
 const buildWaterList = (waterTypes: undefined | WaterType[], lookups: SegmentLookups): string =>
   formatAlternatives(
-    (waterTypes ?? []).map((w) => requireEntry(lookups.waterNames, w, "waterNames")),
+    (waterTypes ?? []).map((waterType) =>
+      requireEntry(lookups.waterNames, waterType, "waterNames"),
+    ),
     lookups.locale,
   );
 

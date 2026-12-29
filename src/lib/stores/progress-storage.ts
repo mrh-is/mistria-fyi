@@ -548,16 +548,16 @@ const hasKnownId = (knownIds: KnownIds, id: string): boolean =>
   knownIds instanceof Set ? knownIds.has(id) : Object.hasOwn(knownIds, id);
 
 /** Splits `ids` into a reactive set of known IDs & a list of the unknown ones. */
-const splitIds = <T extends string>(
+const splitIds = <Id extends string>(
   ids: readonly string[],
   isKnown: (id: string) => boolean,
-): { known: Set<T>; unknown: string[] } => {
-  const known = new SvelteSet<T>();
+): { known: Set<Id>; unknown: string[] } => {
+  const known = new SvelteSet<Id>();
   const unknown: string[] = [];
   for (const id of ids) {
     if (isKnown(id)) {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isKnown has just found the ID in this build's data for the field
-      known.add(id as T);
+      known.add(id as Id);
     } else {
       unknown.push(id);
     }
@@ -566,14 +566,14 @@ const splitIds = <T extends string>(
 };
 
 /** Splits a record by key, keeping only entries `keep` accepts on either side. */
-const splitRecord = <V>(
-  record: Partial<Record<string, V>>,
+const splitRecord = <Value>(
+  record: Partial<Record<string, Value>>,
   knownIds: KnownIds,
-  keep: (value: V) => boolean,
-): { known: Record<string, V>; unknown: Record<string, V> } => {
-  const known: Record<string, V> = {};
-  const unknown: Record<string, V> = {};
-  const splitEntry = (id: string, value: Exclude<V, undefined>): void => {
+  keep: (value: Value) => boolean,
+): { known: Record<string, Value>; unknown: Record<string, Value> } => {
+  const known: Record<string, Value> = {};
+  const unknown: Record<string, Value> = {};
+  const splitEntry = (id: string, value: Exclude<Value, undefined>): void => {
     if (!keep(value)) {
       return;
     }
@@ -608,11 +608,11 @@ const splitLevels = (
 const filterPositive = (record: Record<string, number>): Record<string, number> =>
   Object.fromEntries(Object.entries(record).filter(([, level]) => level > 0));
 
-const splitAnimalIds = <T extends string>(
+const splitAnimalIds = <Id extends string>(
   record: Record<string, string[]>,
   knownIdsFor: (animalId: AnimalId) => KnownIds,
-): { known: Partial<Record<AnimalId, Set<T>>>; unknown: Record<string, string[]> } => {
-  const known: Partial<Record<AnimalId, Set<T>>> = {};
+): { known: Partial<Record<AnimalId, Set<Id>>>; unknown: Record<string, string[]> } => {
+  const known: Partial<Record<AnimalId, Set<Id>>> = {};
   const unknown: Record<string, string[]> = {};
   const splitAnimal = (animalId: string, ids: string[]): void => {
     if (!hasKey(trackerData.animals, animalId)) {
@@ -620,7 +620,7 @@ const splitAnimalIds = <T extends string>(
       return;
     }
     const knownIds = knownIdsFor(animalId);
-    const split = splitIds<T>(ids, (id) => hasKnownId(knownIds, id));
+    const split = splitIds<Id>(ids, (id) => hasKnownId(knownIds, id));
     known[animalId] = split.known;
     if (split.unknown.length > 0) {
       unknown[animalId] = split.unknown;
@@ -747,11 +747,13 @@ const normalizeBlob = ({
  * fact itself, since a later build may merge an ID with no storage migration. When several land on
  * one key, an entry already under the canonical key wins, then the first member in key order.
  */
-const withCanonicalAlmanacKeys = <V>(record: Readonly<Record<string, V>>): Record<string, V> => {
-  const rekeyed: Record<string, V> = {};
-  const moved: [string, V][] = [];
-  for (const [key, value] of Object.entries(record).toSorted(([a], [b]) =>
-    a.localeCompare(b, "en"),
+const withCanonicalAlmanacKeys = <Value>(
+  record: Readonly<Record<string, Value>>,
+): Record<string, Value> => {
+  const rekeyed: Record<string, Value> = {};
+  const moved: [string, Value][] = [];
+  for (const [key, value] of Object.entries(record).toSorted(([left], [right]) =>
+    left.localeCompare(right, "en"),
   )) {
     const id = key.startsWith("almanac/") ? key.slice("almanac/".length) : undefined;
     const canonical = id === undefined ? undefined : CANONICAL_ALMANAC_IDS.get(id);
@@ -787,12 +789,12 @@ const sortedUnion = (known: Iterable<string>, retained: readonly string[] = []):
   [...new Set([...known, ...retained])].toSorted();
 
 /** Known entries that pass `keep`, then retained entries under keys the known side lacks. */
-const mergeRecord = <V>(
-  known: Partial<Record<string, V>>,
-  retained: Readonly<Record<string, V>>,
-  keep: (value: V) => boolean,
-): Record<string, V> => {
-  const merged: Record<string, V> = Object.fromEntries(
+const mergeRecord = <Value>(
+  known: Partial<Record<string, Value>>,
+  retained: Readonly<Record<string, Value>>,
+  keep: (value: Value) => boolean,
+): Record<string, Value> => {
+  const merged: Record<string, Value> = Object.fromEntries(
     recordEntries(known).filter(([, value]) => keep(value)),
   );
   for (const [id, value] of Object.entries(retained)) {
@@ -917,8 +919,10 @@ export const withoutDeviceLocal = (json: string): string => {
   return JSON.stringify(backup);
 };
 
-const sortedRecord = <V>(record: Readonly<Record<string, V>>): Record<string, V> =>
-  Object.fromEntries(Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b, "en")));
+const sortedRecord = <Value>(record: Readonly<Record<string, Value>>): Record<string, Value> =>
+  Object.fromEntries(
+    Object.entries(record).toSorted(([left], [right]) => left.localeCompare(right, "en")),
+  );
 
 // Preserve the existing JSON byte order so old and new tabs agree on whether storage changed.
 const SERIALIZED_FIELD_ORDER = (

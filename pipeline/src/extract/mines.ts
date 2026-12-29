@@ -62,7 +62,7 @@ const extractSeals = (fiddle: ParsedGameData): MineSeal[] => {
     );
     seals.push({ floor, id: toMineSealId(id), questId, stage });
   }
-  return seals.toSorted((a, b) => a.floor - b.floor);
+  return seals.toSorted((left, right) => left.floor - right.floor);
 };
 
 const extractMonsterBiomes = (
@@ -125,22 +125,24 @@ export const extractMines = (fiddle: ParsedGameData, localizer: Localizer): Mine
     sourcePath: sourceFile,
   });
 
-  const biomes: MinesBiome[] = rawBiomes.map((b, i) => {
-    const name = expectNonEmptyString(b.name, {
-      entityId: `dungeons.biomes[${i}]`,
+  const biomes: MinesBiome[] = rawBiomes.map((rawBiome, index) => {
+    const name = expectNonEmptyString(rawBiome.name, {
+      entityId: `dungeons.biomes[${index}]`,
       fieldPath: "name",
       sourcePath: sourceFile,
     });
-    const start = b.floor;
+    const start = rawBiome.floor;
     if (typeof start !== "number" || !Number.isInteger(start) || start < 1) {
-      throw new TypeError(`Expected numeric floor for dungeons.biomes[${i}] in ${sourceFile}`);
+      throw new TypeError(`Expected numeric floor for dungeons.biomes[${index}] in ${sourceFile}`);
     }
-    const nextFloor = rawBiomes[i + 1]?.floor;
+    const nextFloor = rawBiomes[index + 1]?.floor;
     if (
-      i + 1 < rawBiomes.length &&
+      index + 1 < rawBiomes.length &&
       (typeof nextFloor !== "number" || !Number.isInteger(nextFloor) || nextFloor < 1)
     ) {
-      throw new TypeError(`Expected numeric floor for dungeons.biomes[${i + 1}] in ${sourceFile}`);
+      throw new TypeError(
+        `Expected numeric floor for dungeons.biomes[${index + 1}] in ${sourceFile}`,
+      );
     }
     const end = typeof nextFloor === "number" ? nextFloor - 1 : maxFloors;
     const id = minesBiomeId(name);
@@ -148,9 +150,9 @@ export const extractMines = (fiddle: ParsedGameData, localizer: Localizer): Mine
       category: "dungeons/dungeons/biomes",
       classification: "localizable",
       englishValue: name,
-      expectedEnglishValue: BIOME_ENGLISH_NAMES[i],
+      expectedEnglishValue: BIOME_ENGLISH_NAMES[index],
       field: "name",
-      id: i.toString(),
+      id: index.toString(),
     });
     for (const locale of LOCALE_CODES) {
       biomeLocaleNames[locale][id] = values[locale];

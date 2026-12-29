@@ -34,7 +34,7 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
           t2_world_facts: {
             ...Object.fromEntries(
               recordEntries(trackerData.villagers)
-                .filter(([, v]) => v.dateable)
+                .filter(([, villager]) => villager.dateable)
                 .map(([id]) => [`${id}_status`, null]),
             ),
             adeline_status: "spouse",
@@ -51,8 +51,8 @@ describe.each(recordEntries(FIXTURES))("household sync compatibility: %s", (_nam
     const answers: Record<string, "accept"> = {};
     const first = applySyncBundle(state, incoming, { fresh: state });
     if (first.kind === "ask") {
-      for (const q of first.questions) {
-        answers[q.id] = "accept";
+      for (const householdQuestion of first.questions) {
+        answers[householdQuestion.id] = "accept";
       }
     }
     const accepted = applySyncBundle(state, incoming, { answers, fresh: state });

@@ -10,11 +10,13 @@ const isSharedClient = (file: { project: { name: string } }) => file.project.nam
  * Varies which shared client file follows which while preserving Vitest’s order for other
  * projects. It sorts by a seeded hash of each path, so a seed works with cold & warm caches.
  */
-export const shuffleSharedClientFiles = <T extends { moduleId: string; project: { name: string } }>(
-  files: readonly T[],
+export const shuffleSharedClientFiles = <
+  TestFile extends { moduleId: string; project: { name: string } },
+>(
+  files: readonly TestFile[],
   seed: number,
   root: string,
-): T[] => {
+): TestFile[] => {
   const shuffled = files
     .filter((file) => isSharedClient(file))
     .map((file) => ({
@@ -23,7 +25,7 @@ export const shuffleSharedClientFiles = <T extends { moduleId: string; project: 
         .update(`${seed}:${path.relative(root, file.moduleId)}`)
         .digest("hex"),
     }))
-    .toSorted((a, b) => a.key.localeCompare(b.key))
+    .toSorted((left, right) => left.key.localeCompare(right.key))
     .map(({ file }) => file)
     .values();
   return files.map((file) => (isSharedClient(file) ? (shuffled.next().value ?? file) : file));

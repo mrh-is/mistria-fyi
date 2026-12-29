@@ -50,7 +50,11 @@ export const createSyncDiagnostics = (): SyncDiagnostics => {
 
   const add = (event: SyncLogEvent, order = nextOrder++): void => {
     // Recheck here too: another record can reveal a name while this event's hashing is pending.
-    retain([...events, { event: redactEvent(event), order }].toSorted((a, b) => a.order - b.order));
+    retain(
+      [...events, { event: redactEvent(event), order }].toSorted(
+        (left, right) => left.order - right.order,
+      ),
+    );
   };
 
   const retain = (next: typeof events): void => {

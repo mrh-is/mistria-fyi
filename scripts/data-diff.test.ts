@@ -15,7 +15,9 @@ import {
 
 describe("diffJson", () => {
   it("reports nothing for equal data, regardless of key order", () => {
-    expect(diffJson({ a: 1, b: { c: [1, 2] } }, { a: 1, b: { c: [1, 2] } })).toStrictEqual([]);
+    expect(
+      diffJson({ stock: 1, tiers: { floors: [1, 2] } }, { stock: 1, tiers: { floors: [1, 2] } }),
+    ).toStrictEqual([]);
   });
 
   it("reports added, removed, & changed object paths", () => {
@@ -41,34 +43,34 @@ describe("diffJson", () => {
   it("matches id-keyed object arrays by id", () => {
     const from = {
       sources: [
-        { id: "a", n: 1 },
-        { id: "b", n: 2 },
+        { count: 1, id: "a" },
+        { count: 2, id: "b" },
       ],
     };
     const to = {
       sources: [
-        { id: "c", n: 3 },
-        { id: "b", n: 4 },
+        { count: 3, id: "c" },
+        { count: 4, id: "b" },
       ],
     };
 
     expect(diffJson(from, to).map((change) => formatChange(change))).toStrictEqual([
-      '- sources[id=a]: {"id":"a","n":1}',
-      '+ sources[id=c]: {"id":"c","n":3}',
-      "~ sources[id=b].n: 2 → 4",
+      '- sources[id=a]: {"count":1,"id":"a"}',
+      '+ sources[id=c]: {"count":3,"id":"c"}',
+      "~ sources[id=b].count: 2 → 4",
     ]);
   });
 
   it("reports an id-keyed reorder as one order line", () => {
     expect(
-      diffJson({ s: [{ id: "a" }, { id: "b" }] }, { s: [{ id: "b" }, { id: "a" }] }),
-    ).toStrictEqual([{ from: ["a", "b"], kind: "changed", path: "s (order)", to: ["b", "a"] }]);
+      diffJson({ items: [{ id: "a" }, { id: "b" }] }, { items: [{ id: "b" }, { id: "a" }] }),
+    ).toStrictEqual([{ from: ["a", "b"], kind: "changed", path: "items (order)", to: ["b", "a"] }]);
   });
 
   it("quotes ids that are not identifiers", () => {
-    expect(diffJson({ s: [{ id: "x].y", n: 1 }] }, { s: [{ id: "x].y", n: 2 }] })).toStrictEqual([
-      { from: 1, kind: "changed", path: 's[id="x].y"].n', to: 2 },
-    ]);
+    expect(
+      diffJson({ items: [{ count: 1, id: "x].y" }] }, { items: [{ count: 2, id: "x].y" }] }),
+    ).toStrictEqual([{ from: 1, kind: "changed", path: 'items[id="x].y"].count', to: 2 }]);
   });
 
   it("labels a root reorder", () => {
@@ -95,14 +97,14 @@ describe("diffJson", () => {
   });
 
   it("reports type changes as a single change", () => {
-    expect(diffJson({ a: { b: 1 } }, { a: [1] })).toStrictEqual([
-      { from: { b: 1 }, kind: "changed", path: "a", to: [1] },
+    expect(diffJson({ wood: { reward: 1 } }, { wood: [1] })).toStrictEqual([
+      { from: { reward: 1 }, kind: "changed", path: "wood", to: [1] },
     ]);
     expect(diffJson(1, 2)).toStrictEqual([{ from: 1, kind: "changed", path: "(root)", to: 2 }]);
   });
 
   it("summarizes counts by kind", () => {
-    expect(formatSummary(diffJson({ a: 1, b: 2 }, { a: 3, c: 4 }))).toBe(
+    expect(formatSummary(diffJson({ iron: 1, wood: 2 }, { copper: 4, iron: 3 }))).toBe(
       "1 added, 1 removed, 1 changed",
     );
   });
@@ -131,19 +133,22 @@ describe("runDataDiff", () => {
   });
 
   it("reports no changes when the working copy matches the ref, even if reformatted", () => {
-    root = repoWith({ a: { b: 1 } });
-    writeFileSync(join(root, TRACKER_DATA_PATH), `${JSON.stringify({ a: { b: 1 } }, null, 2)}\n`);
+    root = repoWith({ wood: { reward: 1 } });
+    writeFileSync(
+      join(root, TRACKER_DATA_PATH),
+      `${JSON.stringify({ wood: { reward: 1 } }, null, 2)}\n`,
+    );
 
     expect(runDataDiff(root, "HEAD")).toStrictEqual(["No tracker data changes from HEAD."]);
   });
 
   it("lists path-level changes when the working copy differs", () => {
-    root = repoWith({ a: { b: 1 } });
-    writeFileSync(join(root, TRACKER_DATA_PATH), JSON.stringify({ a: { b: 2 } }));
+    root = repoWith({ wood: { reward: 1 } });
+    writeFileSync(join(root, TRACKER_DATA_PATH), JSON.stringify({ wood: { reward: 2 } }));
 
     expect(runDataDiff(root, "HEAD")).toStrictEqual([
       "Tracker data changes from HEAD to the working copy:",
-      "~ a.b: 1 → 2",
+      "~ wood.reward: 1 → 2",
       "0 added, 0 removed, 1 changed",
     ]);
   });

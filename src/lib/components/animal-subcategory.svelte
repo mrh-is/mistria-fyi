@@ -25,10 +25,12 @@
         id: id as AnimalId,
         name: getName("animals", animalNameId(id as AnimalId, "core"), props.locale),
       }))
-      .toSorted((a, b) => nameCollator(props.locale).compare(a.name, b.name)),
+      .toSorted((left, right) => nameCollator(props.locale).compare(left.name, right.name)),
   );
 
-  let progress = $derived(addProgress(animals.map((a) => props.sectionConfig(a.id).progress)));
+  let progress = $derived(
+    addProgress(animals.map((animal) => props.sectionConfig(animal.id).progress)),
+  );
 </script>
 
 {#if animals.some((a) => props.hasDisplayableItem(a.id))}

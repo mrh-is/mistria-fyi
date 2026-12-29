@@ -169,7 +169,7 @@ describe("isSourceDoable", () => {
 
     it.each(gates)(
       "classifies an unmet %s gate as later, and a met one as anytime",
-      (_, gate, met) => {
+      (_label, gate, met) => {
         expect(isSourceDoable(src(gate), spring)).toBe(false);
         expect(isSourceDoable(src(gate), context("spring", met))).toBe(true);
       },
@@ -338,7 +338,7 @@ describe("isDoableToday", () => {
       ["spring, store not repaired", context("spring"), false, true, true],
       ["summer, store not repaired", context("summer"), false, false, false],
       ["summer, store repaired", context("summer", repaired), true, false, true],
-    ] as const)("%s", (_, ctx, balorDoable, cropDoable, rowDoable) => {
+    ] as const)("%s", (_label, ctx, balorDoable, cropDoable, rowDoable) => {
       expect(isSourceDoable(balor, ctx)).toBe(balorDoable);
       expect(isSourceDoable(crop, ctx)).toBe(cropDoable);
       expect(isDoableToday(carrot, ctx)).toBe(rowDoable);
@@ -355,7 +355,7 @@ describe("isDoableToday", () => {
       ["spring, year 1", context("spring"), false, false, false],
       ["summer", context("summer", { reachedSeason: "summer" }), true, true, true],
       ["the next spring", context("spring", { reachedSeason: "winter" }), true, false, true],
-    ] as const)("%s", (_, ctx, balorDoable, cropDoable, rowDoable) => {
+    ] as const)("%s", (_label, ctx, balorDoable, cropDoable, rowDoable) => {
       expect(isSourceDoable(balor, ctx)).toBe(balorDoable);
       expect(isSourceDoable(crop, ctx)).toBe(cropDoable);
       expect(isDoableToday(tomato, ctx)).toBe(rowDoable);

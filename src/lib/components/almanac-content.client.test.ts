@@ -57,7 +57,7 @@ describe("<AlmanacContent>", () => {
     // The smallest section that still needs several frames, to keep the test quick.
     const category = recordEntries(trackerData.almanac)
       .filter(([, { items }]) => items.length > INITIAL_ROW_BUDGET * 3)
-      .toSorted(([, a], [, b]) => a.items.length - b.items.length)
+      .toSorted(([, left], [, right]) => left.items.length - right.items.length)
       .at(0);
     if (!category) {
       throw new Error("Expected an Almanac category that needs several frames");

@@ -45,7 +45,9 @@ export const parseFiddle = (assetsDir: string): ParsedGameDataResult => {
   walkDirectory(fiddleDir, fiddleDir, (entry) => {
     entries.push(entry);
   });
-  for (const entry of entries.toSorted((a, b) => compareStrings(a.relPath, b.relPath))) {
+  for (const entry of entries.toSorted((left, right) =>
+    compareStrings(left.relPath, right.relPath),
+  )) {
     processTomlEntry(data, sourceFileByRootPath, entry);
   }
 
@@ -85,7 +87,9 @@ export const parseFiddleFromZip = async (
     await zipFile.close();
   }
 
-  for (const entry of entries.toSorted((a, b) => compareStrings(a.relPath, b.relPath))) {
+  for (const entry of entries.toSorted((left, right) =>
+    compareStrings(left.relPath, right.relPath),
+  )) {
     processTomlEntry(data, sourceFileByRootPath, entry);
   }
   console.log(`  Parsed ${sourceFileByRootPath.size} TOML files from ${zipPath}`);
@@ -187,8 +191,8 @@ const setNestedValue = (
   sourceFile: string,
 ): void => {
   let current = target;
-  for (let i = 0; i < path.length - 1; i++) {
-    const key = path[i];
+  for (let index = 0; index < path.length - 1; index++) {
+    const key = path[index];
     const next = key in current ? current[key] : {};
     if (!isRecord(next)) {
       throw new Error(`Path collision while assigning ${sourceFile} at ${path.join(".")}`);
@@ -267,7 +271,10 @@ const zipEntryToTomlEntry = async (
   const relPath = entry.filename.slice(FIDDLE_ZIP_PREFIX.length);
   const keyPath = fiddleKeyPath(relPath);
   const sourceKey = keyPath.join(".");
-  if (paths !== undefined && !paths.some((p) => sourceKey === p || sourceKey.startsWith(`${p}.`))) {
+  if (
+    paths !== undefined &&
+    !paths.some((wantedPath) => sourceKey === wantedPath || sourceKey.startsWith(`${wantedPath}.`))
+  ) {
     return null;
   }
 

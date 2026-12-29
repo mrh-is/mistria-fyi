@@ -268,11 +268,11 @@ export const findPendingUploads = async (
       pending.push({ key, status });
     }
   });
-  return pending.toSorted((a, b) => {
-    if (a.key < b.key) {
+  return pending.toSorted((left, right) => {
+    if (left.key < right.key) {
       return -1;
     }
-    return a.key > b.key ? 1 : 0;
+    return left.key > right.key ? 1 : 0;
   });
 };
 

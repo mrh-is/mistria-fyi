@@ -191,8 +191,8 @@ export const extractEntitySprites = async (
         staleNoArt.push(`${kind}/${id} (no such entity)`);
       }
     }
-    for (const [id, names] of Object.entries(candidates[kind]).toSorted(([a], [b]) =>
-      compareStrings(a, b),
+    for (const [id, names] of Object.entries(candidates[kind]).toSorted(([left], [right]) =>
+      compareStrings(left, right),
     )) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- sprites stage sequentially so the staged output order and peak memory stay deterministic
       await stageEntity(kind, id, names);
@@ -225,8 +225,8 @@ export const publishSprites = (staged: readonly StagedSprite[]): void => {
 const buildSpriteIndex = (kind: SpriteKind, rootDir: string, index: Map<string, string>): void => {
   const candidates: { path: string; spriteName: string }[] = [];
   const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).toSorted((a, b) =>
-      compareStrings(a.name, b.name),
+    for (const entry of readdirSync(dir, { withFileTypes: true }).toSorted((left, right) =>
+      compareStrings(left.name, right.name),
     )) {
       if (entry.isDirectory()) {
         walk(join(dir, entry.name));
@@ -237,8 +237,8 @@ const buildSpriteIndex = (kind: SpriteKind, rootDir: string, index: Map<string, 
   };
 
   walk(rootDir);
-  for (const { path, spriteName } of candidates.toSorted((a, b) =>
-    compareStrings(a.path, b.path),
+  for (const { path, spriteName } of candidates.toSorted((left, right) =>
+    compareStrings(left.path, right.path),
   )) {
     if (!index.has(spriteName)) {
       index.set(spriteName, path);

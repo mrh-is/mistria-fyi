@@ -245,8 +245,8 @@ const mirrorCode = (): void => {
 };
 
 /** `work`'s result, or `fallback` if it hasn't settled in time. Rejections pass through. */
-const within = async <T>(work: Promise<T>, fallback: T, ms: number): Promise<T> => {
-  const late = createDeferred<T>();
+const within = async <Value>(work: Promise<Value>, fallback: Value, ms: number): Promise<Value> => {
+  const late = createDeferred<Value>();
   const timer = setTimeout(() => {
     late.resolve(fallback);
   }, ms);

@@ -76,13 +76,13 @@ const openDatabase = async (): Promise<IDBDatabase> => {
   return promise;
 };
 
-const run = async <T>(
+const run = async <Value>(
   mode: IDBTransactionMode,
-  operation: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> => {
+  operation: (store: IDBObjectStore) => IDBRequest<Value>,
+): Promise<Value> => {
   const database = await openDatabase();
   try {
-    const { promise, reject, resolve } = createDeferred<T>();
+    const { promise, reject, resolve } = createDeferred<Value>();
     const transaction = database.transaction(OBJECT_STORE, mode);
     const request = operation(transaction.objectStore(OBJECT_STORE));
     transaction.addEventListener("complete", () => {

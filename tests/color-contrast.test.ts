@@ -9,16 +9,18 @@ const css = readFileSync(new URL("../src/app.css", import.meta.url), "utf8");
 type Rgb = [number, number, number];
 
 const contrast = (first: Rgb, second: Rgb): number => {
-  const [dark, light] = [luminance(first), luminance(second)].toSorted((a, b) => a - b);
+  const [dark, light] = [luminance(first), luminance(second)].toSorted(
+    (left, right) => left - right,
+  );
   return (light + 0.05) / (dark + 0.05);
 };
 
 const hexToRgb = (hex: string): Rgb => {
-  const h = hex.replace("#", "");
+  const digits = hex.replace("#", "");
   return [
-    Number.parseInt(h.slice(0, 2), 16) / 255,
-    Number.parseInt(h.slice(2, 4), 16) / 255,
-    Number.parseInt(h.slice(4, 6), 16) / 255,
+    Number.parseInt(digits.slice(0, 2), 16) / 255,
+    Number.parseInt(digits.slice(2, 4), 16) / 255,
+    Number.parseInt(digits.slice(4, 6), 16) / 255,
   ];
 };
 
@@ -74,7 +76,7 @@ describe("theme contrast tokens", () => {
   it.each([
     ["light", lightTokens],
     ["dark", darkTokens],
-  ] as const)("%s theme meets intended text and non-text combinations", (_, tokens) => {
+  ] as const)("%s theme meets intended text and non-text combinations", (_label, tokens) => {
     const color = (token: string) => resolveColor(tokens, token);
     const textSurfaces = ["background", "card", "muted", "accent"];
 

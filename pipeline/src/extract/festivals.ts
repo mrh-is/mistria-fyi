@@ -30,7 +30,9 @@ export const extractFestivals = (
   }
 
   const result = {} as TrackerData["festivals"];
-  const sortedFestivals = childTables(festivals).toSorted(([a], [b]) => compareStrings(a, b));
+  const sortedFestivals = childTables(festivals).toSorted(([left], [right]) =>
+    compareStrings(left, right),
+  );
   const addFestival = (festivalId: string, festival: Record<string, unknown>): void => {
     if (festivalId === "default") {
       return;

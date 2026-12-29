@@ -16,8 +16,8 @@
     sourceSegments: SourceSegment[][];
   } = $props();
 
-  const hasTimingContext = (b: DisplayBadges): boolean =>
-    Boolean(b.seasons ?? b.weathers ?? b.timeRange);
+  const hasTimingContext = (badges: DisplayBadges): boolean =>
+    Boolean(badges.seasons ?? badges.weathers ?? badges.timeRange);
 </script>
 
 <div class="source-card" data-testid="source-card">

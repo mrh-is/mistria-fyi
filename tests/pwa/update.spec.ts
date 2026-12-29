@@ -92,8 +92,8 @@ const stillSameDocument = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.dataset.beforeUpdate === "true");
 
 /** DevTools interception can make Chromium activate an identical worker and reload again. */
-const retryAfterNavigation = async <T>(operation: () => Promise<T>): Promise<T> => {
-  const result = Promise.withResolvers<T>();
+const retryAfterNavigation = async <Value>(operation: () => Promise<Value>): Promise<Value> => {
+  const result = Promise.withResolvers<Value>();
   await expect
     .poll(
       async () => {

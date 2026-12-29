@@ -346,7 +346,7 @@ export const assembleTrackerData = (
   const petSkins = finalizeSources("pets.skins", petSkinDrafts);
 
   const totalAnimalCosmetics = Object.values(animals).reduce(
-    (n, a) => n + Object.keys(a.cosmetics).length,
+    (total, animal) => total + Object.keys(animal.cosmetics).length,
     0,
   );
   console.log(

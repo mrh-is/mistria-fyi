@@ -150,7 +150,7 @@ const collectBugSources = (
   for (const [bugId, data] of realBugs) {
     const availability = buildNaturalAvailability(data);
     const locations = parseLimit(data, "locations");
-    const locationIds = locations?.map((l) => toLocationId(l));
+    const locationIds = locations?.map((location) => toLocationId(location));
 
     accumulator.add(toItemId(bugId), {
       ...(availability ? { availability } : {}),
@@ -443,7 +443,9 @@ const collectFishSources = (
       });
     }
 
-    const unknownMethods = [...methods].filter((m) => m !== "fishing" && m !== "divespot");
+    const unknownMethods = [...methods].filter(
+      (method) => method !== "fishing" && method !== "divespot",
+    );
     if (unknownMethods.length > 0) {
       throw new Error(
         `fish "${fishId}" has unknown retrieval methods: [${unknownMethods.join(", ")}]`,
@@ -697,7 +699,9 @@ const collectTreeSources = (
 
 const matchingBaitItemIds = (rarity: string, baitRanges: BaitRange[]): ItemId[] => {
   const idx = rarityIndex(rarity);
-  return baitRanges.filter((b) => idx >= b.minIdx && idx <= b.maxIdx).map((b) => b.itemId);
+  return baitRanges
+    .filter((range) => idx >= range.minIdx && idx <= range.maxIdx)
+    .map((range) => range.itemId);
 };
 
 /** The start & end hours at `data.hours`, or `undefined` when it's absent or `false`. */

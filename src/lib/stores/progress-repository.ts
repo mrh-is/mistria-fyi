@@ -158,9 +158,9 @@ export const createProgressRepository = (
     ready: persistenceReady,
     unreadableData,
   });
-  const listen = <K extends keyof WindowEventMap>(
-    type: K,
-    listener: (event: WindowEventMap[K]) => void,
+  const listen = <Key extends keyof WindowEventMap>(
+    type: Key,
+    listener: (event: WindowEventMap[Key]) => void,
   ): void => {
     environment.events?.addEventListener?.(type, listener);
     removers.push(() => environment.events?.removeEventListener?.(type, listener));

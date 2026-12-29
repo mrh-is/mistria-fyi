@@ -693,7 +693,7 @@ describe("sync relay in the local Workers runtime", () => {
     await expect(status(request(mf, "GET", `mailboxes/${mailboxId}`))).resolves.toBe(404);
 
     const results = await Promise.all(
-      Array.from({ length: 60 }, async (_, index) => {
+      Array.from({ length: 60 }, async (_value, index) => {
         const id = Buffer.alloc(16, index + 128).toString("base64url");
         const response = await mf.dispatchFetch(`https://relay.mistria.fyi/v1/mailboxes/${id}`, {
           headers: {

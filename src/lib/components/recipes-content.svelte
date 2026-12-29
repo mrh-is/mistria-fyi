@@ -65,7 +65,7 @@
           visibility: recipe.visibility,
         };
       });
-      entries.sort((a, b) => nameCollator(locale).compare(a.name, b.name));
+      entries.sort((left, right) => nameCollator(locale).compare(left.name, right.name));
       return { entries, id: categoryId, name: getName("ui", categoryId, locale) };
     }),
   );

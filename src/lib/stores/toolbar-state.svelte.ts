@@ -179,7 +179,9 @@ export class ToolbarState {
       }
     }
     // ID order keeps identity and change detection locale-independent; the panel sorts by label.
-    const nextFilters = [...filtersById.values()].toSorted((a, b) => a.id.localeCompare(b.id));
+    const nextFilters = [...filtersById.values()].toSorted((left, right) =>
+      left.id.localeCompare(right.id),
+    );
     const currentIds = this.sourceFilters.map(({ id }) => id).join("\0");
     const nextIds = nextFilters.map(({ id }) => id).join("\0");
     if (currentIds !== nextIds) {

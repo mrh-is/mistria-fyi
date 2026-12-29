@@ -33,7 +33,7 @@ const fromHex = (text: string) => Uint8Array.from(Buffer.from(text, "hex"));
 const KEY_0_TO_31 = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8" as FollowKey;
 const KEY_ALL_FF = "__________________________________________8" as FollowKey;
 
-const dequeue = <T>(queue: T[]): T => {
+const dequeue = <Item>(queue: Item[]): Item => {
   const value = queue.shift();
   if (value === undefined) {
     throw new Error("Queue is empty");
@@ -120,11 +120,11 @@ describe("the envelope", () => {
   it("round-trips with a fresh 96-bit nonce each time", async () => {
     const keys = await deriveFollowKeys(KEY_0_TO_31);
     const plaintext = new TextEncoder().encode("save bytes");
-    const a = await sealEnvelope(keys, { counter: 1, version: 1 }, plaintext);
-    const b = await sealEnvelope(keys, { counter: 1, version: 1 }, plaintext);
+    const first = await sealEnvelope(keys, { counter: 1, version: 1 }, plaintext);
+    const second = await sealEnvelope(keys, { counter: 1, version: 1 }, plaintext);
 
-    expect(hex(a.subarray(0, 12))).not.toBe(hex(b.subarray(0, 12)));
-    await expect(openEnvelope(keys, { counter: 1, version: 1 }, a)).resolves.toStrictEqual(
+    expect(hex(first.subarray(0, 12))).not.toBe(hex(second.subarray(0, 12)));
+    await expect(openEnvelope(keys, { counter: 1, version: 1 }, first)).resolves.toStrictEqual(
       plaintext,
     );
   });

@@ -147,10 +147,10 @@ export const extractAlmanac = (
   });
 
   const tagToCategoryIndices = new Map<string, number[]>();
-  for (let i = 0; i < rawCategories.length; i++) {
-    for (const tag of rawCategories[i].tags) {
+  for (let index = 0; index < rawCategories.length; index++) {
+    for (const tag of rawCategories[index].tags) {
       const indices = tagToCategoryIndices.get(tag) ?? [];
-      indices.push(i);
+      indices.push(index);
       tagToCategoryIndices.set(tag, indices);
     }
   }
@@ -213,9 +213,9 @@ export const extractAlmanac = (
     }
   }
 
-  const categoryEntries = rawCategories.map((cat, i) => {
-    const entries = collapseColorways(categoryBuckets[i]);
-    entries.sort((a, b) => compareStrings(a.sortName, b.sortName));
+  const categoryEntries = rawCategories.map((cat, index) => {
+    const entries = collapseColorways(categoryBuckets[index]);
+    entries.sort((left, right) => compareStrings(left.sortName, right.sortName));
     return { cat, entries };
   });
 
@@ -251,15 +251,15 @@ export const extractAlmanac = (
     };
   }
 
-  const totalEntries = Object.values(almanac).reduce((n, cat) => n + cat.items.length, 0);
+  const totalEntries = Object.values(almanac).reduce((total, cat) => total + cat.items.length, 0);
   const totalColorways = Object.values(almanac).reduce(
-    (n, cat) => n + cat.items.reduce((m, entry) => m + entry.itemIds.length, 0),
+    (total, cat) => total + cat.items.reduce((count, entry) => count + entry.itemIds.length, 0),
     0,
   );
   console.log(
     `  Almanac: ${Object.keys(almanac).length} categories, ${totalEntries} entries (${totalColorways} item IDs)`,
   );
-  namelessItems.sort((a, b) => compareStrings(a, b));
+  namelessItems.sort((left, right) => compareStrings(left, right));
   if (namelessItems.length > 0) {
     console.log(`  Nameless items skipped (${namelessItems.length}):`);
     for (const path of namelessItems) {
@@ -356,7 +356,7 @@ const collapseColorways = (
   }
 
   return [...groups].map(([groupKey, members]) => {
-    members.sort((a, b) => compareStrings(a.id, b.id));
+    members.sort((left, right) => compareStrings(left.id, right.id));
     const entry: { sortName: string } & AlmanacEntry = {
       itemIds: members.map(({ id }) => toItemId(id)),
       sortName: members[0].name,

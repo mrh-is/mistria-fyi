@@ -37,7 +37,7 @@ export const findSameNameRowSets = (
   return [...byName]
     .filter(([, ids]) => ids.length > 1)
     .map(([name, ids]) => ({ ids: ids.toSorted(compareStrings), name }))
-    .toSorted((a, b) => compareStrings(a.name, b.name));
+    .toSorted((left, right) => compareStrings(left.name, right.name));
 };
 
 /**

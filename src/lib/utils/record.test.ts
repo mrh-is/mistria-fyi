@@ -4,7 +4,7 @@ import { hasKey, lookup, mapNonEmpty, recordEntries, recordFromKeys } from "./re
 
 describe("mapNonEmpty", () => {
   it("maps every element in order, keeping the result non-empty", () => {
-    const doubled = mapNonEmpty([1, 2, 3], (n, index) => n * 2 + index);
+    const doubled = mapNonEmpty([1, 2, 3], (value, index) => value * 2 + index);
 
     expect(doubled).toStrictEqual([2, 5, 8]);
 
@@ -16,43 +16,43 @@ describe("mapNonEmpty", () => {
 
 describe("hasKey", () => {
   it("accepts only the record's own keys", () => {
-    const record = { a: 1 };
+    const record = { iron: 1 };
 
-    expect(hasKey(record, "a")).toBe(true);
-    expect(hasKey(record, "b")).toBe(false);
+    expect(hasKey(record, "iron")).toBe(true);
+    expect(hasKey(record, "wood")).toBe(false);
     expect(hasKey(record, "toString")).toBe(false);
   });
 });
 
 describe("recordFromKeys", () => {
   it("creates one entry per key", () => {
-    expect(recordFromKeys(["a", "b"], (key) => key.toUpperCase())).toStrictEqual({
-      a: "A",
-      b: "B",
+    expect(recordFromKeys(["iron", "wood"], (key) => key.toUpperCase())).toStrictEqual({
+      iron: "IRON",
+      wood: "WOOD",
     });
   });
 });
 
 describe("recordEntries", () => {
   it("returns every defined entry", () => {
-    expect(recordEntries({ a: 1, b: 2 })).toStrictEqual([
-      ["a", 1],
-      ["b", 2],
+    expect(recordEntries({ iron: 1, wood: 2 })).toStrictEqual([
+      ["iron", 1],
+      ["wood", 2],
     ]);
   });
 
   it("skips entries whose value is undefined", () => {
-    const record: Partial<Record<"a" | "b", number>> = { a: 1, b: undefined };
+    const record: Partial<Record<"iron" | "wood", number>> = { iron: 1, wood: undefined };
 
-    expect(recordEntries(record)).toStrictEqual([["a", 1]]);
+    expect(recordEntries(record)).toStrictEqual([["iron", 1]]);
   });
 
   it("keeps falsy values that are defined", () => {
-    expect(recordEntries({ a: 0, b: "", c: false, d: null })).toStrictEqual([
-      ["a", 0],
-      ["b", ""],
-      ["c", false],
-      ["d", null],
+    expect(recordEntries({ count: 0, done: false, note: "", partner: null })).toStrictEqual([
+      ["count", 0],
+      ["done", false],
+      ["note", ""],
+      ["partner", null],
     ]);
   });
 });

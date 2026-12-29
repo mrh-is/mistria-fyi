@@ -232,6 +232,8 @@ export const resolutionHolds = (
 const canonicalJson = (value: JsonValue): string =>
   JSON.stringify(value, (_key, entry: unknown) =>
     entry !== null && typeof entry === "object" && !Array.isArray(entry)
-      ? Object.fromEntries(Object.entries(entry).toSorted(([a], [b]) => a.localeCompare(b, "en")))
+      ? Object.fromEntries(
+          Object.entries(entry).toSorted(([left], [right]) => left.localeCompare(right, "en")),
+        )
       : entry,
   );

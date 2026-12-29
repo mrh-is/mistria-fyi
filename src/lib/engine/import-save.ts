@@ -117,19 +117,19 @@ export type SaveDiagnostic =
   | SaveImportWarning;
 
 /** One fact extracted from a save. */
-export interface ExtractedField<T> {
+export interface ExtractedField<Value> {
   completeness: FieldCompleteness;
   /** The diagnostics that concern this field, in extraction order. */
   diagnostics: SaveDiagnostic[];
   /** Game IDs the save lists that the tracker deliberately doesn't track; never a problem. */
   untracked: string[];
   /** What the save records, or `undefined` when nothing could be read: never an invented empty. */
-  value: T | undefined;
+  value: undefined | Value;
 }
 
 /** The progress facts a save holds. */
 export type ExtractedProgressKey = keyof ProgressState;
-export type SaveFields = { [K in ExtractedProgressKey]: ExtractedField<ProgressState[K]> };
+export type SaveFields = { [Key in ExtractedProgressKey]: ExtractedField<ProgressState[Key]> };
 
 /** A game version as `info` records it (`{ major, minor, patch, pre }`). */
 export interface GameVersion {
@@ -193,7 +193,7 @@ const createCollector = () => {
 
   return {
     diagnostics,
-    finish<T>(field: FieldKey, value: T | undefined): ExtractedField<T> {
+    finish<Value>(field: FieldKey, value: undefined | Value): ExtractedField<Value> {
       const { diagnostics: fieldDiagnostics, untracked } = recordFor(field);
       const complete =
         value !== undefined &&
@@ -948,18 +948,18 @@ const createSectionReader = (
  * The tracked IDs in `ids`, or `undefined` when the list couldn't be read. Every other ID is
  * untracked when `isUntracked` knows it, and otherwise reported as unrecognized.
  */
-const knownIdSet = <T extends string>(
+const knownIdSet = <Value extends string>(
   ids: string[] | undefined,
   path: DiagnosticIdSource,
   field: FieldKey,
-  isTracked: (id: string) => id is T,
+  isTracked: (id: string) => id is Value,
   collector: Collector,
   isUntracked: (id: string) => boolean = () => false,
-): Set<T> | undefined => {
+): Set<Value> | undefined => {
   if (!ids) {
     return undefined;
   }
-  const result = new Set<T>();
+  const result = new Set<Value>();
   for (const id of ids) {
     if (isTracked(id)) {
       result.add(id);
@@ -987,13 +987,13 @@ const reportUnknownAnimals = (
 };
 
 /** A scalar fact, or `undefined` with an `absent` or `invalid-value` diagnostic. */
-const readScalar = <T>(
+const readScalar = <Value>(
   raw: unknown,
   path: string,
   field: FieldKey,
-  isValid: (raw: unknown) => raw is T,
+  isValid: (raw: unknown) => raw is Value,
   collector: Collector,
-): T | undefined => {
+): undefined | Value => {
   if (raw === undefined) {
     collector.report({ code: "absent", path }, [field]);
     return undefined;

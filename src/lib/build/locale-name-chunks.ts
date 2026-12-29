@@ -37,7 +37,7 @@ export const localeNameChunks = (manifest: Manifest): Record<string, string[]> =
   }
   return Object.fromEntries(
     Object.entries(chunks)
-      .toSorted(([a], [b]) => a.localeCompare(b))
+      .toSorted(([left], [right]) => left.localeCompare(right))
       .map(([locale, files]) => [locale, [...files].toSorted()]),
   );
 };

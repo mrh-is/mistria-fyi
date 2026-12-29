@@ -183,8 +183,8 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
         playtime: saved.playtime,
         worldName: facts.ari_name,
         ...Object.fromEntries(
-          daycare.map((animal, i) => [
-            `animalName${String(i)}`,
+          daycare.map((animal, index) => [
+            `animalName${String(index)}`,
             isSaveSection(animal) ? animal.name : undefined,
           ]),
         ),

@@ -158,7 +158,8 @@ export const scanPipelineReferences = (srcDir: string): PipelineReference[] => {
     addModuleReferences(entry);
   }
   return references.toSorted(
-    (a, b) => compareStrings(a.module, b.module) || compareStrings(a.reference, b.reference),
+    (left, right) =>
+      compareStrings(left.module, right.module) || compareStrings(left.reference, right.reference),
   );
 };
 
@@ -194,7 +195,8 @@ export const claimsFor = (
     addClaim(module, reference);
   }
   return [...claims.values()].toSorted(
-    (a, b) => compareStrings(a.module, b.module) || compareStrings(a.reference, b.reference),
+    (left, right) =>
+      compareStrings(left.module, right.module) || compareStrings(left.reference, right.reference),
   );
 };
 

@@ -126,7 +126,11 @@ export const forEachQuest = <Group extends string>(
 export type ResolutionState = "resolved" | "visiting";
 
 /** Appends `value` to the list under `key`, creating the list on first use. */
-export const appendToMultimap = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
+export const appendToMultimap = <Key, Value>(
+  map: Map<Key, Value[]>,
+  key: Key,
+  value: Value,
+): void => {
   const values = map.get(key);
   if (values) {
     values.push(value);

@@ -15,5 +15,5 @@ export const buildVillagerRoster = (locale: LocaleCode): VillagerRosterEntry[] =
   for (const [id, villager] of recordEntries(trackerData.villagers)) {
     roster.push({ ...villager, id, name: getName("villagers", id, locale) });
   }
-  return roster.toSorted((a, b) => collator.compare(a.name, b.name));
+  return roster.toSorted((left, right) => collator.compare(left.name, right.name));
 };

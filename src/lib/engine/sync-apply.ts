@@ -635,10 +635,13 @@ const unknownSaveIds = (extraction: SaveExtraction): SyncResult["unknownIds"] =>
 
 const cloneState = (state: SyncState): SyncState => structuredClone(state);
 
-const ownEntry = <V>(record: Readonly<Record<string, V>>, key: string): undefined | V =>
+const ownEntry = <Value>(record: Readonly<Record<string, Value>>, key: string): undefined | Value =>
   Object.hasOwn(record, key) ? record[key] : undefined;
 
-const withoutKey = <V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> => {
+const withoutKey = <Value>(
+  record: Readonly<Record<string, Value>>,
+  key: string,
+): Record<string, Value> => {
   const { [key]: _removed, ...kept } = record;
   return kept;
 };

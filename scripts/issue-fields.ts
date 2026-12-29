@@ -100,7 +100,7 @@ const find = (options: Option[], wanted: string, label: string): Option => {
   const match = options.find((option) => option.name.toLowerCase() === wanted.toLowerCase());
   if (!match) {
     throw new Error(
-      `Unknown ${label} "${wanted}". Choose one of: ${options.map((o) => o.name).join(", ")}.`,
+      `Unknown ${label} "${wanted}". Choose one of: ${options.map((option) => option.name).join(", ")}.`,
     );
   }
   return match;
@@ -164,8 +164,8 @@ const repository = (): { name: string; owner: string } => {
 const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
   const response = graphql(
     `
-      query ($o: String!, $n: String!) {
-        repository(owner: $o, name: $n) {
+      query ($owner: String!, $name: String!) {
+        repository(owner: $owner, name: $name) {
           planningStatuses(first: 20) {
             nodes {
               id
@@ -194,7 +194,7 @@ const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
         }
       }
     `,
-    { n: repo.name, o: repo.owner },
+    { name: repo.name, owner: repo.owner },
   );
   const { repository: data } = catalogResponse(response, "GitHub response.data");
   return {
@@ -210,8 +210,8 @@ const loadCatalog = (repo: { name: string; owner: string }): Catalog => {
 
 const issueId = (repo: { name: string; owner: string }, number: string): string => {
   const response = graphql(
-    "query($o:String!,$n:String!,$i:Int!){repository(owner:$o,name:$n){issue(number:$i){id}}}",
-    { i: Number(number), n: repo.name, o: repo.owner },
+    "query($owner:String!,$name:String!,$issue:Int!){repository(owner:$owner,name:$name){issue(number:$issue){id}}}",
+    { issue: Number(number), name: repo.name, owner: repo.owner },
   );
   return issueIdResponse(response, "GitHub response.data").repository.issue.id;
 };
@@ -221,15 +221,15 @@ const apply = (id: string, updates: Update[]): void => {
   for (const update of updates) {
     if (update.kind === "status") {
       graphql(
-        "mutation($i:ID!,$s:ID!){setIssueStatus(input:{issueId:$i,statusId:$s}){clientMutationId}}",
-        { i: id, s: update.statusId },
+        "mutation($issue:ID!,$status:ID!){setIssueStatus(input:{issueId:$issue,statusId:$status}){clientMutationId}}",
+        { issue: id, status: update.statusId },
       );
     } else if (update.kind === "type") {
       graphql(
         hasText(update.typeId)
-          ? "mutation($i:ID!,$t:ID){updateIssueIssueType(input:{issueId:$i,issueTypeId:$t}){clientMutationId}}"
-          : "mutation($i:ID!){updateIssueIssueType(input:{issueId:$i,issueTypeId:null}){clientMutationId}}",
-        hasText(update.typeId) ? { i: id, t: update.typeId } : { i: id },
+          ? "mutation($issue:ID!,$type:ID){updateIssueIssueType(input:{issueId:$issue,issueTypeId:$type}){clientMutationId}}"
+          : "mutation($issue:ID!){updateIssueIssueType(input:{issueId:$issue,issueTypeId:null}){clientMutationId}}",
+        hasText(update.typeId) ? { issue: id, type: update.typeId } : { issue: id },
       );
     }
   }
@@ -242,8 +242,8 @@ const apply = (id: string, updates: Update[]): void => {
       )
       .join(",");
     graphql(
-      `mutation($i:ID!){setIssueFieldValue(input:{issueId:$i,issueFields:[${entries}]}){clientMutationId}}`,
-      { i: id },
+      `mutation($issue:ID!){setIssueFieldValue(input:{issueId:$issue,issueFields:[${entries}]}){clientMutationId}}`,
+      { issue: id },
     );
   }
 };
@@ -269,9 +269,9 @@ export const readIssue = (number: string): IssueState => {
   const repo = repository();
   const response = graphql(
     `
-      query ($o: String!, $n: String!, $i: Int!) {
-        repository(owner: $o, name: $n) {
-          issue(number: $i) {
+      query ($owner: String!, $name: String!, $issue: Int!) {
+        repository(owner: $owner, name: $name) {
+          issue(number: $issue) {
             status {
               name
             }
@@ -294,7 +294,7 @@ export const readIssue = (number: string): IssueState => {
         }
       }
     `,
-    { i: Number(number), n: repo.name, o: repo.owner },
+    { issue: Number(number), name: repo.name, owner: repo.owner },
   );
   const { issue } = showResponse(response, "GitHub response.data").repository;
   return {
