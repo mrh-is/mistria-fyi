@@ -7,11 +7,6 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
-import { trackerData } from "../src/lib/data/index.js";
-import { getAllProgress } from "../src/lib/engine/categories.js";
-import { deriveProgressionState } from "../src/lib/engine/visibility.js";
-import type { ProgressState } from "../src/lib/types/user-progress.js";
-
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const STATIC = join(ROOT, "static");
 
@@ -27,48 +22,6 @@ const COLORS = {
 const ribbonPaths = {
   category: "M 20 24 H 112 V 104 H 20 L 34 64 Z",
   favicon: "M 16 24 H 112 L 92 64 L 112 104 H 16 Z",
-} as const;
-
-const grandTotal = (): number => {
-  const progress = emptyCompletedState();
-  const allProgress = getAllProgress({
-    progress,
-    progressionState: deriveProgressionState(progress, trackerData, false),
-    worldState: { season: "spring", weather: "calm" },
-  });
-  return Object.values(allProgress).reduce((total, category) => total + category.total, 0);
-};
-
-const emptyCompletedState = (): ProgressState => ({
-  almanac: new Set(),
-  almanacRecipes: new Set(),
-  animalCosmetics: Object.fromEntries(
-    Object.keys(trackerData.animals).map((id) => [id, new Set()]),
-  ),
-  animals: Object.fromEntries(Object.keys(trackerData.animals).map((id) => [id, new Set()])),
-  breakUpsDisabled: false,
-  childChoice: "undeclared",
-  cosmetics: new Set(),
-  hasUpperFloor: false,
-  heartLevels: {},
-  mineFloor: 0,
-  mountAppearances: new Set(),
-  museum: new Set(),
-  petCosmetics: new Set(),
-  petSkins: new Set(),
-  questStates: {},
-  reachedSeason: "spring",
-  renown: 0,
-  skillLevels: {},
-  spells: new Set(),
-  unlockedPerks: new Set(),
-  villagerRelationships: {},
-});
-
-const ogProgress = {
-  completed: 1416,
-  percent: 27,
-  total: grandTotal(),
 } as const;
 
 const createIcon = async (size: number, maskable = false): Promise<Buffer> => {
@@ -135,9 +88,7 @@ const main = async (): Promise<void> => {
     ),
   ]);
   await createOgImage();
-  console.log(
-    `Generated brand assets with ${ogProgress.total.toLocaleString()} total trackable entries.`,
-  );
+  console.log("Generated brand assets.");
 };
 
 const notebookIcon = (x: number, y: number, size: number): string =>
