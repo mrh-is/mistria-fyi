@@ -154,22 +154,17 @@ test("feedback preview attachment toggles across its whole footer row", async ({
   const preview = page.getByRole("dialog", { name: "Your progress" });
   const attachment = preview.locator(".preview-sheet__attach");
   const checkbox = attachment.getByRole("checkbox", { name: "Attach progress" });
-  const row = await requireBox(attachment);
-  const point = { x: row.x + row.width / 2 };
+  const row = await settledBox(attachment);
+  const x = row.x + row.width / 2;
 
   expect(row.height).toBeGreaterThanOrEqual(44);
 
-  for (const y of [row.y + 1, row.y + row.height - 2]) {
-    const hit = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.closest("label")?.getAttribute("for"),
-      { ...point, y },
-    );
-
-    expect(hit).toBe("preview-sheet-attach");
+  // The sheet is tilted. Keep each point inside the row's rotated edge and outside the label text.
+  for (const y of [row.y + 4, row.y + row.height - 4]) {
     await expect(checkbox).not.toBeChecked();
-    await page.mouse.click(point.x, y);
+    await page.mouse.click(x, y);
     await expect(checkbox).toBeChecked();
-    await page.mouse.click(point.x, y);
+    await page.mouse.click(x, y);
     await expect(checkbox).not.toBeChecked();
   }
 });

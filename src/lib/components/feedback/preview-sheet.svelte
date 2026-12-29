@@ -107,7 +107,7 @@
         <p>{copy.removed}</p>
         <div class="preview-sheet__attach">
           <Checkbox
-            class="rounded-sm"
+            class="preview-sheet__attach-box rounded-sm"
             id="preview-sheet-attach"
             checked={attached}
             onCheckedChange={onAttachedChange}
@@ -318,5 +318,16 @@
   .preview-sheet__attach label {
     cursor: pointer;
     user-select: none;
+  }
+
+  .preview-sheet__attach label::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .preview-sheet__attach :global(.preview-sheet__attach-box) {
+    position: relative;
+    z-index: 1;
   }
 </style>
