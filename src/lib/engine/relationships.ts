@@ -1,3 +1,5 @@
+import { recordEntries } from "#lib/utils/record.js";
+
 import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ChildChoice, MergeConflict } from "#lib/types/user-progress.js";
 
@@ -52,9 +54,9 @@ interface RelationshipPresentationInput {
 export function getSpouseId(
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
 ): null | VillagerId {
-  for (const [villagerId, rel] of Object.entries(villagerRelationships)) {
+  for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
     if (rel === "married") {
-      return villagerId as VillagerId;
+      return villagerId;
     }
   }
   return null;
@@ -68,9 +70,9 @@ export function getPartnerId(
   if (spouse !== null) {
     return spouse;
   }
-  for (const [villagerId, relationship] of Object.entries(villagerRelationships)) {
+  for (const [villagerId, relationship] of recordEntries(villagerRelationships)) {
     if (relationship === "proposed") {
-      return villagerId as VillagerId;
+      return villagerId;
     }
   }
   return null;
@@ -160,9 +162,8 @@ export function mergeHousehold(
       skipVillagerIds.add(localMarried);
     }
 
-    for (const [villagerIdStr, importedRel] of Object.entries(importedRelationships)) {
-      const villagerId = villagerIdStr as VillagerId;
-      if (!importedRel || importedRel === "undecided" || skipVillagerIds.has(villagerId)) {
+    for (const [villagerId, importedRel] of recordEntries(importedRelationships)) {
+      if (importedRel === "undecided" || skipVillagerIds.has(villagerId)) {
         continue;
       }
 
@@ -225,9 +226,9 @@ export function applyEngagementCascade(
   if (!partnerVillager) {
     return;
   }
-  for (const [villagerId, rel] of Object.entries(villagerRelationships)) {
+  for (const [villagerId, rel] of recordEntries(villagerRelationships)) {
     if (villagerId !== partnerVillager && (rel === "romantic" || rel === "proposed")) {
-      villagerRelationships[villagerId as VillagerId] = "platonic";
+      villagerRelationships[villagerId] = "platonic";
     }
   }
 }

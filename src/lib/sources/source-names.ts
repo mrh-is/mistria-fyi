@@ -1,6 +1,6 @@
 import { getName, getNameTable } from "#lib/data/names.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { recordMap } from "#lib/utils/record.js";
+import { recordFromKeys, recordMap } from "#lib/utils/record.js";
 
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { LocationId, PetSkinId } from "#lib/types/tracker-data.js";
@@ -55,10 +55,10 @@ const VARIANT_MESSAGES = {
 } satisfies Record<string, VariantMessage>;
 
 /**
- * Brands a literal as a pet skin id. The only unchecked step; `source-names.test.ts` asserts every
- * id used here exists in the `pets/skins` name table.
+ * Brands a literal as a pet skin id.
  */
 function skin(id: string): PetSkinId {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- source-names.test.ts checks every ID used here against the `pets/skins` names
   return id as PetSkinId;
 }
 
@@ -135,12 +135,11 @@ export function buildAnimalNames(locale: LocaleCode): Partial<Record<string, str
  * a capitalized article (“The Beach”), so it's lowercased to read “Dig up at the Beach”.
  */
 export function buildLocationNames(locale: LocaleCode): Record<NamedLocationId, string> {
-  const gameNames = Object.fromEntries(
-    GAME_NAMED_LOCATIONS.map((id) => {
-      const name = getName("locations", id as LocationId, locale);
-      return [id, locale === "en" ? name.replace(/^The /u, "the ") : name];
-    }),
-  ) as Record<(typeof GAME_NAMED_LOCATIONS)[number], string>;
+  const gameNames = recordFromKeys(GAME_NAMED_LOCATIONS, (id) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own IDs; getName throws for one it doesn't name
+    const name = getName("locations", id as LocationId, locale);
+    return locale === "en" ? name.replace(/^The /u, "the ") : name;
+  });
   return {
     ...gameNames,
     // The Bell Tower's upper floor (its hidden chest) has no `name`; it shares the building's.

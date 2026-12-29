@@ -45,7 +45,7 @@ import { applyEngagementCascade } from "#lib/engine/relationships.js";
 import { DeviceLocalSchema } from "#lib/sync/lane-state.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
-import { recordEntries, recordKeys } from "#lib/utils/record.js";
+import { hasKey, recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import type { ProgressField, ProgressListField } from "#lib/engine/progress-fields.js";
 import type { ProgressHistory, ResolutionRecord } from "#lib/engine/provenance.js";
@@ -166,8 +166,13 @@ function storedFactKeys({ progress, retained }: Pick<LoadedProgress, "progress" 
       }
     }
   }
-  for (const field of ["heartLevels", "questStates", "skillLevels", "villagerRelationships"]) {
-    for (const id of Object.keys(retained[field as keyof RetainedProgress])) {
+  for (const field of [
+    "heartLevels",
+    "questStates",
+    "skillLevels",
+    "villagerRelationships",
+  ] as const) {
+    for (const id of Object.keys(retained[field])) {
       keys.push(factKey(field, id));
     }
   }
@@ -263,17 +268,19 @@ function strictLevels(knownIds: object, max: number) {
 function validEntries<TOutput>(schema: v.GenericSchema<unknown, TOutput>) {
   return v.pipe(
     v.record(v.string(), v.unknown()),
-    v.transform(
-      (record) =>
-        Object.fromEntries(
-          Object.entries(record).filter(([, value]) => v.is(schema, value)),
-        ) as Record<string, TOutput>,
+    v.transform((record) =>
+      Object.fromEntries(
+        Object.entries(record).filter((entry): entry is [string, TOutput] =>
+          v.is(schema, entry[1]),
+        ),
+      ),
     ),
   );
 }
 
 // Both policies require launch-era lists and accept absent lists added by later versions.
 const OptionalStringListSchema = v.optional(StringListSchema);
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the map holds one schema per list field, picked by the same `required` flag as the type
 const LIST_ENTRIES = Object.fromEntries(
   PROGRESS_LIST_FIELDS.map((field) => [
     field,
@@ -507,6 +514,9 @@ const MUSEUM_ITEM_IDS = new Set(
 );
 const PERK_IDS = new Set<string>(trackedPerkIds(trackerData));
 
+/** The almanac entry that lists an item, looked up by any string storage holds. */
+const CANONICAL_ALMANAC_IDS: ReadonlyMap<string, ItemId> = trackerIndex.memberToCanonicalAlmanacId;
+
 type KnownIds = object | ReadonlySet<string>;
 
 const LIST_KNOWN_IDS: Record<Exclude<ProgressListField, "almanac">, KnownIds> = {
@@ -533,6 +543,7 @@ function splitIds<T extends string>(
   const unknown: string[] = [];
   for (const id of ids) {
     if (isKnown(id)) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isKnown has just found the ID in this build's data for the field
       known.add(id as T);
     } else {
       unknown.push(id);
@@ -589,13 +600,13 @@ function splitAnimalIds<T extends string>(
   const known: Partial<Record<AnimalId, Set<T>>> = {};
   const unknown: Record<string, string[]> = {};
   for (const [animalId, ids] of Object.entries(record)) {
-    if (!Object.hasOwn(trackerData.animals, animalId)) {
+    if (!hasKey(trackerData.animals, animalId)) {
       unknown[animalId] = ids;
       continue;
     }
-    const knownIds = knownIdsFor(animalId as AnimalId);
+    const knownIds = knownIdsFor(animalId);
     const split = splitIds<T>(ids, (id) => hasKnownId(knownIds, id));
-    known[animalId as AnimalId] = split.known;
+    known[animalId] = split.known;
     if (split.unknown.length > 0) {
       unknown[animalId] = split.unknown;
     }
@@ -611,22 +622,21 @@ function normalizeBlob({
 }: ValidatedBlob): LoadedProgress {
   const retained = emptyRetainedProgress();
 
-  const lists = {} as Record<ProgressListField, Set<string>>;
-  for (const field of PROGRESS_LIST_FIELDS) {
+  const lists = recordFromKeys(PROGRESS_LIST_FIELDS, (field) => {
     const isKnown =
       field === "almanac"
-        ? (id: string) => trackerIndex.memberToCanonicalAlmanacId.has(id as ItemId)
+        ? (id: string) => CANONICAL_ALMANAC_IDS.has(id)
         : (id: string) => hasKnownId(LIST_KNOWN_IDS[field], id);
     const split = splitIds(stored[field] ?? [], isKnown);
-    lists[field] = split.known;
     if (split.unknown.length > 0) {
       retained.lists[field] = split.unknown;
     }
-  }
+    return split.known;
+  });
   // A historical almanac ID that belongs to a merged entry is stored under its canonical ID.
   const almanac = new SvelteSet<ItemId>();
   for (const id of lists.almanac) {
-    const canonical = trackerIndex.memberToCanonicalAlmanacId.get(id as ItemId);
+    const canonical = CANONICAL_ALMANAC_IDS.get(id);
     if (canonical) {
       almanac.add(canonical);
     }
@@ -664,7 +674,7 @@ function normalizeBlob({
   >;
   const history: ProgressHistory = {
     provenance: withCanonicalAlmanacKeys(stored.provenance ?? {}),
-    // Parsed from JSON, so every saveValue is a JsonValue.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- parsed from JSON, so every saveValue is a JsonValue
     resolutions: withCanonicalAlmanacKeys((stored.resolutions ?? {}) as ResolutionRecord),
   };
   if (stored.lastSavePlaytime !== undefined) {
@@ -686,6 +696,7 @@ function normalizeBlob({
   }
 
   const progress: ProgressState = {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- splitIds kept only the IDs this build knows for each field
     ...(lists as Pick<ProgressState, ProgressListField>),
     almanac,
     animalCosmetics: animalCosmetics.known,
@@ -725,8 +736,7 @@ function withCanonicalAlmanacKeys<V>(record: Readonly<Record<string, V>>): Recor
     a.localeCompare(b, "en"),
   )) {
     const id = key.startsWith("almanac/") ? key.slice("almanac/".length) : undefined;
-    const canonical =
-      id === undefined ? undefined : trackerIndex.memberToCanonicalAlmanacId.get(id as ItemId);
+    const canonical = id === undefined ? undefined : CANONICAL_ALMANAC_IDS.get(id);
     if (canonical === undefined || canonical === id) {
       rekeyed[key] = value;
     } else {
@@ -869,6 +879,7 @@ export function readFarmSwitchBackup(
   local: DeepReadonly<DeviceLocalState>,
 ): FarmSwitchBackup | undefined {
   const parsed = v.safeParse(FarmSwitchBackupSchema, local.farmSwitchBackup);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring the backup runs the strict reader, which checks everything past its version
   return parsed.success ? (parsed.output as unknown as FarmSwitchBackup) : undefined;
 }
 
@@ -908,12 +919,9 @@ function serializedState({
   retained,
   worldState,
 }: ProgressSnapshot): SerializedState {
-  const lists = Object.fromEntries(
-    PROGRESS_LIST_FIELDS.map((field) => [
-      field,
-      sortedUnion(progress[field], retained.lists[field]),
-    ]),
-  ) as Record<ProgressListField, string[]>;
+  const lists = recordFromKeys(PROGRESS_LIST_FIELDS, (field) =>
+    sortedUnion(progress[field], retained.lists[field]),
+  );
   const fields = {
     ...lists,
     animalCosmetics: mergeAnimalIds(progress.animalCosmetics, retained.animalCosmetics),
@@ -939,6 +947,7 @@ function serializedState({
       (relationship) => relationship !== PROGRESS_FIELD_SPECS.villagerRelationships.default,
     ),
   } satisfies Required<Pick<SerializedState["progress"], (typeof SERIALIZED_FIELD_ORDER)[number]>>;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SERIALIZED_FIELD_ORDER holds every key of `fields`, which `satisfies` checks above
   const ordered = Object.fromEntries(
     SERIALIZED_FIELD_ORDER.map((field) => [field, fields[field]]),
   ) as typeof fields;

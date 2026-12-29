@@ -1,7 +1,7 @@
-import localeManifest from "#lib/data/locales.json";
+import { localeManifest } from "#lib/data/locale-manifest.js";
 import { getName } from "#lib/data/names.js";
 
-import type { LocaleCode, LocaleManifest } from "#lib/types/locale.js";
+import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   MinesBiome,
   MinesBiomeId,
@@ -90,9 +90,7 @@ export function seasonLabel(season: Season, locale: LocaleCode): string {
   return getName("ui", season, locale);
 }
 
-const LOCALE_ENTRIES_BY_TAG = new Map(
-  (localeManifest as LocaleManifest).map((entry) => [entry.tag, entry]),
-);
+const LOCALE_ENTRIES_BY_TAG = new Map(localeManifest.map((entry) => [entry.tag, entry]));
 
 /**
  * Composes a descriptor and a base name into one phrase using the active locale's word order and

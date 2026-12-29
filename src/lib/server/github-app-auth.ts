@@ -1,3 +1,4 @@
+import { isRecord } from "#lib/utils/record.js";
 /**
  * GitHub App authentication for server routes: signs an App JWT with Web Crypto, exchanges it for an
  * installation access token, & caches that token per isolate until shortly before it expires.
@@ -154,8 +155,8 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 function parseTokenResponse(body: unknown): { expiresAt: number; token: string } {
-  if (typeof body === "object" && body !== null) {
-    const { expires_at: expiresAtText, token } = body as Record<string, unknown>;
+  if (isRecord(body)) {
+    const { expires_at: expiresAtText, token } = body;
     const expiresAt = typeof expiresAtText === "string" ? Date.parse(expiresAtText) : Number.NaN;
     if (typeof token === "string" && token.length > 0 && Number.isFinite(expiresAt)) {
       return { expiresAt, token };

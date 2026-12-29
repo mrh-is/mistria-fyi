@@ -97,7 +97,7 @@ export function createProgressShell(): ProgressShell {
   const repository = createProgressRepository(
     {
       emptyProgress,
-      // Widen before Svelte maps the recursive JsonValue in resolutions.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a snapshot copies the history as is; it's widened first because Svelte's types can't map the recursive JsonValue in resolutions
       historySnapshot: () => $state.snapshot<object>(history) as ProgressHistory,
       get local() {
         return local;

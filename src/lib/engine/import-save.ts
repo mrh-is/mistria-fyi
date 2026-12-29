@@ -12,7 +12,8 @@ import { availableDefaultRecipeIds } from "#lib/engine/quest-rewards.js";
 import { getSpouseId } from "#lib/engine/relationships.js";
 import { isWeatherInSeason } from "#lib/engine/world-state.js";
 import { WEATHERS } from "#lib/types/tracker-data.js";
-import { getOrCreate, recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
+import { getOrCreate, hasKey, recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
+import { hasMember } from "#lib/utils/set.js";
 
 import { trackedPerkIds } from "./perk-ids.js";
 import { isSaveSection } from "./save-bundle.js";
@@ -22,7 +23,6 @@ import type { GameDate } from "#lib/engine/game-calendar.js";
 import type { LevelIssue } from "#lib/engine/progress.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
 import type {
-  AnimalId,
   AnimalVariantId,
   CosmeticId,
   ItemId,
@@ -49,7 +49,11 @@ import type { SaveBundle, SaveSection, SaveSectionName } from "./save-bundle.js"
 
 /** `obj_horse_statue.gml` plays this scene as it grants the Mistmare, its default appearance. */
 const MISTMARE_REVEAL_CUTSCENE = "reveal_mistmare";
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own ID, which import-save.test.ts expects in the imported appearances
 const MISTMARE_APPEARANCE = "mistmare" as MountAppearanceId;
+
+/** The almanac entry that lists an item, looked up by any string a save holds. */
+const CANONICAL_ALMANAC_IDS: ReadonlyMap<string, ItemId> = trackerIndex.memberToCanonicalAlmanacId;
 
 function isMountAppearance(id: string): id is MountAppearanceId {
   return Object.hasOwn(trackerData.mount.appearances, id);
@@ -261,12 +265,13 @@ export function progressOfExtraction(extraction: SaveExtraction): {
   warnings: SaveImportWarning[];
 } {
   const completed: Partial<Record<ExtractedProgressKey, unknown>> = {};
-  for (const [key, field] of Object.entries(extraction.fields)) {
+  for (const [key, field] of recordEntries(extraction.fields)) {
     if (field.value !== undefined) {
-      completed[key as ExtractedProgressKey] = field.value;
+      completed[key] = field.value;
     }
   }
   return {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each field's extracted value has that ProgressState field's type; see SaveFields
     completed: completed as Partial<ProgressState>,
     day: {
       ...(extraction.day.day === undefined ? {} : { day: extraction.day.day }),
@@ -315,7 +320,7 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   if (itemsAcquired) {
     almanac = new Set();
     for (const id of itemsAcquired) {
-      const canonical = trackerIndex.memberToCanonicalAlmanacId.get(id as ItemId);
+      const canonical = CANONICAL_ALMANAC_IDS.get(id);
       if (canonical) {
         almanac.add(canonical);
       } else if (isKnownItemId(id)) {
@@ -332,10 +337,10 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   // ── Recipe unlocks ──
   const almanacRecipes = new Set<RecipeId>();
   for (const id of player.stringList("recipe_unlocks", ["almanacRecipes"]) ?? []) {
-    if (Object.hasOwn(trackerData.recipes, id)) {
-      almanacRecipes.add(id as RecipeId);
-    } else if (Object.hasOwn(trackerData.items, id)) {
-      const recipeId = trackerData.items[id as ItemId].sources.find(
+    if (hasKey(trackerData.recipes, id)) {
+      almanacRecipes.add(id);
+    } else if (hasKey(trackerData.items, id)) {
+      const recipeId = trackerData.items[id].sources.find(
         (source) => source.type === "recipe",
       )?.recipeId;
       if (recipeId) {
@@ -351,10 +356,10 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   // Fixed scrolls can grant recipes absent from recipe_unlocks (notably the Engagement Ring).
   // Their pipeline mapping follows set_unlock tags; generic scrolls have a runtime target instead.
   for (const id of itemsAcquired ?? []) {
-    if (!Object.hasOwn(trackerData.items, id)) {
+    if (!hasKey(trackerData.items, id)) {
       continue;
     }
-    for (const recipeId of trackerData.items[id as ItemId].recipeUnlocks ?? []) {
+    for (const recipeId of trackerData.items[id].recipeUnlocks ?? []) {
       almanacRecipes.add(recipeId);
     }
   }
@@ -371,7 +376,7 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
       player.stringList("cosmetic_unlocks", ["cosmetics"]),
       "player.cosmetic_unlocks",
       "cosmetics",
-      (id) => Object.hasOwn(trackerData.cosmetics, id),
+      (id) => hasKey(trackerData.cosmetics, id),
       collector,
     ) ?? []),
   ]);
@@ -411,9 +416,9 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   const variantFields = ["animals", "mountAppearances"] as const;
   const playerVariantsByAnimal = player.stringListRecord("animal_variant_unlocks", variantFields);
   const animals: ProgressState["animals"] = {};
-  for (const [animalId, animal] of Object.entries(trackerData.animals)) {
+  for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     const path = `player.animal_variant_unlocks.${animalId}` as const;
-    const validVariants = new Set(animal.variantTiers.flatMap((tier) => Object.keys(tier)));
+    const validVariants = new Set(animal.variantTiers.flatMap((tier) => recordKeys(tier)));
     const matched = new Set<AnimalVariantId>(
       animal.variantTiers.flatMap((tier) =>
         recordKeys(tier).filter((id) => tier[id].source.type === "default"),
@@ -423,15 +428,15 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
       collector.report({ code: "absent", path }, variantFields);
     }
     for (const variant of playerVariantsByAnimal?.[animalId] ?? []) {
-      if (validVariants.has(variant)) {
-        matched.add(variant as AnimalVariantId);
+      if (hasMember(validVariants, variant)) {
+        matched.add(variant);
       } else if (isMountAppearance(variant)) {
         mountAppearances.add(variant);
       } else {
         collector.report({ code: "unknown-id", id: variant, path }, variantFields);
       }
     }
-    animals[animalId as AnimalId] = matched;
+    animals[animalId] = matched;
   }
   if (playerVariantsByAnimal) {
     reportUnknownAnimals(
@@ -449,17 +454,17 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   let animalCosmetics: ProgressState["animalCosmetics"] | undefined;
   if (playerCosmeticsByAnimal) {
     animalCosmetics = {};
-    for (const [animalId, animal] of Object.entries(trackerData.animals)) {
+    for (const [animalId, animal] of recordEntries(trackerData.animals)) {
       const path = `player.animal_cosmetic_unlocks.${animalId}` as const;
       if (!Object.hasOwn(playerCosmeticsByAnimal, animalId)) {
         collector.report({ code: "absent", path }, ["animalCosmetics"]);
       }
-      animalCosmetics[animalId as AnimalId] =
+      animalCosmetics[animalId] =
         knownIdSet<CosmeticId>(
           playerCosmeticsByAnimal[animalId] ?? [],
           path,
           "animalCosmetics",
-          (id) => Object.hasOwn(animal.cosmetics, id),
+          (id) => hasKey(animal.cosmetics, id),
           collector,
         ) ?? new Set();
     }
@@ -473,34 +478,34 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
     player.stringList("pet_cosmetic_sets_unlocked", ["petCosmetics"]),
     "player.pet_cosmetic_sets_unlocked",
     "petCosmetics",
-    (id) => Object.hasOwn(trackerData.pets.cosmetics, id),
+    (id) => hasKey(trackerData.pets.cosmetics, id),
     collector,
   );
   const petSkins = knownIdSet<PetSkinId>(
     player.stringList("pet_skin_unlocks", ["petSkins"]),
     "player.pet_skin_unlocks",
     "petSkins",
-    (id) => Object.hasOwn(trackerData.pets.skins, id),
+    (id) => hasKey(trackerData.pets.skins, id),
     collector,
   );
   const spells = knownIdSet<SpellId>(
     player.stringList("spells_learned", ["spells"]),
     "player.spells_learned",
     "spells",
-    (id) => Object.hasOwn(trackerData.mines.spells, id),
+    (id) => hasKey(trackerData.mines.spells, id),
     collector,
   );
-  const validPerks = new Set<string>(trackedPerkIds(trackerData));
+  const validPerks = new Set(trackedPerkIds(trackerData));
   const unlockedPerks = knownIdSet<PerkId>(
     player.stringList("perks", ["unlockedPerks"]),
     "player.perks",
     "unlockedPerks",
-    (id) => validPerks.has(id),
+    (id) => hasMember(validPerks, id),
     collector,
   );
 
   // ── Museum donations (from gamedata.json → museum_progress) ──
-  const validMuseum = new Set<string>(
+  const validMuseum = new Set(
     recordValues(trackerData.museum).flatMap(({ sets }) =>
       recordValues(sets).flatMap(({ items }) => items),
     ),
@@ -509,7 +514,7 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
     gamedata.stringList("museum_progress", ["museum"]),
     "gamedata.museum_progress",
     "museum",
-    (id) => validMuseum.has(id),
+    (id) => hasMember(validMuseum, id),
     collector,
     isKnownItemId,
   );
@@ -931,7 +936,7 @@ function knownIdSet<T extends string>(
   ids: string[] | undefined,
   path: DiagnosticIdSource,
   field: FieldKey,
-  isTracked: (id: string) => boolean,
+  isTracked: (id: string) => id is T,
   collector: Collector,
   isUntracked: (id: string) => boolean = () => false,
 ): Set<T> | undefined {
@@ -941,7 +946,7 @@ function knownIdSet<T extends string>(
   const result = new Set<T>();
   for (const id of ids) {
     if (isTracked(id)) {
-      result.add(id as T);
+      result.add(id);
     } else if (isUntracked(id)) {
       collector.untracked(id, [field]);
     } else {

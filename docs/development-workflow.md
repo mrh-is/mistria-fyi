@@ -656,28 +656,35 @@ For example, `import/no-nodejs-modules` is off for tools & tests, so it still gu
 
 The backlog's counts are from December 28, 2026:
 
-| Rule                                            | Findings | What it's waiting for                                                      |
-| ----------------------------------------------- | -------- | -------------------------------------------------------------------------- |
-| `typescript/no-unsafe-type-assertion`           | 2,333    | #790                                                                       |
-| `typescript/strict-boolean-expressions`         | 405      | The assertion cleanup; many hits are `string \| undefined` checks          |
-| `typescript/strict-void-return`                 | 125      | Callback-typing cleanup is scoped                                          |
-| `typescript/consistent-return`                  | 48       | tsgolint treats exhaustive `switch` statements as returning                |
-| `promise/avoid-new`                             | 54       | `Promise.withResolvers` is safe in every supported browser                 |
-| `eslint/prefer-named-capture-group`             | 91       | TypeScript types `match.groups` precisely                                  |
-| `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                        |
-| `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                       |
-| `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided        |
-| `eslint/capitalized-comments`                   | 82       | A pass over comments that start with an identifier                         |
-| `eslint/prefer-destructuring`                   | 52       | A cleanup pass, for objects only                                           |
-| `unicorn/prefer-query-selector`                 | 9        | Same                                                                       |
-| `jsdoc/require-param-type`                      | 5        | Same                                                                       |
-| `vitest/prefer-lowercase-title`                 | 8        | Same, for `it` titles only                                                 |
-| `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                       |
-| `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                               |
-| `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees  |
-| `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                       |
-| `vitest/require-mock-type-parameters`           | 361      | Mocks are typed in a dedicated pass                                        |
-| `vitest/prefer-import-in-mock`                  | 67       | Partial module mocks are typed (its `import()` form type-checks factories) |
+| Rule                                            | Findings | What it's waiting for                                                                      |
+| ----------------------------------------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `typescript/strict-boolean-expressions`         | 405      | The pipeline follows the assertion rule (#797); many hits are `string \| undefined` checks |
+| `typescript/strict-void-return`                 | 125      | Callback-typing cleanup is scoped                                                          |
+| `typescript/consistent-return`                  | 48       | tsgolint treats exhaustive `switch` statements as returning                                |
+| `promise/avoid-new`                             | 54       | `Promise.withResolvers` is safe in every supported browser                                 |
+| `eslint/prefer-named-capture-group`             | 91       | TypeScript types `match.groups` precisely                                                  |
+| `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                                        |
+| `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                                       |
+| `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided                        |
+| `eslint/capitalized-comments`                   | 82       | A pass over comments that start with an identifier                                         |
+| `eslint/prefer-destructuring`                   | 52       | A cleanup pass, for objects only                                                           |
+| `unicorn/prefer-query-selector`                 | 9        | Same                                                                                       |
+| `jsdoc/require-param-type`                      | 5        | Same                                                                                       |
+| `vitest/prefer-lowercase-title`                 | 8        | Same, for `it` titles only                                                                 |
+| `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                                       |
+| `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                                               |
+| `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees                  |
+| `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                                       |
+| `vitest/require-mock-type-parameters`           | 361      | Mocks are typed in a dedicated pass                                                        |
+| `vitest/prefer-import-in-mock`                  | 67       | Partial module mocks are typed (its `import()` form type-checks factories)                 |
+
+`typescript/no-unsafe-type-assertion` is on for app & relay code. Check a value with a type guard or
+a helper, such as `hasKey` in `src/lib/utils/record.ts`. Where TypeScript can't follow the proof,
+disable the rule on that line and say why the assertion is safe. The rule is off in two places:
+
+- **Tests:** fixtures assert partial objects & branded IDs on purpose, and a wrong assertion there
+  fails the test.
+- **`pipeline/`, `scripts/`, & `eslint-rules/`:** they have 812 findings, which #797 tracks.
 
 `eslint/require-unicode-regexp` accepts the `u` or `v` flag. Write `u`, which every supported
 browser has; use `v` only for a pattern that needs its set operations, as

@@ -295,15 +295,10 @@ export function buildSourceChecklist(
       }
       const visibility = row.kind === "quest" ? row.visibility : undefined;
       const categoryVisibility = trackerData.categoryVisibility[section.questType];
-      const combined = visibility
-        ? {
-            type: "and" as const,
-            conditions: [categoryVisibility, visibility] as [
-              VisibilityCondition,
-              VisibilityCondition,
-            ],
-          }
-        : categoryVisibility;
+      const combined: undefined | VisibilityCondition =
+        categoryVisibility && visibility
+          ? { type: "and", conditions: [categoryVisibility, visibility] }
+          : (visibility ?? categoryVisibility);
       const completed = ctx.progress.questStates[questId] === "completed";
       add(
         "quests",

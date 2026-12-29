@@ -14,8 +14,20 @@ import { relationshipRank } from "./relationships.js";
 
 import type { Season, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { MergeCounts, ProgressState, QuestState } from "#lib/types/user-progress.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 export type ProgressField = keyof ProgressState;
+
+/** What a field of each shape holds, with its IDs & choices widened to strings. */
+interface ShapeValues {
+  "animal-lists": Record<string, Set<string>>;
+  choice: string;
+  choices: Record<string, string>;
+  flag: boolean;
+  level: number;
+  levels: Record<string, number>;
+  list: Set<string>;
+}
 
 export type FactKind = "level" | "quest" | "tick";
 
@@ -94,6 +106,7 @@ export const PROGRESS_FIELD_SPECS = {
     factKind: "quest",
     feedback: true,
     mergeCount: "quests",
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fact's value is one of the field's own `choices`
     rank: (value) => questStateRank(value as QuestState),
     shape: "choices",
   },
@@ -102,6 +115,7 @@ export const PROGRESS_FIELD_SPECS = {
     default: "spring",
     factKind: "level",
     feedback: true,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fact's value is one of the field's own `choices`
     rank: (value) => seasonOrdinal(value as Season),
     shape: "choice",
   },
@@ -119,6 +133,7 @@ export const PROGRESS_FIELD_SPECS = {
     factKind: "tick",
     feedback: true,
     household: true,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fact's value is one of the field's own `choices`
     rank: (value) => relationshipRank(value as VillagerRelationship),
     removeDefault: true,
     shape: "choices",
@@ -141,6 +156,23 @@ export const PROGRESS_LIST_FIELDS = PROGRESS_FIELDS.filter(
 export const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
   (field) => (PROGRESS_FIELD_SPECS[field] as FieldSpec).feedback,
 );
+
+/**
+ * Reads a field's value as `shape`, for code that handles every field by shape. Throws when the
+ * field has another shape or no value.
+ */
+export function valueOfShape<Shape extends FieldSpec["shape"]>(
+  progress: DeepReadonly<Partial<ProgressState>>,
+  field: ProgressField,
+  shape: Shape,
+): ShapeValues[Shape] {
+  const value = progress[field];
+  if (value === undefined || PROGRESS_FIELD_SPECS[field].shape !== shape) {
+    throw new TypeError(`${field} has no ${shape} value.`);
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the field has this shape, and ProgressFieldSpecs ties a field's shape to its value's type
+  return value as ShapeValues[Shape];
+}
 
 export function fieldFactKind(spec: FieldSpec): FactKind {
   if (spec.shape === "level" || spec.shape === "levels") {
@@ -182,6 +214,7 @@ export function createDefaultProgress(
   SetType: new () => Set<string> = Set,
   animalIds: readonly string[] = [],
 ): ProgressState {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- fieldDefault builds each value from the shape that ProgressFieldSpecs ties to its type
   return Object.fromEntries(
     PROGRESS_FIELDS.map((field) => [
       field,

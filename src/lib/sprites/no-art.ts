@@ -1,3 +1,4 @@
+import { hasKey } from "#lib/utils/record.js";
 /**
  * Everything rows the game ships no standalone art for. Each row here shows a designed placeholder
  * instead of a sprite. The pipeline fails on a row whose art is missing unless it's listed here,
@@ -142,12 +143,10 @@ export const NO_ART_ENTITIES: { "animal-variants": Readonly<Record<string, strin
   ),
 };
 
-export type NoArtEntityKind = keyof typeof NO_ART_ENTITIES;
-
 export function noArtEntityReason(kind: string, id: string): string | undefined {
-  if (!Object.hasOwn(NO_ART_ENTITIES, kind)) {
+  if (!hasKey(NO_ART_ENTITIES, kind)) {
     return undefined;
   }
-  const entities = NO_ART_ENTITIES[kind as NoArtEntityKind];
+  const entities = NO_ART_ENTITIES[kind];
   return Object.hasOwn(entities, id) ? entities[id] : undefined;
 }

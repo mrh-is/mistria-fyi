@@ -81,6 +81,7 @@ export function localeNameChunksPlugin(): Plugin {
       if (!existsSync(manifestPath)) {
         throw new Error(`localeNameChunksPlugin needs the client manifest at ${manifestPath}.`);
       }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vite's own manifest, just written by the client build
       const chunks = localeNameChunks(JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest);
       inlined = true;
       return {

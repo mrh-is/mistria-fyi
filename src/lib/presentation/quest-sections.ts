@@ -24,6 +24,7 @@ export const QUEST_TYPE_ORDER: readonly QuestType[] = [
 ];
 
 /** The synthetic craving row's key before marriage, when no pregnancy quest backs it. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row key that no quest uses, typed as the quest IDs it sits beside
 export const CRAVING_PLACEHOLDER_ID = "craving_synthetic" as QuestId;
 
 /** One quest from tracker data. Its state comes from the store at render time. */

@@ -1,7 +1,7 @@
-import { getOrCreate } from "#lib/utils/record.js";
+import { getOrCreate, hasKey } from "#lib/utils/record.js";
 
 import { emptyMergeCounts } from "./domain-primitives.js";
-import { PROGRESS_FIELD_SPECS } from "./progress-fields.js";
+import { PROGRESS_FIELD_SPECS, valueOfShape } from "./progress-fields.js";
 import {
   changedFacts,
   confirmedBySave,
@@ -31,8 +31,9 @@ export function factRank(field: ProgressField, value: string | undefined): numbe
 
 /** Sets one fact to a `progressFacts` value, or to its default for `undefined`. */
 export function writeFact(progress: ProgressState, key: string, value: string | undefined): void {
-  const [field, id = "", member = ""] = key.split("/") as [ProgressField, string?, string?];
-  if (!Object.hasOwn(PROGRESS_FIELD_SPECS, field)) {
+  const parts: readonly (string | undefined)[] = key.split("/");
+  const [field = "", id = "", member = ""] = parts;
+  if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
     return;
   }
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
@@ -40,7 +41,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
   const fields: Record<ProgressField, unknown> = progress;
   switch (spec.shape) {
     case "animal-lists": {
-      const byAnimal = fields[field] as Record<string, Set<string>>;
+      const byAnimal = valueOfShape(progress, field, spec.shape);
       const ids = getOrCreate(byAnimal, id, () => new Set<string>());
       if (value === undefined) {
         ids.delete(member);
@@ -58,7 +59,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       return;
     }
     case "choices": {
-      const choices = fields[field] as Record<string, string>;
+      const choices = valueOfShape(progress, field, spec.shape);
       if (value === undefined && spec.removeDefault) {
         fields[field] = Object.fromEntries(
           Object.entries(choices).filter(([entry]) => entry !== id),
@@ -69,7 +70,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       return;
     }
     case "levels": {
-      (fields[field] as Record<string, number>)[id] = Number(value ?? 0);
+      valueOfShape(progress, field, spec.shape)[id] = Number(value ?? 0);
       return;
     }
     case "level": {
@@ -77,7 +78,7 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       return;
     }
     case "list": {
-      const ids = fields[field] as Set<string>;
+      const ids = valueOfShape(progress, field, spec.shape);
       if (value === undefined) {
         ids.delete(id);
       } else {
@@ -119,7 +120,10 @@ export function mergeProgress(
   const counts = emptyMergeCounts();
   const before = progressFacts(progress);
   for (const [key, raw] of progressFacts(imported)) {
-    const field = factFieldOf(key) as ProgressField;
+    const field = factFieldOf(key);
+    if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
+      continue;
+    }
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
     if (spec.household) {
       continue;
@@ -130,6 +134,7 @@ export function mergeProgress(
       continue;
     }
     writeFact(progress, key, value);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProgressFieldSpecs requires `mergeCount` on any field that isn't itself a count
     const count = spec.mergeCount ?? (field as keyof MergeCounts);
     counts[count] += spec.shape === "level" ? increase : 1;
   }

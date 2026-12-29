@@ -1,4 +1,5 @@
 import { trackerData } from "#lib/data/index.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 import type { AnimalId, AnimalVariant, AnimalVariantId, Season } from "#lib/types/tracker-data.js";
 
@@ -22,7 +23,7 @@ export function isAnimalVariantSpoilered(
   const tiers = trackerData.animals[animalId].variantTiers;
   const variantTier = tiers.findIndex((tier) => variantId in tier);
   const highestFoundTier = tiers.findLastIndex((tier) =>
-    Object.keys(tier).some((id) => completedVariants?.has(id as AnimalVariantId)),
+    recordKeys(tier).some((id) => completedVariants?.has(id)),
   );
   return variantTier > highestFoundTier + 1;
 }

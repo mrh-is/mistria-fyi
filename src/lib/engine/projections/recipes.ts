@@ -43,6 +43,7 @@ export interface RecipePlacement {
   recipeId: RecipeId;
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the game's own IDs, for the two treats the almanac leaves out
 const PET_TREAT_ITEMS = ["cat_treat", "dog_treat"] as ItemId[];
 
 /**

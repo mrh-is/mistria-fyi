@@ -488,6 +488,7 @@ describe("parseMailboxPush", () => {
   it.each([
     ["binary", new ArrayBuffer(2)],
     ["not JSON", "{"],
+    ["JSON null", "null"],
     ["an unknown state", JSON.stringify({ state: "party" })],
     ["no envelope", JSON.stringify({ counter: 1, state: "envelope", version: 1 })],
     [

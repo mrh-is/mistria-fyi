@@ -27,6 +27,7 @@ export function messageParts<Slot extends string>(
   for (const [index, piece] of pieces.entries()) {
     if (index % 2 === 1) {
       used.add(piece);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `slot` writes the markers, so the text between them is a requested name
       parts.push({ slot: piece as Slot });
     } else if (piece !== "") {
       parts.push(piece);

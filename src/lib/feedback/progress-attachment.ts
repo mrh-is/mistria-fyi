@@ -83,13 +83,16 @@ function fitAttachment(attachment: Record<string, unknown>): Record<string, unkn
     attachment.provenance = summarizeProvenance(attachment.provenance);
   }
   const collections = Object.entries(attachment)
-    .filter(([, value]) => Array.isArray(value) || (isRecord(value) && value.summarized !== true))
+    .filter(
+      (entry): entry is [string, object] =>
+        Array.isArray(entry[1]) || (isRecord(entry[1]) && entry[1].summarized !== true),
+    )
     .toSorted((a, b) => byteSize(b[1]) - byteSize(a[1]));
   for (const [field, value] of collections) {
     if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) {
       break;
     }
-    attachment[field] = { count: Object.keys(value as object).length, summarized: true };
+    attachment[field] = { count: Object.keys(value).length, summarized: true };
   }
   return attachment;
 }

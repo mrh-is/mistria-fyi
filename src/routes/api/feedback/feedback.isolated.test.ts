@@ -818,6 +818,18 @@ describe("POST /api/feedback", () => {
     });
   });
 
+  it.each([[null], [{}], [{ success: "true" }]])(
+    "returns 503 when Turnstile answers with %j",
+    async (answer) => {
+      const fetchMock = routingFetchMock({ turnstile: Response.json(answer) });
+      const request = makeRequest(validPayload);
+
+      await expect(
+        callPost(request, { fetchMock, platform: mockPlatform() }),
+      ).rejects.toMatchObject({ status: 503 });
+    },
+  );
+
   it("returns 503 when Turnstile verification request fails", async () => {
     const fetchMock = vi.fn((url: string) => {
       if (typeof url === "string" && url.includes("turnstile")) {

@@ -39,6 +39,7 @@ export function sourceFromTransfer(
   return (async () => {
     const handle = await asked?.catch(() => null);
     if (handle?.kind === "file") {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a handle whose kind is "file" is a FileSystemFileHandle; the added method is optional
       return { handle: handle as SaveFileHandle, kind: "handle" };
     }
     return file ? { file, kind: "file" } : undefined;
@@ -113,6 +114,7 @@ export const indexedDbHandleStore: SaveHandleStore = {
     try {
       return await run<SaveFileHandle | undefined>(
         "readonly",
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `save` below writes this key
         (store) => store.get(SAVE_KEY) as IDBRequest<SaveFileHandle | undefined>,
       );
     } catch {

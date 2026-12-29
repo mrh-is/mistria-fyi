@@ -109,6 +109,7 @@ export function animalNameId(
   section: "core" | "cosmetics" | "variants",
   id?: AnimalVariantId | CosmeticId,
 ): AnimalNameId {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the one place that builds these IDs; getName throws for one its chunk lacks
   return `${animalId}/${section}${id ? `/${id}` : ""}` as AnimalNameId;
 }
 
@@ -148,6 +149,7 @@ export function getNameTable<Category extends NameChunk>(
   category: Category,
   locale: LocaleCode,
 ): Readonly<Record<LocalizedCategoryId[Category], string>> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the pipeline writes every ID of a category into its chunk
   return readChunk(locale, category) as Readonly<Record<LocalizedCategoryId[Category], string>>;
 }
 

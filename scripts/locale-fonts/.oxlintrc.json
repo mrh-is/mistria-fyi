@@ -9,7 +9,8 @@
         "import/no-nodejs-modules": "off",
         "no-console": "off",
         "node/no-sync": "off",
-        "typescript/no-unnecessary-condition": "off"
+        "typescript/no-unnecessary-condition": "off",
+        "typescript/no-unsafe-type-assertion": "off"
       }
     }
   ]

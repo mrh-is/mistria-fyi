@@ -20,6 +20,8 @@ import {
  */
 import * as v from "valibot";
 
+import { isRecord } from "#lib/utils/record.js";
+
 import type { RelayState } from "#relay/wire";
 
 export { FOLLOW_PROTOCOL_VERSION } from "#relay/wire";
@@ -102,6 +104,7 @@ export type WriteToken = string;
 export type MailboxId = string;
 
 export function generateFollowKey(): FollowKey {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 32 random bytes in base64url, which is what a follow key is
   return toBase64url(randomBytes(KEY_BYTES)) as FollowKey;
 }
 
@@ -593,10 +596,13 @@ export function parseMailboxPush(data: unknown): MailboxPush | undefined {
   if (typeof data !== "string") {
     return undefined;
   }
-  let message: { counter?: unknown; envelope?: unknown; state?: RelayState; version?: unknown };
+  let message: unknown;
   try {
-    message = JSON.parse(data) as typeof message;
+    message = JSON.parse(data);
   } catch {
+    return undefined;
+  }
+  if (!isRecord(message)) {
     return undefined;
   }
   if (message.state === "empty") {

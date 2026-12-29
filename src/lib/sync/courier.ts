@@ -219,6 +219,7 @@ function defaultLocks(): LockManager | undefined {
 }
 
 function defaultObserver(): SaveObserverConstructor | undefined {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript doesn't declare this new API; a browser without it returns undefined
   return (globalThis as { FileSystemObserver?: SaveObserverConstructor }).FileSystemObserver;
 }
 

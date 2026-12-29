@@ -96,5 +96,6 @@ function routePathForModule(modulePath: string): Path {
     .split("/")
     .filter((segment) => segment && !(segment.startsWith("(") && segment.endsWith(")")));
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the module path names a page in src/routes, which is what Path lists
   return routeSegments.join("/") as Path;
 }

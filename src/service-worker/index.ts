@@ -46,6 +46,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 /** Inlined by `localeNameChunksPlugin` (src/lib/build/locale-name-chunks.ts); absent in dev. */
 declare const __LOCALE_NAME_CHUNKS__: LocaleNameChunks | undefined;
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this module only runs as a service worker; TypeScript types the global as a window
 const sw = globalThis as unknown as ServiceWorkerGlobalScope;
 
 /** The cache holding `appVersion`'s build, named the same by every version's worker. */
