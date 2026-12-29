@@ -79,7 +79,7 @@ const projectRequirements = (
     };
   }
   return {
-    availability: projectPredicate(expression.predicate, expression.value, context, sourceLocation),
+    availability: projectPredicate(expression, context, sourceLocation),
     spoilerVisibility: projectSpoilerPredicate(expression, context.cutsceneMap, sourceLocation),
   };
 };
@@ -449,15 +449,16 @@ const AVAILABILITY_PROJECTORS = new Map<
 ]);
 
 const projectPredicate = (
-  predicate: string,
-  value: unknown,
+  { predicate, value }: Extract<RequirementExpression, { predicate: string }>,
   context: RequirementContext,
   sourceLocation: SourceFieldLocation,
 ): AvailabilityCondition => {
   const jsonValue = toJsonValue(
     value,
-    sourceFieldPath(sourceLocation, predicate),
-    sourceLocation.sourcePath,
+    {
+      fieldPath: sourceFieldPath(sourceLocation, predicate),
+      sourcePath: sourceLocation.sourcePath,
+    },
     new Set(),
   );
 
@@ -498,13 +499,13 @@ const requireFiniteJsonNumber = (value: number, fieldPath: string, sourcePath: s
 
 const toJsonContainer = (
   value: object,
-  { fieldPath, sourcePath }: { fieldPath: string; sourcePath: string },
+  { fieldPath, sourcePath }: SourceFieldLocation,
   activeObjects: Set<object>,
 ): JsonValue => {
   if (Array.isArray(value)) {
     validateJsonArray(value, fieldPath, sourcePath);
     return value.map((entry, index) =>
-      toJsonValue(entry, `${fieldPath}[${index}]`, sourcePath, activeObjects),
+      toJsonValue(entry, { fieldPath: `${fieldPath}[${index}]`, sourcePath }, activeObjects),
     );
   }
   if (!isRecord(value)) {
@@ -514,14 +515,18 @@ const toJsonContainer = (
 
   const result: Record<string, JsonValue> = {};
   for (const [key, entry] of Object.entries(value)) {
-    result[key] = toJsonValue(entry, `${fieldPath}.${key}`, sourcePath, activeObjects);
+    result[key] = toJsonValue(
+      entry,
+      { fieldPath: `${fieldPath}.${key}`, sourcePath },
+      activeObjects,
+    );
   }
   return result;
 };
 
 const requireInactiveJsonObject = (
   value: unknown,
-  { fieldPath, sourcePath }: { fieldPath: string; sourcePath: string },
+  { fieldPath, sourcePath }: SourceFieldLocation,
   activeObjects: Set<object>,
 ): object => {
   if (value === null || typeof value !== "object") {
@@ -535,20 +540,20 @@ const requireInactiveJsonObject = (
 
 const toJsonValue = (
   value: unknown,
-  fieldPath: string,
-  sourcePath: string,
+  location: SourceFieldLocation,
   activeObjects: Set<object>,
 ): JsonValue => {
+  const { fieldPath, sourcePath } = location;
   if (value === null || typeof value === "boolean" || typeof value === "string") {
     return value;
   }
   if (typeof value === "number") {
     return requireFiniteJsonNumber(value, fieldPath, sourcePath);
   }
-  const object = requireInactiveJsonObject(value, { fieldPath, sourcePath }, activeObjects);
+  const object = requireInactiveJsonObject(value, location, activeObjects);
   activeObjects.add(object);
   try {
-    return toJsonContainer(object, { fieldPath, sourcePath }, activeObjects);
+    return toJsonContainer(object, location, activeObjects);
   } finally {
     activeObjects.delete(object);
   }

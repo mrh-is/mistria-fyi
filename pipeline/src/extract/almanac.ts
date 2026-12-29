@@ -131,7 +131,7 @@ const collectAlmanacItems = (fiddle: ParsedGameData) => {
 
   const allItems: AlmanacItem[] = [];
 
-  forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
+  forEachItem(fiddle, (itemId, item, { subCategory, topCategory }) => {
     if (excludeAlmanacItem({ itemId, subCategory, topCategory }, chestIds)) {
       return;
     }
@@ -435,6 +435,11 @@ const buildAlmanac = (
   return { almanac, iconSpritesByItemId, items, localeNames };
 };
 
+interface AlmanacExtractionContext {
+  reviewedVariants?: readonly ItemVariantSet[];
+  sharedDiagnostics?: PipelineDiagnostics;
+}
+
 /**
  * `reviewedVariants` names same-name rows; every such set must be in it (see
  * `resolveItemVariants`). It defaults to none, for fixtures without same-name rows.
@@ -442,8 +447,7 @@ const buildAlmanac = (
 const extractAlmanac = (
   fiddle: ParsedGameData,
   localizer: Localizer,
-  sharedDiagnostics?: PipelineDiagnostics,
-  reviewedVariants: readonly ItemVariantSet[] = [],
+  { sharedDiagnostics, reviewedVariants = [] }: AlmanacExtractionContext = {},
 ): {
   almanac: TrackerData["almanac"];
   iconSpritesByItemId: ItemIconSpriteIndex;

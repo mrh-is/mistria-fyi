@@ -65,6 +65,8 @@ interface RewardTargets {
   recipes: RecipeAcquisitionContext;
 }
 
+type RecipeRewardTargets = Pick<RewardTargets, "accumulator" | "cosmeticAccumulator" | "recipes">;
+
 const collectRelationshipRewards = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
@@ -78,39 +80,18 @@ const collectRelationshipRewards = (
 
 const collectRewardSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  petCosmeticAccumulator: SourceAccumulator<"petCosmetics">,
-  recipes: RecipeAcquisitionContext,
+  targets: ChickenStatueTargets & RewardTargets,
   requirementContext: RequirementContext,
 ): void => {
-  collectQuestRewardSources(
-    fiddle,
-    accumulator,
-    cosmeticAccumulator,
-    animalCosmeticAccumulator,
-    recipes,
-  );
-  collectFestivalStockSources(
-    fiddle,
-    accumulator,
-    cosmeticAccumulator,
-    animalCosmeticAccumulator,
-    recipes,
-  );
+  const { accumulator, animalCosmeticAccumulator, cosmeticAccumulator, recipes } = targets;
+  collectQuestRewardSources(fiddle, targets);
+  collectFestivalStockSources(fiddle, targets);
   collectAnimalFestivalRewardSources(fiddle, accumulator, animalCosmeticAccumulator);
-  collectRenownRewardSources(fiddle, accumulator, cosmeticAccumulator, recipes);
-  collectLetterRewardSources(fiddle, accumulator, recipes, requirementContext);
-  collectMuseumDonationRewardSources(fiddle, accumulator, cosmeticAccumulator, recipes);
+  collectRenownRewardSources(fiddle, targets);
+  collectLetterRewardSources(fiddle, accumulator, { recipes, requirementContext });
+  collectMuseumDonationRewardSources(fiddle, targets);
   collectRelationshipRewards(fiddle, accumulator, cosmeticAccumulator);
-  collectChickenStatueLootSources(
-    fiddle,
-    accumulator,
-    animalCosmeticAccumulator,
-    petCosmeticAccumulator,
-    recipes,
-  );
+  collectChickenStatueLootSources(fiddle, targets);
 };
 
 const SMALL_ANIMAL_KINDS = ["capybara", "chicken", "duck", "rabbit"];
@@ -135,12 +116,7 @@ const projectLetterAvailability = (
   if (Object.keys(requirements).length === 0) {
     return undefined;
   }
-  const expression = parseRequirements(
-    requirements,
-    requirementContext.namedRequirements,
-    requirementContext.primitivePredicates,
-    context,
-  );
+  const expression = parseRequirements(requirements, requirementContext, context);
   const availability = projectRequirementExpressionToAvailability(
     expression,
     requirementContext,
@@ -269,23 +245,35 @@ const classifyConditionalLetter = (
   return undefined;
 };
 
+interface LetterRewardContext {
+  recipes: RecipeAcquisitionContext;
+  requirementContext: RequirementContext;
+}
+
 const classifyLetterTrigger = (
   reqs: Record<string, unknown> | undefined,
   context: SourceFieldLocation,
-  recipes: RecipeAcquisitionContext,
-  requirementContext: RequirementContext,
+  letterContext: LetterRewardContext,
 ): LetterRewardSource | undefined => {
   const letterId = context.entityId ?? context.fieldPath;
   const sourceWithRemainder = (source: LetterRewardSource, key: string): LetterRewardSource => {
     const remainder = Object.fromEntries(
       Object.entries(reqs ?? {}).filter(([name]) => name !== key),
     );
-    const availability = projectLetterAvailability(remainder, context, requirementContext);
+    const availability = projectLetterAvailability(
+      remainder,
+      context,
+      letterContext.requirementContext,
+    );
     return availability ? { ...source, availability } : source;
   };
 
   if (reqs?.is_player_birthday === true) {
-    return projectBirthdayLetterSource(reqs, { context, letterId }, requirementContext);
+    return projectBirthdayLetterSource(
+      reqs,
+      { context, letterId },
+      letterContext.requirementContext,
+    );
   }
   const relational = classifyRelationshipAndItemLetter(reqs, sourceWithRemainder);
   if (relational) {
@@ -294,7 +282,7 @@ const classifyLetterTrigger = (
   if (reqs?.reached_date !== undefined) {
     return reachedDateLetterSource(reqs.reached_date, context, sourceWithRemainder);
   }
-  return classifyConditionalLetter(reqs, { context, letterId }, { recipes, requirementContext });
+  return classifyConditionalLetter(reqs, { context, letterId }, letterContext);
 };
 
 const collectAnimalFestivalRewardSources = (
@@ -399,15 +387,15 @@ type ChickenStatueTargets = {
 const addChickenStatueRoll = (
   entry: Record<string, unknown>,
   cost: number,
-  { accumulator, animalCosmeticAccumulator, petCosmeticAccumulator, recipes }: ChickenStatueTargets,
+  targets: ChickenStatueTargets,
 ): void => {
+  const { accumulator, recipes } = targets;
   const scrollTarget = scrollTargetOf(entry);
   if (scrollTarget !== undefined) {
     addRecipeScrollSource(
       scrollTarget,
       { cost, type: "chicken_statue" },
-      recipes,
-      "chicken_statue",
+      { context: recipes, sourcePath: "chicken_statue" },
     );
   }
 
@@ -416,7 +404,7 @@ const addChickenStatueRoll = (
     accumulator.add(itemId, { cost, type: "chicken_statue" });
   }
 
-  addChickenStatueCosmetics(entry, cost, { animalCosmeticAccumulator, petCosmeticAccumulator });
+  addChickenStatueCosmetics(entry, cost, targets);
 };
 
 const collectChickenStatueRolls = (
@@ -437,10 +425,7 @@ const collectChickenStatueRolls = (
 
 const collectChickenStatueLootSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  petCosmeticAccumulator: SourceAccumulator<"petCosmetics">,
-  recipes: RecipeAcquisitionContext,
+  targets: ChickenStatueTargets,
 ): void => {
   const chickenStatue = tableAt(fiddle, "chicken_statue");
   if (!chickenStatue) {
@@ -449,12 +434,7 @@ const collectChickenStatueLootSources = (
 
   const costs = readChickenStatueCosts(fiddle, chickenStatue);
 
-  collectChickenStatueRolls(chickenStatue, costs, {
-    accumulator,
-    animalCosmeticAccumulator,
-    petCosmeticAccumulator,
-    recipes,
-  });
+  collectChickenStatueRolls(chickenStatue, costs, targets);
 };
 
 const collectDateSources = (
@@ -547,8 +527,9 @@ const addFestivalStockEntry = (
     festivalId,
     storeId,
   }: { festivalId: string; season: Season | undefined; storeId: string },
-  { accumulator, cosmeticAccumulator, animalCosmeticAccumulator, recipes }: RewardTargets,
+  targets: RewardTargets,
 ): void => {
+  const { animalCosmeticAccumulator, recipes } = targets;
   const source: Source = {
     ...(season ? { availability: { seasons: [season], type: "season" as const } } : {}),
     festivalId: toFestivalId(festivalId),
@@ -557,7 +538,10 @@ const addFestivalStockEntry = (
   };
   const scrollTarget = scrollTargetOf(entry);
   if (scrollTarget !== undefined) {
-    addRecipeScrollSource(scrollTarget, source, recipes, `festivals/${festivalId}/${storeId}`);
+    addRecipeScrollSource(scrollTarget, source, {
+      context: recipes,
+      sourcePath: `festivals/${festivalId}/${storeId}`,
+    });
     return;
   }
 
@@ -565,7 +549,7 @@ const addFestivalStockEntry = (
     return;
   }
 
-  addFestivalItemOrCosmetic(entry, source, { accumulator, cosmeticAccumulator });
+  addFestivalItemOrCosmetic(entry, source, targets);
 };
 
 const addFestivalStock = (
@@ -587,13 +571,7 @@ const addFestivalStock = (
   }
 };
 
-const collectFestivalStockSources = (
-  fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  recipes: RecipeAcquisitionContext,
-): void => {
+const collectFestivalStockSources = (fiddle: ParsedGameData, targets: RewardTargets): void => {
   const festivals = tableAt(fiddle, "festivals");
   if (!festivals) {
     return;
@@ -601,12 +579,7 @@ const collectFestivalStockSources = (
 
   const realFestivals = childTables(festivals).filter(([festivalId]) => festivalId !== "default");
   for (const [festivalId, fest] of realFestivals) {
-    addFestivalStock([festivalId, fest], {
-      accumulator,
-      animalCosmeticAccumulator,
-      cosmeticAccumulator,
-      recipes,
-    });
+    addFestivalStock([festivalId, fest], targets);
   }
 };
 
@@ -626,8 +599,7 @@ const readLetterRewardSource = (
       fieldPath: "requirements.reached_date",
       sourcePath: sourceFileFor(fiddle, `letters.${letterId}`),
     },
-    recipes,
-    requirementContext,
+    { recipes, requirementContext },
   );
 };
 
@@ -639,7 +611,10 @@ const addLetterRewardEntries = (
   const addLetterEntry = (entry: Record<string, unknown>): void => {
     const scrollTarget = scrollTargetOf(entry);
     if (scrollTarget !== undefined) {
-      addRecipeScrollSource(scrollTarget, source, recipes, `letters/${letterId}`);
+      addRecipeScrollSource(scrollTarget, source, {
+        context: recipes,
+        sourcePath: `letters/${letterId}`,
+      });
       return;
     }
 
@@ -656,9 +631,9 @@ const addLetterRewardEntries = (
 const collectLetterRewardSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-  recipes: RecipeAcquisitionContext,
-  requirementContext: RequirementContext,
+  letterContext: LetterRewardContext,
 ): void => {
+  const { recipes } = letterContext;
   const letters = tableAt(fiddle, "letters");
   if (!letters) {
     return;
@@ -670,10 +645,7 @@ const collectLetterRewardSources = (
       return;
     }
 
-    const source = readLetterRewardSource([letterId, letter], fiddle, {
-      recipes,
-      requirementContext,
-    });
+    const source = readLetterRewardSource([letterId, letter], fiddle, letterContext);
     if (!source) {
       return;
     }
@@ -713,12 +685,9 @@ const addMuseumItemOrCosmetic = (
 const addDonationEntries = (
   entries: unknown[],
   { setCount, wingId }: { setCount: number; wingId: string },
-  {
-    accumulator,
-    cosmeticAccumulator,
-    recipes,
-  }: Pick<RewardTargets, "accumulator" | "cosmeticAccumulator" | "recipes">,
+  targets: RecipeRewardTargets,
 ): void => {
+  const { recipes } = targets;
   const addDonationEntry = (entry: Record<string, unknown>): void => {
     const scrollTarget = scrollTargetOf(entry);
     if (scrollTarget !== undefined) {
@@ -729,13 +698,12 @@ const addDonationEntries = (
           type: "museum_donation",
           wingId: toMuseumWingId(wingId),
         },
-        recipes,
-        `museum_wings/${wingId}`,
+        { context: recipes, sourcePath: `museum_wings/${wingId}` },
       );
       return;
     }
 
-    addMuseumItemOrCosmetic(entry, { setCount, wingId }, { accumulator, cosmeticAccumulator });
+    addMuseumItemOrCosmetic(entry, { setCount, wingId }, targets);
   };
   for (const entry of tablesIn(entries)) {
     addDonationEntry(entry);
@@ -744,11 +712,7 @@ const addDonationEntries = (
 
 const addMuseumWingRewards = (
   [wingId, wing]: [string, Record<string, unknown>],
-  {
-    accumulator,
-    cosmeticAccumulator,
-    recipes,
-  }: Pick<RewardTargets, "accumulator" | "cosmeticAccumulator" | "recipes">,
+  targets: RecipeRewardTargets,
 ): void => {
   const rewards: unknown[] = Array.isArray(wing.rewards) ? wing.rewards : [];
 
@@ -760,11 +724,7 @@ const addMuseumWingRewards = (
     const entries = Array.isArray(reward.entries) ? reward.entries : [];
     const setCount = index + 1;
 
-    addDonationEntries(
-      entries,
-      { setCount, wingId },
-      { accumulator, cosmeticAccumulator, recipes },
-    );
+    addDonationEntries(entries, { setCount, wingId }, targets);
   };
   for (const [index, reward] of rewards.entries()) {
     addDonationReward(index, reward);
@@ -773,9 +733,7 @@ const addMuseumWingRewards = (
 
 const collectMuseumDonationRewardSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  recipes: RecipeAcquisitionContext,
+  targets: RecipeRewardTargets,
 ): void => {
   const wings = tableAt(fiddle, "museum_wings");
   if (!wings) {
@@ -783,7 +741,7 @@ const collectMuseumDonationRewardSources = (
   }
 
   for (const [wingId, wing] of childTables(wings)) {
-    addMuseumWingRewards([wingId, wing], { accumulator, cosmeticAccumulator, recipes });
+    addMuseumWingRewards([wingId, wing], targets);
   }
 };
 
@@ -826,7 +784,7 @@ const collectProposalSources = (
 const collectQuestGroupRewards = (
   quests: Record<string, unknown>,
   questTypeIndex: ReturnType<typeof buildQuestTypeIndex>,
-  { accumulator, cosmeticAccumulator, animalCosmeticAccumulator, recipes }: RewardTargets,
+  targets: RewardTargets,
 ): void => {
   for (const [nativeQuestGroup, questGroup] of childTables(quests)) {
     const addQuestSources = (questId: string, quest: unknown): void => {
@@ -837,14 +795,8 @@ const collectQuestGroupRewards = (
       const rewards: unknown[] = Array.isArray(quest.rewards) ? quest.rewards : [];
       processQuestRewards(
         rewards,
-        questId,
-        accumulator,
-        cosmeticAccumulator,
-        animalCosmeticAccumulator,
-        recipes,
-        nativeQuestGroup,
-        quest,
-        questTypeIndex.get(toQuestId(questId)),
+        { nativeQuestGroup, quest, questId, questType: questTypeIndex.get(toQuestId(questId)) },
+        targets,
       );
 
       const stages = Array.isArray(quest.stages) ? quest.stages : [];
@@ -852,14 +804,8 @@ const collectQuestGroupRewards = (
         const stageRewards = Array.isArray(stage.rewards) ? stage.rewards : [];
         processQuestRewards(
           stageRewards,
-          questId,
-          accumulator,
-          cosmeticAccumulator,
-          animalCosmeticAccumulator,
-          recipes,
-          nativeQuestGroup,
-          quest,
-          questTypeIndex.get(toQuestId(questId)),
+          { nativeQuestGroup, quest, questId, questType: questTypeIndex.get(toQuestId(questId)) },
+          targets,
         );
       }
     };
@@ -870,25 +816,14 @@ const collectQuestGroupRewards = (
   }
 };
 
-const collectQuestRewardSources = (
-  fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  recipes: RecipeAcquisitionContext,
-): void => {
+const collectQuestRewardSources = (fiddle: ParsedGameData, targets: RewardTargets): void => {
   const quests = tableAt(fiddle, "quests");
   if (!quests) {
     return;
   }
 
   const questTypeIndex = buildQuestTypeIndex(fiddle);
-  collectQuestGroupRewards(quests, questTypeIndex, {
-    accumulator,
-    animalCosmeticAccumulator,
-    cosmeticAccumulator,
-    recipes,
-  });
+  collectQuestGroupRewards(quests, questTypeIndex, targets);
 };
 
 const addRenownRecipeSource = (
@@ -928,12 +863,8 @@ const addRenownItemOrCosmetic = (
   }
 };
 
-const collectRenownRewardSources = (
-  fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  recipes: RecipeAcquisitionContext,
-): void => {
+const collectRenownRewardSources = (fiddle: ParsedGameData, targets: RecipeRewardTargets): void => {
+  const { recipes } = targets;
   const renown = tableAt(fiddle, "renown");
   if (!renown) {
     return;
@@ -946,7 +877,7 @@ const collectRenownRewardSources = (
       return;
     }
     addRenownRecipeSource(reward, index, recipes);
-    addRenownItemOrCosmetic(reward, index, { accumulator, cosmeticAccumulator });
+    addRenownItemOrCosmetic(reward, index, targets);
   };
   for (const [index, reward] of rewards.entries()) {
     addRenownReward(index, reward);
@@ -1012,8 +943,7 @@ const addQuestRewardScroll = (
           ? { challengeRecipeId }
           : {}),
       },
-      recipes,
-      `${nativeQuestGroup}/${questId}`,
+      { context: recipes, sourcePath: `${nativeQuestGroup}/${questId}` },
     );
   }
 };
@@ -1060,47 +990,33 @@ const addQuestRewardAnimalCosmetic = (
 
 const collectNestedQuestRewards = (
   reward: Record<string, unknown>,
-  { nativeQuestGroup, quest, questId, questType }: QuestRewardContext,
-  { accumulator, cosmeticAccumulator, animalCosmeticAccumulator, recipes }: RewardTargets,
+  questContext: QuestRewardContext,
+  targets: RewardTargets,
 ): void => {
   for (const tier of optionalField(reward, "tiers", expectRecordArray) ?? []) {
     processQuestRewards(
       optionalField(tier, "rewards", expectRecordArray) ?? [],
-      questId,
-      accumulator,
-      cosmeticAccumulator,
-      animalCosmeticAccumulator,
-      recipes,
-      nativeQuestGroup,
-      quest,
-      questType,
+      questContext,
+      targets,
     );
   }
 };
 
 const processQuestRewards = (
   rewards: unknown[],
-  questId: string,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  recipes: RecipeAcquisitionContext,
-  nativeQuestGroup: string,
-  quest: Record<string, unknown>,
-  questType: QuestType | undefined,
+  questContext: QuestRewardContext,
+  targets: RewardTargets,
 ): void => {
+  const { animalCosmeticAccumulator, recipes } = targets;
+  const { questId } = questContext;
   for (const reward of tablesIn(rewards)) {
-    addQuestRewardScroll(reward, { nativeQuestGroup, quest, questId, questType }, recipes);
+    addQuestRewardScroll(reward, questContext, recipes);
 
-    addQuestRewardItemAndCosmetic(reward, questId, { accumulator, cosmeticAccumulator });
+    addQuestRewardItemAndCosmetic(reward, questId, targets);
 
     addQuestRewardAnimalCosmetic(reward, questId, animalCosmeticAccumulator);
 
-    collectNestedQuestRewards(
-      reward,
-      { nativeQuestGroup, quest, questId, questType },
-      { accumulator, animalCosmeticAccumulator, cosmeticAccumulator, recipes },
-    );
+    collectNestedQuestRewards(reward, questContext, targets);
   }
 };
 

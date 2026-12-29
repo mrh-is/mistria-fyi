@@ -74,11 +74,11 @@ const resolveItemValues = (context: ValueEvaluationContext): number => {
   for (const [itemId, item] of context.itemsById) {
     const value = tableAt(item, "value");
     if (typeof value?.bin === "string") {
-      resolveValueField(itemId, "bin", context);
+      resolveValueField(itemId, { field: "bin" }, context);
       resolved++;
     }
     if (typeof value?.store === "string") {
-      resolveValueField(itemId, "store", context);
+      resolveValueField(itemId, { field: "store" }, context);
       resolved++;
     }
   }
@@ -172,8 +172,16 @@ const resolveIngredientValue = (
     );
   }
 
-  let ingredientValue = resolveValueField(ingredientItemId, "bin", context, itemId);
-  ingredientValue ??= resolveValueField(ingredientItemId, "store", context, itemId);
+  let ingredientValue = resolveValueField(
+    ingredientItemId,
+    { field: "bin", requesterId: itemId },
+    context,
+  );
+  ingredientValue ??= resolveValueField(
+    ingredientItemId,
+    { field: "store", requesterId: itemId },
+    context,
+  );
   if (typeof ingredientValue !== "number") {
     throw itemError(
       context,
@@ -242,12 +250,14 @@ const itemError = (context: ValueEvaluationContext, itemId: string, message: str
   return new Error(`${message} in ${sourceFileFor(context.fiddle, itemRoot)}`);
 };
 
+interface ItemValueExpression {
+  expression: string;
+  item: Record<string, unknown>;
+  itemId: string;
+}
+
 const resolveRecipeExpression = (
-  {
-    expression,
-    item,
-    itemId,
-  }: { expression: string; item: Record<string, unknown>; itemId: string },
+  { expression, item, itemId }: ItemValueExpression,
   selfRecipeMatch: RegExpExecArray,
   context: ValueEvaluationContext,
 ): number => {
@@ -270,7 +280,11 @@ const resolveStoreExpression = (
 ): number => {
   const [, referencedItemId] = refStoreMatch;
   const count = Math.trunc(Number(refStoreMatch[2]));
-  const referencedStoreValue = resolveValueField(referencedItemId, "store", context, itemId);
+  const referencedStoreValue = resolveValueField(
+    referencedItemId,
+    { field: "store", requesterId: itemId },
+    context,
+  );
   if (typeof referencedStoreValue !== "number") {
     throw itemError(
       context,
@@ -282,22 +296,21 @@ const resolveStoreExpression = (
 };
 
 const resolveExpression = (
-  expression: string,
-  itemId: string,
-  item: Record<string, unknown>,
+  request: ItemValueExpression,
   context: ValueEvaluationContext,
 ): number => {
+  const { expression, itemId } = request;
   // Supported inline forms are `self.recipe * N`, which resolves recipe cost, and
   // `<item_id>.store * N`, which multiplies a referenced store value. No other forms are
   // accepted.
   const selfRecipeMatch = /^self\.recipe\s*\*\s*(?<multiplier>\d+(?:\.\d+)?)$/u.exec(expression);
   if (selfRecipeMatch) {
-    return resolveRecipeExpression({ expression, item, itemId }, selfRecipeMatch, context);
+    return resolveRecipeExpression(request, selfRecipeMatch, context);
   }
 
   const refStoreMatch = /^(?<item>\w+)\.store\s*\*\s*(?<count>\d+)$/u.exec(expression);
   if (refStoreMatch) {
-    return resolveStoreExpression({ expression, itemId }, refStoreMatch, context);
+    return resolveStoreExpression(request, refStoreMatch, context);
   }
 
   throw itemError(
@@ -348,18 +361,22 @@ const resolveItemExpression = (
 
   const key = `${itemId}.value.${field}`;
   beginValueResolution(key, itemId, context);
-  const resolved = resolveExpression(raw, itemId, item, context);
+  const resolved = resolveExpression({ expression: raw, item, itemId }, context);
   context.dependencyPathStack.pop();
   context.resolutionStateByValuePath.set(key, "resolved");
   value[field] = resolved;
   return resolved;
 };
 
+interface ValueFieldRequest {
+  field: ResolvableValueField;
+  requesterId?: string;
+}
+
 const resolveValueField = (
   itemId: string,
-  field: ResolvableValueField,
+  { field, requesterId = itemId }: ValueFieldRequest,
   context: ValueEvaluationContext,
-  requesterId = itemId,
 ): number | undefined => {
   const item = context.itemsById.get(itemId);
   if (!item) {

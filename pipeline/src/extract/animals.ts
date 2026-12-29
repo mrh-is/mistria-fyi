@@ -87,7 +87,11 @@ const addAnimalVariant = (
     sourcePath,
   });
   bucket[toAnimalVariantId(vid)] = { source };
-  localizeAnimalName(localeNames, localizer, id, "variants", vid, name);
+  localizeAnimalName(
+    id,
+    { englishValue: name, id: vid, section: "variants" },
+    { localeNames, localizer },
+  );
 };
 
 const extractVariantTiers = (
@@ -151,7 +155,11 @@ const extractAnimalCosmetics = (
       const stripped = rawName.replace(new RegExp(`\\b${speciesName}\\b\\s*`, "iu"), "").trim();
       const sources: Source[] = breedCosmetics.has(cid) ? [{ type: "breed" }] : [];
       cosmetics[toCosmeticId(cid)] = { sources };
-      localizeAnimalName(localeNames, localizer, id, "cosmetics", cid, stripped || rawName);
+      localizeAnimalName(
+        id,
+        { englishValue: stripped || rawName, id: cid, section: "cosmetics" },
+        { localeNames, localizer },
+      );
     }
   }
   return cosmetics;
@@ -194,7 +202,11 @@ const extractAnimalSpecies = (
     fieldPath: "name",
     sourcePath,
   });
-  localizeAnimalName(localeNames, localizer, id, "core", undefined, speciesName);
+  localizeAnimalName(
+    id,
+    { englishValue: speciesName, id: undefined, section: "core" },
+    { localeNames, localizer },
+  );
   const breedCosmetics = readBreedCosmetics(rawVariants);
 
   const cosmetics = extractAnimalCosmetics(
@@ -262,13 +274,21 @@ const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): AnimalExt
   return { animals: result, localeNames };
 };
 
+interface AnimalNameField {
+  englishValue: string;
+  id: string | undefined;
+  section: "core" | "cosmetics" | "variants";
+}
+
+interface AnimalNameLocalization {
+  localeNames: Record<LocaleCode, Record<string, string>>;
+  localizer: Localizer;
+}
+
 const localizeAnimalName = (
-  localeNames: Record<LocaleCode, Record<string, string>>,
-  localizer: Localizer,
   animalId: string,
-  section: "core" | "cosmetics" | "variants",
-  id: string | undefined,
-  englishValue: string,
+  { section, id, englishValue }: AnimalNameField,
+  { localeNames, localizer }: AnimalNameLocalization,
 ): void => {
   const { values } = localizer.localizeField({
     category: `ranching/animals/${animalId}`,

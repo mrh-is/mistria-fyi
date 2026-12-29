@@ -6,12 +6,16 @@ interface ReviewedEntry<Value> {
   value: Value;
 }
 
+interface ReviewedEntryCheck<Value> {
+  isNative?: (entry: ReviewedEntry<Value>) => boolean;
+  nativeIds: ReadonlySet<string>;
+}
+
 /** Validate against the parsed game tables, before any filtering or emitted registry is built. */
 const validateReviewedEntries = <Value>(
   label: string,
   entries: readonly ReviewedEntry<Value>[],
-  nativeIds: ReadonlySet<string>,
-  isNative: (entry: ReviewedEntry<Value>) => boolean,
+  { isNative = () => false, nativeIds }: ReviewedEntryCheck<Value>,
 ): void => {
   const seen = new Set<string>();
   for (const entry of entries) {

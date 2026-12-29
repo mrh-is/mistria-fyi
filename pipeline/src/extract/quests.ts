@@ -57,12 +57,10 @@ const readFetchQuest = (
     sourceFileFor(fiddle, `quests.${tomlType}`),
   );
   const itemId = extractFetchQuestItemId(questId, quest);
-  const rewardRecipeId = extractRewardRecipeId(
-    questId,
-    quest,
+  const rewardRecipeId = extractRewardRecipeId(questId, quest, {
     recipeIdByItemId,
-    sourceFileFor(fiddle, `quests.${tomlType}`),
-  );
+    sourceFile: sourceFileFor(fiddle, `quests.${tomlType}`),
+  });
   return {
     itemId: toItemId(itemId),
     villager,
@@ -198,11 +196,15 @@ const requireScrollRewardRecipe = (
   return recipeId;
 };
 
+interface RewardRecipeLookup {
+  recipeIdByItemId: Map<string, RecipeId> | undefined;
+  sourceFile: string;
+}
+
 const extractRewardRecipeId = (
   questId: string,
   quest: Record<string, unknown>,
-  recipeIdByItemId: Map<string, RecipeId> | undefined,
-  sourceFile: string,
+  { recipeIdByItemId, sourceFile }: RewardRecipeLookup,
 ): RecipeId | undefined => {
   const { rewards } = quest;
   if (!Array.isArray(rewards)) {

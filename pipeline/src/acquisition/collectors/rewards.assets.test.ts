@@ -20,15 +20,17 @@ describe("letter acquisition — real assets", () => {
     const cutsceneMap = buildCutsceneQuestMap(fiddle);
     collectRewardSources(
       fiddle,
-      items,
-      new SourceAccumulator("cosmetics"),
-      new AnimalCosmeticSourceAccumulator(),
-      new SourceAccumulator("petCosmetics"),
       {
-        diagnostics: new PipelineDiagnostics(),
-        knownRecipeIds: new Set(),
-        recipeIdByItemId: new Map(),
-        sources: new SourceAccumulator("recipes"),
+        accumulator: items,
+        animalCosmeticAccumulator: new AnimalCosmeticSourceAccumulator(),
+        cosmeticAccumulator: new SourceAccumulator("cosmetics"),
+        petCosmeticAccumulator: new SourceAccumulator("petCosmetics"),
+        recipes: {
+          diagnostics: new PipelineDiagnostics(),
+          knownRecipeIds: new Set(),
+          recipeIdByItemId: new Map(),
+          sources: new SourceAccumulator("recipes"),
+        },
       },
       createRequirementContext(
         fiddle.requirements as Record<string, unknown> | undefined,

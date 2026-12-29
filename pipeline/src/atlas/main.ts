@@ -46,7 +46,7 @@ const writeAtlasComparison = (
   if (compareDir === resolveVersionedAssetsDir(root, version)) {
     throw new Error(`--compare needs a game-files root with vX.Y.Z folders; ${root} has none.`);
   }
-  const before = writeAtlas(root, compare, references, outDir);
+  const before = writeAtlas(root, compare, { outDir, references });
   const diff = diffAtlases(before, atlas);
   writeAtlasDiff(diff, outDir);
 };
@@ -60,7 +60,7 @@ const main = (options: AtlasCliOptions): void => {
   const references = scanPipelineReferences(PIPELINE_SRC);
   mkdirSync(outDir, { recursive: true });
 
-  const atlas = writeAtlas(root, options.version, references, outDir);
+  const atlas = writeAtlas(root, options.version, { outDir, references });
   if (options.compare === undefined) {
     return;
   }
@@ -72,11 +72,15 @@ const main = (options: AtlasCliOptions): void => {
   );
 };
 
+interface AtlasDestination {
+  outDir: string;
+  references: Parameters<typeof buildAtlas>[2];
+}
+
 const writeAtlas = (
   root: string,
   version: string,
-  references: Parameters<typeof buildAtlas>[2],
-  outDir: string,
+  { references, outDir }: AtlasDestination,
 ): AssetAtlas => {
   const atlas = buildAtlas(resolveVersionedAssetsDir(root, version), version, references);
   writeFileSync(join(outDir, `v${version}.json`), `${JSON.stringify(atlas, null, 2)}\n`);
