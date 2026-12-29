@@ -8,12 +8,12 @@ import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
 import { hasText } from "#lib/utils/has-text.js";
 
-afterEach(() => {
-  toolbarState.unregisterSourceFilters("test");
-  userState.resetAll();
-});
-
 describe("source-filtered content", () => {
+  afterEach(() => {
+    toolbarState.unregisterSourceFilters("test");
+    userState.resetAll();
+  });
+
   it("takes a cosmetic slot off the page when every row is excluded by source groups", () => {
     const coveredTypes = new Set(SOURCE_FILTERS.flatMap(({ types }) => types));
     const cosmeticsBySlot = Object.groupBy(

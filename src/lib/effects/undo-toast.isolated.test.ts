@@ -50,7 +50,7 @@ vi.mock(import("svelte-sonner"), () => ({
   }) as unknown as typeof sonnerToast,
 }));
 
-describe("showUndoToast", () => {
+describe(showUndoToast, () => {
   beforeEach(() => {
     clearUndoToasts();
     otherToasts.length = 0;
@@ -126,7 +126,7 @@ describe("showUndoToast", () => {
   });
 });
 
-describe("questToastMessage", () => {
+describe(questToastMessage, () => {
   const [firstRecipe, secondRecipe] = recordKeys(trackerData.recipes);
 
   it("describes each state a quest toggle lands on", () => {
@@ -163,7 +163,7 @@ describe("questToastMessage", () => {
   });
 });
 
-describe("showQuestToast", () => {
+describe(showQuestToast, () => {
   beforeEach(() => {
     clearUndoToasts();
     otherToasts.length = 0;

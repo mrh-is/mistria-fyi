@@ -19,14 +19,16 @@ const showQuestToast = vi.hoisted(() => vi.fn<typeof questToast>());
 
 vi.mock(import("#lib/effects/undo-toast.js"), () => ({ showQuestToast, showUndoToast }));
 
-afterEach(() => {
+const tearDown = () => {
   vi.restoreAllMocks();
   userState.resetAll();
   showUndoToast.mockReset();
   showQuestToast.mockReset();
-});
+};
 
 describe("<SearchResults> category tags", () => {
+  afterEach(tearDown);
+
   it("pairs each tag's category name with a decorative icon for narrow screens", () => {
     const { name } = overlappingFixture();
 
@@ -43,6 +45,8 @@ describe("<SearchResults> category tags", () => {
 });
 
 describe("<SearchResults> pictures", () => {
+  afterEach(tearDown);
+
   it("pictures almanac and museum rows with their item under their category's accent", () => {
     const { id, name } = overlappingFixture();
 
@@ -97,6 +101,8 @@ describe("<SearchResults> pictures", () => {
 });
 
 describe("<SearchResults> completion dispatch", () => {
+  afterEach(tearDown);
+
   it("names the Almanac variant in search checkbox labels", async () => {
     userState.toggleShowSpoilers();
     const view = renderWithFeedback(SearchResults, { locale: "en", query: "oak window" });

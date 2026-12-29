@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { productionBuildProblem } from "./require-production-build.js";
 
-describe("productionBuildProblem", () => {
+describe(productionBuildProblem, () => {
   it("allows a Workers Builds build of `main`", () => {
     expect(productionBuildProblem({ WORKERS_CI_BRANCH: "main" })).toBeUndefined();
   });

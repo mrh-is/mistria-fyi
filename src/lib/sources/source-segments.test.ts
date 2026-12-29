@@ -95,7 +95,7 @@ const BASE_LOOKUPS: SegmentLookups = {
   waterNames: {},
 };
 
-describe("buildPerkLabel", () => {
+describe(buildPerkLabel, () => {
   it("creates conditional node with skill name and tier always visible", () => {
     const result = buildPerkLabel("taste_maker" as PerkId, BASE_LOOKUPS);
 
@@ -131,7 +131,7 @@ describe("buildPerkLabel", () => {
   });
 });
 
-describe("buildBiomeLabel", () => {
+describe(buildBiomeLabel, () => {
   it("creates conditional node with floor range spoilered", () => {
     const result = buildBiomeLabel("tide_caverns" as MinesBiomeId, BASE_LOOKUPS);
 
@@ -152,7 +152,7 @@ describe("buildBiomeLabel", () => {
   });
 });
 
-describe("buildStoreQualifier", () => {
+describe(buildStoreQualifier, () => {
   it("returns undefined when visibility is always", () => {
     expect(
       buildStoreQualifier(
@@ -372,7 +372,7 @@ describe("buildStoreQualifier", () => {
   });
 });
 
-describe("formatDateLabel", () => {
+describe(formatDateLabel, () => {
   it("formats as Season day", () => {
     expect(
       formatDateLabel("winter", 3, { locale: "en", seasonNames: BASE_LOOKUPS.seasonNames }),

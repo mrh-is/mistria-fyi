@@ -38,7 +38,7 @@ describe("quest states", () => {
   });
 });
 
-describe("emptyMergeCounts", () => {
+describe(emptyMergeCounts, () => {
   it("zeroes every counter and returns a fresh object", () => {
     const counts: MergeCounts = emptyMergeCounts();
 

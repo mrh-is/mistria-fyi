@@ -36,17 +36,17 @@ const legacyBackup = (version: number, dates: unknown = Object.keys(trackerData.
   });
 };
 
-beforeEach(async () => {
-  vi.resetModules();
-  ({ userState } = await import("#lib/stores/user-state.svelte.js"));
-});
-
-afterEach(() => {
-  userState.resetAll();
-  vi.unstubAllGlobals();
-});
-
 describe("retired Dates progress", () => {
+  beforeEach(async () => {
+    vi.resetModules();
+    ({ userState } = await import("#lib/stores/user-state.svelte.js"));
+  });
+
+  afterEach(() => {
+    userState.resetAll();
+    vi.unstubAllGlobals();
+  });
+
   it.each([1, 2, 3])("drops version %i Dates without adding inspiration items", (version) => {
     expect(userState.restoreBackup(legacyBackup(version))).toStrictEqual({ ok: true });
 

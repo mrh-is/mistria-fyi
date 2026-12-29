@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { beforeEach, describe, expect, it, test } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
@@ -286,118 +286,123 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   });
 });
 
-test("recovers the nine rank quests in the reported late-game save", async () => {
-  const bundle = await readSave("game-1315159680-autosave.sav");
-  const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
+describe("reported saves", () => {
+  it("recovers the nine rank quests in the reported late-game save", async () => {
+    const bundle = await readSave("game-1315159680-autosave.sav");
+    const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
-  expect(facts.renown).toBeGreaterThanOrEqual(100);
-  expect(facts.quest_reach_copper_star_town_rank_complete).toBe(0);
-  expect(facts.quest_reach_mistril_star_town_rank_complete).toBe(1);
+    expect(facts.renown).toBeGreaterThanOrEqual(100);
+    expect(facts.quest_reach_copper_star_town_rank_complete).toBe(0);
+    expect(facts.quest_reach_mistril_star_town_rank_complete).toBe(1);
 
-  const { completed } = extractSaveProgress(bundle);
-  const rankIds = recordEntries(trackerData.quests.story)
-    .filter(([, quest]) => quest.townRankLevel !== undefined)
-    .map(([id]) => id);
+    const { completed } = extractSaveProgress(bundle);
+    const rankIds = recordEntries(trackerData.quests.story)
+      .filter(([, quest]) => quest.townRankLevel !== undefined)
+      .map(([id]) => id);
 
-  expect(rankIds).toHaveLength(9);
+    expect(rankIds).toHaveLength(9);
 
-  for (const id of rankIds) {
-    expect([id, completed.questStates?.[id]]).toStrictEqual([id, "completed"]);
-  }
-});
+    for (const id of rankIds) {
+      expect([id, completed.questStates?.[id]]).toStrictEqual([id, "completed"]);
+    }
+  });
 
-test("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
-  const bundle = await readSave("game-1315159680-autosave.sav");
-  const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
+  it("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
+    const bundle = await readSave("game-1315159680-autosave.sav");
+    const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
-  expect(facts.ryis_is_spouse).toBe(1);
-  expect(facts.adeline_is_dating).toBe(1);
+    expect(facts.ryis_is_spouse).toBe(1);
+    expect(facts.adeline_is_dating).toBe(1);
 
-  const { completed } = extractSaveProgress(bundle);
+    const { completed } = extractSaveProgress(bundle);
 
-  expect(completed.villagerRelationships?.["ryis" as VillagerId]).toBe("married");
-  expect(completed.villagerRelationships?.["adeline" as VillagerId]).toBe("romantic");
-  expect(completed.breakUpsDisabled).toBe(true);
-  expect(
-    Object.values(completed.villagerRelationships ?? {}).filter((rel) => rel === "romantic"),
-  ).toHaveLength(7);
-  expect(completed.childChoice).toBe("undeclared");
-});
+    expect(completed.villagerRelationships?.["ryis" as VillagerId]).toBe("married");
+    expect(completed.villagerRelationships?.["adeline" as VillagerId]).toBe("romantic");
+    expect(completed.breakUpsDisabled).toBe(true);
+    expect(
+      Object.values(completed.villagerRelationships ?? {}).filter((rel) => rel === "romantic"),
+    ).toHaveLength(7);
+    expect(completed.childChoice).toBe("undeclared");
+  });
 
-test("keeps the many-removals household warning for a late save over pre-provenance progress", async () => {
-  const bundle = await readSave("game-1315159680-autosave.sav");
-  const partners = ["adeline", "balor", "eiland", "hayden", "juniper", "march", "reina"];
-  const fresh: SyncState = {
-    farm: null,
-    history: { provenance: {}, resolutions: {} },
-    progress: makeCompletedState(),
-  };
-  const state: SyncState = {
-    farm: readSaveIdentity(bundle).identity,
-    history: {
-      provenance: {
-        "villagerRelationships/ryis": { source: "unknown" },
-        ...Object.fromEntries(
-          partners.map((id) => [`villagerRelationships/${id}`, { source: "inferred" as const }]),
-        ),
+  it("keeps the many-removals household warning for a late save over pre-provenance progress", async () => {
+    const bundle = await readSave("game-1315159680-autosave.sav");
+    const partners = ["adeline", "balor", "eiland", "hayden", "juniper", "march", "reina"];
+    const fresh: SyncState = {
+      farm: null,
+      history: { provenance: {}, resolutions: {} },
+      progress: makeCompletedState(),
+    };
+    const state: SyncState = {
+      farm: readSaveIdentity(bundle).identity,
+      history: {
+        provenance: {
+          "villagerRelationships/ryis": { source: "unknown" },
+          ...Object.fromEntries(
+            partners.map((id) => [`villagerRelationships/${id}`, { source: "inferred" as const }]),
+          ),
+        },
+        resolutions: {},
       },
-      resolutions: {},
-    },
-    progress: makeCompletedState({
-      villagerRelationships: {
-        ...Object.fromEntries(partners.map((id) => [id, "platonic" as const])),
-        ["ryis" as VillagerId]: "married",
-      },
-    }),
-  };
-  const incoming = { extraction: extractSave(bundle), farm: readSaveIdentity(bundle).identity };
-  const outcome = applySyncBundle(state, incoming, { fresh });
+      progress: makeCompletedState({
+        villagerRelationships: {
+          ...Object.fromEntries(partners.map((id) => [id, "platonic" as const])),
+          ["ryis" as VillagerId]: "married",
+        },
+      }),
+    };
+    const incoming = { extraction: extractSave(bundle), farm: readSaveIdentity(bundle).identity };
+    const outcome = applySyncBundle(state, incoming, { fresh });
 
-  expect(outcome.kind).toBe("ask");
+    expect(outcome.kind).toBe("ask");
 
-  if (outcome.kind !== "ask") {
-    throw new Error("Expected the many-removals warning");
-  }
-
-  expect(outcome.questions).toHaveLength(1);
-
-  const [question] = outcome.questions;
-
-  expect(question).toMatchObject({ field: "household", kind: "facts", reason: "many-removals" });
-
-  if (question.kind !== "facts") {
-    throw new Error("Expected a household fact question");
-  }
-
-  // Seven inferred friendships change laterally, four friendships are added, & break-ups change.
-  expect(question.differences).toHaveLength(12);
-  expect(
-    question.differences
-      .filter(({ direction }) => direction === "backward")
-      .map(({ key }) => key)
-      .toSorted(),
-  ).toStrictEqual(partners.map((id) => `villagerRelationships/${id}`).toSorted());
-  expect(new Set(question.differences.map(({ field }) => field))).toStrictEqual(
-    new Set(["villagerRelationships", "breakUpsDisabled"]),
-  );
-  expect(question.differences.every(({ reason }) => reason === "many-removals")).toBe(true);
-
-  for (const answer of ["keep", "accept"] as const) {
-    const settled = applySyncBundle(state, incoming, { answers: { [question.id]: answer }, fresh });
-
-    expect(settled.kind).toBe("applied");
-
-    if (settled.kind !== "applied") {
-      throw new Error("The household answer did not settle");
+    if (outcome.kind !== "ask") {
+      throw new Error("Expected the many-removals warning");
     }
 
-    expect(settled.result.state.progress.villagerRelationships).toStrictEqual(
-      answer === "keep"
-        ? state.progress.villagerRelationships
-        : incoming.extraction.fields.villagerRelationships.value,
+    expect(outcome.questions).toHaveLength(1);
+
+    const [question] = outcome.questions;
+
+    expect(question).toMatchObject({ field: "household", kind: "facts", reason: "many-removals" });
+
+    if (question.kind !== "facts") {
+      throw new Error("Expected a household fact question");
+    }
+
+    // Seven inferred friendships change laterally, four friendships are added, & break-ups change.
+    expect(question.differences).toHaveLength(12);
+    expect(
+      question.differences
+        .filter(({ direction }) => direction === "backward")
+        .map(({ key }) => key)
+        .toSorted(),
+    ).toStrictEqual(partners.map((id) => `villagerRelationships/${id}`).toSorted());
+    expect(new Set(question.differences.map(({ field }) => field))).toStrictEqual(
+      new Set(["villagerRelationships", "breakUpsDisabled"]),
     );
-    expect(settled.result.state.progress.breakUpsDisabled).toBe(answer === "accept");
-  }
+    expect(question.differences.every(({ reason }) => reason === "many-removals")).toBe(true);
+
+    for (const answer of ["keep", "accept"] as const) {
+      const settled = applySyncBundle(state, incoming, {
+        answers: { [question.id]: answer },
+        fresh,
+      });
+
+      expect(settled.kind).toBe("applied");
+
+      if (settled.kind !== "applied") {
+        throw new Error("The household answer did not settle");
+      }
+
+      expect(settled.result.state.progress.villagerRelationships).toStrictEqual(
+        answer === "keep"
+          ? state.progress.villagerRelationships
+          : incoming.extraction.fields.villagerRelationships.value,
+      );
+      expect(settled.result.state.progress.breakUpsDisabled).toBe(answer === "accept");
+    }
+  });
 });
 
 describe("fields mutated from a real save", () => {

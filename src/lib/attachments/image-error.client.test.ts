@@ -9,7 +9,7 @@ const imageInState = (state: { complete: boolean; naturalWidth: number }): HTMLI
   return image;
 };
 
-describe("imageError", () => {
+describe(imageError, () => {
   it("reports an image that failed before it attached", () => {
     const onError = vi.fn<() => void>();
     imageError(onError)(imageInState({ complete: true, naturalWidth: 0 }));

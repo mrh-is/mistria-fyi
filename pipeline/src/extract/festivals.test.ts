@@ -7,7 +7,7 @@ import { extractFestivals } from "./festivals.js";
 
 const localizer = stubLocalizer();
 
-describe("extractFestivals", () => {
+describe(extractFestivals, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });

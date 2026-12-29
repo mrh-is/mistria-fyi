@@ -8,7 +8,7 @@ import { extractQuests } from "./quests.js";
 
 const localizer = stubLocalizer();
 
-describe("extractQuests", () => {
+describe(extractQuests, () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });

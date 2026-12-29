@@ -34,22 +34,22 @@ const startComputer = async () => {
   await tick();
 };
 
-beforeEach(async () => {
-  pageStub.reset();
-  pageStub.navigate("/en/sync?from=setup");
-  vi.stubGlobal("DataTransferItem", { prototype: {} });
-  vi.stubGlobal("localStorage", memoryStorage());
-  const { userState } = await import("#lib/stores/user-state.svelte.js");
-  userState.loadFromStorage();
-});
-
-afterEach(async () => {
-  cleanup();
-  await tick();
-  vi.unstubAllGlobals();
-});
-
 describe("the Chrome tip", () => {
+  beforeEach(async () => {
+    pageStub.reset();
+    pageStub.navigate("/en/sync?from=setup");
+    vi.stubGlobal("DataTransferItem", { prototype: {} });
+    vi.stubGlobal("localStorage", memoryStorage());
+    const { userState } = await import("#lib/stores/user-state.svelte.js");
+    userState.loadFromStorage();
+  });
+
+  afterEach(async () => {
+    cleanup();
+    await tick();
+    vi.unstubAllGlobals();
+  });
+
   it("opens over the first computer step in a browser without drop handles", async () => {
     await startComputer();
     const dialog = await screen.findByRole("dialog", { name: TITLE });

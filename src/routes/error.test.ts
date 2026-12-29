@@ -5,12 +5,12 @@ import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment
 
 import ErrorPage from "./+error.svelte";
 
-beforeEach(() => {
-  pageStub.reset();
-  pageStub.status = 404;
-});
-
 describe("error page", () => {
+  beforeEach(() => {
+    pageStub.reset();
+    pageStub.status = 404;
+  });
+
   it("renders a friendly 404 page with a link home", () => {
     const { queries, text } = renderToFragmentWithFeedback(ErrorPage, { props: {} });
 

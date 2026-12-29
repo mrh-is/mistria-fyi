@@ -63,12 +63,14 @@ const buildStoredState = (overrides?: {
 
 const makeStorage = (json: string): Storage => memoryStorage({ "mistria-fyi:progress": json });
 
-afterEach(() => {
+const tearDown = () => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
-});
+};
 
 describe("animal map backfill on deserialization", () => {
+  afterEach(tearDown);
+
   it("backfills missing animals with empty sets after restoring older state", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("window", {});
@@ -140,6 +142,8 @@ describe("animal map backfill on deserialization", () => {
 });
 
 describe("animal map backfill on merge", () => {
+  afterEach(tearDown);
+
   it("backfills missing animals after merging imported data", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("window", {});
@@ -189,6 +193,8 @@ const getBackfilledState = async (): Promise<DeepReadonly<ProgressState>> => {
 };
 
 describe("downstream consumers after backfill", () => {
+  afterEach(tearDown);
+
   it("getAllProgress does not throw on backfilled state", async () => {
     const completed = await getBackfilledState();
 

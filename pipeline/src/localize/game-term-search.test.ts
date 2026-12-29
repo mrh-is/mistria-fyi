@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { searchGameTerms } from "./game-term-search.js";
 
-describe("searchGameTerms", () => {
+describe(searchGameTerms, () => {
   it("finds English text across source caches and joins translations by game key", () => {
     const hits = searchGameTerms("  COSMETIC  ", (language, directory) => {
       if (directory === "source_caches") {

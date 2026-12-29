@@ -12,7 +12,7 @@ import {
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-describe("readGameDate", () => {
+describe(readGameDate, () => {
   it("starts at Spring 1, Year 1", () => {
     expect(readGameDate({ gamedata: { date: 0 } })).toStrictEqual({
       day: 1,
@@ -39,7 +39,7 @@ describe("readGameDate", () => {
   );
 });
 
-describe("nextFreshness", () => {
+describe(nextFreshness, () => {
   it("records the first save with no gap to learn", () => {
     expect(nextFreshness(undefined, 1000, undefined)).toStrictEqual({ gaps: [], modified: 1000 });
   });
@@ -77,7 +77,7 @@ describe("nextFreshness", () => {
   });
 });
 
-describe("abnormalGapDays", () => {
+describe(abnormalGapDays, () => {
   it("says nothing before any save", () => {
     expect(abnormalGapDays(undefined, 0)).toBeUndefined();
   });

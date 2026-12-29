@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AnimalsContent from "#lib/components/animals-content.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -17,63 +17,65 @@ vi.mock(import("#lib/effects/celebrate.js"), () => ({
   celebrateCategory: vi.fn<() => void>(),
 }));
 
-beforeEach(async () => {
-  userState.resetAll();
-  await userState.startTrackingByHand();
-  toolbarState.closeSearch();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
-// The mount section holds its group through the section context rather than the page's toggles.
-test("holds a sub-section finished by a row toggle, then moves it under Completed", async () => {
-  userState.toggleShowSpoilers();
-  userState.setMineFloor(getMaxMineFloor());
-  // Finished rows stay listed, so the finished section keeps rendering & can move.
-  const appearanceIds = recordKeys(trackerData.mount.appearances).toSorted((left, right) =>
-    nameCollator("en").compare(getName("mount", left, "en"), getName("mount", right, "en")),
-  );
-  const lastId = appearanceIds.at(-1);
-  if (lastId === undefined) {
-    throw new Error("Expected mount appearances");
-  }
-  for (const id of appearanceIds.slice(0, -1)) {
-    userState.toggleMountAppearance(id);
-  }
-  for (const id of recordKeys(trackerData.mount.perks)) {
-    userState.togglePerk(id);
-  }
-  const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`, "u");
-
-  renderWithFeedback(AnimalsContent, { locale: "en" });
-  await fireEvent.click(await screen.findByRole("button", { name: mountName }));
-  await fireEvent.click(screen.getByRole("button", { name: /^Appearances,/u }));
-  const toggle = await screen.findByRole("button", {
-    name: `Check ${getName("mount", lastId, "en")}`,
+describe("<AnimalsContent> section groups", () => {
+  beforeEach(async () => {
+    userState.resetAll();
+    await userState.startTrackingByHand();
+    toolbarState.closeSearch();
   });
 
-  vi.useFakeTimers();
-  await fireEvent.click(toggle);
-  await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 10);
-
-  expect(screen.queryByRole("heading", { level: 2, name: "Completed" })).toBeNull();
-
-  await vi.advanceTimersByTimeAsync(10);
-  const completedHeading = screen.getByRole("heading", {
-    level: 2,
-    name: "Completed",
+  afterEach(() => {
+    vi.useRealTimers();
   });
-  await fireEvent.click(within(completedHeading).getByRole("button"));
-  const mountTrigger = screen.getByRole("button", { name: mountName });
-  const petSkinsTrigger = screen.getByRole("button", { name: /^Pet skins,/u });
 
-  expect(
-    petSkinsTrigger.compareDocumentPosition(completedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).not.toBe(0);
-  expect(
-    completedHeading.compareDocumentPosition(mountTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).not.toBe(0);
-  expect(mountTrigger).toHaveAttribute("aria-expanded", "true");
+  // The mount section holds its group through the section context rather than the page's toggles.
+  it("holds a sub-section finished by a row toggle, then moves it under Completed", async () => {
+    userState.toggleShowSpoilers();
+    userState.setMineFloor(getMaxMineFloor());
+    // Finished rows stay listed, so the finished section keeps rendering & can move.
+    const appearanceIds = recordKeys(trackerData.mount.appearances).toSorted((left, right) =>
+      nameCollator("en").compare(getName("mount", left, "en"), getName("mount", right, "en")),
+    );
+    const lastId = appearanceIds.at(-1);
+    if (lastId === undefined) {
+      throw new Error("Expected mount appearances");
+    }
+    for (const id of appearanceIds.slice(0, -1)) {
+      userState.toggleMountAppearance(id);
+    }
+    for (const id of recordKeys(trackerData.mount.perks)) {
+      userState.togglePerk(id);
+    }
+    const mountName = new RegExp(`^${RegExp.escape(getName("ui", "mount", "en"))},`, "u");
+
+    renderWithFeedback(AnimalsContent, { locale: "en" });
+    await fireEvent.click(await screen.findByRole("button", { name: mountName }));
+    await fireEvent.click(screen.getByRole("button", { name: /^Appearances,/u }));
+    const toggle = await screen.findByRole("button", {
+      name: `Check ${getName("mount", lastId, "en")}`,
+    });
+
+    vi.useFakeTimers();
+    await fireEvent.click(toggle);
+    await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS - 10);
+
+    expect(screen.queryByRole("heading", { level: 2, name: "Completed" })).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(10);
+    const completedHeading = screen.getByRole("heading", {
+      level: 2,
+      name: "Completed",
+    });
+    await fireEvent.click(within(completedHeading).getByRole("button"));
+    const mountTrigger = screen.getByRole("button", { name: mountName });
+    const petSkinsTrigger = screen.getByRole("button", { name: /^Pet skins,/u });
+
+    expect(
+      petSkinsTrigger.compareDocumentPosition(completedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(
+      completedHeading.compareDocumentPosition(mountTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(mountTrigger).toHaveAttribute("aria-expanded", "true");
+  });
 });

@@ -27,13 +27,6 @@ const unclaimed = {
   state: "OPEN",
 };
 
-beforeEach(() => {
-  exec.mockReset();
-  vi.mocked(checkAssignments).mockReset();
-  vi.mocked(readIssue).mockReset().mockReturnValue(todo);
-  vi.mocked(updateIssue).mockReset();
-});
-
 const mockLogin = (): void => {
   exec
     .mockReturnValueOnce("billyleet")
@@ -76,6 +69,13 @@ const mockIssueClaim = (readBack: unknown): void => {
 };
 
 describe("start work", () => {
+  beforeEach(() => {
+    exec.mockReset();
+    vi.mocked(checkAssignments).mockReset();
+    vi.mocked(readIssue).mockReset().mockReturnValue(todo);
+    vi.mocked(updateIssue).mockReset();
+  });
+
   it("sets up ad hoc work without GitHub access", () => {
     startWork(["task", "fix-navigation"]);
 

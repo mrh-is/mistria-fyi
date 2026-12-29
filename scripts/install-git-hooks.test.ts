@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { installGitHooks } from "./install-git-hooks.js";
 
-describe("installGitHooks", () => {
+describe(installGitHooks, () => {
   let root: string;
 
   beforeEach(() => {

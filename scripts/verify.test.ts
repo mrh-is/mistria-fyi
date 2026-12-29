@@ -190,7 +190,7 @@ if (process.argv.at(-1) === "lint") {
   });
 });
 
-describe("stepProcess", () => {
+describe(stepProcess, () => {
   const lint = STEPS.find(({ name }) => name === "lint");
   const budgets = STEPS.find(({ name }) => name === "test:budgets");
   if (!lint || !budgets) {

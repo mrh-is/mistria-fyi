@@ -66,7 +66,7 @@ describe("request locale", () => {
 
 const PASS_THROUGH = new Response("pass-through");
 
-describe("barePathStub", () => {
+describe(barePathStub, () => {
   it("passes through a path that already has a locale prefix", async () => {
     const resolve = vi.fn<() => Promise<Response>>().mockResolvedValue(PASS_THROUGH);
     const response = await barePathStub({
@@ -121,7 +121,7 @@ describe("barePathStub", () => {
   });
 });
 
-describe("securityHeaders", () => {
+describe(securityHeaders, () => {
   it("adds the security headers to server-rendered responses", async () => {
     const response = await securityHeaders({
       event: makeEvent("/en/almanac"),

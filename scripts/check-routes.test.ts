@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { checkRoutes, isWorkerFirst, matchesRoute, servedPath } from "./check-routes.js";
 
-describe("matchesRoute", () => {
+describe(matchesRoute, () => {
   it("matches exact paths", () => {
     expect(matchesRoute("/robots.txt", "/robots.txt")).toBe(true);
     expect(matchesRoute("/robots.txt", "/robots.txt.bak")).toBe(false);
@@ -23,7 +23,7 @@ describe("matchesRoute", () => {
   });
 });
 
-describe("isWorkerFirst", () => {
+describe(isWorkerFirst, () => {
   it("sends only matching paths to the Worker", () => {
     expect(isWorkerFirst(["/api/*"], "/api/feedback")).toBe(true);
     expect(isWorkerFirst(["/api/*"], "/en/almanac")).toBe(false);
@@ -40,7 +40,7 @@ describe("isWorkerFirst", () => {
   });
 });
 
-describe("checkRoutes", () => {
+describe(checkRoutes, () => {
   let dir: string;
 
   beforeEach(async () => {
@@ -95,7 +95,7 @@ describe("checkRoutes", () => {
   });
 });
 
-describe("servedPath", () => {
+describe(servedPath, () => {
   it("serves .html files at their extensionless path", () => {
     expect(servedPath("/en/data.html")).toBe("/en/data");
     expect(servedPath("/guide/index.html")).toBe("/guide");

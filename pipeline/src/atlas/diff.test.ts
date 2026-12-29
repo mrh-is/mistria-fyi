@@ -40,7 +40,7 @@ const after = atlas(
   ],
 );
 
-describe("diffAtlases", () => {
+describe(diffAtlases, () => {
   it("reports added & removed files, roots, & keys, and reshaped keys", () => {
     expect(diffAtlases(before, after)).toStrictEqual({
       after: "1.1.0",
@@ -71,7 +71,7 @@ describe("diffAtlases", () => {
   });
 });
 
-describe("renderDiff", () => {
+describe(renderDiff, () => {
   it("summarizes each kind of change", () => {
     const markdown = renderDiff(diffAtlases(before, after));
 
@@ -82,7 +82,7 @@ describe("renderDiff", () => {
   });
 });
 
-describe("shapeDelta", () => {
+describe(shapeDelta, () => {
   it("trims a wide shape to the span that changed", () => {
     const shared = "x".repeat(100);
     const [beforeDelta, afterDelta] = shapeDelta(

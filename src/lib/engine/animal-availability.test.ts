@@ -28,7 +28,7 @@ const allVariants = (): { animalId: string; variant: AnimalVariant; variantId: s
   return results;
 };
 
-describe("getVariantSeason", () => {
+describe(getVariantSeason, () => {
   it("returns undefined for default-type variants", () => {
     expect(getVariantSeason(DEFAULT_VARIANT)).toBeUndefined();
   });
@@ -52,7 +52,7 @@ describe("animal variants in the tracker data", () => {
   });
 });
 
-describe("isAnimalVariantSpoilered", () => {
+describe(isAnimalVariantSpoilered, () => {
   const tiered = recordEntries(trackerData.animals).find(
     ([, animal]) => animal.variantTiers.length > 1,
   );

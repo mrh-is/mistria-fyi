@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { compareFarms, readSaveIdentity } from "./save-identity.js";
 
-describe("readSaveIdentity", () => {
+describe(readSaveIdentity, () => {
   it("keeps identity separate from names, and normalizes an omitted prerelease", () => {
     expect(
       readSaveIdentity({
@@ -41,7 +41,7 @@ describe("readSaveIdentity", () => {
   });
 });
 
-describe("compareFarms", () => {
+describe(compareFarms, () => {
   const version = { major: 1, minor: 0, patch: 8, pre: null };
   const farm = { creationVersion: version, saveNumber: "123" };
 

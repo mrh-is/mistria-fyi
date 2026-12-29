@@ -12,7 +12,7 @@ const container = () => {
   return { postMessage, ready };
 };
 
-describe("keepLocaleOffline", () => {
+describe(keepLocaleOffline, () => {
   it("asks the active worker to cache the locale plus English for search, naming the current one", async () => {
     const { postMessage, ready } = container();
 
@@ -78,7 +78,7 @@ const controller = (reply?: (data: unknown) => { failed: string[] }) => {
   return { controller: { postMessage } as unknown as ServiceWorker, postMessage };
 };
 
-describe("ensureLocaleCachedOffline", () => {
+describe(ensureLocaleCachedOffline, () => {
   it("asks the controlling worker to cache just that locale", async () => {
     const { controller: worker, postMessage } = controller(() => ({ failed: [] }));
 

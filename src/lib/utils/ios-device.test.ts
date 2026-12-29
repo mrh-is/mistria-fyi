@@ -10,7 +10,7 @@ const nav = (userAgent: string, platform: string, maxTouchPoints: number) => ({
 
 const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
 
-describe("isIosDevice", () => {
+describe(isIosDevice, () => {
   it("detects iPhone", () => {
     expect(
       isIosDevice(nav("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone", 5)),

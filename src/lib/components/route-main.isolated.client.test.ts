@@ -16,12 +16,6 @@ const navigation = vi.hoisted(() => ({
 
 vi.mock(import("$app/navigation"), () => navigation);
 
-afterEach(() => {
-  cleanup();
-  pageStub.reset();
-  navigation.handlers.length = 0;
-});
-
 const children = createRawSnippet(() => ({ render: () => "<p>Page</p>" }));
 
 const main = (): HTMLElement => {
@@ -33,6 +27,12 @@ const main = (): HTMLElement => {
 };
 
 describe("<RouteMain>", () => {
+  afterEach(() => {
+    cleanup();
+    pageStub.reset();
+    navigation.handlers.length = 0;
+  });
+
   it("paints a full load without the fade", () => {
     render(RouteMain, { children });
 

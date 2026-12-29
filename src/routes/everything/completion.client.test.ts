@@ -1,6 +1,6 @@
 import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pageMetadata } from "#lib/data/page-metadata.js";
 import { getMaxRenownLevel } from "#lib/engine/progress.js";
@@ -19,58 +19,60 @@ const props = {
   params: {},
 };
 
-beforeEach(async () => {
-  await userState.startTrackingByHand();
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-});
-
-test("offers one closed Completed fold, only once something's finished", async () => {
-  const view = renderWithFeedback(AllPage, props);
-  await tick();
-
-  expect(view.queryByTestId("everything-completed")).toBeNull();
-
-  userState.setRenown(getMaxRenownLevel());
-  await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS);
-  await tick();
-
-  const completed = view.getByTestId("everything-completed");
-  const fold = within(completed).getByRole("button", {
-    expanded: false,
-    name: "Completed",
+describe("the Completed fold", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
 
-  expect(within(completed).queryByRole("button", { name: "Renown" })).toBeNull();
+  it("offers one closed Completed fold, only once something's finished", async () => {
+    const view = renderWithFeedback(AllPage, props);
+    await tick();
 
-  await fireEvent.click(fold);
+    expect(view.queryByTestId("everything-completed")).toBeNull();
 
-  expect(within(completed).getByRole("button", { name: "Renown" })).toBeInTheDocument();
-});
+    userState.setRenown(getMaxRenownLevel());
+    await vi.advanceTimersByTimeAsync(ROW_LEAVE_MS);
+    await tick();
 
-test("opens the Completed fold for a search, then closes it again", async () => {
-  userState.setRenown(getMaxRenownLevel());
-  const view = renderWithFeedback(AllPage, props);
-  await tick();
-  const completed = view.getByTestId("everything-completed");
+    const completed = view.getByTestId("everything-completed");
+    const fold = within(completed).getByRole("button", {
+      expanded: false,
+      name: "Completed",
+    });
 
-  expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+    expect(within(completed).queryByRole("button", { name: "Renown" })).toBeNull();
 
-  toolbarState.setSearchQuery("restore");
-  await tick();
+    await fireEvent.click(fold);
 
-  expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+    expect(within(completed).getByRole("button", { name: "Renown" })).toBeInTheDocument();
+  });
 
-  toolbarState.setSearchQuery("");
-  await tick();
+  it("opens the Completed fold for a search, then closes it again", async () => {
+    userState.setRenown(getMaxRenownLevel());
+    const view = renderWithFeedback(AllPage, props);
+    await tick();
+    const completed = view.getByTestId("everything-completed");
 
-  expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+    expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    toolbarState.setSearchQuery("restore");
+    await tick();
+
+    expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+
+    toolbarState.setSearchQuery("");
+    await tick();
+
+    expect(within(completed).getByRole("button", { name: "Completed" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
 });

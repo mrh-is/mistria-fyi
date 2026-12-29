@@ -13,11 +13,11 @@ import {
 
 const directories: string[] = [];
 
-afterEach(() => {
+const tearDown = () => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
 const configure = (env: NodeJS.ProcessEnv): string | undefined => {
   const directory = configureVitestWranglerEnv(env);
@@ -28,6 +28,8 @@ const configure = (env: NodeJS.ProcessEnv): string | undefined => {
 };
 
 describe("the Vitest Wrangler environment", () => {
+  afterEach(tearDown);
+
   it.each([undefined, "false"])("leaves non-test environments unchanged (%s)", (vitest) => {
     const env = { VITEST: vitest };
 
@@ -70,6 +72,8 @@ describe("the Vitest Wrangler environment", () => {
 });
 
 describe("the local Wrangler environment", () => {
+  afterEach(tearDown);
+
   const checkout = "/repo/worktree";
 
   it("keeps dev & preview registry and log writes inside the checkout", () => {
@@ -98,6 +102,8 @@ describe("the local Wrangler environment", () => {
 });
 
 describe("platform proxy persistence", () => {
+  afterEach(tearDown);
+
   it("gives a Playwright preview its own directory", () => {
     expect(
       resolvePlatformProxyPersistence({ MISTRIA_PREVIEW_PERSIST_DIR: "/preview/state" }),

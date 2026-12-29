@@ -99,12 +99,12 @@ const transientReadFailureStorage = (data: Record<string, string>): Storage => {
   return base;
 };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
-
 describe("persistence lifecycle", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it("does not overwrite persisted progress before hydration restores it", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("window", makeWindow());

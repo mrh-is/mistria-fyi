@@ -58,7 +58,7 @@ const extract = (fiddle: ReturnType<typeof makeMountFiddle>) => {
   return extractMount(fiddle, stubLocalizer(), context, new Set(["mining_1"]));
 };
 
-describe("extractMount", () => {
+describe(extractMount, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });

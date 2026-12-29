@@ -152,7 +152,7 @@ describe("arrays", () => {
   });
 });
 
-describe("expectOneOf", () => {
+describe(expectOneOf, () => {
   it("returns a listed value and rejects any other", () => {
     expect(expectOneOf(["spring", "fall"], "fall", "season")).toBe("fall");
     expect(() => expectOneOf(["spring", "fall"], "autumn", "season")).toThrow(

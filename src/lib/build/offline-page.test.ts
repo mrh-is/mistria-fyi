@@ -90,7 +90,7 @@ const TEMPLATE = `<html lang="%offline.lang%" dir="%offline.dir%"><head>${OFFLIN
 const render = (appCss = APP_CSS, appHtml = APP_HTML, locale: "en" | "ja" = "en"): string =>
   offlinePageHtml(renderOfflinePage(TEMPLATE, { appCss, appHtml }, MESSAGES), locale, undefined);
 
-describe("renderOfflinePage", () => {
+describe(renderOfflinePage, () => {
   it("fills the slot with app.css's fonts, theme tokens & locale font stacks and app.html's theme bootstrap", () => {
     const html = render();
 

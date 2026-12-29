@@ -6,12 +6,12 @@ import type { SourceSegment } from "#lib/sources/source-segments.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 
-afterEach(() => {
-  userState.resetAll();
-  overwriteGetLocale();
-});
-
 describe("<SourceSegmentText>", () => {
+  afterEach(() => {
+    userState.resetAll();
+    overwriteGetLocale();
+  });
+
   it("localizes the screen-reader label for spoilered source text", () => {
     overwriteGetLocale(() => "fr");
     const { container } = renderToFragment(SourceSegmentText, {

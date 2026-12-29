@@ -117,7 +117,7 @@ const alternates = (html: string): string[] =>
     .map(([, hreflang, href]) => `${hreflang} ${href}`)
     .toSorted();
 
-describe("renderBarePathStub", () => {
+describe(renderBarePathStub, () => {
   it.each([
     ["/almanac", "/ja/almanac"],
     ["/", "/zh-Hant"],

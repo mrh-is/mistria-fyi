@@ -36,7 +36,7 @@ const fetchSubtitles = (locale: LocaleCode): string[] =>
 const cravingRow = (completed: ProgressState): QuestRow | undefined =>
   section(buildQuestSections(completed, "en"), "heart").rows.find((row) => row.kind === "craving");
 
-describe("buildQuestSections", () => {
+describe(buildQuestSections, () => {
   const sections = buildQuestSections(makeCompletedState(), "en");
 
   it("returns one non-empty section per quest type, in display order", () => {

@@ -88,7 +88,7 @@ const repairVisibility: VisibilityCondition = { questId: repairQuest, type: "que
 const springSource = src(seasonCondition(["spring"]));
 const winterSource = src(seasonCondition(["winter"]));
 
-describe("isSourceDoable", () => {
+describe(isSourceDoable, () => {
   describe("rule 1: a locked source isn't doable", () => {
     it("classifies a source whose visibility is unmet as later", () => {
       expect(isSourceDoable(src(undefined, repairVisibility), spring)).toBe(false);
@@ -300,7 +300,7 @@ describe("isSourceDoable", () => {
 
 // ─── isDoableToday ───────────────────────────────────────
 
-describe("isDoableToday", () => {
+describe(isDoableToday, () => {
   it("treats a row without sources as doable", () => {
     expect(isDoableToday(row([]), spring)).toBe(true);
   });
@@ -427,7 +427,7 @@ describe("isDoableToday with source filters", () => {
   });
 });
 
-describe("isRowShown", () => {
+describe(isRowShown, () => {
   it("shows a row with any shown source, or with none at all", () => {
     expect(isRowShown([src()], () => true)).toBe(true);
     expect(isRowShown([src()], () => false)).toBe(false);
@@ -435,7 +435,7 @@ describe("isRowShown", () => {
   });
 });
 
-describe("getDisplayBadges", () => {
+describe(getDisplayBadges, () => {
   it("returns an empty object when no sources have availability conditions", () => {
     expect(getDisplayBadges([src(), src()])).toStrictEqual({});
   });

@@ -132,21 +132,21 @@ export class TestControl extends RelayControl {
 
 const modules = await relayTestModules(testSubclass);
 
-beforeEach(async () => {
+const setUp = async () => {
   verifications = 0;
   testCount.value++;
   caseIndex = testCount.value;
   mailboxId = Buffer.alloc(16, caseIndex).toString("base64url");
   await inspectControl(runtime(), { reset: true });
-});
+};
 
-// oxlint-disable-next-line vitest/no-hooks -- every test shares one Miniflare runtime, which takes too long to start for each, so it can only stop after the last
-afterAll(async () => {
+const stopRuntimes = async (): Promise<void> => {
+  shared = undefined;
   await Promise.all(runtimes.splice(0).map((instance) => instance.dispose()));
   await Promise.all(
     directories.splice(0).map((directory) => rm(directory, { force: true, recursive: true })),
   );
-});
+};
 
 /** The runtime every test shares, started on first use, or a new one that persists to a folder. */
 const runtime = (persist?: string): Miniflare => {
@@ -340,6 +340,11 @@ const inspectControl = async (mf: Miniflare, action: Record<string, unknown> = {
 };
 
 describe("sync relay in the local Workers runtime", () => {
+  beforeEach(setUp);
+
+  // oxlint-disable-next-line vitest/no-hooks -- these tests share one Miniflare runtime, which takes too long to start for each
+  afterAll(stopRuntimes);
+
   it("rejects writes without the token and never lets another token claim an existing ID", async () => {
     const mf = runtime();
 
@@ -1227,6 +1232,11 @@ const integrationClient = () =>
   createRelayClient(TEST_ORIGIN, relayTestFetch(runtime(), `192.0.2.${caseIndex}`));
 
 describe("the app's relay client against the real worker", () => {
+  beforeEach(setUp);
+
+  // oxlint-disable-next-line vitest/no-hooks -- these tests share one Miniflare runtime, which takes too long to start for each
+  afterAll(stopRuntimes);
+
   const save = new Uint8Array([1, 2, 3, 4, 5]);
 
   const sealed = async (key: Parameters<typeof deriveFollowKeys>[0], counter = 1) => {

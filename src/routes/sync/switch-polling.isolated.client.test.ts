@@ -49,25 +49,25 @@ const storedProgress = (): string =>
     worldState: { season: "spring", weather: "calm" },
   });
 
-beforeEach(() => {
-  pageStub.reset();
-  pageStub.navigate(`/en/sync#${SWITCH_KEY}`);
-  pageStub.state = { from: "setup" };
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-  navigation.goto.mockReset();
-  mocks.retryPendingRetires.mockReset();
-  mocks.switchCode.mockReset();
-  mocks.retryPendingRetires.mockResolvedValue(undefined);
-});
-
-afterEach(async () => {
-  cleanup();
-  await tick();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
-
 describe("switching to a code without a save", () => {
+  beforeEach(() => {
+    pageStub.reset();
+    pageStub.navigate(`/en/sync#${SWITCH_KEY}`);
+    pageStub.state = { from: "setup" };
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    navigation.goto.mockReset();
+    mocks.retryPendingRetires.mockReset();
+    mocks.switchCode.mockReset();
+    mocks.retryPendingRetires.mockResolvedValue(undefined);
+  });
+
+  afterEach(async () => {
+    cleanup();
+    await tick();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
   it("retries the same code until a save applies without changing the current lane", async () => {
     mocks.switchCode.mockResolvedValueOnce({ kind: "empty" }).mockResolvedValueOnce({
       kind: "applied",

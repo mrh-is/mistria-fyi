@@ -14,12 +14,12 @@ vi.mock(import("node:child_process"), async (importOriginal) => ({
   spawn: spawnMock as unknown as typeof spawn,
 }));
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  spawnMock.mockReset();
-});
+describe(runWrangler, () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    spawnMock.mockReset();
+  });
 
-describe("runWrangler", () => {
   it("spawns Wrangler with the upload token as its CLOUDFLARE_API_TOKEN", async () => {
     vi.stubEnv("CLOUDFLARE_API_TOKEN", "builds-read");
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");

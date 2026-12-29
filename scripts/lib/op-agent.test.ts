@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { loadOpSecrets } from "./op-agent.js";
 
-describe("loadOpSecrets", () => {
+describe(loadOpSecrets, () => {
   it("fills unset names and leaves existing values intact", async () => {
     const read = vi.fn<(reference: string) => Promise<string>>((reference) =>
       Promise.resolve(reference === "op://Agent secrets/Item/token" ? "from-vault" : "other"),

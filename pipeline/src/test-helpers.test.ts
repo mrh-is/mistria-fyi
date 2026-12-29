@@ -8,14 +8,14 @@ import { createAssetsFixture, removeAssetsFixtures, requireGameAssetsDir } from 
 
 const temporaryDirectories: string[] = [];
 
-afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-  vi.unstubAllEnvs();
-});
-
 describe("asset test helpers", () => {
+  afterEach(() => {
+    for (const directory of temporaryDirectories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+    vi.unstubAllEnvs();
+  });
+
   it("creates and removes a temporary fiddle tree", () => {
     const assetsDir = createAssetsFixture({
       "items/crops.toml": 'turnip = { name = "Turnip" }',

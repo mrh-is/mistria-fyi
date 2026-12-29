@@ -6,7 +6,7 @@ const url = "http://127.0.0.1:41234";
 const checkout = "/repo/.worktrees/330";
 const owner = { checkout: "/repo/.worktrees/other", startedAt: "2026-09-19T12:00:00.000Z" };
 
-describe("classifyOwnerResponse", () => {
+describe(classifyOwnerResponse, () => {
   it("recognizes a stamped preview", () => {
     expect(classifyOwnerResponse(200, owner)).toStrictEqual({ kind: "owner", owner });
   });
@@ -21,7 +21,7 @@ describe("classifyOwnerResponse", () => {
   });
 });
 
-describe("assessPreviewProbe", () => {
+describe(assessPreviewProbe, () => {
   it("allows a free port", () => {
     expect(assessPreviewProbe({ kind: "unreachable" }, url, checkout)).toBeNull();
   });

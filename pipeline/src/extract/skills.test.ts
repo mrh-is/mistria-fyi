@@ -7,7 +7,7 @@ import { extractSkills } from "./skills.js";
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ perks: {}, skills: {}, ui: {}, ...overrides });
 
-describe("extractSkills", () => {
+describe(extractSkills, () => {
   const localizer = stubLocalizer((input, locale) =>
     locale === "ja" && input.id === "farming" ? "農業" : undefined,
   );

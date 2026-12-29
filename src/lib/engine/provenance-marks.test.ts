@@ -15,7 +15,7 @@ const mark = (input: Partial<MarkInput> = {}) =>
     ...input,
   });
 
-describe("provenanceMark", () => {
+describe(provenanceMark, () => {
   it.each(SOURCES)("draws the same %s mark for the same fact", (source) => {
     expect(mark({ source })).toStrictEqual(mark({ source }));
   });

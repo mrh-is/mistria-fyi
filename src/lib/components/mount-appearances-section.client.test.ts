@@ -20,12 +20,12 @@ const openMountSection = async (): Promise<void> => {
   await fireEvent.click(await screen.findByRole("button", { name: mountName }));
 };
 
-beforeEach(async () => {
-  await userState.startTrackingByHand();
-  userState.toggleShowSpoilers();
-});
-
 describe("<MountAppearancesSection>", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+    userState.toggleShowSpoilers();
+  });
+
   it("groups appearances & perks in separate subsections, counted in the Mount total", async () => {
     await openMountSection();
     const total =

@@ -6,7 +6,7 @@ import { finalizeSources, requireSources } from "./required-sources.js";
 
 const wishingWell: Source = { cost: 100, type: "wishing_well" };
 
-describe("requireSources", () => {
+describe(requireSources, () => {
   it("returns a non-empty source list unchanged", () => {
     const sources: Source[] = [wishingWell];
 
@@ -20,7 +20,7 @@ describe("requireSources", () => {
   });
 });
 
-describe("finalizeSources", () => {
+describe(finalizeSources, () => {
   it("keeps every other field and preserves key order", () => {
     // Built from entries so the fixture keeps its deliberately non-alphabetical order.
     const drafts = Object.fromEntries([

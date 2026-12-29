@@ -1,6 +1,6 @@
 import { fireEvent, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, test } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import QuestsContent from "#lib/components/quests-content.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -10,28 +10,30 @@ import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import { recordKeys } from "#lib/utils/record.js";
 
-test("labels the matching shelf without the unfiltered section's shelf heading", async () => {
-  userState.setSeason("summer");
-  const view = renderWithFeedback(QuestsContent, { locale: "en" });
-  await tick();
+describe("<QuestsContent> shelf headings", () => {
+  it("labels the matching shelf without the unfiltered section's shelf heading", async () => {
+    userState.setSeason("summer");
+    const view = renderWithFeedback(QuestsContent, { locale: "en" });
+    await tick();
 
-  expect(view.getByRole("heading", { level: 2, name: "To do" })).toBeVisible();
+    expect(view.getByRole("heading", { level: 2, name: "To do" })).toBeVisible();
 
-  toolbarState.setSearchQuery("Berries");
-  await tick();
+    toolbarState.setSearchQuery("Berries");
+    await tick();
 
-  expect(view.getByRole("heading", { name: "Fetch quests" })).toBeVisible();
+    expect(view.getByRole("heading", { name: "Fetch quests" })).toBeVisible();
 
-  const matches = within(view.getByRole("group", { name: "Not now" }));
+    const matches = within(view.getByRole("group", { name: "Not now" }));
 
-  expect(matches.getByRole("heading", { level: 3, name: "Not now" })).toBeVisible();
-  expect(matches.getAllByRole("button", { name: "Check Wild Berries" })).toHaveLength(3);
-  expect(view.queryByRole("heading", { name: "To do" })).toBeNull();
+    expect(matches.getByRole("heading", { level: 3, name: "Not now" })).toBeVisible();
+    expect(matches.getAllByRole("button", { name: "Check Wild Berries" })).toHaveLength(3);
+    expect(view.queryByRole("heading", { name: "To do" })).toBeNull();
 
-  toolbarState.setSearchQuery("");
-  await tick();
+    toolbarState.setSearchQuery("");
+    await tick();
 
-  expect(view.getByRole("heading", { level: 2, name: "To do" })).toBeVisible();
+    expect(view.getByRole("heading", { level: 2, name: "To do" })).toBeVisible();
+  });
 });
 
 describe("<QuestsContent> empty sections", () => {

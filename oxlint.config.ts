@@ -156,12 +156,8 @@ const vitestBacklog: Rules = {
 };
 
 const vitestPreferences: Rules = {
-  // Describe titles name behaviors, not only functions.
-  "vitest/prefer-describe-function-title": "off",
   // Typed, synchronous assertions can't silently skip.
   "vitest/prefer-expect-assertions": "off",
-  // Small test files don't need a wrapper.
-  "vitest/require-top-level-describe": "off",
 };
 
 const svelteRules: Rules = Object.fromEntries(
@@ -245,6 +241,8 @@ export default defineConfig({
         // `vitest/require-hook` wants setup in a hook, so these two stay allowed. `beforeAll` &
         // `afterAll` let tests share state.
         "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }],
+        // `vitest/prefer-describe-function-title` passes the function itself as the title.
+        "vitest/valid-title": ["error", { ignoreTypeOfDescribeName: true }],
       },
     },
     {

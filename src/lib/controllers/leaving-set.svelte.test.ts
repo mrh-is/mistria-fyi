@@ -4,7 +4,7 @@ import { ROW_LEAVE_DELAY_MS, ROW_LEAVE_FADE_MS, ROW_LEAVE_MS } from "#lib/utils/
 
 import { createLeavingSet } from "./leaving-set.svelte.js";
 
-describe("createLeavingSet", () => {
+describe(createLeavingSet, () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });

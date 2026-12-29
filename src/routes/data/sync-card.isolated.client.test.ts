@@ -5,11 +5,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
-afterEach(async () => {
-  cleanup();
-  await tick();
-});
-
 const renderData = async (): Promise<void> => {
   pageStub.reset();
   pageStub.navigate("/en/data");
@@ -19,6 +14,11 @@ const renderData = async (): Promise<void> => {
 };
 
 describe("the Data page's sync card", () => {
+  afterEach(async () => {
+    cleanup();
+    await tick();
+  });
+
   it("appears on the Data page", async () => {
     await renderData();
 
