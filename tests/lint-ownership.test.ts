@@ -12,7 +12,7 @@ import { basename, posix } from "node:path";
 // rules skip their `<script>` blocks. When this test fails because that rule starts firing there,
 // tsgolint has gained Svelte support; revisit the oxlint/ESLint boundary.
 //
-// oxfmt formats `.svelte` files only when `.oxfmtrc.json` enables its `svelte` option; without it,
+// oxfmt formats `.svelte` files only when `oxfmt.config.ts` enables its `svelte` option; without it,
 // `oxfmt --check` skips them silently. The last test catches that.
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";

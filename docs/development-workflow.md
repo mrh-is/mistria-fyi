@@ -547,7 +547,7 @@ merging.
 
 | Tool       | Config                | Covers                                                                                  |
 | ---------- | --------------------- | --------------------------------------------------------------------------------------- |
-| oxfmt      | `.oxfmtrc.json`       | Formatting, import-statement sorting, & Tailwind class sorting, in every file type      |
+| oxfmt      | `oxfmt.config.ts`     | Formatting, import-statement sorting, & Tailwind class sorting, in every file type      |
 | oxlint     | `oxlint.config.ts`    | Every script, including `.svelte` `<script>` blocks; type-aware rules through tsgolint  |
 | ESLint     | `eslint.config.js`    | `.svelte` only: eslint-plugin-svelte, template-aware unused variables                   |
 | Stylelint  | `stylelint.config.js` | Scoped CSS; see [styling](styling.md#lint-rules)                                        |
@@ -624,7 +624,7 @@ ESLint reads only `.svelte` files. It can go once Oxlint can do all of this:
 
 `.svelte.ts` files have no template, so Oxlint runs `eslint-plugin-svelte` on them as a JS plugin.
 
-The same test checks that oxfmt formats `.svelte` files. That needs `.oxfmtrc.json`'s `svelte`
+The same test checks that oxfmt formats `.svelte` files. That needs `oxfmt.config.ts`'s `svelte`
 option; without it, `oxfmt --check` skips every `.svelte` file without saying so.
 
 The local ESLint rule `no-raw-internal-href` rejects literal internal routes like `href="/about"`

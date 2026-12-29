@@ -41,8 +41,6 @@
     "src/lib/test-utils/page-stub.svelte.ts": ["duplicates"],
   },
   "ignoreDependencies": [
-    // scripts/lint-files.ts runs it through `pnpm exec`, which Knip can't see.
-    "oxfmt",
     // Only the R2 uploads & the relay run it, through `pnpm exec`, which Knip can't see.
     "wrangler",
   ],
