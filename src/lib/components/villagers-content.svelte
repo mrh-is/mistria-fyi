@@ -12,7 +12,7 @@
   import type { Shelf } from "#lib/engine/shelves.js";
   import { buildVillagerRoster } from "#lib/engine/villager-roster.js";
   import type { VillagerRosterEntry } from "#lib/engine/villager-roster.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";

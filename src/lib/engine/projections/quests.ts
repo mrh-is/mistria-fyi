@@ -11,7 +11,7 @@ import type {
 } from "#lib/engine/projections/category-projection.js";
 import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { QuestId, QuestType } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";

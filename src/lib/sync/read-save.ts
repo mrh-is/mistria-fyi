@@ -4,7 +4,7 @@ import type { GameDate } from "#lib/engine/game-calendar.js";
  * followed code's envelope. Both read the save's own container format with the importer's parser.
  */
 import { extractSave, progressOfExtraction, unpackSavFile } from "#lib/engine/import-save.js";
-import type { SaveExtraction } from "#lib/engine/import-save.js";
+import type { SaveExtraction } from "#lib/engine/import-save/extraction.js";
 import { isSaveSection } from "#lib/engine/save-bundle.js";
 import { readSaveIdentity } from "#lib/engine/save-identity.js";
 import type { SyncReceipt } from "#lib/engine/sync-apply.js";

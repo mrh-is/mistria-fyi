@@ -48,6 +48,7 @@ import type { GenericSchema, InferInput, InferOutput, ObjectEntries } from "vali
 
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { DAYS_PER_SEASON } from "#lib/engine/game-calendar.js";
+import { applyEngagementCascade } from "#lib/engine/household-merge.js";
 import { trackedPerkIds } from "#lib/engine/perk-ids.js";
 import {
   PROGRESS_FIELDS,
@@ -70,7 +71,6 @@ import {
   progressFacts,
 } from "#lib/engine/provenance.js";
 import type { ProgressHistory, ResolutionRecord } from "#lib/engine/provenance.js";
-import { applyEngagementCascade } from "#lib/engine/relationships.js";
 import type { WorldDay } from "#lib/engine/world-state.js";
 import { DeviceLocalSchema } from "#lib/sync/lane-state.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";

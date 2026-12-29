@@ -5,7 +5,7 @@ import { createSpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
 import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
 import { showUndoToast } from "#lib/effects/undo-toast.js";
 import type { CategoryKey } from "#lib/engine/categories.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { trackerRowDisplay } from "#lib/utils/row-display.js";

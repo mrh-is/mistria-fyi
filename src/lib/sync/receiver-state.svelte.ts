@@ -1,4 +1,4 @@
-import type { SyncAnswer } from "#lib/engine/sync-apply.js";
+import type { SyncAnswer } from "#lib/engine/sync-apply/contract.js";
 /**
  * The page's one receiver, & what its status means for the status button, the notes, & the question
  * dialog. See `docs/sync-setup.md` § Living with it.

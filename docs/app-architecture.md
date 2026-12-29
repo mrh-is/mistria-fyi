@@ -64,9 +64,9 @@ category's rows and its progress `totals`, a route, & a `sourced` flag saying wh
 sources; a search provider is optional. Type-checking & tests catch the other pieces a new category
 needs, except its colors in `app.css`. `getCategoryProgress`, `getAllProgress`, &
 `isCategoryComplete` read each projection's totals, and search runs only the categories that declare
-`search`, whose providers (`engine/search-providers.ts`) read their own projection.
-`data/categories.ts` adds each category's localized name & description, which the engine can't
-import. See the
+`search`, whose providers (`engine/search-providers.ts` & `engine/search-animals.ts`) read their own
+projection. `data/categories.ts` adds each category's localized name & description, which the engine
+can't import. See the
 [decision record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-21-category-registry.md).
 
 `engine/projections/almanac.ts` supplies the almanac page, progress counters, and search with one
@@ -346,7 +346,7 @@ The app processes save files entirely client-side. No save data is uploaded.
    values for numeric fields (heart levels, skill levels, renown, mine floor) and the more advanced
    quest state (`none` → `obtained` → `completed`). Relationships, the break-ups setting, & child
    choice merge as one household through the pure `mergeHousehold` in
-   `src/lib/engine/relationships.ts`, which reports conflicts rather than guessing. A defined
+   `src/lib/engine/household-merge.ts`, which reports conflicts rather than guessing. A defined
    incoming break-ups setting replaces the local setting. When it changes to disabled for a
    household that already had a partner, incoming romantic values may correct platonic values left
    by the old cascade. Other branch changes still conflict. The merge’s counts are the ones the

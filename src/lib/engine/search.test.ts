@@ -20,7 +20,7 @@ import { recordEntries } from "#lib/utils/record.js";
 
 import { searchAllCategories } from "./search.js";
 import type { SearchContext, SearchResult } from "./search.js";
-import type { UserProgressionState } from "./visibility.js";
+import type { UserProgressionState } from "./visibility/conditions.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 

@@ -7,8 +7,8 @@ import { mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { evaluateAvailabilityCondition, extractDisplayBadges } from "./availability-condition.js";
 import type { AvailabilityContext, DisplayBadges } from "./availability-condition.js";
-import { isConditionVisible } from "./visibility.js";
-import type { UserProgressionState } from "./visibility.js";
+import { isConditionVisible } from "./visibility/conditions.js";
+import type { UserProgressionState } from "./visibility/conditions.js";
 
 const questTypeById = new Map<QuestId, QuestType>();
 for (const [type, quests] of recordEntries(trackerData.quests)) {

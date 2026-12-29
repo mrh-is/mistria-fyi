@@ -1,0 +1,100 @@
+import { seasonOrdinal } from "#lib/engine/domain-primitives.js";
+import type {
+  PerkId,
+  QuestId,
+  Season,
+  SkillId,
+  TrackerData,
+  VillagerId,
+} from "#lib/types/tracker-data.js";
+import type { QuestVisibility, VisibilityCondition } from "#lib/types/visibility.js";
+
+interface UserProgressionState {
+  hasUpperFloor: boolean;
+  heartLevels: Partial<Record<VillagerId, number>>;
+  isDating: boolean;
+  knownVillagers: Set<VillagerId>;
+  marriedVillager: undefined | VillagerId;
+  mineFloor: number;
+  questVisibility: Record<QuestId, QuestVisibility>;
+  reachedSeason: Season;
+  renown: number;
+  showSpoilers: boolean;
+  skillLevels: Readonly<Partial<Record<SkillId, number>>>;
+  stations?: TrackerData["stations"];
+  unlockedPerks: ReadonlySet<PerkId>;
+}
+
+type ConditionContext = Omit<
+  UserProgressionState,
+  "knownVillagers" | "questVisibility" | "showSpoilers"
+> & {
+  isVillagerKnown: (villagerId: VillagerId) => boolean;
+  questStatus: (questId: QuestId) => QuestVisibility | undefined;
+};
+
+const isConditionVisible = (
+  condition: undefined | VisibilityCondition,
+  state: UserProgressionState,
+): boolean =>
+  state.showSpoilers ||
+  evaluateCondition(condition, {
+    ...state,
+    isVillagerKnown: (villagerId) => state.knownVillagers.has(villagerId),
+    questStatus: (questId) => state.questVisibility[questId],
+  });
+
+type ConditionByType = {
+  [Type in VisibilityCondition["type"]]: Extract<VisibilityCondition, { type: Type }>;
+};
+
+const evaluateConditionByType = <Type extends keyof ConditionByType>(
+  type: Type,
+  condition: ConditionByType[Type],
+  state: ConditionContext,
+): boolean => conditionEvaluators[type](condition, state);
+
+const evaluateCondition = (
+  condition: undefined | VisibilityCondition,
+  state: ConditionContext,
+): boolean => (condition ? evaluateConditionByType(condition.type, condition, state) : true);
+
+const conditionEvaluators: {
+  [Type in keyof ConditionByType]: (
+    condition: ConditionByType[Type],
+    state: ConditionContext,
+  ) => boolean;
+} = {
+  always: () => true,
+  and: (condition, state) =>
+    condition.conditions.every((nested) => evaluateCondition(nested, state)),
+  hasUpperFloor: (_condition, state) => state.hasUpperFloor,
+  heartLevel: (condition, state) =>
+    (state.heartLevels[condition.villagerId] ?? 0) >= condition.level,
+  isDating: (_condition, state) => state.isDating,
+  married: (condition, state) => state.marriedVillager === condition.villagerId,
+  mineFloor: (condition, state) => state.mineFloor >= condition.floor,
+  or: (condition, state) => condition.conditions.some((nested) => evaluateCondition(nested, state)),
+  perkUnlocked: (condition, state) => state.unlockedPerks.has(condition.perkId),
+  questAvailable: (condition, state) => {
+    const vis = state.questStatus(condition.questId);
+    return vis === "available" || vis === "completed";
+  },
+  questCompleted: (condition, state) => state.questStatus(condition.questId) === "completed",
+  reachedSeason: (condition, state) =>
+    seasonOrdinal(state.reachedSeason) >= seasonOrdinal(condition.season),
+  renownLevel: (condition, state) => state.renown >= condition.level,
+  skillLevel: (condition, state) => (state.skillLevels[condition.skillId] ?? 0) >= condition.level,
+  station: (condition, state) => {
+    const station = state.stations?.[condition.stationId];
+    return (
+      station !== undefined &&
+      (station.unlockQuestId === undefined ||
+        state.questStatus(station.unlockQuestId) === "completed")
+    );
+  },
+  villagerKnown: (condition, state) => state.isVillagerKnown(condition.villagerId),
+};
+
+export { evaluateCondition, isConditionVisible };
+export type { ConditionByType, ConditionContext, UserProgressionState };

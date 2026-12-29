@@ -6,6 +6,9 @@
  * Every mark is drawn in the checkbox's 28-unit viewBox. The order of the random draws fixes each
  * mark, so keep it stable. See `https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-30-provenance-marks.md`.
  */
+
+import type { Random, Range } from "./mark-random.js";
+import { between, fixed, randomFrom } from "./mark-random.js";
 import type { ProvenanceSource } from "./provenance.js";
 
 type MarkElement =
@@ -38,29 +41,31 @@ const MARK_FILTER_SEEDS: readonly number[] = Array.from(
 );
 
 const BOX_CENTER = 14;
+
 /** The colored pencil's strength relative to the pen. */
 const PENCIL_WEIGHT = 0.75;
+
 /** The stamp's bars cross at right angles. */
 const BAR_DEGREES = 45;
+
 /** How far from the center a pressure fade starts & ends. */
 const PRESSURE_REACH = 8;
+
 const WHITE = 255;
 
 /**
  * How much each mark varies, as the range of a random draw, in viewBox units unless the name
  * says degrees. They're tuned by eye.
  */
-interface Range {
-  high: number;
-  low: number;
-}
 const MISREGISTER = {
   degrees: { high: 3, low: -3 },
   x: { high: 0.9, low: -0.9 },
   y: { high: 0.7, low: -0.7 },
 } as const satisfies Record<string, Range>;
+
 /** Below 0 is no fade. */
 const PRESSURE_FADE: Range = { high: 0.45, low: -0.1 };
+
 const PEN = {
   blotRadius: { high: 1.7, low: 1.1 },
   bow: { high: 1.8, low: -1.8 },
@@ -73,7 +78,9 @@ const PEN = {
   start: { high: 1.6, low: -1.6 },
   width: { high: 2.8, low: 2.1 },
 } as const satisfies Record<string, Range>;
+
 const STAMP_DEGREES: Range = { high: 5, low: -5 };
+
 const TYPEWRITER = {
   degrees: { high: 2.5, low: -2.5 },
   x: { high: 0.4, low: -0.4 },
@@ -84,38 +91,11 @@ interface Point {
   x: number;
   y: number;
 }
+
 /** The pen's strokes before they vary: the slash, then the crossing one. */
 const PEN_SLASH = { end: { x: 6.6, y: 21.7 }, start: { x: 21.9, y: 3.1 } } as const;
+
 const PEN_CROSS = { end: { x: 25.6, y: 24.1 }, start: { x: 7.4, y: 7.6 } } as const;
-
-/** FNV-1a's published 32-bit constants. */
-const FNV_OFFSET_BASIS = 2_166_136_261;
-const FNV_PRIME = 16_777_619;
-/** Mulberry32's published constants. */
-const MULBERRY = { increment: 0x6d_2b_79_f5, mask: 61, shiftA: 15, shiftB: 7, shiftC: 14 } as const;
-/** How many values a u32 can hold, which scales a hash to 0–1. */
-const U32_RANGE = 4_294_967_296;
-
-type Random = () => number;
-
-/** A seeded generator (FNV-1a into mulberry32). */
-const randomFrom = (key: string): Random => {
-  let state = FNV_OFFSET_BASIS;
-  for (const char of key) {
-    state = Math.imul(state ^ (char.codePointAt(0) ?? 0), FNV_PRIME);
-  }
-  return () => {
-    // Wraps to 32 bits, which `Math.trunc` wouldn't.
-    state = Math.imul(state + MULBERRY.increment, 1);
-    let mixed = Math.imul(state ^ (state >>> MULBERRY.shiftA), 1 | state);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> MULBERRY.shiftB), MULBERRY.mask | mixed);
-    return ((mixed ^ (mixed >>> MULBERRY.shiftC)) >>> 0) / U32_RANGE;
-  };
-};
-
-const between = (random: Random, { high, low }: Range): number => low + random() * (high - low);
-
-const fixed = (value: number, digits = 1): string => value.toFixed(digits);
 
 const pickFilter = (random: Random, tool: "pen" | "pencil" | "ribbon" | "stamp"): string => {
   const seed = MARK_FILTER_SEEDS[Math.floor(random() * MARK_FILTER_SEEDS.length)];
@@ -288,6 +268,7 @@ const TYPED_SLASH: readonly MarkElement[] = [
   { kind: "stroke", path: "M17.5 10.4 L10.7 18.4", width: "1.75" },
   { kind: "stroke", path: "M15.9 10.4 H19 M9.2 18.4 H12.3", width: "1.25" },
 ];
+
 const TYPED_BACKSLASH: readonly MarkElement[] = [
   { kind: "stroke", path: "M10.7 10.4 L17.5 18.4", width: "1.75" },
   { kind: "stroke", path: "M9.2 10.4 H12.3 M15.9 18.4 H19", width: "1.25" },

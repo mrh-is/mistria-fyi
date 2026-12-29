@@ -15,9 +15,9 @@ import { projectRecipes } from "#lib/engine/projections/recipes.js";
 import { projectRenown } from "#lib/engine/projections/renown.js";
 import { projectSkills } from "#lib/engine/projections/skills.js";
 import { projectVillagers } from "#lib/engine/projections/villagers.js";
+import { searchAnimals } from "#lib/engine/search-animals.js";
 import {
   searchAlmanac,
-  searchAnimals,
   searchCosmetics,
   searchMuseum,
   searchQuests,

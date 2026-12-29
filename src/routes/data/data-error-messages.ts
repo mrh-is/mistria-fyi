@@ -1,5 +1,5 @@
-import type { SaveImportWarning } from "#lib/engine/import-save.js";
-import type { SavArchiveErrorDetail } from "#lib/engine/parse-sav.js";
+import type { SaveImportWarning } from "#lib/engine/import-save/extraction.js";
+import type { SavArchiveErrorDetail } from "#lib/engine/sav-archive-error.js";
 import { getLocale } from "#lib/i18n/locale-runtime.js";
 import { formatNumber } from "#lib/utils/format.js";
 import { BYTES_PER_KB, BYTES_PER_MB } from "#lib/utils/units.js";

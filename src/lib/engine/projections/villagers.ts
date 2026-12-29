@@ -11,7 +11,7 @@ import type {
   CategoryProjectionOptions,
 } from "#lib/engine/projections/category-projection.js";
 import { addProgress, alwaysToDo } from "#lib/engine/shelves.js";
-import { isConditionVisible } from "#lib/engine/visibility.js";
+import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
 import type { VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 

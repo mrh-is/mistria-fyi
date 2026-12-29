@@ -4,7 +4,7 @@
  * A separate bounded private comparison context rechecks IDs as more names become known.
  */
 import { isDiagnosticIdSource } from "#lib/engine/diagnostic-id-sources.js";
-import type { SyncDifference } from "#lib/engine/sync-apply.js";
+import type { SyncDifference } from "#lib/engine/sync-apply/contract.js";
 import {
   MAX_SYNC_EVENTS,
   MAX_SYNC_LOG_BYTES,

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { extractSave, unpackSavFile } from "#lib/engine/import-save.js";
 import { isSaveSection } from "#lib/engine/save-bundle.js";
-import type { SyncAnswer } from "#lib/engine/sync-apply.js";
+import type { SyncAnswer } from "#lib/engine/sync-apply/contract.js";
 import type { SyncApplyOutcome } from "#lib/stores/user-state.svelte.js";
 import type { ReadSave } from "#lib/sync/read-save.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";

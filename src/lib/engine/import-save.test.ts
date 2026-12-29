@@ -18,13 +18,9 @@ import type {
 } from "#lib/types/tracker-data.js";
 import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
-import {
-  extractSave,
-  extractSaveProgress,
-  isPlayerSaveSection,
-  isSaveImportWarning,
-} from "./import-save.js";
+import { extractSave, extractSaveProgress, isPlayerSaveSection } from "./import-save.js";
 import type { SaveBundle } from "./import-save.js";
+import { isSaveImportWarning } from "./import-save/extraction.js";
 
 const getDefaultRecipeIds = (): Set<RecipeId> => {
   const ids = new Set<RecipeId>();

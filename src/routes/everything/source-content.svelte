@@ -27,7 +27,7 @@
   import { isSkillComplete } from "#lib/engine/projections/skills.js";
   import { emptyProgress, filteredCounts } from "#lib/engine/shelves.js";
   import type { Shelf } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { SOURCE_TYPE_ORDER, projectSourceGroups } from "#lib/presentation/source-groups.js";
   import type { SourceSection } from "#lib/presentation/source-groups.js";

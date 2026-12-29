@@ -1,7 +1,7 @@
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import type { DayContext } from "#lib/engine/availability.js";
 import { getPartnerId } from "#lib/engine/relationships.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { WorldDay } from "#lib/engine/world-state.js";
 import type { MuseumWingId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";

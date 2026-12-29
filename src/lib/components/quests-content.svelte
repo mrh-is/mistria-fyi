@@ -18,7 +18,7 @@
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, progressShelf, rowShelf } from "#lib/engine/shelves.js";
   import type { ShelfRow } from "#lib/engine/shelves.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { buildQuestSections } from "#lib/presentation/quest-sections.js";
   import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";

@@ -6,7 +6,7 @@
   import { trackerData } from "#lib/data/index.js";
   import { getName } from "#lib/data/names.js";
   import { getMaxRenownLevel } from "#lib/engine/progress.js";
-  import { isConditionVisible } from "#lib/engine/visibility.js";
+  import { isConditionVisible } from "#lib/engine/visibility/conditions.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";

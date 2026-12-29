@@ -6,6 +6,7 @@ import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { questStateRank, seasonOrdinal } from "./domain-primitives.js";
+import { relationshipRank } from "./household-merge.js";
 import {
   MAX_HEART_LEVEL,
   MAX_SKILL_LEVEL,
@@ -13,7 +14,6 @@ import {
   clampMineFloor,
   clampRenownLevel,
 } from "./progress.js";
-import { relationshipRank } from "./relationships.js";
 
 type ProgressField = keyof ProgressState;
 

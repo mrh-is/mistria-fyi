@@ -1,8 +1,9 @@
 import { questStateRank } from "#lib/engine/domain-primitives.js";
+import { applyEngagementCascade } from "#lib/engine/household-merge.js";
 import type { ProgressField } from "#lib/engine/progress-fields.js";
 import { changedFacts, editPlaytime, holdsGuess, progressFacts } from "#lib/engine/provenance.js";
 import type { FactProvenance, ProgressHistory } from "#lib/engine/provenance.js";
-import { applyEngagementCascade, getPartnerId, getSpouseId } from "#lib/engine/relationships.js";
+import { getPartnerId, getSpouseId } from "#lib/engine/relationships.js";
 import {
   compareFarms,
   creationVersionsDiffer,

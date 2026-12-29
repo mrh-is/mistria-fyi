@@ -1,6 +1,6 @@
 import { categoryNameForKey } from "#lib/data/categories.js";
 import type { CategoryKey } from "#lib/engine/categories.js";
-import type { AskReason, FactsQuestion, SyncField } from "#lib/engine/sync-apply.js";
+import type { AskReason, FactsQuestion, SyncField } from "#lib/engine/sync-apply/contract.js";
 /**
  * The words for a question a save asks: what to call the field it's about, & what each answer says.
  * A question names a category of the tracker rather than each fact, so it stays one sentence.

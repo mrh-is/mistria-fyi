@@ -1,6 +1,6 @@
 import { trackerData } from "#lib/data/index.js";
 import { isSourceVisible } from "#lib/engine/availability.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { StoreId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 

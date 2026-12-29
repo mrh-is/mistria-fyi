@@ -2,13 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { buildRawSav, u64LE } from "#lib/test-utils/sav.js";
 
-import {
-  MAX_COMPRESSED_SIZE,
-  SavArchiveError,
-  parseSavArchive,
-  pruneSavArchive,
-} from "./parse-sav.js";
-import type { SavArchiveErrorDetail } from "./parse-sav.js";
+import { MAX_COMPRESSED_SIZE, parseSavArchive, pruneSavArchive } from "./parse-sav.js";
+import { SavArchiveError } from "./sav-archive-error.js";
+import type { SavArchiveErrorDetail } from "./sav-archive-error.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 

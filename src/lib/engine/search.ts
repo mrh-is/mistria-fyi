@@ -3,7 +3,7 @@ import { CATEGORY_DEFINITIONS } from "#lib/engine/categories.js";
 import type { SearchCategoryKey } from "#lib/engine/categories.js";
 import { createProgressContext } from "#lib/engine/progress.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
-import type { UserProgressionState } from "#lib/engine/visibility.js";
+import type { UserProgressionState } from "#lib/engine/visibility/conditions.js";
 import type { WorldDay } from "#lib/engine/world-state.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId } from "#lib/types/tracker-data.js";

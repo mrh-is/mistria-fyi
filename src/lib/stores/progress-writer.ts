@@ -1,7 +1,7 @@
 import { progressFacts } from "#lib/engine/provenance.js";
 import { compareFarms } from "#lib/engine/save-identity.js";
 import { applySyncBundle, receiptCovers } from "#lib/engine/sync-apply.js";
-import type { SyncQuestion, SyncResult } from "#lib/engine/sync-apply.js";
+import type { SyncQuestion, SyncResult } from "#lib/engine/sync-apply/contract.js";
 import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
 import { stampedLocal, startLaneLocal } from "#lib/sync/lane-operations.js";
