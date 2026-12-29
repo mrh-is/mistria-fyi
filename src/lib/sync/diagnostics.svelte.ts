@@ -179,12 +179,24 @@ const mailboxesFor = (credentials: PrivateValues["credentials"]): Promise<string
       .map((key) => mailboxIdFor(key)),
   );
 
-const createSyncDiagnostics = (): SyncDiagnostics => {
-  const redaction = createDiagnosticRedaction();
-  const log = createEventLog(redaction);
+const createFarmHash = () => {
   // A random, unexported salt prevents enumerating the game's small farm-number space. It is
   // created lazily so server rendering has no per-player state.
   let salt: string | undefined;
+  return async ({ metadata }: ReadSave): Promise<null | string> => {
+    const { saveNumber } = metadata.identity;
+    if (saveNumber === null) {
+      return null;
+    }
+    salt ??= crypto.randomUUID();
+    return hashFarm(salt, saveNumber);
+  };
+};
+
+const createSyncDiagnostics = (): SyncDiagnostics => {
+  const redaction = createDiagnosticRedaction();
+  const log = createEventLog(redaction);
+  const farmHash = createFarmHash();
 
   const rememberPrivate = async (save: ReadSave, values: PrivateValues): Promise<void> => {
     redaction.remember({
@@ -197,12 +209,6 @@ const createSyncDiagnostics = (): SyncDiagnostics => {
     log.recheck();
     redaction.remember({ credentials: await mailboxesFor(values.credentials) });
     log.recheck();
-  };
-
-  const farmHash = async ({ metadata }: ReadSave): Promise<null | string> => {
-    const { saveNumber } = metadata.identity;
-    salt ??= crypto.randomUUID();
-    return saveNumber === null ? null : hashFarm(salt, saveNumber);
   };
 
   return {
