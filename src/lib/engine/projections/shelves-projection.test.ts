@@ -10,6 +10,7 @@ import { cravingFacts, projectQuests } from "#lib/engine/projections/quests.js";
 import { filteredCounts, progressShelf, rowShelf, shelfFacts } from "#lib/engine/shelves.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type { MonsterId } from "#lib/types/acquisition.js";
 import type {
   ItemId,
@@ -32,7 +33,31 @@ const context = (
   });
 };
 
-describe("shelves across the real tracker data", () => {
+const isFestivalSource = (source: (typeof trackerData.items)[ItemId]["sources"][number]) =>
+  source.type === "festival" || source.type === "festival_activity";
+
+const isMonsterDrop = (
+  source: (typeof trackerData.items)[ItemId]["sources"][number],
+  monsterId: string,
+): boolean => source.type === "monster" && source.monsterId === monsterId;
+
+const findReplica = () => {
+  const source = recordValues(trackerData.items)
+    .flatMap(({ sources }) => sources)
+    .find((candidate) => candidate.type === "artifact_replicator");
+  const replica = requireFixture(source, "Expected an artifact replica source");
+  const canonical = trackerIndex.memberToCanonicalAlmanacId.get(replica.originalItemId);
+  const original = requireFixture(canonical, "Expected a tracked original artifact");
+  const [set] = recordValues(trackerData.museum["archaeology" as MuseumWingId].sets);
+  return { almanac: new Set([original]), museum: new Set(set.items), replica };
+};
+
+const ladybugMuseumRow = (summer: ProgressContext, showsSource?: (type: string) => boolean) =>
+  projectMuseum(summer, showsSource && { showsSource: ({ type }) => showsSource(type) }).rows.find(
+    ({ id }) => id === "ladybug",
+  );
+
+describe("shelves across the real tracker data: mine floors & replicas", () => {
   it.each(["mine", "mine_fish", "monster"] as const)(
     "waits for mine access for %s sources",
     (type) => {
@@ -57,27 +82,23 @@ describe("shelves across the real tracker data", () => {
   it("uses the shallowest spawn for a monster found in multiple biomes", () => {
     const mimic = recordValues(trackerData.items)
       .flatMap((item) => item.sources)
-      .find((source) => source.type === "monster" && source.monsterId === "mimic");
-    if (!mimic) {
-      throw new Error("Expected a Mimic drop");
-    }
+      .find((source) => isMonsterDrop(source, "mimic"));
+    const drop = requireFixture(mimic, "Expected a Mimic drop");
     const firstFloor = context("spring", { mineFloor: 1 });
 
-    expect(isSourceDoable(mimic, context())).toBe(false);
-    expect(isSourceDoable(mimic, firstFloor)).toBe(true);
+    expect(isSourceDoable(drop, context())).toBe(false);
+    expect(isSourceDoable(drop, firstFloor)).toBe(true);
   });
 
   it("uses the Ancient Ruins floor range for the Cat Void drop", () => {
-    const source = trackerData.items["void_powder" as ItemId].sources.find(
-      (candidate) => candidate.type === "monster" && candidate.monsterId === "cat_void",
+    const source = trackerData.items["void_powder" as ItemId].sources.find((candidate) =>
+      isMonsterDrop(candidate, "cat_void"),
     );
-    if (!source) {
-      throw new Error("Expected a Cat Void drop");
-    }
+    const drop = requireFixture(source, "Expected a Cat Void drop");
 
-    expect(source).toStrictEqual({ monsterId: "cat_void", type: "monster" });
-    expect(isSourceDoable(source, context("fall", { mineFloor: 79 }))).toBe(false);
-    expect(isSourceDoable(source, context("fall", { mineFloor: 80 }))).toBe(true);
+    expect(drop).toStrictEqual({ monsterId: "cat_void", type: "monster" });
+    expect(isSourceDoable(drop, context("fall", { mineFloor: 79 }))).toBe(false);
+    expect(isSourceDoable(drop, context("fall", { mineFloor: 80 }))).toBe(true);
   });
 
   it.each(["any", "mistrilclod", "rockclod_purple"])(
@@ -102,26 +123,14 @@ describe("shelves across the real tracker data", () => {
 
   it("requires both an Archaeology set and the original artifact for a replica", () => {
     const early = context();
-    const replica = recordValues(trackerData.items)
-      .flatMap(({ sources }) => sources)
-      .find((source) => source.type === "artifact_replicator");
-    if (!replica) {
-      throw new Error("Expected an artifact replica source");
-    }
-    const canonical = trackerIndex.memberToCanonicalAlmanacId.get(replica.originalItemId);
-    if (canonical === undefined) {
-      throw new Error("Expected a tracked original artifact");
-    }
+    const { almanac, museum, replica } = findReplica();
 
     expect(isSourceDoable(replica, early)).toBe(false);
 
-    const almanac = new Set([canonical]);
     const originalOnly = context("spring", { almanac });
 
     expect(isSourceDoable(replica, originalOnly)).toBe(false);
 
-    const [set] = recordValues(trackerData.museum["archaeology" as MuseumWingId].sets);
-    const museum = new Set(set.items);
     const unlocked = context("fall", { museum });
 
     expect(isSourceDoable(replica, unlocked)).toBe(false);
@@ -130,13 +139,15 @@ describe("shelves across the real tracker data", () => {
 
     expect(isSourceDoable(replica, acquired)).toBe(true);
   });
+});
 
+describe("shelves across the real tracker data: festivals & category totals", () => {
   it.each(["festival", "festival_activity"] as const)(
     "checks the exact date for %s sources",
     (type) => {
       const sources = recordValues(trackerData.items)
         .flatMap((item) => item.sources)
-        .filter((source) => source.type === "festival" || source.type === "festival_activity")
+        .filter((source) => isFestivalSource(source))
         .filter((source) => source.type === type);
 
       expect(sources.length).toBeGreaterThan(0);
@@ -165,25 +176,22 @@ describe("shelves across the real tracker data", () => {
       expect(progressShelf(progress)).toBeDefined();
     }
   });
+});
 
+describe("shelves across the real tracker data: source filtering", () => {
   it("counts a Ladybug only through the sources the filters show (#501)", () => {
     const summer = context("summer");
-    const ladybug = (showsSource?: (type: string) => boolean) =>
-      projectMuseum(
-        summer,
-        showsSource && { showsSource: ({ type }) => showsSource(type) },
-      ).rows.find(({ id }) => id === "ladybug");
 
-    expect(ladybug()?.doable).toBe(true);
+    expect(ladybugMuseumRow(summer)?.doable).toBe(true);
 
-    const gathering = ladybug((type) => type !== "store");
+    const gathering = ladybugMuseumRow(summer, (type) => type !== "store");
 
     expect(gathering?.shown).toBe(true);
     expect(gathering?.doable).toBe(false);
     expect(gathering?.doableAnywhere).toBe(true);
   });
 
-  it("keeps the worked spoiler examples on shelves set only by visible sources", () => {
+  it("keeps spring corn on Not now while its gated sources are hidden", () => {
     const corn = trackerData.items["corn" as ItemId].sources;
     const spring = context();
     const springCorn = shelfFacts({ sources: corn }, spring, { completed: false });
@@ -193,7 +201,12 @@ describe("shelves across the real tracker data", () => {
       "crop",
     ]);
     expect(rowShelf(springCorn)).toBe("notNow");
+  });
 
+  it("uses the summer date alone without revealing the reached-season sources", () => {
+    const corn = trackerData.items["corn" as ItemId].sources;
+
+    const spring = context();
     const summerDateOnly = {
       ...spring,
       worldState: { ...spring.worldState, season: "summer" as const },
@@ -203,6 +216,10 @@ describe("shelves across the real tracker data", () => {
       shelfFacts({ sources: corn }, summerDateOnly, { completed: false }).sourceDisclosure
         .hiddenCount,
     ).toBe(2);
+  });
+
+  it("puts summer corn on To do when the season gate has been reached", () => {
+    const corn = trackerData.items["corn" as ItemId].sources;
 
     const summer = context("summer", { reachedSeason: "summer" });
     const summerCorn = shelfFacts({ sources: corn }, summer, { completed: false });
@@ -213,7 +230,9 @@ describe("shelves across the real tracker data", () => {
       "crop",
     ]);
     expect(rowShelf(summerCorn)).toBe("todo");
+  });
 
+  it("hides the marigold letter source in winter", () => {
     const marigold = trackerData.items["marigold" as ItemId].sources;
     const marigoldFacts = shelfFacts({ sources: marigold }, context("winter"), {
       completed: false,
@@ -223,6 +242,10 @@ describe("shelves across the real tracker data", () => {
     expect(
       marigoldFacts.sourceDisclosure.visibleSources.some(({ type }) => type === "letter"),
     ).toBe(false);
+  });
+
+  it("keeps the festival planter on Not now while its quest source is hidden", () => {
+    const summer = context("summer", { reachedSeason: "summer" });
 
     const planter = trackerData.items["spring_festival_planter" as ItemId].sources;
     const summerPlanter = shelfFacts({ sources: planter }, summer, { completed: false });
@@ -232,8 +255,11 @@ describe("shelves across the real tracker data", () => {
       false,
     );
     expect(rowShelf(summerPlanter)).toBe("notNow");
+  });
 
+  it("puts the tulip on To do through its visible source", () => {
     const tulip = trackerData.items["tulip" as ItemId].sources;
+    const spring = context();
     const tulipState = {
       ...spring.progressionState,
       questVisibility: {
@@ -254,7 +280,9 @@ describe("shelves across the real tracker data", () => {
     expect(tulipFacts.sourceDisclosure.hiddenCount).toBe(3);
     expect(rowShelf(tulipFacts)).toBe("todo");
   });
+});
 
+describe("shelves across the real tracker data: progress invariants", () => {
   it("never lifts a category up a shelf by narrowing its filters", () => {
     const ctx = context("summer");
     const order = ["todo", "notNow", "completed", undefined];

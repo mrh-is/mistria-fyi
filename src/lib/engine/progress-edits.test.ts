@@ -39,6 +39,27 @@ const ADELINE = "adeline" as VillagerId;
 const CELINE = "celine" as VillagerId;
 const FARMING = "farming" as SkillId;
 
+const addStarterItemsWithOwnedRecipe = () => {
+  const ownedRecipe = "basic_wood_chest" as RecipeId;
+  const ownedFact = "almanacRecipes/basic_wood_chest";
+  const before = createDefaultProgress(Set, []);
+  before.almanacRecipes.add(ownedRecipe);
+
+  const { keys, progress } = addStarterItems(before);
+  const facts = progressFacts(progress);
+  return { before, facts, keys, ownedFact, progress };
+};
+
+const obtainedQuestWithKnownRecipe = () => {
+  const quest = "example_quest" as QuestId;
+  const known = "known_recipe" as RecipeId;
+  const reward = "new_recipe" as RecipeId;
+  const before = createDefaultProgress(Set, []);
+  before.questStates[quest] = "obtained";
+  before.almanacRecipes.add(known);
+  return { before, known, quest, reward };
+};
+
 describe("progress edits", () => {
   it("changes an animal's collection without changing the input or the other collections", () => {
     const animal = "chicken" as AnimalId;
@@ -54,12 +75,7 @@ describe("progress edits", () => {
   });
 
   it("completes and undoes a quest using separate snapshots and only its newly added rewards", () => {
-    const quest = "example_quest" as QuestId;
-    const known = "known_recipe" as RecipeId;
-    const reward = "new_recipe" as RecipeId;
-    const before = createDefaultProgress(Set, []);
-    before.questStates[quest] = "obtained";
-    before.almanacRecipes.add(known);
+    const { before, known, quest, reward } = obtainedQuestWithKnownRecipe();
 
     const { completion, progress: after } = completeQuestWithRecipes(before, quest, [
       known,
@@ -74,9 +90,12 @@ describe("progress edits", () => {
     expect(undone).toStrictEqual(before);
   });
 
-  it.each([false, true])(
+  it.each([
+    [false, "platonic"],
+    [true, "romantic"],
+  ] as const)(
     "marries and resets child choice with break-ups disabled = %s",
-    (disabled) => {
+    (disabled, celine) => {
       const before = createDefaultProgress(Set, []);
       before.breakUpsDisabled = disabled;
       before.childChoice = "yes";
@@ -87,7 +106,7 @@ describe("progress edits", () => {
       expect(after.childChoice).toBe("undeclared");
       expect(after.villagerRelationships).toStrictEqual({
         [ADELINE]: "married",
-        [CELINE]: disabled ? "romantic" : "platonic",
+        [CELINE]: celine,
       });
       expect(before.childChoice).toBe("yes");
       expect(before.villagerRelationships).toStrictEqual({ [CELINE]: "romantic" });
@@ -134,14 +153,8 @@ describe("progress edits", () => {
     expect(before.villagerRelationships[CELINE]).toBe("romantic");
   });
 
-  it("reports only newly added starter items and removes only the requested keys", () => {
-    const ownedRecipe = "basic_wood_chest" as RecipeId;
-    const ownedFact = "almanacRecipes/basic_wood_chest";
-    const before = createDefaultProgress(Set, []);
-    before.almanacRecipes.add(ownedRecipe);
-
-    const { keys, progress } = addStarterItems(before);
-    const facts = progressFacts(progress);
+  it("reports only newly added starter items", () => {
+    const { before, facts, keys, ownedFact } = addStarterItemsWithOwnedRecipe();
 
     expect(progressFacts(before)).toStrictEqual(new Map([[ownedFact, "1"]]));
     expect(facts.has(ownedFact)).toBe(true);
@@ -149,6 +162,10 @@ describe("progress edits", () => {
     expect(new Set(keys)).toStrictEqual(
       new Set([...facts.keys()].filter((key) => key !== ownedFact)),
     );
+  });
+
+  it("removes only the requested starter item keys", () => {
+    const { facts, keys, progress } = addStarterItemsWithOwnedRecipe();
 
     const removed = ["almanacRecipes/", "animals/", "cosmetics/"].flatMap((prefix) =>
       keys.filter((key) => key.startsWith(prefix)).slice(0, 1),

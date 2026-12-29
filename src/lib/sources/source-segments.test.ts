@@ -148,7 +148,25 @@ describe(buildBiomeLabel, () => {
   });
 });
 
-describe(buildStoreQualifier, () => {
+const STORE_LOOKUPS: SegmentLookups = {
+  ...BASE_LOOKUPS,
+  perks: {
+    ...BASE_LOOKUPS.perks,
+    ["taste_maker" as PerkId]: {
+      name: "Taste Maker",
+      skillId: "cooking" as SkillId,
+      tier: 1,
+    },
+  },
+  questNames: { ["stock_the_pantry" as QuestId]: "Stock the Pantry" },
+  skillNames: {
+    ...BASE_LOOKUPS.skillNames,
+    ["woodcrafting" as SkillId]: "Woodcrafting",
+  },
+  villagerNames: { ["juniper" as VillagerId]: "Juniper" },
+};
+
+describe("buildStoreQualifier: store gates & upgrade verbs", () => {
   it("returns undefined when visibility is always", () => {
     expect(
       buildStoreQualifier(
@@ -229,25 +247,9 @@ describe(buildStoreQualifier, () => {
       unspoilered: ["after repairing"],
     });
   });
+});
 
-  const STORE_LOOKUPS: SegmentLookups = {
-    ...BASE_LOOKUPS,
-    perks: {
-      ...BASE_LOOKUPS.perks,
-      ["taste_maker" as PerkId]: {
-        name: "Taste Maker",
-        skillId: "cooking" as SkillId,
-        tier: 1,
-      },
-    },
-    questNames: { ["stock_the_pantry" as QuestId]: "Stock the Pantry" },
-    skillNames: {
-      ...BASE_LOOKUPS.skillNames,
-      ["woodcrafting" as SkillId]: "Woodcrafting",
-    },
-    villagerNames: { ["juniper" as VillagerId]: "Juniper" },
-  };
-
+describe("buildStoreQualifier: stock qualifiers", () => {
   it.each([
     [
       { perkId: "taste_maker", type: "perkUnlocked" },
@@ -379,7 +381,7 @@ describe(formatDateLabel, () => {
   });
 });
 
-describe("buildSourceSegments — simple types", () => {
+describe("buildSourceSegments: simple types: foraging, ranks, & statues", () => {
   it("renders reviewed Void Herb foraging throughout the Mines", () => {
     const source: Source = {
       availability: {
@@ -464,7 +466,9 @@ describe("buildSourceSegments — simple types", () => {
       "Buy at the Horse Statue (200 essence) once you have the Mistmare",
     ]);
   });
+});
 
+describe("buildSourceSegments: simple types: wells, chests, & upgrades", () => {
   it("wishing well", () => {
     const source: Source = {
       cost: 500,
@@ -811,7 +815,7 @@ describe("buildSourceSegments — mines_dig_site (worked example: Stalactite Arc
   });
 });
 
-describe("buildSourceSegments — quest types", () => {
+describe("buildSourceSegments: quest types: story, heart, crown, & fetch quests", () => {
   it("story quest with visibility gate", () => {
     const lookups = {
       ...BASE_LOOKUPS,
@@ -915,7 +919,9 @@ describe("buildSourceSegments — quest types", () => {
       },
     ]);
   });
+});
 
+describe("buildSourceSegments: quest types: challenges & missions", () => {
   it("wraps cooking challenges in their category gate", () => {
     const source: Source = {
       challengeRecipeId: "crispy_fried_earthshroom" as RecipeId,
@@ -968,7 +974,7 @@ describe("buildSourceSegments — quest types", () => {
   });
 });
 
-describe("buildSourceSegments — item/cosmetic source types", () => {
+describe("buildSourceSegments: item & cosmetic source types: animals, artifacts, bugs, & crops", () => {
   it("describes the shared animal feeding reward", () => {
     const lookups = deepMerge(BASE_LOOKUPS, {
       perks: {
@@ -1085,7 +1091,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       }),
     ).toStrictEqual(["Grow in the greenhouse from Carrot Seeds"]);
   });
+});
 
+describe("buildSourceSegments: item & cosmetic source types: dates & cutscenes", () => {
   it("date", () => {
     const source: Source = { dateId: "date_1" as DateId, type: "date" };
 
@@ -1161,7 +1169,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
       'No "itemNames" entry for id "fancy_seashell"',
     );
   });
+});
 
+describe("buildSourceSegments: item & cosmetic source types: water, equipment, festivals, & foraging", () => {
   it("dive with water types", () => {
     const source: Source = { type: "dive", waterTypes: ["ocean" as WaterType] };
     const lookups: SegmentLookups = { ...BASE_LOOKUPS, waterNames: { ocean: "Ocean" } };
@@ -1250,7 +1260,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
     expect(buildSourceSegments(source, BASE_LOOKUPS)).toStrictEqual(["Forage in the wild"]);
   });
+});
 
+describe("buildSourceSegments: item & cosmetic source types: mines, perks, & proposals", () => {
   it("mine wraps biome label", () => {
     const source: Source = { biomeId: "upper_mines" as MinesBiomeId, type: "mine" };
     const result = buildSourceSegments(source, BASE_LOOKUPS);
@@ -1297,7 +1309,9 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
 
     expect(buildSourceSegments(source, lookups)).toStrictEqual(["Propose to Elsie"]);
   });
+});
 
+describe("buildSourceSegments: item & cosmetic source types: crafting, upgrades, & weddings", () => {
   it("recipe", () => {
     const source: Source = {
       recipeId: "iron_ingot" as RecipeId,
@@ -1364,17 +1378,17 @@ describe("buildSourceSegments — item/cosmetic source types", () => {
   });
 });
 
-describe("buildSourceSegments — localized rendering", () => {
-  const FR_LOOKUPS: SegmentLookups = {
-    ...BASE_LOOKUPS,
-    biomes: [
-      { floors: { end: 39, start: 20 }, id: "tide_caverns" as MinesBiomeId, name: "Mines marines" },
-    ],
-    locale: "fr",
-    stores: { ["general" as StoreId]: { name: "Magasin général" } },
-    treasureChestTiers: { ["gold" as TreasureChestTierId]: { name: "Coffre au trésor en or" } },
-  };
+const FR_LOOKUPS: SegmentLookups = {
+  ...BASE_LOOKUPS,
+  biomes: [
+    { floors: { end: 39, start: 20 }, id: "tide_caverns" as MinesBiomeId, name: "Mines marines" },
+  ],
+  locale: "fr",
+  stores: { ["general" as StoreId]: { name: "Magasin général" } },
+  treasureChestTiers: { ["gold" as TreasureChestTierId]: { name: "Coffre au trésor en or" } },
+};
 
+describe("buildSourceSegments: localized rendering: articles, floor ranges, & gated segments", () => {
   it("drops English articles from store & chest names outside English", () => {
     expect(
       buildSourceSegments({ storeId: "general" as StoreId, type: "store" }, FR_LOOKUPS),
@@ -1457,7 +1471,9 @@ describe("buildSourceSegments — localized rendering", () => {
       "」を完了する",
     ]);
   });
+});
 
+describe("buildSourceSegments: localized rendering: store qualifiers & quest names", () => {
   it("places the store qualifier where the locale's word order puts it", () => {
     const questId = "repair_the_general_store" as QuestId;
     const source: Source = {

@@ -61,24 +61,25 @@ describe("category registry", () => {
   });
 });
 
+const searchableCategories = () =>
+  recordEntries<Record<string, CategoryDefinition>>(CATEGORIES).flatMap(([key, definition]) =>
+    definition.search === undefined ? [] : [{ key, search: definition.search }],
+  );
+
 describe("search capability", () => {
   it("offers candidates in each searchable category's own key", () => {
     const progress = makeCompletedState();
     const context = searchContext(progress, true);
-    const expectCandidates = (key: string, definition: CategoryDefinition): void => {
-      if (!definition.search) {
-        return;
-      }
-      const candidates = [...definition.search(context)];
+    const searchable = searchableCategories();
+
+    for (const { key, search } of searchable) {
+      const candidates = [...search(context)];
 
       expect([key, candidates]).not.toStrictEqual([key, []]);
 
       for (const candidate of candidates) {
         expect([key, candidate.result().category]).toStrictEqual([key, key]);
       }
-    };
-    for (const [key, definition] of recordEntries<Record<string, CategoryDefinition>>(CATEGORIES)) {
-      expectCandidates(key, definition);
     }
   });
 

@@ -5,6 +5,15 @@ import { getName } from "#lib/data/names.js";
 import { recipeForItem, recipePlacements } from "#lib/engine/projections/recipes.js";
 import { recordKeys } from "#lib/utils/record.js";
 
+const picturedRecipeItem = (
+  categoryId: string,
+  itemId: string,
+  first: { itemIds: readonly string[] } | undefined,
+): string | undefined => {
+  const ranchingTreat = categoryId === "ranching" && ["cat_treat", "dog_treat"].includes(itemId);
+  return first?.itemIds[0] ?? (ranchingTreat ? itemId : undefined);
+};
+
 describe(recipePlacements, () => {
   const placements = recipePlacements();
 
@@ -61,10 +70,8 @@ describe(recipePlacements, () => {
         const first = entries.find(
           (entry) => recipeForItem(trackerData.items[entry.itemIds[0]]) === recipeId,
         );
-        const ranchingTreat =
-          categoryId === "ranching" && ["cat_treat", "dog_treat"].includes(itemId);
 
-        expect(first?.itemIds[0] ?? (ranchingTreat ? itemId : undefined)).toBe(itemId);
+        expect(picturedRecipeItem(categoryId, itemId, first)).toBe(itemId);
       }
     }
   });

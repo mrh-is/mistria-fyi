@@ -53,26 +53,28 @@ describe("household save facts", () => {
     ).toBe(expected);
   });
 
-  it.each([undefined, "divorced", false, 4])(
-    "keeps missing or unrecognized status %s partial",
-    (status) => {
-      const { fields } = extractSave({
-        gamedata: {
-          t2_world_facts: {
-            ...statuses,
-            adeline_is_dating: 1,
-            adeline_status: status,
-          },
+  it.each([
+    [undefined, "absent"],
+    ["divorced", "invalid-value"],
+    [false, "invalid-value"],
+    [4, "invalid-value"],
+  ])("keeps missing or unrecognized status %s partial", (status, code) => {
+    const { fields } = extractSave({
+      gamedata: {
+        t2_world_facts: {
+          ...statuses,
+          adeline_is_dating: 1,
+          adeline_status: status,
         },
-      });
+      },
+    });
 
-      expect(fields.villagerRelationships.completeness).toBe("unknown");
-      expect(fields.villagerRelationships.diagnostics).toContainEqual({
-        code: status === undefined ? "absent" : "invalid-value",
-        path: "gamedata.t2_world_facts.adeline_status",
-      });
-    },
-  );
+    expect(fields.villagerRelationships.completeness).toBe("unknown");
+    expect(fields.villagerRelationships.diagnostics).toContainEqual({
+      code,
+      path: "gamedata.t2_world_facts.adeline_status",
+    });
+  });
 
   it.each([
     [null, undefined],
@@ -134,14 +136,19 @@ describe("household save facts", () => {
     expect(fields.childChoice).toMatchObject({ completeness: "unknown", value: undefined });
   });
 
-  it.each([undefined, "yes", 2, null])("keeps an unreadable Mistmare fact %s partial", (value) => {
+  it.each([
+    [undefined, "absent"],
+    ["yes", "invalid-value"],
+    [2, "invalid-value"],
+    [null, "invalid-value"],
+  ])("keeps an unreadable Mistmare fact %s partial", (value, code) => {
     const { fields } = extractSave({
       gamedata: { t2_world_facts: { cutscene_seen_reveal_mistmare: value } },
     });
 
     expect(fields.mountAppearances.completeness).toBe("unknown");
     expect(fields.mountAppearances.diagnostics).toContainEqual({
-      code: value === undefined ? "absent" : "invalid-value",
+      code,
       path: "gamedata.t2_world_facts.cutscene_seen_reveal_mistmare",
     });
   });

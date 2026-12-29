@@ -9,6 +9,13 @@ const imageInState = (state: { complete: boolean; naturalWidth: number }): HTMLI
   return image;
 };
 
+const detachImageError = (detach: ReturnType<ReturnType<typeof imageError>>): void => {
+  if (typeof detach !== "function") {
+    throw new TypeError("Expected an image error cleanup");
+  }
+  detach();
+};
+
 describe(imageError, () => {
   it("reports an image that failed before it attached", () => {
     const onError = vi.fn<() => void>();
@@ -37,9 +44,7 @@ describe(imageError, () => {
     const onError = vi.fn<() => void>();
     const image = imageInState({ complete: false, naturalWidth: 0 });
     const detach = imageError(onError)(image);
-    if (typeof detach === "function") {
-      detach();
-    }
+    detachImageError(detach);
     image.dispatchEvent(new Event("error"));
 
     expect(onError).not.toHaveBeenCalled();

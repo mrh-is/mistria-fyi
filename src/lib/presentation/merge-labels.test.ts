@@ -5,6 +5,7 @@ import {
   formatMergeCount,
   totalMergeCounts,
 } from "#lib/presentation/merge-labels.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type { MergeCounts } from "#lib/types/user-progress.js";
 
 const zeroCounts = (): MergeCounts => ({
@@ -125,9 +126,10 @@ describe(formatMergeCount, () => {
       const result = formatMergeCount(field, 1, "en");
 
       expect(result, `field "${field}" should produce a non-null label`).toMatch(/\S/u);
-      expect((result ?? "").length, `field "${field}" label should be non-empty`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        requireFixture(result, `Missing label for ${field}`).length,
+        `field "${field}" label should be non-empty`,
+      ).toBeGreaterThan(0);
     }
   });
 });

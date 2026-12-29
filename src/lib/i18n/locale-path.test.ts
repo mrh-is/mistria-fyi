@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import { localeFromPath, localizePath, localizeUrl, stripLocale } from "./locale-path.js";
 
 describe("locale paths", () => {
-  it("accepts canonical locale segments and strips only that segment", () => {
+  it("accepts canonical locale segments", () => {
     expect(localeFromPath("/zh-Hant/about")).toBe("zh-Hant");
     expect(localeFromPath("/zh-hant/about")).toBeUndefined();
+  });
+
+  it("strips only the locale segment", () => {
     expect(stripLocale("/ja")).toBe("/");
     expect(stripLocale("/ja/almanac")).toBe("/almanac");
     expect(stripLocale("/ja//other")).toBe("/ja//other");

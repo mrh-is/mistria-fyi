@@ -2,13 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import { UpdateHolds } from "./update-holds.js";
 
+const twoHolds = () => {
+  const holds = new UpdateHolds();
+  const listener = vi.fn<() => void>();
+  holds.onRelease(listener);
+  return { first: holds.hold(), holds, listener, second: holds.hold() };
+};
+
 describe("update holds", () => {
   it("stays held until every task releases, and notifies once per release", () => {
-    const holds = new UpdateHolds();
-    const listener = vi.fn<() => void>();
-    holds.onRelease(listener);
-    const first = holds.hold();
-    const second = holds.hold();
+    const { first, holds, listener, second } = twoHolds();
     first();
     first();
 

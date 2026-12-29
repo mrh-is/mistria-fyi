@@ -224,6 +224,8 @@ const ID_RECORD_FIELDS = [
   "skillLevels",
   "heartLevels",
   "villagerRelationships",
+  "animals",
+  "animalCosmetics",
 ] as const;
 
 const expectUnknownIdsOutOfProgress = (completed: DeepReadonly<ProgressState>): void => {
@@ -231,8 +233,6 @@ const expectUnknownIdsOutOfProgress = (completed: DeepReadonly<ProgressState>): 
     ID_SET_FIELDS.filter((field) => (completed[field] as ReadonlySet<unknown>).has(UNKNOWN_ID)),
   ).toStrictEqual([]);
 
-  expect(completed.animals).not.toHaveProperty(UNKNOWN_ID);
-  expect(completed.animalCosmetics).not.toHaveProperty(UNKNOWN_ID);
   expect((completed.animals as Record<string, Set<unknown>>)[knownAnimal.animalId]).not.toContain(
     UNKNOWN_ID,
   );

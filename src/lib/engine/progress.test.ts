@@ -4,6 +4,7 @@ import { trackerData, trackerIndex } from "#lib/data/index.js";
 import type { CategoryKey } from "#lib/engine/categories.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type {
   AnimalVariantId,
   QuestId,
@@ -59,20 +60,27 @@ const rel = (
   [villager as VillagerId]: relationship,
 });
 
-/** Every category at 100%: married to Adeline with a child, every other dateable Villager platonic. */
-const fullyCompletedState = (): ProgressState => {
+const completedAnimals = () => {
   const animals: ProgressState["animals"] = {};
   const animalCosmetics: ProgressState["animalCosmetics"] = {};
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     animals[animalId] = new Set(animal.variantTiers.flatMap((tier) => recordKeys(tier)));
     animalCosmetics[animalId] = new Set(recordKeys(animal.cosmetics));
   }
+  return { animalCosmetics, animals };
+};
+
+const completedQuests = () => {
   const questStates: ProgressState["questStates"] = {};
   for (const byType of recordValues(trackerData.quests)) {
     for (const id of recordKeys(byType)) {
       questStates[id] = "completed";
     }
   }
+  return questStates;
+};
+
+const settledRelationships = () => {
   const heartLevels: ProgressState["heartLevels"] = {};
   const villagerRelationships: ProgressState["villagerRelationships"] = {};
   for (const [id, villager] of recordEntries(trackerData.villagers)) {
@@ -82,11 +90,13 @@ const fullyCompletedState = (): ProgressState => {
     }
   }
   villagerRelationships["adeline" as VillagerId] = "married";
-  const skillLevels: ProgressState["skillLevels"] = {};
-  for (const id of recordKeys(trackerData.skills)) {
-    skillLevels[id] = MAX_SKILL_LEVEL;
-  }
+  return { heartLevels, villagerRelationships };
+};
 
+/** Every category at 100%: married to Adeline with a child, every other dateable Villager platonic. */
+const fullyCompletedState = (): ProgressState => {
+  const { animals, animalCosmetics } = completedAnimals();
+  const { heartLevels, villagerRelationships } = settledRelationships();
   return makeCompletedState({
     almanac: new Set(trackerIndex.almanacCanonicalIds),
     almanacRecipes: new Set(recordKeys(trackerData.recipes)),
@@ -104,9 +114,11 @@ const fullyCompletedState = (): ProgressState => {
     ),
     petCosmetics: new Set(recordKeys(trackerData.pets.cosmetics)),
     petSkins: new Set(recordKeys(trackerData.pets.skins)),
-    questStates,
+    questStates: completedQuests(),
     renown: getMaxRenownLevel(),
-    skillLevels,
+    skillLevels: Object.fromEntries(
+      recordKeys(trackerData.skills).map((id) => [id, MAX_SKILL_LEVEL]),
+    ),
     spells: new Set(recordKeys(trackerData.mines.spells)),
     unlockedPerks: new Set(trackedPerkIds(trackerData)),
     villagerRelationships,
@@ -308,10 +320,8 @@ describe("almanac progress", () => {
     const category = recordEntries(trackerData.almanac).find(
       ([id]) => id === "date_inspiration",
     )?.[1];
-    if (!category) {
-      throw new Error("Expected the Date Inspiration category");
-    }
-    const itemIds = category.items.map((entry) => entry.itemIds[0]);
+    const { items } = requireFixture(category, "Expected the Date Inspiration category");
+    const itemIds = items.map((entry) => entry.itemIds[0]);
     const almanac = new Set(itemIds.slice(0, 2));
     const progress = getCategoryProgress("almanac", ctx({ completed: { almanac } }));
 
@@ -364,51 +374,30 @@ describe("villagers progress", () => {
     expect(progress.total).toBe(villagers.length * MAX_HEART_LEVEL + dateableCount);
   });
 
-  it("counts a dateable Villager's relationship step only once it is settled", () => {
-    const levels = { adeline: MAX_HEART_LEVEL } as Record<VillagerId, number>;
-    const undecided = getCategoryProgress("villagers", ctx({ completed: { heartLevels: levels } }));
+  it.each([
+    { extra: 0, label: "no relationship", progress: {} },
+    { extra: 0, label: "dating", progress: { villagerRelationships: rel("adeline", "romantic") } },
+    {
+      extra: 1,
+      label: "friendship",
+      progress: { villagerRelationships: rel("adeline", "platonic") },
+    },
+    {
+      extra: 0,
+      label: "marriage with undeclared child choice",
+      progress: { villagerRelationships: rel("adeline", "married") },
+    },
+    {
+      extra: 1,
+      label: "marriage with a settled child choice",
+      progress: { childChoice: "no" as const, villagerRelationships: rel("adeline", "married") },
+    },
+  ])("counts $extra relationship steps at max hearts with $label", ({ extra, progress }) => {
+    const completed = { heartLevels: { ["adeline" as VillagerId]: MAX_HEART_LEVEL }, ...progress };
 
-    expect(undecided.completed).toBe(MAX_HEART_LEVEL);
-
-    const romantic = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: { heartLevels: levels, villagerRelationships: rel("adeline", "romantic") },
-      }),
+    expect(getCategoryProgress("villagers", ctx({ completed })).completed).toBe(
+      MAX_HEART_LEVEL + extra,
     );
-
-    expect(romantic.completed).toBe(MAX_HEART_LEVEL);
-
-    const platonic = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: { heartLevels: levels, villagerRelationships: rel("adeline", "platonic") },
-      }),
-    );
-
-    expect(platonic.completed).toBe(MAX_HEART_LEVEL + 1);
-
-    const marriedUndeclared = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: { heartLevels: levels, villagerRelationships: rel("adeline", "married") },
-      }),
-    );
-
-    expect(marriedUndeclared.completed).toBe(MAX_HEART_LEVEL);
-
-    const marriedDeclared = getCategoryProgress(
-      "villagers",
-      ctx({
-        completed: {
-          childChoice: "no",
-          heartLevels: levels,
-          villagerRelationships: rel("adeline", "married"),
-        },
-      }),
-    );
-
-    expect(marriedDeclared.completed).toBe(MAX_HEART_LEVEL + 1);
   });
 
   it("caps individual Villager levels at MAX_HEART_LEVEL", () => {
@@ -425,16 +414,9 @@ describe("villagers progress", () => {
 describe("quests progress", () => {
   it("total matches total quest count minus pregnancy quests plus synthetic craving row", () => {
     const progress = getCategoryProgress("quests", ctx());
-    let expected = 0;
     const pregnancyQuestIds = new Set(Object.values(trackerData.pregnancyQuestByVillager));
-    for (const questType of recordValues(trackerData.quests)) {
-      for (const id of recordKeys(questType)) {
-        if (!pregnancyQuestIds.has(id)) {
-          expected++;
-        }
-      }
-    }
-    expected += 1;
+    const questIds = recordValues(trackerData.quests).flatMap((quests) => recordKeys(quests));
+    const expected = questIds.filter((id) => !pregnancyQuestIds.has(id)).length + 1;
 
     expect(progress.total).toBe(expected);
   });
@@ -557,17 +539,17 @@ describe("mines progress", () => {
 describe("animals progress", () => {
   it("includes variants, animal cosmetics, the mount, pet cosmetics, and pet skins", () => {
     const progress = getCategoryProgress("animals", ctx());
-    let expectedTotal = 0;
-    for (const animal of recordValues(trackerData.animals)) {
-      expectedTotal += recordKeys(animal.cosmetics).length;
-      for (const tier of animal.variantTiers) {
-        expectedTotal += recordKeys(tier).length;
-      }
-    }
-    expectedTotal += recordKeys(trackerData.mount.appearances).length;
-    expectedTotal += recordKeys(trackerData.mount.perks).length;
-    expectedTotal += recordKeys(trackerData.pets.cosmetics).length;
-    expectedTotal += recordKeys(trackerData.pets.skins).length;
+    const animalTotals = recordValues(trackerData.animals).map(
+      (animal) =>
+        recordKeys(animal.cosmetics).length +
+        animal.variantTiers.flatMap((tier) => recordKeys(tier)).length,
+    );
+    const expectedTotal =
+      animalTotals.reduce((sum, total) => sum + total, 0) +
+      recordKeys(trackerData.mount.appearances).length +
+      recordKeys(trackerData.mount.perks).length +
+      recordKeys(trackerData.pets.cosmetics).length +
+      recordKeys(trackerData.pets.skins).length;
 
     expect(progress.total).toBe(expectedTotal);
   });
@@ -725,7 +707,9 @@ describe(isVillagerComplete, () => {
 
     expect(isVillagerComplete("adeline" as VillagerId, completed)).toBe(false);
   });
+});
 
+describe("isVillagerComplete: marriage & child choice", () => {
   it("married Villager is incomplete below max hearts even with child choice", () => {
     const completed = makeCompletedState({
       childChoice: "yes",

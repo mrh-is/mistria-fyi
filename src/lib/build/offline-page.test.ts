@@ -90,16 +90,26 @@ const TEMPLATE = `<html lang="%offline.lang%" dir="%offline.dir%"><head>${OFFLIN
 const render = (appCss = APP_CSS, appHtml = APP_HTML, locale: "en" | "ja" = "en"): string =>
   offlinePageHtml(renderOfflinePage(TEMPLATE, { appCss, appHtml }, MESSAGES), locale, undefined);
 
-describe(renderOfflinePage, () => {
-  it("fills the slot with app.css's fonts, theme tokens & locale font stacks and app.html's theme bootstrap", () => {
+describe("renderOfflinePage: template assembly", () => {
+  it("fills the offline slot with app.css's fonts", () => {
     const html = render();
 
     expect(html).not.toContain(OFFLINE_PAGE_SLOT);
     expect(html).toContain('src: url("/fonts/petrona-latin.woff2")');
+  });
+
+  it("preserves both theme palettes & locale font stacks", () => {
+    const html = render();
+
     expect(html).toContain(":root {\n  /* Light */\n  --color-paper: #f7f5f0;");
     expect(html).toContain(".dark {\n  --color-paper: #222226;\n}");
     expect(html).toContain('html:lang(ja) {\n  --font-body: "BIZ UDPMincho";\n}');
     expect(html).toContain("html:lang(ja),\nhtml:lang(ko) {\n  font-synthesis: none;\n}");
+  });
+
+  it("excludes build-time CSS & inserts the theme bootstrap after the theme color", () => {
+    const html = render();
+
     expect(html).not.toContain("tailwindcss");
     expect(html).not.toContain("@theme");
     // The theme-color tag precedes the script that rewrites it, as in app.html.
@@ -157,7 +167,9 @@ describe(renderOfflinePage, () => {
     ]);
     expect(offlinePageHtml(page, "en", undefined)).toContain('<script>"%copy.heading%"</script>');
   });
+});
 
+describe("renderOfflinePage: invalid inputs", () => {
   it("throws when the template has no slot", () => {
     expect(() =>
       renderOfflinePage("<html></html>", { appCss: APP_CSS, appHtml: APP_HTML }, MESSAGES),
@@ -221,7 +233,30 @@ describe(renderOfflinePage, () => {
       ),
     ).toThrow(/offline\.json's fr "retry" has placeholders/u);
   });
+});
 
+const renderedOfflinePage = (locale: (typeof LOCALE_CODES)[number]) => {
+  const window = new Window();
+  try {
+    const html = offlinePageHtml(renderReal(), locale, undefined);
+    const document = new window.DOMParser().parseFromString(html, "text/html");
+    const text = (selector: string) => document.querySelector(selector)?.textContent;
+    const { dir, lang } = document.documentElement;
+    return {
+      body: text(".eyebrow + h1 + p"),
+      dir,
+      eyebrow: text(".eyebrow"),
+      heading: text("h1"),
+      lang,
+      retry: text(".retry"),
+      title: document.title,
+    };
+  } finally {
+    window.close();
+  }
+};
+
+describe("renderOfflinePage: real app files", () => {
   it("renders the real offline page from the real app files", () => {
     const html = offlinePageHtml(renderReal(), "en", undefined);
 
@@ -229,27 +264,31 @@ describe(renderOfflinePage, () => {
     expect(html).toContain("--color-paper:");
     expect(html).toContain('font-family: "Petrona"');
     expect(html).toContain("html:lang(ja)");
+  });
+
+  it("keeps the real offline page compatible with the app's CSP & resolves message placeholders", () => {
+    const html = offlinePageHtml(renderReal(), "en", undefined);
+
     expect(html).not.toMatch(/\son[a-z]+=/iu);
     expect(html).not.toMatch(/%(?:copy|offline)\.[\w-]+%/u);
     expect(inlineScriptHashes(html)).toStrictEqual(inlineScriptHashes(read("src/app.html")));
   });
 
-  it.each(LOCALE_CODES)("gives the real %s page the app's lang, dir & messages", (locale) => {
-    const window = new Window();
-    try {
-      const html = offlinePageHtml(renderReal(), locale, undefined);
-      const document = new window.DOMParser().parseFromString(html, "text/html");
-      const text = (selector: string) => document.querySelector(selector)?.textContent;
+  it.each(LOCALE_CODES)("sets the real %s offline page’s language & direction", (locale) => {
+    const { dir, lang } = renderedOfflinePage(locale);
 
-      expect(document.documentElement.lang).toBe(locale);
-      expect(document.documentElement.dir).toBe(getTextDirection(locale));
-      expect(document.title).toBe(REAL_MESSAGES[locale].title);
-      expect(text(".eyebrow")).toBe(REAL_MESSAGES[locale].eyebrow);
-      expect(text("h1")).toBe(REAL_MESSAGES[locale].heading);
-      expect(text(".eyebrow + h1 + p")).toBe(REAL_MESSAGES[locale].body);
-      expect(text(".retry")).toBe(REAL_MESSAGES[locale].retry);
-    } finally {
-      window.close();
-    }
+    expect(lang).toBe(locale);
+    expect(dir).toBe(getTextDirection(locale));
+  });
+
+  it.each(LOCALE_CODES)("renders the real %s offline page’s messages", (locale) => {
+    const { body, eyebrow, heading, retry, title } = renderedOfflinePage(locale);
+    const messages = REAL_MESSAGES[locale];
+
+    expect(title).toBe(messages.title);
+    expect(eyebrow).toBe(messages.eyebrow);
+    expect(heading).toBe(messages.heading);
+    expect(body).toBe(messages.body);
+    expect(retry).toBe(messages.retry);
   });
 });

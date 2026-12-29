@@ -29,12 +29,30 @@ const pageMetadataEntries = async () => {
   );
 };
 
+const hasSearchText = ({ metadata }: { metadata: PageMetadata }): boolean =>
+  Boolean(metadata.description && metadata.title);
+
+const hasUnduplicatedSiteName = (title: string): boolean =>
+  title === SITE_NAME || !title.includes(SITE_NAME);
+
+const expectedAccent = (path: string): string => {
+  const categoryKey = categoryKeyForPathname(`/${path}`);
+  return categoryKey ? `var(--color-category-${categoryKey})` : "var(--color-home-accent)";
+};
+
+const loadToolbarLookup = async () => {
+  const entries = await pageMetadataEntries();
+  const toolbarFor = (path: string) =>
+    entries.find((entry) => entry.path === path)?.metadata.toolbar;
+  return toolbarFor;
+};
+
 describe("page metadata", () => {
   it("is provided by every rendered page", async () => {
     const entries = await pageMetadataEntries();
 
     expect(entries).not.toHaveLength(0);
-    expect(entries.every(({ metadata }) => metadata.description && metadata.title)).toBe(true);
+    expect(entries.every((value) => hasSearchText(value))).toBe(true);
     expect(entries.some(({ path }) => path === "villagers")).toBe(true);
   });
 
@@ -48,9 +66,7 @@ describe("page metadata", () => {
 
     for (const entry of entries) {
       expect(new URL(entry.path, SITE_ORIGIN).origin).toBe(SITE_ORIGIN);
-      expect(entry.metadata.title === SITE_NAME || !entry.metadata.title.includes(SITE_NAME)).toBe(
-        true,
-      );
+      expect(hasUnduplicatedSiteName(entry.metadata.title)).toBe(true);
     }
 
     for (const entry of entries.filter(({ metadata: { robots } }) => robots === undefined)) {
@@ -81,11 +97,7 @@ describe("page metadata", () => {
     const entries = await pageMetadataEntries();
 
     for (const { metadata, path } of entries) {
-      const categoryKey = categoryKeyForPathname(`/${path}`);
-
-      expect(metadata.accent).toBe(
-        categoryKey ? `var(--color-category-${categoryKey})` : "var(--color-home-accent)",
-      );
+      expect(metadata.accent).toBe(expectedAccent(path));
     }
   });
 
@@ -100,16 +112,22 @@ describe("page metadata", () => {
     }
   });
 
-  it("hides the toolbar on utility pages and keeps it on the tracker", async () => {
-    const entries = await pageMetadataEntries();
-    const toolbarFor = (path: string) =>
-      entries.find((entry) => entry.path === path)?.metadata.toolbar;
+  it("hides the toolbar on utility pages", async () => {
+    const toolbarFor = await loadToolbarLookup();
 
     expect(toolbarFor("about")).toBe("hidden");
     expect(toolbarFor("data")).toBe("hidden");
+  });
+
+  it("keeps the toolbar on tracker pages", async () => {
+    const toolbarFor = await loadToolbarLookup();
+
     expect(toolbarFor("")).toStrictEqual({ clock: true, filter: false, search: true });
     expect(toolbarFor("mines")).toStrictEqual({ clock: true, filter: true, search: true });
     expect(toolbarFor("skills")).toStrictEqual({ clock: false, filter: false, search: true });
+  });
+
+  it("resolves toolbar defaults for errors", () => {
     expect(errorPageMetadata(404, "en").toolbar).toStrictEqual({
       clock: false,
       filter: false,
@@ -140,7 +158,7 @@ describe("page metadata", () => {
 });
 
 describe("localized metadata", () => {
-  it("renders the home, everything, and error metadata in the page's locale", async () => {
+  it("renders home & Everything metadata in the page's locale", async () => {
     const [{ load: loadHome }, { load: loadAll }] = await Promise.all([
       import("../../routes/+page.js"),
       import("../../routes/everything/+page.js"),
@@ -160,6 +178,9 @@ describe("localized metadata", () => {
     expect(home.metadata.description).not.toMatch(/Track museum/u);
     expect(all.metadata.title).not.toBe("Checklist of everything");
     expect(all.metadata.description).not.toMatch(/View & track/u);
+  });
+
+  it("renders error metadata in the page's locale", () => {
     expect(errorPageMetadata(404, "ja").description).not.toMatch(/could not be found/u);
   });
 });

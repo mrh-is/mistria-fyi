@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-import type { ItemId, VillagerId } from "#lib/types/tracker-data.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
+import { requireKind } from "#lib/test-utils/require-kind.js";
+import type { ItemId, Season, Source, VillagerId } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
 import { recordEntries, recordValues } from "#lib/utils/record.js";
 
@@ -58,6 +60,29 @@ const confirmedValue = <Value>(observation: GameObservation<Value>): Value => {
   return observation.value;
 };
 
+const museumItemIds = (): Set<string> =>
+  new Set<string>(
+    recordValues(trackerData.museum).flatMap(({ sets }) =>
+      recordValues(sets).flatMap(({ items }) => items),
+    ),
+  );
+
+const expectKnownMuseumItems = (ids: string[]): void => {
+  const knownItems = museumItemIds();
+  for (const id of ids) {
+    expect(knownItems).toContain(id);
+  }
+};
+
+const spouseIds = (
+  relationships: SaveExtraction["fields"]["villagerRelationships"]["value"],
+): string[] =>
+  Object.entries(relationships ?? {})
+    .filter(([, status]) => status === "married")
+    .map(([id]) => id);
+
+const expectedSpouseIds = (spouse: null | string): string[] => (spouse === null ? [] : [spouse]);
+
 describe.each(SAVE_OBSERVATIONS)(
   "independent game observations: v$gameVersion/$file",
   (fixture) => {
@@ -95,14 +120,7 @@ describe.each(SAVE_OBSERVATIONS)(
 
         expect(donated.length + notDonated.length).toBeGreaterThan(0);
 
-        const knownItems = new Set<string>(
-          recordValues(trackerData.museum).flatMap(({ sets }) =>
-            recordValues(sets).flatMap(({ items }) => items),
-          ),
-        );
-        for (const id of [...donated, ...notDonated]) {
-          expect(knownItems).toContain(id);
-        }
+        expectKnownMuseumItems([...donated, ...notDonated]);
         const { museum } = extractSave(bundle).fields;
 
         expect(museum.completeness).toBe("complete");
@@ -122,11 +140,7 @@ describe.each(SAVE_OBSERVATIONS)(
 
       expect(villagerRelationships.completeness).toBe("complete");
 
-      const spouses = Object.entries(villagerRelationships.value ?? {})
-        .filter(([, status]) => status === "married")
-        .map(([id]) => id);
-
-      expect(spouses).toStrictEqual(observed === null ? [] : [observed]);
+      expect(spouseIds(villagerRelationships.value)).toStrictEqual(expectedSpouseIds(observed));
     });
   },
 );
@@ -140,6 +154,68 @@ const mutated = (bundle: SaveBundle, edit: (copy: SaveBundle) => void): SaveBund
 
 const unrecognized = (extraction: SaveExtraction): unknown[] =>
   extraction.diagnostics.filter((diagnostic) => diagnostic.code === "unknown-id");
+
+/** Fall 5 of year five, & spring 3 of year one. */
+const expectedSaveDate = (name: string) =>
+  name === "game-1315159680-autosave.sav"
+    ? { day: 5, season: "fall" }
+    : { day: 3, season: "spring" };
+
+const isLateSave = (name: string): boolean => name === "game-1315159680-autosave.sav";
+
+const getSaveContext = (bundle: SaveBundle) => {
+  const { completed, day } = extractSaveProgress(bundle);
+  const progress = makeCompletedState(completed);
+  const world = applySaveDay({ season: "spring", weather: "calm" }, day);
+  return createProgressContext(
+    progress,
+    deriveProgressionState(progress, trackerData, false),
+    world,
+  );
+};
+
+const isFestivalInSeason = (source: Source, season: Season): boolean =>
+  (source.type === "festival" || source.type === "festival_activity") &&
+  trackerData.festivals[source.festivalId].date.season === season;
+
+const isDoableMonsterDrop = (source: Source, ctx: ReturnType<typeof getSaveContext>): boolean =>
+  source.type === "monster" && isSourceDoable(source, ctx);
+
+const expectedCompleteness = (key: string) => (PARTIAL_KEYS.has(key) ? "unknown" : "complete");
+
+const reachedRank = (
+  quest: { townRankLevel?: number },
+  renown: number,
+  explicit: unknown,
+): boolean =>
+  (quest.townRankLevel !== undefined && quest.townRankLevel <= renown) ||
+  explicit === 1 ||
+  explicit === true;
+
+const itemSources = () => recordValues(trackerData.items).flatMap((item) => item.sources);
+
+const expectedMounts = (late: boolean) => ({
+  appearances: new Set(late ? ["mistmare", "giant_chicken_gold", "giant_chicken_white"] : []),
+  mistmareFact: late ? 1 : 0,
+});
+
+const expectedStatuses = (late: boolean) =>
+  late
+    ? {
+        adeline: "romantic",
+        balor: "romantic",
+        caldarus: "platonic",
+        celine: "platonic",
+        eiland: "romantic",
+        hayden: "romantic",
+        juniper: "romantic",
+        march: "romantic",
+        reina: "romantic",
+        ryis: "married",
+        seridia: "platonic",
+        valen: "platonic",
+      }
+    : {};
 
 describe.each(SAVE_FILES)("real save %s", (name) => {
   let bundle: SaveBundle;
@@ -158,46 +234,46 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
   it("reads the day the save was made on", () => {
     const { day, season, weather } = extractSave(bundle).day;
 
-    // Fall 5 of year five, & spring 3 of year one.
-    const late = name === "game-1315159680-autosave.sav";
+    const expected = expectedSaveDate(name);
 
-    expect(day).toBe(late ? 5 : 3);
-    expect(season.value).toBe(late ? "fall" : "spring");
+    expect(day).toBe(expected.day);
+    expect(season.value).toBe(expected.season);
     expect(season.completeness).toBe("complete");
     expect(weather.completeness).toBe("complete");
   });
 
-  it("uses the save's museum, mine, and festival progress for To do", () => {
-    const late = name === "game-1315159680-autosave.sav";
-    const { completed, day } = extractSaveProgress(bundle);
-    const progress = makeCompletedState(completed);
-    const world = applySaveDay({ season: "spring", weather: "calm" }, day);
-    const ctx = createProgressContext(
-      progress,
-      deriveProgressionState(progress, trackerData, false),
-      world,
-    );
-    const sources = recordValues(trackerData.items).flatMap((item) => item.sources);
-    const replicas = sources.filter((source) => source.type === "artifact_replicator");
+  it("uses the save's museum progress for replica availability", () => {
+    const ctx = getSaveContext(bundle);
+    const replicas = itemSources().filter((source) => source.type === "artifact_replicator");
 
     expect(replicas.length).toBeGreaterThan(0);
-    expect(replicas.some((source) => isSourceDoable(source, ctx))).toBe(late);
+    expect(replicas.some((source) => isSourceDoable(source, ctx))).toBe(isLateSave(name));
+  });
 
+  it("uses the save's mine progress for Void Powder availability", () => {
+    const ctx = getSaveContext(bundle);
     const voidPowder = trackerData.items["void_powder" as ItemId].sources;
 
     expect(voidPowder.some((source) => source.type === "monster")).toBe(true);
-    expect(
-      voidPowder.some((source) => source.type === "monster" && isSourceDoable(source, ctx)),
-    ).toBe(late);
+    expect(voidPowder.some((source) => isDoableMonsterDrop(source, ctx))).toBe(isLateSave(name));
+  });
 
-    const festivals = sources.filter(
-      (source) =>
-        (source.type === "festival" || source.type === "festival_activity") &&
-        trackerData.festivals[source.festivalId].date.season === world.season,
+  it("leaves out-of-date festivals unavailable in the save's current season", () => {
+    const ctx = getSaveContext(bundle);
+    const festivals = itemSources().filter((source) =>
+      isFestivalInSeason(source, ctx.worldState.season),
     );
 
     expect(festivals.length).toBeGreaterThan(0);
     expect(festivals.some((source) => isSourceDoable(source, ctx))).toBe(false);
+  });
+});
+
+describe.each(SAVE_FILES)("real save %s: progress & provenance", (name) => {
+  let bundle: SaveBundle;
+
+  beforeEach(async () => {
+    bundle = await readSave(name);
   });
 
   it("holds no unrecognized IDs, so every field it fully records is complete", () => {
@@ -206,45 +282,45 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
     expect(unrecognized(extraction)).toStrictEqual([]);
 
     for (const [key, field] of Object.entries(extraction.fields)) {
-      const expected = PARTIAL_KEYS.has(key) ? "unknown" : "complete";
+      const expected = expectedCompleteness(key);
 
       expect(field.completeness, `${key}: ${JSON.stringify(field.diagnostics)}`).toBe(expected);
     }
   });
 
-  it("reads the actual household statuses, break-ups setting, and Mistmare fact", () => {
+  it("reads the actual break-ups setting", () => {
     const { fields } = extractSave(bundle);
     const late = name === "game-1315159680-autosave.sav";
 
     expect(bundle.player?.disable_break_ups).toBe(late);
     expect(fields.breakUpsDisabled).toMatchObject({ completeness: "complete", value: late });
+  });
 
+  it("reads the Mistmare fact & unlocked mount appearances", () => {
+    const { fields } = extractSave(bundle);
+    const expected = expectedMounts(isLateSave(name));
     const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
-    expect(facts.cutscene_seen_reveal_mistmare).toBe(late ? 1 : 0);
+    expect(facts.cutscene_seen_reveal_mistmare).toBe(expected.mistmareFact);
     expect(fields.mountAppearances).toMatchObject({
       completeness: "complete",
-      value: new Set(late ? ["mistmare", "giant_chicken_gold", "giant_chicken_white"] : []),
+      value: expected.appearances,
     });
+  });
+
+  it("reads the actual household statuses", () => {
+    const { fields } = extractSave(bundle);
+
     expect(fields.villagerRelationships).toMatchObject({
       completeness: "complete",
-      value: late
-        ? {
-            adeline: "romantic",
-            balor: "romantic",
-            caldarus: "platonic",
-            celine: "platonic",
-            eiland: "romantic",
-            hayden: "romantic",
-            juniper: "romantic",
-            march: "romantic",
-            reina: "romantic",
-            ryis: "married",
-            seridia: "platonic",
-            valen: "platonic",
-          }
-        : {},
+      value: expectedStatuses(isLateSave(name)),
     });
+  });
+
+  it("leaves child choice undeclared in a childless save", () => {
+    const { fields } = extractSave(bundle);
+    const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
+
     expect(bundle.player?.children).toStrictEqual([]);
     expect(bundle.player?.pending_child).toBeNull();
     expect(facts.pending_stork_visit).toBe(0);
@@ -261,14 +337,9 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
 
     expect(rankQuests).toHaveLength(9);
 
-    const reachedQuests = rankQuests.filter(([id, quest]) => {
-      const explicit = facts[`quest_${id}_complete`];
-      return (
-        (quest.townRankLevel !== undefined && quest.townRankLevel <= renown) ||
-        explicit === 1 ||
-        explicit === true
-      );
-    });
+    const reachedQuests = rankQuests.filter(([id, quest]) =>
+      reachedRank(quest, renown, facts[`quest_${id}_complete`]),
+    );
     for (const [id] of reachedQuests) {
       expect([id, completed.questStates?.[id]]).toStrictEqual([id, "completed"]);
     }
@@ -286,6 +357,50 @@ describe.each(SAVE_FILES)("real save %s", (name) => {
     expect(identity.playtime.value).toBeGreaterThan(0);
   });
 });
+
+const lateSaveOverInferredHousehold = async () => {
+  const bundle = await readSave("game-1315159680-autosave.sav");
+  const partners = ["adeline", "balor", "eiland", "hayden", "juniper", "march", "reina"];
+  const fresh: SyncState = {
+    farm: null,
+    history: { provenance: {}, resolutions: {} },
+    progress: makeCompletedState(),
+  };
+  const state: SyncState = {
+    farm: readSaveIdentity(bundle).identity,
+    history: {
+      provenance: {
+        "villagerRelationships/ryis": { source: "unknown" },
+        ...Object.fromEntries(
+          partners.map((id) => [`villagerRelationships/${id}`, { source: "inferred" as const }]),
+        ),
+      },
+      resolutions: {},
+    },
+    progress: makeCompletedState({
+      villagerRelationships: {
+        ...Object.fromEntries(partners.map((id) => [id, "platonic" as const])),
+        ["ryis" as VillagerId]: "married",
+      },
+    }),
+  };
+  const incoming = { extraction: extractSave(bundle), farm: readSaveIdentity(bundle).identity };
+  return { fresh, incoming, partners, state };
+};
+
+const householdQuestion = (outcome: ReturnType<typeof applySyncBundle>) => {
+  const asking = requireKind(outcome, "ask");
+  return requireKind(asking.questions[0], "facts");
+};
+
+const expectedHousehold = (
+  answer: "accept" | "keep",
+  state: SyncState,
+  extraction: SaveExtraction,
+) =>
+  answer === "keep"
+    ? state.progress.villagerRelationships
+    : extraction.fields.villagerRelationships.value;
 
 describe("reported saves", () => {
   it("recovers the nine rank quests in the reported late-game save", async () => {
@@ -308,68 +423,45 @@ describe("reported saves", () => {
     }
   });
 
-  it("reads Ryis as the spouse in the reported married save, over its other dating flags", async () => {
+  it("records Ryis as the spouse & Adeline as dating in the native save facts", async () => {
     const bundle = await readSave("game-1315159680-autosave.sav");
     const facts = bundle.gamedata?.t2_world_facts as Record<string, unknown>;
 
     expect(facts.ryis_is_spouse).toBe(1);
     expect(facts.adeline_is_dating).toBe(1);
+  });
 
+  it("keeps the married save's other relationships & undeclared child choice", async () => {
+    const bundle = await readSave("game-1315159680-autosave.sav");
     const { completed } = extractSaveProgress(bundle);
 
     expect(completed.villagerRelationships?.["ryis" as VillagerId]).toBe("married");
     expect(completed.villagerRelationships?.["adeline" as VillagerId]).toBe("romantic");
     expect(completed.breakUpsDisabled).toBe(true);
     expect(
-      Object.values(completed.villagerRelationships ?? {}).filter((rel) => rel === "romantic"),
+      Object.values(
+        requireFixture(completed.villagerRelationships, "Missing imported relationships"),
+      ).filter((rel) => rel === "romantic"),
     ).toHaveLength(7);
     expect(completed.childChoice).toBe("undeclared");
   });
 
   it("keeps the many-removals household warning for a late save over pre-provenance progress", async () => {
-    const bundle = await readSave("game-1315159680-autosave.sav");
-    const partners = ["adeline", "balor", "eiland", "hayden", "juniper", "march", "reina"];
-    const fresh: SyncState = {
-      farm: null,
-      history: { provenance: {}, resolutions: {} },
-      progress: makeCompletedState(),
-    };
-    const state: SyncState = {
-      farm: readSaveIdentity(bundle).identity,
-      history: {
-        provenance: {
-          "villagerRelationships/ryis": { source: "unknown" },
-          ...Object.fromEntries(
-            partners.map((id) => [`villagerRelationships/${id}`, { source: "inferred" as const }]),
-          ),
-        },
-        resolutions: {},
-      },
-      progress: makeCompletedState({
-        villagerRelationships: {
-          ...Object.fromEntries(partners.map((id) => [id, "platonic" as const])),
-          ["ryis" as VillagerId]: "married",
-        },
-      }),
-    };
-    const incoming = { extraction: extractSave(bundle), farm: readSaveIdentity(bundle).identity };
+    const { fresh, incoming, state } = await lateSaveOverInferredHousehold();
     const outcome = applySyncBundle(state, incoming, { fresh });
 
     expect(outcome.kind).toBe("ask");
 
-    if (outcome.kind !== "ask") {
-      throw new Error("Expected the many-removals warning");
-    }
+    expect(requireKind(outcome, "ask").questions).toHaveLength(1);
 
-    expect(outcome.questions).toHaveLength(1);
-
-    const [question] = outcome.questions;
+    const question = householdQuestion(outcome);
 
     expect(question).toMatchObject({ field: "household", kind: "facts", reason: "many-removals" });
+  });
 
-    if (question.kind !== "facts") {
-      throw new Error("Expected a household fact question");
-    }
+  it("reports every changed relationship & break-ups setting in the household warning", async () => {
+    const { fresh, incoming, partners, state } = await lateSaveOverInferredHousehold();
+    const question = householdQuestion(applySyncBundle(state, incoming, { fresh }));
 
     // Seven inferred friendships change laterally, four friendships are added, & break-ups change.
     expect(question.differences).toHaveLength(12);
@@ -383,8 +475,13 @@ describe("reported saves", () => {
       new Set(["villagerRelationships", "breakUpsDisabled"]),
     );
     expect(question.differences.every(({ reason }) => reason === "many-removals")).toBe(true);
+  });
 
-    for (const answer of ["keep", "accept"] as const) {
+  it.each(["keep", "accept"] as const)(
+    "settles the many-removals household warning with %s",
+    async (answer) => {
+      const { fresh, incoming, state } = await lateSaveOverInferredHousehold();
+      const question = householdQuestion(applySyncBundle(state, incoming, { fresh }));
       const settled = applySyncBundle(state, incoming, {
         answers: { [question.id]: answer },
         fresh,
@@ -392,19 +489,27 @@ describe("reported saves", () => {
 
       expect(settled.kind).toBe("applied");
 
-      if (settled.kind !== "applied") {
-        throw new Error("The household answer did not settle");
-      }
+      const { progress } = requireKind(settled, "applied").result.state;
+      const expected = expectedHousehold(answer, state, incoming.extraction);
 
-      expect(settled.result.state.progress.villagerRelationships).toStrictEqual(
-        answer === "keep"
-          ? state.progress.villagerRelationships
-          : incoming.extraction.fields.villagerRelationships.value,
-      );
-      expect(settled.result.state.progress.breakUpsDisabled).toBe(answer === "accept");
-    }
-  });
+      expect(progress.villagerRelationships).toStrictEqual(expected);
+      expect(progress.breakUpsDisabled).toBe(answer === "accept");
+    },
+  );
 });
+
+const isSwitchedOffPerk = ([id, active]: [string, boolean], owned: string[]): boolean =>
+  !active && owned.includes(id);
+
+const horseListEdit =
+  (renamedKey?: string) =>
+  (copy: SaveBundle): void => {
+    const lists = copy.player?.animal_variant_unlocks as Record<string, unknown>;
+    if (hasText(renamedKey)) {
+      lists[renamedKey] = lists.horse;
+    }
+    delete lists.horse;
+  };
 
 describe("fields mutated from a real save", () => {
   let bundle: SaveBundle;
@@ -448,9 +553,7 @@ describe("fields mutated from a real save", () => {
   it("leaves a malformed field unknown with no value", () => {
     const { fields } = extractSave(
       mutated(bundle, (copy) => {
-        if (copy.gamedata) {
-          copy.gamedata.museum_progress = "all of it";
-        }
+        requireFixture(copy.gamedata, "Missing native gamedata").museum_progress = "all of it";
       }),
     );
 
@@ -467,19 +570,25 @@ describe("fields mutated from a real save", () => {
       stats: { perks_active: Record<string, boolean> };
     };
     const switchedOff = Object.entries(player.stats.perks_active)
-      .filter(([id, active]) => !active && player.perks.includes(id))
+      .filter((entry) => isSwitchedOffPerk(entry, player.perks))
       .map(([id]) => id);
 
     expect(switchedOff.length).toBeGreaterThan(0);
 
-    const imported = extractSave(bundle).fields.unlockedPerks.value ?? new Set();
+    const imported = requireFixture(
+      extractSave(bundle).fields.unlockedPerks.value,
+      "Missing imported perks",
+    );
     for (const id of switchedOff) {
       expect([id, imported.has(id as never)]).toStrictEqual([id, true]);
     }
   });
 
   it("marks a field with a renamed ID unknown but keeps its other values", () => {
-    const original = extractSave(bundle).fields.unlockedPerks.value ?? new Set();
+    const original = requireFixture(
+      extractSave(bundle).fields.unlockedPerks.value,
+      "Missing imported perks",
+    );
     const [renamedId] = original;
     const renamed = mutated(bundle, (copy) => {
       const list = copy.player?.perks as string[];
@@ -504,15 +613,7 @@ describe("fields mutated from a real save", () => {
     ["missing", undefined],
     ["renamed", "mount_horse"],
   ])("marks mount appearances unknown when the horse's list is %s", (_label, renamedKey) => {
-    const { fields } = extractSave(
-      mutated(bundle, (copy) => {
-        const lists = copy.player?.animal_variant_unlocks as Record<string, unknown>;
-        if (hasText(renamedKey)) {
-          lists[renamedKey] = lists.horse;
-        }
-        delete lists.horse;
-      }),
-    );
+    const { fields } = extractSave(mutated(bundle, horseListEdit(renamedKey)));
 
     expect(fields.mountAppearances.completeness).toBe("unknown");
     expect(fields.mountAppearances.value).toContain("mistmare");

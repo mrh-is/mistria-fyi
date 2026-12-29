@@ -9,6 +9,7 @@ import {
   showQuestToast,
   showUndoToast,
 } from "#lib/effects/undo-toast.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 interface UndoToastOptions {
@@ -91,7 +92,7 @@ describe(showUndoToast, () => {
 
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(firstId);
     expect(dismiss.mock.invocationCallOrder[0]).toBeLessThan(
-      toast.mock.invocationCallOrder[2] ?? 0,
+      requireFixture(toast.mock.invocationCallOrder[2], "Missing replacement toast"),
     );
   });
 

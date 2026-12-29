@@ -19,6 +19,18 @@ const savArchiveFailure = async (
   return { detail: rejected.detail, message: rejected.message };
 };
 
+const joinChunks = (chunks: Uint8Array[]): Uint8Array<ArrayBuffer> => {
+  const totalLen = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const compressed = new Uint8Array(totalLen);
+  let offset = 0;
+  for (const chunk of chunks) {
+    compressed.set(chunk, offset);
+    offset += chunk.length;
+  }
+
+  return compressed;
+};
+
 /** Deflate-compress raw bytes and wrap as a File for parseSavArchive. */
 const compressToFile = async (raw: Uint8Array, name = "test.sav"): Promise<File> => {
   const cs = new CompressionStream("deflate");
@@ -46,20 +58,12 @@ const compressToFile = async (raw: Uint8Array, name = "test.sav"): Promise<File>
   };
 
   const [, chunks] = await Promise.all([writeAndClose(), drain()]);
-  const totalLen = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
-  const compressed = new Uint8Array(totalLen);
-  let offset = 0;
-  for (const chunk of chunks) {
-    compressed.set(chunk, offset);
-    offset += chunk.length;
-  }
-
-  return new File([compressed], name);
+  return new File([joinChunks(chunks)], name);
 };
 
 // ─── parseSavArchive ──────────────────────────────────────────────────
 
-describe(parseSavArchive, () => {
+describe("parseSavArchive: valid archives", () => {
   it.each([
     "game-123456-autosave.sav",
     "game-123456-1.sav",
@@ -121,7 +125,9 @@ describe(parseSavArchive, () => {
 
     expect(bundle.gamedata).toStrictEqual({ day: 1 });
   });
+});
 
+describe("parseSavArchive: identity & invalid archives", () => {
   it("keeps the header & info entries that identify the save", async () => {
     const header = { name: "TestPlayer", playtime: 3600.5 };
     const info = { creation_version: { major: 1, minor: 0, patch: 8, pre: null } };
@@ -290,23 +296,31 @@ const pruned = async (entries: Record<string, object | string>): Promise<File> =
   return new File([await pruneSavArchive(file)], file.name);
 };
 
-describe(pruneSavArchive, () => {
-  it("drops the sections no importer reads, keeping the format & the rest", async () => {
-    const keptQuests = { completed_quests: ["a"] };
-    const result = await pruned({
-      date_photos: { photos: 1 },
-      farm: { tiles: 2 },
-      game_stats: { stats: 3 },
-      gamedata: { date: 4 },
-      quests: keptQuests,
-      unknown_section: { kept: true },
-    });
+const pruneSampleArchive = async () => {
+  const keptQuests = { completed_quests: ["a"] };
+  const result = await pruned({
+    date_photos: { photos: 1 },
+    farm: { tiles: 2 },
+    game_stats: { stats: 3 },
+    gamedata: { date: 4 },
+    quests: keptQuests,
+    unknown_section: { kept: true },
+  });
 
+  return { keptQuests, result };
+};
+
+describe(pruneSavArchive, () => {
+  it("keeps the archive’s game data & quests after pruning", async () => {
+    const { keptQuests, result } = await pruneSampleArchive();
     const bundle = await parseSavArchive(result);
 
     expect(bundle.gamedata).toStrictEqual({ date: 4 });
     expect(bundle.quests).toStrictEqual(keptQuests);
+  });
 
+  it("drops unread sections, keeps unknown sections, & updates the archive count", async () => {
+    const { result } = await pruneSampleArchive();
     const stream = result.stream().pipeThrough(new DecompressionStream("deflate"));
     const text = new TextDecoder().decode(await new Response(stream).arrayBuffer());
 
@@ -314,8 +328,11 @@ describe(pruneSavArchive, () => {
     expect(text).not.toContain("game_stats");
     expect(text).not.toContain("date_photos");
     expect(text).not.toContain("tiles");
-    // Five entries went in & the count says three came out.
-    expect(new DataView(new TextEncoder().encode(text).buffer).getUint8(0)).toBe(3);
+
+    // Six entries went in & the count says three came out.
+    const bytes = new TextEncoder().encode(text);
+
+    expect(new DataView(bytes.buffer).getUint8(0)).toBe(3);
   });
 
   it("keeps entries it can't parse as they were", async () => {

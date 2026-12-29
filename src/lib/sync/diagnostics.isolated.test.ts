@@ -153,12 +153,17 @@ const ASK: SyncApplyOutcome = {
   ],
 };
 
-describe("public sync diagnostics", () => {
-  it("projects useful facts while stripping names, paths, numbers, codes, keys & mailbox IDs", async () => {
-    const log = createSyncDiagnostics();
-    const save = await fixture();
-    await log.record(save, ASK, { ...NOTHING_PRIVATE, credentials: [KEY, TOKEN] });
-    const snapshot = log.snapshot("build-123", "following");
+const recordPrivateSave = async () => {
+  const log = createSyncDiagnostics();
+  const save = await fixture();
+  await log.record(save, ASK, { ...NOTHING_PRIVATE, credentials: [KEY, TOKEN] });
+  const snapshot = log.snapshot("build-123", "following");
+  return { log, save, snapshot };
+};
+
+describe("public sync diagnostics: private values in one save", () => {
+  it("projects useful public facts & replaces private IDs", async () => {
+    const { snapshot } = await recordPrivateSave();
 
     expect(safeParse(SyncLogSchema, snapshot).success).toBe(true);
     expect(snapshot).toMatchObject({
@@ -177,6 +182,10 @@ describe("public sync diagnostics", () => {
       field: "almanac",
       ids: ["unknown_turnip_v2", "[redacted]"],
     });
+  });
+
+  it("strips names, paths, numbers, codes, keys & mailbox IDs", async () => {
+    const { snapshot } = await recordPrivateSave();
 
     const body = JSON.stringify(snapshot);
     for (const secret of [
@@ -193,6 +202,10 @@ describe("public sync diagnostics", () => {
     ]) {
       expect(body).not.toContain(secret);
     }
+  });
+
+  it("uses a stable farm hash within one session & a different hash in another", async () => {
+    const { log, save, snapshot } = await recordPrivateSave();
 
     expect(snapshot.events[0].farmHash).toMatch(/^[a-f0-9]{64}$/u);
 
@@ -283,21 +296,80 @@ describe("public sync diagnostics", () => {
       ids,
     );
   });
+});
 
+const pendingHashFixture = async () => {
+  const log = createSyncDiagnostics();
+  const save = {
+    ...(await fixture()),
+    extraction: extractSave({ player: { items_acquired: ["Alicia_note", "kept_id"] } }),
+    names: { farm: [], player: [] },
+  };
+  const hashed = Promise.withResolvers<ArrayBuffer>();
+  const hash = vi.spyOn(crypto.subtle, "digest").mockReturnValueOnce(hashed.promise);
+  return { hash, hashed, log, save };
+};
+
+const logWithoutKnownPlayerName = async () => {
+  const log = createSyncDiagnostics();
+  const first = {
+    ...(await fixture()),
+    extraction: extractSave({ player: { items_acquired: ["Alicia_note", "kept_id"] } }),
+    metadata: {
+      farmName: null,
+      identity: { creationVersion: null, saveNumber: null },
+      importedAt: 100,
+      playerName: null,
+    },
+    names: { farm: [], player: [] },
+  };
+  await log.record(first, { kind: "skipped" }, NOTHING_PRIVATE);
+  return { first, log };
+};
+
+type DiagnosticLog = ReturnType<typeof createSyncDiagnostics>;
+type DiagnosticSnapshot = ReturnType<DiagnosticLog["snapshot"]>;
+
+const hasRedactedAlmanacIds = ({
+  field,
+  ids,
+}: DiagnosticSnapshot["events"][number]["unknownFields"][number]): boolean =>
+  field === "almanac" && JSON.stringify(ids) === JSON.stringify(["[redacted]", "kept_id"]);
+
+const recordNewlyKnownName = async (log: DiagnosticLog, save: ReadSave): Promise<void> => {
+  await log.record(
+    {
+      ...save,
+      metadata: { ...save.metadata, identity: { creationVersion: null, saveNumber: null } },
+      names: { farm: [], player: ["Alicia"] },
+    },
+    { kind: "skipped" },
+    NOTHING_PRIVATE,
+  );
+};
+
+const expectRedactedBufferedEvent = (snapshot: DiagnosticSnapshot): void => {
+  expect(snapshot.events).toHaveLength(2);
+  expect(snapshot.events[0].unknownFields).toContainEqual({
+    field: "almanac",
+    ids: ["[redacted]", "kept_id"],
+  });
+  expect(JSON.stringify(snapshot)).not.toContain("Alicia");
+};
+
+const finishPendingHash = async (
+  log: DiagnosticLog,
+  hashed: ReturnType<typeof Promise.withResolvers<ArrayBuffer>>,
+  pending: Promise<void>,
+): Promise<DiagnosticSnapshot> => {
+  hashed.resolve(new ArrayBuffer(32));
+  await pending;
+  return log.snapshot("build", "manual");
+};
+
+describe("public sync diagnostics: private context across saves", () => {
   it("redacts buffered IDs as soon as a later save supplies a missing name", async () => {
-    const log = createSyncDiagnostics();
-    const first = {
-      ...(await fixture()),
-      extraction: extractSave({ player: { items_acquired: ["Alicia_note", "kept_id"] } }),
-      metadata: {
-        farmName: null,
-        identity: { creationVersion: null, saveNumber: null },
-        importedAt: 100,
-        playerName: null,
-      },
-      names: { farm: [], player: [] },
-    };
-    await log.record(first, { kind: "skipped" }, NOTHING_PRIVATE);
+    const { first, log } = await logWithoutKnownPlayerName();
 
     expect(JSON.stringify(log.snapshot("build", "manual"))).toContain("Alicia_note");
 
@@ -317,11 +389,7 @@ describe("public sync diagnostics", () => {
     expect(snapshot.events).toHaveLength(2);
     expect(
       snapshot.events.every(({ unknownFields }) =>
-        unknownFields.some(
-          ({ field, ids }) =>
-            field === "almanac" &&
-            JSON.stringify(ids) === JSON.stringify(["[redacted]", "kept_id"]),
-        ),
+        unknownFields.some((field) => hasRedactedAlmanacIds(field)),
       ),
     ).toBe(true);
   });
@@ -374,47 +442,80 @@ describe("public sync diagnostics", () => {
   });
 
   it("rechecks an event whose hashing finishes after a private name becomes known", async () => {
-    const log = createSyncDiagnostics();
-    const save = {
-      ...(await fixture()),
-      extraction: extractSave({ player: { items_acquired: ["Alicia_note", "kept_id"] } }),
-      names: { farm: [], player: [] },
-    };
-    const hashed = Promise.withResolvers<ArrayBuffer>();
-    const hash = vi.spyOn(crypto.subtle, "digest").mockReturnValueOnce(hashed.promise);
+    const { hash, hashed, log, save } = await pendingHashFixture();
     try {
       const pending = log.record(save, { kind: "skipped" }, NOTHING_PRIVATE);
       await vi.waitFor(() => {
         expect(hash).toHaveBeenCalledTimes(1);
       });
-      await log.record(
-        {
-          ...save,
-          metadata: { ...save.metadata, identity: { creationVersion: null, saveNumber: null } },
-          names: { farm: [], player: ["Alicia"] },
-        },
-        { kind: "skipped" },
-        NOTHING_PRIVATE,
-      );
+      await recordNewlyKnownName(log, save);
 
       expect(log.snapshot("build", "manual").events).toHaveLength(1);
 
-      hashed.resolve(new ArrayBuffer(32));
-      await pending;
-      const snapshot = log.snapshot("build", "manual");
+      const snapshot = await finishPendingHash(log, hashed, pending);
 
-      expect(snapshot.events).toHaveLength(2);
-      expect(snapshot.events[0].unknownFields).toContainEqual({
-        field: "almanac",
-        ids: ["[redacted]", "kept_id"],
-      });
-      expect(JSON.stringify(snapshot)).not.toContain("Alicia");
+      expectRedactedBufferedEvent(snapshot);
     } finally {
       hashed.resolve(new ArrayBuffer(32));
       hash.mockRestore();
     }
   });
+});
 
+const fillLogWithSaves = async (
+  log: ReturnType<typeof createSyncDiagnostics>,
+  save: Awaited<ReturnType<typeof fixture>>,
+) => {
+  await Promise.all(
+    Array.from({ length: MAX_SYNC_EVENTS }, () =>
+      log.record(save, { kind: "skipped" }, NOTHING_PRIVATE),
+    ),
+  );
+};
+
+const saveWithShortPrivateIds = async () => {
+  const save = await fixture();
+  save.metadata.identity.saveNumber = null;
+  save.gameVersion = null;
+  save.names = { farm: [], player: [] };
+  const populated = new Set([
+    "almanac",
+    "almanacRecipes",
+    "animalCosmetics",
+    "animals",
+    "cosmetics",
+    "mountAppearances",
+    "museum",
+    "petCosmetics",
+    "petSkins",
+    "questStates",
+    "spells",
+    "unlockedPerks",
+  ]);
+  for (const [field, extracted] of Object.entries(save.extraction.fields)) {
+    extracted.completeness = populated.has(field) ? "unknown" : "complete";
+    extracted.diagnostics = populated.has(field)
+      ? [
+          { code: "unknown-id", id: "a", path: "player.items_acquired" },
+          { code: "unknown-id", id: "x".repeat(48), path: "player.items_acquired" },
+        ]
+      : [];
+  }
+  return save;
+};
+
+const expectRedactedByteLimit = (log: DiagnosticLog): void => {
+  const during = log.snapshot("build", "manual");
+
+  expect(during.events.length).toBeGreaterThan(0);
+  expect(during.events[0].unknownFields[0].ids).toContain("[redacted]");
+  expect(new TextEncoder().encode(JSON.stringify(during)).byteLength).toBeLessThanOrEqual(
+    MAX_SYNC_LOG_BYTES,
+  );
+  expect(safeParse(SyncLogSchema, during).success).toBe(true);
+};
+
+describe("public sync diagnostics: game IDs & payload limits", () => {
   it("exports game ID diagnostics without copying unrelated player-entered values", async () => {
     const save = await fixture();
     save.extraction = extractSave({
@@ -448,38 +549,8 @@ describe("public sync diagnostics", () => {
 
   it("keeps the byte limit during a recheck that expands short IDs into redaction markers", async () => {
     const log = createSyncDiagnostics();
-    const save = await fixture();
-    save.metadata.identity.saveNumber = null;
-    save.gameVersion = null;
-    save.names = { farm: [], player: [] };
-    const populated = new Set([
-      "almanac",
-      "almanacRecipes",
-      "animalCosmetics",
-      "animals",
-      "cosmetics",
-      "mountAppearances",
-      "museum",
-      "petCosmetics",
-      "petSkins",
-      "questStates",
-      "spells",
-      "unlockedPerks",
-    ]);
-    for (const [field, extracted] of Object.entries(save.extraction.fields)) {
-      extracted.completeness = populated.has(field) ? "unknown" : "complete";
-      extracted.diagnostics = populated.has(field)
-        ? [
-            { code: "unknown-id", id: "a", path: "player.items_acquired" },
-            { code: "unknown-id", id: "x".repeat(48), path: "player.items_acquired" },
-          ]
-        : [];
-    }
-    await Promise.all(
-      Array.from({ length: MAX_SYNC_EVENTS }, () =>
-        log.record(save, { kind: "skipped" }, NOTHING_PRIVATE),
-      ),
-    );
+    const save = await saveWithShortPrivateIds();
+    await fillLogWithSaves(log, save);
     const before = log.snapshot("build", "manual");
 
     expect(before.events.length).toBeGreaterThan(0);
@@ -491,14 +562,7 @@ describe("public sync diagnostics", () => {
       NOTHING_PRIVATE,
     );
     try {
-      const during = log.snapshot("build", "manual");
-
-      expect(during.events.length).toBeGreaterThan(0);
-      expect(during.events[0].unknownFields[0].ids).toContain("[redacted]");
-      expect(new TextEncoder().encode(JSON.stringify(during)).byteLength).toBeLessThanOrEqual(
-        MAX_SYNC_LOG_BYTES,
-      );
-      expect(safeParse(SyncLogSchema, during).success).toBe(true);
+      expectRedactedByteLimit(log);
     } finally {
       await pending;
     }
@@ -515,7 +579,22 @@ describe("public sync diagnostics", () => {
 
     expect(log.snapshot("build", "manual").events).toMatchObject([{ farmHash: null }]);
   });
+});
 
+const saveWithLargeUnknownIdReports = async () => {
+  const save = await fixture();
+  for (const field of Object.values(save.extraction.fields)) {
+    field.completeness = "unknown";
+    field.diagnostics = Array.from({ length: 40 }, (_value, index) => ({
+      code: "unknown-id",
+      id: `unknown_${index}_${"x".repeat(80)}`,
+      path: "player.items_acquired",
+    }));
+  }
+  return save;
+};
+
+describe("public sync diagnostics: event delivery & validation", () => {
   it("bounds events and returns independent snapshots", () => {
     const log = createSyncDiagnostics();
     log.status("unreadable");
@@ -580,15 +659,7 @@ describe("public sync diagnostics", () => {
   });
 
   it("keeps large unknown-ID reports within the payload byte limit", async () => {
-    const save = await fixture();
-    for (const field of Object.values(save.extraction.fields)) {
-      field.completeness = "unknown";
-      field.diagnostics = Array.from({ length: 40 }, (_value, index) => ({
-        code: "unknown-id",
-        id: `unknown_${index}_${"x".repeat(80)}`,
-        path: "player.items_acquired",
-      }));
-    }
+    const save = await saveWithLargeUnknownIdReports();
     const log = createSyncDiagnostics();
     await Promise.all(
       Array.from({ length: MAX_SYNC_EVENTS }, () =>

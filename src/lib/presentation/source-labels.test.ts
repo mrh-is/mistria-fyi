@@ -7,9 +7,33 @@ import { projectSourceGroups } from "#lib/presentation/source-groups.js";
 import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
 import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { LocaleCode } from "#lib/types/locale.js";
 
 import { compareSourceSections, sourceSectionLabel } from "./source-labels.js";
+
+const sectionsFor = (locale: LocaleCode) =>
+  projectSourceGroups(
+    buildSourceChecklist(userState.progressContext, locale),
+    userState.progressContext,
+  );
+
+const lookupsFor = (locale: LocaleCode) =>
+  buildBaseSegmentLookups(computeSpoileredStoreIds(userState.progressionState), locale);
+
+const isGatedPerk = (
+  section: ReturnType<typeof sectionsFor>[number],
+  lookups: ReturnType<typeof lookupsFor>,
+): boolean =>
+  section.source?.type === "perk" &&
+  sourceSectionLabel(section, lookups, userState.progressionState).spoilered;
+
+const sectionNamed = (sections: ReturnType<typeof sectionsFor>, id: string) =>
+  requireFixture(
+    sections.find((candidate) => candidate.id === id),
+    `Missing section ${id}`,
+  );
 
 describe("source labels", () => {
   beforeEach(() => {
@@ -17,34 +41,18 @@ describe("source labels", () => {
   });
 
   it("retains the localized source name behind the spoiler mask for an explicit reveal", () => {
-    const sections = projectSourceGroups(
-      buildSourceChecklist(userState.progressContext, "en"),
-      userState.progressContext,
+    const sections = sectionsFor("en");
+    const lookups = lookupsFor("en");
+    const gated = requireFixture(
+      sections.find((section) => isGatedPerk(section, lookups)),
+      "No gated perk fixture",
     );
-    const lookups = buildBaseSegmentLookups(
-      computeSpoileredStoreIds(userState.progressionState),
-      "en",
-    );
-    const gated = sections.find(
-      (section) =>
-        section.source?.type === "perk" &&
-        sourceSectionLabel(section, lookups, userState.progressionState).spoilered,
-    );
-    if (!gated) {
-      throw new Error("No gated perk fixture");
-    }
     const hidden = sourceSectionLabel(gated, lookups, userState.progressionState);
 
     expect(hidden.spoilered).toBe(true);
 
     userState.toggleShowSpoilers();
-    const updated = projectSourceGroups(
-      buildSourceChecklist(userState.progressContext, "en"),
-      userState.progressContext,
-    ).find((section) => section.id === gated.id);
-    if (!updated) {
-      throw new Error("Missing revealed source");
-    }
+    const updated = sectionNamed(sectionsFor("en"), gated.id);
     const revealed = sourceSectionLabel(updated, lookups, userState.progressionState);
 
     expect(hidden.name).toBe(revealed.name);
@@ -54,15 +62,11 @@ describe("source labels", () => {
     "resolves every source label in %s, with hidden sources redacted",
     async (locale) => {
       await loadNames(locale, NAME_CHUNKS);
-      const entries = buildSourceChecklist(userState.progressContext, locale);
-      const sections = projectSourceGroups(entries, userState.progressContext);
+      const sections = sectionsFor(locale);
 
       expect(sections.length).toBeGreaterThan(100);
 
-      const lookups = buildBaseSegmentLookups(
-        computeSpoileredStoreIds(userState.progressionState),
-        locale,
-      );
+      const lookups = lookupsFor(locale);
       const labels = sections.map((section) =>
         sourceSectionLabel(section, lookups, userState.progressionState),
       );
@@ -73,26 +77,17 @@ describe("source labels", () => {
 
       expect(wheedle).toBeDefined();
 
-      if (!wheedle) {
-        throw new Error("Missing Wheedle source");
-      }
+      const wheedleSection = requireFixture(wheedle, "Missing Wheedle source");
 
-      expect(sourceSectionLabel(wheedle, lookups, userState.progressionState).spoilered).toBe(true);
+      expect(
+        sourceSectionLabel(wheedleSection, lookups, userState.progressionState).spoilered,
+      ).toBe(true);
     },
   );
 
   it("orders festivals by calendar, biomes by depth, and completed sources last", () => {
-    const sections = projectSourceGroups(
-      buildSourceChecklist(userState.progressContext, "en"),
-      userState.progressContext,
-    );
-    const wrap = (id: string) => {
-      const section = sections.find((candidate) => candidate.id === id);
-      if (!section) {
-        throw new Error(`Missing section ${id}`);
-      }
-      return { name: id, section };
-    };
+    const sections = sectionsFor("en");
+    const wrap = (id: string) => ({ name: id, section: sectionNamed(sections, id) });
     const biomes = trackerData.mines.biomes.map(({ id }) => wrap(`mine-${id}`));
 
     expect(

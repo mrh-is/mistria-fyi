@@ -7,6 +7,11 @@ import { recordEntries } from "#lib/utils/record.js";
 
 import { computeSpoileredStoreIds } from "./spoilered-stores.js";
 
+const isHidden = (
+  visibility: Parameters<typeof isConditionVisible>[0] | undefined,
+  state: Parameters<typeof isConditionVisible>[1],
+): boolean => visibility !== undefined && !isConditionVisible(visibility, state);
+
 describe(computeSpoileredStoreIds, () => {
   afterEach(() => {
     userState.resetAll();
@@ -17,9 +22,7 @@ describe(computeSpoileredStoreIds, () => {
     const state = userState.progressionState;
     const spoilered = computeSpoileredStoreIds(state);
     const expected = recordEntries(trackerData.stores)
-      .filter(
-        ([, { visibility }]) => visibility !== undefined && !isConditionVisible(visibility, state),
-      )
+      .filter(([, { visibility }]) => isHidden(visibility, state))
       .map(([id]) => id);
 
     expect(expected.length).toBeGreaterThan(0);

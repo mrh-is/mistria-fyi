@@ -52,26 +52,32 @@ describe("source instances", () => {
   });
 });
 
+const seasonalStockRows = () => {
+  const rows = [
+    row("chair", [
+      source({
+        availability: { seasons: ["winter"], type: "season" },
+        storeId: "balor",
+        type: "store",
+      }),
+      source({
+        availability: { seasons: ["fall"], type: "season" },
+        storeId: "balor",
+        type: "store",
+      }),
+      // Merri is gated in tracker data; keep this fixture focused on its seasonal availability.
+      source({ storeId: "unlisted_store", type: "store" }),
+    ]),
+  ];
+  return rows;
+};
+
 describe("source projection", () => {
   beforeEach(setUp);
 
-  it("duplicates a row by source, deduplicates seasonal stock within one source, and uses that source’s window", () => {
-    const rows = [
-      row("chair", [
-        source({
-          availability: { seasons: ["winter"], type: "season" },
-          storeId: "balor",
-          type: "store",
-        }),
-        source({
-          availability: { seasons: ["fall"], type: "season" },
-          storeId: "balor",
-          type: "store",
-        }),
-        // Merri is gated in tracker data; keep this fixture focused on its seasonal availability.
-        source({ storeId: "unlisted_store", type: "store" }),
-      ]),
-    ];
+  it("duplicates a row by source & deduplicates seasonal stock within one source", () => {
+    const rows = seasonalStockRows();
+
     const sections = projectSourceGroups(rows, userState.progressContext);
 
     expect(sections.map((section) => section.id)).toStrictEqual([
@@ -79,10 +85,20 @@ describe("source projection", () => {
       "store-unlisted_store",
     ]);
     expect(sections[0].rows).toHaveLength(1);
+  });
+
+  it("uses each source’s availability window", () => {
+    const rows = seasonalStockRows();
+    const sections = projectSourceGroups(rows, userState.progressContext);
+
     expect(sections[0].rows[0].doable).toBe(false);
     expect(sections[0].state).toBe("later");
     expect(sections[1].rows[0].doable).toBe(true);
     expect(sections[1].state).toBe("now");
+  });
+
+  it("counts a completed item in every source that lists it", () => {
+    const rows = seasonalStockRows();
 
     rows[0].completed = true;
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { trackerData, trackerIndex } from "#lib/data/index.js";
+import { requireKind } from "#lib/test-utils/require-kind.js";
 import type { FarmIdentity } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import { recordKeys } from "#lib/utils/record.js";
@@ -98,6 +99,26 @@ const bundle = (
   };
   return { extraction, farm };
 };
+
+const factQuestion = (question: SyncQuestion) => requireKind(question, "facts");
+
+const saveStamp = (playtime?: number) =>
+  playtime === undefined ? { source: "save" } : { playtime, source: "save" };
+
+const isPartner = (relationship: string | undefined): boolean =>
+  relationship === "proposed" || relationship === "married";
+
+const hasForbiddenRomance = (
+  result: SyncResult,
+  partners: number,
+  relationships: (string | undefined)[],
+): boolean =>
+  !result.state.progress.breakUpsDisabled && partners > 0 && relationships.includes("romantic");
+
+const appliedRelationshipChange = (result: SyncResult): boolean =>
+  result.differences.some(
+    (difference) => difference.applied && difference.field === "villagerRelationships",
+  );
 
 const applied = (outcome: SyncOutcome): SyncResult => {
   if (outcome.kind !== "applied") {
@@ -227,9 +248,10 @@ describe("applySyncBundle: the policy table", () => {
       bundle({ heartLevels: {}, mineFloor: 20 }, { playtime: 130 }),
     );
 
-    expect(questions.map((question) => question.kind === "facts" && question.reason)).toStrictEqual(
-      ["level-decrease", "level-decrease"],
-    );
+    expect(questions.map((question) => factQuestion(question).reason)).toStrictEqual([
+      "level-decrease",
+      "level-decrease",
+    ]);
   });
 
   it("keeps a manual level that beats an older-or-equal save without asking", () => {
@@ -270,7 +292,7 @@ describe("applySyncBundle: the policy table", () => {
 
     expect(rest).toStrictEqual([]);
     expect(question).toMatchObject({ field: "almanac", kind: "facts", reason: "many-removals" });
-    expect(question.kind === "facts" && question.differences).toHaveLength(REMOVAL_HANDFUL + 1);
+    expect(factQuestion(question).differences).toHaveLength(REMOVAL_HANDFUL + 1);
   });
 
   it("covers every provenance & kind, and every quest kind", () => {
@@ -295,6 +317,17 @@ const unticked = (stamp?: number) =>
         stamp === undefined ? { source: "manual" } : { playtime: stamp, source: "manual" },
     },
   });
+
+const addManualTurnipWithoutPlaytime = (unordered: SyncState) => {
+  unordered.progress.almanac.add(TURNIP as never);
+  unordered.history.provenance[`almanac/${TURNIP}`] = { source: "manual" };
+};
+
+const stateAfterUnorderedSave = () => {
+  const ordered = applyTo(syncState(), bundle({ almanac: set() }, { playtime: 100 }));
+  const unordered = applyTo(ordered.state, bundle({ almanac: set() })).state;
+  return unordered;
+};
 
 describe("applySyncBundle: manual edits & playtime ordering", () => {
   it("keeps an untick against a save with the same or lower playtime, & tells", () => {
@@ -346,7 +379,7 @@ describe("applySyncBundle: manual edits & playtime ordering", () => {
         questStates: { [STORY_QUEST]: "completed" },
       });
 
-      const stamp = playtime === undefined ? { source: "save" } : { playtime, source: "save" };
+      const stamp = saveStamp(playtime);
 
       expect(result.state.history.provenance).toStrictEqual({
         [`almanac/${TURNIP}`]: stamp,
@@ -391,8 +424,7 @@ describe("applySyncBundle: manual edits & playtime ordering", () => {
   });
 
   it("asks about an edit made after a save whose playtime couldn't be read", () => {
-    const ordered = applyTo(syncState(), bundle({ almanac: set() }, { playtime: 100 }));
-    const unordered = applyTo(ordered.state, bundle({ almanac: set() })).state;
+    const unordered = stateAfterUnorderedSave();
 
     expect(unordered.history).toMatchObject({ lastSavePlaytime: 100, lastSaveUnordered: true });
 
@@ -401,8 +433,7 @@ describe("applySyncBundle: manual edits & playtime ordering", () => {
 
     expect(playtime).toBeUndefined();
 
-    unordered.progress.almanac.add(TURNIP as never);
-    unordered.history.provenance[`almanac/${TURNIP}`] = { source: "manual" };
+    addManualTurnipWithoutPlaytime(unordered);
 
     const [question] = askAbout(unordered, bundle({ almanac: set() }, { playtime: 110 }));
 
@@ -425,15 +456,15 @@ const legacy = () =>
     },
   });
 
-describe("applySyncBundle: a quest's two moments", () => {
-  const key = `questStates/${STORY_QUEST}`;
-  const applyQuest = (state: SyncState, questState: string) =>
-    applyTo(state, bundle({ questStates: { [STORY_QUEST]: questState } }, { playtime: 100 })).state
-      .history.provenance[key];
+const questMomentKey = `questStates/${STORY_QUEST}`;
+const applyQuest = (state: SyncState, questState: string) =>
+  applyTo(state, bundle({ questStates: { [STORY_QUEST]: questState } }, { playtime: 100 })).state
+    .history.provenance[questMomentKey];
 
+describe("applySyncBundle: a quest's two moments", () => {
   it("keeps a manual obtained moment when a save finishes a quest", () => {
     const state = syncState({
-      provenance: { [key]: { playtime: 50, source: "manual" } },
+      provenance: { [questMomentKey]: { playtime: 50, source: "manual" } },
       questStates: { [STORY_QUEST]: "obtained" },
     });
 
@@ -446,7 +477,7 @@ describe("applySyncBundle: a quest's two moments", () => {
 
   it("replaces an inferred obtained moment when a save finishes a quest", () => {
     const state = syncState({
-      provenance: { [key]: { source: "inferred" } },
+      provenance: { [questMomentKey]: { source: "inferred" } },
       questStates: { [STORY_QUEST]: "obtained" },
     });
 
@@ -461,7 +492,7 @@ describe("applySyncBundle: a quest's two moments", () => {
 
   it("records none when a save finishes the quest a save obtained", () => {
     const state = syncState({
-      provenance: { [key]: { playtime: 50, source: "save" } },
+      provenance: { [questMomentKey]: { playtime: 50, source: "save" } },
       questStates: { [STORY_QUEST]: "obtained" },
     });
 
@@ -471,7 +502,7 @@ describe("applySyncBundle: a quest's two moments", () => {
   it("leaves a manual finish alone when a save agrees, mixed mark included", () => {
     const record: FactProvenance = { obtainedSource: "save", playtime: 50, source: "manual" };
     const state = syncState({
-      provenance: { [key]: record },
+      provenance: { [questMomentKey]: record },
       questStates: { [STORY_QUEST]: "completed" },
     });
 
@@ -481,7 +512,7 @@ describe("applySyncBundle: a quest's two moments", () => {
   it("leaves a pen slash under a stamped X when a save agrees", () => {
     const record: FactProvenance = { obtainedSource: "manual", playtime: 50, source: "save" };
     const state = syncState({
-      provenance: { [key]: record },
+      provenance: { [questMomentKey]: record },
       questStates: { [STORY_QUEST]: "completed" },
     });
 
@@ -490,7 +521,7 @@ describe("applySyncBundle: a quest's two moments", () => {
 
   it("keeps a manual obtained moment when promoting an agreeing unknown fact", () => {
     const state = syncState({
-      provenance: { [key]: { obtainedSource: "manual", source: "unknown" } },
+      provenance: { [questMomentKey]: { obtainedSource: "manual", source: "unknown" } },
       questStates: { [STORY_QUEST]: "completed" },
     });
 
@@ -503,7 +534,7 @@ describe("applySyncBundle: a quest's two moments", () => {
 
   it("replaces a guessed obtained moment when a save agrees with the finish", () => {
     const state = syncState({
-      provenance: { [key]: { obtainedSource: "unknown", playtime: 50, source: "save" } },
+      provenance: { [questMomentKey]: { obtainedSource: "unknown", playtime: 50, source: "save" } },
       questStates: { [STORY_QUEST]: "completed" },
     });
 
@@ -512,7 +543,9 @@ describe("applySyncBundle: a quest's two moments", () => {
 
   it("stamps a guessed obtained moment under a manual finish when a save agrees", () => {
     const state = syncState({
-      provenance: { [key]: { obtainedSource: "inferred", playtime: 50, source: "manual" } },
+      provenance: {
+        [questMomentKey]: { obtainedSource: "inferred", playtime: 50, source: "manual" },
+      },
       questStates: { [STORY_QUEST]: "completed" },
     });
 
@@ -564,7 +597,7 @@ describe("applySyncBundle: facts from before provenance", () => {
       kind: "facts",
       reason: "local-disagrees",
     });
-    expect(questions[0].kind === "facts" && questions[0].differences).toHaveLength(3);
+    expect(factQuestion(questions[0]).differences).toHaveLength(3);
   });
 
   it("remembers “keep mine” until the save's value changes", () => {
@@ -610,7 +643,7 @@ describe("applySyncBundle: facts from before provenance", () => {
     );
 
     expect(
-      questions.map((question) => question.kind === "facts" && [question.field, question.reason]),
+      questions.map((question) => [factQuestion(question).field, factQuestion(question).reason]),
     ).toStrictEqual([
       ["mineFloor", "local-disagrees"],
       ["questStates", "local-disagrees"],
@@ -652,7 +685,7 @@ describe("applySyncBundle: facts from before provenance", () => {
     const [reasked] = asked(outcome);
 
     expect(reasked.id).not.toBe(question.id);
-    expect(reasked.kind === "facts" && reasked.differences).toHaveLength(2);
+    expect(factQuestion(reasked).differences).toHaveLength(2);
   });
 });
 
@@ -687,7 +720,7 @@ describe("applySyncBundle: resolutions", () => {
   });
 });
 
-describe("applySyncBundle: quests & household facts", () => {
+describe("applySyncBundle: quests & household facts: quest states & incoming household facts", () => {
   it("replaces quest states for kinds the game lists as completed", () => {
     const state = syncState({
       provenance: { [`questStates/${STORY_QUEST}`]: { playtime: 50, source: "save" } },
@@ -767,7 +800,9 @@ describe("applySyncBundle: quests & household facts", () => {
     );
     expect(result.state.progress.childChoice).toBe("undeclared");
   });
+});
 
+describe("applySyncBundle: quests & household facts: kept household decisions", () => {
   it("reopens the whole kept household when one dependent save value changes", () => {
     const state = syncState({
       childChoice: "no",
@@ -891,6 +926,10 @@ describe("applySyncBundle: rolling back to an older save", () => {
       playtime: 150,
       source: "manual",
     });
+  });
+
+  it("applies the next disagreeing save after an accepted rollback", () => {
+    const result = settle(played(), older, () => "accept");
 
     // The next save that disagrees wins.
     const next = applyTo(result.state, bundle({ almanac: set() }, { playtime: 160 }));
@@ -933,6 +972,19 @@ describe("applySyncBundle: renamed game IDs", () => {
 
 const tracked = () => syncState({ almanac: set(TURNIP), farm: null });
 
+const switchIdentifiedFarm = () => {
+  const state = syncState({
+    almanac: set(TURNIP),
+    lastSavePlaytime: 5000,
+    provenance: { [`almanac/${TURNIP}`]: { playtime: 4000, source: "manual" } },
+  });
+  const result = applyTo(
+    state,
+    bundle({ almanac: set(CARROT) }, { farm: OTHER_FARM, playtime: 100 }),
+  );
+  return { result, state };
+};
+
 describe("applySyncBundle: farm identity", () => {
   it("asks once whether unidentified progress is this farm", () => {
     const incoming = bundle({ almanac: set(TURNIP, CARROT) }, { playtime: 100 });
@@ -970,20 +1022,17 @@ describe("applySyncBundle: farm identity", () => {
     expect(result.state.progress.spells).toStrictEqual(set("default"));
   });
 
-  it("switches automatically from an identified farm to another, starting fresh", () => {
-    const state = syncState({
-      almanac: set(TURNIP),
-      lastSavePlaytime: 5000,
-      provenance: { [`almanac/${TURNIP}`]: { playtime: 4000, source: "manual" } },
-    });
-    const result = applyTo(
-      state,
-      bundle({ almanac: set(CARROT) }, { farm: OTHER_FARM, playtime: 100 }),
-    );
+  it("switches automatically from an identified farm to another", () => {
+    const { result, state } = switchIdentifiedFarm();
 
     expect(result.farmSwitch).toStrictEqual({ backup: state });
     expect(result.rollback).toBeUndefined();
     expect(result.state.farm).toStrictEqual(OTHER_FARM);
+  });
+
+  it("starts fresh with the incoming farm’s progress & provenance", () => {
+    const { result } = switchIdentifiedFarm();
+
     expect(result.state.progress.almanac).toStrictEqual(set(CARROT));
     expect(result.state.history.lastSavePlaytime).toBe(100);
     expect(result.state.history.provenance[`almanac/${TURNIP}`]).toBeUndefined();
@@ -1076,6 +1125,14 @@ const lowered = (before: SyncState, after: SyncState) => {
   });
 };
 
+const collectDecisionReasons = (result: SyncResult, reasons: Set<string>): void => {
+  for (const { reason } of result.differences) {
+    if (reason) {
+      reasons.add(reason);
+    }
+  }
+};
+
 describe("applySyncBundle: properties", () => {
   beforeEach(() => {
     seed = SEED;
@@ -1115,11 +1172,7 @@ describe("applySyncBundle: properties", () => {
       expect(lost.filter(([key]) => LEVEL_KEY.test(key))).toStrictEqual([]);
       expect(lost.length).toBeLessThanOrEqual(REMOVAL_HANDFUL);
 
-      for (const { reason } of result.differences) {
-        if (reason) {
-          reasons.add(reason);
-        }
-      }
+      collectDecisionReasons(result, reasons);
     }
 
     // The generated inputs reach every guardrail, so the property isn't vacuous.
@@ -1140,25 +1193,17 @@ describe("applySyncBundle: properties", () => {
   it("never constructs competing partners or romances forbidden by the break-ups setting", () => {
     let changed = 0;
     for (let sample = 0; sample < SAMPLES; sample++) {
-      const state = randomState();
-      const result = settle(state, randomBundle(), fitting);
+      const result = settle(randomState(), randomBundle(), fitting);
       const relationships = Object.values(result.state.progress.villagerRelationships);
-      const partners = relationships.filter((value) => value === "proposed" || value === "married");
+      const partners = relationships.filter((value) => isPartner(value));
 
       expect(partners.length).toBeLessThanOrEqual(1);
 
-      const forbiddenRomance =
-        !result.state.progress.breakUpsDisabled &&
-        partners.length > 0 &&
-        relationships.includes("romantic");
+      const forbiddenRomance = hasForbiddenRomance(result, partners.length, relationships);
 
       expect(forbiddenRomance).toBe(false);
 
-      changed += Number(
-        result.differences.some(
-          (difference) => difference.applied && difference.field === "villagerRelationships",
-        ),
-      );
+      changed += Number(appliedRelationshipChange(result));
     }
 
     expect(changed).toBeGreaterThan(0);

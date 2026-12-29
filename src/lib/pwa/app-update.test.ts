@@ -23,7 +23,7 @@ const tearDown = () => {
 type FakeVisibility = ReturnType<typeof fakeVisibility>;
 type FakeWorker = ReturnType<typeof fakeWorker>;
 
-const fakeRegistration = () => {
+const fakeRegistration = (waiting: FakeWorker | null = null) => {
   const registration = Object.assign(new EventTarget(), {
     active: null as FakeWorker | null,
     /** Plays out the browser finding a new version and installing it, up to waiting. */
@@ -36,7 +36,7 @@ const fakeRegistration = () => {
     },
     installing: null as FakeWorker | null,
     update: vi.fn<() => Promise<void>>(() => Promise.resolve()),
-    waiting: null as FakeWorker | null,
+    waiting,
   });
   return registration;
 };
@@ -66,8 +66,7 @@ const refocus = (visibility: FakeVisibility): void => {
 };
 
 const watch = async ({ controlled = true, waiting = null as FakeWorker | null } = {}) => {
-  const registration = fakeRegistration();
-  registration.waiting = waiting;
+  const registration = fakeRegistration(waiting);
   const container = Object.assign(new EventTarget(), {
     controller: controlled ? ({} as ServiceWorker) : null,
     ready: Promise.resolve(registration as unknown as ServiceWorkerRegistration),
@@ -97,7 +96,7 @@ const watch = async ({ controlled = true, waiting = null as FakeWorker | null } 
   };
 };
 
-describe(watchForAppUpdate, () => {
+describe("watchForAppUpdate: controlling workers & deploy detection", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
@@ -164,51 +163,79 @@ describe(watchForAppUpdate, () => {
     // Installing isn't the update: the page reloads once the new version controls it.
     expect(onUpdateReady).not.toHaveBeenCalled();
   });
+});
 
-  it.each(["rejection", "no-op", "redundant"] as const)(
-    "retries a %s on browser events, throttles attempts, and stops once a version installs",
-    async (failure) => {
-      const { clock, events, newVersionDetected, registration, visibility } = await watch();
-      if (failure === "rejection") {
-        registration.update.mockRejectedValueOnce(new Error("offline"));
-      }
-      const worker = fakeWorker();
-      if (failure === "redundant") {
-        registration.update.mockImplementationOnce(() => {
-          registration.installing = worker;
-          registration.dispatchEvent(new Event("updatefound"));
-          return Promise.resolve();
-        });
-      }
-      newVersionDetected();
-      await vi.advanceTimersByTimeAsync(0);
-      if (failure === "redundant") {
-        registration.installing = null;
-        worker.become("redundant");
-      }
-      events.dispatchEvent(new Event("online"));
+type Watched = Awaited<ReturnType<typeof watch>>;
 
-      expect(registration.update).toHaveBeenCalledTimes(1);
+const detectVersion = async ({ newVersionDetected }: Watched): Promise<void> => {
+  newVersionDetected();
+  await vi.advanceTimersByTimeAsync(0);
+};
 
-      for (const event of ["online", "focus", "visibilitychange"]) {
-        clock.now += UPDATE_CHECK_INTERVAL_MS;
-        if (event === "visibilitychange") {
-          refocus(visibility);
-        } else {
-          events.dispatchEvent(new Event(event));
-        }
-        // oxlint-disable-next-line no-await-in-loop -- Each event follows the previous completed attempt to test the throttle.
-        await vi.advanceTimersByTimeAsync(0);
-      }
+const rejectInitialUpdate = async (watched: Watched): Promise<void> => {
+  watched.registration.update.mockRejectedValueOnce(new Error("offline"));
+  await detectVersion(watched);
+};
 
-      expect(registration.update).toHaveBeenCalledTimes(4);
+const discardInitialWorker = async (watched: Watched): Promise<void> => {
+  const { registration } = watched;
+  const worker = fakeWorker();
+  registration.update.mockImplementationOnce(() => {
+    registration.installing = worker;
+    registration.dispatchEvent(new Event("updatefound"));
+    return Promise.resolve();
+  });
+  await detectVersion(watched);
+  registration.installing = null;
+  worker.become("redundant");
+};
 
-      registration.install(fakeWorker());
-      clock.now += UPDATE_RETRY_INTERVAL_MS;
-      events.dispatchEvent(new Event("focus"));
-      await vi.advanceTimersByTimeAsync(UPDATE_RETRY_INTERVAL_MS);
+const retryFixtures = [
+  { initialFailure: rejectInitialUpdate, name: "rejection" },
+  { initialFailure: detectVersion, name: "no-op" },
+  { initialFailure: discardInitialWorker, name: "redundant" },
+];
 
-      expect(registration.update).toHaveBeenCalledTimes(4);
+const retryOnBrowserEvents = async ({ clock, events, visibility }: Watched): Promise<void> => {
+  clock.now += UPDATE_CHECK_INTERVAL_MS;
+  events.dispatchEvent(new Event("online"));
+  await vi.advanceTimersByTimeAsync(0);
+  clock.now += UPDATE_CHECK_INTERVAL_MS;
+  events.dispatchEvent(new Event("focus"));
+  await vi.advanceTimersByTimeAsync(0);
+  clock.now += UPDATE_CHECK_INTERVAL_MS;
+  refocus(visibility);
+  await vi.advanceTimersByTimeAsync(0);
+};
+
+const installAndWait = async ({ clock, events, registration }: Watched): Promise<void> => {
+  registration.install(fakeWorker());
+  clock.now += UPDATE_RETRY_INTERVAL_MS;
+  events.dispatchEvent(new Event("focus"));
+  await vi.advanceTimersByTimeAsync(UPDATE_RETRY_INTERVAL_MS);
+};
+
+describe("watchForAppUpdate: retries & stopping", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
+  it.each(retryFixtures)(
+    "retries a $name on browser events, throttles attempts, and stops once a version installs",
+    async ({ initialFailure }) => {
+      const watched = await watch();
+      await initialFailure(watched);
+      watched.events.dispatchEvent(new Event("online"));
+
+      expect(watched.registration.update).toHaveBeenCalledTimes(1);
+
+      await retryOnBrowserEvents(watched);
+
+      expect(watched.registration.update).toHaveBeenCalledTimes(4);
+
+      await installAndWait(watched);
+
+      expect(watched.registration.update).toHaveBeenCalledTimes(4);
     },
   );
 

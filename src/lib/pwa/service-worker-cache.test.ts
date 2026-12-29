@@ -248,7 +248,7 @@ describe("service-worker fetch strategy", () => {
   });
 });
 
-describe("service-worker runtime request path", () => {
+describe("service-worker runtime request path: network responses", () => {
   it("returns the current network HTML even when the active worker has an older cached navigation", async () => {
     const cache = new MemoryCache();
     const request = navigation("/en");
@@ -335,7 +335,9 @@ describe("service-worker runtime request path", () => {
     expect(response.status).toBe(status);
     await expect(cache.match(request)).resolves.toBeUndefined();
   });
+});
 
+describe("service-worker runtime request path: offline fallback & cache matching", () => {
   it("preserves the last healthy response after a failed refresh", async () => {
     const cache = new MemoryCache();
     const request = new Request(`${ORIGIN}/animals`);
@@ -502,7 +504,9 @@ describe("service-worker offline launch from start_url", () => {
 
     expect(response.headers.get("location")).toBe(`${ORIGIN}/ja`);
   });
+});
 
+describe("service-worker offline launch from start_url: fallback & locale memory", () => {
   it("serves the bare path's cached stub when no locale's page is cached", async () => {
     const cache = new MemoryCache();
     await cache.put(`${ORIGIN}/`, new Response("stub"));
@@ -602,6 +606,22 @@ describe("service-worker offline launch from start_url", () => {
   });
 });
 
+const handOffLocale = async (
+  first: ReturnType<typeof lastLocaleStore>,
+  second: ReturnType<typeof lastLocaleStore>,
+  [initial, latest]: ["en", "ja"],
+): Promise<void> => {
+  await first.remember(initial);
+  await second.remember(latest);
+};
+
+const workerLocaleStores = () => {
+  const cache = new MemoryCache();
+  const installing = lastLocaleStore(() => Promise.resolve(cache));
+  const active = lastLocaleStore(() => Promise.resolve(cache));
+  return { active, installing };
+};
+
 describe("service-worker last-used locale", () => {
   it("ignores a corrupt or unknown remembered locale", async () => {
     const cache = new MemoryCache();
@@ -631,17 +651,13 @@ describe("service-worker last-used locale", () => {
 
   // An update's installing worker and the active one each hold a store over the same cache (#18).
   it("reads and rewrites what another worker's store remembered since", async () => {
-    const cache = new MemoryCache();
-    const installing = lastLocaleStore(() => Promise.resolve(cache));
-    const active = lastLocaleStore(() => Promise.resolve(cache));
+    const { active, installing } = workerLocaleStores();
 
-    await installing.remember("en");
-    await active.remember("ja");
+    await handOffLocale(installing, active, ["en", "ja"]);
 
     await expect(installing.read()).resolves.toBe("ja");
 
-    await active.remember("en");
-    await installing.remember("ja");
+    await handOffLocale(active, installing, ["en", "ja"]);
 
     await expect(active.read()).resolves.toBe("ja");
 
@@ -900,6 +916,29 @@ describe("service-worker obsolete caches", () => {
   });
 });
 
+const evictFromCacheWithPrecachedPages = async () => {
+  const cache = new MemoryCache();
+  const seededPages = [
+    ["/", "stub"],
+    ["/en", "en home"],
+    ["/en?q=1", "query"],
+    ["/en/museum", "museum"],
+    ["/en/museum?q=1", "museum query"],
+    ["/page-0", "0"],
+    ["/page-1", "1"],
+  ];
+  // MemoryCache records insertion order synchronously.
+  await Promise.all(
+    seededPages.map(([path, body]) => cache.put(`${ORIGIN}${path}`, new Response(body))),
+  );
+  await cacheRuntimeResponse(
+    cache,
+    { request: new Request(`${ORIGIN}/newest`), response: new Response("new") },
+    { assetPaths: new Set(), maxEntries: 2, pagePaths: new Set(["/en/museum"]) },
+  );
+  return cache;
+};
+
 describe("service-worker eviction path", () => {
   it("evicts the oldest runtime entries through the cache update helper", async () => {
     const cache = new MemoryCache();
@@ -925,25 +964,17 @@ describe("service-worker eviction path", () => {
     expect(cache.entries.size).toBe(51);
   });
 
-  it("exempts `/`, locale homes, & precached pages, what offline loads find, from eviction", async () => {
-    const cache = new MemoryCache();
-    await cache.put(`${ORIGIN}/`, new Response("stub"));
-    await cache.put(`${ORIGIN}/en`, new Response("en home"));
-    await cache.put(`${ORIGIN}/en?q=1`, new Response("query"));
-    await cache.put(`${ORIGIN}/en/museum`, new Response("museum"));
-    await cache.put(`${ORIGIN}/en/museum?q=1`, new Response("museum query"));
-    await cache.put(`${ORIGIN}/page-0`, new Response("0"));
-    await cache.put(`${ORIGIN}/page-1`, new Response("1"));
-
-    await cacheRuntimeResponse(
-      cache,
-      { request: new Request(`${ORIGIN}/newest`), response: new Response("new") },
-      { assetPaths: new Set(), maxEntries: 2, pagePaths: new Set(["/en/museum"]) },
-    );
+  it("protects the root, locale homes, & precached pages from eviction", async () => {
+    const cache = await evictFromCacheWithPrecachedPages();
 
     await expect(cache.match(`${ORIGIN}/`)).resolves.toBeDefined();
     await expect(cache.match(`${ORIGIN}/en`)).resolves.toBeDefined();
     await expect(cache.match(`${ORIGIN}/en/museum`)).resolves.toBeDefined();
+  });
+
+  it("evicts old navigation variants & retains the most recent dynamic page", async () => {
+    const cache = await evictFromCacheWithPrecachedPages();
+
     await expect(cache.match(`${ORIGIN}/en?q=1`)).resolves.toBeUndefined();
     await expect(cache.match(`${ORIGIN}/en/museum?q=1`)).resolves.toBeUndefined();
     await expect(cache.match(`${ORIGIN}/page-0`)).resolves.toBeUndefined();
@@ -1013,7 +1044,36 @@ describe("service-worker font asset handling", () => {
   });
 });
 
-describe("service-worker sprite asset handling", () => {
+const concurrentSpriteHits = async () => {
+  const cache = new MemoryCache();
+  const sprite = new Request(spriteUrl("spr_ui_item_race"));
+  await cache.put(sprite, new Response("cached sprite"));
+  const deferred = Promise.withResolvers<Response>();
+  const fetcher = vi
+    .fn<(request: Request) => Promise<Response>>()
+    .mockReturnValueOnce(deferred.promise);
+  fetcher.mockRejectedValue(new Error("offline"));
+  const first = spriteDependencies(cache, fetcher);
+  const second = spriteDependencies(cache, fetcher);
+  return { cache, deferred, fetcher, first, second, sprite };
+};
+
+const cachedSpriteBeforeTakedown = async (hours: number) => {
+  const cache = new MemoryCache();
+  const sprite = new Request(spriteUrl("spr_ui_item_apple"));
+  const stamp = String(Date.now() - hours * 60 * 60 * 1000);
+  await cache.put(
+    sprite,
+    new Response("cached sprite", { headers: { [SPRITE_CACHED_AT_HEADER]: stamp } }),
+  );
+  const fetcher = vi
+    .fn<(request: Request) => Promise<Response>>()
+    .mockResolvedValue(new Response("gone", { status: 404 }));
+  const deps = spriteDependencies(cache, fetcher);
+  return { cache, deps, fetcher, sprite };
+};
+
+describe("service-worker sprite asset handling: cached & revalidated sprites", () => {
   it("treats item and villager sprites as external sprite assets", () => {
     const item = new URL("https://assets.mistria.fyi/sprites/items/spr_ui_item_apple.webp");
     const villager = new URL("https://assets.mistria.fyi/sprites/villagers/adeline.webp?g=1");
@@ -1082,40 +1142,24 @@ describe("service-worker sprite asset handling", () => {
   );
 
   it.each([
-    ["23 hours", 23, false],
-    ["25 hours", 25, true],
-  ])("a sprite cached %s ago is revalidated: %s", async (_label, hours, revalidated) => {
-    const cache = new MemoryCache();
-    const sprite = new Request(spriteUrl("spr_ui_item_apple"));
-    const stamp = String(Date.now() - hours * 60 * 60 * 1000);
-    await cache.put(
-      sprite,
-      new Response("cached sprite", { headers: { [SPRITE_CACHED_AT_HEADER]: stamp } }),
-    );
-    const fetcher = vi
-      .fn<(request: Request) => Promise<Response>>()
-      .mockResolvedValue(new Response("gone", { status: 404 }));
-    const deps = spriteDependencies(cache, fetcher);
+    { hours: 23, remainingEntries: 1, requests: 0 },
+    { hours: 25, remainingEntries: 0, requests: 1 },
+  ])(
+    "makes $requests revalidation requests for a sprite cached $hours hours ago",
+    async ({ hours, requests, remainingEntries }) => {
+      const { cache, deps, fetcher, sprite } = await cachedSpriteBeforeTakedown(hours);
 
-    const response = await fetchSpriteRequest(sprite, deps);
-    await deps.settled();
+      const response = await fetchSpriteRequest(sprite, deps);
+      await deps.settled();
 
-    await expect(response.text()).resolves.toBe("cached sprite");
-    expect(fetcher).toHaveBeenCalledTimes(revalidated ? 1 : 0);
-    expect(cache.entries.size).toBe(revalidated ? 0 : 1);
-  });
+      await expect(response.text()).resolves.toBe("cached sprite");
+      expect(fetcher).toHaveBeenCalledTimes(requests);
+      expect(cache.entries.size).toBe(remainingEntries);
+    },
+  );
 
   it("shares one revalidation between concurrent hits, so a 404 can't be undone", async () => {
-    const cache = new MemoryCache();
-    const sprite = new Request(spriteUrl("spr_ui_item_race"));
-    await cache.put(sprite, new Response("cached sprite"));
-    const deferred = Promise.withResolvers<Response>();
-    const fetcher = vi
-      .fn<(request: Request) => Promise<Response>>()
-      .mockReturnValueOnce(deferred.promise);
-    fetcher.mockRejectedValue(new Error("offline"));
-    const first = spriteDependencies(cache, fetcher);
-    const second = spriteDependencies(cache, fetcher);
+    const { cache, deferred, fetcher, first, second, sprite } = await concurrentSpriteHits();
 
     await fetchSpriteRequest(sprite, first);
     await fetchSpriteRequest(sprite, second);
@@ -1126,7 +1170,34 @@ describe("service-worker sprite asset handling", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(cache.entries.size).toBe(0);
   });
+});
 
+const readSpriteAcrossWorkers = async (
+  cache: MemoryCache,
+  fetcher: Parameters<typeof spriteDependencies>[1],
+  sprite: Request,
+) => {
+  const second = spriteDependencies(cache, fetcher);
+  const response = await fetchSpriteRequest(sprite, second);
+  await second.settled();
+  const third = spriteDependencies(cache, fetcher);
+  await fetchSpriteRequest(sprite, third);
+  await third.settled();
+  return response;
+};
+
+const spriteRefreshWithoutDate = () => {
+  const cache = new MemoryCache();
+  const sprite = new Request(spriteUrl("spr_ui_item_apple"));
+  // A CORS response from R2 exposes neither Date nor any other unsafelisted header.
+  const fetcher = vi
+    .fn<(request: Request) => Promise<Response>>()
+    .mockResolvedValue(new Response("sprite", { status: 200 }));
+  const first = spriteDependencies(cache, fetcher);
+  return { cache, fetcher, first, sprite };
+};
+
+describe("service-worker sprite asset handling: revalidation failures & throttling", () => {
   it("keeps the old copy when writing the replacement fails", async () => {
     const cache = new MemoryCache();
     vi.spyOn(cache, "put").mockRejectedValue(new Error("quota"));
@@ -1146,24 +1217,13 @@ describe("service-worker sprite asset handling", () => {
   });
 
   it("throttles revalidation by its own stamp when the response exposes no Date header", async () => {
-    const cache = new MemoryCache();
-    const sprite = new Request(spriteUrl("spr_ui_item_apple"));
-    // A CORS response from R2 exposes neither Date nor any other unsafelisted header.
-    const fetcher = vi
-      .fn<(request: Request) => Promise<Response>>()
-      .mockResolvedValue(new Response("sprite", { status: 200 }));
-    const first = spriteDependencies(cache, fetcher);
+    const { cache, fetcher, first, sprite } = spriteRefreshWithoutDate();
     await fetchSpriteRequest(sprite, first);
     await first.settled();
 
     expect(fetcher).toHaveBeenCalledTimes(1);
 
-    const second = spriteDependencies(cache, fetcher);
-    const response = await fetchSpriteRequest(sprite, second);
-    await second.settled();
-    const third = spriteDependencies(cache, fetcher);
-    await fetchSpriteRequest(sprite, third);
-    await third.settled();
+    const response = await readSpriteAcrossWorkers(cache, fetcher, sprite);
 
     await expect(response.text()).resolves.toBe("sprite");
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -1186,7 +1246,9 @@ describe("service-worker sprite asset handling", () => {
 
     await expect(cachedText(cache, sprite)).resolves.toBe("cached sprite");
   });
+});
 
+describe("service-worker sprite asset handling: uncached responses & offline behavior", () => {
   it("fetches and caches an uncached sprite", async () => {
     const cache = new MemoryCache();
     const sprite = new Request(spriteUrl("spr_ui_item_apple"));
@@ -1271,7 +1333,9 @@ describe("service-worker sprite asset handling", () => {
     expect(response.type).toBe("error");
     expect(cache.entries.size).toBe(0);
   });
+});
 
+describe("service-worker sprite asset handling: eviction & sprite generations", () => {
   it("evicts the oldest sprite once the 400-entry cap is exceeded", async () => {
     const cache = new MemoryCache();
     await Promise.all(
@@ -1398,6 +1462,9 @@ describe("service-worker locale name chunks", () => {
     expect(
       parseCacheLocalesMessage({ locales: ["constructor"], type: CACHE_LOCALES_MESSAGE }, CHUNKS),
     ).toStrictEqual([]);
+  });
+
+  it("rejects messages without the cache request shape", () => {
     expect(parseCacheLocalesMessage({ locales: ["ja"], type: "other" }, CHUNKS)).toBeUndefined();
     expect(parseCacheLocalesMessage({ type: CACHE_LOCALES_MESSAGE }, CHUNKS)).toBeUndefined();
     expect(parseCacheLocalesMessage("mfg:cache-locales", CHUNKS)).toBeUndefined();

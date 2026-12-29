@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
+import { requireKind } from "#lib/test-utils/require-kind.js";
 
 import {
   everythingRowArt,
@@ -9,6 +11,14 @@ import {
   renownRewardSprites,
 } from "./everything-sprites.js";
 import { NO_ART_ENTITIES } from "./no-art.js";
+
+const spriteKind = ({ art }: ReturnType<typeof everythingSpriteRows>[number]) =>
+  art?.kind === "sprite" ? art.sprite.kind : art;
+
+const placeholderReason = (art: ReturnType<typeof everythingRowArt>): string => {
+  const present = requireFixture(art, "Expected placeholder art");
+  return requireKind(present, "none").reason;
+};
 
 describe(everythingRowArt, () => {
   it("keys an entity's sprite by its own ID under its kind", () => {
@@ -30,17 +40,15 @@ describe(everythingRowArt, () => {
     const rows = everythingSpriteRows().filter(({ kind }) => kind === "recipe");
 
     expect(rows.length).toBeGreaterThan(0);
-    expect(
-      new Set(rows.map(({ art }) => (art?.kind === "sprite" ? art.sprite.kind : art))),
-    ).toStrictEqual(new Set(["items"]));
+    expect(new Set(rows.map((value) => spriteKind(value)))).toStrictEqual(new Set(["items"]));
   });
 
   it("gives listed rows the placeholder, with the reason", () => {
     const quest = everythingRowArt("quest", "anything");
     const variant = everythingRowArt("animal-variants", "alpaca/white");
 
-    expect(quest?.kind === "none" && quest.reason).toContain("quest");
-    expect(variant?.kind === "none" && variant.reason).toContain("recolors");
+    expect(placeholderReason(quest)).toContain("quest");
+    expect(placeholderReason(variant)).toContain("recolors");
   });
 });
 

@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
@@ -18,6 +19,12 @@ const stylesheetOrigins = (css: string): Set<string> => {
   const urls = css.matchAll(/url\(\s*["']?(?<url>https?:\/\/[^"')\s]+)/gu);
   return new Set([...urls].map(([, url]) => new URL(url).origin));
 };
+
+const isSourceFile = (entry: Dirent): boolean =>
+  entry.isFile() && /\.(?:svelte|ts)$/u.test(entry.name);
+
+const isCheckedSource = (path: string): boolean =>
+  !path.endsWith(".test.ts") && path !== "src/lib/asset-origin.ts";
 
 describe(resolveSpriteAssetBase, () => {
   it("defaults to the production origin", () => {
@@ -44,9 +51,9 @@ describe("one asset origin", () => {
   it("is the only spelling of the origin in app source", () => {
     const sourceRoot = resolve(repositoryRoot, "src");
     const offenders = readdirSync(sourceRoot, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile() && /\.(?:svelte|ts)$/u.test(entry.name))
+      .filter((value) => isSourceFile(value))
       .map((entry) => toPosixPath(relative(repositoryRoot, resolve(entry.parentPath, entry.name))))
-      .filter((path) => !path.endsWith(".test.ts") && path !== "src/lib/asset-origin.ts")
+      .filter((value) => isCheckedSource(value))
       .filter((path) => read(path).includes(PRODUCTION_ASSET_ORIGIN));
 
     expect(offenders).toStrictEqual([]);

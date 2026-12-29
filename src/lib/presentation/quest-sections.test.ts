@@ -36,6 +36,14 @@ const fetchSubtitles = (locale: LocaleCode): string[] =>
 const cravingRow = (completed: ProgressState): QuestRow | undefined =>
   section(buildQuestSections(completed, "en"), "heart").rows.find((row) => row.kind === "craving");
 
+const questChain = ({ questType, rows }: QuestSection) => {
+  const chain = trackerData.questOrder[questType];
+  return chain ? [{ chain, ids: rows.map((row) => row.id) }] : [];
+};
+
+const compareHeartQuest = (left: { level: number; villager: string }, right: typeof left): number =>
+  nameCollator("en").compare(left.villager, right.villager) || left.level - right.level;
+
 describe(buildQuestSections, () => {
   const sections = buildQuestSections(makeCompletedState(), "en");
 
@@ -72,10 +80,7 @@ describe(buildQuestSections, () => {
   });
 
   it("follows the game's chain order where one exists", () => {
-    const orderedSections = sections.flatMap(({ questType, rows }) => {
-      const chain = trackerData.questOrder[questType];
-      return chain ? [{ chain, ids: rows.map((row) => row.id) }] : [];
-    });
+    const orderedSections = sections.flatMap((value) => questChain(value));
     for (const { chain, ids } of orderedSections) {
       const chained = ids.filter((id) => chain.includes(id));
 
@@ -121,10 +126,7 @@ describe(buildQuestSections, () => {
         const quest = trackerData.quests.heart[row.id];
         return { level: quest.heartLevel, villager: getName("villagers", quest.villager, "en") };
       });
-    const sorted = keys.toSorted(
-      (left, right) =>
-        nameCollator("en").compare(left.villager, right.villager) || left.level - right.level,
-    );
+    const sorted = keys.toSorted((left, right) => compareHeartQuest(left, right));
 
     expect(keys).toStrictEqual(sorted);
   });

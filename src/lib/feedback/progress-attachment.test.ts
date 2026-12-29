@@ -2,22 +2,27 @@ import { describe, expect, it } from "vitest";
 
 import { progressAttachment } from "./progress-attachment.js";
 
+const largeFarmAttachment = () => {
+  const progress = {
+    almanac: Array.from(
+      { length: 4000 },
+      (_value, index) => `long_game_item_identifier_${String(index)}`,
+    ),
+    provenance: Object.fromEntries(
+      Array.from({ length: 4000 }, (_value, index) => [
+        `almanac/long_game_item_identifier_${String(index)}`,
+        { playtime: 42, source: "save" },
+      ]),
+    ),
+    renown: 7,
+  };
+  const attachment = progressAttachment(progress);
+  return { attachment, progress };
+};
+
 describe("feedback progress redaction", () => {
-  it("summarizes a large farm, marks replaced fields, & projects the same summary again", () => {
-    const progress = {
-      almanac: Array.from(
-        { length: 4000 },
-        (_value, index) => `long_game_item_identifier_${String(index)}`,
-      ),
-      provenance: Object.fromEntries(
-        Array.from({ length: 4000 }, (_value, index) => [
-          `almanac/long_game_item_identifier_${String(index)}`,
-          { playtime: 42, source: "save" },
-        ]),
-      ),
-      renown: 7,
-    };
-    const attachment = progressAttachment(progress);
+  it("summarizes a large farm, marks replaced fields, & preserves renown", () => {
+    const { attachment } = largeFarmAttachment();
 
     expect(new TextEncoder().encode(JSON.stringify(attachment)).byteLength).toBeLessThanOrEqual(
       32 * 1024,
@@ -29,6 +34,11 @@ describe("feedback progress redaction", () => {
     });
     expect(attachment.almanac).toStrictEqual({ count: 4000, summarized: true });
     expect(attachment.renown).toBe(7);
+  });
+
+  it("projects the same summary again without shortening the original almanac", () => {
+    const { attachment, progress } = largeFarmAttachment();
+
     expect(progressAttachment(attachment)).toStrictEqual(attachment);
     expect(progress.almanac).toHaveLength(4000);
   });

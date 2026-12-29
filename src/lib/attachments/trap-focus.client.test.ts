@@ -38,6 +38,23 @@ const tab = (shiftKey = false) => {
   return event;
 };
 
+const mountModalDialog = () => {
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.innerHTML = "<button>Inside</button><button>Next</button>";
+  document.body.append(dialog);
+  return dialog;
+};
+
+const mountNestedTrap = (panel: HTMLElement) => {
+  const nested = document.createElement("section");
+  panel.append(nested);
+  const closeNested = vi.fn<() => void>();
+  const disposeNested = trapFocus(closeNested)(nested);
+  return { closeNested, disposeNested };
+};
+
 describe(trapFocus, () => {
   afterEach(() => {
     dispose?.();
@@ -76,10 +93,7 @@ describe(trapFocus, () => {
 
   it("lets only the innermost trap close and resumes the outer trap after cleanup", () => {
     const { onClose, panel } = mount();
-    const nested = document.createElement("section");
-    panel.append(nested);
-    const closeNested = vi.fn<() => void>();
-    const disposeNested = trapFocus(closeNested)(nested);
+    const { closeNested, disposeNested } = mountNestedTrap(panel);
     document.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Escape" }),
     );
@@ -108,11 +122,7 @@ describe(trapFocus, () => {
 
   it("leaves Tab to a modal dialog opened over the panel", () => {
     const { panel } = mount();
-    const dialog = document.createElement("div");
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-modal", "true");
-    dialog.innerHTML = "<button>Inside</button><button>Next</button>";
-    document.body.append(dialog);
+    const dialog = mountModalDialog();
     try {
       required(dialog, "button").focus();
 
