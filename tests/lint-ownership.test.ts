@@ -32,7 +32,7 @@ const probeScript = [
 ].join("\n");
 const probes = {
   "probe.svelte": `<script lang="ts">\n${probeScript}\n</script>\n\n<a href="/about">About</a>\n`,
-  "probe.svelte.ts": `${probeScript}\nexport const counts = new Map<string, number>();\ncounts.set("a", 1);\n`,
+  "probe.svelte.ts": `${probeScript}\nexport const counts = new Map<string, number>();\ncounts.set("a", 1);\nsetImmediate(selectSide);\n`,
   "probe.ts": probeScript,
 };
 
@@ -133,6 +133,11 @@ describe("lint tool ownership", async () => {
 
   it("oxlint runs the Svelte plugin on .svelte.ts files", () => {
     expect(oxlint.get("probe.svelte.ts")).toContain("svelte(prefer-svelte-reactivity)");
+  });
+
+  it("oxlint rejects Node globals in .svelte.ts files", () => {
+    expect(oxlint.get("probe.svelte.ts")).toContain("eslint(no-restricted-globals)");
+    expect(oxlint.get("probe.ts")).not.toContain("eslint(no-restricted-globals)");
   });
 });
 

@@ -3,6 +3,7 @@
 // ESLint reads `.svelte` files, for the rules that need the template; see eslint.config.js. tests/lint-ownership.test.ts pins that boundary.
 // See docs/development-workflow.md#linting--formatting.
 import svelte from "eslint-plugin-svelte";
+import globals from "globals";
 import { defineConfig } from "oxlint";
 
 import type { OxlintConfig } from "oxlint";
@@ -174,6 +175,9 @@ const svelteRules: Rules = Object.fromEntries(
   svelte.configs.recommended.flatMap(({ rules }) => Object.entries(rules ?? {})),
 );
 
+// `.svelte.ts` files run in the browser, but every file gets Node's globals from `env` below.
+const nodeOnlyGlobals = Object.keys(globals.node).filter((name) => !(name in globals.browser));
+
 export default defineConfig({
   categories: {
     correctness: "error",
@@ -197,7 +201,7 @@ export default defineConfig({
       jsPlugins: ["eslint-plugin-svelte"],
       rules: {
         ...svelteRules,
-        "eslint/no-restricted-globals": ["error", "Buffer", "process"], // They run in the browser.
+        "eslint/no-restricted-globals": ["error", ...nodeOnlyGlobals],
         "svelte/no-navigation-without-resolve": "off", // It can't see that `localizedHref()` returns a resolved path.
       },
     },
