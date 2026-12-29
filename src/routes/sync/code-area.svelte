@@ -3,7 +3,7 @@
   import IconLink from "@tabler/icons-svelte-runes/icons/link";
   import IconLoader2 from "@tabler/icons-svelte-runes/icons/loader-2";
   import IconPlayerPause from "@tabler/icons-svelte-runes/icons/player-pause";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
 
   import StatusNote from "#lib/components/status-note.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
@@ -33,8 +33,7 @@
 
   type CodeState = "covered" | "making" | "shown";
 
-  // svelte-ignore state_referenced_locally
-  let codeState = $state<CodeState>(revealed ? "shown" : "covered");
+  let codeState = $state<CodeState>(untrack(() => revealed) ? "shown" : "covered");
   let failure = $state<ShareFailureCopy>();
   let qr = $state<FollowQr>();
   let copied = $state(false);
