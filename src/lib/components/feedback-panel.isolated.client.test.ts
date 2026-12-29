@@ -595,9 +595,7 @@ describe("FeedbackPanel", () => {
 
     expect(message).toHaveAttribute("aria-invalid", "true");
     expect(message).toHaveAttribute("aria-describedby", "feedback-message-error");
-    expect(document.getElementById(message.getAttribute("aria-describedby") ?? "")).toBe(
-      screen.getByRole("alert"),
-    );
+    expect(document.querySelector("#feedback-message-error")).toBe(screen.getByRole("alert"));
     expect(message).toHaveFocus();
     expect(screen.getByRole("alert")).toHaveTextContent("What did you wanna say?");
   });

@@ -89,7 +89,7 @@
       await Promise.allSettled(animations.map((animation) => animation.finished));
       await tick();
       if (!cancelled) {
-        document.getElementById(target)?.scrollIntoView({ block: "start" });
+        document.querySelector(`#${CSS.escape(target)}`)?.scrollIntoView({ block: "start" });
       }
     }
     void scrollToAnchor();

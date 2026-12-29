@@ -140,7 +140,8 @@ describe("FilterPanel interactions", () => {
     expect(sourceTypes).toHaveAttribute("aria-expanded", "false");
     expect(sourceTypes).toHaveTextContent("Source types All types");
 
-    const body = document.getElementById(sourceTypes.getAttribute("aria-controls") ?? "");
+    const bodyId = sourceTypes.getAttribute("aria-controls") ?? "";
+    const body = document.querySelector(`#${CSS.escape(bodyId)}`);
 
     // A collapsed body is inert at once & hidden by CSS once its closing transition ends.
     expect(body).toHaveAttribute("inert");
@@ -213,7 +214,7 @@ describe("FilterPanel interactions", () => {
 
     expect(show).toHaveAttribute("aria-expanded", "false");
     expect(show).toHaveTextContent("Show Obtainable");
-    expect(document.getElementById("show-filter-body")).toHaveAttribute("inert");
+    expect(document.querySelector("#show-filter-body")).toHaveAttribute("inert");
 
     toolbarState.showUnobtainable = true;
     await tick();

@@ -45,10 +45,11 @@
     if (scrubbing && lastScrubbedInitial === initial) {
       return;
     }
-    let target = document.getElementById(id);
+    const selector = `#${CSS.escape(id)}`;
+    let target = document.querySelector<HTMLElement>(selector);
     if (!target && revealTargets) {
       flushSync(revealTargets);
-      target = document.getElementById(id);
+      target = document.querySelector<HTMLElement>(selector);
     }
     if (!target) {
       return;

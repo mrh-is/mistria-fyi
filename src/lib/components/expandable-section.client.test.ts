@@ -28,7 +28,7 @@ describe("ExpandableSection", () => {
     await fireEvent.click(trigger);
 
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(document.getElementById(contentId)).toBeInTheDocument();
+    expect(document.querySelector(`#${CSS.escape(contentId)}`)).toBeInTheDocument();
   });
 
   it("formats progress using the caller’s locale", () => {

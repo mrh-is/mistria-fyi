@@ -666,7 +666,6 @@ The backlog's counts are from December 28, 2026:
 | `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                                        |
 | `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                                       |
 | `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided                        |
-| `unicorn/prefer-query-selector`                 | 9        | Same                                                                                       |
 | `jsdoc/require-param-type`                      | 5        | Same                                                                                       |
 | `vitest/prefer-lowercase-title`                 | 8        | Same, for `it` titles only                                                                 |
 | `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                                       |
