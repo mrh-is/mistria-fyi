@@ -52,9 +52,6 @@ export function buildQuestTypeIndex(fiddle: ParsedGameData): Map<QuestId, QuestT
  * - absent `fiddle.items` root → no callbacks;
  * - `default` entries are skipped;
  * - null or non-object records are skipped.
- *
- * @param fiddle      - Parsed game data.
- * @param onItem      - Receives `itemId`, the item record, `topCategory`, and `subCategory`.
  */
 export function forEachItem(
   fiddle: ParsedGameData,
@@ -92,17 +89,13 @@ export function forEachItem(
 
 /**
  * Iterates every non-default, non-null, object quest record across the provided
- * quest-group keys.
+ * quest-group keys (e.g. a subset of TRACKED_QUEST_GROUPS).
  *
  * Structural guards applied:
  * - absent `fiddle.quests` root → no callbacks;
  * - missing or non-object group entries are skipped;
  * - `default` entries are skipped;
  * - null or non-object quest records are skipped.
- *
- * @param fiddle      - Parsed game data.
- * @param questGroups - Quest-group keys to iterate (e.g. a subset of TRACKED_QUEST_GROUPS).
- * @param onQuest     - Receives `questType`, `questId`, and the quest record.
  */
 export function forEachQuest(
   fiddle: ParsedGameData,
