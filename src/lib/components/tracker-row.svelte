@@ -152,21 +152,11 @@
     const searchRoot = list ?? row.parentElement;
     const rows = [...(searchRoot?.querySelectorAll<HTMLElement>("[data-tracker-row]") ?? [])];
     const index = rows.indexOf(row);
-    let focusTarget: HTMLElement | null = null;
-    if (index + 1 < rows.length) {
-      focusTarget = rows[index + 1].querySelector<HTMLElement>("button");
-    } else if (index > 0) {
-      focusTarget = rows[index - 1].querySelector<HTMLElement>("button");
-    }
-    if (focusTarget) {
-      focusTarget.focus();
-      return;
-    }
-
-    row
-      .closest<HTMLElement>("[data-tracker-section]")
-      ?.querySelector<HTMLElement>("button")
-      ?.focus();
+    const neighbor = rows.at(index + 1) ?? (index > 0 ? rows.at(index - 1) : undefined);
+    const target =
+      neighbor?.querySelector<HTMLElement>("button") ??
+      row.closest<HTMLElement>("[data-tracker-section]")?.querySelector<HTMLElement>("button");
+    target?.focus();
   };
 
   const handleToggle = (event: MouseEvent): void => {

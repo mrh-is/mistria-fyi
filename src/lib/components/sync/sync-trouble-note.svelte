@@ -13,7 +13,39 @@
   // A question on screen speaks for itself; this is what's left once the player cancels it.
   const waiting = $derived(status.kind === "asking" && !syncReceiver.question);
 
-  const copy = $derived.by((): { body?: string; title: string } | undefined => {
+  interface TroubleCopy {
+    body?: string;
+    title: string;
+  }
+
+  /** What went wrong with the latest save, & why the player's progress is safe. */
+  const failureCopy = (kind: typeof status.kind): TroubleCopy | undefined => {
+    switch (kind) {
+      case "switch-failed": {
+        return {
+          body: "Your progress is safe! This save file is a different farm, but we couldn’t back up the one here, so nothing changed. We’ll try again with your next save file.",
+          title: "We didn’t switch farms",
+        };
+      }
+      case "unreadable": {
+        return {
+          body: "Your progress is safe! For more info, check Mistria Field Guide on your computer.",
+          title: "Your computer is having trouble reading your save file",
+        };
+      }
+      case "write-failed": {
+        return {
+          body: "Your progress is safe! This device wouldn’t let us store it. It might be out of space. We’ll try again with your next save file, or you can try now.",
+          title: "We couldn’t store your latest save file",
+        };
+      }
+      default: {
+        return undefined;
+      }
+    }
+  };
+
+  const copy = $derived.by((): TroubleCopy | undefined => {
     switch (status.kind) {
       case "asking": {
         return waiting
@@ -32,18 +64,6 @@
           title: "Your computer stopped sharing this save file",
         };
       }
-      case "switch-failed": {
-        return {
-          body: "Your progress is safe! This save file is a different farm, but we couldn’t back up the one here, so nothing changed. We’ll try again with your next save file.",
-          title: "We didn’t switch farms",
-        };
-      }
-      case "unreadable": {
-        return {
-          body: "Your progress is safe! For more info, check Mistria Field Guide on your computer.",
-          title: "Your computer is having trouble reading your save file",
-        };
-      }
       case "update-computer": {
         return {
           title: "The field guide on your computer needs a refresh to keep your save file syncing.",
@@ -54,14 +74,8 @@
           title: "The field guide on this device needs a refresh to keep your save file syncing.",
         };
       }
-      case "write-failed": {
-        return {
-          body: "Your progress is safe! This device wouldn’t let us store it. It might be out of space. We’ll try again with your next save file, or you can try now.",
-          title: "We couldn’t store your latest save file",
-        };
-      }
       default: {
-        return undefined;
+        return failureCopy(status.kind);
       }
     }
   });

@@ -566,7 +566,6 @@
       {
         "file": "src/routes/sync/qr-scanner.svelte",
         "refs": [
-          null,
           null
         ]
       }

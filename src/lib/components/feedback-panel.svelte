@@ -278,118 +278,126 @@
     }
   };
 
-  const handleSubmit = async () => {
-    if (!message.trim() || submitting) {
-      return;
-    }
+  type Receipt = { dryRun: true } | { dryRun?: undefined; emailSaved?: boolean; issueUrl: string };
 
-    submitting = true;
-    submitError = "";
-    const generation = ++submitGeneration;
-
+  /** Replaces any earlier request. The new one's signal aborts when it runs out of time. */
+  const beginRequest = (): AbortSignal => {
     activeController?.abort();
     clearTimeout(submitTimeout);
     const controller = new AbortController();
     activeController = controller;
-    const timeout = setTimeout(() => {
+    submitTimeout = setTimeout(() => {
       controller.abort();
     }, CLIENT_TIMEOUT_MS);
-    submitTimeout = timeout;
+    return controller.signal;
+  };
 
+  const endRequest = (): void => {
+    clearTimeout(submitTimeout);
+    submitting = false;
+    activeController = null;
+  };
+
+  const postReport = (signal: AbortSignal): Promise<Response> =>
+    fetch("/api/feedback", {
+      body: JSON.stringify({
+        appVersion: version,
+        email: wantsReply ? email.trim() || undefined : undefined,
+        gameDataVersion: trackerData.version,
+        message: message.trim(),
+        saveData: includeSaveData ? currentProgressAttachment() : undefined,
+        selectedElement,
+        syncLog,
+        turnstileToken,
+      }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+      signal,
+    });
+
+  /** Sends the report. Returns the server's receipt, or what to tell the player when it fails. */
+  const sendReport = async (
+    signal: AbortSignal,
+  ): Promise<{ error: string } | { receipt: Receipt }> => {
     try {
-      const saveData = includeSaveData ? currentProgressAttachment() : undefined;
-
-      const response = await fetch("/api/feedback", {
-        body: JSON.stringify({
-          appVersion: version,
-          email: wantsReply ? email.trim() || undefined : undefined,
-          gameDataVersion: trackerData.version,
-          message: message.trim(),
-          saveData,
-          selectedElement,
-          syncLog,
-          turnstileToken,
-        }),
-        headers: { "Content-Type": "application/json" },
-        method: "POST",
-        signal: controller.signal,
-      });
-
-      if (generation !== submitGeneration) {
-        return;
+      const response = await postReport(signal);
+      if (response.ok) {
+        return { receipt: (await response.json()) as Receipt };
       }
-
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as { message?: string } | null;
-        if (generation !== submitGeneration) {
-          return;
-        }
-        submitError =
+      const data = (await response.json().catch(() => null)) as { message?: string } | null;
+      return {
+        error:
           data?.message ??
-          "There was a technical error on our end while recording your feedback. Please try again.";
-        resetTurnstileWidget();
-        return;
-      }
-
-      const data = (await response.json()) as
-        | { dryRun: true }
-        | { dryRun?: undefined; emailSaved?: boolean; issueUrl: string };
-      if (generation !== submitGeneration) {
-        return;
-      }
-
-      message = "";
-      email = "";
-      wantsReply = false;
-      messageTouched = false;
-      emailTouched = false;
-      includeSaveData = false;
-      includeSyncLog = false;
-      previewOpen = false;
-      extrasCardOpen = false;
-      selectedElement = undefined;
-      onClose();
-
-      if (data.dryRun) {
-        toast("Preview build: Your feedback passed every check, but nothing was filed.", {
-          duration: 8000,
-        });
-      } else if (data.emailSaved === false) {
-        toast.warning(
-          "Your feedback went through, but we couldn’t save your email, so I won’t be able to reply. If you still want a private reply, submit feedback again, and I’ll get it sorted out.",
-          {
-            action: {
-              label: "View issue",
-              onClick: () => window.open(data.issueUrl, "_blank", "noopener"),
-            },
-            duration: 12_000,
-          },
-        );
-      } else {
-        toast("Thanks for your feedback!", {
-          action: {
-            label: "View issue",
-            onClick: () => window.open(data.issueUrl, "_blank", "noopener"),
-          },
-          duration: 8000,
-        });
-      }
+          "There was a technical error on our end while recording your feedback. Please try again.",
+      };
     } catch (error) {
-      if (generation !== submitGeneration) {
-        return;
-      }
-      submitError =
-        error instanceof Error && error.name === /* @wc-ignore */ "AbortError"
-          ? "There was a technical error on our end while recording your feedback. Please try again."
-          : "We couldn’t send your feedback. Check that you’re online, then please try again.";
-      resetTurnstileWidget();
-    } finally {
-      clearTimeout(timeout);
-      if (generation === submitGeneration) {
-        submitting = false;
-        activeController = null;
-      }
+      return {
+        error:
+          error instanceof Error && error.name === /* @wc-ignore */ "AbortError"
+            ? "There was a technical error on our end while recording your feedback. Please try again."
+            : "We couldn’t send your feedback. Check that you’re online, then please try again.",
+      };
     }
+  };
+
+  const clearDraft = (): void => {
+    message = "";
+    email = "";
+    wantsReply = false;
+    messageTouched = false;
+    emailTouched = false;
+    includeSaveData = false;
+    includeSyncLog = false;
+    previewOpen = false;
+    extrasCardOpen = false;
+    selectedElement = undefined;
+  };
+
+  const showReceipt = (receipt: Receipt): void => {
+    if (receipt.dryRun) {
+      toast("Preview build: Your feedback passed every check, but nothing was filed.", {
+        duration: 8000,
+      });
+      return;
+    }
+    const action = {
+      label: "View issue",
+      onClick: () => window.open(receipt.issueUrl, "_blank", "noopener"),
+    };
+    if (receipt.emailSaved === false) {
+      toast.warning(
+        "Your feedback went through, but we couldn’t save your email, so I won’t be able to reply. If you still want a private reply, submit feedback again, and I’ll get it sorted out.",
+        { action, duration: 12_000 },
+      );
+    } else {
+      toast("Thanks for your feedback!", { action, duration: 8000 });
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!message.trim() || submitting) {
+      return;
+    }
+    submitting = true;
+    submitError = "";
+    const generation = ++submitGeneration;
+    const result = await sendReport(beginRequest());
+    // A newer submission, or the panel unmounting, replaced this one.
+    if (generation === submitGeneration) {
+      endRequest();
+      finishSubmit(result);
+    }
+  };
+
+  const finishSubmit = (result: { error: string } | { receipt: Receipt }): void => {
+    if ("error" in result) {
+      submitError = result.error;
+      resetTurnstileWidget();
+      return;
+    }
+    clearDraft();
+    onClose();
+    showReceipt(result.receipt);
   };
 
   const handleSubmitClick = () => {

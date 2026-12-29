@@ -37,110 +37,83 @@
     }
   };
 
-  const copy = $derived.by((): { actions: SyncDialogAction[]; body: string; title: string } => {
-    const notNow: SyncDialogAction = {
-      label: /* @wc-context: sync question later */ "Not now",
-      onclick: later,
+  type QuestionOf<Kind extends SyncApplyQuestion["kind"]> = Extract<
+    SyncApplyQuestion,
+    { kind: Kind }
+  >;
+
+  interface QuestionCopy {
+    /** The choices besides “Not now”. */
+    actions: SyncDialogAction[];
+    body: string;
+    title: string;
+  }
+
+  const choice = (label: string, value: SyncAnswer, primary = false): SyncDialogAction => ({
+    label,
+    onclick: () => {
+      answer(value);
+    },
+    ...(primary ? { primary } : {}),
+  });
+
+  const farmCopy = ({ farmName }: QuestionOf<"farm">): QuestionCopy => ({
+    actions: [
+      choice("Nope, it’s a new farm", "new-farm"),
+      choice("Yep, same farm", "same-farm", true),
+    ],
+    body: farmName
+      ? `This save file is for ${farmName}, but we can’t tell which farm the progress here belongs to.`
+      : "We found a farm in this save file, but we can’t tell which farm the progress here belongs to.",
+    title: "Is this the farm you’ve been tracking?",
+  });
+
+  const olderSaveCopy = (): QuestionCopy => ({
+    actions: [choice("Keep what’s here", "keep"), choice("Go back to it", "accept", true)],
+    body: "This save file has less playtime than the last one we read, so it looks like you loaded an older save. Anything you checked off by hand sticks around either way.",
+    title: "Go back to an older save file?",
+  });
+
+  const factsCopy = (facts: QuestionOf<"facts">): QuestionCopy => ({
+    actions: [choice("Keep mine", "keep"), choice("Use the save file", "accept", true)],
+    body: factsQuestionBody(facts, page.data.locale),
+    title: "Your save file sees this differently",
+  });
+
+  const replaceBackupCopy = ({ farmName, savedAt }: QuestionOf<"replace-backup">): QuestionCopy => {
+    const date = new Intl.DateTimeFormat(page.data.locale, { dateStyle: "medium" }).format(savedAt);
+    return {
+      actions: [
+        { label: "Save the old one first", onclick: saveOldBackup },
+        choice("Replace it", "accept", true),
+      ],
+      body: farmName
+        ? `This save file is a different farm, so we’ll back up the one here. That replaces your backup of ${farmName}, from ${date}.`
+        : `This save file is a different farm, so we’ll back up the one here. That replaces your backup from ${date}.`,
+      title: "Only one farm backup fits",
     };
+  };
+
+  const copy = $derived.by((): QuestionCopy => {
     switch (question.kind) {
       case "farm": {
-        return {
-          actions: [
-            notNow,
-            {
-              label: "Nope, it’s a new farm",
-              onclick: () => {
-                answer("new-farm");
-              },
-            },
-            {
-              label: "Yep, same farm",
-              onclick: () => {
-                answer("same-farm");
-              },
-              primary: true,
-            },
-          ],
-          body: question.farmName
-            ? `This save file is for ${question.farmName}, but we can’t tell which farm the progress here belongs to.`
-            : "We found a farm in this save file, but we can’t tell which farm the progress here belongs to.",
-          title: "Is this the farm you’ve been tracking?",
-        };
+        return farmCopy(question);
       }
       case "older-save": {
-        return {
-          actions: [
-            notNow,
-            {
-              label: "Keep what’s here",
-              onclick: () => {
-                answer("keep");
-              },
-            },
-            {
-              label: "Go back to it",
-              onclick: () => {
-                answer("accept");
-              },
-              primary: true,
-            },
-          ],
-          body: "This save file has less playtime than the last one we read, so it looks like you loaded an older save. Anything you checked off by hand sticks around either way.",
-          title: "Go back to an older save file?",
-        };
+        return olderSaveCopy();
       }
       case "facts": {
-        return {
-          actions: [
-            notNow,
-            {
-              label: "Keep mine",
-              onclick: () => {
-                answer("keep");
-              },
-            },
-            {
-              label: "Use the save file",
-              onclick: () => {
-                answer("accept");
-              },
-              primary: true,
-            },
-          ],
-          body: factsQuestionBody(question, page.data.locale),
-          title: "Your save file sees this differently",
-        };
+        return factsCopy(question);
       }
       case "replace-backup": {
-        const date = new Intl.DateTimeFormat(page.data.locale, { dateStyle: "medium" }).format(
-          question.savedAt,
-        );
-        return {
-          actions: [
-            notNow,
-            { label: "Save the old one first", onclick: saveOldBackup },
-            {
-              label: "Replace it",
-              onclick: () => {
-                answer("accept");
-              },
-              primary: true,
-            },
-          ],
-          body: question.farmName
-            ? `This save file is a different farm, so we’ll back up the one here. That replaces your backup of ${question.farmName}, from ${date}.`
-            : `This save file is a different farm, so we’ll back up the one here. That replaces your backup from ${date}.`,
-          title: "Only one farm backup fits",
-        };
+        return replaceBackupCopy(question);
       }
     }
   });
+  const actions = $derived([
+    { label: /* @wc-context: sync question later */ "Not now", onclick: later },
+    ...copy.actions,
+  ]);
 </script>
 
-<SyncTagDialog
-  bind:open
-  actions={copy.actions}
-  body={copy.body}
-  onOpenChange={changed}
-  title={copy.title}
-/>
+<SyncTagDialog bind:open {actions} body={copy.body} onOpenChange={changed} title={copy.title} />

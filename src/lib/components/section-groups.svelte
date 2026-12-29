@@ -44,39 +44,38 @@
     return !completionScope.completed && shelf === "notNow";
   };
 
+  const sectionEntry = (item: Item, closed = false): Entry => ({
+    closed,
+    item,
+    key: getKey(item),
+    kind: "section",
+  });
+
+  const shelfEntries = (shelf: Shelf, members: readonly Item[]): Entry[] => {
+    const heading = hasHeading(shelf);
+    const closed = heading && !openShelves[shelf];
+    return [
+      ...(heading && members.length > 0
+        ? [{ count: members.length, key: shelf, kind: "heading" as const }]
+        : []),
+      ...members.map((item) => sectionEntry(item, closed)),
+    ];
+  };
+
   // One keyed list, not several, so a section changing shelves is moved rather than remounted and
   // keeps its expansion & rendered rows.
   let entries = $derived.by((): Entry[] => {
     // Search labels the matching rows within each section. The full section's shelf can disagree.
     if (forceOpen || items.length < 2) {
-      return items.map((item) => ({ closed: false, item, key: getKey(item), kind: "section" }));
+      return items.map((item) => sectionEntry(item));
     }
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- A scratch index, rebuilt per run.
-    const shelved = new Map<Shelf | undefined, Item[]>();
-    for (const item of items) {
-      const shelf = grouping.shelfOf(getKey(item));
-      shelved.set(shelf, [...(shelved.get(shelf) ?? []), item]);
-    }
-    const shelfEntries: Entry[] = [];
-    for (const shelf of SHELVES) {
-      const members = shelved.get(shelf) ?? [];
-      const heading = hasHeading(shelf);
-      if (heading && members.length > 0) {
-        shelfEntries.push({ count: members.length, key: shelf, kind: "heading" });
-      }
-      const closed = heading && !openShelves[shelf];
-      for (const item of members) {
-        shelfEntries.push({ closed, item, key: getKey(item), kind: "section" });
-      }
-    }
-    // Sections on no shelf render nothing, but stay mounted so they can report one later.
-    const unshelved = (shelved.get(undefined) ?? []).map((item) => ({
-      closed: false,
-      item,
-      key: getKey(item),
-      kind: "section" as const,
-    }));
-    return [...shelfEntries, ...unshelved];
+    const onShelf = (shelf?: Shelf): Item[] =>
+      items.filter((item) => grouping.shelfOf(getKey(item)) === shelf);
+    return [
+      ...SHELVES.flatMap((shelf) => shelfEntries(shelf, onShelf(shelf))),
+      // Sections on no shelf render nothing, but stay mounted so they can report one later.
+      ...onShelf().map((item) => sectionEntry(item)),
+    ];
   });
 
   // Moving a node blurs whatever it contains, and a closed fold hides it, so focus is repaired.

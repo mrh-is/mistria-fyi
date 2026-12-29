@@ -111,12 +111,7 @@
 
     await tick();
     if (record.isConnected) {
-      const nextAction = record.querySelector<HTMLButtonElement>("[data-relationship-action]");
-      if (nextAction) {
-        nextAction.focus();
-      } else {
-        record.focus();
-      }
+      (record.querySelector<HTMLElement>("[data-relationship-action]") ?? record).focus();
     } else if (neighbor instanceof HTMLElement && neighbor.isConnected) {
       neighbor.focus();
     } else {

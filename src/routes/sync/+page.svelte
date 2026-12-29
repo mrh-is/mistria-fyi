@@ -101,6 +101,20 @@
     }
   };
 
+  /** Sends a request & settles its answer, unless the player has moved on by then. */
+  const request = async (
+    send: () => Promise<FollowOutcome>,
+    current: () => boolean,
+    retry: () => void,
+  ): Promise<void> => {
+    pending = true;
+    const result = await send();
+    if (current()) {
+      pending = false;
+      settle(result, retry);
+    }
+  };
+
   const follow = async (): Promise<void> => {
     const following = key;
     if (!following) {
@@ -109,13 +123,11 @@
     const generation = followGeneration;
     // Only the code still on this page, in the follow flow, may erase & start the lane.
     const current = () => !destroyed && generation === followGeneration && key === following;
-    pending = true;
-    const result = await followCode(following, current);
-    if (!current()) {
-      return;
-    }
-    pending = false;
-    settle(result, () => void follow());
+    await request(
+      () => followCode(following, current),
+      current,
+      () => void follow(),
+    );
   };
 
   /** Leaves the follow flow: forgets the key, stops checking, & orphans any request in flight. */
@@ -162,36 +174,37 @@
     retryPoll = undefined;
   };
 
+  /** A device that already follows a code goes home for the same one & asks before a new one. */
+  const replaceKey = (followed: string, next: FollowKey): void => {
+    if (followed === next) {
+      void goto(localizedHref(""));
+      return;
+    }
+    switchKey = next;
+    switchOpen = true;
+  };
+
   const handleKey = (next: FollowKey): void => {
     const current = userState.syncLane;
     if (current?.kind === "computer") {
       alreadyHere = true;
-      return;
+    } else if (current?.kind === "following") {
+      replaceKey(current.key, next);
+    } else {
+      key = next;
+      outcome = undefined;
+      view = "follow";
+      throughGates(() => void follow(), true);
     }
-    if (current?.kind === "following") {
-      if (current.key === next) {
-        void goto(localizedHref(""));
-        return;
-      }
-      switchKey = next;
-      switchOpen = true;
-      return;
-    }
-    key = next;
-    outcome = undefined;
-    view = "follow";
-    throughGates(() => void follow(), true);
   };
 
   const switchFollow = async (following: FollowKey, generation: number): Promise<void> => {
     const current = () => !destroyed && generation === followGeneration;
-    pending = true;
-    const result = await switchCode(following, current);
-    if (!current()) {
-      return;
-    }
-    pending = false;
-    settle(result, () => void switchFollow(following, generation));
+    await request(
+      () => switchCode(following, current),
+      current,
+      () => void switchFollow(following, generation),
+    );
   };
 
   const confirmSwitch = async (): Promise<void> => {
@@ -221,9 +234,8 @@
     }
   };
 
-  const init = (): void => {
-    device = currentDevice();
-    // Opening a code strips its fragment, so the key never lingers in the address bar or history.
+  /** Reads a code from the link & strips it, so the key never lingers in the address bar or history. */
+  const takeFollowLink = (): FollowKey | undefined => {
     const fromLink = parseFollowLink(page.url.href);
     if (page.url.hash !== "") {
       void goto(page.url.pathname + page.url.search, {
@@ -232,17 +244,28 @@
         state: page.state,
       });
     }
-    void retryPendingRetires();
+    return fromLink;
+  };
+
+  /** Opens the view for how this device already syncs, or else for the kind of device it is. */
+  const showLane = (): void => {
     const current = userState.syncLane;
     if (current?.kind === "computer") {
       view = "computer";
     } else if (current?.kind === "following" || !computer) {
       view = "follow";
     }
+  };
+
+  const init = (): void => {
+    device = currentDevice();
+    const fromLink = takeFollowLink();
+    void retryPendingRetires();
+    showLane();
     ready = true;
     if (fromLink) {
       handleKey(fromLink);
-    } else if (view === "follow" && current === undefined) {
+    } else if (view === "follow" && userState.syncLane === undefined) {
       throughGates(() => {}, true);
     }
   };

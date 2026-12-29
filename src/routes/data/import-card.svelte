@@ -136,11 +136,7 @@
     }
   };
 
-  const importFiles = async (files: File[] | null) => {
-    if (!files || files.length === 0 || importing || farmPrompt) {
-      return;
-    }
-
+  const startImport = (): void => {
     importing = true;
     importResult = null;
     importError = null;
@@ -148,53 +144,84 @@
     importErrorReportDetails = undefined;
     importStatus = "";
     filesUsed = [];
+  };
 
+  const finishImport = (): void => {
+    importing = false;
+    importStatus = "";
+    // Reset input so the same file can be re-selected
+    if (fileInput) {
+      fileInput.value = "";
+    }
+  };
+
+  /** Unpacks a save file, or shows why it can't be read. */
+  const unpackSave = async (
+    savFile: File,
+  ): Promise<Awaited<ReturnType<typeof unpackSavFile>> | undefined> => {
+    importStatus = "Unpacking save file…";
     try {
-      const [savFile] = files;
-      if (!savFile || files.some((file) => !isSavFile(file))) {
+      return await unpackSavFile(savFile);
+    } catch (error) {
+      // A failure the archive reader doesn't recognize is worth a report, so it links to feedback.
+      const known = error instanceof SavArchiveError;
+      importError = known
+        ? formatSavArchiveError(error.detail)
+        : `We couldn’t read that save file. ${"Try the newest file that ends in “autosave”."} If that one doesn’t work either, ${"send us feedback"} and we’ll look into it.`;
+      importErrorOffersFeedback = !known;
+      if (!known) {
+        importErrorReportDetails = describeErrorForReport(error);
+      }
+      return undefined;
+    }
+  };
+
+  const importSave = async (savFile: File): Promise<void> => {
+    const bundle = await unpackSave(savFile);
+    if (!bundle) {
+      return;
+    }
+    filesUsed = [savFile.name];
+    importStatus = "Importing…";
+    const { completed, day, playtime, warnings } = extractSaveProgress(bundle);
+    const metadata = { ...readSaveIdentity(bundle), importedAt: Date.now() };
+    await applyImport({ completed, day, metadata, playtime }, warnings);
+  };
+
+  const importFiles = async (files: File[] | null) => {
+    if (!files || files.length === 0 || importing || farmPrompt) {
+      return;
+    }
+    startImport();
+    const [savFile] = files;
+    try {
+      if (savFile && files.every((file) => isSavFile(file))) {
+        await importSave(savFile);
+      } else {
         importError = "Choose a .sav file.";
-        return;
       }
-
-      let bundle;
-      importStatus = "Unpacking save file…";
-      try {
-        bundle = await unpackSavFile(savFile);
-      } catch (error) {
-        // A failure the archive reader doesn't recognize is worth a report, so it links to feedback.
-        const known = error instanceof SavArchiveError;
-        importError = known
-          ? formatSavArchiveError(error.detail)
-          : `We couldn’t read that save file. ${"Try the newest file that ends in “autosave”."} If that one doesn’t work either, ${"send us feedback"} and we’ll look into it.`;
-        importErrorOffersFeedback = !known;
-        if (!known) {
-          importErrorReportDetails = describeErrorForReport(error);
-        }
-        return;
-      }
-
-      filesUsed = [savFile.name];
-
-      importStatus = "Importing…";
-      const { completed, day, playtime, warnings } = extractSaveProgress(bundle);
-      await applyImport(
-        {
-          completed,
-          day,
-          metadata: { ...readSaveIdentity(bundle), importedAt: Date.now() },
-          playtime,
-        },
-        warnings,
-      );
     } catch {
       importError =
         "Well, that import didn’t go as planned. Your progress here is safe, so give it another try.";
     } finally {
-      importing = false;
-      importStatus = "";
-      // Reset input so the same file can be re-selected
-      if (fileInput) {
-        fileInput.value = "";
+      finishImport();
+    }
+  };
+
+  /** Why an import that read the save couldn't store it. */
+  const refusalMessage = (kind: "busy" | "newer-data" | "sync-active" | "write-failed"): string => {
+    switch (kind) {
+      case "busy": {
+        return "We’re still working on your last import! Give it one second, then try that file again.";
+      }
+      case "newer-data": {
+        return "Your progress is safe! A newer version of the field guide saved it, so reload this page to get the latest update.";
+      }
+      case "sync-active": {
+        return "This device already syncs your save file, so there’s nothing to import! To import by hand instead, stop syncing first.";
+      }
+      case "write-failed": {
+        return "We couldn’t store this import. Check your settings to make sure your browser’s storage isn’t full or turned off, then try again.";
       }
     }
   };
@@ -211,38 +238,15 @@
       metadata,
       playtime,
     });
-    switch (outcome.kind) {
-      case "ask": {
-        unnumberedFarmPrompt = outcome.reason === "unnumbered";
-        farmPrompt = { farm: outcome.farm, save, warnings };
-        break;
-      }
-      case "applied": {
-        // The import sets the day, so the clock no longer needs a nudge.
-        trackingReminders.clearClockHint();
-        importResult = { ...outcome.result, warnings };
-        break;
-      }
-      case "busy": {
-        importError =
-          "We’re still working on your last import! Give it one second, then try that file again.";
-        break;
-      }
-      case "newer-data": {
-        importError =
-          "Your progress is safe! A newer version of the field guide saved it, so reload this page to get the latest update.";
-        break;
-      }
-      case "sync-active": {
-        importError =
-          "This device already syncs your save file, so there’s nothing to import! To import by hand instead, stop syncing first.";
-        break;
-      }
-      case "write-failed": {
-        importError =
-          "We couldn’t store this import. Check your settings to make sure your browser’s storage isn’t full or turned off, then try again.";
-        break;
-      }
+    if (outcome.kind === "ask") {
+      unnumberedFarmPrompt = outcome.reason === "unnumbered";
+      farmPrompt = { farm: outcome.farm, save, warnings };
+    } else if (outcome.kind === "applied") {
+      // The import sets the day, so the clock no longer needs a nudge.
+      trackingReminders.clearClockHint();
+      importResult = { ...outcome.result, warnings };
+    } else {
+      importError = refusalMessage(outcome.kind);
     }
   };
 

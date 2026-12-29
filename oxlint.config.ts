@@ -253,13 +253,7 @@ export default defineConfig({
     {
       // Backlog: the code whose long functions #812 still has to split. Remove an entry when its
       // folder passes.
-      files: [
-        "**/*.test.ts",
-        "pipeline/**",
-        "src/lib/{components,engine,stores,sync}/**",
-        "src/routes/**",
-        "tests/**",
-      ],
+      files: ["**/*.test.ts", "pipeline/**", "src/lib/{engine,stores,sync}/**", "tests/**"],
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },
     },
     {
