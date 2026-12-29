@@ -179,33 +179,21 @@ const CHECK_TIMEOUT_MS = 30_000;
  */
 type RemoteStatus = "changed" | "current" | "missing" | "unreachable";
 
-const remoteStatus = async (
-  url: string,
-  file: string,
-  skipMode: SkipMode,
-  io: R2UploadIo,
-): Promise<RemoteStatus> => {
-  let response: Response;
+/** The public object's response to a HEAD request, or `undefined` when nothing answered. */
+const headObject = async (url: string, io: R2UploadIo): Promise<Response | undefined> => {
   try {
     // A unique query string misses the edge cache, which can hold a superseded copy of the bare URL
     // (one uploaded with the year-long immutable policy stays stale there long after a re-upload).
-    response = await io.fetch(`${url}?check=${randomUUID()}`, {
+    return await io.fetch(`${url}?check=${randomUUID()}`, {
       method: "HEAD",
       signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
     });
   } catch {
-    return "unreachable";
+    return undefined;
   }
-  // Only a 404 proves the object is absent; a 403, 429, or 5xx says nothing about it.
-  if (response.status === HTTP_NOT_FOUND) {
-    return "missing";
-  }
-  if (!response.ok) {
-    return "unreachable";
-  }
-  if (skipMode === "exists") {
-    return "current";
-  }
+};
+
+const compareEtag = async (response: Response, file: string): Promise<RemoteStatus> => {
   const etag = response.headers.get("etag")?.replaceAll('"', "");
   if (!hasText(etag)) {
     return "unreachable";
@@ -214,6 +202,23 @@ const remoteStatus = async (
     .update(await readFile(file))
     .digest("hex");
   return etag === md5 ? "current" : "changed";
+};
+
+const remoteStatus = async (
+  url: string,
+  file: string,
+  skipMode: SkipMode,
+  io: R2UploadIo,
+): Promise<RemoteStatus> => {
+  const response = await headObject(url, io);
+  // Only a 404 proves the object is absent; a 403, 429, or 5xx says nothing about it.
+  if (response?.status === HTTP_NOT_FOUND) {
+    return "missing";
+  }
+  if (response?.ok !== true) {
+    return "unreachable";
+  }
+  return skipMode === "exists" ? "current" : compareEtag(response, file);
 };
 
 /** An unreachable check counts as not current, so an upload still happens. */
@@ -281,6 +286,34 @@ const findPendingUploads = async (
   });
 };
 
+/** Puts one object. Wrangler occasionally fails with a transient "fetch failed", so it retries. */
+const putWithRetries = async (args: string[], io: R2UploadIo): Promise<WranglerResult> => {
+  let result: WranglerResult = { ok: false, output: "" };
+  for (let attempt = 1; attempt <= MAX_PUT_ATTEMPTS && !result.ok; attempt += 1) {
+    if (attempt > 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- back off between sequential retries
+      await io.retryDelay(attempt - 1);
+    }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each retry waits for the previous attempt
+    result = await io.putObject(args);
+  }
+  return result;
+};
+
+const putArgs = (object: string, file: string, tree: R2UploadTree): string[] => [
+  "r2",
+  "object",
+  "put",
+  object,
+  "--remote",
+  "--file",
+  file,
+  "--content-type",
+  tree.contentType,
+  "--cache-control",
+  tree.cacheControl ?? IMMUTABLE_CACHE_CONTROL,
+];
+
 const uploadOne = async (
   relativePath: string,
   tree: R2UploadTree,
@@ -289,46 +322,34 @@ const uploadOne = async (
 ): Promise<boolean> => {
   const key = `${tree.keyPrefix}${relativePath}`;
   const file = path.join(tree.dir, relativePath);
-  if (!options.force && (await isCurrent(`${options.origin}/${key}`, file, tree.skipMode, io))) {
-    io.log(`skip ${key}`);
+  const skipped =
+    !options.force && (await isCurrent(`${options.origin}/${key}`, file, tree.skipMode, io));
+  if (skipped || options.dryRun) {
+    io.log(`${skipped ? "skip" : "would put"} ${key}`);
     return true;
   }
-  if (options.dryRun) {
-    io.log(`would put ${key}`);
-    return true;
-  }
-  const args = [
-    "r2",
-    "object",
-    "put",
-    `${options.bucket}/${key}`,
-    "--remote",
-    "--file",
-    file,
-    "--content-type",
-    tree.contentType,
-    "--cache-control",
-    tree.cacheControl ?? IMMUTABLE_CACHE_CONTROL,
-  ];
-  // Wrangler occasionally fails with a transient "fetch failed"; retry before giving up.
-  let result: WranglerResult = { ok: false, output: "" };
-  for (let attempt = 1; attempt <= MAX_PUT_ATTEMPTS; attempt += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each retry waits for the previous attempt
-    result = await io.putObject(args);
-    if (result.ok) {
-      io.log(`put  ${key}`);
-      return true;
-    }
-    if (attempt < MAX_PUT_ATTEMPTS) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- back off between sequential retries
-      await io.retryDelay(attempt);
-    }
+  const result = await putWithRetries(putArgs(`${options.bucket}/${key}`, file, tree), io);
+  logPut(key, result, io);
+  return result.ok;
+};
+
+const logPut = (key: string, { ok, output }: WranglerResult, io: R2UploadIo): void => {
+  if (ok) {
+    io.log(`put  ${key}`);
+    return;
   }
   io.logError(`FAILED ${key}`);
-  for (const line of result.output.trimEnd().split(/\r?\n/u)) {
+  for (const line of output.trimEnd().split(/\r?\n/u)) {
     io.logError(`  wrangler: ${line}`);
   }
-  return false;
+};
+
+const logTree = (total: number, failed: number, bucket: string, io: R2UploadIo): void => {
+  if (failed > 0) {
+    io.logError("Some uploads failed; rerun to retry them.");
+  } else {
+    io.log(`Done: ${total} objects staged for ${bucket}`);
+  }
 };
 
 /**
@@ -350,18 +371,14 @@ const r2UploadTree = async (
   }
   const allFiles = await listFiles(tree.dir);
   const files = allFiles.filter((file) => file.endsWith(tree.extension));
-  let failed = 0;
+  const failed: string[] = [];
   await forEachPooled(files, options.parallel, async (file) => {
     if (!(await uploadOne(file, tree, options, io))) {
-      failed += 1;
+      failed.push(file);
     }
   });
-  if (failed > 0) {
-    io.logError("Some uploads failed; rerun to retry them.");
-    return false;
-  }
-  io.log(`Done: ${files.length} objects staged for ${options.bucket}`);
-  return true;
+  logTree(files.length, failed.length, options.bucket, io);
+  return failed.length === 0;
 };
 
 export {

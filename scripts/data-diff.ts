@@ -51,12 +51,11 @@ const keyPath = (parent: string, key: string): string => {
 const idPath = (parent: string, id: string): string =>
   `${parent}[id=${IDENTIFIER.test(id) ? id : JSON.stringify(id)}]`;
 
-/** Records an order change between the elements both sides share, keyed or valued alike. */
-const diffOrder = (path: string, kept: Json[], keptAfter: Json[], out: Change[]) => {
-  if (kept.some((element, index) => element !== keptAfter[index])) {
-    out.push({ from: kept, kind: "changed", path: `${path || "(root)"} (order)`, to: keptAfter });
-  }
-};
+/** The order change between the elements both sides share, keyed or valued alike, if there is one. */
+const diffOrder = (path: string, kept: Json[], keptAfter: Json[]): Change[] =>
+  kept.some((element, index) => element !== keptAfter[index])
+    ? [{ from: kept, kind: "changed", path: `${path || "(root)"} (order)`, to: keptAfter }]
+    : [];
 
 /** The array's elements keyed by their unique string `id`, or undefined if they don't all have one. */
 const idKeyed = (array: Json[]): Map<string, Json> | undefined => {
@@ -76,89 +75,83 @@ const isScalarSet = (array: Json[]): boolean =>
   array.every((element) => element === null || typeof element !== "object") &&
   new Set(array).size === array.length;
 
-const diffMaps = (path: string, from: Map<string, Json>, to: Map<string, Json>, out: Change[]) => {
-  for (const [key, value] of from) {
-    if (!to.has(key)) {
-      out.push({ kind: "removed", path: keyPath(path, key), value });
-    }
-  }
-  for (const [key, value] of to) {
-    const child = keyPath(path, key);
+/** Removals, then additions & changes, each side in its own order. `childPath` names an entry. */
+const diffMaps = (
+  from: Map<string, Json>,
+  to: Map<string, Json>,
+  childPath: (key: string) => string,
+): Change[] => [
+  ...[...from]
+    .filter(([key]) => !to.has(key))
+    .map(([key, value]): Change => ({ kind: "removed", path: childPath(key), value })),
+  ...[...to].flatMap(([key, value]): Change[] => {
     const before = from.get(key);
-    if (before === undefined) {
-      out.push({ kind: "added", path: child, value });
-    } else {
-      diffValue(child, before, value, out);
-    }
-  }
-};
+    return before === undefined
+      ? [{ kind: "added", path: childPath(key), value }]
+      : diffValue(childPath(key), before, value);
+  }),
+];
 
-const diffArrays = (path: string, from: Json[], to: Json[], out: Change[]) => {
-  const fromIds = idKeyed(from);
-  const toIds = idKeyed(to);
-  if (fromIds && toIds) {
-    for (const [id, value] of fromIds) {
-      if (!toIds.has(id)) {
-        out.push({ kind: "removed", path: idPath(path, id), value });
-      }
-    }
-    for (const [id, value] of toIds) {
-      const before = fromIds.get(id);
-      if (before === undefined) {
-        out.push({ kind: "added", path: idPath(path, id), value });
-      } else {
-        diffValue(idPath(path, id), before, value, out);
-      }
-    }
-    diffOrder(
-      path,
-      [...fromIds.keys()].filter((id) => toIds.has(id)),
-      [...toIds.keys()].filter((id) => fromIds.has(id)),
-      out,
-    );
-    return;
-  }
-
-  if (isScalarSet(from) && isScalarSet(to)) {
-    const before = new Set(from);
-    const after = new Set(to);
-    const removed = from.filter((element) => !after.has(element));
-    const added = to.filter((element) => !before.has(element));
-    for (const value of removed) {
-      out.push({ kind: "removed", path: `${path}[]`, value });
-    }
-    for (const value of added) {
-      out.push({ kind: "added", path: `${path}[]`, value });
-    }
-    diffOrder(
+const diffScalarSets = (path: string, from: Json[], to: Json[]): Change[] => {
+  const before = new Set(from);
+  const after = new Set(to);
+  const removed = from.filter((element) => !after.has(element));
+  const added = to.filter((element) => !before.has(element));
+  return [
+    ...removed.map((value): Change => ({ kind: "removed", path: `${path}[]`, value })),
+    ...added.map((value): Change => ({ kind: "added", path: `${path}[]`, value })),
+    ...diffOrder(
       path,
       from.filter((element) => after.has(element)),
       to.filter((element) => before.has(element)),
-      out,
-    );
-    return;
-  }
-
-  const shared = Math.min(from.length, to.length);
-  for (let index = 0; index < shared; index++) {
-    diffValue(`${path}[${index}]`, from[index], to[index], out);
-  }
-  for (let index = shared; index < from.length; index++) {
-    out.push({ kind: "removed", path: `${path}[${index}]`, value: from[index] });
-  }
-  for (let index = shared; index < to.length; index++) {
-    out.push({ kind: "added", path: `${path}[${index}]`, value: to[index] });
-  }
+    ),
+  ];
 };
 
-const diffValue = (path: string, from: Json, to: Json, out: Change[]) => {
-  if (isObject(from) && isObject(to)) {
-    diffMaps(path, new Map(Object.entries(from)), new Map(Object.entries(to)), out);
-  } else if (Array.isArray(from) && Array.isArray(to)) {
-    diffArrays(path, from, to, out);
-  } else if (from !== to) {
-    out.push({ from, kind: "changed", path: path === "" ? "(root)" : path, to });
+const diffByIndex = (path: string, from: Json[], to: Json[]): Change[] => {
+  const shared = Math.min(from.length, to.length);
+  const childPath = (index: number): string => `${path}[${index}]`;
+  return [
+    ...from
+      .slice(0, shared)
+      .flatMap((value, index) => diffValue(childPath(index), value, to[index])),
+    ...from
+      .slice(shared)
+      .map((value, index): Change => ({ kind: "removed", path: childPath(shared + index), value })),
+    ...to
+      .slice(shared)
+      .map((value, index): Change => ({ kind: "added", path: childPath(shared + index), value })),
+  ];
+};
+
+const diffArrays = (path: string, from: Json[], to: Json[]): Change[] => {
+  const fromIds = idKeyed(from);
+  const toIds = idKeyed(to);
+  if (fromIds && toIds) {
+    return [
+      ...diffMaps(fromIds, toIds, (id) => idPath(path, id)),
+      ...diffOrder(
+        path,
+        [...fromIds.keys()].filter((id) => toIds.has(id)),
+        [...toIds.keys()].filter((id) => fromIds.has(id)),
+      ),
+    ];
   }
+  return isScalarSet(from) && isScalarSet(to)
+    ? diffScalarSets(path, from, to)
+    : diffByIndex(path, from, to);
+};
+
+const diffValue = (path: string, from: Json, to: Json): Change[] => {
+  if (isObject(from) && isObject(to)) {
+    return diffMaps(new Map(Object.entries(from)), new Map(Object.entries(to)), (key) =>
+      keyPath(path, key),
+    );
+  }
+  if (Array.isArray(from) && Array.isArray(to)) {
+    return diffArrays(path, from, to);
+  }
+  return from === to ? [] : [{ from, kind: "changed", path: path === "" ? "(root)" : path, to }];
 };
 
 /**
@@ -166,11 +159,7 @@ const diffValue = (path: string, from: Json, to: Json, out: Change[]) => {
  * unique string `id`s compare by id and arrays of unique scalars compare as sets, each with one
  * order line for a reorder,, and other arrays compare by index.
  */
-const diffJson = (from: Json, to: Json): Change[] => {
-  const out: Change[] = [];
-  diffValue("", from, to, out);
-  return out;
-};
+const diffJson = (from: Json, to: Json): Change[] => diffValue("", from, to);
 
 const formatChange = (change: Change): string => {
   switch (change.kind) {

@@ -54,11 +54,28 @@ const SEVERITIES = ["info", "low", "moderate", "high", "critical"] as const;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const auditFindings = async (run: CommandRunner): Promise<string[]> => {
-  // Audit exits one for findings. Only this call accepts it; unusable JSON still fails below.
-  const output: unknown = JSON.parse(
-    await run("pnpm", ["audit", "--audit-level=moderate", "--json"], undefined, [0, 1]),
-  );
+interface Advisory {
+  github_advisory_id: string;
+  module_name: string;
+  severity: string;
+  title: string;
+  url: string;
+}
+
+const isAdvisory = (advisory: unknown): advisory is Advisory =>
+  isRecord(advisory) &&
+  typeof advisory.severity === "string" &&
+  SEVERITIES.some((severity) => severity === advisory.severity) &&
+  typeof advisory.module_name === "string" &&
+  advisory.module_name !== "" &&
+  typeof advisory.title === "string" &&
+  advisory.title !== "" &&
+  typeof advisory.github_advisory_id === "string" &&
+  /^GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/u.test(advisory.github_advisory_id) &&
+  advisory.url === `https://github.com/advisories/${advisory.github_advisory_id}`;
+
+/** The report's advisories, after checking that the audit ran & counted vulnerabilities. */
+const readAdvisories = (output: unknown): unknown[] => {
   if (
     !isRecord(output) ||
     "error" in output ||
@@ -76,31 +93,26 @@ const auditFindings = async (run: CommandRunner): Promise<string[]> => {
   ) {
     throw new Error("Dependency audit returned invalid vulnerability counts.");
   }
-  const findings: string[] = [];
   // Metadata counts include ignored advisories; only the filtered entries honor auditConfig.
-  for (const advisory of Object.values(output.advisories)) {
-    if (
-      !isRecord(advisory) ||
-      typeof advisory.severity !== "string" ||
-      !SEVERITIES.some((severity) => severity === advisory.severity) ||
-      typeof advisory.module_name !== "string" ||
-      !advisory.module_name ||
-      typeof advisory.title !== "string" ||
-      !advisory.title ||
-      typeof advisory.github_advisory_id !== "string" ||
-      !/^GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/u.test(advisory.github_advisory_id) ||
-      advisory.url !== `https://github.com/advisories/${advisory.github_advisory_id}`
-    ) {
-      throw new Error("Dependency audit returned an unrecognized advisory.");
-    }
-    if (advisory.severity !== "info" && advisory.severity !== "low") {
-      findings.push(
-        `Dependency audit: \`${advisory.module_name}\` has a ${advisory.severity} advisory, ` +
-          `[${advisory.github_advisory_id}](${advisory.url}): ${advisory.title}.`,
-      );
-    }
+  return Object.values(output.advisories);
+};
+
+const auditFindings = async (run: CommandRunner): Promise<string[]> => {
+  // Audit exits one for findings. Only this call accepts it; unusable JSON still fails below.
+  const output: unknown = JSON.parse(
+    await run("pnpm", ["audit", "--audit-level=moderate", "--json"], undefined, [0, 1]),
+  );
+  const advisories = readAdvisories(output);
+  if (!advisories.every((advisory) => isAdvisory(advisory))) {
+    throw new Error("Dependency audit returned an unrecognized advisory.");
   }
-  return findings;
+  return advisories
+    .filter(({ severity }) => severity !== "info" && severity !== "low")
+    .map(
+      (advisory) =>
+        `Dependency audit: \`${advisory.module_name}\` has a ${advisory.severity} advisory, ` +
+        `[${advisory.github_advisory_id}](${advisory.url}): ${advisory.title}.`,
+    );
 };
 
 const median = (values: number[]): number => {
@@ -126,103 +138,99 @@ const retryFindings = (samples: TimingSample[]): string[] => {
   );
 };
 
-const timingFindings = (samples: TimingSample[]): string[] => {
-  const findings: string[] = [];
-  const wallMs = median(samples.map(({ elapsedMs }) => elapsedMs));
-  if (wallMs > WALL_LINE_MS) {
-    findings.push(
-      `The Vitest step's median wall time is ${seconds(wallMs)}, over its ${WALL_LINE_MS / MS_PER_SECOND} s line.`,
-    );
-  }
+/** The files whose median time is over their warning line, slowest first. */
+const slowFileFindings = (samples: TimingSample[]): string[] => {
   const durations = Map.groupBy(
     samples.flatMap(({ files }) => files),
     ({ file }) => file,
   );
-  const medians = [...durations]
+  return [...durations]
     .filter(([, timings]) => timings.length >= MINIMUM_SAMPLES)
     .map(([file, timings]) => ({
       file,
       medianMs: median(timings.map(({ durationMs }) => durationMs)),
-    }));
-  for (const { file, medianMs } of medians.toSorted(
-    (left, right) => right.medianMs - left.medianMs,
-  )) {
-    const { warnMs } = fileLimits(file);
-    if (medianMs > warnMs) {
-      findings.push(
+      warnMs: fileLimits(file).warnMs,
+    }))
+    .filter(({ medianMs, warnMs }) => medianMs > warnMs)
+    .toSorted((left, right) => right.medianMs - left.medianMs)
+    .map(
+      ({ file, medianMs, warnMs }) =>
         `\`${file}\` has a median of ${seconds(medianMs)}, over its ${warnMs / MS_PER_SECOND} s line.`,
-      );
-    }
-  }
-  return findings;
+    );
 };
 
-const synchronizeNightlyIssue = async (options: {
-  findings: string[];
-  preserveTimingFindings?: boolean;
-  run?: CommandRunner;
-  workflowUrl: string;
-}): Promise<void> => {
-  const { findings, workflowUrl } = options;
-  const run = options.run ?? defaultCommandRunner;
-  const issue = await findMarkedIssue(run, { marker: MARKER, title: TITLE, type: ISSUE_TYPE });
-  const issueNumber = issue?.number;
-  // Reports have a flat bullet list. Refresh advisories & status notes, retaining the other
-  // findings only when timing data is incomplete. A complete timing check replaces them normally.
-  const retainedTimingFindings =
-    options.preserveTimingFindings === true
-      ? (issue?.body ?? "")
-          .split(/\r?\n/u)
-          .filter(
-            (line) =>
-              line.startsWith("- ") &&
-              !line.startsWith("- Dependency audit:") &&
-              !line.startsWith("- Timing report "),
-          )
-          .map((line) => line.slice(2))
-      : [];
-  const reportFindings = [...new Set([...findings, ...retainedTimingFindings])];
+const timingFindings = (samples: TimingSample[]): string[] => {
+  const wallMs = median(samples.map(({ elapsedMs }) => elapsedMs));
+  return [
+    ...(wallMs > WALL_LINE_MS
+      ? [
+          `The Vitest step's median wall time is ${seconds(wallMs)}, over its ${WALL_LINE_MS / MS_PER_SECOND} s line.`,
+        ]
+      : []),
+    ...slowFileFindings(samples),
+  ];
+};
 
-  if (reportFindings.length === 0) {
-    if (issueNumber === undefined) {
-      return;
-    }
-    await run(
-      "gh",
-      ["issue", "comment", String(issueNumber), "--body-file", "-"],
-      [
-        "The nightly report is clear.",
-        "",
-        `[Workflow run](${workflowUrl})`,
-        "",
-        "Agent: claude-code",
-      ].join("\n"),
-    );
-    await run("gh", ["issue", "close", String(issueNumber)]);
-    return;
-  }
+/** Comments on the issue that its checks recovered, then closes it. */
+const closeIssue = async (run: CommandRunner, issue: number, lines: string[]): Promise<void> => {
+  await run("gh", ["issue", "comment", String(issue), "--body-file", "-"], lines.join("\n"));
+  await run("gh", ["issue", "close", String(issue)]);
+};
 
-  const body = [
+/**
+ * The timing findings in the open report. Reports have a flat bullet list, so this drops the
+ * advisories & status notes, which every run refreshes.
+ */
+const openTimingFindings = (body: string): string[] =>
+  body
+    .split(/\r?\n/u)
+    .filter(
+      (line) =>
+        line.startsWith("- ") &&
+        !line.startsWith("- Dependency audit:") &&
+        !line.startsWith("- Timing report "),
+    )
+    .map((line) => line.slice(2));
+
+const nightlyBody = (findings: string[], workflowUrl: string): string =>
+  [
     MARKER,
     "These findings track repository health. Dependency advisories also block pull requests that change dependencies or the CI workflow. The nightly CI run updates this issue & closes it once all checks are clear.",
     "",
-    ...reportFindings.map((finding) => `- ${finding}`),
+    ...findings.map((finding) => `- ${finding}`),
     "",
     `[Workflow run](${workflowUrl})`,
     "",
     "Agent: claude-code",
   ].join("\n");
-  const args =
-    issueNumber === undefined
-      ? ["issue", "create", "--title", TITLE, "--type", ISSUE_TYPE, "--body-file", "-"]
-      : ["issue", "edit", String(issueNumber), "--body-file", "-"];
-  await run("gh", args, body);
+
+const synchronizeNightlyIssue = async (options: {
+  findings: string[];
+  /** Keep the open report's timing findings, because this run's timing data is incomplete. */
+  preserveTimingFindings?: boolean;
+  run: CommandRunner;
+  workflowUrl: string;
+}): Promise<void> => {
+  const { run, workflowUrl } = options;
+  const issue = await findMarkedIssue(run, { marker: MARKER, title: TITLE, type: ISSUE_TYPE });
+  const retained =
+    options.preserveTimingFindings === true ? openTimingFindings(issue?.body ?? "") : [];
+  const findings = [...new Set([...options.findings, ...retained])];
+  if (findings.length > 0) {
+    const args =
+      issue === undefined
+        ? ["issue", "create", "--title", TITLE, "--type", ISSUE_TYPE, "--body-file", "-"]
+        : ["issue", "edit", String(issue.number), "--body-file", "-"];
+    await run("gh", args, nightlyBody(findings, workflowUrl));
+  } else if (issue !== undefined) {
+    const link = `[Workflow run](${workflowUrl})`;
+    const lines = ["The nightly report is clear.", "", link, "", "Agent: claude-code"];
+    await closeIssue(run, issue.number, lines);
+  }
 };
 
-/** `unreadableRuns` counts passing runs whose artifact should still exist but couldn't be read. */
-const recentSamples = async (
-  run: CommandRunner,
-): Promise<{ samples: TimingSample[]; unreadableRuns: number }> => {
+/** Main's recent pushes whose timing artifact GitHub still keeps. */
+const retainedRuns = async (run: CommandRunner): Promise<ListedRun[]> => {
   // Only pushes to main: they run the same suite, without the coverage that slows nightly runs.
   // Twice the runs wanted, since a cancelled run has no artifact.
   const listing = await run("gh", [
@@ -240,96 +248,113 @@ const recentSamples = async (
   if (runs.length === 0) {
     throw new Error("No pushes to main were listed for the timing report.");
   }
-  const retained = runs.filter(({ createdAt }) => Date.parse(createdAt) > oldestMs);
+  return runs.filter(({ createdAt }) => Date.parse(createdAt) > oldestMs);
+};
+
+/** One run's timing sample, or `undefined`, with a warning, when it can't be read. */
+const downloadSample = async (
+  run: CommandRunner,
+  runId: number,
+): Promise<TimingSample | undefined> => {
+  const directory = mkdtempSync(join(tmpdir(), "vitest-timings-"));
+  try {
+    const artifact = [`--name=${TIMING_ARTIFACT}`, `--dir=${directory}`];
+    await run("gh", ["run", "download", String(runId), ...artifact]);
+    const text = readFileSync(join(directory, "timings.json"), "utf8");
+    return parseJson(text, "timings.json", timingSample);
+  } catch (error) {
+    console.warn(`Skipping run ${runId}: ${String(error)}`);
+    return undefined;
+  } finally {
+    rmSync(directory, { force: true, recursive: true });
+  }
+};
+
+/** `unreadableRuns` counts passing runs whose artifact should still exist but couldn't be read. */
+const recentSamples = async (
+  run: CommandRunner,
+): Promise<{ samples: TimingSample[]; unreadableRuns: number }> => {
   const samples: TimingSample[] = [];
   let unreadableRuns = 0;
-  for (const { conclusion, databaseId } of retained) {
+  for (const { conclusion, databaseId } of await retainedRuns(run)) {
     if (samples.length === SAMPLE_RUNS) {
       break;
     }
-    const directory = mkdtempSync(join(tmpdir(), "vitest-timings-"));
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one at a time, so it stops downloading once it has enough samples
-      await run("gh", [
-        "run",
-        "download",
-        String(databaseId),
-        `--name=${TIMING_ARTIFACT}`,
-        `--dir=${directory}`,
-      ]);
-      samples.push(
-        parseJson(
-          readFileSync(join(directory, "timings.json"), "utf8"),
-          "timings.json",
-          timingSample,
-        ),
-      );
-    } catch (error) {
-      if (conclusion === "success") {
-        unreadableRuns += 1;
-      }
-      console.warn(`Skipping run ${databaseId}: ${String(error)}`);
-    } finally {
-      rmSync(directory, { force: true, recursive: true });
+    // oxlint-disable-next-line no-await-in-loop -- one at a time, so it stops downloading once it has enough samples
+    const sample = await downloadSample(run, databaseId);
+    if (sample) {
+      samples.push(sample);
+    } else if (conclusion === "success") {
+      unreadableRuns += 1;
     }
   }
   return { samples, unreadableRuns };
+};
+
+interface ReportContext {
+  run: CommandRunner;
+  workflowUrl: string;
+}
+
+/** Updates the issue, keeping its timing findings, when there's something else to report. */
+const reportIncomplete = async (
+  findings: string[],
+  note: string,
+  context: ReportContext,
+): Promise<void> => {
+  if (findings.length > 0) {
+    await synchronizeNightlyIssue({
+      ...context,
+      findings: [...findings, note],
+      preserveTimingFindings: true,
+    });
+  }
+};
+
+/** Main's recent samples. If they can't be listed, the advisories still reach the issue first. */
+const samplesAfterAudit = async (
+  advisories: string[],
+  context: ReportContext,
+): ReturnType<typeof recentSamples> => {
+  try {
+    return await recentSamples(context.run);
+  } catch (error) {
+    const note = "Timing report unavailable: main’s recent runs could not be read.";
+    await reportIncomplete(advisories, note, context);
+    throw error;
+  }
 };
 
 const reportNightly = async (options: {
   run?: CommandRunner;
   workflowUrl: string;
 }): Promise<void> => {
-  const { workflowUrl } = options;
-  const run = options.run ?? defaultCommandRunner;
+  const { run = defaultCommandRunner, workflowUrl } = options;
+  const context = { run, workflowUrl };
   const advisories = await auditFindings(run);
-  let samples: TimingSample[];
-  let unreadableRuns: number;
-  try {
-    ({ samples, unreadableRuns } = await recentSamples(run));
-  } catch (error) {
-    if (advisories.length > 0) {
-      await synchronizeNightlyIssue({
-        findings: [
-          ...advisories,
-          "Timing report unavailable: main’s recent runs could not be read.",
-        ],
-        preserveTimingFindings: true,
-        run,
-        workflowUrl,
-      });
-    }
-    throw error;
-  }
-  // Advisories & retries don't depend on enough samples for medians. An incomplete check can't close an issue.
-  const retries = retryFindings(samples);
-  if (samples.length < MINIMUM_SAMPLES && advisories.length + retries.length > 0) {
+  const { samples, unreadableRuns } = await samplesAfterAudit(advisories, context);
+  // Advisories & retries don't depend on enough samples for medians.
+  const findings = [...advisories, ...retryFindings(samples)];
+  if (samples.length >= MINIMUM_SAMPLES) {
     await synchronizeNightlyIssue({
-      findings: [
-        ...advisories,
-        ...retries,
-        `Timing report incomplete: only ${samples.length} readable samples; existing timing findings have not been rechecked.`,
-      ],
-      preserveTimingFindings: true,
-      run,
-      workflowUrl,
+      ...context,
+      findings: [...findings, ...timingFindings(samples)],
     });
+  } else {
+    // Too few runs to trust a median. An incomplete check can't close an issue.
+    const note = `Timing report incomplete: only ${samples.length} readable samples; existing timing findings have not been rechecked.`;
+    await reportIncomplete(findings, note, context);
+    warnTooFewSamples(samples.length, unreadableRuns);
   }
+};
+
+const warnTooFewSamples = (samples: number, unreadableRuns: number): void => {
   // Every download failing means the report is broken, such as by a missing permission or a renamed
   // artifact, so it fails instead of going dark. With no recent pushes, there's nothing to read.
-  if (samples.length === 0 && unreadableRuns > 0) {
+  if (samples === 0 && unreadableRuns > 0) {
     throw new Error("No timing samples: main's recent runs had no readable timing artifact.");
   }
-  // Too few runs to trust a median; any report above keeps timing explicitly incomplete.
-  if (samples.length < MINIMUM_SAMPLES) {
-    console.warn(`Only ${samples.length} recent timing samples; skipping timing findings.`);
-    return;
-  }
-  await synchronizeNightlyIssue({
-    findings: [...advisories, ...retries, ...timingFindings(samples)],
-    run,
-    workflowUrl,
-  });
+  console.warn(`Only ${samples} recent timing samples; skipping timing findings.`);
 };
 
 const MAX_ERRORS = 10;
@@ -359,6 +384,32 @@ const collectErrors = (value: unknown, errors: string[]): void => {
   }
 };
 
+/** The report's accessibility failures. Throws when the suite failed for another reason. */
+const accessibilityFailures = (result: string, report: unknown): string[] => {
+  if (result !== "failure" || report === undefined) {
+    throw new Error("Accessibility setup failed without a usable Playwright report");
+  }
+  const failures = summarizePlaywrightReport(report);
+  if (failures.length === 0) {
+    throw new Error("Playwright failed without an accessibility assertion in its report");
+  }
+  return failures;
+};
+
+const accessibilityBody = (failures: string[], workflowUrl: string): string =>
+  [
+    ACCESSIBILITY_MARKER,
+    "The scheduled browser accessibility suite found a regression.",
+    "",
+    ...failures.map((failure) => `\`\`\`text\n${failure}\n\`\`\``),
+    "",
+    `[Workflow run](${workflowUrl})`,
+    "Artifact: `accessibility-report-*`",
+    "Reproduce: `pnpm run test:accessibility`",
+    "",
+    "Agent: codex",
+  ].join("\n");
+
 const synchronizeAccessibilityIssue = async (options: {
   /** CI skipped the suites on purpose, because main's latest commit already ran them. */
   quiet?: boolean;
@@ -367,63 +418,29 @@ const synchronizeAccessibilityIssue = async (options: {
   run?: CommandRunner;
   workflowUrl: string;
 }): Promise<void> => {
+  const { result, run = defaultCommandRunner, workflowUrl } = options;
   // With nothing new to report, an open issue stays as it is.
-  if (options.quiet === true && options.result === "skipped") {
+  if (options.quiet === true && result === "skipped") {
     return;
   }
-  const run = options.run ?? defaultCommandRunner;
-  const issue = await findMarkedIssue(run, {
-    marker: ACCESSIBILITY_MARKER,
-    title: ACCESSIBILITY_TITLE,
-    type: "Bug",
-  });
-  const issueNumber = issue?.number;
-
-  if (options.result === "success") {
-    if (issueNumber === undefined) {
-      return;
-    }
-    await run(
-      "gh",
-      ["issue", "comment", String(issueNumber), "--body-file", "-"],
-      [
-        "The scheduled accessibility suite has recovered.",
-        "",
-        `[Workflow run](${options.workflowUrl})`,
-        "",
-        "Agent: codex",
-      ].join("\n"),
-    );
-    await run("gh", ["issue", "close", String(issueNumber)]);
-    return;
+  const label = { marker: ACCESSIBILITY_MARKER, title: ACCESSIBILITY_TITLE, type: "Bug" };
+  const issue = await findMarkedIssue(run, label);
+  if (result !== "success") {
+    const body = accessibilityBody(accessibilityFailures(result, options.report), workflowUrl);
+    const args =
+      issue === undefined
+        ? ["issue", "create", "--title", ACCESSIBILITY_TITLE, "--type", "Bug", "--body-file", "-"]
+        : ["issue", "comment", String(issue.number), "--body-file", "-"];
+    await run("gh", args, body);
+  } else if (issue !== undefined) {
+    await closeIssue(run, issue.number, [
+      "The scheduled accessibility suite has recovered.",
+      "",
+      `[Workflow run](${workflowUrl})`,
+      "",
+      "Agent: codex",
+    ]);
   }
-
-  if (options.result !== "failure" || options.report === undefined) {
-    throw new Error("Accessibility setup failed without a usable Playwright report");
-  }
-
-  const failures = summarizePlaywrightReport(options.report);
-  if (failures.length === 0) {
-    throw new Error("Playwright failed without an accessibility assertion in its report");
-  }
-  const body = [
-    ACCESSIBILITY_MARKER,
-    "The scheduled browser accessibility suite found a regression.",
-    "",
-    ...failures.map((failure) => `\`\`\`text\n${failure}\n\`\`\``),
-    "",
-    `[Workflow run](${options.workflowUrl})`,
-    "Artifact: `accessibility-report-*`",
-    "Reproduce: `pnpm run test:accessibility`",
-    "",
-    "Agent: codex",
-  ].join("\n");
-
-  const args =
-    issueNumber === undefined
-      ? ["issue", "create", "--title", ACCESSIBILITY_TITLE, "--type", "Bug", "--body-file", "-"]
-      : ["issue", "comment", String(issueNumber), "--body-file", "-"];
-  await run("gh", args, body);
 };
 
 const reportAccessibility = async (workflowUrl: string): Promise<void> => {

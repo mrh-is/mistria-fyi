@@ -4,42 +4,39 @@ import { pathToFileURL } from "node:url";
 
 import { runPnpm } from "#scripts/lib/agent-hook";
 
-/**
- * Decides which files go to which lint tool, for `pnpm run lint`, the pre-commit hook, & a named set
- * of changed files. Paths are relative to the repository root.
- */
-const lintCommands = (files: string[] | undefined, fix: boolean): string[][] => {
-  const format = ["exec", "oxfmt", ...(fix ? [] : ["--check"])];
-  const oxlint = [
-    "exec",
-    "oxlint",
-    "--type-aware",
-    "--disable-nested-config",
-    ...(fix ? ["--fix"] : ["--deny-warnings"]),
-  ];
-  const eslint = [
+interface LintTools {
+  eslint: string[];
+  format: string[];
+  oxlint: string[];
+  stylelint: string[];
+}
+
+const DIRECTIVES = ["exec", "node", "scripts/check-lint-directives.ts"];
+const VENDORED_ASSETS = ["exec", "node", "scripts/check-vendored-assets.ts"];
+const LINT_SHELL = ["run", "lint:shell"];
+
+const lintTools = (fix: boolean): LintTools => ({
+  eslint: [
     "exec",
     "eslint",
     "--cache",
     "--cache-location",
     "node_modules/.cache/eslint/",
-    ...(fix ? ["--fix"] : ["--max-warnings=0"]),
-  ];
-  const stylelint = ["exec", "stylelint", ...(fix ? ["--fix"] : ["--max-warnings=0"])];
-  const directives = ["exec", "node", "scripts/check-lint-directives.ts"];
-  const vendoredAssets = ["exec", "node", "scripts/check-vendored-assets.ts"];
-  if (files === undefined) {
-    return [
-      format,
-      oxlint,
-      [...eslint, "**/*.svelte"],
-      [...stylelint, "src/**/*.{css,svelte}"],
-      ...(fix ? [] : [directives, vendoredAssets, ["run", "lint:shell"]]),
-    ];
-  }
-  if (files.length === 0) {
-    return [];
-  }
+    fix ? "--fix" : "--max-warnings=0",
+  ],
+  format: ["exec", "oxfmt", ...(fix ? [] : ["--check"])],
+  oxlint: [
+    "exec",
+    "oxlint",
+    "--type-aware",
+    "--disable-nested-config",
+    fix ? "--fix" : "--deny-warnings",
+  ],
+  stylelint: ["exec", "stylelint", fix ? "--fix" : "--max-warnings=0"],
+});
+
+const fileCommands = (files: string[], fix: boolean): string[][] => {
+  const { eslint, format, oxlint, stylelint } = lintTools(fix);
   const scriptFiles = files.filter((file) => /\.(?:[cm]?[jt]sx?|svelte)$/u.test(file));
   const svelteFiles = files.filter((file) => file.endsWith(".svelte"));
   const styleFiles = files.filter((file) => /^src[/\\].*\.(?:css|svelte)$/u.test(file));
@@ -51,9 +48,27 @@ const lintCommands = (files: string[] | undefined, fix: boolean): string[][] => 
       : []),
     ...(svelteFiles.length > 0 ? [[...eslint, "--", ...svelteFiles]] : []),
     ...(styleFiles.length > 0 ? [[...stylelint, "--", ...styleFiles]] : []),
-    ...(!fix && scriptFiles.length > 0 ? [[...directives, "--", ...scriptFiles]] : []),
-    ...(fix ? [] : [[...vendoredAssets, "--", ...files]]),
-    ...(!fix && files.some((file) => file.endsWith(".sh")) ? [["run", "lint:shell"]] : []),
+    ...(!fix && scriptFiles.length > 0 ? [[...DIRECTIVES, "--", ...scriptFiles]] : []),
+    ...(fix ? [] : [[...VENDORED_ASSETS, "--", ...files]]),
+    ...(!fix && files.some((file) => file.endsWith(".sh")) ? [LINT_SHELL] : []),
+  ];
+};
+
+/**
+ * Decides which files go to which lint tool, for `pnpm run lint`, the pre-commit hook, & a named set
+ * of changed files. Paths are relative to the repository root.
+ */
+const lintCommands = (files: string[] | undefined, fix: boolean): string[][] => {
+  if (files !== undefined) {
+    return files.length === 0 ? [] : fileCommands(files, fix);
+  }
+  const { eslint, format, oxlint, stylelint } = lintTools(fix);
+  return [
+    format,
+    oxlint,
+    [...eslint, "**/*.svelte"],
+    [...stylelint, "src/**/*.{css,svelte}"],
+    ...(fix ? [] : [DIRECTIVES, VENDORED_ASSETS, LINT_SHELL]),
   ];
 };
 

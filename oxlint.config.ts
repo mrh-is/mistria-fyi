@@ -253,7 +253,7 @@ export default defineConfig({
     {
       // Backlog: the code whose long functions #812 still has to split. Remove an entry when its
       // folder passes.
-      files: ["**/*.test.ts", "pipeline/**", "scripts/**", "src/**", "tests/**", "vite.config.ts"],
+      files: ["**/*.test.ts", "pipeline/**", "src/**", "tests/**"],
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },
     },
     {

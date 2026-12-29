@@ -137,23 +137,22 @@ interface AlmanacItem {
   itemIds: string[];
 }
 
-const almanacItems = (value: unknown, label: string): AlmanacItem[] => {
-  const rows: AlmanacItem[] = [];
-  for (const [category, entry] of Object.entries(record(value, label))) {
+const almanacItem = (category: string, item: unknown, label: string): AlmanacItem => {
+  if (!isRecord(item) || !Array.isArray(item.itemIds) || item.itemIds.length === 0) {
+    throw new Error(`Expected every ${label} entry to have item IDs.`);
+  }
+  const itemIds = item.itemIds.map((itemId) => idOf(itemId, `${label} item IDs`));
+  return { category, entry: item, itemIds };
+};
+
+const almanacItems = (value: unknown, label: string): AlmanacItem[] =>
+  Object.entries(record(value, label)).flatMap(([category, entry]) => {
     const { items } = record(entry, `${label}.${category}`);
     if (!Array.isArray(items)) {
       throw new TypeError(`Expected ${label}.${category}.items to be a list.`);
     }
-    for (const item of items) {
-      if (!isRecord(item) || !Array.isArray(item.itemIds) || item.itemIds.length === 0) {
-        throw new Error(`Expected every ${label}.${category} entry to have item IDs.`);
-      }
-      const itemIds = item.itemIds.map((itemId) => idOf(itemId, `${label}.${category} item IDs`));
-      rows.push({ category, entry: item, itemIds });
-    }
-  }
-  return rows;
-};
+    return items.map((item: unknown) => almanacItem(category, item, `${label}.${category}`));
+  });
 
 /**
  * The inventory domains, in the order the report lists them. An entry's ID is its key in the
@@ -420,119 +419,120 @@ const signed = (added: number, removed: number): string =>
 const detail = (summary: string, values: readonly string[]): string =>
   `<details><summary>${summary}</summary>\n\n${list(values)}\n\n</details>`;
 
+const domainSection = (domain: DomainDiff): string[] => [
+  "",
+  `#### ${domain.name} (${signed(domain.added.length, domain.removed.length)})`,
+  ...(domain.added.length > 0
+    ? ["", detail(`Added (${String(domain.added.length)})`, domain.added)]
+    : []),
+  ...(domain.removed.length > 0
+    ? ["", detail(`Removed (${String(domain.removed.length)})`, domain.removed)]
+    : []),
+];
+
+const inventorySection = ({ domains }: DataComparison): string[] => {
+  const changed = domains.filter(({ added, removed }) => added.length > 0 || removed.length > 0);
+  return [
+    "### ID inventory by domain",
+    "",
+    "| Domain | Baseline | Candidate | Added | Removed |",
+    "| --- | ---: | ---: | ---: | ---: |",
+    ...domains.map(
+      ({ added, baseCount, headCount, name, removed }) =>
+        `| ${name} | ${String(baseCount)} | ${String(headCount)} | ${String(added.length)} | ${String(removed.length)} |`,
+    ),
+    ...(changed.length === 0 ? ["", "No IDs were added or removed in any domain."] : []),
+    ...changed.flatMap((domain) => domainSection(domain)),
+  ];
+};
+
+const keyLine = (label: string, keys: readonly string[]): string[] =>
+  keys.length > 0 ? [`- ${label}: ${list(keys)}`] : [];
+
+const keySection = (comparison: DataComparison): string[] => {
+  const keyChanges = [
+    ...keyLine("Top-level keys added", comparison.topLevelAdded),
+    ...keyLine("Top-level keys removed", comparison.topLevelRemoved),
+    ...comparison.containers.flatMap(({ added, name, removed }) => [
+      ...keyLine(`${code(name)} keys added`, added),
+      ...keyLine(`${code(name)} keys removed`, removed),
+    ]),
+    ...comparison.domains.flatMap(({ fieldsAdded, fieldsRemoved, name }) => [
+      ...keyLine(`${name}, entry fields added`, fieldsAdded),
+      ...keyLine(`${name}, entry fields removed`, fieldsRemoved),
+    ]),
+  ];
+  return [
+    "### Contract-key changes",
+    "",
+    ...(keyChanges.length > 0 ? keyChanges : ["No top-level or entry-field keys changed."]),
+  ];
+};
+
+const pendingRow = (kind: string, pending: readonly PendingUpload[]): string[] => {
+  const ofKind = pending.filter((sprite) => spriteKind(sprite.key) === kind);
+  const count = (status: PendingUpload["status"]): string =>
+    String(ofKind.filter((sprite) => sprite.status === status).length);
+  return ofKind.length === 0 ? [] : [`| ${kind} | ${count("missing")} | ${count("changed")} |`];
+};
+
+const pendingLines = (pending: readonly PendingUpload[], staged: number): string[] => {
+  const keys = (status: PendingUpload["status"]): string[] =>
+    pending.filter((sprite) => sprite.status === status).map((sprite) => sprite.key);
+  return [
+    `The upload dry run would still send ${String(pending.length)} of ${String(staged)} staged sprites. Upload them (\`pnpm run sprites:upload\`) before this report passes.`,
+    "",
+    "| Kind | New | Changed |",
+    "| --- | ---: | ---: |",
+    ...[...SPRITE_KINDS, "other"].flatMap((kind) => pendingRow(kind, pending)),
+    "",
+    detail("New (no object in production)", keys("missing")),
+    "",
+    detail("Changed (ETag differs; bump `spriteGeneration` in the same PR)", keys("changed")),
+  ];
+};
+
+const spriteSection = (sprites: SpriteCheck): string[] => {
+  if (sprites.kind === "skipped") {
+    return ["The sprite dry run was skipped (`--skip-sprites`); production was not checked."];
+  }
+  const { pending, staged, unstaged } = sprites;
+  return [
+    ...(unstaged.length > 0
+      ? [
+          `Warning: ${String(unstaged.length)} added sprite IDs have no staged sprite, so the staging may be stale or partial (some items have no icon by design).`,
+          "",
+          detail("Added without a staged sprite", unstaged),
+          "",
+        ]
+      : []),
+    ...(pending.length === 0
+      ? [
+          `The upload dry run lists nothing to send: production has all ${String(staged)} staged sprites.`,
+        ]
+      : pendingLines(pending, staged)),
+  ];
+};
+
 /** The report as GitHub-flavored markdown, ready to paste as the PR comment. */
 const renderReport = (
   comparison: DataComparison,
   sprites: SpriteCheck,
   baseRef: string,
 ): string => {
-  const lines: string[] = [
+  const lines = [
     "## Game update review report",
     "",
     `Tracker data ${code(comparison.baseVersion)} (${code(baseRef)}) to ${code(comparison.headVersion)} (working copy). Renames are not inferred: pair a removal with an addition only with evidence (see the update protocol).`,
     "",
-    "### ID inventory by domain",
+    ...inventorySection(comparison),
     "",
-    "| Domain | Baseline | Candidate | Added | Removed |",
-    "| --- | ---: | ---: | ---: | ---: |",
-  ];
-  for (const domain of comparison.domains) {
-    lines.push(
-      `| ${domain.name} | ${String(domain.baseCount)} | ${String(domain.headCount)} | ${String(domain.added.length)} | ${String(domain.removed.length)} |`,
-    );
-  }
-  const changed = comparison.domains.filter(
-    (domain) => domain.added.length > 0 || domain.removed.length > 0,
-  );
-  if (changed.length === 0) {
-    lines.push("", "No IDs were added or removed in any domain.");
-  }
-  for (const domain of changed) {
-    lines.push("", `#### ${domain.name} (${signed(domain.added.length, domain.removed.length)})`);
-    if (domain.added.length > 0) {
-      lines.push("", detail(`Added (${String(domain.added.length)})`, domain.added));
-    }
-    if (domain.removed.length > 0) {
-      lines.push("", detail(`Removed (${String(domain.removed.length)})`, domain.removed));
-    }
-  }
-
-  lines.push("", "### Contract-key changes", "");
-  const keyChanges: string[] = [];
-  if (comparison.topLevelAdded.length > 0) {
-    keyChanges.push(`- Top-level keys added: ${list(comparison.topLevelAdded)}`);
-  }
-  if (comparison.topLevelRemoved.length > 0) {
-    keyChanges.push(`- Top-level keys removed: ${list(comparison.topLevelRemoved)}`);
-  }
-  for (const container of comparison.containers) {
-    if (container.added.length > 0) {
-      keyChanges.push(`- ${code(container.name)} keys added: ${list(container.added)}`);
-    }
-    if (container.removed.length > 0) {
-      keyChanges.push(`- ${code(container.name)} keys removed: ${list(container.removed)}`);
-    }
-  }
-  for (const domain of comparison.domains) {
-    if (domain.fieldsAdded.length > 0) {
-      keyChanges.push(`- ${domain.name}, entry fields added: ${list(domain.fieldsAdded)}`);
-    }
-    if (domain.fieldsRemoved.length > 0) {
-      keyChanges.push(`- ${domain.name}, entry fields removed: ${list(domain.fieldsRemoved)}`);
-    }
-  }
-  lines.push(
-    ...(keyChanges.length > 0 ? keyChanges : ["No top-level or entry-field keys changed."]),
+    ...keySection(comparison),
     "",
     "### Sprite deltas",
     "",
-  );
-  if (sprites.kind === "checked" && sprites.unstaged.length > 0) {
-    lines.push(
-      `Warning: ${String(sprites.unstaged.length)} added sprite IDs have no staged sprite, so the staging may be stale or partial (some items have no icon by design).`,
-      "",
-      detail("Added without a staged sprite", sprites.unstaged),
-      "",
-    );
-  }
-  if (sprites.kind === "skipped") {
-    lines.push("The sprite dry run was skipped (`--skip-sprites`); production was not checked.");
-  } else if (sprites.pending.length === 0) {
-    lines.push(
-      `The upload dry run lists nothing to send: production has all ${String(sprites.staged)} staged sprites.`,
-    );
-  } else {
-    lines.push(
-      `The upload dry run would still send ${String(sprites.pending.length)} of ${String(sprites.staged)} staged sprites. Upload them (\`pnpm run sprites:upload\`) before this report passes.`,
-      "",
-      "| Kind | New | Changed |",
-      "| --- | ---: | ---: |",
-    );
-    const addKindRow = (kind: string): void => {
-      const ofKind = sprites.pending.filter((sprite) => spriteKind(sprite.key) === kind);
-      if (ofKind.length === 0) {
-        return;
-      }
-      lines.push(
-        `| ${kind} | ${String(ofKind.filter((sprite) => sprite.status === "missing").length)} | ${String(ofKind.filter((sprite) => sprite.status === "changed").length)} |`,
-      );
-    };
-    for (const kind of [...SPRITE_KINDS, "other"]) {
-      addKindRow(kind);
-    }
-    lines.push(
-      "",
-      detail(
-        "New (no object in production)",
-        sprites.pending.filter((sprite) => sprite.status === "missing").map((sprite) => sprite.key),
-      ),
-      "",
-      detail(
-        "Changed (ETag differs; bump `spriteGeneration` in the same PR)",
-        sprites.pending.filter((sprite) => sprite.status === "changed").map((sprite) => sprite.key),
-      ),
-    );
-  }
+    ...spriteSection(sprites),
+  ];
   return `${lines.join("\n")}\n`;
 };
 
@@ -565,27 +565,29 @@ const expectedSprites = (comparison: DataComparison): string[] =>
     ),
   );
 
-const checkSprites = async (
-  directory: string,
-  comparison: DataComparison,
-): Promise<SpriteCheck> => {
-  const stageHint =
-    "stage them with `pnpm run pipeline -- <path> --sprites` (gaming PC) or pass --skip-sprites.";
-  if (!existsSync(directory)) {
-    throw new Error(`No staged sprites in ${directory}; ${stageHint}`);
-  }
-  const stagedFiles = await listFiles(directory);
-  // The uploader refuses a tree with anything but converted sprites, so the gate does too.
-  const nonWebp = stagedFiles.filter((file) => !file.endsWith(".webp"));
+/** The staged sprites. The uploader refuses a tree with any other file, so this does too. */
+const listStagedSprites = async (directory: string): Promise<string[]> => {
+  const files = existsSync(directory) ? await listFiles(directory) : [];
+  const nonWebp = files.filter((file) => !file.endsWith(".webp"));
   if (nonWebp.length > 0) {
     throw new Error(
       `${directory} contains non-.webp files, which the upload refuses: ${nonWebp.join(", ")}`,
     );
   }
-  if (stagedFiles.length === 0) {
-    throw new Error(`No staged sprites in ${directory}; ${stageHint}`);
+  if (files.length === 0) {
+    throw new Error(
+      `No staged sprites in ${directory}; stage them with \`pnpm run pipeline -- <path> --sprites\` (gaming PC) or pass --skip-sprites.`,
+    );
   }
-  const stagedSet = new Set(stagedFiles);
+  return files;
+};
+
+const checkSprites = async (
+  directory: string,
+  comparison: DataComparison,
+): Promise<SpriteCheck> => {
+  const staged = await listStagedSprites(directory);
+  const stagedSet = new Set(staged);
   const unstaged = expectedSprites(comparison).filter((file) => !stagedSet.has(file));
   const pending = await findPendingUploads(spriteTree(directory), r2UploadOptionsFromEnv());
   const unreachable = pending.filter((sprite) => sprite.status === "unreachable");
@@ -594,39 +596,57 @@ const checkSprites = async (
       `Could not check ${String(unreachable.length)} sprite objects against production (for example ${unreachable[0]?.key ?? ""}); check the network & retry.`,
     );
   }
-  return { kind: "checked", pending, staged: stagedFiles.length, unstaged };
+  return { kind: "checked", pending, staged: staged.length, unstaged };
 };
 
 /** Parses `<baseline-ref> [--skip-sprites] [--sprites=<dir>] [--out=<file>]`; `undefined` when invalid. */
 const parseArgs = (argv: readonly string[], root: string): ReportOptions | undefined => {
-  let baseRef: string | undefined;
-  let out: string | undefined;
-  let skipSprites = false;
-  let spritesDirectory = path.join(root, "pipeline", "output", "sprites");
-  const passedArguments = argv.filter((arg) => arg !== "--");
-  for (const arg of passedArguments) {
+  const options: Omit<ReportOptions, "baseRef"> & Partial<ReportOptions> = {
+    skipSprites: false,
+    spritesDirectory: path.join(root, "pipeline", "output", "sprites"),
+  };
+  for (const arg of argv.filter((value) => value !== "--")) {
     if (arg === "--skip-sprites") {
-      skipSprites = true;
+      options.skipSprites = true;
     } else if (arg.startsWith("--out=")) {
-      out = path.resolve(arg.slice("--out=".length));
+      options.out = path.resolve(arg.slice("--out=".length));
     } else if (arg.startsWith("--sprites=")) {
-      spritesDirectory = path.resolve(arg.slice("--sprites=".length));
-    } else if (arg.startsWith("-") || baseRef !== undefined) {
+      options.spritesDirectory = path.resolve(arg.slice("--sprites=".length));
+    } else if (arg.startsWith("-") || options.baseRef !== undefined) {
       return undefined;
     } else {
-      baseRef = arg;
+      options.baseRef = arg;
     }
   }
-  if (baseRef === undefined) {
-    return undefined;
-  }
-  return out === undefined
-    ? { baseRef, skipSprites, spritesDirectory }
-    : { baseRef, out, skipSprites, spritesDirectory };
+  const { baseRef } = options;
+  return baseRef === undefined ? undefined : { ...options, baseRef };
 };
 
 const USAGE =
   "Usage: pnpm run game-update:report -- <baseline-ref> [--skip-sprites] [--sprites=<dir>] [--out=<file>]";
+
+const writeReport = (report: string, out: string | undefined): void => {
+  if (out === undefined) {
+    process.stdout.write(report);
+  } else {
+    writeFileSync(out, report, "utf8");
+  }
+};
+
+const runReport = async (root: string, options: ReportOptions): Promise<number> => {
+  const base = readAtRef(root, options.baseRef);
+  const head = JSON.parse(readFileSync(path.join(root, TRACKER_DATA_PATH), "utf8")) as unknown;
+  const comparison = compareData(base, head);
+  const sprites: SpriteCheck = options.skipSprites
+    ? { kind: "skipped" }
+    : await checkSprites(options.spritesDirectory, comparison);
+  writeReport(renderReport(comparison, sprites, options.baseRef), options.out);
+  if (reportPasses(sprites)) {
+    return 0;
+  }
+  console.error("Sprites are pending upload; the report fails until the dry run lists nothing.");
+  return 1;
+};
 
 const main = async (): Promise<number> => {
   const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
@@ -635,23 +655,7 @@ const main = async (): Promise<number> => {
     console.error(USAGE);
     return 2;
   }
-  const base = readAtRef(root, options.baseRef);
-  const head = JSON.parse(readFileSync(path.join(root, TRACKER_DATA_PATH), "utf8")) as unknown;
-  const comparison = compareData(base, head);
-  const sprites: SpriteCheck = options.skipSprites
-    ? { kind: "skipped" }
-    : await checkSprites(options.spritesDirectory, comparison);
-  const report = renderReport(comparison, sprites, options.baseRef);
-  if (options.out === undefined) {
-    process.stdout.write(report);
-  } else {
-    writeFileSync(options.out, report, "utf8");
-  }
-  if (!reportPasses(sprites)) {
-    console.error("Sprites are pending upload; the report fails until the dry run lists nothing.");
-    return 1;
-  }
-  return 0;
+  return runReport(root, options);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

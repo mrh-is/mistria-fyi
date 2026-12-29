@@ -89,25 +89,32 @@ const vitestArguments = (coverage: boolean, cpus: number, filters: string[] = []
 const parseTouchedFiles = (value: string | undefined): Set<string> =>
   new Set(value?.split(/\s+/u).filter(Boolean));
 
+const timingResult = (
+  { durationMs, file, retries = [] }: FileTiming,
+  touched: ReadonlySet<string>,
+): Partial<Record<keyof TimingResults, string>> => {
+  const { failMs, warnMs } = fileLimits(file);
+  const took = `${file} took ${durationMs.toFixed(0)} ms`;
+  if (!Number.isFinite(durationMs) || durationMs < 0) {
+    return { failures: `${took}, which isn't a valid measurement` };
+  }
+  if (touched.has(file) && durationMs > failMs && retries.length === 0) {
+    return {
+      failures: `${took}, over the ${failMs} ms limit for a test file this pull request changes`,
+    };
+  }
+  return durationMs > warnMs ? { warnings: `${took}, over the ${warnMs} ms warning line` } : {};
+};
+
 const timingResults = (files: FileTiming[], touched: ReadonlySet<string>): TimingResults => {
-  const results: TimingResults = { failures: [], warnings: [] };
   if (files.length === 0) {
-    results.failures.push("Vitest reported no test files");
+    return { failures: ["Vitest reported no test files"], warnings: [] };
   }
-  for (const { durationMs, file, retries = [] } of files) {
-    const { failMs, warnMs } = fileLimits(file);
-    const took = `${file} took ${durationMs.toFixed(0)} ms`;
-    if (!Number.isFinite(durationMs) || durationMs < 0) {
-      results.failures.push(`${took}, which isn't a valid measurement`);
-    } else if (touched.has(file) && durationMs > failMs && retries.length === 0) {
-      results.failures.push(
-        `${took}, over the ${failMs} ms limit for a test file this pull request changes`,
-      );
-    } else if (durationMs > warnMs) {
-      results.warnings.push(`${took}, over the ${warnMs} ms warning line`);
-    }
-  }
-  return results;
+  const results = files.map((file) => timingResult(file, touched));
+  return {
+    failures: results.flatMap(({ failures = [] }) => failures),
+    warnings: results.flatMap(({ warnings = [] }) => warnings),
+  };
 };
 
 const timingSummary = (

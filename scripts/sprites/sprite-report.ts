@@ -24,56 +24,60 @@ import type { EverythingSpriteRow } from "#lib/sprites/everything-sprites.js";
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const REMOTE_CONCURRENCY = 16;
 
+/** One category's rows without a sprite, grouped by the reason. */
+const formatCategory = (category: string, rows: readonly EverythingSpriteRow[]): string[] => {
+  const byReason = Map.groupBy(rows, ({ art }) =>
+    art?.kind === "none" ? art.reason : "**Gap:** no sprite & no no-art entry.",
+  );
+  return [
+    `### ${category} (${String(rows.length)})`,
+    "",
+    ...[...byReason].flatMap(([reason, reasonRows]) => [
+      `- ${reason} (${String(reasonRows.length)})`,
+      `  - ${reasonRows.map(({ id }) => `\`${id}\``).join(", ")}`,
+    ]),
+    "",
+  ];
+};
+
+const formatMissingFiles = (keys: readonly string[]): string[] =>
+  keys.length === 0
+    ? []
+    : [
+        `## Missing sprite files (${String(keys.length)})`,
+        "",
+        ...keys.map((key) => `- \`${key}\``),
+        "",
+      ];
+
 /** The report's Markdown: placeholder rows & gaps by category, then the Renown rewards. */
 const formatSpriteReport = (
   rows: readonly EverythingSpriteRow[],
   renown: readonly { id: string; level: number; sprite?: { id: string; kind: string } }[],
   missingKeys: readonly string[] = [],
 ): string => {
-  const lines = ["# Sprite coverage", ""];
-  const withArt = rows.filter(({ art }) => art?.kind === "sprite").length;
-  lines.push(`${String(withArt)} of ${String(rows.length)} Everything rows have a sprite.`, "");
-
-  const byCategory = Map.groupBy(
-    rows.filter(({ art }) => art?.kind !== "sprite"),
-    ({ category }) => category,
+  const withoutArt = rows.filter(({ art }) => art?.kind !== "sprite");
+  const byCategory = [...Map.groupBy(withoutArt, ({ category }) => category)].toSorted(
+    ([left], [right]) => left.localeCompare(right),
   );
-  lines.push("## Rows without a sprite", "");
-  if (byCategory.size === 0) {
-    lines.push("None.", "");
-  }
-  for (const [category, categoryRows] of [...byCategory].toSorted(([left], [right]) =>
-    left.localeCompare(right),
-  )) {
-    lines.push(`### ${category} (${String(categoryRows.length)})`, "");
-    const byReason = Map.groupBy(categoryRows, ({ art }) =>
-      art?.kind === "none" ? art.reason : "**Gap:** no sprite & no no-art entry.",
-    );
-    for (const [reason, reasonRows] of byReason) {
-      lines.push(
-        `- ${reason} (${String(reasonRows.length)})`,
-        `  - ${reasonRows.map(({ id }) => `\`${id}\``).join(", ")}`,
-      );
-    }
-    lines.push("");
-  }
-
-  lines.push("## Renown rewards", "");
-  for (const { id, level, sprite } of renown) {
-    lines.push(
-      `- Level ${String(level)}: \`${id}\` → ${sprite ? `\`${sprite.kind}/${sprite.id}\`` : "no sprite"}`,
-    );
-  }
-  lines.push("");
-
-  if (missingKeys.length > 0) {
-    lines.push(`## Missing sprite files (${String(missingKeys.length)})`, "");
-    for (const key of missingKeys) {
-      lines.push(`- \`${key}\``);
-    }
-    lines.push("");
-  }
-  return lines.join("\n");
+  return [
+    "# Sprite coverage",
+    "",
+    `${String(rows.length - withoutArt.length)} of ${String(rows.length)} Everything rows have a sprite.`,
+    "",
+    "## Rows without a sprite",
+    "",
+    ...(byCategory.length === 0 ? ["None.", ""] : []),
+    ...byCategory.flatMap(([category, categoryRows]) => formatCategory(category, categoryRows)),
+    "## Renown rewards",
+    "",
+    ...renown.map(
+      ({ id, level, sprite }) =>
+        `- Level ${String(level)}: \`${id}\` → ${sprite ? `\`${sprite.kind}/${sprite.id}\`` : "no sprite"}`,
+    ),
+    "",
+    ...formatMissingFiles(missingKeys),
+  ].join("\n");
 };
 
 const missingStaged = (keys: readonly string[], spritesDir: string): string[] =>

@@ -23,6 +23,13 @@ import {
 
 const SPRITE_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=86400";
 
+const logRefusal = (spritesDir: string, files: string[]): void => {
+  console.error(`Refusing to upload: ${spritesDir} contains non-.webp files:`);
+  for (const file of files) {
+    console.error(path.join(spritesDir, file));
+  }
+};
+
 const uploadSprites = async (spritesDir: string): Promise<number> => {
   if (!existsSync(spritesDir)) {
     console.error(
@@ -35,10 +42,7 @@ const uploadSprites = async (spritesDir: string): Promise<number> => {
   const files = await listFiles(spritesDir);
   const nonWebp = files.filter((file) => !file.endsWith(".webp"));
   if (nonWebp.length > 0) {
-    console.error(`Refusing to upload: ${spritesDir} contains non-.webp files:`);
-    for (const file of nonWebp) {
-      console.error(path.join(spritesDir, file));
-    }
+    logRefusal(spritesDir, nonWebp);
     return 1;
   }
   const uploaded = await r2UploadTree(

@@ -110,6 +110,20 @@ const sameRepository = (origin: string, directory: string): boolean => {
 /** The exit code of a fatal Git error. */
 const GIT_FATAL = 128;
 
+/** The checkout's shared Git directory. Unlike `commonDirOf`, it throws when Git can't say. */
+const commonDirectory = (directory: string): string => {
+  const common = spawnSync("git", ["rev-parse", "--git-common-dir"], {
+    cwd: directory,
+    encoding: "utf8",
+  });
+  if (common.status !== 0) {
+    throw new Error(
+      common.error?.message ?? (common.stderr.trim() || "Could not resolve Git common directory"),
+    );
+  }
+  return canonicalPath(directory, common.stdout.trim());
+};
+
 /** Hooks apply only to the event checkout & linked worktrees of the configured project. */
 const hookRepositoryRoot = (cwd: string): string | undefined => {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], {
@@ -127,25 +141,7 @@ const hookRepositoryRoot = (cwd: string): string | undefined => {
   }
   const root = canonicalPath(cwd, result.stdout.trim());
   const project = process.env.CLAUDE_PROJECT_DIR;
-  if (hasText(project)) {
-    const commonDirectory = (directory: string): string => {
-      const common = spawnSync("git", ["rev-parse", "--git-common-dir"], {
-        cwd: directory,
-        encoding: "utf8",
-      });
-      if (common.status !== 0) {
-        throw new Error(
-          common.error?.message ??
-            (common.stderr.trim() || "Could not resolve Git common directory"),
-        );
-      }
-      return canonicalPath(directory, common.stdout.trim());
-    };
-    if (commonDirectory(root) !== commonDirectory(project)) {
-      return undefined;
-    }
-  }
-  return root;
+  return hasText(project) && commonDirectory(root) !== commonDirectory(project) ? undefined : root;
 };
 
 /**

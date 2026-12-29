@@ -30,6 +30,18 @@ const verifySatoshi = (font: Uint8Array, source: string): void => {
   }
 };
 
+const downloadSatoshi = async (
+  fetchFont: (url: string) => Promise<Response>,
+): Promise<Uint8Array> => {
+  const response = await fetchFont(SATOSHI_URL);
+  if (!response.ok) {
+    throw new Error(`Downloading Satoshi from ${SATOSHI_URL} failed with HTTP ${response.status}`);
+  }
+  const font = new Uint8Array(await response.arrayBuffer());
+  verifySatoshi(font, SATOSHI_URL);
+  return font;
+};
+
 const ensureSatoshi = async (
   path = SATOSHI_PATH,
   fetchFont: (url: string) => Promise<Response> = fetch,
@@ -38,12 +50,7 @@ const ensureSatoshi = async (
     verifySatoshi(readFileSync(path), path);
     return "cached";
   }
-  const response = await fetchFont(SATOSHI_URL);
-  if (!response.ok) {
-    throw new Error(`Downloading Satoshi from ${SATOSHI_URL} failed with HTTP ${response.status}`);
-  }
-  const font = new Uint8Array(await response.arrayBuffer());
-  verifySatoshi(font, SATOSHI_URL);
+  const font = await downloadSatoshi(fetchFont);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, font);
   return "downloaded";

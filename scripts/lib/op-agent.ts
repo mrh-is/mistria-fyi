@@ -12,28 +12,24 @@ const readOpSecret = async (reference: string): Promise<string> => {
   const child = spawn("op-agent", ["read", reference], {
     stdio: ["ignore", "pipe", "pipe"],
   });
-  let stdout = "";
-  let stderr = "";
+  const output = { stderr: "", stdout: "" };
   child.stdout.setEncoding("utf8");
   child.stderr.setEncoding("utf8");
   child.stdout.on("data", (chunk: string) => {
-    stdout += chunk;
+    output.stdout += chunk;
   });
   child.stderr.on("data", (chunk: string) => {
-    stderr += chunk;
+    output.stderr += chunk;
   });
   child.on("error", (error) => {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      reject(new Error("op-agent is not installed; see docs/machine-setup.md."));
-    } else {
-      reject(error);
-    }
+    const isMissing = (error as NodeJS.ErrnoException).code === "ENOENT";
+    reject(isMissing ? new Error("op-agent is not installed; see docs/machine-setup.md.") : error);
   });
   child.on("close", (code) => {
     if (code === 0) {
-      resolve(stdout.trimEnd());
+      resolve(output.stdout.trimEnd());
     } else {
-      reject(new Error(stderr.trim() || "op-agent could not read the requested secret."));
+      reject(new Error(output.stderr.trim() || "op-agent could not read the requested secret."));
     }
   });
   return promise;

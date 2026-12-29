@@ -59,55 +59,44 @@ interface Finding {
   problem: string;
 }
 
+/** What's wrong with a font or text file's contents. */
+const contentFindings = (file: string, text: string): Finding[] => [
+  ...matchLines(text, INLINE_FONT).map((line) => ({
+    file,
+    line,
+    problem: "inlined font; load it from assets.mistria.fyi (docs/font-assets.md)",
+  })),
+  ...matchLines(text, INLINE_IMAGE).map((line) => ({
+    file,
+    line,
+    problem: "inlined base64 image; game art lives on assets.mistria.fyi (docs/sprite-assets.md)",
+  })),
+];
+
+const fontFileFindings = (file: string): Finding[] =>
+  ALLOWED_FONT_FILES.has(file)
+    ? []
+    : [{ file, problem: "font file outside the open-licensed set; see docs/font-assets.md" }];
+
 /** Every vendored font or inlined font & image in the named tracked files. */
 const findVendoredAssets = (
   files: string[],
   read: (file: string) => string = (file) => readFileSync(file, "utf8"),
-): Finding[] => {
-  const findings: Finding[] = [];
-  const checkFile = (file: string): void => {
+): Finding[] =>
+  files.flatMap((file) => {
     const posix = file.replaceAll("\\", "/");
-    const fontFile = FONT_FILE.test(posix);
-    if (!fontFile && BINARY_FILE.test(posix)) {
-      return;
+    const isFontFile = FONT_FILE.test(posix);
+    if (!isFontFile && BINARY_FILE.test(posix)) {
+      return [];
     }
-    let text: string;
     try {
-      text = read(file);
+      const text = read(file);
+      return isFontFile ? fontFileFindings(posix) : contentFindings(posix, text);
     } catch {
       // A tracked file can be deleted in the working tree; there is nothing to check.
-      return;
+      return [];
     }
-    if (fontFile) {
-      if (!ALLOWED_FONT_FILES.has(posix)) {
-        findings.push({
-          file: posix,
-          problem: "font file outside the open-licensed set; see docs/font-assets.md",
-        });
-      }
-      return;
-    }
-    for (const line of matchLines(text, INLINE_FONT)) {
-      findings.push({
-        file: posix,
-        line,
-        problem: "inlined font; load it from assets.mistria.fyi (docs/font-assets.md)",
-      });
-    }
-    for (const line of matchLines(text, INLINE_IMAGE)) {
-      findings.push({
-        file: posix,
-        line,
-        problem:
-          "inlined base64 image; game art lives on assets.mistria.fyi (docs/sprite-assets.md)",
-      });
-    }
-  };
-  for (const file of files) {
-    checkFile(file);
-  }
-  return findings;
-};
+  });
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2).filter((arg) => arg !== "--");

@@ -98,16 +98,32 @@ const checkIssue = (number: string, issue: Issue, takeover: boolean, login: stri
   }
 };
 
+/** The `gh issue edit` or `gh pr edit` arguments that make `login` the only assignee. */
+const reassign = (assignees: { login: string }[], login: string): string[] => [
+  "--add-assignee",
+  login,
+  ...assignees.flatMap((assignee) =>
+    assignee.login === login ? [] : ["--remove-assignee", assignee.login],
+  ),
+];
+
+const verifyClaim = (number: string, login: string, agent: string): void => {
+  const { assignees } = issueView(number);
+  const { fields, status } = readIssue(number);
+  if (
+    assignees.length !== 1 ||
+    assignees[0]?.login !== login ||
+    status !== "In progress" ||
+    (fields.Agent ?? "").toLowerCase() !== (agent === "human" ? "" : agent)
+  ) {
+    throw new Error(`Issue #${number} claim could not be verified. Check its current state.`);
+  }
+};
+
 const claimIssue = (number: string, login: string, agent: string, takeover: boolean): void => {
   const issue = issueView(number);
   checkIssue(number, issue, takeover, login);
-  const args = ["issue", "edit", number, "--add-assignee", login];
-  for (const assignee of issue.assignees) {
-    if (assignee.login !== login) {
-      args.push("--remove-assignee", assignee.login);
-    }
-  }
-  run("gh", args);
+  run("gh", ["issue", "edit", number, ...reassign(issue.assignees, login)]);
   try {
     updateIssue(number, ["status=In progress", `agent=${agent === "human" ? "-" : agent}`]);
   } catch (error) {
@@ -116,16 +132,7 @@ const claimIssue = (number: string, login: string, agent: string, takeover: bool
       { cause: error },
     );
   }
-  const claimed = issueView(number);
-  const { fields, status } = readIssue(number);
-  if (
-    claimed.assignees.length !== 1 ||
-    claimed.assignees[0]?.login !== login ||
-    status !== "In progress" ||
-    (fields.Agent ?? "").toLowerCase() !== (agent === "human" ? "" : agent)
-  ) {
-    throw new Error(`Issue #${number} claim could not be verified. Check its current state.`);
-  }
+  verifyClaim(number, login, agent);
   console.log(`Claimed #${number} for ${login} (${agent}).`);
 };
 
@@ -176,56 +183,36 @@ const setupExisting = (): void => {
   nodeScript("setup-worktree.ts");
 };
 
-const startWork = (args: string[]): void => {
-  const [mode, target = "", detail = "", agent = "", owner, ...extra] = args;
-  const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-  const number = /^[1-9]\d*$/u;
-  if (mode === "task" && args.length === 2 && (slug.test(target) || target === "--current")) {
-    if (target === "--current") {
-      setupExisting();
-    } else {
-      nodeScript("new-worktree.ts", [target]);
-    }
-    return;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
+const isSlugOrCurrent = (value: string): boolean => SLUG.test(value) || value === "--current";
+
+/** Sets up this worktree for `--current`, or creates one with the given name. */
+const setUpWorktree = (target: string, name = target): void => {
+  if (target === "--current") {
+    setupExisting();
+  } else {
+    nodeScript("new-worktree.ts", [name]);
   }
-  const issueMode = mode === "issue" && (slug.test(detail) || detail === "--current");
-  const prMode = mode === "takeover" && detail === "--current";
-  if (
-    !(issueMode || prMode) ||
-    !number.test(target) ||
-    !/^[a-z][a-z0-9-]*$/u.test(agent) ||
-    extra.length > 0
-  ) {
-    throw new Error(
-      "Usage: start-work task <slug|--current> | issue <number> <slug|--current> <agent|human> [owner] | takeover <PR> --current <agent|human> [owner]",
-    );
-  }
+};
+
+/** The signed-in GitHub login, after checking that it's the intended owner's. */
+const verifyLogin = (owner: string | undefined): string => {
   let login: string;
   try {
     login = read("gh", ["api", "user", "--jq", ".login"]);
   } catch {
     throw new Error("Could not verify the GitHub login. Ask a human to check GitHub access.");
   }
-  if (!login || (owner && login.toLowerCase() !== owner.toLowerCase())) {
+  if (!login || (hasText(owner) && login.toLowerCase() !== owner.toLowerCase())) {
     throw new Error(
       "GitHub login does not match the intended owner. Confirm the account with a human.",
     );
   }
-  const repositoryUrl = read("gh", ["repo", "view", "--json", "url", "--jq", ".url"]);
-  if (agent !== "human") {
-    checkAssignments([`agent=${agent}`]);
-  }
-  if (issueMode) {
-    checkIssue(target, issueView(target), false, login);
-    if (detail === "--current") {
-      setupExisting();
-    } else {
-      nodeScript("new-worktree.ts", [`${target}-${detail}`]);
-    }
-    claimIssue(target, login, agent, false);
-    return;
-  }
-  checkCurrent();
+  return login;
+};
+
+const readPullRequest = (target: string): PullRequest => {
   const pr = ghJson(
     ["pr", "view", target, "--json", "state,body,assignees,closingIssuesReferences"],
     pullRequestResponse,
@@ -233,29 +220,32 @@ const startWork = (args: string[]): void => {
   if (pr.state !== "OPEN") {
     throw new Error("Takeover requires an open PR.");
   }
+  return pr;
+};
+
+/** The PR's linked issue, if it's open & this login may take it over. */
+const claimableIssue = (
+  pr: PullRequest,
+  repositoryUrl: string,
+  login: string,
+): string | undefined => {
   const issue = linkedIssue(pr, repositoryUrl);
-  const linked = hasText(issue) ? issueView(issue) : undefined;
-  const openIssue = linked?.state === "OPEN" ? issue : undefined;
-  if (hasText(issue) && linked?.state === "OPEN") {
-    checkIssue(issue, linked, true, login);
-  }
   if (!hasText(issue)) {
     console.warn(
       "No linked issue found. Check issue ownership manually if this PR implements one.",
     );
+    return undefined;
   }
-  run("gh", ["pr", "checkout", target]);
-  nodeScript("setup-worktree.ts");
-  if (hasText(openIssue)) {
-    claimIssue(openIssue, login, agent, true);
+  const linked = issueView(issue);
+  if (linked.state !== "OPEN") {
+    return undefined;
   }
-  const edit = ["pr", "edit", target, "--add-assignee", login];
-  for (const assignee of pr.assignees) {
-    if (assignee.login !== login) {
-      edit.push("--remove-assignee", assignee.login);
-    }
-  }
-  run("gh", edit);
+  checkIssue(issue, linked, true, login);
+  return issue;
+};
+
+const assignPullRequest = (target: string, pr: PullRequest, login: string): void => {
+  run("gh", ["pr", "edit", target, ...reassign(pr.assignees, login)]);
   const { assignees } = ghJson(
     ["pr", "view", target, "--json", "assignees"],
     object<Pick<PullRequest, "assignees">>({ assignees: assigneesField }),
@@ -263,7 +253,64 @@ const startWork = (args: string[]): void => {
   if (assignees.length !== 1 || assignees[0]?.login !== login) {
     throw new Error(`PR #${target} handoff could not be verified. Check its current assignees.`);
   }
+};
+
+interface Claimant {
+  agent: string;
+  login: string;
+}
+
+const takeOver = (target: string, { agent, login }: Claimant, repositoryUrl: string): void => {
+  checkCurrent();
+  const pr = readPullRequest(target);
+  const issue = claimableIssue(pr, repositoryUrl, login);
+  run("gh", ["pr", "checkout", target]);
+  nodeScript("setup-worktree.ts");
+  if (hasText(issue)) {
+    claimIssue(issue, login, agent, true);
+  }
+  assignPullRequest(target, pr, login);
   console.log(`PR #${target} ready for ${login} (${agent}).`);
+};
+
+const startIssue = (target: string, detail: string, { agent, login }: Claimant): void => {
+  checkIssue(target, issueView(target), false, login);
+  setUpWorktree(detail, `${target}-${detail}`);
+  claimIssue(target, login, agent, false);
+};
+
+/** Whether the arguments after `task` name an issue or PR, where to work on it, & an agent. */
+const isClaim = ([mode, target = "", detail = "", agent = "", , ...extra]: string[]): boolean =>
+  ((mode === "issue" && isSlugOrCurrent(detail)) ||
+    (mode === "takeover" && detail === "--current")) &&
+  /^[1-9]\d*$/u.test(target) &&
+  /^[a-z][a-z0-9-]*$/u.test(agent) &&
+  extra.length === 0;
+
+const startClaim = ([mode, target = "", detail = "", agent = "", owner]: string[]): void => {
+  const login = verifyLogin(owner);
+  const repositoryUrl = read("gh", ["repo", "view", "--json", "url", "--jq", ".url"]);
+  if (agent !== "human") {
+    checkAssignments([`agent=${agent}`]);
+  }
+  if (mode === "issue") {
+    startIssue(target, detail, { agent, login });
+  } else {
+    takeOver(target, { agent, login }, repositoryUrl);
+  }
+};
+
+const startWork = (args: string[]): void => {
+  const [mode, target = ""] = args;
+  if (mode === "task" && args.length === 2 && isSlugOrCurrent(target)) {
+    setUpWorktree(target);
+  } else if (isClaim(args)) {
+    startClaim(args);
+  } else {
+    throw new Error(
+      "Usage: start-work task <slug|--current> | issue <number> <slug|--current> <agent|human> [owner] | takeover <PR> --current <agent|human> [owner]",
+    );
+  }
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

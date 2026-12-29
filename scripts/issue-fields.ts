@@ -106,6 +106,27 @@ const find = (options: Option[], wanted: string, label: string): Option => {
   return match;
 };
 
+/** The mutation that sets `name` to `value`. A value of `-` clears it. */
+const resolveUpdate = (name: string, value: string, catalog: Catalog): Update => {
+  const key = name.toLowerCase();
+  if (key === "status") {
+    return { kind: "status", statusId: find(catalog.statuses, value, "status").id };
+  }
+  if (key === "type") {
+    return { kind: "type", typeId: value === "-" ? null : find(catalog.types, value, "type").id };
+  }
+  const field = catalog.fields.find((candidate) => candidate.name.toLowerCase() === key);
+  if (!field) {
+    const known = ["status", "type", ...catalog.fields.map((candidate) => candidate.name)];
+    throw new Error(`Unknown name "${name}". Choose one of: ${known.join(", ")}.`);
+  }
+  return {
+    fieldId: field.id,
+    kind: "field",
+    optionId: value === "-" ? null : find(field.options, value, field.name).id,
+  };
+};
+
 /** Turns `name=value` pairs into mutations, resolving every name against the catalog. */
 const resolveUpdates = (assignments: string[], catalog: Catalog): Update[] =>
   assignments.map((assignment) => {
@@ -114,26 +135,10 @@ const resolveUpdates = (assignments: string[], catalog: Catalog): Update[] =>
     if (!name || rest.length === 0 || !value) {
       throw new Error(`Expected name=value, got "${assignment}".`);
     }
-    const key = name.toLowerCase();
-    if (key === "status") {
-      if (value === "-") {
-        throw new Error("A status can't be cleared; set another one.");
-      }
-      return { kind: "status", statusId: find(catalog.statuses, value, "status").id };
+    if (name.toLowerCase() === "status" && value === "-") {
+      throw new Error("A status can't be cleared; set another one.");
     }
-    if (key === "type") {
-      return { kind: "type", typeId: value === "-" ? null : find(catalog.types, value, "type").id };
-    }
-    const field = catalog.fields.find((candidate) => candidate.name.toLowerCase() === key);
-    if (!field) {
-      const known = ["status", "type", ...catalog.fields.map((candidate) => candidate.name)];
-      throw new Error(`Unknown name "${name}". Choose one of: ${known.join(", ")}.`);
-    }
-    return {
-      fieldId: field.id,
-      kind: "field",
-      optionId: value === "-" ? null : find(field.options, value, field.name).id,
-    };
+    return resolveUpdate(name, value, catalog);
   });
 
 const graphql = (query: string, variables: Record<string, number | string> = {}): unknown => {
@@ -315,29 +320,30 @@ const updateIssue = (number: string, assignments: string[]): void => {
   apply(issueId(repo, number), updates);
 };
 
+/** The `name=value` pairs a command sets, or none when its arguments are wrong. */
+const commandAssignments = (command: string, rest: string[]): string[] => {
+  if (command === "release") {
+    return ["status=Todo", "agent=-"];
+  }
+  if (command === "set") {
+    return rest;
+  }
+  const [agent, ...extra] = rest;
+  return agent && extra.length === 0 ? ["status=In progress", `agent=${agent}`] : [];
+};
+
 const issueFields = (args: string[]): void => {
   const [command = "", number = "", ...rest] = args;
   if (!/^[1-9]\d*$/u.test(number) || !["claim", "get", "release", "set"].includes(command)) {
     throw new Error(USAGE);
   }
-  if (command === "get") {
-    console.log(JSON.stringify(readIssue(number), null, 2));
-    return;
-  }
-  let assignments = rest;
-  if (command === "claim") {
-    const [agent, ...extra] = rest;
-    if (!agent || extra.length > 0) {
+  if (command !== "get") {
+    const assignments = commandAssignments(command, rest);
+    if (assignments.length === 0) {
       throw new Error(USAGE);
     }
-    assignments = ["status=In progress", `agent=${agent}`];
-  } else if (command === "release") {
-    assignments = ["status=Todo", "agent=-"];
+    updateIssue(number, assignments);
   }
-  if (assignments.length === 0) {
-    throw new Error(USAGE);
-  }
-  updateIssue(number, assignments);
   console.log(JSON.stringify(readIssue(number), null, 2));
 };
 
