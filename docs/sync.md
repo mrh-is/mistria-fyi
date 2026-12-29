@@ -102,8 +102,9 @@ importer reads is present in both, with early progress as empty lists.
 
 ## The courier
 
-Built in #134: `src/lib/sync/courier.ts`, with its page state in `courier-state.svelte.ts`, its
-sources in `save-source.ts`, & pruning in `pruneSavArchive` (`src/lib/engine/parse-sav.ts`).
+Built in #134: `src/lib/sync/courier.ts` & the parts it’s made of in `courier/` (the file watcher,
+reader, uploads, & lead), with its page state in `courier-state.svelte.ts`, its sources in
+`save-source.ts`, & pruning in `pruneSavArchive` (`src/lib/engine/parse-sav.ts`).
 
 - **Watching.** A dropped or pasted `.sav` stores its file handle, in IndexedDB, once “Yep!” starts
   the lane. The game replaces its save rather than rewriting it (see
@@ -299,11 +300,11 @@ choice & data-loss reminders. Starting sync writes `trackingLane: "sync"` with t
 keeps progress and chooses `manual`. Neither field is exported or restored from another device. See
 [Tracking lanes](app-architecture.md#tracking-lanes) for the first-edit chooser & reminder cadence.
 
-Built in #133: `src/lib/sync/follow.ts` (keys, link, envelope, & relay client) &
-`src/lib/sync/sharing.ts` (the writes around them). The UI is in [sync-setup.md](sync-setup.md)
-(#131), on `/sync` & Data's sync card. See
-[the decision record](decisions/2026-10-28-sync-follow-the-save.md); the envelope's byte layout is
-in
+Built in #133: `src/lib/sync/follow.ts` (sharing & opening a code), its parts in `follow/` (keys,
+link, envelope, & relay client), & `src/lib/sync/sharing.ts` (the writes around them), with its
+retires in `sharing/`. The UI is in [sync-setup.md](sync-setup.md) (#131), on `/sync` & Data's sync
+card. See [the decision record](decisions/2026-10-28-sync-follow-the-save.md); the envelope's byte
+layout is in
 [the format record](https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-30-follow-envelope-format.md).
 
 - **Lanes.** Each device is in exactly one lane: its save is on this computer (the courier), its
@@ -351,9 +352,10 @@ an empty mailbox, “Make a new code” during the kill switch, a retire that la
 
 ## Followers
 
-Built in #135: `src/lib/sync/receiver.ts`, with its page state in `receiver-state.svelte.ts`. It
-sits on top of the apply rules (#129) & the single write path (#127), & serves the sharing PC’s own
-tracker (`applyLocalSave`, which the courier in #134 calls) as well as every follower.
+Built in #135: `src/lib/sync/receiver.ts` & the parts it’s made of in `receiver/` (the mailbox
+listener, waiting save, tabs, & lead), with its page state in `receiver-state.svelte.ts`. It sits on
+top of the apply rules (#129) & the single write path (#127), & serves the sharing PC’s own tracker
+(`applyLocalSave`, which the courier in #134 calls) as well as every follower.
 
 - **One tab leads** (Web Locks): it holds `mistria-fyi:sync-receiver` for as long as it runs, &
   other tabs queue, so one takes over when the leader’s page goes away. The lock is let go on

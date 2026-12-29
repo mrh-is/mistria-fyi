@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/sv
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CourierOptions, CourierStatus } from "#lib/sync/courier.js";
-import type { RelayClient, RetireResult } from "#lib/sync/follow.js";
+import type { CourierOptions, CourierStatus } from "#lib/sync/courier/contract.js";
+import type { RelayClient, RetireResult } from "#lib/sync/follow/relay-client.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { buildSavFile } from "#lib/test-utils/sav.js";
@@ -135,9 +135,10 @@ const relayWith = async (overrides: Partial<RelayClient> = {}) => {
     upload: vi.fn<RelayClient["upload"]>().mockResolvedValue({ kind: "stored" }),
     ...overrides,
   };
-  const sharing = await import("#lib/sync/sharing.js");
-  sharing.setRelayClient(relay);
-  sharing.setTurnstileTokenSource(() => Promise.resolve("challenge"));
+  const { setRelayClient } = await import("#lib/sync/sharing/relay.js");
+  const { setTurnstileTokenSource } = await import("#lib/sync/sharing/turnstile.js");
+  setRelayClient(relay);
+  setTurnstileTokenSource(() => Promise.resolve("challenge"));
   return relay;
 };
 

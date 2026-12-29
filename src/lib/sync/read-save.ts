@@ -10,8 +10,8 @@ import { readSaveIdentity } from "#lib/engine/save-identity.js";
 import type { SyncReceipt } from "#lib/engine/sync-apply.js";
 import { readGameDate } from "#lib/engine/sync-freshness.js";
 
-import { toBase64url } from "./follow.js";
-import type { SavePayload } from "./follow.js";
+import { toBase64url } from "./follow/encoding.js";
+import type { SavePayload } from "./follow/payload.js";
 import type { SyncApplyStamp, SyncedSave } from "./lane-state.js";
 
 /** A save file read for sync, with the file it came from. */

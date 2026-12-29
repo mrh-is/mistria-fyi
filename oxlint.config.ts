@@ -250,7 +250,6 @@ export default defineConfig({
         "**/*.test.ts",
         "pipeline/src/overrides/sources.ts",
         "src/lib/stores/progress-shell.svelte.ts",
-        "src/lib/sync/{courier,receiver}.ts",
         "tests/**",
       ],
       rules: { "eslint/max-lines-per-function": "off", "eslint/max-statements": "off" },

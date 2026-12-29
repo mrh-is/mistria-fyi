@@ -1,5 +1,5 @@
 /**
- * The relay's wire contract, which `relay/worker.ts` & `src/lib/sync/follow.ts` both import. See
+ * The relay's wire contract, which `relay/worker.ts` & `src/lib/sync/follow/` both import. See
  * `relay/README.md` § Wire contract.
  *
  * The relay & the app deploy separately, so sharing this source can't stop a running pair from

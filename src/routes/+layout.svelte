@@ -26,7 +26,7 @@
   import { keepLocaleOffline } from "#lib/pwa/offline-locales.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { keepRetiring } from "#lib/sync/sharing.js";
+  import { keepRetiring } from "#lib/sync/sharing/retires.js";
   import { HTTP_BAD_REQUEST } from "#lib/utils/http-status.js";
 
   import ErrorPage from "./+error.svelte";

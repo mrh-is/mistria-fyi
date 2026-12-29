@@ -15,12 +15,13 @@
   } from "#lib/controllers/tracking-reminders.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { currentDevice } from "#lib/sync/device.js";
-  import { parseFollowLink } from "#lib/sync/follow.js";
-  import type { FollowKey } from "#lib/sync/follow.js";
+  import { parseFollowLink } from "#lib/sync/follow/codes.js";
+  import type { FollowKey } from "#lib/sync/follow/codes.js";
   import { syncNotice } from "#lib/sync/notice.svelte.js";
   import { browserGivesHandles } from "#lib/sync/save-source.js";
-  import { followCode, retryPendingRetires, stopSyncing, switchCode } from "#lib/sync/sharing.js";
+  import { followCode, stopSyncing, switchCode } from "#lib/sync/sharing.js";
   import type { FollowOutcome } from "#lib/sync/sharing.js";
+  import { retryPendingRetires } from "#lib/sync/sharing/retires.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
 
   import ComputerSetup from "./computer-setup.svelte";

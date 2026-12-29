@@ -1,30 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  EnvelopeError,
   FOLLOW_PROTOCOL_VERSION,
+  openFollowKey,
+  pendingRetireFor,
+  shareNewCode,
+} from "./follow.js";
+import {
   buildFollowLink,
-  createRelayClient,
-  decodeSavePayload,
-  deriveFollowKeys,
-  deriveFollowSecrets,
-  encodeSavePayload,
-  envelopeAdditionalData,
   generateFollowKey,
   generateWriteToken,
   isFollowKey,
-  mailboxIdFor,
-  openEnvelope,
-  openFollowKey,
   parseFollowLink,
-  parseMailboxPush,
-  pendingRetireFor,
+} from "./follow/codes.js";
+import type { FollowKey } from "./follow/codes.js";
+import { toBase64url } from "./follow/encoding.js";
+import {
+  EnvelopeError,
+  envelopeAdditionalData,
+  openEnvelope,
   sealEnvelope,
-  shareNewCode,
-  subscribeToMailbox,
-  toBase64url,
-} from "./follow.js";
-import type { FollowKey, ReadResult, RelayClient } from "./follow.js";
+} from "./follow/envelope.js";
+import { deriveFollowKeys, deriveFollowSecrets, mailboxIdFor } from "./follow/keys.js";
+import { parseMailboxPush, subscribeToMailbox } from "./follow/mailbox-socket.js";
+import { decodeSavePayload, encodeSavePayload } from "./follow/payload.js";
+import { createRelayClient } from "./follow/relay-client.js";
+import type { ReadResult, RelayClient } from "./follow/relay-client.js";
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 const fromHex = (text: string) => Uint8Array.from(Buffer.from(text, "hex"));
