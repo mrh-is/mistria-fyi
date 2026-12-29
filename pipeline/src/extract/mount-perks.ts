@@ -15,11 +15,10 @@ import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 
-interface MountExtraction {
-  localeNames: Record<LocaleCode, Record<MountAppearanceId, string>>;
-  mount: Mount;
+interface MountPerkExtraction {
   /** Mistmare perk names, merged into the perks locale chunk beside the skill perks. */
   perkLocaleNames: Record<LocaleCode, Record<PerkId, string>>;
+  perks: Mount["perks"];
 }
 
 /** The mount menu's only tier: the Horse Statue sells every Mistmare perk from the start. */
@@ -71,7 +70,7 @@ const localizeMountPerk = (
     fiddle,
     localizer,
   }: { fiddle: ParsedGameData; localizer: Localizer; perksData: ReturnType<typeof tableAt> },
-  perkLocaleNames: MountExtraction["perkLocaleNames"],
+  perkLocaleNames: MountPerkExtraction["perkLocaleNames"],
 ): void => {
   const englishValue = expectNonEmptyString(tableAt(perksData, perkId)?.name, {
     entityId: `mount.perks.${perkId}`,
@@ -103,7 +102,7 @@ const collectMountPerks = (
     mountAppearanceId: MountAppearanceId;
     skillPerkIds: ReadonlySet<string>;
   },
-  perkLocaleNames: MountExtraction["perkLocaleNames"],
+  perkLocaleNames: MountPerkExtraction["perkLocaleNames"],
 ): Mount["perks"] => {
   const perksData = tableAt(fiddle, "perks");
   const perks: Mount["perks"] = {};
@@ -141,7 +140,7 @@ const extractMountPerks = (
   fiddle: ParsedGameData,
   localizer: Localizer,
   { mountAppearanceId, skillPerkIds }: MountPerkContext,
-): { perks: Mount["perks"] } & Pick<MountExtraction, "perkLocaleNames"> => {
+): MountPerkExtraction => {
   const perkLocaleNames = recordFromKeys<LocaleCode, Record<PerkId, string>>(
     LOCALE_CODES,
     () => ({}),
@@ -157,4 +156,4 @@ const extractMountPerks = (
 };
 
 export { extractMountPerks };
-export type { MountExtraction };
+export type { MountPerkExtraction };

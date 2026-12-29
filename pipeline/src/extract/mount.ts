@@ -14,8 +14,13 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { RequirementContext } from "../parse/requirements.js";
 import { parseRequirements } from "../parse/requirements.js";
-import type { MountExtraction } from "./mount-perks.js";
+import type { MountPerkExtraction } from "./mount-perks.js";
 import { extractMountPerks } from "./mount-perks.js";
+
+interface MountExtraction extends Pick<MountPerkExtraction, "perkLocaleNames"> {
+  localeNames: Record<LocaleCode, Record<MountAppearanceId, string>>;
+  mount: Mount;
+}
 
 /** The named requirement `obj_horse_statue.gml` checks before the statue appears. */
 const HORSE_STATUE_REQUIREMENT = "repaired_horse_statue";

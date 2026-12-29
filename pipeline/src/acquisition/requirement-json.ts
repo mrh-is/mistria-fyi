@@ -10,7 +10,7 @@ const isArrayIndex = (key: string, length: number): boolean => {
   return Number.isInteger(index) && index >= 0 && index < length && String(index) === key;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> => {
+const isPlainRecord = (value: unknown): value is Record<string, unknown> => {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     return false;
   }
@@ -36,7 +36,7 @@ const toJsonContainer = (
       toJsonValue(entry, { fieldPath: `${fieldPath}[${index}]`, sourcePath }, activeObjects),
     );
   }
-  if (!isRecord(value)) {
+  if (!isPlainRecord(value)) {
     throw invalidJsonValue(fieldPath, sourcePath, "non-record object");
   }
   validateJsonRecord(value, fieldPath, sourcePath);
@@ -118,4 +118,4 @@ const validateJsonRecord = (
   }
 };
 
-export { isRecord, toJsonValue };
+export { isPlainRecord, toJsonValue };

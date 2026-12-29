@@ -10,7 +10,7 @@ import type { SourceFieldLocation } from "../data-shapes.js";
 import { toPerkId, toQuestId, toSkillId, toVillagerId } from "../ids.js";
 import { CUTSCENE_QUESTS } from "../overrides/game-facts.js";
 import type { RequirementContext, RequirementExpression } from "../parse/requirements.js";
-import { isRecord, toJsonValue } from "./requirement-json.js";
+import { isPlainRecord, toJsonValue } from "./requirement-json.js";
 
 const ALL_SEASONS = new Set<Season>(SEASONS);
 
@@ -52,7 +52,7 @@ const projectLevelRecord = (
   value: unknown,
   type: "heart" | "skill",
 ): AvailabilityCondition | undefined => {
-  if (!isRecord(value)) {
+  if (!isPlainRecord(value)) {
     return undefined;
   }
 

@@ -5,20 +5,19 @@ import { PipelineDiagnostics } from "../../diagnostics.js";
 import { toCosmeticId, toPerkId } from "../../ids.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
+import { collectBugSources } from "./bug-sources.js";
 import {
   collectAnimalProductSources,
   collectCropSources,
   collectTreeSources,
 } from "./farm-sources.js";
 import { collectFishSources } from "./fish-sources.js";
+import { collectForageSources, collectMineForageableSources } from "./forage-sources.js";
+import { collectMonsterDropSources } from "./monster-sources.js";
 import {
-  collectBugSources,
-  collectForageSources,
-  collectMineForageableSources,
   collectMistSightSources,
   collectPumpkinPatchSources,
-} from "./forage-sources.js";
-import { collectMonsterDropSources } from "./monster-sources.js";
+} from "./perk-and-festival-sources.js";
 
 const collectEnvironmentSources = (
   fiddle: ParsedGameData,
