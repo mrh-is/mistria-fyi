@@ -1,5 +1,6 @@
 import { trackerData } from "#lib/data/index.js";
 import { planConditionMutations } from "#lib/engine/visibility.js";
+import type { ConditionMutation } from "#lib/engine/visibility.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
@@ -27,6 +28,60 @@ interface SpoilerGuard {
   readonly subject: GuardSubject | undefined;
 }
 
+type MutationByType = { [Type in ConditionMutation as Type["type"]]: Type };
+
+/** How each fact a condition needs is recorded. */
+const MUTATION_RECORDERS: {
+  [Type in keyof MutationByType]: (mutation: MutationByType[Type]) => void;
+} = {
+  hasUpperFloor: () => {
+    userState.setHasUpperFloor(true);
+  },
+  heartLevel: ({ level, villagerId }) => {
+    userState.setHeartLevel(villagerId, level);
+  },
+  married: ({ villagerId }) => {
+    userState.setVillagerRelationship(villagerId, "married");
+  },
+  mineFloor: ({ floor }) => {
+    userState.setMineFloor(floor);
+  },
+  perkUnlocked: ({ perkId }) => {
+    if (!userState.state.progress.unlockedPerks.has(perkId)) {
+      userState.togglePerk(perkId);
+    }
+  },
+  questCompleted: ({ questId }) => {
+    userState.setQuestState(questId, "completed");
+  },
+  reachedSeason: ({ season }) => {
+    userState.setReachedSeason(season);
+  },
+  renownLevel: ({ level }) => {
+    userState.setRenown(level);
+  },
+  skillLevel: ({ level, skillId }) => {
+    userState.setSkillLevel(skillId, level);
+  },
+};
+
+const recordMutation = <Type extends keyof MutationByType>(
+  type: Type,
+  mutation: MutationByType[Type],
+): void => {
+  MUTATION_RECORDERS[type](mutation);
+};
+
+const recordPrerequisites = (needed: VisibilityCondition): void => {
+  const mutations = planConditionMutations(needed, userState.state.progress, trackerData);
+  // The player asked for the prerequisites, not each fact, so every change is `inferred`.
+  userState.recordInferred(() => {
+    for (const mutation of mutations) {
+      recordMutation(mutation.type, mutation);
+    }
+  });
+};
+
 const createSpoilerGuard = (): SpoilerGuard => {
   let open = $state(false);
   let condition = $state<null | VisibilityCondition>(null);
@@ -34,12 +89,13 @@ const createSpoilerGuard = (): SpoilerGuard => {
   let subject = $state<GuardSubject>();
   let pendingAction: (() => void) | null = null;
 
+  const close = (): void => {
+    open = false;
+    condition = null;
+    pendingAction = null;
+  };
   return {
-    cancel(): void {
-      open = false;
-      condition = null;
-      pendingAction = null;
-    },
+    cancel: close,
     get condition(): null | VisibilityCondition {
       return condition;
     },
@@ -51,63 +107,14 @@ const createSpoilerGuard = (): SpoilerGuard => {
     },
     proceed(): void {
       pendingAction?.();
-      open = false;
-      condition = null;
-      pendingAction = null;
+      close();
     },
     proceedAndRecordPrerequisites(): void {
       if (condition) {
-        const mutations = planConditionMutations(condition, userState.state.progress, trackerData);
-        // The player asked for the prerequisites, not each fact, so every change is `inferred`.
-        userState.recordInferred(() => {
-          for (const mutation of mutations) {
-            switch (mutation.type) {
-              case "hasUpperFloor": {
-                userState.setHasUpperFloor(true);
-                break;
-              }
-              case "heartLevel": {
-                userState.setHeartLevel(mutation.villagerId, mutation.level);
-                break;
-              }
-              case "married": {
-                userState.setVillagerRelationship(mutation.villagerId, "married");
-                break;
-              }
-              case "mineFloor": {
-                userState.setMineFloor(mutation.floor);
-                break;
-              }
-              case "perkUnlocked": {
-                if (!userState.state.progress.unlockedPerks.has(mutation.perkId)) {
-                  userState.togglePerk(mutation.perkId);
-                }
-                break;
-              }
-              case "questCompleted": {
-                userState.setQuestState(mutation.questId, "completed");
-                break;
-              }
-              case "reachedSeason": {
-                userState.setReachedSeason(mutation.season);
-                break;
-              }
-              case "renownLevel": {
-                userState.setRenown(mutation.level);
-                break;
-              }
-              case "skillLevel": {
-                userState.setSkillLevel(mutation.skillId, mutation.level);
-                break;
-              }
-            }
-          }
-        });
+        recordPrerequisites(condition);
       }
       pendingAction?.();
-      open = false;
-      condition = null;
-      pendingAction = null;
+      close();
     },
     requestGuardedAction(
       forCondition: undefined | VisibilityCondition,

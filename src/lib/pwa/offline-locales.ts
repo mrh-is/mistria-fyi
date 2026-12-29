@@ -63,17 +63,26 @@ const ensureLocaleCachedOffline = async (
     return;
   }
 
+  return requestLocale(worker, locale, timeoutMs);
+};
+
+/** Asks the worker to cache a locale. Resolves to whether it holds all of it within the time. */
+const requestLocale = (
+  worker: Pick<ServiceWorker, "postMessage">,
+  locale: LocaleCode,
+  timeoutMs: number,
+): Promise<boolean> => {
   const channel = new MessageChannel();
   const message: CacheLocalesMessage = { locales: [locale], type: CACHE_LOCALES_MESSAGE };
   const { promise, resolve } = createDeferred<boolean>();
-  const timeout = setTimeout(() => {
-    finish(false);
-  }, timeoutMs);
   const finish = (complete: boolean): void => {
     clearTimeout(timeout);
     channel.port1.close();
     resolve(complete);
   };
+  const timeout = setTimeout(() => {
+    finish(false);
+  }, timeoutMs);
   channel.port1.addEventListener("message", ({ data }: MessageEvent<CacheLocalesReply>) => {
     finish(data.failed.length === 0);
   });

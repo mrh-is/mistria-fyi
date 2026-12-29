@@ -4,9 +4,9 @@ import { recipePlacements } from "#lib/engine/projections/recipes.js";
 import { NO_ART_ROW_KINDS, noArtEntityReason } from "#lib/sprites/no-art.js";
 import { itemSprite } from "#lib/sprites/sprite-url.js";
 import type { SpriteKind, SpriteRef } from "#lib/sprites/sprite-url.js";
-import type { ItemId } from "#lib/types/tracker-data.js";
+import type { AnimalId, ItemId } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
-import { hasKey, recordEntries, recordKeys } from "#lib/utils/record.js";
+import { hasKey, recordKeys } from "#lib/utils/record.js";
 
 /** The report category of each Everything row kind, with the category it's listed under. */
 const EVERYTHING_ROW_CATEGORIES = {
@@ -88,72 +88,55 @@ interface EverythingSpriteRow {
   kind: EverythingRowKind;
 }
 
+type RowIdentity = Pick<EverythingSpriteRow, "id" | "kind">;
+
+const identities = (kind: EverythingRowKind, ids: readonly string[]): RowIdentity[] =>
+  ids.map((id) => ({ id, kind }));
+
+const animalIdentities = (animalId: AnimalId): RowIdentity[] => {
+  const { cosmetics, variantTiers } = trackerData.animals[animalId];
+  const ids = (keys: readonly string[]): string[] => keys.map((key) => `${animalId}/${key}`);
+  return [
+    ...identities("animal-variants", ids(variantTiers.flatMap((tier) => recordKeys(tier)))),
+    ...identities("animal-cosmetics", ids(recordKeys(cosmetics))),
+  ];
+};
+
 /**
  * Every row Everything can list, from the tracker data alone. `buildSourceChecklist` lists the same
  * rows through each category's projection; its test keeps the two in step.
  */
 const everythingSpriteRows = (): EverythingSpriteRow[] => {
-  const ids: [EverythingRowKind, string][] = [];
-  for (const category of Object.values(trackerData.almanac)) {
-    for (const entry of category.items) {
-      ids.push(["almanac-item", entry.itemIds[0]]);
-    }
-  }
-  for (const wing of Object.values(trackerData.museum)) {
-    for (const set of Object.values(wing.sets)) {
-      for (const itemId of set.items) {
-        ids.push(["museum-item", itemId]);
-      }
-    }
-  }
-  for (const id of recordKeys(trackerData.recipes)) {
-    ids.push(["recipe", id]);
-  }
-  for (const id of recordKeys(trackerData.cosmetics)) {
-    ids.push(["cosmetic", id]);
-  }
-  for (const [animalId, animal] of recordEntries(trackerData.animals)) {
-    for (const tier of animal.variantTiers) {
-      for (const variantId of recordKeys(tier)) {
-        ids.push(["animal-variants", `${animalId}/${variantId}`]);
-      }
-    }
-    for (const cosmeticId of recordKeys(animal.cosmetics)) {
-      ids.push(["animal-cosmetics", `${animalId}/${cosmeticId}`]);
-    }
-  }
-  for (const id of recordKeys(trackerData.mount.appearances)) {
-    ids.push(["mount-appearance", id]);
-  }
-  for (const id of recordKeys(trackerData.mount.perks)) {
-    ids.push(["mount-perk", id]);
-  }
-  for (const id of recordKeys(trackerData.pets.cosmetics)) {
-    ids.push(["pet-cosmetic", id]);
-  }
-  for (const id of recordKeys(trackerData.pets.skins)) {
-    ids.push(["pet-skin", id]);
-  }
-  for (const quests of Object.values(trackerData.quests)) {
-    for (const id of Object.keys(quests)) {
-      ids.push(["quest", id]);
-    }
-  }
-  for (const id of recordKeys(trackerData.mines.spells)) {
-    ids.push(["spell", id]);
-  }
-
-  const seen = new Set<string>();
-  return ids.flatMap(([kind, id]) => {
-    const key = `${kind}:${id}`;
-    if (seen.has(key)) {
-      return [];
-    }
-    seen.add(key);
-    return [
-      { art: everythingRowArt(kind, id), category: EVERYTHING_ROW_CATEGORIES[kind], id, kind },
-    ];
-  });
+  const { almanac, cosmetics, mines, mount, museum, pets, quests, recipes } = trackerData;
+  const almanacIds = Object.values(almanac).flatMap(({ items }) =>
+    items.map(({ itemIds }) => itemIds[0]),
+  );
+  const museumIds = Object.values(museum)
+    .flatMap(({ sets }) => Object.values(sets))
+    .flatMap(({ items }) => items);
+  const rows = [
+    ...identities("almanac-item", almanacIds),
+    ...identities("museum-item", museumIds),
+    ...identities("recipe", recordKeys(recipes)),
+    ...identities("cosmetic", recordKeys(cosmetics)),
+    ...recordKeys(trackerData.animals).flatMap((id) => animalIdentities(id)),
+    ...identities("mount-appearance", recordKeys(mount.appearances)),
+    ...identities("mount-perk", recordKeys(mount.perks)),
+    ...identities("pet-cosmetic", recordKeys(pets.cosmetics)),
+    ...identities("pet-skin", recordKeys(pets.skins)),
+    ...identities(
+      "quest",
+      Object.values(quests).flatMap((group) => Object.keys(group)),
+    ),
+    ...identities("spell", recordKeys(mines.spells)),
+  ];
+  const unique = new Map(rows.map((row) => [`${row.kind}:${row.id}`, row]));
+  return [...unique.values()].map(({ id, kind }) => ({
+    art: everythingRowArt(kind, id),
+    category: EVERYTHING_ROW_CATEGORIES[kind],
+    id,
+    kind,
+  }));
 };
 
 /** Every sprite Everything & the Renown rewards request, as `<kind>/<id>` keys, sorted. */

@@ -100,6 +100,142 @@ interface SafeReload {
   stop: () => void;
 }
 
+interface ReloadProbe {
+  /** Whether a probe may start: none is running, & the last failure was long enough ago. */
+  canRun: (retryNow: boolean) => boolean;
+  /** Forgets the last failure, which says nothing about the destination of a navigation. */
+  navigated: () => void;
+  /** Whether the page would load again, or `undefined` when it navigated during the probe. */
+  run: () => Promise<boolean | undefined>;
+}
+
+const createReloadProbe = (isReachable: () => Promise<boolean>, now: () => number): ReloadProbe => {
+  let probing = false;
+  let lastUnreachable = -Infinity;
+  let navigation = 0;
+
+  const probe = async (): Promise<boolean> => {
+    probing = true;
+    try {
+      return await isReachable();
+    } catch {
+      return false;
+    } finally {
+      probing = false;
+    }
+  };
+
+  return {
+    canRun: (retryNow) => !probing && (retryNow || now() - lastUnreachable >= UNREACHABLE_RETRY_MS),
+    navigated: () => {
+      navigation += 1;
+      lastUnreachable = -Infinity;
+    },
+    run: async () => {
+      const probedNavigation = navigation;
+      const probedUrl = location.href;
+      const reachable = await probe();
+      if (probedNavigation !== navigation || probedUrl !== location.href) {
+        lastUnreachable = -Infinity;
+        return;
+      }
+      if (!reachable) {
+        lastUnreachable = now();
+      }
+      return reachable;
+    },
+  };
+};
+
+/** Runs `check` whenever the page may have become safe to reload. Returns a function that stops. */
+const watchForSafeMoment = (
+  { doc, events, holds, pollMs }: WatchTargets,
+  check: (retryNow?: boolean) => void,
+): (() => void) => {
+  const watchers = new AbortController();
+  const { signal } = watchers;
+  const checkNow = (): void => {
+    check();
+  };
+  const checkSoon = (): void => {
+    afterTask(checkNow);
+  };
+  const stopHoldWatch = holds.onRelease(checkSoon);
+  doc.addEventListener("focusout", checkSoon, { signal });
+  doc.addEventListener("visibilitychange", checkNow, { signal });
+  events.addEventListener(
+    "online",
+    () => {
+      check(true);
+    },
+    { signal },
+  );
+  const poll = setInterval(checkNow, pollMs);
+  return () => {
+    watchers.abort();
+    stopHoldWatch();
+    clearInterval(poll);
+  };
+};
+
+type WatchTargets = Required<Pick<SafeReloadOptions, "doc" | "events" | "holds" | "pollMs">>;
+
+/** Defers a task, so focus has settled and a released hold's component has finished its work. */
+const afterTask = (check: () => void): void => {
+  setTimeout(check, 0);
+};
+
+const scheduleReload = (options: Required<SafeReloadOptions>): SafeReload => {
+  let state: "idle" | "pending" | "stopped" = "idle";
+  let stopWatching: (() => void) | undefined;
+  const probe = createReloadProbe(options.isReachable, options.now);
+
+  const stop = (): void => {
+    state = "stopped";
+    stopWatching?.();
+  };
+
+  const ready = (): boolean => state === "pending" && !isPageBusy(options.doc, options.holds);
+
+  const attempt = async (retryNow = false): Promise<void> => {
+    if (!ready() || !probe.canRun(retryNow)) {
+      return;
+    }
+    const reachable = await probe.run();
+    if (reachable === undefined) {
+      afterTask(check);
+      // The page may have become busy or stopped watching while the probe ran.
+    } else if (reachable && ready()) {
+      stop();
+      options.reload();
+    }
+  };
+
+  const check = (retryNow?: boolean): void => {
+    void attempt(retryNow);
+  };
+
+  return {
+    navigationCompleted: () => {
+      probe.navigated();
+      // Let the destination's focus & component effects settle before checking whether it is busy.
+      afterTask(check);
+    },
+    get pending() {
+      return state === "pending";
+    },
+    request: () => {
+      if (state !== "idle") {
+        return;
+      }
+      state = "pending";
+      stopWatching = watchForSafeMoment(options, check);
+      check();
+    },
+    stop,
+  };
+};
+
 /**
  * Reloads the page onto a newer version at its own safe moment, never mid-task, and only when the
  * reload would load the page ({@link pageIsReachable}). Until then, it re-checks whenever a hold is
@@ -107,109 +243,19 @@ interface SafeReload {
  * and every {@link SAFE_RELOAD_POLL_MS}, which catches dialogs closing. After an unreachable probe,
  * it waits {@link UNREACHABLE_RETRY_MS} before probing again, unless the browser comes online.
  */
-const createSafeReload = ({
-  doc = document,
-  events = globalThis,
-  holds = updateHolds,
-  isReachable = pageIsReachable,
-  now = Date.now,
-  pollMs = SAFE_RELOAD_POLL_MS,
-  reload = () => {
-    location.reload();
-  },
-}: SafeReloadOptions = {}): SafeReload => {
-  let pending = false;
-  let reloading = false;
-  let probing = false;
-  let lastUnreachable = -Infinity;
-  let navigation = 0;
-  const watchers = new AbortController();
-  let stopHoldWatch: (() => void) | undefined;
-  let poll: ReturnType<typeof setInterval> | undefined;
-
-  const stopWatching = (): void => {
-    watchers.abort();
-    stopHoldWatch?.();
-    clearInterval(poll);
-  };
-
-  const ready = (): boolean =>
-    pending && !watchers.signal.aborted && !reloading && !probing && !isPageBusy(doc, holds);
-
-  const attempt = async (retryNow = false): Promise<void> => {
-    if (!ready()) {
-      return;
-    }
-    if (!retryNow && now() - lastUnreachable < UNREACHABLE_RETRY_MS) {
-      return;
-    }
-    const probedNavigation = navigation;
-    const probedUrl = location.href;
-    probing = true;
-    let reachable = false;
-    try {
-      reachable = await isReachable();
-    } catch {
-      reachable = false;
-    } finally {
-      probing = false;
-    }
-    // A probe of the previous route says nothing about the destination of a later navigation.
-    if (probedNavigation !== navigation || probedUrl !== location.href) {
-      lastUnreachable = -Infinity;
-      checkSoon();
-      return;
-    }
-    if (!reachable) {
-      lastUnreachable = now();
-    }
-    // The page may have become busy or stopped watching while the probe ran.
-    if (!reachable || !ready()) {
-      return;
-    }
-    reloading = true;
-    stopWatching();
-    reload();
-  };
-
-  const check = (): void => {
-    void attempt();
-  };
-
-  // Deferred a task, so focus has settled and a released hold's component has finished its work.
-  const checkSoon = (): void => {
-    setTimeout(check, 0);
-  };
-
-  const request = (): void => {
-    if (pending || watchers.signal.aborted) {
-      return;
-    }
-    pending = true;
-    stopHoldWatch = holds.onRelease(checkSoon);
-    doc.addEventListener("focusout", checkSoon, { signal: watchers.signal });
-    doc.addEventListener("visibilitychange", check, { signal: watchers.signal });
-    events.addEventListener("online", () => void attempt(true), { signal: watchers.signal });
-    poll = setInterval(check, pollMs);
-    check();
-  };
-
-  const navigationCompleted = (): void => {
-    navigation += 1;
-    lastUnreachable = -Infinity;
-    // Let the destination's focus & component effects settle before checking whether it is busy.
-    checkSoon();
-  };
-
-  return {
-    navigationCompleted,
-    get pending() {
-      return pending && !reloading;
+const createSafeReload = (options: SafeReloadOptions = {}): SafeReload =>
+  scheduleReload({
+    doc: document,
+    events: globalThis,
+    holds: updateHolds,
+    isReachable: pageIsReachable,
+    now: Date.now,
+    pollMs: SAFE_RELOAD_POLL_MS,
+    reload: () => {
+      location.reload();
     },
-    request,
-    stop: stopWatching,
-  };
-};
+    ...options,
+  });
 
 export {
   createSafeReload,

@@ -111,6 +111,30 @@ const SEGMENT_LOOKUP_NAME_CHUNKS = [
   "treasure-chest-tiers",
 ] as const satisfies readonly NameChunk[];
 
+/** Every perk's name, with the skill & tier that hold it. */
+const buildPerks = (locale: LocaleCode): SegmentLookups["perks"] =>
+  Object.fromEntries(
+    recordEntries(trackerData.skills).flatMap(([skillId, skill]) =>
+      skill.perkTiers.flatMap((tier, tierIndex) =>
+        recordKeys(tier).map((perkId) => [
+          perkId,
+          {
+            name: getName("perks", perkId, locale),
+            skillId,
+            tier: tierIndex + 1,
+          },
+        ]),
+      ),
+    ),
+  );
+
+const buildQuestNames = (locale: LocaleCode): SegmentLookups["questNames"] =>
+  Object.fromEntries(
+    Object.values(trackerData.quests).flatMap((group) =>
+      recordKeys(group).map((id) => [id, getName("quests", id, locale)]),
+    ),
+  );
+
 const getLocalizedBaseSegmentLookups = (
   locale: LocaleCode,
 ): Pick<SegmentLookups, LocalizedLookupKey> => {
@@ -138,25 +162,8 @@ const getLocalizedBaseSegmentLookups = (
     monsterNames: buildMonsterNames(locale),
     mountNames: getNameTable("mount", locale),
     museumWingNames: getNameTable("museum_wings", locale),
-    perks: Object.fromEntries(
-      recordEntries(trackerData.skills).flatMap(([skillId, skill]) =>
-        skill.perkTiers.flatMap((tier, tierIndex) =>
-          recordKeys(tier).map((perkId) => [
-            perkId,
-            {
-              name: getName("perks", perkId, locale),
-              skillId,
-              tier: tierIndex + 1,
-            },
-          ]),
-        ),
-      ),
-    ),
-    questNames: Object.fromEntries(
-      Object.values(trackerData.quests).flatMap((group) =>
-        recordKeys(group).map((id) => [id, getName("quests", id, locale)]),
-      ),
-    ),
+    perks: buildPerks(locale),
+    questNames: buildQuestNames(locale),
     recipeNames: getNameTable("recipes", locale),
     stationNames: itemNames,
     stores: Object.fromEntries(

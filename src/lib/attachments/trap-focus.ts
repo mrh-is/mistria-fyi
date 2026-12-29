@@ -20,6 +20,30 @@ const canFocus = (element: HTMLElement): boolean => {
   return true;
 };
 
+/** Whether focus is in a modal dialog opened over the panel, like a tag dialog, which traps its own. */
+const isInOtherDialog = (element: HTMLElement, activeElement: Element | null): boolean =>
+  activeElement !== null &&
+  !element.contains(activeElement) &&
+  activeElement.closest('[role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
+
+/** Wraps Tab from the last control to the first, & Shift+Tab from the first to the last. */
+const wrapTab = (event: KeyboardEvent, element: HTMLElement): void => {
+  const { activeElement } = document;
+  if (isInOtherDialog(element, activeElement)) {
+    return;
+  }
+  const focusable = [...element.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (candidate) => canFocus(candidate),
+  );
+  const [from, to] = event.shiftKey
+    ? [focusable.at(0), focusable.at(-1)]
+    : [focusable.at(-1), focusable.at(0)];
+  if (!from || !to || activeElement === from || !element.contains(activeElement)) {
+    event.preventDefault();
+    to?.focus();
+  }
+};
+
 /** Contain panel keyboard navigation; the caller owns initial focus and restoration. */
 export const trapFocus =
   (onClose: () => void): Attachment<HTMLElement> =>
@@ -32,35 +56,8 @@ export const trapFocus =
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
-        return;
-      }
-      if (event.key !== "Tab") {
-        return;
-      }
-      const { activeElement } = document;
-      // A modal dialog opened over the panel, like a tag dialog, contains its own focus.
-      if (
-        activeElement &&
-        !element.contains(activeElement) &&
-        activeElement.closest('[role="dialog"][aria-modal="true"], [role="alertdialog"]')
-      ) {
-        return;
-      }
-      const focusable = [...element.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-        (candidate) => canFocus(candidate),
-      );
-      const first = focusable.at(0);
-      const last = focusable.at(-1);
-      if (!first || !last) {
-        event.preventDefault();
-        return;
-      }
-      if (event.shiftKey && (activeElement === first || !element.contains(activeElement))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (activeElement === last || !element.contains(activeElement))) {
-        event.preventDefault();
-        first.focus();
+      } else if (event.key === "Tab") {
+        wrapTab(event, element);
       }
     };
     globalThis.addEventListener("keydown", handleKeydown);

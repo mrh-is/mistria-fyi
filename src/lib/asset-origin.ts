@@ -23,13 +23,18 @@ const resolveSpriteAssetBase = (override: string | undefined): string => {
   } catch {
     throw new Error(`PUBLIC_ASSET_ORIGIN must be an absolute URL; got "${trimmed}".`);
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error(`PUBLIC_ASSET_ORIGIN must use http or https; got "${trimmed}".`);
-  }
-  if (url.search !== "" || url.hash !== "") {
-    throw new Error(`PUBLIC_ASSET_ORIGIN must not include a query or fragment; got "${trimmed}".`);
-  }
+  assertBaseUrl(url, trimmed);
   return `${url.origin}${url.pathname}`.replace(/\/+$/u, "");
+};
+
+/** Refuses a URL that sprite paths can't be appended to. */
+const assertBaseUrl = ({ hash, protocol, search }: URL, given: string): void => {
+  if (protocol !== "https:" && protocol !== "http:") {
+    throw new Error(`PUBLIC_ASSET_ORIGIN must use http or https; got "${given}".`);
+  }
+  if (search !== "" || hash !== "") {
+    throw new Error(`PUBLIC_ASSET_ORIGIN must not include a query or fragment; got "${given}".`);
+  }
 };
 
 export { PRODUCTION_ASSET_ORIGIN, resolveSpriteAssetBase };

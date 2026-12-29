@@ -43,6 +43,19 @@ const downloadProgressBackup = (): void => {
   void userState.updateReminders((current) => ({ ...current, backupFacts: userState.factCount }));
 };
 
+const isInstallNudgeDue = (moment: InstallNudgeMoment, now: number): boolean =>
+  !installOpen &&
+  !userState.syncBlocked &&
+  !userState.trackingLaneNeeded &&
+  shouldNudgeInstall(moment, {
+    fingerprint: userState.progressFingerprint,
+    hasAnyProgress: userState.hasAnyProgress,
+    iosBrowser: currentDevice().iosBrowser,
+    lane: userState.trackingLane,
+    now,
+    reminders: userState.reminders,
+  });
+
 const trackingReminders = {
   checkBackup(): Promise<void> {
     return queueReminder(async () => {
@@ -72,20 +85,8 @@ const trackingReminders = {
   },
   checkInstall(moment: InstallNudgeMoment): Promise<void> {
     return queueReminder(async () => {
-      if (installOpen || userState.syncBlocked || userState.trackingLaneNeeded) {
-        return;
-      }
       const now = Date.now();
-      if (
-        !shouldNudgeInstall(moment, {
-          fingerprint: userState.progressFingerprint,
-          hasAnyProgress: userState.hasAnyProgress,
-          iosBrowser: currentDevice().iosBrowser,
-          lane: userState.trackingLane,
-          now,
-          reminders: userState.reminders,
-        })
-      ) {
+      if (!isInstallNudgeDue(moment, now)) {
         return;
       }
       const fingerprint = userState.progressFingerprint;

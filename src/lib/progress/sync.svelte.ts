@@ -86,6 +86,62 @@ interface SyncFacade extends LaneOperations {
   readonly trackingLaneNeeded: boolean;
 }
 
+/** Replaces progress with a synced save's & starts following it, all in one write. */
+const startSyncLane =
+  (
+    repository: Pick<ProgressRepository, "clockBase" | "enableAfterReplace" | "write">,
+    shell: SyncShell,
+  ): SyncFacade["startSyncLane"] =>
+  async (lane, save, stillWanted, stamp) => {
+    // Built aside from live state, which stays untouched until the write lands, so a lane start
+    // that's cancelled or can't be stored never erases anything, even in a later save.
+    const staged = shell.emptyProgress();
+    staged.worldState = $state.snapshot(shell.worldState);
+    stageSyncSave(staged, { ...save, metadata: $state.snapshot(save.metadata) });
+    repository.enableAfterReplace();
+    const written = await repository.write({
+      clockBase: repository.clockBase,
+      clockFarm: $state.snapshot(shell.clockFarm),
+      day: { ...save.day },
+      guard: stillWanted ?? ((): boolean => true),
+      kind: "staged",
+      lane: $state.snapshot(lane),
+      ...(stamp ? { stamp } : {}),
+      staged,
+    });
+    const pending = shell.takePendingHandEdit();
+    if (written) {
+      pending?.();
+    }
+    return written;
+  };
+
+const startTrackingByHand =
+  (
+    repository: Pick<ProgressRepository, "writeLocal">,
+    shell: SyncShell,
+  ): SyncFacade["startTrackingByHand"] =>
+  async () => {
+    const generation = shell.resetGeneration;
+    const pending = shell.takePendingHandEdit();
+    if (shell.ready) {
+      const written = await repository.writeLocal((stored) => {
+        if (generation !== shell.resetGeneration) {
+          return;
+        }
+        return {
+          ...copyDeviceLocal(stored),
+          trackingLane: stored.syncLane ? "sync" : "manual",
+        };
+      });
+      if (!written || generation !== shell.resetGeneration) {
+        return false;
+      }
+    }
+    pending?.();
+    return true;
+  };
+
 export const createSyncFacade = (
   repository: Pick<ProgressRepository, "clockBase" | "enableAfterReplace" | "write" | "writeLocal">,
   shell: SyncShell,
@@ -109,54 +165,8 @@ export const createSyncFacade = (
     shell.takePendingHandEdit();
   },
   chooseSyncTracking: shell.chooseSync,
-  async startSyncLane(
-    lane: SyncLane,
-    save: SyncedSave,
-    stillWanted: () => boolean = () => true,
-    stamp?: SyncApplyStamp,
-  ): Promise<boolean> {
-    // Built aside from live state, which stays untouched until the write lands, so a lane start
-    // that's cancelled or can't be stored never erases anything, even in a later save.
-    const staged = shell.emptyProgress();
-    staged.worldState = $state.snapshot(shell.worldState);
-    stageSyncSave(staged, { ...save, metadata: $state.snapshot(save.metadata) });
-    repository.enableAfterReplace();
-    const written = await repository.write({
-      clockBase: repository.clockBase,
-      clockFarm: $state.snapshot(shell.clockFarm),
-      day: { ...save.day },
-      guard: stillWanted,
-      kind: "staged",
-      lane: $state.snapshot(lane),
-      ...(stamp ? { stamp } : {}),
-      staged,
-    });
-    const pending = shell.takePendingHandEdit();
-    if (written) {
-      pending?.();
-    }
-    return written;
-  },
-  async startTrackingByHand(): Promise<boolean> {
-    const generation = shell.resetGeneration;
-    const pending = shell.takePendingHandEdit();
-    if (shell.ready) {
-      const written = await repository.writeLocal((stored) => {
-        if (generation !== shell.resetGeneration) {
-          return;
-        }
-        return {
-          ...copyDeviceLocal(stored),
-          trackingLane: stored.syncLane ? "sync" : "manual",
-        };
-      });
-      if (!written || generation !== shell.resetGeneration) {
-        return false;
-      }
-    }
-    pending?.();
-    return true;
-  },
+  startSyncLane: startSyncLane(repository, shell),
+  startTrackingByHand: startTrackingByHand(repository, shell),
   get syncBlocked(): boolean {
     return !shell.ready;
   },

@@ -9,6 +9,7 @@ import { inLocale } from "#lib/i18n/locale-runtime.js";
 import type { SourceSection, SourceTypeGroup } from "#lib/presentation/source-groups.js";
 import { buildSourceSegments } from "#lib/sources/source-segments.js";
 import type { SegmentLookups, SourceSegment } from "#lib/sources/source-segments.js";
+import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 const sourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): string =>
@@ -30,60 +31,75 @@ const formatSourceTypeLabel = (group: SourceTypeGroup, locale: LocaleCode): stri
   return sourceFilterLabel(group, locale);
 };
 
+/** The name of the place a source belongs to, if it has one. */
+const placeName = (source: Source, lookups: SegmentLookups): string | undefined => {
+  if ("storeId" in source && source.type !== "festival") {
+    return lookups.stores[source.storeId]?.name;
+  }
+  if ("festivalId" in source) {
+    return lookups.festivals[source.festivalId]?.name;
+  }
+  if ("biomeId" in source && source.biomeId !== undefined) {
+    return lookups.biomes.find(({ id }) => id === source.biomeId)?.name;
+  }
+  if ("locationIds" in source && source.locationIds) {
+    return lookups.locationNames[source.locationIds[0]];
+  }
+  return "waterTypes" in source && source.waterTypes
+    ? lookups.waterNames[source.waterTypes[0]]
+    : giverName(source, lookups);
+};
+
+/** The name of the monster, quest, or villager a source comes from. */
+const giverName = (source: Source, lookups: SegmentLookups): string | undefined => {
+  if ("monsterId" in source) {
+    return lookups.monsterNames[source.monsterId];
+  }
+  if (source.type === "quest") {
+    return lookups.questNames[source.questId];
+  }
+  return source.type === "spouseGift" || source.type === "proposal"
+    ? lookups.villagerNames[source.villagerId]
+    : undefined;
+};
+
+/** The segments as text, leaving out what the player hasn't reached. */
+const segmentText = (
+  segments: SourceSegment[],
+  progression: UserProgressionState,
+): { hidden: boolean; text: string } => {
+  const parts = segments.map((segment) => {
+    if (typeof segment === "string") {
+      return { hidden: false, text: segment };
+    }
+    if (!("condition" in segment)) {
+      return { hidden: true, text: "" };
+    }
+    const inner = segmentText(segment.unspoilered, progression);
+    const isVisible = isConditionVisible(segment.condition, progression);
+    return { hidden: inner.hidden || !isVisible, text: inner.text };
+  });
+  return {
+    hidden: parts.some(({ hidden }) => hidden),
+    text: parts.map(({ text }) => text).join(""),
+  };
+};
+
 /** Names come from the same localized tables & gated sentences as acquisition cards. */
 const sourceSectionLabel = (
-  section: SourceSection<SourceChecklistRow>,
+  { source, spoilered }: SourceSection<SourceChecklistRow>,
   lookups: SegmentLookups,
   progression: UserProgressionState,
 ): { name: string; spoilered: boolean } => {
-  const { source } = section;
   if (!source) {
     return { name: sourceTypeLabel("progress", lookups.locale), spoilered: false };
   }
-  let name: string | undefined;
-  if ("storeId" in source && source.type !== "festival") {
-    name = lookups.stores[source.storeId]?.name;
-  } else if ("festivalId" in source) {
-    name = lookups.festivals[source.festivalId]?.name;
-  } else if ("biomeId" in source && source.biomeId !== undefined) {
-    name = lookups.biomes.find(({ id }) => id === source.biomeId)?.name;
-  } else if ("locationIds" in source && source.locationIds) {
-    name = lookups.locationNames[source.locationIds[0]];
-  } else if ("waterTypes" in source && source.waterTypes) {
-    name = lookups.waterNames[source.waterTypes[0]];
-  } else if ("monsterId" in source) {
-    name = lookups.monsterNames[source.monsterId];
-  } else if (source.type === "quest") {
-    name = lookups.questNames[source.questId];
-  } else if (source.type === "spouseGift" || source.type === "proposal") {
-    name = lookups.villagerNames[source.villagerId];
-  }
+  const name = placeName(source, lookups);
   if (name !== undefined) {
-    return { name, spoilered: section.spoilered };
+    return { name, spoilered };
   }
-
-  let { spoilered } = section;
-  const text = (segments: SourceSegment[]): string =>
-    segments
-      .map((segment) => {
-        if (typeof segment === "string") {
-          return segment;
-        }
-        if ("condition" in segment) {
-          if (!isConditionVisible(segment.condition, progression)) {
-            spoilered = true;
-          }
-          return text(segment.unspoilered);
-        }
-        spoilered = true;
-        return "";
-      })
-      .join("");
-  const label = text(buildSourceSegments(source, lookups));
-  return {
-    name: label,
-    spoilered,
-  };
+  const { hidden, text } = segmentText(buildSourceSegments(source, lookups), progression);
+  return { name: text, spoilered: spoilered || hidden };
 };
 
 /** Completed sources sort last; festivals & biomes use game order, others localized names. */

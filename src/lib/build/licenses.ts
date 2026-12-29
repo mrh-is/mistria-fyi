@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 
-import type { Plugin } from "vite";
+import type { Plugin, Rolldown } from "vite";
 
 import { isRecord } from "../utils/record.js";
 
@@ -219,6 +219,58 @@ interface LicensesPluginOptions {
   vendored?: readonly VendoredSource[];
 }
 
+/** The modules that rendered code into a chunk. */
+const renderedModuleIds = (bundle: Rolldown.OutputBundle): string[] =>
+  Object.values(bundle)
+    .filter((output) => output.type === "chunk")
+    .flatMap(({ modules }) => Object.entries(modules))
+    .filter(([, { renderedLength }]) => renderedLength !== 0)
+    .map(([id]) => id);
+
+const vendoredEntry = ({ declared, licenseText, name }: VendoredSource): LicenseEntry => ({
+  declared,
+  name,
+  texts: [licenseText()],
+  version: "",
+});
+
+const installedRoot = (projectRoot: string, name: string): string =>
+  realpathSync(path.join(projectRoot, "node_modules", name));
+
+const stylesheetPackages = (projectRoot: string, stylesheet: string): string[] =>
+  cssImportedPackages(readFileSync(path.resolve(projectRoot, stylesheet), "utf8"));
+
+/** A license entry for everything the bundle ships; see {@link licensesPlugin}. */
+const bundledEntries = (
+  bundle: Rolldown.OutputBundle,
+  projectRoot: string,
+  {
+    generatedFrom,
+    stylesheets,
+    vendored,
+  }: Required<Pick<LicensesPluginOptions, "generatedFrom" | "stylesheets" | "vendored">>,
+): LicenseEntry[] => {
+  const posixRoot = projectRoot.replaceAll("\\", "/");
+  const ids = renderedModuleIds(bundle);
+  const roots = ids.map((id) => packageRootOf(id)).filter((root) => root !== undefined);
+  const projectPaths = ids
+    .filter((id) => packageRootOf(id) === undefined)
+    .map((id) => path.posix.relative(posixRoot, cleanModuleId(id)));
+  const isRendered = (prefix: string): boolean =>
+    projectPaths.some((projectPath) => projectPath.startsWith(prefix));
+  const packages = [
+    ...Object.entries(generatedFrom)
+      .filter(([prefix]) => isRendered(prefix))
+      .map(([, name]) => name),
+    ...stylesheets.flatMap((stylesheet) => stylesheetPackages(projectRoot, stylesheet)),
+  ];
+  const installed = packages.map((name) => installedRoot(projectRoot, name));
+  return uniqueEntries([
+    ...[...new Set([...roots, ...installed])].map((root) => readLicenseEntry(root)),
+    ...vendored.filter(({ prefix }) => isRendered(prefix)).map((source) => vendoredEntry(source)),
+  ]);
+};
+
 /**
  * Publishes `licenses.txt` with the client bundle & fails the build when a bundled package ships
  * no license text. "Bundled" means:
@@ -241,9 +293,6 @@ const licensesPlugin = ({
 }: LicensesPluginOptions = {}): Plugin => {
   let projectRoot = process.cwd();
 
-  const installedRoot = (name: string): string =>
-    realpathSync(path.join(projectRoot, "node_modules", name));
-
   return {
     apply: "build",
     configResolved(config) {
@@ -253,51 +302,7 @@ const licensesPlugin = ({
       if (this.environment.name !== "client") {
         return;
       }
-      const posixRoot = projectRoot.replaceAll("\\", "/");
-      const roots = new Set<string>();
-      const copied = new Set<VendoredSource>();
-      const chunks = Object.values(bundle).filter((output) => output.type === "chunk");
-      for (const output of chunks) {
-        const addModule = (id: string): void => {
-          const root = packageRootOf(id);
-          if (root !== undefined) {
-            roots.add(root);
-            return;
-          }
-          const projectPath = path.posix.relative(posixRoot, cleanModuleId(id));
-          for (const source of vendored) {
-            if (projectPath.startsWith(source.prefix)) {
-              copied.add(source);
-            }
-          }
-          for (const [prefix, name] of Object.entries(generatedFrom)) {
-            if (projectPath.startsWith(prefix)) {
-              roots.add(installedRoot(name));
-            }
-          }
-        };
-        const renderedModules = Object.entries(output.modules).filter(
-          ([, rendered]) => rendered.renderedLength !== 0,
-        );
-        for (const [id] of renderedModules) {
-          addModule(id);
-        }
-      }
-      for (const stylesheet of stylesheets) {
-        const css = readFileSync(path.resolve(projectRoot, stylesheet), "utf8");
-        for (const name of cssImportedPackages(css)) {
-          roots.add(installedRoot(name));
-        }
-      }
-      const entries = uniqueEntries([
-        ...[...roots].map((root) => readLicenseEntry(root)),
-        ...[...copied].map((source): LicenseEntry => ({
-          declared: source.declared,
-          name: source.name,
-          texts: [source.licenseText()],
-          version: "",
-        })),
-      ]);
+      const entries = bundledEntries(bundle, projectRoot, { generatedFrom, stylesheets, vendored });
       const missing = findMissingLicenses(entries, allowlist);
       if (missing.length > 0) {
         this.error(describeMissingLicenses(missing));

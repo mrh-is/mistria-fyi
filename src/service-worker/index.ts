@@ -197,6 +197,63 @@ sw.addEventListener("install", (event) => {
   );
 });
 
+const handleClientVersion = async (clientId: string, clientVersion: string): Promise<void> => {
+  await recordClientVersion(clientId, clientVersion);
+  // A page reporting in may be the reload that frees an older version's cache.
+  await deleteRetainedCaches();
+};
+
+/**
+ * The page's language is the last-used one, including after a client-side switch from the picker,
+ * which never loads a page through the worker. Its home page is cached for an offline launch, since
+ * the page itself may have loaded before this worker took control.
+ */
+const handleCurrentLocale = async (current: LocaleCode): Promise<void> => {
+  await Promise.all([LAST_LOCALE.remember(current), keepLocaleHome(current)]);
+  // An older version's cache kept for its copy of a home page can go once this one has it.
+  await deleteRetainedCaches();
+};
+
+/**
+ * Caches the locales a page asks for. The reply is this version's cache speaking for itself, which a
+ * page can't infer: the modules it already imported may come from a cache an update has since
+ * deleted.
+ */
+const handleCacheLocales = async (
+  locales: string[],
+  reply: MessagePort | undefined,
+): Promise<void> => {
+  // Answer even if caching throws, so a waiting page never stalls until its timeout.
+  let failed = ["cache unavailable"];
+  try {
+    failed = await cacheLocaleChunks(await caches.open(CACHE), locales, LOCALE_NAME_CHUNKS);
+  } finally {
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- `MessagePort.postMessage` takes no target origin
+    reply?.postMessage({ failed } satisfies CacheLocalesReply);
+  }
+  await rememberOfflineLocales(await caches.open(OFFLINE_LOCALES_CACHE), locales);
+  // After the reply, which a language switch waits for. Best-effort, like the chunks: a page
+  // that fails waits for the next message, and an offline reload of it shows the offline page.
+  await precachePages(
+    await caches.open(CACHE),
+    offlinePagePaths(locales, PRERENDERED_PATHS),
+    sw.registration.scope,
+    (request) => fetch(request),
+  );
+};
+
+const handleLocales = (event: ExtendableMessageEvent): void => {
+  const locales = parseCacheLocalesMessage(event.data, LOCALE_NAME_CHUNKS);
+  if (!locales) {
+    return;
+  }
+  const current = parseCurrentLocale(event.data);
+  if (current) {
+    event.waitUntil(handleCurrentLocale(current));
+  }
+  event.waitUntil(handleCacheLocales(locales, event.ports.at(0)));
+};
+
 sw.addEventListener("message", (event) => {
   // Sent by tabs from releases before #111 when the player accepts the update prompt. This
   // version activates on its own, so the request is only ever early.
@@ -205,61 +262,11 @@ sw.addEventListener("message", (event) => {
     return;
   }
   const clientVersion = parseClientVersionMessage(event.data);
-  if (clientVersion !== undefined) {
-    const { source } = event;
-    if (!(source instanceof Client)) {
-      return;
-    }
-    event.waitUntil(
-      (async () => {
-        await recordClientVersion(source.id, clientVersion);
-        // A page reporting in may be the reload that frees an older version's cache.
-        await deleteRetainedCaches();
-      })(),
-    );
-    return;
+  if (clientVersion === undefined) {
+    handleLocales(event);
+  } else if (event.source instanceof Client) {
+    event.waitUntil(handleClientVersion(event.source.id, clientVersion));
   }
-  const locales = parseCacheLocalesMessage(event.data, LOCALE_NAME_CHUNKS);
-  if (!locales) {
-    return;
-  }
-  // The page's language is the last-used one, including after a client-side switch from the
-  // picker, which never loads a page through the worker. Its home page is cached for an offline
-  // launch, since the page itself may have loaded before this worker took control.
-  const current = parseCurrentLocale(event.data);
-  if (current) {
-    event.waitUntil(
-      (async () => {
-        await Promise.all([LAST_LOCALE.remember(current), keepLocaleHome(current)]);
-        // An older version's cache kept for its copy of a home page can go once this one has it.
-        await deleteRetainedCaches();
-      })(),
-    );
-  }
-  // A reply is this version's cache speaking for itself, which a page can't infer: the modules it
-  // already imported may come from a cache an update has since deleted.
-  const reply = event.ports.at(0);
-  event.waitUntil(
-    (async () => {
-      // Answer even if caching throws, so a waiting page never stalls until its timeout.
-      let failed = ["cache unavailable"];
-      try {
-        failed = await cacheLocaleChunks(await caches.open(CACHE), locales, LOCALE_NAME_CHUNKS);
-      } finally {
-        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- `MessagePort.postMessage` takes no target origin
-        reply?.postMessage({ failed } satisfies CacheLocalesReply);
-      }
-      await rememberOfflineLocales(await caches.open(OFFLINE_LOCALES_CACHE), locales);
-      // After the reply, which a language switch waits for. Best-effort, like the chunks: a page
-      // that fails waits for the next message, and an offline reload of it shows the offline page.
-      await precachePages(
-        await caches.open(CACHE),
-        offlinePagePaths(locales, PRERENDERED_PATHS),
-        sw.registration.scope,
-        (request) => fetch(request),
-      );
-    })(),
-  );
 });
 
 sw.addEventListener("activate", (event) => {
@@ -281,6 +288,64 @@ sw.addEventListener("activate", (event) => {
   );
 });
 
+/**
+ * Build assets are content-addressed, so a `Vary` header can't make a cached copy wrong. Vite's CORS
+ * middleware adds `Vary: Origin`, which would otherwise miss for module imports: they send an
+ * `Origin` header the precache requests didn't. This version's cache answers first; then every
+ * other one, so a page still on an older version finds its chunks in that version's cache.
+ */
+const respondWithAsset = async ({ request }: FetchEvent): Promise<Response> => {
+  const current = await caches.open(CACHE);
+  const cached =
+    (await current.match(request, { ignoreVary: true })) ??
+    (await caches.match(request, { ignoreVary: true }));
+  if (cached) {
+    return cached;
+  }
+  const response = await fetch(request);
+  if (response.ok && isLazyAsset(new URL(request.url).pathname, LOCALE_NAME_CHUNK_PATHS)) {
+    await current.put(request, response.clone());
+  }
+  return response;
+};
+
+const respondWithSprite = async (event: FetchEvent): Promise<Response> =>
+  fetchSpriteRequest(event.request, {
+    cache: await caches.open(SPRITES_CACHE),
+    fetcher: (request) => fetch(request),
+    waitUntil: (promise) => {
+      event.waitUntil(promise);
+    },
+  });
+
+const respondAtRuntime = async (event: FetchEvent): Promise<Response> => {
+  const cache = await caches.open(CACHE);
+  return fetchRuntimeRequest(event.request, {
+    assetPaths: ASSET_PATHS,
+    cache,
+    fetcher: (request) => fetch(request),
+    lastLocale: LAST_LOCALE,
+    // This version's copy first: an older version's cache kept for an open page may hold the same
+    // page from that version's build.
+    matchCache: async (request) => (await cache.match(request)) ?? caches.match(request),
+    offlinePage: (locale) =>
+      new Response(
+        offlinePageHtml(OFFLINE_PAGE, locale, localeFontStylesheetAsset(ASSETS, locale)),
+        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+      ),
+    pagePaths: PAGE_PATHS,
+    waitUntil: (promise) => {
+      event.waitUntil(promise);
+    },
+  });
+};
+
+const RESPONDERS = {
+  asset: respondWithAsset,
+  runtime: respondAtRuntime,
+  sprite: respondWithSprite,
+};
+
 sw.addEventListener("fetch", (event) => {
   const strategy = fetchStrategy(
     event.request,
@@ -290,69 +355,7 @@ sw.addEventListener("fetch", (event) => {
     IMMUTABLE_PREFIX,
   );
   // Without `respondWith`, the browser fetches the request itself.
-  if (!strategy) {
-    return;
-  }
-  const url = new URL(event.request.url);
-
-  if (strategy === "asset") {
-    event.respondWith(
-      // Build assets are content-addressed, so a `Vary` header can't make a cached copy wrong. Vite's
-      // CORS middleware adds `Vary: Origin`, which would otherwise miss for module imports: they
-      // send an `Origin` header the precache requests didn't. This version's cache answers first;
-      // then every other one, so a page still on an older version finds its chunks in that
-      // version's cache.
-      (async () => {
-        const current = await caches.open(CACHE);
-        const cached =
-          (await current.match(event.request, { ignoreVary: true })) ??
-          (await caches.match(event.request, { ignoreVary: true }));
-        if (cached) {
-          return cached;
-        }
-        const response = await fetch(event.request);
-        if (response.ok && isLazyAsset(url.pathname, LOCALE_NAME_CHUNK_PATHS)) {
-          await current.put(event.request, response.clone());
-        }
-        return response;
-      })(),
-    );
-  } else if (strategy === "sprite") {
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(SPRITES_CACHE);
-        return fetchSpriteRequest(event.request, {
-          cache,
-          fetcher: (request) => fetch(request),
-          waitUntil: (promise) => {
-            event.waitUntil(promise);
-          },
-        });
-      })(),
-    );
-  } else {
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(CACHE);
-        return fetchRuntimeRequest(event.request, {
-          assetPaths: ASSET_PATHS,
-          cache,
-          fetcher: (request) => fetch(request),
-          lastLocale: LAST_LOCALE,
-          // This version's copy first: an older version's cache kept for an open page may hold
-          // the same page from that version's build.
-          matchCache: async (request) => (await cache.match(request)) ?? caches.match(request),
-          offlinePage: (locale) =>
-            new Response(
-              offlinePageHtml(OFFLINE_PAGE, locale, localeFontStylesheetAsset(ASSETS, locale)),
-              { headers: { "Content-Type": "text/html; charset=utf-8" } },
-            ),
-          pagePaths: PAGE_PATHS,
-          waitUntil: (promise) => {
-            event.waitUntil(promise);
-          },
-        });
-      })(),
-    );
+  if (strategy) {
+    event.respondWith(RESPONDERS[strategy](event));
   }
 });

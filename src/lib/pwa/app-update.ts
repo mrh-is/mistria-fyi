@@ -23,6 +23,163 @@ type UpdateContainer = Pick<
   "addEventListener" | "controller" | "ready" | "removeEventListener"
 >;
 
+interface UpdateInstaller {
+  /** Notes that a worker failed to install, so the next event retries it. */
+  installFailed: () => void;
+  register: (registration: ServiceWorkerRegistration) => void;
+  retry: () => void;
+  /** Installs the detected version, retrying hourly until it's on its way in. */
+  start: () => void;
+  stop: () => void;
+}
+
+/** Asks the browser for the new version. Returns whether it still needs a retry. */
+const requestUpdate = async (registration: ServiceWorkerRegistration): Promise<boolean> => {
+  try {
+    await registration.update();
+  } catch {
+    // Offline or a failed install: retry on an event or the hourly fallback.
+  }
+  return !isInstalling(registration);
+};
+
+/**
+ * Whether a new version is on its way in, so no retry is needed. If it fails, `installFailed` marks
+ * one.
+ */
+const isInstalling = ({ installing, waiting }: ServiceWorkerRegistration): boolean =>
+  Boolean(installing ?? waiting);
+
+const createUpdateInstaller = (now: () => number): UpdateInstaller => {
+  let registration: ServiceWorkerRegistration | undefined;
+  let state: "idle" | "started" | "stopped" = "idle";
+  let lastCheck = -Infinity;
+  let checking = false;
+  let retryNeeded = false;
+  let retryTimer: ReturnType<typeof setInterval> | undefined;
+
+  const install = async (): Promise<void> => {
+    if (state === "stopped" || !registration || checking) {
+      return;
+    }
+    retryNeeded = false;
+    if (isInstalling(registration)) {
+      return;
+    }
+    checking = true;
+    lastCheck = now();
+    retryNeeded = await requestUpdate(registration);
+    checking = false;
+  };
+
+  const retry = (): void => {
+    if (retryNeeded && now() - lastCheck >= UPDATE_CHECK_INTERVAL_MS) {
+      void install();
+    }
+  };
+
+  return {
+    installFailed: () => {
+      retryNeeded = state === "started";
+    },
+    register: (ready) => {
+      registration = ready;
+      if (state === "started") {
+        void install();
+      }
+    },
+    retry,
+    start: () => {
+      state = "started";
+      retryTimer = setInterval(retry, UPDATE_RETRY_INTERVAL_MS);
+      void install();
+    },
+    stop: () => {
+      state = "stopped";
+      clearInterval(retryTimer);
+    },
+  };
+};
+
+/** Where the page hears that it woke up, until the signal aborts. */
+type WakeSources = { signal: AbortSignal } & Required<
+  Pick<AppUpdateOptions, "events" | "visibility">
+>;
+
+/** Retries an unfinished install when the page wakes up or a worker fails to install. */
+const watchInstalls = (
+  registration: ServiceWorkerRegistration,
+  installer: UpdateInstaller,
+  { events, signal, visibility }: WakeSources,
+): void => {
+  const track = (worker: null | ServiceWorker): void => {
+    worker?.addEventListener(
+      "statechange",
+      () => {
+        if (worker.state === "redundant") {
+          installer.installFailed();
+        }
+      },
+      { signal },
+    );
+  };
+  track(registration.installing);
+  registration.addEventListener(
+    "updatefound",
+    () => {
+      track(registration.installing);
+    },
+    { signal },
+  );
+  visibility.addEventListener(
+    "visibilitychange",
+    () => {
+      if (visibility.visibilityState === "visible") {
+        installer.retry();
+      }
+    },
+    { signal },
+  );
+  events.addEventListener("focus", installer.retry, { signal });
+  events.addEventListener("online", installer.retry, { signal });
+};
+
+const watchRegistration = async (
+  container: UpdateContainer,
+  installer: UpdateInstaller,
+  sources: WakeSources,
+): Promise<void> => {
+  const registration = await container.ready;
+  if (!sources.signal.aborted) {
+    watchInstalls(registration, installer, sources);
+    installer.register(registration);
+  }
+};
+
+/**
+ * Calls `onReplaced` when a new version takes control. Only a replaced controller means one: the
+ * first install claiming a page that loaded without one isn't an update, since that page is already
+ * on the newest version.
+ */
+const watchController = (
+  container: UpdateContainer,
+  onReplaced: () => void,
+  signal: AbortSignal,
+): void => {
+  let controlled = Boolean(container.controller);
+  container.addEventListener(
+    "controllerchange",
+    () => {
+      const wasControlled = controlled;
+      controlled = true;
+      if (wasControlled) {
+        onReplaced();
+      }
+    },
+    { signal },
+  );
+};
+
 /**
  * Installs a detected deploy and reports when this page falls behind it. A new worker activates
  * on its own once installed (it calls `skipWaiting()`), keeping older versions' caches for the
@@ -38,145 +195,40 @@ const watchForAppUpdate = ({
 }: AppUpdateOptions): { newVersionDetected: () => void; stop: () => void } => {
   const controller = new AbortController();
   const { signal } = controller;
-
+  const installer = createUpdateInstaller(now);
   let announced = false;
   let detected = false;
-  let registration: ServiceWorkerRegistration | undefined;
-  let lastCheck = -Infinity;
-  let checking = false;
-  let retryNeeded = false;
-  let retryTimer: ReturnType<typeof setInterval> | undefined;
-
-  const stopRetries = (): void => {
-    retryNeeded = false;
-    clearInterval(retryTimer);
-    retryTimer = undefined;
-  };
 
   const announce = (): void => {
     if (signal.aborted || announced) {
       return;
     }
     announced = true;
-    stopRetries();
+    installer.stop();
     onUpdateReady();
   };
 
-  // Only a replaced controller means a new version. The first install claiming a page that loaded
-  // without one isn't an update: that page is already on the newest version.
-  let controlled = Boolean(container?.controller);
-  container?.addEventListener(
-    "controllerchange",
-    () => {
-      const wasControlled = controlled;
-      controlled = true;
-      if (wasControlled) {
+  if (container) {
+    watchController(container, announce, signal);
+    void watchRegistration(container, installer, { events, signal, visibility });
+  }
+
+  return {
+    newVersionDetected: () => {
+      if (signal.aborted || announced || detected) {
+        return;
+      }
+      detected = true;
+      if (container?.controller) {
+        installer.start();
+      } else {
+        // No worker to install it: a reload from the network loads the new version.
         announce();
       }
     },
-    { signal },
-  );
-
-  /** Whether a new version is on its way in, so no retry is needed. */
-  const installing = (): boolean => Boolean(registration?.installing ?? registration?.waiting);
-
-  const install = async (): Promise<void> => {
-    if (signal.aborted || !registration || checking || announced) {
-      return;
-    }
-    // Already on its way in; a failed install marks a retry through `statechange`.
-    if (installing()) {
-      retryNeeded = false;
-      return;
-    }
-    checking = true;
-    retryNeeded = false;
-    lastCheck = now();
-    try {
-      await registration.update();
-    } catch {
-      // Offline or a failed install: retry on an event or the hourly fallback.
-    } finally {
-      checking = false;
-      // oxlint-disable-next-line typescript/no-unnecessary-condition -- stop() can abort while update() is awaiting the browser.
-      if (!signal.aborted && !announced) {
-        retryNeeded = !installing();
-      }
-    }
-  };
-
-  const retry = (): void => {
-    if (!retryNeeded || now() - lastCheck < UPDATE_CHECK_INTERVAL_MS) {
-      return;
-    }
-    void install();
-  };
-
-  const newVersionDetected = (): void => {
-    if (signal.aborted || detected) {
-      return;
-    }
-    detected = true;
-    // No worker to install it: a reload from the network loads the new version.
-    if (!container?.controller) {
-      announce();
-      return;
-    }
-    retryTimer = setInterval(retry, UPDATE_RETRY_INTERVAL_MS);
-    void install();
-  };
-
-  const watchRegistration = async (): Promise<void> => {
-    if (!container) {
-      return;
-    }
-    registration = await container.ready;
-    if (signal.aborted) {
-      return;
-    }
-    const track = (worker: null | ServiceWorker): void => {
-      worker?.addEventListener(
-        "statechange",
-        () => {
-          if (worker.state === "redundant" && detected && !announced) {
-            retryNeeded = true;
-          }
-        },
-        { signal },
-      );
-    };
-
-    track(registration.installing);
-    registration.addEventListener(
-      "updatefound",
-      () => {
-        track(registration?.installing ?? null);
-      },
-      { signal },
-    );
-    visibility.addEventListener(
-      "visibilitychange",
-      () => {
-        if (visibility.visibilityState !== "visible") {
-          return;
-        }
-        retry();
-      },
-      { signal },
-    );
-    events.addEventListener("focus", retry, { signal });
-    events.addEventListener("online", retry, { signal });
-    if (detected) {
-      void install();
-    }
-  };
-  void watchRegistration();
-
-  return {
-    newVersionDetected,
     stop: () => {
       controller.abort();
-      stopRetries();
+      installer.stop();
     },
   };
 };

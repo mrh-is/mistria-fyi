@@ -19,7 +19,7 @@ import type { RowArt } from "#lib/sprites/everything-sprites.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
+import type { ItemId, QuestId, QuestType, RecipeId } from "#lib/types/tracker-data.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { hasText } from "#lib/utils/has-text.js";
@@ -42,7 +42,7 @@ const FACT_FIELDS = {
 } as const satisfies Partial<Record<ReportCategory, keyof ProgressState>>;
 
 /** One category row, with its original identity, presentation, & reversible store action. */
-export interface SourceChecklistRow extends SourceGroupRow {
+interface SourceChecklistRow extends SourceGroupRow {
   /** The sprite slot's art, or the designed placeholder; undefined only for an unlisted gap. */
   art?: RowArt;
   category: CategoryKey;
@@ -60,290 +60,351 @@ export interface SourceChecklistRow extends SourceGroupRow {
   toggle: () => () => void;
 }
 
-export const buildSourceChecklist = (
+interface RowInput {
+  category: CategoryKey;
+  completed: boolean;
+  entity: { sources: Source[]; visibility?: VisibilityCondition };
+  extra?: Partial<SourceChecklistRow>;
+  id: string;
+  name: string;
+  reportCategory: keyof typeof FACT_FIELDS;
+  toggle: () => void;
+}
+
+const checklistRow = ({ entity, extra, toggle, ...row }: RowInput): SourceChecklistRow => {
+  const art = everythingRowArt(row.reportCategory, row.id);
+  return {
+    ...entity,
+    ...(art ? { art } : {}),
+    ...row,
+    fact: factKey(FACT_FIELDS[row.reportCategory], row.id),
+    key: `${row.category}:${row.reportCategory}:${row.id}`,
+    obtainable: true,
+    toggle: () => {
+      toggle();
+      return toggle;
+    },
+    ...extra,
+  };
+};
+
+const almanacRows = (
+  ctx: ProgressContext,
+  locale: LocaleCode,
+  showSpoilers: boolean,
+): SourceChecklistRow[] =>
+  projectAlmanac(ctx, {
+    progressionState: { ...ctx.progressionState, showSpoilers },
+  }).rows.map((row) => {
+    const names = getAlmanacEntryNames(row.entry, locale);
+    const variant = getAlmanacEntryVariant(row.entry, locale);
+    return checklistRow({
+      category: "almanac",
+      completed: row.completed,
+      entity: { sources: row.sources, visibility: row.item.visibility },
+      extra: {
+        obtainable: row.obtainable,
+        searchNames: names,
+        ...(hasText(variant) ? { searchTerms: [variant], subtitle: variant } : {}),
+      },
+      id: row.canonicalId,
+      name: names[0],
+      reportCategory: "almanac-item",
+      toggle: () => {
+        userState.toggleAlmanacItem(row.canonicalId);
+      },
+    });
+  });
+
+const museumRows = (ctx: ProgressContext, locale: LocaleCode): SourceChecklistRow[] =>
+  projectMuseum(ctx).rows.map((row) =>
+    checklistRow({
+      category: "museum",
+      completed: row.completed,
+      entity: trackerData.items[row.id],
+      extra: { obtainable: row.obtainable },
+      id: row.id,
+      name: getName("items", row.id, locale),
+      reportCategory: "museum-item",
+      toggle: () => {
+        userState.toggleMuseumItem(row.id);
+      },
+    }),
+  );
+
+/** The item each recipe makes, by its first placement. */
+const recipeItems = (): Map<RecipeId, ItemId> =>
+  new Map(
+    [...recipePlacements()]
+      .flatMap(({ recipes }) => recipes)
+      .toReversed()
+      .map(({ itemId, recipeId }) => [recipeId, itemId]),
+  );
+
+const recipeRows = (ctx: ProgressContext, locale: LocaleCode): SourceChecklistRow[] => {
+  const itemIds = recipeItems();
+  return recordEntries(trackerData.recipes).map(([id, recipe]) => {
+    const itemId = itemIds.get(id);
+    return checklistRow({
+      category: "recipes",
+      completed: ctx.progress.almanacRecipes.has(id),
+      entity: recipe,
+      id,
+      name:
+        itemId === undefined ? getName("recipes", id, locale) : getName("items", itemId, locale),
+      reportCategory: "recipe",
+      toggle: () => {
+        userState.toggleAlmanacRecipe(id);
+      },
+    });
+  });
+};
+
+const cosmeticRows = (ctx: ProgressContext, locale: LocaleCode): SourceChecklistRow[] =>
+  recordEntries(trackerData.cosmetics).map(([id, cosmetic]) =>
+    checklistRow({
+      category: "cosmetics",
+      completed: ctx.progress.cosmetics.has(id),
+      entity: cosmetic,
+      id,
+      name: getName("cosmetics", id, locale),
+      reportCategory: "cosmetic",
+      toggle: () => {
+        userState.toggleCosmetic(id);
+      },
+    }),
+  );
+
+type AnimalRow = ReturnType<typeof projectAnimals>["rows"][number];
+type AnimalRowOf<Kind extends AnimalRow["kind"]> = Extract<AnimalRow, { kind: Kind }>;
+
+const animalVariantRow = (
+  { animalId, completed, variantId }: AnimalRowOf<"variant">,
+  ctx: ProgressContext,
+  locale: LocaleCode,
+  showSpoilers: boolean,
+): SourceChecklistRow => {
+  const { variantTiers, visibility } = trackerData.animals[animalId];
+  const species = getName("animals", animalNameId(animalId, "core"), locale);
+  const tier = variantTiers.findIndex((variants) => variantId in variants);
+  const isSpoilered = (shown: boolean): boolean =>
+    isAnimalVariantSpoilered(animalId, variantId, ctx.progress.animals[animalId], shown);
+  const tierName = variantTiers.length > 1 ? getName("ui", `tier_${tier + 1}`, locale) : undefined;
+  return checklistRow({
+    category: "animals",
+    completed,
+    entity: { sources: [variantTiers[tier][variantId].source], visibility },
+    extra: {
+      locked: isSpoilered(false),
+      searchNames: [species],
+      spoilered: isSpoilered(showSpoilers),
+      subtitle: [species, tierName].filter(Boolean).join(" · "),
+    },
+    id: `${animalId}/${variantId}`,
+    name: getName("animals", animalNameId(animalId, "variants", variantId), locale),
+    reportCategory: "animal-variants",
+    toggle: () => {
+      userState.toggleAnimalVariant(animalId, variantId);
+    },
+  });
+};
+
+const animalCosmeticRow = (
+  { animalId, completed, cosmeticId }: AnimalRowOf<"cosmetic">,
+  locale: LocaleCode,
+): SourceChecklistRow => {
+  const { cosmetics, visibility } = trackerData.animals[animalId];
+  const species = getName("animals", animalNameId(animalId, "core"), locale);
+  return checklistRow({
+    category: "animals",
+    completed,
+    entity: { ...cosmetics[cosmeticId], visibility },
+    extra: { searchNames: [species], subtitle: species },
+    id: `${animalId}/${cosmeticId}`,
+    name: getName("animals", animalNameId(animalId, "cosmetics", cosmeticId), locale),
+    reportCategory: "animal-cosmetics",
+    toggle: () => {
+      userState.toggleAnimalCosmetic(animalId, cosmeticId);
+    },
+  });
+};
+
+const mountRow = (
+  row: AnimalRowOf<"mountAppearance" | "mountPerk">,
+  locale: LocaleCode,
+): SourceChecklistRow =>
+  row.kind === "mountAppearance"
+    ? checklistRow({
+        category: "animals",
+        completed: row.completed,
+        entity: trackerData.mount.appearances[row.id],
+        id: row.id,
+        name: getName("mount", row.id, locale),
+        reportCategory: "mount-appearance",
+        toggle: () => {
+          userState.toggleMountAppearance(row.id);
+        },
+      })
+    : checklistRow({
+        category: "animals",
+        completed: row.completed,
+        entity: trackerData.mount.perks[row.id],
+        id: row.id,
+        name: getName("perks", row.id, locale),
+        reportCategory: "mount-perk",
+        toggle: () => {
+          userState.togglePerk(row.id);
+        },
+      });
+
+const petRow = (
+  row: AnimalRowOf<"petCosmetic" | "petSkin">,
+  locale: LocaleCode,
+): SourceChecklistRow =>
+  row.kind === "petCosmetic"
+    ? checklistRow({
+        category: "animals",
+        completed: row.completed,
+        entity: trackerData.pets.cosmetics[row.id],
+        id: row.id,
+        name: getName("pets/cosmetic_sets", row.id, locale),
+        reportCategory: "pet-cosmetic",
+        toggle: () => {
+          userState.togglePetCosmetic(row.id);
+        },
+      })
+    : checklistRow({
+        category: "animals",
+        completed: row.completed,
+        entity: trackerData.pets.skins[row.id],
+        id: row.id,
+        name: getName("pets/skins", row.id, locale),
+        reportCategory: "pet-skin",
+        toggle: () => {
+          userState.togglePetSkin(row.id);
+        },
+      });
+
+const animalRow = (
+  row: AnimalRow,
+  ctx: ProgressContext,
+  locale: LocaleCode,
+  showSpoilers: boolean,
+): SourceChecklistRow => {
+  switch (row.kind) {
+    case "variant": {
+      return animalVariantRow(row, ctx, locale, showSpoilers);
+    }
+    case "cosmetic": {
+      return animalCosmeticRow(row, locale);
+    }
+    case "mountAppearance":
+    case "mountPerk": {
+      return mountRow(row, locale);
+    }
+    case "petCosmetic":
+    case "petSkin": {
+      return petRow(row, locale);
+    }
+  }
+};
+
+const animalRows = (
+  ctx: ProgressContext,
+  locale: LocaleCode,
+  showSpoilers: boolean,
+): SourceChecklistRow[] =>
+  projectAnimals(ctx).rows.map((row) => animalRow(row, ctx, locale, showSpoilers));
+
+/** What a quest needs: its own condition & its category's. */
+const questVisibility = (questType: QuestType, row: QuestRow): undefined | VisibilityCondition => {
+  const visibility = row.kind === "quest" ? row.visibility : undefined;
+  const categoryVisibility = trackerData.categoryVisibility[questType];
+  return categoryVisibility && visibility
+    ? { conditions: [categoryVisibility, visibility], type: "and" }
+    : (visibility ?? categoryVisibility);
+};
+
+const completeQuest = (questId: QuestId): (() => void) => {
+  const completion = userState.completeQuestWithRecipes(questId);
+  return () => {
+    if (completion) {
+      userState.undoQuestWithRecipes(questId, completion);
+    }
+  };
+};
+
+const questRows = (ctx: ProgressContext, locale: LocaleCode): SourceChecklistRow[] => {
+  const availability = new Map(projectQuests(ctx).rows.map((row) => [row.id, row.doableAnywhere]));
+  const toRow = (questType: QuestType, row: QuestRow): SourceChecklistRow[] => {
+    const questId = row.kind === "craving" ? row.questId : row.id;
+    if (questId === undefined) {
+      return [];
+    }
+    const questState = ctx.progress.questStates[questId] ?? "none";
+    const completed = questState === "completed";
+    return [
+      checklistRow({
+        category: "quests",
+        completed,
+        entity: {
+          sources: row.kind === "quest" ? row.sources : [],
+          visibility: questVisibility(questType, row),
+        },
+        extra: {
+          fact: factKey("questStates", questId),
+          locked: !completed && row.kind === "quest" && availability.get(row.id) === false,
+          questState,
+          subtitle: row.subtitle,
+          toggle: () => completeQuest(questId),
+        },
+        id: row.id,
+        name: row.displayName,
+        reportCategory: "quest",
+        toggle: () => {
+          completeQuest(questId);
+        },
+      }),
+    ];
+  };
+  return buildQuestSections(ctx.progress, locale).flatMap(({ questType, rows }) =>
+    rows.flatMap((row) => toRow(questType, row)),
+  );
+};
+
+const spellRows = (ctx: ProgressContext, locale: LocaleCode): SourceChecklistRow[] =>
+  recordEntries(trackerData.mines.spells).map(([id, spell]) =>
+    checklistRow({
+      category: "mines",
+      completed: ctx.progress.spells.has(id),
+      entity: spell,
+      id,
+      name: getName("spells", id, locale),
+      reportCategory: "spell",
+      toggle: () => {
+        userState.toggleSpell(id);
+      },
+    }),
+  );
+
+const buildSourceChecklist = (
   ctx: ProgressContext,
   locale: LocaleCode,
   /** Reveals spoilered sections and rows. Availability never reads it. */
   showSpoilers = false,
 ): SourceChecklistRow[] => {
-  const rows: SourceChecklistRow[] = [];
-  const add = (
-    category: CategoryKey,
-    id: string,
-    name: string,
-    entity: { sources: Source[]; visibility?: VisibilityCondition },
-    completed: boolean,
-    reportCategory: keyof typeof FACT_FIELDS,
-    toggle: () => void,
-    extra: Partial<SourceChecklistRow> = {},
-  ): void => {
-    const art = everythingRowArt(reportCategory, id);
-    rows.push({
-      ...entity,
-      ...(art ? { art } : {}),
-      category,
-      completed,
-      fact: factKey(FACT_FIELDS[reportCategory], id),
-      id,
-      key: `${category}:${reportCategory}:${id}`,
-      name,
-      obtainable: true,
-      reportCategory,
-      toggle: () => {
-        toggle();
-        return toggle;
-      },
-      ...extra,
-    });
-  };
-  const { rows: almanacRows } = projectAlmanac(ctx, {
-    progressionState: { ...ctx.progressionState, showSpoilers },
-  });
-  for (const row of almanacRows) {
-    const variant = getAlmanacEntryVariant(row.entry, locale);
-    add(
-      "almanac",
-      row.canonicalId,
-      getAlmanacEntryNames(row.entry, locale)[0],
-      { sources: row.sources, visibility: row.item.visibility },
-      row.completed,
-      "almanac-item",
-      () => {
-        userState.toggleAlmanacItem(row.canonicalId);
-      },
-      {
-        obtainable: row.obtainable,
-        searchNames: getAlmanacEntryNames(row.entry, locale),
-        ...(hasText(variant) ? { searchTerms: [variant], subtitle: variant } : {}),
-      },
-    );
-  }
-  for (const row of projectMuseum(ctx).rows) {
-    add(
-      "museum",
-      row.id,
-      getName("items", row.id, locale),
-      trackerData.items[row.id],
-      row.completed,
-      "museum-item",
-      () => {
-        userState.toggleMuseumItem(row.id);
-      },
-      { obtainable: row.obtainable },
-    );
-  }
-  const recipeItems = new Map<RecipeId, ItemId>();
-  for (const { recipes } of recipePlacements()) {
-    for (const { itemId, recipeId } of recipes) {
-      if (!recipeItems.has(recipeId)) {
-        recipeItems.set(recipeId, itemId);
-      }
-    }
-  }
-  for (const [id, recipe] of recordEntries(trackerData.recipes)) {
-    const itemId = recipeItems.get(id);
-    add(
-      "recipes",
-      id,
-      itemId === undefined ? getName("recipes", id, locale) : getName("items", itemId, locale),
-      recipe,
-      ctx.progress.almanacRecipes.has(id),
-      "recipe",
-      () => {
-        userState.toggleAlmanacRecipe(id);
-      },
-    );
-  }
-  for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
-    add(
-      "cosmetics",
-      id,
-      getName("cosmetics", id, locale),
-      cosmetic,
-      ctx.progress.cosmetics.has(id),
-      "cosmetic",
-      () => {
-        userState.toggleCosmetic(id);
-      },
-    );
-  }
-  for (const row of projectAnimals(ctx).rows) {
-    switch (row.kind) {
-      case "variant": {
-        const animal = trackerData.animals[row.animalId];
-        const species = getName("animals", animalNameId(row.animalId, "core"), locale);
-        const tier = animal.variantTiers.findIndex((variants) => row.variantId in variants);
-        const variant = animal.variantTiers[tier][row.variantId];
-        add(
-          "animals",
-          `${row.animalId}/${row.variantId}`,
-          getName("animals", animalNameId(row.animalId, "variants", row.variantId), locale),
-          { sources: [variant.source], visibility: animal.visibility },
-          row.completed,
-          "animal-variants",
-          () => {
-            userState.toggleAnimalVariant(row.animalId, row.variantId);
-          },
-          {
-            locked: isAnimalVariantSpoilered(
-              row.animalId,
-              row.variantId,
-              ctx.progress.animals[row.animalId],
-              false,
-            ),
-            searchNames: [species],
-            spoilered: isAnimalVariantSpoilered(
-              row.animalId,
-              row.variantId,
-              ctx.progress.animals[row.animalId],
-              showSpoilers,
-            ),
-            subtitle: [
-              species,
-              animal.variantTiers.length > 1
-                ? getName("ui", `tier_${tier + 1}`, locale)
-                : undefined,
-            ]
-              .filter(Boolean)
-              .join(" · "),
-          },
-        );
-        break;
-      }
-      case "cosmetic": {
-        const animal = trackerData.animals[row.animalId];
-        const species = getName("animals", animalNameId(row.animalId, "core"), locale);
-        add(
-          "animals",
-          `${row.animalId}/${row.cosmeticId}`,
-          getName("animals", animalNameId(row.animalId, "cosmetics", row.cosmeticId), locale),
-          { ...animal.cosmetics[row.cosmeticId], visibility: animal.visibility },
-          row.completed,
-          "animal-cosmetics",
-          () => {
-            userState.toggleAnimalCosmetic(row.animalId, row.cosmeticId);
-          },
-          { searchNames: [species], subtitle: species },
-        );
-        break;
-      }
-      case "mountAppearance": {
-        add(
-          "animals",
-          row.id,
-          getName("mount", row.id, locale),
-          trackerData.mount.appearances[row.id],
-          row.completed,
-          "mount-appearance",
-          () => {
-            userState.toggleMountAppearance(row.id);
-          },
-        );
-        break;
-      }
-      case "mountPerk": {
-        add(
-          "animals",
-          row.id,
-          getName("perks", row.id, locale),
-          trackerData.mount.perks[row.id],
-          row.completed,
-          "mount-perk",
-          () => {
-            userState.togglePerk(row.id);
-          },
-        );
-        break;
-      }
-      case "petCosmetic": {
-        add(
-          "animals",
-          row.id,
-          getName("pets/cosmetic_sets", row.id, locale),
-          trackerData.pets.cosmetics[row.id],
-          row.completed,
-          "pet-cosmetic",
-          () => {
-            userState.togglePetCosmetic(row.id);
-          },
-        );
-        break;
-      }
-      case "petSkin": {
-        add(
-          "animals",
-          row.id,
-          getName("pets/skins", row.id, locale),
-          trackerData.pets.skins[row.id],
-          row.completed,
-          "pet-skin",
-          () => {
-            userState.togglePetSkin(row.id);
-          },
-        );
-        break;
-      }
-    }
-  }
-  const questAvailability = new Map(
-    projectQuests(ctx).rows.map((row) => [row.id, row.doableAnywhere]),
-  );
-  for (const section of buildQuestSections(ctx.progress, locale)) {
-    const addQuestRow = (row: QuestRow): void => {
-      const questId = row.kind === "craving" ? row.questId : row.id;
-      if (questId === undefined) {
-        return;
-      }
-      const visibility = row.kind === "quest" ? row.visibility : undefined;
-      const categoryVisibility = trackerData.categoryVisibility[section.questType];
-      const combined: undefined | VisibilityCondition =
-        categoryVisibility && visibility
-          ? { conditions: [categoryVisibility, visibility], type: "and" }
-          : (visibility ?? categoryVisibility);
-      const completed = ctx.progress.questStates[questId] === "completed";
-      add(
-        "quests",
-        row.id,
-        row.displayName,
-        { sources: row.kind === "quest" ? row.sources : [], visibility: combined },
-        completed,
-        "quest",
-        () => {
-          userState.completeQuestWithRecipes(questId);
-        },
-        {
-          fact: factKey("questStates", questId),
-          locked: !completed && row.kind === "quest" && questAvailability.get(row.id) === false,
-          questState: ctx.progress.questStates[questId] ?? "none",
-          subtitle: row.subtitle,
-          toggle: () => {
-            const completion = userState.completeQuestWithRecipes(questId);
-            return () => {
-              if (completion) {
-                userState.undoQuestWithRecipes(questId, completion);
-              }
-            };
-          },
-        },
-      );
-    };
-    for (const row of section.rows) {
-      addQuestRow(row);
-    }
-  }
-  for (const [id, spell] of recordEntries(trackerData.mines.spells)) {
-    add(
-      "mines",
-      id,
-      getName("spells", id, locale),
-      spell,
-      ctx.progress.spells.has(id),
-      "spell",
-      () => {
-        userState.toggleSpell(id);
-      },
-    );
-  }
+  const rows = [
+    ...almanacRows(ctx, locale, showSpoilers),
+    ...museumRows(ctx, locale),
+    ...recipeRows(ctx, locale),
+    ...cosmeticRows(ctx, locale),
+    ...animalRows(ctx, locale, showSpoilers),
+    ...questRows(ctx, locale),
+    ...spellRows(ctx, locale),
+  ];
   // Museum membership can repeat, but its donation is one completion fact.
   return [...new Map(rows.map((row) => [row.key, row])).values()];
 };
+
+export { buildSourceChecklist };
+export type { SourceChecklistRow };

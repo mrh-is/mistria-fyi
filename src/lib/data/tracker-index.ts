@@ -15,137 +15,111 @@ interface TrackerIndex {
 
 type SourceType = Source["type"];
 
-const buildTrackerIndex = (trackerData: TrackerData): TrackerIndex => {
-  const almanacEntries = Object.values(trackerData.almanac).flatMap(({ items }) => items);
-  const almanacEntryByCanonicalId = new Map<ItemId, AlmanacEntry>();
-  const memberToCanonicalAlmanacId = new Map<ItemId, ItemId>();
-
-  for (const entry of almanacEntries) {
-    const [canonicalId] = entry.itemIds;
-    almanacEntryByCanonicalId.set(canonicalId, entry);
-    for (const memberId of entry.itemIds) {
-      memberToCanonicalAlmanacId.set(memberId, canonicalId);
+/** Each distinct source once, in the order it first appears. */
+const uniqueSources = (sources: Source[]): Source[] => {
+  const seen = new Map<string, Source>();
+  for (const source of sources) {
+    const key = JSON.stringify(source);
+    if (!seen.has(key)) {
+      seen.set(key, source);
     }
   }
+  return [...seen.values()];
+};
 
-  const almanacCanonicalIds = almanacEntries.map((entry) => entry.itemIds[0]);
-  const uniqueAlmanacCanonicalIds = [...new Set(almanacCanonicalIds)].toSorted();
-  const aggregatedAlmanacSources = new Map<ItemId, Source[]>();
+const sourceTypes = (entries: readonly { sources: readonly Source[] }[]): SourceType[] =>
+  entries.flatMap(({ sources }) => sources.map(({ type }) => type));
 
-  const getAggregatedAlmanacSources = (almanacItemId: ItemId): Source[] => {
-    const resolvedCanonicalId = memberToCanonicalAlmanacId.get(almanacItemId) ?? almanacItemId;
-    const cached = aggregatedAlmanacSources.get(resolvedCanonicalId);
-    if (cached) {
-      return cached;
+const animalSourceTypes = ({ animals, mount, pets }: TrackerData): SourceType[] => [
+  ...Object.values(animals).flatMap(({ variantTiers }) =>
+    variantTiers.flatMap((tier) => Object.values(tier).map(({ source }) => source.type)),
+  ),
+  ...Object.values(animals).flatMap(({ cosmetics }) => sourceTypes(Object.values(cosmetics))),
+  ...sourceTypes(Object.values(mount.appearances)),
+  ...sourceTypes(Object.values(mount.perks)),
+  ...sourceTypes(Object.values(pets.cosmetics)),
+  ...sourceTypes(Object.values(pets.skins)),
+];
+
+/** Quests that ask for an item or a dish, by where that item or its recipe comes from. */
+const questSourceTypes = ({ items, quests, recipes }: TrackerData): SourceType[] =>
+  recordKeys(quests).flatMap((questType) => {
+    if (questType === "fetch") {
+      return sourceTypes(Object.values(quests.fetch).map(({ itemId }) => items[itemId]));
     }
-
-    const entry = almanacEntryByCanonicalId.get(resolvedCanonicalId);
-    if (!entry || entry.itemIds.length <= 1) {
-      const singleItemSources = trackerData.items[resolvedCanonicalId].sources;
-      aggregatedAlmanacSources.set(resolvedCanonicalId, singleItemSources);
-      return singleItemSources;
+    if (questType === "cooking") {
+      return Object.values(quests.cooking).flatMap((quest) =>
+        "recipeId" in quest ? sourceTypes([recipes[quest.recipeId]]) : [],
+      );
     }
+    return [];
+  });
 
-    const seen = new Set<string>();
-    const sources: Source[] = [];
-    for (const itemId of entry.itemIds) {
-      for (const source of trackerData.items[itemId].sources) {
-        const key = JSON.stringify(source);
-        if (!seen.has(key)) {
-          seen.add(key);
-          sources.push(source);
-        }
-      }
-    }
-
-    aggregatedAlmanacSources.set(resolvedCanonicalId, sources);
-    return sources;
+const indexSourceTypes = (
+  trackerData: TrackerData,
+  almanacEntries: readonly AlmanacEntry[],
+): TrackerIndex["categorySourceTypes"] => {
+  const { cosmetics, items, mines, museum, recipes } = trackerData;
+  const types: Record<SourcedCategoryKey, SourceType[]> = {
+    almanac: sourceTypes(
+      almanacEntries.flatMap(({ itemIds }) => itemIds.map((itemId) => items[itemId])),
+    ),
+    animals: animalSourceTypes(trackerData),
+    cosmetics: sourceTypes(Object.values(cosmetics)),
+    mines: sourceTypes(Object.values(mines.spells)),
+    museum: sourceTypes(
+      Object.values(museum)
+        .flatMap(({ sets }) => Object.values(sets))
+        .flatMap((set) => set.items.map((itemId) => items[itemId])),
+    ),
+    quests: questSourceTypes(trackerData),
+    recipes: sourceTypes(Object.values(recipes)),
   };
+  const unique = (values: SourceType[]): SourceType[] => [...new Set(values)];
+  return {
+    all: unique(Object.values(types).flat()),
+    almanac: unique(types.almanac),
+    animals: unique(types.animals),
+    cosmetics: unique(types.cosmetics),
+    mines: unique(types.mines),
+    museum: unique(types.museum),
+    quests: unique(types.quests),
+    recipes: unique(types.recipes),
+  };
+};
 
-  const uniqueSourceTypes = (types: Iterable<SourceType>): readonly SourceType[] => [
-    ...new Set(types),
-  ];
-
-  const categorySourceTypesWithoutAll = {
-    almanac: uniqueSourceTypes(
-      almanacEntries.flatMap((entry) =>
-        entry.itemIds.flatMap((itemId) =>
-          trackerData.items[itemId].sources.map(({ type }) => type),
-        ),
-      ),
-    ),
-    animals: uniqueSourceTypes([
-      ...Object.values(trackerData.animals).flatMap(({ variantTiers }) =>
-        variantTiers.flatMap((tier) => Object.values(tier).map(({ source }) => source.type)),
-      ),
-      ...Object.values(trackerData.animals).flatMap(({ cosmetics }) =>
-        Object.values(cosmetics).flatMap(({ sources }) => sources.map(({ type }) => type)),
-      ),
-      ...Object.values(trackerData.mount.appearances).flatMap(({ sources }) =>
-        sources.map(({ type }) => type),
-      ),
-      ...Object.values(trackerData.mount.perks).flatMap(({ sources }) =>
-        sources.map(({ type }) => type),
-      ),
-      ...Object.values(trackerData.pets.cosmetics).flatMap(({ sources }) =>
-        sources.map(({ type }) => type),
-      ),
-      ...Object.values(trackerData.pets.skins).flatMap(({ sources }) =>
-        sources.map(({ type }) => type),
-      ),
-    ]),
-    cosmetics: uniqueSourceTypes(
-      Object.values(trackerData.cosmetics).flatMap(({ sources }) =>
-        sources.map(({ type }) => type),
-      ),
-    ),
-    mines: uniqueSourceTypes(
-      Object.values(trackerData.mines.spells).flatMap(({ sources }) =>
-        sources.map(({ type }) => type),
-      ),
-    ),
-    museum: uniqueSourceTypes(
-      Object.values(trackerData.museum).flatMap(({ sets }) =>
-        Object.values(sets).flatMap(({ items }) =>
-          items.flatMap((itemId) => trackerData.items[itemId].sources.map(({ type }) => type)),
-        ),
-      ),
-    ),
-    quests: uniqueSourceTypes(
-      recordKeys(trackerData.quests).flatMap((questType) => {
-        if (questType === "fetch") {
-          return Object.values(trackerData.quests.fetch).flatMap(({ itemId }) =>
-            trackerData.items[itemId].sources.map(({ type }) => type),
-          );
-        }
-        if (questType === "cooking") {
-          return Object.values(trackerData.quests.cooking).flatMap((quest) =>
-            "recipeId" in quest
-              ? trackerData.recipes[quest.recipeId].sources.map(({ type }) => type)
-              : [],
-          );
-        }
-        return [];
-      }),
-    ),
-    recipes: uniqueSourceTypes(
-      Object.values(trackerData.recipes).flatMap(({ sources }) => sources.map(({ type }) => type)),
-    ),
-  } satisfies Readonly<Record<SourcedCategoryKey, readonly SourceType[]>>;
-
-  const categorySourceTypes = {
-    ...categorySourceTypesWithoutAll,
-    all: uniqueSourceTypes(Object.values(categorySourceTypesWithoutAll).flat()),
-  } satisfies Readonly<Record<string, readonly SourceType[]>>;
+const buildTrackerIndex = (trackerData: TrackerData): TrackerIndex => {
+  const almanacEntries = Object.values(trackerData.almanac).flatMap(({ items }) => items);
+  const almanacEntryByCanonicalId = new Map(
+    almanacEntries.map((entry) => [entry.itemIds[0], entry]),
+  );
+  const memberToCanonicalAlmanacId = new Map(
+    almanacEntries.flatMap(({ itemIds }) => itemIds.map((itemId) => [itemId, itemIds[0]])),
+  );
+  const almanacCanonicalIds = almanacEntries.map((entry) => entry.itemIds[0]);
+  const aggregatedSources = new Map<ItemId, Source[]>();
 
   return {
     almanacCanonicalIds,
     almanacEntries,
     almanacEntryByCanonicalId,
-    categorySourceTypes,
-    getAggregatedAlmanacSources,
+    categorySourceTypes: indexSourceTypes(trackerData, almanacEntries),
+    getAggregatedAlmanacSources: (almanacItemId) => {
+      const canonicalId = memberToCanonicalAlmanacId.get(almanacItemId) ?? almanacItemId;
+      const cached = aggregatedSources.get(canonicalId);
+      if (cached) {
+        return cached;
+      }
+      const itemIds = almanacEntryByCanonicalId.get(canonicalId)?.itemIds ?? [canonicalId];
+      const sources =
+        itemIds.length > 1
+          ? uniqueSources(itemIds.flatMap((itemId) => trackerData.items[itemId].sources))
+          : trackerData.items[canonicalId].sources;
+      aggregatedSources.set(canonicalId, sources);
+      return sources;
+    },
     memberToCanonicalAlmanacId,
-    uniqueAlmanacCanonicalIds,
+    uniqueAlmanacCanonicalIds: [...new Set(almanacCanonicalIds)].toSorted(),
   };
 };
 

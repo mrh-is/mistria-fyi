@@ -97,62 +97,59 @@ const fitAttachment = (attachment: Record<string, unknown>): Record<string, unkn
   return attachment;
 };
 
+/** A provenance fact without its playtime, which could identify a player's save. */
+const publicProvenance = (fact: unknown): object =>
+  isRecord(fact)
+    ? Object.fromEntries(
+        ["source", "obtainedSource", "playtime"]
+          .filter((field) => Object.hasOwn(fact, field))
+          .map((field) => [field, field === "playtime" ? "[redacted]" : fact[field]]),
+      )
+    : {};
+
+const publicResolution = (fact: unknown): object =>
+  isRecord(fact) && Object.hasOwn(fact, "saveValue") ? { saveValue: fact.saveValue } : {};
+
+/** The field's summary, or each of its facts redacted. Data of any other shape becomes empty. */
+const redactFacts = (
+  field: string,
+  facts: unknown,
+  redact: (fact: unknown) => object,
+): Record<string, unknown> => {
+  const summary = projectSummary(facts, field);
+  if (summary) {
+    return summary;
+  }
+  return isRecord(facts)
+    ? Object.fromEntries(Object.entries(facts).map(([key, fact]) => [key, redact(fact)]))
+    : {};
+};
+
+/** What a field may show publicly. */
+const publicValue = (field: string, value: unknown): unknown => {
+  if (field === "lastSavePlaytime") {
+    return "[redacted]";
+  }
+  if (field === "provenance") {
+    return redactFacts(field, value, publicProvenance);
+  }
+  if (field === "resolutions") {
+    return redactFacts(field, value, publicResolution);
+  }
+  return projectSummary(value, field) ?? value;
+};
+
 /**
  * Closed public projection, shared by the preview, submission, & API. A newer build's backup may
  * contain unclassified fields; none become public by default. See “Diagnostics” in sync.md.
  */
-const progressAttachment = (progress: Record<string, unknown>): Record<string, unknown> => {
-  const { provenance, resolutions } = progress;
-  const redacted = Object.fromEntries(
-    [...PUBLIC_PROGRESS_KEYS]
-      .filter((key) => Object.hasOwn(progress, key))
-      .map((key) => [key, progress[key]]),
+const progressAttachment = (progress: Record<string, unknown>): Record<string, unknown> =>
+  fitAttachment(
+    Object.fromEntries(
+      [...PUBLIC_PROGRESS_KEYS]
+        .filter((field) => Object.hasOwn(progress, field))
+        .map((field) => [field, publicValue(field, progress[field])]),
+    ),
   );
-  if (Object.hasOwn(progress, "lastSavePlaytime")) {
-    redacted.lastSavePlaytime = "[redacted]";
-  }
-  const provenanceSummary = projectSummary(provenance, "provenance");
-  if (provenanceSummary) {
-    redacted.provenance = provenanceSummary;
-  } else if (isRecord(provenance)) {
-    redacted.provenance = Object.fromEntries(
-      Object.entries(provenance).map(([key, fact]) => {
-        if (!isRecord(fact)) {
-          return [key, {}];
-        }
-        return [
-          key,
-          Object.fromEntries(
-            ["source", "obtainedSource", "playtime"]
-              .filter((field) => Object.hasOwn(fact, field))
-              .map((field) => [field, field === "playtime" ? "[redacted]" : fact[field]]),
-          ),
-        ];
-      }),
-    );
-  } else if (Object.hasOwn(progress, "provenance")) {
-    redacted.provenance = {};
-  }
-  const resolutionsSummary = projectSummary(resolutions, "resolutions");
-  if (resolutionsSummary) {
-    redacted.resolutions = resolutionsSummary;
-  } else if (isRecord(resolutions)) {
-    redacted.resolutions = Object.fromEntries(
-      Object.entries(resolutions).map(([key, fact]) => [
-        key,
-        isRecord(fact) && Object.hasOwn(fact, "saveValue") ? { saveValue: fact.saveValue } : {},
-      ]),
-    );
-  } else if (Object.hasOwn(progress, "resolutions")) {
-    redacted.resolutions = {};
-  }
-  for (const [field, value] of Object.entries(redacted)) {
-    const summary = projectSummary(value, field);
-    if (summary) {
-      redacted[field] = summary;
-    }
-  }
-  return fitAttachment(redacted);
-};
 
 export { MAX_PROGRESS_ATTACHMENT_BYTES, progressAttachment };

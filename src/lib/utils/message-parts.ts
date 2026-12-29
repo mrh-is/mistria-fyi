@@ -21,26 +21,21 @@ const messageParts = <Slot extends string>(
     return `${SLOT_OPEN}${name}${SLOT_CLOSE}`;
   });
 
-  const used = new Set<string>();
-  const parts: MessagePart<Slot>[] = [];
   const pieces = text.split(SLOT_PATTERN);
-  for (const [index, piece] of pieces.entries()) {
-    if (index % 2 === 1) {
-      used.add(piece);
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `slot` writes the markers, so the text between them is a requested name
-      parts.push({ slot: piece as Slot });
-    } else if (piece !== "") {
-      parts.push(piece);
-    }
-  }
-
+  const used = new Set(pieces.filter((_piece, index) => index % 2 === 1));
   const dropped = [...requested].filter((name) => !used.has(name));
   if (dropped.length > 0) {
     throw new Error(
       `Message dropped placeholder(s) ${dropped.join(", ")}: ${JSON.stringify(text)}`,
     );
   }
-  return parts;
+  return pieces.flatMap((piece, index): MessagePart<Slot>[] => {
+    if (index % 2 === 1) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `slot` writes the markers, so the text between them is a requested name
+      return [{ slot: piece as Slot }];
+    }
+    return piece === "" ? [] : [piece];
+  });
 };
 
 export { messageParts };
