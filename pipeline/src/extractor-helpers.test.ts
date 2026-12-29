@@ -128,9 +128,10 @@ describe(forEachItem, () => {
         },
       },
     });
-    const onItem = vi.fn<Parameters<typeof forEachItem>[1]>();
-    forEachItem(fiddle, onItem);
-    const { calls } = onItem.mock;
+    const calls: unknown[][] = [];
+    forEachItem(fiddle, (id, item, { subCategory, topCategory }) => {
+      calls.push([id, item, topCategory, subCategory]);
+    });
 
     expect(calls).toHaveLength(1);
     expect(calls[0]).toStrictEqual(["wooden_chair", itemRecord, "furniture", "seating"]);

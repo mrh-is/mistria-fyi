@@ -49,7 +49,11 @@ describe(extractSprites, () => {
     writeFileSync(join(nestedDir, "spr_ui_item_turnip.png"), "not a PNG");
     // The fallback is deliberately invalid: selecting it must fail conversion.
     writeFileSync(join(fallbackDir, "spr_ui_item_turnip.png"), "not a PNG");
-    const disk = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, makeTempDir());
+    const disk = await extractSprites(
+      assetsDir,
+      { turnip: "spr_ui_item_turnip" },
+      { outputDir: makeTempDir() },
+    );
     const entries: [string, Buffer | string][] = [
       ["animations/Placeables/spr_ui_item_turnip.png", "not a PNG"],
       ["animations/Item Icons/Crops/spr_ui_item_turnip/spr_ui_item_turnip.png", "not a PNG"],
@@ -61,8 +65,7 @@ describe(extractSprites, () => {
         const result = await extractSprites(
           assetsDir,
           { turnip: "spr_ui_item_turnip" },
-          makeTempDir(),
-          zip,
+          { outputDir: makeTempDir(), zipPath: zip },
         );
 
         expect(result.staged[0]?.data).toStrictEqual(disk.staged[0]?.data);
@@ -79,7 +82,7 @@ describe(extractSprites, () => {
     mkdirSync(iconsDir, { recursive: true });
     writeFileSync(join(iconsDir, "spr_ui_item_turnip.png"), TINY_PNG);
 
-    const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
+    const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, { outputDir });
 
     expect(result.extracted).toBe(1);
     expect(result.missing).toStrictEqual([]);
@@ -111,7 +114,7 @@ describe(extractSprites, () => {
     const result = await extractSprites(
       assetsDir,
       { artifact_a: "spr_ui_item_aldarian_artifact", artifact_b: "spr_ui_item_aldarian_artifact" },
-      outputDir,
+      { outputDir },
     );
 
     expect(result.extracted).toBe(2);
@@ -136,7 +139,7 @@ describe(extractSprites, () => {
     const result = await extractSprites(
       assetsDir,
       { arch: "spr_ui_item_furniture_arch" },
-      outputDir,
+      { outputDir },
     );
 
     expect(result.extracted).toBe(1);
@@ -155,7 +158,7 @@ describe(extractSprites, () => {
     const result = await extractSprites(
       assetsDir,
       { ghost: "spr_ui_item_ghost", turnip: "spr_ui_item_turnip" },
-      outputDir,
+      { outputDir },
     );
 
     expect(result.extracted).toBe(1);
@@ -176,7 +179,7 @@ describe(extractSprites, () => {
     mkdirSync(join(outputDir, "items"), { recursive: true });
     const path = join(outputDir, "items", "turnip.webp");
     writeFileSync(path, "stale sprite");
-    const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
+    const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, { outputDir });
 
     expect(result.extracted).toBe(1);
     expect(result.skipped).toBe(0);
@@ -186,7 +189,11 @@ describe(extractSprites, () => {
 
     expect(readFileSync(path)).toStrictEqual(result.staged[0]?.data);
 
-    const repeated = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
+    const repeated = await extractSprites(
+      assetsDir,
+      { turnip: "spr_ui_item_turnip" },
+      { outputDir },
+    );
 
     expect(repeated.staged).toStrictEqual([]);
     expect(repeated.skipped).toBe(1);
@@ -203,14 +210,14 @@ describe(extractSprites, () => {
 
     const items = { turnip: "spr_ui_item_turnip" };
 
-    const first = await extractSprites(assetsDir, items, outputDir);
+    const first = await extractSprites(assetsDir, items, { outputDir });
 
     expect(first.extracted).toBe(1);
     expect(first.skipped).toBe(0);
 
     publishSprites(first.staged);
 
-    const second = await extractSprites(assetsDir, items, outputDir);
+    const second = await extractSprites(assetsDir, items, { outputDir });
 
     expect(second.extracted).toBe(0);
     expect(second.skipped).toBe(1);
@@ -227,7 +234,7 @@ describe(extractSprites, () => {
     writeFileSync(join(iconsDir, "spr_ui_item_turnip_outline.png"), TINY_PNG);
     writeFileSync(join(iconsDir, "some_other_sprite.png"), TINY_PNG);
 
-    const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir);
+    const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, { outputDir });
 
     expect(result.extracted).toBe(1);
     expect(result.total).toBe(1);
@@ -238,7 +245,7 @@ describe(extractSprites, () => {
     const outputDir = join(makeTempDir(), "sprites");
 
     await expect(
-      extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, outputDir),
+      extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, { outputDir }),
     ).rejects.toThrow("No sprite PNGs found in any search directory");
   });
 
@@ -254,7 +261,7 @@ describe(extractSprites, () => {
     const result = await extractSprites(
       assetsDir,
       { coin: "spr_mob_coin", turnip: "spr_ui_item_turnip" },
-      outputDir,
+      { outputDir },
     );
 
     expect(result.extracted).toBe(1);
@@ -279,7 +286,7 @@ describe(extractVillagerSprites, () => {
     const result = await extractVillagerSprites(
       assetsDir,
       { adeline: "spr_ui_generic_icon_npc_adeline" },
-      outputDir,
+      { outputDir },
     );
 
     expect(result.extracted).toBe(1);
@@ -312,7 +319,7 @@ describe(extractVillagerSprites, () => {
     const result = await extractVillagerSprites(
       assetsDir,
       { adeline: "spr_ui_generic_icon_npc_adeline", ghost: "spr_ui_generic_icon_npc_ghost" },
-      outputDir,
+      { outputDir },
     );
 
     expect(result.extracted).toBe(1);
@@ -333,7 +340,7 @@ describe(extractVillagerSprites, () => {
     const result = await extractVillagerSprites(
       assetsDir,
       { adeline: "spr_ui_generic_icon_npc_adeline" },
-      outputDir,
+      { outputDir },
     );
 
     expect(result.extracted).toBe(1);
@@ -350,7 +357,11 @@ describe(extractVillagerSprites, () => {
     writeFileSync(join(iconsDir, "spr_ui_generic_icon_npc_adeline.png"), TINY_PNG);
 
     await expect(
-      extractVillagerSprites(assetsDir, { adeline: "spr_ui_generic_icon_npc_adeline" }, outputDir),
+      extractVillagerSprites(
+        assetsDir,
+        { adeline: "spr_ui_generic_icon_npc_adeline" },
+        { outputDir },
+      ),
     ).rejects.toThrow("No sprite PNGs found in any search directory");
   });
 });
@@ -390,15 +401,17 @@ describe(extractEntitySprites, () => {
     const outputDir = makeTempDir();
     const result = await extractEntitySprites(
       assetsDir,
-      candidates({
-        "animal-cosmetics": { "alpaca/bowtie": ["spr_ui_item_alpaca_cosmetic_bowtie"] },
-        cosmetics: {
-          hair_afro: ["spr_ui_item_wearable_hair_afro", "spr_ui_item_wearable_hair_afro_merged"],
-        },
-        "mount-perks": { horsepower: ["spr_ui_skills_mount_icon_horsepower"] },
-      }),
-      {},
-      outputDir,
+      {
+        candidates: candidates({
+          "animal-cosmetics": { "alpaca/bowtie": ["spr_ui_item_alpaca_cosmetic_bowtie"] },
+          cosmetics: {
+            hair_afro: ["spr_ui_item_wearable_hair_afro", "spr_ui_item_wearable_hair_afro_merged"],
+          },
+          "mount-perks": { horsepower: ["spr_ui_skills_mount_icon_horsepower"] },
+        }),
+        noArt: {},
+      },
+      { outputDir },
     );
 
     expect(result.missing).toStrictEqual([]);
@@ -419,22 +432,24 @@ describe(extractEntitySprites, () => {
     });
     const result = await extractEntitySprites(
       assetsDir,
-      candidates({
-        "animal-variants": {
-          "cow/gold": ["spr_ui_icon_animal_cow_gold_female"],
-          "cow/pink": [],
-          "cow/white": [],
-        },
-        spells: { growth: ["spr_ui_journal_magic_growth_spell_icon_main"] },
-      }),
       {
-        "animal-variants": {
-          "cow/gold": "recolored",
-          "cow/pink": "recolored",
-          "cow/plaid": "recolored",
+        candidates: candidates({
+          "animal-variants": {
+            "cow/gold": ["spr_ui_icon_animal_cow_gold_female"],
+            "cow/pink": [],
+            "cow/white": [],
+          },
+          spells: { growth: ["spr_ui_journal_magic_growth_spell_icon_main"] },
+        }),
+        noArt: {
+          "animal-variants": {
+            "cow/gold": "recolored",
+            "cow/pink": "recolored",
+            "cow/plaid": "recolored",
+          },
         },
       },
-      makeTempDir(),
+      { outputDir: makeTempDir() },
     );
 
     expect(result.missing).toStrictEqual([
@@ -457,13 +472,14 @@ describe(extractEntitySprites, () => {
     });
     const result = await extractEntitySprites(
       makeTempDir(),
-      candidates({
-        "pet-cosmetics": { halo: ["spr_ui_item_pet_cosmetic_halo"] },
-        "pet-skins": { sapling: ["spr_ui_item_pet_unlock_sapling"] },
-      }),
-      {},
-      makeTempDir(),
-      zip,
+      {
+        candidates: candidates({
+          "pet-cosmetics": { halo: ["spr_ui_item_pet_cosmetic_halo"] },
+          "pet-skins": { sapling: ["spr_ui_item_pet_unlock_sapling"] },
+        }),
+        noArt: {},
+      },
+      { outputDir: makeTempDir(), zipPath: zip },
     );
 
     expect(result.source).toBe("zip");

@@ -179,25 +179,21 @@ const processTomlEntry = (
   assertNoCollision(sourceFileByRootPath, entry.sourceKey, entry.relPath);
 
   const parsed = parseTOMLEntry(entry.text, entry.relPath, entry.sourceKey);
-  registerSource(data, sourceFileByRootPath, entry.keyPath, parsed, entry.relPath);
+  const { keyPath, relPath, sourceKey } = entry;
+  setNestedValue(data, keyPath, { sourceFile: relPath, value: parsed });
+  sourceFileByRootPath.set(sourceKey, relPath);
+  recordTableSource(parsed, sourceKey, relPath);
 };
 
-const registerSource = (
-  data: ParsedGameData,
-  sourceFileByRootPath: Map<string, string>,
-  keyPath: string[],
-  parsed: Record<string, unknown>,
-  relPath: string,
-): void => {
-  setNestedValue(data, keyPath, parsed, relPath);
-  sourceFileByRootPath.set(keyPath.join("."), relPath);
-  recordTableSource(parsed, keyPath.join("."), relPath);
-};
+interface TomlAssignment {
+  sourceFile: string;
+  value: Record<string, unknown>;
+}
 
 const assignTomlRoot = (
   current: Record<string, unknown>,
   path: string[],
-  { value, sourceFile }: { sourceFile: string; value: Record<string, unknown> },
+  { value, sourceFile }: TomlAssignment,
 ): void => {
   const lastKey = path.at(-1);
   if (lastKey === undefined) {
@@ -212,20 +208,21 @@ const assignTomlRoot = (
 const setNestedValue = (
   target: Record<string, unknown>,
   path: string[],
-  value: Record<string, unknown>,
-  sourceFile: string,
+  assignment: TomlAssignment,
 ): void => {
   let current = target;
   for (let index = 0; index < path.length - 1; index++) {
     const key = path[index];
     const next = key in current ? current[key] : {};
     if (!isRecord(next)) {
-      throw new Error(`Path collision while assigning ${sourceFile} at ${path.join(".")}`);
+      throw new Error(
+        `Path collision while assigning ${assignment.sourceFile} at ${path.join(".")}`,
+      );
     }
     current[key] = next;
     current = next;
   }
-  assignTomlRoot(current, path, { sourceFile, value });
+  assignTomlRoot(current, path, assignment);
 };
 
 /** Fiddle's file stem & ancestor directories become domain-key segments. */

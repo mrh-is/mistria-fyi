@@ -15,12 +15,9 @@ describe("extractAlmanac — real assets", () => {
     const fiddle = parseFiddle(assetsDir).data;
     evaluateExpressions(fiddle);
     const log = vi.spyOn(console, "log").mockReturnValue(undefined);
-    const { almanac, localeNames } = extractAlmanac(
-      fiddle,
-      createAssetsLocalizer(assetsDir),
-      undefined,
-      ITEM_VARIANT_SETS,
-    );
+    const { almanac, localeNames } = extractAlmanac(fiddle, createAssetsLocalizer(assetsDir), {
+      reviewedVariants: ITEM_VARIANT_SETS,
+    });
     const fish = almanac["fish" as AlmanacCategoryId];
     const furniture = almanac["furniture" as AlmanacCategoryId];
     const materials = almanac["materials" as AlmanacCategoryId];

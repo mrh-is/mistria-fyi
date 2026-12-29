@@ -41,7 +41,7 @@ interface StoreStockContext {
 const indexScrollBundles = (fiddle: ParsedGameData, recipes: RecipeAcquisitionContext) => {
   const bundleByItem = new Map<string, { setTag: string }>();
   const recipeProductTags = new Map<string, string[]>();
-  forEachItem(fiddle, (itemId, item, category, subcategory) => {
+  forEachItem(fiddle, (itemId, item, { subCategory: subcategory, topCategory: category }) => {
     if (typeof item.set_unlock === "string") {
       bundleByItem.set(itemId, {
         setTag: item.set_unlock,
@@ -153,11 +153,9 @@ const addBundleSources = (
 const collectStoreSources = (
   fiddle: ParsedGameData,
   requirementContext: RequirementContext,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  recipes: RecipeAcquisitionContext,
+  targets: StoreSourceTargets,
 ): void => {
+  const { recipes } = targets;
   const { bundleByItem, recipeProductTags } = indexScrollBundles(fiddle, recipes);
   const bundleListings = new Map<string, BundleListing>();
   forEachStockEntry(fiddle, (storeId, entry, season) => {
@@ -173,7 +171,7 @@ const collectStoreSources = (
     processStoreEntry(
       entry,
       { baseAvailability: seasonAvailability, requirementContext, storeId },
-      { accumulator, animalCosmeticAccumulator, cosmeticAccumulator, recipes },
+      targets,
     );
   });
   addBundleSources(recipeProductTags, bundleListings, recipes);
@@ -245,7 +243,10 @@ const addStoreRecipeSource = (
       storeId,
     });
     if (scrollTarget !== undefined) {
-      addRecipeScrollSource(scrollTarget, source, recipes, `stores/${storeId}`);
+      addRecipeScrollSource(scrollTarget, source, {
+        context: recipes,
+        sourcePath: `stores/${storeId}`,
+      });
     } else if (includedRecipeId !== undefined) {
       recipes.sources.add(includedRecipeId, source);
     }
@@ -353,12 +354,7 @@ const projectStockRequirements = (
     fieldPath: "requirements",
     sourcePath: "fiddle/stores.toml",
   };
-  const expression = parseRequirements(
-    requirements,
-    context.namedRequirements,
-    context.primitivePredicates,
-    location,
-  );
+  const expression = parseRequirements(requirements, context, location);
   const projected = projectRequirements(expression, context, location);
   return {
     availability: requirements === undefined ? undefined : projected.availability,

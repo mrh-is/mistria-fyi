@@ -185,11 +185,9 @@ describe("reviewed overrides", () => {
       items.add("other_item" as ItemId, { type: "default" });
 
       applyReviewedOverrides(
-        { other_item: {}, void_herb: {} },
-        {},
-        items,
-        cosmetics,
         REVIEWED_OVERRIDES,
+        { itemAccumulator: items, items: { other_item: {}, void_herb: {} } },
+        { cosmeticAccumulator: cosmetics, cosmetics: {} },
       );
 
       expect(items.get("void_herb" as ItemId)).toStrictEqual(
@@ -225,11 +223,9 @@ describe("reviewed overrides", () => {
       } as Record<string, unknown>;
 
       const diagnostics = applyReviewedOverrides(
-        items,
-        cosmetics,
-        itemAccumulator,
-        cosmeticAccumulator,
         REVIEWED_OVERRIDES,
+        { itemAccumulator, items },
+        { cosmeticAccumulator, cosmetics },
       );
 
       const missingTargetDiags = diagnostics.filter(
@@ -260,11 +256,9 @@ describe("reviewed overrides", () => {
       } as unknown as SourceAccumulator<"cosmetics">;
 
       const diagnostics = applyReviewedOverrides(
-        {},
-        {},
-        itemAccumulator,
-        cosmeticAccumulator,
         REVIEWED_OVERRIDES,
+        { itemAccumulator, items: {} },
+        { cosmeticAccumulator, cosmetics: {} },
       );
 
       expect(diagnostics.length).toBeGreaterThan(0);
@@ -296,11 +290,9 @@ describe("reviewed overrides", () => {
       const items = { void_cake: { name: "Void Cake" } } as Record<string, unknown>;
 
       const diagnostics = applyReviewedOverrides(
-        items,
-        {},
-        itemAccumulator,
-        cosmeticAccumulator,
         REVIEWED_OVERRIDES,
+        { itemAccumulator, items },
+        { cosmeticAccumulator, cosmetics: {} },
       );
 
       const obsoleteDiags = diagnostics.filter(
@@ -332,11 +324,9 @@ describe("reviewed overrides", () => {
       const items = { void_cake: { name: "Void Cake" } } as Record<string, unknown>;
 
       const diagnostics = applyReviewedOverrides(
-        items,
-        {},
-        itemAccumulator,
-        cosmeticAccumulator,
         REVIEWED_OVERRIDES,
+        { itemAccumulator, items },
+        { cosmeticAccumulator, cosmetics: {} },
       );
 
       const obsoleteDiags = diagnostics.filter(

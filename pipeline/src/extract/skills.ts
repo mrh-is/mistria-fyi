@@ -87,7 +87,7 @@ const addSkill = (
   { localeNames, perkLocaleNames, skills }: Omit<SkillExtraction, "perkTierLevels">,
 ): void => {
   const nameInput = skillNameInput(fiddle, id, skill);
-  const perkTiers = buildPerkTiers(id, skillMenus, perksData, localizer, perkLocaleNames);
+  const perkTiers = buildPerkTiers(id, { perksData, skillMenus }, { localizer, perkLocaleNames });
   skills[toSkillId(id)] = { perkTiers };
 
   const { values } = localizer.localizeField(nameInput);
@@ -200,12 +200,20 @@ const populatePerkTiers = (
   }
 };
 
+interface PerkTables {
+  perksData: Record<string, unknown> | undefined;
+  skillMenus: Record<string, unknown> | undefined;
+}
+
+interface PerkLocalization {
+  localizer: Localizer;
+  perkLocaleNames: Record<LocaleCode, Record<PerkId, string>>;
+}
+
 const buildPerkTiers = (
   skillId: string,
-  skillMenus: Record<string, unknown> | undefined,
-  perksData: Record<string, unknown> | undefined,
-  localizer: Localizer,
-  perkLocaleNames: Record<LocaleCode, Record<PerkId, string>>,
+  { skillMenus, perksData }: PerkTables,
+  { localizer, perkLocaleNames }: PerkLocalization,
 ): [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] => {
   const tiers: [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] = [{}, {}, {}, {}, {}];
   const menu = tableAt(skillMenus, skillId);

@@ -76,11 +76,15 @@ const assignAlmanacVisibility = (trackerData: TrackerData): void => {
   }
 };
 
+interface QuestVisibilityInputs {
+  cutsceneMap: CutsceneQuestMap;
+  questChains: QuestChainData;
+}
+
 const assignEntityVisibility = (
   trackerData: TrackerData,
-  cutsceneMap: CutsceneQuestMap,
   fiddle: ParsedGameData,
-  questChains: QuestChainData,
+  { cutsceneMap, questChains }: QuestVisibilityInputs,
 ): void => {
   const ctx: SourceVisibilityContext = {
     biomeFloor: (biomeId) =>

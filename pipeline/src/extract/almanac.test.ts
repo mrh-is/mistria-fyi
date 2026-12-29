@@ -188,21 +188,23 @@ tags = ["furniture"]
     });
     const fiddle = parseFiddle(assetsDir).data;
 
-    const result = extractAlmanac(fiddle, localizer, undefined, [
-      {
-        name: "Cobweb Left",
-        named: {
-          cobweb_left: {
-            description: "A decorative white cobweb, left version.",
-            variant: "white",
-          },
-          cobweb_left_dark: {
-            description: "A decorative purple cobweb, left version.",
-            variant: "purple",
+    const result = extractAlmanac(fiddle, localizer, {
+      reviewedVariants: [
+        {
+          name: "Cobweb Left",
+          named: {
+            cobweb_left: {
+              description: "A decorative white cobweb, left version.",
+              variant: "white",
+            },
+            cobweb_left_dark: {
+              description: "A decorative purple cobweb, left version.",
+              variant: "purple",
+            },
           },
         },
-      },
-    ]);
+      ],
+    });
 
     expect(result.almanac["furniture" as AlmanacCategoryId].items).toStrictEqual([
       { itemIds: ["cobweb_left"], variant: "white" },

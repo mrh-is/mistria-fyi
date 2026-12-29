@@ -54,16 +54,20 @@ const collectEnvironmentSources = (
   collectTreeSources(fiddle, accumulator);
 };
 
+interface NaturalSourceContext {
+  cosmeticAccumulator?: SourceAccumulator<"cosmetics">;
+  petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">;
+  sharedDiagnostics?: PipelineDiagnostics;
+}
+
 const collectNaturalSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
-  petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">,
-  sharedDiagnostics?: PipelineDiagnostics,
+  { cosmeticAccumulator, petCosmeticAccumulator, sharedDiagnostics }: NaturalSourceContext = {},
 ): void => {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
   collectEnvironmentSources(fiddle, accumulator, diagnostics);
-  collectMonsterDropSources(fiddle, accumulator, cosmeticAccumulator, petCosmeticAccumulator);
+  collectMonsterDropSources(fiddle, { accumulator, cosmeticAccumulator, petCosmeticAccumulator });
   collectAnimalProductSources(fiddle, accumulator);
   collectEarthlyEssenceCosmeticSources(fiddle, cosmeticAccumulator);
   collectMistSightSources(fiddle, accumulator, cosmeticAccumulator);
@@ -639,7 +643,7 @@ const collectMineForageableSources = (
   accumulator: SourceAccumulator<"items">,
   diagnostics: PipelineDiagnostics,
 ): void => {
-  forEachItem(fiddle, (itemId, item, topCat, subCat) => {
+  forEachItem(fiddle, (itemId, item, { subCategory: subCat, topCategory: topCat }) => {
     const tags = stringsIn(item.tags);
 
     if (!tags.includes("mines_forageable")) {
@@ -784,12 +788,7 @@ const collectSpawnedMonsterDrops = (
   }
 };
 
-const collectMonsterDropSources = (
-  fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
-  petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">,
-): void => {
+const collectMonsterDropSources = (fiddle: ParsedGameData, targets: MonsterDropTargets): void => {
   const monsters = tableAt(fiddle, "monsters");
   if (!monsters || Object.keys(monsters).length === 0) {
     return;
@@ -800,11 +799,7 @@ const collectMonsterDropSources = (
   // mistrilclod, rockclod_purple, and sapling_orange_mini.
   const spawnedMonsterIds = collectSpawnedMonsterIds(fiddle);
 
-  collectSpawnedMonsterDrops(monsters, spawnedMonsterIds, {
-    accumulator,
-    cosmeticAccumulator,
-    petCosmeticAccumulator,
-  });
+  collectSpawnedMonsterDrops(monsters, spawnedMonsterIds, targets);
 };
 
 const collectPumpkinPatchSources = (

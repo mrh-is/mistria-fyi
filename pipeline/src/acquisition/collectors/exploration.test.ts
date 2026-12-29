@@ -12,11 +12,15 @@ const collectExplorationSources = (
   items: SourceAccumulator<"items">,
   cosmetics: SourceAccumulator<"cosmetics">,
 ): void => {
-  collectExplorationSourcesImpl(fiddle, items, cosmetics, {
-    diagnostics: new PipelineDiagnostics(),
-    knownRecipeIds: new Set(),
-    recipeIdByItemId: new Map(),
-    sources: new SourceAccumulator("recipes"),
+  collectExplorationSourcesImpl(fiddle, {
+    accumulator: items,
+    cosmeticAccumulator: cosmetics,
+    recipes: {
+      diagnostics: new PipelineDiagnostics(),
+      knownRecipeIds: new Set(),
+      recipeIdByItemId: new Map(),
+      sources: new SourceAccumulator("recipes"),
+    },
   });
 };
 

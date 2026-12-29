@@ -176,12 +176,20 @@ const applyCosmeticOverride = (
   }
 };
 
+interface ReviewedItemSources {
+  itemAccumulator: SourceAccumulator<"items">;
+  items: Readonly<Record<string, unknown>>;
+}
+
+interface ReviewedCosmeticSources {
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">;
+  cosmetics: Readonly<Record<string, unknown>>;
+}
+
 const applyReviewedOverrides = (
-  items: Readonly<Record<string, unknown>>,
-  cosmetics: Readonly<Record<string, unknown>>,
-  itemAccumulator: SourceAccumulator<"items">,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   overrides: ReviewedOverrides,
+  { items, itemAccumulator }: ReviewedItemSources,
+  { cosmetics, cosmeticAccumulator }: ReviewedCosmeticSources,
 ): OverrideDiagnostic[] => {
   const diagnostics: OverrideDiagnostic[] = [];
 

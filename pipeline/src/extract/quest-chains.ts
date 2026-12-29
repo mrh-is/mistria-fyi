@@ -113,11 +113,15 @@ const collectFetchQuestRequirements = (
   const realRequests = childTables(requestBoard).filter(([questId]) => questId !== "default");
   for (const [questId, entry] of realRequests) {
     const { requirements } = entry;
-    const expression = parseRequirements(requirements, namedRequirements, primitivePredicates, {
-      entityId: questId,
-      fieldPath: "requirements",
-      sourcePath: "quests/request_board.toml",
-    });
+    const expression = parseRequirements(
+      requirements,
+      { namedRequirements, primitivePredicates },
+      {
+        entityId: questId,
+        fieldPath: "requirements",
+        sourcePath: "quests/request_board.toml",
+      },
+    );
     fetch[toQuestId(questId)] = expression;
   }
 };
