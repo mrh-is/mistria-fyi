@@ -98,7 +98,6 @@ export default defineConfig({
       },
     ],
     "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Arrow functions are for callbacks & short helpers.
-    "eslint/max-classes-per-file": ["error", { max: 7 }], // Error classes & test fakes live beside their users.
     "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // import/consistent-type-specifier-style splits `import type` out.
     "eslint/one-var": ["error", "never"], // One declaration per statement.
     // Objects only: `const first = items[0]` reads better than `const [first] = items`.

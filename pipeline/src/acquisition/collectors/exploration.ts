@@ -8,12 +8,12 @@ import type { CosmeticId, ItemId, PerkId, TreasureChestTierId } from "#lib/types
 
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
-import type { CosmeticSourceAccumulator, ItemSourceAccumulator } from "../source-accumulator.js";
+import type { SourceAccumulator } from "../source-accumulator.js";
 
 export function collectExplorationSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void {
   collectMineBiomeSources(fiddle, accumulator, cosmeticAccumulator, recipes);
@@ -27,7 +27,7 @@ export function collectExplorationSources(
 
 function collectArtifactDigSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
 ): void {
   const artifacts = fiddle.artifacts as Record<string, unknown> | undefined;
   if (!artifacts) {
@@ -60,7 +60,7 @@ function collectArtifactDigSources(
 
 function collectArtifactReplicaSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
 ): void {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
@@ -84,7 +84,7 @@ function collectArtifactReplicaSources(
 
 function collectEquipmentCosmeticSources(
   fiddle: ParsedGameData,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
 ): void {
   forEachItem(fiddle, (itemId, item) => {
     const cosmeticToUnlock = item.cosmetic_to_unlock as string | undefined;
@@ -99,8 +99,8 @@ function collectEquipmentCosmeticSources(
 
 function collectFishingChestSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void {
   const fishing = fiddle.fishing as Record<string, unknown> | undefined;
@@ -159,8 +159,8 @@ function collectFishingChestSources(
 
 function collectMineBiomeSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void {
   const dungeons = fiddle.dungeons as Record<string, Record<string, unknown>> | undefined;
@@ -237,7 +237,7 @@ function collectMineBiomeSources(
 
 function collectPerfectOreSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
 ): void {
   const dungeons = fiddle.dungeons as Record<string, Record<string, unknown>> | undefined;
   if (!dungeons) {
@@ -288,8 +288,8 @@ function collectPerfectOreSources(
 
 function collectWishingWellSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void {
   const wishingWell = fiddle.wishing_well as Record<string, Record<string, unknown>> | undefined;

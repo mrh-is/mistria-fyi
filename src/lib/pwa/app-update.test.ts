@@ -20,34 +20,42 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-class FakeRegistration extends EventTarget {
-  active: FakeWorker | null = null;
-  installing: FakeWorker | null = null;
-  readonly update = vi.fn(() => Promise.resolve());
-  waiting: FakeWorker | null = null;
+type FakeVisibility = ReturnType<typeof fakeVisibility>;
+type FakeWorker = ReturnType<typeof fakeWorker>;
 
-  /** Plays out the browser finding a new version and installing it, up to waiting. */
-  install(worker: FakeWorker): void {
-    this.installing = worker;
-    this.dispatchEvent(new Event("updatefound"));
-    this.installing = null;
-    this.waiting = worker;
-    worker.become("installed");
-  }
+function fakeRegistration() {
+  const registration = Object.assign(new EventTarget(), {
+    active: null as FakeWorker | null,
+    /** Plays out the browser finding a new version and installing it, up to waiting. */
+    install(worker: FakeWorker): void {
+      registration.installing = worker;
+      registration.dispatchEvent(new Event("updatefound"));
+      registration.installing = null;
+      registration.waiting = worker;
+      worker.become("installed");
+    },
+    installing: null as FakeWorker | null,
+    update: vi.fn(() => Promise.resolve()),
+    waiting: null as FakeWorker | null,
+  });
+  return registration;
 }
 
-class FakeVisibility extends EventTarget {
-  visibilityState: DocumentVisibilityState = "visible";
+function fakeVisibility() {
+  const state: { visibilityState: DocumentVisibilityState } = { visibilityState: "visible" };
+  return Object.assign(new EventTarget(), state);
 }
 
-class FakeWorker extends EventTarget {
-  readonly postMessage = vi.fn();
-  state: ServiceWorkerState = "installing";
-
-  become(state: ServiceWorkerState): void {
-    this.state = state;
-    this.dispatchEvent(new Event("statechange"));
-  }
+function fakeWorker() {
+  const worker = Object.assign(new EventTarget(), {
+    become(state: ServiceWorkerState): void {
+      worker.state = state;
+      worker.dispatchEvent(new Event("statechange"));
+    },
+    postMessage: vi.fn(),
+    state: "installing",
+  });
+  return worker;
 }
 
 function refocus(visibility: FakeVisibility): void {
@@ -58,13 +66,13 @@ function refocus(visibility: FakeVisibility): void {
 }
 
 async function watch({ controlled = true, waiting = null as FakeWorker | null } = {}) {
-  const registration = new FakeRegistration();
+  const registration = fakeRegistration();
   registration.waiting = waiting;
   const container = Object.assign(new EventTarget(), {
     controller: controlled ? ({} as ServiceWorker) : null,
     ready: Promise.resolve(registration as unknown as ServiceWorkerRegistration),
   });
-  const visibility = new FakeVisibility();
+  const visibility = fakeVisibility();
   const clock = { now: 0 };
   const onUpdateReady = vi.fn<() => void>();
   const events = new EventTarget();
@@ -100,9 +108,9 @@ describe("watchForAppUpdate", () => {
   });
 
   it("neither announces nor activates a version that is merely installed", async () => {
-    const waiting = new FakeWorker();
+    const waiting = fakeWorker();
     const { onUpdateReady, registration } = await watch({ waiting });
-    registration.install(new FakeWorker());
+    registration.install(fakeWorker());
 
     // A new version activates itself; a page never hands it control.
     expect(waiting.postMessage).not.toHaveBeenCalled();
@@ -160,7 +168,7 @@ describe("watchForAppUpdate", () => {
       if (failure === "rejection") {
         registration.update.mockRejectedValueOnce(new Error("offline"));
       }
-      const worker = new FakeWorker();
+      const worker = fakeWorker();
       if (failure === "redundant") {
         registration.update.mockImplementationOnce(() => {
           registration.installing = worker;
@@ -191,7 +199,7 @@ describe("watchForAppUpdate", () => {
 
       expect(registration.update).toHaveBeenCalledTimes(4);
 
-      registration.install(new FakeWorker());
+      registration.install(fakeWorker());
       clock.now += UPDATE_RETRY_INTERVAL_MS;
       events.dispatchEvent(new Event("focus"));
       await vi.advanceTimersByTimeAsync(UPDATE_RETRY_INTERVAL_MS);
@@ -249,8 +257,8 @@ describe("watchForAppUpdate", () => {
 
 describe("reportClientVersion", () => {
   it("tells the active worker which version the page runs", async () => {
-    const registration = new FakeRegistration();
-    const active = new FakeWorker();
+    const registration = fakeRegistration();
+    const active = fakeWorker();
     registration.active = active;
     const ready = Promise.resolve(registration as unknown as ServiceWorkerRegistration);
 

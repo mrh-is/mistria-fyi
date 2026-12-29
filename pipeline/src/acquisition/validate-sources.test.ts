@@ -3,7 +3,7 @@ import { assert, describe, expect, it } from "vitest";
 import { makeFiddle } from "../test-helpers.js";
 import { getExcludedCosmeticIds } from "./exclusions.js";
 import { AcquisitionReferenceIndex } from "./reference-index.js";
-import { CosmeticSourceAccumulator, ItemSourceAccumulator } from "./source-accumulator.js";
+import { SourceAccumulator } from "./source-accumulator.js";
 import {
   AcquisitionSourceValidationError,
   validateAcquisitionSources,
@@ -629,8 +629,8 @@ describe("validateAcquisitionSources", () => {
       availability: { type: "gamePredicate", predicate: "native_flag", value: undefined },
       storeId: "general",
     } as unknown as Source;
-    const items = new ItemSourceAccumulator();
-    const cosmetics = new CosmeticSourceAccumulator();
+    const items = new SourceAccumulator("items");
+    const cosmetics = new SourceAccumulator("cosmetics");
     items.add("shared" as never, sharedSource, {
       fieldPath: "items.stock[0]",
       sourcePath: "fiddle/items.toml",
@@ -706,7 +706,7 @@ describe("validateAcquisitionSources", () => {
       availability: { type: "gamePredicate", predicate: "native_flag", value: undefined },
       storeId: "general",
     } as unknown as Source;
-    const accumulator = new ItemSourceAccumulator();
+    const accumulator = new SourceAccumulator("items");
     accumulator.add("malformed" as never, malformedSource, {
       fieldPath: "shops.general.stock[2]",
       sourcePath: "fiddle/shops.toml",

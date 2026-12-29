@@ -31,13 +31,9 @@ import type {
 import type { SourceFieldLocation } from "../../data-shapes.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RequirementContext } from "../../parse/requirements.js";
+import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
-import type {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-} from "../source-accumulator.js";
+import type { SourceAccumulator } from "../source-accumulator.js";
 
 type LetterRewardSource = Extract<
   Source,
@@ -52,10 +48,10 @@ const TEN_HEART_SUFFIX = "_ten_hearts";
 
 export function collectRewardSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  petCosmeticAccumulator: PetCosmeticSourceAccumulator,
+  petCosmeticAccumulator: SourceAccumulator<"petCosmetics">,
   recipes: RecipeAcquisitionContext,
   requirementContext: RequirementContext,
 ): void {
@@ -234,7 +230,7 @@ function classifyLetterTrigger(
 
 function collectAnimalFestivalRewardSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
   animalCosmeticAccumulator?: AnimalCosmeticSourceAccumulator,
 ): void {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
@@ -283,9 +279,9 @@ function collectAnimalFestivalRewardSources(
 
 function collectChickenStatueLootSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
-  petCosmeticAccumulator: PetCosmeticSourceAccumulator,
+  petCosmeticAccumulator: SourceAccumulator<"petCosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void {
   const chickenStatue = fiddle.chicken_statue as
@@ -362,7 +358,7 @@ function collectChickenStatueLootSources(
   }
 }
 
-function collectDateSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
+function collectDateSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
   const dates = fiddle.dates as Record<string, Record<string, unknown>> | undefined;
   if (!dates) {
     return;
@@ -385,7 +381,7 @@ function collectDateSources(fiddle: ParsedGameData, accumulator: ItemSourceAccum
 
 function collectEngagementSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
 ): void {
   const cutscenes = fiddle.cutscenes as Record<string, Record<string, unknown>> | undefined;
   if (!cutscenes) {
@@ -423,8 +419,8 @@ function collectEngagementSources(
 
 function collectFestivalStockSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
 ): void {
@@ -499,7 +495,7 @@ function collectFestivalStockSources(
 
 function collectLetterRewardSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
   recipes: RecipeAcquisitionContext,
   requirementContext: RequirementContext,
 ): void {
@@ -555,8 +551,8 @@ function collectLetterRewardSources(
 
 function collectMuseumDonationRewardSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void {
   const wings = fiddle.museum_wings as Record<string, Record<string, unknown>> | undefined;
@@ -625,7 +621,10 @@ function collectMuseumDonationRewardSources(
   }
 }
 
-function collectProposalSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
+function collectProposalSources(
+  fiddle: ParsedGameData,
+  accumulator: SourceAccumulator<"items">,
+): void {
   const cutscenes = fiddle.cutscenes as Record<string, Record<string, unknown>> | undefined;
   if (!cutscenes) {
     return;
@@ -659,8 +658,8 @@ function collectProposalSources(fiddle: ParsedGameData, accumulator: ItemSourceA
 
 function collectQuestRewardSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
 ): void {
@@ -719,8 +718,8 @@ function collectQuestRewardSources(
 
 function collectRenownRewardSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   recipes: RecipeAcquisitionContext,
 ): void {
   const renown = fiddle.renown as Record<string, unknown> | undefined;
@@ -764,7 +763,7 @@ function collectRenownRewardSources(
 
 function collectWeddingCosmeticSources(
   fiddle: ParsedGameData,
-  cosmeticAccumulator?: CosmeticSourceAccumulator,
+  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
 ): void {
   if (!cosmeticAccumulator) {
     return;
@@ -786,8 +785,8 @@ function collectWeddingCosmeticSources(
 function processQuestRewards(
   rewards: unknown[],
   questId: string,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
   nativeQuestGroup: string,

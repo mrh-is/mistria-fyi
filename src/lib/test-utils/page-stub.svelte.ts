@@ -38,12 +38,7 @@ export const pageStub = new PageStub();
 export const page = pageStub;
 
 /** Reactive deploy detection, matching SvelteKit’s public state contract. */
-class UpdatedStub {
-  current = $state(false);
-
-  check(): Promise<boolean> {
-    return Promise.resolve(this.current);
-  }
-}
-
-export const updated = new UpdatedStub();
+export const updated = $state({
+  check: (): Promise<boolean> => Promise.resolve(updated.current),
+  current: false,
+});

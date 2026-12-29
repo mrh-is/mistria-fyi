@@ -17,18 +17,25 @@ export interface SourceProvenance {
 
 const provenanceBySource = new WeakMap<object, Map<string, SourceProvenance>>();
 
-export type AnimalCosmeticKey = `${AnimalId}:${CosmeticId}`;
+/** Each kind of target's IDs, by the namespace its field paths start with. */
+interface TargetIds {
+  animalCosmetics: `${AnimalId}:${CosmeticId}`;
+  cosmetics: CosmeticId;
+  items: ItemId;
+  petCosmetics: PetCosmeticSetId;
+  recipes: RecipeId;
+}
 
-abstract class SourceAccumulator<TargetId extends string> {
-  readonly #sourcesByTarget = new Map<TargetId, Map<string, Source>>();
+export class SourceAccumulator<Namespace extends keyof TargetIds> {
+  readonly #sourcesByTarget = new Map<TargetIds[Namespace], Map<string, Source>>();
 
-  readonly #targetNamespace: string;
+  readonly #targetNamespace: Namespace;
 
-  protected constructor(targetNamespace: string) {
+  constructor(targetNamespace: Namespace) {
     this.#targetNamespace = targetNamespace;
   }
 
-  add(targetId: TargetId, source: Source, provenance?: SourceProvenance): void {
+  add(targetId: TargetIds[Namespace], source: Source, provenance?: SourceProvenance): void {
     let sources = this.#sourcesByTarget.get(targetId);
     if (!sources) {
       sources = new Map();
@@ -49,25 +56,25 @@ abstract class SourceAccumulator<TargetId extends string> {
     }
   }
 
-  entries(): [TargetId, Source[]][] {
+  entries(): [TargetIds[Namespace], Source[]][] {
     return [...this.#sourcesByTarget.entries()]
       .toSorted(([left], [right]) => compareStrings(left, right))
       .map(([targetId, sources]) => [targetId, sortedSources(sources)]);
   }
 
-  get(targetId: TargetId): Source[] {
+  get(targetId: TargetIds[Namespace]): Source[] {
     return sortedSources(this.#sourcesByTarget.get(targetId));
   }
 
-  replace(targetId: TargetId, sources: Source[], provenance?: SourceProvenance): void {
+  replace(targetId: TargetIds[Namespace], sources: Source[], provenance?: SourceProvenance): void {
     this.#sourcesByTarget.delete(targetId);
     for (const source of sources) {
       this.add(targetId, source, provenance);
     }
   }
 
-  toRecord(): Record<TargetId, Source[]> {
-    return Object.fromEntries(this.entries()) as Record<TargetId, Source[]>;
+  toRecord(): Record<TargetIds[Namespace], Source[]> {
+    return Object.fromEntries(this.entries()) as Record<TargetIds[Namespace], Source[]>;
   }
 }
 
@@ -82,66 +89,6 @@ function sortedSources(sources: Map<string, Source> | undefined): Source[] {
         compareStrings(legacySourceSortJson(left), legacySourceSortJson(right)) ||
         compareStrings(canonicalSourceJson(left), canonicalSourceJson(right)),
     );
-}
-
-export class AnimalCosmeticSourceAccumulator {
-  readonly #inner = new (class extends SourceAccumulator<AnimalCosmeticKey> {
-    constructor() {
-      super("animalCosmetics");
-    }
-  })();
-
-  add(
-    animalId: AnimalId,
-    cosmeticId: CosmeticId,
-    source: Source,
-    provenance?: SourceProvenance,
-  ): void {
-    this.#inner.add(`${animalId}:${cosmeticId}`, source, provenance);
-  }
-
-  animalCosmeticEntries(): {
-    animalId: AnimalId;
-    cosmeticId: CosmeticId;
-    sources: Source[];
-  }[] {
-    return this.#inner.entries().map(([key, sources]) => {
-      const [animalId, cosmeticId] = key.split(":") as [AnimalId, CosmeticId];
-      return {
-        animalId,
-        cosmeticId,
-        sources,
-      };
-    });
-  }
-
-  get(animalId: AnimalId, cosmeticId: CosmeticId): Source[] {
-    return this.#inner.get(`${animalId}:${cosmeticId}`);
-  }
-}
-
-export class CosmeticSourceAccumulator extends SourceAccumulator<CosmeticId> {
-  constructor() {
-    super("cosmetics");
-  }
-}
-
-export class ItemSourceAccumulator extends SourceAccumulator<ItemId> {
-  constructor() {
-    super("items");
-  }
-}
-
-export class PetCosmeticSourceAccumulator extends SourceAccumulator<PetCosmeticSetId> {
-  constructor() {
-    super("petCosmetics");
-  }
-}
-
-export class RecipeSourceAccumulator extends SourceAccumulator<RecipeId> {
-  constructor() {
-    super("recipes");
-  }
 }
 
 export function canonicalSourceJson(source: Source): string {

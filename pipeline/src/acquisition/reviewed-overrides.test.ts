@@ -12,7 +12,7 @@ import {
   getReviewedOverrides,
   ITEM_SOURCE_REPLACEMENTS,
 } from "./reviewed-overrides.js";
-import { CosmeticSourceAccumulator, ItemSourceAccumulator } from "./source-accumulator.js";
+import { SourceAccumulator } from "./source-accumulator.js";
 
 import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId, StoreId } from "#lib/types/tracker-data.js";
@@ -177,8 +177,8 @@ describe("reviewed overrides", () => {
 
   describe("applyReviewedOverrides", () => {
     it("replaces Void Herb native sources while leaving other targets intact", () => {
-      const items = new ItemSourceAccumulator();
-      const cosmetics = new CosmeticSourceAccumulator();
+      const items = new SourceAccumulator("items");
+      const cosmetics = new SourceAccumulator("cosmetics");
       items.add("void_herb" as ItemId, {
         type: "mine",
         biomeId: "ancient_ruins" as never,
@@ -206,12 +206,12 @@ describe("reviewed overrides", () => {
       const itemAccumulator = {
         add: (id: ItemId, source: Source) => itemAdds.push([id, source]),
         get: () => [],
-      } as unknown as ItemSourceAccumulator;
+      } as unknown as SourceAccumulator<"items">;
 
       const cosmeticAccumulator = {
         add: (id: CosmeticId, source: Source) => cosmeticAdds.push([id, source]),
         get: () => [],
-      } as unknown as CosmeticSourceAccumulator;
+      } as unknown as SourceAccumulator<"cosmetics">;
 
       const items = { void_cake: { name: "Void Cake" } } as Record<string, unknown>;
       const cosmetics = {
@@ -249,12 +249,12 @@ describe("reviewed overrides", () => {
       const itemAccumulator = {
         add: () => {},
         get: () => [],
-      } as unknown as ItemSourceAccumulator;
+      } as unknown as SourceAccumulator<"items">;
 
       const cosmeticAccumulator = {
         add: () => {},
         get: () => [],
-      } as unknown as CosmeticSourceAccumulator;
+      } as unknown as SourceAccumulator<"cosmetics">;
 
       const diagnostics = applyReviewedOverrides(
         {},
@@ -283,12 +283,12 @@ describe("reviewed overrides", () => {
           }
           return [];
         },
-      } as unknown as ItemSourceAccumulator;
+      } as unknown as SourceAccumulator<"items">;
 
       const cosmeticAccumulator = {
         add: () => {},
         get: () => [],
-      } as unknown as CosmeticSourceAccumulator;
+      } as unknown as SourceAccumulator<"cosmetics">;
 
       const items = { void_cake: { name: "Void Cake" } } as Record<string, unknown>;
 
@@ -317,12 +317,12 @@ describe("reviewed overrides", () => {
           }
           return [];
         },
-      } as unknown as ItemSourceAccumulator;
+      } as unknown as SourceAccumulator<"items">;
 
       const cosmeticAccumulator = {
         add: () => {},
         get: () => [],
-      } as unknown as CosmeticSourceAccumulator;
+      } as unknown as SourceAccumulator<"cosmetics">;
 
       const items = { void_cake: { name: "Void Cake" } } as Record<string, unknown>;
 
@@ -349,7 +349,7 @@ describe("reviewed overrides", () => {
       const adds: [CosmeticId, Source][] = [];
       const accumulator = {
         add: (id: CosmeticId, source: Source) => adds.push([id, source]),
-      } as unknown as CosmeticSourceAccumulator;
+      } as unknown as SourceAccumulator<"cosmetics">;
 
       const cosmetics = {
         default_hat: { name: "Default Hat", slot: "head" as const, sources: [{ type: "default" }] },
@@ -367,7 +367,7 @@ describe("reviewed overrides", () => {
       const adds: [CosmeticId, Source][] = [];
       const accumulator = {
         add: (id: CosmeticId, source: Source) => adds.push([id, source]),
-      } as unknown as CosmeticSourceAccumulator;
+      } as unknown as SourceAccumulator<"cosmetics">;
 
       const cosmetics = {
         store_hat: { name: "Store Hat", slot: "head" as const, sources: [] },
@@ -384,7 +384,7 @@ describe("reviewed overrides", () => {
       const adds: [ItemId, Source][] = [];
       const accumulator = {
         add: (id: ItemId, source: Source) => adds.push([id, source]),
-      } as unknown as ItemSourceAccumulator;
+      } as unknown as SourceAccumulator<"items">;
 
       const fiddle = makeFiddle({
         misc: {
@@ -406,7 +406,7 @@ describe("reviewed overrides", () => {
       const adds: [ItemId, Source][] = [];
       const accumulator = {
         add: (id: ItemId, source: Source) => adds.push([id, source]),
-      } as unknown as ItemSourceAccumulator;
+      } as unknown as SourceAccumulator<"items">;
 
       const fiddle = makeFiddle({
         misc: {
@@ -439,7 +439,7 @@ describe("reviewed overrides", () => {
       const adds: [ItemId, Source][] = [];
       const accumulator = {
         add: (id: ItemId, source: Source) => adds.push([id, source]),
-      } as unknown as ItemSourceAccumulator;
+      } as unknown as SourceAccumulator<"items">;
 
       const fiddle = makeFiddle({
         misc: {

@@ -8,12 +8,8 @@ import { evaluateExpressions } from "../../parse/evaluate.js";
 import { parseFiddle } from "../../parse/parse-fiddle.js";
 import { createRequirementContext } from "../../parse/requirements.js";
 import { requireGameAssetsDir } from "../../test-helpers.js";
-import {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "../source-accumulator.js";
+import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
+import { SourceAccumulator } from "../source-accumulator.js";
 import { collectNaturalSources } from "./natural.js";
 import { collectStoreSources } from "./stores.js";
 
@@ -24,7 +20,7 @@ describe("crop acquisition with real assets", () => {
   it("gives every seeded crop a seasonal route and a quest-gated greenhouse route", () => {
     const { data: fiddle } = parseFiddle(requireGameAssetsDir());
     evaluateExpressions(fiddle);
-    const items = new ItemSourceAccumulator();
+    const items = new SourceAccumulator("items");
     collectNaturalSources(fiddle, items, undefined, undefined, new PipelineDiagnostics());
     const crops = items
       .entries()
@@ -120,13 +116,13 @@ describe("crop acquisition with real assets", () => {
         buildCutsceneQuestMap(fiddle),
       ),
       items,
-      new CosmeticSourceAccumulator(),
+      new SourceAccumulator("cosmetics"),
       new AnimalCosmeticSourceAccumulator(),
       {
         diagnostics: new PipelineDiagnostics(),
         knownRecipeIds: new Set(),
         recipeIdByItemId: new Map(),
-        sources: new RecipeSourceAccumulator(),
+        sources: new SourceAccumulator("recipes"),
       },
     );
     for (const itemId of ["carrot", "seed_carrot"]) {

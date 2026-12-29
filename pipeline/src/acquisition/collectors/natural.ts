@@ -28,17 +28,13 @@ import type {
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
-import type {
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-} from "../source-accumulator.js";
+import type { SourceAccumulator } from "../source-accumulator.js";
 
 export function collectNaturalSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator?: CosmeticSourceAccumulator,
-  petCosmeticAccumulator?: PetCosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
+  petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">,
   sharedDiagnostics?: PipelineDiagnostics,
 ): void {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
@@ -92,7 +88,7 @@ function buildNaturalAvailability(
 
 function collectAnimalProductSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
 ): void {
   const itemIds = new Set<string>();
   forEachItem(fiddle, (itemId, item) => {
@@ -134,7 +130,7 @@ function collectAnimalProductSources(
   }
 }
 
-function collectBugSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
+function collectBugSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
   const bugs = fiddle.bugs as Record<string, Record<string, unknown>> | undefined;
   if (!bugs) {
     return;
@@ -157,7 +153,7 @@ function collectBugSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumu
   }
 }
 
-function collectCropSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
+function collectCropSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
@@ -234,7 +230,7 @@ function parseCropSeasons(
 
 function collectEarthlyEssenceCosmeticSources(
   fiddle: ParsedGameData,
-  cosmeticAccumulator?: CosmeticSourceAccumulator,
+  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
 ): void {
   if (!cosmeticAccumulator) {
     return;
@@ -367,7 +363,7 @@ export function buildFishBiomeMap(fiddle: ParsedGameData): Map<string, MinesBiom
   return map;
 }
 
-function collectFishSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
+function collectFishSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
   const fish = fiddle.fish as Record<string, Record<string, unknown>> | undefined;
   if (!fish) {
     return;
@@ -476,7 +472,10 @@ function collectFishSources(fiddle: ParsedGameData, accumulator: ItemSourceAccum
   }
 }
 
-function collectForageSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
+function collectForageSources(
+  fiddle: ParsedGameData,
+  accumulator: SourceAccumulator<"items">,
+): void {
   const forageables = fiddle.forageables as Record<string, unknown> | undefined;
   if (!forageables) {
     return;
@@ -524,7 +523,7 @@ function collectForageSources(fiddle: ParsedGameData, accumulator: ItemSourceAcc
 
 function collectMineForageableSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
   diagnostics: PipelineDiagnostics,
 ): void {
   forEachItem(fiddle, (itemId, item, topCat, subCat) => {
@@ -553,8 +552,8 @@ function collectMineForageableSources(
 
 function collectMistSightSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator?: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
 ): void {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const table = misc?.mist_sight_table;
@@ -584,9 +583,9 @@ function collectMistSightSources(
 
 function collectMonsterDropSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator?: CosmeticSourceAccumulator,
-  petCosmeticAccumulator?: PetCosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
+  petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">,
 ): void {
   const monsters = fiddle.monsters as Record<string, Record<string, unknown>> | undefined;
   if (!monsters || Object.keys(monsters).length === 0) {
@@ -684,7 +683,7 @@ function collectMonsterDropSources(
 
 function collectPumpkinPatchSources(
   fiddle: ParsedGameData,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
 ): void {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const options = misc?.pumpkin_patch_options;
@@ -708,7 +707,7 @@ function collectPumpkinPatchSources(
   }
 }
 
-function collectTreeSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
+function collectTreeSources(fiddle: ParsedGameData, accumulator: SourceAccumulator<"items">): void {
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;

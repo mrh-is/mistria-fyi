@@ -2,13 +2,13 @@ import type { RecipeId } from "#lib/types/tracker-data.js";
 
 import type { PipelineDiagnostics } from "../diagnostics.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
-import type { RecipeSourceAccumulator } from "./source-accumulator.js";
+import type { SourceAccumulator } from "./source-accumulator.js";
 
 export interface RecipeAcquisitionContext {
   diagnostics: PipelineDiagnostics;
   knownRecipeIds: Set<string>;
   recipeIdByItemId: Map<string, RecipeId>;
-  sources: RecipeSourceAccumulator;
+  sources: SourceAccumulator<"recipes">;
 }
 
 export function resolveRecipeTarget(

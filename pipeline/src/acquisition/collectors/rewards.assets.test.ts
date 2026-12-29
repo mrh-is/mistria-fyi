@@ -6,13 +6,8 @@ import { evaluateExpressions } from "../../parse/evaluate.js";
 import { parseFiddle } from "../../parse/parse-fiddle.js";
 import { createRequirementContext } from "../../parse/requirements.js";
 import { requireGameAssetsDir } from "../../test-helpers.js";
-import {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-  PetCosmeticSourceAccumulator,
-  RecipeSourceAccumulator,
-} from "../source-accumulator.js";
+import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
+import { SourceAccumulator } from "../source-accumulator.js";
 import { collectRewardSources } from "./rewards.js";
 
 import type { ItemId } from "#lib/types/tracker-data.js";
@@ -21,19 +16,19 @@ describe("letter acquisition — real assets", () => {
   it("keeps the birthday and heart gates on Temple Flower Seeds", () => {
     const { data: fiddle } = parseFiddle(requireGameAssetsDir());
     evaluateExpressions(fiddle);
-    const items = new ItemSourceAccumulator();
+    const items = new SourceAccumulator("items");
     const cutsceneMap = buildCutsceneQuestMap(fiddle);
     collectRewardSources(
       fiddle,
       items,
-      new CosmeticSourceAccumulator(),
+      new SourceAccumulator("cosmetics"),
       new AnimalCosmeticSourceAccumulator(),
-      new PetCosmeticSourceAccumulator(),
+      new SourceAccumulator("petCosmetics"),
       {
         diagnostics: new PipelineDiagnostics(),
         knownRecipeIds: new Set(),
         recipeIdByItemId: new Map(),
-        sources: new RecipeSourceAccumulator(),
+        sources: new SourceAccumulator("recipes"),
       },
       createRequirementContext(
         fiddle.requirements as Record<string, unknown> | undefined,

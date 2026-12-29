@@ -14,19 +14,16 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RequirementContext } from "../../parse/requirements.js";
+import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import type { PipelineSource as Source } from "../pipeline-source.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
-import type {
-  AnimalCosmeticSourceAccumulator,
-  CosmeticSourceAccumulator,
-  ItemSourceAccumulator,
-} from "../source-accumulator.js";
+import type { SourceAccumulator } from "../source-accumulator.js";
 
 export function collectStoreSources(
   fiddle: ParsedGameData,
   requirementContext: RequirementContext,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
 ): void {
@@ -161,8 +158,8 @@ function processStoreEntry(
   storeId: string,
   baseAvailability: AvailabilityCondition | undefined,
   requirementContext: RequirementContext,
-  accumulator: ItemSourceAccumulator,
-  cosmeticAccumulator: CosmeticSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
+  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
   animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
   recipes: RecipeAcquisitionContext,
 ): void {

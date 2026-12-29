@@ -1,10 +1,10 @@
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
-import type { ItemSourceAccumulator } from "./source-accumulator.js";
+import type { SourceAccumulator } from "./source-accumulator.js";
 
 export function deriveRecipeProductSources(
   recipeMemberItems: Map<RecipeId, ItemId[]>,
-  accumulator: ItemSourceAccumulator,
+  accumulator: SourceAccumulator<"items">,
 ): void {
   for (const [recipeId, itemIds] of recipeMemberItems) {
     for (const itemId of itemIds) {

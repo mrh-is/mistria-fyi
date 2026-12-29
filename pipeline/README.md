@@ -309,6 +309,7 @@ relevant target kinds from each native table.
 
 | Module                                      | Responsibility                                                                                                                                     |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animal-cosmetic-source-accumulator.ts`     | A source accumulator whose targets are an animal & a cosmetic together.                                                                            |
 | `source-accumulator.ts`                     | Per-target accumulators that deduplicate by canonical JSON, sort output deterministically, and record provenance.                                  |
 | `recipe-target.ts`                          | Resolves a scroll product item to its recipe key, accepts known recipe IDs, and diagnoses unknown targets.                                         |
 | `recipe-products.ts`                        | Adds a `recipe` source to every item a recipe produces.                                                                                            |

@@ -9,9 +9,9 @@ Never replace their namespaces or remove their storage during a routine deployme
 ## Local checks
 
 Run `pnpm exec vitest run relay/worker.test.ts` from the repository root. Tests transpile the
-production module into Miniflare’s workerd runtime, use SQLite storage, mock only the external
+production modules into Miniflare’s workerd runtime, use SQLite storage, mock only the external
 Siteverify service, & provide placeholder secrets. Test-only subclasses expose storage aging & alarm
-invocation inside the local namespace; neither the production module nor its public router contains
+invocation inside the local namespace; neither the production modules nor its public router contains
 those controls. Tests cover hibernation, eviction, & a runtime restart with persistent SQLite
 storage.
 

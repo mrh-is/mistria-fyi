@@ -17,20 +17,23 @@ const camera = vi.hoisted(() => ({
   readFrame: vi.fn(),
   stop: vi.fn(),
 }));
-vi.mock("qr/dom.js", () => ({
-  frameLoop: (frame: () => void) => {
-    camera.frame = frame;
-    return camera.cancel;
-  },
-  QRCamera: class {
+vi.mock("qr/dom.js", () => {
+  /** Stands in for both the camera & the canvas, which share no method names. */
+  class FakeDevice {
+    clear = camera.clear;
     readFrame = camera.readFrame;
     stop = camera.stop;
-  },
-  QRCanvas: class {
-    clear = camera.clear;
-  },
-  svgToPng,
-}));
+  }
+  return {
+    frameLoop: (frame: () => void) => {
+      camera.frame = frame;
+      return camera.cancel;
+    },
+    QRCamera: FakeDevice,
+    QRCanvas: FakeDevice,
+    svgToPng,
+  };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
