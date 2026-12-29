@@ -47,7 +47,6 @@ export default defineConfig({
     // follow. The comment names the other side.
     "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
     "eslint/no-ternary": "off", // unicorn/prefer-ternary.
-    "eslint/no-underscore-dangle": "off", // SvelteKit requires `_` on extra route exports; eslint/no-unused-vars, on unused bindings.
     "eslint/require-await": "off", // typescript/require-await also knows when a function returns a promise.
     "eslint/sort-imports": "off", // The formatter sorts import statements; perfectionist sorts the names in them.
     "eslint/sort-keys": "off", // perfectionist/sort-objects, which allows domain groups.
@@ -192,6 +191,11 @@ export default defineConfig({
   },
 
   overrides: [
+    {
+      // SvelteKit requires a leading `_` on any extra export from a route file.
+      files: ["src/routes/**/+*.ts"],
+      rules: { "eslint/no-underscore-dangle": "off" },
+    },
     {
       // Tests build fixtures by asserting: a partial object as a full type, or a literal as a
       // branded ID. A wrong assertion there fails the test, not a player. The pipeline & scripts

@@ -23,9 +23,9 @@
   // A replacement query reveals from the beginning. Keep its first screenful visible rather
   // than preserving a deep offset over reserved space; completion & undo keep the same query.
   $effect.pre(() => {
-    const _query = toolbarState.searchQuery;
+    void toolbarState.searchQuery;
     // Reset scroll on a locale navigation, even when the query carries over.
-    const _locale = data.locale;
+    void data.locale;
     if (content) {
       content.scrollTop = 0;
     }

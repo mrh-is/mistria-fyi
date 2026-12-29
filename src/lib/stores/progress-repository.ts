@@ -154,11 +154,11 @@ export function createProgressRepository(
   }
   function status(): PersistenceStatus {
     return {
-      failureGeneration: _persistenceFailureGeneration,
-      failureKind: _persistenceFailureKind,
-      preferencesReady: _preferencesReady,
-      ready: _persistenceReady,
-      unreadableData: _unreadableData,
+      failureGeneration: persistenceFailureGeneration,
+      failureKind: persistenceFailureKind,
+      preferencesReady,
+      ready: persistenceReady,
+      unreadableData,
     };
   }
   function listen<K extends keyof WindowEventMap>(
@@ -168,13 +168,13 @@ export function createProgressRepository(
     environment.events?.addEventListener?.(type, listener);
     removers.push(() => environment.events?.removeEventListener?.(type, listener));
   }
-  let _persistenceFailureGeneration = 0;
-  let _persistenceReady = false;
+  let persistenceFailureGeneration = 0;
+  let persistenceReady = false;
   let persistenceBlocked = false;
   let quarantineAvailable = false;
-  let _persistenceFailureKind: PersistenceFailureKind = "unavailable";
-  let _unreadableData: null | string = null;
-  let _preferencesReady = false;
+  let persistenceFailureKind: PersistenceFailureKind = "unavailable";
+  let unreadableData: null | string = null;
+  let preferencesReady = false;
   /** True while stored progress came from a newer build, which this one must leave untouched. */
   let newerDataBlocked = false;
   /** A replacement answer belongs to this exact backup & incoming farm, never just their names. */
@@ -202,8 +202,8 @@ export function createProgressRepository(
   }
 
   function reportStorageUnavailable(kind: "load-blocked" | "unavailable" = "unavailable"): void {
-    _persistenceFailureKind = kind;
-    _persistenceFailureGeneration++;
+    persistenceFailureKind = kind;
+    persistenceFailureGeneration++;
     publishStatus();
   }
 
@@ -220,13 +220,13 @@ export function createProgressRepository(
   }
   /** Blocks persistence and keeps the unreadable value, in storage & memory, for recovery. */
   function quarantine(value: string): void {
-    _persistenceReady = false;
+    persistenceReady = false;
     persistenceBlocked = true;
     newerDataBlocked = false;
     quarantineAvailable = environment.write(QUARANTINE_STORAGE_KEY, value);
-    _unreadableData = value;
-    _persistenceFailureKind = "unreadable";
-    _persistenceFailureGeneration++;
+    unreadableData = value;
+    persistenceFailureKind = "unreadable";
+    persistenceFailureGeneration++;
     publishStatus();
   }
 
@@ -251,7 +251,7 @@ export function createProgressRepository(
     if (intent.kind === "auto-save" && intent.generation !== saveGeneration) {
       return false;
     }
-    if (!_persistenceReady && !(intent.kind === "merge" && quarantineAvailable)) {
+    if (!persistenceReady && !(intent.kind === "merge" && quarantineAvailable)) {
       if (intent.kind === "merge" && newerDataBlocked) {
         intent.settle({ kind: "newer-data" });
       }
@@ -287,7 +287,7 @@ export function createProgressRepository(
           quarantine(plan.value);
           return false;
         }
-        _unreadableData = plan.value;
+        unreadableData = plan.value;
         publishStatus();
         break;
       }
@@ -350,7 +350,7 @@ export function createProgressRepository(
   function finishProgressWrite(json: string): void {
     lastKnownStoredValue = json;
     lastReadableStoredValue = json;
-    _persistenceFailureGeneration = 0;
+    persistenceFailureGeneration = 0;
     publishStatus();
   }
 
@@ -564,7 +564,7 @@ export function createProgressRepository(
    * compare-before-write: it adopts another tab's value rather than overwriting it.
    */
   function flushCurrentState(): void {
-    if (!_persistenceReady) {
+    if (!persistenceReady) {
       return;
     }
     clearPendingSave();
@@ -576,12 +576,12 @@ export function createProgressRepository(
    * isn't unreadable, and an explicit replace mustn't overwrite it either.
    */
   function blockForNewerData(): void {
-    _persistenceReady = false;
+    persistenceReady = false;
     persistenceBlocked = true;
     quarantineAvailable = false;
     newerDataBlocked = true;
-    _persistenceFailureKind = "newer-data";
-    _persistenceFailureGeneration++;
+    persistenceFailureKind = "newer-data";
+    persistenceFailureGeneration++;
     publishStatus();
   }
 
@@ -589,8 +589,8 @@ export function createProgressRepository(
     persistenceBlocked = false;
     quarantineAvailable = false;
     newerDataBlocked = false;
-    _persistenceFailureGeneration = 0;
-    _persistenceReady = true;
+    persistenceFailureGeneration = 0;
+    persistenceReady = true;
     publishStatus();
   }
 
@@ -650,7 +650,7 @@ export function createProgressRepository(
 
     persistenceBlocked = false;
     quarantineAvailable = false;
-    _persistenceReady = true;
+    persistenceReady = true;
     publishStatus();
   }
 
@@ -686,9 +686,9 @@ export function createProgressRepository(
     },
     dismissWarning(): void {
       if (persistenceBlocked) {
-        _persistenceFailureGeneration++;
+        persistenceFailureGeneration++;
       } else {
-        _persistenceFailureGeneration = 0;
+        persistenceFailureGeneration = 0;
       }
       publishStatus();
     },
@@ -745,12 +745,12 @@ export function createProgressRepository(
       const preferencesResult = environment.read(PREFERENCES_STORAGE_KEY);
       if (preferencesResult.ok) {
         applyPreferencesValue(preferencesResult.value);
-        _preferencesReady = true;
+        preferencesReady = true;
         publishStatus();
       }
 
       if (!storedResult.ok) {
-        _persistenceReady = false;
+        persistenceReady = false;
         persistenceBlocked = true;
         quarantineAvailable = false;
         reportStorageUnavailable("load-blocked");
@@ -760,7 +760,7 @@ export function createProgressRepository(
       // A blob quarantined on an earlier visit stays retrievable after the tracker moves on.
       const quarantined = environment.read(QUARANTINE_STORAGE_KEY);
       if (quarantined.ok) {
-        _unreadableData = quarantined.value;
+        unreadableData = quarantined.value;
       }
 
       const stored = storedResult.value;
@@ -777,7 +777,7 @@ export function createProgressRepository(
     },
     replace: writeExplicitProgress,
     savePreferences(): void {
-      if (!_preferencesReady) {
+      if (!preferencesReady) {
         return;
       }
       const json = serializePreferences(live.preferences);
@@ -787,7 +787,7 @@ export function createProgressRepository(
     },
     schedule(json: string): void {
       clearPendingSave();
-      if (!_persistenceReady || json === lastKnownStoredValue) {
+      if (!persistenceReady || json === lastKnownStoredValue) {
         return;
       }
       saveTimeout = setTimeout(() => {

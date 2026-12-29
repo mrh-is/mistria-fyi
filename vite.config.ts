@@ -178,8 +178,8 @@ export default defineConfig(({ command }) => ({
   },
   cacheDir: projectListingCacheDir,
   define: {
-    __PRODUCTION_DEPLOYMENT__: JSON.stringify(isProductionDeployment),
-    __SPRITE_ASSET_BASE__: JSON.stringify(spriteAssetBase),
+    PRODUCTION_DEPLOYMENT: JSON.stringify(isProductionDeployment),
+    SPRITE_ASSET_BASE: JSON.stringify(spriteAssetBase),
   },
   plugins: [
     wuchaleForVite(

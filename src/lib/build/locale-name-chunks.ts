@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Manifest, Plugin } from "vite";
 
 /** The global the service worker reads its per-locale asset paths from. */
-export const LOCALE_NAME_CHUNKS_DEFINE = "__LOCALE_NAME_CHUNKS__";
+export const LOCALE_NAME_CHUNKS_DEFINE = "INLINED_LOCALE_NAME_CHUNKS";
 
 /** Source modules `names.ts` code-splits into one chunk per locale & category. */
 const LOCALE_NAME_SOURCE = /^src\/lib\/data\/locales\/([^/]+)\/.+\.json$/u;

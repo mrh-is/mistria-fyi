@@ -44,7 +44,7 @@ import type { CacheLocalesReply, LocaleNameChunks } from "#lib/pwa/service-worke
 import type { LocaleCode } from "#lib/types/locale.js";
 
 /** Inlined by `localeNameChunksPlugin` (src/lib/build/locale-name-chunks.ts); absent in dev. */
-declare const __LOCALE_NAME_CHUNKS__: LocaleNameChunks | undefined;
+declare const INLINED_LOCALE_NAME_CHUNKS: LocaleNameChunks | undefined;
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this module only runs as a service worker; TypeScript types the global as a window
 const sw = globalThis as unknown as ServiceWorkerGlobalScope;
@@ -65,7 +65,7 @@ const VERSION_PATH = new URL(VERSION_METADATA_PATH, sw.registration.scope).pathn
 const IMMUTABLE_PREFIX = new URL(`${IMMUTABLE_DIRECTORY}/`, sw.registration.scope).pathname;
 const LOCALE_NAME_CHUNKS: LocaleNameChunks =
   // oxlint-disable-next-line unicorn/no-typeof-undefined -- Only builds define this identifier; reading it bare throws a ReferenceError in dev.
-  typeof __LOCALE_NAME_CHUNKS__ === "undefined" ? {} : __LOCALE_NAME_CHUNKS__;
+  typeof INLINED_LOCALE_NAME_CHUNKS === "undefined" ? {} : INLINED_LOCALE_NAME_CHUNKS;
 const LOCALE_NAME_CHUNK_PATHS: ReadonlySet<string> = new Set(
   Object.values(LOCALE_NAME_CHUNKS).flat(),
 );

@@ -32,7 +32,7 @@ const PROGRESS_KEY = "mistria-fyi:progress";
 const CURRENT_KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 const SWITCH_KEY = "BBECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
 
-function document_(): string {
+function storedProgress(): string {
   return JSON.stringify({
     lastImport: null,
     local: { syncLane: { key: CURRENT_KEY, kind: "following" } },
@@ -74,7 +74,7 @@ describe("switching to a code without a save", () => {
     mocks.switchCode
       .mockResolvedValueOnce({ kind: "empty" })
       .mockResolvedValueOnce({ kind: "applied", save: { modified: 1_700_000_000_000 } });
-    vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: document_() }));
+    vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
 
     const [{ userState }, { default: SyncPage }] = await Promise.all([
       import("#lib/stores/user-state.svelte.js"),

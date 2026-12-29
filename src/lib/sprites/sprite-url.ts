@@ -3,7 +3,7 @@
  * bucket, or the `PUBLIC_ASSET_ORIGIN` override for local development. `vite.config.ts` defines it
  * so the sprite URLs and the CSP's `img-src` always agree.
  */
-declare const __SPRITE_ASSET_BASE__: string;
+declare const SPRITE_ASSET_BASE: string;
 
 /**
  * Bump only when an existing sprite's pixels change (not for newly-added sprites). Objects are
@@ -38,7 +38,7 @@ export interface SpriteRef {
 }
 
 export function spriteUrl({ id, kind }: SpriteRef): string {
-  return `${__SPRITE_ASSET_BASE__}/sprites/${kind}/${id}.webp?g=${String(spriteGeneration)}`;
+  return `${SPRITE_ASSET_BASE}/sprites/${kind}/${id}.webp?g=${String(spriteGeneration)}`;
 }
 
 export function itemSprite(itemId: string): SpriteRef {
