@@ -572,7 +572,7 @@ natively and loads `eslint-plugin-playwright` as a JS plugin (the same way as pe
 
 | Rule                             | Owner                                 | Scope                                                    |
 | -------------------------------- | ------------------------------------- | -------------------------------------------------------- |
-| `vitest/expect-expect`           | oxlint, built in                      | `*.test.ts`; `expect*` helpers count                     |
+| `vitest/expect-expect`           | oxlint, built in                      | `*.test.ts`                                              |
 | `vitest/no-conditional-expect`   | oxlint, built in                      | `*.test.ts`                                              |
 | `playwright/no-wait-for-timeout` | `eslint-plugin-playwright`, in oxlint | `tests/**/*.spec.ts`, `tests/pwa`, accessibility helpers |
 | `playwright/no-raw-locators`     | `eslint-plugin-playwright`, in oxlint | Same, except the three files below                       |
@@ -682,12 +682,16 @@ suggested fix, `Object.assign(item, …)`, unless the callback just created `ite
 progress, it changes the object every other reader shares. Name the fields the result needs, or
 build the list in a loop.
 
+`vitest/valid-expect` allows one argument, so put what a failing loop should name in the compared
+value: `expect([key, total]).toEqual([key, 3])`. `vitest/prefer-lowercase-title` applies to
+`describe`, too; write a component's name as `<SearchResults>`.
+
 `vitest/no-hooks` allows `beforeEach` & `afterEach`. Instead of `beforeAll`, load shared read-only
 data with a top-level `await`, or build it in a helper that keeps its first result.
 
-`eslint/capitalized-comments` skips a comment that starts with a path, file name, or identifier,
-such as `void_stone` or `localStorage`. A lowercase tool name, such as pnpm, still counts as a word,
-so reword the comment instead of letting the automatic fix write “Pnpm”.
+`eslint/capitalized-comments` skips a comment that starts with a backtick, so put a leading path,
+file name, or identifier in backticks. Reword a comment that starts with a lowercase tool name, such
+as pnpm, instead of letting the automatic fix write “Pnpm”.
 
 `eslint/no-await-in-loop` is on everywhere except Playwright specs, whose awaits drive one page
 through ordered steps. Elsewhere, an intentionally sequential loop carries a disable comment naming

@@ -90,9 +90,9 @@ export default defineConfig({
       "always",
       { ignoreConsecutiveComments: true, ignorePattern: "svelte-ignore" },
     ],
-    "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Arrow functions are for callbacks & short helpers.
+    "eslint/func-style": ["error", "declaration", { allowArrowFunctions: true }], // Trialed with no conflicts, so this is waiting on the maintainer. See #809.
     "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }], // `import/consistent-type-specifier-style` splits `import type` out.
-    "eslint/one-var": ["error", "never"], // One declaration per statement.
+    "eslint/one-var": ["error", "never"], // The default joins declarations, & `eslint/sort-vars` then wants them in alphabetical order.
     "import/no-unassigned-import": [
       "error",
       // Each of these does its work on import & has no export to assign. The Node version guard must be
@@ -190,7 +190,7 @@ export default defineConfig({
       files: ["**/*.test.ts"],
       plugins: ["vitest"],
       rules: {
-        "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // They reset shared fakes; `beforeAll` & `afterAll` let tests share state.
+        "vitest/no-hooks": ["error", { allow: ["beforeEach", "afterEach"] }], // `vitest/require-hook` wants setup in a hook, so these two stay allowed. `beforeAll` & `afterAll` let tests share state.
 
         // 1. Conflicts, as in the main list.
         "vitest/no-importing-vitest-globals": "off", // `vitest/prefer-importing-vitest-globals`.
