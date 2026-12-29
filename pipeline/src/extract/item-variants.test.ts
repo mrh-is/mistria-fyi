@@ -11,7 +11,7 @@ const cobwebs = {
   set: { ids: ["cobweb_left", "cobweb_left_dark"], name: "Cobweb Left" },
 };
 
-describe("findSameNameRowSets", () => {
+describe(findSameNameRowSets, () => {
   it("keeps only names more than one row shares, sorted", () => {
     expect(
       findSameNameRowSets([
@@ -23,7 +23,7 @@ describe("findSameNameRowSets", () => {
   });
 });
 
-describe("proposeItemVariants", () => {
+describe(proposeItemVariants, () => {
   it("names rows from their descriptions before their IDs", () => {
     // The ID says “dark”, but the game’s own wording says “purple”; the shared “left version”
     // isn’t part of either name.
@@ -102,7 +102,7 @@ describe("proposeItemVariants", () => {
   });
 });
 
-describe("resolveItemVariants", () => {
+describe(resolveItemVariants, () => {
   const reviewed: ItemVariantSet[] = [
     {
       name: "Cobweb Left",

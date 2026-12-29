@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { outlineLines, outlineText } from "#lib/feedback/outline.js";
 
-describe("outlineText", () => {
+describe(outlineText, () => {
   it("indents nested objects two spaces, one key per line", () => {
     expect(outlineText({ progress: { skills: { fishing: 7 } }, version: 12 })).toBe(
       ["progress:", "  skills:", "    fishing: 7", "version: 12"].join("\n"),
@@ -63,7 +63,7 @@ describe("outlineText", () => {
   });
 });
 
-describe("outlineLines", () => {
+describe(outlineLines, () => {
   it("hangs a wrapped value just past its key", () => {
     const [line] = outlineLines({ progress: { museumWings: ["fish", "bugs"] } }).slice(1);
 

@@ -10,7 +10,7 @@ const localizer = stubLocalizer();
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ stores: {}, ...overrides });
 
-describe("extractStoresMeta", () => {
+describe(extractStoresMeta, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });

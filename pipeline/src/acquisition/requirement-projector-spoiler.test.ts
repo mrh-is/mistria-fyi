@@ -7,7 +7,7 @@ import { resolveToVisibility } from "./requirement-projector.js";
 
 const emptyCutsceneMap: CutsceneQuestMap = {};
 
-describe("resolveToVisibility", () => {
+describe(resolveToVisibility, () => {
   it.each(["reached_heart_level", "reached_skill_level"])(
     "throws for a %s that isn't a table instead of dropping the spoiler gate",
     (predicate) => {
@@ -191,7 +191,7 @@ describe("resolveToVisibility", () => {
   });
 });
 
-describe("simplifyCondition", () => {
+describe(simplifyCondition, () => {
   it("drops always from and", () => {
     expect(
       simplifyCondition({

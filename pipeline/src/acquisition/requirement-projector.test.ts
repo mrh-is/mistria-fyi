@@ -21,7 +21,7 @@ const sourceLocation = {
 const project = (expression: RequirementExpression) =>
   projectRequirementExpressionToAvailability(expression, context, sourceLocation);
 
-describe("projectRequirementExpressionToAvailability", () => {
+describe(projectRequirementExpressionToAvailability, () => {
   it("handles empty conjunctions and disjunctions without fabricating nonempty arrays", () => {
     expect(project({ all: [] })).toStrictEqual({ type: "always" });
     expect(project({ any: [] })).toStrictEqual({ condition: { type: "always" }, type: "not" });

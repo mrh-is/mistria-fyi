@@ -155,7 +155,7 @@ beforeEach(() => {
   };
 });
 
-describe("assembleTrackerData", () => {
+describe(assembleTrackerData, () => {
   it("rejects malformed output before returning it for publication", () => {
     const fiddle = syntheticFiddle();
     const npcs = fiddle.npcs as Record<string, { birthday: { season: string } }>;

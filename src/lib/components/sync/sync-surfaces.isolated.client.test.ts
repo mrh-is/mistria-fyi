@@ -355,7 +355,7 @@ describe("the gap", () => {
   });
 });
 
-describe("factsQuestionBody", () => {
+describe(factsQuestionBody, () => {
   it("names the category & why it asks", () => {
     expect(factsQuestionBody(question("questStates", "many-removals"), "en")).toMatch(
       /^Quests: Your save file would take back/u,

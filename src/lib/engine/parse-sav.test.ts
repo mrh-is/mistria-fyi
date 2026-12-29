@@ -63,7 +63,7 @@ const compressToFile = async (raw: Uint8Array, name = "test.sav"): Promise<File>
 
 // ─── parseSavArchive ──────────────────────────────────────────────────
 
-describe("parseSavArchive", () => {
+describe(parseSavArchive, () => {
   it.each([
     "game-123456-autosave.sav",
     "game-123456-1.sav",
@@ -294,7 +294,7 @@ const pruned = async (entries: Record<string, object | string>): Promise<File> =
   return new File([await pruneSavArchive(file)], file.name);
 };
 
-describe("pruneSavArchive", () => {
+describe(pruneSavArchive, () => {
   it("drops the sections no importer reads, keeping the format & the rest", async () => {
     const keptQuests = { completed_quests: ["a"] };
     const result = await pruned({

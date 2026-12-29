@@ -9,7 +9,7 @@ const ONE_REWARD_RECIPE = "kitchen_herb_planter" as RecipeId;
 const MULTIPLE_REWARD_QUEST = "apiaries_and_terrariums" as QuestId;
 const MULTIPLE_REWARD_RECIPES = ["apiary", "terrarium"] as RecipeId[];
 
-describe("findRecipesForQuest", () => {
+describe(findRecipesForQuest, () => {
   it("includes default recipes at the station opened by the quest", () => {
     expect(findRecipesForQuest("find_the_magic_key" as QuestId)).toContain("sword_dragon_forged");
   });
@@ -34,7 +34,7 @@ describe("findRecipesForQuest", () => {
   });
 });
 
-describe("recipeDisplayNames", () => {
+describe(recipeDisplayNames, () => {
   it("returns the first presentation name for each recipe", () => {
     expect(recipeDisplayNames([ONE_REWARD_RECIPE], "en")).toStrictEqual(["Herb Planter"]);
   });

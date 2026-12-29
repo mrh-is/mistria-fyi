@@ -174,7 +174,7 @@ describe("reviewed overrides", () => {
     });
   });
 
-  describe("applyReviewedOverrides", () => {
+  describe(applyReviewedOverrides, () => {
     it("replaces Void Herb native sources while leaving other targets intact", () => {
       const items = new SourceAccumulator("items");
       const cosmetics = new SourceAccumulator("cosmetics");
@@ -351,7 +351,7 @@ describe("reviewed overrides", () => {
     });
   });
 
-  describe("collectDefaultCosmeticSources", () => {
+  describe(collectDefaultCosmeticSources, () => {
     it("adds default sources for cosmetics with default source", () => {
       const adds: [CosmeticId, Source][] = [];
       const accumulator = {
@@ -386,7 +386,7 @@ describe("reviewed overrides", () => {
     });
   });
 
-  describe("collectDefaultItemSources", () => {
+  describe(collectDefaultItemSources, () => {
     it("adds default sources for starting inventory items", () => {
       const adds: [ItemId, Source][] = [];
       const accumulator = {

@@ -28,7 +28,7 @@ const stepsPerFrame = (): void => {
   vi.spyOn(performance, "now").mockImplementation(() => (now += 5));
 };
 
-describe("createRowReveal", () => {
+describe(createRowReveal, () => {
   const cleanups: (() => void)[] = [];
 
   beforeEach(() => {

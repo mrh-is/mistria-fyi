@@ -29,7 +29,7 @@ const validTables = (overrides: Record<string, unknown> = {}): Record<string, un
   ...overrides,
 });
 
-describe("collectNativeReferenceRegistries", () => {
+describe(collectNativeReferenceRegistries, () => {
   it("reads every registry from parsed game tables", () => {
     const fiddle = makeFiddle(validTables());
 

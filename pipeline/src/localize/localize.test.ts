@@ -183,7 +183,7 @@ describe("a release without source caches", () => {
   });
 });
 
-describe("createAssetsLocalizer", () => {
+describe(createAssetsLocalizer, () => {
   it("reads string entries from localization/<directory>/<language>.meta.toml", () => {
     const files = Object.fromEntries(
       NON_ENGLISH_LANGUAGES.map((language) => [

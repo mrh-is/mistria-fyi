@@ -14,7 +14,7 @@ afterEach(() => {
   }
 });
 
-describe("uploadSprites", () => {
+describe(uploadSprites, () => {
   it("fails when nothing is staged", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const missing = path.join(tmpdir(), "mistria-no-such-sprites");

@@ -16,7 +16,7 @@ vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"
 vi.mock(import("#lib/i18n/locale-runtime.js"), () => ({ rememberLocale }));
 vi.mock(import("#lib/pwa/offline-locales.js"), () => ({ ensureLocaleCachedOffline }));
 
-describe("localePreference", () => {
+describe("the stored locale preference", () => {
   beforeEach(() => {
     pageStub.reset();
     pageStub.navigate("/ru/almanac");

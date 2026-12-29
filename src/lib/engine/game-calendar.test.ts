@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { gameDateAt } from "./game-calendar.js";
 
-describe("gameDateAt", () => {
+describe(gameDateAt, () => {
   // Raw `gamedata.date` values, so a wrong day length can't cancel out.
   it.each([
     ["the first morning", 0, { day: 1, season: "spring", year: 1 }],

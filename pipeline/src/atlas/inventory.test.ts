@@ -14,7 +14,7 @@ const writeAssetFiles = (assetsDir: string, files: Record<string, string>): void
   }
 };
 
-describe("shapeOf", () => {
+describe(shapeOf, () => {
   it("names primitive types", () => {
     expect(shapeOf("soup")).toBe("string");
     expect(shapeOf(3)).toBe("number");
@@ -68,7 +68,7 @@ describe("path helpers", () => {
   });
 });
 
-describe("buildAtlas", () => {
+describe(buildAtlas, () => {
   it("inventories folders & fiddle roots, excluding .meta.toml from roots", () => {
     const assetsDir = createAssetsFixture({
       "fiddle.meta.toml": 'asset_kind = "Fiddle"',

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { hasMember, unionInto } from "./set.js";
 
-describe("hasMember", () => {
+describe(hasMember, () => {
   it("tells members from other strings", () => {
     const set = new Set(["a", "b"] as const);
 
@@ -11,7 +11,7 @@ describe("hasMember", () => {
   });
 });
 
-describe("unionInto", () => {
+describe(unionInto, () => {
   it("adds every missing value and returns how many were new", () => {
     const target = new Set(["a", "b"]);
 

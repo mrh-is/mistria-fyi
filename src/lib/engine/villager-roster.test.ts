@@ -6,7 +6,7 @@ import { recordKeys } from "#lib/utils/record.js";
 
 import { buildVillagerRoster } from "./villager-roster.js";
 
-describe("buildVillagerRoster", () => {
+describe(buildVillagerRoster, () => {
   it.each(["en", "ja"] as const)("orders %s names with the locale's collation", (locale) => {
     const expected = recordKeys(trackerData.villagers)
       .map((id) => getName("villagers", id, locale))

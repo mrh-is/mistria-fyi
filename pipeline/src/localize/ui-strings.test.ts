@@ -31,7 +31,7 @@ const stubLocalized = (perLocale: Partial<Record<LocaleCode, string>>): void => 
   }));
 };
 
-describe("extractUiStrings", () => {
+describe(extractUiStrings, () => {
   it("localizes each requested misc_local key without a field segment", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const fiddle = makeFiddle({ misc_local: { crops: "Crops", tier_1: "Tier 1" } });

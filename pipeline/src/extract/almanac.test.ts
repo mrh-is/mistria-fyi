@@ -39,7 +39,7 @@ afterEach(() => {
   }
 });
 
-describe("extractAlmanac", () => {
+describe(extractAlmanac, () => {
   it("traverses valid items while preserving item-level exclusions", () => {
     const log = vi.spyOn(console, "log").mockReturnValue(undefined);
     const assetsDir = createAssetsFixture({
@@ -388,7 +388,7 @@ tags = ["crop"]
   });
 });
 
-describe("readAlmanacCategories", () => {
+describe(readAlmanacCategories, () => {
   it("defaults the label key to the category key and honors local_key", () => {
     const assetsDir = createAssetsFixture({
       "ui/menus/sub_menus/almanac.toml": `

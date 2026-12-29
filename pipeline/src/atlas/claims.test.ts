@@ -20,7 +20,7 @@ const createSourceFixture = (files: Record<string, string>): string => {
   return srcDir;
 };
 
-describe("referencesInSource", () => {
+describe(referencesInSource, () => {
   it("finds member chains, fiddle arguments, dotted literals, & template prefixes", () => {
     const source = [
       'import { parseFiddle } from "./parse/parse-fiddle.js";',
@@ -63,7 +63,7 @@ describe("referencesInSource", () => {
   });
 });
 
-describe("claimsFor", () => {
+describe(claimsFor, () => {
   it("marks paths at or inside a root, and ancestors of it", () => {
     const references = [
       { module: "extract/items.ts", reference: "items" },
@@ -103,7 +103,7 @@ describe("claimsFor", () => {
   });
 });
 
-describe("scanPipelineReferences", () => {
+describe(scanPipelineReferences, () => {
   it("scans non-test modules only", () => {
     const srcDir = createSourceFixture({
       "assets-test-setup.ts": "fiddle.setup",

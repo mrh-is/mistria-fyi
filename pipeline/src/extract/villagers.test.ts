@@ -5,7 +5,7 @@ import type { VillagerId } from "#lib/types/tracker-data.js";
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
 import { extractVillagerIconSprites, extractVillagers } from "./villagers.js";
 
-describe("extractVillagers", () => {
+describe(extractVillagers, () => {
   it("captures each villager's icon_sprite without emitting it into the structural record", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
 
@@ -73,7 +73,7 @@ describe("extractVillagers", () => {
   });
 });
 
-describe("extractVillagerIconSprites", () => {
+describe(extractVillagerIconSprites, () => {
   it("builds the icon-sprite index without localizing", () => {
     const iconSpritesByVillagerId = extractVillagerIconSprites(
       makeFiddle({

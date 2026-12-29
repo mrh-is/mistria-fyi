@@ -29,7 +29,7 @@ const pinned = (element: HTMLElement): [string, string] => [
   element.style.getPropertyValue("--visual-viewport-height"),
 ];
 
-describe("trackVisualViewport", () => {
+describe(trackVisualViewport, () => {
   it("mirrors the visible viewport as it shrinks for the keyboard and scrolls", () => {
     const { dispose, element, viewport } = attach();
 

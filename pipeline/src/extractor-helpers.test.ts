@@ -21,7 +21,7 @@ const visitStoryQuests = (quests: unknown): void => {
   forEachQuest(makeFiddle({ quests }), ["story_quests"], () => {});
 };
 
-describe("forEachItem", () => {
+describe(forEachItem, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "warn").mockReturnValue(undefined);
@@ -208,7 +208,7 @@ describe("tracked quest groups", () => {
   });
 });
 
-describe("forEachQuest", () => {
+describe(forEachQuest, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "warn").mockReturnValue(undefined);
@@ -328,7 +328,7 @@ describe("forEachQuest", () => {
   });
 });
 
-describe("titleCase", () => {
+describe(titleCase, () => {
   it("capitalizes each snake_case word & joins with spaces", () => {
     expect(titleCase("fruit_tree_sapling")).toBe("Fruit Tree Sapling");
   });
@@ -339,7 +339,7 @@ describe("titleCase", () => {
   });
 });
 
-describe("appendToMultimap", () => {
+describe(appendToMultimap, () => {
   it("creates a list on first use and appends after that", () => {
     const map = new Map<string, number[]>();
     appendToMultimap(map, "a", 1);
@@ -357,7 +357,7 @@ const questRequiring = (...hasItems: unknown[]) => ({
   stages: hasItems.map((has_item) => ({ requirements: { has_item } })),
 });
 
-describe("firstRequiredItemId", () => {
+describe(firstRequiredItemId, () => {
   it.each([
     ["an item ID", "turnip"],
     ["an item table", { turnip: 5 }],
@@ -395,7 +395,7 @@ describe("firstRequiredItemId", () => {
   });
 });
 
-describe("forEachStockEntry", () => {
+describe(forEachStockEntry, () => {
   it("visits constant, then seasonal, then random stock for every non-default store", () => {
     const fiddle = makeFiddle({
       stores: {
@@ -445,7 +445,7 @@ describe("forEachStockEntry", () => {
   });
 });
 
-describe("minesBiomeId", () => {
+describe(minesBiomeId, () => {
   it.each([
     ["Upper Mines", "upper_mines"],
     ["The Tide Caverns", "tide_caverns"],
@@ -455,7 +455,7 @@ describe("minesBiomeId", () => {
   });
 });
 
-describe("scrollTargetOf", () => {
+describe(scrollTargetOf, () => {
   it("prefers recipe_scroll over crafting_scroll", () => {
     expect(scrollTargetOf({ crafting_scroll: "b", recipe_scroll: "a" })).toBe("a");
     expect(scrollTargetOf({ crafting_scroll: "b" })).toBe("b");

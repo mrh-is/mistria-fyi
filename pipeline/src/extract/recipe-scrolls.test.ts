@@ -11,7 +11,7 @@ const recipeIds = new Map([
   ["chair_green", "chair" as RecipeId],
 ]);
 
-describe("extractRecipeScrollUnlocks", () => {
+describe(extractRecipeScrollUnlocks, () => {
   it("maps native scroll tags to deduplicated recipe identities across item variants", () => {
     const fiddle = makeFiddle({
       items: {

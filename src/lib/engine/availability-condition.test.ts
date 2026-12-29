@@ -18,7 +18,7 @@ import {
 
 const summer = { season: "summer" as const, weather: "calm" as const };
 
-describe("evaluateAvailabilityCondition", () => {
+describe(evaluateAvailabilityCondition, () => {
   it("evaluates acquisition history & renown", () => {
     const itemId = "lilac" as ItemId;
     const acquired: AvailabilityCondition = { itemId, type: "itemAcquired" };
@@ -170,7 +170,7 @@ describe("evaluateAvailabilityCondition", () => {
   });
 });
 
-describe("simplifyAvailabilityCondition", () => {
+describe(simplifyAvailabilityCondition, () => {
   it("removes tautologies and flattens nested Boolean nodes", () => {
     const condition: AvailabilityCondition = {
       conditions: [
@@ -224,7 +224,7 @@ describe("simplifyAvailabilityCondition", () => {
   });
 });
 
-describe("hasSelectiveSeasonCondition", () => {
+describe(hasSelectiveSeasonCondition, () => {
   it("ignores selective seasons in a branch simplified to always", () => {
     expect(
       hasSelectiveSeasonCondition({

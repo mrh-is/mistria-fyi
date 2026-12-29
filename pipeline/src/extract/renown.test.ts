@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractTownRanks as extractLocalizedTownRanks, extractRenownRewards } from "./renown.js";
 
-describe("extractRenownRewards", () => {
+describe(extractRenownRewards, () => {
   it("extracts each level from 1 through the cap, preserving every reward type", () => {
     const rewards = Array.from({ length: 100 }, (_value, index) => {
       if (index === 1) {

@@ -257,7 +257,7 @@ describe("migration table", () => {
   });
 });
 
-describe("migrateDocument", () => {
+describe(migrateDocument, () => {
   const chain = {
     1: (document: StoredDocument) => document,
     2: (document: StoredDocument) => ({ ...document, steps: ["2"] }),
@@ -291,7 +291,7 @@ describe("migrateDocument", () => {
   });
 });
 
-describe("readProgressBlob", () => {
+describe(readProgressBlob, () => {
   it.each(POLICIES)(
     "defaults older backups to enabled break-ups and round-trips v5 (%s)",
     (policy) => {
@@ -850,7 +850,7 @@ describe("readProgressBlob", () => {
 const currentFixture = (version = CURRENT_SERIALIZATION_VERSION): LoadedProgress =>
   readStored(fixture(version), "repair");
 
-describe("serializeFarmSwitch", () => {
+describe(serializeFarmSwitch, () => {
   const RECEIPT = { counter: 3, hash: "h".repeat(43) };
 
   it("writes the new farm & one backup of the outgoing farm in the same document", () => {

@@ -85,7 +85,7 @@ const makeTrackerData = (overrides: DeepPartial<TrackerData> = {}): TrackerData 
   return deepMerge(defaults, overrides);
 };
 
-describe("isConditionVisible", () => {
+describe(isConditionVisible, () => {
   it.each([
     ["stone_refinery", "stone_refinery"],
     ["dragon_forge", "find_the_magic_key"],
@@ -314,7 +314,7 @@ describe("isConditionVisible", () => {
   });
 });
 
-describe("canPlanConditionMutations", () => {
+describe(canPlanConditionMutations, () => {
   it("returns true for invertible primitives", () => {
     expect(canPlanConditionMutations({ questId: "q" as QuestId, type: "questCompleted" })).toBe(
       true,
@@ -375,7 +375,7 @@ const seridia = "seridia" as VillagerId;
 const caldarus = "caldarus" as VillagerId;
 const holt = "holt" as VillagerId;
 
-describe("deriveProgressionState", () => {
+describe(deriveProgressionState, () => {
   it("marks completed quests as completed", () => {
     const trackerData = makeTrackerData({
       quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },

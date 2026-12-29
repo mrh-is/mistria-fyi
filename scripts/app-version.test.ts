@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { formatAppVersion, getAppVersion } from "./app-version.js";
 
-describe("formatAppVersion", () => {
+describe(formatAppVersion, () => {
   it("combines the commit date with a fixed-length commit identifier", () => {
     expect(formatAppVersion("2026-10-04", "abcdef1234567890abcdef1234567890abcdef12")).toBe(
       "2026.10.04 (abcdef12)",
@@ -17,7 +17,7 @@ describe("formatAppVersion", () => {
   });
 });
 
-describe("getAppVersion", () => {
+describe(getAppVersion, () => {
   it("uses a stable local development identifier without invoking Git", () => {
     const readGit = vi.fn<() => string>();
 

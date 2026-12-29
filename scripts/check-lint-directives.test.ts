@@ -134,7 +134,7 @@ describe("check-lint-directives CLI", () => {
   });
 });
 
-describe("lintedFiles", () => {
+describe(lintedFiles, () => {
   it("keeps only files oxlint or ESLint lint", () => {
     expect(
       lintedFiles(["README.md", "a.ts", "b.svelte", "c.svelte.js", "d.mjs", "e.css", "f.sh"]),

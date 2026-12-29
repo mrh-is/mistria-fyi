@@ -18,7 +18,7 @@ const PAGE: OfflinePage = {
   slots: ["offline.lang", OFFLINE_FONTS_SLOT, "copy.heading"],
 };
 
-describe("offlinePageHtml", () => {
+describe(offlinePageHtml, () => {
   it("fills each slot with the locale's copy", () => {
     expect(offlinePageHtml(PAGE, "ja", undefined)).toBe(
       '<html lang="ja"><head></head><h1>オフラインです</h1></html>',
@@ -38,7 +38,7 @@ describe("offlinePageHtml", () => {
   });
 });
 
-describe("escapeHtml", () => {
+describe(escapeHtml, () => {
   it("escapes markup & attribute quotes", () => {
     expect(escapeHtml(`<a href="x">Tom & Jerry’s</a>`)).toBe(
       "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry’s&lt;/a&gt;",

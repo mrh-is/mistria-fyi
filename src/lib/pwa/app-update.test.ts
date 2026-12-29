@@ -97,7 +97,7 @@ const watch = async ({ controlled = true, waiting = null as FakeWorker | null } 
   };
 };
 
-describe("watchForAppUpdate", () => {
+describe(watchForAppUpdate, () => {
   it("announces once when a new version takes control", async () => {
     const { container, onUpdateReady } = await watch();
 
@@ -255,7 +255,7 @@ describe("watchForAppUpdate", () => {
   });
 });
 
-describe("reportClientVersion", () => {
+describe(reportClientVersion, () => {
   it("tells the active worker which version the page runs", async () => {
     const registration = fakeRegistration();
     const active = fakeWorker();

@@ -26,7 +26,7 @@ const summary: CoverageSummary = {
   total: file([225, 400], [11, 13]),
 };
 
-describe("formatCoverageSummary", () => {
+describe(formatCoverageSummary, () => {
   it("summarizes each area and the total as a Markdown table", () => {
     const markdown = formatCoverageSummary(summary, root);
 

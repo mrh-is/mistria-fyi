@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { hasText } from "./has-text.js";
 
-describe("hasText", () => {
+describe(hasText, () => {
   it.each([
     ["a", true],
     [" ", true],

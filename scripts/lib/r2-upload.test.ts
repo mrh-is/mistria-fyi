@@ -99,7 +99,7 @@ const sprites = (dir: string): R2UploadTree => ({
   skipMode: "etag",
 });
 
-describe("wranglerEnv", () => {
+describe(wranglerEnv, () => {
   it("hands R2_UPLOAD_TOKEN to Wrangler as its CLOUDFLARE_API_TOKEN", () => {
     expect(
       wranglerEnv({
@@ -121,7 +121,7 @@ describe("wranglerEnv", () => {
   });
 });
 
-describe("loadR2UploadSecrets", () => {
+describe(loadR2UploadSecrets, () => {
   it("fills the token & account ID from 1Password", async () => {
     const env: NodeJS.ProcessEnv = {};
     const read = vi.fn<(reference: string) => Promise<string>>((reference) =>
@@ -148,7 +148,7 @@ describe("loadR2UploadSecrets", () => {
   });
 });
 
-describe("r2UploadOptionsFromEnv", () => {
+describe(r2UploadOptionsFromEnv, () => {
   it("defaults to the production bucket & origin", () => {
     expect(r2UploadOptionsFromEnv({})).toStrictEqual({
       bucket: "mistria-fyi-assets",
@@ -181,7 +181,7 @@ describe("r2UploadOptionsFromEnv", () => {
   });
 });
 
-describe("listFiles", () => {
+describe(listFiles, () => {
   it("lists nested files as sorted, `/`-separated relative paths", async () => {
     const dir = tree({ "b.webp": "", "items/a.webp": "", "items/deep/c.webp": "" });
 
@@ -193,7 +193,7 @@ describe("listFiles", () => {
   });
 });
 
-describe("findPendingUploads", () => {
+describe(findPendingUploads, () => {
   it("lists new, changed, & unreachable files, never current ones, without uploading", async () => {
     const dir = tree({
       "items/changed.webp": "changed",
@@ -276,7 +276,7 @@ describe("findPendingUploads", () => {
   });
 });
 
-describe("r2UploadTree", () => {
+describe(r2UploadTree, () => {
   it("uploads changed files, skips ones whose ETag matches, & ignores other extensions", async () => {
     const dir = tree({ "items/new.webp": "new", "items/same.webp": "same", "notes.txt": "x" });
     const io = fakeIo({

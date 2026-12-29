@@ -13,7 +13,7 @@ const quiet = () => {
   return vi.spyOn(console, "error").mockImplementation(() => {});
 };
 
-describe("checkR2Upload", () => {
+describe(checkR2Upload, () => {
   it("puts then deletes one probe object in the bucket", async () => {
     vi.stubEnv("R2_UPLOAD_TOKEN", "r2-admin");
     vi.stubEnv("R2_BUCKET", "staging");

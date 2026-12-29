@@ -103,7 +103,7 @@ describe("timing limits for Vitest", () => {
   });
 });
 
-describe("retryWarnings", () => {
+describe(retryWarnings, () => {
   it("names recovered tests with their project, file, & full name", () => {
     const files: FileTiming[] = [
       {
@@ -126,7 +126,7 @@ describe("retryWarnings", () => {
   });
 });
 
-describe("parseTouchedFiles", () => {
+describe(parseTouchedFiles, () => {
   it("reads the change detector's space-separated list", () => {
     expect(parseTouchedFiles("a.test.ts b.test.ts")).toStrictEqual(
       touched("a.test.ts", "b.test.ts"),

@@ -1169,7 +1169,7 @@ describe("applySyncBundle: properties", () => {
   });
 });
 
-describe("receiptCovers", () => {
+describe(receiptCovers, () => {
   const receipt = { counter: 5, hash: "h5", mailboxId: "box" };
 
   it("applies everything before the first receipt", () => {

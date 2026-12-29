@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deepMerge } from "./deep-partial.js";
 import type { DeepPartial } from "./deep-partial.js";
 
-describe("deepMerge", () => {
+describe(deepMerge, () => {
   it("returns target unchanged if source is undefined", () => {
     const target = { count: 1, greeting: "hello" };
     const result = deepMerge(target);

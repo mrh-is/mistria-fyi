@@ -52,7 +52,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("generateFollowQr", () => {
+describe(generateFollowQr, () => {
   it("renders the PNG at twice the display size", async () => {
     const payload = "x".repeat(400);
     const modules = encodeQR(payload, "raw", QR_OPTIONS).length;
@@ -70,7 +70,7 @@ describe("generateFollowQr", () => {
   });
 });
 
-describe("closeScanner", () => {
+describe(closeScanner, () => {
   it("stops and destroys an active scanner", () => {
     const scanner = { destroy: vi.fn<() => void>(), stop: vi.fn<() => void>() };
 

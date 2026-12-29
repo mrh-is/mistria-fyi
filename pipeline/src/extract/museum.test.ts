@@ -8,7 +8,7 @@ const localizer = stubLocalizer();
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ museum_wings: {}, ui: {}, ...overrides });
 
-describe("extractMuseum", () => {
+describe(extractMuseum, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });

@@ -40,7 +40,7 @@ describe("merge count labels", () => {
   });
 });
 
-describe("totalMergeCounts", () => {
+describe(totalMergeCounts, () => {
   it("returns zero for all-zero counts", () => {
     expect(totalMergeCounts(zeroCounts())).toBe(0);
   });
@@ -70,7 +70,7 @@ describe("totalMergeCounts", () => {
   });
 });
 
-describe("formatMergeCount", () => {
+describe(formatMergeCount, () => {
   it("returns null for zero count", () => {
     expect(formatMergeCount("almanac", 0, "en")).toBeNull();
   });

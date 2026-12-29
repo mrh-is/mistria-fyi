@@ -59,7 +59,7 @@ const bundleFiddle = (stores: Record<string, unknown>) =>
     stores,
   });
 
-describe("extractRecipes", () => {
+describe(extractRecipes, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     vi.spyOn(console, "warn").mockReturnValue(undefined);

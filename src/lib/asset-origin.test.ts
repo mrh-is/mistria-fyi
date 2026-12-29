@@ -19,7 +19,7 @@ const stylesheetOrigins = (css: string): Set<string> => {
   return new Set([...urls].map(([, url]) => new URL(url).origin));
 };
 
-describe("resolveSpriteAssetBase", () => {
+describe(resolveSpriteAssetBase, () => {
   it("defaults to the production origin", () => {
     expect(resolveSpriteAssetBase(undefined)).toBe(PRODUCTION_ASSET_ORIGIN);
     expect(resolveSpriteAssetBase("")).toBe(PRODUCTION_ASSET_ORIGIN);

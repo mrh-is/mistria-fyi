@@ -115,7 +115,7 @@ const fullyCompletedState = (): ProgressState => {
 
 // ─── clampRenownLevel ──────────────────────────────────────────────
 
-describe("clampRenownLevel", () => {
+describe(clampRenownLevel, () => {
   const maxLevel = getMaxRenownLevel();
 
   it("clamps negative values to zero", () => {
@@ -141,7 +141,7 @@ describe("clampRenownLevel", () => {
 
 // ─── getAllProgress ────────────────────────────────────────────────
 
-describe("getAllProgress", () => {
+describe(getAllProgress, () => {
   it("returns progress for every category", () => {
     const progress = getAllProgress(ctx());
     const expectedCategories: CategoryKey[] = [
@@ -184,7 +184,7 @@ describe("getAllProgress", () => {
 
 // ─── getOverallProgress ────────────────────────────────────────────
 
-describe("getOverallProgress", () => {
+describe(getOverallProgress, () => {
   it("sums to the same totals as reducing every category directly", () => {
     const all = getAllProgress(ctx());
     const expected = { completed: 0, completedShown: 0, todo: 0, total: 0, waiting: 0 };
@@ -202,7 +202,7 @@ describe("getOverallProgress", () => {
 
 // ─── getCategoryProgress ───────────────────────────────────────────
 
-describe("getCategoryProgress", () => {
+describe(getCategoryProgress, () => {
   it("matches getAllProgress for each category", () => {
     const context = ctx();
     const all = getAllProgress(context);
@@ -212,7 +212,7 @@ describe("getCategoryProgress", () => {
   });
 });
 
-describe("isCategoryComplete", () => {
+describe(isCategoryComplete, () => {
   it("is false for every category on a fresh save", () => {
     const context = ctx();
     for (const key of recordKeys(getAllProgress(context))) {
@@ -641,7 +641,7 @@ describe("availability filtering on item-based categories", () => {
 
 // ─── isVillagerComplete ────────────────────────────────────────────────
 
-describe("isVillagerComplete", () => {
+describe(isVillagerComplete, () => {
   it.each(["proposed", "married"] as const)(
     "settles a max-heart dating villager when another partner is %s",
     (relationship) => {

@@ -53,7 +53,7 @@ const withFakePnpm = (pnpm: string): NodeJS.ProcessEnv => {
   return { ...env, npm_execpath: pnpm };
 };
 
-describe("planInstall", () => {
+describe(planInstall, () => {
   const codex = { CODEX_THREAD_ID: "fixture" };
   const store = "/Users/test/Library/pnpm/store";
 
@@ -102,7 +102,7 @@ describe("planInstall", () => {
   });
 });
 
-describe("planLinks", () => {
+describe(planLinks, () => {
   it("links existing entries & skips missing, tracked, excluded, or already-present ones", () => {
     const root = temporaryDirectory();
     const main = join(root, "main");

@@ -64,7 +64,7 @@ const entry = (overrides: Partial<LicenseEntry> = {}): LicenseEntry => ({
   ...overrides,
 });
 
-describe("packageRootOf", () => {
+describe(packageRootOf, () => {
   it("finds the package inside a pnpm store path", () => {
     expect(
       packageRootOf("/repo/node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs"),
@@ -92,7 +92,7 @@ describe("packageRootOf", () => {
   });
 });
 
-describe("readLicenseEntry", () => {
+describe(readLicenseEntry, () => {
   it("reads the declared license & every license or notice file, not other documentation", () => {
     const root = installPackage("has-license", {
       "LICENSE.md": "  Full MIT text\n",
@@ -140,7 +140,7 @@ describe("readLicenseEntry", () => {
   });
 });
 
-describe("findMissingLicenses", () => {
+describe(findMissingLicenses, () => {
   it("returns packages with no license text", () => {
     const bare = entry({ name: "bare", texts: [] });
 
@@ -171,7 +171,7 @@ describe("findMissingLicenses", () => {
   });
 });
 
-describe("renderLicenses", () => {
+describe(renderLicenses, () => {
   it("lists every package with its license text, sorted by name", () => {
     const text = renderLicenses(
       [
@@ -194,7 +194,7 @@ describe("renderLicenses", () => {
   });
 });
 
-describe("uniqueEntries", () => {
+describe(uniqueEntries, () => {
   it("collapses repeat copies of one package version but keeps distinct versions", () => {
     const entries = [entry(), entry(), entry({ version: "2.0.0" })];
 
@@ -202,7 +202,7 @@ describe("uniqueEntries", () => {
   });
 });
 
-describe("cssImportedPackages", () => {
+describe(cssImportedPackages, () => {
   it("lists bare package imports, including scoped ones & subpaths", () => {
     const css = [
       '@import "tailwindcss";',
@@ -229,7 +229,7 @@ describe("cssImportedPackages", () => {
   });
 });
 
-describe("noticeBlock", () => {
+describe(noticeBlock, () => {
   const markdown =
     "# Notices\n\n## One\n\n```\nfirst text\n```\n\n## Two\n\n```\nsecond\ntext\n```\n";
 
@@ -243,7 +243,7 @@ describe("noticeBlock", () => {
   });
 });
 
-describe("licensesPlugin", () => {
+describe(licensesPlugin, () => {
   type GenerateBundle = (
     this: {
       emitFile: (file: { fileName: string; source: string; type: string }) => void;

@@ -12,7 +12,7 @@ import {
 } from "./validate-sources.js";
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
 
-describe("validateAcquisitionSources", () => {
+describe(validateAcquisitionSources, () => {
   it("validates item references in quest start conditions", () => {
     const trackerData = {
       quests: {

@@ -2,7 +2,7 @@ import { describe, expect, it, test } from "vitest";
 
 import { applySaveDay, rebaseWorldDay } from "./world-state.js";
 
-describe("applySaveDay", () => {
+describe(applySaveDay, () => {
   const world = { season: "spring", weather: "special" } as const;
 
   it("takes both values from the save", () => {

@@ -42,7 +42,7 @@ const tab = (shiftKey = false) => {
   return event;
 };
 
-describe("trapFocus", () => {
+describe(trapFocus, () => {
   it("wraps across links, selects, and custom tab stops while skipping negative tab stops", () => {
     const { panel } = mount();
     const first = required(panel, "button");

@@ -83,7 +83,7 @@ describe("busy detection", () => {
   });
 });
 
-describe("createSafeReload", () => {
+describe(createSafeReload, () => {
   it("never reloads or probes without an update", async () => {
     await advance(SAFE_RELOAD_POLL_MS * 10);
     document.dispatchEvent(new Event("visibilitychange"));
@@ -290,7 +290,7 @@ describe("createSafeReload", () => {
   });
 });
 
-describe("holdUpdatesWhile", () => {
+describe(holdUpdatesWhile, () => {
   it("holds only while busy and releases through its cleanup", () => {
     expect(holdUpdatesWhile(false, holds)).toBeUndefined();
     expect(holds.held).toBe(false);
