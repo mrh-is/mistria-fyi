@@ -154,6 +154,25 @@ const firstRequiredItemId = (
     : firstItemIdIn(itemRequirements[index], `quest "${questId}" stage ${index} has_item`);
 };
 
+const forEachCategoryStockEntry = (
+  storeId: string,
+  category: Record<string, unknown>,
+  onEntry: (storeId: string, entry: unknown, season: string | undefined) => void,
+): void => {
+  for (const entry of optionalField(category, "constant_stock", expectArray) ?? []) {
+    onEntry(storeId, entry, undefined);
+  }
+  const seasonal = tableAt(category, "seasonal");
+  for (const season of Object.keys(seasonal ?? {})) {
+    for (const entry of optionalField(seasonal, season, expectArray) ?? []) {
+      onEntry(storeId, entry, season);
+    }
+  }
+  for (const entry of optionalField(category, "random_stock", expectArray) ?? []) {
+    onEntry(storeId, entry, undefined);
+  }
+};
+
 /**
  * Iterates every stock entry of every non-default store category: `constant_stock`, then each
  * `seasonal` list (with its season key), then `random_stock`. Entries are passed through untouched;
@@ -171,18 +190,7 @@ const forEachStockEntry = (
   const realStores = childTables(stores).filter(([storeId]) => storeId !== "default");
   for (const [storeId, store] of realStores) {
     for (const category of optionalField(store, "categories", expectRecordArray) ?? []) {
-      for (const entry of optionalField(category, "constant_stock", expectArray) ?? []) {
-        onEntry(storeId, entry, undefined);
-      }
-      const seasonal = tableAt(category, "seasonal");
-      for (const season of Object.keys(seasonal ?? {})) {
-        for (const entry of optionalField(seasonal, season, expectArray) ?? []) {
-          onEntry(storeId, entry, season);
-        }
-      }
-      for (const entry of optionalField(category, "random_stock", expectArray) ?? []) {
-        onEntry(storeId, entry, undefined);
-      }
+      forEachCategoryStockEntry(storeId, category, onEntry);
     }
   }
 };
@@ -214,6 +222,17 @@ const titleCase = (key: string): string =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
+const firstItemIdFromTables = (entries: readonly unknown[], context: string): string => {
+  const first: unknown = entries[0];
+  if (!isTable(first) || !entries.every((entry) => isTable(entry))) {
+    throw new TypeError(`Expected ${context} to be a non-empty array of tables`);
+  }
+  for (const entry of entries) {
+    firstTableKey(entry, context);
+  }
+  return firstTableKey(first, context);
+};
+
 /** Reads `string | table | table[]`, one level deep; any other shape is unexpected data. */
 const firstItemIdIn = (hasItem: unknown, context: string): string => {
   if (typeof hasItem === "string" && hasItem.length > 0) {
@@ -223,15 +242,7 @@ const firstItemIdIn = (hasItem: unknown, context: string): string => {
     return firstTableKey(hasItem, context);
   }
   if (Array.isArray(hasItem)) {
-    const entries = hasItem as unknown[];
-    const first: unknown = entries[0];
-    if (!isTable(first) || !entries.every((entry) => isTable(entry))) {
-      throw new TypeError(`Expected ${context} to be a non-empty array of tables`);
-    }
-    for (const entry of entries) {
-      firstTableKey(entry, context);
-    }
-    return firstTableKey(first, context);
+    return firstItemIdFromTables(hasItem, context);
   }
   throw new TypeError(`Expected ${context} to be an item ID, a table, or an array of tables`);
 };

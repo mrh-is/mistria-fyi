@@ -26,83 +26,88 @@ interface StubLocalizer extends Localizer {
 
 const temporaryAssetsDirectories: string[] = [];
 
-/**
- * Builds a minimal, uncompressed ("stored") ZIP archive in memory, for tests that exercise
- * zip-reading code (e.g. {@link parseFiddleFromZip}) without depending on a zip-writer package.
- * `files` maps each entry's path inside the archive to its text content.
- */
-const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
-  const localParts: Buffer[] = [];
-  const centralParts: Buffer[] = [];
-  let offset = 0;
+const writeStoredZipFileFields = (
+  header: Buffer,
+  start: number,
+  { crc, dataLength, nameLength }: { crc: number; dataLength: number; nameLength: number },
+): void => {
+  // General purpose flag
+  header.writeUInt16LE(0, start);
+  // Compression method: stored
+  header.writeUInt16LE(0, start + 2);
+  // Mod time
+  header.writeUInt16LE(0, start + 4);
+  // Mod date
+  header.writeUInt16LE(0x21, start + 6);
+  header.writeUInt32LE(crc, start + 8);
+  // Compressed size
+  header.writeUInt32LE(dataLength, start + 12);
+  // Uncompressed size
+  header.writeUInt32LE(dataLength, start + 16);
+  header.writeUInt16LE(nameLength, start + 20);
+};
 
-  for (const [name, content] of Object.entries(files)) {
-    const nameBuf = Buffer.from(name, "utf8");
-    const dataBuf = typeof content === "string" ? Buffer.from(content, "utf8") : content;
-    const crc = crc32(dataBuf);
+const storedZipLocalHeader = ({
+  nameLength,
+  dataLength,
+  crc,
+}: {
+  crc: number;
+  dataLength: number;
+  nameLength: number;
+}): Buffer => {
+  const localHeader = Buffer.alloc(30);
+  localHeader.writeUInt32LE(0x04_03_4b_50, 0);
+  // Version needed
+  localHeader.writeUInt16LE(20, 4);
+  writeStoredZipFileFields(localHeader, 6, { crc, dataLength, nameLength });
+  // Extra field length
+  localHeader.writeUInt16LE(0, 28);
+  return localHeader;
+};
 
-    const localHeader = Buffer.alloc(30);
-    localHeader.writeUInt32LE(0x04_03_4b_50, 0);
-    // Version needed
-    localHeader.writeUInt16LE(20, 4);
-    // General purpose flag
-    localHeader.writeUInt16LE(0, 6);
-    // Compression method: stored
-    localHeader.writeUInt16LE(0, 8);
-    // Mod time
-    localHeader.writeUInt16LE(0, 10);
-    // Mod date
-    localHeader.writeUInt16LE(0x21, 12);
-    localHeader.writeUInt32LE(crc, 14);
-    // Compressed size
-    localHeader.writeUInt32LE(dataBuf.length, 18);
-    // Uncompressed size
-    localHeader.writeUInt32LE(dataBuf.length, 22);
-    localHeader.writeUInt16LE(nameBuf.length, 26);
-    // Extra field length
-    localHeader.writeUInt16LE(0, 28);
-    localParts.push(localHeader, nameBuf, dataBuf);
+const writeCentralDirectoryLocation = (centralHeader: Buffer, offset: number): void => {
+  // Extra field length
+  centralHeader.writeUInt16LE(0, 30);
+  // Comment length
+  centralHeader.writeUInt16LE(0, 32);
+  // Disk number start
+  centralHeader.writeUInt16LE(0, 34);
+  // Internal attributes
+  centralHeader.writeUInt16LE(0, 36);
+  // External attributes
+  centralHeader.writeUInt32LE(0, 38);
+  // Relative offset of local header
+  centralHeader.writeUInt32LE(offset, 42);
+};
 
-    const centralHeader = Buffer.alloc(46);
-    centralHeader.writeUInt32LE(0x02_01_4b_50, 0);
-    // Version made by
-    centralHeader.writeUInt16LE(20, 4);
-    // Version needed
-    centralHeader.writeUInt16LE(20, 6);
-    // General purpose flag
-    centralHeader.writeUInt16LE(0, 8);
-    // Compression method
-    centralHeader.writeUInt16LE(0, 10);
-    // Mod time
-    centralHeader.writeUInt16LE(0, 12);
-    // Mod date
-    centralHeader.writeUInt16LE(0x21, 14);
-    centralHeader.writeUInt32LE(crc, 16);
-    // Compressed size
-    centralHeader.writeUInt32LE(dataBuf.length, 20);
-    // Uncompressed size
-    centralHeader.writeUInt32LE(dataBuf.length, 24);
-    centralHeader.writeUInt16LE(nameBuf.length, 28);
-    // Extra field length
-    centralHeader.writeUInt16LE(0, 30);
-    // Comment length
-    centralHeader.writeUInt16LE(0, 32);
-    // Disk number start
-    centralHeader.writeUInt16LE(0, 34);
-    // Internal attributes
-    centralHeader.writeUInt16LE(0, 36);
-    // External attributes
-    centralHeader.writeUInt32LE(0, 38);
-    // Relative offset of local header
-    centralHeader.writeUInt32LE(offset, 42);
-    centralParts.push(centralHeader, nameBuf);
+const storedZipCentralHeader = ({
+  nameLength,
+  dataLength,
+  crc,
+  offset,
+}: {
+  crc: number;
+  dataLength: number;
+  nameLength: number;
+  offset: number;
+}): Buffer => {
+  const centralHeader = Buffer.alloc(46);
+  centralHeader.writeUInt32LE(0x02_01_4b_50, 0);
+  // Version made by
+  centralHeader.writeUInt16LE(20, 4);
+  // Version needed
+  centralHeader.writeUInt16LE(20, 6);
+  writeStoredZipFileFields(centralHeader, 8, { crc, dataLength, nameLength });
+  writeCentralDirectoryLocation(centralHeader, offset);
+  return centralHeader;
+};
 
-    offset += localHeader.length + nameBuf.length + dataBuf.length;
-  }
-
-  const localSection = Buffer.concat(localParts);
-  const centralSection = Buffer.concat(centralParts);
-
+const storedZipDirectoryEnd = (
+  count: number,
+  localLength: number,
+  centralLength: number,
+): Buffer => {
   const eocd = Buffer.alloc(22);
   eocd.writeUInt32LE(0x06_05_4b_50, 0);
   // Disk number
@@ -110,15 +115,70 @@ const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
   // Disk where central directory starts
   eocd.writeUInt16LE(0, 6);
   // Records on this disk
-  eocd.writeUInt16LE(Object.keys(files).length, 8);
+  eocd.writeUInt16LE(count, 8);
   // Total records
-  eocd.writeUInt16LE(Object.keys(files).length, 10);
+  eocd.writeUInt16LE(count, 10);
   // Size of central directory
-  eocd.writeUInt32LE(centralSection.length, 12);
+  eocd.writeUInt32LE(centralLength, 12);
   // Offset of central directory
-  eocd.writeUInt32LE(localSection.length, 16);
+  eocd.writeUInt32LE(localLength, 16);
   // Comment length
   eocd.writeUInt16LE(0, 20);
+  return eocd;
+};
+
+const appendStoredZipEntry = (
+  [name, content]: [string, Buffer | string],
+  offset: number,
+  { centralParts, localParts }: { centralParts: Buffer[]; localParts: Buffer[] },
+): number => {
+  const nameBuf = Buffer.from(name, "utf8");
+  const dataBuf = typeof content === "string" ? Buffer.from(content, "utf8") : content;
+  const crc = crc32(dataBuf);
+
+  const localHeader = storedZipLocalHeader({
+    crc,
+    dataLength: dataBuf.length,
+    nameLength: nameBuf.length,
+  });
+  localParts.push(localHeader, nameBuf, dataBuf);
+
+  const centralHeader = storedZipCentralHeader({
+    crc,
+    dataLength: dataBuf.length,
+    nameLength: nameBuf.length,
+    offset,
+  });
+  centralParts.push(centralHeader, nameBuf);
+  return localHeader.length + nameBuf.length + dataBuf.length;
+};
+
+const storedZipEntryParts = (files: Record<string, Buffer | string>) => {
+  const localParts: Buffer[] = [];
+  const centralParts: Buffer[] = [];
+  let offset = 0;
+
+  for (const [name, content] of Object.entries(files)) {
+    offset += appendStoredZipEntry([name, content], offset, { centralParts, localParts });
+  }
+  return { centralParts, localParts };
+};
+
+/**
+ * Builds a minimal, uncompressed ("stored") ZIP archive in memory, for tests that exercise
+ * zip-reading code (e.g. {@link parseFiddleFromZip}) without depending on a zip-writer package.
+ * `files` maps each entry's path inside the archive to its text content.
+ */
+const buildStoredZip = (files: Record<string, Buffer | string>): Buffer => {
+  const { centralParts, localParts } = storedZipEntryParts(files);
+  const localSection = Buffer.concat(localParts);
+  const centralSection = Buffer.concat(centralParts);
+
+  const eocd = storedZipDirectoryEnd(
+    Object.keys(files).length,
+    localSection.length,
+    centralSection.length,
+  );
 
   return Buffer.concat([localSection, centralSection, eocd]);
 };

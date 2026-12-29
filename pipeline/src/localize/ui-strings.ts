@@ -68,6 +68,56 @@ const LEADING_ARTICLE: Partial<Record<LocaleCode, RegExp>> = {
 const GENDER_VARIANT = /<(?<pronoun>he|she|they)>(?<text>.*?)<\/\k<pronoun>>/gu;
 const ANY_TAG = /<[a-z_]+>/u;
 
+const indexUiStringRequests = (requests: readonly UiStringRequest[]) => {
+  const byId = new Map<string, { miscLocalKey: string; stripArticle: boolean }>();
+  for (const request of requests) {
+    const { id, miscLocalKey, stripArticle } =
+      typeof request === "string"
+        ? { id: request, miscLocalKey: request, stripArticle: false }
+        : { ...request, stripArticle: request.stripArticle ?? false };
+    const existing = byId.get(id);
+    if (existing && existing.miscLocalKey !== miscLocalKey) {
+      throw new Error(
+        `UI string "${id}" requested with conflicting misc_local keys "${existing.miscLocalKey}" and "${miscLocalKey}"`,
+      );
+    }
+    byId.set(id, { miscLocalKey, stripArticle });
+  }
+  return byId;
+};
+
+const localizeUiString = (
+  miscLocalKey: string,
+  miscLocal: Record<string, unknown>,
+  localizer: Localizer,
+) => {
+  const english = miscLocal[miscLocalKey];
+  if (typeof english !== "string" || english.length === 0) {
+    throw new Error(`misc_local has no English string for UI key "${miscLocalKey}"`);
+  }
+  return localizer.localizeField({
+    category: "misc_local",
+    classification: "localizable",
+    englishValue: english,
+    id: miscLocalKey,
+  }).values;
+};
+
+const addUiString = (
+  [id, { miscLocalKey, stripArticle }]: [string, { miscLocalKey: string; stripArticle: boolean }],
+  { miscLocal, localizer }: { localizer: Localizer; miscLocal: Record<string, unknown> },
+  localeNames: UiStringExtraction["localeNames"],
+): void => {
+  const values = localizeUiString(miscLocalKey, miscLocal, localizer);
+  for (const locale of LOCALE_CODES) {
+    let value = resolvePlayerGender(values[locale], miscLocalKey, locale);
+    if (stripArticle) {
+      value = stripLeadingArticle(value, locale);
+    }
+    localeNames[locale][id] = value;
+  }
+};
+
 /**
  * Game UI vocabulary the app displays verbatim: almanac category labels, animal variant tier
  * labels, and any other label whose in-game text lives in `fiddle/misc_local.toml`. English is
@@ -88,41 +138,12 @@ const extractUiStrings = (
     throw new Error("fiddle/misc_local.toml is missing; UI strings need it");
   }
 
-  const byId = new Map<string, { miscLocalKey: string; stripArticle: boolean }>();
-  for (const request of requests) {
-    const { id, miscLocalKey, stripArticle } =
-      typeof request === "string"
-        ? { id: request, miscLocalKey: request, stripArticle: false }
-        : { ...request, stripArticle: request.stripArticle ?? false };
-    const existing = byId.get(id);
-    if (existing && existing.miscLocalKey !== miscLocalKey) {
-      throw new Error(
-        `UI string "${id}" requested with conflicting misc_local keys "${existing.miscLocalKey}" and "${miscLocalKey}"`,
-      );
-    }
-    byId.set(id, { miscLocalKey, stripArticle });
-  }
+  const byId = indexUiStringRequests(requests);
 
   for (const [id, { miscLocalKey, stripArticle }] of [...byId].toSorted(([left], [right]) =>
     compareStrings(left, right),
   )) {
-    const english = miscLocal[miscLocalKey];
-    if (typeof english !== "string" || english.length === 0) {
-      throw new Error(`misc_local has no English string for UI key "${miscLocalKey}"`);
-    }
-    const { values } = localizer.localizeField({
-      category: "misc_local",
-      classification: "localizable",
-      englishValue: english,
-      id: miscLocalKey,
-    });
-    for (const locale of LOCALE_CODES) {
-      let value = resolvePlayerGender(values[locale], miscLocalKey, locale);
-      if (stripArticle) {
-        value = stripLeadingArticle(value, locale);
-      }
-      localeNames[locale][id] = value;
-    }
+    addUiString([id, { miscLocalKey, stripArticle }], { localizer, miscLocal }, localeNames);
   }
 
   console.log(`  UI strings: ${byId.size.toString()} misc_local keys`);

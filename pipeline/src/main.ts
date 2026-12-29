@@ -72,26 +72,16 @@ const installedAssetsDir = (): string | undefined => {
   return dir !== undefined && existsSync(dir) ? dir : undefined;
 };
 
-const main = async (): Promise<void> => {
-  let options: CliOptions;
+const readPipelineOptions = (args: readonly string[]): CliOptions | undefined => {
   try {
-    options = parseCliOptions(process.argv.slice(2));
+    return parseCliOptions(args);
   } catch (error) {
     fail(`❌ ${errorMessage(error)}`);
-    return;
+    return undefined;
   }
-  if (options.help) {
-    console.log(
-      pipelineHelp({
-        dataDir: APP_DATA_DIR,
-        installDir: defaultSteamAssetsDir(),
-        spritesDir: SPRITES_OUTPUT_ROOT,
-      }),
-    );
-    return;
-  }
-  console.log("📚 Mistria Field Guide data pipeline\n");
+};
 
+const resolvePipelineAssets = (options: CliOptions): string | undefined => {
   const callerAssetsDir = options.assetsDir ?? process.env.MISTRIA_ASSETS;
   const inputDir =
     (callerAssetsDir === undefined ? undefined : resolveCallerPath(callerAssetsDir)) ??
@@ -106,34 +96,41 @@ const main = async (): Promise<void> => {
     );
     return;
   }
-  let assetsDir: string;
   try {
-    assetsDir = resolveVersionedAssetsDir(inputDir, options.version);
+    return resolveVersionedAssetsDir(inputDir, options.version);
   } catch (error) {
     fail(`❌ ${errorMessage(error)}`);
-    return;
+    return undefined;
   }
+};
 
+type FiddleSource = { kind: "disk" } | { kind: "zip"; zipPath: string };
+
+const resolveFiddleSource = (assetsDir: string): FiddleSource | undefined => {
   // Prefer an already-extracted fiddle/ on disk; otherwise read straight out of assets.zip
   // (Steam's own distribution format) without ever extracting it. Either shape produces the same
   // ParsedGameData, so every downstream extractor is source-agnostic.
   const fiddleDir = resolve(assetsDir, "fiddle");
-  let fiddleSource: { kind: "disk" } | { kind: "zip"; zipPath: string };
   if (existsSync(fiddleDir)) {
-    fiddleSource = { kind: "disk" };
-  } else {
-    const zipPath = resolveAssetsZipPath(assetsDir);
-    if (!hasText(zipPath)) {
-      fail(
-        `❌ Missing input: no fiddle/ directory and no assets.zip found under ${assetsDir}`,
-        "   Pass the path to the assets directory containing fiddle/, or to a directory",
-        "   containing assets.zip (e.g. the Steam install directory).",
-      );
-      return;
-    }
-    fiddleSource = { kind: "zip", zipPath };
+    return { kind: "disk" };
   }
+  const zipPath = resolveAssetsZipPath(assetsDir);
+  if (!hasText(zipPath)) {
+    fail(
+      `❌ Missing input: no fiddle/ directory and no assets.zip found under ${assetsDir}`,
+      "   Pass the path to the assets directory containing fiddle/, or to a directory",
+      "   containing assets.zip (e.g. the Steam install directory).",
+    );
+    return;
+  }
+  return { kind: "zip", zipPath };
+};
 
+const parsePipelineInput = async (
+  options: CliOptions,
+  assetsDir: string,
+  fiddleSource: FiddleSource,
+): Promise<ReturnType<typeof parseFiddle> | undefined> => {
   const fullRun = !options.parseOnly && !options.villagerSpritesOnly;
   if (fiddleSource.kind === "zip" && fullRun) {
     fail(
@@ -148,33 +145,79 @@ const main = async (): Promise<void> => {
   }
 
   console.log("Step 1: Parsing TOML data...");
-  const parsed =
-    fiddleSource.kind === "disk"
-      ? parseFiddle(assetsDir)
-      : await parseFiddleFromZip(
-          fiddleSource.zipPath,
-          options.villagerSpritesOnly ? ["npcs"] : undefined,
-        );
-  const fiddle = parsed.data;
+  return fiddleSource.kind === "disk"
+    ? parseFiddle(assetsDir)
+    : parseFiddleFromZip(fiddleSource.zipPath, options.villagerSpritesOnly ? ["npcs"] : undefined);
+};
 
+const runParseOnly = (parsed: ReturnType<typeof parseFiddle>, options: CliOptions): void => {
+  try {
+    checkParseSmoke(parsed, options.parseProfile);
+  } catch (error) {
+    fail(`  ❌ ${errorMessage(error)}`);
+    return;
+  }
+  console.log(
+    `  ✅ Parse-only ${options.parseProfile ? `${options.parseProfile} fixture profile` : "structural smoke test"} passed`,
+  );
+};
+
+const runPipeline = async (
+  options: CliOptions,
+  assetsDir: string,
+  fiddleSource: FiddleSource,
+): Promise<void> => {
+  const parsed = await parsePipelineInput(options, assetsDir, fiddleSource);
+  if (!parsed) {
+    return;
+  }
   if (options.parseOnly) {
-    try {
-      checkParseSmoke(parsed, options.parseProfile);
-    } catch (error) {
-      fail(`  ❌ ${errorMessage(error)}`);
-      return;
-    }
+    runParseOnly(parsed, options);
+    return;
+  }
+  if (options.villagerSpritesOnly) {
+    await runVillagerSpritesOnly(parsed.data, assetsDir);
+    return;
+  }
+  await runFullPipeline(options, assetsDir, parsed.data);
+};
+
+const runWithAssetSource = async (options: CliOptions): Promise<void> => {
+  const assetsDir = resolvePipelineAssets(options);
+  if (assetsDir === undefined) {
+    return;
+  }
+  const fiddleSource = resolveFiddleSource(assetsDir);
+  if (fiddleSource) {
+    await runPipeline(options, assetsDir, fiddleSource);
+  }
+};
+
+const main = async (): Promise<void> => {
+  const options = readPipelineOptions(process.argv.slice(2));
+  if (!options) {
+    return;
+  }
+  if (options.help) {
     console.log(
-      `  ✅ Parse-only ${options.parseProfile ? `${options.parseProfile} fixture profile` : "structural smoke test"} passed`,
+      pipelineHelp({
+        dataDir: APP_DATA_DIR,
+        installDir: defaultSteamAssetsDir(),
+        spritesDir: SPRITES_OUTPUT_ROOT,
+      }),
     );
     return;
   }
+  console.log("📚 Mistria Field Guide data pipeline\n");
 
-  if (options.villagerSpritesOnly) {
-    await runVillagerSpritesOnly(fiddle, assetsDir);
-    return;
-  }
+  await runWithAssetSource(options);
+};
 
+const resolvePipelineVersion = (
+  options: CliOptions,
+  assetsDir: string,
+  fiddle: ParsedGameData,
+): string | undefined => {
   const misc = tableAt(fiddle, "misc");
   const version =
     options.version ??
@@ -190,22 +233,23 @@ const main = async (): Promise<void> => {
     );
     return;
   }
-  console.log(`  Game version: ${version}\n`);
-  requireCraftingMenus(fiddle);
+  return version;
+};
 
-  console.log("Step 2: Evaluating expressions...");
-  evaluateExpressions(fiddle);
-  validateReviewedGameFacts(fiddle);
-  console.log();
+const stageLocaleManifest = (assetsDir: string, staged: StagedFile[]): void => {
+  const localeManifest = generateLocaleManifest(assetsDir);
+  const localeManifestJson = `${JSON.stringify(localeManifest, null, 2)}\n`;
+  staged.push({ content: localeManifestJson, path: resolve(APP_DATA_DIR, "locales.json") });
+  console.log(`  Staged: src/lib/data/locales.json (${localeManifest.length} locales)`);
+};
 
-  const {
-    entitySpriteCandidates,
-    iconSpritesByItemId,
-    iconSpritesByVillagerId,
+const stageTrackerFiles = (
+  assetsDir: string,
+  {
     localeChunks,
     trackerData,
-  } = assembleTrackerData(fiddle, createAssetsLocalizer(assetsDir, version), { version });
-
+  }: Pick<ReturnType<typeof assembleTrackerData>, "localeChunks" | "trackerData">,
+): StagedFile[] => {
   // Pretty-printed so a regeneration's Git diff is reviewable; Vite re-emits imported JSON, so the
   // whitespace never reaches the bundle.
   const json = `${JSON.stringify(trackerData, null, 2)}\n`;
@@ -216,65 +260,97 @@ const main = async (): Promise<void> => {
     `  Staged: src/lib/data/${OUTPUT_FILE} (${(json.length / BYTES_PER_KB).toFixed(1)} KB)`,
   );
 
-  const localeManifest = generateLocaleManifest(assetsDir);
-  const localeManifestJson = `${JSON.stringify(localeManifest, null, 2)}\n`;
-  staged.push({ content: localeManifestJson, path: resolve(APP_DATA_DIR, "locales.json") });
-  console.log(`  Staged: src/lib/data/locales.json (${localeManifest.length} locales)`);
+  stageLocaleManifest(assetsDir, staged);
 
   for (const chunk of localeChunks) {
     stageLocaleChunks(staged, chunk);
   }
+  return staged;
+};
 
-  let stagedSprites: StagedSprite[] = [];
-  if (options.sprites) {
-    console.log("\nStep 6: Extracting item, villager, & Everything sprites...");
-    const zipPath = resolveSpriteArchivePath(assetsDir, version);
-    const itemSpriteResult = await extractSprites(
-      assetsDir,
-      iconSpritesByItemId,
-      SPRITES_OUTPUT_ROOT,
-      zipPath,
-    );
-    const villagerSpriteResult = await extractVillagerSprites(
-      assetsDir,
-      iconSpritesByVillagerId,
-      SPRITES_OUTPUT_ROOT,
-      zipPath,
-    );
-    const entitySpriteResult = await extractEntitySprites(
-      assetsDir,
-      entitySpriteCandidates,
-      NO_ART_ENTITIES,
-      SPRITES_OUTPUT_ROOT,
-      zipPath,
-    );
-    logSpriteExtraction("Items", itemSpriteResult);
-    logSpriteExtraction("Villagers", villagerSpriteResult);
-    logSpriteExtraction("Everything's other kinds", entitySpriteResult);
-    const missing = [
-      ...itemSpriteResult.missing,
-      ...villagerSpriteResult.missing,
-      ...entitySpriteResult.missing,
-    ];
-    if (reportMissingSprites(missing)) {
-      return;
-    }
-    if (entitySpriteResult.staleNoArt.length > 0) {
-      fail(
-        `  ❌ ${entitySpriteResult.staleNoArt.length} stale entries in src/lib/sprites/no-art.ts:`,
-        ...entitySpriteResult.staleNoArt.map((entry) => `    - ${entry}`),
-        "  Aborting before publish: no tracked output file was written.",
-      );
-      return;
-    }
-    stagedSprites = [
-      ...itemSpriteResult.staged,
-      ...villagerSpriteResult.staged,
-      ...entitySpriteResult.staged,
-    ];
+const reportStaleNoArt = (staleNoArt: readonly string[]): void => {
+  fail(
+    `  ❌ ${staleNoArt.length} stale entries in src/lib/sprites/no-art.ts:`,
+    ...staleNoArt.map((entry) => `    - ${entry}`),
+    "  Aborting before publish: no tracked output file was written.",
+  );
+};
+
+const checkPipelineSprites = (
+  itemSpriteResult: SpriteExtractionResult,
+  villagerSpriteResult: SpriteExtractionResult,
+  entitySpriteResult: Awaited<ReturnType<typeof extractEntitySprites>>,
+): boolean => {
+  logSpriteExtraction("Items", itemSpriteResult);
+  logSpriteExtraction("Villagers", villagerSpriteResult);
+  logSpriteExtraction("Everything's other kinds", entitySpriteResult);
+  const missing = [
+    ...itemSpriteResult.missing,
+    ...villagerSpriteResult.missing,
+    ...entitySpriteResult.missing,
+  ];
+  if (reportMissingSprites(missing)) {
+    return false;
   }
+  if (entitySpriteResult.staleNoArt.length > 0) {
+    reportStaleNoArt(entitySpriteResult.staleNoArt);
+    return false;
+  }
+  return true;
+};
 
-  console.log(`\nStep ${options.sprites ? "7" : "6"}: Publishing outputs...`);
+const stagePipelineSprites = async (
+  { assetsDir, version }: { assetsDir: string; version: string },
+  {
+    entitySpriteCandidates,
+    iconSpritesByItemId,
+    iconSpritesByVillagerId,
+  }: Omit<ReturnType<typeof assembleTrackerData>, "localeChunks" | "trackerData">,
+): Promise<StagedSprite[] | undefined> => {
+  console.log("\nStep 6: Extracting item, villager, & Everything sprites...");
+  const zipPath = resolveSpriteArchivePath(assetsDir, version);
+  const itemSpriteResult = await extractSprites(
+    assetsDir,
+    iconSpritesByItemId,
+    SPRITES_OUTPUT_ROOT,
+    zipPath,
+  );
+  const villagerSpriteResult = await extractVillagerSprites(
+    assetsDir,
+    iconSpritesByVillagerId,
+    SPRITES_OUTPUT_ROOT,
+    zipPath,
+  );
+  const entitySpriteResult = await extractEntitySprites(
+    assetsDir,
+    entitySpriteCandidates,
+    NO_ART_ENTITIES,
+    SPRITES_OUTPUT_ROOT,
+    zipPath,
+  );
+  if (!checkPipelineSprites(itemSpriteResult, villagerSpriteResult, entitySpriteResult)) {
+    return;
+  }
+  return [...itemSpriteResult.staged, ...villagerSpriteResult.staged, ...entitySpriteResult.staged];
+};
+
+const prepareTrackerData = (fiddle: ParsedGameData, assetsDir: string, version: string) => {
+  console.log(`  Game version: ${version}\n`);
+  requireCraftingMenus(fiddle);
+
+  console.log("Step 2: Evaluating expressions...");
+  evaluateExpressions(fiddle);
+  validateReviewedGameFacts(fiddle);
+  console.log();
+  return assembleTrackerData(fiddle, createAssetsLocalizer(assetsDir, version), { version });
+};
+
+const publishPipelineOutputs = (
+  staged: StagedFile[],
+  stagedSprites: StagedSprite[],
+  sprites: boolean,
+): void => {
+  console.log(`\nStep ${sprites ? "7" : "6"}: Publishing outputs...`);
   publishFiles(staged);
   publishSprites(stagedSprites);
   console.log(
@@ -284,6 +360,32 @@ const main = async (): Promise<void> => {
   );
 
   console.log("\n✅ Pipeline complete!");
+};
+
+const runFullPipeline = async (
+  options: CliOptions,
+  assetsDir: string,
+  fiddle: ParsedGameData,
+): Promise<void> => {
+  const version = resolvePipelineVersion(options, assetsDir, fiddle);
+  if (version === undefined) {
+    return;
+  }
+
+  const { localeChunks, trackerData, ...spriteInputs } = prepareTrackerData(
+    fiddle,
+    assetsDir,
+    version,
+  );
+  const staged = stageTrackerFiles(assetsDir, { localeChunks, trackerData });
+  const stagedSprites = options.sprites
+    ? await stagePipelineSprites({ assetsDir, version }, spriteInputs)
+    : [];
+  if (!stagedSprites) {
+    return;
+  }
+
+  publishPipelineOutputs(staged, stagedSprites, options.sprites);
 };
 
 /**

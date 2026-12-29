@@ -14,6 +14,24 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 const VALID_SEASONS = new Set<Season>(SEASONS);
 
+const readFestivalDate = (festivalId: string, dateObj: unknown) => {
+  if (!isRecord(dateObj)) {
+    throw new Error(`Festival "${festivalId}" has no valid date`);
+  }
+  const { day, season } = dateObj;
+  if (
+    typeof day !== "number" ||
+    !Number.isInteger(day) ||
+    day < 1 ||
+    day > DAYS_PER_SEASON ||
+    typeof season !== "string" ||
+    !hasMember(VALID_SEASONS, season)
+  ) {
+    throw new Error(`Festival "${festivalId}" has no valid date`);
+  }
+  return { day, season };
+};
+
 export const extractFestivals = (
   fiddle: ParsedGameData,
   localizer: Localizer,
@@ -31,36 +49,14 @@ export const extractFestivals = (
   }
 
   const result = {} as TrackerData["festivals"];
-  const sortedFestivals = childTables(festivals).toSorted(([left], [right]) =>
-    compareStrings(left, right),
-  );
   const addFestival = (festivalId: string, festival: Record<string, unknown>): void => {
-    if (festivalId === "default") {
-      return;
-    }
-
     const { name } = festival;
-    if (typeof name !== "string") {
+    if (festivalId === "default" || typeof name !== "string") {
       return;
     }
 
-    const dateObj = festival.date;
-    if (!isRecord(dateObj)) {
-      throw new Error(`Festival "${festivalId}" has no valid date`);
-    }
-    const { day, season } = dateObj;
-    if (
-      typeof day !== "number" ||
-      !Number.isInteger(day) ||
-      day < 1 ||
-      day > DAYS_PER_SEASON ||
-      typeof season !== "string" ||
-      !hasMember(VALID_SEASONS, season)
-    ) {
-      throw new Error(`Festival "${festivalId}" has no valid date`);
-    }
-
-    result[toFestivalId(festivalId)] = { date: { day, season } };
+    const date = readFestivalDate(festivalId, festival.date);
+    result[toFestivalId(festivalId)] = { date };
     const { values } = localizer.localizeField({
       category: "festivals",
       classification: "localizable",
@@ -72,7 +68,9 @@ export const extractFestivals = (
       localeNames[locale][toFestivalId(festivalId)] = values[locale];
     }
   };
-  for (const [festivalId, festival] of sortedFestivals) {
+  for (const [festivalId, festival] of childTables(festivals).toSorted(([left], [right]) =>
+    compareStrings(left, right),
+  )) {
     addFestival(festivalId, festival);
   }
 

@@ -57,6 +57,38 @@ const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIconSpriteI
   return iconSpritesByVillagerId;
 };
 
+const addVillagerData = (
+  record: RawVillagerRecord,
+  result: VillagerExtraction["villagers"],
+  iconSpritesByVillagerId: VillagerIconSpriteIndex,
+): void => {
+  result[toVillagerId(record.id)] = {
+    birthday: record.birthday,
+    ...(record.dateable ? { dateable: record.dateable } : {}),
+  };
+  if (hasText(record.iconSprite)) {
+    iconSpritesByVillagerId[record.id] = record.iconSprite;
+  }
+};
+
+const setVillagerLocaleNames = (
+  record: RawVillagerRecord,
+  localizer: Localizer,
+  localeNames: VillagerExtraction["localeNames"],
+): void => {
+  const { values } = localizer.localizeField({
+    category: "npcs",
+    classification: "localizable",
+    englishValue: record.name,
+    field: "name",
+    id: record.id,
+  });
+
+  for (const locale of LOCALE_CODES) {
+    localeNames[locale][toVillagerId(record.id)] = values[locale];
+  }
+};
+
 /**
  * Extracts villager records plus their per-locale display names.
  *
@@ -75,29 +107,34 @@ const extractVillagers = (fiddle: ParsedGameData, localizer: Localizer): Village
   const iconSpritesByVillagerId: VillagerIconSpriteIndex = {};
 
   for (const record of records) {
-    result[toVillagerId(record.id)] = {
-      birthday: record.birthday,
-      ...(record.dateable ? { dateable: record.dateable } : {}),
-    };
-    if (hasText(record.iconSprite)) {
-      iconSpritesByVillagerId[record.id] = record.iconSprite;
-    }
-
-    const { values } = localizer.localizeField({
-      category: "npcs",
-      classification: "localizable",
-      englishValue: record.name,
-      field: "name",
-      id: record.id,
-    });
-
-    for (const locale of LOCALE_CODES) {
-      localeNames[locale][toVillagerId(record.id)] = values[locale];
-    }
+    addVillagerData(record, result, iconSpritesByVillagerId);
+    setVillagerLocaleNames(record, localizer, localeNames);
   }
 
   console.log(`  Villagers: ${records.length}`);
   return { iconSpritesByVillagerId, localeNames, villagers: result };
+};
+
+const readVillagerRecord = (
+  { id, name, day, season }: { day: number; id: string; name: string; season: string },
+  rawVillager: Record<string, unknown>,
+  requireIconSprite: boolean,
+): RawVillagerRecord => {
+  const iconSprite = optionalString(rawVillager, "icon_sprite");
+  if (requireIconSprite && !hasText(iconSprite)) {
+    throw new Error(`Missing icon_sprite for villager "${id}"`);
+  }
+
+  return {
+    birthday: {
+      day,
+      season: expectOneOf(SEASONS, season, `npcs.${id}.birthday.season`),
+    },
+    dateable: rawVillager.dateable === true,
+    iconSprite,
+    id,
+    name,
+  };
 };
 
 /**
@@ -129,21 +166,7 @@ const collectVillagerRecords = (
       return;
     }
 
-    const iconSprite = optionalString(rawVillager, "icon_sprite");
-    if (requireIconSprite && !hasText(iconSprite)) {
-      throw new Error(`Missing icon_sprite for villager "${id}"`);
-    }
-
-    records.push({
-      birthday: {
-        day,
-        season: expectOneOf(SEASONS, season, `npcs.${id}.birthday.season`),
-      },
-      dateable: rawVillager.dateable === true,
-      iconSprite,
-      id,
-      name,
-    });
+    records.push(readVillagerRecord({ day, id, name, season }, rawVillager, requireIconSprite));
   };
   for (const [id, rawVillager] of tableEntries(npcs)) {
     addVillager(id, rawVillager);

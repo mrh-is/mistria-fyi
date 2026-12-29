@@ -139,17 +139,11 @@ const mountAppearanceCandidates = (
   return result;
 };
 
-const mountPerkCandidates = (
-  fiddle: ParsedGameData,
-  trackerData: TrackerData,
-): Record<string, readonly string[]> => {
-  const sourcePath = sourceFileFor(fiddle, "ui.skill_menu.mount");
-  const ui = expectRecord(tableAt(fiddle, "ui")?.skill_menu, {
-    fieldPath: "skill_menu",
-    sourcePath,
-  });
-  const menu = expectRecord(ui.mount, { fieldPath: "mount", sourcePath });
-  const icons = new Map<string, string>();
+const addMountPerkIcons = (
+  menu: Record<string, unknown>,
+  sourcePath: string,
+  icons: Map<string, string>,
+): void => {
   const tierEntries = Object.entries(menu).filter(([key]) => key.startsWith("tier_"));
   for (const [key, value] of tierEntries) {
     for (const [index, entry] of expectArray(value, {
@@ -171,6 +165,29 @@ const mountPerkCandidates = (
       );
     }
   }
+};
+
+const readMountPerkIcons = (menu: Record<string, unknown>, sourcePath: string) => {
+  const icons = new Map<string, string>();
+  addMountPerkIcons(menu, sourcePath, icons);
+  return icons;
+};
+
+const readMountPerkMenu = (fiddle: ParsedGameData, sourcePath: string) => {
+  const ui = expectRecord(tableAt(fiddle, "ui")?.skill_menu, {
+    fieldPath: "skill_menu",
+    sourcePath,
+  });
+  return expectRecord(ui.mount, { fieldPath: "mount", sourcePath });
+};
+
+const mountPerkCandidates = (
+  fiddle: ParsedGameData,
+  trackerData: TrackerData,
+): Record<string, readonly string[]> => {
+  const sourcePath = sourceFileFor(fiddle, "ui.skill_menu.mount");
+  const menu = readMountPerkMenu(fiddle, sourcePath);
+  const icons = readMountPerkIcons(menu, sourcePath);
   return Object.fromEntries(
     Object.keys(trackerData.mount.perks).map((id) => {
       const icon = icons.get(id);

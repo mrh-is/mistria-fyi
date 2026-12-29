@@ -58,16 +58,7 @@ const defaultAssetsDir = (version = readCommittedGameVersion()): string => {
  * Resolves a game-files root to its `vX.Y.Z/assets` folder. A directory that holds `fiddle/` or
  * `assets.zip`, or holds no version folders, passes through unchanged.
  */
-const resolveVersionedAssetsDir = (dir: string, version: string | undefined): string => {
-  if (existsSync(join(dir, "fiddle")) || existsSync(join(dir, "assets.zip"))) {
-    return dir;
-  }
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
-    return dir;
-  }
-  if (!readdirSync(dir).some((name) => VERSION_FOLDER.test(name))) {
-    return dir;
-  }
+const requireVersionedAssetsDir = (dir: string, version: string | undefined): string => {
   if (!hasText(version)) {
     throw new Error(`${dir} holds versioned game files. Pass --version=X.Y.Z to pick one.`);
   }
@@ -78,6 +69,19 @@ const resolveVersionedAssetsDir = (dir: string, version: string | undefined): st
   return versioned;
 };
 
+const resolveVersionedAssetsDir = (dir: string, version: string | undefined): string => {
+  if (existsSync(join(dir, "fiddle")) || existsSync(join(dir, "assets.zip"))) {
+    return dir;
+  }
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) {
+    return dir;
+  }
+  if (!readdirSync(dir).some((name) => VERSION_FOLDER.test(name))) {
+    return dir;
+  }
+  return requireVersionedAssetsDir(dir, version);
+};
+
 /** Since 1.0.9, `assets.zip` entries sit at the archive root, such as `fiddle/items/crops.toml`. */
 const REQUIRED_PREFIXES = ["fiddle/", "localization/"];
 
@@ -85,6 +89,16 @@ interface GameAssetsInput {
   archivePath?: string;
   assetsDir: string;
 }
+
+const requireExtractedAssets = (selected: string): GameAssetsInput => {
+  const assetsDir = resolve(selected);
+  if (existsSync(join(assetsDir, "fiddle"))) {
+    return { assetsDir };
+  }
+  throw new Error(
+    `Game assets not found at ${join(assetsDir, "fiddle")}. Pass an assets directory or assets.zip path.`,
+  );
+};
 
 /** Resolves a directory or materializes only structured TOML from an installed assets.zip archive. */
 const prepareGameAssets = async (input?: string): Promise<GameAssetsInput> => {
@@ -96,13 +110,7 @@ const prepareGameAssets = async (input?: string): Promise<GameAssetsInput> => {
   }
   const archivePath = resolveArchivePath(selected);
   if (!hasText(archivePath)) {
-    const assetsDir = resolve(selected);
-    if (existsSync(join(assetsDir, "fiddle"))) {
-      return { assetsDir };
-    }
-    throw new Error(
-      `Game assets not found at ${join(assetsDir, "fiddle")}. Pass an assets directory or assets.zip path.`,
-    );
+    return requireExtractedAssets(selected);
   }
 
   const root = await materializeStructuredAssets(archivePath);

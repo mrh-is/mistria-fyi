@@ -44,6 +44,27 @@ const readBundleVersion = (plist: string): string | undefined => {
   return version !== undefined && SEMVER.test(version) ? version : undefined;
 };
 
+const readWindowsGameVersion = (assetsZipPath: string): string | undefined => {
+  const executablePath = join(dirname(assetsZipPath), "FieldsOfMistria.exe");
+  if (!existsSync(executablePath)) {
+    return undefined;
+  }
+  // PowerShell single-quoted strings escape a quote by doubling it.
+  const quotedPath = executablePath.replaceAll("'", "''");
+  const version = execFileSync(
+    "powershell.exe",
+    [
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      `(Get-Item -LiteralPath '${quotedPath}').VersionInfo.ProductVersion`,
+    ],
+    { encoding: "utf8" },
+  ).trim();
+  return SEMVER.test(version) ? version : undefined;
+};
+
 /**
  * Reads the installed game's version without opening or extracting `assets.zip`: the Windows
  * executable's Product Version, or the Mac app bundle's `Info.plist`.
@@ -63,24 +84,7 @@ const readInstalledGameVersion = (
   if (platform !== "win32") {
     return undefined;
   }
-  const executablePath = join(dirname(assetsZipPath), "FieldsOfMistria.exe");
-  if (!existsSync(executablePath)) {
-    return undefined;
-  }
-  // PowerShell single-quoted strings escape a quote by doubling it.
-  const quotedPath = executablePath.replaceAll("'", "''");
-  const version = execFileSync(
-    "powershell.exe",
-    [
-      "-NoLogo",
-      "-NoProfile",
-      "-NonInteractive",
-      "-Command",
-      `(Get-Item -LiteralPath '${quotedPath}').VersionInfo.ProductVersion`,
-    ],
-    { encoding: "utf8" },
-  ).trim();
-  return SEMVER.test(version) ? version : undefined;
+  return readWindowsGameVersion(assetsZipPath);
 };
 
 /**

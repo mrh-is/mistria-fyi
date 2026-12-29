@@ -16,6 +16,19 @@ interface SourceProvenance {
 
 const provenanceBySource = new WeakMap<object, Map<string, SourceProvenance>>();
 
+const recordProvenance = (
+  source: Source,
+  targetPath: string,
+  provenance: SourceProvenance,
+): void => {
+  let provenanceByTarget = provenanceBySource.get(source);
+  if (!provenanceByTarget) {
+    provenanceByTarget = new Map();
+    provenanceBySource.set(source, provenanceByTarget);
+  }
+  provenanceByTarget.set(targetPath, provenance);
+};
+
 /** Each kind of target's IDs, by the namespace its field paths start with. */
 interface TargetIds {
   animalCosmetics: `${AnimalId}:${CosmeticId}`;
@@ -45,12 +58,7 @@ class SourceAccumulator<Namespace extends keyof TargetIds> {
     if (!sources.has(identity)) {
       sources.set(identity, source);
       if (provenance) {
-        let provenanceByTarget = provenanceBySource.get(source);
-        if (!provenanceByTarget) {
-          provenanceByTarget = new Map();
-          provenanceBySource.set(source, provenanceByTarget);
-        }
-        provenanceByTarget.set(`${this.#targetNamespace}.${targetId}`, provenance);
+        recordProvenance(source, `${this.#targetNamespace}.${targetId}`, provenance);
       }
     }
   }

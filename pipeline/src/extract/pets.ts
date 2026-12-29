@@ -16,6 +16,31 @@ import { toPetCosmeticSetId, toPetSkinId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
+const addPetCosmeticSet = (
+  [id, set]: ReturnType<typeof tableEntries>[number],
+  localizer: Localizer,
+  {
+    result,
+    localeNames,
+  }: {
+    localeNames: Record<LocaleCode, Record<PetCosmeticSetId, string>>;
+    result: Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>>;
+  },
+): void => {
+  const name = optionalString(set, "name") ?? titleCase(id);
+  result[toPetCosmeticSetId(id)] = { sources: [] };
+  const { values } = localizer.localizeField({
+    category: "pets/cosmetic_sets",
+    classification: "localizable",
+    englishValue: name,
+    field: "name",
+    id,
+  });
+  for (const locale of LOCALE_CODES) {
+    localeNames[locale][toPetCosmeticSetId(id)] = values[locale];
+  }
+};
+
 const extractPetCosmetics = (
   fiddle: ParsedGameData,
   localizer: Localizer,
@@ -35,18 +60,7 @@ const extractPetCosmetics = (
 
   const result: Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>> = {};
   for (const [id, set] of tableEntries(sets)) {
-    const name = optionalString(set, "name") ?? titleCase(id);
-    result[toPetCosmeticSetId(id)] = { sources: [] };
-    const { values } = localizer.localizeField({
-      category: "pets/cosmetic_sets",
-      classification: "localizable",
-      englishValue: name,
-      field: "name",
-      id,
-    });
-    for (const locale of LOCALE_CODES) {
-      localeNames[locale][toPetCosmeticSetId(id)] = values[locale];
-    }
+    addPetCosmeticSet([id, set], localizer, { localeNames, result });
   }
 
   console.log(`  Pet cosmetic sets: ${Object.keys(result).length}`);
@@ -58,6 +72,23 @@ const extractPetCosmetics = (
  * and an ASCII or full-width colon (“Apparence d'animal : magmatou”, “ペットスキン：ナエネミー”).
  */
 const PET_SKIN_ITEM_PREFIX = /^[^:：]+[:：]\s*/u;
+
+const localizedPetSkinName = (
+  { itemId, skinUnlock }: { itemId: string; skinUnlock: string },
+  locale: LocaleCode,
+  itemLocaleNames: Record<LocaleCode, Record<string, string>>,
+): string => {
+  const name = itemLocaleNames[locale][itemId];
+  if (!name) {
+    throw new Error(`Pet skin "${skinUnlock}" has no "${locale}" item name`);
+  }
+  const skinName = name.replace(PET_SKIN_ITEM_PREFIX, "");
+  if (skinName === name || !skinName) {
+    throw new Error(`Pet skin item "${itemId}" has no "Pet Skin:" prefix in "${locale}"`);
+  }
+  // The game lowercases the name after the label (“jeune pousse”); it stands alone here.
+  return skinName.charAt(0).toLocaleUpperCase(locale) + skinName.slice(1);
+};
 
 const extractPetSkins = (
   fiddle: ParsedGameData,
@@ -81,17 +112,11 @@ const extractPetSkins = (
     const skinId = toPetSkinId(skinUnlock);
     result[skinId] = { sources: [] };
     for (const locale of LOCALE_CODES) {
-      const name = itemLocaleNames[locale][itemId];
-      if (!name) {
-        throw new Error(`Pet skin "${skinUnlock}" has no "${locale}" item name`);
-      }
-      const skinName = name.replace(PET_SKIN_ITEM_PREFIX, "");
-      if (skinName === name || !skinName) {
-        throw new Error(`Pet skin item "${itemId}" has no "Pet Skin:" prefix in "${locale}"`);
-      }
-      // The game lowercases the name after the label (“jeune pousse”); it stands alone here.
-      localeNames[locale][skinId] =
-        skinName.charAt(0).toLocaleUpperCase(locale) + skinName.slice(1);
+      localeNames[locale][skinId] = localizedPetSkinName(
+        { itemId, skinUnlock },
+        locale,
+        itemLocaleNames,
+      );
     }
   });
 

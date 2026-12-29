@@ -16,6 +16,48 @@ const DELTA_CONTEXT = 40;
 const CLAIM_NOTE =
   "Claims come from a syntax scan of `pipeline/src`. “Named by” lists modules that name the root or a path inside it; “Via ancestor” lists modules that hold a parent table (`fiddle.items`) and may read every child or only some. Neither means the module reads every key, and paths built entirely from variables escape the scan.";
 
+const appendFolderRows = (folders: AssetAtlas["folders"], lines: string[]): void => {
+  for (const folder of folders) {
+    const extensions = Object.entries(folder.extensions)
+      .map(([extension, count]) => `${extension} ${count}`)
+      .join(", ");
+    lines.push(`| \`${folder.name}\` | ${folder.files.length} | ${extensions} |`);
+  }
+};
+
+const appendFiddleTable = (fiddle: AssetAtlas["fiddle"], lines: string[]): void => {
+  const claimed = fiddle.filter((file) => file.claims.length > 0).length;
+  const named = fiddle.filter((file) => claimModules(file, "path").length > 0).length;
+  lines.push(
+    "",
+    "## Fiddle roots",
+    "",
+    `${fiddle.length} roots, ${claimed} claimed by the pipeline (${named} named directly). ${CLAIM_NOTE}`,
+    "",
+    "| Root | File | Keys | Named by | Via ancestor |",
+    "| --- | --- | ---: | --- | --- |",
+  );
+  for (const file of fiddle) {
+    const keyCount = Object.keys(file.keys).length;
+    const namedBy = claimModules(file, "path").join(", ");
+    const viaAncestor = claimModules(file, "ancestor").join(", ");
+    lines.push(
+      `| \`${file.rootPath}\` | \`${file.sourceFile}\` | ${keyCount} | ${namedBy} | ${viaAncestor} |`,
+    );
+  }
+};
+
+const appendFiddleDetails = (file: FiddleFileInventory, lines: string[]): void => {
+  lines.push("", `### \`${file.rootPath}\``, "", `Source: \`fiddle/${file.sourceFile}\``);
+  if (file.claims.length > 0) {
+    const claims = file.claims.map(
+      ({ module, reference, via }) => `\`${module}\` (${via} \`${reference}\`)`,
+    );
+    lines.push("", `Claimed by: ${claims.join(", ")}`);
+  }
+  lines.push("", ...renderKeys(file.keys));
+};
+
 /** Renders one version's atlas as Markdown. */
 const renderAtlas = (atlas: AssetAtlas): string => {
   const lines = [
@@ -28,42 +70,12 @@ const renderAtlas = (atlas: AssetAtlas): string => {
     "| Folder | Files | Extensions |",
     "| --- | ---: | --- |",
   ];
-  for (const folder of atlas.folders) {
-    const extensions = Object.entries(folder.extensions)
-      .map(([extension, count]) => `${extension} ${count}`)
-      .join(", ");
-    lines.push(`| \`${folder.name}\` | ${folder.files.length} | ${extensions} |`);
-  }
+  appendFolderRows(atlas.folders, lines);
 
-  const claimed = atlas.fiddle.filter((file) => file.claims.length > 0).length;
-  const named = atlas.fiddle.filter((file) => claimModules(file, "path").length > 0).length;
-  lines.push(
-    "",
-    "## Fiddle roots",
-    "",
-    `${atlas.fiddle.length} roots, ${claimed} claimed by the pipeline (${named} named directly). ${CLAIM_NOTE}`,
-    "",
-    "| Root | File | Keys | Named by | Via ancestor |",
-    "| --- | --- | ---: | --- | --- |",
-  );
-  for (const file of atlas.fiddle) {
-    const keyCount = Object.keys(file.keys).length;
-    const namedBy = claimModules(file, "path").join(", ");
-    const viaAncestor = claimModules(file, "ancestor").join(", ");
-    lines.push(
-      `| \`${file.rootPath}\` | \`${file.sourceFile}\` | ${keyCount} | ${namedBy} | ${viaAncestor} |`,
-    );
-  }
+  appendFiddleTable(atlas.fiddle, lines);
 
   for (const file of atlas.fiddle) {
-    lines.push("", `### \`${file.rootPath}\``, "", `Source: \`fiddle/${file.sourceFile}\``);
-    if (file.claims.length > 0) {
-      const claims = file.claims.map(
-        ({ module, reference, via }) => `\`${module}\` (${via} \`${reference}\`)`,
-      );
-      lines.push("", `Claimed by: ${claims.join(", ")}`);
-    }
-    lines.push("", ...renderKeys(file.keys));
+    appendFiddleDetails(file, lines);
   }
   return `${lines.join("\n")}\n`;
 };
@@ -149,6 +161,20 @@ const renderList = (title: string, values: readonly string[]): string[] => {
   return ["", `## ${title}`, "", ...limitedList(values)];
 };
 
+const appendReshapedKeys = (
+  reshapedKeys: FiddleFileDiff["reshapedKeys"],
+  lines: string[],
+): void => {
+  if (reshapedKeys.length > 0) {
+    lines.push("", `Keys reshaped (${reshapedKeys.length}):`, "");
+    for (const { after, before, key } of reshapedKeys.slice(0, LIST_LIMIT)) {
+      const [beforeDelta, afterDelta] = shapeDelta(before, after);
+      lines.push(`- \`${key}\`: \`${beforeDelta}\` → \`${afterDelta}\``);
+    }
+    lines.push(...overflowNote(reshapedKeys.length));
+  }
+};
+
 const renderFileDiff = (file: FiddleFileDiff): string[] => {
   const lines = ["", `### \`${file.rootPath}\``];
   if (file.addedKeys.length > 0) {
@@ -162,14 +188,7 @@ const renderFileDiff = (file: FiddleFileDiff): string[] => {
       ...limitedList(file.removedKeys),
     );
   }
-  if (file.reshapedKeys.length > 0) {
-    lines.push("", `Keys reshaped (${file.reshapedKeys.length}):`, "");
-    for (const { after, before, key } of file.reshapedKeys.slice(0, LIST_LIMIT)) {
-      const [beforeDelta, afterDelta] = shapeDelta(before, after);
-      lines.push(`- \`${key}\`: \`${beforeDelta}\` → \`${afterDelta}\``);
-    }
-    lines.push(...overflowNote(file.reshapedKeys.length));
-  }
+  appendReshapedKeys(file.reshapedKeys, lines);
   return lines;
 };
 

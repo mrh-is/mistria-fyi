@@ -31,6 +31,34 @@ interface RequirementProjection {
   spoilerVisibility: VisibilityCondition;
 }
 
+const projectRequirementGroup = (
+  expression: Extract<RequirementExpression, { all: unknown } | { any: unknown }>,
+  context: RequirementContext,
+  sourceLocation: SourceFieldLocation,
+): RequirementProjection => {
+  const all = "all" in expression;
+  const children = ("all" in expression ? expression.all : expression.any).map((child) =>
+    projectRequirements(child, context, sourceLocation),
+  );
+  const availabilityConditions = children.map((child) => child.availability);
+  let availability: AvailabilityCondition = all
+    ? { type: "always" }
+    : { condition: { type: "always" }, type: "not" };
+  if (isNonEmptyArray(availabilityConditions)) {
+    availability = simplifyAvailabilityCondition({
+      conditions: availabilityConditions,
+      type: all ? "all" : "any",
+    }) ?? { type: "always" };
+  }
+  return {
+    availability,
+    spoilerVisibility: visibilityOf(
+      all ? "and" : "or",
+      children.map((child) => child.spoilerVisibility),
+    ),
+  };
+};
+
 /** One native-tree traversal, with independent acquisition & spoiler policies at each leaf. */
 const projectRequirements = (
   expression: RequirementExpression,
@@ -38,27 +66,7 @@ const projectRequirements = (
   sourceLocation: SourceFieldLocation,
 ): RequirementProjection => {
   if ("all" in expression || "any" in expression) {
-    const all = "all" in expression;
-    const children = ("all" in expression ? expression.all : expression.any).map((child) =>
-      projectRequirements(child, context, sourceLocation),
-    );
-    const availabilityConditions = children.map((child) => child.availability);
-    let availability: AvailabilityCondition = all
-      ? { type: "always" }
-      : { condition: { type: "always" }, type: "not" };
-    if (isNonEmptyArray(availabilityConditions)) {
-      availability = simplifyAvailabilityCondition({
-        conditions: availabilityConditions,
-        type: all ? "all" : "any",
-      }) ?? { type: "always" };
-    }
-    return {
-      availability,
-      spoilerVisibility: visibilityOf(
-        all ? "and" : "or",
-        children.map((child) => child.spoilerVisibility),
-      ),
-    };
+    return projectRequirementGroup(expression, context, sourceLocation);
   }
   if ("not" in expression) {
     const child = projectRequirements(expression.not, context, sourceLocation);
@@ -92,80 +100,119 @@ const resolveToVisibility = (
     { fieldPath: "requirements", sourcePath: "native requirements" },
   ).spoilerVisibility;
 
+const projectMetVillagers = (value: unknown): VisibilityCondition => {
+  if (typeof value === "string") {
+    return { type: "villagerKnown", villagerId: toVillagerId(value) };
+  }
+  if (Array.isArray(value)) {
+    const conditions = value.map((villager) => ({
+      type: "villagerKnown" as const,
+      villagerId: toVillagerId(villager),
+    }));
+    return visibilityOf("and", conditions);
+  }
+  return ALWAYS_VISIBLE;
+};
+
+const projectSkillSpoilers = (
+  value: unknown,
+  sourceLocation: SourceFieldLocation,
+): VisibilityCondition => {
+  const entries = levelEntries(value, "reached_skill_level", sourceLocation);
+  if (entries.length === 1) {
+    const [[skillId, level]] = entries;
+    return { level, skillId: toSkillId(skillId), type: "skillLevel" };
+  }
+  const conditions = entries.map(([skillId, level]) => ({
+    level,
+    skillId: toSkillId(skillId),
+    type: "skillLevel" as const,
+  }));
+  return visibilityOf("and", conditions);
+};
+
+const projectHeartSpoilers = (
+  value: unknown,
+  sourceLocation: SourceFieldLocation,
+): VisibilityCondition => {
+  const entries = levelEntries(value, "reached_heart_level", sourceLocation);
+  if (entries.length === 1) {
+    const [[villagerId, level]] = entries;
+    return { level, type: "heartLevel", villagerId: toVillagerId(villagerId) };
+  }
+  const conditions = entries.map(([villagerId, level]) => ({
+    level,
+    type: "heartLevel" as const,
+    villagerId: toVillagerId(villagerId),
+  }));
+  return visibilityOf("and", conditions);
+};
+
+const projectCutsceneSpoiler = (
+  value: string,
+  cutsceneMap: CutsceneQuestMap,
+): VisibilityCondition => {
+  const entry = lookup(cutsceneMap, value);
+  if (!entry) {
+    return ALWAYS_VISIBLE;
+  }
+  return entry.phase === "completed"
+    ? { questId: entry.questId, type: "questCompleted" }
+    : { questId: entry.questId, type: "questAvailable" };
+};
+
+const SPOILER_PROJECTORS = new Map<
+  string,
+  (
+    value: unknown,
+    cutsceneMap: CutsceneQuestMap,
+    sourceLocation: SourceFieldLocation,
+  ) => VisibilityCondition
+>([
+  [
+    "seen_cutscene",
+    (value, cutsceneMap) =>
+      typeof value === "string" ? projectCutsceneSpoiler(value, cutsceneMap) : ALWAYS_VISIBLE,
+  ],
+  [
+    "completed_quest",
+    (value) =>
+      typeof value === "string"
+        ? { questId: toQuestId(value), type: "questCompleted" }
+        : ALWAYS_VISIBLE,
+  ],
+  ["met_villager", (value) => projectMetVillagers(value)],
+  [
+    "reached_skill_level",
+    (value, _cutsceneMap, sourceLocation) =>
+      value !== null && value !== undefined
+        ? projectSkillSpoilers(value, sourceLocation)
+        : ALWAYS_VISIBLE,
+  ],
+  [
+    "reached_mines_level",
+    (value) => (typeof value === "number" ? { floor: value, type: "mineFloor" } : ALWAYS_VISIBLE),
+  ],
+  [
+    "reached_heart_level",
+    (value, _cutsceneMap, sourceLocation) =>
+      value !== null && value !== undefined
+        ? projectHeartSpoilers(value, sourceLocation)
+        : ALWAYS_VISIBLE,
+  ],
+]);
+
 const projectSpoilerPredicate = (
   expression: Extract<RequirementExpression, { predicate: string }>,
   cutsceneMap: CutsceneQuestMap,
   sourceLocation: SourceFieldLocation,
 ): VisibilityCondition => {
-  // Predicate leaf
   const { predicate, value } = expression;
-
   if (NON_SPOILER_PREDICATES.has(predicate)) {
     return ALWAYS_VISIBLE;
   }
-
-  if (predicate === "seen_cutscene" && typeof value === "string") {
-    const entry = lookup(cutsceneMap, value);
-    if (!entry) {
-      return ALWAYS_VISIBLE;
-    }
-    return entry.phase === "completed"
-      ? { questId: entry.questId, type: "questCompleted" }
-      : { questId: entry.questId, type: "questAvailable" };
-  }
-
-  if (predicate === "completed_quest" && typeof value === "string") {
-    return { questId: toQuestId(value), type: "questCompleted" };
-  }
-
-  if (predicate === "met_villager") {
-    if (typeof value === "string") {
-      return { type: "villagerKnown", villagerId: toVillagerId(value) };
-    }
-    if (Array.isArray(value)) {
-      const conditions = value.map((villager) => ({
-        type: "villagerKnown" as const,
-        villagerId: toVillagerId(villager),
-      }));
-      return visibilityOf("and", conditions);
-    }
-    return ALWAYS_VISIBLE;
-  }
-
-  if (predicate === "reached_skill_level" && value !== null && value !== undefined) {
-    const entries = levelEntries(value, predicate, sourceLocation);
-    if (entries.length === 1) {
-      const [[skillId, level]] = entries;
-      return { level, skillId: toSkillId(skillId), type: "skillLevel" };
-    }
-    const conditions = entries.map(([skillId, level]) => ({
-      level,
-      skillId: toSkillId(skillId),
-      type: "skillLevel" as const,
-    }));
-    return visibilityOf("and", conditions);
-  }
-
-  if (predicate === "reached_mines_level" && typeof value === "number") {
-    return { floor: value, type: "mineFloor" };
-  }
-
-  if (predicate === "reached_heart_level" && value !== null && value !== undefined) {
-    const entries = levelEntries(value, predicate, sourceLocation);
-    if (entries.length === 1) {
-      const [[villagerId, level]] = entries;
-      return { level, type: "heartLevel", villagerId: toVillagerId(villagerId) };
-    }
-    const conditions = entries.map(([villagerId, level]) => ({
-      level,
-      type: "heartLevel" as const,
-      villagerId: toVillagerId(villagerId),
-    }));
-    return visibilityOf("and", conditions);
-  }
-
-  // Unknown predicates — project to always (forward compatibility)
-  return ALWAYS_VISIBLE;
+  // Unknown predicates are always visible for forward compatibility.
+  return SPOILER_PROJECTORS.get(predicate)?.(value, cutsceneMap, sourceLocation) ?? ALWAYS_VISIBLE;
 };
 
 /**
@@ -258,6 +305,149 @@ const projectLevelRecord = (
   return simplifyAvailabilityCondition({ conditions, type: "all" });
 };
 
+const AVAILABILITY_PROJECTORS = new Map<
+  string,
+  (value: JsonValue, context: RequirementContext) => AvailabilityCondition | undefined
+>([
+  [
+    "completed_quest",
+    (jsonValue): AvailabilityCondition | undefined => {
+      if (typeof jsonValue === "string") {
+        return { questId: toQuestId(jsonValue), state: "completed", type: "quest" };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "has_perk",
+    (jsonValue): AvailabilityCondition | undefined => {
+      if (typeof jsonValue === "string") {
+        return { perkId: toPerkId(jsonValue), type: "perkUnlocked" };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "has_upper_floor",
+    (jsonValue): AvailabilityCondition | undefined => {
+      if (jsonValue === true) {
+        return { type: "hasUpperFloor" };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "in_time_range",
+    (jsonValue): AvailabilityCondition | undefined => {
+      const range = numberPair(jsonValue);
+      if (range) {
+        return { end: range[1], start: range[0], type: "time" };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "is_dating_someone",
+    (jsonValue): AvailabilityCondition | undefined => {
+      if (jsonValue === true) {
+        return { type: "isDating" };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "is_season",
+    (jsonValue): AvailabilityCondition | undefined => {
+      const seasons = closedStringValues(jsonValue, ALL_SEASONS);
+      if (seasons) {
+        if (
+          ALL_SEASONS.size === seasons.length &&
+          seasons.every((season) => ALL_SEASONS.has(season))
+        ) {
+          return { type: "always" };
+        }
+        return { seasons, type: "season" };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "is_weather",
+    (jsonValue): AvailabilityCondition | undefined => {
+      const weathers = closedStringValues(jsonValue, ALL_WEATHERS);
+      if (weathers) {
+        return { type: "weather", weathers };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "reached_date",
+    (jsonValue): AvailabilityCondition | undefined => {
+      if (typeof jsonValue === "string" && hasMember(ALL_SEASONS, jsonValue)) {
+        return { season: jsonValue, type: "reachedSeason" };
+      }
+      // The UI cannot evaluate calendar days yet; preserve the native predicate as an unknown
+      // gate so a day-level restriction is never represented as unconditional stock.
+      return { predicate: "reached_date", type: "gamePredicate", value: jsonValue };
+    },
+  ],
+  [
+    "reached_heart_level",
+    (jsonValue): AvailabilityCondition | undefined => {
+      const condition = projectLevelRecord(jsonValue, "heart");
+      if (condition) {
+        return condition;
+      }
+      return undefined;
+    },
+  ],
+  [
+    "reached_mines_level",
+    (jsonValue): AvailabilityCondition | undefined => {
+      if (typeof jsonValue === "number" && Number.isFinite(jsonValue)) {
+        return { floor: jsonValue, type: "mineFloor" };
+      }
+      return undefined;
+    },
+  ],
+  [
+    "reached_skill_level",
+    (jsonValue): AvailabilityCondition | undefined => {
+      const condition = projectLevelRecord(jsonValue, "skill");
+      if (condition) {
+        return condition;
+      }
+      return undefined;
+    },
+  ],
+  [
+    "seen_cutscene",
+    (jsonValue, context): AvailabilityCondition | undefined => {
+      if (typeof jsonValue === "string") {
+        if (jsonValue === "elsie_dating_tutorial") {
+          return { type: "isDating" };
+        }
+        const cutscene =
+          lookup(context.cutsceneMap, jsonValue) ?? lookup(CUTSCENE_QUESTS, jsonValue);
+        if (cutscene) {
+          return { questId: cutscene.questId, state: cutscene.phase, type: "quest" };
+        }
+      }
+      return undefined;
+    },
+  ],
+  [
+    "unlocked_animal",
+    (jsonValue): AvailabilityCondition | undefined => {
+      if (typeof jsonValue === "string") {
+        return { questId: toQuestId("repair_haydens_barn"), state: "completed", type: "quest" };
+      }
+      return undefined;
+    },
+  ],
+]);
+
 const projectPredicate = (
   predicate: string,
   value: unknown,
@@ -271,106 +461,10 @@ const projectPredicate = (
     new Set(),
   );
 
-  switch (predicate) {
-    case "completed_quest": {
-      if (typeof jsonValue === "string") {
-        return { questId: toQuestId(jsonValue), state: "completed", type: "quest" };
-      }
-      break;
-    }
-    case "has_perk": {
-      if (typeof jsonValue === "string") {
-        return { perkId: toPerkId(jsonValue), type: "perkUnlocked" };
-      }
-      break;
-    }
-    case "has_upper_floor": {
-      if (jsonValue === true) {
-        return { type: "hasUpperFloor" };
-      }
-      break;
-    }
-    case "in_time_range": {
-      const range = numberPair(jsonValue);
-      if (range) {
-        return { end: range[1], start: range[0], type: "time" };
-      }
-      break;
-    }
-    case "is_dating_someone": {
-      if (jsonValue === true) {
-        return { type: "isDating" };
-      }
-      break;
-    }
-    case "is_season": {
-      const seasons = closedStringValues(jsonValue, ALL_SEASONS);
-      if (seasons) {
-        if (
-          ALL_SEASONS.size === seasons.length &&
-          seasons.every((season) => ALL_SEASONS.has(season))
-        ) {
-          return { type: "always" };
-        }
-        return { seasons, type: "season" };
-      }
-      break;
-    }
-    case "is_weather": {
-      const weathers = closedStringValues(jsonValue, ALL_WEATHERS);
-      if (weathers) {
-        return { type: "weather", weathers };
-      }
-      break;
-    }
-    case "reached_date": {
-      if (typeof jsonValue === "string" && hasMember(ALL_SEASONS, jsonValue)) {
-        return { season: jsonValue, type: "reachedSeason" };
-      }
-      // The UI cannot evaluate calendar days yet; preserve the native predicate as an unknown
-      // gate so a day-level restriction is never represented as unconditional stock.
-      return { predicate, type: "gamePredicate", value: jsonValue };
-    }
-
-    case "reached_heart_level": {
-      const condition = projectLevelRecord(jsonValue, "heart");
-      if (condition) {
-        return condition;
-      }
-      break;
-    }
-    case "reached_mines_level": {
-      if (typeof jsonValue === "number" && Number.isFinite(jsonValue)) {
-        return { floor: jsonValue, type: "mineFloor" };
-      }
-      break;
-    }
-    case "reached_skill_level": {
-      const condition = projectLevelRecord(jsonValue, "skill");
-      if (condition) {
-        return condition;
-      }
-      break;
-    }
-    case "seen_cutscene": {
-      if (typeof jsonValue === "string") {
-        if (jsonValue === "elsie_dating_tutorial") {
-          return { type: "isDating" };
-        }
-        const cutscene =
-          lookup(context.cutsceneMap, jsonValue) ?? lookup(CUTSCENE_QUESTS, jsonValue);
-        if (cutscene) {
-          return { questId: cutscene.questId, state: cutscene.phase, type: "quest" };
-        }
-      }
-      break;
-    }
-    case "unlocked_animal": {
-      if (typeof jsonValue === "string") {
-        return { questId: toQuestId("repair_haydens_barn"), state: "completed", type: "quest" };
-      }
-      break;
-    }
+  const project = AVAILABILITY_PROJECTORS.get(predicate);
+  const projected = project?.(jsonValue, context);
+  if (projected) {
+    return projected;
   }
 
   return {
@@ -395,6 +489,50 @@ const stringValues = (value: unknown): string[] | undefined => {
   return value;
 };
 
+const requireFiniteJsonNumber = (value: number, fieldPath: string, sourcePath: string): number => {
+  if (Number.isFinite(value)) {
+    return value;
+  }
+  throw invalidJsonValue(fieldPath, sourcePath, "non-finite number");
+};
+
+const toJsonContainer = (
+  value: object,
+  { fieldPath, sourcePath }: { fieldPath: string; sourcePath: string },
+  activeObjects: Set<object>,
+): JsonValue => {
+  if (Array.isArray(value)) {
+    validateJsonArray(value, fieldPath, sourcePath);
+    return value.map((entry, index) =>
+      toJsonValue(entry, `${fieldPath}[${index}]`, sourcePath, activeObjects),
+    );
+  }
+  if (!isRecord(value)) {
+    throw invalidJsonValue(fieldPath, sourcePath, "non-record object");
+  }
+  validateJsonRecord(value, fieldPath, sourcePath);
+
+  const result: Record<string, JsonValue> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    result[key] = toJsonValue(entry, `${fieldPath}.${key}`, sourcePath, activeObjects);
+  }
+  return result;
+};
+
+const requireInactiveJsonObject = (
+  value: unknown,
+  { fieldPath, sourcePath }: { fieldPath: string; sourcePath: string },
+  activeObjects: Set<object>,
+): object => {
+  if (value === null || typeof value !== "object") {
+    throw invalidJsonValue(fieldPath, sourcePath, typeof value);
+  }
+  if (activeObjects.has(value)) {
+    throw invalidJsonValue(fieldPath, sourcePath, "cyclic value");
+  }
+  return value;
+};
+
 const toJsonValue = (
   value: unknown,
   fieldPath: string,
@@ -405,38 +543,14 @@ const toJsonValue = (
     return value;
   }
   if (typeof value === "number") {
-    if (Number.isFinite(value)) {
-      return value;
-    }
-    throw invalidJsonValue(fieldPath, sourcePath, "non-finite number");
+    return requireFiniteJsonNumber(value, fieldPath, sourcePath);
   }
-  if (typeof value !== "object") {
-    throw invalidJsonValue(fieldPath, sourcePath, typeof value);
-  }
-  if (activeObjects.has(value)) {
-    throw invalidJsonValue(fieldPath, sourcePath, "cyclic value");
-  }
-
-  activeObjects.add(value);
+  const object = requireInactiveJsonObject(value, { fieldPath, sourcePath }, activeObjects);
+  activeObjects.add(object);
   try {
-    if (Array.isArray(value)) {
-      validateJsonArray(value, fieldPath, sourcePath);
-      return value.map((entry, index) =>
-        toJsonValue(entry, `${fieldPath}[${index}]`, sourcePath, activeObjects),
-      );
-    }
-    if (!isRecord(value)) {
-      throw invalidJsonValue(fieldPath, sourcePath, "non-record object");
-    }
-    validateJsonRecord(value, fieldPath, sourcePath);
-
-    const result: Record<string, JsonValue> = {};
-    for (const [key, entry] of Object.entries(value)) {
-      result[key] = toJsonValue(entry, `${fieldPath}.${key}`, sourcePath, activeObjects);
-    }
-    return result;
+    return toJsonContainer(object, { fieldPath, sourcePath }, activeObjects);
   } finally {
-    activeObjects.delete(value);
+    activeObjects.delete(object);
   }
 };
 

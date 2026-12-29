@@ -157,6 +157,90 @@ const generateLocaleManifest = (assetsDir: string): LocaleManifest => {
   });
 };
 
+const assertEnglishBaseline = (input: LocalizeFieldInput, key: string): void => {
+  if (
+    input.expectedEnglishValue !== undefined &&
+    input.englishValue !== input.expectedEnglishValue
+  ) {
+    throw new Error(
+      `English localization mismatch for ordinal key "${key}": expected "${input.expectedEnglishValue}", got "${input.englishValue}"`,
+    );
+  }
+
+  if (input.requireEnglishSource === true && input.expectedEnglishValue === undefined) {
+    throw new Error(`Missing expected English value for source-backed key "${key}"`);
+  }
+};
+
+const checkEnglishSource = (
+  sourceEnglish: string | undefined,
+  table: ReturnType<TableLoader>,
+  {
+    key,
+    gameLanguage,
+    expected,
+  }: { expected: string; gameLanguage: GameLanguageCode; key: string },
+): boolean => {
+  // A wholly absent beta entry can still fall back to English. A translation requires its
+  // matching English baseline, and an existing baseline must never describe another ordinal.
+  if ((sourceEnglish !== undefined || table.has(key)) && sourceEnglish !== expected) {
+    throw new Error(
+      `English localization mismatch for ordinal key "${key}" in ${gameLanguage}: expected "${expected}", got ${JSON.stringify(sourceEnglish)}`,
+    );
+  }
+  return sourceEnglish !== undefined;
+};
+
+const recordLocalizedField = (
+  translated: string | undefined,
+  {
+    key,
+    locale,
+    logMissing,
+  }: { key: string; locale: LocaleCode; logMissing: LocalizeFieldInput["logMissing"] },
+  { fallbackLocales, values }: LocalizeFieldResult,
+): void => {
+  if (translated === undefined) {
+    if (logMissing !== false) {
+      console.log(
+        `  Localization: missing "${key}" for locale "${locale}", falling back to English`,
+      );
+    }
+    fallbackLocales.push(locale);
+  } else {
+    values[locale] = translated;
+  }
+};
+
+const applyTranslations = (
+  loadTable: TableLoader,
+  { input, key, sourceCaches }: { input: LocalizeFieldInput; key: string; sourceCaches: boolean },
+  { fallbackLocales, values }: LocalizeFieldResult,
+): boolean => {
+  let hasEnglishSource = false;
+  const translatedLanguages = recordEntries(GAME_LANGUAGE_TO_LOCALE).filter(
+    ([, locale]) => locale !== "en",
+  );
+  for (const [gameLanguage, locale] of translatedLanguages) {
+    const table = loadTable(gameLanguage);
+    if (sourceCaches && input.expectedEnglishValue !== undefined) {
+      hasEnglishSource =
+        checkEnglishSource(loadTable(gameLanguage, "source_caches").get(key), table, {
+          expected: input.expectedEnglishValue,
+          gameLanguage,
+          key,
+        }) || hasEnglishSource;
+    }
+
+    recordLocalizedField(
+      table.get(key),
+      { key, locale, logMissing: input.logMissing },
+      { fallbackLocales, values },
+    );
+  }
+  return hasEnglishSource;
+};
+
 /**
  * Resolves a single text field to its localized value in every {@link LocaleCode}, deriving the
  * l10n key and translating game language codes to BCP 47 tags along the way.
@@ -180,55 +264,13 @@ const localizeField = (
 
   const key = deriveKey(input.category, input.id, input.field);
 
-  if (
-    input.expectedEnglishValue !== undefined &&
-    input.englishValue !== input.expectedEnglishValue
-  ) {
-    throw new Error(
-      `English localization mismatch for ordinal key "${key}": expected "${input.expectedEnglishValue}", got "${input.englishValue}"`,
-    );
-  }
+  assertEnglishBaseline(input, key);
 
-  if (input.requireEnglishSource === true && input.expectedEnglishValue === undefined) {
-    throw new Error(`Missing expected English value for source-backed key "${key}"`);
-  }
-
-  let hasEnglishSource = false;
-  const translatedLanguages = recordEntries(GAME_LANGUAGE_TO_LOCALE).filter(
-    ([, locale]) => locale !== "en",
+  const hasEnglishSource = applyTranslations(
+    loadTable,
+    { input, key, sourceCaches },
+    { fallbackLocales, values },
   );
-  for (const [gameLanguage, locale] of translatedLanguages) {
-    const table = loadTable(gameLanguage);
-    if (sourceCaches && input.expectedEnglishValue !== undefined) {
-      const sourceEnglish = loadTable(gameLanguage, "source_caches").get(key);
-      if (sourceEnglish !== undefined) {
-        hasEnglishSource = true;
-      }
-      // A wholly absent beta entry can still fall back to English. A translation requires its
-      // matching English baseline, and an existing baseline must never describe another ordinal.
-      if (
-        (sourceEnglish !== undefined || table.has(key)) &&
-        sourceEnglish !== input.expectedEnglishValue
-      ) {
-        throw new Error(
-          `English localization mismatch for ordinal key "${key}" in ${gameLanguage}: expected "${input.expectedEnglishValue}", got ${JSON.stringify(sourceEnglish)}`,
-        );
-      }
-    }
-
-    const translated = table.get(key);
-
-    if (translated === undefined) {
-      if (input.logMissing !== false) {
-        console.log(
-          `  Localization: missing "${key}" for locale "${locale}", falling back to English`,
-        );
-      }
-      fallbackLocales.push(locale);
-    } else {
-      values[locale] = translated;
-    }
-  }
 
   if (sourceCaches && input.requireEnglishSource === true && !hasEnglishSource) {
     throw new Error(`Missing English source cache for "${key}"`);

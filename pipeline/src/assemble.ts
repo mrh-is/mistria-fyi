@@ -3,7 +3,7 @@ import { getDotPath, safeParse } from "valibot";
 import { skillPerkIds } from "#lib/engine/perk-ids.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { TrackerDataSchema } from "#lib/types/tracker-data-schema.js";
-import type { Item, ItemId, QuestId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
+import type { QuestId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
 /**
  * Assembles `tracker-data.json` and its locale chunks from an evaluated fiddle. Reads no files and
@@ -118,21 +118,14 @@ interface AssembledTrackerData {
   trackerData: TrackerData;
 }
 
-/**
- * Extracts every entity kind, attaches acquisition sources, assigns visibility, and validates the
- * result. Expects a fiddle whose expressions {@link evaluateExpressions} has already resolved.
- * Throws when diagnostics or acquisition-source validation fail, so callers never stage invalid
- * output.
- */
-const assembleTrackerData = (
-  fiddle: ParsedGameData,
-  localizer: Localizer,
-  options: AssembleOptions,
-): AssembledTrackerData => {
-  const diagnostics = new PipelineDiagnostics(
-    options.reviewedDiagnostics ?? REVIEWED_PIPELINE_DIAGNOSTICS,
-  );
+interface AssemblyContext {
+  diagnostics: PipelineDiagnostics;
+  fiddle: ParsedGameData;
+  localizer: Localizer;
+  options: AssembleOptions;
+}
 
+const extractMuseumAndRecipes = ({ diagnostics, fiddle, localizer }: AssemblyContext) => {
   console.log("Step 3: Extracting tracker data...");
   const { localeNames: museumLocaleNames, museum } = extractMuseum(fiddle, localizer);
   const cutsceneQuestMap = buildCutsceneQuestMap(fiddle);
@@ -143,6 +136,22 @@ const assembleTrackerData = (
     recipeNameSources,
     recipes: recipeDrafts,
   } = extractRecipes(fiddle, cutsceneQuestMap, diagnostics, recipeSources);
+  return {
+    cutsceneQuestMap,
+    museum,
+    museumLocaleNames,
+    recipeDrafts,
+    recipeIdByItemId,
+    recipeMemberItems,
+    recipeNameSources,
+    recipeSources,
+  };
+};
+
+const extractItemRegistries = (
+  { diagnostics, fiddle, localizer, options }: AssemblyContext,
+  recipeNameSources: ReturnType<typeof extractRecipes>["recipeNameSources"],
+) => {
   const {
     almanac,
     iconSpritesByItemId,
@@ -167,6 +176,39 @@ const assembleTrackerData = (
     fiddle,
     itemLocaleNames,
   );
+  return {
+    almanac,
+    animalDrafts,
+    animalLocaleNames,
+    iconSpritesByItemId,
+    itemLocaleNames,
+    itemMetadata,
+    petCosmeticDrafts,
+    petCosmeticLocaleNames,
+    petSkinDrafts,
+    petSkinLocaleNames,
+    recipeLocaleNames,
+  };
+};
+
+const stampRankQuestLevels = (
+  fiddle: ParsedGameData,
+  quests: TrackerData["quests"],
+  townRanks: TrackerData["renown"]["townRanks"],
+): void => {
+  for (const [questId, level] of extractTownRankQuestLevels(fiddle, townRanks)) {
+    const quest = lookup(quests.story, questId);
+    if (!quest) {
+      throw new Error(`Town rank quest "${questId}" is absent from the story registry`);
+    }
+    quest.townRankLevel = level;
+  }
+};
+
+const extractPeopleAndProgress = (
+  { fiddle, localizer }: AssemblyContext,
+  recipeIdByItemId: ReturnType<typeof extractRecipes>["recipeIdByItemId"],
+) => {
   const {
     iconSpritesByVillagerId,
     localeNames: villagerLocaleNames,
@@ -191,13 +233,28 @@ const assembleTrackerData = (
     localizer,
     recipeIdByItemId,
   );
-  for (const [questId, level] of extractTownRankQuestLevels(fiddle, townRanks)) {
-    const quest = lookup(quests.story, questId);
-    if (!quest) {
-      throw new Error(`Town rank quest "${questId}" is absent from the story registry`);
-    }
-    quest.townRankLevel = level;
-  }
+  stampRankQuestLevels(fiddle, quests, townRanks);
+  return {
+    cosmeticDrafts,
+    cosmeticLocaleNames,
+    cosmeticSlots,
+    cosmeticSubCategoryLocaleNames,
+    iconSpritesByVillagerId,
+    perkLocaleNames,
+    perkTierLevels,
+    questLocaleNames,
+    quests,
+    renownRewards,
+    skillLocaleNames,
+    skills,
+    townRankLocaleNames,
+    townRanks,
+    villagerLocaleNames,
+    villagers,
+  };
+};
+
+const extractWorldRegistries = ({ fiddle, localizer }: AssemblyContext) => {
   const {
     biomeLocaleNames: mineLocaleNames,
     mines,
@@ -211,6 +268,25 @@ const assembleTrackerData = (
   const { festivals, localeNames: festivalLocaleNames } = extractFestivals(fiddle, localizer);
   const { localeNames: treasureChestTierLocaleNames, tiers: treasureChestTiers } =
     extractTreasureChestTiers(fiddle, localizer);
+  return {
+    dateLocaleNames,
+    dates,
+    festivalLocaleNames,
+    festivals,
+    mineLocaleNames,
+    mines,
+    spellLocaleNames,
+    storeLocaleNames,
+    storesMeta,
+    treasureChestTierLocaleNames,
+    treasureChestTiers,
+  };
+};
+
+const extractTrackerUiNames = (
+  { fiddle, localizer }: AssemblyContext,
+  animalDrafts: ReturnType<typeof extractAnimals>["animals"],
+) => {
   const maxVariantTiers = Math.max(
     0,
     ...Object.values(animalDrafts).map((animal) => animal.variantTiers.length),
@@ -223,7 +299,14 @@ const assembleTrackerData = (
     })),
     ...tierKeys(maxVariantTiers),
   ]);
+  return uiLocaleNames;
+};
 
+const extractMountAndRequirements = (
+  { fiddle, localizer }: AssemblyContext,
+  cutsceneQuestMap: ReturnType<typeof buildCutsceneQuestMap>,
+  { skills, perkLocaleNames }: Pick<ReturnType<typeof extractSkills>, "perkLocaleNames" | "skills">,
+) => {
   const requirementContext = createRequirementContext(
     tableAt(fiddle, "requirements"),
     cutsceneQuestMap,
@@ -237,34 +320,79 @@ const assembleTrackerData = (
     ...names,
     ...mountPerkLocaleNames[locale],
   }));
+  return { allPerkLocaleNames, mount, mountLocaleNames, requirementContext };
+};
 
+const extractAssemblyData = (context: AssemblyContext) => {
+  const recipeData = extractMuseumAndRecipes(context);
+  const itemData = extractItemRegistries(context, recipeData.recipeNameSources);
+  const people = extractPeopleAndProgress(context, recipeData.recipeIdByItemId);
+  const world = extractWorldRegistries(context);
+  const uiLocaleNames = extractTrackerUiNames(context, itemData.animalDrafts);
+  const mountData = extractMountAndRequirements(context, recipeData.cutsceneQuestMap, people);
+  return { ...recipeData, ...itemData, ...people, ...world, ...mountData, uiLocaleNames };
+};
+
+type AssemblyData = ReturnType<typeof extractAssemblyData>;
+
+const createSourceAccumulators = () => {
   const itemSources = new SourceAccumulator("items");
   const cosmeticSources = new SourceAccumulator("cosmetics");
   const animalCosmeticSources = new AnimalCosmeticSourceAccumulator();
   const petCosmeticSources = new SourceAccumulator("petCosmetics");
+  return { animalCosmeticSources, cosmeticSources, itemSources, petCosmeticSources };
+};
+
+type SourceAccumulators = ReturnType<typeof createSourceAccumulators>;
+
+const collectNativeAcquisition = (
+  { diagnostics, fiddle }: AssemblyContext,
+  {
+    recipeDrafts,
+    recipeIdByItemId,
+    recipeMemberItems,
+    recipeSources,
+    requirementContext,
+  }: AssemblyData,
+  accumulators: SourceAccumulators,
+): void => {
   const recipeContext = {
     diagnostics,
     knownRecipeIds: new Set(Object.keys(recipeDrafts)),
     recipeIdByItemId,
     sources: recipeSources,
   };
-  deriveRecipeProductSources(recipeMemberItems, itemSources);
-  collectNaturalSources(fiddle, itemSources, cosmeticSources, petCosmeticSources, diagnostics);
-  collectRecipeAcquisitionSources(fiddle, recipeContext, requirementContext, {
-    animalCosmeticSources,
-    cosmeticSources,
-    itemSources,
-    petCosmeticSources,
-  });
+  deriveRecipeProductSources(recipeMemberItems, accumulators.itemSources);
+  collectNaturalSources(
+    fiddle,
+    accumulators.itemSources,
+    accumulators.cosmeticSources,
+    accumulators.petCosmeticSources,
+    diagnostics,
+  );
+  collectRecipeAcquisitionSources(fiddle, recipeContext, requirementContext, accumulators);
   for (const recipeId of recordKeys(recipeDrafts)) {
     recipeDrafts[recipeId].sources = recipeSources.get(recipeId);
   }
+};
+
+const collectAndValidateDefaults = (
+  fiddle: ParsedGameData,
+  { cosmeticDrafts, itemMetadata }: AssemblyData,
+  { cosmeticSources, itemSources }: SourceAccumulators,
+): void => {
   collectDefaultItemSources(fiddle, itemSources, itemMetadata);
   collectDefaultCosmeticSources(cosmeticDrafts, cosmeticSources);
 
   validateCosmeticExclusionSources(fiddle, cosmeticSources);
   validateItemExclusionSources(itemSources);
+};
 
+const applyAssemblyOverrides = (
+  { diagnostics, fiddle, options }: AssemblyContext,
+  { cosmeticDrafts, itemMetadata }: AssemblyData,
+  { cosmeticSources, itemSources }: SourceAccumulators,
+): void => {
   const overrideDiagnostics = applyReviewedOverrides(
     itemMetadata,
     cosmeticDrafts,
@@ -275,7 +403,12 @@ const assembleTrackerData = (
   for (const diagnostic of overrideDiagnostics) {
     diagnostics.add({ ...diagnostic, fieldPath: `${diagnostic.namespace}.${diagnostic.targetId}` });
   }
+};
 
+const attachCosmeticSources = (
+  cosmeticDrafts: AssemblyData["cosmeticDrafts"],
+  cosmeticSources: SourceAccumulators["cosmeticSources"],
+): void => {
   // Attach inline acquisition sources to cosmetics
   for (const [cosmeticId, sources] of cosmeticSources.entries()) {
     const cosmetic = lookup(cosmeticDrafts, cosmeticId);
@@ -283,7 +416,12 @@ const assembleTrackerData = (
       cosmetic.sources = sources;
     }
   }
+};
 
+const attachAnimalCosmeticSources = (
+  animalDrafts: AssemblyData["animalDrafts"],
+  animalCosmeticSources: SourceAccumulators["animalCosmeticSources"],
+): void => {
   // Attach sources to animal cosmetics
   for (const { animalId, cosmeticId, sources } of animalCosmeticSources.animalCosmeticEntries()) {
     const cosmetic = lookup(lookup(animalDrafts, animalId)?.cosmetics ?? {}, cosmeticId);
@@ -291,7 +429,12 @@ const assembleTrackerData = (
       cosmetic.sources = [...cosmetic.sources, ...sources];
     }
   }
+};
 
+const attachPetCosmeticSources = (
+  petCosmeticDrafts: AssemblyData["petCosmeticDrafts"],
+  petCosmeticSources: SourceAccumulators["petCosmeticSources"],
+): void => {
   // Attach sources to pet cosmetic sets
   for (const [setId, sources] of petCosmeticSources.entries()) {
     const set = lookup(petCosmeticDrafts, setId);
@@ -299,7 +442,9 @@ const assembleTrackerData = (
       set.sources = sources;
     }
   }
+};
 
+const indexPetSkinItems = (fiddle: ParsedGameData) => {
   // Attach sources to pet skins by finding items with matching pet_skin_unlock field
   const petSkinItemMap = new Map<string, string>();
   forEachItem(fiddle, (itemId, item) => {
@@ -308,6 +453,15 @@ const assembleTrackerData = (
       petSkinItemMap.set(skinUnlock, itemId);
     }
   });
+  return petSkinItemMap;
+};
+
+const attachPetSkinSources = (
+  fiddle: ParsedGameData,
+  petSkinDrafts: AssemblyData["petSkinDrafts"],
+  itemSources: SourceAccumulators["itemSources"],
+): void => {
+  const petSkinItemMap = indexPetSkinItems(fiddle);
   for (const [skinId, skin] of Object.entries(petSkinDrafts)) {
     const itemId = petSkinItemMap.get(skinId);
     if (hasText(itemId)) {
@@ -317,11 +471,32 @@ const assembleTrackerData = (
       }
     }
   }
+};
 
+const collectAssemblySources = (
+  context: AssemblyContext,
+  extracted: AssemblyData,
+): SourceAccumulators["itemSources"] => {
+  const accumulators = createSourceAccumulators();
+  collectNativeAcquisition(context, extracted, accumulators);
+  collectAndValidateDefaults(context.fiddle, extracted, accumulators);
+  applyAssemblyOverrides(context, extracted, accumulators);
+  attachCosmeticSources(extracted.cosmeticDrafts, accumulators.cosmeticSources);
+  attachAnimalCosmeticSources(extracted.animalDrafts, accumulators.animalCosmeticSources);
+  attachPetCosmeticSources(extracted.petCosmeticDrafts, accumulators.petCosmeticSources);
+  attachPetSkinSources(context.fiddle, extracted.petSkinDrafts, accumulators.itemSources);
+  return accumulators.itemSources;
+};
+
+const finalizeItemSources = (
+  fiddle: ParsedGameData,
+  { recipeIdByItemId, itemMetadata }: AssemblyData,
+  itemSources: SourceAccumulators["itemSources"],
+): TrackerData["items"] => {
   // Every kind below promises a non-empty `SourceTuple`, so finalizing throws on the first entity
   // that has no sources rather than emitting an empty list under that type.
   const scrollUnlocks = extractRecipeScrollUnlocks(fiddle, recipeIdByItemId);
-  const items: Record<ItemId, Item> = recordMap(itemMetadata, ({ category }, rawItemId) => {
+  return recordMap(itemMetadata, ({ category }, rawItemId) => {
     const itemId = toItemId(rawItemId);
     return {
       category,
@@ -329,22 +504,30 @@ const assembleTrackerData = (
       sources: requireSources(`items.${itemId}`, itemSources.get(itemId)),
     };
   });
-  const cosmetics = finalizeSources("cosmetics", cosmeticDrafts);
+};
+
+const finalizeRecipes = (
+  fiddle: ParsedGameData,
+  { recipeMemberItems, recipeDrafts }: AssemblyData,
+): TrackerData["recipes"] => {
   const recipeStations = assignRecipeStations(fiddle, recipeMemberItems);
-  const recipes = recordMap(finalizeSources("recipes", recipeDrafts), (recipe, recipeId) => {
+  return recordMap(finalizeSources("recipes", recipeDrafts), (recipe, recipeId) => {
     const stationId = recipeStations.get(recipeId);
     if (!stationId) {
       throw new Error(`Missing crafting station for ${recipeId}`);
     }
     return { ...recipe, stationId };
   });
-  const animals = recordMap(animalDrafts, (animal, animalId) => ({
-    ...animal,
-    cosmetics: finalizeSources(`animals.${animalId}.cosmetics`, animal.cosmetics),
-  }));
-  const petCosmetics = finalizeSources("pets.cosmetics", petCosmeticDrafts);
-  const petSkins = finalizeSources("pets.skins", petSkinDrafts);
+};
 
+const logAcquisitionCounts = ({
+  animals,
+  cosmetics,
+  items,
+  petCosmetics,
+  petSkins,
+  recipes,
+}: FinalizedAcquisition): void => {
   const totalAnimalCosmetics = Object.values(animals).reduce(
     (total, animal) => total + Object.keys(animal.cosmetics).length,
     0,
@@ -359,63 +542,118 @@ const assembleTrackerData = (
   );
 
   console.log();
+};
 
-  console.log("Step 3b: Extracting visibility data...");
-  const questChainsRaw = extractQuestChains(fiddle);
-  const heartLevelChangesData = extractHeartLevelChanges(fiddle, cutsceneQuestMap);
-  const categoryVisibilityData = extractCategoryVisibility();
+interface FinalizedAcquisition {
+  animals: TrackerData["animals"];
+  cosmetics: TrackerData["cosmetics"];
+  items: TrackerData["items"];
+  petCosmetics: TrackerData["pets"]["cosmetics"];
+  petSkins: TrackerData["pets"]["skins"];
+  recipes: TrackerData["recipes"];
+}
 
+const finalizeAcquisition = (
+  fiddle: ParsedGameData,
+  extracted: AssemblyData,
+  itemSources: SourceAccumulators["itemSources"],
+): FinalizedAcquisition => {
+  const items = finalizeItemSources(fiddle, extracted, itemSources);
+  const cosmetics = finalizeSources("cosmetics", extracted.cosmeticDrafts);
+  const recipes = finalizeRecipes(fiddle, extracted);
+  const animals = recordMap(extracted.animalDrafts, (animal, animalId) => ({
+    ...animal,
+    cosmetics: finalizeSources(`animals.${animalId}.cosmetics`, animal.cosmetics),
+  }));
+  const petCosmetics = finalizeSources("pets.cosmetics", extracted.petCosmeticDrafts);
+  const petSkins = finalizeSources("pets.skins", extracted.petSkinDrafts);
+  const finalized = { animals, cosmetics, items, petCosmetics, petSkins, recipes };
+  logAcquisitionCounts(finalized);
+  return finalized;
+};
+
+const stampQuestHeartLevelChanges = (
+  quests: TrackerData["quests"],
+  heartLevelChangesData: ReturnType<typeof extractHeartLevelChanges>,
+): void => {
   for (const [questId, changes] of recordEntries(heartLevelChangesData)) {
     const quest = lookup(quests.story, questId);
     if (quest) {
       quest.heartLevelChanges = changes;
     }
   }
-  console.log();
+};
 
-  console.log("Step 4: Assembling tracker-data.json...");
+const extractVisibilityData = (
+  fiddle: ParsedGameData,
+  { cutsceneQuestMap, quests }: AssemblyData,
+) => {
+  console.log("Step 3b: Extracting visibility data...");
+  const questChainsRaw = extractQuestChains(fiddle);
+  const heartLevelChangesData = extractHeartLevelChanges(fiddle, cutsceneQuestMap);
+  const categoryVisibilityData = extractCategoryVisibility();
+  stampQuestHeartLevelChanges(quests, heartLevelChangesData);
+  console.log();
+  return { categoryVisibilityData, questChainsRaw };
+};
+
+const indexPregnancyQuests = (quests: TrackerData["quests"]) => {
   const pregnancyQuestByVillager: Partial<Record<VillagerId, QuestId>> = {};
   for (const [questId, quest] of recordEntries(quests.heart)) {
     if (isPregnancyQuest(questId)) {
       pregnancyQuestByVillager[quest.villager] = questId;
     }
   }
+  return pregnancyQuestByVillager;
+};
 
-  const trackerData: TrackerData = {
-    almanac,
-    animals,
-    categoryVisibility: categoryVisibilityData,
-    cosmeticSlots,
-    cosmetics,
-    dates,
-    festivals,
-    items,
-    mines,
-    mount,
-    museum,
-    perkTierLevels,
-    pets: { cosmetics: petCosmetics, skins: petSkins },
+const assembleTrackerRegistries = (
+  {
+    extracted,
+    finalized,
+    visibility,
+  }: {
+    extracted: AssemblyData;
+    finalized: FinalizedAcquisition;
+    visibility: ReturnType<typeof extractVisibilityData>;
+  },
+  version: string,
+): TrackerData => {
+  console.log("Step 4: Assembling tracker-data.json...");
+  const pregnancyQuestByVillager = indexPregnancyQuests(extracted.quests);
+  return {
+    almanac: extracted.almanac,
+    animals: finalized.animals,
+    categoryVisibility: visibility.categoryVisibilityData,
+    cosmeticSlots: extracted.cosmeticSlots,
+    cosmetics: finalized.cosmetics,
+    dates: extracted.dates,
+    festivals: extracted.festivals,
+    items: finalized.items,
+    mines: extracted.mines,
+    mount: extracted.mount,
+    museum: extracted.museum,
+    perkTierLevels: extracted.perkTierLevels,
+    pets: { cosmetics: finalized.petCosmetics, skins: finalized.petSkins },
     pregnancyQuestByVillager,
     questOrder: {
-      cooking: questChainsRaw.cooking,
-      crown: questChainsRaw.crown,
-      mission: questChainsRaw.mission,
+      cooking: visibility.questChainsRaw.cooking,
+      crown: visibility.questChainsRaw.crown,
+      mission: visibility.questChainsRaw.mission,
     },
-    quests,
-    recipes,
-    renown: { rewards: renownRewards, townRanks },
-    skills,
+    quests: extracted.quests,
+    recipes: finalized.recipes,
+    renown: { rewards: extracted.renownRewards, townRanks: extracted.townRanks },
+    skills: extracted.skills,
     stations: CRAFTING_STATIONS,
-    stores: storesMeta,
-    treasureChestTiers,
-    version: options.version,
-    villagers,
+    stores: extracted.storesMeta,
+    treasureChestTiers: extracted.treasureChestTiers,
+    version,
+    villagers: extracted.villagers,
   };
+};
 
-  stampVillagerVisibility(trackerData);
-  stampStoreVisibility(trackerData);
-  assignEntityVisibility(trackerData, cutsceneQuestMap, fiddle, questChainsRaw);
-  assignQuestRequirements(fiddle, trackerData.quests, cutsceneQuestMap);
+const validateStationUnlockQuests = (trackerData: TrackerData): void => {
   for (const [stationId, station] of Object.entries(trackerData.stations)) {
     if (
       station.unlockQuestId !== undefined &&
@@ -424,7 +662,30 @@ const assembleTrackerData = (
       throw new Error(`Unknown unlock quest "${station.unlockQuestId}" for station "${stationId}"`);
     }
   }
+};
 
+const enrichTrackerData = (
+  trackerData: TrackerData,
+  fiddle: ParsedGameData,
+  {
+    cutsceneQuestMap,
+    questChainsRaw,
+  }: {
+    cutsceneQuestMap: AssemblyData["cutsceneQuestMap"];
+    questChainsRaw: ReturnType<typeof extractQuestChains>;
+  },
+): void => {
+  stampVillagerVisibility(trackerData);
+  stampStoreVisibility(trackerData);
+  assignEntityVisibility(trackerData, cutsceneQuestMap, fiddle, questChainsRaw);
+  assignQuestRequirements(fiddle, trackerData.quests, cutsceneQuestMap);
+  validateStationUnlockQuests(trackerData);
+};
+
+const validateAssembledTrackerData = (
+  trackerData: TrackerData,
+  { diagnostics, fiddle }: AssemblyContext,
+): void => {
   // Validation is the last step before serialization: visibility assignment rewrites sources and
   // injects hard-coded quest gates, so validating any earlier would miss the emitted shape.
   diagnostics.validate();
@@ -439,41 +700,76 @@ const assembleTrackerData = (
     );
   }
   console.log("  Tracker data validation passed");
+};
 
-  return {
-    entitySpriteCandidates: extractEntitySpriteCandidates(fiddle, trackerData),
-    // Renown rewards picture items the almanac may not list, such as the Golden Treasure Box.
-    iconSpritesByItemId: {
-      ...renownRewardItemSprites(fiddle, trackerData),
-      ...iconSpritesByItemId,
-    },
-    iconSpritesByVillagerId,
-    localeChunks: [
-      { byLocale: villagerLocaleNames, category: "villagers" },
-      { byLocale: dateLocaleNames, category: "dates" },
-      { byLocale: festivalLocaleNames, category: "festivals" },
-      { byLocale: museumLocaleNames, category: "museum_wings" },
-      { byLocale: allPerkLocaleNames, category: "perks" },
-      { byLocale: petCosmeticLocaleNames, category: "pets/cosmetic_sets" },
-      { byLocale: questLocaleNames, category: "quests" },
-      { byLocale: skillLocaleNames, category: "skills" },
-      { byLocale: spellLocaleNames, category: "spells" },
-      { byLocale: storeLocaleNames, category: "stores" },
-      { byLocale: animalLocaleNames, category: "animals" },
-      { byLocale: cosmeticLocaleNames, category: "cosmetics" },
-      { byLocale: cosmeticSubCategoryLocaleNames, category: "cosmetics/subcategories" },
-      { byLocale: uiLocaleNames, category: "ui" },
-      { byLocale: mineLocaleNames, category: "mines" },
-      { byLocale: mountLocaleNames, category: "mount" },
-      { byLocale: townRankLocaleNames, category: "town-ranks" },
-      { byLocale: itemLocaleNames, category: "items" },
-      { byLocale: recipeLocaleNames, category: "recipes" },
-      { byLocale: petSkinLocaleNames, category: "pets/skins" },
-      { byLocale: treasureChestTierLocaleNames, category: "treasure-chest-tiers" },
-      { byLocale: extractLocationNames(fiddle, localizer), category: "locations" },
-    ],
-    trackerData,
-  };
+const assembleOutputs = (
+  trackerData: TrackerData,
+  extracted: AssemblyData,
+  { fiddle, localizer }: AssemblyContext,
+): AssembledTrackerData => ({
+  entitySpriteCandidates: extractEntitySpriteCandidates(fiddle, trackerData),
+  // Renown rewards picture items the almanac may not list, such as the Golden Treasure Box.
+  iconSpritesByItemId: {
+    ...renownRewardItemSprites(fiddle, trackerData),
+    ...extracted.iconSpritesByItemId,
+  },
+  iconSpritesByVillagerId: extracted.iconSpritesByVillagerId,
+  localeChunks: [
+    { byLocale: extracted.villagerLocaleNames, category: "villagers" },
+    { byLocale: extracted.dateLocaleNames, category: "dates" },
+    { byLocale: extracted.festivalLocaleNames, category: "festivals" },
+    { byLocale: extracted.museumLocaleNames, category: "museum_wings" },
+    { byLocale: extracted.allPerkLocaleNames, category: "perks" },
+    { byLocale: extracted.petCosmeticLocaleNames, category: "pets/cosmetic_sets" },
+    { byLocale: extracted.questLocaleNames, category: "quests" },
+    { byLocale: extracted.skillLocaleNames, category: "skills" },
+    { byLocale: extracted.spellLocaleNames, category: "spells" },
+    { byLocale: extracted.storeLocaleNames, category: "stores" },
+    { byLocale: extracted.animalLocaleNames, category: "animals" },
+    { byLocale: extracted.cosmeticLocaleNames, category: "cosmetics" },
+    { byLocale: extracted.cosmeticSubCategoryLocaleNames, category: "cosmetics/subcategories" },
+    { byLocale: extracted.uiLocaleNames, category: "ui" },
+    { byLocale: extracted.mineLocaleNames, category: "mines" },
+    { byLocale: extracted.mountLocaleNames, category: "mount" },
+    { byLocale: extracted.townRankLocaleNames, category: "town-ranks" },
+    { byLocale: extracted.itemLocaleNames, category: "items" },
+    { byLocale: extracted.recipeLocaleNames, category: "recipes" },
+    { byLocale: extracted.petSkinLocaleNames, category: "pets/skins" },
+    { byLocale: extracted.treasureChestTierLocaleNames, category: "treasure-chest-tiers" },
+    { byLocale: extractLocationNames(fiddle, localizer), category: "locations" },
+  ],
+  trackerData,
+});
+
+/**
+ * Extracts every entity kind, attaches acquisition sources, assigns visibility, and validates the
+ * result. Expects a fiddle whose expressions {@link evaluateExpressions} has already resolved.
+ * Throws when diagnostics or acquisition-source validation fail, so callers never stage invalid
+ * output.
+ */
+const assembleTrackerData = (
+  fiddle: ParsedGameData,
+  localizer: Localizer,
+  options: AssembleOptions,
+): AssembledTrackerData => {
+  const diagnostics = new PipelineDiagnostics(
+    options.reviewedDiagnostics ?? REVIEWED_PIPELINE_DIAGNOSTICS,
+  );
+  const context = { diagnostics, fiddle, localizer, options };
+  const extracted = extractAssemblyData(context);
+  const itemSources = collectAssemblySources(context, extracted);
+  const finalized = finalizeAcquisition(fiddle, extracted, itemSources);
+  const visibility = extractVisibilityData(fiddle, extracted);
+  const trackerData = assembleTrackerRegistries(
+    { extracted, finalized, visibility },
+    options.version,
+  );
+  enrichTrackerData(trackerData, fiddle, {
+    cutsceneQuestMap: extracted.cutsceneQuestMap,
+    questChainsRaw: visibility.questChainsRaw,
+  });
+  validateAssembledTrackerData(trackerData, context);
+  return assembleOutputs(trackerData, extracted, context);
 };
 
 /**

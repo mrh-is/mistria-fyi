@@ -1,12 +1,6 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
-import type {
-  Cosmetic,
-  CosmeticId,
-  CosmeticSlot,
-  CosmeticSlotMeta,
-  TrackerData,
-} from "#lib/types/tracker-data.js";
+import type { Cosmetic, CosmeticId, CosmeticSlot, TrackerData } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
@@ -58,49 +52,70 @@ const COSMETIC_SLOTS: readonly CosmeticSlot[] = [
 const isCosmeticSlot = (value: unknown): value is CosmeticSlot =>
   COSMETIC_SLOTS.some((slot) => slot === value);
 
-const extractCosmetics = (fiddle: ParsedGameData, localizer: Localizer): CosmeticExtraction => {
-  const localeNames = recordFromKeys<LocaleCode, Record<CosmeticId, string>>(
-    LOCALE_CODES,
-    () => ({}),
-  );
-  const assets = tableAt(fiddle, "player_assets");
-  const { cosmeticSlots, subCategoryLocaleNames } = readCustomizationMenu(fiddle, localizer);
-  if (!assets) {
-    return { cosmeticSlots, cosmetics: {}, localeNames, subCategoryLocaleNames };
+const readCosmeticSlot = (
+  id: string,
+  asset: Record<string, unknown>,
+  cosmeticSlots: CosmeticExtraction["cosmeticSlots"],
+) => {
+  const rawSlot = asset.ui_slot;
+  if (!isCosmeticSlot(rawSlot) || !Object.hasOwn(cosmeticSlots, rawSlot)) {
+    throw new Error(
+      `Player cosmetic "${id}" has ui_slot ${JSON.stringify(rawSlot)} with no section in ui/character_customization.toml`,
+    );
   }
+  const slot = rawSlot;
+  const subCategory = optionalString(asset, "ui_sub_category");
+  if (
+    subCategory === undefined ||
+    cosmeticSlots[slot]?.subCategories.includes(subCategory) !== true
+  ) {
+    throw new Error(
+      `Player cosmetic "${id}" has ui_sub_category ${JSON.stringify(subCategory)} with no entry under "${slot}" in ui/character_customization.toml`,
+    );
+  }
+  return { slot, subCategory };
+};
 
+const readCosmetic = (
+  id: string,
+  asset: Record<string, unknown>,
+  cosmeticSlots: CosmeticExtraction["cosmeticSlots"],
+) => {
+  const { slot, subCategory } = readCosmeticSlot(id, asset, cosmeticSlots);
+
+  const name = optionalString(asset, "name");
+  if (!hasText(name)) {
+    throw new Error(`Player cosmetic "${id}" has no English name for localization fallback`);
+  }
+  const cosmeticId = toCosmeticId(id);
+  const cosmetic: SourceDraft<Cosmetic> = {
+    slot,
+    sources: optionalBoolean(asset, "default_unlocked") === true ? [{ type: "default" }] : [],
+    subCategory,
+  };
+  return { cosmetic, cosmeticId, name };
+};
+
+const collectCosmetics = (
+  {
+    assets,
+    fiddle,
+    cosmeticSlots,
+  }: {
+    assets: Record<string, unknown>;
+    cosmeticSlots: CosmeticExtraction["cosmeticSlots"];
+    fiddle: ParsedGameData;
+  },
+  localizer: Localizer,
+  localeNames: CosmeticExtraction["localeNames"],
+) => {
   const result: Record<CosmeticId, SourceDraft<Cosmetic>> = {};
   const excluded = getExcludedCosmeticIds(fiddle);
 
   const includedAssets = tableEntries(assets).filter(([id]) => !excluded.has(toCosmeticId(id)));
   for (const [id, asset] of includedAssets) {
-    const rawSlot = asset.ui_slot;
-    if (!isCosmeticSlot(rawSlot) || !Object.hasOwn(cosmeticSlots, rawSlot)) {
-      throw new Error(
-        `Player cosmetic "${id}" has ui_slot ${JSON.stringify(rawSlot)} with no section in ui/character_customization.toml`,
-      );
-    }
-    const slot = rawSlot;
-    const subCategory = optionalString(asset, "ui_sub_category");
-    if (
-      subCategory === undefined ||
-      cosmeticSlots[slot]?.subCategories.includes(subCategory) !== true
-    ) {
-      throw new Error(
-        `Player cosmetic "${id}" has ui_sub_category ${JSON.stringify(subCategory)} with no entry under "${slot}" in ui/character_customization.toml`,
-      );
-    }
-
-    const name = optionalString(asset, "name");
-    if (!hasText(name)) {
-      throw new Error(`Player cosmetic "${id}" has no English name for localization fallback`);
-    }
-    const cosmeticId = toCosmeticId(id);
-    result[cosmeticId] = {
-      slot,
-      sources: optionalBoolean(asset, "default_unlocked") === true ? [{ type: "default" }] : [],
-      subCategory,
-    };
+    const { cosmetic, cosmeticId, name } = readCosmetic(id, asset, cosmeticSlots);
+    result[cosmeticId] = cosmetic;
     const { values } = localizer.localizeField({
       category: "player_assets",
       classification: "localizable",
@@ -112,9 +127,117 @@ const extractCosmetics = (fiddle: ParsedGameData, localizer: Localizer): Cosmeti
       localeNames[locale][cosmeticId] = values[locale];
     }
   }
+  return result;
+};
+
+const extractCosmetics = (fiddle: ParsedGameData, localizer: Localizer): CosmeticExtraction => {
+  const localeNames = recordFromKeys<LocaleCode, Record<CosmeticId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const assets = tableAt(fiddle, "player_assets");
+  const { cosmeticSlots, subCategoryLocaleNames } = readCustomizationMenu(fiddle, localizer);
+  if (!assets) {
+    return { cosmeticSlots, cosmetics: {}, localeNames, subCategoryLocaleNames };
+  }
+
+  const result = collectCosmetics({ assets, cosmeticSlots, fiddle }, localizer, localeNames);
 
   console.log(`  Cosmetics: ${Object.keys(result).length}`);
   return { cosmeticSlots, cosmetics: result, localeNames, subCategoryLocaleNames };
+};
+
+const readSubCategory = (
+  rawEntry: unknown,
+  { section, index, sourceFile }: { index: number; section: string; sourceFile: string },
+) => {
+  const context = {
+    fieldPath: `character_customization.${section}[${index}]`,
+    sourcePath: sourceFile,
+  };
+  const entry = expectRecord(rawEntry, context);
+  const key = expectNonEmptyString(entry.key, {
+    ...context,
+    fieldPath: `${context.fieldPath}.key`,
+  });
+  const name = expectNonEmptyString(entry.name, {
+    ...context,
+    fieldPath: `${context.fieldPath}.name`,
+  });
+  return { key, name };
+};
+
+const localizeSubCategory = (
+  rawEntry: unknown,
+  { section, index, sourceFile }: { index: number; section: string; sourceFile: string },
+  {
+    localizer,
+    subCategoryLocaleNames,
+  }: { localizer: Localizer; subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"] },
+): string => {
+  const { key, name } = readSubCategory(rawEntry, { index, section, sourceFile });
+  if (Object.hasOwn(subCategoryLocaleNames.en, key)) {
+    throw new Error(`character_customization sub-category key "${key}" appears twice`);
+  }
+  const { values } = localizer.localizeField({
+    category: `ui/character_customization/${section}`,
+    classification: "localizable",
+    englishValue: name,
+    expectedEnglishValue: name,
+    field: "name",
+    id: index.toString(),
+  });
+  for (const locale of LOCALE_CODES) {
+    subCategoryLocaleNames[locale][key] = values[locale];
+  }
+  return key;
+};
+
+const readSlotSubCategories = (
+  rawEntries: unknown,
+  { section, sourceFile }: { section: string; sourceFile: string },
+  {
+    localizer,
+    subCategoryLocaleNames,
+  }: { localizer: Localizer; subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"] },
+): string[] => {
+  const entries = expectArray(rawEntries, {
+    fieldPath: `character_customization.${section}`,
+    sourcePath: sourceFile,
+  });
+  const subCategories: string[] = [];
+  for (const [index, rawEntry] of entries.entries()) {
+    const key = localizeSubCategory(
+      rawEntry,
+      { index, section, sourceFile },
+      { localizer, subCategoryLocaleNames },
+    );
+    subCategories.push(key);
+  }
+  return subCategories;
+};
+
+const readCustomizationSlots = (
+  customization: Record<string, unknown>,
+  sourceFile: string,
+  {
+    localizer,
+    subCategoryLocaleNames,
+  }: { localizer: Localizer; subCategoryLocaleNames: CosmeticExtraction["subCategoryLocaleNames"] },
+): CosmeticExtraction["cosmeticSlots"] => {
+  const cosmeticSlots: CosmeticExtraction["cosmeticSlots"] = {};
+  for (const [section, rawEntries] of Object.entries(customization)) {
+    if (!isCosmeticSlot(section)) {
+      throw new Error(`Unknown wardrobe slot character_customization.${section} in ${sourceFile}`);
+    }
+    const subCategories = readSlotSubCategories(
+      rawEntries,
+      { section, sourceFile },
+      { localizer, subCategoryLocaleNames },
+    );
+    cosmeticSlots[section] = { subCategories };
+  }
+  return cosmeticSlots;
 };
 
 /**
@@ -132,7 +255,6 @@ const readCustomizationMenu = (
     LOCALE_CODES,
     () => ({}),
   );
-  const cosmeticSlots: Partial<Record<CosmeticSlot, CosmeticSlotMeta>> = {};
   const ui = tableAt(fiddle, "ui");
   const customization = tableAt(ui, "character_customization");
   if (!customization) {
@@ -140,47 +262,10 @@ const readCustomizationMenu = (
   }
   const sourceFile = sourceFileFor(fiddle, "ui.character_customization");
 
-  for (const [section, rawEntries] of Object.entries(customization)) {
-    if (!isCosmeticSlot(section)) {
-      throw new Error(`Unknown wardrobe slot character_customization.${section} in ${sourceFile}`);
-    }
-    const entries = expectArray(rawEntries, {
-      fieldPath: `character_customization.${section}`,
-      sourcePath: sourceFile,
-    });
-    const subCategories: string[] = [];
-    for (const [index, rawEntry] of entries.entries()) {
-      const context = {
-        fieldPath: `character_customization.${section}[${index}]`,
-        sourcePath: sourceFile,
-      };
-      const entry = expectRecord(rawEntry, context);
-      const key = expectNonEmptyString(entry.key, {
-        ...context,
-        fieldPath: `${context.fieldPath}.key`,
-      });
-      const name = expectNonEmptyString(entry.name, {
-        ...context,
-        fieldPath: `${context.fieldPath}.name`,
-      });
-      if (Object.hasOwn(subCategoryLocaleNames.en, key)) {
-        throw new Error(`character_customization sub-category key "${key}" appears twice`);
-      }
-      const { values } = localizer.localizeField({
-        category: `ui/character_customization/${section}`,
-        classification: "localizable",
-        englishValue: name,
-        expectedEnglishValue: name,
-        field: "name",
-        id: index.toString(),
-      });
-      for (const locale of LOCALE_CODES) {
-        subCategoryLocaleNames[locale][key] = values[locale];
-      }
-      subCategories.push(key);
-    }
-    cosmeticSlots[section] = { subCategories };
-  }
+  const cosmeticSlots = readCustomizationSlots(customization, sourceFile, {
+    localizer,
+    subCategoryLocaleNames,
+  });
   return { cosmeticSlots, subCategoryLocaleNames };
 };
 

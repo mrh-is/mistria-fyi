@@ -20,6 +20,89 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 /** The hearts of a married couple, who alone get these quests. */
 const PREGNANCY_HEART_LEVEL = 10;
 
+const localizeQuestName = (
+  {
+    tomlType,
+    questId,
+    quest,
+  }: { quest: Record<string, unknown>; questId: string; tomlType: string },
+  localizer: Localizer,
+  localeNames: Record<LocaleCode, Record<QuestId, string>>,
+): void => {
+  const name = optionalString(quest, "name") ?? questId;
+  const { values } = localizer.localizeField({
+    category: `quests/${tomlType}`,
+    classification: "localizable",
+    englishValue: name,
+    field: "name",
+    id: questId,
+  });
+  for (const locale of LOCALE_CODES) {
+    localeNames[locale][toQuestId(questId)] = values[locale];
+  }
+};
+
+const readFetchQuest = (
+  {
+    tomlType,
+    questId,
+    quest,
+  }: { quest: Record<string, unknown>; questId: string; tomlType: string },
+  fiddle: ParsedGameData,
+  recipeIdByItemId: Map<string, RecipeId> | undefined,
+): TrackerData["quests"]["fetch"][QuestId] => {
+  const villager = extractQuestVillager(
+    questId,
+    quest,
+    sourceFileFor(fiddle, `quests.${tomlType}`),
+  );
+  const itemId = extractFetchQuestItemId(questId, quest);
+  const rewardRecipeId = extractRewardRecipeId(
+    questId,
+    quest,
+    recipeIdByItemId,
+    sourceFileFor(fiddle, `quests.${tomlType}`),
+  );
+  return {
+    itemId: toItemId(itemId),
+    villager,
+    ...(rewardRecipeId === undefined ? {} : { rewardRecipeId }),
+    sources: [],
+  };
+};
+
+const readHeartQuest = (
+  {
+    tomlType,
+    questId,
+    quest,
+  }: { quest: Record<string, unknown>; questId: string; tomlType: string },
+  fiddle: ParsedGameData,
+): TrackerData["quests"]["heart"][QuestId] => {
+  const villager = extractQuestVillager(
+    questId,
+    quest,
+    sourceFileFor(fiddle, `quests.${tomlType}`),
+  );
+  const isPregnancy = isPregnancyQuest(questId);
+  return {
+    heartLevel: isPregnancy ? PREGNANCY_HEART_LEVEL : 0,
+    sources: [],
+    villager,
+  };
+};
+
+const logQuestCounts = (result: TrackerData["quests"]): void => {
+  const total = Object.values(result).reduce(
+    (count, group) => count + Object.keys(group).length,
+    0,
+  );
+  const breakdown = recordKeys(result)
+    .map((questType) => `${questType}: ${Object.keys(result[questType]).length}`)
+    .join(", ");
+  console.log(`  Quests: ${total} (${breakdown})`);
+};
+
 const extractQuests = (
   fiddle: ParsedGameData,
   localizer: Localizer,
@@ -45,49 +128,16 @@ const extractQuests = (
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (tomlType, questId, quest) => {
     const outputType = QUEST_TYPE_BY_GROUP[tomlType];
-    const name = optionalString(quest, "name") ?? questId;
-    const { values } = localizer.localizeField({
-      category: `quests/${tomlType}`,
-      classification: "localizable",
-      englishValue: name,
-      field: "name",
-      id: questId,
-    });
-    for (const locale of LOCALE_CODES) {
-      localeNames[locale][toQuestId(questId)] = values[locale];
-    }
+    localizeQuestName({ quest, questId, tomlType }, localizer, localeNames);
 
     if (outputType === "fetch") {
-      const villager = extractQuestVillager(
-        questId,
-        quest,
-        sourceFileFor(fiddle, `quests.${tomlType}`),
-      );
-      const itemId = extractFetchQuestItemId(questId, quest);
-      const rewardRecipeId = extractRewardRecipeId(
-        questId,
-        quest,
+      result.fetch[toQuestId(questId)] = readFetchQuest(
+        { quest, questId, tomlType },
+        fiddle,
         recipeIdByItemId,
-        sourceFileFor(fiddle, `quests.${tomlType}`),
       );
-      result.fetch[toQuestId(questId)] = {
-        itemId: toItemId(itemId),
-        villager,
-        ...(rewardRecipeId === undefined ? {} : { rewardRecipeId }),
-        sources: [],
-      };
     } else if (outputType === "heart") {
-      const villager = extractQuestVillager(
-        questId,
-        quest,
-        sourceFileFor(fiddle, `quests.${tomlType}`),
-      );
-      const isPregnancy = isPregnancyQuest(questId);
-      result.heart[toQuestId(questId)] = {
-        heartLevel: isPregnancy ? PREGNANCY_HEART_LEVEL : 0,
-        sources: [],
-        villager,
-      };
+      result.heart[toQuestId(questId)] = readHeartQuest({ quest, questId, tomlType }, fiddle);
     } else if (outputType === "cooking") {
       const recipeId = extractCookingQuestRecipeId(questId, quest, recipeIdByItemId);
       result.cooking[toQuestId(questId)] = {
@@ -99,14 +149,7 @@ const extractQuests = (
     }
   });
 
-  const total = Object.values(result).reduce(
-    (count, group) => count + Object.keys(group).length,
-    0,
-  );
-  const breakdown = recordKeys(result)
-    .map((questType) => `${questType}: ${Object.keys(result[questType]).length}`)
-    .join(", ");
-  console.log(`  Quests: ${total} (${breakdown})`);
+  logQuestCounts(result);
   return { localeNames, quests: result };
 };
 
@@ -136,6 +179,25 @@ const extractFetchQuestItemId = (questId: string, quest: Record<string, unknown>
   throw new Error(`Fetch quest "${questId}" has no has_item requirement in any stage`);
 };
 
+const requireScrollRewardRecipe = (
+  scrollReward: Record<string, unknown>,
+  { questId, sourceFile }: { questId: string; sourceFile: string },
+  recipeIdByItemId: Map<string, RecipeId> | undefined,
+): RecipeId => {
+  const field = "recipe_scroll" in scrollReward ? "recipe_scroll" : "crafting_scroll";
+  const itemId = scrollReward[field];
+  if (typeof itemId !== "string" || itemId.length === 0) {
+    throw new TypeError(`Fetch quest "${questId}" has invalid ${field} in ${sourceFile}`);
+  }
+  const recipeId = recipeIdByItemId?.get(itemId);
+  if (recipeId === undefined) {
+    throw new Error(
+      `Fetch quest "${questId}" rewards ${field} "${itemId}" with no matching recipe in ${sourceFile}`,
+    );
+  }
+  return recipeId;
+};
+
 const extractRewardRecipeId = (
   questId: string,
   quest: Record<string, unknown>,
@@ -154,18 +216,7 @@ const extractRewardRecipeId = (
   if (!scrollReward) {
     return undefined;
   }
-  const field = "recipe_scroll" in scrollReward ? "recipe_scroll" : "crafting_scroll";
-  const itemId = scrollReward[field];
-  if (typeof itemId !== "string" || itemId.length === 0) {
-    throw new TypeError(`Fetch quest "${questId}" has invalid ${field} in ${sourceFile}`);
-  }
-  const recipeId = recipeIdByItemId?.get(itemId);
-  if (recipeId === undefined) {
-    throw new Error(
-      `Fetch quest "${questId}" rewards ${field} "${itemId}" with no matching recipe in ${sourceFile}`,
-    );
-  }
-  return recipeId;
+  return requireScrollRewardRecipe(scrollReward, { questId, sourceFile }, recipeIdByItemId);
 };
 
 const extractQuestVillager = (

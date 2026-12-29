@@ -58,18 +58,26 @@ const buildAtlas = (
   };
 };
 
+const addFolderFile = (
+  entry: { name: string; parentPath: string },
+  assetsDir: string,
+  folders: Map<string, FolderInventory>,
+): void => {
+  const file = toPosixPath(relative(assetsDir, join(entry.parentPath, entry.name)));
+  const name = topFolder(file);
+  const folder = folders.get(name) ?? { extensions: {}, files: [], name };
+  folder.files.push(file);
+  const extension = extensionOf(entry.name);
+  folder.extensions[extension] = (folder.extensions[extension] ?? 0) + 1;
+  folders.set(name, folder);
+};
+
 const inventoryFolders = (assetsDir: string): FolderInventory[] => {
   const folders = new Map<string, FolderInventory>();
   const entries = readdirSync(assetsDir, { recursive: true, withFileTypes: true });
   const assetFiles = entries.filter((entry) => entry.isFile() && !SYSTEM_FILES.has(entry.name));
   for (const entry of assetFiles) {
-    const file = toPosixPath(relative(assetsDir, join(entry.parentPath, entry.name)));
-    const name = topFolder(file);
-    const folder = folders.get(name) ?? { extensions: {}, files: [], name };
-    folder.files.push(file);
-    const extension = extensionOf(entry.name);
-    folder.extensions[extension] = (folder.extensions[extension] ?? 0) + 1;
-    folders.set(name, folder);
+    addFolderFile(entry, assetsDir, folders);
   }
   return [...folders.values()]
     .map(({ extensions, files, name }) => ({
@@ -131,6 +139,28 @@ const valueAt = (
   return current;
 };
 
+const arrayShape = (value: unknown[], depth: number): string => {
+  if (value.length === 0) {
+    return "array";
+  }
+  if (allRecords(value)) {
+    return `array<${mergedTableShape(value, depth - 1)}>`;
+  }
+  const elements = new Set(value.map((element) => shapeOf(element, depth - 1)));
+  return `array<${[...elements].toSorted(compareStrings).join(" | ")}>`;
+};
+
+const recordShape = (value: Record<string, unknown>, depth: number): string => {
+  if (depth <= 0) {
+    return "table";
+  }
+  const entries = Object.values(value);
+  if (entries.length >= ID_MAP_MIN_KEYS && allRecords(entries)) {
+    return `map<${mergedTableShape(entries, depth - 1)}>`;
+  }
+  return mergedTableShape([value], depth);
+};
+
 /**
  * Summarizes a TOML value's type as a deterministic string, spelling out tables `depth` levels
  * deep. Arrays list the union of their element shapes, tables with many table-valued keys
@@ -138,27 +168,13 @@ const valueAt = (
  */
 const shapeOf = (value: unknown, depth = SHAPE_DEPTH): string => {
   if (Array.isArray(value)) {
-    if (value.length === 0) {
-      return "array";
-    }
-    if (allRecords(value)) {
-      return `array<${mergedTableShape(value, depth - 1)}>`;
-    }
-    const elements = new Set(value.map((element) => shapeOf(element, depth - 1)));
-    return `array<${[...elements].toSorted(compareStrings).join(" | ")}>`;
+    return arrayShape(value, depth);
   }
   if (value instanceof Date) {
     return "datetime";
   }
   if (isRecord(value)) {
-    if (depth <= 0) {
-      return "table";
-    }
-    const entries = Object.values(value);
-    if (entries.length >= ID_MAP_MIN_KEYS && allRecords(entries)) {
-      return `map<${mergedTableShape(entries, depth - 1)}>`;
-    }
-    return mergedTableShape([value], depth);
+    return recordShape(value, depth);
   }
   if (typeof value === "bigint") {
     return "number";
@@ -166,12 +182,14 @@ const shapeOf = (value: unknown, depth = SHAPE_DEPTH): string => {
   return typeof value;
 };
 
-const mergedTableShape = (tables: readonly Record<string, unknown>[], depth: number): string => {
-  if (depth <= 0) {
-    return "table";
-  }
-  const shapesByKey = new Map<string, Set<string>>();
-  const countsByKey = new Map<string, number>();
+const collectTableShapes = (
+  tables: readonly Record<string, unknown>[],
+  depth: number,
+  {
+    countsByKey,
+    shapesByKey,
+  }: { countsByKey: Map<string, number>; shapesByKey: Map<string, Set<string>> },
+): void => {
   for (const table of tables) {
     for (const [key, value] of Object.entries(table)) {
       const shapes = shapesByKey.get(key) ?? new Set<string>();
@@ -180,6 +198,15 @@ const mergedTableShape = (tables: readonly Record<string, unknown>[], depth: num
       countsByKey.set(key, (countsByKey.get(key) ?? 0) + 1);
     }
   }
+};
+
+const mergedTableShape = (tables: readonly Record<string, unknown>[], depth: number): string => {
+  if (depth <= 0) {
+    return "table";
+  }
+  const shapesByKey = new Map<string, Set<string>>();
+  const countsByKey = new Map<string, number>();
+  collectTableShapes(tables, depth, { countsByKey, shapesByKey });
   const fields = [...shapesByKey.keys()].toSorted(compareStrings).map((key) => {
     const optional = countsByKey.get(key) === tables.length ? "" : "?";
     const shapes = [...(shapesByKey.get(key) ?? [])].toSorted(compareStrings).join(" | ");

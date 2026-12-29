@@ -16,6 +16,40 @@ import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import { canonicalSourceJson } from "../source-accumulator.js";
 
+const isDefaultDragonForgedRecipe = (
+  {
+    itemId,
+    item,
+    category,
+    subcategory,
+  }: { category: string; item: Record<string, unknown>; itemId: string; subcategory: string },
+  fiddle: ParsedGameData,
+): boolean => {
+  if (optionalBoolean(item, "recipe_is_default") !== true && isDragonForgedItem(itemId)) {
+    const tags =
+      item.tags === undefined
+        ? []
+        : expectStringArray(item.tags, {
+            entityId: itemId,
+            fieldPath: "tags",
+            sourcePath: sourceFileFor(fiddle, `items.${category}.${subcategory}.${itemId}`),
+          });
+    return tags.includes("blacksmithing");
+  }
+  return false;
+};
+
+const addRecipeException = (
+  itemId: string,
+  recipeId: RecipeId,
+  addReviewed: (recipeId: RecipeId, source: Source) => void,
+): void => {
+  const exception = lookup(EXCEPTIONS, itemId);
+  if (exception) {
+    addReviewed(recipeId, exception);
+  }
+};
+
 /** Sources whose facts have no corresponding native item-acquisition table. */
 export const collectRecipeOnlySources = (
   fiddle: ParsedGameData,
@@ -46,23 +80,10 @@ export const collectRecipeOnlySources = (
       addReviewed(recipeId, { perkId: toPerkId(perkId), type: "perk" });
     }
 
-    if (optionalBoolean(item, "recipe_is_default") !== true && isDragonForgedItem(itemId)) {
-      const tags =
-        item.tags === undefined
-          ? []
-          : expectStringArray(item.tags, {
-              entityId: itemId,
-              fieldPath: "tags",
-              sourcePath: sourceFileFor(fiddle, `items.${category}.${subcategory}.${itemId}`),
-            });
-      if (tags.includes("blacksmithing")) {
-        addReviewed(recipeId, { type: "default" });
-      }
+    if (isDefaultDragonForgedRecipe({ category, item, itemId, subcategory }, fiddle)) {
+      addReviewed(recipeId, { type: "default" });
     }
 
-    const exception = lookup(EXCEPTIONS, itemId);
-    if (exception) {
-      addReviewed(recipeId, exception);
-    }
+    addRecipeException(itemId, recipeId, addReviewed);
   });
 };

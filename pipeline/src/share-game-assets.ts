@@ -97,40 +97,59 @@ interface ShareOptions {
   version: string;
 }
 
-/**
- * The game version that last wrote a `.sav` file, from its `info` entry, or `undefined` when the save
- * has none. `sourcePath` names the file in an error.
- */
-const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string | undefined => {
-  const data = Buffer.from(inflateSync(sav));
+const readSaveInfoVersion = (text: string, sourcePath: string): string | undefined => {
+  const info = expectRecord(JSON.parse(text), {
+    fieldPath: "info",
+    sourcePath,
+  });
+  if (info.version === undefined || info.version === null) {
+    return undefined;
+  }
+  const version = expectRecord(info.version, { fieldPath: "info.version", sourcePath });
+  return ["major", "minor", "patch"]
+    .map((part) => expectNumber(version[part], { fieldPath: `info.version.${part}`, sourcePath }))
+    .join(".");
+};
+
+const createSaveEntryReader = (data: Buffer) => {
   let offset = 0;
   const readLength = () => {
     const value = Number(data.readBigUInt64LE(offset));
     offset += U64_BYTES;
     return value;
   };
-  const entryCount = readLength();
-  for (let index = 0; index < entryCount; index++) {
+  const readEntryHeader = () => {
     const nameLength = readLength();
     const name = data.toString("utf8", offset, offset + nameLength);
     offset += nameLength;
     const length = readLength();
+    return { length, name };
+  };
+  return {
+    readEntryHeader,
+    readLength,
+    readText: (length: number) => data.toString("utf8", offset, offset + length),
+    skip: (length: number) => {
+      offset += length;
+    },
+  };
+};
+
+/**
+ * The game version that last wrote a `.sav` file, from its `info` entry, or `undefined` when the save
+ * has none. `sourcePath` names the file in an error.
+ */
+const readSaveGameVersion = (sav: Uint8Array, sourcePath: string): string | undefined => {
+  const data = Buffer.from(inflateSync(sav));
+  const { readEntryHeader, readLength, readText, skip } = createSaveEntryReader(data);
+
+  const entryCount = readLength();
+  for (let index = 0; index < entryCount; index++) {
+    const { length, name } = readEntryHeader();
     if (name === "info") {
-      const info = expectRecord(JSON.parse(data.toString("utf8", offset, offset + length)), {
-        fieldPath: "info",
-        sourcePath,
-      });
-      if (info.version === undefined || info.version === null) {
-        return undefined;
-      }
-      const version = expectRecord(info.version, { fieldPath: "info.version", sourcePath });
-      return ["major", "minor", "patch"]
-        .map((part) =>
-          expectNumber(version[part], { fieldPath: `info.version.${part}`, sourcePath }),
-        )
-        .join(".");
+      return readSaveInfoVersion(readText(length), sourcePath);
     }
-    offset += length;
+    skip(length);
   }
   return undefined;
 };
@@ -179,6 +198,35 @@ const replaceWithExtraction = async (
   log(`  Extracted ${String(count)} files`);
 };
 
+const copySaveIfNeeded = (
+  source: string,
+  destination: string,
+  { action, dryRun }: { action: ReturnType<typeof saveAction>; dryRun: boolean },
+): void => {
+  if (action === "copy" && !dryRun) {
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(source, destination);
+  }
+};
+
+const shareSave = (
+  name: string,
+  savesDir: string,
+  { driveDir, dryRun, log }: Pick<ShareOptions, "driveDir" | "dryRun" | "log">,
+): void => {
+  const source = join(savesDir, name);
+  const contents = readFileSync(source);
+  const saveVersion = readSaveGameVersion(contents, name);
+  if (!hasText(saveVersion)) {
+    log(`Saves: ${name} has no game version; skipping.`);
+    return;
+  }
+  const destination = join(driveDir, `v${saveVersion}`, "save", name);
+  const action = saveAction(source, contents, destination);
+  log(`Saves: ${name} (game ${saveVersion}) → ${destination}: ${action}`);
+  copySaveIfNeeded(source, destination, { action, dryRun });
+};
+
 const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
   if (!hasText(savesDir) || !existsSync(savesDir)) {
     log(`Saves: no save folder at ${savesDir ?? "(unset)"}; skipping.`);
@@ -188,24 +236,8 @@ const shareSaves = ({ driveDir, dryRun, log, savesDir }: ShareOptions) => {
   if (autosaves.length === 0) {
     log(`Saves: no autosaves in ${savesDir}.`);
   }
-  const shareSave = (name: string): void => {
-    const source = join(savesDir, name);
-    const contents = readFileSync(source);
-    const saveVersion = readSaveGameVersion(contents, name);
-    if (!hasText(saveVersion)) {
-      log(`Saves: ${name} has no game version; skipping.`);
-      return;
-    }
-    const destination = join(driveDir, `v${saveVersion}`, "save", name);
-    const action = saveAction(source, contents, destination);
-    log(`Saves: ${name} (game ${saveVersion}) → ${destination}: ${action}`);
-    if (action === "copy" && !dryRun) {
-      mkdirSync(dirname(destination), { recursive: true });
-      copyFileSync(source, destination);
-    }
-  };
   for (const name of autosaves) {
-    shareSave(name);
+    shareSave(name, savesDir, { driveDir, dryRun, log });
   }
 };
 
@@ -242,6 +274,22 @@ Default paths on this machine:
   Drive    ${drive ?? "none on this platform"}`;
 };
 
+const requireShareArchive = (
+  archivePath: string | undefined,
+  requestedVersion: string | undefined,
+) => {
+  if (!hasText(archivePath) || !existsSync(archivePath)) {
+    throw new Error(
+      `assets.zip not found at ${archivePath ?? "(no default)"}. Pass --archive=<path>.`,
+    );
+  }
+  const version = requestedVersion ?? readInstalledGameVersion(archivePath);
+  if (!hasText(version)) {
+    throw new Error("Couldn't read the installed game's version. Pass --version=X.Y.Z.");
+  }
+  return { archivePath, version };
+};
+
 const main = async () => {
   const { values } = parseArgs({
     args: process.argv.slice(2).filter((arg) => arg !== "--"),
@@ -265,16 +313,10 @@ const main = async () => {
     console.log(shareHelp(defaults));
     return;
   }
-  const archivePath = values.archive ?? defaults.archivePath;
-  if (!hasText(archivePath) || !existsSync(archivePath)) {
-    throw new Error(
-      `assets.zip not found at ${archivePath ?? "(no default)"}. Pass --archive=<path>.`,
-    );
-  }
-  const version = values.version ?? readInstalledGameVersion(archivePath);
-  if (!hasText(version)) {
-    throw new Error("Couldn't read the installed game's version. Pass --version=X.Y.Z.");
-  }
+  const { archivePath, version } = requireShareArchive(
+    values.archive ?? defaults.archivePath,
+    values.version,
+  );
   await shareGameAssets({
     archivePath,
     driveDir: values.drive ?? defaults.driveDir,

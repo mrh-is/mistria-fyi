@@ -51,6 +51,390 @@ interface RawAlmanacCategory {
   tags: string[];
 }
 
+interface AlmanacItem {
+  description?: string;
+  iconSprite: string;
+  id: string;
+  name: string;
+  recipeKey?: string;
+  subCategory: string;
+  tags: string[];
+  topCategory: string;
+}
+
+const readAlmanacItemName = (
+  item: Record<string, unknown>,
+  {
+    itemId,
+    topCategory,
+    subCategory,
+  }: { itemId: string; subCategory: string; topCategory: string },
+  namelessItems: string[],
+): string | undefined => {
+  const rawName = optionalString(item, "name");
+  if (!hasText(rawName)) {
+    namelessItems.push(`${topCategory}/${subCategory}/${itemId} (missing name)`);
+    return;
+  }
+
+  if (rawName.includes("/") && !rawName.startsWith("spr_")) {
+    namelessItems.push(`${topCategory}/${subCategory}/${itemId} (localization path: ${rawName})`);
+    return;
+  }
+  return rawName;
+};
+
+const readAlmanacItem = (
+  item: Record<string, unknown>,
+  {
+    itemId,
+    topCategory,
+    subCategory,
+  }: { itemId: string; subCategory: string; topCategory: string },
+  rawName: string,
+): AlmanacItem => {
+  const iconSprite = optionalString(item, "icon_sprite");
+  if (!hasText(iconSprite)) {
+    throw new Error(`Missing icon_sprite for item "${itemId}" in ${topCategory}/${subCategory}`);
+  }
+
+  const tags = stringsIn(item.tags);
+  const recipeKey = optionalString(item, "recipe_key");
+
+  return {
+    description: typeof item.description === "string" ? item.description : undefined,
+    iconSprite,
+    id: itemId,
+    name: rawName,
+    recipeKey,
+    subCategory,
+    tags,
+    topCategory,
+  };
+};
+
+const excludeAlmanacItem = (
+  {
+    itemId,
+    topCategory,
+    subCategory,
+  }: { itemId: string; subCategory: string; topCategory: string },
+  chestIds: ReadonlySet<string>,
+): boolean =>
+  (topCategory === "other" && subCategory === "unreviewed_new_items") ||
+  chestIds.has(itemId) ||
+  ITEM_EXCLUSIONS.has(toItemId(itemId));
+
+const collectAlmanacItems = (fiddle: ParsedGameData) => {
+  const chestIds = buildChestIdSet(fiddle);
+  const namelessItems: string[] = [];
+
+  const allItems: AlmanacItem[] = [];
+
+  forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
+    if (excludeAlmanacItem({ itemId, subCategory, topCategory }, chestIds)) {
+      return;
+    }
+
+    const rawName = readAlmanacItemName(item, { itemId, subCategory, topCategory }, namelessItems);
+    if (rawName === undefined) {
+      return;
+    }
+
+    allItems.push(readAlmanacItem(item, { itemId, subCategory, topCategory }, rawName));
+  });
+  return { allItems, namelessItems };
+};
+
+const indexCategoryTags = (rawCategories: RawAlmanacCategory[]): Map<string, number[]> => {
+  const tagToCategoryIndices = new Map<string, number[]>();
+  for (let index = 0; index < rawCategories.length; index++) {
+    for (const tag of rawCategories[index].tags) {
+      const indices = tagToCategoryIndices.get(tag) ?? [];
+      indices.push(index);
+      tagToCategoryIndices.set(tag, indices);
+    }
+  }
+  return tagToCategoryIndices;
+};
+
+const ACQUISITION_TAGS = new Set(["dive", "fishable"]);
+
+const preferAlmanacCategory = (
+  chosen: { index: number; isAcquisition: boolean } | undefined,
+  index: number,
+  isAcquisition: boolean,
+): { index: number; isAcquisition: boolean } => {
+  if (
+    !chosen ||
+    (!isAcquisition && chosen.isAcquisition) ||
+    (isAcquisition === chosen.isAcquisition && index < chosen.index)
+  ) {
+    return { index, isAcquisition };
+  }
+  return chosen;
+};
+
+const collectCategoryMatches = (
+  item: AlmanacItem,
+  tagToCategoryIndices: Map<string, number[]>,
+  matchedCategoryIndices: Set<number>,
+) => {
+  let chosen: { index: number; isAcquisition: boolean } | undefined;
+  for (const tag of item.tags) {
+    for (const index of tagToCategoryIndices.get(tag) ?? []) {
+      matchedCategoryIndices.add(index);
+      chosen = preferAlmanacCategory(chosen, index, ACQUISITION_TAGS.has(tag));
+    }
+  }
+  return chosen?.index;
+};
+
+const matchItemCategories = (item: AlmanacItem, tagToCategoryIndices: Map<string, number[]>) => {
+  const matchedCategoryIndices = new Set<number>();
+  const assignedIdx = collectCategoryMatches(item, tagToCategoryIndices, matchedCategoryIndices);
+  return { assignedIdx, matchedCategoryIndices };
+};
+
+const localizeAlmanacItem = (
+  item: AlmanacItem,
+  localizer: Localizer,
+  {
+    localeNames,
+    fallbackCounts,
+  }: {
+    fallbackCounts: Record<LocaleCode, number>;
+    localeNames: Record<LocaleCode, Record<ItemId, string>>;
+  },
+): void => {
+  const itemId = toItemId(item.id);
+  const { fallbackLocales, values } = localizer.localizeField({
+    category: `items/${item.topCategory}/${item.subCategory}`,
+    classification: "localizable",
+    englishValue: item.name,
+    field: "name",
+    id: item.id,
+    logMissing: false,
+  });
+  for (const locale of LOCALE_CODES) {
+    localeNames[locale][itemId] = values[locale];
+  }
+  for (const locale of fallbackLocales) {
+    fallbackCounts[locale]++;
+  }
+};
+
+const addCategorizedItem = (
+  item: AlmanacItem,
+  {
+    rawCategories,
+    tagToCategoryIndices,
+    categoryBuckets,
+  }: {
+    categoryBuckets: Map<string, { id: string; name: string; recipeKey?: string }>[];
+    rawCategories: RawAlmanacCategory[];
+    tagToCategoryIndices: Map<string, number[]>;
+  },
+  {
+    items,
+    iconSpritesByItemId,
+    localeNames,
+    fallbackCounts,
+    localizer,
+  }: {
+    fallbackCounts: Record<LocaleCode, number>;
+    iconSpritesByItemId: ItemIconSpriteIndex;
+    items: ItemMetadataIndex;
+    localeNames: Record<LocaleCode, Record<ItemId, string>>;
+    localizer: Localizer;
+  },
+): void => {
+  const { assignedIdx, matchedCategoryIndices } = matchItemCategories(item, tagToCategoryIndices);
+
+  const categoryKey = assignedIdx === undefined ? item.topCategory : rawCategories[assignedIdx].key;
+  items[item.id] = { category: categoryKey };
+  iconSpritesByItemId[item.id] = item.iconSprite;
+  localizeAlmanacItem(item, localizer, { fallbackCounts, localeNames });
+
+  for (const categoryIdx of matchedCategoryIndices) {
+    categoryBuckets[categoryIdx].set(item.id, {
+      id: item.id,
+      name: item.name,
+      recipeKey: item.recipeKey,
+    });
+  }
+};
+
+const categorizeAlmanacItems = (
+  { allItems, rawCategories }: { allItems: AlmanacItem[]; rawCategories: RawAlmanacCategory[] },
+  localizer: Localizer,
+  {
+    localeNames,
+    fallbackCounts,
+  }: {
+    fallbackCounts: Record<LocaleCode, number>;
+    localeNames: Record<LocaleCode, Record<ItemId, string>>;
+  },
+) => {
+  const tagToCategoryIndices = indexCategoryTags(rawCategories);
+
+  const categoryBuckets: Map<string, { id: string; name: string; recipeKey?: string }>[] =
+    rawCategories.map(() => new Map<string, { id: string; name: string; recipeKey?: string }>());
+
+  const items: ItemMetadataIndex = {};
+  const iconSpritesByItemId: ItemIconSpriteIndex = {};
+
+  for (const item of allItems) {
+    addCategorizedItem(
+      item,
+      { categoryBuckets, rawCategories, tagToCategoryIndices },
+      { fallbackCounts, iconSpritesByItemId, items, localeNames, localizer },
+    );
+  }
+  return { categoryBuckets, iconSpritesByItemId, items };
+};
+
+const resolveAlmanacVariants = (
+  categoryEntries: { entries: ReturnType<typeof collapseColorways> }[],
+  allItems: AlmanacItem[],
+  reviewedVariants: readonly ItemVariantSet[],
+) => {
+  // A set is unique by its IDs, so one that recurs in another category is reviewed once.
+  const sameNameSets = new Map(
+    categoryEntries
+      .flatMap(({ entries }) =>
+        findSameNameRowSets(
+          entries.map((entry) => ({ id: entry.itemIds[0], name: entry.sortName })),
+        ),
+      )
+      .map((set) => [set.ids.join(","), set]),
+  );
+  const descriptions = Object.fromEntries(allItems.map((item) => [item.id, item.description]));
+  return resolveItemVariants([...sameNameSets.values()], descriptions, reviewedVariants);
+};
+
+const finalizeAlmanacCategories = (
+  {
+    rawCategories,
+    categoryBuckets,
+  }: {
+    categoryBuckets: ReturnType<typeof categorizeAlmanacItems>["categoryBuckets"];
+    rawCategories: RawAlmanacCategory[];
+  },
+  allItems: AlmanacItem[],
+  reviewedVariants: readonly ItemVariantSet[],
+): TrackerData["almanac"] => {
+  const categoryEntries = rawCategories.map((cat, index) => {
+    const entries = collapseColorways(categoryBuckets[index]);
+    entries.sort((left, right) => compareStrings(left.sortName, right.sortName));
+    return { cat, entries };
+  });
+
+  const variants = resolveAlmanacVariants(categoryEntries, allItems, reviewedVariants);
+
+  const almanac: Record<AlmanacCategoryId, AlmanacCategory> = {};
+
+  const filledCategories = categoryEntries.filter(({ entries }) => entries.length > 0);
+  for (const { cat, entries } of filledCategories) {
+    almanac[toAlmanacCategoryId(cat.key)] = {
+      items: entries.map(({ itemIds, recipeId }) => {
+        const entry: AlmanacEntry = { itemIds };
+        if (recipeId !== undefined) {
+          entry.recipeId = recipeId;
+        }
+        const variant = variants.get(itemIds[0]);
+        if (variant) {
+          entry.variant = variant;
+        }
+        return entry;
+      }),
+    };
+  }
+  return almanac;
+};
+
+const logNamelessItems = (namelessItems: string[]): void => {
+  namelessItems.sort((left, right) => compareStrings(left, right));
+  if (namelessItems.length > 0) {
+    console.log(`  Nameless items skipped (${namelessItems.length}):`);
+    for (const path of namelessItems) {
+      console.log(`    - ${path}`);
+    }
+  }
+};
+
+const logAlmanacCounts = (
+  almanac: TrackerData["almanac"],
+  namelessItems: string[],
+  fallbackCounts: Record<LocaleCode, number>,
+): void => {
+  const totalEntries = Object.values(almanac).reduce((total, cat) => total + cat.items.length, 0);
+  const totalColorways = Object.values(almanac).reduce(
+    (total, cat) => total + cat.items.reduce((count, entry) => count + entry.itemIds.length, 0),
+    0,
+  );
+  console.log(
+    `  Almanac: ${Object.keys(almanac).length} categories, ${totalEntries} entries (${totalColorways} item IDs)`,
+  );
+  logNamelessItems(namelessItems);
+  const fallbackSummary = LOCALE_CODES.map(
+    (locale) => `${locale}: ${fallbackCounts[locale].toString()}`,
+  ).join(", ");
+  console.log(`  Item localization fallbacks: ${fallbackSummary}`);
+};
+
+const reportEmptyAlmanac = (
+  diagnostics: PipelineDiagnostics,
+  sharedDiagnostics: PipelineDiagnostics | undefined,
+): void => {
+  diagnostics.add({
+    fieldPath: "ui.menus.sub_menus.almanac.categories",
+    kind: "empty-almanac",
+    message: "No almanac items or categories found in game data",
+    targetId: "almanac",
+  });
+  if (!sharedDiagnostics) {
+    diagnostics.validate();
+  }
+};
+
+const buildAlmanac = (
+  {
+    fiddle,
+    rawCategories,
+    reviewedVariants,
+  }: {
+    fiddle: ParsedGameData;
+    rawCategories: RawAlmanacCategory[];
+    reviewedVariants: readonly ItemVariantSet[];
+  },
+  localizer: Localizer,
+  {
+    localeNames,
+    fallbackCounts,
+  }: {
+    fallbackCounts: Record<LocaleCode, number>;
+    localeNames: Record<LocaleCode, Record<ItemId, string>>;
+  },
+) => {
+  const { allItems, namelessItems } = collectAlmanacItems(fiddle);
+
+  const { categoryBuckets, iconSpritesByItemId, items } = categorizeAlmanacItems(
+    { allItems, rawCategories },
+    localizer,
+    { fallbackCounts, localeNames },
+  );
+
+  const almanac = finalizeAlmanacCategories(
+    { categoryBuckets, rawCategories },
+    allItems,
+    reviewedVariants,
+  );
+
+  logAlmanacCounts(almanac, namelessItems, fallbackCounts);
+  return { almanac, iconSpritesByItemId, items, localeNames };
+};
+
 /**
  * `reviewedVariants` names same-name rows; every such set must be in it (see
  * `resolveItemVariants`). It defaults to none, for fixtures without same-name rows.
@@ -78,204 +462,14 @@ const extractAlmanac = (
 
   const rawCategories = readAlmanacCategories(fiddle);
   if (!tableAt(fiddle, "items") || rawCategories.length === 0) {
-    diagnostics.add({
-      fieldPath: "ui.menus.sub_menus.almanac.categories",
-      kind: "empty-almanac",
-      message: "No almanac items or categories found in game data",
-      targetId: "almanac",
-    });
-    if (!sharedDiagnostics) {
-      diagnostics.validate();
-    }
+    reportEmptyAlmanac(diagnostics, sharedDiagnostics);
     return emptyResult;
   }
 
-  const chestIds = buildChestIdSet(fiddle);
-  const namelessItems: string[] = [];
-
-  const allItems: {
-    description?: string;
-    iconSprite: string;
-    id: string;
-    name: string;
-    recipeKey?: string;
-    subCategory: string;
-    tags: string[];
-    topCategory: string;
-  }[] = [];
-
-  forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
-    if (topCategory === "other" && subCategory === "unreviewed_new_items") {
-      return;
-    }
-    if (chestIds.has(itemId)) {
-      return;
-    }
-    if (ITEM_EXCLUSIONS.has(toItemId(itemId))) {
-      return;
-    }
-
-    const rawName = optionalString(item, "name");
-    if (!hasText(rawName)) {
-      namelessItems.push(`${topCategory}/${subCategory}/${itemId} (missing name)`);
-      return;
-    }
-
-    if (rawName.includes("/") && !rawName.startsWith("spr_")) {
-      namelessItems.push(`${topCategory}/${subCategory}/${itemId} (localization path: ${rawName})`);
-      return;
-    }
-
-    const iconSprite = optionalString(item, "icon_sprite");
-    if (!hasText(iconSprite)) {
-      throw new Error(`Missing icon_sprite for item "${itemId}" in ${topCategory}/${subCategory}`);
-    }
-
-    const tags = stringsIn(item.tags);
-    const recipeKey = optionalString(item, "recipe_key");
-
-    allItems.push({
-      description: typeof item.description === "string" ? item.description : undefined,
-      iconSprite,
-      id: itemId,
-      name: rawName,
-      recipeKey,
-      subCategory,
-      tags,
-      topCategory,
-    });
-  });
-
-  const tagToCategoryIndices = new Map<string, number[]>();
-  for (let index = 0; index < rawCategories.length; index++) {
-    for (const tag of rawCategories[index].tags) {
-      const indices = tagToCategoryIndices.get(tag) ?? [];
-      indices.push(index);
-      tagToCategoryIndices.set(tag, indices);
-    }
-  }
-
-  const categoryBuckets: Map<string, { id: string; name: string; recipeKey?: string }>[] =
-    rawCategories.map(() => new Map<string, { id: string; name: string; recipeKey?: string }>());
-
-  const items: ItemMetadataIndex = {};
-  const iconSpritesByItemId: ItemIconSpriteIndex = {};
-
-  const ACQUISITION_TAGS = new Set(["dive", "fishable"]);
-
-  for (const item of allItems) {
-    let assignedIdx: number | undefined;
-    let bestCategoryOrder = Infinity;
-    let bestIsAcquisition = true;
-    const matchedCategoryIndices = new Set<number>();
-    for (const tag of item.tags) {
-      const indices = tagToCategoryIndices.get(tag) ?? [];
-      for (const idx of indices) {
-        matchedCategoryIndices.add(idx);
-        const isAcq = ACQUISITION_TAGS.has(tag);
-        if (
-          (!isAcq && bestIsAcquisition) ||
-          (isAcq === bestIsAcquisition && idx < bestCategoryOrder)
-        ) {
-          bestCategoryOrder = idx;
-          assignedIdx = idx;
-          bestIsAcquisition = isAcq;
-        }
-      }
-    }
-
-    const categoryKey =
-      assignedIdx === undefined ? item.topCategory : rawCategories[assignedIdx].key;
-    const itemId = toItemId(item.id);
-    items[item.id] = { category: categoryKey };
-    iconSpritesByItemId[item.id] = item.iconSprite;
-    const { fallbackLocales, values } = localizer.localizeField({
-      category: `items/${item.topCategory}/${item.subCategory}`,
-      classification: "localizable",
-      englishValue: item.name,
-      field: "name",
-      id: item.id,
-      logMissing: false,
-    });
-    for (const locale of LOCALE_CODES) {
-      localeNames[locale][itemId] = values[locale];
-    }
-    for (const locale of fallbackLocales) {
-      fallbackCounts[locale]++;
-    }
-
-    for (const categoryIdx of matchedCategoryIndices) {
-      categoryBuckets[categoryIdx].set(item.id, {
-        id: item.id,
-        name: item.name,
-        recipeKey: item.recipeKey,
-      });
-    }
-  }
-
-  const categoryEntries = rawCategories.map((cat, index) => {
-    const entries = collapseColorways(categoryBuckets[index]);
-    entries.sort((left, right) => compareStrings(left.sortName, right.sortName));
-    return { cat, entries };
-  });
-
-  // A set is unique by its IDs, so one that recurs in another category is reviewed once.
-  const sameNameSets = new Map(
-    categoryEntries
-      .flatMap(({ entries }) =>
-        findSameNameRowSets(
-          entries.map((entry) => ({ id: entry.itemIds[0], name: entry.sortName })),
-        ),
-      )
-      .map((set) => [set.ids.join(","), set]),
-  );
-  const descriptions = Object.fromEntries(allItems.map((item) => [item.id, item.description]));
-  const variants = resolveItemVariants([...sameNameSets.values()], descriptions, reviewedVariants);
-
-  const almanac: Record<AlmanacCategoryId, AlmanacCategory> = {};
-
-  const filledCategories = categoryEntries.filter(({ entries }) => entries.length > 0);
-  for (const { cat, entries } of filledCategories) {
-    almanac[toAlmanacCategoryId(cat.key)] = {
-      items: entries.map(({ itemIds, recipeId }) => {
-        const entry: AlmanacEntry = { itemIds };
-        if (recipeId !== undefined) {
-          entry.recipeId = recipeId;
-        }
-        const variant = variants.get(itemIds[0]);
-        if (variant) {
-          entry.variant = variant;
-        }
-        return entry;
-      }),
-    };
-  }
-
-  const totalEntries = Object.values(almanac).reduce((total, cat) => total + cat.items.length, 0);
-  const totalColorways = Object.values(almanac).reduce(
-    (total, cat) => total + cat.items.reduce((count, entry) => count + entry.itemIds.length, 0),
-    0,
-  );
-  console.log(
-    `  Almanac: ${Object.keys(almanac).length} categories, ${totalEntries} entries (${totalColorways} item IDs)`,
-  );
-  namelessItems.sort((left, right) => compareStrings(left, right));
-  if (namelessItems.length > 0) {
-    console.log(`  Nameless items skipped (${namelessItems.length}):`);
-    for (const path of namelessItems) {
-      console.log(`    - ${path}`);
-    }
-  }
-  const fallbackSummary = LOCALE_CODES.map(
-    (locale) => `${locale}: ${fallbackCounts[locale].toString()}`,
-  ).join(", ");
-  console.log(`  Item localization fallbacks: ${fallbackSummary}`);
-  return {
-    almanac,
-    iconSpritesByItemId,
-    items,
+  return buildAlmanac({ fiddle, rawCategories, reviewedVariants }, localizer, {
+    fallbackCounts,
     localeNames,
-  };
+  });
 };
 
 /**

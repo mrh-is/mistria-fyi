@@ -11,6 +11,35 @@ interface AtlasCliOptions {
 
 const VERSION = /^\d+\.\d+\.\d+$/u;
 
+const readNamedArgument = (arg: string, values: Map<string, string>): void => {
+  const [name, value] = arg.split("=", 2);
+  if (!["--compare", "--out", "--version"].includes(name)) {
+    throw new Error(`Unknown option: ${arg}`);
+  }
+  if (values.has(name)) {
+    throw new Error(`Duplicate option: ${name}`);
+  }
+  if (!value) {
+    throw new Error(`Pass a value: ${name}=…`);
+  }
+  values.set(name, value);
+};
+
+const readAtlasOptions = (
+  assetsDir: string | undefined,
+  values: Map<string, string>,
+): AtlasCliOptions => {
+  const version = parseVersion(values.get("--version"), "--version");
+  if (version === undefined) {
+    throw new Error("Pass --version=X.Y.Z or --version=current.");
+  }
+  const compare = parseVersion(values.get("--compare"), "--compare");
+  if (compare === version) {
+    throw new Error("--compare must name a different version.");
+  }
+  return { assetsDir, compare, outDir: values.get("--out"), version };
+};
+
 /** Parses `pipeline:atlas` arguments before any game files are read. */
 const parseAtlasCliOptions = (args: readonly string[]): AtlasCliOptions => {
   let assetsDir: string | undefined;
@@ -23,32 +52,14 @@ const parseAtlasCliOptions = (args: readonly string[]): AtlasCliOptions => {
       assetsDir = arg;
       return;
     }
-    const [name, value] = arg.split("=", 2);
-    if (!["--compare", "--out", "--version"].includes(name)) {
-      throw new Error(`Unknown option: ${arg}`);
-    }
-    if (values.has(name)) {
-      throw new Error(`Duplicate option: ${name}`);
-    }
-    if (!value) {
-      throw new Error(`Pass a value: ${name}=…`);
-    }
-    values.set(name, value);
+    readNamedArgument(arg, values);
   };
   const passedArguments = args.filter((arg) => arg !== "--");
   for (const arg of passedArguments) {
     readArgument(arg);
   }
 
-  const version = parseVersion(values.get("--version"), "--version");
-  if (version === undefined) {
-    throw new Error("Pass --version=X.Y.Z or --version=current.");
-  }
-  const compare = parseVersion(values.get("--compare"), "--compare");
-  if (compare === version) {
-    throw new Error("--compare must name a different version.");
-  }
-  return { assetsDir, compare, outDir: values.get("--out"), version };
+  return readAtlasOptions(assetsDir, values);
 };
 
 /**

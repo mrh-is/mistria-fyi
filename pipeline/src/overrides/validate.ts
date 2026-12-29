@@ -53,14 +53,17 @@ const validate = <Value>(
 };
 const ids = (values: Record<string, unknown>): Set<string> => new Set(Object.keys(values));
 
-/** Production preflight: validate the complete reviewed registry against unfiltered native tables. */
-export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
+const indexReviewedItems = (fiddle: ParsedGameData) => {
   const items: Record<string, Record<string, unknown>> = {};
   const subcategories = new Set<string>();
   forEachItem(fiddle, (id, item, _category, subcategory) => {
     items[id] = item;
     subcategories.add(subcategory);
   });
+  return { items, subcategories };
+};
+
+const readReviewedRegistries = (fiddle: ParsedGameData) => {
   const quests = Object.fromEntries(
     Object.values(records(fiddle.quests)).flatMap((group) => Object.entries(group)),
   );
@@ -70,7 +73,22 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
   const perks = records(fiddle.perks);
   const assets = records(fiddle.player_assets);
   const cutscenes = getCutsceneRecords(fiddle);
-  const questIds = ids(quests);
+  return { assets, cutscenes, perks, quests, spells, stores, villagers };
+};
+
+const validateReviewedQuestGates = (
+  fiddle: ParsedGameData,
+  {
+    cutscenes,
+    spells,
+    stores,
+    villagers,
+  }: Pick<
+    ReturnType<typeof readReviewedRegistries>,
+    "cutscenes" | "spells" | "stores" | "villagers"
+  >,
+  questIds: ReadonlySet<string>,
+): void => {
   const sealCutscenes = extractSealCutsceneQuests(fiddle);
   validate(
     "cutscene quest",
@@ -107,6 +125,32 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
       native.some((source) => record(source.requirements).completed_quest === id),
     );
   });
+};
+
+const validateCrownGate = (fiddle: ParsedGameData): void => {
+  validate(
+    "crown gate",
+    [CROWN_QUEST_GATE],
+    ids(record(fiddle.quests)),
+    () => record(record(fiddle.quests).crown_quests).renown_level !== undefined,
+  );
+};
+
+const validateReviewedRecipeTargets = (
+  items: ReturnType<typeof records>,
+  subcategories: ReadonlySet<string>,
+): void => {
+  // Recipe obsolescence compares native collector snapshots in collectRecipeOnlySources.
+  validate("recipe perk category", PERK_BY_SUBCATEGORY_ENTRIES, subcategories);
+  validate("recipe perk item", PERK_BY_ITEM_ID_ENTRIES, ids(items));
+  validate("recipe exception", EXCEPTIONS_ENTRIES, ids(items));
+};
+
+const validateReviewedWorldFacts = (
+  fiddle: ParsedGameData,
+  { items, subcategories }: ReturnType<typeof indexReviewedItems>,
+  { questIds, stores }: { questIds: ReadonlySet<string>; stores: ReturnType<typeof records> },
+): void => {
   validate("known store", KNOWN_STORES_ENTRIES, ids(stores));
   validate(
     "store action",
@@ -124,23 +168,21 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
   );
   validate("mine seal floor", MINE_SEAL_FLOORS_ENTRIES, ids(record(fiddle.seals)));
   validate("animal feeding reward", ANIMAL_FEEDING_REWARD_ENTRIES, ids(items));
-  // Recipe obsolescence compares native collector snapshots in collectRecipeOnlySources.
-  validate("recipe perk category", PERK_BY_SUBCATEGORY_ENTRIES, subcategories);
-  validate("recipe perk item", PERK_BY_ITEM_ID_ENTRIES, ids(items));
-  validate("recipe exception", EXCEPTIONS_ENTRIES, ids(items));
+  validateReviewedRecipeTargets(items, subcategories);
   validate(
     "festival season",
     FESTIVAL_SEASON_MAP_ENTRIES.filter((entry) => entry.id === "harvest"),
     ids(record(fiddle.festivals)),
     (entry) => record(record(fiddle.festivals).harvest).season === entry.value,
   );
-  validate(
-    "crown gate",
-    [CROWN_QUEST_GATE],
-    ids(record(fiddle.quests)),
-    () => record(record(fiddle.quests).crown_quests).renown_level !== undefined,
-  );
+  validateCrownGate(fiddle);
   validate("barn gate", [HAYDENS_BARN_GATE], questIds);
+};
+
+const validateReviewedSkillsAndMount = (
+  fiddle: ParsedGameData,
+  items: ReturnType<typeof records>,
+): void => {
   const horseVariants = records(record(record(record(fiddle.ranching).animals).horse).variants);
   validate(
     "mount appearance",
@@ -170,6 +212,12 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     ids(record(fiddle.skills)),
     (entry) => record(record(fiddle.skills)[entry.id]).name === entry.value,
   );
+};
+
+const validateReviewedReferenceIds = (
+  questIds: ReadonlySet<string>,
+  perks: ReturnType<typeof records>,
+): void => {
   for (const questId of [
     ...STORE_UNLOCK_QUESTS_ENTRIES.map(({ value }) => value),
     ...SPELL_SOURCES_ENTRIES.map(({ value }) => value),
@@ -188,6 +236,13 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
       throw new Error(`Missing reviewed perk reference: ${reference.value}`);
     }
   }
+};
+
+const validateReviewedSources = (
+  fiddle: ParsedGameData,
+  items: ReturnType<typeof records>,
+  assets: ReturnType<typeof records>,
+): void => {
   validate(
     "cosmetic exclusion",
     cosmeticExclusions(fiddle),
@@ -205,4 +260,17 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
   validate("items", reviewedSourceEntries(ITEM_SOURCE_REPLACEMENTS), ids(items));
   validate("item exclusion", ITEM_EXCLUSION_ENTRIES, ids(items));
   validate("cosmetics", reviewedSourceEntries(COSMETIC_OVERRIDES), ids(assets));
+};
+
+/** Production preflight: validate the complete reviewed registry against unfiltered native tables. */
+export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
+  const { items, subcategories } = indexReviewedItems(fiddle);
+  const { assets, cutscenes, perks, quests, spells, stores, villagers } =
+    readReviewedRegistries(fiddle);
+  const questIds = ids(quests);
+  validateReviewedQuestGates(fiddle, { cutscenes, spells, stores, villagers }, questIds);
+  validateReviewedWorldFacts(fiddle, { items, subcategories }, { questIds, stores });
+  validateReviewedSkillsAndMount(fiddle, items);
+  validateReviewedReferenceIds(questIds, perks);
+  validateReviewedSources(fiddle, items, assets);
 };

@@ -26,6 +26,44 @@ interface TownRankExtraction {
   townRanks: TrackerData["renown"]["townRanks"];
 }
 
+type RenownReward = TrackerData["renown"]["rewards"][number];
+
+const readSingleReward = (
+  reward: ReturnType<typeof expectRecord>,
+  context: Parameters<typeof expectRecord>[1],
+): RenownReward | undefined => {
+  const { cosmetic, item, purse } = reward;
+  if (typeof purse === "number" && Number.isSafeInteger(purse) && purse > 0) {
+    return { amount: purse, type: "money" };
+  }
+  if (Object.hasOwn(reward, "item")) {
+    return { itemId: toItemId(expectNonEmptyString(item, context)), type: "item" };
+  }
+  if (Object.hasOwn(reward, "cosmetic")) {
+    return {
+      cosmeticId: toCosmeticId(expectNonEmptyString(cosmetic, context)),
+      type: "cosmetic",
+    };
+  }
+  return undefined;
+};
+
+const extractRenownReward = (
+  rawReward: unknown,
+  level: number,
+  sourcePath: string,
+): RenownReward => {
+  const context = { fieldPath: `renown reward at level ${level}`, sourcePath };
+  const reward = expectRecord(rawReward, context);
+  if (Object.keys(reward).length === 1) {
+    const parsed = readSingleReward(reward, context);
+    if (parsed) {
+      return parsed;
+    }
+  }
+  throw new Error(`Unrecognized renown reward at level ${level} in ${sourcePath}`);
+};
+
 const extractRenownRewards = (
   fiddle: ParsedGameData,
   maxLevel: number,
@@ -41,26 +79,16 @@ const extractRenownRewards = (
     throw new Error(`Unexpected renown reward at level ${maxLevel + 1} in ${sourcePath}`);
   }
 
-  return Array.from({ length: maxLevel }, (_value, index) => {
-    const level = index + 1;
-    const context = { fieldPath: `renown reward at level ${level}`, sourcePath };
-    const reward = expectRecord(rewards[index], context);
-    if (Object.keys(reward).length === 1) {
-      const { cosmetic, item, purse } = reward;
-      if (typeof purse === "number" && Number.isSafeInteger(purse) && purse > 0) {
-        return { amount: purse, type: "money" };
-      }
-      if (Object.hasOwn(reward, "item")) {
-        return { itemId: toItemId(expectNonEmptyString(item, context)), type: "item" };
-      }
-      if (Object.hasOwn(reward, "cosmetic")) {
-        return {
-          cosmeticId: toCosmeticId(expectNonEmptyString(cosmetic, context)),
-          type: "cosmetic",
-        };
-      }
-    }
-    throw new Error(`Unrecognized renown reward at level ${level} in ${sourcePath}`);
+  return Array.from({ length: maxLevel }, (_value, index) =>
+    extractRenownReward(rewards[index], index + 1, sourcePath),
+  );
+};
+
+const readRanks = (fiddle: ParsedGameData, renown: NonNullable<ReturnType<typeof tableAt>>) => {
+  const sourceFile = sourceFileFor(fiddle, "renown");
+  return expectRecordArray(renown.ranks, {
+    fieldPath: "renown.ranks",
+    sourcePath: sourceFile,
   });
 };
 
@@ -73,11 +101,7 @@ const extractTownRanks = (fiddle: ParsedGameData, localizer: Localizer): TownRan
 
   const levelsPerRank = optionalNumber(renown, "levels_per_rank") ?? DEFAULT_LEVELS_PER_RANK;
 
-  const sourceFile = sourceFileFor(fiddle, "renown");
-  const rawRanks = expectRecordArray(renown.ranks, {
-    fieldPath: "renown.ranks",
-    sourcePath: sourceFile,
-  });
+  const rawRanks = readRanks(fiddle, renown);
 
   // The game uses N-1 full ranks + 1 cap rank at the ceiling level
   const maxLevel = (rawRanks.length - 1) * levelsPerRank;
