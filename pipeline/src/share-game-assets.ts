@@ -1,13 +1,15 @@
 /**
- * Shares an installed Fields of Mistria release with the development machines that don't have the
- * game. It extracts the structured asset subtrees from the Steam install's `assets.zip` into
+ * Shares an installed Fields of Mistria release with the pipeline & other machines. It extracts the
+ * structured asset subtrees from the Steam install's `assets.zip` into
  * `<drive>/v<game version>/assets/`, and files each local autosave under
- * `<drive>/v<version that wrote it>/save/`. Run it on the gaming PC after every game update:
+ * `<drive>/v<version that wrote it>/save/`. Run it after every game update, on the Windows gaming PC
+ * or a Mac with the game:
  *
  *   pnpm run game-assets:share [-- --dry-run] [--force] [--drive=<dir>] [--archive=<assets.zip>]
  *                                 [--saves=<dir>] [--version=X.Y.Z] [--help]
  *
- * See docs/game-version-update-protocol.md#share-the-extracted-assets.
+ * See docs/game-version-update-protocol.md#share-the-extracted-assets. Files shared from Windows
+ * still need copying to each Mac (#local-game-files).
  */
 import "../../scripts/lib/require-pinned-node.js";
 import {
@@ -32,7 +34,7 @@ import { expectNumber, expectRecord } from "./data-shapes.js";
 import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
 
-/** The gaming PC's Google Drive for desktop folder that every development machine reads. */
+/** The gaming PC's Google Drive for desktop folder. Development Macs copy each release from it. */
 const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
 
 interface ShareDefaults {
@@ -42,8 +44,8 @@ interface ShareDefaults {
 }
 
 /**
- * Where the installed game, its saves, & the shared Drive folder live by default. A Mac shares into
- * `pipeline/input`, which development Macs link to the synced Drive folder.
+ * Where the installed game, its saves, & the folder to share into live by default. A Mac shares into
+ * `pipeline/input`, which links to its local game files.
  */
 const defaultShareLocations = (
   platform: NodeJS.Platform = process.platform,
@@ -135,7 +137,7 @@ const shareGameAssets = async (options: ShareOptions): Promise<void> => {
   const { driveDir, log } = options;
   if (!existsSync(driveDir)) {
     throw new Error(
-      `Drive folder not found: ${driveDir}. Pass --drive=<dir> or set MISTRIA_DRIVE_DIR.`,
+      `Shared folder not found: ${driveDir}. Pass --drive=<dir>, set MISTRIA_DRIVE_DIR, or on a Mac link pipeline/input to your local game files.`,
     );
   }
   await shareAssets(options);

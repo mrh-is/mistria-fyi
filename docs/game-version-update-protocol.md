@@ -45,16 +45,16 @@ Before changing pipeline code or generated data:
    Steam build changes; update the game in Steam and confirm the installed build matches the issue.
 2. Record the currently supported game version, application commit, and serialized-state version.
 3. Obtain a clean copy of the new game assets and share it, with the current saves, as described in
-   [Share the extracted assets](#share-the-extracted-assets). The preceding version’s Drive folder
-   stays available for comparison.
+   [Share the extracted assets](#share-the-extracted-assets). Keep the preceding version’s folder
+   for comparison.
 4. Create the normal isolated worktree and establish a clean verification baseline.
 5. Review the new assets and upstream notes before relaxing parser, extractor, or test expectations.
    A changed fixture count is evidence to investigate, not a value to update mechanically. Start by
    diffing the new asset tree against the preceding version’s (`diff -rq vA/assets vB/assets`,
-   ignoring Drive’s `desktop.ini` files) to scope the update. When `fiddle/`, `data_files/`, and the
-   English localization are unchanged, as in 1.0.8, expect the tracker data and locale chunks to
-   change only in translations and `trackerData.version`. Icons come from the full `assets.zip`,
-   which the shared tree omits, so still run the sprite upload dry run.
+   ignoring any `desktop.ini` files that Google Drive added) to scope the update. When `fiddle/`,
+   `data_files/`, and the English localization are unchanged, as in 1.0.8, expect the tracker data
+   and locale chunks to change only in translations and `trackerData.version`. Icons come from the
+   full `assets.zip`, which the shared tree omits, so still run the sprite upload dry run.
 
 The committed tracker data at the starting commit is the rollback baseline. Do not hand-edit
 `src/lib/data/tracker-data.json` or replace that baseline outside the version-update branch.
@@ -75,7 +75,7 @@ It reads the version from `FieldsOfMistria.exe` or the Mac app bundle's `Info.pl
 copies each autosave from `%LOCALAPPDATA%\FieldsOfMistria\saves` or
 `~/Library/Application Support/FieldsOfMistria/saves`, filed by the game version that last wrote it
 (read from the save’s `info` entry), and keeps the newer copy when one already exists. Existing
-assets are left alone unless you pass `--force`. Google Drive for desktop syncs the result to this
+assets are left alone unless you pass `--force`. On Windows, the result goes to Google Drive in this
 layout:
 
 ```text
@@ -87,8 +87,28 @@ G:\My Drive\Mistria\
 ```
 
 A version folder can have `save\` without `assets\` when the only save from that release predates
-the update. Pass `--drive=<dir>` or set `MISTRIA_DRIVE_DIR` if the Drive folder lives elsewhere. A
-Mac shares into `pipeline/input` by default, which links to the synced Drive folder.
+the update. Pass `--drive=<dir>` or set `MISTRIA_DRIVE_DIR` to write somewhere else. A Mac writes to
+`pipeline/input` by default.
+
+### Local game files
+
+A development Mac keeps its own copy of these `vX.Y.Z/` folders in an ordinary local folder outside
+the repository, such as `~/Projects/mistria-game-files`. In the main checkout, `pipeline/input` is a
+symlink to that folder, and worktree setup links each worktree back to the main checkout’s. The
+pipeline picks `vX.Y.Z/assets` from `--version`.
+
+Nothing syncs Google Drive to the local folder. After sharing from the Windows PC, copy the new
+release’s `vX.Y.Z` folder from Drive into the local folder. Then copy any older `vX.Y.Z/save/` files
+that the command listed as `copy`: it files each autosave by the version that last wrote it, so one
+run can update several releases. Anything shared from the Mac itself is already there.
+
+To link the folder on a new machine, run this in the main checkout. If `pipeline/input` is already a
+symlink, remove the link first; otherwise `ln` creates the new one inside its target.
+
+```sh
+mkdir -p ~/Projects/mistria-game-files
+ln -s ~/Projects/mistria-game-files pipeline/input
+```
 
 ## Refresh the real-save fixtures
 
@@ -97,8 +117,9 @@ The saves live in the private R2 bucket `mistria-fyi-private` under `saves/vX.Y.
 git. The suite reads `pipeline/input/v<trackerData.version>/save/`, so the first CI run after the
 version bump fails until a save written by the new game exists there; that failure is the reminder.
 
-1. Run `pnpm run game-assets:share` where the game is installed, then confirm `vX.Y.Z\save\` on the
-   Drive has a late-game autosave written by the new version.
+1. Run `pnpm run game-assets:share` where the game is installed, then
+   [copy the release](#local-game-files) if you shared it from Windows. Confirm that
+   `pipeline/input/vX.Y.Z/save/` has a late-game autosave written by the new version.
 2. Add an entry for each such save to `SAVE_OBSERVATIONS` in
    `src/lib/engine/import-save.observations.ts` with its `gameVersion` & SHA-256 (`pending`
    observations are fine), then run `pnpm exec vitest run --project=saves` locally.
@@ -115,9 +136,6 @@ the token; that is accepted for a read-only token with two committers.
 
 Every other run fails if the saves are missing or their digests differ. Billy’s machine doesn’t need
 Cloudflare tokens: it runs `pnpm run test`, which excludes the `saves` project.
-
-Other machines symlink `pipeline/input` to the synced Drive folder that holds the `vX.Y.Z/` folders;
-the pipeline picks `vX.Y.Z/assets` from `--version`.
 
 ## Generate the candidate
 
@@ -344,7 +362,7 @@ Before merging, verify that:
 
 - The generated `trackerData.version` matches the intended game release.
 - The committed generated-data diff contains only reviewed changes.
-- The new version’s assets and saves are on the shared Drive, and
+- The new version’s assets and saves are in the [local game files](#local-game-files), and
   `DRY_RUN=1 pnpm run sprites:upload` reports nothing left to upload.
 - The new version’s saves are in `SAVE_OBSERVATIONS` & uploaded with `pnpm run saves:upload`
   ([Refresh the real-save fixtures](#refresh-the-real-save-fixtures)).

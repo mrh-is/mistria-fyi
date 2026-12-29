@@ -431,7 +431,7 @@ const checkGameAssets = (machine: Environment): CheckResult => {
         "Game assets",
         "missing",
         `${location} is absent; available releases: ${available}`,
-        "Point pipeline/input at the synced Mistria folder containing vX.Y.Z/assets; see docs/game-version-update-protocol.md",
+        "Link pipeline/input to the local folder containing vX.Y.Z/assets; see “Local game files” in docs/game-version-update-protocol.md",
       );
 };
 

@@ -17,7 +17,7 @@ const NOT_ALLOWED: Record<string, string> = {
   "fonts:build": "regenerates committed font subsets",
   "fonts:install": "installs a separate dependency tree",
   "fonts:upload": "publishes to production storage",
-  "game-assets:share": "copies licensed game files & saves to the maintainer’s Google Drive",
+  "game-assets:share": "copies licensed game files & saves outside the repository",
   "generate:brand-assets": "rewrites committed brand assets",
   "housekeeping:install": "installs a persistent launchd agent that deletes merged worktrees",
   "issue-fields": "changes GitHub issue statuses, types, and fields",

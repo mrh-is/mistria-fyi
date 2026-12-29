@@ -87,7 +87,7 @@ const STEPS: readonly StepDefinition[] = [
   { command: script("check:built"), job: "build", matrix: "default", name: "check:built" },
   { command: script("test:pipeline:assets"), matrix: "assets", name: "test:pipeline:assets" },
   // CI fetches the real saves from private R2 first (`pnpm run saves:fetch`); locally they come
-  // from the shared Drive folder.
+  // from the local game files.
   { command: script("test:saves"), job: "saves", matrix: "assets", name: "test:saves" },
   {
     command: script("test:accessibility"),

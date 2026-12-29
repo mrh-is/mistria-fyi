@@ -1,4 +1,4 @@
-// Moves the real `.sav` fixtures between the shared Drive folder & a private R2 bucket, so CI can
+// Moves the real `.sav` fixtures between the local game files & a private R2 bucket, so CI can
 // run the save parser & importer against real game output (#466). The saves hold player data, so
 // the bucket has no public domain & the files are never committed.
 //
