@@ -165,12 +165,12 @@ describe("shareGameAssets", () => {
     expect(existsSync(join(driveDir, "v1.0.4"))).toBe(false);
   });
 
-  it("fails when the Drive folder is missing", async () => {
+  it("fails when the shared folder is missing", async () => {
     const { options } = setup();
 
     await expect(
       shareGameAssets({ ...options, driveDir: join(options.driveDir, "nope") }),
-    ).rejects.toThrow(/Drive folder not found/u);
+    ).rejects.toThrow(/Shared folder not found/u);
   });
 });
 

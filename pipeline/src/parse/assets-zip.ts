@@ -96,7 +96,7 @@ export const resolveAssetsZipPath = (assetsDir: string): string | undefined => {
 
 /**
  * The archive to read sprite PNGs from: one beside `assetsDir`, else the default Steam install's
- * when it is the same game version, so an extracted copy (such as the shared Drive folder) can still
+ * when it is the same game version, so an extracted copy (such as `pipeline/input`) can still
  * emit sprites on a machine with the game installed. A different installed version is never mixed in.
  */
 export const resolveSpriteArchivePath = (

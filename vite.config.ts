@@ -429,7 +429,7 @@ export default defineConfig(({ command }) => ({
       },
       {
         // Needs the real saves (pipeline/input/vX.Y.Z/save/), which are private. Locally they come
-        // from the shared Drive folder; CI fetches them from R2. `pnpm run test` excludes it.
+        // from the local game files; CI fetches them from R2. `pnpm run test` excludes it.
         ...plainNodeProject,
         test: {
           ...plainNodeTestOptions,
