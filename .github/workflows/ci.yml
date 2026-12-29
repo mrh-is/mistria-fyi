@@ -109,10 +109,10 @@ jobs:
                 ;;
             esac
             # The Vitest config loads the relay test's worker environment from scripts/.
-            # The relay test also drives the real client in follow.ts, & imports has-text.ts.
+            # The relay test also drives the real client in follow/, & imports has-text.ts.
             case "$file" in
               relay/* | scripts/vitest-*-env.ts | \
-                src/lib/sync/follow.ts | src/lib/utils/has-text.ts)
+                src/lib/sync/follow.ts | src/lib/sync/follow/* | src/lib/utils/has-text.ts)
                 relay=true
                 ;;
             esac

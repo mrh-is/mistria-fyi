@@ -1,13 +1,11 @@
 import type { Mock } from "vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  deriveFollowKeys,
-  encodeSavePayload,
-  mailboxIdFor,
-  sealEnvelope,
-} from "#lib/sync/follow.js";
-import type { FollowKey, ReadResult, RelayClient, RetireResult } from "#lib/sync/follow.js";
+import type { FollowKey } from "#lib/sync/follow/codes.js";
+import { sealEnvelope } from "#lib/sync/follow/envelope.js";
+import { deriveFollowKeys, mailboxIdFor } from "#lib/sync/follow/keys.js";
+import { encodeSavePayload } from "#lib/sync/follow/payload.js";
+import type { ReadResult, RelayClient, RetireResult } from "#lib/sync/follow/relay-client.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { readStored } from "#lib/test-utils/read-stored.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
@@ -53,7 +51,12 @@ const load = async (local: Record<string, unknown>, client: RelayClient) => {
   userState.loadFromStorage();
   // Finish the fixture's migration write before a test captures its storage baseline.
   await vi.advanceTimersByTimeAsync(PERSIST_DEBOUNCE_MS);
-  const sharing = await import("#lib/sync/sharing.js");
+  const sharing = {
+    ...(await import("#lib/sync/sharing.js")),
+    ...(await import("#lib/sync/sharing/relay.js")),
+    ...(await import("#lib/sync/sharing/retires.js")),
+    ...(await import("#lib/sync/sharing/turnstile.js")),
+  };
   sharing.setRelayClient(client);
   sharing.setTurnstileTokenSource(() => Promise.resolve("challenge"));
   return { sharing, userState };

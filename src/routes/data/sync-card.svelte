@@ -17,7 +17,8 @@
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { retireStatus } from "#lib/sync/retire-status.svelte.js";
   import { guessPlatform } from "#lib/sync/save-folders.js";
-  import { makeNewCode, resumeStoppedRetires, stopSyncing } from "#lib/sync/sharing.js";
+  import { makeNewCode, stopSyncing } from "#lib/sync/sharing.js";
+  import { resumeStoppedRetires } from "#lib/sync/sharing/retires.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
 
   import CodeArea from "../sync/code-area.svelte";

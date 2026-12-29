@@ -6,8 +6,8 @@
 
   import StatusNote from "#lib/components/status-note.svelte";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { parseFollowLink } from "#lib/sync/follow.js";
-  import type { FollowKey } from "#lib/sync/follow.js";
+  import { parseFollowLink } from "#lib/sync/follow/codes.js";
+  import type { FollowKey } from "#lib/sync/follow/codes.js";
   import type { FollowOutcome } from "#lib/sync/sharing.js";
   import { messageParts } from "#lib/utils/message-parts.js";
 

@@ -4,7 +4,7 @@
  */
 import { SvelteSet } from "svelte/reactivity";
 
-import type { MailboxId } from "./follow.js";
+import type { MailboxId } from "./follow/keys.js";
 
 const refused = new SvelteSet<MailboxId>();
 

@@ -22,9 +22,9 @@ admin endpoint fail closed. Never put secrets in `wrangler.toml` or commit a `.d
 ## Wire contract
 
 [`wire.ts`](wire.ts) holds the protocol version, paths, headers, & state strings, and both the
-Worker & `src/lib/sync/follow.ts` import it. `worker.test.ts` drives the app’s real client against
-the Worker. The two deploy separately, so a shared file can’t stop a running pair from disagreeing:
-an upload under another protocol version gets `400 { "state": "unsupported-version" }`, which the
+Worker & `src/lib/sync/follow/` import it. `worker.test.ts` drives the app’s real client against the
+Worker. The two deploy separately, so a shared file can’t stop a running pair from disagreeing: an
+upload under another protocol version gets `400 { "state": "unsupported-version" }`, which the
 courier shows as a request to refresh the page.
 
 The courier & followers use `https://relay.mistria.fyi`. There are no cookies or accounts;

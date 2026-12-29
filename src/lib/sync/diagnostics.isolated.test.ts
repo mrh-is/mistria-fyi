@@ -12,8 +12,9 @@ import {
 
 import { createSyncDiagnostics } from "./diagnostics.svelte.js";
 import type { PrivateValues } from "./diagnostics.svelte.js";
-import { buildFollowLink, mailboxIdFor } from "./follow.js";
-import type { FollowKey } from "./follow.js";
+import { buildFollowLink } from "./follow/codes.js";
+import type { FollowKey } from "./follow/codes.js";
+import { mailboxIdFor } from "./follow/keys.js";
 import type { SyncApplyOutcome } from "./lane-state.js";
 import type { ReadSave } from "./read-save.js";
 

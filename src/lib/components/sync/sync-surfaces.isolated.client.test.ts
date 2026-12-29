@@ -4,7 +4,11 @@ import type { toast as sonnerToast } from "svelte-sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FactsQuestion } from "#lib/engine/sync-apply/contract.js";
-import type { LocalSaveResult, ReceiverOptions, ReceiverStatus } from "#lib/sync/receiver.js";
+import type {
+  LocalSaveResult,
+  ReceiverOptions,
+  ReceiverStatus,
+} from "#lib/sync/receiver/contract.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 

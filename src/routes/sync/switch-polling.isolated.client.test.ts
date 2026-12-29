@@ -4,7 +4,8 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ReadSave } from "#lib/sync/read-save.js";
-import type { retryPendingRetires, switchCode } from "#lib/sync/sharing.js";
+import type { switchCode } from "#lib/sync/sharing.js";
+import type { retryPendingRetires } from "#lib/sync/sharing/retires.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
@@ -18,11 +19,11 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock(import("#lib/sync/sharing.js"), async (importOriginal) => {
   const sharing = await importOriginal();
-  return {
-    ...sharing,
-    retryPendingRetires: mocks.retryPendingRetires,
-    switchCode: mocks.switchCode,
-  };
+  return { ...sharing, switchCode: mocks.switchCode };
+});
+vi.mock(import("#lib/sync/sharing/retires.js"), async (importOriginal) => {
+  const retires = await importOriginal();
+  return { ...retires, retryPendingRetires: mocks.retryPendingRetires };
 });
 vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
 vi.mock(import("$app/navigation"), () => navigation);

@@ -3,13 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { readProgressBlob } from "#lib/stores/progress-storage.js";
 import { serializeStoredProgress } from "#lib/stores/progress-storage/serialize.js";
 import { PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
-import {
-  createRelayClient,
-  deriveFollowKeys,
-  generateFollowKey,
-  generateWriteToken,
-  subscribeToMailbox,
-} from "#lib/sync/follow.js";
+import { generateFollowKey, generateWriteToken } from "#lib/sync/follow/codes.js";
+import { deriveFollowKeys } from "#lib/sync/follow/keys.js";
+import { subscribeToMailbox } from "#lib/sync/follow/mailbox-socket.js";
+import { createRelayClient } from "#lib/sync/follow/relay-client.js";
 import type { createReceiver as CreateReceiver } from "#lib/sync/receiver.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { requireKind } from "#lib/test-utils/require-kind.js";
