@@ -4,11 +4,11 @@
  * questions, & the store computes & writes the result in one write. See `docs/sync.md` § Applying a
  * bundle.
  *
- * Each difference gets one {@link SyncPolicy} from {@link POLICY_TABLE}, keyed by the stored fact's
- * provenance & the kind of fact, then the guardrails: a level decrease, or more than
- * {@link REMOVAL_HANDFUL} removals in one bundle, asks first whatever the table says. Questions are
- * answered by calling {@link applySyncBundle} again with the answers; anything a question would change is
- * written only once every question is answered.
+ * Each difference gets one `SyncPolicy` from `POLICY_TABLE` (`sync-apply/policy.ts`), keyed by the
+ * stored fact's provenance & the kind of fact, then the guardrails (`sync-apply/compare.ts`): a level
+ * decrease, or more than a handful of removals in one bundle, asks first whatever the table says.
+ * Questions are answered by calling {@link applySyncBundle} again with the answers; anything a
+ * question would change is written only once every question is answered.
  */
 
 import type { FarmIdentity } from "#lib/types/save-identity.js";

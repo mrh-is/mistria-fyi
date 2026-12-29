@@ -19,7 +19,7 @@ interface SaveImportReport extends MergeResult {
  * - `unknown-id`: an ID neither the tracker nor its list of untracked game IDs recognizes.
  * - `not-a-list` / `not-an-object`: a field of the wrong shape.
  * - `unreadable-entries`: list entries of the wrong shape.
- * - `level`: a numeric fact out of its domain; see {@link normalizeLevel}.
+ * - `level`: a numeric fact out of its domain; see `normalizeLevel` in `progress.ts`.
  * - `unrecognized-player`: a player section with no recognized progress fields.
  */
 type SaveImportWarning =
