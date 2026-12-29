@@ -147,10 +147,11 @@ describe("parseSavArchive", () => {
   it("needs a progress entry beside the identity entries", async () => {
     const raw = buildRawSav({ header: { playtime: 1 }, info: {} });
 
-    await expect(
-      savArchiveFailure(parseSavArchive(await compressToFile(raw))),
-    ).resolves.toHaveProperty("detail", {
-      code: "no-save-data",
+    await expect(savArchiveFailure(parseSavArchive(await compressToFile(raw)))).resolves.toEqual({
+      detail: {
+        code: "no-save-data",
+      },
+      message: expect.stringMatching(/./u) as unknown,
     });
   });
 
@@ -168,8 +169,11 @@ describe("parseSavArchive", () => {
     const raw = new Uint8Array([1, 2, 3]);
     const file = await compressToFile(raw);
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toHaveProperty("detail", {
-      code: "corrupt",
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: {
+        code: "corrupt",
+      },
+      message: expect.stringMatching(/./u) as unknown,
     });
   });
 
@@ -259,8 +263,11 @@ describe("parseSavArchive size bounds", () => {
     const garbage = new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x01, 0x02, 0x03, 0x04]);
     const file = new File([garbage], "corrupt.sav");
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toHaveProperty("detail", {
-      code: "corrupt",
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: {
+        code: "corrupt",
+      },
+      message: expect.stringMatching(/./u) as unknown,
     });
   });
 
@@ -270,9 +277,12 @@ describe("parseSavArchive size bounds", () => {
   ])("reports a recognized entry that %s as an invalid entry", async (_, text) => {
     const file = await compressToFile(buildRawSav({ quests: text }));
 
-    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toHaveProperty("detail", {
-      code: "invalid-entry",
-      entry: "quests",
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toEqual({
+      detail: {
+        code: "invalid-entry",
+        entry: "quests",
+      },
+      message: expect.stringMatching(/./u) as unknown,
     });
   });
 });
@@ -322,14 +332,18 @@ describe("pruneSavArchive", () => {
   });
 
   it("refuses what isn't a save", async () => {
-    await expect(
-      savArchiveFailure(pruneSavArchive(new File(["nope"], "a.sav"))),
-    ).resolves.toHaveProperty("detail", { code: "corrupt" });
+    await expect(savArchiveFailure(pruneSavArchive(new File(["nope"], "a.sav")))).resolves.toEqual({
+      detail: { code: "corrupt" },
+      message: expect.stringMatching(/./u) as unknown,
+    });
 
     const noProgress = await compressToFile(buildRawSav({ farm: {} }));
 
-    await expect(savArchiveFailure(pruneSavArchive(noProgress))).resolves.toHaveProperty("detail", {
-      code: "no-save-data",
+    await expect(savArchiveFailure(pruneSavArchive(noProgress))).resolves.toEqual({
+      detail: {
+        code: "no-save-data",
+      },
+      message: expect.stringMatching(/./u) as unknown,
     });
   });
 });

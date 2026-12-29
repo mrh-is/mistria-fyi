@@ -54,7 +54,7 @@ describe("category registry", () => {
       const definition: CategoryDefinition = CATEGORIES[key];
       const { totals } = definition.project(ctx);
 
-      expect([key, totals.total]).not.toEqual([key, 0]);
+      expect([key, totals.total > 0]).toEqual([key, true]);
       expect([key, getCategoryProgress(key, ctx)]).toEqual([key, totals]);
       expect([key, all[key]]).toEqual([key, totals]);
     }

@@ -36,7 +36,7 @@ describe("runWrangler", () => {
     });
 
     expect(spawnMock).toHaveBeenCalledTimes(1);
-    expect(spawnMock.mock.lastCall?.at(-1)).toMatchObject({
+    expect(spawnMock.mock.lastCall?.[2]).toMatchObject({
       env: { CLOUDFLARE_API_TOKEN: "r2-admin" },
     });
   });
