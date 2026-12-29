@@ -13,6 +13,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { R2_UPLOAD_REFERENCES, loadOpSecrets } from "#scripts/lib/op-agent";
 import type { OpAgentRead } from "#scripts/lib/op-agent";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
@@ -113,7 +114,9 @@ export const loadR2UploadSecrets = async (
  */
 export const wranglerEnv = (env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv => {
   const { CLOUDFLARE_API_TOKEN: _inherited, ...rest } = env;
-  return env.R2_UPLOAD_TOKEN ? { ...rest, CLOUDFLARE_API_TOKEN: env.R2_UPLOAD_TOKEN } : rest;
+  return hasText(env.R2_UPLOAD_TOKEN)
+    ? { ...rest, CLOUDFLARE_API_TOKEN: env.R2_UPLOAD_TOKEN }
+    : rest;
 };
 
 /**
@@ -199,7 +202,7 @@ const remoteStatus = async (
     return "current";
   }
   const etag = response.headers.get("etag")?.replaceAll('"', "");
-  if (!etag) {
+  if (!hasText(etag)) {
     return "unreachable";
   }
   const md5 = createHash("md5")

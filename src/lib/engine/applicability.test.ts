@@ -33,7 +33,7 @@ describe("isItemObtainable", () => {
         throw new Error("Missing proposal source");
       }
       const other = Object.entries(trackerData.villagers).find(
-        ([id, villager]) => villager.dateable && id !== proposalItem.villagerId,
+        ([id, villager]) => villager.dateable === true && id !== proposalItem.villagerId,
       );
       if (!other) {
         throw new Error("Missing other partner");
@@ -99,7 +99,7 @@ describe("isItemObtainable", () => {
       return;
     }
     const otherVillager = Object.entries(trackerData.villagers).find(
-      ([id, villager]) => villager.dateable && id !== spouseItem.villagerId,
+      ([id, villager]) => villager.dateable === true && id !== spouseItem.villagerId,
     );
     if (!otherVillager) {
       return;

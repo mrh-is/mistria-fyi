@@ -163,14 +163,15 @@ const mockPlatform = (overrides?: {
 } => ({
   env: {
     FEEDBACK_EMAIL_STORE: {
-      put: overrides?.kvPutFail
-        ? vi.fn<() => Promise<never>>().mockRejectedValue(new Error("KV write failed"))
-        : vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined),
+      put:
+        overrides?.kvPutFail === true
+          ? vi.fn<() => Promise<never>>().mockRejectedValue(new Error("KV write failed"))
+          : vi.fn<() => Promise<undefined>>().mockResolvedValue(undefined),
     } as unknown as { env: WorkerEnv }["env"]["FEEDBACK_EMAIL_STORE"],
     GITHUB_APP_ID: "123456",
     GITHUB_APP_INSTALLATION_ID: "7890",
     GITHUB_APP_PRIVATE_KEY: testPrivateKeyPem,
-    TURNSTILE_SECRET_KEY: overrides?.turnstileSecretMissing ? "" : "test-turnstile-secret",
+    TURNSTILE_SECRET_KEY: overrides?.turnstileSecretMissing === true ? "" : "test-turnstile-secret",
     ...overrides?.env,
   },
 });

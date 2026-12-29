@@ -1,3 +1,5 @@
+import { hasText } from "#lib/utils/has-text.ts";
+
 import { expect, test } from "../browser/test.js";
 import { accessibilityRoutes } from "./routes.js";
 import {
@@ -39,7 +41,7 @@ test.describe("route accessibility journeys", () => {
       criticalWhen(coreRoutes.has(route.path)),
       async ({ page }, testInfo) => {
         const provenance = auditRegressionByRoute[route.path];
-        if (provenance) {
+        if (hasText(provenance)) {
           testInfo.annotations.push({ description: provenance, type: "audit" });
         }
 

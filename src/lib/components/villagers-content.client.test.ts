@@ -146,7 +146,7 @@ describe("<VillagersContent> with completed villagers hidden", () => {
     const dateable = recordKeys(trackerData.villagers).find(
       (id) => trackerData.villagers[id].dateable,
     );
-    if (!dateable) {
+    if (dateable === undefined) {
       throw new Error("fixture has no dateable villager");
     }
     userState.setHeartLevel(dateable, MAX_HEART_LEVEL);

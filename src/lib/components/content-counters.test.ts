@@ -96,7 +96,7 @@ describe("subsection counters", () => {
       const item = trackerData.items[itemId];
       return item.sources.every(({ type }) => coveredTypes.has(type));
     });
-    if (!hiddenItem) {
+    if (hiddenItem === undefined) {
       throw new Error("Expected a museum item with covered source types");
     }
     const itemName = getName("items", hiddenItem, "en");

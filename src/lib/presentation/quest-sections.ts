@@ -10,6 +10,7 @@ import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { displayQuestName } from "#lib/utils/en-grammar.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 /** The quests page's section order. */
@@ -108,7 +109,7 @@ const comparator = (
   const chainOrder = trackerData.questOrder[questType];
   const collator = nameCollator(locale);
   const villagerName = (villager?: VillagerId): string =>
-    villager ? getName("villagers", villager, locale) : "";
+    villager === undefined ? "" : getName("villagers", villager, locale);
 
   return (a, b) => {
     if (chainOrder) {
@@ -160,7 +161,7 @@ const cravingRow = (
       kind: "craving",
       questId: craving.questId,
       subtitle:
-        craving.questId && craving.villagerId
+        craving.questId !== undefined && craving.villagerId !== undefined
           ? getName("villagers", craving.villagerId, locale)
           : undefined,
       villagerId: craving.villagerId,
@@ -214,7 +215,7 @@ const questSubtitle = (
   duplicateNames: Set<string>,
   locale: LocaleCode,
 ): string | undefined => {
-  if (!villager) {
+  if (villager === undefined) {
     return undefined;
   }
   const duplicated = duplicateNames.has(row.displayName);
@@ -224,12 +225,12 @@ const questSubtitle = (
   const villagerName = getName("villagers", villager, locale);
   const rewardRecipeName =
     questType === "fetch" ? fetchRewardRecipeName(row.id, locale) : undefined;
-  return duplicated && rewardRecipeName
+  return duplicated && hasText(rewardRecipeName)
     ? /* @wc-include */ `${villagerName} · ${rewardRecipeName}`
     : villagerName;
 };
 
 const fetchRewardRecipeName = (id: QuestId, locale: LocaleCode): string | undefined => {
   const { rewardRecipeId } = trackerData.quests.fetch[id];
-  return rewardRecipeId ? getName("recipes", rewardRecipeId, locale) : undefined;
+  return rewardRecipeId === undefined ? undefined : getName("recipes", rewardRecipeId, locale);
 };

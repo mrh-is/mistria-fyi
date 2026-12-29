@@ -1,5 +1,6 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import { GAME_LANGUAGE_TO_LOCALE } from "./locale-codes.js";
@@ -54,7 +55,7 @@ export const searchGameTerms = (
       for (const { locale, source, target } of tables) {
         const value = target.get(key);
         const cachedEnglish = source.get(key);
-        text[locale] = value?.trim() ? value : null;
+        text[locale] = hasText(value?.trim()) ? value : null;
         if (text[locale] !== null && cachedEnglish !== undefined && cachedEnglish !== english) {
           sourceDifferences[locale] = cachedEnglish;
         }

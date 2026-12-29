@@ -318,7 +318,7 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
     almanac = new Set();
     for (const id of itemsAcquired) {
       const canonical = CANONICAL_ALMANAC_IDS.get(id);
-      if (canonical) {
+      if (canonical !== undefined) {
         almanac.add(canonical);
       } else if (isKnownItemId(id)) {
         collector.untracked(id, ["almanac"]);
@@ -340,10 +340,10 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
       const recipeId = trackerData.items[id].sources.find(
         (source) => source.type === "recipe",
       )?.recipeId;
-      if (recipeId) {
-        almanacRecipes.add(recipeId);
-      } else {
+      if (recipeId === undefined) {
         collector.untracked(id, ["almanacRecipes"]);
+      } else {
+        almanacRecipes.add(recipeId);
       }
     } else {
       classify(id, "player.recipe_unlocks", ["almanacRecipes"], isKnownItemId);
@@ -400,7 +400,11 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
   const sceneHistory =
     revealed === undefined ? gamedata.stringList("scene_history", ["mountAppearances"]) : undefined;
   const mountAppearances = new Set<MountAppearanceId>();
-  if (revealed === true || revealed === 1 || sceneHistory?.includes(MISTMARE_REVEAL_CUTSCENE)) {
+  if (
+    revealed === true ||
+    revealed === 1 ||
+    sceneHistory?.includes(MISTMARE_REVEAL_CUTSCENE) === true
+  ) {
     mountAppearances.add(MISTMARE_APPEARANCE);
   }
 
@@ -700,7 +704,7 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
     ([, questId]) => Object.hasOwn(foundQuests, questId),
   )?.[0];
   let villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>> | undefined;
-  if (facts || pregnancyVillagerId) {
+  if (facts || pregnancyVillagerId !== undefined) {
     villagerRelationships = {};
     for (const [villagerId, villager] of recordEntries(trackerData.villagers)) {
       if (villager.dateable !== true || !facts) {
@@ -732,7 +736,7 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
         villagerRelationships[villagerId] = relationship;
       }
     }
-    if (pregnancyVillagerId) {
+    if (pregnancyVillagerId !== undefined) {
       const key = `${pregnancyVillagerId}_status`;
       const raw = facts?.[key];
       const explicit = raw === null || RELATIONSHIP_FACTS.some(([suffix]) => suffix === raw);
@@ -758,7 +762,7 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
   // Only wanting children leaves evidence; a household that chose none reads as undeclared.
   let childChoice: ChildChoice | undefined;
   const pendingStorkVisit = facts?.pending_stork_visit === 1 || facts?.pending_stork_visit === true;
-  if (playerSection || pregnancyVillagerId || pendingStorkVisit) {
+  if (playerSection || pregnancyVillagerId !== undefined || pendingStorkVisit) {
     const children = player.value("children");
     const pending = player.value("pending_child");
     const validPending =
@@ -771,7 +775,7 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
       validPending ||
       (Array.isArray(children) &&
         children.some((child: unknown) => isSaveSection(child) && typeof child.name === "string"));
-    if (hasChild || pregnancyVillagerId || pendingStorkVisit) {
+    if (hasChild || pregnancyVillagerId !== undefined || pendingStorkVisit) {
       childChoice = "yes";
     } else if (pending === null && Array.isArray(children) && children.length === 0) {
       childChoice = "undeclared";
@@ -786,7 +790,7 @@ export const extractSave = (bundle: SaveBundle): SaveExtraction => {
           ),
       ],
     ] as const) {
-      if (!valid && !pregnancyVillagerId && !pendingStorkVisit) {
+      if (!valid && pregnancyVillagerId === undefined && !pendingStorkVisit) {
         collector.report(
           {
             code: player.value(key) === undefined ? "absent" : "invalid-value",

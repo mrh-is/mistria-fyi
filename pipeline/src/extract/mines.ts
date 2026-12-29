@@ -9,6 +9,7 @@ import type {
   SpellId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { lookup, recordFromKeys } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
@@ -92,7 +93,7 @@ const extractMonsterBiomes = (
   }
   for (const [parent, sap] of tableEntries(tableAt(monsters, "sap"))) {
     const child = optionalString(sap, "sap_children_species");
-    if (!child) {
+    if (!hasText(child)) {
       continue;
     }
     for (const biome of spawns.get(toMonsterId(parent))?.biomes ?? []) {

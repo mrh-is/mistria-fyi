@@ -92,7 +92,7 @@ const routePathForModule = (modulePath: string): Path => {
     .replace(/^\/src\/routes\/?/u, "")
     .replace(/(^|\/)\+page\.ts$/u, "")
     .split("/")
-    .filter((segment) => segment && !(segment.startsWith("(") && segment.endsWith(")")));
+    .filter((segment) => segment !== "" && !(segment.startsWith("(") && segment.endsWith(")")));
 
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the module path names a page in src/routes, which is what Path lists
   return routeSegments.join("/") as Path;

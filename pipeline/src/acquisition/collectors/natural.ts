@@ -2,6 +2,7 @@ import { simplifyAvailabilityCondition } from "#lib/engine/availability-conditio
 import type { AvailabilityCondition, WaterType } from "#lib/types/acquisition.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import type { ItemId, MinesBiomeId, Season, Weather } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isNonEmptyArray, isRecord } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
@@ -336,7 +337,7 @@ export const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiom
       continue;
     }
     const name = optionalString(biome, "name");
-    if (!name) {
+    if (!hasText(name)) {
       continue;
     }
 
@@ -352,7 +353,7 @@ export const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiom
         continue;
       }
       const fishObj = optionalString(entry, "object");
-      if (fishObj) {
+      if (hasText(fishObj)) {
         map.set(fishObj, biomeId);
       }
     }
@@ -377,7 +378,7 @@ const collectFishSources = (
       continue;
     }
 
-    if (optionalBoolean(data, "is_chest")) {
+    if (optionalBoolean(data, "is_chest") === true) {
       continue;
     }
 
@@ -393,7 +394,7 @@ const collectFishSources = (
           `bait_only fish "${fishId}" has unexpected retrieval [${[...methods].join(", ")}]; expected ["fishing", "mines"]`,
         );
       }
-      if (!rarity) {
+      if (!hasText(rarity)) {
         throw new Error(`bait_only fish "${fishId}" is missing a rarity`);
       }
       const baitItemIds = matchingBaitItemIds(rarity, baitRanges);
@@ -413,7 +414,7 @@ const collectFishSources = (
           `fish_trap fish "${fishId}" has unexpected extra retrieval methods: [${[...methods].join(", ")}]`,
         );
       }
-      if (!rarity) {
+      if (!hasText(rarity)) {
         throw new Error(`fish_trap fish "${fishId}" is missing a rarity`);
       }
       const baitItemIds = matchingBaitItemIds(rarity, baitRanges);
@@ -436,7 +437,7 @@ const collectFishSources = (
       const biomeId = fishBiomeMap.get(fishId);
       accumulator.add(targetId, {
         type: "mine_fish",
-        ...(biomeId ? { biomeId } : {}),
+        ...(biomeId === undefined ? {} : { biomeId }),
       });
       continue;
     }
@@ -488,7 +489,7 @@ const collectForageSources = (
     }
     for (const entry of data) {
       const itemId = typeof entry === "string" ? entry : undefined;
-      if (itemId) {
+      if (hasText(itemId)) {
         accumulator.add(toItemId(itemId), { type: "forage" });
       }
     }
@@ -506,7 +507,7 @@ const collectForageSources = (
       }
       for (const entry of rarityGroup) {
         const itemId = forageEntryItemId(entry);
-        if (itemId) {
+        if (hasText(itemId)) {
           accumulator.add(toItemId(itemId), {
             availability: { seasons: [season], type: "season" },
             type: "forage",
@@ -530,7 +531,7 @@ const collectMineForageableSources = (
     }
 
     const biomeId = topCat === "mines" ? MINE_SUBCAT_TO_BIOME[subCat] : undefined;
-    if (!biomeId) {
+    if (biomeId === undefined) {
       diagnostics.add({
         fieldPath: `items.${topCat}.${subCat}.${itemId}`,
         kind: "biome-less-forageable",
@@ -643,21 +644,21 @@ const collectMonsterDropSources = (
           continue;
         }
         const itemId = optionalField(drop, "item", toItemId);
-        if (itemId) {
+        if (itemId !== undefined) {
           accumulator.add(itemId, {
             monsterId: toMonsterId(monsterId),
             type: "monster",
           });
         }
         const cosmeticId = optionalField(drop, "cosmetic", toCosmeticId);
-        if (cosmeticId && cosmeticAccumulator) {
+        if (cosmeticId !== undefined && cosmeticAccumulator) {
           cosmeticAccumulator.add(cosmeticId, {
             monsterId: toMonsterId(monsterId),
             type: "monster",
           });
         }
         const petCosmeticId = optionalField(drop, "pet_cosmetic", toPetCosmeticSetId);
-        if (petCosmeticId && petCosmeticAccumulator) {
+        if (petCosmeticId !== undefined && petCosmeticAccumulator) {
           petCosmeticAccumulator.add(petCosmeticId, {
             monsterId: toMonsterId(monsterId),
             type: "monster",
@@ -683,7 +684,7 @@ const collectPumpkinPatchSources = (
       continue;
     }
     const itemId = optionalField(entry, "item", toItemId);
-    if (itemId) {
+    if (itemId !== undefined) {
       accumulator.add(itemId, {
         activityId: toActivityId("pumpkin_patch"),
         availability: { seasons: ["fall"], type: "season" as const },
@@ -712,7 +713,7 @@ const collectTreeSources = (
 
     if (tags.includes("sapling")) {
       const treeProduct = optionalField(item, "tree_product", toItemId);
-      if (treeProduct) {
+      if (treeProduct !== undefined) {
         accumulator.add(treeProduct, {
           saplingItemId: toItemId(itemId),
           type: "tree",

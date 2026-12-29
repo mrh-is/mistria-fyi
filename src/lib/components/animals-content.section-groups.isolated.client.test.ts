@@ -36,7 +36,7 @@ test("holds a sub-section finished by a row toggle, then moves it under Complete
     nameCollator("en").compare(getName("mount", a, "en"), getName("mount", b, "en")),
   );
   const lastId = appearanceIds.at(-1);
-  if (!lastId) {
+  if (lastId === undefined) {
     throw new Error("Expected mount appearances");
   }
   for (const id of appearanceIds.slice(0, -1)) {

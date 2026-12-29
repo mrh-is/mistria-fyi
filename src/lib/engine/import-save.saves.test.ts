@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, test } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import type { ItemId, VillagerId } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordEntries, recordValues } from "#lib/utils/record.js";
 
 import { isSourceDoable } from "./availability.js";
@@ -499,7 +500,7 @@ describe("fields mutated from a real save", () => {
     const { fields } = extractSave(
       mutated(bundle, (copy) => {
         const lists = copy.player?.animal_variant_unlocks as Record<string, unknown>;
-        if (renamedKey) {
+        if (hasText(renamedKey)) {
           lists[renamedKey] = lists.horse;
         }
         delete lists.horse;

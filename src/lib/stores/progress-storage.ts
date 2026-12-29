@@ -649,7 +649,7 @@ const normalizeBlob = ({
   const almanac = new SvelteSet<ItemId>();
   for (const id of lists.almanac) {
     const canonical = CANONICAL_ALMANAC_IDS.get(id);
-    if (canonical) {
+    if (canonical !== undefined) {
       almanac.add(canonical);
     }
   }

@@ -11,6 +11,7 @@ import type { ReportTarget } from "#lib/feedback/types.js";
 import { isProductionDeployment } from "#lib/server/deployment.js";
 import { GitHubAppAuthError, installationTokens } from "#lib/server/github-app-auth.js";
 import type { GitHubAppCredentials } from "#lib/server/github-app-auth.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import type { RequestHandler } from "./$types";
@@ -92,7 +93,7 @@ const composeIssueBody = (payload: FeedbackPayload, indent?: number, omittedEven
     `**Game data version:** ${payload.gameDataVersion}`,
   ];
 
-  if (payload.email) {
+  if (hasText(payload.email)) {
     lines.push("", "\u{1F4E7} Contact email provided");
   }
 
@@ -137,7 +138,7 @@ const composeIssueBody = (payload: FeedbackPayload, indent?: number, omittedEven
       `- **Category:** ${formatBodyValue(category)}`,
       `- **Name:** ${formatBodyValue(displayName)}`,
     );
-    if (entityId) {
+    if (hasText(entityId)) {
       lines.push(`- **ID:** ${formatBodyValue(entityId)}`);
     }
     lines.push(`- **Page:** ${formatBodyValue(page)}`);
@@ -233,11 +234,11 @@ const resolveGitHubCredentials = (): GitHubAppCredentials => {
   const appId = env.GITHUB_APP_ID?.trim();
   const installationId = env.GITHUB_APP_INSTALLATION_ID?.trim();
   const privateKeyPem = env.GITHUB_APP_PRIVATE_KEY?.trim();
-  if (appId && installationId && privateKeyPem) {
+  if (hasText(appId) && hasText(installationId) && hasText(privateKeyPem)) {
     return { appId, installationId, privateKeyPem };
   }
 
-  const missingAppVariables = GITHUB_APP_VARIABLES.filter((name) => !env[name]?.trim());
+  const missingAppVariables = GITHUB_APP_VARIABLES.filter((name) => !hasText(env[name]?.trim()));
   console.error(`GitHub credentials are not configured: missing ${missingAppVariables.join(", ")}`);
   httpError(503, "Feedback service temporarily unavailable");
 };
@@ -461,12 +462,12 @@ export const POST: RequestHandler = async ({ request, url }) => {
   const origin = request.headers.get("origin");
   const allowedOrigin = url.origin;
 
-  if (!origin || origin !== allowedOrigin) {
+  if (!hasText(origin) || origin !== allowedOrigin) {
     httpError(403, "Forbidden");
   }
 
   const contentType = request.headers.get("content-type");
-  if (!contentType?.includes("application/json")) {
+  if (contentType?.includes("application/json") !== true) {
     httpError(400, "Content-Type must be application/json");
   }
 
@@ -572,7 +573,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
   }
 
   let emailSaved: boolean | undefined;
-  if (payload.email) {
+  if (hasText(payload.email)) {
     try {
       const emailStore = env.FEEDBACK_EMAIL_STORE;
       if (!emailStore) {

@@ -34,6 +34,12 @@ describe("extractSkills", () => {
     expect(result.perkTierLevels).toStrictEqual([0, 0, 0, 0, 0]);
   });
 
+  it("rejects skills data that isn't a table", () => {
+    expect(() => extractSkills(makeFiddle({ skills: "" }), localizer)).toThrow(
+      "Expected record for skills",
+    );
+  });
+
   it("moves skill names from structural data into locale chunks", () => {
     const fiddle = makeFiddle({
       skills: {

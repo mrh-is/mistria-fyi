@@ -56,7 +56,7 @@ export class RelayControl implements DurableObject {
         return Response.json({ until });
       }
       const pausedUntil = await this.ctx.storage.get<number>("pausedUntil");
-      if (pausedUntil && pausedUntil > now) {
+      if (pausedUntil !== undefined && pausedUntil > now) {
         return paused(pausedUntil);
       }
       if (path !== "/admit") {

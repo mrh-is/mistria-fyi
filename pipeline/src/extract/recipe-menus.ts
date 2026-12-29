@@ -48,7 +48,9 @@ export const assignRecipeStations = (
   }));
   const stationByRecipe = new Map<RecipeId, CraftingStationId>();
   for (const [recipeId, itemIds] of recipeMemberItems) {
-    const matches = menus.filter(({ products }) => itemIds.some((id) => products?.has(id)));
+    const matches = menus.filter(({ products }) =>
+      itemIds.some((id) => products?.has(id) === true),
+    );
     if (matches.length !== 1) {
       throw new Error(
         `Recipe "${recipeId}" must have exactly one station, found: ${matches.map(({ stationId }) => stationId).join(", ") || "none"}`,

@@ -110,7 +110,7 @@ export const animalNameId = (
   id?: AnimalVariantId | CosmeticId,
 ): AnimalNameId =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the one place that builds these IDs; getName throws for one its chunk lacks
-  `${animalId}/${section}${id ? `/${id}` : ""}` as AnimalNameId;
+  `${animalId}/${section}${id === undefined ? "" : `/${id}`}` as AnimalNameId;
 
 /**
  * Resolves an entity's display name in `locale`. The pipeline fills every locale's chunk with

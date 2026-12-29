@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { formatEdit } from "#scripts/format-agent-edit";
 import { readHookInput, sameRepository } from "#scripts/lib/agent-hook";
 import type { HookInput, RunCommand } from "#scripts/lib/agent-hook";
@@ -27,7 +28,7 @@ export const agentToolHook = (
   if (event !== "PostToolUse") {
     throw new Error("Unsupported agent tool hook event.");
   }
-  if (!input.cwd) {
+  if (!hasText(input.cwd)) {
     throw new Error("Missing hook cwd; report the unsupported agent payload before continuing.");
   }
   if (!existsSync(input.cwd) || !sameRepository(origin, input.cwd)) {
@@ -39,7 +40,7 @@ export const agentToolHook = (
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const message = agentToolHook(readHookInput());
-    if (message) {
+    if (hasText(message)) {
       console.error(message);
       process.exitCode = 2;
     }

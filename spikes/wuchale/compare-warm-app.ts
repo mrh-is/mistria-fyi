@@ -75,7 +75,11 @@ const measureClick = async (target: Locator, pathname: string, selector: string)
           requestAnimationFrame(resolve);
         });
         const content = document.querySelector(destination.selector);
-        if (location.pathname === destination.pathname && content?.getClientRects().length) {
+        if (
+          location.pathname === destination.pathname &&
+          content &&
+          content.getClientRects().length > 0
+        ) {
           return performance.now() - start;
         }
       }

@@ -644,7 +644,7 @@ const refreshSprite = async (
   } catch {
     // Offline or CORS-blocked: keep serving the cached copy.
   }
-  if (response?.ok) {
+  if (response?.ok === true) {
     // Only refresh an entry that is still cached; put replaces it without a delete-first gap.
     if (await cache.match(request)) {
       await cacheSpriteResponse(cache, request, response, maxEntries);

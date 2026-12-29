@@ -74,10 +74,10 @@ export const planReplacement = (
   if (keepLocal && storedLocal) {
     loaded.local = storedLocal;
   }
-  if (chooseManual) {
+  if (chooseManual === true) {
     loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
   }
-  if ((chooseManual || dropReceipt) && loaded.local.reminders) {
+  if ((chooseManual === true || dropReceipt) && loaded.local.reminders) {
     loaded.local = {
       ...loaded.local,
       reminders: { ...loaded.local.reminders, backupFacts: progressFacts(loaded.progress).size },
@@ -128,7 +128,7 @@ export const planLaneStart = (
   const loaded = {
     ...staged,
     local,
-    worldState: applySaveDay(farmChanged ? withoutRecordedDay(clock) : clock, day),
+    worldState: applySaveDay(farmChanged === true ? withoutRecordedDay(clock) : clock, day),
   };
   return { json: serializeStoredProgress(loaded, local), loaded };
 };

@@ -26,12 +26,12 @@ export const PREGNANCY_QUEST_IDS: ReadonlySet<QuestId> = new Set(
 
 export const getCravingQuest = (completed: DeepReadonly<ProgressState>): CravingQuest => {
   const villagerId = getSpouseId(completed.villagerRelationships) ?? undefined;
-  if (!villagerId) {
+  if (villagerId === undefined) {
     return { applicable: true, completed: false, questId: undefined, villagerId };
   }
 
   const questId = trackerData.pregnancyQuestByVillager[villagerId];
-  if (!questId || completed.childChoice === "no") {
+  if (questId === undefined || completed.childChoice === "no") {
     return { applicable: false, completed: false, questId, villagerId };
   }
   return {

@@ -31,7 +31,7 @@ const getDefaultRecipeIds = (): Set<RecipeId> => {
   for (const [id, recipe] of Object.entries(trackerData.recipes)) {
     if (
       recipe.sources.some((source) => source.type === "default") &&
-      !trackerData.stations[recipe.stationId]?.unlockQuestId
+      trackerData.stations[recipe.stationId]?.unlockQuestId === undefined
     ) {
       ids.add(id as RecipeId);
     }

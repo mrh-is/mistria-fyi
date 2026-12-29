@@ -42,7 +42,6 @@ const backlog: Rules = {
   "eslint/prefer-named-capture-group": "off",
   "import/max-dependencies": "off",
   "promise/avoid-new": "off",
-  "typescript/strict-boolean-expressions": "off",
   "unicorn/max-nested-calls": "off",
 };
 

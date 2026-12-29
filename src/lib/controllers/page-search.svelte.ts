@@ -34,7 +34,7 @@ export const createSearchGroup = (): { readonly isEmpty: boolean } => {
 export const registerPageSearch = (count: () => PageSearchCount): void => {
   const group = getContext<SearchGroup | undefined>(SEARCH_GROUP);
   // Everything's completed copy shows the same rows as its outstanding copy, so it reports nothing.
-  const reportsToPage = !getCompletionScope()?.completed;
+  const reportsToPage = getCompletionScope()?.completed !== true;
   const key = Symbol("page-search");
   $effect(() => {
     untrack(() => {

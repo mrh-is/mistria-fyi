@@ -1,12 +1,15 @@
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { QuestType, Season } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord, lookup } from "#lib/utils/record.js";
 
 import {
   childTables,
+  expectArray,
   expectNumber,
   expectRecord,
+  expectRecordArray,
   expectString,
   optionalField,
   optionalNumber,
@@ -261,7 +264,7 @@ const collectAnimalFestivalRewardSources = (
         continue;
       }
       const template = optionalString(entry, "placeable");
-      if (!template) {
+      if (!hasText(template)) {
         continue;
       }
 
@@ -271,7 +274,7 @@ const collectAnimalFestivalRewardSources = (
       }
 
       const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
-      if (cosmeticId && animalCosmeticAccumulator) {
+      if (cosmeticId !== undefined && animalCosmeticAccumulator) {
         for (const kind of animalKinds) {
           animalCosmeticAccumulator.add(toAnimalId(kind), cosmeticId, festivalSource);
         }
@@ -297,7 +300,7 @@ const collectChickenStatueLootSources = (
 
   const misc = tableAt(fiddle, "misc");
   const chickenMisc = tableAt(misc, "chicken_statue") ?? {};
-  if (chickenStatue.common) {
+  if (tableAt(chickenStatue, "common")) {
     for (const [key, value] of [
       ["low_price", chickenMisc.low_price],
       ["high_price", chickenMisc.high_price],
@@ -323,7 +326,7 @@ const collectChickenStatueLootSources = (
           continue;
         }
         const scrollTarget = scrollTargetOf(entry);
-        if (scrollTarget) {
+        if (hasText(scrollTarget)) {
           addRecipeScrollSource(
             scrollTarget,
             { cost, type: "chicken_statue" },
@@ -333,13 +336,13 @@ const collectChickenStatueLootSources = (
         }
 
         const itemId = optionalField(entry, "item", toItemId);
-        if (itemId) {
+        if (itemId !== undefined) {
           accumulator.add(itemId, { cost, type: "chicken_statue" });
         }
 
         const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
         const animalId = optionalField(entry, "animal", toAnimalId);
-        if (animalCosmeticId && animalId) {
+        if (animalCosmeticId !== undefined && animalId !== undefined) {
           animalCosmeticAccumulator.add(animalId, animalCosmeticId, {
             cost,
             type: "chicken_statue",
@@ -347,7 +350,7 @@ const collectChickenStatueLootSources = (
         }
 
         const petCosmeticId = optionalField(entry, "pet_cosmetic", toPetCosmeticSetId);
-        if (petCosmeticId) {
+        if (petCosmeticId !== undefined) {
           petCosmeticAccumulator.add(petCosmeticId, {
             cost,
             type: "chicken_statue",
@@ -373,7 +376,7 @@ const collectDateSources = (
     }
 
     const photoItem = optionalField(dateData, "photo_item", toItemId);
-    if (photoItem && photoItem !== "<n/a>") {
+    if (photoItem !== undefined && photoItem !== "<n/a>") {
       accumulator.add(photoItem, {
         dateId: toDateId(dateId),
         type: "date",
@@ -399,7 +402,7 @@ const collectEngagementSources = (
         continue;
       }
       const itemId = optionalField(entry, "item_id", toItemId);
-      if (itemId) {
+      if (itemId !== undefined) {
         accumulator.add(itemId, { type: "engagement" });
       }
     }
@@ -413,7 +416,7 @@ const collectEngagementSources = (
         continue;
       }
       const itemId = optionalField(entry, "item_id", toItemId);
-      if (itemId) {
+      if (itemId !== undefined) {
         accumulator.add(itemId, { type: "wedding" });
       }
     }
@@ -461,7 +464,7 @@ const collectFestivalStockSources = (
           type: "festival",
         };
         const scrollTarget = scrollTargetOf(entry);
-        if (scrollTarget) {
+        if (hasText(scrollTarget)) {
           addRecipeScrollSource(
             scrollTarget,
             source,
@@ -473,7 +476,7 @@ const collectFestivalStockSources = (
 
         const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
         const animalId = optionalField(entry, "animal", toAnimalId);
-        if (animalCosmeticId && animalId) {
+        if (animalCosmeticId !== undefined && animalId !== undefined) {
           animalCosmeticAccumulator.add(animalId, animalCosmeticId, source);
           continue;
         }
@@ -481,14 +484,14 @@ const collectFestivalStockSources = (
         const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
         const itemId = optionalField(entry, "item", toItemId);
         const targetId = cosmeticId ?? itemId;
-        if (!targetId) {
+        if (targetId === undefined) {
           continue;
         }
 
-        if (cosmeticId) {
-          cosmeticAccumulator.add(cosmeticId, source);
-        } else {
+        if (cosmeticId === undefined) {
           accumulator.add(toItemId(targetId), source);
+        } else {
+          cosmeticAccumulator.add(cosmeticId, source);
         }
       }
     }
@@ -533,13 +536,13 @@ const collectLetterRewardSources = (
       }
 
       const scrollTarget = scrollTargetOf(entry);
-      if (scrollTarget) {
+      if (hasText(scrollTarget)) {
         addRecipeScrollSource(scrollTarget, source, recipes, `letters/${letterId}`);
         continue;
       }
 
       const itemId = optionalField(entry, "item_name", toItemId);
-      if (itemId) {
+      if (itemId !== undefined) {
         accumulator.add(itemId, source);
       }
     }
@@ -575,7 +578,7 @@ const collectMuseumDonationRewardSources = (
         }
 
         const scrollTarget = scrollTargetOf(entry);
-        if (scrollTarget) {
+        if (hasText(scrollTarget)) {
           addRecipeScrollSource(
             scrollTarget,
             {
@@ -592,7 +595,7 @@ const collectMuseumDonationRewardSources = (
         const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
         const itemId = optionalField(entry, "item", toItemId);
         const targetId = cosmeticId ?? itemId;
-        if (!targetId) {
+        if (targetId === undefined) {
           continue;
         }
 
@@ -602,10 +605,10 @@ const collectMuseumDonationRewardSources = (
           wingId: toMuseumWingId(wingId),
         };
 
-        if (cosmeticId) {
-          cosmeticAccumulator.add(cosmeticId, source);
-        } else {
+        if (cosmeticId === undefined) {
           accumulator.add(toItemId(targetId), source);
+        } else {
+          cosmeticAccumulator.add(cosmeticId, source);
         }
       }
     }
@@ -634,7 +637,7 @@ const collectProposalSources = (
         continue;
       }
       const itemId = optionalField(entry, "item_id", toItemId);
-      if (itemId) {
+      if (itemId !== undefined) {
         accumulator.add(itemId, {
           type: "proposal",
           villagerId,
@@ -719,14 +722,14 @@ const collectRenownRewardSources = (
     }
     if (typeof reward.item === "string") {
       const recipeId = recipes.recipeIdByItemId.get(reward.item);
-      if (recipeId) {
+      if (recipeId !== undefined) {
         recipes.sources.add(recipeId, { level: i + 1, type: "renown" });
       }
     }
     const cosmeticId = optionalField(reward, "cosmetic", toCosmeticId);
     const itemId = optionalField(reward, "item", toItemId);
     const targetId = cosmeticId ?? itemId;
-    if (!targetId) {
+    if (targetId === undefined) {
       continue;
     }
 
@@ -735,10 +738,10 @@ const collectRenownRewardSources = (
       type: "renown",
     };
 
-    if (cosmeticId) {
-      cosmeticAccumulator.add(cosmeticId, source);
-    } else {
+    if (cosmeticId === undefined) {
       accumulator.add(toItemId(targetId), source);
+    } else {
+      cosmeticAccumulator.add(cosmeticId, source);
     }
   }
 };
@@ -781,7 +784,7 @@ const processQuestRewards = (
     }
     const scrollTarget = scrollTargetOf(reward);
     if (
-      scrollTarget &&
+      hasText(scrollTarget) &&
       ["fetch_quests", "stillwell_challenges", "story_quests", "tali_challenges"].includes(
         nativeQuestGroup,
       )
@@ -790,7 +793,7 @@ const processQuestRewards = (
         throw new Error(`Unable to normalize quest type for "${questId}"`);
       }
       const itemId = firstRequiredItemId(questId, quest);
-      const challengeRecipeId = itemId ? recipes.recipeIdByItemId.get(itemId) : undefined;
+      const challengeRecipeId = hasText(itemId) ? recipes.recipeIdByItemId.get(itemId) : undefined;
       addRecipeScrollSource(
         scrollTarget,
         {
@@ -798,10 +801,10 @@ const processQuestRewards = (
           questType,
           trigger: "completion",
           type: "quest",
-          ...(nativeQuestGroup === "fetch_quests" && itemId
+          ...(nativeQuestGroup === "fetch_quests" && hasText(itemId)
             ? { requestedItemId: toItemId(itemId) }
             : {}),
-          ...(nativeQuestGroup === "tali_challenges" && challengeRecipeId
+          ...(nativeQuestGroup === "tali_challenges" && challengeRecipeId !== undefined
             ? { challengeRecipeId }
             : {}),
         },
@@ -811,7 +814,7 @@ const processQuestRewards = (
     }
 
     const rewardItemId = optionalField(reward, "item", toItemId);
-    if (rewardItemId) {
+    if (rewardItemId !== undefined) {
       accumulator.add(rewardItemId, {
         questId: toQuestId(questId),
         trigger: "completion",
@@ -820,7 +823,7 @@ const processQuestRewards = (
     }
 
     const playerCosmeticId = optionalField(reward, "player_cosmetic", toCosmeticId);
-    if (playerCosmeticId) {
+    if (playerCosmeticId !== undefined) {
       cosmeticAccumulator.add(playerCosmeticId, {
         questId: toQuestId(questId),
         trigger: "completion",
@@ -830,7 +833,7 @@ const processQuestRewards = (
 
     const animalCosmeticId = optionalField(reward, "animal_cosmetic", toCosmeticId);
     const animalId = optionalField(reward, "animal", toAnimalId);
-    if (animalCosmeticId && animalId) {
+    if (animalCosmeticId !== undefined && animalId !== undefined) {
       animalCosmeticAccumulator.add(animalId, animalCosmeticId, {
         questId: toQuestId(questId),
         trigger: "completion",
@@ -838,24 +841,18 @@ const processQuestRewards = (
       });
     }
 
-    if (reward.tiers && Array.isArray(reward.tiers)) {
-      for (const tier of reward.tiers) {
-        if (!isRecord(tier)) {
-          continue;
-        }
-        const tierRewards = Array.isArray(tier.rewards) ? (tier.rewards as unknown[]) : [];
-        processQuestRewards(
-          tierRewards,
-          questId,
-          accumulator,
-          cosmeticAccumulator,
-          animalCosmeticAccumulator,
-          recipes,
-          nativeQuestGroup,
-          quest,
-          questType,
-        );
-      }
+    for (const tier of optionalField(reward, "tiers", expectRecordArray) ?? []) {
+      processQuestRewards(
+        optionalField(tier, "rewards", expectArray) ?? [],
+        questId,
+        accumulator,
+        cosmeticAccumulator,
+        animalCosmeticAccumulator,
+        recipes,
+        nativeQuestGroup,
+        quest,
+        questType,
+      );
     }
   }
 };

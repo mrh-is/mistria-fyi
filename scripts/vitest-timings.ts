@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 
 import type { Reporter, TestModule } from "vitest/node";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { arrayOf, number, object, optional, parseJson, string } from "#scripts/lib/check-json";
 
 export interface FileTiming {
@@ -163,7 +164,7 @@ export default class TimingReporter implements Reporter {
         .replaceAll("%", "%25")
         .replaceAll("\r", "%0D")
         .replaceAll("\n", "%0A");
-      console.warn(process.env.CI ? `::warning::${escaped}` : warning);
+      console.warn(hasText(process.env.CI) ? `::warning::${escaped}` : warning);
     }
     mkdirSync(artifactDirectory, { recursive: true });
     writeFileSync(this.output, JSON.stringify({ files }, null, 2));
@@ -199,7 +200,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const results = timingResults(files, parseTouchedFiles(process.env.VITEST_TOUCHED_TEST_FILES));
   const summary = timingSummary(files, elapsedMs, results);
   writeFileSync(resolve(artifactDirectory, "summary.md"), summary);
-  if (process.env.GITHUB_STEP_SUMMARY) {
+  if (hasText(process.env.GITHUB_STEP_SUMMARY)) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   }
   for (const warning of results.warnings) {

@@ -178,13 +178,13 @@ const fakeLocks = () => {
             end();
           })();
         };
-        if (options.steal) {
+        if (options.steal === true) {
           holder?.steal(new DOMException("Stolen", "AbortError"));
           holder = undefined;
           grant();
           return;
         }
-        if (options.ifAvailable && holder) {
+        if (options.ifAvailable === true && holder) {
           void (async () => {
             resolve(await task(null));
           })();
@@ -1259,7 +1259,7 @@ describe("races", () => {
     const gate = Promise.withResolvers<undefined>();
     const locks = {
       request: async (name: string, options: LockOptions, task: LockGrantedCallback<unknown>) => {
-        if (options.steal) {
+        if (options.steal === true) {
           await gate.promise;
         }
         return inner.request(name, options, task);

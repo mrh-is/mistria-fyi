@@ -1,6 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { PerkId, PerkTier, Skill, SkillId, TrackerData } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord, recordFromKeys } from "#lib/utils/record.js";
 
 import {
@@ -64,7 +65,7 @@ export const extractSkills = (
     LOCALE_CODES,
     () => ({}),
   );
-  if (!fiddle.skills) {
+  if (!tableAt(fiddle, "skills")) {
     return { localeNames, perkLocaleNames, perkTierLevels: [0, 0, 0, 0, 0], skills: {} };
   }
 
@@ -131,13 +132,13 @@ const buildPerkTiers = (
         continue;
       }
       const perkId = optionalString(entry, "perk");
-      if (!perkId) {
+      if (!hasText(perkId)) {
         continue;
       }
 
       const perkData = tableAt(perksData, perkId);
       const name = optionalString(perkData, "name");
-      if (!name) {
+      if (!hasText(name)) {
         throw new Error(`Perk "${perkId}" found in skill menu but has no name in perks data`);
       }
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import ExpandableSectionHarness from "#lib/components/expandable-section.test-harness.svelte";
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
+import { hasText } from "#lib/utils/has-text.js";
 
 describe("<ExpandableSection>", () => {
   it("connects the disclosure trigger to its controlled content", async () => {
@@ -15,7 +16,7 @@ describe("<ExpandableSection>", () => {
 
     const trigger = view.getByRole("button", { name: "Spells" });
     const contentId = trigger.getAttribute("aria-controls");
-    if (!contentId) {
+    if (!hasText(contentId)) {
       throw new Error("Expected disclosure trigger to control section content");
     }
 

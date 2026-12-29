@@ -1,6 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import { AnimalCosmeticSourceAccumulator } from "../acquisition/animal-cosmetic-source-accumulator.js";
@@ -190,7 +191,7 @@ const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): Reci
         name.endsWith(" Single Bed") || (name.endsWith(" Bed") && !name.endsWith(" Double Bed")),
     );
     const doubleBed = uniqueNames.find((n) => n.endsWith(" Double Bed"));
-    if (plainBed && doubleBed) {
+    if (hasText(plainBed) && hasText(doubleBed)) {
       const prefix = doubleBed.slice(0, -" Double Bed".length);
       const [representative] = group
         .filter(({ name }) => name === plainBed)

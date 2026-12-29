@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 import { buildSavBytes } from "../../src/lib/test-utils/sav.js";
 import { expect, test } from "../browser/test.js";
 import {
@@ -113,7 +115,7 @@ test.describe("stateful accessibility", () => {
     await expect(spoiler).toBeVisible();
     const spoilerText = await spoiler.textContent();
     const spoilerName = spoilerText?.trim();
-    if (!spoilerName) {
+    if (!hasText(spoilerName)) {
       throw new Error("Spoiler control had no searchable item name");
     }
     await openSearch(page, spoilerName);

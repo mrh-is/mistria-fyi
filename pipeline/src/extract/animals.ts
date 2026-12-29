@@ -10,6 +10,7 @@ import type {
   AnimalVariantTier,
   CosmeticId,
 } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import type { SourceDraft } from "../acquisition/required-sources.js";
@@ -108,7 +109,7 @@ export const extractAnimals = (fiddle: ParsedGameData, localizer: Localizer): An
     if (rawVariants) {
       for (const [, v] of tableEntries(rawVariants)) {
         const defaultCosmetic = optionalString(v, "default_cosmetic");
-        if (defaultCosmetic) {
+        if (hasText(defaultCosmetic)) {
           breedCosmetics.add(defaultCosmetic);
         }
       }
@@ -161,9 +162,9 @@ const localizeAnimalName = (
     classification: "localizable",
     englishValue,
     field: "name",
-    id: id ? `${section}/${id}` : section,
+    id: hasText(id) ? `${section}/${id}` : section,
   });
-  const key = id ? `${animalId}/${section}/${id}` : `${animalId}/${section}`;
+  const key = hasText(id) ? `${animalId}/${section}/${id}` : `${animalId}/${section}`;
   for (const locale of LOCALE_CODES) {
     localeNames[locale][key] = values[locale];
   }

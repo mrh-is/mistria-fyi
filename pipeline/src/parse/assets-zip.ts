@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, posix, resolve } from "node:path";
 
+import { hasText } from "#lib/utils/has-text.js";
+
 /**
  * Fields of Mistria's default Steam install location on Windows. Used as a last-resort fallback so
  * `pnpm run pipeline` works with no arguments and no `MISTRIA_ASSETS` on a stock Windows dev machine.
@@ -49,7 +51,7 @@ export const readInstalledGameVersion = (
   assetsZipPath: string | undefined,
   platform: NodeJS.Platform = process.platform,
 ): string | undefined => {
-  if (!assetsZipPath) {
+  if (!hasText(assetsZipPath)) {
     return undefined;
   }
   if (platform === "darwin") {
@@ -101,11 +103,11 @@ export const resolveSpriteArchivePath = (
   version: string,
 ): string | undefined => {
   const beside = resolveAssetsZipPath(assetsDir);
-  if (beside) {
+  if (hasText(beside)) {
     return beside;
   }
   const installDir = defaultSteamAssetsDir();
-  if (!installDir) {
+  if (!hasText(installDir)) {
     return undefined;
   }
   const installed = resolve(installDir, "assets.zip");

@@ -34,7 +34,9 @@ describe("crop acquisition with real assets", () => {
         .toSorted(),
     ).toStrictEqual(["seed_mystery_bag", "seed_temple_flower"]);
 
-    const outdoor = crops.filter((source) => !source.greenhouse && source.availability);
+    const outdoor = crops.filter(
+      (source) => !source.greenhouse && source.availability !== undefined,
+    );
 
     expect(outdoor).toHaveLength(53);
 
@@ -73,7 +75,9 @@ describe("crop acquisition with real assets", () => {
     expect(carrot).toHaveLength(2);
 
     const seasonal = carrot.find((source) => source.type === "crop" && !source.greenhouse);
-    const greenhouse = carrot.find((source) => source.type === "crop" && source.greenhouse);
+    const greenhouse = carrot.find(
+      (source) => source.type === "crop" && source.greenhouse === true,
+    );
     assert(seasonal);
     assert(greenhouse);
     const ctx: DayContext = {

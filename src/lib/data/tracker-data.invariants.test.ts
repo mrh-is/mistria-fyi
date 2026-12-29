@@ -4,7 +4,7 @@ import { trackerData } from "#lib/data/index.js";
 import { animalNameId, getName } from "#lib/data/names.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
-import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
+import { lookup, recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
@@ -176,7 +176,7 @@ describe("source integrity", () => {
   it("every item has at least one source", () => {
     const missing: string[] = [];
     for (const [id, item] of recordEntries(trackerData.items)) {
-      if (!item.sources || item.sources.length === 0) {
+      if (!Object.hasOwn(item, "sources") || item.sources.length === 0) {
         missing.push(id);
       }
     }
@@ -187,7 +187,7 @@ describe("source integrity", () => {
   it("every recipe has at least one source", () => {
     const missing: string[] = [];
     for (const [id, recipe] of recordEntries(trackerData.recipes)) {
-      if (!recipe.sources || recipe.sources.length === 0) {
+      if (!Object.hasOwn(recipe, "sources") || recipe.sources.length === 0) {
         missing.push(id);
       }
     }
@@ -198,7 +198,7 @@ describe("source integrity", () => {
   it("every cosmetic has at least one source", () => {
     const missing: string[] = [];
     for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
-      if (!cosmetic.sources || cosmetic.sources.length === 0) {
+      if (!Object.hasOwn(cosmetic, "sources") || cosmetic.sources.length === 0) {
         missing.push(id);
       }
     }
@@ -209,7 +209,7 @@ describe("source integrity", () => {
   it("most mine spells have at least one source", () => {
     const withSources: string[] = [];
     for (const [id, spell] of recordEntries(trackerData.mines.spells)) {
-      if (spell.sources && spell.sources.length > 0) {
+      if (Object.hasOwn(spell, "sources") && spell.sources.length > 0) {
         withSources.push(id);
       }
     }
@@ -295,7 +295,7 @@ describe("reference integrity", () => {
   it("every fetch quest references a valid item", () => {
     const invalid: string[] = [];
     for (const [id, quest] of recordEntries(trackerData.quests.fetch)) {
-      if (!trackerData.items[quest.itemId]) {
+      if (lookup(trackerData.items, quest.itemId) === undefined) {
         invalid.push(`${id} → ${quest.itemId}`);
       }
     }
@@ -308,7 +308,7 @@ describe("reference integrity", () => {
   it("every heart quest references a valid Villager", () => {
     const invalid: string[] = [];
     for (const [id, quest] of recordEntries(trackerData.quests.heart)) {
-      if (!trackerData.villagers[quest.villager]) {
+      if (lookup(trackerData.villagers, quest.villager) === undefined) {
         invalid.push(`${id} → ${quest.villager}`);
       }
     }
@@ -322,7 +322,7 @@ describe("reference integrity", () => {
   it("every cooking quest references a valid recipe", () => {
     const invalid: string[] = [];
     for (const [id, quest] of recordEntries(trackerData.quests.cooking)) {
-      if (!trackerData.recipes[quest.recipeId]) {
+      if (lookup(trackerData.recipes, quest.recipeId) === undefined) {
         invalid.push(`${id} → ${quest.recipeId}`);
       }
     }

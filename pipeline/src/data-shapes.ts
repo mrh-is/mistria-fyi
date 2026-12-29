@@ -1,3 +1,4 @@
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
 export interface SourceFieldLocation {
@@ -39,7 +40,7 @@ const fieldLocation = (
 
 /** The `field in file` part of an error message. */
 export const describeLocation = (context: SourceFieldLocation): string =>
-  `${context.entityId ? `${context.entityId}.` : ""}${context.fieldPath} in ${context.sourcePath}`;
+  `${hasText(context.entityId) ? `${context.entityId}.` : ""}${context.fieldPath} in ${context.sourcePath}`;
 
 export const expectString = (value: unknown, context: SourceFieldLocation): string => {
   if (typeof value !== "string") {
@@ -82,14 +83,18 @@ export const expectNumberArray = (value: unknown, context: SourceFieldLocation):
 
 export const expectArray = (value: unknown, context: SourceFieldLocation): unknown[] => {
   if (!Array.isArray(value)) {
-    const loc = context.entityId ? `${context.entityId}.${context.fieldPath}` : context.fieldPath;
+    const loc = hasText(context.entityId)
+      ? `${context.entityId}.${context.fieldPath}`
+      : context.fieldPath;
     throw new Error(`Expected array for ${loc} in ${context.sourcePath}, got ${typeof value}`);
   }
   return value;
 };
 
 export const expectStringArray = (value: unknown, context: SourceFieldLocation): string[] => {
-  const loc = context.entityId ? `${context.entityId}.${context.fieldPath}` : context.fieldPath;
+  const loc = hasText(context.entityId)
+    ? `${context.entityId}.${context.fieldPath}`
+    : context.fieldPath;
   return Array.from(expectArray(value, context), (entry, index) => {
     if (typeof entry !== "string") {
       throw new TypeError(
@@ -110,7 +115,9 @@ export const expectRecordArray = (
 
 export const expectNonEmptyString = (value: unknown, context: SourceFieldLocation): string => {
   if (typeof value !== "string" || value.trim().length === 0) {
-    const loc = context.entityId ? `${context.entityId}.${context.fieldPath}` : context.fieldPath;
+    const loc = hasText(context.entityId)
+      ? `${context.entityId}.${context.fieldPath}`
+      : context.fieldPath;
     throw new Error(`Expected nonempty string for ${loc} in ${context.sourcePath}`);
   }
   return value;

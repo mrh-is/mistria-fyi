@@ -371,7 +371,7 @@ describe("workflow jobs", () => {
 
     for (const job of Object.values(jobs)) {
       const steps = job.steps ?? [];
-      const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@"));
+      const pnpmIndex = steps.findIndex((entry) => entry.uses?.startsWith("pnpm/setup@") === true);
       if (pnpmIndex === -1) {
         continue;
       }
@@ -379,7 +379,9 @@ describe("workflow jobs", () => {
       expect(steps[pnpmIndex].with?.version).toBeUndefined();
       expect(steps[pnpmIndex].with?.runtime).toBeUndefined();
 
-      const nodeIndex = steps.findIndex((entry) => entry.uses?.startsWith("actions/setup-node@"));
+      const nodeIndex = steps.findIndex(
+        (entry) => entry.uses?.startsWith("actions/setup-node@") === true,
+      );
 
       expect(nodeIndex).toBeGreaterThan(-1);
       expect(steps[nodeIndex].with?.["node-version-file"]).toBe(".node-version");
@@ -590,7 +592,7 @@ describe("workflow audit", () => {
 
   it("sets up pnpm before the install-free nightly audit", () => {
     const steps = jobs["nightly-report"].steps ?? [];
-    const setup = steps.findIndex((step) => step.uses?.startsWith("pnpm/setup@"));
+    const setup = steps.findIndex((step) => step.uses?.startsWith("pnpm/setup@") === true);
 
     expect(setup).toBeGreaterThan(-1);
     expect(steps[setup].with?.install).toBe(false);

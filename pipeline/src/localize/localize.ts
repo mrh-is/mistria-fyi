@@ -189,7 +189,7 @@ const localizeField = (
     );
   }
 
-  if (input.requireEnglishSource && input.expectedEnglishValue === undefined) {
+  if (input.requireEnglishSource === true && input.expectedEnglishValue === undefined) {
     throw new Error(`Missing expected English value for source-backed key "${key}"`);
   }
 
@@ -231,7 +231,7 @@ const localizeField = (
     }
   }
 
-  if (sourceCaches && input.requireEnglishSource && !hasEnglishSource) {
+  if (sourceCaches && input.requireEnglishSource === true && !hasEnglishSource) {
     throw new Error(`Missing English source cache for "${key}"`);
   }
 

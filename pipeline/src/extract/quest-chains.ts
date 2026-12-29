@@ -251,14 +251,11 @@ const extractStoryChain = (
 ): Record<QuestId, { prerequisites: QuestId[] }> => {
   const story: Record<QuestId, { prerequisites: QuestId[] }> = {};
 
-  const storyQuests = questGroups?.story_quests;
-  if (storyQuests) {
-    for (const questId of Object.keys(storyQuests)) {
-      if (questId === "default") {
-        continue;
-      }
-      story[toQuestId(questId)] = { prerequisites: [] };
+  for (const questId of Object.keys(tableAt(questGroups, "story_quests") ?? {})) {
+    if (questId === "default") {
+      continue;
     }
+    story[toQuestId(questId)] = { prerequisites: [] };
   }
 
   for (const source of [letters, cutscenes]) {
@@ -284,7 +281,7 @@ const extractStoryChain = (
       }
 
       const prerequisiteId = extractCompletedQuestId(entry.requirements);
-      if (!prerequisiteId) {
+      if (prerequisiteId === undefined) {
         continue;
       }
 

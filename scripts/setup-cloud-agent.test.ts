@@ -10,7 +10,7 @@ const temporaryDirectories: string[] = [];
 afterEach(() => {
   for (
     let directory = temporaryDirectories.pop();
-    directory;
+    directory !== undefined;
     directory = temporaryDirectories.pop()
   ) {
     rmSync(directory, { force: true, recursive: true });

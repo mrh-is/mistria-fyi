@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import type { BrowserContext, Page } from "@playwright/test";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 import { ASSETS_OUTPUT } from "../../scripts/lib/build-output.js";
 import { PRERENDERED_ROUTES } from "../../src/lib/i18n/prerender-entries.js";
@@ -72,7 +74,7 @@ const reportVersion = async (page: Page, version: string): Promise<void> => {
 
 const versionCacheOf = (names: readonly string[]): string => {
   const name = names.find((candidate) => candidate.startsWith("cache-"));
-  if (!name) {
+  if (!hasText(name)) {
     throw new Error("The service worker has no versioned cache");
   }
   return name;
@@ -226,7 +228,7 @@ const unloadedNodeChunk = async (page: Page, cacheName: string): Promise<string>
       .filter((pathname) => pathname.includes("/_app/immutable/nodes/"));
     return chunks.find((pathname) => !loaded.has(pathname));
   }, cacheName);
-  if (!path) {
+  if (!hasText(path)) {
     throw new Error(`No unloaded route chunk in ${cacheName}`);
   }
   return path;

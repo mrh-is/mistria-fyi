@@ -109,7 +109,7 @@ describe("shelves across the real tracker data", () => {
       throw new Error("Expected an artifact replica source");
     }
     const canonical = trackerIndex.memberToCanonicalAlmanacId.get(replica.originalItemId);
-    if (!canonical) {
+    if (canonical === undefined) {
       throw new Error("Expected a tracked original artifact");
     }
 

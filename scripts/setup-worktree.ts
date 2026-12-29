@@ -25,6 +25,7 @@ import {
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { hasErrorCode } from "#scripts/lib/check-json";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
@@ -153,11 +154,11 @@ export const linkEntry = (plan: LinkPlan, platform: NodeJS.Platform = process.pl
  * other developers' pnpm settings.
  */
 export const planInstall = (platform: NodeJS.Platform, env: NodeJS.ProcessEnv): InstallPlan => {
-  if (platform !== "darwin" || !env.CODEX_THREAD_ID) {
+  if (platform !== "darwin" || !hasText(env.CODEX_THREAD_ID)) {
     return { env: {}, installArgs: ["install", "--frozen-lockfile"] };
   }
   const storeDir = env.pnpm_config_store_dir;
-  if (!storeDir) {
+  if (!hasText(storeDir)) {
     throw new Error(
       "pnpm_config_store_dir is unset. Set shell_environment_policy.set.pnpm_config_store_dir and sandbox_workspace_write.writable_roots in user-level ~/.codex/config.toml; see docs/machine-setup.md, Codex shells",
     );

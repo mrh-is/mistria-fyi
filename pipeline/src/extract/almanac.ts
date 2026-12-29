@@ -7,6 +7,7 @@ import type {
   ItemId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { ITEM_EXCLUSIONS } from "../acquisition/exclusions.js";
@@ -76,7 +77,7 @@ export const extractAlmanac = (
   };
 
   const rawCategories = readAlmanacCategories(fiddle);
-  if (!fiddle.items || rawCategories.length === 0) {
+  if (!tableAt(fiddle, "items") || rawCategories.length === 0) {
     diagnostics.add({
       fieldPath: "ui.menus.sub_menus.almanac.categories",
       kind: "empty-almanac",
@@ -115,7 +116,7 @@ export const extractAlmanac = (
     }
 
     const rawName = optionalString(item, "name");
-    if (!rawName) {
+    if (!hasText(rawName)) {
       namelessItems.push(`${topCategory}/${subCategory}/${itemId} (missing name)`);
       return;
     }
@@ -126,7 +127,7 @@ export const extractAlmanac = (
     }
 
     const iconSprite = optionalString(item, "icon_sprite");
-    if (!iconSprite) {
+    if (!hasText(iconSprite)) {
       throw new Error(`Missing icon_sprite for item "${itemId}" in ${topCategory}/${subCategory}`);
     }
 
@@ -241,7 +242,7 @@ export const extractAlmanac = (
     almanac[toAlmanacCategoryId(cat.key)] = {
       items: entries.map(({ itemIds, recipeId }) => {
         const entry: AlmanacEntry = { itemIds };
-        if (recipeId) {
+        if (recipeId !== undefined) {
           entry.recipeId = recipeId;
         }
         const variant = variants.get(itemIds[0]);
@@ -290,7 +291,7 @@ export const readAlmanacCategories = (fiddle: ParsedGameData): RawAlmanacCategor
   const menus = tableAt(ui, "menus");
   const subMenus = tableAt(menus, "sub_menus");
   const almanac = tableAt(subMenus, "almanac");
-  if (!almanac?.categories) {
+  if (almanac?.categories === undefined) {
     return [];
   }
 
@@ -325,7 +326,7 @@ const buildChestIdSet = (fiddle: ParsedGameData): Set<string> => {
 
   const ids = new Set<string>();
   for (const [, data] of tableEntries(fish)) {
-    if (optionalBoolean(data, "is_chest")) {
+    if (optionalBoolean(data, "is_chest") === true) {
       const itemId = optionalString(data, "item") ?? "";
       if (itemId) {
         ids.add(itemId);
@@ -348,7 +349,7 @@ const collapseColorways = (
   const recipeKeys = new Set<string>();
 
   for (const [id, entry] of bucket) {
-    if (entry.recipeKey) {
+    if (hasText(entry.recipeKey)) {
       recipeKeys.add(entry.recipeKey);
     }
     const groupKey = entry.recipeKey ?? id;

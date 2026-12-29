@@ -133,7 +133,7 @@ export const progressFacts = (
         break;
       }
       case "flag": {
-        if (value) {
+        if (valueOfShape(progress, field, spec.shape)) {
           facts.set(field, "1");
         }
         break;

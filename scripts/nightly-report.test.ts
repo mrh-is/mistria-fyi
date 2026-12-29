@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { hasText } from "#lib/utils/has-text.ts";
+
 import capturedAudit from "./fixtures/nightly-audit.json";
 import {
   TIMING_RETENTION_DAYS,
@@ -295,7 +297,7 @@ const nightlyRunner = (
       return Promise.resolve(JSON.stringify(issues));
     }
     writes.push(args);
-    if (input) {
+    if (hasText(input)) {
       bodies.push(input);
     }
     return Promise.resolve("");

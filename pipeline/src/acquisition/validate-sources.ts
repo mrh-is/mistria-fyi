@@ -7,6 +7,7 @@ import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import type { QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { hasKey } from "#lib/utils/record.js";
 
 import { compareStrings } from "../ordering.js";
@@ -198,7 +199,7 @@ export class AcquisitionSourceValidationError extends Error {
         .map(
           (diagnostic) =>
             `[${diagnostic.kind}] ${diagnostic.targetId} at ${diagnostic.fieldPath}: ${diagnostic.message}${
-              diagnostic.sourcePath
+              hasText(diagnostic.sourcePath)
                 ? ` (from ${diagnostic.sourceFieldPath} in ${diagnostic.sourcePath})`
                 : ""
             }`,
@@ -302,7 +303,7 @@ const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
   const values: unknown[] = [];
   for (let index = 0; index < value.length; index++) {
     const descriptor = Object.getOwnPropertyDescriptor(value, index);
-    if (!descriptor?.enumerable || !("value" in descriptor)) {
+    if (descriptor?.enumerable !== true || !("value" in descriptor)) {
       return undefined;
     }
     values.push(descriptor.value);
@@ -317,7 +318,7 @@ const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
       index >= 0 &&
       index < value.length &&
       String(index) === key &&
-      descriptor.enumerable &&
+      descriptor.enumerable === true &&
       "value" in descriptor
     );
   });
@@ -361,7 +362,9 @@ const isJsonValue = (value: unknown, active: Set<object>): boolean => {
     }
     return Object.values(Object.getOwnPropertyDescriptors(value)).every(
       (descriptor) =>
-        descriptor.enumerable && "value" in descriptor && isJsonValue(descriptor.value, active),
+        descriptor.enumerable === true &&
+        "value" in descriptor &&
+        isJsonValue(descriptor.value, active),
     );
   } finally {
     active.delete(value);
@@ -571,7 +574,7 @@ const requireStringArray = (
   diagnostics: AcquisitionSourceDiagnostic[],
 ): string[] | undefined => {
   const entries = getDenseJsonArrayValues(value[field]);
-  if (entries?.every((entry) => typeof entry === "string")) {
+  if (entries?.every((entry) => typeof entry === "string") === true) {
     return entries;
   }
   malformed(diagnostics, targetId, `${fieldPath}.${field}`, "Expected an array of strings", source);
@@ -870,7 +873,7 @@ const validateAvailabilityPropertyShape = (
     valid = false;
   }
   for (const [key, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(value))) {
-    if (!descriptor.enumerable) {
+    if (descriptor.enumerable !== true) {
       malformed(
         diagnostics,
         targetId,
@@ -968,7 +971,7 @@ const validateEntities = (
       );
       continue;
     }
-    if (options.missingSourceLabel && entitySources.length === 0) {
+    if (hasText(options.missingSourceLabel) && entitySources.length === 0) {
       diagnostics.push({
         fieldPath: `${entityPath}.sources`,
         kind: "missing-source",

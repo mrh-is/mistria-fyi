@@ -8,7 +8,7 @@ const activeHandles = (): string => {
   // The CI log is public, so read only the handles and leave out the environment variables.
   process.report.excludeEnv = true;
   const { libuv } = process.report.getReport() as { libuv?: { is_active?: boolean }[] };
-  return JSON.stringify((libuv ?? []).filter((handle) => handle.is_active));
+  return JSON.stringify((libuv ?? []).filter((handle) => handle.is_active === true));
 };
 
 /**
@@ -20,7 +20,7 @@ export const previewWatchdogPlugin = (env: NodeJS.ProcessEnv = process.env): Plu
   let timer: NodeJS.Timeout | undefined;
   return {
     config(_config, { isPreview }) {
-      if (!isPreview || !(stallMs > 0) || timer) {
+      if (isPreview !== true || !(stallMs > 0) || timer) {
         return;
       }
       timer = setTimeout(() => {

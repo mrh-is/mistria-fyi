@@ -2,6 +2,7 @@ import "#scripts/lib/require-pinned-node";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { arrayOf, number, object, parseJson, string } from "#scripts/lib/check-json";
 import { defaultCommandRunner } from "#scripts/lib/github-issue";
 import type { CommandRunner } from "#scripts/lib/github-issue";
@@ -113,7 +114,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       repository: process.env.GITHUB_REPOSITORY ?? "",
       runId: process.env.GITHUB_RUN_ID ?? "",
     });
-    if (summary && process.env.GITHUB_STEP_SUMMARY) {
+    if (summary && hasText(process.env.GITHUB_STEP_SUMMARY)) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
     }
   } catch (error) {

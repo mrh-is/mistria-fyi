@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { hasText } from "#lib/utils/has-text.ts";
 import { checkAssignments, readIssue, updateIssue } from "#scripts/issue-fields";
 import { arrayOf, object, parseJson, string } from "#scripts/lib/check-json";
 import type { Check } from "#scripts/lib/check-json";
@@ -81,7 +82,7 @@ const checkIssue = (number: string, issue: Issue, takeover: boolean, login: stri
       issue.assignees.some((assignee) => assignee.login !== login) ||
       status === "In progress" ||
       status === "In review" ||
-      fields.Agent
+      hasText(fields.Agent)
     ) {
       throw new Error(
         "Issue already has an owner or active status. Coordinate with the human owner.",
@@ -233,19 +234,19 @@ export const startWork = (args: string[]): void => {
     throw new Error("Takeover requires an open PR.");
   }
   const issue = linkedIssue(pr, repositoryUrl);
-  const linked = issue ? issueView(issue) : undefined;
+  const linked = hasText(issue) ? issueView(issue) : undefined;
   const openIssue = linked?.state === "OPEN" ? issue : undefined;
-  if (issue && linked?.state === "OPEN") {
+  if (hasText(issue) && linked?.state === "OPEN") {
     checkIssue(issue, linked, true, login);
   }
-  if (!issue) {
+  if (!hasText(issue)) {
     console.warn(
       "No linked issue found. Check issue ownership manually if this PR implements one.",
     );
   }
   run("gh", ["pr", "checkout", target]);
   nodeScript("setup-worktree.ts");
-  if (openIssue) {
+  if (hasText(openIssue)) {
     claimIssue(openIssue, login, agent, true);
   }
   const edit = ["pr", "edit", target, "--add-assignee", login];

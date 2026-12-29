@@ -7,6 +7,7 @@ import type {
   CosmeticSlotMeta,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { getExcludedCosmeticIds } from "../acquisition/exclusions.js";
@@ -87,20 +88,23 @@ export const extractCosmetics = (
     }
     const slot = rawSlot;
     const subCategory = optionalString(asset, "ui_sub_category");
-    if (subCategory === undefined || !cosmeticSlots[slot]?.subCategories.includes(subCategory)) {
+    if (
+      subCategory === undefined ||
+      cosmeticSlots[slot]?.subCategories.includes(subCategory) !== true
+    ) {
       throw new Error(
         `Player cosmetic "${id}" has ui_sub_category ${JSON.stringify(subCategory)} with no entry under "${slot}" in ui/character_customization.toml`,
       );
     }
 
     const name = optionalString(asset, "name");
-    if (!name) {
+    if (!hasText(name)) {
       throw new Error(`Player cosmetic "${id}" has no English name for localization fallback`);
     }
     const cosmeticId = toCosmeticId(id);
     result[cosmeticId] = {
       slot,
-      sources: optionalBoolean(asset, "default_unlocked") ? [{ type: "default" }] : [],
+      sources: optionalBoolean(asset, "default_unlocked") === true ? [{ type: "default" }] : [],
       subCategory,
     };
     const { values } = localizer.localizeField({

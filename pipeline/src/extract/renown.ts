@@ -1,6 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import {
@@ -83,7 +84,7 @@ export const extractTownRanks = (
   const maxLevel = (rawRanks.length - 1) * levelsPerRank;
   const townRanks: TrackerData["renown"]["townRanks"] = rawRanks.map((r, i) => {
     const name = optionalString(r, "name");
-    if (!name) {
+    if (!hasText(name)) {
       throw new Error(`Town rank at ordinal ${i} has no English name`);
     }
     const { values } = localizer.localizeField({

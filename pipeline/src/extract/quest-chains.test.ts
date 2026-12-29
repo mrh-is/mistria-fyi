@@ -42,6 +42,12 @@ describe("extractQuestChains — story chain", () => {
     });
   });
 
+  it("rejects story quests that aren't a table", () => {
+    const fiddle = { ...makeFiddle({}), quests: { story_quests: "" } };
+
+    expect(() => extractQuestChains(fiddle as never)).toThrow("Expected record for story_quests");
+  });
+
   it("extracts a story quest prerequisite when completed_quest is an object with days_after", () => {
     const fiddle = makeFiddle({
       letters: {

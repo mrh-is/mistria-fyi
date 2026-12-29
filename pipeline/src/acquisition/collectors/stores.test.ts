@@ -159,6 +159,18 @@ describe("collectStoreSources", () => {
     expect(acc.get("real_item" as ItemId)).toHaveLength(1);
   });
 
+  it("rejects an empty item ID beside a scroll", () => {
+    const fiddle = makeFiddle({
+      stores: {
+        general: { categories: [{ constant_stock: [{ item: "", recipe_scroll: "some_recipe" }] }] },
+      },
+    });
+
+    expect(() => {
+      collectStoreSources(fiddle, defaultContext, new SourceAccumulator("items"));
+    }).toThrow("Expected item ID");
+  });
+
   it("handles cosmetic stock entries", () => {
     const fiddle = makeFiddle({
       stores: {

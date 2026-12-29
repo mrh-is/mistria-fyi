@@ -3,6 +3,7 @@ import type { AvailabilityCondition } from "#lib/types/acquisition.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { hasText } from "#lib/utils/has-text.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { expectOneOf, expectStringArray, optionalField } from "../../data-shapes.js";
@@ -70,7 +71,7 @@ export const collectStoreSources = (
     } else if (typeof obj?.item === "string") {
       itemId = obj.item;
     }
-    const bundle = itemId ? bundleByItem.get(itemId) : undefined;
+    const bundle = hasText(itemId) ? bundleByItem.get(itemId) : undefined;
     if (bundle) {
       const projected = projectStockRequirements(
         obj?.requirements,
@@ -104,7 +105,7 @@ export const collectStoreSources = (
   });
   for (const [itemId, tags] of recipeProductTags) {
     const recipeId = recipes.recipeIdByItemId.get(itemId);
-    if (!recipeId) {
+    if (recipeId === undefined) {
       continue;
     }
     for (const [setTag, listing] of bundleListings) {
@@ -179,7 +180,7 @@ const processStoreEntry = (
       ? recipes.recipeIdByItemId.get(entry.item)
       : undefined;
   const recipeTarget = typeof scrollTarget === "string" ? scrollTarget : includedRecipeId;
-  if (recipeTarget) {
+  if (hasText(recipeTarget)) {
     const projected = projectStockRequirements(
       entry.requirements,
       `${storeId}/${recipeTarget}`,
@@ -192,17 +193,17 @@ const processStoreEntry = (
     };
     if (typeof scrollTarget === "string") {
       addRecipeScrollSource(scrollTarget, source, recipes, `stores/${storeId}`);
-    } else if (includedRecipeId) {
+    } else if (includedRecipeId !== undefined) {
       recipes.sources.add(includedRecipeId, source);
     }
-    if (!entry.item) {
+    if (entry.item === undefined) {
       return;
     }
   }
 
   const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
   const animalId = optionalField(entry, "animal", toAnimalId);
-  if (animalCosmeticId && animalId) {
+  if (animalCosmeticId !== undefined && animalId !== undefined) {
     const requirementAvailability = projectStockRequirements(
       entry.requirements,
       `${storeId}/${animalId}:${animalCosmeticId}`,
@@ -217,7 +218,7 @@ const processStoreEntry = (
   const itemId = optionalField(entry, "item", toItemId);
   const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
   const targetId = itemId ?? cosmeticId;
-  if (!targetId) {
+  if (targetId === undefined) {
     return;
   }
 
@@ -230,10 +231,10 @@ const processStoreEntry = (
   const availability = combineAvailability(baseAvailability, requirementAvailability);
   const source = buildStoreSource(storeId, availability);
 
-  if (cosmeticId) {
-    cosmeticAccumulator.add(toCosmeticId(targetId), source);
-  } else {
+  if (cosmeticId === undefined) {
     accumulator.add(toItemId(targetId), source);
+  } else {
+    cosmeticAccumulator.add(toCosmeticId(targetId), source);
   }
 };
 

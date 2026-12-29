@@ -78,7 +78,7 @@ describe("item variants — real assets", () => {
       }
 
       // A “from game” term needs a row with this variant whose description that locale translates.
-      expect([variant, evidence && variantByItem.get(evidence)]).toStrictEqual([variant, variant]);
+      expect([variant, variantByItem.get(evidence ?? "")]).toStrictEqual([variant, variant]);
 
       const { category, description } = items[evidence ?? ""];
       const { fallbackLocales } = localizer.localizeField({

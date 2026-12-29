@@ -149,13 +149,11 @@ const extractMountPerks = (
     LOCALE_CODES,
     () => ({}),
   );
-  const ui = tableAt(fiddle, "ui");
-  const skillMenus = tableAt(ui, "skill_menu");
-  if (!skillMenus?.mount) {
+  const menu = tableAt(fiddle, "ui", "skill_menu", "mount");
+  if (!menu) {
     throw new Error("ui/skill_menu/mount.toml is missing; the Mistmare's perks need it");
   }
   const sourcePath = sourceFileFor(fiddle, "ui.skill_menu.mount");
-  const menu = expectRecord(skillMenus.mount, { fieldPath: "mount", sourcePath });
   for (const key of Object.keys(menu)) {
     if (key.startsWith("tier_") && key !== MOUNT_PERK_TIER) {
       throw new Error(`Unreviewed mount perk tier "${key}" in ${sourcePath}`);
