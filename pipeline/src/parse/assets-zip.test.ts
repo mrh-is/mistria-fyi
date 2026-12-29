@@ -21,7 +21,7 @@ const plist = (version: string) => `<?xml version="1.0" encoding="UTF-8"?>
 </dict>
 </plist>`;
 
-describe("defaultSteamAssetsDir", () => {
+describe(defaultSteamAssetsDir, () => {
   it("names the Windows install folder", () => {
     expect(defaultSteamAssetsDir("win32", "/Users/ari")).toBe(DEFAULT_WINDOWS_STEAM_ASSETS_DIR);
   });
@@ -37,7 +37,7 @@ describe("defaultSteamAssetsDir", () => {
   });
 });
 
-describe("readBundleVersion", () => {
+describe(readBundleVersion, () => {
   it("reads the short version, not the build number", () => {
     expect(readBundleVersion(plist("1.0.9"))).toBe("1.0.9");
   });
@@ -47,7 +47,7 @@ describe("readBundleVersion", () => {
   });
 });
 
-describe("readInstalledGameVersion", () => {
+describe(readInstalledGameVersion, () => {
   it("reads a Mac install's version from the Info.plist beside Resources", () => {
     const app = mkdtempSync(join(tmpdir(), "mistria-app-"));
     onTestFinished(() => {

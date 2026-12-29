@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { firefoxLaunchEnv } from "#scripts/lib/playwright-firefox";
 
-describe("firefoxLaunchEnv", () => {
+describe(firefoxLaunchEnv, () => {
   it("points CoreFoundation's home at the throwaway folder on macOS", () => {
     expect(firefoxLaunchEnv("darwin", { PATH: "/usr/bin" }, "/tmp/home")).toStrictEqual({
       CFFIXED_USER_HOME: "/tmp/home",

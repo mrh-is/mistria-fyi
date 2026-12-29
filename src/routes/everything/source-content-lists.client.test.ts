@@ -1,6 +1,6 @@
 import { fireEvent, within } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { beforeEach, describe, expect, it, test, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { factKey } from "#lib/engine/provenance.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
@@ -14,69 +14,73 @@ import SourceContent from "./source-content.test-harness.svelte";
 const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 const celebration = await import("#lib/effects/celebrate.js");
 
-beforeEach(async () => {
+const setUp = async () => {
   await userState.startTrackingByHand();
   vi.spyOn(celebration, "celebrate").mockImplementation(() => {});
   vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => {});
-});
+};
 
-test("splits source types around a single Completed divider and opens an anchored finished source", async () => {
-  vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
-    {
-      category: "almanac",
-      completed: true,
-      fact: factKey("almanac", "acorn"),
-      id: "acorn",
-      key: "acorn",
-      name: "Acorn",
-      obtainable: true,
-      reportCategory: "almanac-item",
-      sources: [{ storeId: "balor" as StoreId, type: "store" }],
-      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
-    },
-    {
-      category: "almanac",
-      completed: false,
-      fact: factKey("almanac", "anchovy"),
-      id: "anchovy",
-      key: "anchovy",
-      name: "Anchovy",
-      obtainable: true,
-      reportCategory: "almanac-item",
-      sources: [{ type: "fish", waterTypes: ["ocean" as WaterType] }],
-      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
-    },
-  ]);
-  const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
-  await tick();
-  const completed = view.getByTestId("everything-completed");
-  await fireEvent.click(within(completed).getByRole("button", { name: "Completed" }));
-  const finishedType = within(completed).getByRole("button", { name: "Stores" });
+describe("source sections", () => {
+  beforeEach(setUp);
 
-  expect(finishedType).toHaveAttribute("aria-expanded", "false");
-  expect(view.getByRole("button", { name: "Fishing" })).toHaveAttribute("aria-expanded", "true");
-  expect(within(completed).queryByRole("button", { name: /Balor/u })).not.toBeInTheDocument();
-  expect(completed.querySelector("#sources-stores")).not.toBeNull();
+  it("splits source types around a single Completed divider and opens an anchored finished source", async () => {
+    vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
+      {
+        category: "almanac",
+        completed: true,
+        fact: factKey("almanac", "acorn"),
+        id: "acorn",
+        key: "acorn",
+        name: "Acorn",
+        obtainable: true,
+        reportCategory: "almanac-item",
+        sources: [{ storeId: "balor" as StoreId, type: "store" }],
+        toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
+      },
+      {
+        category: "almanac",
+        completed: false,
+        fact: factKey("almanac", "anchovy"),
+        id: "anchovy",
+        key: "anchovy",
+        name: "Anchovy",
+        obtainable: true,
+        reportCategory: "almanac-item",
+        sources: [{ type: "fish", waterTypes: ["ocean" as WaterType] }],
+        toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
+      },
+    ]);
+    const view = renderWithFeedback(SourceContent, { anchor: "", locale: "en" });
+    await tick();
+    const completed = view.getByTestId("everything-completed");
+    await fireEvent.click(within(completed).getByRole("button", { name: "Completed" }));
+    const finishedType = within(completed).getByRole("button", { name: "Stores" });
 
-  await fireEvent.click(finishedType);
+    expect(finishedType).toHaveAttribute("aria-expanded", "false");
+    expect(view.getByRole("button", { name: "Fishing" })).toHaveAttribute("aria-expanded", "true");
+    expect(within(completed).queryByRole("button", { name: /Balor/u })).not.toBeInTheDocument();
+    expect(completed.querySelector("#sources-stores")).not.toBeNull();
 
-  expect(within(completed).getByRole("button", { name: /Balor/u })).toBeInTheDocument();
+    await fireEvent.click(finishedType);
 
-  await fireEvent.click(finishedType);
-  await view.rerender({ anchor: "sources-stores" });
+    expect(within(completed).getByRole("button", { name: /Balor/u })).toBeInTheDocument();
 
-  expect(finishedType).toHaveAttribute("aria-expanded", "true");
+    await fireEvent.click(finishedType);
+    await view.rerender({ anchor: "sources-stores" });
 
-  await fireEvent.click(finishedType);
-  await view.rerender({ anchor: "store-balor" });
+    expect(finishedType).toHaveAttribute("aria-expanded", "true");
 
-  expect(finishedType).toHaveAttribute("aria-expanded", "true");
-  expect(within(completed).getByRole("button", { name: "Uncheck Acorn" })).toBeInTheDocument();
-  expect(view.container.querySelectorAll("#store-balor")).toHaveLength(1);
+    await fireEvent.click(finishedType);
+    await view.rerender({ anchor: "store-balor" });
 
-  await tick();
+    expect(finishedType).toHaveAttribute("aria-expanded", "true");
+    expect(within(completed).getByRole("button", { name: "Uncheck Acorn" })).toBeInTheDocument();
+    expect(view.container.querySelectorAll("#store-balor")).toHaveLength(1);
 
-  expect(view.getAllByRole("button", { name: "Stores" })).toHaveLength(1);
+    await tick();
+
+    expect(view.getAllByRole("button", { name: "Stores" })).toHaveLength(1);
+  });
 });
 
 const checklistRow = (id: string, completed: boolean, sources: Source[]) => {
@@ -113,23 +117,27 @@ const mockChecklist = () => {
   });
 };
 
-test("names the Almanac variant in the source view’s checkbox label", () => {
-  const sources: Source[] = [{ storeId: "balor" as StoreId, type: "store" }];
-  vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
-    {
-      ...checklistRow("window", false, sources),
-      name: "Animated Clouds Window",
-      subtitle: "Oak",
-    },
-    { ...checklistRow("turnip", false, sources), name: "Turnip" },
-  ]);
-  const view = renderWithFeedback(SourceContent, { anchor: "store-balor", locale: "en" });
+describe("source checkbox labels", () => {
+  beforeEach(setUp);
 
-  expect(
-    view.getByRole("button", { name: "Check Animated Clouds Window, Oak" }),
-  ).toBeInTheDocument();
-  expect(view.getByRole("button", { name: "Check Turnip" })).toBeInTheDocument();
-  expect(view.queryByRole("button", { name: "Check Animated Clouds Window" })).toBeNull();
+  it("names the Almanac variant in the source view’s checkbox label", () => {
+    const sources: Source[] = [{ storeId: "balor" as StoreId, type: "store" }];
+    vi.spyOn(sourceChecklist, "buildSourceChecklist").mockReturnValue([
+      {
+        ...checklistRow("window", false, sources),
+        name: "Animated Clouds Window",
+        subtitle: "Oak",
+      },
+      { ...checklistRow("turnip", false, sources), name: "Turnip" },
+    ]);
+    const view = renderWithFeedback(SourceContent, { anchor: "store-balor", locale: "en" });
+
+    expect(
+      view.getByRole("button", { name: "Check Animated Clouds Window, Oak" }),
+    ).toBeInTheDocument();
+    expect(view.getByRole("button", { name: "Check Turnip" })).toBeInTheDocument();
+    expect(view.queryByRole("button", { name: "Check Animated Clouds Window" })).toBeNull();
+  });
 });
 
 const openFishing = async (view: ReturnType<typeof renderWithFeedback>) => {
@@ -139,7 +147,8 @@ const openFishing = async (view: ReturnType<typeof renderWithFeedback>) => {
 };
 
 describe("while a source section changes lists", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await setUp();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   });
 

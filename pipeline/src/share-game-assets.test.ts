@@ -78,7 +78,7 @@ const SAVE_1_0_4 = buildSav({
   info: { version: { major: 1, minor: 0, patch: 4, pre: null } },
 });
 
-describe("readSaveGameVersion", () => {
+describe(readSaveGameVersion, () => {
   it("reads the version that last wrote the save", () => {
     expect(readSaveGameVersion(SAVE_1_0_4, "game-1-autosave.sav")).toBe("1.0.4");
   });
@@ -102,7 +102,7 @@ describe("readSaveGameVersion", () => {
   });
 });
 
-describe("shareGameAssets", () => {
+describe(shareGameAssets, () => {
   it("extracts only the shared subtrees and files autosaves by the version that wrote them", async () => {
     const { driveDir, options, savesDir } = setup();
     writeFileSync(join(savesDir, "game-1-autosave.sav"), SAVE_1_0_4);
@@ -217,7 +217,7 @@ describe("game-assets:share CLI", () => {
   });
 });
 
-describe("defaultShareLocations", () => {
+describe(defaultShareLocations, () => {
   it("shares a Mac install into pipeline/input, with its native saves", () => {
     expect(defaultShareLocations("darwin", {}, "/Users/ari")).toStrictEqual({
       archivePath:

@@ -11,13 +11,6 @@ import type { RunCommand } from "./lib/agent-hook.js";
 
 const roots: string[] = [];
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  for (const root of roots.splice(0)) {
-    rmSync(root, { force: true, recursive: true });
-  }
-});
-
 const temporaryFolder = (prefix: string): string => {
   const path = join(tmpdir(), prefix);
   return realpathSync(mkdtempSync(path));
@@ -42,6 +35,13 @@ const fixture = () => {
 };
 
 describe("format after agent edit", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const root of roots.splice(0)) {
+      rmSync(root, { force: true, recursive: true });
+    }
+  });
+
   it("silently skips a file edit outside a repository", () => {
     const cwd = temporaryFolder("agent-format-outside-");
     roots.push(cwd);

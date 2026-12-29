@@ -7,11 +7,6 @@ const ADELINE = "adeline" as VillagerId;
 const BALOR = "balor" as VillagerId;
 const CELINE = "celine" as VillagerId;
 
-beforeEach(async () => {
-  // Hand edits wait for a tracking lane; these tests record them straight away.
-  await userState.startTrackingByHand();
-});
-
 const mergeFromSave = async (...args: Parameters<typeof userState.mergeFromSave>) => {
   const outcome = await userState.mergeFromSave(...args);
   if (outcome.kind !== "applied") {
@@ -21,6 +16,11 @@ const mergeFromSave = async (...args: Parameters<typeof userState.mergeFromSave>
 };
 
 describe("mergeFromSave household policy", () => {
+  beforeEach(async () => {
+    // Hand edits wait for a tracking lane; these tests record them straight away.
+    await userState.startTrackingByHand();
+  });
+
   it("records the setting as manual and its engagement cascade as inferred", () => {
     userState.setBreakUpsDisabled(true);
     userState.setVillagerRelationship(BALOR, "romantic");

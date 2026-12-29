@@ -9,12 +9,14 @@ import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 const MAX_MINE_FLOOR = trackerData.mines.biomes.at(-1)?.floors.end ?? 0;
 
-beforeEach(async () => {
+const setUp = async () => {
   // Hand edits wait for a tracking lane; these tests record them straight away.
   await userState.startTrackingByHand();
-});
+};
 
 describe("restoreBackup validation", () => {
+  beforeEach(setUp);
+
   it("succeeds with a valid backup", () => {
     const json = userState.exportBackup();
 
@@ -296,6 +298,8 @@ describe("restoreBackup validation", () => {
 });
 
 describe("mergeFromSave day", () => {
+  beforeEach(setUp);
+
   it("sets the date & weather from the save, and clears the day when the season changes", async () => {
     await userState.mergeFromSave({}, { day: { day: 10, season: "fall", weather: "special" } });
 
@@ -334,6 +338,8 @@ describe("mergeFromSave day", () => {
 });
 
 describe("mergeFromSave numeric domains", () => {
+  beforeEach(setUp);
+
   it("never installs out-of-domain levels from a native save", async () => {
     const { completed, warnings } = extractSaveProgress({
       gamedata: {

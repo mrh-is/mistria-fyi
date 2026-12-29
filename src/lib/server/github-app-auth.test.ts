@@ -37,7 +37,7 @@ const tokenResponse = (token: string, expiresAt: Date, headers: HeadersInit = {}
     { headers, status: 201 },
   );
 
-describe("createAppJwt", () => {
+describe(createAppJwt, () => {
   it("signs an RS256 JWT with the App ID & a backdated, nine-minute window", async () => {
     const jwt = await createAppJwt("123456", privateKeyPem, NOW_MS);
     const [header, payload, signature] = jwt.split(".");
@@ -96,7 +96,7 @@ describe("createAppJwt", () => {
   });
 });
 
-describe("createInstallationTokenProvider", () => {
+describe(createInstallationTokenProvider, () => {
   it("exchanges the App JWT for an installation token", async () => {
     const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(tokenResponse("ghs_installation_1", new Date(NOW_MS + 60 * 60 * 1000))),

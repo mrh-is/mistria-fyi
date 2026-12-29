@@ -120,16 +120,20 @@ const settle = async (debounceMs: number): Promise<void> => {
   await vi.runAllTimersAsync();
 };
 
-beforeEach(() => {
+const setUp = () => {
   vi.useFakeTimers();
-});
+};
 
-afterEach(() => {
+const tearDown = () => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
-});
+};
 
 describe("serialized progress writes", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const firstFarm = {
     farmName: "Fern",
     identity: { creationVersion: null, saveNumber: "123" },
@@ -1268,6 +1272,10 @@ describe("serialized progress writes", () => {
 });
 
 describe("this device's local section", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it.each(["resetProgress", "resetAll", "cancelLaneChoice"] as const)(
     "settles a queued manual choice followed by %s",
     async (action) => {

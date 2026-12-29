@@ -55,7 +55,7 @@ const setup = (options: { animateLeaving?: boolean } = {}) => {
 const row = { id: "a", name: "Apple", sectionKey: "s", visibility: undefined };
 const spoilered = { ...row, visibility: hidden };
 
-describe("createCheckOff", () => {
+describe(createCheckOff, () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
@@ -205,7 +205,7 @@ describe("createCheckOff", () => {
   });
 });
 
-describe("createRowCheckOff", () => {
+describe(createRowCheckOff, () => {
   it.each([false, true])("waits for confirmation and uses the finish result (%s)", (completed) => {
     vi.useFakeTimers();
     try {

@@ -11,13 +11,6 @@ import type { HookInput, RunCommand } from "./lib/agent-hook.js";
 
 const roots: string[] = [];
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  for (const root of roots.splice(0)) {
-    rmSync(root, { force: true, recursive: true });
-  }
-});
-
 const temporaryFolder = (prefix: string): string => {
   const path = join(tmpdir(), prefix);
   return realpathSync(mkdtempSync(path));
@@ -58,6 +51,13 @@ const edit = (cwd: string, file_path: string, tool_name = "Edit"): HookInput => 
 const hookScript = fileURLToPath(new URL("agent-tool-hook.ts", import.meta.url));
 
 describe("shared agent tool upkeep", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const root of roots.splice(0)) {
+      rmSync(root, { force: true, recursive: true });
+    }
+  });
+
   it.each(["Edit", "Write", "MultiEdit"])("formats a %s", (tool_name) => {
     const { root, worktree } = fixture();
     writeFileSync(join(worktree, "new.ts"), "const value=1");

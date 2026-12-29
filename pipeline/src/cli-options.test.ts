@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseCliOptions, resolveCallerPath } from "./cli-options.js";
 import { CURRENT_GAME_VERSION } from "./game-version.js";
 
-describe("parseCliOptions", () => {
+describe(parseCliOptions, () => {
   it("accepts the documented flags and one assets directory", () => {
     expect(parseCliOptions(["--", "input/assets", "--version=2.3.4", "--sprites"])).toStrictEqual({
       assetsDir: "input/assets",
@@ -40,7 +40,7 @@ describe("parseCliOptions", () => {
   });
 });
 
-describe("resolveCallerPath", () => {
+describe(resolveCallerPath, () => {
   it("resolves relative paths against pnpm's invoking directory", () => {
     expect(
       resolveCallerPath("pipeline/input/assets", { INIT_CWD: "/repo" }, "/repo/pipeline"),

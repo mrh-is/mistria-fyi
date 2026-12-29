@@ -58,13 +58,13 @@ const load = async (local: Record<string, unknown>, client: RelayClient) => {
 
 const COMPUTER = { code: { key: OLD_KEY, token: TOKEN }, kind: "computer" };
 
-beforeEach(() => {
+const setUp = () => {
   vi.useFakeTimers();
-});
+};
 
-afterEach(() => {
+const tearDown = () => {
   vi.useRealTimers();
-});
+};
 
 /** The Turnstile global, whose widget answers with `token`, or never answers without one. */
 const widget = (token?: string) => ({
@@ -78,6 +78,10 @@ const widget = (token?: string) => ({
 });
 
 describe("the sync widget", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("downloads Turnstile again after a failed attempt, without a reload", async () => {
     const held = holdTurnstileScripts();
     vi.stubGlobal("turnstile", undefined);
@@ -116,6 +120,10 @@ describe("the sync widget", () => {
 });
 
 describe("sharing codes", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("stores the first code only once its mailbox exists", async () => {
     const create = vi.fn<RelayClient["create"]>().mockResolvedValue({ kind: "unreachable" });
     const { sharing, userState } = await load(
@@ -163,6 +171,10 @@ describe("sharing codes", () => {
 });
 
 describe("writes that don't land", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("keeps the old code & abandons the new mailbox when the new code can't be stored", async () => {
     const retire = vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "retired" });
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
@@ -188,6 +200,10 @@ describe("writes that don't land", () => {
 });
 
 describe("stopping", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("keeps a retire the relay hasn't confirmed & retries it later", async () => {
     const retire = vi.fn<RelayClient["retire"]>().mockResolvedValue({ kind: "unreachable" });
     const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
@@ -576,6 +592,10 @@ const envelopeRead = async (key: FollowKey, save: Uint8Array<ArrayBuffer>): Prom
 };
 
 describe("following a code", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const key = OLD_KEY as FollowKey;
 
   it("changes nothing when the first fetch fails", async () => {

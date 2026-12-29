@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CURRENT_GAME_VERSION } from "../game-version.js";
 import { assertInsideOutputRoot, parseAtlasCliOptions } from "./cli-options.js";
 
-describe("parseAtlasCliOptions", () => {
+describe(parseAtlasCliOptions, () => {
   it("parses a root, versions, & an output directory", () => {
     expect(
       parseAtlasCliOptions(["--", "input", "--version=v1.0.8", "--compare=1.0.7", "--out=atlas"]),
@@ -28,7 +28,7 @@ describe("parseAtlasCliOptions", () => {
   });
 });
 
-describe("assertInsideOutputRoot", () => {
+describe(assertInsideOutputRoot, () => {
   const outputRoot = resolve("/repo/pipeline/output");
 
   it("accepts the output root & folders inside it", () => {

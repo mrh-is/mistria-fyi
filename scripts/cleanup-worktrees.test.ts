@@ -18,12 +18,6 @@ import { afterEach, describe, expect, it } from "vitest";
 const script = new URL("cleanup-worktrees.sh", import.meta.url).pathname;
 const directories: string[] = [];
 
-afterEach(() => {
-  for (const directory of directories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-});
-
 const gitIn = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
 
@@ -138,6 +132,12 @@ exit 0
 };
 
 describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
+  afterEach(() => {
+    for (const directory of directories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
   it("only previews without --apply", () => {
     const { run, worktree } = fixture();
     const path = worktree("done", "MERGED");

@@ -39,7 +39,7 @@ const progress = (overrides: Partial<ProgressState> = {}): ProgressState => ({
   ...overrides,
 });
 
-describe("factKey", () => {
+describe(factKey, () => {
   it("joins the field & the IDs that locate the fact", () => {
     expect(factKey("mineFloor")).toBe("mineFloor");
     expect(factKey("almanac", "turnip")).toBe("almanac/turnip");
@@ -47,7 +47,7 @@ describe("factKey", () => {
   });
 });
 
-describe("progressFacts", () => {
+describe(progressFacts, () => {
   it("is empty at the defaults", () => {
     expect(progressFacts(progress())).toStrictEqual(new Map());
   });
@@ -84,7 +84,7 @@ describe("progressFacts", () => {
   });
 });
 
-describe("changedFacts", () => {
+describe(changedFacts, () => {
   it("reports ticks, unticks, & changed values, but not unchanged facts", () => {
     const before = new Map([
       ["almanac/turnip", "1"],
@@ -105,7 +105,7 @@ describe("changedFacts", () => {
   });
 });
 
-describe("obtainedSourceOf", () => {
+describe(obtainedSourceOf, () => {
   it.each(["inferred", "unknown"] as const)("lets a save's finish replace a %s slash", (source) => {
     expect(obtainedSourceOf({ source }, "save", "obtained", "completed")).toBeUndefined();
   });
@@ -128,7 +128,7 @@ describe("obtainedSourceOf", () => {
   });
 });
 
-describe("confirmedBySave", () => {
+describe(confirmedBySave, () => {
   const PLAYTIME = 100;
 
   it.each<[string, FactProvenance, FactProvenance]>([
@@ -178,7 +178,7 @@ describe("confirmedBySave", () => {
   });
 });
 
-describe("resolutionHolds", () => {
+describe(resolutionHolds, () => {
   it("holds while the save reports the value the player declined", () => {
     expect(resolutionHolds({ saveValue: 6 }, 6)).toBe(true);
 

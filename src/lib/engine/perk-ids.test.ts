@@ -4,7 +4,7 @@ import type { TrackerData } from "#lib/types/tracker-data.js";
 
 import { skillPerkIds, trackedPerkIds } from "./perk-ids.js";
 
-describe("trackedPerkIds", () => {
+describe(trackedPerkIds, () => {
   it("lists every skill tier's perks, then the Mistmare's", () => {
     const data = {
       mount: {
@@ -27,7 +27,7 @@ describe("trackedPerkIds", () => {
   });
 });
 
-describe("skillPerkIds", () => {
+describe(skillPerkIds, () => {
   it("lists only the skills' perks, which every perk-sourced reference names", () => {
     const data = {
       mount: {

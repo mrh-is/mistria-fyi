@@ -4,7 +4,7 @@ import { createAssetsFixture } from "../test-helpers.js";
 import { evaluateExpressions } from "./evaluate.js";
 import { parseFiddle } from "./parse-fiddle.js";
 
-describe("evaluateExpressions", () => {
+describe(evaluateExpressions, () => {
   it("resolves referenced store and counted recipe-cost expressions", () => {
     // Evaluation errors include parser provenance, so this must use a parsed tree rather than
     // makeFiddle.

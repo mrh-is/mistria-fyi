@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MinesContent from "#lib/components/mines-content.svelte";
 import { trackerData } from "#lib/data/index.js";
@@ -24,21 +24,6 @@ const spellIds = recordKeys(trackerData.mines.spells);
 const [lastSpell] = spellIds;
 const lastSpellName = getName("spells", lastSpell, "en");
 
-beforeEach(async () => {
-  userState.resetAll();
-  await userState.startTrackingByHand();
-  userState.toggleShowSpoilers();
-  userState.setMineFloor(getMaxMineFloor());
-  for (const id of spellIds) {
-    if (id !== lastSpell) {
-      userState.toggleSpell(id);
-    }
-  }
-  vi.mocked(celebrate).mockClear();
-  vi.mocked(celebrateCategory).mockClear();
-  vi.mocked(showUndoToast).mockClear();
-});
-
 const lastUndo = (): (() => void) => {
   const undo = vi.mocked(showUndoToast).mock.lastCall?.[2];
   if (!undo) {
@@ -47,31 +32,48 @@ const lastUndo = (): (() => void) => {
   return undo;
 };
 
-test("finishing the category fires only the category burst, not the section one too", async () => {
-  renderWithFeedback(MinesContent, { defaultOpen: true, locale: "en" });
-  await fireEvent.click(await screen.findByRole("button", { name: `Check ${lastSpellName}` }));
-
-  expect(celebrateCategory).toHaveBeenCalledTimes(1);
-  expect(celebrate).not.toHaveBeenCalled();
-});
-
-test("undoing an untick doesn't celebrate", async () => {
-  userState.toggleSpell(lastSpell);
-  renderWithFeedback(MinesContent, { defaultOpen: true, locale: "en" });
-  // Every finished list sits under a closed Completed shelf.
-  const completedHeadings = await screen.findAllByRole("heading", {
-    name: "Completed",
+describe("<MinesContent> celebrations", () => {
+  beforeEach(async () => {
+    userState.resetAll();
+    await userState.startTrackingByHand();
+    userState.toggleShowSpoilers();
+    userState.setMineFloor(getMaxMineFloor());
+    for (const id of spellIds) {
+      if (id !== lastSpell) {
+        userState.toggleSpell(id);
+      }
+    }
+    vi.mocked(celebrate).mockClear();
+    vi.mocked(celebrateCategory).mockClear();
+    vi.mocked(showUndoToast).mockClear();
   });
-  await Promise.all(
-    completedHeadings.map((heading) => fireEvent.click(within(heading).getByRole("button"))),
-  );
-  await fireEvent.click(await screen.findByRole("button", { name: `Uncheck ${lastSpellName}` }));
 
-  expect(userState.state.progress.spells.has(lastSpell)).toBe(false);
+  it("finishing the category fires only the category burst, not the section one too", async () => {
+    renderWithFeedback(MinesContent, { defaultOpen: true, locale: "en" });
+    await fireEvent.click(await screen.findByRole("button", { name: `Check ${lastSpellName}` }));
 
-  lastUndo()();
+    expect(celebrateCategory).toHaveBeenCalledTimes(1);
+    expect(celebrate).not.toHaveBeenCalled();
+  });
 
-  expect(userState.state.progress.spells.has(lastSpell)).toBe(true);
-  expect(celebrateCategory).not.toHaveBeenCalled();
-  expect(celebrate).not.toHaveBeenCalled();
+  it("undoing an untick doesn't celebrate", async () => {
+    userState.toggleSpell(lastSpell);
+    renderWithFeedback(MinesContent, { defaultOpen: true, locale: "en" });
+    // Every finished list sits under a closed Completed shelf.
+    const completedHeadings = await screen.findAllByRole("heading", {
+      name: "Completed",
+    });
+    await Promise.all(
+      completedHeadings.map((heading) => fireEvent.click(within(heading).getByRole("button"))),
+    );
+    await fireEvent.click(await screen.findByRole("button", { name: `Uncheck ${lastSpellName}` }));
+
+    expect(userState.state.progress.spells.has(lastSpell)).toBe(false);
+
+    lastUndo()();
+
+    expect(userState.state.progress.spells.has(lastSpell)).toBe(true);
+    expect(celebrateCategory).not.toHaveBeenCalled();
+    expect(celebrate).not.toHaveBeenCalled();
+  });
 });

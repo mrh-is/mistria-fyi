@@ -1,4 +1,4 @@
-import { describe, expect, it, test } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { progressOfExtraction } from "#lib/engine/import-save.js";
 import type { ExtractedField, SaveExtraction, SaveFields } from "#lib/engine/import-save.js";
@@ -56,86 +56,88 @@ const extracted = <Value>(value: Value): ExtractedField<Value> => ({
   value,
 });
 
-test("carries a non-default value for every progress field through sync, import, & backup", () => {
-  // Use real game IDs so a strict restore must recognize every value as live progress.
-  const incoming = {
-    almanac: new Set(["turnip"]),
-    almanacRecipes: new Set(["basic_wood_chest"]),
-    animalCosmetics: { chicken: new Set(["ribbon_red"]) },
-    animals: { chicken: new Set(["red"]) },
-    breakUpsDisabled: true,
-    childChoice: "yes",
-    cosmetics: new Set(["back_gear_ancient_witch_broom"]),
-    hasUpperFloor: true,
-    heartLevels: { balor: 4 },
-    mineFloor: 20,
-    mountAppearances: new Set(["mistmare"]),
-    museum: new Set(["turnip"]),
-    petCosmetics: new Set(["flower_crown"]),
-    petSkins: new Set(["sapling"]),
-    questStates: { repair_the_general_store: "completed" },
-    reachedSeason: "fall",
-    renown: 17,
-    skillLevels: { farming: 7 },
-    spells: new Set(["summon_rain"]),
-    unlockedPerks: new Set(["museum_quality_one"]),
-    villagerRelationships: { balor: "married" },
-  } satisfies Record<keyof ProgressState, unknown>;
+describe("every progress field", () => {
+  it("carries a non-default value for every progress field through sync, import, & backup", () => {
+    // Use real game IDs so a strict restore must recognize every value as live progress.
+    const incoming = {
+      almanac: new Set(["turnip"]),
+      almanacRecipes: new Set(["basic_wood_chest"]),
+      animalCosmetics: { chicken: new Set(["ribbon_red"]) },
+      animals: { chicken: new Set(["red"]) },
+      breakUpsDisabled: true,
+      childChoice: "yes",
+      cosmetics: new Set(["back_gear_ancient_witch_broom"]),
+      hasUpperFloor: true,
+      heartLevels: { balor: 4 },
+      mineFloor: 20,
+      mountAppearances: new Set(["mistmare"]),
+      museum: new Set(["turnip"]),
+      petCosmetics: new Set(["flower_crown"]),
+      petSkins: new Set(["sapling"]),
+      questStates: { repair_the_general_store: "completed" },
+      reachedSeason: "fall",
+      renown: 17,
+      skillLevels: { farming: 7 },
+      spells: new Set(["summon_rain"]),
+      unlockedPerks: new Set(["museum_quality_one"]),
+      villagerRelationships: { balor: "married" },
+    } satisfies Record<keyof ProgressState, unknown>;
 
-  const creationVersion = { major: 1, minor: 0, patch: 8, pre: null };
-  const farm = { creationVersion, saveNumber: "1315159680" };
-  const blank = () => ({
-    farm,
-    history: emptyProgressHistory(),
-    progress: createDefaultProgress(),
+    const creationVersion = { major: 1, minor: 0, patch: 8, pre: null };
+    const farm = { creationVersion, saveNumber: "1315159680" };
+    const blank = () => ({
+      farm,
+      history: emptyProgressHistory(),
+      progress: createDefaultProgress(),
+    });
+    const extraction: SaveExtraction = {
+      day: { season: extracted("spring"), weather: extracted("calm") },
+      diagnostics: [],
+      fields: Object.fromEntries(
+        Object.entries(incoming).map(([field, value]) => [field, extracted(value)]),
+      ) as unknown as SaveFields,
+      identity: { creationVersion: extracted(creationVersion), playtime: extracted(30) },
+    };
+    const outcome = applySyncBundle(blank(), { extraction, farm }, { fresh: blank() });
+    if (outcome.kind !== "applied") {
+      throw new Error(`Expected sync to apply, got ${outcome.kind}`);
+    }
+    const synced = outcome.result;
+
+    expect(synced.state.progress).toStrictEqual(incoming);
+    expect(synced.differences).toHaveLength(Object.keys(incoming).length);
+    expect(synced.differences.every(({ applied: wrote }) => wrote)).toBe(true);
+
+    const imported = blank();
+    const { completed, playtime } = progressOfExtraction(extraction);
+    const merge = applyAdditiveSave(imported.progress, imported.history, completed, playtime);
+
+    expect(merge.conflicts).toStrictEqual([]);
+    expect(imported.progress).toStrictEqual(incoming);
+    expect(imported.history.provenance).toStrictEqual(synced.state.history.provenance);
+
+    const json = serializeProgress({
+      ...imported,
+      retained: emptyRetainedProgress(),
+      worldState: { season: "spring", weather: "calm" },
+    });
+    const stored = JSON.parse(json) as { progress: Record<string, unknown> };
+
+    expect(Object.keys(stored.progress)).toStrictEqual([
+      "lastSavePlaytime",
+      ...[...Object.keys(incoming), "provenance", "resolutions"].toSorted(),
+    ]);
+
+    const restored = readOk(json, "strict");
+    // Storage backfills empty sets for every other animal.
+    const { animalCosmetics, animals, ...restoredFields } = restored.progress;
+    const { animalCosmetics: expectedCosmetics, animals: expectedAnimals, ...expected } = incoming;
+
+    expect(animalCosmetics).toMatchObject(expectedCosmetics);
+    expect(animals).toMatchObject(expectedAnimals);
+    expect(restoredFields).toStrictEqual(expected);
+    expect(restored.history).toStrictEqual(imported.history);
   });
-  const extraction: SaveExtraction = {
-    day: { season: extracted("spring"), weather: extracted("calm") },
-    diagnostics: [],
-    fields: Object.fromEntries(
-      Object.entries(incoming).map(([field, value]) => [field, extracted(value)]),
-    ) as unknown as SaveFields,
-    identity: { creationVersion: extracted(creationVersion), playtime: extracted(30) },
-  };
-  const outcome = applySyncBundle(blank(), { extraction, farm }, { fresh: blank() });
-  if (outcome.kind !== "applied") {
-    throw new Error(`Expected sync to apply, got ${outcome.kind}`);
-  }
-  const synced = outcome.result;
-
-  expect(synced.state.progress).toStrictEqual(incoming);
-  expect(synced.differences).toHaveLength(Object.keys(incoming).length);
-  expect(synced.differences.every(({ applied: wrote }) => wrote)).toBe(true);
-
-  const imported = blank();
-  const { completed, playtime } = progressOfExtraction(extraction);
-  const merge = applyAdditiveSave(imported.progress, imported.history, completed, playtime);
-
-  expect(merge.conflicts).toStrictEqual([]);
-  expect(imported.progress).toStrictEqual(incoming);
-  expect(imported.history.provenance).toStrictEqual(synced.state.history.provenance);
-
-  const json = serializeProgress({
-    ...imported,
-    retained: emptyRetainedProgress(),
-    worldState: { season: "spring", weather: "calm" },
-  });
-  const stored = JSON.parse(json) as { progress: Record<string, unknown> };
-
-  expect(Object.keys(stored.progress)).toStrictEqual([
-    "lastSavePlaytime",
-    ...[...Object.keys(incoming), "provenance", "resolutions"].toSorted(),
-  ]);
-
-  const restored = readOk(json, "strict");
-  // Storage backfills empty sets for every other animal.
-  const { animalCosmetics, animals, ...restoredFields } = restored.progress;
-  const { animalCosmetics: expectedCosmetics, animals: expectedAnimals, ...expected } = incoming;
-
-  expect(animalCosmetics).toMatchObject(expectedCosmetics);
-  expect(animals).toMatchObject(expectedAnimals);
-  expect(restoredFields).toStrictEqual(expected);
-  expect(restored.history).toStrictEqual(imported.history);
 });
 
 const withVersion = (version: unknown): string =>
@@ -257,7 +259,7 @@ describe("migration table", () => {
   });
 });
 
-describe("migrateDocument", () => {
+describe(migrateDocument, () => {
   const chain = {
     1: (document: StoredDocument) => document,
     2: (document: StoredDocument) => ({ ...document, steps: ["2"] }),
@@ -291,7 +293,7 @@ describe("migrateDocument", () => {
   });
 });
 
-describe("readProgressBlob", () => {
+describe(readProgressBlob, () => {
   it.each(POLICIES)(
     "defaults older backups to enabled break-ups and round-trips v5 (%s)",
     (policy) => {
@@ -850,7 +852,7 @@ describe("readProgressBlob", () => {
 const currentFixture = (version = CURRENT_SERIALIZATION_VERSION): LoadedProgress =>
   readStored(fixture(version), "repair");
 
-describe("serializeFarmSwitch", () => {
+describe(serializeFarmSwitch, () => {
   const RECEIPT = { counter: 3, hash: "h".repeat(43) };
 
   it("writes the new farm & one backup of the outgoing farm in the same document", () => {

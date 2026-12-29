@@ -18,15 +18,19 @@ const villagerName: LocalizeFieldInput = {
   id: "balor",
 };
 
-beforeEach(() => {
+const setUp = () => {
   vi.spyOn(console, "log").mockReturnValue(undefined);
-});
+};
 
-afterEach(() => {
+const tearDown = () => {
   vi.restoreAllMocks();
-});
+};
 
 describe("localizer key derivation & fallback", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("derives category/id/field keys and records locales that fall back to English", () => {
     const localizer = createMemoryLocalizer({
       translations: { jpn: { "npcs/balor/name": "バロル" }, spa: { "npcs/balor/name": "Balor" } },
@@ -98,6 +102,10 @@ describe("localizer key derivation & fallback", () => {
 });
 
 describe("ordinal English localization guard", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const hairInput: LocalizeFieldInput = {
     category: "ui/character_customization/hair",
     classification: "localizable",
@@ -148,6 +156,10 @@ describe("ordinal English localization guard", () => {
 });
 
 describe("a release without source caches", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   const hairInput: LocalizeFieldInput = {
     category: "ui/character_customization/hair",
     classification: "localizable",
@@ -183,7 +195,11 @@ describe("a release without source caches", () => {
   });
 });
 
-describe("createAssetsLocalizer", () => {
+describe(createAssetsLocalizer, () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("reads string entries from localization/<directory>/<language>.meta.toml", () => {
     const files = Object.fromEntries(
       NON_ENGLISH_LANGUAGES.map((language) => [
@@ -203,6 +219,10 @@ describe("createAssetsLocalizer", () => {
 });
 
 describe("source caches by release", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it.each([
     ["1.0.8", true],
     ["0.14.2", true],

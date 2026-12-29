@@ -47,7 +47,7 @@ const advisoryAudit = (severity = "moderate"): string => {
   return JSON.stringify(report);
 };
 
-describe("auditFindings", () => {
+describe(auditFindings, () => {
   it.each(["moderate", "high", "critical"])(
     "reports %s advisories with actionable links",
     async (severity) => {
@@ -130,7 +130,7 @@ const retriedSample: TimingSample = {
   ],
 };
 
-describe("retryFindings", () => {
+describe(retryFindings, () => {
   it("reports retries even in a single sample, while accepting older artifacts", () => {
     expect(retryFindings([sample(100), retriedSample, retriedSample])).toStrictEqual([
       "Vitest retry: [client] `src/example.client.test.ts` > suite > flaky retried 1 time(s), ended passed (2 recent runs).",
@@ -158,7 +158,7 @@ describe("retryFindings", () => {
   });
 });
 
-describe("timingFindings", () => {
+describe(timingFindings, () => {
   it("reports nothing when the typical run is within its lines", () => {
     const samples = [
       sample(80_000, { "a.test.ts": 1000 }),
@@ -303,7 +303,7 @@ const nightlyRunner = (
   return { bodies, run, writes };
 };
 
-describe("recentSamples", () => {
+describe(recentSamples, () => {
   it("reads the timing artifacts from pushes to main, which don't collect coverage", async () => {
     const { listings, run } = artifactRunner([1, 2]);
 
@@ -350,7 +350,7 @@ describe("recentSamples", () => {
   });
 });
 
-describe("reportNightly", () => {
+describe(reportNightly, () => {
   const workflowUrl = "https://example.test/run";
 
   it("publishes retries despite insufficient samples & retains earlier timing warnings", async () => {
@@ -522,7 +522,7 @@ describe("reportNightly", () => {
   });
 });
 
-describe("synchronizeNightlyIssue", () => {
+describe(synchronizeNightlyIssue, () => {
   const workflowUrl = "https://example.test/run";
   const marked = { body: "<!-- mistria-nightly-report -->\nold findings", number: 42 };
   const unrelated = { body: "Discuss the Nightly CI report idea.", number: 7 };

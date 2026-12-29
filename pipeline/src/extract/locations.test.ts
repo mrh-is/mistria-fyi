@@ -7,7 +7,7 @@ const localizer = stubLocalizer((input, locale) =>
   locale === "fr" ? `FR ${input.englishValue}` : undefined,
 );
 
-describe("extractLocationNames", () => {
+describe(extractLocationNames, () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });

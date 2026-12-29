@@ -1,6 +1,6 @@
 import { fireEvent, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AlmanacContent from "#lib/components/almanac-content.svelte";
 import FilterPanel from "#lib/components/filter-panel.svelte";
@@ -21,31 +21,33 @@ vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
   return { trackerData: fixtureData, trackerIndex: buildTrackerIndex(fixtureData) };
 });
 
-afterEach(() => {
-  toolbarState.showUnobtainable = false;
-  toolbarState.closeSearch();
-  userState.resetAll();
-});
+describe("<AlmanacContent> unobtainable rows", () => {
+  afterEach(() => {
+    toolbarState.showUnobtainable = false;
+    toolbarState.closeSearch();
+    userState.resetAll();
+  });
 
-test("reveals an unobtainable row with the filter and hides it again", async () => {
-  userState.resetAll();
-  userState.setVillagerRelationship("adeline" as VillagerId, "platonic");
-  toolbarState.setSearchQuery("Turnip");
-  const view = renderWithFeedback(AlmanacContent, { locale: "en" });
-  await tick();
-  const filters = renderWithFeedback(FilterPanel, {});
-  const toggle = filters.getByRole("switch", { name: "Unobtainable" });
+  it("reveals an unobtainable row with the filter and hides it again", async () => {
+    userState.resetAll();
+    userState.setVillagerRelationship("adeline" as VillagerId, "platonic");
+    toolbarState.setSearchQuery("Turnip");
+    const view = renderWithFeedback(AlmanacContent, { locale: "en" });
+    await tick();
+    const filters = renderWithFeedback(FilterPanel, {});
+    const toggle = filters.getByRole("switch", { name: "Unobtainable" });
 
-  expect(toggle).not.toBeChecked();
-  expect(view.queryByText("Turnip", { exact: true })).toBeNull();
-
-  await fireEvent.click(toggle);
-
-  expect(toggle).toBeChecked();
-  await expect(view.findByText("Turnip", { exact: true })).resolves.toBeInTheDocument();
-
-  await fireEvent.click(toggle);
-  await waitFor(() => {
+    expect(toggle).not.toBeChecked();
     expect(view.queryByText("Turnip", { exact: true })).toBeNull();
+
+    await fireEvent.click(toggle);
+
+    expect(toggle).toBeChecked();
+    await expect(view.findByText("Turnip", { exact: true })).resolves.toBeInTheDocument();
+
+    await fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(view.queryByText("Turnip", { exact: true })).toBeNull();
+    });
   });
 });

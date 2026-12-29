@@ -21,7 +21,7 @@ const harvestFestival = "harvest" as FestivalId;
 const halo = "halo" as PetCosmeticSetId;
 const turnip = "turnip" as ItemId;
 
-describe("getName", () => {
+describe(getName, () => {
   it("resolves the localized name for a translated locale", () => {
     expect(getName("villagers", balor, "en")).toBe("Balor");
     expect(getName("villagers", balor, "ja")).toBe("バロル");
@@ -125,7 +125,7 @@ describe("getName", () => {
   });
 });
 
-describe("getNameTable", () => {
+describe(getNameTable, () => {
   it("merges the English chunk under the requested locale", () => {
     const table = getNameTable("villagers", "ja");
 
@@ -140,7 +140,7 @@ describe("getNameTable", () => {
   });
 });
 
-describe("nameCollator", () => {
+describe(nameCollator, () => {
   it("sorts with the requested locale's collation and memoizes per locale", () => {
     expect(nameCollator("en")).toBe(nameCollator("en"));
     expect(nameCollator("ja")).not.toBe(nameCollator("en"));

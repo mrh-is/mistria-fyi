@@ -11,7 +11,7 @@ const ranks = [
 
 const rankQuest = (requirements: Record<string, unknown>) => ({ stages: [{ requirements }] });
 
-describe("extractTownRankQuestLevels", () => {
+describe(extractTownRankQuestLevels, () => {
   it("derives rank thresholds from native stage requirements & rank boundaries", () => {
     const fiddle = makeFiddle({
       quests: {

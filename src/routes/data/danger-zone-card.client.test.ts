@@ -6,11 +6,11 @@ import { enableSpoilers } from "#lib/test-utils/spoilers.js";
 
 import DangerZoneCard from "./danger-zone-card.svelte";
 
-beforeEach(async () => {
-  await userState.startTrackingByHand();
-});
-
 describe("<DangerZoneCard>", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+  });
+
   it("asks for confirmation before resetting and keeps progress when cancelled", async () => {
     enableSpoilers();
     render(DangerZoneCard, { open: true });

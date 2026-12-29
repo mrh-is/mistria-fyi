@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
-describe("pnpmCommand", () => {
+describe(pnpmCommand, () => {
   it("runs a JavaScript npm_execpath with the current Node", () => {
     expect(
       pnpmCommand(["run", "lint"], { npm_execpath: "/pnpm/bin/pnpm.cjs" }, "win32"),

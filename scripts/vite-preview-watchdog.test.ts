@@ -1,18 +1,9 @@
 import { createServer } from "node:http";
 
 import type { PreviewServer } from "vite";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { STALL_MARKER, previewWatchdogPlugin } from "./vite-preview-watchdog.js";
-
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
 
 const start = (env: NodeJS.ProcessEnv, isPreview = true) => {
   const exit = vi.spyOn(process, "exit").mockReturnValue(undefined as never);
@@ -27,28 +18,39 @@ const start = (env: NodeJS.ProcessEnv, isPreview = true) => {
   return { exit, httpServer, write };
 };
 
-test("logs the active handles & exits when the preview never listens", () => {
-  const { exit, write } = start({ MISTRIA_PREVIEW_STALL_MS: "1000" });
-  vi.advanceTimersByTime(1000);
+describe("the preview watchdog", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
 
-  expect(write).toHaveBeenCalledWith(expect.stringContaining(`${STALL_MARKER} after 1000 ms: [`));
-  expect(exit).toHaveBeenCalledWith(1);
-});
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
-test("does nothing once the preview is listening", () => {
-  const { exit, httpServer } = start({ MISTRIA_PREVIEW_STALL_MS: "1000" });
-  httpServer.emit("listening");
-  vi.advanceTimersByTime(5000);
+  it("logs the active handles & exits when the preview never listens", () => {
+    const { exit, write } = start({ MISTRIA_PREVIEW_STALL_MS: "1000" });
+    vi.advanceTimersByTime(1000);
 
-  expect(exit).not.toHaveBeenCalled();
-});
+    expect(write).toHaveBeenCalledWith(expect.stringContaining(`${STALL_MARKER} after 1000 ms: [`));
+    expect(exit).toHaveBeenCalledWith(1);
+  });
 
-test.each([
-  ["without a time limit", {}, true],
-  ["outside a preview", { MISTRIA_PREVIEW_STALL_MS: "1000" }, false],
-])("stays off %s", (_label, env, isPreview) => {
-  const { exit } = start(env, isPreview);
-  vi.advanceTimersByTime(5000);
+  it("does nothing once the preview is listening", () => {
+    const { exit, httpServer } = start({ MISTRIA_PREVIEW_STALL_MS: "1000" });
+    httpServer.emit("listening");
+    vi.advanceTimersByTime(5000);
 
-  expect(exit).not.toHaveBeenCalled();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["without a time limit", {}, true],
+    ["outside a preview", { MISTRIA_PREVIEW_STALL_MS: "1000" }, false],
+  ])("stays off %s", (_label, env, isPreview) => {
+    const { exit } = start(env, isPreview);
+    vi.advanceTimersByTime(5000);
+
+    expect(exit).not.toHaveBeenCalled();
+  });
 });

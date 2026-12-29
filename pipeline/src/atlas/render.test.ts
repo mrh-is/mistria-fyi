@@ -25,7 +25,7 @@ const atlas: AssetAtlas = {
   version: "9.9.9",
 };
 
-describe("renderAtlas", () => {
+describe(renderAtlas, () => {
   it("renders folders, claims by kind, & grouped keys", () => {
     const markdown = renderAtlas(atlas);
 

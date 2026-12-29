@@ -4,10 +4,6 @@ import { trapFocus } from "#lib/attachments/trap-focus.js";
 
 let dispose: (() => void) | undefined;
 
-afterEach(() => {
-  dispose?.();
-});
-
 const mount = () => {
   const panel = document.createElement("section");
   panel.innerHTML =
@@ -42,7 +38,11 @@ const tab = (shiftKey = false) => {
   return event;
 };
 
-describe("trapFocus", () => {
+describe(trapFocus, () => {
+  afterEach(() => {
+    dispose?.();
+  });
+
   it("wraps across links, selects, and custom tab stops while skipping negative tab stops", () => {
     const { panel } = mount();
     const first = required(panel, "button");

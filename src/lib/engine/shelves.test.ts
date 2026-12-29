@@ -42,7 +42,7 @@ const hiddenDone: ShelfRow = { ...done, shown: false };
 const shelf = (...rows: ShelfRow[]): ReturnType<typeof progressShelf> =>
   progressShelf(countShelfRows(rows));
 
-describe("rowShelf", () => {
+describe(rowShelf, () => {
   it.each([
     ["todo", todo],
     ["notNow", waiting],
@@ -57,7 +57,7 @@ describe("rowShelf", () => {
   });
 });
 
-describe("progressShelf", () => {
+describe(progressShelf, () => {
   it("is To do with one unfinished row doable through a shown source", () => {
     expect(shelf(done, waiting, todo)).toBe("todo");
   });
@@ -81,7 +81,7 @@ describe("progressShelf", () => {
   });
 });
 
-describe("countShelfRows", () => {
+describe(countShelfRows, () => {
   it("keeps the full total & completed count, whatever the filters show", () => {
     expect(countShelfRows([todo, waiting, done, hiddenDone, hiddenTodo])).toStrictEqual({
       completed: 2,
@@ -93,7 +93,7 @@ describe("countShelfRows", () => {
   });
 });
 
-describe("addProgress", () => {
+describe(addProgress, () => {
   it("sums every field, so a parent's shelf matches its parts", () => {
     const sum = addProgress([countShelfRows([todo, done]), countShelfRows([waiting])]);
 
@@ -105,14 +105,14 @@ describe("addProgress", () => {
   });
 });
 
-describe("alwaysToDo", () => {
+describe(alwaysToDo, () => {
   it("is To do until finished, then Completed", () => {
     expect(progressShelf(alwaysToDo(3, 5))).toBe("todo");
     expect(progressShelf(alwaysToDo(5, 5))).toBe("completed");
   });
 });
 
-describe("filteredCounts", () => {
+describe(filteredCounts, () => {
   it("counts what the filters took from each shelf", () => {
     expect(
       filteredCounts([todo, waiting, done, doableElsewhere, hiddenTodo, hiddenWaiting, hiddenDone]),

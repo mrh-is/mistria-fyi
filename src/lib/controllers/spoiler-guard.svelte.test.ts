@@ -8,7 +8,7 @@ import { createSpoilerGuard } from "./spoiler-guard.svelte.js";
 
 const FLOOR_CONDITION: VisibilityCondition = { floor: 12, type: "mineFloor" };
 
-describe("createSpoilerGuard", () => {
+describe(createSpoilerGuard, () => {
   afterEach(() => {
     userState.resetAll();
   });

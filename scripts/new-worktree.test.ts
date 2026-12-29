@@ -16,12 +16,6 @@ import { afterEach, describe, expect, it } from "vitest";
 const script = readFileSync(new URL("new-worktree.ts", import.meta.url), "utf8");
 const temporaryDirectories: string[] = [];
 
-afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) {
-    rmSync(directory, { force: true, recursive: true });
-  }
-});
-
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" }).trim();
 
@@ -74,6 +68,12 @@ const create = (checkout: string, ...args: string[]) =>
   });
 
 describe("new-worktree starting branch", () => {
+  afterEach(() => {
+    for (const directory of temporaryDirectories.splice(0)) {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
   it("fetches new main commits without changing the shared checkout or its local edits", () => {
     const { checkout, upstream } = fixture();
     const oldHead = git(checkout, "rev-parse", "HEAD");

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { messageParts } from "./message-parts.js";
 
-describe("messageParts", () => {
+describe(messageParts, () => {
   it("splits a rendered message at its slots, in the locale's word order", () => {
     const english = messageParts((slot) => `By ${slot("a")}, for ${slot("b")}.`);
     const japanese = messageParts((slot) => `${slot("b")}向け、${slot("a")}製。`);

@@ -38,7 +38,7 @@ const makeRequirementDefinitions = (
   return { namedRequirements, primitivePredicates };
 };
 
-describe("parseRequirements", () => {
+describe(parseRequirements, () => {
   it("resolves a primitive predicate", () => {
     const { namedRequirements, primitivePredicates } = makeRequirementDefinitions({});
     const result = parseRequirements(
@@ -213,7 +213,7 @@ describe("parseRequirements", () => {
   });
 });
 
-describe("buildRequirementDefinitions", () => {
+describe(buildRequirementDefinitions, () => {
   it("separates primitives from named requirements", () => {
     const data: Record<string, unknown> = {
       has_perk: {},
@@ -233,7 +233,7 @@ describe("buildRequirementDefinitions", () => {
   });
 });
 
-describe("createRequirementContext", () => {
+describe(createRequirementContext, () => {
   it("combines parsed requirement definitions with the supplied cutscene map", () => {
     const context = createRequirementContext(
       { has_perk: {}, repaired_general_store: { seen_cutscene: "repair_general_store" } },

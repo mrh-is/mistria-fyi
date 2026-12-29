@@ -21,7 +21,7 @@ const catalog: Catalog = {
   types: [{ id: "T_BUG", name: "Bug" }],
 };
 
-describe("namedFields", () => {
+describe(namedFields, () => {
   it("skips a value with no field & one of another type", () => {
     const { issue } = showResponse(
       {
@@ -46,7 +46,7 @@ describe("namedFields", () => {
   });
 });
 
-describe("resolveUpdates", () => {
+describe(resolveUpdates, () => {
   it("resolves names without regard to case", () => {
     expect(
       resolveUpdates(["status=in progress", "type=bug", "AGENT=codex"], catalog),

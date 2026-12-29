@@ -17,13 +17,15 @@ import {
 
 const directories: string[] = [];
 
-afterEach(() => {
+const tearDown = () => {
   for (const directory of directories.splice(0)) {
     rmSync(directory, { force: true, recursive: true });
   }
-});
+};
 
-describe("defaultAssetsDir", () => {
+describe(defaultAssetsDir, () => {
+  afterEach(tearDown);
+
   it("points at pipeline/input/vX.Y.Z/assets regardless of the working directory", () => {
     expect(INPUT_ROOT).toBe(resolve(import.meta.dirname, "../../input"));
     expect(defaultAssetsDir("1.0.6")).toBe(join(INPUT_ROOT, "v1.0.6", "assets"));
@@ -35,7 +37,9 @@ describe("defaultAssetsDir", () => {
   });
 });
 
-describe("defaultGameAssetsInput", () => {
+describe(defaultGameAssetsInput, () => {
+  afterEach(tearDown);
+
   it("reads the installed Steam archive on Windows, with no local fallback", () => {
     expect(defaultGameAssetsInput("win32")).toBe(DEFAULT_WINDOWS_GAME_ARCHIVE);
   });
@@ -53,7 +57,9 @@ const gameFilesRoot = (): string => {
   return root;
 };
 
-describe("resolveVersionedAssetsDir", () => {
+describe(resolveVersionedAssetsDir, () => {
+  afterEach(tearDown);
+
   it("picks the requested version's assets folder", () => {
     const root = gameFilesRoot();
 
@@ -79,7 +85,9 @@ describe("resolveVersionedAssetsDir", () => {
   });
 });
 
-describe("prepareGameAssets", () => {
+describe(prepareGameAssets, () => {
+  afterEach(tearDown);
+
   it("names a missing archive rather than looking for fiddle/ beside it", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mistria-asset-input-"));
     directories.push(directory);

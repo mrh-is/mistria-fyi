@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { memoryStorage } from "./memory-storage.js";
 
-describe("memoryStorage", () => {
+describe(memoryStorage, () => {
   it("reads seeded entries and round-trips writes", () => {
     const storage = memoryStorage({ seeded: "1" });
     storage.setItem("written", "2");

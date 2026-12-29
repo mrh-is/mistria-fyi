@@ -22,7 +22,7 @@ describe("pregnancy quest IDs", () => {
   });
 });
 
-describe("getCravingQuest", () => {
+describe(getCravingQuest, () => {
   it("is an applicable placeholder before marriage", () => {
     expect(getCravingQuest(makeCompletedState())).toStrictEqual({
       applicable: true,

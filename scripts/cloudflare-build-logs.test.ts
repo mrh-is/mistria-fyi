@@ -7,7 +7,7 @@ import {
   formatBuildLogs,
 } from "./cloudflare-build-logs.js";
 
-describe("buildIdFromArgs", () => {
+describe(buildIdFromArgs, () => {
   it("skips the `--` separator that `pnpm run cloudflare:logs -- <id>` passes through", () => {
     expect(buildIdFromArgs(["--", "build-id"])).toBe("build-id");
   });
@@ -23,7 +23,7 @@ describe("buildIdFromArgs", () => {
   });
 });
 
-describe("buildLogsUrl", () => {
+describe(buildLogsUrl, () => {
   it("targets the configured account & build", () => {
     expect(buildLogsUrl("account-id", "build-id")).toBe(
       "https://api.cloudflare.com/client/v4/accounts/account-id/builds/builds/build-id/logs",
@@ -37,7 +37,7 @@ describe("buildLogsUrl", () => {
   });
 });
 
-describe("fetchBuildLogs", () => {
+describe(fetchBuildLogs, () => {
   it("sends a configured token without requiring one for a credential proxy", async () => {
     const fetchMock = vi.fn<() => Promise<Response>>(() =>
       Promise.resolve(Response.json({ result: { lines: [] } })),
@@ -98,7 +98,7 @@ describe("fetchBuildLogs", () => {
   });
 });
 
-describe("formatBuildLogs", () => {
+describe(formatBuildLogs, () => {
   it("prints one timestamped line per entry, from seconds or milliseconds", () => {
     expect(
       formatBuildLogs([

@@ -68,7 +68,7 @@ const entryPoints = (): string[] => {
   ].toSorted();
 };
 
-describe("pinnedNodeMismatch", () => {
+describe(pinnedNodeMismatch, () => {
   it("accepts the pinned release with or without the v prefix", () => {
     expect(pinnedNodeMismatch("v24.21.0", "24.21.0")).toBeUndefined();
     expect(pinnedNodeMismatch("24.21.0", "24.21.0")).toBeUndefined();

@@ -6,7 +6,7 @@ import type { VisibilityCondition } from "#lib/types/visibility.js";
 
 import { availabilityToVisibility, toAvailableVisibility } from "./availability-projection.js";
 
-describe("availabilityToVisibility", () => {
+describe(availabilityToVisibility, () => {
   it.each([
     [{ type: "always" }, { type: "always" }],
     [
@@ -94,7 +94,7 @@ describe("availabilityToVisibility", () => {
   });
 });
 
-describe("toAvailableVisibility", () => {
+describe(toAvailableVisibility, () => {
   it("recursively converts completed quest gates to available quest gates", () => {
     const condition: VisibilityCondition = {
       conditions: [

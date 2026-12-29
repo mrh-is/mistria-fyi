@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { assertLocaleNameChunksInlined, localeNameChunks } from "./locale-name-chunks.js";
 
-describe("localeNameChunks", () => {
+describe(localeNameChunks, () => {
   it("groups emitted name chunks by the locale of their source module", () => {
     const manifest: Manifest = {
       ".svelte-kit/generated/client-optimized/app.js": { file: "_app/immutable/entry/app.A.js" },
@@ -36,7 +36,7 @@ describe("localeNameChunks", () => {
   });
 });
 
-describe("assertLocaleNameChunksInlined", () => {
+describe(assertLocaleNameChunksInlined, () => {
   it("throws when the service worker never received the map", () => {
     expect(() => {
       assertLocaleNameChunksInlined(false);

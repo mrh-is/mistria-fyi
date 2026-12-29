@@ -26,7 +26,7 @@ const cropFixture = (prototype: unknown) =>
     object_prototypes: { crop: { carrot: prototype } },
   });
 
-describe("collectNaturalSources", () => {
+describe(collectNaturalSources, () => {
   it("rejects mines forageables without a biome", () => {
     const fiddle = makeFiddle({
       items: { other: { materials: { mystery_herb: { tags: ["mines_forageable"] } } } },
@@ -775,7 +775,7 @@ describe("collectNaturalSources", () => {
   });
 });
 
-describe("buildBaitRanges", () => {
+describe(buildBaitRanges, () => {
   it("extracts bait ranges from items with fish_bait tag", () => {
     const fiddle = makeFiddle({
       items: {
@@ -828,7 +828,7 @@ describe("buildBaitRanges", () => {
   });
 });
 
-describe("buildFishBiomeMap", () => {
+describe(buildFishBiomeMap, () => {
   it("maps fish objects to biome IDs", () => {
     const fiddle = makeFiddle({
       dungeons: {

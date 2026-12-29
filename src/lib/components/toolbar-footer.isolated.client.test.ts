@@ -37,7 +37,7 @@ const settingsButton = () => screen.getByRole("button", { name: "Quick settings"
 
 const visibilityButton = () => screen.getByRole("button", { name: "Visibility filters" });
 
-beforeEach(() => {
+const setUp = () => {
   pageStub.reset();
   navigation.afterNavigate.mockClear();
   vi.stubGlobal("turnstile", {
@@ -45,9 +45,9 @@ beforeEach(() => {
     render: vi.fn<() => string>(() => "test-widget"),
     reset: vi.fn<() => void>(),
   });
-});
+};
 
-afterEach(async () => {
+const tearDown = async () => {
   cleanup();
   vi.unstubAllGlobals();
   toolbarState.closeSearch();
@@ -58,9 +58,13 @@ afterEach(async () => {
   trackingReminders.clearClockHint();
   // Flush pending Svelte microtasks after unmount and state reset.
   await tick();
-});
+};
 
 describe("<ToolbarFooter> panels", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it.each(["Search", "Quick settings"])(
     "keeps replacement %s focus when feedback closes",
     async (replacement) => {
@@ -258,6 +262,10 @@ describe("<ToolbarFooter> panels", () => {
 });
 
 describe("<ToolbarFooter> search", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("offers search only when the page's toolbar config enables it", () => {
     renderToolbar({ search: false });
 
@@ -339,6 +347,10 @@ describe("<ToolbarFooter> search", () => {
 });
 
 describe("<ToolbarFooter> filters", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("includes unobtainable rows in filter status and reset", async () => {
     toolbarState.registerSourceFilters("almanac", []);
     renderToolbar();
@@ -394,6 +406,10 @@ describe("<ToolbarFooter> filters", () => {
 const clockButton = () => screen.getByRole("button", { name: /^Season & weather/u });
 
 describe("<ToolbarFooter> clock", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("puts search, filter, & clock in that order, so the tab sits at the screen edge", () => {
     renderToolbar({ clock: true, filter: true, search: true });
 
@@ -443,6 +459,10 @@ describe("<ToolbarFooter> clock", () => {
 });
 
 describe("<ToolbarFooter> picker state", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
+
   it("hides the toolbar & marks the page overlay-active while the panel's picker runs", async () => {
     const { feedbackContext } = renderToolbar();
     const target = document.createElement("div");

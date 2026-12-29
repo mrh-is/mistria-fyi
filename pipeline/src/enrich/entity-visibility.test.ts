@@ -98,7 +98,7 @@ const makeTrackerData = (overrides: Record<string, unknown>): TrackerData => {
   };
 };
 
-describe("stampStoreVisibility", () => {
+describe(stampStoreVisibility, () => {
   it("does not stamp starter stores", () => {
     const trackerData = makeTrackerData({
       stores: {
@@ -145,7 +145,7 @@ describe("stampStoreVisibility", () => {
   });
 });
 
-describe("stampVillagerVisibility", () => {
+describe(stampVillagerVisibility, () => {
   it("gates Caldarus behind breaking the fire seal", () => {
     const trackerData = makeTrackerData({
       villagers: {
@@ -217,7 +217,7 @@ describe("stampVillagerVisibility", () => {
   });
 });
 
-describe("extractCategoryVisibility", () => {
+describe(extractCategoryVisibility, () => {
   it("gates mission behind knowing Stillwell", () => {
     const result = extractCategoryVisibility();
 
@@ -251,7 +251,7 @@ describe("extractCategoryVisibility", () => {
   });
 });
 
-describe("extractFetchQuestVisibility", () => {
+describe(extractFetchQuestVisibility, () => {
   it("resolves a request board requirement into questCompleted", () => {
     const fetchRequirements = {
       deliver_the_goods: { predicate: "completed_quest", value: "repair_the_bridge" },
@@ -272,7 +272,7 @@ describe("extractFetchQuestVisibility", () => {
   });
 });
 
-describe("extractHeartLevelChanges", () => {
+describe(extractHeartLevelChanges, () => {
   it("groups heart-level bumps by the quest the cutscene maps to", () => {
     const fiddle = makeFiddle({
       cutscenes: {

@@ -6,7 +6,7 @@ import { SAVE_OBSERVATIONS } from "#lib/engine/import-save.observations.ts";
 
 import { saveFixtures } from "./save-fixtures.ts";
 
-describe("saveFixtures", () => {
+describe(saveFixtures, () => {
   it("names one fixture per observation, keyed by game version & file", () => {
     const fixtures = saveFixtures("/input");
 

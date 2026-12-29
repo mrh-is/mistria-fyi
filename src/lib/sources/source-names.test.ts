@@ -28,7 +28,7 @@ describe("game-data tables", () => {
   });
 });
 
-describe("buildLocationNames", () => {
+describe(buildLocationNames, () => {
   it("names every location in English", () => {
     const names = buildLocationNames("en");
 
@@ -56,14 +56,14 @@ describe("buildLocationNames", () => {
   });
 });
 
-describe("buildWaterNames", () => {
+describe(buildWaterNames, () => {
   it("names each water body", () => {
     expect(Object.keys(buildWaterNames("en")).toSorted()).toStrictEqual(["ocean", "pond", "river"]);
     expect(buildWaterNames("en").river).toBe("River");
   });
 });
 
-describe("buildMonsterNames", () => {
+describe(buildMonsterNames, () => {
   it("names a base monster after its pet skin family", () => {
     const names = buildMonsterNames("en");
 
@@ -89,7 +89,7 @@ describe("buildMonsterNames", () => {
   });
 });
 
-describe("buildAnimalNames", () => {
+describe(buildAnimalNames, () => {
   it("keys names by animal id with the /core suffix removed", () => {
     const names = buildAnimalNames("en");
     const keys = Object.keys(names);

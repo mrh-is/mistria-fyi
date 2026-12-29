@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { captureFocusFallback } from "./focus-fallback.js";
 
@@ -16,43 +16,45 @@ let before: HTMLElement;
 let row: HTMLElement;
 let after: HTMLElement;
 
-beforeEach(() => {
-  before = button("before");
-  row = button("row", false);
-  after = button("after");
-  row.focus();
-});
+describe("the focus fallback", () => {
+  beforeEach(() => {
+    before = button("before");
+    row = button("row", false);
+    after = button("after");
+    row.focus();
+  });
 
-test("gives focus back to an element that moved & lost it", async () => {
-  const restore = captureFocusFallback();
-  row.blur();
-  await restore();
+  it("gives focus back to an element that moved & lost it", async () => {
+    const restore = captureFocusFallback();
+    row.blur();
+    await restore();
 
-  expect(document.activeElement).toBe(row);
-});
+    expect(document.activeElement).toBe(row);
+  });
 
-test("moves focus to the next trigger when the focused element leaves the page", async () => {
-  const restore = captureFocusFallback();
-  row.remove();
-  await restore();
+  it("moves focus to the next trigger when the focused element leaves the page", async () => {
+    const restore = captureFocusFallback();
+    row.remove();
+    await restore();
 
-  expect(document.activeElement).toBe(after);
-});
+    expect(document.activeElement).toBe(after);
+  });
 
-test("skips triggers that are hidden & falls back to the closest earlier one", async () => {
-  const restore = captureFocusFallback();
-  row.hidden = true;
-  after.hidden = true;
-  await restore();
+  it("skips triggers that are hidden & falls back to the closest earlier one", async () => {
+    const restore = captureFocusFallback();
+    row.hidden = true;
+    after.hidden = true;
+    await restore();
 
-  expect(document.activeElement).toBe(before);
-});
+    expect(document.activeElement).toBe(before);
+  });
 
-test("leaves focus alone when something else took it", async () => {
-  const restore = captureFocusFallback();
-  before.focus();
-  row.remove();
-  await restore();
+  it("leaves focus alone when something else took it", async () => {
+    const restore = captureFocusFallback();
+    before.focus();
+    row.remove();
+    await restore();
 
-  expect(document.activeElement).toBe(before);
+    expect(document.activeElement).toBe(before);
+  });
 });

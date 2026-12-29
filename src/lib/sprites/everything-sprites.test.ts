@@ -10,7 +10,7 @@ import {
 } from "./everything-sprites.js";
 import { NO_ART_ENTITIES } from "./no-art.js";
 
-describe("everythingRowArt", () => {
+describe(everythingRowArt, () => {
   it("keys an entity's sprite by its own ID under its kind", () => {
     expect(everythingRowArt("cosmetic", "hair_afro")).toStrictEqual({
       kind: "sprite",
@@ -57,7 +57,7 @@ describe("no-art list", () => {
   });
 });
 
-describe("everythingSpriteRows", () => {
+describe(everythingSpriteRows, () => {
   it("lists each row once, under its Everything category", () => {
     const rows = everythingSpriteRows();
     const keys = rows.map(({ id, kind }) => `${kind}:${id}`);
@@ -68,7 +68,7 @@ describe("everythingSpriteRows", () => {
   });
 });
 
-describe("renownRewardSprites", () => {
+describe(renownRewardSprites, () => {
   it("pictures every item & cosmetic reward", () => {
     const rewards = renownRewardSprites();
 
@@ -83,7 +83,7 @@ describe("renownRewardSprites", () => {
   });
 });
 
-describe("everythingSpriteKeys", () => {
+describe(everythingSpriteKeys, () => {
   it("covers each kind's sprites, sorted & without duplicates", () => {
     const keys = everythingSpriteKeys();
 

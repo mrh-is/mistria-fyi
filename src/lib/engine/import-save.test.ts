@@ -322,7 +322,7 @@ describe("town rank quest inference", () => {
   });
 });
 
-describe("extractSaveProgress", () => {
+describe(extractSaveProgress, () => {
   it.each([true, false])("extracts the break-ups setting as complete (%s)", (value) => {
     expect(
       extractSave({ player: { disable_break_ups: value } }).fields.breakUpsDisabled,
@@ -878,7 +878,7 @@ describe("almanac discovery", () => {
   });
 });
 
-describe("isPlayerSaveSection", () => {
+describe(isPlayerSaveSection, () => {
   it("accepts a save containing recipe unlocks", () => {
     expect(isPlayerSaveSection({ recipe_unlocks: ["ocarina_sprite_statue"] })).toBe(true);
   });
@@ -1029,7 +1029,7 @@ describe("quest import", () => {
   });
 });
 
-describe("extractSave", () => {
+describe(extractSave, () => {
   const [cosmeticId] = recordKeys(trackerData.cosmetics);
   const [spellId] = recordKeys(trackerData.mines.spells);
   const villagerIds = recordKeys(trackerData.villagers);

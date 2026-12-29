@@ -148,14 +148,14 @@ const options: AssembleOptions = {
   version: "1.0.0",
 };
 
-beforeEach(() => {
-  vi.spyOn(console, "log").mockReturnValue(undefined);
-  return () => {
-    vi.restoreAllMocks();
-  };
-});
+describe(assembleTrackerData, () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    return () => {
+      vi.restoreAllMocks();
+    };
+  });
 
-describe("assembleTrackerData", () => {
   it("rejects malformed output before returning it for publication", () => {
     const fiddle = syntheticFiddle();
     const npcs = fiddle.npcs as Record<string, { birthday: { season: string } }>;

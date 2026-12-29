@@ -75,7 +75,7 @@ describe("domains", () => {
   });
 });
 
-describe("compareData", () => {
+describe(compareData, () => {
   it("reports no change for identical data", () => {
     const comparison = compareData(data(), data());
 
@@ -211,7 +211,7 @@ describe("compareData", () => {
   });
 });
 
-describe("renderReport", () => {
+describe(renderReport, () => {
   const skipped: SpriteCheck = { kind: "skipped" };
 
   it("renders the inventory table, ID lists, key changes, & a skipped sprite check", () => {
@@ -274,7 +274,7 @@ describe("renderReport", () => {
   });
 });
 
-describe("reportPasses", () => {
+describe(reportPasses, () => {
   it("fails only while the sprite dry run lists pending objects", () => {
     expect(reportPasses({ kind: "skipped" })).toBe(true);
     expect(reportPasses({ kind: "checked", pending: [], staged: 3, unstaged: [] })).toBe(true);
@@ -289,7 +289,7 @@ describe("reportPasses", () => {
   });
 });
 
-describe("parseArgs", () => {
+describe(parseArgs, () => {
   it("takes one baseline ref, with optional sprite flags", () => {
     expect(parseArgs(["--", "origin/main"], "/repo")).toMatchObject({
       baseRef: "origin/main",

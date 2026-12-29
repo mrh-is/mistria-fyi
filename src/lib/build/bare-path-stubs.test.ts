@@ -16,7 +16,7 @@ const rules = (content: string): string[][] =>
     .filter((line) => line !== "" && !line.startsWith("#"))
     .map((line) => line.split(/\s+/u));
 
-describe("renderRedirectsFile", () => {
+describe(renderRedirectsFile, () => {
   it("permanently redirects each locale's lowercase & uppercase prefix to its canonical casing", () => {
     const content = renderRedirectsFile();
 
@@ -59,7 +59,7 @@ const fakeBuilder = (): Builder =>
     },
   }) as unknown as Builder;
 
-describe("withBarePathStubs", () => {
+describe(withBarePathStubs, () => {
   let directory: string | undefined;
 
   afterEach(() => {

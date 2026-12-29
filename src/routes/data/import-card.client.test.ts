@@ -13,9 +13,9 @@ import { recordKeys } from "#lib/utils/record.js";
 
 import ImportCard from "./import-card.svelte";
 
-beforeEach(async () => {
+const setUp = async () => {
   await userState.startTrackingByHand();
-});
+};
 
 const importFiles = async (files: File[]) => {
   renderWithFeedback(ImportCard, { open: true });
@@ -25,6 +25,8 @@ const importFiles = async (files: File[]) => {
 };
 
 describe("finding the save file", () => {
+  beforeEach(setUp);
+
   it("keeps the key caps & file suffix inside each step's sentence", async () => {
     renderWithFeedback(ImportCard, { open: true });
     await fireEvent.click(screen.getByRole("button", { name: "Where is my save file?" }));
@@ -40,6 +42,8 @@ describe("finding the save file", () => {
 });
 
 describe("save import", () => {
+  beforeEach(setUp);
+
   it("offers a next step after success without a desktop transfer callback", async () => {
     await importFiles([buildSavFile({ player: { items_acquired: [] } })]);
     const next = await screen.findByRole("link", { name: "See what’s left" });
@@ -295,6 +299,8 @@ describe("save import", () => {
 });
 
 describe("save import atomicity", () => {
+  beforeEach(setUp);
+
   it.each([true, false])(
     "asks the player to update when newer data blocks import (loaded before import: %s)",
     async (loaded) => {
@@ -340,6 +346,8 @@ describe("save import atomicity", () => {
 });
 
 describe("save import file picker", () => {
+  beforeEach(setUp);
+
   it("filters the picker to save files on desktop", () => {
     renderWithFeedback(ImportCard, { open: true });
 

@@ -28,7 +28,7 @@ const collectSources = (value: unknown, found: Source[] = []): Source[] => {
   return found;
 };
 
-describe("buildBaseSegmentLookups", () => {
+describe(buildBaseSegmentLookups, () => {
   it("flattens every generated perk under its perk ID", () => {
     const lookups = buildBaseSegmentLookups(new Set(), "en");
     const expected = Object.entries(trackerData.skills).flatMap(([skillId, skill]) =>
