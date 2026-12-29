@@ -300,8 +300,25 @@ describe("/api/feedback progress field redaction", () => {
   });
 });
 
-describe("fitting GitHub's issue body limit: size & progress redaction", () => {
+describe("/api/feedback fitting GitHub's issue body limit: size & progress redaction", () => {
   beforeEach(setUp);
+
+  it("redacts playtimes a tab on an older build still sends, & tolerates odd shapes", async () => {
+    const body = await fileIssue({
+      saveData: {
+        lastSavePlaytime: 4321,
+        provenance: { odd: "shape", renown: { playtime: 4321, source: "save" } },
+        renown: 7,
+      },
+    });
+
+    expect(body).not.toContain("4321");
+    expect(fenced(body, "<summary>Save data")).toStrictEqual({
+      lastSavePlaytime: "[redacted]",
+      provenance: { odd: {}, renown: { playtime: "[redacted]", source: "save" } },
+      renown: 7,
+    });
+  });
 
   it("rejects unbounded selected-element extras before contacting GitHub", async () => {
     const fetchMock = mockGitHubSuccess();
@@ -426,25 +443,8 @@ const fileIssueWithOversizedSyncLog = async () => {
   return { body, data, log };
 };
 
-describe("fitting GitHub's issue body limit: sync log compaction", () => {
+describe("/api/feedback fitting GitHub's issue body limit: sync log compaction", () => {
   beforeEach(setUp);
-
-  it("redacts playtimes a tab on an older build still sends, & tolerates odd shapes", async () => {
-    const body = await fileIssue({
-      saveData: {
-        lastSavePlaytime: 4321,
-        provenance: { odd: "shape", renown: { playtime: 4321, source: "save" } },
-        renown: 7,
-      },
-    });
-
-    expect(body).not.toContain("4321");
-    expect(fenced(body, "<summary>Save data")).toStrictEqual({
-      lastSavePlaytime: "[redacted]",
-      provenance: { odd: {}, renown: { playtime: "[redacted]", source: "save" } },
-      renown: 7,
-    });
-  });
 
   it("keeps attachments pretty-printed when they fit", async () => {
     const body = await fileIssue({ saveData: { renown: 7 }, syncLog: longSyncLog(2) });

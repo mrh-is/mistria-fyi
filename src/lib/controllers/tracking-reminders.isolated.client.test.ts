@@ -121,7 +121,7 @@ describe("tracking reminders after choosing a tracking lane", () => {
       timing: "with an old timestamp",
     },
   ])(
-    "opens unchanged progress without writing $timing when no reminder is due",
+    "opens unchanged progress saved $timing without writing when no reminder is due",
     async ({ reminders }) => {
       const { before, controller, store, write } =
         await reopenProgressWithSavedReminders(reminders);

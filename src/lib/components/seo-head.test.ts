@@ -6,8 +6,6 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import SeoHead from "./seo-head.svelte";
 
-// These assertions stay on the raw `head` string: SSR `<svelte:head>` output is serialized markup
-// with no body to query by role, so the exact tags are the contract.
 const languageAlternates = (head: string) =>
   head.match(/<link rel="alternate" hreflang="[a-zA-Z]{2}[^"]*" href="[^"]+"\/>/gu) ?? [];
 
@@ -25,6 +23,8 @@ const renderMuseumMetadata = () => {
   return { canonicalUrl, head, metadata, title };
 };
 
+// These assertions stay on the raw `head` string: SSR `<svelte:head>` output is serialized markup
+// with no body to query by role, so the exact tags are the contract.
 describe("<SeoHead>", () => {
   it("sets the page title, description, & canonical URL", () => {
     const { canonicalUrl, head, metadata, title } = renderMuseumMetadata();

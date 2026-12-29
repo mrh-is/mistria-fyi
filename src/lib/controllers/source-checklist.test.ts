@@ -34,7 +34,7 @@ const hasReinasCrystal = (showSpoilers = false) =>
     isReinasCrystal(row),
   );
 
-const isBalorAlmanacRow = (row: ChecklistRow) =>
+const isIncompleteBalorAlmanacRow = (row: ChecklistRow) =>
   row.category === "almanac" &&
   !row.completed &&
   row.sources.some((source) => source.type === "store" && source.storeId === "balor");
@@ -194,7 +194,7 @@ describe("the source checklist: completion & search", () => {
 
   it("writes through the category’s existing toggle and returns an exact undo", () => {
     const rows = buildSourceChecklist(userState.progressContext, "en");
-    const candidate = rows.find((row) => isBalorAlmanacRow(row));
+    const candidate = rows.find((row) => isIncompleteBalorAlmanacRow(row));
 
     expect(candidate).toBeDefined();
 

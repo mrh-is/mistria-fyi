@@ -7,10 +7,10 @@ import { projectAlmanac } from "#lib/engine/projections/almanac.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-// Finishing a section fires confetti, which needs a canvas happy-dom doesn't provide.
 import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
+// Finishing a section fires confetti, which needs a canvas happy-dom doesn't provide.
 vi.mock(import("#lib/effects/celebrate.js"), () => ({
   celebrate: vi.fn<() => void>(),
   celebrateCategory: vi.fn<() => void>(),

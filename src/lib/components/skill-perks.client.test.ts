@@ -210,7 +210,7 @@ describe("<SkillPerks> localization", () => {
   });
 });
 
-describe("unlock notes", () => {
+describe("<SkillPerks> unlock notes", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
     spoilerGuard = createSpoilerGuard();
