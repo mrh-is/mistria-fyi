@@ -50,7 +50,7 @@
     if (labels.length === 1) {
       return `Only ${labels[0] ?? ""}`;
     }
-    const list = new Intl.ListFormat(page.data.locale, { type: "conjunction", style: "short" });
+    const list = new Intl.ListFormat(page.data.locale, { style: "short", type: "conjunction" });
     const phrase = list.format(labels);
     return phrase.charAt(0).toLocaleUpperCase(page.data.locale) + phrase.slice(1);
   });

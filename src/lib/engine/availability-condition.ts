@@ -151,7 +151,7 @@ export function simplifyAvailabilityCondition(
       if (withoutAlways.length === 1) {
         return withoutAlways[0];
       }
-      return { type: "all", conditions: withoutAlways };
+      return { conditions: withoutAlways, type: "all" };
     }
     case "always":
     case "dateUnlocked":
@@ -184,17 +184,17 @@ export function simplifyAvailabilityCondition(
       if (conditions.length === 1) {
         return conditions[0];
       }
-      return { type: "any", conditions };
+      return { conditions, type: "any" };
     }
     case "not": {
       const simplified = simplifyAvailabilityCondition(condition.condition);
       // Negating an unrestricted condition means "never", which must not collapse to unrestricted.
       if (!simplified) {
-        return { type: "not", condition: { type: "always" } };
+        return { condition: { type: "always" }, type: "not" };
       }
       return simplified.type === "not"
         ? simplified.condition
-        : { type: "not", condition: simplified };
+        : { condition: simplified, type: "not" };
     }
     case "season": {
       return condition;

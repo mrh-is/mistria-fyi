@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   CACHE_LOCALES_MESSAGE,
+  MAX_SPRITE_ENTRIES,
+  SKIP_WAITING_MESSAGE,
+  SPRITE_CACHED_AT_HEADER,
   cacheLocaleChunks,
   cacheLocaleHome,
   cacheRuntimeResponse,
@@ -16,7 +19,6 @@ import {
   isSkipWaitingRequest,
   lastLocaleStore,
   localeFontStylesheetAsset,
-  MAX_SPRITE_ENTRIES,
   mayDeleteRetainedCaches,
   obsoleteCaches,
   offlinePageLocale,
@@ -28,8 +30,6 @@ import {
   readRetainedCaches,
   rememberOfflineLocales,
   rememberRetainedCaches,
-  SKIP_WAITING_MESSAGE,
-  SPRITE_CACHED_AT_HEADER,
 } from "./service-worker-cache.js";
 
 import type { LocaleCode } from "#lib/types/locale.js";
@@ -638,13 +638,13 @@ describe("service-worker last-used locale", () => {
 
   it("reads the page's current locale from a cache-locales message", () => {
     expect(
-      parseCurrentLocale({ type: CACHE_LOCALES_MESSAGE, current: "ja", locales: ["en", "ja"] }),
+      parseCurrentLocale({ current: "ja", locales: ["en", "ja"], type: CACHE_LOCALES_MESSAGE }),
     ).toBe("ja");
-    expect(parseCurrentLocale({ type: CACHE_LOCALES_MESSAGE, locales: ["ja"] })).toBeUndefined();
+    expect(parseCurrentLocale({ locales: ["ja"], type: CACHE_LOCALES_MESSAGE })).toBeUndefined();
     expect(
-      parseCurrentLocale({ type: CACHE_LOCALES_MESSAGE, current: "xx", locales: [] }),
+      parseCurrentLocale({ current: "xx", locales: [], type: CACHE_LOCALES_MESSAGE }),
     ).toBeUndefined();
-    expect(parseCurrentLocale({ type: SKIP_WAITING_MESSAGE, current: "ja" })).toBeUndefined();
+    expect(parseCurrentLocale({ current: "ja", type: SKIP_WAITING_MESSAGE })).toBeUndefined();
     expect(parseCurrentLocale(null)).toBeUndefined();
   });
 });
@@ -1276,14 +1276,14 @@ describe("service-worker locale name chunks", () => {
   it("accepts a cache request for known locales only", () => {
     expect(
       parseCacheLocalesMessage(
-        { type: CACHE_LOCALES_MESSAGE, locales: ["ja", "en", "ja", "xx"] },
+        { locales: ["ja", "en", "ja", "xx"], type: CACHE_LOCALES_MESSAGE },
         CHUNKS,
       ),
     ).toEqual(["ja", "en"]);
     expect(
-      parseCacheLocalesMessage({ type: CACHE_LOCALES_MESSAGE, locales: ["constructor"] }, CHUNKS),
+      parseCacheLocalesMessage({ locales: ["constructor"], type: CACHE_LOCALES_MESSAGE }, CHUNKS),
     ).toEqual([]);
-    expect(parseCacheLocalesMessage({ type: "other", locales: ["ja"] }, CHUNKS)).toBeUndefined();
+    expect(parseCacheLocalesMessage({ locales: ["ja"], type: "other" }, CHUNKS)).toBeUndefined();
     expect(parseCacheLocalesMessage({ type: CACHE_LOCALES_MESSAGE }, CHUNKS)).toBeUndefined();
     expect(parseCacheLocalesMessage("mfg:cache-locales", CHUNKS)).toBeUndefined();
     expect(parseCacheLocalesMessage(null, CHUNKS)).toBeUndefined();
@@ -1340,7 +1340,7 @@ describe("service-worker locale name chunks", () => {
 describe("service-worker update handoff", () => {
   it("recognizes only the skip-waiting message", () => {
     expect(isSkipWaitingRequest({ type: SKIP_WAITING_MESSAGE })).toBe(true);
-    expect(isSkipWaitingRequest({ type: CACHE_LOCALES_MESSAGE, locales: ["en"] })).toBe(false);
+    expect(isSkipWaitingRequest({ locales: ["en"], type: CACHE_LOCALES_MESSAGE })).toBe(false);
     expect(isSkipWaitingRequest(SKIP_WAITING_MESSAGE)).toBe(false);
     expect(isSkipWaitingRequest(null)).toBe(false);
   });

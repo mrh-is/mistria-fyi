@@ -12,11 +12,11 @@ export function availabilityToVisibility(condition?: AvailabilityCondition): Vis
     case "all":
     case "any": {
       return simplifyCondition({
-        type: condition.type === "all" ? "and" : "or",
         conditions: condition.conditions.map(availabilityToVisibility) as [
           VisibilityCondition,
           ...VisibilityCondition[],
         ],
+        type: condition.type === "all" ? "and" : "or",
       });
     }
     case "always":
@@ -41,8 +41,8 @@ export function availabilityToVisibility(condition?: AvailabilityCondition): Vis
     }
     case "quest": {
       return condition.state === "completed"
-        ? { type: "questCompleted", questId: condition.questId }
-        : { type: "questAvailable", questId: condition.questId };
+        ? { questId: condition.questId, type: "questCompleted" }
+        : { questId: condition.questId, type: "questAvailable" };
     }
   }
 }
@@ -67,15 +67,15 @@ export function toAvailableVisibility(condition: VisibilityCondition): Visibilit
     case "and":
     case "or": {
       return simplifyCondition({
-        type: condition.type,
         conditions: condition.conditions.map(toAvailableVisibility) as [
           VisibilityCondition,
           ...VisibilityCondition[],
         ],
+        type: condition.type,
       });
     }
     case "questCompleted": {
-      return { type: "questAvailable", questId: condition.questId };
+      return { questId: condition.questId, type: "questAvailable" };
     }
   }
 }

@@ -36,7 +36,7 @@ interface PendingList {
 // Lists waiting for rows. Each step goes to the list at the front, which then moves to the back,
 // so every waiting list fills at the same pace: one opened later (or widened by a search) doesn't
 // wait for a long list ahead of it to finish.
-// eslint-disable-next-line svelte/prefer-svelte-reactivity -- Scheduler bookkeeping, not rendered state.
+// oxlint-disable-next-line svelte/prefer-svelte-reactivity -- Scheduler bookkeeping, not rendered state.
 const pending = new Set<PendingList>();
 let frame: number | undefined;
 let initialBudget = INITIAL_ROW_BUDGET;

@@ -67,25 +67,25 @@ describe("tracker data schema", () => {
       {
         test: {
           cosmetics: {},
-          variantTiers: [{ test: { source: { type: "store", storeId: "shop" } } }],
+          variantTiers: [{ test: { source: { storeId: "shop", type: "store" } } }],
         },
       },
     ],
-    ["renown", { ...trackerDataJson.renown, townRanks: [{ levels: { start: 1, end: Infinity } }] }],
+    ["renown", { ...trackerDataJson.renown, townRanks: [{ levels: { end: Infinity, start: 1 } }] }],
   ])("rejects a malformed %s section", (key, value) => {
     expect(safeParse(TrackerDataSchema, { ...trackerDataJson, [key]: value }).success).toBe(false);
   });
 
   it.each([
-    { type: "all", conditions: [] },
-    { type: "not", condition: { type: "season", seasons: ["autumn"] } },
-    { type: "gamePredicate", predicate: "unknown", value: undefined },
-    { type: "quest", questId: "quest", state: "unavailable" },
+    { conditions: [], type: "all" },
+    { condition: { seasons: ["autumn"], type: "season" }, type: "not" },
+    { predicate: "unknown", type: "gamePredicate", value: undefined },
+    { questId: "quest", state: "unavailable", type: "quest" },
     { type: "always", unexpected: true },
   ])("rejects malformed nested availability: $type", (availability) => {
     const data = {
       ...trackerDataJson,
-      recipes: { test: { sources: [{ type: "store", availability, storeId: "shop" }] } },
+      recipes: { test: { sources: [{ availability, storeId: "shop", type: "store" }] } },
     };
 
     expect(safeParse(TrackerDataSchema, data).success).toBe(false);
@@ -105,20 +105,20 @@ describe("tracker data schema", () => {
 
   it("accepts recursive conditions and JSON-safe unknown game predicates", () => {
     const availability = {
-      type: "all",
       conditions: [
-        { type: "not", condition: { type: "dateUnlocked" } },
-        { type: "gamePredicate", predicate: "unknown", value: { nested: [null, true, 1, "x"] } },
+        { condition: { type: "dateUnlocked" }, type: "not" },
+        { predicate: "unknown", type: "gamePredicate", value: { nested: [null, true, 1, "x"] } },
       ],
+      type: "all",
     };
 
     expect(
       safeParse(TrackerDataSchema, {
         ...trackerDataJson,
-        categoryVisibility: { story: { type: "and", conditions: [{ type: "always" }] } },
+        categoryVisibility: { story: { conditions: [{ type: "always" }], type: "and" } },
         recipes: {
           test: {
-            sources: [{ type: "store", availability, storeId: "shop" }],
+            sources: [{ availability, storeId: "shop", type: "store" }],
             stationId: "kitchen",
           },
         },

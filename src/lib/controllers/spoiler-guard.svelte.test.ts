@@ -7,7 +7,7 @@ import { createSpoilerGuard } from "./spoiler-guard.svelte.js";
 import type { VillagerId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
-const FLOOR_CONDITION: VisibilityCondition = { type: "mineFloor", floor: 12 };
+const FLOOR_CONDITION: VisibilityCondition = { floor: 12, type: "mineFloor" };
 
 describe("createSpoilerGuard", () => {
   afterEach(() => {
@@ -89,7 +89,7 @@ describe("createSpoilerGuard", () => {
 
   it("applies level caps through store setters before running the action", () => {
     const guard = createSpoilerGuard();
-    guard.requestGuardedAction({ type: "renownLevel", level: 1_000_000 }, () => {
+    guard.requestGuardedAction({ level: 1_000_000, type: "renownLevel" }, () => {
       expect(userState.state.progress.renown).toBeLessThan(1_000_000);
     });
     guard.proceedAndRecordPrerequisites();

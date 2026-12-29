@@ -76,8 +76,8 @@ function collectArtifactReplicaSources(
     }
     const originalId = replicaId.replace("artifact_replica_", "");
     accumulator.add(replicaId as ItemId, {
-      type: "artifact_replicator",
       originalItemId: originalId as ItemId,
+      type: "artifact_replicator",
     });
   }
 }
@@ -90,8 +90,8 @@ function collectEquipmentCosmeticSources(
     const cosmeticToUnlock = item.cosmetic_to_unlock as string | undefined;
     if (cosmeticToUnlock) {
       cosmeticAccumulator.add(cosmeticToUnlock as CosmeticId, {
-        type: "equipment",
         itemId: itemId as ItemId,
+        type: "equipment",
       });
     }
   });
@@ -127,8 +127,8 @@ function collectFishingChestSources(
         const cosmeticId = obj.cosmetic as CosmeticId | undefined;
         if (cosmeticId) {
           cosmeticAccumulator.add(cosmeticId, {
-            type: "treasure_chest",
             tier: tier as TreasureChestTierId,
+            type: "treasure_chest",
           });
         }
         continue;
@@ -138,7 +138,7 @@ function collectFishingChestSources(
         if (typeof obj.value === "string") {
           addRecipeScrollSource(
             obj.value,
-            { type: "treasure_chest", tier: tier as TreasureChestTierId },
+            { tier: tier as TreasureChestTierId, type: "treasure_chest" },
             recipes,
             `fishing/chest_tables/${tier}`,
           );
@@ -149,8 +149,8 @@ function collectFishingChestSources(
       const value = obj.value as string | undefined;
       if (value && kind === "item") {
         accumulator.add(value as ItemId, {
-          type: "treasure_chest",
           tier: tier as TreasureChestTierId,
+          type: "treasure_chest",
         });
       }
     }
@@ -183,8 +183,8 @@ function collectMineBiomeSources(
     const name = (biome.name as string | undefined) ?? `Biome ${i + 1}`;
     const biomeId = minesBiomeId(name);
     for (const [arrayKey, source] of [
-      ["taste_maker", { type: "mines_chest", biomeId, perkId: "taste_maker" as PerkId }],
-      ["furniture", { type: "mines_dig_site", biomeId, perkId: "natural_beauty" as PerkId }],
+      ["taste_maker", { biomeId, perkId: "taste_maker" as PerkId, type: "mines_chest" }],
+      ["furniture", { biomeId, perkId: "natural_beauty" as PerkId, type: "mines_dig_site" }],
     ] as const) {
       const products = Array.isArray(biome[arrayKey]) ? biome[arrayKey] : [];
       for (const product of products) {
@@ -202,35 +202,35 @@ function collectMineBiomeSources(
       ? biome.cosmetics.filter((v): v is string => typeof v === "string")
       : [];
     for (const cosmeticId of cosmetics) {
-      cosmeticAccumulator.add(cosmeticId as CosmeticId, { type: "mine", biomeId });
+      cosmeticAccumulator.add(cosmeticId as CosmeticId, { biomeId, type: "mine" });
     }
 
     const armor = Array.isArray(biome.armor)
       ? biome.armor.filter((v): v is string => typeof v === "string")
       : [];
     for (const itemId of armor) {
-      accumulator.add(itemId as ItemId, { type: "mine", biomeId });
+      accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
     }
 
     const furniture = Array.isArray(biome.furniture)
       ? biome.furniture.filter((v): v is string => typeof v === "string")
       : [];
     for (const itemId of furniture) {
-      accumulator.add(itemId as ItemId, { type: "mine", biomeId });
+      accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
     }
 
     const dungeonDelicacies = Array.isArray(biome.dungeon_delicacies)
       ? biome.dungeon_delicacies.filter((v): v is string => typeof v === "string")
       : [];
     for (const itemId of dungeonDelicacies) {
-      accumulator.add(itemId as ItemId, { type: "mine", biomeId });
+      accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
     }
 
     const tasteMaker = Array.isArray(biome.taste_maker)
       ? biome.taste_maker.filter((v): v is string => typeof v === "string")
       : [];
     for (const itemId of tasteMaker) {
-      accumulator.add(itemId as ItemId, { type: "mine", biomeId });
+      accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
     }
   }
 }
@@ -277,7 +277,7 @@ function collectPerfectOreSources(
       const candidates = [`perfect_${base}_ore`, `perfect_${base}`];
       for (const candidate of candidates) {
         if (perfectItems.has(candidate)) {
-          accumulator.add(candidate as ItemId, { type: "mine", biomeId });
+          accumulator.add(candidate as ItemId, { biomeId, type: "mine" });
           perfectItems.delete(candidate);
           break;
         }
@@ -324,19 +324,19 @@ function collectWishingWellSources(
         if (scrollTarget) {
           addRecipeScrollSource(
             scrollTarget,
-            { type: "wishing_well", cost },
+            { cost, type: "wishing_well" },
             recipes,
             "wishing_well",
           );
         }
         if (typeof obj.cosmetic === "string") {
-          cosmeticAccumulator.add(obj.cosmetic as CosmeticId, { type: "wishing_well", cost });
+          cosmeticAccumulator.add(obj.cosmetic as CosmeticId, { cost, type: "wishing_well" });
         }
         const itemId = obj.item as ItemId | undefined;
         if (itemId) {
           accumulator.add(itemId, {
-            type: "wishing_well",
             cost,
+            type: "wishing_well",
           });
         }
       }

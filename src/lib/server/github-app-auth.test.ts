@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { generateTestRsaKey } from "#lib/test-utils/rsa-test-key.js";
 
 import {
+  GitHubAppAuthError,
   createAppJwt,
   createInstallationTokenProvider,
-  GitHubAppAuthError,
 } from "./github-app-auth.js";
 
 import type { GitHubAppCredentials } from "./github-app-auth.js";

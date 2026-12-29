@@ -4,7 +4,7 @@
 // not-found setting: without it, every unknown URL would run the script.
 import "#scripts/lib/require-pinned-node";
 
-import { readdir, readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 

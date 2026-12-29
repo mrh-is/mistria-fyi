@@ -36,7 +36,7 @@ export function createSectionGrouping<Key>(
 ): SectionGrouping<Key> {
   const reported = new SvelteMap<Key, Shelf>();
   const held = new SvelteMap<Key, Shelf | undefined>();
-  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
+  // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
   const timers = new Map<Key, ReturnType<typeof setTimeout>>();
   $effect(() => () => {
     for (const timer of timers.values()) {

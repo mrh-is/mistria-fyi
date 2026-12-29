@@ -1,8 +1,8 @@
 import { trackerData } from "#lib/data/index.js";
 import {
+  MAX_HEART_LEVEL,
   isRelationshipSettled,
   isVillagerComplete,
-  MAX_HEART_LEVEL,
 } from "#lib/engine/progress.js";
 import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import { addProgress, alwaysToDo } from "#lib/engine/shelves.js";

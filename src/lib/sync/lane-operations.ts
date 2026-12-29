@@ -13,8 +13,8 @@ import type {
   PendingRetire,
   SharedCode,
   SyncApplyStamp,
-  SyncedSave,
   SyncLane,
+  SyncedSave,
 } from "./lane-state.js";
 
 /** The `local` slots an applied save advances, which only an applying write may set. */

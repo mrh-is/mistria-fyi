@@ -2,7 +2,7 @@ import { extractSealCutsceneQuests } from "../extract/cutscene-quest-map.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { getCutsceneRecords } from "../parse/parse-fiddle.js";
 import { entriesFromRecord, validateReviewedEntries } from "./entry.js";
-import { cosmeticExclusions, ITEM_EXCLUSION_ENTRIES } from "./exclusions.js";
+import { ITEM_EXCLUSION_ENTRIES, cosmeticExclusions } from "./exclusions.js";
 import {
   ANIMAL_FEEDING_REWARD_ENTRIES,
   CROWN_QUEST_GATE,
@@ -26,8 +26,8 @@ import {
 import { SKILL_ENGLISH_NAMES } from "./ordinal-names.js";
 import {
   COSMETIC_OVERRIDES,
-  getItemOverrides,
   ITEM_SOURCE_REPLACEMENTS,
+  getItemOverrides,
   reviewedSourceEntries,
 } from "./sources.js";
 

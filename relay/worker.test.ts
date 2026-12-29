@@ -4,10 +4,10 @@ import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  FOLLOW_PROTOCOL_VERSION,
   createRelayClient,
   deriveFollowKeys,
   encodeSavePayload,
-  FOLLOW_PROTOCOL_VERSION,
   generateFollowKey,
   generateWriteToken,
   openFollowKey,
@@ -16,11 +16,11 @@ import {
 } from "#lib/sync/follow.js";
 
 import {
+  TEST_ADMIN,
+  TEST_ORIGIN,
   relayTestFetch,
   relayTestModules,
   relayTestRuntime,
-  TEST_ADMIN,
-  TEST_ORIGIN,
 } from "./test-runtime.js";
 
 import type { Miniflare } from "miniflare";

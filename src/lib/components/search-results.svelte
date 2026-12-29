@@ -7,7 +7,7 @@
   import { createRowReveal } from "#lib/controllers/row-reveal.svelte.js";
   import { categoryColor, categoryNameForKey } from "#lib/data/categories.js";
   import { trackerData } from "#lib/data/index.js";
-  import { hasNames, loadNames, NAME_CHUNKS } from "#lib/data/names.js";
+  import { NAME_CHUNKS, hasNames, loadNames } from "#lib/data/names.js";
   import { showQuestToast, showUndoToast } from "#lib/effects/undo-toast.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { searchAllCategories } from "#lib/engine/search.js";

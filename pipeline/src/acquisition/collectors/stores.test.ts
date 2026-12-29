@@ -49,7 +49,7 @@ describe("collectStoreSources", () => {
     const acc = new SourceAccumulator("items");
     collectStoreSources(fiddle, defaultContext, acc);
 
-    expect(acc.get("wood" as ItemId)).toEqual([{ type: "store", storeId: "general" }]);
+    expect(acc.get("wood" as ItemId)).toEqual([{ storeId: "general", type: "store" }]);
   });
 
   it("adds seasonal availability for seasonal stock", () => {
@@ -72,9 +72,9 @@ describe("collectStoreSources", () => {
 
     expect(acc.get("seed_turnip" as ItemId)).toEqual([
       {
-        type: "store",
-        availability: { type: "season", seasons: ["spring"] },
+        availability: { seasons: ["spring"], type: "season" },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -101,12 +101,12 @@ describe("collectStoreSources", () => {
 
     expect(sources).toEqual([
       {
-        type: "store",
         availability: {
+          conditions: expect.arrayContaining([{ seasons: ["spring"], type: "season" }]) as unknown,
           type: "all",
-          conditions: expect.arrayContaining([{ type: "season", seasons: ["spring"] }]) as unknown,
         },
         storeId: "general",
+        type: "store",
       },
     ]);
   });
@@ -131,8 +131,8 @@ describe("collectStoreSources", () => {
 
     expect(sources).toHaveLength(1);
     expect(sources[0]).toMatchObject({
-      type: "store",
       storeId: "general",
+      type: "store",
     });
     expect(sources[0]).not.toHaveProperty("perkId");
   });
@@ -174,7 +174,7 @@ describe("collectStoreSources", () => {
     collectStoreSources(fiddle, defaultContext, acc, cosmetics);
 
     expect(cosmetics.get("fancy_hat" as CosmeticId)).toEqual([
-      { type: "store", storeId: "clothing" },
+      { storeId: "clothing", type: "store" },
     ]);
   });
 

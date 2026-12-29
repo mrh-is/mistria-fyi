@@ -104,7 +104,6 @@ const rule: Rule.RuleModule = {
     };
   },
   meta: {
-    type: "problem",
     docs: {
       description: "Require internal `href` values to go through `localizedHref()`.",
     },
@@ -113,6 +112,7 @@ const rule: Rule.RuleModule = {
         "Raw route {{route}} in `href`. Wrap it in `localizedHref(...)` so it carries the base path and locale.",
     },
     schema: [],
+    type: "problem",
   },
 };
 

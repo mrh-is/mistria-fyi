@@ -42,7 +42,7 @@ describe("extractDates", () => {
 
     expect(dates).toEqual({
       inn_meal: {
-        sources: [{ type: "date_inspiration", itemId: "inn_menu" }],
+        sources: [{ itemId: "inn_menu", type: "date_inspiration" }],
       },
     });
     expect(localeNames.ja["inn_meal" as DateId]).toBe("Inn Meal Date");
@@ -109,7 +109,7 @@ describe("extractDates", () => {
 
     expect(Object.keys(dates)).toEqual(["deep_woods_picnic", "inn_meal"]);
     expect(dates["deep_woods_picnic" as DateId]).toEqual({
-      sources: [{ type: "date_inspiration", itemId: "picnic_set" }],
+      sources: [{ itemId: "picnic_set", type: "date_inspiration" }],
     });
   });
 });

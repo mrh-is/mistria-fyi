@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { normalizePath } from "vite";
-import { generatedDir, getConfig, Hub } from "wuchale";
+import { Hub, generatedDir, getConfig } from "wuchale";
 import { toViteError, trimViteQueries, wuchale } from "wuchale/vite";
 
 import type { Plugin } from "vite";

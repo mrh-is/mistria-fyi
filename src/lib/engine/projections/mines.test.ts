@@ -26,7 +26,7 @@ function floors(mineFloor: number, ...brokenSeals: string[]) {
 }
 
 function quest(id: string) {
-  return { type: "questCompleted", questId: sealQuest(id) };
+  return { questId: sealQuest(id), type: "questCompleted" };
 }
 
 function before(mineFloor: number, target: number, ...brokenSeals: string[]) {
@@ -57,8 +57,8 @@ describe("sealsBefore", () => {
 
   it("asks for every seal a jump crosses", () => {
     expect(before(5, 50)).toEqual({
-      type: "and",
       conditions: [quest("water"), quest("earth")],
+      type: "and",
     });
   });
 });

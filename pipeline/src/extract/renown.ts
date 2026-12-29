@@ -37,15 +37,15 @@ export function extractRenownRewards(
     if (Object.keys(reward).length === 1) {
       const { cosmetic, item, purse } = reward;
       if (typeof purse === "number" && Number.isSafeInteger(purse) && purse > 0) {
-        return { type: "money", amount: purse };
+        return { amount: purse, type: "money" };
       }
       if (Object.hasOwn(reward, "item")) {
-        return { type: "item", itemId: expectNonEmptyString(item, context) as ItemId };
+        return { itemId: expectNonEmptyString(item, context) as ItemId, type: "item" };
       }
       if (Object.hasOwn(reward, "cosmetic")) {
         return {
-          type: "cosmetic",
           cosmeticId: expectNonEmptyString(cosmetic, context) as CosmeticId,
+          type: "cosmetic",
         };
       }
     }
@@ -91,8 +91,8 @@ export function extractTownRanks(fiddle: ParsedGameData, localizer: Localizer): 
     }
     return {
       levels: {
-        start: i * levelsPerRank,
         end: Math.min((i + 1) * levelsPerRank - 1, maxLevel),
+        start: i * levelsPerRank,
       },
     };
   });

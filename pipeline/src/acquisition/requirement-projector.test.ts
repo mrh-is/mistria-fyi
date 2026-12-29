@@ -26,7 +26,7 @@ function project(expression: RequirementExpression) {
 describe("projectRequirementExpressionToAvailability", () => {
   it("handles empty conjunctions and disjunctions without fabricating nonempty arrays", () => {
     expect(project({ all: [] })).toEqual({ type: "always" });
-    expect(project({ any: [] })).toEqual({ type: "not", condition: { type: "always" } });
+    expect(project({ any: [] })).toEqual({ condition: { type: "always" }, type: "not" });
   });
 
   it("preserves mixed sibling requirements as an all condition", () => {
@@ -38,11 +38,11 @@ describe("projectRequirementExpressionToAvailability", () => {
         ],
       }),
     ).toEqual({
-      type: "all",
       conditions: [
-        { type: "perkUnlocked", perkId: "steady_supplies" },
-        { type: "season", seasons: ["spring"] },
+        { perkId: "steady_supplies", type: "perkUnlocked" },
+        { seasons: ["spring"], type: "season" },
       ],
+      type: "all",
     });
   });
 
@@ -55,18 +55,18 @@ describe("projectRequirementExpressionToAvailability", () => {
         ],
       }),
     ).toEqual({
-      type: "any",
       conditions: [
-        { type: "season", seasons: ["spring"] },
-        { type: "season", seasons: ["summer"] },
+        { seasons: ["spring"], type: "season" },
+        { seasons: ["summer"], type: "season" },
       ],
+      type: "any",
     });
   });
 
   it("preserves inverted requirements as not conditions", () => {
     expect(project({ not: { predicate: "has_perk", value: "steady_supplies" } })).toEqual({
+      condition: { perkId: "steady_supplies", type: "perkUnlocked" },
       type: "not",
-      condition: { type: "perkUnlocked", perkId: "steady_supplies" },
     });
   });
 
@@ -88,11 +88,11 @@ describe("projectRequirementExpressionToAvailability", () => {
         ],
       }),
     ).toEqual({
-      type: "all",
       conditions: [
         { type: "weather", weathers: ["inclement", "heavy_inclement"] },
-        { type: "time", start: 18, end: 26 },
+        { end: 26, start: 18, type: "time" },
       ],
+      type: "all",
     });
   });
 
@@ -105,11 +105,11 @@ describe("projectRequirementExpressionToAvailability", () => {
         ],
       }),
     ).toEqual({
-      type: "all",
       conditions: [
-        { type: "mineFloor", floor: 60 },
-        { type: "perkUnlocked", perkId: "deep_delver" },
+        { floor: 60, type: "mineFloor" },
+        { perkId: "deep_delver", type: "perkUnlocked" },
       ],
+      type: "all",
     });
   });
 
@@ -123,12 +123,12 @@ describe("projectRequirementExpressionToAvailability", () => {
         ],
       }),
     ).toEqual({
-      type: "all",
       conditions: [
-        { type: "quest", questId: "repair_the_general_store", state: "completed" },
-        { type: "quest", questId: "meet_the_vendors", state: "available" },
-        { type: "quest", questId: "repair_the_inn", state: "completed" },
+        { questId: "repair_the_general_store", state: "completed", type: "quest" },
+        { questId: "meet_the_vendors", state: "available", type: "quest" },
+        { questId: "repair_the_inn", state: "completed", type: "quest" },
       ],
+      type: "all",
     });
   });
 
@@ -141,36 +141,36 @@ describe("projectRequirementExpressionToAvailability", () => {
         ],
       }),
     ).toEqual({
-      type: "all",
       conditions: [
         {
-          type: "skillLevel",
           level: 20,
           skillId: "cooking",
+          type: "skillLevel",
         },
         {
-          type: "skillLevel",
           level: 10,
           skillId: "fishing",
+          type: "skillLevel",
         },
         {
-          type: "heartLevel",
           level: 4,
+          type: "heartLevel",
           villagerId: "celine",
         },
         {
-          type: "heartLevel",
           level: 6,
+          type: "heartLevel",
           villagerId: "march",
         },
       ],
+      type: "all",
     });
   });
 
   it("maps reached_date with season string to reachedSeason", () => {
     expect(project({ predicate: "reached_date", value: "summer" })).toEqual({
-      type: "reachedSeason",
       season: "summer",
+      type: "reachedSeason",
     });
   });
 
@@ -181,8 +181,8 @@ describe("projectRequirementExpressionToAvailability", () => {
         value: { day: 28, exact: true, season: "summer", year: 2 },
       }),
     ).toEqual({
-      type: "gamePredicate",
       predicate: "reached_date",
+      type: "gamePredicate",
       value: { day: 28, exact: true, season: "summer", year: 2 },
     });
   });
@@ -201,9 +201,9 @@ describe("projectRequirementExpressionToAvailability", () => {
 
   it("maps unlocked_animal to repair_haydens_barn quest", () => {
     expect(project({ predicate: "unlocked_animal", value: "duck" })).toEqual({
-      type: "quest",
       questId: "repair_haydens_barn",
       state: "completed",
+      type: "quest",
     });
   });
 
@@ -215,9 +215,9 @@ describe("projectRequirementExpressionToAvailability", () => {
 
   it("falls back to reviewed cutscene overrides absent from the extracted map", () => {
     expect(project({ predicate: "seen_cutscene", value: "destroy_vines_eastern_road" })).toEqual({
-      type: "quest",
       questId: "breaking_the_fire_seal",
       state: "completed",
+      type: "quest",
     });
   });
 
@@ -228,8 +228,8 @@ describe("projectRequirementExpressionToAvailability", () => {
         value: { alternatives: [{ flags: ["alpha", false] }], minimum: 3 },
       }),
     ).toEqual({
-      type: "gamePredicate",
       predicate: "future_gate",
+      type: "gamePredicate",
       value: { alternatives: [{ flags: ["alpha", false] }], minimum: 3 },
     });
   });
@@ -258,8 +258,8 @@ describe("projectRequirementExpressionToAvailability", () => {
     "preserves null %s payloads and diagnoses undefined payloads",
     (predicate) => {
       expect(project({ predicate, value: null })).toEqual({
-        type: "gamePredicate",
         predicate,
+        type: "gamePredicate",
         value: null,
       });
       expect(() => project({ predicate, value: undefined })).toThrow(
@@ -274,8 +274,8 @@ describe("projectRequirementExpressionToAvailability", () => {
     ["is_weather", ["inclement", "sandstorm"]],
   ])("preserves invalid or non-unique %s members as game predicates", (predicate, value) => {
     expect(project({ predicate, value })).toEqual({
-      type: "gamePredicate",
       predicate,
+      type: "gamePredicate",
       value,
     });
   });

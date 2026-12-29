@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { getName, nameCollator } from "#lib/data/names.js";
 import { PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
-import { buildQuestSections, QUEST_TYPE_ORDER } from "#lib/presentation/quest-sections.js";
+import { QUEST_TYPE_ORDER, buildQuestSections } from "#lib/presentation/quest-sections.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import { recordKeys } from "#lib/utils/record.js";
 

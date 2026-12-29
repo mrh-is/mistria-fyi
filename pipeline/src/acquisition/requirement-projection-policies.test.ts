@@ -30,14 +30,14 @@ describe("native projection policies", () => {
 
   it("keeps villager discovery solely in spoiler visibility", () => {
     expect(project({ predicate: "met_villager", value: "juniper" })).toEqual({
-      availability: { type: "gamePredicate", predicate: "met_villager", value: "juniper" },
+      availability: { predicate: "met_villager", type: "gamePredicate", value: "juniper" },
       spoilerVisibility: { type: "villagerKnown", villagerId: "juniper" },
     });
   });
 
   it("keeps empty disjunctions impossible for stock & unconcealed for spoilers", () => {
     expect(project({ any: [] })).toEqual({
-      availability: { type: "not", condition: { type: "always" } },
+      availability: { condition: { type: "always" }, type: "not" },
       spoilerVisibility: { type: "always" },
     });
   });
@@ -45,8 +45,8 @@ describe("native projection policies", () => {
   it("retains negation for acquisition while ignoring it for spoilers", () => {
     expect(project({ not: { predicate: "completed_quest", value: "repair_the_bridge" } })).toEqual({
       availability: {
+        condition: { questId: "repair_the_bridge", state: "completed", type: "quest" },
         type: "not",
-        condition: { type: "quest", questId: "repair_the_bridge", state: "completed" },
       },
       spoilerVisibility: { type: "always" },
     });

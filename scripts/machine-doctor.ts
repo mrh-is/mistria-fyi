@@ -4,8 +4,8 @@ import {
   accessSync,
   constants,
   existsSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
 } from "node:fs";
 import { homedir } from "node:os";

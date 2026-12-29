@@ -160,8 +160,8 @@ describe("projectAlmanac", () => {
       };
       const showsSource = (): boolean => sample % 2 === 0;
       const projection = projectAlmanac(projectionContext, {
-        showsSource,
         showUnobtainable: random() < 0.5,
+        showsSource,
       });
       const sum = addProgress(projection.sections.map(({ progress }) => progress));
 

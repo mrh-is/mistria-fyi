@@ -47,7 +47,7 @@ function fixture(setupExitCode = 0) {
   }
   writeFileSync(
     join(upstream, "package.json"),
-    JSON.stringify({ type: "module", imports: { "#scripts/*": "./scripts/*.ts" } }),
+    JSON.stringify({ imports: { "#scripts/*": "./scripts/*.ts" }, type: "module" }),
   );
   writeFileSync(
     join(upstream, "scripts/setup-worktree.ts"),

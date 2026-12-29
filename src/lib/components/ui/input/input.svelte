@@ -8,16 +8,16 @@
   type InputType = Exclude<HTMLInputTypeAttribute, "file">;
 
   type Props = WithElementRef<
-    ({ type: "file"; files?: FileList } | { type?: InputType; files?: undefined }) &
+    ({ files?: FileList; type: "file" } | { files?: undefined; type?: InputType }) &
       Omit<HTMLInputAttributes, "type">
   >;
 
   let {
-    type,
     class: className,
     "data-slot": dataSlot = "input",
     files = $bindable(),
     ref = $bindable(null),
+    type,
     value = $bindable(),
     ...restProps
   }: Props = $props();

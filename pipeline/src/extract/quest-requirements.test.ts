@@ -35,12 +35,12 @@ describe("quest requirements", () => {
     );
 
     expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "all",
       conditions: [
-        { type: "itemAcquired", itemId: "lilac" },
-        { type: "quest", questId: "first", state: "completed" },
-        { type: "quest", questId: "second", state: "completed" },
+        { itemId: "lilac", type: "itemAcquired" },
+        { questId: "first", state: "completed", type: "quest" },
+        { questId: "second", state: "completed", type: "quest" },
       ],
+      type: "all",
     });
   });
 
@@ -68,17 +68,17 @@ describe("quest requirements", () => {
     expect(quests.story["example" as QuestId]).toEqual({
       sources: [],
       startCondition: {
-        type: "any",
         conditions: [
           {
-            type: "all",
             conditions: [
-              { type: "season", seasons: ["summer"] },
-              { type: "skillLevel", level: 2, skillId: "fishing" },
+              { seasons: ["summer"], type: "season" },
+              { level: 2, skillId: "fishing", type: "skillLevel" },
             ],
+            type: "all",
           },
-          { type: "quest", questId: "repair_the_bridge", state: "completed" },
+          { questId: "repair_the_bridge", state: "completed", type: "quest" },
         ],
+        type: "any",
       },
     });
   });
@@ -104,22 +104,22 @@ describe("quest requirements", () => {
     );
 
     expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "all",
       conditions: [
-        { type: "quest", questId: "prerequisite", state: "completed" },
+        { questId: "prerequisite", state: "completed", type: "quest" },
         {
-          type: "gamePredicate",
           predicate: "completed_quest",
+          type: "gamePredicate",
           value: { days_after: 3, quest: "prerequisite" },
         },
-        { type: "season", seasons: ["fall"] },
+        { seasons: ["fall"], type: "season" },
         {
-          type: "gamePredicate",
           predicate: "reached_date",
+          type: "gamePredicate",
           value: { day: 7, exact: true, season: "fall" },
         },
-        { type: "mineFloor", floor: 40 },
+        { floor: 40, type: "mineFloor" },
       ],
+      type: "all",
     });
   });
 
@@ -138,8 +138,8 @@ describe("quest requirements", () => {
     );
 
     expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "mineFloor",
       floor: 20,
+      type: "mineFloor",
     });
   });
 
@@ -164,17 +164,17 @@ describe("quest requirements", () => {
     );
 
     expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "any",
       conditions: [
-        { type: "mineFloor", floor: 20 },
+        { floor: 20, type: "mineFloor" },
         {
-          type: "all",
           conditions: [
-            { type: "gamePredicate", predicate: "earned_gold", value: 100 },
-            { type: "not", condition: { type: "season", seasons: ["winter"] } },
+            { predicate: "earned_gold", type: "gamePredicate", value: 100 },
+            { condition: { seasons: ["winter"], type: "season" }, type: "not" },
           ],
+          type: "all",
         },
       ],
+      type: "any",
     });
   });
 
@@ -240,8 +240,8 @@ describe("quest requirements", () => {
     );
 
     expect(quests.story["example" as QuestId].startCondition).toEqual({
-      type: "mineFloor",
       floor: 20,
+      type: "mineFloor",
     });
   });
 });

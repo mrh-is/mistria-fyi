@@ -1,24 +1,24 @@
 import {
+  FAILURE_HEADER,
+  HOUR,
+  MAX_ENVELOPE,
+  MINUTE,
   bearer,
   bodyBytes,
   control,
   encoder,
   failed,
-  FAILURE_HEADER,
-  HOUR,
   isFailureKind,
   json,
-  MAX_ENVELOPE,
-  MINUTE,
   paused,
   rateLimited,
   sameSecret,
 } from "./shared.js";
 import {
-  isEnvelopeSuffix,
   MAILBOX_ROUTE,
   SYNC_COUNTER_HEADER,
   SYNC_VERSION_HEADER,
+  isEnvelopeSuffix,
 } from "./wire.js";
 
 import type { Env, FailureKind } from "./shared.js";

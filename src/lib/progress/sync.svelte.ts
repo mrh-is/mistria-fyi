@@ -11,8 +11,8 @@ import type {
   SyncApplyOutcome,
   SyncApplyRequest,
   SyncApplyStamp,
-  SyncedSave,
   SyncLane,
+  SyncedSave,
   TrackingLane,
 } from "#lib/sync/lane-state.js";
 import type { FarmIdentity } from "#lib/types/save-identity.js";
@@ -104,11 +104,11 @@ export function createSyncFacade(
       });
       return settled.outcome;
     },
-    cancelLaneChoice(): void {
-      shell.takePendingHandEdit();
-    },
     get canStartTrackingByHand(): boolean {
       return shell.canStartTrackingByHand;
+    },
+    cancelLaneChoice(): void {
+      shell.takePendingHandEdit();
     },
     chooseSyncTracking: shell.chooseSync,
     async startSyncLane(

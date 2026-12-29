@@ -2,9 +2,9 @@ import { expectStringArray } from "../../data-shapes.js";
 import { forEachItem } from "../../extractor-helpers.js";
 import {
   EXCEPTIONS,
-  isDragonForgedItem,
   PERK_BY_ITEM_ID,
   PERK_BY_SUBCATEGORY,
+  isDragonForgedItem,
 } from "../../overrides/game-facts.js";
 import { sourceFileFor } from "../../parse/parse-fiddle.js";
 import { canonicalSourceJson } from "../source-accumulator.js";
@@ -42,7 +42,7 @@ export function collectRecipeOnlySources(
 
     const perkId = PERK_BY_ITEM_ID[itemId] ?? PERK_BY_SUBCATEGORY[subcategory];
     if (perkId) {
-      addReviewed(recipeId, { type: "perk", perkId: perkId as PerkId });
+      addReviewed(recipeId, { perkId: perkId as PerkId, type: "perk" });
     }
 
     if (!item.recipe_is_default && isDragonForgedItem(itemId)) {

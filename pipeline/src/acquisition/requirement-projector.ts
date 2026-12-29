@@ -52,21 +52,21 @@ export function projectRequirements(
     const availabilityConditions = children.map((child) => child.availability);
     let availability: AvailabilityCondition = all
       ? { type: "always" }
-      : { type: "not", condition: { type: "always" } };
+      : { condition: { type: "always" }, type: "not" };
     if (isNonEmptyArray(availabilityConditions)) {
       availability = simplifyAvailabilityCondition({
-        type: all ? "all" : "any",
         conditions: availabilityConditions,
+        type: all ? "all" : "any",
       }) ?? { type: "always" };
     }
     return {
       availability,
       spoilerVisibility: simplifyCondition({
-        type: all ? "and" : "or",
         conditions: children.map((child) => child.spoilerVisibility) as [
           VisibilityCondition,
           ...VisibilityCondition[],
         ],
+        type: all ? "and" : "or",
       }),
     };
   }
@@ -74,8 +74,8 @@ export function projectRequirements(
     const child = projectRequirements(expression.not, context, sourceLocation);
     return {
       availability: simplifyAvailabilityCondition({
-        type: "not",
         condition: child.availability,
+        type: "not",
       }) ?? { type: "always" },
       spoilerVisibility: ALWAYS_VISIBLE,
     };
@@ -122,12 +122,12 @@ function projectSpoilerPredicate(
       return ALWAYS_VISIBLE;
     }
     return entry.phase === "completed"
-      ? { type: "questCompleted", questId: entry.questId }
-      : { type: "questAvailable", questId: entry.questId };
+      ? { questId: entry.questId, type: "questCompleted" }
+      : { questId: entry.questId, type: "questAvailable" };
   }
 
   if (predicate === "completed_quest" && typeof value === "string") {
-    return { type: "questCompleted", questId: value as QuestId };
+    return { questId: value as QuestId, type: "questCompleted" };
   }
 
   if (predicate === "met_villager") {
@@ -140,8 +140,8 @@ function projectSpoilerPredicate(
         villagerId: villager as VillagerId,
       }));
       return simplifyCondition({
-        type: "and",
         conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
+        type: "and",
       });
     }
     return ALWAYS_VISIBLE;
@@ -151,37 +151,37 @@ function projectSpoilerPredicate(
     const entries = Object.entries(value as Record<string, number>);
     if (entries.length === 1) {
       const [[skillId, level]] = entries;
-      return { type: "skillLevel", level, skillId: skillId as SkillId };
+      return { level, skillId: skillId as SkillId, type: "skillLevel" };
     }
     const conditions = entries.map(([skillId, level]) => ({
-      type: "skillLevel" as const,
       level,
       skillId: skillId as SkillId,
+      type: "skillLevel" as const,
     }));
     return simplifyCondition({
-      type: "and",
       conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
+      type: "and",
     });
   }
 
   if (predicate === "reached_mines_level" && typeof value === "number") {
-    return { type: "mineFloor", floor: value };
+    return { floor: value, type: "mineFloor" };
   }
 
   if (predicate === "reached_heart_level" && typeof value === "object" && value !== null) {
     const entries = Object.entries(value as Record<string, number>);
     if (entries.length === 1) {
       const [[villagerId, level]] = entries;
-      return { type: "heartLevel", level, villagerId: villagerId as VillagerId };
+      return { level, type: "heartLevel", villagerId: villagerId as VillagerId };
     }
     const conditions = entries.map(([villagerId, level]) => ({
-      type: "heartLevel" as const,
       level,
+      type: "heartLevel" as const,
       villagerId: villagerId as VillagerId,
     }));
     return simplifyCondition({
-      type: "and",
       conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
+      type: "and",
     });
   }
 
@@ -253,13 +253,13 @@ function projectLevelRecord(
 
   const conditions = entries.map(([id, level]) =>
     type === "heart"
-      ? { type: "heartLevel" as const, level: level as number, villagerId: id as VillagerId }
-      : { type: "skillLevel" as const, level: level as number, skillId: id as SkillId },
+      ? { level: level as number, type: "heartLevel" as const, villagerId: id as VillagerId }
+      : { level: level as number, skillId: id as SkillId, type: "skillLevel" as const },
   );
   if (!isNonEmptyArray(conditions)) {
     return undefined;
   }
-  return simplifyAvailabilityCondition({ type: "all", conditions });
+  return simplifyAvailabilityCondition({ conditions, type: "all" });
 }
 
 function projectPredicate(
@@ -278,13 +278,13 @@ function projectPredicate(
   switch (predicate) {
     case "completed_quest": {
       if (typeof jsonValue === "string") {
-        return { type: "quest", questId: jsonValue as QuestId, state: "completed" };
+        return { questId: jsonValue as QuestId, state: "completed", type: "quest" };
       }
       break;
     }
     case "has_perk": {
       if (typeof jsonValue === "string") {
-        return { type: "perkUnlocked", perkId: jsonValue as PerkId };
+        return { perkId: jsonValue as PerkId, type: "perkUnlocked" };
       }
       break;
     }
@@ -297,7 +297,7 @@ function projectPredicate(
     case "in_time_range": {
       const range = numberPair(jsonValue);
       if (range) {
-        return { type: "time", start: range[0], end: range[1] };
+        return { end: range[1], start: range[0], type: "time" };
       }
       break;
     }
@@ -316,7 +316,7 @@ function projectPredicate(
         ) {
           return { type: "always" };
         }
-        return { type: "season", seasons };
+        return { seasons, type: "season" };
       }
       break;
     }
@@ -329,11 +329,11 @@ function projectPredicate(
     }
     case "reached_date": {
       if (typeof jsonValue === "string" && ALL_SEASONS.has(jsonValue as Season)) {
-        return { type: "reachedSeason", season: jsonValue as Season };
+        return { season: jsonValue as Season, type: "reachedSeason" };
       }
       // The UI cannot evaluate calendar days yet; preserve the native predicate as an unknown
       // gate so a day-level restriction is never represented as unconditional stock.
-      return { type: "gamePredicate", predicate, value: jsonValue };
+      return { predicate, type: "gamePredicate", value: jsonValue };
     }
 
     case "reached_heart_level": {
@@ -345,7 +345,7 @@ function projectPredicate(
     }
     case "reached_mines_level": {
       if (typeof jsonValue === "number" && Number.isFinite(jsonValue)) {
-        return { type: "mineFloor", floor: jsonValue };
+        return { floor: jsonValue, type: "mineFloor" };
       }
       break;
     }
@@ -363,22 +363,22 @@ function projectPredicate(
         }
         const cutscene = context.cutsceneMap[jsonValue] ?? CUTSCENE_QUESTS[jsonValue];
         if (cutscene) {
-          return { type: "quest", questId: cutscene.questId, state: cutscene.phase };
+          return { questId: cutscene.questId, state: cutscene.phase, type: "quest" };
         }
       }
       break;
     }
     case "unlocked_animal": {
       if (typeof jsonValue === "string") {
-        return { type: "quest", questId: "repair_haydens_barn" as QuestId, state: "completed" };
+        return { questId: "repair_haydens_barn" as QuestId, state: "completed", type: "quest" };
       }
       break;
     }
   }
 
   return {
-    type: "gamePredicate",
     predicate,
+    type: "gamePredicate",
     value: jsonValue,
   };
 }

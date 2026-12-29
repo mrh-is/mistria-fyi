@@ -26,21 +26,21 @@ export const STORE_UNLOCK_QUESTS = entriesToRecord(STORE_UNLOCK_QUESTS_ENTRIES);
 
 export const VILLAGER_GATES_ENTRIES = entriesFromRecord<VisibilityCondition>(
   {
-    caldarus: { type: "questCompleted", questId: "breaking_the_fire_seal" as QuestId },
-    darcy: { type: "questCompleted", questId: "repair_the_bridge" as QuestId },
-    louis: { type: "questCompleted", questId: "repair_the_bridge" as QuestId },
-    merri: { type: "questCompleted", questId: "repair_the_bridge" as QuestId },
-    seridia: { type: "questCompleted", questId: "breaking_the_final_seal" as QuestId },
+    caldarus: { questId: "breaking_the_fire_seal" as QuestId, type: "questCompleted" },
+    darcy: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
+    louis: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
+    merri: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
+    seridia: { questId: "breaking_the_final_seal" as QuestId, type: "questCompleted" },
     stillwell: {
-      type: "questCompleted",
       questId: "upgrade_the_saturday_market_plaza" as QuestId,
+      type: "questCompleted",
     },
-    taliferro: { type: "questCompleted", questId: "upgrade_the_saturday_market" as QuestId },
-    vera: { type: "questCompleted", questId: "repair_the_bridge" as QuestId },
-    wheedle: { type: "questCompleted", questId: "upgrade_the_saturday_market" as QuestId },
+    taliferro: { questId: "upgrade_the_saturday_market" as QuestId, type: "questCompleted" },
+    vera: { questId: "repair_the_bridge" as QuestId, type: "questCompleted" },
+    wheedle: { questId: "upgrade_the_saturday_market" as QuestId, type: "questCompleted" },
     zorel: {
-      type: "questCompleted",
       questId: "upgrade_the_saturday_market_plaza" as QuestId,
+      type: "questCompleted",
     },
   },
   "npcs.toml and story quests for bridge, market, and seal progression",
@@ -185,13 +185,13 @@ export const EXCEPTIONS_ENTRIES = entriesFromRecord<Source>(
   {
     engagement_ring: { type: "engagement" },
     farm_bridge: {
-      type: "upgrade",
       storeId: "carpenter" as StoreId,
+      type: "upgrade",
       upgradeId: "farm_bridge",
     },
     kitchen_salt_and_pepper_shakers: { type: "default" },
-    stairs: { type: "upgrade", storeId: "carpenter" as StoreId, upgradeId: "stairs" },
-    water_sprite_statue_v1: { type: "secret_chest", locationId: "beach_secret" as LocationId },
+    stairs: { storeId: "carpenter" as StoreId, type: "upgrade", upgradeId: "stairs" },
+    water_sprite_statue_v1: { locationId: "beach_secret" as LocationId, type: "secret_chest" },
   },
   "items furniture recipes; engagement, carpenter upgrades, and Beach Cave chest runtime rewards",
   "Recipe acquisition path is not represented by a native reward array",

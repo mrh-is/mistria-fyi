@@ -5,7 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { readAtRef, TRACKER_DATA_PATH } from "#scripts/data-diff";
+import { TRACKER_DATA_PATH, readAtRef } from "#scripts/data-diff";
 import { findPendingUploads, listFiles, r2UploadOptionsFromEnv } from "#scripts/lib/r2-upload";
 import { SPRITE_CACHE_CONTROL } from "#scripts/sprites/upload-sprites";
 
@@ -268,8 +268,8 @@ export const COVERAGE = {
   almanac: ["almanac categories", "almanac entries (canonical ID)", "almanac members"],
   animals: ["animals", "animal cosmetics", "animal variants"],
   categoryVisibility: "none",
-  cosmetics: ["cosmetics"],
   cosmeticSlots: ["cosmetic slots"],
+  cosmetics: ["cosmetics"],
   dates: ["dates"],
   festivals: ["festivals"],
   items: ["items"],

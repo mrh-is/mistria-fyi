@@ -61,7 +61,7 @@ function buildNaturalAvailability(
 
   const seasons = parseSeasonsArray(data.seasons);
   if (seasons) {
-    conditions.push({ type: "season", seasons });
+    conditions.push({ seasons, type: "season" });
   }
 
   const weathers = parseWeathersArray(data.weather);
@@ -71,7 +71,7 @@ function buildNaturalAvailability(
 
   const hours = parseHours(data.hours);
   if (hours) {
-    conditions.push({ type: "time", start: hours[0], end: hours[1] });
+    conditions.push({ end: hours[1], start: hours[0], type: "time" });
   }
 
   if (conditions.length === 0) {
@@ -81,8 +81,8 @@ function buildNaturalAvailability(
     return simplifyAvailabilityCondition(conditions[0]);
   }
   return simplifyAvailabilityCondition({
-    type: "all",
     conditions: conditions as NonEmptyArray<AvailabilityCondition>,
+    type: "all",
   });
 }
 
@@ -122,8 +122,8 @@ function collectAnimalProductSources(
           );
         }
         accumulator.add(itemId as ItemId, {
-          type: "animal_product",
           animalId: animalId as AnimalId,
+          type: "animal_product",
         });
       }
     }
@@ -187,22 +187,22 @@ function collectCropSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
     }
     const seasons = parseCropSeasons(prototype.seasons, itemId, cropObject);
     accumulator.add(cropObject as ItemId, {
-      ...(seasons ? { availability: { type: "season" as const, seasons } } : {}),
-      type: "crop",
+      ...(seasons ? { availability: { seasons, type: "season" as const } } : {}),
       seedItemId: itemId as ItemId,
+      type: "crop",
     });
     // Plant.gml & Crops.gml restrict seasons only on the farm. The carpenter upgrade
     // rewards the first greenhouse blueprint (story_quests.toml); construction & seed
     // inventory are not tracked, so this records access to the route, like other sources.
     accumulator.add(cropObject as ItemId, {
-      type: "crop",
       availability: {
-        type: "quest",
         questId: "upgrade_the_carpenters_shop" as QuestId,
         state: "completed",
+        type: "quest",
       },
       greenhouse: true,
       seedItemId: itemId as ItemId,
+      type: "crop",
     });
   }
 }
@@ -254,10 +254,10 @@ function collectEarthlyEssenceCosmeticSources(
       const obj = entry as Record<string, unknown>;
       if (obj.item_id === "cosmetic" && typeof obj.inner_data === "string") {
         cosmeticAccumulator.add(obj.inner_data as CosmeticId, {
-          type: "perk_drop",
           activity: "crop_harvest" as const,
-          availability: { type: "season" as const, seasons: [season as Season] },
+          availability: { seasons: [season as Season], type: "season" as const },
           perkId: "earthly_essence" as PerkId,
+          type: "perk_drop",
         });
       }
     }
@@ -405,8 +405,8 @@ function collectFishSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
         throw new Error(`bait_only fish "${fishId}" (rarity "${rarity}") matches no bait items`);
       }
       accumulator.add(targetId, {
-        type: "bait_fish",
         baitItemIds: baitItemIds as NonEmptyArray<ItemId>,
+        type: "bait_fish",
       });
       continue;
     }
@@ -425,8 +425,8 @@ function collectFishSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
         throw new Error(`fish_trap fish "${fishId}" (rarity "${rarity}") matches no bait items`);
       }
       accumulator.add(targetId, {
-        type: "fish_trap",
         baitItemIds: baitItemIds as NonEmptyArray<ItemId>,
+        type: "fish_trap",
       });
       continue;
     }
@@ -512,8 +512,8 @@ function collectForageSources(
         const itemId = forageEntryItemId(entry);
         if (itemId) {
           accumulator.add(itemId as ItemId, {
+            availability: { seasons: [season], type: "season" },
             type: "forage",
-            availability: { type: "season", seasons: [season] },
           });
         }
       }
@@ -546,7 +546,7 @@ function collectMineForageableSources(
       return;
     }
 
-    accumulator.add(itemId as ItemId, { type: "mine", biomeId });
+    accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
   });
 }
 
@@ -569,13 +569,13 @@ function collectMistSightSources(
 
     if (obj.item_id === "cosmetic" && typeof obj.inner_data === "string") {
       cosmeticAccumulator?.add(obj.inner_data as CosmeticId, {
-        type: "perk",
         perkId: "mist_sight" as PerkId,
+        type: "perk",
       });
     } else if (typeof obj.item_id === "string" && obj.item_id !== "unidentified_artifact") {
       accumulator.add(obj.item_id as ItemId, {
-        type: "perk",
         perkId: "mist_sight" as PerkId,
+        type: "perk",
       });
     }
   }
@@ -658,22 +658,22 @@ function collectMonsterDropSources(
         const itemId = dropObj.item as ItemId | undefined;
         if (itemId) {
           accumulator.add(itemId, {
-            type: "monster",
             monsterId: monsterId as MonsterId,
+            type: "monster",
           });
         }
         const cosmeticId = dropObj.cosmetic as CosmeticId | undefined;
         if (cosmeticId && cosmeticAccumulator) {
           cosmeticAccumulator.add(cosmeticId, {
-            type: "monster",
             monsterId: monsterId as MonsterId,
+            type: "monster",
           });
         }
         const petCosmeticId = dropObj.pet_cosmetic as PetCosmeticSetId | undefined;
         if (petCosmeticId && petCosmeticAccumulator) {
           petCosmeticAccumulator.add(petCosmeticId, {
-            type: "monster",
             monsterId: monsterId as MonsterId,
+            type: "monster",
           });
         }
       }
@@ -698,10 +698,10 @@ function collectPumpkinPatchSources(
     const itemId = (entry as Record<string, unknown>).item as ItemId | undefined;
     if (itemId) {
       accumulator.add(itemId, {
-        type: "festival_activity",
         activityId: "pumpkin_patch" as ActivityId,
-        availability: { type: "season" as const, seasons: ["fall"] },
+        availability: { seasons: ["fall"], type: "season" as const },
         festivalId: "harvest" as FestivalId,
+        type: "festival_activity",
       });
     }
   }
@@ -728,8 +728,8 @@ function collectTreeSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
       const treeProduct = item.tree_product as ItemId | undefined;
       if (treeProduct) {
         accumulator.add(treeProduct, {
-          type: "tree",
           saplingItemId: itemId as ItemId,
+          type: "tree",
         });
       }
     }

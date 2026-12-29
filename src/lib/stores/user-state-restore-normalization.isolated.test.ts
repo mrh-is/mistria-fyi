@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
-import { getMaxMineFloor, MAX_HEART_LEVEL, MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
+import { MAX_HEART_LEVEL, MAX_SKILL_LEVEL, getMaxMineFloor } from "#lib/engine/progress.js";
 import { PREFERENCES_STORAGE_KEY, PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";

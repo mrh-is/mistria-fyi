@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { SOURCE_ICON } from "#lib/components/icon/index.js";
 import {
-  sortSourceFiltersByLabel,
   SOURCE_FILTERS,
+  sortSourceFiltersByLabel,
   sourceFilterLabel,
   sourceFilterMembersLabel,
 } from "#lib/data/source-filters.js";

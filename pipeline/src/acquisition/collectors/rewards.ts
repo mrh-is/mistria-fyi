@@ -140,9 +140,9 @@ function classifyLetterTrigger(
   if (reqs?.is_player_birthday === true) {
     const availability = projectLetterAvailability(reqs, context, requirementContext);
     return {
-      type: "letter",
       letterId,
       trigger: "birthday",
+      type: "letter",
       ...(availability ? { availability } : {}),
     };
   }
@@ -154,13 +154,13 @@ function classifyLetterTrigger(
   }
   if (typeof reqs?.shipped_item === "string") {
     return sourceWithRemainder(
-      { type: "ship_item", triggerItemId: reqs.shipped_item as ItemId },
+      { triggerItemId: reqs.shipped_item as ItemId, type: "ship_item" },
       "shipped_item",
     );
   }
   if (typeof reqs?.donated_item === "string") {
     return sourceWithRemainder(
-      { type: "donate_item", triggerItemId: reqs.donated_item as ItemId },
+      { triggerItemId: reqs.donated_item as ItemId, type: "donate_item" },
       "donated_item",
     );
   }
@@ -180,7 +180,6 @@ function classifyLetterTrigger(
         );
       }
       const source: LetterRewardSource = {
-        type: "reach_day",
         triggerDate: {
           day:
             reachedDate.day === undefined
@@ -199,6 +198,7 @@ function classifyLetterTrigger(
                 }),
               }),
         },
+        type: "reach_day",
       };
       return sourceWithRemainder(source, "reached_date");
     } catch (error) {
@@ -212,9 +212,9 @@ function classifyLetterTrigger(
   ) {
     const availability = projectLetterAvailability(reqs, context, requirementContext);
     return {
-      type: "letter",
       letterId,
       trigger: "condition",
+      type: "letter",
       ...(availability ? { availability } : {}),
     };
   }
@@ -239,9 +239,9 @@ function collectAnimalFestivalRewardSources(
   }
 
   const festivalSource: Source = {
-    type: "festival_activity",
     activityId: "animal_contest" as ActivityId,
     festivalId: "animal" as FestivalId,
+    type: "festival_activity",
   };
 
   const expandRewards = (rewards: unknown, animalKinds: string[]): void => {
@@ -326,7 +326,7 @@ function collectChickenStatueLootSources(
         if (scrollTarget) {
           addRecipeScrollSource(
             scrollTarget,
-            { type: "chicken_statue", cost },
+            { cost, type: "chicken_statue" },
             recipes,
             "chicken_statue",
           );
@@ -334,23 +334,23 @@ function collectChickenStatueLootSources(
 
         const itemId = obj.item as ItemId | undefined;
         if (itemId) {
-          accumulator.add(itemId, { type: "chicken_statue", cost });
+          accumulator.add(itemId, { cost, type: "chicken_statue" });
         }
 
         const animalCosmeticId = obj.animal_cosmetic as CosmeticId | undefined;
         const animalId = obj.animal as AnimalId | undefined;
         if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
           animalCosmeticAccumulator.add(animalId, animalCosmeticId, {
-            type: "chicken_statue",
             cost,
+            type: "chicken_statue",
           });
         }
 
         const petCosmeticId = obj.pet_cosmetic as PetCosmeticSetId | undefined;
         if (petCosmeticId && petCosmeticAccumulator) {
           petCosmeticAccumulator.add(petCosmeticId, {
-            type: "chicken_statue",
             cost,
+            type: "chicken_statue",
           });
         }
       }
@@ -372,8 +372,8 @@ function collectDateSources(fiddle: ParsedGameData, accumulator: SourceAccumulat
     const photoItem = dateData.photo_item as ItemId | undefined;
     if (photoItem && photoItem !== "<n/a>") {
       accumulator.add(photoItem, {
-        type: "date",
         dateId: dateId as DateId,
+        type: "date",
       });
     }
   }
@@ -453,10 +453,10 @@ function collectFestivalStockSources(
         const obj = entry as Record<string, unknown>;
 
         const source: Source = {
-          ...(season ? { availability: { type: "season" as const, seasons: [season] } } : {}),
-          type: "festival",
+          ...(season ? { availability: { seasons: [season], type: "season" as const } } : {}),
           festivalId: festivalId as FestivalId,
           storeId: storeId as StoreId,
+          type: "festival",
         };
         const scrollTarget = scrollTargetOf(obj);
         if (scrollTarget) {
@@ -588,8 +588,8 @@ function collectMuseumDonationRewardSources(
           addRecipeScrollSource(
             scrollTarget,
             {
-              type: "museum_donation",
               setCount,
+              type: "museum_donation",
               wingId: wingId as MuseumWingId,
             },
             recipes,
@@ -606,8 +606,8 @@ function collectMuseumDonationRewardSources(
         }
 
         const source: Source = {
-          type: "museum_donation",
           setCount,
+          type: "museum_donation",
           wingId: wingId as MuseumWingId,
         };
 
@@ -738,7 +738,7 @@ function collectRenownRewardSources(
     if (typeof obj.item === "string") {
       const recipeId = recipes.recipeIdByItemId.get(obj.item);
       if (recipeId) {
-        recipes.sources.add(recipeId, { type: "renown", level: i + 1 });
+        recipes.sources.add(recipeId, { level: i + 1, type: "renown" });
       }
     }
     const cosmeticId = obj.cosmetic as CosmeticId | undefined;
@@ -749,8 +749,8 @@ function collectRenownRewardSources(
     }
 
     const source: Source = {
-      type: "renown",
       level: i + 1,
+      type: "renown",
     };
 
     if (cosmeticId && cosmeticAccumulator) {
@@ -813,10 +813,10 @@ function processQuestRewards(
       addRecipeScrollSource(
         scrollTarget,
         {
-          type: "quest",
           questId: questId as QuestId,
           questType,
           trigger: "completion",
+          type: "quest",
           ...(nativeQuestGroup === "fetch_quests" && itemId
             ? { requestedItemId: itemId as ItemId }
             : {}),
@@ -831,17 +831,17 @@ function processQuestRewards(
 
     if (obj.item) {
       accumulator.add(obj.item as ItemId, {
-        type: "quest",
         questId: questId as QuestId,
         trigger: "completion",
+        type: "quest",
       });
     }
 
     if (obj.player_cosmetic && cosmeticAccumulator) {
       cosmeticAccumulator.add(obj.player_cosmetic as CosmeticId, {
-        type: "quest",
         questId: questId as QuestId,
         trigger: "completion",
+        type: "quest",
       });
     }
 
@@ -849,9 +849,9 @@ function processQuestRewards(
     const animalId = obj.animal as AnimalId | undefined;
     if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
       animalCosmeticAccumulator.add(animalId, animalCosmeticId, {
-        type: "quest",
         questId: questId as QuestId,
         trigger: "completion",
+        type: "quest",
       });
     }
 

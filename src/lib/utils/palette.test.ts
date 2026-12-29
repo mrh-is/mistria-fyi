@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   CONFETTI_COLOR_COUNT,
   RELATIONSHIP_LEVEL_COLOR_COUNT,
-  relationshipLevelColor,
   TOWN_RANK_COLOR_COUNT,
+  relationshipLevelColor,
   townRankColor,
 } from "#lib/utils/palette.js";
 

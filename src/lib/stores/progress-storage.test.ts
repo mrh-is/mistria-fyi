@@ -5,10 +5,10 @@ import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import { applySyncBundle } from "#lib/engine/sync-apply.js";
 import {
+  MIGRATIONS,
   emptyProgressHistory,
   emptyRetainedProgress,
   migrateDocument,
-  MIGRATIONS,
   readProgressBlob,
   serializeFarmSwitch,
   serializeProgress,

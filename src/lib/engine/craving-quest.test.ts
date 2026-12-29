@@ -4,7 +4,7 @@ import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import { recordValues } from "#lib/utils/record.js";
 
-import { getCravingQuest, PREGNANCY_QUEST_IDS } from "./craving-quest.js";
+import { PREGNANCY_QUEST_IDS, getCravingQuest } from "./craving-quest.js";
 
 import type { QuestId, VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 

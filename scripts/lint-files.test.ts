@@ -17,7 +17,7 @@ describe("changed-file lint", () => {
       "node",
       "scripts/check-lint-directives.ts",
     ]);
-    expect(commands.find((command) => command.includes("eslint"))).toContain("**/*.svelte.{js,ts}");
+    expect(commands.find((command) => command.includes("eslint"))).toContain("**/*.svelte");
     expect(commands.find((command) => command.includes("oxlint"))).toContain("--deny-warnings");
     expect(commands.find((command) => command.includes("stylelint"))).toContain(
       "src/**/*.{css,svelte}",
@@ -45,10 +45,9 @@ describe("changed-file lint", () => {
       "src/a.svelte",
       "src/store.svelte.ts",
     ]);
-    expect(commands.find((command) => command.includes("eslint"))?.slice(-3)).toEqual([
+    expect(commands.find((command) => command.includes("eslint"))?.slice(-2)).toEqual([
       "--",
       "src/a.svelte",
-      "src/store.svelte.ts",
     ]);
     expect(commands.find((command) => command.includes("stylelint"))?.slice(-3)).toEqual([
       "--",

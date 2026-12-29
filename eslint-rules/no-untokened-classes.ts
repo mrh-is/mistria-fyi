@@ -119,13 +119,13 @@ const rule: Rule.RuleModule = {
     };
   },
   meta: {
-    type: "problem",
     docs: { description: "require design tokens instead of raw palette or font-size classes" },
     messages: {
       arbitraryFontSize: "Arbitrary font size {{className}}; use a type-scale utility.",
       rawPaletteClass: "Raw palette class {{className}}; use a semantic design token.",
     },
     schema: [],
+    type: "problem",
   },
 };
 

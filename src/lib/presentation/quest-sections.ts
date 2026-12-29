@@ -1,6 +1,6 @@
 import { trackerData } from "#lib/data/index.js";
 import { getName, nameCollator } from "#lib/data/names.js";
-import { getCravingQuest, PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
+import { PREGNANCY_QUEST_IDS, getCravingQuest } from "#lib/engine/craving-quest.js";
 import { questSources } from "#lib/engine/projections/quests.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
 import { displayQuestName } from "#lib/utils/en-grammar.js";

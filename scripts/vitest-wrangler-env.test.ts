@@ -50,7 +50,7 @@ describe("the Vitest Wrangler environment", () => {
   });
 
   it.each(["XDG_CONFIG_HOME", "WRANGLER_LOG_PATH"])("preserves an explicit %s", (key) => {
-    const env: NodeJS.ProcessEnv = { [key]: "/custom/path", VITEST: "true" };
+    const env: NodeJS.ProcessEnv = { VITEST: "true", [key]: "/custom/path" };
 
     expect(configure(env)).toBeDefined();
     expect(env[key]).toBe("/custom/path");

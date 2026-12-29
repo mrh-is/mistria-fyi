@@ -4,11 +4,11 @@ import { recordKeys } from "#lib/utils/record.js";
 
 import { questStateRank, seasonOrdinal } from "./domain-primitives.js";
 import {
+  MAX_HEART_LEVEL,
+  MAX_SKILL_LEVEL,
   clampLevel,
   clampMineFloor,
   clampRenownLevel,
-  MAX_HEART_LEVEL,
-  MAX_SKILL_LEVEL,
 } from "./progress.js";
 import { relationshipRank } from "./relationships.js";
 

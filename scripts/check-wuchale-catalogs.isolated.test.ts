@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { getConfig, Hub } from "wuchale";
+import { Hub, getConfig } from "wuchale";
 
 import { checkCatalogs } from "./check-wuchale-catalogs.js";
 

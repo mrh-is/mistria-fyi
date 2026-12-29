@@ -67,8 +67,8 @@
       hideSpoilered: Boolean(nameFilter),
       matchesEntry,
       progressionState: userState.progressionState,
-      showsSource: toolbarState.showsSource,
       showUnobtainable: toolbarState.showUnobtainable,
+      showsSource: toolbarState.showsSource,
     }),
   );
 

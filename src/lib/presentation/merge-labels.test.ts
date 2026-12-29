@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatMergeCount,
   MERGE_COUNT_LABELS,
+  formatMergeCount,
   totalMergeCounts,
 } from "#lib/presentation/merge-labels.js";
 

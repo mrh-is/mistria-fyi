@@ -7,11 +7,11 @@ import { PREGNANCY_QUEST_IDS } from "./craving-quest.js";
 import { createDefaultProgress } from "./progress-fields.js";
 import { editPlaytime, progressFacts } from "./provenance.js";
 import {
-  applySyncBundle,
   POLICY_TABLE,
   QUEST_KINDS_LISTED_AS_COMPLETED,
-  receiptCovers,
   REMOVAL_HANDFUL,
+  applySyncBundle,
+  receiptCovers,
 } from "./sync-apply.js";
 
 import type { FarmIdentity } from "#lib/types/save-identity.js";

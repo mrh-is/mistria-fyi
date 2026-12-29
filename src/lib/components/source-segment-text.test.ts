@@ -27,7 +27,7 @@ describe("<SourceSegmentText>", () => {
     const segments: SourceSegment[] = [
       "Craft at ",
       {
-        condition: { type: "mineFloor", floor: 90 },
+        condition: { floor: 90, type: "mineFloor" },
         unspoilered: ["the Dragon Forge (Mines level 90)"],
       },
     ];
@@ -44,7 +44,7 @@ describe("<SourceSegmentText>", () => {
     userState.setMineFloor(90);
     const segments: SourceSegment[] = [
       {
-        condition: { type: "mineFloor", floor: 90 },
+        condition: { floor: 90, type: "mineFloor" },
         unspoilered: ["the Dragon Forge (Mines level 90)"],
       },
     ];

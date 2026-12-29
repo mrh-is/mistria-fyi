@@ -208,15 +208,15 @@ type ConditionDraft = Pick<
 >;
 
 export type ConditionMutation =
+  | { floor: number; type: "mineFloor" }
+  | { level: number; skillId: SkillId; type: "skillLevel" }
+  | { level: number; type: "heartLevel"; villagerId: VillagerId }
+  | { level: number; type: "renownLevel" }
+  | { perkId: PerkId; type: "perkUnlocked" }
+  | { questId: QuestId; type: "questCompleted" }
+  | { season: Season; type: "reachedSeason" }
   | { type: "hasUpperFloor" }
-  | { type: "heartLevel"; level: number; villagerId: VillagerId }
-  | { type: "married"; villagerId: VillagerId }
-  | { type: "mineFloor"; floor: number }
-  | { type: "perkUnlocked"; perkId: PerkId }
-  | { type: "questCompleted"; questId: QuestId }
-  | { type: "reachedSeason"; season: Season }
-  | { type: "renownLevel"; level: number }
-  | { type: "skillLevel"; level: number; skillId: SkillId };
+  | { type: "married"; villagerId: VillagerId };
 
 /** Plans intended progress changes without mutating the caller's state. Apply via store setters. */
 export function planConditionMutations(
@@ -239,32 +239,32 @@ export function planConditionMutations(
     mutations.push({ type: "hasUpperFloor" });
   }
   if (draft.mineFloor !== completed.mineFloor) {
-    mutations.push({ type: "mineFloor", floor: draft.mineFloor });
+    mutations.push({ floor: draft.mineFloor, type: "mineFloor" });
   }
   if (draft.renown !== completed.renown) {
-    mutations.push({ type: "renownLevel", level: draft.renown });
+    mutations.push({ level: draft.renown, type: "renownLevel" });
   }
   if (draft.reachedSeason !== completed.reachedSeason) {
-    mutations.push({ type: "reachedSeason", season: draft.reachedSeason });
+    mutations.push({ season: draft.reachedSeason, type: "reachedSeason" });
   }
   for (const [villagerId, level] of recordEntries(draft.heartLevels)) {
     if (level !== completed.heartLevels[villagerId]) {
-      mutations.push({ type: "heartLevel", level, villagerId });
+      mutations.push({ level, type: "heartLevel", villagerId });
     }
   }
   for (const [skillId, level] of recordEntries(draft.skillLevels)) {
     if (level !== completed.skillLevels[skillId]) {
-      mutations.push({ type: "skillLevel", level, skillId });
+      mutations.push({ level, skillId, type: "skillLevel" });
     }
   }
   for (const perkId of draft.unlockedPerks) {
     if (!completed.unlockedPerks.has(perkId)) {
-      mutations.push({ type: "perkUnlocked", perkId });
+      mutations.push({ perkId, type: "perkUnlocked" });
     }
   }
   for (const [questId, value] of recordEntries(draft.questStates)) {
     if (value === "completed" && completed.questStates[questId] !== value) {
-      mutations.push({ type: "questCompleted", questId });
+      mutations.push({ questId, type: "questCompleted" });
     }
   }
   const spouse = getSpouseId(draft.villagerRelationships);

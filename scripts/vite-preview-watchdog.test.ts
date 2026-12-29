@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { previewWatchdogPlugin, STALL_MARKER } from "./vite-preview-watchdog.js";
+import { STALL_MARKER, previewWatchdogPlugin } from "./vite-preview-watchdog.js";
 
 import type { PreviewServer } from "vite";
 

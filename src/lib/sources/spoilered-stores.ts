@@ -9,7 +9,7 @@ import type { StoreId } from "#lib/types/tracker-data.js";
 export function computeSpoileredStoreIds(state: UserProgressionState): Set<StoreId> {
   return new Set(
     recordEntries(trackerData.stores)
-      .filter(([id]) => !isSourceVisible({ type: "store", storeId: id }, state))
+      .filter(([id]) => !isSourceVisible({ storeId: id, type: "store" }, state))
       .map(([id]) => id),
   );
 }

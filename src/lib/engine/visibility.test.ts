@@ -57,8 +57,8 @@ function makeTrackerData(overrides: DeepPartial<TrackerData> = {}): TrackerData 
       mission: { type: "always" },
       story: { type: "always" },
     },
-    cosmetics: {},
     cosmeticSlots: {},
+    cosmetics: {},
     dates: {},
     festivals: {},
     items: {},
@@ -95,7 +95,7 @@ describe("isConditionVisible", () => {
     ["dragon_forge", "find_the_magic_key"],
   ] as const)("requires the %s station quest to be completed", (stationId, quest) => {
     const questId = quest as QuestId;
-    const condition = { type: "station", stationId } as const;
+    const condition = { stationId, type: "station" } as const;
     const stations = { [stationId]: { unlockQuestId: questId } };
 
     expect(isConditionVisible(condition, makeState({ stations }))).toBe(false);
@@ -164,10 +164,10 @@ describe("isConditionVisible", () => {
     });
 
     expect(
-      isConditionVisible({ type: "questCompleted", questId: "repair_the_inn" as QuestId }, state),
+      isConditionVisible({ questId: "repair_the_inn" as QuestId, type: "questCompleted" }, state),
     ).toBe(true);
     expect(
-      isConditionVisible({ type: "questCompleted", questId: "other_quest" as QuestId }, state),
+      isConditionVisible({ questId: "other_quest" as QuestId, type: "questCompleted" }, state),
     ).toBe(false);
   });
 
@@ -181,14 +181,14 @@ describe("isConditionVisible", () => {
     });
 
     expect(
-      isConditionVisible({ type: "questAvailable", questId: "available_quest" as QuestId }, state),
+      isConditionVisible({ questId: "available_quest" as QuestId, type: "questAvailable" }, state),
     ).toBe(true);
     expect(
-      isConditionVisible({ type: "questAvailable", questId: "completed_quest" as QuestId }, state),
+      isConditionVisible({ questId: "completed_quest" as QuestId, type: "questAvailable" }, state),
     ).toBe(true);
     expect(
       isConditionVisible(
-        { type: "questAvailable", questId: "unavailable_quest" as QuestId },
+        { questId: "unavailable_quest" as QuestId, type: "questAvailable" },
         state,
       ),
     ).toBe(false);
@@ -209,13 +209,13 @@ describe("isConditionVisible", () => {
     const state = makeState({ skillLevels: { ["farming" as SkillId]: 30 } });
 
     expect(
-      isConditionVisible({ type: "skillLevel", level: 30, skillId: "farming" as SkillId }, state),
+      isConditionVisible({ level: 30, skillId: "farming" as SkillId, type: "skillLevel" }, state),
     ).toBe(true);
     expect(
-      isConditionVisible({ type: "skillLevel", level: 31, skillId: "farming" as SkillId }, state),
+      isConditionVisible({ level: 31, skillId: "farming" as SkillId, type: "skillLevel" }, state),
     ).toBe(false);
     expect(
-      isConditionVisible({ type: "skillLevel", level: 1, skillId: "mining" as SkillId }, state),
+      isConditionVisible({ level: 1, skillId: "mining" as SkillId, type: "skillLevel" }, state),
     ).toBe(false);
   });
 
@@ -223,36 +223,36 @@ describe("isConditionVisible", () => {
     const state = makeState({ unlockedPerks: new Set(["magic_design" as PerkId]) });
 
     expect(
-      isConditionVisible({ type: "perkUnlocked", perkId: "magic_design" as PerkId }, state),
+      isConditionVisible({ perkId: "magic_design" as PerkId, type: "perkUnlocked" }, state),
     ).toBe(true);
     expect(
-      isConditionVisible({ type: "perkUnlocked", perkId: "other_perk" as PerkId }, state),
+      isConditionVisible({ perkId: "other_perk" as PerkId, type: "perkUnlocked" }, state),
     ).toBe(false);
   });
 
   it("mineFloor checks >= floor", () => {
     const state = makeState({ mineFloor: 40 });
 
-    expect(isConditionVisible({ type: "mineFloor", floor: 40 }, state)).toBe(true);
-    expect(isConditionVisible({ type: "mineFloor", floor: 41 }, state)).toBe(false);
+    expect(isConditionVisible({ floor: 40, type: "mineFloor" }, state)).toBe(true);
+    expect(isConditionVisible({ floor: 41, type: "mineFloor" }, state)).toBe(false);
   });
 
   it("heartLevel checks heartLevels >= level", () => {
     const state = makeState({ heartLevels: { ["ryis" as VillagerId]: 4 } });
 
     expect(
-      isConditionVisible({ type: "heartLevel", level: 4, villagerId: "ryis" as VillagerId }, state),
+      isConditionVisible({ level: 4, type: "heartLevel", villagerId: "ryis" as VillagerId }, state),
     ).toBe(true);
     expect(
-      isConditionVisible({ type: "heartLevel", level: 5, villagerId: "ryis" as VillagerId }, state),
+      isConditionVisible({ level: 5, type: "heartLevel", villagerId: "ryis" as VillagerId }, state),
     ).toBe(false);
   });
 
   it("renownLevel checks >= level", () => {
     const state = makeState({ renown: 50 });
 
-    expect(isConditionVisible({ type: "renownLevel", level: 50 }, state)).toBe(true);
-    expect(isConditionVisible({ type: "renownLevel", level: 51 }, state)).toBe(false);
+    expect(isConditionVisible({ level: 50, type: "renownLevel" }, state)).toBe(true);
+    expect(isConditionVisible({ level: 51, type: "renownLevel" }, state)).toBe(false);
   });
 
   it("married checks marriedVillager", () => {
@@ -269,11 +269,11 @@ describe("isConditionVisible", () => {
   it("and requires all sub-conditions", () => {
     const state = makeState({ mineFloor: 20, renown: 30 });
     const condition: VisibilityCondition = {
-      type: "and",
       conditions: [
-        { type: "mineFloor", floor: 20 },
-        { type: "renownLevel", level: 30 },
+        { floor: 20, type: "mineFloor" },
+        { level: 30, type: "renownLevel" },
       ],
+      type: "and",
     };
 
     expect(isConditionVisible(condition, state)).toBe(true);
@@ -285,11 +285,11 @@ describe("isConditionVisible", () => {
 
   it("or requires any sub-condition", () => {
     const condition: VisibilityCondition = {
-      type: "or",
       conditions: [
-        { type: "mineFloor", floor: 20 },
-        { type: "renownLevel", level: 30 },
+        { floor: 20, type: "mineFloor" },
+        { level: 30, type: "renownLevel" },
       ],
+      type: "or",
     };
 
     expect(isConditionVisible(condition, makeState({ mineFloor: 20 }))).toBe(true);
@@ -300,17 +300,17 @@ describe("isConditionVisible", () => {
   it("showSpoilers bypasses all conditions", () => {
     const state = makeState({ showSpoilers: true });
 
-    expect(isConditionVisible({ type: "questCompleted", questId: "any" as QuestId }, state)).toBe(
+    expect(isConditionVisible({ questId: "any" as QuestId, type: "questCompleted" }, state)).toBe(
       true,
     );
     expect(
       isConditionVisible(
         {
-          type: "and",
           conditions: [
-            { type: "mineFloor", floor: 100 },
-            { type: "renownLevel", level: 100 },
+            { floor: 100, type: "mineFloor" },
+            { level: 100, type: "renownLevel" },
           ],
+          type: "and",
         },
         state,
       ),
@@ -320,14 +320,14 @@ describe("isConditionVisible", () => {
 
 describe("canPlanConditionMutations", () => {
   it("returns true for invertible primitives", () => {
-    expect(canPlanConditionMutations({ type: "questCompleted", questId: "q" as QuestId })).toBe(
+    expect(canPlanConditionMutations({ questId: "q" as QuestId, type: "questCompleted" })).toBe(
       true,
     );
     expect(
-      canPlanConditionMutations({ type: "skillLevel", level: 10, skillId: "s" as SkillId }),
+      canPlanConditionMutations({ level: 10, skillId: "s" as SkillId, type: "skillLevel" }),
     ).toBe(true);
-    expect(canPlanConditionMutations({ type: "mineFloor", floor: 10 })).toBe(true);
-    expect(canPlanConditionMutations({ type: "perkUnlocked", perkId: "p" as PerkId })).toBe(true);
+    expect(canPlanConditionMutations({ floor: 10, type: "mineFloor" })).toBe(true);
+    expect(canPlanConditionMutations({ perkId: "p" as PerkId, type: "perkUnlocked" })).toBe(true);
     expect(canPlanConditionMutations({ type: "married", villagerId: "n" as VillagerId })).toBe(
       true,
     );
@@ -346,11 +346,11 @@ describe("canPlanConditionMutations", () => {
   it("returns false for and containing villagerKnown", () => {
     expect(
       canPlanConditionMutations({
-        type: "and",
         conditions: [
           { type: "villagerKnown", villagerId: "n" as VillagerId },
-          { type: "mineFloor", floor: 10 },
+          { floor: 10, type: "mineFloor" },
         ],
+        type: "and",
       }),
     ).toBe(false);
   });
@@ -358,11 +358,11 @@ describe("canPlanConditionMutations", () => {
   it("returns true for and of invertible conditions", () => {
     expect(
       canPlanConditionMutations({
-        type: "and",
         conditions: [
-          { type: "mineFloor", floor: 10 },
-          { type: "renownLevel", level: 20 },
+          { floor: 10, type: "mineFloor" },
+          { level: 20, type: "renownLevel" },
         ],
+        type: "and",
       }),
     ).toBe(true);
   });
@@ -399,7 +399,7 @@ describe("deriveProgressionState", () => {
         [story]: {
           [theSecondQuest]: {
             name: "Second",
-            visibility: { type: "questCompleted", questId: firstQuest },
+            visibility: { questId: firstQuest, type: "questCompleted" },
           },
         },
       },
@@ -433,7 +433,7 @@ describe("deriveProgressionState", () => {
       villagers: {
         [seridia]: {
           birthday: { day: 1, season: "spring" },
-          visibility: { type: "questCompleted", questId: breakingTheFinalSeal },
+          visibility: { questId: breakingTheFinalSeal, type: "questCompleted" },
         },
       },
     });
@@ -456,7 +456,7 @@ describe("deriveProgressionState", () => {
       villagers: {
         [caldarus]: {
           birthday: { day: 1, season: "spring" },
-          visibility: { type: "questCompleted", questId: breakingTheFireSeal },
+          visibility: { questId: breakingTheFireSeal, type: "questCompleted" },
         },
       },
     });
@@ -499,7 +499,7 @@ describe("deriveProgressionState", () => {
       villagers: {
         [caldarus]: {
           birthday: { day: 1, season: "spring" },
-          visibility: { type: "questCompleted", questId: breakingTheFireSeal },
+          visibility: { questId: breakingTheFireSeal, type: "questCompleted" },
         },
       },
     });
@@ -517,7 +517,7 @@ describe("deriveProgressionState", () => {
     const prerequisite = "prerequisite" as QuestId;
     const ordered = "ordered" as QuestId;
     const dependent = "dependent" as QuestId;
-    const condition: VisibilityCondition = { type: "questAvailable", questId: prerequisite };
+    const condition: VisibilityCondition = { questId: prerequisite, type: "questAvailable" };
     const data = makeTrackerData({
       categoryVisibility: { crown: condition },
       questOrder: { crown: [ordered] },
@@ -548,7 +548,7 @@ describe("deriveProgressionState", () => {
     const ordered = "ordered" as QuestId;
     const dependent = "dependent" as QuestId;
     const secondCascade = "second_cascade" as QuestId;
-    const condition: VisibilityCondition = { type: "heartLevel", level: 3, villagerId: holt };
+    const condition: VisibilityCondition = { level: 3, type: "heartLevel", villagerId: holt };
     const data = makeTrackerData({
       categoryVisibility: { crown: condition },
       questOrder: { crown: [ordered] },
@@ -591,7 +591,7 @@ describe("deriveProgressionState", () => {
       villagers: {
         [holt]: {
           birthday: { day: 1, season: "spring" },
-          visibility: { type: "questAvailable", questId: prerequisite },
+          visibility: { questId: prerequisite, type: "questAvailable" },
         },
       },
     });
@@ -616,8 +616,8 @@ describe("deriveProgressionState", () => {
 
     // Dependents first, so a single pass in key order reads prerequisites it hasn't evaluated yet.
     const storyQuests: [QuestId, Partial<StoryQuest>][] = [
-      [signScroll, { visibility: { type: "questAvailable", questId: generalStore } }],
-      [generalStore, { visibility: { type: "questCompleted", questId: summitStairs } }],
+      [signScroll, { visibility: { questId: generalStore, type: "questAvailable" } }],
+      [generalStore, { visibility: { questId: summitStairs, type: "questCompleted" } }],
     ];
     const missionQuests: [QuestId, Partial<StoryQuest>][] = [[summitStairs, {}]];
 
@@ -676,8 +676,8 @@ describe("deriveProgressionState", () => {
       const trackerData = makeTrackerData({
         quests: {
           [story]: {
-            [cycleA]: { name: "A", visibility: { type: "questAvailable", questId: cycleB } },
-            [cycleB]: { name: "B", visibility: { type: "questAvailable", questId: cycleA } },
+            [cycleA]: { name: "A", visibility: { questId: cycleB, type: "questAvailable" } },
+            [cycleB]: { name: "B", visibility: { questId: cycleA, type: "questAvailable" } },
           },
         },
       });
@@ -744,12 +744,12 @@ describe("planConditionMutations", () => {
     const perkId = "test_perk" as PerkId;
     const mutations = planCondition(
       {
-        type: "and",
         conditions: [
-          { type: "renownLevel", level: 20 },
-          { type: "perkUnlocked", perkId },
+          { level: 20, type: "renownLevel" },
+          { perkId, type: "perkUnlocked" },
           { type: "married", villagerId: holt },
         ],
+        type: "and",
       },
       completed,
       makeTrackerData(),
@@ -757,8 +757,8 @@ describe("planConditionMutations", () => {
 
     expect(completed).toEqual(before);
     expect(mutations).toEqual([
-      { type: "renownLevel", level: 20 },
-      { type: "perkUnlocked", perkId },
+      { level: 20, type: "renownLevel" },
+      { perkId, type: "perkUnlocked" },
       { type: "married", villagerId: holt },
     ]);
   });
@@ -783,21 +783,21 @@ describe("planConditionMutations", () => {
 
   it("sets mineFloor to max of current and required", () => {
     const completed = makeCompletedState({ mineFloor: 10 });
-    planConditionMutations({ type: "mineFloor", floor: 20 }, completed, makeTrackerData());
+    planConditionMutations({ floor: 20, type: "mineFloor" }, completed, makeTrackerData());
 
     expect(completed.mineFloor).toBe(20);
   });
 
   it("does not lower mineFloor", () => {
     const completed = makeCompletedState({ mineFloor: 40 });
-    planConditionMutations({ type: "mineFloor", floor: 20 }, completed, makeTrackerData());
+    planConditionMutations({ floor: 20, type: "mineFloor" }, completed, makeTrackerData());
 
     expect(completed.mineFloor).toBe(40);
   });
 
   it("sets renownLevel", () => {
     const completed = makeCompletedState({ renown: 5 });
-    planConditionMutations({ type: "renownLevel", level: 20 }, completed, makeTrackerData());
+    planConditionMutations({ level: 20, type: "renownLevel" }, completed, makeTrackerData());
 
     expect(completed.renown).toBe(20);
   });
@@ -806,7 +806,7 @@ describe("planConditionMutations", () => {
     const completed = makeCompletedState();
     const skillId = "cooking" as SkillId;
     planConditionMutations(
-      { type: "skillLevel", level: 15, skillId },
+      { level: 15, skillId, type: "skillLevel" },
       completed,
       makeTrackerData(),
     );
@@ -817,7 +817,7 @@ describe("planConditionMutations", () => {
   it("sets heartLevel", () => {
     const completed = makeCompletedState();
     planConditionMutations(
-      { type: "heartLevel", level: 6, villagerId: holt },
+      { level: 6, type: "heartLevel", villagerId: holt },
       completed,
       makeTrackerData(),
     );
@@ -828,7 +828,7 @@ describe("planConditionMutations", () => {
   it("takes max of heartLevel", () => {
     const completed = makeCompletedState({ heartLevels: { [holt]: 8 } });
     planConditionMutations(
-      { type: "heartLevel", level: 6, villagerId: holt },
+      { level: 6, type: "heartLevel", villagerId: holt },
       completed,
       makeTrackerData(),
     );
@@ -839,7 +839,7 @@ describe("planConditionMutations", () => {
   it("adds perkUnlocked", () => {
     const completed = makeCompletedState();
     const perkId = "magic_design" as PerkId;
-    planConditionMutations({ type: "perkUnlocked", perkId }, completed, makeTrackerData());
+    planConditionMutations({ perkId, type: "perkUnlocked" }, completed, makeTrackerData());
 
     expect(completed.unlockedPerks.has(perkId)).toBe(true);
   });
@@ -864,7 +864,7 @@ describe("planConditionMutations", () => {
     });
     const completed = makeCompletedState();
     planConditionMutations(
-      { type: "questCompleted", questId: repairTheInn },
+      { questId: repairTheInn, type: "questCompleted" },
       completed,
       trackerData,
     );
@@ -875,11 +875,11 @@ describe("planConditionMutations", () => {
   it("satisfies and by satisfying all sub-conditions", () => {
     const completed = makeCompletedState();
     const condition: VisibilityCondition = {
-      type: "and",
       conditions: [
-        { type: "mineFloor", floor: 20 },
-        { type: "renownLevel", level: 30 },
+        { floor: 20, type: "mineFloor" },
+        { level: 30, type: "renownLevel" },
       ],
+      type: "and",
     };
     planConditionMutations(condition, completed, makeTrackerData());
 
@@ -890,11 +890,11 @@ describe("planConditionMutations", () => {
   it("satisfies or by picking the first invertible branch", () => {
     const completed = makeCompletedState();
     const condition: VisibilityCondition = {
-      type: "or",
       conditions: [
         { type: "villagerKnown", villagerId: holt },
-        { type: "mineFloor", floor: 20 },
+        { floor: 20, type: "mineFloor" },
       ],
+      type: "or",
     };
     planConditionMutations(condition, completed, makeTrackerData());
 
@@ -908,14 +908,14 @@ describe("planConditionMutations", () => {
           [firstQuest]: { name: "First" },
           [theSecondQuest]: {
             name: "Second",
-            visibility: { type: "questCompleted", questId: firstQuest },
+            visibility: { questId: firstQuest, type: "questCompleted" },
           },
         },
       },
     });
     const completed = makeCompletedState();
     planConditionMutations(
-      { type: "questCompleted", questId: theSecondQuest },
+      { questId: theSecondQuest, type: "questCompleted" },
       completed,
       trackerData,
     );
@@ -938,7 +938,7 @@ describe("planConditionMutations", () => {
       },
     });
     const completed = makeCompletedState();
-    planConditionMutations({ type: "questAvailable", questId: thirdCrown }, completed, trackerData);
+    planConditionMutations({ questId: thirdCrown, type: "questAvailable" }, completed, trackerData);
 
     expect(completed.questStates[firstQuest]).toBe("completed");
     expect(completed.questStates[theSecondQuest]).toBe("completed");
@@ -952,8 +952,8 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
       quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },
     });
     const entityCondition: VisibilityCondition = {
-      type: "questCompleted",
       questId: repairTheInn,
+      type: "questCompleted",
     };
 
     const completed = makeCompletedState();
@@ -972,10 +972,10 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
       quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },
     });
     const entityCondition: VisibilityCondition = {
-      type: "questCompleted",
       questId: repairTheInn,
+      type: "questCompleted",
     };
-    const sourceCondition: VisibilityCondition = { type: "mineFloor", floor: 20 };
+    const sourceCondition: VisibilityCondition = { floor: 20, type: "mineFloor" };
 
     const completed = makeCompletedState();
     const state1 = deriveProgressionState(completed, trackerData, false);
@@ -1004,7 +1004,7 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
       villagers: {
         [caldarus]: {
           birthday: { day: 1, season: "spring" },
-          visibility: { type: "questCompleted", questId: breakingTheFireSeal },
+          visibility: { questId: breakingTheFireSeal, type: "questCompleted" },
         },
       },
     });
@@ -1019,7 +1019,7 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
     expect(isConditionVisible(villagerKnownCondition, stateBefore)).toBe(false);
 
     planConditionMutations(
-      { type: "questCompleted", questId: breakingTheFireSeal },
+      { questId: breakingTheFireSeal, type: "questCompleted" },
       completed,
       trackerData,
     );
@@ -1035,14 +1035,14 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
           [firstQuest]: { name: "First" },
           [theSecondQuest]: {
             name: "Second",
-            visibility: { type: "questCompleted", questId: firstQuest },
+            visibility: { questId: firstQuest, type: "questCompleted" },
           },
         },
       },
     });
     const gatedBehindSecond: VisibilityCondition = {
-      type: "questCompleted",
       questId: theSecondQuest,
+      type: "questCompleted",
     };
 
     const completed = makeCompletedState();
@@ -1059,8 +1059,8 @@ describe("planConditionMutations → deriveProgressionState round-trips", () => 
       quests: { [story]: { [repairTheInn]: { name: "Repair the Inn" } } },
     });
     const entityCondition: VisibilityCondition = {
-      type: "questCompleted",
       questId: repairTheInn,
+      type: "questCompleted",
     };
 
     const completed = makeCompletedState();

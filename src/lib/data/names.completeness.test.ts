@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getNameTable, loadNames, NAME_CHUNKS } from "#lib/data/names.js";
+import { NAME_CHUNKS, getNameTable, loadNames } from "#lib/data/names.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
 await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, NAME_CHUNKS)));

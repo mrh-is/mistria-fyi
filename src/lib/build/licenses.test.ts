@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { toPosixPath } from "#scripts/lib/paths";
 
 import {
+  LICENSES_FILE_NAME,
   cssImportedPackages,
   describeMissingLicenses,
   findMissingLicenses,
-  LICENSES_FILE_NAME,
   licensesPlugin,
   noticeBlock,
   packageRootOf,
@@ -243,7 +243,7 @@ describe("noticeBlock", () => {
 describe("licensesPlugin", () => {
   type GenerateBundle = (
     this: {
-      emitFile: (file: { type: string; fileName: string; source: string }) => void;
+      emitFile: (file: { fileName: string; source: string; type: string }) => void;
       environment: { name: string };
       error: (message: string) => never;
     },
@@ -254,7 +254,7 @@ describe("licensesPlugin", () => {
   function run(plugin: Plugin, environment: string, ids: string[]) {
     const emitted: { fileName: string; source: string }[] = [];
     const context = {
-      emitFile: (file: { type: string; fileName: string; source: string }) => emitted.push(file),
+      emitFile: (file: { fileName: string; source: string; type: string }) => emitted.push(file),
       environment: { name: environment },
       error: (message: string): never => {
         throw new Error(message);
@@ -262,8 +262,8 @@ describe("licensesPlugin", () => {
     };
     const bundle = {
       "chunk.js": {
-        type: "chunk",
         modules: Object.fromEntries(ids.map((id) => [id, { renderedLength: 10 }])),
+        type: "chunk",
       },
     };
     (plugin.generateBundle as GenerateBundle).call(context, {}, bundle);

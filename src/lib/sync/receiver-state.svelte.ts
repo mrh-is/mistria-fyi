@@ -75,32 +75,6 @@ const receiver = createReceiver({
 });
 
 export const syncReceiver = {
-  /** Starts the receiver & keeps it fresh as the page comes & goes. Returns what stops it. */
-  start(ontell: (tell: SyncTell) => void): () => void {
-    tellListener = ontell;
-    receiver.start();
-    // A held lock would keep the page out of the back/forward cache & other tabs out of the lead.
-    const leave = (): void => {
-      receiver.stop();
-    };
-    const returned = (event: PageTransitionEvent): void => {
-      if (event.persisted) {
-        receiver.start();
-      }
-    };
-    document.addEventListener("visibilitychange", resume);
-    globalThis.addEventListener("online", retry);
-    globalThis.addEventListener("pagehide", leave);
-    globalThis.addEventListener("pageshow", returned);
-    return () => {
-      document.removeEventListener("visibilitychange", resume);
-      globalThis.removeEventListener("online", retry);
-      globalThis.removeEventListener("pagehide", leave);
-      globalThis.removeEventListener("pageshow", returned);
-      receiver.stop();
-      tellListener = undefined;
-    };
-  },
   answer(id: string, answer: SyncAnswer): Promise<void> {
     return receiver.answer(id, answer);
   },
@@ -130,6 +104,32 @@ export const syncReceiver = {
   /** Brings a cancelled question back. */
   reopenQuestion(): void {
     dismissed = null;
+  },
+  /** Starts the receiver & keeps it fresh as the page comes & goes. Returns what stops it. */
+  start(ontell: (tell: SyncTell) => void): () => void {
+    tellListener = ontell;
+    receiver.start();
+    // A held lock would keep the page out of the back/forward cache & other tabs out of the lead.
+    const leave = (): void => {
+      receiver.stop();
+    };
+    const returned = (event: PageTransitionEvent): void => {
+      if (event.persisted) {
+        receiver.start();
+      }
+    };
+    document.addEventListener("visibilitychange", resume);
+    globalThis.addEventListener("online", retry);
+    globalThis.addEventListener("pagehide", leave);
+    globalThis.addEventListener("pageshow", returned);
+    return () => {
+      document.removeEventListener("visibilitychange", resume);
+      globalThis.removeEventListener("online", retry);
+      globalThis.removeEventListener("pagehide", leave);
+      globalThis.removeEventListener("pageshow", returned);
+      receiver.stop();
+      tellListener = undefined;
+    };
   },
   get status(): ReceiverStatus {
     return status;

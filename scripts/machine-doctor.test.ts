@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  SECTIONS,
+  SECTION_NAMES,
   checkGameAssets,
   checkGh,
   checkGit,
@@ -19,8 +21,6 @@ import {
   parseVersion,
   realEnvironment,
   runChecks,
-  SECTION_NAMES,
-  SECTIONS,
 } from "./machine-doctor.js";
 
 import type { CommandOutput, Environment, ProcessRunner } from "./machine-doctor.js";

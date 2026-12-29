@@ -1,5 +1,5 @@
 import { test as base, expect } from "@playwright/test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 import { SATOSHI_PATH, SATOSHI_URL } from "../../scripts/playwright-satoshi.js";
 import { PRODUCTION_ASSET_ORIGIN } from "../../src/lib/asset-origin.js";

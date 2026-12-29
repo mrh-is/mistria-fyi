@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-import { factsQuestionBody, FIELD_CATEGORIES } from "./sync-question-copy.js";
+import { FIELD_CATEGORIES, factsQuestionBody } from "./sync-question-copy.js";
 
 import type { FactsQuestion } from "#lib/engine/sync-apply.js";
 import type { ReceiverOptions, ReceiverStatus } from "#lib/sync/receiver.js";
@@ -16,10 +16,10 @@ vi.mock("svelte-sonner", () => ({ toast }));
 
 /** The receiver under the page's state, so a test can say what it reports. */
 const fake = vi.hoisted(() => ({
-  start: vi.fn(),
   answer: vi.fn(() => Promise.resolve()),
   options: undefined as ReceiverOptions | undefined,
   refresh: vi.fn(),
+  start: vi.fn(),
   stop: vi.fn(),
   tellsShown: vi.fn(),
   update: vi.fn(),
@@ -28,10 +28,10 @@ vi.mock("#lib/sync/receiver.js", () => ({
   createReceiver: (options: ReceiverOptions) => {
     fake.options = options;
     return {
-      start: fake.start,
       answer: fake.answer,
       applyLocalSave: vi.fn(),
       refresh: fake.refresh,
+      start: fake.start,
       status: { kind: "idle" },
       stop: fake.stop,
       tellsShown: fake.tellsShown,

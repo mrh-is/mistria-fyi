@@ -124,7 +124,7 @@ export function parseCacheLocalesMessage(
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
-  const { type, locales } = data as Partial<CacheLocalesMessage>;
+  const { locales, type } = data as Partial<CacheLocalesMessage>;
   if (type !== CACHE_LOCALES_MESSAGE || !Array.isArray(locales)) {
     return undefined;
   }
@@ -136,7 +136,7 @@ export function parseCurrentLocale(data: unknown): LocaleCode | undefined {
   if (typeof data !== "object" || data === null) {
     return undefined;
   }
-  const { type, current } = data as Partial<CacheLocalesMessage>;
+  const { current, type } = data as Partial<CacheLocalesMessage>;
   if (type !== CACHE_LOCALES_MESSAGE) {
     return undefined;
   }

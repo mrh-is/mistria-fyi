@@ -19,27 +19,27 @@ vi.mock("../../../routes/sync/qr.js", () => ({
 
 /** The courier under the page's state, so a test can say what it reports. */
 const fake = vi.hoisted(() => ({
-  start: vi.fn(),
   check: vi.fn(() => Promise.resolve()),
   options: undefined as CourierOptions | undefined,
   reallow: vi.fn(() => Promise.resolve()),
   resume: vi.fn(),
   retry: vi.fn(),
+  start: vi.fn(),
   stop: vi.fn(),
   take: vi.fn(() => Promise.resolve()),
   update: vi.fn(),
 }));
 vi.mock("#lib/sync/courier.js", () => ({
-  createCourier: (options: CourierOptions) => {
-    fake.options = options;
-    return { ...fake, status: undefined };
-  },
   IDLE_COURIER: {
     codeRenewed: false,
     fileName: undefined,
     source: "unknown",
     trouble: undefined,
     upload: "idle",
+  },
+  createCourier: (options: CourierOptions) => {
+    fake.options = options;
+    return { ...fake, status: undefined };
   },
 }));
 

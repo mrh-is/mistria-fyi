@@ -14,8 +14,8 @@ vi.mock("#scripts/issue-fields", () => ({
 }));
 
 const exec = vi.mocked(execFileSync);
-const todo = { type: "Task", fields: {}, status: "Todo" };
-const claimedByCodex = { type: "Task", fields: { Agent: "Codex" }, status: "In progress" };
+const todo = { fields: {}, status: "Todo", type: "Task" };
+const claimedByCodex = { fields: { Agent: "Codex" }, status: "In progress", type: "Task" };
 const unclaimed = {
   assignees: [],
   blockedBy: { nodes: [] },
@@ -109,9 +109,9 @@ describe("start work", () => {
   });
 
   it.each([
-    ["an In progress status", { type: "Task", fields: {}, status: "In progress" }],
-    ["an In review status", { type: "Task", fields: {}, status: "In review" }],
-    ["an Agent field", { type: "Task", fields: { Agent: "Claude" }, status: "Todo" }],
+    ["an In progress status", { fields: {}, status: "In progress", type: "Task" }],
+    ["an In review status", { fields: {}, status: "In review", type: "Task" }],
+    ["an Agent field", { fields: { Agent: "Claude" }, status: "Todo", type: "Task" }],
   ])("stops before setup when the issue has %s", (_name, state) => {
     mockLogin();
     exec.mockReturnValueOnce(JSON.stringify(unclaimed));
@@ -247,7 +247,7 @@ describe("start work", () => {
     vi.mocked(readIssue)
       .mockReturnValueOnce(todo)
       .mockReturnValueOnce(todo)
-      .mockReturnValueOnce({ type: "Task", fields: {}, status: "In progress" });
+      .mockReturnValueOnce({ fields: {}, status: "In progress", type: "Task" });
     startWork(["issue", "123", "--current", "human"]);
 
     expect(exec).toHaveBeenCalledWith(

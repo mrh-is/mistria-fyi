@@ -42,9 +42,9 @@ interface UnicodeRangeTable {
 
 const { values: args } = parseArgs({
   options: {
-    input: { type: "string", default: path.join(ROOT, "scripts", "locale-fonts", "input") },
-    out: { type: "string", default: path.join(ROOT, ".locale-fonts-dist") },
-    "skip-sliced": { type: "boolean", default: false },
+    input: { default: path.join(ROOT, "scripts", "locale-fonts", "input"), type: "string" },
+    out: { default: path.join(ROOT, ".locale-fonts-dist"), type: "string" },
+    "skip-sliced": { default: false, type: "boolean" },
   },
 });
 

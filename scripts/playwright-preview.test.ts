@@ -138,9 +138,9 @@ function cliFixture(source: string) {
       cwd: checkout,
       env: {
         ...env,
-        npm_execpath: join(checkout, "child.cjs"),
         PLAYWRIGHT_PREVIEW_PORT: "4188",
         PLAYWRIGHT_SKIP_BUILD: "true",
+        npm_execpath: join(checkout, "child.cjs"),
       },
     },
     read: () => readFileSync(join(checkout, ".playwright-artifacts/preview-4188.log"), "utf8"),

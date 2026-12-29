@@ -15,7 +15,7 @@ import { PREGNANCY_QUEST_IDS } from "#lib/engine/craving-quest.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
-import { fieldFactKind, PROGRESS_FIELD_SPECS, PROGRESS_FIELDS } from "./progress-fields.js";
+import { PROGRESS_FIELDS, PROGRESS_FIELD_SPECS, fieldFactKind } from "./progress-fields.js";
 import { confirmedBySave, holdsGuess, progressFacts, resolutionHolds } from "./provenance.js";
 import { compareFarms, mergeFarmIdentity } from "./save-identity.js";
 import { appliedFact, factRank, recordSavePlaytime, writeFact } from "./save-progress.js";

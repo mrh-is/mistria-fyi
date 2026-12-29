@@ -35,7 +35,7 @@ beforeEach(() => {
       name: "Acorn",
       obtainable: true,
       reportCategory: "almanac-item",
-      sources: [{ type: "store", storeId: "balor" as StoreId }],
+      sources: [{ storeId: "balor" as StoreId, type: "store" }],
       toggle: vi.fn(() => vi.fn()),
     },
     {

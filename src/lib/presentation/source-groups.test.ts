@@ -23,7 +23,7 @@ beforeEach(() => {
 describe("source instances", () => {
   it("splits locations and water types, and keeps named instances stable across facets", () => {
     expect(
-      sourceInstances(source({ type: "forage", locationIds: ["beach", "narrows"] })).map(
+      sourceInstances(source({ locationIds: ["beach", "narrows"], type: "forage" })).map(
         (s) => s.id,
       ),
     ).toEqual(["forage-beach", "forage-narrows"]);
@@ -33,18 +33,18 @@ describe("source instances", () => {
     expect(
       sourceInstances(
         source({
-          type: "store",
-          availability: { type: "season", seasons: ["spring"] },
+          availability: { seasons: ["spring"], type: "season" },
           storeId: "balor",
+          type: "store",
         }),
       )[0].id,
     ).toBe("store-balor");
     expect(
       sourceInstances(
-        source({ type: "scroll_bundle", bundleItemId: "scrolls", storeId: "balor" }),
+        source({ bundleItemId: "scrolls", storeId: "balor", type: "scroll_bundle" }),
       )[0].id,
     ).toBe("store-balor");
-    expect(sourceInstances(source({ type: "mines_chest", biomeId: "upper" }))[0].id).toBe(
+    expect(sourceInstances(source({ biomeId: "upper", type: "mines_chest" }))[0].id).toBe(
       "mine-upper",
     );
   });
@@ -55,17 +55,17 @@ describe("source projection", () => {
     const rows = [
       row("chair", [
         source({
-          type: "store",
-          availability: { type: "season", seasons: ["winter"] },
+          availability: { seasons: ["winter"], type: "season" },
           storeId: "balor",
+          type: "store",
         }),
         source({
-          type: "store",
-          availability: { type: "season", seasons: ["fall"] },
+          availability: { seasons: ["fall"], type: "season" },
           storeId: "balor",
+          type: "store",
         }),
         // Merri is gated in tracker data; keep this fixture focused on its seasonal availability.
-        source({ type: "store", storeId: "unlisted_store" }),
+        source({ storeId: "unlisted_store", type: "store" }),
       ]),
     ];
     const sections = projectSourceGroups(rows, userState.progressContext);
@@ -89,8 +89,8 @@ describe("source projection", () => {
 
   it("excludes unobtainable rows from counts and rollups", () => {
     const rows = [
-      row("done", [source({ type: "store", storeId: "balor" })], true),
-      { ...row("unobtainable", [source({ type: "store", storeId: "balor" })]), obtainable: false },
+      row("done", [source({ storeId: "balor", type: "store" })], true),
+      { ...row("unobtainable", [source({ storeId: "balor", type: "store" })]), obtainable: false },
     ];
     const [section] = projectSourceGroups(rows, userState.progressContext);
 
@@ -101,7 +101,7 @@ describe("source projection", () => {
 
   it("does not make a row doable through a hidden store", () => {
     const [section] = projectSourceGroups(
-      [row("secret stock", [source({ type: "store", storeId: "merri" })])],
+      [row("secret stock", [source({ storeId: "merri", type: "store" })])],
       userState.progressContext,
     );
 
@@ -110,9 +110,9 @@ describe("source projection", () => {
   });
 
   it("keeps source spoilers independent of row spoilers and rolls hidden rows into Later", () => {
-    const gate = { type: "mineFloor", floor: 999 } as const;
+    const gate = { floor: 999, type: "mineFloor" } as const;
     const rows = [
-      { ...row("secret", [source({ type: "store", storeId: "balor" })]), visibility: gate },
+      { ...row("secret", [source({ storeId: "balor", type: "store" })]), visibility: gate },
     ];
     const [section] = projectSourceGroups(rows, userState.progressContext);
 
@@ -120,7 +120,7 @@ describe("source projection", () => {
     expect(section.state).toBe("later");
 
     const [hidden] = projectSourceGroups(
-      [row("a", [source({ type: "store", storeId: "balor", visibility: gate })])],
+      [row("a", [source({ storeId: "balor", type: "store", visibility: gate })])],
       userState.progressContext,
     );
 
@@ -131,7 +131,7 @@ describe("source projection", () => {
     const rows = [
       row("quest", []),
       row("multi", [
-        source({ type: "store", storeId: "balor" }),
+        source({ storeId: "balor", type: "store" }),
         source({ type: "fish", waterTypes: ["ocean"] }),
       ]),
     ];

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { offlineSourceCopy } from "../../../scripts/lib/offline-copy.js";
-import { escapeHtml, OFFLINE_FONTS_SLOT } from "../pwa/offline-page.js";
+import { OFFLINE_FONTS_SLOT, escapeHtml } from "../pwa/offline-page.js";
 import { LOCALE_CODES } from "../types/locale.js";
 import { recordFromKeys } from "../utils/record.js";
 

@@ -9,9 +9,9 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
-  compareData,
   COVERAGE,
   DOMAINS,
+  compareData,
   parseArgs,
   renderReport,
   reportPasses,
@@ -36,8 +36,8 @@ function data(overrides: Record<string, unknown> = {}): Record<string, unknown> 
       },
     },
     categoryVisibility: {},
-    cosmetics: { hat: { slot: "hats", sources: [] } },
     cosmeticSlots: { hats: { subCategories: [] } },
+    cosmetics: { hat: { slot: "hats", sources: [] } },
     dates: {},
     festivals: { spring: {} },
     items: { bass: { name: "x" }, carp: { name: "y" } },

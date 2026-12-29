@@ -25,7 +25,7 @@
   import { emptyProgress, filteredCounts } from "#lib/engine/shelves.js";
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
-  import { projectSourceGroups, SOURCE_TYPE_ORDER } from "#lib/presentation/source-groups.js";
+  import { SOURCE_TYPE_ORDER, projectSourceGroups } from "#lib/presentation/source-groups.js";
   import {
     compareSourceSections,
     sourceSectionLabel,

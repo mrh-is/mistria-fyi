@@ -8,8 +8,8 @@ describe("<SourceCard>", () => {
     const { container, queries } = renderToFragment(SourceCard, {
       props: {
         sourceBadges: [{ seasons: ["summer"] }],
-        sources: [{ type: "default" }],
         sourceSegments: [["Catch fishing in Pond"]],
+        sources: [{ type: "default" }],
       },
     });
 
@@ -21,8 +21,8 @@ describe("<SourceCard>", () => {
     const { container } = renderToFragment(SourceCard, {
       props: {
         sourceBadges: [{}],
-        sources: [{ type: "default" }],
         sourceSegments: [["Buy from Balor's Wagon"]],
+        sources: [{ type: "default" }],
       },
     });
 

@@ -12,10 +12,10 @@ import {
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 
 import {
+  TEST_ORIGIN,
   relayTestFetch,
   relayTestModules,
   relayTestRuntime,
-  TEST_ORIGIN,
 } from "../../../relay/test-runtime.js";
 
 test("retries a refused follower socket, rereads the mailbox, & receives a relay push", async () => {

@@ -18,7 +18,7 @@
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();
 
   function isRankVisible(minLevel: number): boolean {
-    return isConditionVisible({ type: "renownLevel", level: minLevel }, userState.progressionState);
+    return isConditionVisible({ level: minLevel, type: "renownLevel" }, userState.progressionState);
   }
 
   let nameFilter = $derived(toolbarState.searchQuery);

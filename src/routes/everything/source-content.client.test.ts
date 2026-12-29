@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
-import { getMaxRenownLevel, MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
+import { MAX_SKILL_LEVEL, getMaxRenownLevel } from "#lib/engine/progress.js";
 import { perksOfSkill } from "#lib/engine/projections/skills.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
@@ -32,7 +32,7 @@ beforeEach(async () => {
       name: "Acorn",
       obtainable: true,
       reportCategory: "almanac-item",
-      sources: [{ type: "store", storeId: "balor" as StoreId }],
+      sources: [{ storeId: "balor" as StoreId, type: "store" }],
       toggle: vi.fn(() => vi.fn()),
     },
   ]);

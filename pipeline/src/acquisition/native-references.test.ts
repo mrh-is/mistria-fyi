@@ -72,10 +72,10 @@ describe("collectNativeReferenceRegistries", () => {
 /** A Mines-chest date drop gated on `dateId` not yet being unlocked. */
 function dateDropFor(dateId: string) {
   return {
-    type: "date_inspiration_drop",
     activity: "mines_chest",
-    availability: { type: "not", condition: { type: "dateUnlocked", dateId } },
+    availability: { condition: { dateId, type: "dateUnlocked" }, type: "not" },
     dateId: "beach",
+    type: "date_inspiration_drop",
   };
 }
 
@@ -83,7 +83,7 @@ describe("validation against native registries", () => {
   it("rejects a bogus override quest ID even though a source names it", () => {
     expect(() => {
       validate([
-        { type: "quest", questId: "repair_the_brigde", questType: "story", trigger: "completion" },
+        { questId: "repair_the_brigde", questType: "story", trigger: "completion", type: "quest" },
       ]);
     }).toThrow(
       '[unresolved-reference] reward at items.reward.sources[0].questId: Unknown quest ID "repair_the_brigde"',
@@ -92,31 +92,31 @@ describe("validation against native registries", () => {
 
   it("rejects a misspelled override monster", () => {
     expect(() => {
-      validate([{ type: "monster", monsterId: "void_cat" }]);
+      validate([{ monsterId: "void_cat", type: "monster" }]);
     }).toThrow('Unknown monster ID "void_cat"');
   });
 
   it("rejects a cutscene ID used as a quest", () => {
     expect(() => {
-      validate([{ type: "quest", questId: "great_bird_0", trigger: "completion" }]);
+      validate([{ questId: "great_bird_0", trigger: "completion", type: "quest" }]);
     }).toThrow('Unknown quest ID "great_bird_0"');
   });
 
   it("rejects a cutscene the game defines but no reviewed wording covers", () => {
     expect(() => {
-      validate([{ type: "cutscene", cutsceneId: "great_bird_1" }]);
+      validate([{ cutsceneId: "great_bird_1", type: "cutscene" }]);
     }).toThrow("items.reward.sources[0].cutsceneId: Expected a reviewed cutscene id");
   });
 
   it("validates letter IDs against native letters instead of source payloads", () => {
     expect(() => {
-      validate([{ type: "letter", letterId: "birthday_gift", trigger: "birthday" }]);
+      validate([{ letterId: "birthday_gift", trigger: "birthday", type: "letter" }]);
     }).not.toThrow();
     expect(() => {
-      validate([{ type: "letter", letterId: "birthday_gfit", trigger: "birthday" }]);
+      validate([{ letterId: "birthday_gfit", trigger: "birthday", type: "letter" }]);
     }).toThrow('Unknown letter ID "birthday_gfit"');
     expect(() => {
-      validate([{ type: "letter", trigger: "birthday" }]);
+      validate([{ trigger: "birthday", type: "letter" }]);
     }).toThrow("items.reward.sources[0].letterId");
   });
 
@@ -132,13 +132,13 @@ describe("validation against native registries", () => {
   it("accepts native and reviewed IDs", () => {
     expect(() => {
       validate([
-        { type: "cutscene", cutsceneId: "great_bird_0" },
-        { type: "monster", monsterId: "cat_void" },
-        { type: "monster", monsterId: "any" },
-        { type: "forage", locationIds: ["beach", "mines"] },
+        { cutsceneId: "great_bird_0", type: "cutscene" },
+        { monsterId: "cat_void", type: "monster" },
+        { monsterId: "any", type: "monster" },
+        { locationIds: ["beach", "mines"], type: "forage" },
         { type: "fish", waterTypes: ["pond"] },
-        { type: "station", stationId: "apiary" },
-        { type: "date", dateId: "wedding" },
+        { stationId: "apiary", type: "station" },
+        { dateId: "wedding", type: "date" },
       ]);
     }).not.toThrow();
   });

@@ -2,9 +2,9 @@ import { encodeQR } from "qr";
 import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import {
+  QR_OPTIONS,
   closeScanner,
   generateFollowQr,
-  QR_OPTIONS,
   qrDisplayPixels,
   startQrCamera,
 } from "./qr.js";
@@ -28,12 +28,12 @@ vi.mock("qr/dom.js", () => {
     stop = camera.stop;
   }
   return {
+    QRCamera,
+    QRCanvas,
     frameLoop: (frame: () => void) => {
       camera.frame = frame;
       return camera.cancel;
     },
-    QRCamera,
-    QRCanvas,
     svgToPng,
   };
 });

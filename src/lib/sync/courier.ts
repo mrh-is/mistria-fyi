@@ -18,9 +18,9 @@ import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
 import {
+  FOLLOW_PROTOCOL_VERSION,
   deriveFollowKeys,
   encodeSavePayload,
-  FOLLOW_PROTOCOL_VERSION,
   isFollowKey,
   mailboxIdFor,
   sealEnvelope,
@@ -1069,10 +1069,6 @@ export function createCourier({
   }
 
   return {
-    start() {
-      started = true;
-      this.update();
-    },
     check() {
       if (!leading) {
         return Promise.resolve();
@@ -1103,6 +1099,10 @@ export function createCourier({
       void enqueue(async () => {
         await (pending || recheck ? retryWaiting() : poll());
       });
+    },
+    start() {
+      started = true;
+      this.update();
     },
     get status() {
       return status;

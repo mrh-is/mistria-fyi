@@ -5,11 +5,11 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  TRACKER_DATA_PATH,
   diffJson,
   formatChange,
   formatSummary,
   runDataDiff,
-  TRACKER_DATA_PATH,
 } from "./data-diff.js";
 
 describe("diffJson", () => {

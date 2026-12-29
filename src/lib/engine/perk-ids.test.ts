@@ -9,7 +9,7 @@ describe("trackedPerkIds", () => {
     const data = {
       mount: {
         appearances: {},
-        perks: { horsepower: { sources: [{ type: "horse_statue", cost: 200, questId: "q" }] } },
+        perks: { horsepower: { sources: [{ cost: 200, questId: "q", type: "horse_statue" }] } },
       },
       skills: {
         fishing: { perkTiers: [{ fishing_1: {} }, {}, {}, {}, { fishing_5: {} }] },
@@ -32,7 +32,7 @@ describe("skillPerkIds", () => {
     const data = {
       mount: {
         appearances: {},
-        perks: { horsepower: { sources: [{ type: "horse_statue", cost: 200, questId: "q" }] } },
+        perks: { horsepower: { sources: [{ cost: 200, questId: "q", type: "horse_statue" }] } },
       },
       skills: { mining: { perkTiers: [{ mining_1: {} }, {}, {}, {}, { mining_5: {} }] } },
     } as unknown as Pick<TrackerData, "mount" | "skills">;

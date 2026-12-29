@@ -236,9 +236,9 @@ export function readIssue(number: string): IssueState {
   ) as ShowResponse;
   const values = issue.issueFieldValues.nodes.filter((node) => node.field);
   return {
-    type: issue.issueType?.name ?? null,
     fields: Object.fromEntries(values.map((node) => [node.field?.name ?? "", node.name])),
     status: issue.status?.name ?? null,
+    type: issue.issueType?.name ?? null,
   };
 }
 

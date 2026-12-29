@@ -16,8 +16,8 @@ import { updateHolds } from "#lib/pwa/update-holds.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
 import {
-  deriveFollowKeys,
   FOLLOW_PROTOCOL_VERSION,
+  deriveFollowKeys,
   isFollowKey,
   openEnvelopeRead,
   subscribeToMailbox,
@@ -110,11 +110,11 @@ interface Pending {
 }
 
 type ChannelMessage =
-  | { type: "answer"; answer: SyncAnswer; id: string }
+  | { answer: SyncAnswer; id: string; type: "answer" }
+  | { status: ReceiverStatus; type: "status" }
+  | { tell: SyncTell; type: "tell" }
   | { type: "hello" }
   | { type: "refresh" }
-  | { type: "status"; status: ReceiverStatus }
-  | { type: "tell"; tell: SyncTell }
   | { type: "tells-shown" };
 
 function defaultChannel(): BroadcastChannel | undefined {
@@ -194,7 +194,7 @@ export function createReceiver({
     }
     status = next;
     onstatus?.(next);
-    post({ type: "status", status: next });
+    post({ status: next, type: "status" });
   }
 
   /** Trouble a read found. A waiting question stays up, & the trouble comes out once it settles. */
@@ -405,7 +405,7 @@ export function createReceiver({
         reportSettled();
         const tell = tellOf(outcome.result, outgoingFarm);
         if (tell) {
-          post({ type: "tell", tell });
+          post({ tell, type: "tell" });
           ontell?.(tell);
         }
         return outcome.kind;
@@ -564,7 +564,7 @@ export function createReceiver({
   function answer(id: string, value: SyncAnswer): Promise<void> {
     if (!pending) {
       // Another tab holds the save this question is about.
-      post({ type: "answer", answer: value, id });
+      post({ answer: value, id, type: "answer" });
       return Promise.resolve();
     }
     answers[id] = value;
@@ -600,7 +600,7 @@ export function createReceiver({
       }
       case "hello": {
         if (leading || pending) {
-          post({ type: "status", status });
+          post({ status, type: "status" });
         }
         return;
       }
@@ -629,17 +629,6 @@ export function createReceiver({
   }
 
   return {
-    start() {
-      const locks = lockManager();
-      if (!locks || abort) {
-        return;
-      }
-      channel = openChannel();
-      channel?.addEventListener("message", handleMessage);
-      post({ type: "hello" });
-      abort = new AbortController();
-      void lead(locks, abort.signal);
-    },
     answer,
     async applyLocalSave(file) {
       let result: LocalSaveResult = "blocked";
@@ -663,6 +652,17 @@ export function createReceiver({
       return result;
     },
     refresh,
+    start() {
+      const locks = lockManager();
+      if (!locks || abort) {
+        return;
+      }
+      channel = openChannel();
+      channel?.addEventListener("message", handleMessage);
+      post({ type: "hello" });
+      abort = new AbortController();
+      void lead(locks, abort.signal);
+    },
     get status() {
       return status;
     },

@@ -77,7 +77,7 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("axe" as ItemId)).toEqual([
-        { type: "quest", questId: "gather_wood", trigger: "completion" },
+        { questId: "gather_wood", trigger: "completion", type: "quest" },
       ]);
     });
 
@@ -97,7 +97,7 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc, cosmeticAcc);
 
       expect(cosmeticAcc.get("head_special_flower_crown" as CosmeticId)).toEqual([
-        { type: "quest", questId: "the_spring_festival", trigger: "completion" },
+        { questId: "the_spring_festival", trigger: "completion", type: "quest" },
       ]);
     });
 
@@ -124,10 +124,10 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc, cosmeticAcc);
 
       expect(acc.get("spring_planter" as ItemId)).toEqual([
-        { type: "quest", questId: "the_spring_festival", trigger: "completion" },
+        { questId: "the_spring_festival", trigger: "completion", type: "quest" },
       ]);
       expect(cosmeticAcc.get("flower_crown" as CosmeticId)).toEqual([
-        { type: "quest", questId: "the_spring_festival", trigger: "completion" },
+        { questId: "the_spring_festival", trigger: "completion", type: "quest" },
       ]);
     });
 
@@ -150,10 +150,10 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("stage_1_reward" as ItemId)).toEqual([
-        { type: "quest", questId: "multi_stage", trigger: "completion" },
+        { questId: "multi_stage", trigger: "completion", type: "quest" },
       ]);
       expect(acc.get("stage_2_reward" as ItemId)).toEqual([
-        { type: "quest", questId: "multi_stage", trigger: "completion" },
+        { questId: "multi_stage", trigger: "completion", type: "quest" },
       ]);
     });
 
@@ -190,10 +190,10 @@ describe("collectRewardSources", () => {
 
       expect(acc.get("flower_crown" as ItemId)).toEqual([
         {
-          type: "festival",
-          availability: { type: "season", seasons: ["spring"] },
+          availability: { seasons: ["spring"], type: "season" },
           festivalId: "spring",
           storeId: "vendor_a",
+          type: "festival",
         },
       ]);
     });
@@ -215,10 +215,10 @@ describe("collectRewardSources", () => {
 
       expect(cosmetics.get("sun_hat" as CosmeticId)).toEqual([
         {
-          type: "festival",
-          availability: { type: "season", seasons: ["summer"] },
+          availability: { seasons: ["summer"], type: "season" },
           festivalId: "summer",
           storeId: "vendor",
+          type: "festival",
         },
       ]);
     });
@@ -236,9 +236,9 @@ describe("collectRewardSources", () => {
       const cosmetics = new SourceAccumulator("cosmetics");
       collectRewardSources(fiddle, acc, cosmetics);
 
-      expect(acc.get("bronze_medal" as ItemId)).toEqual([{ type: "renown", level: 1 }]);
-      expect(cosmetics.get("silver_hat" as CosmeticId)).toEqual([{ type: "renown", level: 2 }]);
-      expect(acc.get("gold_trophy" as ItemId)).toEqual([{ type: "renown", level: 3 }]);
+      expect(acc.get("bronze_medal" as ItemId)).toEqual([{ level: 1, type: "renown" }]);
+      expect(cosmetics.get("silver_hat" as CosmeticId)).toEqual([{ level: 2, type: "renown" }]);
+      expect(acc.get("gold_trophy" as ItemId)).toEqual([{ level: 3, type: "renown" }]);
     });
   });
 
@@ -360,8 +360,8 @@ describe("collectRewardSources", () => {
 
       expect(acc.get("gift_box" as ItemId)).toEqual([
         {
-          type: "reach_day",
           triggerDate: { day: 5, season: "spring" },
+          type: "reach_day",
         },
       ]);
     });
@@ -414,14 +414,14 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc);
 
       const source = {
-        type: "letter",
         availability: {
-          type: "gamePredicate",
           predicate: "world_fact_is",
+          type: "gamePredicate",
           value: { adeline_4h_materials: true },
         },
         letterId: "adeline_reward",
         trigger: "condition",
+        type: "letter",
       };
 
       expect(acc.get("basic_wood" as ItemId)).toEqual([source]);
@@ -463,13 +463,13 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc, cosmetics);
 
       expect(acc.get("treasure_box_wood" as ItemId)).toEqual([
-        { type: "museum_donation", setCount: 1, wingId: "archaeology" },
+        { setCount: 1, type: "museum_donation", wingId: "archaeology" },
       ]);
       expect(cosmetics.get("head_explorer_hat" as CosmeticId)).toEqual([
-        { type: "museum_donation", setCount: 1, wingId: "archaeology" },
+        { setCount: 1, type: "museum_donation", wingId: "archaeology" },
       ]);
       expect(acc.get("treasure_box_copper" as ItemId)).toEqual([
-        { type: "museum_donation", setCount: 2, wingId: "archaeology" },
+        { setCount: 2, type: "museum_donation", wingId: "archaeology" },
       ]);
     });
 
@@ -511,10 +511,10 @@ describe("collectRewardSources", () => {
       collectRewardSources(fiddle, acc);
 
       expect(acc.get("arch_reward" as ItemId)).toEqual([
-        { type: "museum_donation", setCount: 1, wingId: "archaeology" },
+        { setCount: 1, type: "museum_donation", wingId: "archaeology" },
       ]);
       expect(acc.get("fish_reward" as ItemId)).toEqual([
-        { type: "museum_donation", setCount: 1, wingId: "fish" },
+        { setCount: 1, type: "museum_donation", wingId: "fish" },
       ]);
     });
   });
@@ -577,9 +577,9 @@ describe("collectRewardSources", () => {
       const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
-      expect(acc.get("date_photo_inn" as ItemId)).toEqual([{ type: "date", dateId: "inn_meal" }]);
+      expect(acc.get("date_photo_inn" as ItemId)).toEqual([{ dateId: "inn_meal", type: "date" }]);
       expect(acc.get("date_photo_deep_woods" as ItemId)).toEqual([
-        { type: "date", dateId: "deep_woods_picnic" },
+        { dateId: "deep_woods_picnic", type: "date" },
       ]);
     });
 
@@ -645,11 +645,11 @@ describe("collectRewardSources", () => {
       const acc = new SourceAccumulator("items");
       collectRewardSources(fiddle, acc);
 
-      expect(acc.get("golden_fence" as ItemId)).toEqual([{ type: "chicken_statue", cost: 50 }]);
+      expect(acc.get("golden_fence" as ItemId)).toEqual([{ cost: 50, type: "chicken_statue" }]);
       expect(acc.get("large_barn_gold_blueprint" as ItemId)).toEqual([
-        { type: "chicken_statue", cost: 50 },
+        { cost: 50, type: "chicken_statue" },
       ]);
-      expect(acc.get("egg" as ItemId)).toEqual([{ type: "chicken_statue", cost: 10 }]);
+      expect(acc.get("egg" as ItemId)).toEqual([{ cost: 10, type: "chicken_statue" }]);
     });
   });
 });

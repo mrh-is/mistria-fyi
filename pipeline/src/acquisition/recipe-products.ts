@@ -8,7 +8,7 @@ export function deriveRecipeProductSources(
 ): void {
   for (const [recipeId, itemIds] of recipeMemberItems) {
     for (const itemId of itemIds) {
-      accumulator.add(itemId, { type: "recipe", recipeId });
+      accumulator.add(itemId, { recipeId, type: "recipe" });
     }
   }
 }

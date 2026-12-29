@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, test, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
-import { getMaxMineFloor, getMaxRenownLevel, MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
+import { MAX_SKILL_LEVEL, getMaxMineFloor, getMaxRenownLevel } from "#lib/engine/progress.js";
 import { perksOfSkill } from "#lib/engine/projections/skills.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";

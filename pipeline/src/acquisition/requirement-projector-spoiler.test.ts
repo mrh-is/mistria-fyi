@@ -19,8 +19,8 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
-      type: "questCompleted",
       questId: "repair_the_inn",
+      type: "questCompleted",
     });
   });
 
@@ -34,8 +34,8 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
-      type: "questAvailable",
       questId: "some_quest",
+      type: "questAvailable",
     });
   });
 
@@ -46,9 +46,9 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
-      type: "skillLevel",
       level: 30,
       skillId: "farming",
+      type: "skillLevel",
     });
   });
 
@@ -59,8 +59,8 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
-      type: "mineFloor",
       floor: 41,
+      type: "mineFloor",
     });
   });
 
@@ -71,8 +71,8 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
-      type: "questCompleted",
       questId: "repair_the_bridge",
+      type: "questCompleted",
     });
   });
 
@@ -144,11 +144,11 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, cutsceneMap)).toEqual({
-      type: "and",
       conditions: [
-        { type: "questCompleted", questId: "repair_the_inn" },
-        { type: "mineFloor", floor: 20 },
+        { questId: "repair_the_inn", type: "questCompleted" },
+        { floor: 20, type: "mineFloor" },
       ],
+      type: "and",
     });
   });
 
@@ -161,11 +161,11 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
-      type: "or",
       conditions: [
-        { type: "questCompleted", questId: "quest_a" },
-        { type: "questCompleted", questId: "quest_b" },
+        { questId: "quest_a", type: "questCompleted" },
+        { questId: "quest_b", type: "questCompleted" },
       ],
+      type: "or",
     });
   });
 
@@ -176,8 +176,8 @@ describe("resolveToVisibility", () => {
     };
 
     expect(resolveToVisibility(expr, emptyCutsceneMap)).toEqual({
-      type: "heartLevel",
       level: 2,
+      type: "heartLevel",
       villagerId: "ryis",
     });
   });
@@ -187,46 +187,46 @@ describe("simplifyCondition", () => {
   it("drops always from and", () => {
     expect(
       simplifyCondition({
+        conditions: [{ type: "always" }, { questId: "q" as never, type: "questCompleted" }],
         type: "and",
-        conditions: [{ type: "always" }, { type: "questCompleted", questId: "q" as never }],
       }),
-    ).toEqual({ type: "questCompleted", questId: "q" });
+    ).toEqual({ questId: "q", type: "questCompleted" });
   });
 
   it("collapses or containing always to always", () => {
     expect(
       simplifyCondition({
+        conditions: [{ type: "always" }, { questId: "q" as never, type: "questCompleted" }],
         type: "or",
-        conditions: [{ type: "always" }, { type: "questCompleted", questId: "q" as never }],
       }),
     ).toEqual({ type: "always" });
   });
 
   it("collapses empty and to always", () => {
-    expect(simplifyCondition({ type: "and", conditions: [] as never })).toEqual({ type: "always" });
+    expect(simplifyCondition({ conditions: [] as never, type: "and" })).toEqual({ type: "always" });
   });
 
   it("unwraps single-element and", () => {
     expect(
       simplifyCondition({
+        conditions: [{ questId: "q" as never, type: "questCompleted" }],
         type: "and",
-        conditions: [{ type: "questCompleted", questId: "q" as never }],
       }),
-    ).toEqual({ type: "questCompleted", questId: "q" });
+    ).toEqual({ questId: "q", type: "questCompleted" });
   });
 
   it("simplifies nested and-of-or with always", () => {
     expect(
       simplifyCondition({
-        type: "and",
         conditions: [
           {
+            conditions: [{ type: "always" }, { questId: "q" as never, type: "questCompleted" }],
             type: "or",
-            conditions: [{ type: "always" }, { type: "questCompleted", questId: "q" as never }],
           },
-          { type: "mineFloor", floor: 20 },
+          { floor: 20, type: "mineFloor" },
         ],
+        type: "and",
       }),
-    ).toEqual({ type: "mineFloor", floor: 20 });
+    ).toEqual({ floor: 20, type: "mineFloor" });
   });
 });

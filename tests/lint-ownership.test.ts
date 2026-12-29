@@ -32,7 +32,7 @@ const probeScript = [
 ].join("\n");
 const probes = {
   "probe.svelte": `<script lang="ts">\n${probeScript}\n</script>\n\n<a href="/about">About</a>\n`,
-  "probe.svelte.ts": probeScript,
+  "probe.svelte.ts": `${probeScript}\nexport const counts = new Map<string, number>();\ncounts.set("a", 1);\nsetImmediate(selectSide);\n`,
   "probe.ts": probeScript,
 };
 
@@ -89,7 +89,6 @@ async function lintProbes() {
     return {
       eslint: {
         svelte: await eslintRules(directory, "probe.svelte"),
-        svelteTs: await eslintRules(directory, "probe.svelte.ts"),
       },
       oxlint: oxlintRules(directory),
     };
@@ -132,8 +131,13 @@ describe("lint tool ownership", async () => {
     expect(stdout).toContain('import x from "./x.js";');
   });
 
-  it("leaves script rules to oxlint, not ESLint", () => {
-    expect(eslint.svelteTs).toStrictEqual([]);
+  it("oxlint runs the Svelte plugin on .svelte.ts files", () => {
+    expect(oxlint.get("probe.svelte.ts")).toContain("svelte(prefer-svelte-reactivity)");
+  });
+
+  it("oxlint rejects Node globals in .svelte.ts files", () => {
+    expect(oxlint.get("probe.svelte.ts")).toContain("eslint(no-restricted-globals)");
+    expect(oxlint.get("probe.ts")).not.toContain("eslint(no-restricted-globals)");
   });
 });
 

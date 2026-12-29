@@ -2,7 +2,7 @@
   import IconCheck from "@tabler/icons-svelte-runes/icons/check";
   import IconCopy from "@tabler/icons-svelte-runes/icons/copy";
 
-  import { copiedFromPath, SAVE_FOLDERS } from "#lib/sync/save-folders.js";
+  import { SAVE_FOLDERS, copiedFromPath } from "#lib/sync/save-folders.js";
 
   import type { SaveFolderInstall } from "#lib/sync/save-folders.js";
 

@@ -18,7 +18,7 @@ describe("<SpoilerGuardDialog>", () => {
     const action = vi.fn();
     render(SpoilerGuardDialog, { guard });
 
-    guard.requestGuardedAction({ type: "mineFloor", floor: 20 }, action);
+    guard.requestGuardedAction({ floor: 20, type: "mineFloor" }, action);
     await tick();
 
     expect(screen.getByRole("alertdialog")).toBeTruthy();

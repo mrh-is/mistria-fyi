@@ -54,9 +54,9 @@ export function extractMount(
   const unlockSources: Record<MountAppearanceUnlock, Source> = {
     big_egg: { type: "chicken_statue", unlockCondition: "breed_all_chicken_tiers" },
     horse_statue: {
-      type: "horse_statue",
       cost: HORSE_STATUE_ESSENCE_COST,
       questId: horseStatueQuestId,
+      type: "horse_statue",
     },
   };
 
@@ -179,7 +179,7 @@ function extractMountPerks(
       fieldPath: "essence",
       sourcePath,
     });
-    perks[perkId] = { sources: [{ type: "horse_statue", cost, mountAppearanceId }] };
+    perks[perkId] = { sources: [{ cost, mountAppearanceId, type: "horse_statue" }] };
 
     const englishValue = expectNonEmptyString(perksData?.[perkId]?.name, {
       entityId: `mount.perks.${perkId}`,

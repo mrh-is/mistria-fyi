@@ -9,10 +9,10 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { MonsterId } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
-  MinesBiome,
-  MinesBiomeId,
   MineSeal,
   MineSealId,
+  MinesBiome,
+  MinesBiomeId,
   QuestId,
   Spell,
   SpellId,
@@ -148,7 +148,7 @@ export function extractMines(fiddle: ParsedGameData, localizer: Localizer): Mine
       biomeLocaleNames[locale][id] = values[locale];
     }
     return {
-      floors: { start, end },
+      floors: { end, start },
       id,
     };
   });

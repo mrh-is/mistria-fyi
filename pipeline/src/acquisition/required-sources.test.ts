@@ -4,7 +4,7 @@ import { finalizeSources, requireSources } from "./required-sources.js";
 
 import type { Source } from "#lib/types/acquisition.js";
 
-const wishingWell: Source = { type: "wishing_well", cost: 100 };
+const wishingWell: Source = { cost: 100, type: "wishing_well" };
 
 describe("requireSources", () => {
   it("returns a non-empty source list unchanged", () => {

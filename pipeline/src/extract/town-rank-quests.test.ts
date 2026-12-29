@@ -4,9 +4,9 @@ import { makeFiddle } from "../test-helpers.js";
 import { extractTownRankQuestLevels } from "./town-rank-quests.js";
 
 const ranks = [
-  { levels: { start: 0, end: 9 } },
-  { levels: { start: 10, end: 19 } },
-  { levels: { start: 20, end: 20 } },
+  { levels: { end: 9, start: 0 } },
+  { levels: { end: 19, start: 10 } },
+  { levels: { end: 20, start: 20 } },
 ];
 
 function rankQuest(requirements: Record<string, unknown>) {

@@ -11,7 +11,7 @@ describe("reviewed recipe acquisition", () => {
   it("fails when the native accumulator already encodes a reviewed perk", () => {
     const sources = new SourceAccumulator("recipes");
     const recipeId = "big_bell" as RecipeId;
-    sources.add(recipeId, { type: "perk", perkId: "the_bell_tolls" as PerkId });
+    sources.add(recipeId, { perkId: "the_bell_tolls" as PerkId, type: "perk" });
     const fiddle = makeFiddle({ items: { furniture: { test: { big_bell: { recipe: [] } } } } });
 
     expect(() => {

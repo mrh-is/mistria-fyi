@@ -16,7 +16,7 @@ export function registerSourceFilters(
     return;
   }
   $effect(() => {
-    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Rebuilt on every run and read only within it.
+    // oxlint-disable-next-line svelte/prefer-svelte-reactivity -- Rebuilt on every run and read only within it.
     const sourceTypes = new Set<Source["type"]>();
     for (const sourceOrType of getSourceTypes()) {
       sourceTypes.add(typeof sourceOrType === "string" ? sourceOrType : sourceOrType.type);

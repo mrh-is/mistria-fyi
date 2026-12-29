@@ -58,15 +58,15 @@ describe("collectNaturalSources", () => {
 
       expect(acc.get("bass" as ItemId)).toEqual([
         {
-          type: "fish",
           availability: {
-            type: "all",
             conditions: [
-              { type: "season", seasons: ["spring", "summer"] },
+              { seasons: ["spring", "summer"], type: "season" },
               { type: "weather", weathers: ["calm"] },
-              { type: "time", start: 6, end: 18 },
+              { end: 18, start: 6, type: "time" },
             ],
+            type: "all",
           },
+          type: "fish",
           waterTypes: ["river"],
         },
       ]);
@@ -132,7 +132,7 @@ describe("collectNaturalSources", () => {
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("crab" as ItemId)).toEqual([
-        { type: "fish_trap", baitItemIds: ["fish_bait_common", "fish_bait_uncommon"] },
+        { baitItemIds: ["fish_bait_common", "fish_bait_uncommon"], type: "fish_trap" },
       ]);
     });
 
@@ -152,8 +152,8 @@ describe("collectNaturalSources", () => {
 
       expect(acc.get("salmon" as ItemId)).toEqual([
         {
+          availability: { seasons: ["spring"], type: "season" },
           type: "fish",
-          availability: { type: "season", seasons: ["spring"] },
           waterTypes: ["river"],
         },
         { type: "dive", waterTypes: ["river"] },
@@ -187,7 +187,7 @@ describe("collectNaturalSources", () => {
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("massive_minnow" as ItemId)).toEqual([
-        { type: "bait_fish", baitItemIds: ["fish_bait_common"] },
+        { baitItemIds: ["fish_bait_common"], type: "bait_fish" },
       ]);
     });
 
@@ -215,7 +215,7 @@ describe("collectNaturalSources", () => {
       const acc = new SourceAccumulator("items");
       collectNaturalSources(fiddle, acc);
 
-      expect(acc.get("cave_eel" as ItemId)).toEqual([{ type: "mine_fish", biomeId: "deep_earth" }]);
+      expect(acc.get("cave_eel" as ItemId)).toEqual([{ biomeId: "deep_earth", type: "mine_fish" }]);
     });
 
     it("throws for bait_only fish without fishing+mines retrieval", () => {
@@ -339,16 +339,16 @@ describe("collectNaturalSources", () => {
 
       expect(acc.get("butterfly" as ItemId)).toEqual([
         {
-          type: "bug_catch",
           availability: {
-            type: "all",
             conditions: [
-              { type: "season", seasons: ["spring"] },
+              { seasons: ["spring"], type: "season" },
               { type: "weather", weathers: ["calm"] },
-              { type: "time", start: 8, end: 16 },
+              { end: 16, start: 8, type: "time" },
             ],
+            type: "all",
           },
           locationIds: ["meadow", "forest"],
+          type: "bug_catch",
         },
       ]);
     });
@@ -381,7 +381,7 @@ describe("collectNaturalSources", () => {
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("dandelion" as ItemId)).toEqual([
-        { type: "forage", availability: { type: "season", seasons: ["spring"] } },
+        { availability: { seasons: ["spring"], type: "season" }, type: "forage" },
       ]);
     });
 
@@ -398,7 +398,7 @@ describe("collectNaturalSources", () => {
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("truffle" as ItemId)).toEqual([
-        { type: "forage", availability: { type: "season", seasons: ["spring"] } },
+        { availability: { seasons: ["spring"], type: "season" }, type: "forage" },
       ]);
     });
   });
@@ -434,26 +434,26 @@ describe("collectNaturalSources", () => {
       expect(acc.get("tomato" as ItemId)).toEqual(
         expect.arrayContaining([
           {
-            type: "crop",
-            availability: { type: "season", seasons: ["summer"] },
+            availability: { seasons: ["summer"], type: "season" },
             seedItemId: "tomato_seeds",
+            type: "crop",
           },
           {
-            type: "crop",
             availability: {
-              type: "quest",
               questId: "upgrade_the_carpenters_shop",
               state: "completed",
+              type: "quest",
             },
             greenhouse: true,
             seedItemId: "tomato_seeds",
+            type: "crop",
           },
         ]),
       );
     });
 
     it.each([
-      { expected: { type: "season", seasons: ["spring", "fall"] }, seasons: ["spring", "fall"] },
+      { expected: { seasons: ["spring", "fall"], type: "season" }, seasons: ["spring", "fall"] },
       { expected: undefined, seasons: ["spring", "summer", "fall", "winter"] },
     ])("handles prototype season arrays: $seasons", ({ expected, seasons }) => {
       const acc = new SourceAccumulator("items");
@@ -462,8 +462,8 @@ describe("collectNaturalSources", () => {
 
       expect(sources).toHaveLength(2);
       expect(sources.find((source) => source.type === "crop" && !source.greenhouse)).toEqual({
-        type: "crop",
         seedItemId: "seed_carrot",
+        type: "crop",
         ...(expected ? { availability: expected } : {}),
       });
     });
@@ -541,7 +541,7 @@ describe("collectNaturalSources", () => {
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("apple" as ItemId)).toEqual([
-        { type: "tree", saplingItemId: "apple_sapling" },
+        { saplingItemId: "apple_sapling", type: "tree" },
       ]);
     });
   });
@@ -567,7 +567,7 @@ describe("collectNaturalSources", () => {
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("slime_goo" as ItemId)).toEqual([
-        { type: "monster", monsterId: "blue_slime" },
+        { monsterId: "blue_slime", type: "monster" },
       ]);
     });
 
@@ -634,10 +634,10 @@ describe("collectNaturalSources", () => {
       collectNaturalSources(fiddle, acc);
 
       expect(acc.get("slime_goo" as ItemId)).toEqual([
-        { type: "monster", monsterId: "blue_slime" },
+        { monsterId: "blue_slime", type: "monster" },
       ]);
       expect(acc.get("mini_boss_drop" as ItemId)).toEqual([
-        { type: "monster", monsterId: "mini_boss" },
+        { monsterId: "mini_boss", type: "monster" },
       ]);
       expect(acc.get("ore_mistril" as ItemId)).toEqual([]);
       expect(acc.get("perfect_pink_diamond" as ItemId)).toEqual([]);
@@ -706,7 +706,7 @@ describe("collectNaturalSources", () => {
 
       for (const itemId of ["egg", "golden_egg", "feather", "golden_feather"]) {
         expect(acc.get(itemId as ItemId)).toEqual([
-          { type: "animal_product", animalId: "chicken" },
+          { animalId: "chicken", type: "animal_product" },
         ]);
       }
     });

@@ -1,4 +1,4 @@
-import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
 
@@ -15,9 +15,9 @@ export function relayTestModules(workerSuffix = ""): Promise<V4ModuleDefinition[
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2024 },
       });
       return {
-        type: "ESModule",
         contents: name === "worker" ? outputText + workerSuffix : outputText,
         path: `${name}.js`,
+        type: "ESModule",
       };
     }),
   );

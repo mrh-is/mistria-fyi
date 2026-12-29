@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import {
   cpSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,

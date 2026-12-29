@@ -7,7 +7,7 @@
  */
 import { recordEntries } from "#lib/utils/record.js";
 
-import { PROGRESS_FIELD_SPECS, PROGRESS_FIELDS, valueOfShape } from "./progress-fields.js";
+import { PROGRESS_FIELDS, PROGRESS_FIELD_SPECS, valueOfShape } from "./progress-fields.js";
 
 import type { JsonValue } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";

@@ -5,9 +5,9 @@ import { BARE_PATHS, renderBarePathStub } from "#lib/i18n/bare-path-stub.js";
 import { isUnlocalizedPath, localeFromPath } from "#lib/i18n/locale-path.js";
 import {
   BASE_LOCALE,
+  LOCALE_COOKIE,
   getTextDirection,
   isLocale,
-  LOCALE_COOKIE,
   setServerLocaleReader,
 } from "#lib/i18n/locale-runtime.js";
 import { withSecurityHeaders } from "#lib/security/security-headers.js";

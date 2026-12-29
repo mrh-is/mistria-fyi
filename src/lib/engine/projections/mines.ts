@@ -59,11 +59,11 @@ export function sealsBefore(
       ({ floor, questId }) =>
         floor >= mineFloor && floor < target && questStates[questId] !== "completed",
     )
-    .map(({ questId }): VisibilityCondition => ({ type: "questCompleted", questId }));
+    .map(({ questId }): VisibilityCondition => ({ questId, type: "questCompleted" }));
   if (!isNonEmptyArray(conditions)) {
     return undefined;
   }
-  return conditions.length === 1 ? conditions[0] : { type: "and", conditions };
+  return conditions.length === 1 ? conditions[0] : { conditions, type: "and" };
 }
 
 /** Each mine floor & each spell is one step. */

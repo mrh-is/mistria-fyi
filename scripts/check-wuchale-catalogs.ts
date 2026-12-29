@@ -3,7 +3,7 @@ import "#scripts/lib/require-pinned-node";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { getConfig, Hub } from "wuchale";
+import { Hub, getConfig } from "wuchale";
 
 import type { Config, FS } from "wuchale";
 

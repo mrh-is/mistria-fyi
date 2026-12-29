@@ -48,31 +48,31 @@ const questType = picklist(["cooking", "crown", "fetch", "heart", "mission", "st
 const craftingStationId = picklist(CRAFTING_STATION_IDS);
 
 export const DaySchema = strictObject({ day: finiteNumber, season });
-export const LevelRangeSchema = strictObject({ start: finiteNumber, end: finiteNumber });
+export const LevelRangeSchema = strictObject({ end: finiteNumber, start: finiteNumber });
 
 // Only the recursive edges need explicit types (TypeScript cannot infer a lazy cycle).
 // Leaf fields and every nonrecursive entity are inferred directly from their schemas.
 export const VisibilityLeafSchema = variant("type", [
   strictObject({ type: literal("always") }),
   strictObject({ type: literal("hasUpperFloor") }),
-  strictObject({ type: literal("heartLevel"), level: finiteNumber, villagerId: id("VillagerId") }),
+  strictObject({ level: finiteNumber, type: literal("heartLevel"), villagerId: id("VillagerId") }),
   strictObject({ type: literal("isDating") }),
   strictObject({ type: literal("married"), villagerId: id("VillagerId") }),
-  strictObject({ type: literal("mineFloor"), floor: finiteNumber }),
-  strictObject({ type: literal("perkUnlocked"), perkId: id("PerkId") }),
-  strictObject({ type: literal("questAvailable"), questId: id("QuestId") }),
-  strictObject({ type: literal("questCompleted"), questId: id("QuestId") }),
-  strictObject({ type: literal("reachedSeason"), season }),
-  strictObject({ type: literal("renownLevel"), level: finiteNumber }),
-  strictObject({ type: literal("skillLevel"), level: finiteNumber, skillId: id("SkillId") }),
-  strictObject({ type: literal("station"), stationId: craftingStationId }),
+  strictObject({ floor: finiteNumber, type: literal("mineFloor") }),
+  strictObject({ perkId: id("PerkId"), type: literal("perkUnlocked") }),
+  strictObject({ questId: id("QuestId"), type: literal("questAvailable") }),
+  strictObject({ questId: id("QuestId"), type: literal("questCompleted") }),
+  strictObject({ season, type: literal("reachedSeason") }),
+  strictObject({ level: finiteNumber, type: literal("renownLevel") }),
+  strictObject({ level: finiteNumber, skillId: id("SkillId"), type: literal("skillLevel") }),
+  strictObject({ stationId: craftingStationId, type: literal("station") }),
   strictObject({ type: literal("villagerKnown"), villagerId: id("VillagerId") }),
 ]);
 const VisibilitySchema: GenericSchema<unknown, VisibilityCondition> = lazy(() =>
   variant("type", [
     VisibilityLeafSchema,
-    strictObject({ type: literal("and"), conditions: nonEmpty(VisibilitySchema) }),
-    strictObject({ type: literal("or"), conditions: nonEmpty(VisibilitySchema) }),
+    strictObject({ conditions: nonEmpty(VisibilitySchema), type: literal("and") }),
+    strictObject({ conditions: nonEmpty(VisibilitySchema), type: literal("or") }),
   ]),
 );
 
@@ -88,36 +88,36 @@ const JsonValueSchema: GenericSchema<unknown, JsonValue> = lazy(() =>
 );
 export const AvailabilityLeafSchema = variant("type", [
   strictObject({ type: literal("always") }),
-  strictObject({ type: literal("renownLevel"), level: finiteNumber }),
-  strictObject({ type: literal("dateUnlocked"), dateId: optional(id("DateId")) }),
+  strictObject({ level: finiteNumber, type: literal("renownLevel") }),
+  strictObject({ dateId: optional(id("DateId")), type: literal("dateUnlocked") }),
   strictObject({
-    type: literal("gamePredicate"),
     predicate: string(),
+    type: literal("gamePredicate"),
     value: JsonValueSchema,
   }),
   strictObject({ type: literal("hasUpperFloor") }),
-  strictObject({ type: literal("heartLevel"), level: finiteNumber, villagerId: id("VillagerId") }),
+  strictObject({ level: finiteNumber, type: literal("heartLevel"), villagerId: id("VillagerId") }),
   strictObject({ type: literal("isDating") }),
-  strictObject({ type: literal("itemAcquired"), itemId: id("ItemId") }),
-  strictObject({ type: literal("mineFloor"), floor: finiteNumber }),
-  strictObject({ type: literal("perkUnlocked"), perkId: id("PerkId") }),
+  strictObject({ itemId: id("ItemId"), type: literal("itemAcquired") }),
+  strictObject({ floor: finiteNumber, type: literal("mineFloor") }),
+  strictObject({ perkId: id("PerkId"), type: literal("perkUnlocked") }),
   strictObject({
-    type: literal("quest"),
     questId: id("QuestId"),
     state: picklist(["available", "completed"]),
+    type: literal("quest"),
   }),
-  strictObject({ type: literal("reachedSeason"), season }),
-  strictObject({ type: literal("season"), seasons: nonEmpty(season) }),
-  strictObject({ type: literal("skillLevel"), level: finiteNumber, skillId: id("SkillId") }),
-  strictObject({ type: literal("time"), start: finiteNumber, end: finiteNumber }),
+  strictObject({ season, type: literal("reachedSeason") }),
+  strictObject({ seasons: nonEmpty(season), type: literal("season") }),
+  strictObject({ level: finiteNumber, skillId: id("SkillId"), type: literal("skillLevel") }),
+  strictObject({ end: finiteNumber, start: finiteNumber, type: literal("time") }),
   strictObject({ type: literal("weather"), weathers: array(weather) }),
 ]);
 const AvailabilitySchema: GenericSchema<unknown, AvailabilityCondition> = lazy(() =>
   variant("type", [
     AvailabilityLeafSchema,
-    strictObject({ type: literal("all"), conditions: nonEmpty(AvailabilitySchema) }),
-    strictObject({ type: literal("any"), conditions: nonEmpty(AvailabilitySchema) }),
-    strictObject({ type: literal("not"), condition: AvailabilitySchema }),
+    strictObject({ conditions: nonEmpty(AvailabilitySchema), type: literal("all") }),
+    strictObject({ conditions: nonEmpty(AvailabilitySchema), type: literal("any") }),
+    strictObject({ condition: AvailabilitySchema, type: literal("not") }),
   ]),
 );
 export const SourceDetailsSchema = strictObject({
@@ -332,9 +332,9 @@ export const StoreSchema = strictObject({
 });
 export const TownRankSchema = strictObject({ levels: LevelRangeSchema });
 const RenownRewardSchema = variant("type", [
-  strictObject({ type: literal("money"), amount: finiteNumber }),
-  strictObject({ type: literal("item"), itemId: id("ItemId") }),
-  strictObject({ type: literal("cosmetic"), cosmeticId: id("CosmeticId") }),
+  strictObject({ amount: finiteNumber, type: literal("money") }),
+  strictObject({ itemId: id("ItemId"), type: literal("item") }),
+  strictObject({ cosmeticId: id("CosmeticId"), type: literal("cosmetic") }),
 ]);
 export const VillagerSchema = strictObject({
   // Player-facing names live in per-locale chunks; strictObject rejects untranslated names here.
@@ -348,9 +348,9 @@ export const TrackerDataSchema = strictObject({
   almanac: record(id("AlmanacCategoryId"), AlmanacCategorySchema),
   animals: record(id("AnimalId"), AnimalSchema),
   categoryVisibility: record(questType, VisibilitySchema),
-  cosmetics: record(id("CosmeticId"), CosmeticSchema),
   /** Wardrobe slots and subcategories retain the game's menu order. */
   cosmeticSlots: record(cosmeticSlot, CosmeticSlotMetaSchema),
+  cosmetics: record(id("CosmeticId"), CosmeticSchema),
   dates: record(id("DateId"), SourcedEntitySchema),
   festivals: record(id("FestivalId"), FestivalSchema),
   items: record(id("ItemId"), ItemSchema),
