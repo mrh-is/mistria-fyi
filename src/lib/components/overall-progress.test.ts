@@ -25,11 +25,12 @@ describe("<OverallProgress>", () => {
       0,
     );
 
+    const total = formatNumber(expectedTotal, "en");
     const { queries } = renderToFragment(OverallProgress, { props: { progress } });
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^0 of ${formatNumber(expectedTotal, "en")} completed overall, 0%$`, "u"),
+        name: new RegExp(`^0 of ${total} completed overall, 0%$`, "u"),
       }),
     ).not.toBeNull();
   });
@@ -53,11 +54,12 @@ describe("<OverallProgress>", () => {
       0,
     );
 
+    const total = formatNumber(expectedTotal, "ja");
     const { queries } = renderToFragment(OverallProgress, { props: { progress } });
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(`^全体で${formatNumber(expectedTotal, "ja")}件中0件完了、0%$`, "u"),
+        name: new RegExp(`^全体で${total}件中0件完了、0%$`, "u"),
       }),
     ).not.toBeNull();
   });
@@ -71,14 +73,12 @@ describe("<OverallProgress>", () => {
       0,
     );
 
+    const total = formatNumber(expectedTotal, "ru");
     const { queries } = renderToFragment(OverallProgress, { props: { progress } });
 
     expect(
       queries.getByRole("img", {
-        name: new RegExp(
-          `^Всего выполнено 0 из ${formatNumber(expectedTotal, "ru")}, 0\u00A0%$`,
-          "u",
-        ),
+        name: new RegExp(`^Всего выполнено 0 из ${total}, 0\u00A0%$`, "u"),
       }),
     ).not.toBeNull();
   });

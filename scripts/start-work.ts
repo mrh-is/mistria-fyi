@@ -26,10 +26,12 @@ interface PullRequest {
 const assigneesField = arrayOf(object<{ login: string }>({ login: string }));
 const links = arrayOf(object<{ url: string }>({ url: string }));
 
+const blocker = object<{ state: string }>({ state: string });
+
 const issueResponse = object<Issue>({
   assignees: assigneesField,
   blockedBy: object<Issue["blockedBy"]>({
-    nodes: arrayOf(object<{ state: string }>({ state: string })),
+    nodes: arrayOf(blocker),
   }),
   closedByPullRequestsReferences: links,
   labels: arrayOf(object<{ name: string }>({ name: string })),

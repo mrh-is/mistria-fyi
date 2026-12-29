@@ -84,7 +84,7 @@ const JsonValueSchema: GenericSchema<unknown, JsonValue> = lazy(() =>
     record(string(), JsonValueSchema),
   ]),
 );
-const AvailabilityLeafSchema = variant("type", [
+const AVAILABILITY_LEAVES = [
   strictObject({ type: literal("always") }),
   strictObject({ level: finiteNumber, type: literal("renownLevel") }),
   strictObject({ dateId: optional(id("DateId")), type: literal("dateUnlocked") }),
@@ -109,7 +109,8 @@ const AvailabilityLeafSchema = variant("type", [
   strictObject({ level: finiteNumber, skillId: id("SkillId"), type: literal("skillLevel") }),
   strictObject({ end: finiteNumber, start: finiteNumber, type: literal("time") }),
   strictObject({ type: literal("weather"), weathers: array(weather) }),
-]);
+] as const;
+const AvailabilityLeafSchema = variant("type", AVAILABILITY_LEAVES);
 const AvailabilitySchema: GenericSchema<unknown, AvailabilityCondition> = lazy(() =>
   variant("type", [
     AvailabilityLeafSchema,
@@ -126,13 +127,16 @@ const source = <const Type extends string, const Entries extends ObjectEntries>(
   type: Type,
   entries: Entries,
 ) => strictObject({ ...SourceDetailsSchema.entries, ...entries, type: literal(type) });
-const SourceSchema = variant("type", [
+const DefaultSourceSchema = strictObject({ type: literal("default") });
+const LocationIdsSchema = nonEmpty(id("LocationId"));
+const WaterTypesSchema = nonEmpty(id("WaterType"));
+const SOURCES = [
   source("animal_product", { animalId: optional(id("AnimalId")) }),
-  source("artifact_dig", { locationIds: optional(nonEmpty(id("LocationId"))) }),
+  source("artifact_dig", { locationIds: optional(LocationIdsSchema) }),
   source("artifact_replicator", { originalItemId: id("ItemId") }),
   source("bait_fish", { baitItemIds: nonEmpty(id("ItemId")) }),
   source("breed", {}),
-  source("bug_catch", { locationIds: optional(nonEmpty(id("LocationId"))) }),
+  source("bug_catch", { locationIds: optional(LocationIdsSchema) }),
   source("chicken_statue", { cost: finiteNumber }),
   source("chicken_statue", { unlockCondition: literal("breed_all_chicken_tiers") }),
   source("crop", { greenhouse: optional(literal(true)), seedItemId: id("ItemId") }),
@@ -147,16 +151,16 @@ const SourceSchema = variant("type", [
     dateId: id("DateId"),
     locationId: id("LocationId"),
   }),
-  strictObject({ type: literal("default") }),
-  source("dive", { waterTypes: optional(nonEmpty(id("WaterType"))) }),
+  DefaultSourceSchema,
+  source("dive", { waterTypes: optional(WaterTypesSchema) }),
   source("donate_item", { triggerItemId: id("ItemId") }),
   source("engagement", {}),
   source("equipment", { itemId: id("ItemId") }),
   source("festival", { festivalId: id("FestivalId"), storeId: optional(id("StoreId")) }),
   source("festival_activity", { activityId: id("ActivityId"), festivalId: id("FestivalId") }),
-  source("fish", { waterTypes: optional(nonEmpty(id("WaterType"))) }),
+  source("fish", { waterTypes: optional(WaterTypesSchema) }),
   source("fish_trap", { baitItemIds: nonEmpty(id("ItemId")) }),
-  source("forage", { locationIds: optional(nonEmpty(id("LocationId"))) }),
+  source("forage", { locationIds: optional(LocationIdsSchema) }),
   source("horse_statue", { cost: finiteNumber, questId: id("QuestId") }),
   source("horse_statue", { cost: finiteNumber, mountAppearanceId: id("MountAppearanceId") }),
   source("letter", { letterId: string(), trigger: picklist(["birthday", "condition"]) }),
@@ -201,7 +205,8 @@ const SourceSchema = variant("type", [
   source("upgrade", { storeId: id("StoreId"), upgradeId: picklist(UPGRADE_IDS) }),
   source("wedding", {}),
   source("wishing_well", { cost: finiteNumber }),
-]);
+] as const;
+const SourceSchema = variant("type", SOURCES);
 
 /** Quests and spells may have no source; the other tracked entities require at least one. */
 const TrackerEntitySchema = strictObject({
@@ -228,7 +233,7 @@ const AlmanacCategorySchema = strictObject({
   visibility: optional(VisibilitySchema),
 });
 const AnimalVariantSchema = strictObject({
-  source: variant("type", [source("breed", {}), strictObject({ type: literal("default") })]),
+  source: variant("type", [source("breed", {}), DefaultSourceSchema]),
 });
 const AnimalVariantTierSchema = record(id("AnimalVariantId"), AnimalVariantSchema);
 const AnimalSchema = strictObject({
@@ -287,11 +292,12 @@ const StoryQuestSchema = strictObject({
   /** Completion threshold for native Reach Town Rank quests, validated against townRanks. */
   townRankLevel: optional(finiteNumber),
 });
+const RecipeIdsSchema = array(id("RecipeId"));
 const ItemSchema = strictObject({
   ...SourcedEntitySchema.entries,
   category: string(),
   /** Fixed grants from native set_unlock tags; absent for runtime-target scrolls. */
-  recipeUnlocks: optional(array(id("RecipeId"))),
+  recipeUnlocks: optional(RecipeIdsSchema),
 });
 const MinesBiomeSchema = strictObject({
   floors: LevelRangeSchema,
@@ -341,6 +347,31 @@ const VillagerSchema = strictObject({
   visibility: optional(VisibilitySchema),
 });
 
+const MonsterSchema = strictObject({ biomes: nonEmpty(id("MinesBiomeId")) });
+const MinesSchema = strictObject({
+  /** In floor order. */
+  biomes: array(MinesBiomeSchema),
+  monsters: record(id("MonsterId"), MonsterSchema),
+  /** In floor order. */
+  seals: array(MineSealSchema),
+  spells: record(id("SpellId"), TrackerEntitySchema),
+});
+const PetsSchema = strictObject({
+  cosmetics: record(id("PetCosmeticSetId"), SourcedEntitySchema),
+  skins: record(id("PetSkinId"), SourcedEntitySchema),
+});
+const QuestsSchema = strictObject({
+  cooking: record(id("QuestId"), CookingQuestSchema),
+  crown: record(id("QuestId"), QuestEntitySchema),
+  fetch: record(id("QuestId"), FetchQuestSchema),
+  heart: record(id("QuestId"), HeartQuestSchema),
+  mission: record(id("QuestId"), QuestEntitySchema),
+  story: record(id("QuestId"), StoryQuestSchema),
+});
+const StationSchema = strictObject({ unlockQuestId: optional(id("QuestId")) });
+
+const questId = id("QuestId");
+
 /** The generated JSON contract. Runtime imports belong to the pipeline, never the client loader. */
 const TrackerDataSchema = strictObject({
   almanac: record(id("AlmanacCategoryId"), AlmanacCategorySchema),
@@ -352,14 +383,7 @@ const TrackerDataSchema = strictObject({
   dates: record(id("DateId"), SourcedEntitySchema),
   festivals: record(id("FestivalId"), FestivalSchema),
   items: record(id("ItemId"), ItemSchema),
-  mines: strictObject({
-    /** In floor order. */
-    biomes: array(MinesBiomeSchema),
-    monsters: record(id("MonsterId"), strictObject({ biomes: nonEmpty(id("MinesBiomeId")) })),
-    /** In floor order. */
-    seals: array(MineSealSchema),
-    spells: record(id("SpellId"), TrackerEntitySchema),
-  }),
+  mines: MinesSchema,
   mount: MountSchema,
   museum: record(id("MuseumWingId"), MuseumWingSchema),
   perkTierLevels: strictTuple([
@@ -369,20 +393,10 @@ const TrackerDataSchema = strictObject({
     finiteNumber,
     finiteNumber,
   ]),
-  pets: strictObject({
-    cosmetics: record(id("PetCosmeticSetId"), SourcedEntitySchema),
-    skins: record(id("PetSkinId"), SourcedEntitySchema),
-  }),
-  pregnancyQuestByVillager: record(id("VillagerId"), optional(id("QuestId"))),
-  questOrder: record(questType, array(id("QuestId"))),
-  quests: strictObject({
-    cooking: record(id("QuestId"), CookingQuestSchema),
-    crown: record(id("QuestId"), QuestEntitySchema),
-    fetch: record(id("QuestId"), FetchQuestSchema),
-    heart: record(id("QuestId"), HeartQuestSchema),
-    mission: record(id("QuestId"), QuestEntitySchema),
-    story: record(id("QuestId"), StoryQuestSchema),
-  }),
+  pets: PetsSchema,
+  pregnancyQuestByVillager: record(id("VillagerId"), optional(questId)),
+  questOrder: record(questType, array(questId)),
+  quests: QuestsSchema,
   recipes: record(id("RecipeId"), RecipeSchema),
   renown: strictObject({
     /** Ordered by level. Index 0 is level 1. */
@@ -391,7 +405,7 @@ const TrackerDataSchema = strictObject({
   }),
   skills: record(id("SkillId"), SkillSchema),
   stations: pipe(
-    record(craftingStationId, strictObject({ unlockQuestId: optional(id("QuestId")) })),
+    record(craftingStationId, StationSchema),
     check(
       (stations) => CRAFTING_STATION_IDS.every((stationId) => Object.hasOwn(stations, stationId)),
       "Missing crafting station",

@@ -341,20 +341,16 @@ const test: UserConfig["test"] = {
   unstubGlobals: true,
 };
 
+const cloudflareAdapter = () => {
+  const base = adapter({ persistState: resolvePlatformProxyPersistence() });
+  return withBarePathStubs(withHeadersFile(base, contentSecurityPolicy));
+};
+
 const appPlugins = (command: ConfigEnv["command"]) =>
   sveltekit({
     // Tests supply their own platform, so they skip the adapter. It writes the same file under
     // `.svelte-kit/` in every process, and concurrent test runs would read it half-written.
-    adapter: underVitest
-      ? undefined
-      : withBarePathStubs(
-          withHeadersFile(
-            adapter({
-              persistState: resolvePlatformProxyPersistence(),
-            }),
-            contentSecurityPolicy,
-          ),
-        ),
+    adapter: underVitest ? undefined : cloudflareAdapter(),
     appDir: APP_DIRECTORY,
 
     csp: { directives: contentSecurityPolicy },

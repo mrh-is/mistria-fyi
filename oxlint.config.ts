@@ -48,7 +48,6 @@ const backlog: Rules = {
   "eslint/max-lines": "off",
   "eslint/max-params": "off",
   "import/max-dependencies": "off",
-  "unicorn/max-nested-calls": "off",
 };
 
 // 3. Preferences: nothing forces these. They're a last resort that the maintainer decides, and the

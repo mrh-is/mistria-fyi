@@ -129,6 +129,7 @@ const runDetector = (
 ): Record<string, string> => {
   const directory = mkdtempSync(join(tmpdir(), "ci-filter-"));
   const output = join(directory, "output");
+  const now = Math.floor(Date.now() / 1000);
   try {
     const filter = jobs.changes.steps?.find((step) => step.id === "filter")?.run ?? "";
     const result = spawnSync(
@@ -152,9 +153,7 @@ const runDetector = (
           ...process.env,
           BASE_SHA: "base",
           CHANGED_FILES: files.join("\n"),
-          COMMITTED: Number.isNaN(ageSeconds)
-            ? ""
-            : String(Math.floor(Date.now() / 1000) - ageSeconds),
+          COMMITTED: Number.isNaN(ageSeconds) ? "" : String(now - ageSeconds),
           EVENT_NAME: event,
           GITHUB_OUTPUT: output,
           GITHUB_SHA: "head",

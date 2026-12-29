@@ -161,6 +161,12 @@ const spriteUrl = (name: string, generation: null | number = 1): string => {
   return generation === null ? url : `${url}?g=${String(generation)}`;
 };
 
+const respondWith = (response: Response) =>
+  vi.fn<(request: Request) => Promise<Response>>().mockResolvedValue(response);
+
+const failWith = (message: string) =>
+  vi.fn<() => Promise<never>>().mockRejectedValue(new Error(message));
+
 describe("service-worker runtime cache eligibility", () => {
   it("accepts same-origin non-API requests and approved external assets", () => {
     expect(isEligibleForRuntimeCaching(new URL("/animals", ORIGIN), ORIGIN)).toBe(true);
@@ -315,15 +321,8 @@ describe("service-worker runtime request path", () => {
     const cache = new MemoryCache();
     const request = new Request(`${ORIGIN}/animals`);
 
-    const response = await fetchRuntimeRequest(
-      request,
-      dependencies(
-        cache,
-        vi
-          .fn<(request: Request) => Promise<Response>>()
-          .mockResolvedValue(new Response("bad", { status })),
-      ),
-    );
+    const bad = new Response("bad", { status });
+    const response = await fetchRuntimeRequest(request, dependencies(cache, respondWith(bad)));
 
     expect(response.status).toBe(status);
     await expect(cache.match(request)).resolves.toBeUndefined();
@@ -334,15 +333,8 @@ describe("service-worker runtime request path", () => {
     const request = new Request(`${ORIGIN}/animals`);
     await cache.put(request, new Response("healthy"));
 
-    await fetchRuntimeRequest(
-      request,
-      dependencies(
-        cache,
-        vi
-          .fn<(request: Request) => Promise<Response>>()
-          .mockResolvedValue(new Response("failure", { status: 500 })),
-      ),
-    );
+    const failure = new Response("failure", { status: 500 });
+    await fetchRuntimeRequest(request, dependencies(cache, respondWith(failure)));
 
     const stored = await cache.match(request);
 
@@ -354,10 +346,7 @@ describe("service-worker runtime request path", () => {
     const request = new Request(`${ORIGIN}/animals`);
     await cache.put(request, new Response("cached"));
 
-    const response = await fetchRuntimeRequest(
-      request,
-      dependencies(cache, vi.fn<() => Promise<never>>().mockRejectedValue(new Error("offline"))),
-    );
+    const response = await fetchRuntimeRequest(request, dependencies(cache, failWith("offline")));
 
     await expect(response.text()).resolves.toBe("cached");
   });
@@ -367,10 +356,7 @@ describe("service-worker runtime request path", () => {
     const request = new Request(`${ORIGIN}/missing`);
     Object.defineProperty(request, "mode", { value: "navigate" });
 
-    const response = await fetchRuntimeRequest(
-      request,
-      dependencies(cache, vi.fn<() => Promise<never>>().mockRejectedValue(new Error("offline"))),
-    );
+    const response = await fetchRuntimeRequest(request, dependencies(cache, failWith("offline")));
 
     await expect(response.text()).resolves.toBe("offline page");
   });
@@ -713,15 +699,9 @@ describe("service-worker locale home pages", () => {
     ["a redirected", () => redirectedResponse("elsewhere", "/en")],
   ])("doesn't store %s response", async (_label, response) => {
     const cache = new MemoryCache();
+    const fetcher = respondWith(response());
 
-    await expect(
-      cacheLocaleHome(
-        cache,
-        "ja",
-        `${ORIGIN}/`,
-        vi.fn<(request: Request) => Promise<Response>>().mockResolvedValue(response()),
-      ),
-    ).resolves.toBe(false);
+    await expect(cacheLocaleHome(cache, "ja", `${ORIGIN}/`, fetcher)).resolves.toBe(false);
 
     expect(cache.entries.size).toBe(0);
   });
@@ -1249,10 +1229,7 @@ describe("service-worker sprite asset handling", () => {
 
     const response = await fetchSpriteRequest(
       sprite,
-      spriteDependencies(
-        cache,
-        vi.fn<() => Promise<never>>().mockRejectedValue(new Error("network failure")),
-      ),
+      spriteDependencies(cache, failWith("network failure")),
     );
 
     expect(response.type).toBe("error");

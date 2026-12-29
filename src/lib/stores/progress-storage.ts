@@ -241,26 +241,28 @@ const StringListSchema = array(string());
 const FiniteNumberSchema = pipe(number(), finite());
 
 const VersionPartSchema = pipe(number(), safeInteger(), minValue(0));
-const LastImportSchema = nullable(
-  object({
-    farmName: nullable(string()),
-    identity: object({
-      creationVersion: nullable(
-        object({
-          major: VersionPartSchema,
-          minor: VersionPartSchema,
-          patch: VersionPartSchema,
-          pre: nullable(string()),
-        }),
-      ),
-      saveNumber: nullable(pipe(string(), regex(/^\d+$/u))),
-    }),
-    importedAt: pipe(FiniteNumberSchema, minValue(0), maxValue(MAX_DATE_MS)),
-    playerName: nullable(string()),
-  }),
-);
+const CreationVersionSchema = object({
+  major: VersionPartSchema,
+  minor: VersionPartSchema,
+  patch: VersionPartSchema,
+  pre: nullable(string()),
+});
+const SaveNumberSchema = pipe(string(), regex(/^\d+$/u));
+const FarmIdentitySchema = object({
+  creationVersion: nullable(CreationVersionSchema),
+  saveNumber: nullable(SaveNumberSchema),
+});
+const SaveMetadataSchema = object({
+  farmName: nullable(string()),
+  identity: FarmIdentitySchema,
+  importedAt: pipe(FiniteNumberSchema, minValue(0), maxValue(MAX_DATE_MS)),
+  playerName: nullable(string()),
+});
+const LastImportSchema = nullable(SaveMetadataSchema);
 
 const domainInteger = (max: number) => pipe(number(), integer(), minValue(0), maxValue(max));
+
+const RetainedLevelSchema = pipe(FiniteNumberSchema, minValue(0));
 
 /**
  * Strict levels keyed by ID. A known ID's level must be an integer in this build's domain; an
@@ -270,7 +272,7 @@ const domainInteger = (max: number) => pipe(number(), integer(), minValue(0), ma
 const strictLevels = (knownIds: object, max: number) => {
   const knownLevel = domainInteger(max);
   return pipe(
-    recordOf(string(), pipe(FiniteNumberSchema, minValue(0))),
+    recordOf(string(), RetainedLevelSchema),
     check((levels) =>
       Object.entries(levels).every(
         ([id, level]) => !Object.hasOwn(knownIds, id) || is(knownLevel, level),
@@ -322,27 +324,29 @@ const ResolutionSchema = object({
 
 const ClockDaySchema = pipe(number(), integer(), minValue(1), maxValue(DAYS_PER_SEASON));
 
+const STRICT_PROGRESS_ENTRIES = {
+  ...LIST_ENTRIES,
+  animalCosmetics: recordOf(string(), StringListSchema),
+  animals: recordOf(string(), StringListSchema),
+  breakUpsDisabled: optional(boolean()),
+  childChoice: optional(ChildChoiceSchema),
+  hasUpperFloor: optional(boolean()),
+  heartLevels: optional(strictLevels(trackerData.villagers, LEGACY_MAX_HEART_LEVEL)),
+  lastSavePlaytime: optional(PlaytimeSchema),
+  lastSaveUnordered: optional(literal(true)),
+  mineFloor: domainInteger(getMaxMineFloor()),
+  provenance: optional(recordOf(string(), FactProvenanceSchema)),
+  questStates: optional(recordOf(string(), QuestStateSchema)),
+  reachedSeason: optional(ReachedSeasonSchema),
+  renown: FiniteNumberSchema,
+  resolutions: optional(recordOf(string(), ResolutionSchema)),
+  skillLevels: optional(strictLevels(trackerData.skills, MAX_SKILL_LEVEL)),
+  villagerRelationships: optional(recordOf(string(), RelationshipSchema)),
+} satisfies StoredProgressEntries;
+
 const StrictBlobSchema = object({
   lastImport: optional(LastImportSchema, null),
-  progress: object({
-    ...LIST_ENTRIES,
-    animalCosmetics: recordOf(string(), StringListSchema),
-    animals: recordOf(string(), StringListSchema),
-    breakUpsDisabled: optional(boolean()),
-    childChoice: optional(ChildChoiceSchema),
-    hasUpperFloor: optional(boolean()),
-    heartLevels: optional(strictLevels(trackerData.villagers, LEGACY_MAX_HEART_LEVEL)),
-    lastSavePlaytime: optional(PlaytimeSchema),
-    lastSaveUnordered: optional(literal(true)),
-    mineFloor: domainInteger(getMaxMineFloor()),
-    provenance: optional(recordOf(string(), FactProvenanceSchema)),
-    questStates: optional(recordOf(string(), QuestStateSchema)),
-    reachedSeason: optional(ReachedSeasonSchema),
-    renown: FiniteNumberSchema,
-    resolutions: optional(recordOf(string(), ResolutionSchema)),
-    skillLevels: optional(strictLevels(trackerData.skills, MAX_SKILL_LEVEL)),
-    villagerRelationships: optional(recordOf(string(), RelationshipSchema)),
-  } satisfies StoredProgressEntries),
+  progress: object(STRICT_PROGRESS_ENTRIES),
   version: VersionSchema,
   worldState: object({
     day: optional(ClockDaySchema),
@@ -351,36 +355,40 @@ const StrictBlobSchema = object({
   }),
 });
 
+const REPAIR_PROGRESS_ENTRIES = {
+  ...LIST_ENTRIES,
+  animalCosmetics: validEntries(StringListSchema),
+  animals: validEntries(StringListSchema),
+  breakUpsDisabled: fallback(optional(boolean()), undefined),
+  childChoice: fallback(optional(ChildChoiceSchema), undefined),
+  hasUpperFloor: fallback(optional(boolean()), undefined),
+  heartLevels: optional(validEntries(FiniteNumberSchema)),
+  lastSavePlaytime: fallback(optional(PlaytimeSchema), undefined),
+  lastSaveUnordered: fallback(optional(literal(true)), undefined),
+  mineFloor: fallback(FiniteNumberSchema, 0),
+  // History is no reason to quarantine progress, so a malformed container is dropped whole.
+  provenance: fallback(optional(validEntries(FactProvenanceSchema)), undefined),
+  questStates: optional(validEntries(QuestStateSchema)),
+  reachedSeason: fallback(optional(ReachedSeasonSchema), undefined),
+  renown: fallback(FiniteNumberSchema, 0),
+  resolutions: fallback(optional(validEntries(ResolutionSchema)), undefined),
+  skillLevels: optional(validEntries(FiniteNumberSchema)),
+  villagerRelationships: optional(validEntries(RelationshipSchema)),
+} satisfies StoredProgressEntries;
+
+const RepairClockSchema = object({
+  day: fallback(optional(ClockDaySchema), undefined),
+  season: fallback(picklist(SEASONS), "spring"),
+  weather: fallback(picklist(WEATHERS), "calm"),
+});
+
 const RepairBlobSchema = object({
   lastImport: fallback(optional(LastImportSchema, null), null),
   // Only storage holds this section; the strict schema strips it, so no restore brings one in.
   local: fallback(optional(DeviceLocalSchema), undefined),
-  progress: object({
-    ...LIST_ENTRIES,
-    animalCosmetics: validEntries(StringListSchema),
-    animals: validEntries(StringListSchema),
-    breakUpsDisabled: fallback(optional(boolean()), undefined),
-    childChoice: fallback(optional(ChildChoiceSchema), undefined),
-    hasUpperFloor: fallback(optional(boolean()), undefined),
-    heartLevels: optional(validEntries(FiniteNumberSchema)),
-    lastSavePlaytime: fallback(optional(PlaytimeSchema), undefined),
-    lastSaveUnordered: fallback(optional(literal(true)), undefined),
-    mineFloor: fallback(FiniteNumberSchema, 0),
-    // History is no reason to quarantine progress, so a malformed container is dropped whole.
-    provenance: fallback(optional(validEntries(FactProvenanceSchema)), undefined),
-    questStates: optional(validEntries(QuestStateSchema)),
-    reachedSeason: fallback(optional(ReachedSeasonSchema), undefined),
-    renown: fallback(FiniteNumberSchema, 0),
-    resolutions: fallback(optional(validEntries(ResolutionSchema)), undefined),
-    skillLevels: optional(validEntries(FiniteNumberSchema)),
-    villagerRelationships: optional(validEntries(RelationshipSchema)),
-  } satisfies StoredProgressEntries),
+  progress: object(REPAIR_PROGRESS_ENTRIES),
   version: VersionSchema,
-  worldState: object({
-    day: fallback(optional(ClockDaySchema), undefined),
-    season: fallback(picklist(SEASONS), "spring"),
-    weather: fallback(picklist(WEATHERS), "calm"),
-  }),
+  worldState: RepairClockSchema,
 });
 
 /**

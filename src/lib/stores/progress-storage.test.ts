@@ -46,6 +46,9 @@ const readOk = (json: string, policy: IngressPolicy): LoadedProgress => {
   return result.loaded;
 };
 
+const readStored = (stored: unknown, policy: IngressPolicy): LoadedProgress =>
+  readOk(JSON.stringify(stored), policy);
+
 const extracted = <Value>(value: Value): ExtractedField<Value> => ({
   completeness: "complete",
   diagnostics: [],
@@ -174,11 +177,11 @@ const MIGRATED_FIXTURE_HISTORY = {
 
 describe("migration table", () => {
   it.each(POLICIES)("preserves a known day and leaves older clocks undated (%s)", (policy) => {
-    const older = readOk(JSON.stringify(fixture(9)), policy);
+    const older = readStored(fixture(9), policy);
 
     expect(older.worldState.day).toBeUndefined();
 
-    const dated = readOk(JSON.stringify(fixture(10)), policy);
+    const dated = readStored(fixture(10), policy);
 
     expect(dated.worldState.day).toBe(17);
     expect(readOk(serializeProgress(dated), policy).worldState).toStrictEqual(dated.worldState);
@@ -220,23 +223,21 @@ describe("migration table", () => {
   });
 
   it.each(POLICIES)("keeps a version 7 blob's progress through version 8 (%s)", (policy) => {
-    const before = readOk(JSON.stringify(fixture(7)), policy);
-    const after = readOk(JSON.stringify(fixture(8)), policy);
+    const before = readStored(fixture(7), policy);
+    const after = readStored(fixture(8), policy);
 
     expect(serializeProgress(before)).toBe(serializeProgress(after));
   });
 
   it.each(POLICIES)("round-trips an unordered last save from version 7 (%s)", (policy) => {
-    const loaded = readOk(JSON.stringify(fixture(7)), policy);
+    const loaded = readStored(fixture(7), policy);
 
     expect(loaded.history).toMatchObject({ lastSavePlaytime: 7200.5, lastSaveUnordered: true });
     expect(JSON.parse(serializeProgress(loaded))).toHaveProperty(
       "progress.lastSaveUnordered",
       true,
     );
-    expect(readOk(JSON.stringify(fixture(6)), policy).history).not.toHaveProperty(
-      "lastSaveUnordered",
-    );
+    expect(readStored(fixture(6), policy).history).not.toHaveProperty("lastSaveUnordered");
   });
 
   it("drops a malformed unordered flag in hydration but rejects it in a backup", () => {
@@ -295,11 +296,9 @@ describe("readProgressBlob", () => {
     "defaults older backups to enabled break-ups and round-trips v5 (%s)",
     (policy) => {
       for (const version of [1, 2, 3, 4]) {
-        expect(readOk(JSON.stringify(fixture(version)), policy).progress.breakUpsDisabled).toBe(
-          false,
-        );
+        expect(readStored(fixture(version), policy).progress.breakUpsDisabled).toBe(false);
       }
-      const loaded = readOk(JSON.stringify(fixture(5)), policy);
+      const loaded = readStored(fixture(5), policy);
 
       expect(loaded.progress.breakUpsDisabled).toBe(true);
       expect(readOk(serializeProgress(loaded), policy).progress.breakUpsDisabled).toBe(true);
@@ -383,22 +382,22 @@ describe("readProgressBlob", () => {
   );
 
   it.each(POLICIES)("migrates launch progress without inventing import history (%s)", (policy) => {
-    const loaded = readOk(JSON.stringify(fixture(1)), policy);
+    const loaded = readStored(fixture(1), policy);
 
     expect(loaded.lastImport).toBeNull();
     expect(loaded.progress.renown).toBe(17);
   });
 
   it.each(POLICIES)("round-trips identity and display metadata (%s)", (policy) => {
-    const loaded = readOk(JSON.stringify(fixture(2)), policy);
+    const loaded = readStored(fixture(2), policy);
 
     expect(loaded.lastImport).toStrictEqual(fixture(2).lastImport);
     expect(readOk(serializeProgress(loaded), policy).lastImport).toStrictEqual(loaded.lastImport);
   });
 
   it.each(POLICIES)("keeps a version 8 blob's progress through version 9 (%s)", (policy) => {
-    const before = readOk(JSON.stringify(fixture(8)), policy);
-    const after = readOk(JSON.stringify(fixture(9)), policy);
+    const before = readStored(fixture(8), policy);
+    const after = readStored(fixture(9), policy);
 
     expect(serializeProgress(before)).toBe(serializeProgress(after));
   });
@@ -416,7 +415,7 @@ describe("readProgressBlob", () => {
     };
 
     it("puts a device that stored progress on the manual lane", () => {
-      expect(readOk(JSON.stringify(fixture(8)), "repair").local).toStrictEqual({
+      expect(readStored(fixture(8), "repair").local).toStrictEqual({
         trackingLane: "manual",
       });
     });
@@ -437,7 +436,7 @@ describe("readProgressBlob", () => {
     });
 
     it("leaves a device with nothing stored to choose its lane", () => {
-      const { local } = readOk(JSON.stringify(EMPTY_V8), "repair");
+      const { local } = readStored(EMPTY_V8, "repair");
 
       expect(local).not.toHaveProperty("trackingLane");
     });
@@ -453,7 +452,7 @@ describe("readProgressBlob", () => {
     });
 
     it("never brings a lane in with a restored backup", () => {
-      expect(readOk(JSON.stringify(fixture(8)), "strict").local).toStrictEqual({});
+      expect(readStored(fixture(8), "strict").local).toStrictEqual({});
     });
 
     it("leaves a lane a version 9 build stored alone", () => {
@@ -472,7 +471,7 @@ describe("readProgressBlob", () => {
 
   it.each(POLICIES)("reads every version's fixture under the %s policy", (policy) => {
     for (const version of Object.keys(MIGRATIONS).map(Number)) {
-      const loaded = readOk(JSON.stringify(fixture(version)), policy);
+      const loaded = readStored(fixture(version), policy);
       const written = JSON.parse(serializeProgress(loaded)) as StoredDocument;
 
       expect(written.version, `v${version}`).toBe(CURRENT_SERIALIZATION_VERSION);
@@ -484,7 +483,7 @@ describe("readProgressBlob", () => {
     "marks every fact a version %i blob holds unknown (%s)",
     (version, policy) => {
       const stored = fixture(version);
-      const loaded = readOk(JSON.stringify(stored), policy);
+      const loaded = readStored(stored, policy);
 
       expect(loaded.history).toStrictEqual(MIGRATED_FIXTURE_HISTORY);
       expect(loaded.lastImport).toStrictEqual(stored.lastImport ?? null);
@@ -496,15 +495,13 @@ describe("readProgressBlob", () => {
         progress: MIGRATED_FIXTURE_HISTORY,
         version: CURRENT_SERIALIZATION_VERSION,
       });
-      expect(readOk(JSON.stringify(written), "strict").history).toStrictEqual(
-        MIGRATED_FIXTURE_HISTORY,
-      );
+      expect(readStored(written, "strict").history).toStrictEqual(MIGRATED_FIXTURE_HISTORY);
     },
   );
 
   it.each(POLICIES)("reads version 3's history as stored (%s)", (policy) => {
     const stored = fixture(3) as { progress: Record<string, unknown> };
-    const { history } = readOk(JSON.stringify(stored), policy);
+    const { history } = readStored(stored, policy);
 
     expect(history).toStrictEqual({
       lastSavePlaytime: stored.progress.lastSavePlaytime,
@@ -512,7 +509,7 @@ describe("readProgressBlob", () => {
       resolutions: stored.progress.resolutions,
     });
 
-    const written = JSON.parse(serializeProgress(readOk(JSON.stringify(stored), policy))) as {
+    const written = JSON.parse(serializeProgress(readStored(stored, policy))) as {
       progress: Record<string, unknown>;
     };
 
@@ -725,7 +722,7 @@ describe("readProgressBlob", () => {
   });
 
   it.each(POLICIES)("retains unknown IDs & writes them back under the %s policy", (policy) => {
-    const loaded = readOk(JSON.stringify(fixture(1)), policy);
+    const loaded = readStored(fixture(1), policy);
 
     expect(loaded.progress.almanac).toStrictEqual(new Set(["turnip", "animated_waterfall_v1"]));
     expect(loaded.progress.heartLevels).toStrictEqual({ balor: 4 });
@@ -762,7 +759,7 @@ describe("readProgressBlob", () => {
   });
 
   it("drops fields the format doesn't declare", () => {
-    const loaded = readOk(JSON.stringify(fixture(1)), "strict");
+    const loaded = readStored(fixture(1), "strict");
 
     expect(JSON.parse(serializeProgress(loaded))).not.toHaveProperty("showCompleted");
   });
@@ -773,7 +770,7 @@ describe("readProgressBlob", () => {
       ...launch,
       progress: { ...(launch.progress as StoredDocument), dates: ["inn_meal", "unmapped_date"] },
     };
-    const loaded = readOk(JSON.stringify(document), policy);
+    const loaded = readStored(document, policy);
     const written = serializeProgress(loaded);
 
     expect(JSON.parse(written)).not.toHaveProperty("progress.dates");
@@ -851,7 +848,7 @@ describe("readProgressBlob", () => {
 });
 
 const currentFixture = (version = CURRENT_SERIALIZATION_VERSION): LoadedProgress =>
-  readOk(JSON.stringify(fixture(version)), "repair");
+  readStored(fixture(version), "repair");
 
 describe("serializeFarmSwitch", () => {
   const RECEIPT = { counter: 3, hash: "h".repeat(43) };
@@ -880,7 +877,7 @@ describe("serializeFarmSwitch", () => {
     // The backup restores as the outgoing farm, & replaced the earlier one rather than nesting it.
     expect(backup).not.toHaveProperty("local");
     expect(JSON.stringify(backup)).not.toContain("Earlier farm");
-    expect(readOk(JSON.stringify(backup), "strict").progress).toStrictEqual(outgoing.progress);
+    expect(readStored(backup, "strict").progress).toStrictEqual(outgoing.progress);
     expect(withoutDeviceLocal(json)).toBe(serializeProgress(next));
   });
 

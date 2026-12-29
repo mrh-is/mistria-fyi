@@ -204,8 +204,9 @@ test.describe("stateful accessibility", () => {
       testInfo,
     );
 
+    const player = await readFile(progressPlayerPath, "utf8");
     await fileInput.setInputFiles({
-      buffer: Buffer.from(buildSavBytes({ player: await readFile(progressPlayerPath, "utf8") })),
+      buffer: Buffer.from(buildSavBytes({ player })),
       mimeType: "application/octet-stream",
       name: "game-123-autosave.sav",
     });

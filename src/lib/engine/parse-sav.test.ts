@@ -144,11 +144,9 @@ describe("parseSavArchive", () => {
   });
 
   it("needs a progress entry beside the identity entries", async () => {
-    const raw = buildRawSav({ header: { playtime: 1 }, info: {} });
+    const file = await compressToFile(buildRawSav({ header: { playtime: 1 }, info: {} }));
 
-    await expect(
-      savArchiveFailure(parseSavArchive(await compressToFile(raw))),
-    ).resolves.toStrictEqual({
+    await expect(savArchiveFailure(parseSavArchive(file))).resolves.toStrictEqual({
       detail: {
         code: "no-save-data",
       },
@@ -334,9 +332,9 @@ describe("pruneSavArchive", () => {
   });
 
   it("refuses what isn't a save", async () => {
-    await expect(
-      savArchiveFailure(pruneSavArchive(new File(["nope"], "a.sav"))),
-    ).resolves.toStrictEqual({
+    const file = new File(["nope"], "a.sav");
+
+    await expect(savArchiveFailure(pruneSavArchive(file))).resolves.toStrictEqual({
       detail: { code: "corrupt" },
       message: expect.stringMatching(/./u) as unknown,
     });

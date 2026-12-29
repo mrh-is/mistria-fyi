@@ -18,8 +18,13 @@ afterEach(() => {
   }
 });
 
+const temporaryFolder = (prefix: string): string => {
+  const path = join(tmpdir(), prefix);
+  return realpathSync(mkdtempSync(path));
+};
+
 const fixture = () => {
-  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "agent-format-")));
+  const cwd = temporaryFolder("agent-format-");
   roots.push(cwd);
   const git = (...args: string[]) => {
     const result = spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -38,7 +43,7 @@ const fixture = () => {
 
 describe("format after agent edit", () => {
   it("silently skips a file edit outside a repository", () => {
-    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "agent-format-outside-")));
+    const cwd = temporaryFolder("agent-format-outside-");
     roots.push(cwd);
     const result = spawnSync(
       process.execPath,

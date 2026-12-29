@@ -25,20 +25,18 @@ const placeholder: Check<[string, string]> = (value, location) => {
   return [string(entries[0], `${location}[0]`), string(entries[1], `${location}[1]`)];
 };
 
+const fileRefEntry = object<FileRefEntry>({
+  link: optional(string),
+  placeholders: arrayOf(placeholder),
+});
+
+const fileRef = object<FileRef>({ file: string, refs: arrayOf(nullable(fileRefEntry)) });
+
 const rows = arrayOf(
   object<Row>({
     attribs: recordOf(anything),
     context: optional(string),
-    references: arrayOf(
-      object<FileRef>({
-        file: string,
-        refs: arrayOf(
-          nullable(
-            object<FileRefEntry>({ link: optional(string), placeholders: arrayOf(placeholder) }),
-          ),
-        ),
-      }),
-    ),
+    references: arrayOf(fileRef),
     translations: recordOf((value, location) =>
       typeof value === "string" ? value : arrayOf(string)(value, location),
     ),

@@ -197,6 +197,10 @@ describe("<FeedbackPanel>", () => {
   it("shows the same marked summary it submits for a large farm", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
     vi.stubGlobal("fetch", fetchMock);
+    const provenance = Array.from({ length: 4000 }, (_value, index) => [
+      `almanac/${String(index)}`,
+      { playtime: 42, source: "save" },
+    ]);
     vi.spyOn(userState, "exportBackup").mockReturnValue(
       JSON.stringify({
         progress: {
@@ -204,12 +208,7 @@ describe("<FeedbackPanel>", () => {
             { length: 5000 },
             (_value, index) => `long_game_item_identifier_${String(index)}`,
           ),
-          provenance: Object.fromEntries(
-            Array.from({ length: 4000 }, (_value, index) => [
-              `almanac/${String(index)}`,
-              { playtime: 42, source: "save" },
-            ]),
-          ),
+          provenance: Object.fromEntries(provenance) as unknown,
         },
       }),
     );
