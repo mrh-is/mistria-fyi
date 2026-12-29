@@ -50,25 +50,8 @@ const buildPerkUnlocks = (
     return unlocks;
   };
 
-  const canonicalByItem = new Map<ItemId, ItemId>();
-  for (const category of Object.values(data.almanac)) {
-    for (const entry of category.items) {
-      for (const itemId of entry.itemIds) {
-        canonicalByItem.set(itemId, entry.itemIds[0]);
-      }
-    }
-  }
-
-  for (const [recipeId, recipe] of recordEntries(data.recipes)) {
-    for (const perkId of perkIdsOf(recipe.sources)) {
-      entryFor(perkId).recipes.push(recipeId);
-    }
-  }
-  for (const [cosmeticId, cosmetic] of recordEntries(data.cosmetics)) {
-    for (const perkId of perkIdsOf(cosmetic.sources)) {
-      entryFor(perkId).cosmetics.push(cosmeticId);
-    }
-  }
+  const canonicalByItem = canonicalAlmanacIds(data.almanac);
+  addRecipeAndCosmeticUnlocks(data, entryFor);
   const addItemUnlocks = (itemId: ItemId, item: TrackerData["items"][ItemId]): void => {
     const canonicalId = canonicalByItem.get(itemId);
     if (canonicalId === undefined) {
@@ -85,6 +68,35 @@ const buildPerkUnlocks = (
     addItemUnlocks(itemId, item);
   }
   return index;
+};
+
+const canonicalAlmanacIds = (almanac: TrackerData["almanac"]): Map<ItemId, ItemId> => {
+  const canonicalByItem = new Map<ItemId, ItemId>();
+  for (const category of Object.values(almanac)) {
+    for (const entry of category.items) {
+      for (const itemId of entry.itemIds) {
+        canonicalByItem.set(itemId, entry.itemIds[0]);
+      }
+    }
+  }
+
+  return canonicalByItem;
+};
+
+const addRecipeAndCosmeticUnlocks = (
+  data: Pick<TrackerData, "cosmetics" | "recipes">,
+  entryFor: (perkId: PerkId) => PerkUnlocks,
+): void => {
+  for (const [recipeId, recipe] of recordEntries(data.recipes)) {
+    for (const perkId of perkIdsOf(recipe.sources)) {
+      entryFor(perkId).recipes.push(recipeId);
+    }
+  }
+  for (const [cosmeticId, cosmetic] of recordEntries(data.cosmetics)) {
+    for (const perkId of perkIdsOf(cosmetic.sources)) {
+      entryFor(perkId).cosmetics.push(cosmeticId);
+    }
+  }
 };
 
 const perkUnlocks = buildPerkUnlocks(trackerData);

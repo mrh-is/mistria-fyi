@@ -184,25 +184,8 @@ const addStarterItems = (
     keys.push(key);
   };
 
-  const cosmetics = new Set(progress.cosmetics);
-  for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
-    if (cosmetic.sources.some((source) => source.type === "default")) {
-      add(cosmetics, id, factKey("cosmetics", id));
-    }
-  }
-
-  const animals = { ...progress.animals };
-  for (const [animalId, animal] of recordEntries(trackerData.animals)) {
-    const variants = new Set(animals[animalId]);
-    for (const tier of animal.variantTiers) {
-      for (const [id, variant] of recordEntries(tier)) {
-        if (variant.source.type === "default") {
-          add(variants, id, factKey("animals", animalId, id));
-        }
-      }
-    }
-    animals[animalId] = variants;
-  }
+  const cosmetics = addStarterCosmetics(progress.cosmetics, add);
+  const animals = addStarterVariants(progress.animals, add);
 
   const almanacRecipes = new Set(progress.almanacRecipes);
   for (const id of availableDefaultRecipeIds(
@@ -211,6 +194,50 @@ const addStarterItems = (
     add(almanacRecipes, id, factKey("almanacRecipes", id));
   }
   return { keys, progress: { ...progress, almanacRecipes, animals, cosmetics } };
+};
+
+type AddStarterFact = <Id>(items: Set<Id>, id: Id, key: string) => void;
+
+const addStarterCosmetics = (existing: ProgressState["cosmetics"], add: AddStarterFact) => {
+  const cosmetics = new Set(existing);
+  for (const [id, cosmetic] of recordEntries(trackerData.cosmetics)) {
+    if (cosmetic.sources.some((source) => source.type === "default")) {
+      add(cosmetics, id, factKey("cosmetics", id));
+    }
+  }
+
+  return cosmetics;
+};
+
+const addStarterVariants = (existing: ProgressState["animals"], add: AddStarterFact) => {
+  const animals = { ...existing };
+  for (const [animalId, animal] of recordEntries(trackerData.animals)) {
+    const variants = new Set(animals[animalId]);
+    for (const tier of animal.variantTiers) {
+      addStarterTier({ animalId, tier, variants }, add);
+    }
+    animals[animalId] = variants;
+  }
+  return animals;
+};
+
+const addStarterTier = (
+  {
+    animalId,
+    tier,
+    variants,
+  }: {
+    animalId: keyof typeof trackerData.animals;
+    tier: (typeof trackerData.animals)[keyof typeof trackerData.animals]["variantTiers"][number];
+    variants: NonNullable<ProgressState["animals"][keyof ProgressState["animals"]]>;
+  },
+  add: AddStarterFact,
+): void => {
+  for (const [id, variant] of recordEntries(tier)) {
+    if (variant.source.type === "default") {
+      add(variants, id, factKey("animals", animalId, id));
+    }
+  }
 };
 
 const removeStarterItems = (progress: ProgressState, keys: readonly string[]): ProgressState => {

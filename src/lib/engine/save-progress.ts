@@ -34,56 +34,77 @@ const writeFact = (progress: ProgressState, key: string, value: string | undefin
   if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
     return;
   }
-  const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
-  // The field spec describes the matching value's shape for this dynamic key.
-  const fields: Record<ProgressField, unknown> = progress;
-  switch (spec.shape) {
-    case "animal-lists": {
-      const byAnimal = valueOfShape(progress, field, spec.shape);
-      const ids = getOrCreate(byAnimal, id, () => new Set<string>());
-      if (value === undefined) {
-        ids.delete(member);
-      } else {
-        ids.add(member);
-      }
-      return;
-    }
-    case "flag": {
-      fields[field] = value !== undefined;
-      return;
-    }
-    case "choice": {
-      fields[field] = value ?? spec.default;
-      return;
-    }
-    case "choices": {
-      const choices = valueOfShape(progress, field, spec.shape);
-      if (value === undefined && spec.removeDefault) {
-        fields[field] = Object.fromEntries(
-          Object.entries(choices).filter(([entry]) => entry !== id),
-        );
-      } else {
-        choices[id] = value ?? spec.default;
-      }
-      return;
-    }
-    case "levels": {
-      valueOfShape(progress, field, spec.shape)[id] = Number(value ?? 0);
-      return;
-    }
-    case "level": {
-      fields[field] = Number(value ?? 0);
-      return;
-    }
-    case "list": {
-      const ids = valueOfShape(progress, field, spec.shape);
-      if (value === undefined) {
-        ids.delete(id);
-      } else {
-        ids.add(id);
-      }
-    }
+  const spec = PROGRESS_FIELD_SPECS[field];
+  writeByShape(spec.shape, spec, { field, id, member, progress, value });
+};
+
+interface FactWrite {
+  field: ProgressField;
+  id: string;
+  member: string;
+  progress: ProgressState;
+  value: string | undefined;
+}
+
+const updateFactSet = (ids: Set<string>, id: string, value: string | undefined): void => {
+  if (value === undefined) {
+    ids.delete(id);
+  } else {
+    ids.add(id);
   }
+};
+
+// The field spec describes the matching value's shape for this dynamic key.
+const fieldValues = (progress: ProgressState): Record<ProgressField, unknown> => progress;
+
+type SpecsByShape = {
+  [Shape in FieldSpec["shape"]]: Extract<
+    (typeof PROGRESS_FIELD_SPECS)[ProgressField],
+    { shape: Shape }
+  >;
+};
+
+const writeByShape = <Shape extends keyof SpecsByShape>(
+  shape: Shape,
+  spec: SpecsByShape[Shape],
+  write: FactWrite,
+): void => {
+  factWriters[shape](write, spec);
+};
+
+const factWriters: {
+  [Shape in keyof SpecsByShape]: (write: FactWrite, spec: SpecsByShape[Shape]) => void;
+} = {
+  "animal-lists": ({ field, id, member, progress, value }) => {
+    const byAnimal = valueOfShape(progress, field, "animal-lists");
+    const ids = getOrCreate(byAnimal, id, () => new Set<string>());
+    updateFactSet(ids, member, value);
+  },
+  choice: ({ field, progress, value }, spec) => {
+    fieldValues(progress)[field] = value ?? spec.default;
+  },
+  choices: ({ field, id, progress, value }, spec) => {
+    const choices = valueOfShape(progress, field, "choices");
+    if (value === undefined && "removeDefault" in spec) {
+      fieldValues(progress)[field] = Object.fromEntries(
+        Object.entries(choices).filter(([entry]) => entry !== id),
+      );
+    } else {
+      choices[id] = value ?? spec.default;
+    }
+  },
+  flag: ({ field, progress, value }) => {
+    fieldValues(progress)[field] = value !== undefined;
+  },
+  level: ({ field, progress, value }) => {
+    fieldValues(progress)[field] = Number(value ?? 0);
+  },
+  levels: ({ field, id, progress, value }) => {
+    valueOfShape(progress, field, "levels")[id] = Number(value ?? 0);
+  },
+  list: ({ field, id, progress, value }) => {
+    updateFactSet(valueOfShape(progress, field, "list"), id, value);
+  },
 };
 
 const appliedFact = (
@@ -110,33 +131,48 @@ const recordSavePlaytime = (history: ProgressHistory, playtime: number | undefin
   }
 };
 
+const isHouseholdField = (field: ProgressField): boolean => {
+  const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
+  return spec.household === true;
+};
+
 /** The additive policy, used for the import preview and again when reconciling storage. */
 const mergeProgress = (progress: ProgressState, imported: Partial<ProgressState>): MergeResult => {
   const counts = emptyMergeCounts();
   const before = progressFacts(progress);
   const mergeFact = (key: string, raw: string): void => {
     const field = factFieldOf(key);
-    if (!hasKey(PROGRESS_FIELD_SPECS, field)) {
+    if (!hasKey(PROGRESS_FIELD_SPECS, field) || isHouseholdField(field)) {
       return;
     }
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
-    if (spec.household) {
-      return;
-    }
     const value = "clamp" in spec ? String(spec.clamp(Number(raw))) : raw;
     const increase = factRank(field, value) - factRank(field, before.get(key));
     if (!(increase > 0)) {
       return;
     }
     writeFact(progress, key, value);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProgressFieldSpecs requires `mergeCount` on any field that isn't itself a count
-    const count = spec.mergeCount ?? (field as keyof MergeCounts);
-    counts[count] += spec.shape === "level" ? increase : 1;
+    incrementMergeCount(counts, field, increase);
   };
   for (const [key, raw] of progressFacts(imported)) {
     mergeFact(key, raw);
   }
 
+  return mergeProgressHousehold(progress, imported, counts);
+};
+
+const incrementMergeCount = (counts: MergeCounts, field: ProgressField, increase: number): void => {
+  const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProgressFieldSpecs requires `mergeCount` on any field that isn't itself a count
+  const count = spec.mergeCount ?? (field as keyof MergeCounts);
+  counts[count] += spec.shape === "level" ? increase : 1;
+};
+
+const mergeProgressHousehold = (
+  progress: ProgressState,
+  imported: Partial<ProgressState>,
+  counts: MergeCounts,
+): MergeResult => {
   const household = mergeHousehold(progress, imported);
   progress.villagerRelationships = household.villagerRelationships;
   progress.breakUpsDisabled = household.breakUpsDisabled;
@@ -164,13 +200,21 @@ const applyAdditiveSave = (
       after.get(key),
     );
   }
+  confirmImportedGuesses(history, { after, imported }, playtime);
+  return result;
+};
+
+const confirmImportedGuesses = (
+  history: ProgressHistory,
+  { after, imported }: { after: ReadonlyMap<string, string>; imported: Partial<ProgressState> },
+  playtime: number | undefined,
+): void => {
   for (const [key, value] of progressFacts(imported)) {
     const record = Object.hasOwn(history.provenance, key) ? history.provenance[key] : undefined;
     if (record && holdsGuess(record) && after.get(key) === value) {
       history.provenance[key] = confirmedBySave(record, playtime);
     }
   }
-  return result;
 };
 
 export { appliedFact, applyAdditiveSave, factRank, mergeProgress, recordSavePlaytime, writeFact };

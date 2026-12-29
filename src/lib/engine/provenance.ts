@@ -87,67 +87,82 @@ const factFieldOf = (key: string): string => key.split("/", 1)[0];
  */
 const progressFacts = (progress: DeepReadonly<Partial<ProgressState>>): Map<string, string> => {
   const facts = new Map<string, string>();
-  const addFieldFacts = (field: keyof ProgressState): void => {
-    const value = progress[field];
-    if (value === undefined) {
-      return;
-    }
-    const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
-    switch (spec.shape) {
-      case "list": {
-        for (const id of valueOfShape(progress, field, spec.shape)) {
-          facts.set(factKey(field, id), "1");
-        }
-        break;
-      }
-      case "animal-lists": {
-        for (const [animalId, ids] of recordEntries(valueOfShape(progress, field, spec.shape))) {
-          for (const id of ids) {
-            facts.set(factKey(field, animalId, id), "1");
-          }
-        }
-        break;
-      }
-      case "choices": {
-        for (const [id, choice] of recordEntries(valueOfShape(progress, field, spec.shape))) {
-          if (choice !== spec.default) {
-            facts.set(factKey(field, id), choice);
-          }
-        }
-        break;
-      }
-      case "levels": {
-        for (const [id, level] of recordEntries(valueOfShape(progress, field, spec.shape))) {
-          if (typeof level === "number" && level > 0) {
-            facts.set(factKey(field, id), String(level));
-          }
-        }
-        break;
-      }
-      case "choice": {
-        if (value !== spec.default) {
-          facts.set(field, valueOfShape(progress, field, spec.shape));
-        }
-        break;
-      }
-      case "flag": {
-        if (valueOfShape(progress, field, spec.shape)) {
-          facts.set(field, "1");
-        }
-        break;
-      }
-      case "level": {
-        if (typeof value === "number" && value > 0) {
-          facts.set(field, String(value));
-        }
-        break;
-      }
-    }
-  };
   for (const field of PROGRESS_FIELDS) {
-    addFieldFacts(field);
+    const value = progress[field];
+    if (value !== undefined) {
+      const spec = PROGRESS_FIELD_SPECS[field];
+      addFactsByShape(spec.shape, spec, { facts, field, progress, value });
+    }
   }
   return facts;
+};
+
+interface FactCollection {
+  facts: Map<string, string>;
+  field: keyof ProgressState;
+  progress: DeepReadonly<Partial<ProgressState>>;
+  value: DeepReadonly<ProgressState>[keyof ProgressState];
+}
+
+type SpecsByShape = {
+  [Shape in FieldSpec["shape"]]: Extract<
+    (typeof PROGRESS_FIELD_SPECS)[keyof ProgressState],
+    { shape: Shape }
+  >;
+};
+
+const addFactsByShape = <Shape extends keyof SpecsByShape>(
+  shape: Shape,
+  spec: SpecsByShape[Shape],
+  collection: FactCollection,
+): void => {
+  factCollectors[shape](collection, spec);
+};
+
+const factCollectors: {
+  [Shape in keyof SpecsByShape]: (collection: FactCollection, spec: SpecsByShape[Shape]) => void;
+} = {
+  "animal-lists": ({ facts, field, progress }) => {
+    for (const [animalId, ids] of recordEntries(valueOfShape(progress, field, "animal-lists"))) {
+      for (const id of ids) {
+        facts.set(factKey(field, animalId, id), "1");
+      }
+    }
+  },
+  choice: ({ facts, field, progress, value }, spec) => {
+    if (value !== spec.default) {
+      facts.set(field, valueOfShape(progress, field, "choice"));
+    }
+  },
+  choices: ({ facts, field, progress }, spec) => {
+    for (const [id, choice] of recordEntries(valueOfShape(progress, field, "choices"))) {
+      if (choice !== spec.default) {
+        facts.set(factKey(field, id), choice);
+      }
+    }
+  },
+  flag: ({ facts, field, progress }) => {
+    if (valueOfShape(progress, field, "flag")) {
+      facts.set(field, "1");
+    }
+  },
+  level: ({ facts, field, value }) => {
+    if (typeof value === "number" && value > 0) {
+      facts.set(field, String(value));
+    }
+  },
+  levels: ({ facts, field, progress }) => {
+    for (const [id, level] of recordEntries(valueOfShape(progress, field, "levels"))) {
+      if (typeof level === "number" && level > 0) {
+        facts.set(factKey(field, id), String(level));
+      }
+    }
+  },
+  list: ({ facts, field, progress }) => {
+    for (const id of valueOfShape(progress, field, "list")) {
+      facts.set(factKey(field, id), "1");
+    }
+  },
 };
 
 /** The keys of facts whose value differs between two {@link progressFacts} snapshots. */

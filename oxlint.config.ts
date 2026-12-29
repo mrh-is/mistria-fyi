@@ -259,7 +259,6 @@ export default defineConfig({
       files: [
         "**/*.test.ts",
         "pipeline/**",
-        "src/lib/engine/**",
         "src/lib/stores/{progress-repository,progress-shell.svelte}.ts",
         "src/lib/sync/{courier,receiver}.ts",
         "tests/**",
