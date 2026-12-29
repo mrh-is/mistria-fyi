@@ -50,7 +50,7 @@ export default defineConfig({
     "eslint/require-await": "off", // typescript/promise-function-async makes a function that returns a promise `async`, & typescript/return-await rejects the `await`.
     "eslint/sort-imports": "off", // The formatter sorts import statements; perfectionist sorts the names in them.
     "eslint/sort-keys": "off", // perfectionist/sort-objects, which allows domain groups.
-    "import/no-named-export": "off", // SvelteKit reads `load`, `actions`, & other route exports by name.
+    "import/no-named-export": "off", // A module has one default export, so a file with a function & its types needs names. SvelteKit reads route exports by name, too.
     "unicorn/number-literal-case": "off", // The formatter, oxfmt, writes hex digits in lowercase.
 
     // 2. Backlog: wanted, but today's code breaks it. The sub-issues of #805 cover each one. Remove
@@ -255,8 +255,8 @@ export default defineConfig({
       rules: { "playwright/no-raw-locators": "error", "playwright/no-wait-for-timeout": "error" },
     },
     {
-      // These suites inspect DOM structure that has no role or name: document metadata (seo) and
-      // layout geometry on data-* hooks (geometry). Semantic locators can't reach it.
+      // Playwright's semantic locators can't reach what these files measure: document metadata (seo)
+      // and layout boxes on data-* hooks (geometry), which have no role or name.
       files: [
         "tests/accessibility/geometry.spec.ts",
         "tests/accessibility/seo.spec.ts",
@@ -265,7 +265,7 @@ export default defineConfig({
       rules: { "playwright/no-raw-locators": "off" },
     },
     {
-      // Playwright specs drive one page through ordered steps, so their awaits are sequential.
+      // A Playwright page runs one action at a time, so awaits that drive it can't run in parallel.
       files: ["tests/**/*.spec.ts", "tests/pwa/**/*.ts"],
       rules: { "no-await-in-loop": "off" },
     },
@@ -286,7 +286,8 @@ export default defineConfig({
       rules: { "no-console": "off" },
     },
     {
-      // Node programs: tools, tests, & build steps. The app & relay code can't use these APIs.
+      // Node programs: tools, tests, & build steps. They need Node's modules, and a program that runs
+      // once has nothing for blocking I/O to hold up. The app & relay code can't use these APIs.
       files: [
         "*.config.{js,ts}",
         "**/*.test.ts",
