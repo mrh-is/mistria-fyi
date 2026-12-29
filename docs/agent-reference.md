@@ -252,8 +252,8 @@ These rules rest on `AGENTS.md` alone:
   [docs/development-workflow.md](development-workflow.md#linting--formatting) says which tool owns
   which rule & how to suppress each.
 - **Imports:**
-  - oxfmt sorts imports: externals first, then `#lib`, `#scripts`, & `$app` internals, then relative
-    imports.
+  - oxfmt sorts imports with its default groups: Node built-ins, packages, `#` & `$app` internals,
+    then relative paths. Type imports sort with the rest. It never moves a side-effect import.
   - Import `src/lib` through the `#lib` subpath import, declared in `package.json`’s `imports`.
     SvelteKit 3 removed the `$lib` alias.
   - Always write the file extension. `#lib` subpath imports don’t resolve without one, and relative

@@ -1,22 +1,15 @@
+import { fileURLToPath } from "node:url";
+
 // ESLint reads only `.svelte` files, because Oxlint can't read their templates. Oxlint
 // (`oxlint.config.ts`) lints every script, including `<script>` blocks. See docs/development-workflow.md#linting--formatting.
-import { loadConfig } from "@sveltejs/load-config";
 import svelte from "eslint-plugin-svelte";
 import { defineConfig, includeIgnoreFile } from "eslint/config";
 import globals from "globals";
-import { fileURLToPath } from "node:url";
 import ts from "typescript-eslint";
 
 // Node strips the types when it imports this TypeScript module.
 import noRawInternalHref from "./eslint-rules/no-raw-internal-href.ts";
 import noUntokenedClasses from "./eslint-rules/no-untokened-classes.ts";
-
-// SvelteKit 3 reads its config from the `sveltekit()` plugin in vite.config.ts, flattened (no `kit`).
-const loadedConfig = await loadConfig("./", { traverse: false });
-if (!loadedConfig || !("config" in loadedConfig)) {
-  throw new Error("Could not load the SvelteKit config from vite.config.ts");
-}
-const svelteConfig = loadedConfig.config;
 
 // One plugin object: flat config rejects two different definitions of the same plugin name.
 const localPlugin = {
@@ -28,20 +21,10 @@ const localPlugin = {
 
 const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
 
-// eslint-plugin-svelte reads only these fields. Passing the whole config breaks `eslint --cache`,
-// which serializes parser options and can't handle `kit.typescript.config`'s function value.
-const lintSvelteConfig = {
-  compilerOptions: svelteConfig.compilerOptions,
-  kit: { files: svelteConfig.files },
-  onwarn: svelteConfig.onwarn,
-  warningFilter: svelteConfig.warningFilter,
-};
-
 export default defineConfig(
+  // ESLint doesn't read .gitignore, so it would lint build output & other worktrees.
   includeIgnoreFile(gitignorePath),
   ...svelte.configs.recommended,
-  // Formatting belongs to oxfmt.
-  ...svelte.configs.prettier,
   {
     files: ["**/*.svelte"],
     languageOptions: {
@@ -49,9 +32,7 @@ export default defineConfig(
       // `process` & `Buffer` should be flagged. Node code is linted by oxlint.
       globals: { ...globals.browser },
       parserOptions: {
-        extraFileExtensions: [".svelte"],
-        parser: ts.parser,
-        svelteConfig: lintSvelteConfig,
+        parser: ts.parser, // The default parser can't read TypeScript.
       },
     },
     plugins: { "@typescript-eslint": ts.plugin, local: localPlugin },
