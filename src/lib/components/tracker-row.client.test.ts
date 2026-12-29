@@ -29,7 +29,7 @@ describe("<TrackerRow> localized checkbox labels", () => {
       display: { mode: "incomplete" },
       fact: "almanac/window",
       name: "Window",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "window",
       subtitle: "Oak",
@@ -46,7 +46,7 @@ describe("<TrackerRow> localized checkbox labels", () => {
 
 describe("<TrackerRow> reportable metadata", () => {
   it("names the variant when checking & unchecking a row", async () => {
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(TrackerRow, {
       display: { mode: "incomplete" },
       fact: "almanac/animated_clouds_window_oak",
@@ -78,7 +78,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "spoilered" },
       fact: "almanac/animated_clouds_window_oak",
       name: itemName,
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "animated_clouds_window_oak",
       subtitle: "Oak",
@@ -98,7 +98,7 @@ describe("<TrackerRow> reportable metadata", () => {
   });
 
   it("tells the toggle whether the name was still covered, so the guard can word its dialog", async () => {
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     renderWithFeedback(TrackerRow, {
       display: { mode: "spoilered" },
       fact: "almanac/copper_ore",
@@ -123,23 +123,23 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "spoilered" },
       fact: "almanac/turnip",
       name: "Turnip",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "turnip",
       sprite: itemSprite("turnip"),
     });
 
-    expect(view.container.querySelector("[data-sprite-slot='spoilered']")).toBeTruthy();
+    expect(view.container.querySelector("[data-sprite-slot='spoilered']")).not.toBeNull();
 
     await fireEvent.click(screen.getByRole("button", { name: "Reveal spoiler" }));
 
-    expect(view.container.querySelector("[data-sprite-slot='ready']")).toBeTruthy();
+    expect(view.container.querySelector("[data-sprite-slot='ready']")).not.toBeNull();
     expect(screen.getByText("Turnip")).toBeInTheDocument();
   });
 
   it("registers the whole row and preserves completion behavior", async () => {
     const feedbackContext = new FeedbackContext();
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(
       TrackerRow,
       {
@@ -177,7 +177,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Amberjack",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "amberjack",
       sources: [{ type: "default" }],
@@ -187,12 +187,12 @@ describe("<TrackerRow> reportable metadata", () => {
     const row = view.container.querySelector<HTMLElement>("[data-tracker-row]");
     const contentId = sourceButton.getAttribute("aria-controls");
 
-    expect(sourcePaper).toBeTruthy();
+    expect(sourcePaper).not.toBeNull();
     expect(view.container.querySelector(".source-card")).toBeNull();
     expect(row?.dataset.sourceState).toBe("closed");
     expect(sourceButton.getAttribute("aria-expanded")).toBe("false");
-    expect(contentId).toBeTruthy();
-    expect(document.querySelector(`#${CSS.escape(contentId ?? "")}`)).toBeTruthy();
+    expect(contentId).toMatch(/\S/u);
+    expect(document.querySelector(`#${CSS.escape(contentId ?? "")}`)).not.toBeNull();
     expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
@@ -204,7 +204,7 @@ describe("<TrackerRow> reportable metadata", () => {
 
     const sourceCard = view.container.querySelector(".source-card");
 
-    expect(sourceCard).toBeTruthy();
+    expect(sourceCard).not.toBeNull();
     expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
       "false",
     );
@@ -216,7 +216,7 @@ describe("<TrackerRow> reportable metadata", () => {
       "[data-source-paper-stationary-control]",
     );
 
-    expect(stationaryControl).toBeTruthy();
+    expect(stationaryControl).not.toBeNull();
 
     if (!stationaryControl) {
       throw new Error("Expected stationary source control");
@@ -243,7 +243,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Amberjack",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "amberjack",
       sources: [{ type: "default" }],
@@ -252,7 +252,7 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Cod",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "cod",
       sources: [{ type: "default" }],
@@ -292,7 +292,7 @@ describe("<TrackerRow> reportable metadata", () => {
           display: { leaving: true, mode: "completed" },
           fact: "almanac/turnip",
           name: "First item",
-          onToggle: vi.fn(),
+          onToggle: vi.fn<() => void>(),
           reportCategory: "almanac-item",
           reportEntityId: "first",
         });
@@ -304,15 +304,15 @@ describe("<TrackerRow> reportable metadata", () => {
       display: { mode: "incomplete" },
       fact: "almanac/turnip",
       name: "Second item",
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
       reportCategory: "almanac-item",
       reportEntityId: "second",
     });
     const firstRow = first.container.firstElementChild;
     const secondRow = second.container.firstElementChild;
 
-    expect(firstRow).toBeTruthy();
-    expect(secondRow).toBeTruthy();
+    expect(firstRow).not.toBeNull();
+    expect(secondRow).not.toBeNull();
 
     list.dataset.trackerList = "";
     const firstStack = document.createElement("div");
@@ -343,7 +343,7 @@ describe("<TrackerRow> sprite preview", () => {
 
   it("reveals the full sprite for a few seconds without toggling the row", async () => {
     vi.useFakeTimers();
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(TrackerRow, { ...props, onToggle });
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
 
@@ -351,12 +351,12 @@ describe("<TrackerRow> sprite preview", () => {
 
     await fireEvent.click(button);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
     expect(onToggle).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(SPRITE_PREVIEW_HOLD_MS - 1);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
 
     await vi.advanceTimersByTimeAsync(1 + SPRITE_PREVIEW_FADE_MS);
 
@@ -365,7 +365,7 @@ describe("<TrackerRow> sprite preview", () => {
 
   it("restarts the hold when activated again", async () => {
     vi.useFakeTimers();
-    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn() });
+    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn<() => void>() });
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
 
     await fireEvent.click(button);
@@ -374,11 +374,11 @@ describe("<TrackerRow> sprite preview", () => {
     // Past where the first hold & its fade would have ended had the second click not restarted it.
     await vi.advanceTimersByTimeAsync(100 + SPRITE_PREVIEW_FADE_MS + 1);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
   });
 
   it("is a focusable native button, so Enter & Space activate it", async () => {
-    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn() });
+    const view = renderWithFeedback(TrackerRow, { ...props, onToggle: vi.fn<() => void>() });
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
 
     expect(button.tagName).toBe("BUTTON");
@@ -391,14 +391,14 @@ describe("<TrackerRow> sprite preview", () => {
     // A native button turns Enter & Space into click; the click is what reveals.
     await fireEvent.click(button);
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
   });
 
   it("offers no preview on completed rows, which already show the sticker", () => {
     renderWithFeedback(TrackerRow, {
       ...props,
       display: { mode: "completed" },
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
     });
 
     expect(screen.queryByRole("button", { name: /in color/u })).toBeNull();
@@ -408,7 +408,7 @@ describe("<TrackerRow> sprite preview", () => {
     const view = renderWithFeedback(TrackerRow, {
       ...props,
       display: { mode: "spoilered" },
-      onToggle: vi.fn(),
+      onToggle: vi.fn<() => void>(),
     });
 
     expect(screen.queryByRole("button", { name: /in color/u })).toBeNull();
@@ -419,6 +419,6 @@ describe("<TrackerRow> sprite preview", () => {
       screen.getByRole("button", { name: "Show Animated Clouds Window in color" }),
     );
 
-    expect(previewLayer(view.container)).toBeTruthy();
+    expect(previewLayer(view.container)).not.toBeNull();
   });
 });

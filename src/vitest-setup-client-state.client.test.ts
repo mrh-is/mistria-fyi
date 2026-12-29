@@ -41,12 +41,12 @@ describe("shared client setup", { shuffle: false }, () => {
     expect(userState.unreadableData).toBe("{invalid");
 
     pageStub.navigate("/ja/almanac");
-    pageStub.data = { locale: "ja" };
+    pageStub.data = { ...pageStub.data, locale: "ja" };
     pageStub.status = 404;
     updated.current = true;
     theme.set("dark");
     syncNotice.show(42);
-    const toastId = toast("Test notification", { onDismiss: vi.fn() });
+    const toastId = toast("Test notification", { onDismiss: vi.fn<() => void>() });
     toast.dismiss(toastId);
 
     expect(toastState.toasts.map(({ id }) => id)).toContain(toastId);
@@ -56,7 +56,7 @@ describe("shared client setup", { shuffle: false }, () => {
     localStorage.setItem("test-key", "test-value");
     sessionStorage.setItem("test-key", "test-value");
     vi.useFakeTimers();
-    vi.stubGlobal("matchMedia", vi.fn());
+    vi.stubGlobal("matchMedia", vi.fn<() => void>());
   });
 
   it("starts the next test from defaults", () => {

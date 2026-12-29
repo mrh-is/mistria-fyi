@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const environment = vi.hoisted(() => ({ dev: false }));
 
-vi.mock("$app/env", () => environment);
+vi.mock(import("$app/env"), () => environment);
 
 const { load } = await import("./+layout.js");
 

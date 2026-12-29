@@ -33,7 +33,7 @@ describe("<MineFloorRecord>", () => {
     expect(
       view.getByText("The Tide Caverns").compareDocumentPosition(view.getByTestId("mine-survey")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).not.toBe(0);
     expect(view.queryByRole("slider")).not.toBeInTheDocument();
   });
 

@@ -10,7 +10,9 @@ import ImportCard from "./import-card.svelte";
 // the unexpected case this file covers, so the mock stays out of the main import tests.
 vi.mock(import("#lib/engine/import-save.js"), async (importOriginal) => ({
   ...(await importOriginal()),
-  unpackSavFile: vi.fn(() => Promise.reject(new RangeError(`offset "Hollyhock" is out of bounds`))),
+  unpackSavFile: vi.fn<() => Promise<never>>(() =>
+    Promise.reject(new RangeError(`offset "Hollyhock" is out of bounds`)),
+  ),
 }));
 
 beforeEach(async () => {

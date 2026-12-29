@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { holdTurnstileScripts } from "#lib/test-utils/turnstile-script.js";
 
-const TURNSTILE = { remove: vi.fn(), render: vi.fn(), reset: vi.fn() };
+const TURNSTILE = {
+  remove: vi.fn<() => void>(),
+  render: vi.fn<() => void>(),
+  reset: vi.fn<() => void>(),
+};
 
 let held: ReturnType<typeof holdTurnstileScripts>;
 

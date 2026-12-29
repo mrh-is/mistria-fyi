@@ -35,7 +35,7 @@ beforeEach(() => {
       obtainable: true,
       reportCategory: "almanac-item",
       sources: [{ storeId: "balor" as StoreId, type: "store" }],
-      toggle: vi.fn(() => vi.fn()),
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
     },
     {
       category: "almanac",
@@ -47,7 +47,7 @@ beforeEach(() => {
       obtainable: true,
       reportCategory: "almanac-item",
       sources: [{ type: "fish", waterTypes: ["ocean" as WaterType] }],
-      toggle: vi.fn(() => vi.fn()),
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
     },
     {
       category: "almanac",
@@ -59,7 +59,7 @@ beforeEach(() => {
       obtainable: true,
       reportCategory: "almanac-item",
       sources: [],
-      toggle: vi.fn(() => vi.fn()),
+      toggle: vi.fn<() => () => void>(() => vi.fn<() => void>()),
     },
   ]);
 });
@@ -68,7 +68,7 @@ test("offers both grouping lenses and renders source anchors from the device pre
   userState.setEverythingGrouping("source");
   const view = renderToFragmentWithFeedback(AllPage, { props });
 
-  expect(view.queries.getByLabelText("Group by")).toBeTruthy();
+  expect(view.queries.getByLabelText("Group by")).not.toBeNull();
   expect(view.container.querySelector("#sources-stores")).not.toBeNull();
   expect(view.container.querySelector("#store-balor")).not.toBeNull();
   expect(view.container.querySelector("#fish-ocean")).not.toBeNull();

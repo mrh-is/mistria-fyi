@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import FoldoutPanelHarness from "#lib/components/foldout-panel.test-harness.svelte";
 
 const renderPanel = (props: { isModal?: boolean; withHeaderAction?: boolean } = {}) => {
-  const onClose = vi.fn();
+  const onClose = vi.fn<() => void>();
   render(FoldoutPanelHarness, { onClose, ...props });
   return onClose;
 };

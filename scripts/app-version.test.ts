@@ -19,7 +19,7 @@ describe("formatAppVersion", () => {
 
 describe("getAppVersion", () => {
   it("uses a stable local development identifier without invoking Git", () => {
-    const readGit = vi.fn();
+    const readGit = vi.fn<() => string>();
 
     expect(getAppVersion("development", readGit)).toBe("dev");
     expect(readGit).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import type { goto } from "$app/navigation";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,9 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("$app/navigation", () => ({ goto: vi.fn(), replaceState: vi.fn() }));
-vi.mock("#lib/sync/device.js", () => ({
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+const navigation = vi.hoisted(() => ({
+  goto: vi.fn<typeof goto>(),
+  replaceState: vi.fn<() => Promise<void>>(),
+}));
+vi.mock(import("$app/navigation"), () => navigation);
+vi.mock(import("#lib/sync/device.js"), () => ({
   currentDevice: () => ({ browserName: "Firefox", computer: true, iosBrowser: false, mac: false }),
 }));
 
@@ -96,7 +101,9 @@ describe("the Chrome tip", () => {
   });
 
   it("doesn’t open where Chrome or Edge supply drop handles", async () => {
-    vi.stubGlobal("DataTransferItem", { prototype: { getAsFileSystemHandle: vi.fn() } });
+    vi.stubGlobal("DataTransferItem", {
+      prototype: { getAsFileSystemHandle: vi.fn<() => void>() },
+    });
     await startComputer();
 
     expect(screen.getByRole("heading", { name: "Find your save file" })).toBeVisible();

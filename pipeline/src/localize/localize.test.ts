@@ -71,7 +71,7 @@ describe("localizer key derivation & fallback", () => {
   });
 
   it("uses the English value for every locale when the field is structural", () => {
-    const source = vi.fn(() => new Map<string, string>());
+    const source = vi.fn<() => Map<string, string>>(() => new Map<string, string>());
     const result = createLocalizer(source).localizeField({
       ...villagerName,
       classification: "structural",
@@ -83,7 +83,7 @@ describe("localizer key derivation & fallback", () => {
   });
 
   it("loads each table from its source once", () => {
-    const source = vi.fn(() => new Map<string, string>());
+    const source = vi.fn<() => Map<string, string>>(() => new Map<string, string>());
     const localizer = createLocalizer(source);
 
     localizer.localizeField({ ...villagerName, logMissing: false });

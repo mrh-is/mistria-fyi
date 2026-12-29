@@ -12,7 +12,10 @@ import { recordKeys } from "#lib/utils/record.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 // Finishing a section fires confetti, which needs a canvas happy-dom doesn't provide.
-vi.mock("#lib/effects/celebrate.js", () => ({ celebrate: vi.fn(), celebrateCategory: vi.fn() }));
+vi.mock(import("#lib/effects/celebrate.js"), () => ({
+  celebrate: vi.fn<() => void>(),
+  celebrateCategory: vi.fn<() => void>(),
+}));
 
 beforeEach(async () => {
   userState.resetAll();
@@ -68,9 +71,9 @@ test("holds a sub-section finished by a row toggle, then moves it under Complete
 
   expect(
     petSkinsTrigger.compareDocumentPosition(completedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  ).not.toBe(0);
   expect(
     completedHeading.compareDocumentPosition(mountTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  ).not.toBe(0);
   expect(mountTrigger).toHaveAttribute("aria-expanded", "true");
 });

@@ -1,10 +1,13 @@
+import type confettiModule from "canvas-confetti";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { celebrate, celebrateCategory } from "#lib/effects/celebrate.js";
 
-const confetti = vi.hoisted(() => vi.fn());
+const confetti = vi.hoisted(() => vi.fn<typeof confettiModule>());
 
-vi.mock("canvas-confetti", () => ({ default: confetti }));
+vi.mock(import("canvas-confetti"), () => ({
+  default: confetti as unknown as typeof confettiModule,
+}));
 
 describe("confetti colors", () => {
   afterEach(() => {

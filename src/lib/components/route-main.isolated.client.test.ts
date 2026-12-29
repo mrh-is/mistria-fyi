@@ -1,3 +1,4 @@
+import type { OnNavigate } from "$app/navigation";
 import { cleanup, render } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,13 +8,13 @@ import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import RouteMain from "./route-main.svelte";
 
 const navigation = vi.hoisted(() => ({
-  handlers: [] as (() => void)[],
-  onNavigate(handler: () => void) {
+  handlers: [] as ((event: OnNavigate) => void)[],
+  onNavigate(handler: (event: OnNavigate) => void) {
     navigation.handlers.push(handler);
   },
 }));
 
-vi.mock("$app/navigation", () => navigation);
+vi.mock(import("$app/navigation"), () => navigation);
 
 afterEach(() => {
   cleanup();
@@ -41,7 +42,7 @@ describe("<RouteMain>", () => {
   it("fades in the page a client-side navigation lands on", async () => {
     render(RouteMain, { children });
     for (const handler of navigation.handlers) {
-      handler();
+      handler({} as OnNavigate);
     }
     pageStub.navigate("/en/almanac");
     await tick();

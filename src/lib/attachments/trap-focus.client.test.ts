@@ -13,7 +13,7 @@ const mount = () => {
   panel.innerHTML =
     '<button>First</button><button disabled>Disabled</button><input tabindex="-1"><a href="/">Link</a><select><option>Choice</option></select><div tabindex="0">Last</div>';
   document.body.append(panel);
-  const onClose = vi.fn();
+  const onClose = vi.fn<() => void>();
   dispose = trapFocus(onClose)(panel) ?? undefined;
   return { onClose, panel };
 };
@@ -78,7 +78,7 @@ describe("trapFocus", () => {
     const { onClose, panel } = mount();
     const nested = document.createElement("section");
     panel.append(nested);
-    const closeNested = vi.fn();
+    const closeNested = vi.fn<() => void>();
     const disposeNested = trapFocus(closeNested)(nested);
     document.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Escape" }),

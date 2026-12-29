@@ -70,7 +70,7 @@ describe("/everything page", () => {
             "u",
           ),
         ),
-      ).toBeTruthy();
+      ).not.toBeNull();
     });
 
     it("labels each section by its header and tints it with the category color", () => {
@@ -100,7 +100,7 @@ describe("/everything page", () => {
     pageStub.navigate("/en/everything?group=category");
     const shown = renderToFragmentWithFeedback(AllPage, { props });
 
-    expect(shown.queries.getByTestId("everything-completed")).toBeTruthy();
+    expect(shown.queries.getByTestId("everything-completed")).not.toBeNull();
     expect(shown.container.querySelector("#sources-stores")).toBeNull();
     expect(userState.state.everythingGrouping).toBe("source");
   });

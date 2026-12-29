@@ -9,7 +9,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 import PrivacyPage from "./+page.svelte";
 
 const renderPage = (locale: LocaleCode = "en") => {
-  pageStub.data = { locale };
+  pageStub.data = { ...pageStub.data, locale };
   overwriteGetLocale(() => locale);
   try {
     return renderToFragment(PrivacyPage, { props: {} });
@@ -23,9 +23,9 @@ describe("privacy page sync sections", () => {
   it("splits into “Without sync” & “With sync”", () => {
     const { queries } = renderPage();
 
-    expect(queries.getByRole("heading", { level: 2, name: "Without sync" })).toBeTruthy();
-    expect(queries.getByRole("heading", { level: 2, name: "With sync" })).toBeTruthy();
-    expect(queries.getByRole("heading", { level: 3, name: "The short version" })).toBeTruthy();
+    expect(queries.getByRole("heading", { level: 2, name: "Without sync" })).not.toBeNull();
+    expect(queries.getByRole("heading", { level: 2, name: "With sync" })).not.toBeNull();
+    expect(queries.getByRole("heading", { level: 3, name: "The short version" })).not.toBeNull();
   });
 
   it("covers each sync disclosure", () => {
@@ -55,7 +55,7 @@ describe("privacy page sync sections", () => {
   it("says what encryption covers & that players still trust the code they’re served", () => {
     const { queries, text } = renderPage();
 
-    expect(queries.getByRole("heading", { level: 3, name: "What you’re trusting" })).toBeTruthy();
+    expect(queries.getByRole("heading", { level: 3, name: "What you’re trusting" })).not.toBeNull();
     expect(text).toContain("Encryption protects the save file the server stores");
     expect(text).toContain("you’re trusting the app your browser gets from us");
     expect(text).toContain("the Cloudflare Turnstile script");
@@ -74,7 +74,7 @@ describe("privacy page sync sections", () => {
       container
         .querySelector('a[href="https://www.cloudflare.com/turnstile-privacy-policy/"]')
         ?.textContent.trim(),
-    ).toBeTruthy();
+    ).toMatch(/\S/u);
   });
 
   it("links Cloudflare’s Turnstile Privacy Addendum", () => {
@@ -112,7 +112,7 @@ describe("privacy page sync sections", () => {
       const { queries } = renderPage(locale);
       const feedbackHeading = queries.getAllByRole("heading", { level: 3 })[2]?.textContent?.trim();
 
-      expect(feedbackHeading).toBeTruthy();
+      expect(feedbackHeading).toMatch(/\S/u);
       expect(
         queries.getAllByRole("paragraph").some((p) => p.textContent.includes(feedbackHeading)),
       ).toBe(true);

@@ -1,10 +1,13 @@
 import { fireEvent, render } from "@testing-library/svelte";
+import type { prefersReducedMotion } from "svelte/motion";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import VillagerAlphabetIndexHarness from "#lib/components/villager-alphabet-index.test-harness.svelte";
 
 const reducedMotion = vi.hoisted(() => ({ current: false }));
-vi.mock("svelte/motion", () => ({ prefersReducedMotion: reducedMotion }));
+vi.mock(import("svelte/motion"), () => ({
+  prefersReducedMotion: reducedMotion as unknown as typeof prefersReducedMotion,
+}));
 
 const entries = [
   { id: "villager-balor", name: "Balor" },
@@ -20,7 +23,7 @@ describe("<VillagerAlphabetIndex>", () => {
   });
 
   it("renders represented initials in order and activates the first matching record", async () => {
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<() => void>();
     Element.prototype.scrollIntoView = scrollIntoView;
     const view = render(VillagerAlphabetIndexHarness, { entries });
 
@@ -56,7 +59,7 @@ describe("<VillagerAlphabetIndex>", () => {
   });
 
   it("uses immediate scrolling under reduced motion", async () => {
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<() => void>();
     Element.prototype.scrollIntoView = scrollIntoView;
     reducedMotion.current = true;
     const view = render(VillagerAlphabetIndexHarness, { entries });
@@ -67,13 +70,13 @@ describe("<VillagerAlphabetIndex>", () => {
   });
 
   it("scrubs only after a pointer starts on the index", async () => {
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<() => void>();
     Element.prototype.scrollIntoView = scrollIntoView;
     const view = render(VillagerAlphabetIndexHarness, { entries });
     const index = view.getByRole("navigation", { name: "Villager alphabet" });
     const letterA = view.getByRole("button", { name: "Jump to A, first villager record" });
     const letterZ = view.getByRole("button", { name: "Jump to Z, first villager record" });
-    const elementFromPoint = vi.fn(() => letterZ);
+    const elementFromPoint = vi.fn<() => HTMLElement>(() => letterZ);
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,
       value: elementFromPoint,

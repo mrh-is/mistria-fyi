@@ -118,7 +118,7 @@ const openRepository = (storage = memoryStorage(), locked = true) => {
     preferences: createDefaultPreferences(),
     snapshot: () => loaded,
   };
-  const statusChanged = vi.fn();
+  const statusChanged = vi.fn<() => void>();
   const repository = createProgressRepository(live, environment, statusChanged);
   repository.onExternalChange((next) => {
     loaded = next;

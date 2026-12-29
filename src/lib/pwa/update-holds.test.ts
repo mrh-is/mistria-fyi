@@ -5,7 +5,7 @@ import { UpdateHolds } from "./update-holds.js";
 describe("update holds", () => {
   it("stays held until every task releases, and notifies once per release", () => {
     const holds = new UpdateHolds();
-    const listener = vi.fn();
+    const listener = vi.fn<() => void>();
     holds.onRelease(listener);
     const first = holds.hold();
     const second = holds.hold();
@@ -22,7 +22,7 @@ describe("update holds", () => {
 
   it("ignores a release from before a reset", () => {
     const holds = new UpdateHolds();
-    const listener = vi.fn();
+    const listener = vi.fn<() => void>();
     holds.onRelease(listener);
     const stale = holds.hold();
     holds.reset();

@@ -19,8 +19,8 @@ let scheduler: SafeReload;
 beforeEach(() => {
   vi.useFakeTimers();
   holds = new UpdateHolds();
-  reload = vi.fn();
-  isReachable = vi.fn(() => Promise.resolve(true));
+  reload = vi.fn<() => void>();
+  isReachable = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
   events = new EventTarget();
   scheduler = createSafeReload({ events, holds, isReachable, now: Date.now, reload });
 });

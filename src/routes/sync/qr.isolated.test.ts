@@ -1,4 +1,5 @@
 import { encodeQR } from "qr";
+import type { QRCamera as Camera, QRCanvas, frameLoop } from "qr/dom.js";
 import { afterEach, describe, expect, it, test, vi } from "vitest";
 
 import {
@@ -9,34 +10,36 @@ import {
   startQrCamera,
 } from "./qr.js";
 
-const svgToPng = vi.hoisted(() => vi.fn(() => Promise.resolve("data:image/png;base64,QUJD")));
+const svgToPng = vi.hoisted(() =>
+  vi.fn<() => Promise<string>>(() => Promise.resolve("data:image/png;base64,QUJD")),
+);
 const { camera, createCanvas } = vi.hoisted(() => {
-  const clear = vi.fn();
+  const clear = vi.fn<() => void>();
   // Not a class, so the file has only one, & not an arrow function, so `new` can call it.
   const canvas = function canvas() {
     return { clear };
   };
   return {
     camera: {
-      cancel: vi.fn(),
+      cancel: vi.fn<() => void>(),
       clear,
-      frame: undefined as (() => void) | undefined,
-      readFrame: vi.fn(),
-      stop: vi.fn(),
+      frame: undefined as Parameters<typeof frameLoop>[0] | undefined,
+      readFrame: vi.fn<() => Promise<string | undefined>>(),
+      stop: vi.fn<() => void>(),
     },
     createCanvas: canvas,
   };
 });
 
-vi.mock("qr/dom.js", () => {
+vi.mock(import("qr/dom.js"), () => {
   class QRCamera {
     readFrame = camera.readFrame;
     stop = camera.stop;
   }
   return {
-    QRCamera,
-    QRCanvas: createCanvas,
-    frameLoop: (frame: () => void) => {
+    QRCamera: QRCamera as unknown as typeof Camera,
+    QRCanvas: createCanvas as unknown as typeof QRCanvas,
+    frameLoop: (frame) => {
       camera.frame = frame;
       return camera.cancel;
     },
@@ -69,7 +72,7 @@ describe("generateFollowQr", () => {
 
 describe("closeScanner", () => {
   it("stops and destroys an active scanner", () => {
-    const scanner = { destroy: vi.fn(), stop: vi.fn() };
+    const scanner = { destroy: vi.fn<() => void>(), stop: vi.fn<() => void>() };
 
     expect(closeScanner(scanner)).toBeNull();
     expect(scanner.stop).toHaveBeenCalledTimes(1);
@@ -87,12 +90,12 @@ test("keeps QR modules on whole pixels at a readable size", () => {
 });
 
 test("scans a follow link once and releases the camera", async () => {
-  const getUserMedia = vi.fn().mockResolvedValue({});
+  const getUserMedia = vi.fn<() => Promise<object>>().mockResolvedValue({});
   vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "green" }));
   const video = { srcObject: {} } as HTMLVideoElement;
   const overlay = {} as HTMLCanvasElement;
-  const onResult = vi.fn();
+  const onResult = vi.fn<() => void>();
   camera.readFrame.mockResolvedValue("https://mistria.fyi/en/sync#follow-link");
 
   const scanner = await startQrCamera(video, overlay, onResult);
@@ -102,11 +105,11 @@ test("scans a follow link once and releases the camera", async () => {
   });
   expect(camera.frame).toBeTypeOf("function");
 
-  camera.frame?.();
+  camera.frame?.(0);
   await vi.waitFor(() => {
     expect(onResult).toHaveBeenCalledTimes(1);
   });
-  camera.frame?.();
+  camera.frame?.(0);
 
   expect(onResult).toHaveBeenCalledWith("https://mistria.fyi/en/sync#follow-link");
   expect(camera.readFrame).toHaveBeenCalledExactlyOnceWith(expect.anything(), true);

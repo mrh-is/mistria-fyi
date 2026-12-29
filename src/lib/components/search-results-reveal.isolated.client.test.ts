@@ -7,7 +7,7 @@ import type { SearchResult } from "#lib/engine/search.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 
 const fixtures = vi.hoisted(() => ({ rows: [] as SearchResult[] }));
-vi.mock("#lib/engine/search.js", () => ({
+vi.mock(import("#lib/engine/search.js"), () => ({
   searchAllCategories: (query: string) => fixtures.rows.filter((row) => row.name.includes(query)),
 }));
 

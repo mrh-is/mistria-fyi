@@ -4,16 +4,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import SearchResults from "#lib/components/search-results.svelte";
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
+import type {
+  showQuestToast as questToast,
+  showUndoToast as undoToast,
+} from "#lib/effects/undo-toast.js";
 import { searchAllCategories } from "#lib/engine/search.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import type { ItemId, QuestId, VillagerId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
-const showUndoToast = vi.hoisted(() => vi.fn());
-const showQuestToast = vi.hoisted(() => vi.fn());
+const showUndoToast = vi.hoisted(() => vi.fn<typeof undoToast>());
+const showQuestToast = vi.hoisted(() => vi.fn<typeof questToast>());
 
-vi.mock("#lib/effects/undo-toast.js", () => ({ showQuestToast, showUndoToast }));
+vi.mock(import("#lib/effects/undo-toast.js"), () => ({ showQuestToast, showUndoToast }));
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -223,7 +227,7 @@ describe("<SearchResults> completion dispatch", () => {
       expect.any(Function),
     );
 
-    const undo = showQuestToast.mock.calls[0]?.[4] as () => void;
+    const undo = showQuestToast.mock.calls[0]?.[4];
     undo();
 
     expect(userState.state.progress.questStates[id] ?? "none").toBe("none");
@@ -322,9 +326,9 @@ const resultRow = (category: string, name: string): HTMLElement => {
 const undoLastToggle = (): void => {
   expect(showUndoToast).toHaveBeenCalledTimes(1);
 
-  const undo = showUndoToast.mock.calls[0]?.[2] as (() => void) | undefined;
+  const undo = showUndoToast.mock.calls[0]?.[2];
 
   expect(undo).toBeTypeOf("function");
 
-  undo?.();
+  undo();
 };

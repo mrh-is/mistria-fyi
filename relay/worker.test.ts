@@ -866,7 +866,7 @@ describe("sync relay in the local Workers runtime", () => {
 
     const socket = response.webSocket;
 
-    expect(socket).toBeTruthy();
+    expect(socket).not.toBeNull();
 
     if (!socket) {
       throw new Error("Missing WebSocket");

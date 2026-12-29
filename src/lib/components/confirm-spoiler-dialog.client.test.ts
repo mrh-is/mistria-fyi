@@ -14,9 +14,9 @@ const nonInvertible: VisibilityCondition = {
 
 const renderDialog = (condition: VisibilityCondition, subject?: GuardSubject) => {
   const handlers = {
-    onCancel: vi.fn(),
-    onComplete: vi.fn(),
-    onCompleteAndUpdate: vi.fn(),
+    onCancel: vi.fn<() => void>(),
+    onComplete: vi.fn<() => void>(),
+    onCompleteAndUpdate: vi.fn<() => void>(),
   };
   render(ConfirmSpoilerDialog, { condition, open: true, subject, ...handlers });
   return handlers;

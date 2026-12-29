@@ -1,34 +1,35 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
+import type { toast as sonnerToast } from "svelte-sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FactsQuestion } from "#lib/engine/sync-apply.js";
-import type { ReceiverOptions, ReceiverStatus } from "#lib/sync/receiver.js";
+import type { LocalSaveResult, ReceiverOptions, ReceiverStatus } from "#lib/sync/receiver.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 
 import { FIELD_CATEGORIES, factsQuestionBody } from "./sync-question-copy.js";
 
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-const toast = vi.hoisted(() => vi.fn());
-vi.mock("svelte-sonner", () => ({ toast }));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+const toast = vi.hoisted(() => vi.fn<() => void>());
+vi.mock(import("svelte-sonner"), () => ({ toast: toast as unknown as typeof sonnerToast }));
 
 /** The receiver under the page's state, so a test can say what it reports. */
 const fake = vi.hoisted(() => ({
-  answer: vi.fn(() => Promise.resolve()),
+  answer: vi.fn<() => Promise<void>>(() => Promise.resolve()),
   options: undefined as ReceiverOptions | undefined,
-  refresh: vi.fn(),
-  start: vi.fn(),
-  stop: vi.fn(),
-  tellsShown: vi.fn(),
-  update: vi.fn(),
+  refresh: vi.fn<() => void>(),
+  start: vi.fn<() => void>(),
+  stop: vi.fn<() => void>(),
+  tellsShown: vi.fn<() => void>(),
+  update: vi.fn<() => void>(),
 }));
-vi.mock("#lib/sync/receiver.js", () => ({
-  createReceiver: (options: ReceiverOptions) => {
+vi.mock(import("#lib/sync/receiver.js"), () => ({
+  createReceiver: (options) => {
     fake.options = options;
     return {
       answer: fake.answer,
-      applyLocalSave: vi.fn(),
+      applyLocalSave: vi.fn<(file: File) => Promise<LocalSaveResult>>(),
       refresh: fake.refresh,
       start: fake.start,
       status: { kind: "idle" },

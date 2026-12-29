@@ -7,11 +7,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkAssignments, readIssue, updateIssue } from "#scripts/issue-fields";
 import { startWork } from "#scripts/start-work";
 
-vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
-vi.mock("#scripts/issue-fields", () => ({
-  checkAssignments: vi.fn(),
-  readIssue: vi.fn(),
-  updateIssue: vi.fn(),
+vi.mock(import("node:child_process"), () => ({
+  execFileSync: vi.fn<typeof execFileSync>() as unknown as typeof execFileSync,
+}));
+vi.mock(import("#scripts/issue-fields"), () => ({
+  checkAssignments: vi.fn<(assignments: string[]) => void>(),
+  readIssue: vi.fn<(number: string) => ReturnType<typeof readIssue>>(),
+  updateIssue: vi.fn<(number: string, assignments: string[]) => void>(),
 }));
 
 const exec = vi.mocked(execFileSync);

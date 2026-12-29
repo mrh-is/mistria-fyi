@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type villagers from "#lib/data/locales/ja/villagers.json";
 import type { VillagerId } from "#lib/types/tracker-data.js";
 
 /**
@@ -8,7 +9,9 @@ import type { VillagerId } from "#lib/types/tracker-data.js";
  * to prove that a missing entry throws rather than quietly reading the English chunk, which would
  * be a regression back to fetching two chunks per category on every non-English route.
  */
-vi.mock("#lib/data/locales/ja/villagers.json", () => ({ default: { balor: "バロル" } }));
+vi.mock(import("#lib/data/locales/ja/villagers.json"), () => ({
+  default: { balor: "バロル" } as typeof villagers,
+}));
 
 const balor = "balor" as VillagerId;
 const adeline = "adeline" as VillagerId;

@@ -1,3 +1,4 @@
+import type { goto as navigate } from "$app/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
@@ -6,14 +7,14 @@ import { localePreference } from "./locale-preference.svelte.js";
 
 const { ensureLocaleCachedOffline, goto, rememberLocale } = vi.hoisted(() => ({
   ensureLocaleCachedOffline: vi.fn<(locale: string) => Promise<boolean | undefined>>(),
-  goto: vi.fn(),
-  rememberLocale: vi.fn(),
+  goto: vi.fn<typeof navigate>(),
+  rememberLocale: vi.fn<() => void>(),
 }));
 
-vi.mock("$app/navigation", () => ({ goto }));
-vi.mock("$app/state", () => import("#lib/test-utils/page-stub.svelte.js"));
-vi.mock("#lib/i18n/locale-runtime.js", () => ({ rememberLocale }));
-vi.mock("#lib/pwa/offline-locales.js", () => ({ ensureLocaleCachedOffline }));
+vi.mock(import("$app/navigation"), () => ({ goto }));
+vi.mock(import("$app/state"), () => import("#lib/test-utils/page-stub.svelte.js"));
+vi.mock(import("#lib/i18n/locale-runtime.js"), () => ({ rememberLocale }));
+vi.mock(import("#lib/pwa/offline-locales.js"), () => ({ ensureLocaleCachedOffline }));
 
 describe("localePreference", () => {
   beforeEach(() => {

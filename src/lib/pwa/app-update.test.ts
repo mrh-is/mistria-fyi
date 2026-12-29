@@ -35,7 +35,7 @@ const fakeRegistration = () => {
       worker.become("installed");
     },
     installing: null as FakeWorker | null,
-    update: vi.fn(() => Promise.resolve()),
+    update: vi.fn<() => Promise<void>>(() => Promise.resolve()),
     waiting: null as FakeWorker | null,
   });
   return registration;
@@ -52,7 +52,7 @@ const fakeWorker = () => {
       worker.state = state;
       worker.dispatchEvent(new Event("statechange"));
     },
-    postMessage: vi.fn(),
+    postMessage: vi.fn<() => void>(),
     state: "installing",
   });
   return worker;

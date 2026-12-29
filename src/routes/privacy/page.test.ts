@@ -8,7 +8,7 @@ describe("privacy policy", () => {
   it("includes the AI in development section", () => {
     const { queries, text } = renderToFragment(PrivacyPage, { props: {} });
 
-    expect(queries.getByRole("heading", { name: "AI in development" })).toBeTruthy();
+    expect(queries.getByRole("heading", { name: "AI in development" })).not.toBeNull();
     expect(text).toContain("AI coding tools");
     expect(text).toContain("AI tools never get your email address");
     expect(text).toContain("save file sync log");

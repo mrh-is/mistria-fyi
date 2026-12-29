@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { trackerData, trackerIndex } from "#lib/data/index.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
 import { projectQuests } from "#lib/engine/projections/quests.js";
 import type { UserProgressionState } from "#lib/engine/visibility.js";
@@ -7,7 +8,7 @@ import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import type { ItemId, QuestId, Season, SkillId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 
-vi.mock("#lib/data/index.js", () => ({
+vi.mock(import("#lib/data/index.js"), () => ({
   trackerData: {
     animals: {},
     categoryVisibility: {},
@@ -35,8 +36,10 @@ vi.mock("#lib/data/index.js", () => ({
         seasonal: { sources: [], startCondition: { seasons: ["summer"], type: "season" } },
       },
     },
-  },
-  trackerIndex: { memberToCanonicalAlmanacId: new Map([["lilac", "lilac"]]) },
+  } as unknown as typeof trackerData,
+  trackerIndex: {
+    memberToCanonicalAlmanacId: new Map([["lilac", "lilac"]]),
+  } as unknown as typeof trackerIndex,
 }));
 
 const context = (

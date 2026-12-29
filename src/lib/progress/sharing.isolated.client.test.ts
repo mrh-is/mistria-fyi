@@ -68,7 +68,7 @@ afterEach(() => {
 
 /** The Turnstile global, whose widget answers with `token`, or never answers without one. */
 const widget = (token?: string) => ({
-  remove: vi.fn(),
+  remove: vi.fn<() => void>(),
   render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
     if (token !== undefined) {
       options.callback(token);

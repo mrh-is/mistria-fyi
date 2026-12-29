@@ -2,27 +2,32 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { celebrateProgress } from "#lib/controllers/celebration.js";
 import { showUndoToast } from "#lib/effects/undo-toast.js";
+import type { userState } from "#lib/stores/user-state.svelte.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 import { createCheckOff, createRowCheckOff } from "./check-off.svelte.js";
 
-vi.mock("#lib/controllers/celebration.js", () => ({
-  celebrateProgress: vi.fn((_category: string, action: () => unknown) => action()),
+vi.mock(import("#lib/controllers/celebration.js"), () => ({
+  celebrateProgress: vi.fn<typeof celebrateProgress>((_category, action) =>
+    action(),
+  ) as typeof celebrateProgress,
 }));
-vi.mock("#lib/stores/user-state.svelte.js", () => ({
+vi.mock(import("#lib/stores/user-state.svelte.js"), () => ({
   userState: {
     progressionState: {},
     recordInferred: (record: () => void) => {
       record();
     },
     state: { progress: {} },
-  },
+  } as unknown as typeof userState,
 }));
-vi.mock("#lib/effects/undo-toast.js", () => ({ showUndoToast: vi.fn() }));
+vi.mock(import("#lib/effects/undo-toast.js"), () => ({
+  showUndoToast: vi.fn<(itemName: string, completed: boolean, onUndo: () => void) => void>(),
+}));
 // A condition is visible once it's in `revealed`; no condition is always visible.
 const revealed = new Set<unknown>();
-vi.mock("#lib/engine/visibility.js", () => ({
+vi.mock(import("#lib/engine/visibility.js"), () => ({
   isConditionVisible: (condition: unknown) => condition === undefined || revealed.has(condition),
   planConditionMutations: () => [],
 }));
@@ -31,8 +36,8 @@ const hidden = { type: "hasUpperFloor" } as unknown as VisibilityCondition;
 
 const setup = (options: { animateLeaving?: boolean } = {}) => {
   const done = new Set<string>();
-  const hold = vi.fn();
-  const toggle = vi.fn((id: string) => {
+  const hold = vi.fn<() => void>();
+  const toggle = vi.fn<(id: string) => void>((id) => {
     if (!done.delete(id)) {
       done.add(id);
     }
@@ -175,10 +180,10 @@ describe("createCheckOff", () => {
     const shared = first.guard;
     const checkOff = createCheckOff<string, string>({
       category: "mines",
-      grouping: { hold: vi.fn() },
+      grouping: { hold: vi.fn<(key: string) => void>() },
       guard: shared,
       isCompleted: () => false,
-      toggle: vi.fn(),
+      toggle: vi.fn<(id: string) => void>(),
     });
 
     expect(checkOff.guard).toBe(shared);
@@ -203,8 +208,8 @@ describe("createRowCheckOff", () => {
     try {
       const checkOff = createRowCheckOff<string>();
       const order: string[] = [];
-      const result = { undo: vi.fn() };
-      const finish = vi.fn(() => {
+      const result = { undo: vi.fn<() => void>() };
+      const finish = vi.fn<() => boolean>(() => {
         order.push("finish");
         return completed;
       });

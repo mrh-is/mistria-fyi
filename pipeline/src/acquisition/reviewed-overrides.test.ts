@@ -44,11 +44,11 @@ describe("reviewed overrides", () => {
 
     it("every item override has a target ID and at least one source", () => {
       for (const [targetId, sources] of recordEntries(ITEM_OVERRIDES)) {
-        expect(targetId).toBeTruthy();
+        expect(targetId).toMatch(/\S/u);
         expect(sources.length).toBeGreaterThan(0);
 
         for (const source of sources) {
-          expect(source.type).toBeTruthy();
+          expect(source.type).toMatch(/\S/u);
         }
       }
     });
@@ -94,11 +94,11 @@ describe("reviewed overrides", () => {
 
     it("every cosmetic override has a target ID and at least one source", () => {
       for (const [targetId, sources] of recordEntries(COSMETIC_OVERRIDES)) {
-        expect(targetId).toBeTruthy();
+        expect(targetId).toMatch(/\S/u);
         expect(sources.length).toBeGreaterThan(0);
 
         for (const source of sources) {
-          expect(source.type).toBeTruthy();
+          expect(source.type).toMatch(/\S/u);
         }
       }
     });
@@ -267,7 +267,7 @@ describe("reviewed overrides", () => {
 
       for (const d of diagnostics) {
         expect(d.kind).toBe("missing-target");
-        expect(d.targetId).toBeTruthy();
+        expect(d.targetId).toMatch(/\S/u);
       }
     });
 

@@ -10,7 +10,10 @@ import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 // Finishing a section fires confetti, which needs a canvas happy-dom doesn't provide.
-vi.mock("#lib/effects/celebrate.js", () => ({ celebrate: vi.fn(), celebrateCategory: vi.fn() }));
+vi.mock(import("#lib/effects/celebrate.js"), () => ({
+  celebrate: vi.fn<() => void>(),
+  celebrateCategory: vi.fn<() => void>(),
+}));
 
 beforeEach(async () => {
   userState.resetAll();
@@ -66,6 +69,6 @@ test("moves a section finished by a row toggle under Completed once the row has 
 
   expect(
     completedHeading.compareDocumentPosition(sectionTrigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  ).not.toBe(0);
   expect(sectionTrigger).toHaveAttribute("aria-expanded", "true");
 });

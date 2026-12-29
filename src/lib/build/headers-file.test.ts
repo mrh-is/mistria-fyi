@@ -132,7 +132,7 @@ describe("withHeadersFile", () => {
     const outputDirectory = directory;
     let seenByAdapter: string | undefined;
     const inner: Adapter = {
-      adapt: vi.fn(() => {
+      adapt: vi.fn<() => void>(() => {
         seenByAdapter = readFileSync(path.join(outputDirectory, "_headers"), "utf8");
       }),
       name: "inner",

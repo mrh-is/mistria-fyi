@@ -42,10 +42,16 @@ const dequeue = <T>(queue: T[]): T => {
 };
 
 const relayStub = (overrides: Partial<RelayClient> = {}): RelayClient => ({
-  create: vi.fn(() => Promise.resolve({ kind: "created" as const })),
-  read: vi.fn(() => Promise.resolve({ kind: "empty" as const })),
-  retire: vi.fn(() => Promise.resolve({ kind: "retired" as const })),
-  upload: vi.fn(() => Promise.resolve({ kind: "stored" as const })),
+  create: vi.fn<() => Promise<{ kind: "created" }>>(() =>
+    Promise.resolve({ kind: "created" as const }),
+  ),
+  read: vi.fn<() => Promise<{ kind: "empty" }>>(() => Promise.resolve({ kind: "empty" as const })),
+  retire: vi.fn<() => Promise<{ kind: "retired" }>>(() =>
+    Promise.resolve({ kind: "retired" as const }),
+  ),
+  upload: vi.fn<() => Promise<{ kind: "stored" }>>(() =>
+    Promise.resolve({ kind: "stored" as const }),
+  ),
   ...overrides,
 });
 
@@ -198,7 +204,7 @@ describe("the relay client", () => {
       Response.json({ state: "paused", until: 99 }, { status: 503 }),
       new Response(null, { headers: { "Retry-After": "30" }, status: 429 }),
     ];
-    const fetcher = vi.fn(() => Promise.resolve(dequeue(responses)));
+    const fetcher = vi.fn<() => Promise<Response>>(() => Promise.resolve(dequeue(responses)));
     const relay = createRelayClient("https://relay.test", fetcher);
 
     await expect(relay.create("id", "token", "challenge")).resolves.toEqual({ kind: "created" });
@@ -528,8 +534,8 @@ describe("subscribeToMailbox", () => {
   const Socket = FakeSocket as unknown as typeof WebSocket;
 
   it("connects over wss, passes pushes on, & reports a close once", () => {
-    const onpush = vi.fn();
-    const onclose = vi.fn();
+    const onpush = vi.fn<() => void>();
+    const onclose = vi.fn<() => void>();
     subscribeToMailbox("box", { onclose, onpush }, "https://relay.test", Socket);
     const socket = FakeSocket.last;
 
@@ -549,8 +555,8 @@ describe("subscribeToMailbox", () => {
   });
 
   it("goes quiet once closed from this side", () => {
-    const onpush = vi.fn();
-    const onclose = vi.fn();
+    const onpush = vi.fn<() => void>();
+    const onclose = vi.fn<() => void>();
     const close = subscribeToMailbox("box", { onclose, onpush }, "https://relay.test", Socket);
     const socket = FakeSocket.last;
     close();
@@ -567,10 +573,15 @@ describe("subscribeToMailbox", () => {
   });
 
   it("reports a socket that can't be opened as a close", async () => {
-    const onclose = vi.fn();
+    const onclose = vi.fn<() => void>();
     // An arrow function can't be constructed, so `new` throws as a blocked socket would.
     const Refused = (() => {}) as unknown as typeof WebSocket;
-    subscribeToMailbox("box", { onclose, onpush: vi.fn() }, "https://relay.test", Refused);
+    subscribeToMailbox(
+      "box",
+      { onclose, onpush: vi.fn<() => void>() },
+      "https://relay.test",
+      Refused,
+    );
     await Promise.resolve();
 
     expect(onclose).toHaveBeenCalledTimes(1);

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { agentToolHook } from "./agent-tool-hook.js";
-import type { HookInput } from "./lib/agent-hook.js";
+import type { HookInput, RunCommand } from "./lib/agent-hook.js";
 
 const roots: string[] = [];
 
@@ -56,7 +56,7 @@ describe("shared agent tool upkeep", () => {
   it.each(["Edit", "Write", "MultiEdit"])("formats a %s", (tool_name) => {
     const { root, worktree } = fixture();
     writeFileSync(join(worktree, "new.ts"), "const value=1");
-    const run = vi.fn(() => ({ output: "", status: 0 }));
+    const run = vi.fn<() => { output: string; status: number }>(() => ({ output: "", status: 0 }));
     agentToolHook(edit(worktree, "new.ts", tool_name), run, root);
 
     expect(run).toHaveBeenCalledExactlyOnceWith(...formatted("new.ts"), worktree);
@@ -67,7 +67,10 @@ describe("shared agent tool upkeep", () => {
     (file_path) => {
       const { root, worktree } = fixture();
       writeFileSync(join(worktree, file_path), "{}");
-      const run = vi.fn(() => ({ output: "", status: 0 }));
+      const run = vi.fn<() => { output: string; status: number }>(() => ({
+        output: "",
+        status: 0,
+      }));
       agentToolHook(edit(worktree, file_path), run, root);
 
       expect(run).toHaveBeenCalledExactlyOnceWith(...formatted(file_path), worktree);
@@ -77,7 +80,10 @@ describe("shared agent tool upkeep", () => {
   it("hands back the formatter’s instructions without the stop & report wrapper", () => {
     const { root, worktree } = fixture();
     writeFileSync(join(worktree, "new.ts"), "const value=1");
-    const run = vi.fn(() => ({ output: "ERR_PNPM_VERIFY_DEPS_BEFORE_RUN", status: 1 }));
+    const run = vi.fn<() => { output: string; status: number }>(() => ({
+      output: "ERR_PNPM_VERIFY_DEPS_BEFORE_RUN",
+      status: 1,
+    }));
     const message = agentToolHook(edit(worktree, "new.ts"), run, root);
 
     expect(message).toContain("node scripts/setup-worktree.ts");
@@ -102,7 +108,7 @@ describe("shared agent tool upkeep", () => {
   it("formats nothing for a shell command", () => {
     const { root, worktree } = fixture();
     writeFileSync(join(worktree, "new.ts"), "const value=1");
-    const run = vi.fn();
+    const run = vi.fn<RunCommand>();
     const input = {
       cwd: worktree,
       hook_event_name: "PostToolUse",
@@ -118,7 +124,7 @@ describe("shared agent tool upkeep", () => {
     const { root } = fixture();
     const foreign = fixture().root;
     writeFileSync(join(foreign, "package.json"), "{}");
-    const run = vi.fn();
+    const run = vi.fn<RunCommand>();
     agentToolHook(edit(foreign, "package.json"), run, root);
     agentToolHook(edit(tmpdir(), "a.ts"), run, root);
 
@@ -130,7 +136,7 @@ describe("shared agent tool upkeep", () => {
   it("formats Copilot’s Claude-compatible edit without a tool ID", () => {
     const { root, worktree } = fixture();
     writeFileSync(join(worktree, "new.ts"), "const value=1");
-    const run = vi.fn(() => ({ output: "", status: 0 }));
+    const run = vi.fn<() => { output: string; status: number }>(() => ({ output: "", status: 0 }));
     const input = {
       ...edit(worktree, "new.ts"),
       session_id: "copilot-session",

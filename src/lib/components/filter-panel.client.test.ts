@@ -23,12 +23,12 @@ const emulatePhone = (): void => {
   vi.spyOn(globalThis, "matchMedia").mockImplementation(
     (query: string) =>
       ({
-        addEventListener: vi.fn(),
-        dispatchEvent: vi.fn(),
+        addEventListener: vi.fn<() => void>(),
+        dispatchEvent: vi.fn<() => void>(),
         matches: true,
         media: query,
         onchange: null,
-        removeEventListener: vi.fn(),
+        removeEventListener: vi.fn<() => void>(),
       }) as unknown as MediaQueryList,
   );
 };
@@ -80,7 +80,7 @@ describe("<FilterPanel> interactions", () => {
   });
 
   it("labels source groups in the page locale and keys their state on IDs", async () => {
-    pageStub.data = { locale: "ja" };
+    pageStub.data = { ...pageStub.data, locale: "ja" };
     toolbarState.registerSourceFilters("test", [gatheringFilter, storesFilter]);
     render(FilterPanel);
 

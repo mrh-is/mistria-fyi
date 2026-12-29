@@ -40,7 +40,7 @@ const launch = (source: string) => {
 
 test("captures subprocess output, readiness transitions, & exit status", async () => {
   const fetch = vi
-    .fn()
+    .fn<() => Promise<Response>>()
     .mockRejectedValueOnce(new Error("connection refused"))
     .mockResolvedValue(new Response("ready", { status: 200 }));
   vi.stubGlobal("fetch", fetch);
@@ -65,7 +65,10 @@ test("captures subprocess output, readiness transitions, & exit status", async (
 });
 
 test("records the last failed probe on graceful termination of a stalled preview", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("connection refused")));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<() => Promise<never>>().mockRejectedValue(new Error("connection refused")),
+  );
   const preview = launch("setInterval(() => {}, 1000)");
   await once(preview.child, "spawn");
   await new Promise((resolve) => {
@@ -80,7 +83,10 @@ test("records the last failed probe on graceful termination of a stalled preview
 });
 
 test("records spawn failures and clears the probe timer", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("connection refused")));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<() => Promise<never>>().mockRejectedValue(new Error("connection refused")),
+  );
   const checkout = mkdtempSync(join(tmpdir(), "mistria-preview-"));
   directories.push(checkout);
   const child = runPreview({
@@ -220,7 +226,10 @@ test.each([
 });
 
 test("gives each port its own Miniflare persistence directory (#19)", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("ready", { status: 200 })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<() => Promise<Response>>().mockResolvedValue(new Response("ready", { status: 200 })),
+  );
   const preview = launch("console.log('persist=' + process.env.MISTRIA_PREVIEW_PERSIST_DIR)");
   await once(preview.child, "close");
   const checkout = /"checkout":"([^"]+)"/u.exec(preview.read())?.[1];

@@ -24,7 +24,7 @@ interface Visit {
 /** Runs the stub's inline script against `visit` and returns the URL it replaced itself with. */
 const landingUrl = ({ cookie = "", languages = [], url }: Visit): string => {
   const { hash, pathname, search } = new URL(url, "https://mistria.fyi");
-  const replace = vi.fn();
+  const replace = vi.fn<(url: string) => void>();
   // The exact script text the stub ships, run with only the browser globals it reads.
   runInNewContext(BARE_PATH_STUB_SCRIPT, {
     document: { cookie },
@@ -34,7 +34,7 @@ const landingUrl = ({ cookie = "", languages = [], url }: Visit): string => {
 
   expect(replace).toHaveBeenCalledTimes(1);
 
-  return String(replace.mock.calls[0]?.[0]);
+  return replace.mock.calls[0]?.[0];
 };
 
 describe("bare paths", () => {

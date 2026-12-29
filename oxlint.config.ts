@@ -151,17 +151,14 @@ const sorting: Rules = {
 const vitestConflicts: Rules = {
   "vitest/no-importing-vitest-globals": "off", // `vitest/prefer-importing-vitest-globals`.
   "vitest/prefer-called-once": "off", // `vitest/prefer-called-times` states every count the same way.
-  "vitest/prefer-to-be-falsy": "off", // `vitest/prefer-strict-boolean-matchers` (in the backlog) & the `toBe(false)` it keeps.
+  "vitest/prefer-to-be-falsy": "off", // `vitest/prefer-strict-boolean-matchers` & the `toBe(false)` it keeps.
   "vitest/prefer-to-be-truthy": "off", // Same.
 };
 
 const vitestBacklog: Rules = {
   "vitest/max-expects": "off",
   "vitest/no-conditional-in-test": "off",
-  "vitest/prefer-import-in-mock": "off",
-  "vitest/prefer-strict-boolean-matchers": "off",
   "vitest/prefer-strict-equal": "off",
-  "vitest/require-mock-type-parameters": "off",
 };
 
 const vitestPreferences: Rules = {
