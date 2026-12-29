@@ -280,6 +280,6 @@ These rules rest on `AGENTS.md` alone:
   `kebab-case` for files. Use branded IDs for type safety.
 - **Tests:** colocate each test as `foo.test.ts` beside `foo.ts`, with no `__tests__/` directories.
   See [docs/development-workflow.md §4](development-workflow.md#test-file-placement).
-- **Rules:** `eqeqeq`, `prefer-const`, `no-var`, `object-shorthand`, `prefer-template`, & `curly`
+- **Rules:** `eqeqeq`, `prefer-const`, `object-shorthand`, `prefer-template`, & `curly`
   (multi-line). oxlint applies `prefer-const` to scripts, and `svelte/prefer-const` applies it to
   Svelte files. `$props()` destructuring must use `let`, which lint checks.

@@ -15,7 +15,6 @@ export function getTextDirection(_locale?: LocaleCode): "ltr" {
 export function rememberLocale(locale: LocaleCode): void {
   const secure = location.protocol === "https:" ? "; Secure" : "";
   try {
-    // oxlint-disable-next-line unicorn/no-document-cookie -- Preserve the existing preference on browsers without the Cookie Store API.
     document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=34560000; SameSite=Lax${secure}`;
   } catch {
     // Opaque origins can still switch the URL even if they cannot store a preference.
@@ -59,7 +58,6 @@ export function getLocale(): LocaleCode {
 function readLocaleCookie(): LocaleCode | undefined {
   try {
     const prefix = `${LOCALE_COOKIE}=`;
-    // oxlint-disable-next-line unicorn/no-document-cookie -- Message lookup is synchronous.
     const cookie = document.cookie.split(/;\s*/u).find((entry) => entry.startsWith(prefix));
     const value =
       cookie === undefined ? undefined : decodeURIComponent(cookie.slice(prefix.length));

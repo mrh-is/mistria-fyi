@@ -23,7 +23,7 @@ export function previewWatchdogPlugin(env: NodeJS.ProcessEnv = process.env): Plu
       if (!isPreview || !(stallMs > 0) || timer) return;
       timer = setTimeout(() => {
         process.stderr.write(`${STALL_MARKER} after ${String(stallMs)} ms: ${activeHandles()}\n`);
-        // oxlint-disable-next-line unicorn/no-process-exit -- the hung startup never returns control
+        // The hung startup never returns control, so setting `process.exitCode` would not end it.
         process.exit(1);
       }, stallMs);
     },

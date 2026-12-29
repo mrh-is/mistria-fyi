@@ -1,5 +1,6 @@
 import toRuntime from "wuchale/runtime";
 
+// oxlint-disable-next-line import/no-namespace -- Wuchale's `toRuntime` takes the whole compiled catalog
 import * as source from "./.wuchale/offline.0.en.compiled.js";
 
 import type { Runtime } from "wuchale/runtime";

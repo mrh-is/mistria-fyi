@@ -554,12 +554,13 @@ merging.
 | Stylelint  | `stylelint.config.js` | Scoped CSS; see [styling](styling.md#lint-rules)                                          |
 | ShellCheck | `.shellcheckrc`       | Every tracked `*.sh`, through `pnpm run lint:shell`, which uses the system `shellcheck`   |
 
-oxlint enables every category except `nursery`, with the `eslint`, `typescript`, `unicorn`, `oxc`,
-`import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`), and adds four
-`nursery` rules (one of them, `no-undef`, only for JavaScript files) and eslint-plugin-perfectionist
-(as an oxlint JS plugin) for sorting object keys, types, unions, & named imports and exports.
-Because whole categories are on, an oxlint upgrade that adds rules fails lint until each new rule is
-fixed or turned off with a reason.
+oxlint enables every category except `nursery` & `restriction`, with the `eslint`, `typescript`,
+`unicorn`, `oxc`, `import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`),
+and adds four `nursery` rules (one of them, `no-undef`, only for JavaScript files), eight
+`restriction` rules, and eslint-plugin-perfectionist (as an oxlint JS plugin) for sorting object
+keys, types, unions, & named imports and exports. An oxlint upgrade that adds a rule to an enabled
+category fails lint until its findings are fixed or the rule is turned off with a reason. New
+`nursery` & `restriction` rules stay off, so check the release notes for ones worth naming.
 
 Keep each tool's defaults. An override stays only when the default conflicts with another rule,
 breaks a tool, or works against a stated project need, and its reason goes next to it. Don't list a
@@ -620,33 +621,65 @@ and accepts `localizedHref(...)` or any other expression. It replaces
 
 #### Oxlint rule decisions
 
-Rules turned off in `.oxlintrc.json` fall into three groups:
+Every category except `nursery` & `restriction` is on, `style` included. Strict rules settle a
+question once, so nobody has to ask whether an array type is `T[]` or `Array<T>`.
 
-- **Rejected:** conflicts with a convention this repo keeps on purpose (named exports, `null` from
-  DOM APIs, oxfmt's output, and so on). The inline reason is the whole record; revisit only if the
-  convention changes.
-- **Contradicted:** a stricter or overlapping rule is on (`default-case` versus
-  `switch-exhaustiveness-check` in TypeScript modules, for example).
-- **Deferred:** worthwhile, but the backlog needs its own scoping. Each has a revisit condition, and
-  the counts are from December 28, 2026:
+`restriction` is off because Oxlint's source says not to enable it as a whole: its rules ban
+reasonable code, such as optional chaining, & can contradict each other. A `restriction` rule needs
+a strong case, and then `.oxlintrc.json` lists it by name. These eight are on:
 
-| Rule                                             | Findings | Revisit when                                                               |
-| ------------------------------------------------ | -------- | -------------------------------------------------------------------------- |
-| `typescript/no-unsafe-type-assertion`            | 2,333    | A dedicated issue scopes the assertion backlog                             |
-| `typescript/strict-boolean-expressions`          | 399      | After the assertion cleanup; many hits are `string \| undefined` checks    |
-| `typescript/strict-void-return`                  | 125      | Callback-typing cleanup is scoped                                          |
-| `typescript/consistent-return`                   | 37       | tsgolint treats exhaustive `switch` statements as returning                |
-| `eslint/require-unicode-regexp`                  | 567      | A regex audit confirms the `u`/`v` flag changes no pattern's meaning       |
-| `eslint/prefer-named-capture-group`              | 91       | Same audit                                                                 |
-| `unicorn/no-useless-undefined`                   | 257      | `noImplicitReturns` settles explicit `return undefined` style              |
-| `eslint/max-*`, `complexity`, `max-nested-calls` | 11–901   | Thresholds are chosen from the current distribution                        |
-| `eslint/no-inline-comments`                      | 116      | Trailing-comment style (including this config's reasons) is decided        |
-| `import/no-relative-parent-imports`              | 461      | `#lib`-style imports exist for `pipeline/` and `scripts/` too              |
-| `import/max-dependencies`                        | 80       | Thresholds are chosen                                                      |
-| `vitest/prefer-strict-equal`                     | 1,879    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees  |
-| `vitest/no-conditional-in-test`                  | 598      | Table-driven tests move to `it.each`                                       |
-| `vitest/require-mock-type-parameters`            | 356      | Mocks are typed in a dedicated pass                                        |
-| `vitest/prefer-import-in-mock`                   | 67       | Partial module mocks are typed (its `import()` form type-checks factories) |
+| Rule                                | Why it's on                                                     |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `eslint/no-console`                 | App & relay code logs on purpose or not at all                  |
+| `eslint/no-param-reassign`          | A parameter keeps the value its caller passed                   |
+| `import/extensions`                 | Node's ESM loader needs file extensions                         |
+| `import/no-cycle`                   | Modules in a cycle can read an export before it has a value     |
+| `no-restricted-imports`             | It guards the layers under `src/lib/` & the icon package's root |
+| `typescript/no-explicit-any`        | `any` turns off type checking for everything it touches         |
+| `typescript/no-non-null-assertion`  | `!` hides a missing value until it fails at runtime             |
+| `unicorn/no-abusive-eslint-disable` | A disable comment has to name its rules                         |
+
+`.oxlintrc.json` sorts every rule from the enabled categories that's off for all files into one of
+three sections. The Vitest override repeats them for the test rules.
+
+1. **Conflicts:** another rule that's on or in the backlog, oxfmt, TypeScript, or SvelteKit requires
+   what the rule forbids. The comment names the other side. If that side goes away, turn the rule
+   on.
+2. **Backlog:** the rule is wanted, but today's code breaks it. Fix the findings, then delete the
+   line.
+3. **Preferences:** nothing forces the exception; we don't want the rule. Keep this section as close
+   to empty as possible. Before adding to it, look for an option or a scoped override that lets the
+   rule stay on.
+
+A rule that suits only some files stays on, with an override that turns it off where it doesn't fit.
+For example, `import/no-nodejs-modules` is off for tools & tests, so it still guards the app.
+
+The backlog's counts are from December 28, 2026:
+
+| Rule                                            | Findings | What it's waiting for                                                      |
+| ----------------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| `typescript/no-unsafe-type-assertion`           | 2,333    | #790                                                                       |
+| `eslint/require-unicode-regexp`                 | 569      | #791                                                                       |
+| `unicorn/no-useless-undefined`                  | 257      | #792                                                                       |
+| `typescript/strict-boolean-expressions`         | 405      | The assertion cleanup; many hits are `string \| undefined` checks          |
+| `typescript/strict-void-return`                 | 125      | Callback-typing cleanup is scoped                                          |
+| `typescript/consistent-return`                  | 48       | tsgolint treats exhaustive `switch` statements as returning                |
+| `promise/avoid-new`                             | 54       | `Promise.withResolvers` is safe in every supported browser                 |
+| `eslint/prefer-named-capture-group`             | 91       | TypeScript types `match.groups` precisely                                  |
+| `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                        |
+| `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                       |
+| `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided        |
+| `eslint/capitalized-comments`                   | 82       | A pass over comments that start with an identifier                         |
+| `eslint/prefer-destructuring`                   | 52       | A cleanup pass, for objects only                                           |
+| `unicorn/prefer-query-selector`                 | 9        | Same                                                                       |
+| `jsdoc/require-param-type`                      | 5        | Same                                                                       |
+| `vitest/prefer-lowercase-title`                 | 8        | Same, for `it` titles only                                                 |
+| `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                       |
+| `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                               |
+| `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees  |
+| `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                       |
+| `vitest/require-mock-type-parameters`           | 361      | Mocks are typed in a dedicated pass                                        |
+| `vitest/prefer-import-in-mock`                  | 67       | Partial module mocks are typed (its `import()` form type-checks factories) |
 
 Two rules keep a non-default option because of the size of the change, not a conflict. `curly`'s
 default would put braces around 2,065 one-line guards, and `unicorn/switch-case-braces`'s default
