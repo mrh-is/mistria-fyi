@@ -90,14 +90,24 @@ const stillSameDocument = (page: Page): Promise<boolean> =>
 
 /** DevTools interception can make Chromium activate an identical worker and reload again. */
 const retryAfterNavigation = async <T>(operation: () => Promise<T>): Promise<T> => {
-  try {
-    return await operation();
-  } catch (error) {
-    if (!(error instanceof Error && error.message.includes("Execution context was destroyed"))) {
-      throw error;
-    }
-    return operation();
-  }
+  const result = Promise.withResolvers<T>();
+  await expect
+    .poll(
+      async () => {
+        try {
+          result.resolve(await operation());
+          return true;
+        } catch (error) {
+          if (error instanceof Error && error.message.includes("Execution context was destroyed")) {
+            return false;
+          }
+          throw error;
+        }
+      },
+      { message: "Complete the browser evaluation after navigation" },
+    )
+    .toBe(true);
+  return result.promise;
 };
 
 test("keeps offline navigation to an unopened category working while an update waits", async ({
