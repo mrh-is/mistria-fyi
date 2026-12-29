@@ -1,21 +1,19 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { LocaleCode } from "#lib/types/locale.js";
+import type { ItemId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
 
 import { AnimalCosmeticSourceAccumulator } from "../acquisition/animal-cosmetic-source-accumulator.js";
 import { collectRecipeAcquisitionSources } from "../acquisition/collectors/recipe-acquisition.js";
+import type { RecipeAcquisitionContext } from "../acquisition/recipe-target.js";
+import type { SourceDraft } from "../acquisition/required-sources.js";
 import { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import { PipelineDiagnostics } from "../diagnostics.js";
 import { appendToMultimap, forEachItem } from "../extractor-helpers.js";
 import { compareStrings } from "../ordering.js";
-import { createRequirementContext } from "../parse/requirements.js";
-import { craftingMenuProducts } from "./recipe-menus.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
-import type { ItemId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
-
-import type { RecipeAcquisitionContext } from "../acquisition/recipe-target.js";
-import type { SourceDraft } from "../acquisition/required-sources.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { createRequirementContext } from "../parse/requirements.js";
 import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
+import { craftingMenuProducts } from "./recipe-menus.js";
 
 export interface RecipeNameSource {
   englishName: string;

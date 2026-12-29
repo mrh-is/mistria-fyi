@@ -3,10 +3,9 @@ import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import SectionGroupsHarness from "#lib/components/section-groups.test-harness.svelte";
+import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
-
-import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
 
 interface Section {
   count: number;

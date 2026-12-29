@@ -4,13 +4,12 @@
   import SaveDrop from "#lib/components/sync/save-drop.svelte";
   import SaveFolderPath from "#lib/components/sync/save-folder-path.svelte";
   import { readSaveFile } from "#lib/sync/read-save.js";
-  import { AUTOSAVE_EXAMPLE, platformOf } from "#lib/sync/save-folders.js";
-  import { fileOf } from "#lib/sync/save-source.js";
-  import { messageParts } from "#lib/utils/message-parts.js";
-
   import type { ReadSave } from "#lib/sync/read-save.js";
+  import { AUTOSAVE_EXAMPLE, platformOf } from "#lib/sync/save-folders.js";
   import type { SaveFolderInstall } from "#lib/sync/save-folders.js";
+  import { fileOf } from "#lib/sync/save-source.js";
   import type { SaveSource } from "#lib/sync/save-source.js";
+  import { messageParts } from "#lib/utils/message-parts.js";
 
   let {
     hint = null,

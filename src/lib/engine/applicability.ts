@@ -1,6 +1,5 @@
 import { trackerData } from "#lib/data/index.js";
 import { getPartnerId } from "#lib/engine/relationships.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { ItemId, VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";

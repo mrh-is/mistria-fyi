@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { assertNoStockGates } from "./pipeline-source.js";
-import { SourceAccumulator } from "./source-accumulator.js";
-
 import type { RecipeId } from "#lib/types/tracker-data.js";
 
+import { assertNoStockGates } from "./pipeline-source.js";
 import type { PipelineSource } from "./pipeline-source.js";
+import { SourceAccumulator } from "./source-accumulator.js";
 
 const gate = { questId: "repair_the_bridge" as never, type: "questCompleted" } as const;
 

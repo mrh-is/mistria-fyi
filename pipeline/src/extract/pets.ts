@@ -1,7 +1,4 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { forEachItem, titleCase } from "../extractor-helpers.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   PetCosmeticSet,
@@ -11,6 +8,7 @@ import type {
 } from "#lib/types/tracker-data.js";
 
 import type { SourceDraft } from "../acquisition/required-sources.js";
+import { forEachItem, titleCase } from "../extractor-helpers.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 

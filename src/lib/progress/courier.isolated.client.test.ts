@@ -1,18 +1,16 @@
 import { inflateSync } from "node:zlib";
+
 import { safeParse } from "valibot";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UpdateHolds } from "#lib/pwa/update-holds.js";
+import type { Courier, CourierOptions, CourierStatus, SaveObserver } from "#lib/sync/courier.js";
 import {
   decodeSavePayload,
   deriveFollowKeys,
   mailboxIdFor,
   openEnvelope,
 } from "#lib/sync/follow.js";
-import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { buildSavBytes } from "#lib/test-utils/sav.js";
-
-import type { Courier, CourierOptions, CourierStatus, SaveObserver } from "#lib/sync/courier.js";
 import type {
   FollowKey,
   RelayClient,
@@ -22,6 +20,8 @@ import type {
 } from "#lib/sync/follow.js";
 import type { LocalSaveResult } from "#lib/sync/receiver.js";
 import type { SaveFileHandle, SaveHandleStore } from "#lib/sync/save-source.js";
+import { memoryStorage } from "#lib/test-utils/memory-storage.js";
+import { buildSavBytes } from "#lib/test-utils/sav.js";
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const UPLOADS_KEY = "mistria-fyi:sync-uploads";

@@ -1,5 +1,4 @@
 import { updateHolds } from "#lib/pwa/update-holds.js";
-
 import type { UpdateHolds } from "#lib/pwa/update-holds.js";
 
 /** Modal UI the player is in the middle of: dialogs, alert dialogs, & the app's panel overlays. */

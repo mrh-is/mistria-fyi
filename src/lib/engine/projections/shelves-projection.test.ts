@@ -4,14 +4,12 @@ import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { isSourceDoable } from "#lib/engine/availability.js";
 import { getAllProgress, getCategoryProgress } from "#lib/engine/categories.js";
 import { createProgressContext } from "#lib/engine/progress.js";
+import type { ProgressContext } from "#lib/engine/progress.js";
 import { projectMuseum } from "#lib/engine/projections/museum.js";
 import { cravingFacts, projectQuests } from "#lib/engine/projections/quests.js";
 import { filteredCounts, progressShelf, rowShelf, shelfFacts } from "#lib/engine/shelves.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
-import { recordValues } from "#lib/utils/record.js";
-
-import type { ProgressContext } from "#lib/engine/progress.js";
 import type { MonsterId } from "#lib/types/acquisition.js";
 import type {
   ItemId,
@@ -21,6 +19,7 @@ import type {
   Season,
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { recordValues } from "#lib/utils/record.js";
 
 function context(season: Season = "spring", overrides?: Partial<ProgressState>): ProgressContext {
   const progress = makeCompletedState(overrides);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import { tick } from "svelte";
 
   import { imageError } from "#lib/attachments/image-error.js";
@@ -9,19 +10,17 @@
   import { getName } from "#lib/data/names.js";
   import { MAX_HEART_LEVEL, isVillagerComplete } from "#lib/engine/progress.js";
   import { getPartnerId, relationshipPresentation } from "#lib/engine/relationships.js";
-  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { villagerSpriteUrl } from "#lib/sprites/sprite-url.js";
-  import { userState } from "#lib/stores/user-state.svelte.js";
-  import { seasonLabel, seasonLabelAbbr } from "#lib/utils/format.js";
-  import { relationshipLevelColor } from "#lib/utils/palette.js";
-  import { page } from "$app/state";
-
   import type {
     RelationshipActionValue,
     RelationshipPrompt,
     RelationshipStatus,
   } from "#lib/engine/relationships.js";
+  import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
+  import { villagerSpriteUrl } from "#lib/sprites/sprite-url.js";
+  import { userState } from "#lib/stores/user-state.svelte.js";
   import type { Villager, VillagerId } from "#lib/types/tracker-data.js";
+  import { seasonLabel, seasonLabelAbbr } from "#lib/utils/format.js";
+  import { relationshipLevelColor } from "#lib/utils/palette.js";
 
   let {
     compact = false,

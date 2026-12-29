@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { SourceFieldLocation } from "../data-shapes.js";
 import {
   buildRequirementDefinitions,
   createRequirementContext,
   parseRequirements,
 } from "./requirements.js";
-
-import type { SourceFieldLocation } from "../data-shapes.js";
 import type { NamedRequirementDefinitions, RequirementExpression } from "./requirements.js";
 
 const testSourceLocation: SourceFieldLocation = {

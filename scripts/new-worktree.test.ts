@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
 
 const script = readFileSync(new URL("new-worktree.ts", import.meta.url), "utf8");

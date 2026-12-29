@@ -1,12 +1,12 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+
+import type routeCatalogsModule from "virtual:mistria-route-catalogs";
 import { build, createServer } from "vite";
 import { expect, test } from "vitest";
 import { Hub, getConfig } from "wuchale";
 
 import { wuchaleForVite } from "./vite-wuchale.js";
-
-import type routeCatalogsModule from "virtual:mistria-route-catalogs";
 
 test("requires every configured route catalog at build time and ignores extra files", async () => {
   const root = await mkdtemp(path.resolve("node_modules/.wuchale-test-"));

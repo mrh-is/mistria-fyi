@@ -1,10 +1,9 @@
 import { trackerData } from "#lib/data/index.js";
 import { getSpouseId } from "#lib/engine/relationships.js";
-import { recordValues } from "#lib/utils/record.js";
-
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordValues } from "#lib/utils/record.js";
 
 /**
  * The craving quest: one synthetic quest row standing in for every spouse's pregnancy quest.

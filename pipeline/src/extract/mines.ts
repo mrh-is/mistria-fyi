@@ -1,12 +1,5 @@
-import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { expectArray, expectNonEmptyString } from "../data-shapes.js";
-import { minesBiomeId } from "../extractor-helpers.js";
-import { MINE_SEAL_FLOORS, SEALS_OFF_THE_FLOORS } from "../overrides/game-facts.js";
-import { BIOME_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-
 import type { MonsterId } from "#lib/types/acquisition.js";
+import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   MineSeal,
@@ -20,7 +13,12 @@ import type {
 } from "#lib/types/tracker-data.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
+import { expectArray, expectNonEmptyString } from "../data-shapes.js";
+import { minesBiomeId } from "../extractor-helpers.js";
 import type { Localizer } from "../localize/localize.js";
+import { MINE_SEAL_FLOORS, SEALS_OFF_THE_FLOORS } from "../overrides/game-facts.js";
+import { BIOME_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 export interface MinesExtraction {

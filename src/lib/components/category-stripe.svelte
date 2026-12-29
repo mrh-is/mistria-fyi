@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { page } from "$app/state";
+  import type { Path } from "$app/types";
+
   import { Icon } from "#lib/components/icon/index.js";
+  import type { CategoryKey } from "#lib/engine/categories.js";
   import { formatNumber } from "#lib/utils/format.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
-
-  import type { CategoryKey } from "#lib/engine/categories.js";
-  import type { Path } from "$app/types";
 
   /**
    * The presentational category stripe: a link with a name, note, count, ribbon icon, and progress

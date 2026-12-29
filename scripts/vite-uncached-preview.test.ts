@@ -1,8 +1,7 @@
+import type { PreviewServer } from "vite";
 import { describe, expect, it, vi } from "vitest";
 
 import { dropValidators, uncachedPreviewPlugin } from "./vite-uncached-preview.js";
-
-import type { PreviewServer } from "vite";
 
 describe("dropValidators", () => {
   it("removes If-None-Match from both header forms & keeps the rest", () => {

@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
 
 const script = new URL("cleanup-worktrees.sh", import.meta.url).pathname;

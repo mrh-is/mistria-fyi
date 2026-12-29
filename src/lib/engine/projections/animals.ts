@@ -1,16 +1,14 @@
 import { trackerData } from "#lib/data/index.js";
 import { isAnimalVariantSpoilered } from "#lib/engine/animal-availability.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { AvailabilityRow } from "#lib/engine/availability.js";
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
   ChecklistRow,
 } from "#lib/engine/projections/category-projection.js";
+import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
 import type {
   AnimalId,
@@ -21,6 +19,7 @@ import type {
   PetCosmeticSetId,
   PetSkinId,
 } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /** One collectible on the animals page; `kind` says which progress set records it. */
 export type AnimalsRow = (

@@ -1,5 +1,8 @@
 import { SEASONS, VILLAGER_RELATIONSHIPS } from "#lib/types/tracker-data.js";
+import type { Season, VillagerRelationship } from "#lib/types/tracker-data.js";
 import { CHILD_CHOICES, QUEST_STATES } from "#lib/types/user-progress.js";
+import type { MergeCounts, ProgressState, QuestState } from "#lib/types/user-progress.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { questStateRank, seasonOrdinal } from "./domain-primitives.js";
@@ -11,10 +14,6 @@ import {
   clampRenownLevel,
 } from "./progress.js";
 import { relationshipRank } from "./relationships.js";
-
-import type { Season, VillagerRelationship } from "#lib/types/tracker-data.js";
-import type { MergeCounts, ProgressState, QuestState } from "#lib/types/user-progress.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
 export type ProgressField = keyof ProgressState;
 

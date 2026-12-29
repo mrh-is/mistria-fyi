@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type { JsonValue } from "#lib/types/tracker-data.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
+
 import {
   changedFacts,
   confirmedBySave,
@@ -9,10 +12,6 @@ import {
   progressFacts,
   resolutionHolds,
 } from "./provenance.js";
-
-import type { JsonValue } from "#lib/types/tracker-data.js";
-import type { ProgressState } from "#lib/types/user-progress.js";
-
 import type { FactProvenance } from "./provenance.js";
 
 function progress(overrides: Partial<ProgressState> = {}): ProgressState {

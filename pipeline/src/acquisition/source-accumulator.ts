@@ -1,5 +1,3 @@
-import { compareStrings } from "../ordering.js";
-
 import type {
   AnimalId,
   CosmeticId,
@@ -8,6 +6,7 @@ import type {
   RecipeId,
 } from "#lib/types/tracker-data.js";
 
+import { compareStrings } from "../ordering.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
 
 export interface SourceProvenance {

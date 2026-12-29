@@ -1,7 +1,7 @@
+import type { BrowserContext, Page } from "@playwright/test";
+
 import { expect, test } from "../browser/test.js";
 import { goOffline, waitForControl } from "./service-worker.js";
-
-import type { BrowserContext, Page } from "@playwright/test";
 
 test("registers, activates, and precaches static & build assets", async ({ page }) => {
   await page.goto("/");

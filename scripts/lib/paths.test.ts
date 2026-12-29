@@ -1,4 +1,5 @@
 import { posix, win32 } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { isInside, toPosixPath } from "./paths.js";

@@ -1,8 +1,8 @@
+import type { Page } from "@playwright/test";
+
 import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 import { expect, test } from "../browser/test.js";
 import { goOffline, waitForControl, waitForHydration } from "./service-worker.js";
-
-import type { Page } from "@playwright/test";
 
 function cachedPaths(page: Page, paths: readonly string[]): Promise<string[]> {
   return page.evaluate(async (candidates) => {

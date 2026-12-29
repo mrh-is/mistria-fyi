@@ -1,5 +1,4 @@
 import "#scripts/lib/require-pinned-node";
-
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";

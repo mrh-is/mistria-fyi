@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { building } from "$app/env";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import { tick } from "svelte";
   import { SvelteURL } from "svelte/reactivity";
 
@@ -14,14 +17,10 @@
   import { CATEGORY_KEYS, getAllProgress, getOverallProgress } from "#lib/engine/categories.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { building } from "$app/env";
-  import { goto } from "$app/navigation";
-  import { page } from "$app/state";
-
-  import CategorySection from "./category-section.svelte";
-  import SourceContent from "./source-content.svelte";
 
   import type { PageProps } from "./$types";
+  import CategorySection from "./category-section.svelte";
+  import SourceContent from "./source-content.svelte";
 
   let { data }: PageProps = $props();
 

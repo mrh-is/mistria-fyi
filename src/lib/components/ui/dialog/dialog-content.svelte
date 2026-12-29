@@ -1,15 +1,13 @@
 <script lang="ts">
   import XIcon from "@tabler/icons-svelte-runes/icons/x";
   import { Dialog as DialogPrimitive } from "bits-ui";
+  import type { ComponentProps, Snippet } from "svelte";
 
   import { cn } from "#lib/utils.js";
+  import type { WithoutChildrenOrChild } from "#lib/utils.js";
 
   import DialogOverlay from "./dialog-overlay.svelte";
   import DialogPortal from "./dialog-portal.svelte";
-
-  import type { ComponentProps, Snippet } from "svelte";
-
-  import type { WithoutChildrenOrChild } from "#lib/utils.js";
 
   let {
     children,

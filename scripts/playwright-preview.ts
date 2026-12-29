@@ -3,6 +3,7 @@
 // fingerprint lets another run's config refuse this server instead of silently testing the wrong
 // checkout (see `playwright-preview-owner.ts` and #330).
 import { spawn, spawnSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -11,11 +12,8 @@ import { ASSETS_OUTPUT } from "#scripts/lib/build-output";
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
 
 import { OWNER_FILE } from "./playwright-preview-owner.js";
-import { STALL_MARKER } from "./vite-preview-watchdog.js";
-
-import type { ChildProcess } from "node:child_process";
-
 import type { PreviewOwner } from "./playwright-preview-owner.js";
+import { STALL_MARKER } from "./vite-preview-watchdog.js";
 
 /**
  * Read PLAYWRIGHT_SKIP_BUILD. An unrecognized value throws: silently building would replace the

@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { trackerData } from "#lib/data/index.js";
 import { getName, getNameTable, loadNames, nameCollator } from "#lib/data/names.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type {
   FestivalId,
   ItemId,
@@ -13,6 +11,7 @@ import type {
   SkillId,
   VillagerId,
 } from "#lib/types/tracker-data.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 await Promise.all(LOCALE_CODES.map((locale) => loadNames(locale, ["villagers", "skills"])));
 

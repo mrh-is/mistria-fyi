@@ -4,13 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ToolbarFooterHarness from "#lib/components/toolbar-footer.test-harness.svelte";
 import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
+import type { PageMetadataInput } from "#lib/data/page-metadata.js";
 import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
-
-import type { PageMetadataInput } from "#lib/data/page-metadata.js";
 
 const navigation = vi.hoisted(() => ({
   afterNavigate: vi.fn<(callback: (navigation: { shallow: boolean }) => void) => void>(),

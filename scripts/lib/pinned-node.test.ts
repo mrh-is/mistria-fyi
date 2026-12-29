@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { pinnedNodeMismatch, readPinnedNodeVersion } from "#scripts/lib/pinned-node";

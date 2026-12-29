@@ -1,12 +1,5 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
-
-import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
-import { expectNumber, expectRecord, expectString, expectStringArray } from "../data-shapes.js";
-import { QUEST_TYPE_BY_GROUP, TRACKED_QUEST_GROUPS, forEachQuest } from "../extractor-helpers.js";
-import { getCutsceneRecords, sourceFileFor } from "../parse/parse-fiddle.js";
-import { createRequirementContext, parseRequirements } from "../parse/requirements.js";
-
 import type {
   AvailabilityCondition,
   ItemId,
@@ -15,9 +8,14 @@ import type {
   TrackerData,
 } from "#lib/types/tracker-data.js";
 
+import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
+import { expectNumber, expectRecord, expectString, expectStringArray } from "../data-shapes.js";
 import type { SourceFieldLocation } from "../data-shapes.js";
+import { QUEST_TYPE_BY_GROUP, TRACKED_QUEST_GROUPS, forEachQuest } from "../extractor-helpers.js";
 import type { TrackedQuestGroup } from "../extractor-helpers.js";
+import { getCutsceneRecords, sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { createRequirementContext, parseRequirements } from "../parse/requirements.js";
 import type { RequirementExpression } from "../parse/requirements.js";
 import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
 

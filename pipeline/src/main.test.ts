@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { defaultSteamAssetsDir } from "./parse/assets-zip.js";

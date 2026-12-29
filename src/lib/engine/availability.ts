@@ -1,15 +1,13 @@
 import { trackerData } from "#lib/data/index.js";
-import { mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
-
-import { evaluateAvailabilityCondition, extractDisplayBadges } from "./availability-condition.js";
-import { isConditionVisible } from "./visibility.js";
-
 import type { WorldDay } from "#lib/engine/world-state.js";
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type { QuestId, QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
 
+import { evaluateAvailabilityCondition, extractDisplayBadges } from "./availability-condition.js";
 import type { AvailabilityContext, DisplayBadges } from "./availability-condition.js";
+import { isConditionVisible } from "./visibility.js";
 import type { UserProgressionState } from "./visibility.js";
 
 const questTypeById = new Map<QuestId, QuestType>();

@@ -3,11 +3,10 @@
   import { fade } from "svelte/transition";
 
   import { Icon } from "#lib/components/icon/index.js";
-  import { spriteUrl } from "#lib/sprites/sprite-url.js";
-  import { SPRITE_PREVIEW_FADE_MS } from "#lib/utils/row-timing.js";
-
   import type { CategoryKey } from "#lib/engine/categories.js";
+  import { spriteUrl } from "#lib/sprites/sprite-url.js";
   import type { SpriteRef } from "#lib/sprites/sprite-url.js";
+  import { SPRITE_PREVIEW_FADE_MS } from "#lib/utils/row-timing.js";
 
   // SVG filter input, never displayed.
   const sourceAlpha = /* @wc-ignore */ "SourceAlpha";

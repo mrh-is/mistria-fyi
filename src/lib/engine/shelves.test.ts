@@ -9,7 +9,6 @@ import {
   progressShelf,
   rowShelf,
 } from "./shelves.js";
-
 import type { ShelfRow } from "./shelves.js";
 
 const sourceDisclosure = { hiddenCount: 0, visibleSources: [] };

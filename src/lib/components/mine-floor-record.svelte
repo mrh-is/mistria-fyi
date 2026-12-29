@@ -1,9 +1,9 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import Stepper from "#lib/components/stepper.svelte";
   import { getName } from "#lib/data/names.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { MinesBiome } from "#lib/types/tracker-data.js";
 

@@ -2,12 +2,12 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { expect, test } from "vitest";
 import { Hub, getConfig } from "wuchale";
+import type { Config } from "wuchale";
 
 import { checkCatalogs } from "./check-wuchale-catalogs.js";
-
-import type { Config } from "wuchale";
 
 test("extracts a new UI message helper during development without registration", async () => {
   const root = await mkdtemp(join(tmpdir(), "mistria-catalogs-"));

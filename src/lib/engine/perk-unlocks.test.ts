@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
+import type { PerkId, TrackerData } from "#lib/types/tracker-data.js";
 
 import { buildPerkUnlocks, perkUnlocksFor } from "./perk-unlocks.js";
-
-import type { PerkId, TrackerData } from "#lib/types/tracker-data.js";
 
 const perk = (id: string): PerkId => id as PerkId;
 

@@ -10,13 +10,11 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { buildFollowLink } from "#lib/sync/follow.js";
-  import { shareCode, shareFailureCopy } from "#lib/sync/sharing.js";
-
-  import { generateFollowQr } from "./qr.js";
-
   import type { FollowKey } from "#lib/sync/follow.js";
+  import { shareCode, shareFailureCopy } from "#lib/sync/sharing.js";
   import type { ShareFailureCopy } from "#lib/sync/sharing.js";
 
+  import { generateFollowQr } from "./qr.js";
   import type { FollowQr } from "./qr.js";
 
   let {

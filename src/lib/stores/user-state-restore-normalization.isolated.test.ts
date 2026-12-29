@@ -4,10 +4,9 @@ import { trackerData } from "#lib/data/index.js";
 import { MAX_HEART_LEVEL, MAX_SKILL_LEVEL, getMaxMineFloor } from "#lib/engine/progress.js";
 import { PREFERENCES_STORAGE_KEY, PROGRESS_STORAGE_KEY } from "#lib/stores/storage-keys.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { recordEntries, recordKeys } from "#lib/utils/record.js";
-
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 const UNKNOWN_ID = "removed_from_tracker_data";
 

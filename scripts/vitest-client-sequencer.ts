@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { BaseSequencer } from "vitest/node";
 
+import { BaseSequencer } from "vitest/node";
 import type { TestSpecification } from "vitest/node";
 
 const isSharedClient = (file: { project: { name: string } }) => file.project.name === "client";

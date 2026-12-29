@@ -1,6 +1,5 @@
 <script lang="ts">
   import SourceCard from "#lib/components/source-card.svelte";
-
   import type { DisplayBadges } from "#lib/engine/availability-condition.js";
   import type { SourceSegment } from "#lib/sources/source-segments.js";
   import type { Source } from "#lib/types/acquisition.js";

@@ -2,10 +2,9 @@
   import { AlertDialog as AlertDialogPrimitive } from "bits-ui";
 
   import { cn } from "#lib/utils.js";
+  import type { WithoutChildrenOrChild } from "#lib/utils.js";
 
   import AlertDialogOverlay from "./alert-dialog-overlay.svelte";
-
-  import type { WithoutChildrenOrChild } from "#lib/utils.js";
 
   let {
     children,

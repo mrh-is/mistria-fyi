@@ -1,7 +1,6 @@
-import { compareStrings } from "./ordering.js";
-
 import type { MinesBiomeId, QuestId, QuestType } from "#lib/types/tracker-data.js";
 
+import { compareStrings } from "./ordering.js";
 import type { ParsedGameData } from "./parse/parse-fiddle.js";
 
 /**

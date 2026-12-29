@@ -1,15 +1,14 @@
 import { trackerData } from "#lib/data/index.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
   ChecklistRow,
 } from "#lib/engine/projections/category-projection.js";
+import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { CosmeticId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 export interface CosmeticRow extends ChecklistRow {
   id: CosmeticId;

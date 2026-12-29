@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
-
 import type { ItemId } from "#lib/types/tracker-data.js";
+import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 const PROGRESS_KEY = "mistria-fyi:progress";
 const TURNIP = "turnip" as ItemId;

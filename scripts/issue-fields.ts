@@ -1,7 +1,6 @@
 // Reads & writes an issue's status, type, & custom fields (Agent, Area, ...) through `gh api graphql`.
 // `gh issue edit` can't set these yet. Delete this script once it can.
 import "#scripts/lib/require-pinned-node";
-
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 

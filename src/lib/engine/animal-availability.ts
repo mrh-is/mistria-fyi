@@ -1,7 +1,6 @@
 import { trackerData } from "#lib/data/index.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { AnimalId, AnimalVariant, AnimalVariantId, Season } from "#lib/types/tracker-data.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 export function getVariantSeason(variant: AnimalVariant): Season | undefined {
   if (variant.source.type === "breed" && variant.source.availability?.type === "season") {

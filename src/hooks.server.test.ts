@@ -1,11 +1,10 @@
+import type { RequestEvent } from "@sveltejs/kit";
 import { describe, expect, it, vi } from "vitest";
 
 import { renderBarePathStub } from "#lib/i18n/bare-path-stub.js";
 import { getLocale, inLocale } from "#lib/i18n/locale-runtime.js";
 
 import { barePathStub, localizedHandle, securityHeaders } from "./hooks.server.js";
-
-import type { RequestEvent } from "@sveltejs/kit";
 
 function makeEvent(path: string, preference?: string): RequestEvent {
   return {

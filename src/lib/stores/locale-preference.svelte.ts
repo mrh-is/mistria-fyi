@@ -1,9 +1,9 @@
-import { localizePath } from "#lib/i18n/locale-path.js";
-import { rememberLocale } from "#lib/i18n/locale-runtime.js";
-import { ensureLocaleCachedOffline } from "#lib/pwa/offline-locales.js";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 
+import { localizePath } from "#lib/i18n/locale-path.js";
+import { rememberLocale } from "#lib/i18n/locale-runtime.js";
+import { ensureLocaleCachedOffline } from "#lib/pwa/offline-locales.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 /**

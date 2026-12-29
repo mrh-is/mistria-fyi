@@ -1,6 +1,5 @@
-import { sourceFileFor } from "./parse-fiddle.js";
-
 import type { ResolutionState } from "../extractor-helpers.js";
+import { sourceFileFor } from "./parse-fiddle.js";
 import type { ParsedGameData } from "./parse-fiddle.js";
 
 type ResolvableValueField = "bin" | "store";

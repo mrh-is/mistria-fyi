@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  getDisplayBadges,
-  getSourceDisclosure,
-  isDoableToday,
-  isRowShown,
-  isSourceDoable,
-} from "./availability.js";
-
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type {
   PerkId,
@@ -21,6 +13,13 @@ import type {
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
+import {
+  getDisplayBadges,
+  getSourceDisclosure,
+  isDoableToday,
+  isRowShown,
+  isSourceDoable,
+} from "./availability.js";
 import type { AvailabilityRow, DayContext } from "./availability.js";
 import type { UserProgressionState } from "./visibility.js";
 

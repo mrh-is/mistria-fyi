@@ -7,15 +7,14 @@
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { stampOf } from "#lib/sync/read-save.js";
+  import type { ReadSave } from "#lib/sync/read-save.js";
+  import type { SaveSource } from "#lib/sync/save-source.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
   import { messageParts } from "#lib/utils/message-parts.js";
 
   import CodeArea from "./code-area.svelte";
   import FindSaveStep from "./find-save-step.svelte";
   import SetupStep from "./setup-step.svelte";
-
-  import type { ReadSave } from "#lib/sync/read-save.js";
-  import type { SaveSource } from "#lib/sync/save-source.js";
 
   let { announce, linkOrigin }: { announce: (message: string) => void; linkOrigin: string } =
     $props();

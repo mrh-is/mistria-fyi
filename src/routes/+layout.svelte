@@ -1,9 +1,9 @@
 <script lang="ts">
   // Initialize theme store (side-effect: applies .dark class + syncs with localStorage)
   import "#lib/stores/theme.svelte.js";
-
   import "../app.css";
-
+  import { afterNavigate } from "$app/navigation";
+  import { page } from "$app/state";
   import { onMount, untrack } from "svelte";
 
   import AppUpdater from "#lib/components/app-updater.svelte";
@@ -27,8 +27,6 @@
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { keepRetiring } from "#lib/sync/sharing.js";
-  import { afterNavigate } from "$app/navigation";
-  import { page } from "$app/state";
 
   import ErrorPage from "./+error.svelte";
 

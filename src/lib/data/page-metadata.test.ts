@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { CATEGORY_KEYS } from "#lib/engine/categories.js";
@@ -9,7 +10,6 @@ import { localizeUrl } from "../i18n/locale-path.js";
 import { LOCALE_CODES as locales } from "../types/locale.js";
 import { categoryKeyForPathname } from "./categories.js";
 import { SITE_NAME, SITE_ORIGIN, errorPageMetadata, pageMetadata } from "./page-metadata.js";
-
 import type { PageMetadata } from "./page-metadata.js";
 
 /**

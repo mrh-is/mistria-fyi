@@ -1,6 +1,7 @@
 // Mocks `node:child_process`, so it runs in an isolated project (tests/vitest-isolation.test.ts).
 import { ChildProcess } from "node:child_process";
 import { PassThrough } from "node:stream";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runWrangler } from "#scripts/lib/r2-upload";

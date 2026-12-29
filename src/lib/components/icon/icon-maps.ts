@@ -1,3 +1,4 @@
+import type { Icon } from "@tabler/icons-svelte-runes";
 import IconArchive from "@tabler/icons-svelte-runes/icons/archive";
 import IconBabyCarriage from "@tabler/icons-svelte-runes/icons/baby-carriage";
 import IconBook from "@tabler/icons-svelte-runes/icons/book";
@@ -50,8 +51,6 @@ import IconTrophy from "@tabler/icons-svelte-runes/icons/trophy";
 import IconWheat from "@tabler/icons-svelte-runes/icons/wheat";
 import IconWind from "@tabler/icons-svelte-runes/icons/wind";
 import IconX from "@tabler/icons-svelte-runes/icons/x";
-
-import type { Icon } from "@tabler/icons-svelte-runes";
 
 import type { SourceFilterId } from "#lib/data/source-filters.js";
 import type { CategoryKey } from "#lib/engine/categories.js";

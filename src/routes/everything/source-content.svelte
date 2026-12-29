@@ -12,6 +12,7 @@
   import { registerPageSearch } from "#lib/controllers/page-search.svelte.js";
   import { createSectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
   import { buildSourceChecklist } from "#lib/controllers/source-checklist.js";
+  import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
   import { registerSourceFilters } from "#lib/controllers/source-filter-registration.svelte.js";
   import { categoryForKey, sortCategoryKeysByName } from "#lib/data/categories.js";
   import { trackerData, trackerIndex } from "#lib/data/index.js";
@@ -19,13 +20,17 @@
   import { showQuestToast, showUndoToast } from "#lib/effects/undo-toast.js";
   import { getSourceDisclosure } from "#lib/engine/availability.js";
   import { UNSOURCED_CATEGORY_KEYS } from "#lib/engine/categories.js";
+  import type { AllProgress } from "#lib/engine/categories.js";
   import { getMaxMineFloor, getMaxRenownLevel, isVillagerComplete } from "#lib/engine/progress.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { sealsBefore } from "#lib/engine/projections/mines.js";
   import { isSkillComplete } from "#lib/engine/projections/skills.js";
   import { emptyProgress, filteredCounts } from "#lib/engine/shelves.js";
+  import type { Shelf } from "#lib/engine/shelves.js";
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import { shelfLabel } from "#lib/presentation/shelves.js";
   import { SOURCE_TYPE_ORDER, projectSourceGroups } from "#lib/presentation/source-groups.js";
+  import type { SourceSection } from "#lib/presentation/source-groups.js";
   import {
     compareSourceSections,
     sourceSectionLabel,
@@ -35,20 +40,14 @@
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { LocaleCode } from "#lib/types/locale.js";
+  import type { QuestId, SkillId, VillagerId } from "#lib/types/tracker-data.js";
   import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
   import { matchesName, matchesTerms } from "#lib/utils/name-match.js";
   import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   import CategorySection from "./category-section.svelte";
   import GroupSection from "./group-section.svelte";
-
-  import type { SourceChecklistRow } from "#lib/controllers/source-checklist.js";
-  import type { AllProgress } from "#lib/engine/categories.js";
-  import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { Shelf } from "#lib/engine/shelves.js";
-  import type { SourceSection } from "#lib/presentation/source-groups.js";
-  import type { LocaleCode } from "#lib/types/locale.js";
-  import type { QuestId, SkillId, VillagerId } from "#lib/types/tracker-data.js";
 
   let {
     anchor,

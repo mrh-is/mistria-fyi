@@ -1,6 +1,5 @@
 import { localeManifest } from "#lib/data/locale-manifest.js";
 import { getName } from "#lib/data/names.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   MinesBiome,

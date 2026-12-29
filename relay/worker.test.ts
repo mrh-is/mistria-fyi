@@ -1,6 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+
+import type { Miniflare } from "miniflare";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -22,8 +24,6 @@ import {
   relayTestModules,
   relayTestRuntime,
 } from "./test-runtime.js";
-
-import type { Miniflare } from "miniflare";
 
 let mailboxId: string;
 const TOKEN = "a".repeat(43);

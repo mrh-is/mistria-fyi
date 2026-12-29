@@ -1,6 +1,5 @@
 <script lang="ts" module>
   import { tv } from "tailwind-variants";
-
   import type { VariantProps } from "tailwind-variants";
 
   export const toggleVariants = tv({

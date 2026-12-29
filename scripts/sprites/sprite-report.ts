@@ -9,7 +9,6 @@
  * Exits nonzero when a row has neither a sprite nor a no-art entry, or a checked sprite is missing.
  */
 import "#scripts/lib/require-pinned-node";
-
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -20,7 +19,6 @@ import {
   everythingSpriteRows,
   renownRewardSprites,
 } from "#lib/sprites/everything-sprites.js";
-
 import type { EverythingSpriteRow } from "#lib/sprites/everything-sprites.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));

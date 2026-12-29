@@ -1,5 +1,6 @@
 import { getAlmanacEntryVariant } from "#lib/data/item-variants.js";
 import { animalNameId, getAlmanacEntryNames, getName } from "#lib/data/names.js";
+import type { LocalizedCategoryId } from "#lib/data/names.js";
 import { projectAlmanac } from "#lib/engine/projections/almanac.js";
 import { projectAnimals } from "#lib/engine/projections/animals.js";
 import { projectCosmetics } from "#lib/engine/projections/cosmetics.js";
@@ -7,12 +8,10 @@ import { projectMuseum } from "#lib/engine/projections/museum.js";
 import { projectQuests } from "#lib/engine/projections/quests.js";
 import { projectRecipes, recipePlacements } from "#lib/engine/projections/recipes.js";
 import { projectVillagers } from "#lib/engine/projections/villagers.js";
-import { composeDescriptorName } from "#lib/utils/format.js";
-
-import type { LocalizedCategoryId } from "#lib/data/names.js";
 import type { SearchCandidate, SearchContext } from "#lib/engine/search.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
+import { composeDescriptorName } from "#lib/utils/format.js";
 
 /*
  * Each searchable category turns its own projection into candidates. Search's context projects

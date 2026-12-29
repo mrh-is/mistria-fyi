@@ -2,13 +2,12 @@ import { getContext, setContext, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 
 import { getCompletionScope } from "#lib/controllers/completion-scope.svelte.js";
-import { shelfFacts } from "#lib/engine/shelves.js";
-import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { AvailabilityRow } from "#lib/engine/availability.js";
+import { shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
+import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import type { PageSearchCount } from "#lib/stores/toolbar-state.svelte.js";
+import { userState } from "#lib/stores/user-state.svelte.js";
 
 const SEARCH_GROUP = Symbol("page-search-group");
 

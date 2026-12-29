@@ -4,12 +4,11 @@ import { trackerData } from "#lib/data/index.js";
 import { extractSave } from "#lib/engine/import-save.js";
 import { progressFacts } from "#lib/engine/provenance.js";
 import { applySyncBundle } from "#lib/engine/sync-apply.js";
+import type { SyncAnswers, SyncState } from "#lib/engine/sync-apply.js";
 import { readProgressBlob, serializeProgress } from "#lib/stores/progress-storage.js";
+import type { LoadedProgress, StoredDocument } from "#lib/stores/progress-storage.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 import { recordEntries } from "#lib/utils/record.js";
-
-import type { SyncAnswers, SyncState } from "#lib/engine/sync-apply.js";
-import type { LoadedProgress, StoredDocument } from "#lib/stores/progress-storage.js";
 
 const FIXTURES = import.meta.glob<StoredDocument>("./progress-storage-fixtures/v*.json", {
   eager: true,

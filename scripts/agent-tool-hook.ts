@@ -5,7 +5,6 @@ import { pathToFileURL } from "node:url";
 
 import { formatEdit } from "#scripts/format-agent-edit";
 import { readHookInput, sameRepository } from "#scripts/lib/agent-hook";
-
 import type { HookInput, RunCommand } from "#scripts/lib/agent-hook";
 
 const project = dirname(import.meta.dirname);

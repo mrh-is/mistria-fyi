@@ -9,10 +9,9 @@
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { LocaleCode } from "#lib/types/locale.js";
   import { matchesName } from "#lib/utils/name-match.js";
   import { townRankColor } from "#lib/utils/palette.js";
-
-  import type { LocaleCode } from "#lib/types/locale.js";
 
   /** `compact` (on `/everything`) shows only the current-rank record, without the rank register. */
   let { compact = false, locale }: { compact?: boolean; locale: LocaleCode } = $props();

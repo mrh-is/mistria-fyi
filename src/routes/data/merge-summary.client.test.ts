@@ -3,12 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { getAllProgress, getOverallProgress } from "#lib/engine/categories.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
+import type { VillagerId } from "#lib/types/tracker-data.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
 import { formatNumber, formatPercent } from "#lib/utils/format.js";
 
 import MergeSummary from "./merge-summary.svelte";
-
-import type { VillagerId } from "#lib/types/tracker-data.js";
-import type { ProgressState } from "#lib/types/user-progress.js";
 
 const CASES: { expected: string; imported: Partial<ProgressState>; setup?: () => void }[] = [
   {

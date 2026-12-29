@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  evaluateAvailabilityCondition,
-  hasSelectiveSeasonCondition,
-  simplifyAvailabilityCondition,
-} from "./availability-condition.js";
-
 import type {
   AvailabilityCondition,
   DateId,
@@ -15,6 +9,12 @@ import type {
   SkillId,
   VillagerId,
 } from "#lib/types/tracker-data.js";
+
+import {
+  evaluateAvailabilityCondition,
+  hasSelectiveSeasonCondition,
+  simplifyAvailabilityCondition,
+} from "./availability-condition.js";
 
 const summer = { season: "summer" as const, weather: "calm" as const };
 

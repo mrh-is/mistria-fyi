@@ -1,11 +1,9 @@
 import { parse, safeParse } from "valibot";
+import type { InferOutput } from "valibot";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import trackerDataJson from "../data/tracker-data.json";
 import { ItemSchema, TrackerDataSchema } from "./tracker-data-schema.js";
-
-import type { InferOutput } from "valibot";
-
 import type { ItemId, Source, TrackerData } from "./tracker-data.js";
 
 describe("tracker data schema", () => {

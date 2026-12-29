@@ -1,11 +1,10 @@
 import { render } from "@testing-library/svelte";
+import type { RenderResult } from "@testing-library/svelte";
+import type { Component } from "svelte";
 
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
 
 import Harness from "./feedback-context.test-harness.svelte";
-
-import type { RenderResult } from "@testing-library/svelte";
-import type { Component } from "svelte";
 
 /**
  * Renders `component` under the feedback context the root layout provides in the app. Pass a

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type { RecipeId } from "#lib/types/tracker-data.js";
+
 import { evaluateExpressions } from "../parse/evaluate.js";
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { requireGameAssetsDir } from "../test-helpers.js";
 import { assignRecipeStations, requireCraftingMenus } from "./recipe-menus.js";
 import { extractRecipes } from "./recipes.js";
-
-import type { RecipeId } from "#lib/types/tracker-data.js";
 
 describe("extractRecipes — real assets", () => {
   it("assigns every extracted recipe to exactly one station", () => {

@@ -1,5 +1,4 @@
 import toRuntime from "wuchale/runtime";
-
 import type { CatalogModule, Runtime } from "wuchale/runtime";
 
 import type { LocaleCode } from "#lib/types/locale.js";

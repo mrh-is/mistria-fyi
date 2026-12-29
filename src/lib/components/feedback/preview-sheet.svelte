@@ -10,7 +10,6 @@
   import VisibilityTag from "#lib/components/feedback/visibility-tag.svelte";
   import { Checkbox } from "#lib/components/ui/checkbox/index.js";
   import { outlineLines } from "#lib/feedback/outline.js";
-
   import type { OutlineLine } from "#lib/feedback/outline.js";
 
   let {

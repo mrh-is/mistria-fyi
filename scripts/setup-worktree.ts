@@ -12,6 +12,7 @@
 // This is a Node script rather than a shell script so it behaves the same under Windows, where
 // `bash` from `cmd.exe` can resolve to WSL and Git Bash's `ln -s` copies instead of linking (#353).
 import { spawnSync } from "node:child_process";
+import type { SpawnSyncOptions } from "node:child_process";
 import {
   existsSync,
   linkSync,
@@ -25,8 +26,6 @@ import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
-
-import type { SpawnSyncOptions } from "node:child_process";
 
 export interface LinkPlan {
   destination: string;

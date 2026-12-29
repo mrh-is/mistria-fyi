@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { version } from "$app/env";
+  import { page } from "$app/state";
   import { tick } from "svelte";
   import { prefersReducedMotion } from "svelte/motion";
 
@@ -6,8 +8,6 @@
   import { trackerData } from "#lib/data/index.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { localizedHref } from "#lib/utils/localized-href.js";
-  import { version } from "$app/env";
-  import { page } from "$app/state";
 
   import BackupCard from "./backup-card.svelte";
   import DangerZoneCard from "./danger-zone-card.svelte";

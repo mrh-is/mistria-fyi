@@ -13,25 +13,24 @@
   import { getName } from "#lib/data/names.js";
   import { showQuestToast } from "#lib/effects/undo-toast.js";
   import { isCategoryComplete } from "#lib/engine/categories.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { cravingFacts, projectQuests } from "#lib/engine/projections/quests.js";
   import { factKey } from "#lib/engine/provenance.js";
   import { countShelfRows, filteredCounts, progressShelf, rowShelf } from "#lib/engine/shelves.js";
+  import type { ShelfRow } from "#lib/engine/shelves.js";
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import { buildQuestSections } from "#lib/presentation/quest-sections.js";
+  import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
   import { buildBaseSegmentLookups } from "#lib/sources/segment-lookups.js";
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { ShelfRow } from "#lib/engine/shelves.js";
-  import type { QuestRow, QuestSection } from "#lib/presentation/quest-sections.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { QuestId, QuestType } from "#lib/types/tracker-data.js";
   import type { QuestState } from "#lib/types/user-progress.js";
   import type { VisibilityCondition } from "#lib/types/visibility.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
   import type { TrackerRowDisplay } from "#lib/utils/row-display.js";
 
   let { locale }: { locale: LocaleCode } = $props();

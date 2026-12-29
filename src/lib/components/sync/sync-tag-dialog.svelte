@@ -1,8 +1,8 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+
   import TagDialog from "#lib/components/tag-dialog.svelte";
   import { DialogDescription, DialogTitle } from "#lib/components/ui/dialog/index.js";
-
-  import type { Snippet } from "svelte";
 
   export interface SyncDialogAction {
     label: string;

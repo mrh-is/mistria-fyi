@@ -1,9 +1,9 @@
 import { expectTypeOf, test } from "vitest";
 
-import { userState } from "./user-state.svelte.js";
-
 import type { ItemId } from "#lib/types/tracker-data.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+
+import { userState } from "./user-state.svelte.js";
 
 test("exposes readonly nested state while preserving branded IDs", () => {
   expectTypeOf(userState.state.progress.almanac).toEqualTypeOf<ReadonlySet<ItemId>>();

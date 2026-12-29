@@ -11,6 +11,7 @@
  * courier uploads is unaffected.
  */
 import { receiptCovers } from "#lib/engine/sync-apply.js";
+import type { SyncAnswer, SyncResult } from "#lib/engine/sync-apply.js";
 import { progressImport, progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
 
@@ -22,14 +23,11 @@ import {
   openEnvelopeRead,
   subscribeToMailbox,
 } from "./follow.js";
-import { readSaveFile, readSavePayload, stampOf } from "./read-save.js";
-import { relayClient } from "./sharing.js";
-
-import type { SyncAnswer, SyncResult } from "#lib/engine/sync-apply.js";
-
 import type { FollowKeys, MailboxSubscriber, ReadResult } from "./follow.js";
 import type { SyncApplyOutcome, SyncApplyQuestion, SyncApplyRequest } from "./lane-state.js";
+import { readSaveFile, readSavePayload, stampOf } from "./read-save.js";
 import type { ReadSave } from "./read-save.js";
+import { relayClient } from "./sharing.js";
 
 /** Held for as long as a tab leads. A queued tab takes over when the holder's page goes away. */
 export const RECEIVER_LOCK = "mistria-fyi:sync-receiver";

@@ -1,5 +1,4 @@
 import { expect } from "@playwright/test";
-
 import type { Locator, Page } from "@playwright/test";
 
 export async function openFeedbackValidation(page: Page): Promise<void> {

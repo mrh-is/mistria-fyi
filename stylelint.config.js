@@ -7,11 +7,10 @@ const config = {
   ignoreFiles: [
     // Where the tokens are defined, so it's the one place literals belong.
     "src/app.css",
-    // The ui/ components, forked from shadcn-svelte (see https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-20-own-ui-components.md).
+    // Sonner.svelte styles a third-party toast with literals. The ui/ components were forked from shadcn-svelte (see https://github.com/mrh-is/mistria-fyi/blob/fe6cf301719fb3e85cbcc43312c6a08a101538ac/docs/decisions/2026-10-20-own-ui-components.md).
     "src/lib/components/ui/**",
-    // Generated.
-    "src/lib/fonts/**",
   ],
+  // Stylelint can't parse a `.svelte` file on its own.
   overrides: [{ customSyntax: postcssHtml, files: ["**/*.svelte"] }],
   // Every disable comment must say why (`-- reason`), name its rules, and still be needed.
   reportDescriptionlessDisables: true,

@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { deepMerge } from "#lib/test-utils/deep-partial.js";
-
-import {
-  buildBiomeLabel,
-  buildPerkLabel,
-  buildSourceSegments,
-  buildStoreQualifier,
-  formatDateLabel,
-} from "./source-segments.js";
-
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type {
   ActivityId,
@@ -35,6 +26,13 @@ import type {
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
+import {
+  buildBiomeLabel,
+  buildPerkLabel,
+  buildSourceSegments,
+  buildStoreQualifier,
+  formatDateLabel,
+} from "./source-segments.js";
 import type { SegmentLookups } from "./source-segments.js";
 
 const BASE_LOOKUPS: SegmentLookups = {

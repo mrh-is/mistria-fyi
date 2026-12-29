@@ -1,3 +1,6 @@
+import type { Source } from "#lib/types/acquisition.js";
+import type { PerkId, RecipeId } from "#lib/types/tracker-data.js";
+
 import { expectStringArray } from "../../data-shapes.js";
 import { forEachItem } from "../../extractor-helpers.js";
 import {
@@ -7,13 +10,9 @@ import {
   isDragonForgedItem,
 } from "../../overrides/game-facts.js";
 import { sourceFileFor } from "../../parse/parse-fiddle.js";
-import { canonicalSourceJson } from "../source-accumulator.js";
-
-import type { Source } from "#lib/types/acquisition.js";
-import type { PerkId, RecipeId } from "#lib/types/tracker-data.js";
-
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
+import { canonicalSourceJson } from "../source-accumulator.js";
 
 /** Sources whose facts have no corresponding native item-acquisition table. */
 export function collectRecipeOnlySources(

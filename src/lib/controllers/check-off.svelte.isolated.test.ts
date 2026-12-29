@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { celebrateProgress } from "#lib/controllers/celebration.js";
 import { showUndoToast } from "#lib/effects/undo-toast.js";
+import type { VisibilityCondition } from "#lib/types/visibility.js";
 import { ROW_LEAVE_MS } from "#lib/utils/row-timing.js";
 
 import { createCheckOff, createRowCheckOff } from "./check-off.svelte.js";
-
-import type { VisibilityCondition } from "#lib/types/visibility.js";
 
 vi.mock("#lib/controllers/celebration.js", () => ({
   celebrateProgress: vi.fn((_category: string, action: () => unknown) => action()),

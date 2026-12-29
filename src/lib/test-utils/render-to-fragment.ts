@@ -1,9 +1,8 @@
 import { within } from "@testing-library/svelte";
-import { Window } from "happy-dom";
-import { render } from "svelte/server";
-
 import type { BoundFunctions, queries } from "@testing-library/svelte";
+import { Window } from "happy-dom";
 import type { Component } from "svelte";
+import { render } from "svelte/server";
 
 /**
  * Server-renders a component and parses its HTML into a detached DOM fragment, so SSR tests can

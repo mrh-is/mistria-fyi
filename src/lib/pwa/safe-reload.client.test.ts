@@ -7,9 +7,8 @@ import {
   hasOpenDialog,
   isEditing,
 } from "./safe-reload.js";
-import { UpdateHolds, holdUpdatesWhile } from "./update-holds.js";
-
 import type { SafeReload } from "./safe-reload.js";
+import { UpdateHolds, holdUpdatesWhile } from "./update-holds.js";
 
 let holds: UpdateHolds;
 let reload: ReturnType<typeof vi.fn<() => void>>;

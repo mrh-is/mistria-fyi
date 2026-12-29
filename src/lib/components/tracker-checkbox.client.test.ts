@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 
 import TrackerCheckbox from "#lib/components/tracker-checkbox.svelte";
-
 import type { FactProvenance } from "#lib/engine/provenance.js";
 
 function renderBox(

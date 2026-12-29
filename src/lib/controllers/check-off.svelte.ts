@@ -1,15 +1,14 @@
 import { celebrateProgress } from "#lib/controllers/celebration.js";
 import { createLeavingSet } from "#lib/controllers/leaving-set.svelte.js";
+import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
 import { createSpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
+import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
 import { showUndoToast } from "#lib/effects/undo-toast.js";
+import type { CategoryKey } from "#lib/engine/categories.js";
 import { isConditionVisible } from "#lib/engine/visibility.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
-import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
-import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
-import type { CategoryKey } from "#lib/engine/categories.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { trackerRowDisplay } from "#lib/utils/row-display.js";
 import type { TrackerRowDisplay } from "#lib/utils/row-display.js";
 
 /** What a tracker row hands the check-off controller when the player toggles it. */

@@ -1,8 +1,7 @@
 import { trackerData } from "#lib/data/index.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId, PerkId, RecipeId, TrackerData } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /**
  * What a perk leads to, by the page that lists it: recipes it teaches, almanac entries (named by

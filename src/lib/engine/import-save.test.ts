@@ -8,15 +8,6 @@ import {
   getMaxMineFloor,
   getMaxRenownLevel,
 } from "#lib/engine/progress.js";
-import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
-
-import {
-  extractSave,
-  extractSaveProgress,
-  isPlayerSaveSection,
-  isSaveImportWarning,
-} from "./import-save.js";
-
 import type { LevelIssue } from "#lib/engine/progress.js";
 import type {
   AnimalId,
@@ -25,7 +16,14 @@ import type {
   SkillId,
   VillagerId,
 } from "#lib/types/tracker-data.js";
+import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
+import {
+  extractSave,
+  extractSaveProgress,
+  isPlayerSaveSection,
+  isSaveImportWarning,
+} from "./import-save.js";
 import type { SaveBundle } from "./import-save.js";
 
 function getDefaultRecipeIds(): Set<RecipeId> {

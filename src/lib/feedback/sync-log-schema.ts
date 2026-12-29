@@ -13,10 +13,9 @@ import {
   strictObject,
   string,
 } from "valibot";
+import type { InferOutput } from "valibot";
 
 import { FEEDBACK_PROGRESS_FIELDS } from "#lib/engine/progress-fields.js";
-
-import type { InferOutput } from "valibot";
 
 /** Deliberately closed: neither save paths nor arbitrary object keys belong in public feedback. */
 const FieldSchema = picklist([...FEEDBACK_PROGRESS_FIELDS, "creationVersion", "playtime"] as const);

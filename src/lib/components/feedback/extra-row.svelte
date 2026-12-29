@@ -1,11 +1,10 @@
 <script lang="ts">
-  import PeekSlip from "#lib/components/feedback/peek-slip.svelte";
-  import VisibilityTag from "#lib/components/feedback/visibility-tag.svelte";
-  import { Checkbox } from "#lib/components/ui/checkbox/index.js";
-
   import type { Snippet } from "svelte";
 
+  import PeekSlip from "#lib/components/feedback/peek-slip.svelte";
+  import VisibilityTag from "#lib/components/feedback/visibility-tag.svelte";
   import type { Visibility } from "#lib/components/feedback/visibility-tag.svelte";
+  import { Checkbox } from "#lib/components/ui/checkbox/index.js";
 
   let {
     checked,

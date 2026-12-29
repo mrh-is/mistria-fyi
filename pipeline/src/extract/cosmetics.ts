@@ -1,9 +1,4 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { getExcludedCosmeticIds } from "../acquisition/exclusions.js";
-import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   Cosmetic,
@@ -13,8 +8,11 @@ import type {
   TrackerData,
 } from "#lib/types/tracker-data.js";
 
+import { getExcludedCosmeticIds } from "../acquisition/exclusions.js";
 import type { SourceDraft } from "../acquisition/required-sources.js";
+import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
 import type { Localizer } from "../localize/localize.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 export interface CosmeticExtraction {

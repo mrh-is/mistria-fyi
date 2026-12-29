@@ -1,16 +1,15 @@
 import "#scripts/lib/require-pinned-node";
-
-import { chromium } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+
+import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
 import { trackerData } from "../src/lib/data/index.js";
 import { getAllProgress } from "../src/lib/engine/categories.js";
 import { deriveProgressionState } from "../src/lib/engine/visibility.js";
-
 import type { ProgressState } from "../src/lib/types/user-progress.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));

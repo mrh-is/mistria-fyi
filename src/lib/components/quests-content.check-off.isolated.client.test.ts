@@ -5,7 +5,6 @@ import QuestsContent from "#lib/components/quests-content.svelte";
 import { showQuestToast } from "#lib/effects/undo-toast.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-
 import type { QuestId, RecipeId } from "#lib/types/tracker-data.js";
 
 const questId = "bell_berry_bakewell_tart_challenge" as QuestId;

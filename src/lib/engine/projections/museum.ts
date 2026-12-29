@@ -1,16 +1,15 @@
 import { trackerData } from "#lib/data/index.js";
 import { isItemObtainable } from "#lib/engine/applicability.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
 } from "#lib/engine/projections/category-projection.js";
+import { countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
 import type { ItemId, MuseumWingId, MuseumWingSetId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 export interface MuseumRow extends ShelfRow {
   id: ItemId;

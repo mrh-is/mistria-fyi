@@ -1,8 +1,10 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { EntitySpriteCandidates } from "../extract/entity-sprites.js";
 import { writeStoredZipFixture } from "../test-helpers.js";
 import {
   extractEntitySprites,
@@ -10,8 +12,6 @@ import {
   extractVillagerSprites,
   publishSprites,
 } from "./sprites.js";
-
-import type { EntitySpriteCandidates } from "../extract/entity-sprites.js";
 
 const temporaryDirectories: string[] = [];
 

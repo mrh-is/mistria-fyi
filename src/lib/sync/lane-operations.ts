@@ -1,13 +1,11 @@
+import type { ProgressHistory } from "#lib/engine/provenance.js";
 import { applyAdditiveSave } from "#lib/engine/save-progress.js";
 import { nextFreshness } from "#lib/engine/sync-freshness.js";
-
-import { copyDeviceLocal } from "./lane-state.js";
-
-import type { ProgressHistory } from "#lib/engine/provenance.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
+import { copyDeviceLocal } from "./lane-state.js";
 import type {
   DeviceLocalState,
   PendingRetire,

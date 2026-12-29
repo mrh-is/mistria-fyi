@@ -2,14 +2,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { inlineScriptHashes } from "../security/inline-scripts.js";
-import { SECURITY_HEADERS, serializeCsp } from "../security/security-headers.js";
-import { LOCALE_CODES } from "../types/locale.js";
-
 import type { Adapter, Builder } from "@sveltejs/kit";
 
 import type { CspDirectives } from "../security/csp-directives.js";
+import { inlineScriptHashes } from "../security/inline-scripts.js";
 import type { CspScriptHash } from "../security/inline-scripts.js";
+import { SECURITY_HEADERS, serializeCsp } from "../security/security-headers.js";
+import { LOCALE_CODES } from "../types/locale.js";
 
 /** A prerendered page: its URL path & the HTML SvelteKit wrote for it. */
 export interface PrerenderedPage {

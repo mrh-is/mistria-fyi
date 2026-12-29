@@ -1,17 +1,16 @@
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { isAlmanacEntryObtainable } from "#lib/engine/applicability.js";
-import { isSpoilered } from "#lib/engine/projections/category-projection.js";
-import { addProgress, countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { CategoryProgress, ProgressContext } from "#lib/engine/progress.js";
+import { isSpoilered } from "#lib/engine/projections/category-projection.js";
 import type {
   CategoryProjection,
   CategoryProjectionOptions,
 } from "#lib/engine/projections/category-projection.js";
+import { addProgress, countShelfRows, shelfFacts } from "#lib/engine/shelves.js";
 import type { ShelfRow } from "#lib/engine/shelves.js";
 import type { Source } from "#lib/types/acquisition.js";
 import type { AlmanacCategoryId, AlmanacEntry, Item, ItemId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 interface AlmanacProjectionOptions extends CategoryProjectionOptions {
   hideSpoilered?: boolean;

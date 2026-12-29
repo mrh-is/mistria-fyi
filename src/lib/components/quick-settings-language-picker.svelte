@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import IconBeta from "@tabler/icons-svelte-runes/icons/beta";
   import IconChevronRight from "@tabler/icons-svelte-runes/icons/chevron-right";
   import IconLanguage from "@tabler/icons-svelte-runes/icons/language";
@@ -7,8 +8,6 @@
   import localeManifest from "#lib/data/locales.json";
   import { getName } from "#lib/data/names.js";
   import { localePreference } from "#lib/stores/locale-preference.svelte.js";
-  import { page } from "$app/state";
-
   import type { LocaleCode, LocaleManifest } from "#lib/types/locale.js";
 
   let open = $state(false);

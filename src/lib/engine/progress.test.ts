@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { trackerData, trackerIndex } from "#lib/data/index.js";
+import type { CategoryKey } from "#lib/engine/categories.js";
 import { deriveProgressionState } from "#lib/engine/visibility.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import type {
+  AnimalVariantId,
+  QuestId,
+  Season,
+  VillagerId,
+  VillagerRelationship,
+  Weather,
+} from "#lib/types/tracker-data.js";
+import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import { recordEntries, recordKeys, recordValues } from "#lib/utils/record.js";
 
 import {
@@ -21,17 +31,6 @@ import {
   isVillagerComplete,
 } from "./progress.js";
 import { isSkillComplete, perksOfSkill } from "./projections/skills.js";
-
-import type { CategoryKey } from "#lib/engine/categories.js";
-import type {
-  AnimalVariantId,
-  QuestId,
-  Season,
-  VillagerId,
-  VillagerRelationship,
-  Weather,
-} from "#lib/types/tracker-data.js";
-import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 
 // ─── Helpers ───────────────────────────────────────────────────────
 

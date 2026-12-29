@@ -3,7 +3,6 @@
   import IconCopy from "@tabler/icons-svelte-runes/icons/copy";
 
   import { SAVE_FOLDERS, copiedFromPath } from "#lib/sync/save-folders.js";
-
   import type { SaveFolderInstall } from "#lib/sync/save-folders.js";
 
   let {

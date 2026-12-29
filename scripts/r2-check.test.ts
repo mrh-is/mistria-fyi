@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { checkR2Upload } from "#scripts/r2-check";
-
 import type { WranglerResult } from "#scripts/lib/r2-upload";
+import { checkR2Upload } from "#scripts/r2-check";
 
 afterEach(() => {
   vi.unstubAllEnvs();

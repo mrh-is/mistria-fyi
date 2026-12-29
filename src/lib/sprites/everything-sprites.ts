@@ -1,12 +1,11 @@
 import { trackerData } from "#lib/data/index.js";
+import type { CategoryKey } from "#lib/engine/categories.js";
 import { recipePlacements } from "#lib/engine/projections/recipes.js";
 import { NO_ART_ROW_KINDS, noArtEntityReason } from "#lib/sprites/no-art.js";
 import { itemSprite } from "#lib/sprites/sprite-url.js";
-import { hasKey, recordEntries, recordKeys } from "#lib/utils/record.js";
-
-import type { CategoryKey } from "#lib/engine/categories.js";
 import type { SpriteKind, SpriteRef } from "#lib/sprites/sprite-url.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
+import { hasKey, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 /** The report category of each Everything row kind, with the category it's listed under. */
 export const EVERYTHING_ROW_CATEGORIES = {

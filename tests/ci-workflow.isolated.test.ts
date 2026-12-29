@@ -1,10 +1,11 @@
-/* oxlint-disable no-template-curly-in-string -- these tests assert literal GitHub Actions `${{ }}` expression text */
-import playwrightPackage from "@playwright/test/package.json";
 import { execFile, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+
+/* oxlint-disable no-template-curly-in-string -- these tests assert literal GitHub Actions `${{ }}` expression text */
+import playwrightPackage from "@playwright/test/package.json";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 

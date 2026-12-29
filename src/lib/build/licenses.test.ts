@@ -1,6 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+import type { Plugin } from "vite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";
@@ -17,9 +19,6 @@ import {
   renderLicenses,
   uniqueEntries,
 } from "./licenses.js";
-
-import type { Plugin } from "vite";
-
 import type { LicenseEntry } from "./licenses.js";
 
 let project: string;

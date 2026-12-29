@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { diffAtlases } from "./diff.js";
-import { renderDiff, shapeDelta } from "./render.js";
-
 import type { AssetAtlas, FiddleFileInventory } from "./inventory.js";
+import { renderDiff, shapeDelta } from "./render.js";
 
 function fiddleFile(rootPath: string, keys: Record<string, string>): FiddleFileInventory {
   return { claims: [], keys, rootPath, sourceFile: `${rootPath}.toml` };

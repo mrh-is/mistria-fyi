@@ -1,8 +1,7 @@
 <script lang="ts">
   import { CATEGORY_ICON } from "#lib/components/icon/icon-maps.js";
-  import { categoryColor } from "#lib/data/categories.js";
-
   import type { IconProps } from "#lib/components/icon/icon-maps.js";
+  import { categoryColor } from "#lib/data/categories.js";
   import type { CategoryKey } from "#lib/engine/categories.js";
 
   interface Props extends IconProps {

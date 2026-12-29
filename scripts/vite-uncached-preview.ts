@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+
 import type { Plugin } from "vite";
 
 /** Makes a request unconditional, so the server answers with the file rather than a 304. */

@@ -1,11 +1,10 @@
 import { createContext } from "svelte";
 import toRuntime from "wuchale/runtime";
-
-import { loadCatalog } from "./catalogs/.wuchale/about.proxy.js";
-
 import type { CatalogModule, Runtime } from "wuchale/runtime";
 
 import type { LocaleCode } from "#lib/types/locale.js";
+
+import { loadCatalog } from "./catalogs/.wuchale/about.proxy.js";
 
 const [readAboutRuntime, setAboutRuntime] = createContext<Runtime>();
 

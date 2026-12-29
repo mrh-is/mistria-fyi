@@ -1,5 +1,4 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 
 export const UNLOCALIZED_PATH_PREFIXES = ["/api", "/sitemap.xml"] as const;

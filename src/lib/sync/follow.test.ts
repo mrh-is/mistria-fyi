@@ -24,7 +24,6 @@ import {
   subscribeToMailbox,
   toBase64url,
 } from "./follow.js";
-
 import type { FollowKey, ReadResult, RelayClient } from "./follow.js";
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");

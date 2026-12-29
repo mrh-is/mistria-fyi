@@ -41,8 +41,6 @@
     "src/lib/test-utils/page-stub.svelte.ts": ["duplicates"],
   },
   "ignoreDependencies": [
-    // scripts/lint-files.ts runs it through `pnpm exec`, which Knip can't see.
-    "oxfmt",
     // Only the R2 uploads & the relay run it, through `pnpm exec`, which Knip can't see.
     "wrangler",
   ],
@@ -51,8 +49,6 @@
     "op-agent",
     "shellcheck",
   ],
-  // Exports only used inside their own file stay allowed. That is a style question, not dead code,
-  // & enforcing it would have meant unexporting dozens of symbols in this PR; narrowing it is a
-  // follow-up (#113).
+  // Without this, Knip reports 94 exports that only their own file uses. They aren't dead code.
   "ignoreExportsUsedInFile": true,
 }

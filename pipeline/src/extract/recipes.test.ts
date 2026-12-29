@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, test, vi } from "vitest";
 
-import { makeFiddle as makeFiddleBase } from "../test-helpers.js";
-import { assignRecipeStations } from "./recipe-menus.js";
-import { deriveRecipeLocaleNames, extractRecipes } from "./recipes.js";
-
 import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
+import { makeFiddle as makeFiddleBase } from "../test-helpers.js";
 import type { CutsceneQuestMap } from "./cutscene-quest-map.js";
+import { assignRecipeStations } from "./recipe-menus.js";
+import { deriveRecipeLocaleNames, extractRecipes } from "./recipes.js";
 
 function makeFiddle(overrides: Record<string, unknown> = {}) {
   return makeFiddleBase({

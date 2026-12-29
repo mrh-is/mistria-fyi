@@ -1,16 +1,14 @@
 import "#scripts/lib/require-pinned-node";
-
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import type { TrackerData } from "#lib/types/tracker-data.js";
 import { TRACKER_DATA_PATH, readAtRef } from "#scripts/data-diff";
 import { findPendingUploads, listFiles, r2UploadOptionsFromEnv } from "#scripts/lib/r2-upload";
-import { SPRITE_CACHE_CONTROL } from "#scripts/sprites/upload-sprites";
-
-import type { TrackerData } from "#lib/types/tracker-data.js";
 import type { PendingUpload, R2UploadTree } from "#scripts/lib/r2-upload";
+import { SPRITE_CACHE_CONTROL } from "#scripts/sprites/upload-sprites";
 
 /**
  * The game-update review report (#121), run as

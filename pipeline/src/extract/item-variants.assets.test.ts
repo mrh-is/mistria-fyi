@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import acquisitionCatalog from "#lib/i18n/catalogs/acquisition.json" with { type: "json" };
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { LocaleCode } from "#lib/types/locale.js";
 import { ITEM_VARIANTS } from "#lib/types/tracker-data.js";
+import type { ItemVariant } from "#lib/types/tracker-data.js";
 
 import { forEachItem } from "../extractor-helpers.js";
 import { createAssetsLocalizer } from "../localize/localize.js";
@@ -12,9 +14,6 @@ import { evaluateExpressions } from "../parse/evaluate.js";
 import { parseFiddle } from "../parse/parse-fiddle.js";
 import { requireGameAssetsDir } from "../test-helpers.js";
 import { extractAlmanac } from "./almanac.js";
-
-import type { LocaleCode } from "#lib/types/locale.js";
-import type { ItemVariant } from "#lib/types/tracker-data.js";
 
 describe("item variants — real assets", () => {
   it("covers every same-name set, & sources each variant’s message in every locale", () => {

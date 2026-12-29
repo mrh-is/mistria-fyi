@@ -1,8 +1,7 @@
 <script lang="ts" generics="Key">
-  import { setSectionGroupItem } from "#lib/controllers/section-grouping.svelte.js";
-
   import type { Snippet } from "svelte";
 
+  import { setSectionGroupItem } from "#lib/controllers/section-grouping.svelte.js";
   import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
 
   let {

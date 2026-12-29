@@ -6,9 +6,8 @@ import { trackerData } from "#lib/data/index.js";
 import { getName } from "#lib/data/names.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { PerkId } from "#lib/types/tracker-data.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 // No test finishes the section, so none fires the confetti that happy-dom can't draw.
 const horsepower = "horsepower" as PerkId;

@@ -1,10 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import type { Snippet } from "svelte";
 
   import { Icon } from "#lib/components/icon/index.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,

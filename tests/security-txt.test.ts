@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 const file = readFileSync(new URL("../static/.well-known/security.txt", import.meta.url), "utf8");

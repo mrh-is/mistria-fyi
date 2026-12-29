@@ -13,7 +13,9 @@
   import { trackerData, trackerIndex } from "#lib/data/index.js";
   import { getName } from "#lib/data/names.js";
   import { isCategoryComplete } from "#lib/engine/categories.js";
+  import type { CategoryProgress } from "#lib/engine/progress.js";
   import { projectMuseum } from "#lib/engine/projections/museum.js";
+  import type { MuseumRow } from "#lib/engine/projections/museum.js";
   import { factKey } from "#lib/engine/provenance.js";
   import {
     addProgress,
@@ -28,11 +30,6 @@
   import { itemSprite } from "#lib/sprites/sprite-url.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { recordEntries, recordValues } from "#lib/utils/record.js";
-
-  import type { CategoryProgress } from "#lib/engine/progress.js";
-  import type { MuseumRow } from "#lib/engine/projections/museum.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
     ItemId,
@@ -41,6 +38,8 @@
     MuseumWingSet,
     MuseumWingSetId,
   } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { recordEntries, recordValues } from "#lib/utils/record.js";
 
   let { locale }: { locale: LocaleCode } = $props();
 

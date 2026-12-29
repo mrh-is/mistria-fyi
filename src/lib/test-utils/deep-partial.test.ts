@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { deepMerge } from "./deep-partial.js";
-
 import type { DeepPartial } from "./deep-partial.js";
 
 describe("deepMerge", () => {

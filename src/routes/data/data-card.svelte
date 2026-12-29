@@ -1,12 +1,12 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
+
   import { Icon } from "#lib/components/icon/index.js";
   import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
   } from "#lib/components/ui/collapsible/index.js";
-
-  import type { Snippet } from "svelte";
 
   let {
     children,

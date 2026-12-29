@@ -9,9 +9,8 @@ import { getName } from "#lib/data/names.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { ItemId, QuestId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 describe("<AlmanacContent>", () => {
   beforeEach(async () => {

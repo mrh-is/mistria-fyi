@@ -3,15 +3,6 @@ import { describe, expect, it } from "vitest";
 import { trackerData as actualTrackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
 import { deepMerge } from "#lib/test-utils/deep-partial.js";
-import { recordKeys } from "#lib/utils/record.js";
-
-import {
-  canPlanConditionMutations,
-  deriveProgressionState,
-  isConditionVisible,
-  planConditionMutations as planCondition,
-} from "./visibility.js";
-
 import type { DeepPartial } from "#lib/test-utils/deep-partial.js";
 import type {
   PerkId,
@@ -24,7 +15,14 @@ import type {
 } from "#lib/types/tracker-data.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { recordKeys } from "#lib/utils/record.js";
 
+import {
+  canPlanConditionMutations,
+  deriveProgressionState,
+  isConditionVisible,
+  planConditionMutations as planCondition,
+} from "./visibility.js";
 import type { UserProgressionState } from "./visibility.js";
 
 function makeState(overrides: Partial<UserProgressionState> = {}): UserProgressionState {

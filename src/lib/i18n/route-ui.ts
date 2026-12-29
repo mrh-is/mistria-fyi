@@ -1,4 +1,7 @@
 import modules from "virtual:mistria-route-catalogs";
+import type { Runtime } from "wuchale/runtime";
+
+import type { LocaleCode } from "#lib/types/locale.js";
 
 import { createCatalogRuntime } from "./catalog-runtime.js";
 import { loadCatalog as loadDataErrors } from "./catalogs/.wuchale/data-errors.proxy.js";
@@ -6,10 +9,6 @@ import { patterns } from "./catalogs/.wuchale/route.proxy.js";
 import { stripLocale } from "./locale-path.js";
 import { getLocale } from "./locale-runtime.js";
 import { ROUTE_UI_GROUPS } from "./route-ui-groups.js";
-
-import type { Runtime } from "wuchale/runtime";
-
-import type { LocaleCode } from "#lib/types/locale.js";
 
 const groups = ROUTE_UI_GROUPS.map(({ paths, pattern, shard }) => {
   const id = patterns.indexOf(pattern);

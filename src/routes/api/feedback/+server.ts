@@ -5,14 +5,13 @@ import { safeParse } from "valibot";
 
 import { progressAttachment } from "#lib/feedback/progress-attachment.js";
 import { SyncLogSchema } from "#lib/feedback/sync-log-schema.js";
+import type { SyncLog } from "#lib/feedback/sync-log-schema.js";
 import { isReportCategory } from "#lib/feedback/types.js";
+import type { ReportTarget } from "#lib/feedback/types.js";
 import { isProductionDeployment } from "#lib/server/deployment.js";
 import { GitHubAppAuthError, installationTokens } from "#lib/server/github-app-auth.js";
-import { isRecord } from "#lib/utils/record.js";
-
-import type { SyncLog } from "#lib/feedback/sync-log-schema.js";
-import type { ReportTarget } from "#lib/feedback/types.js";
 import type { GitHubAppCredentials } from "#lib/server/github-app-auth.js";
+import { isRecord } from "#lib/utils/record.js";
 
 import type { RequestHandler } from "./$types";
 

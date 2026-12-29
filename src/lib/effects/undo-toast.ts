@@ -4,7 +4,6 @@ import { recipeDisplayNames } from "#lib/engine/quest-rewards.js";
 import plural from "#lib/i18n/catalogs/plural.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { RecipeId } from "#lib/types/tracker-data.js";
 import type { QuestState } from "#lib/types/user-progress.js";

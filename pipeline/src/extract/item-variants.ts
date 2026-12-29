@@ -1,7 +1,6 @@
-import { compareStrings } from "../ordering.js";
-
 import type { ItemId, ItemVariant } from "#lib/types/tracker-data.js";
 
+import { compareStrings } from "../ordering.js";
 import type { ItemVariantSet } from "../overrides/item-variants.js";
 
 /** Rows of one almanac category that show the same English name, by canonical item ID. */

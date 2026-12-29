@@ -1,8 +1,10 @@
-import { CURRENT_GAME_VERSION } from "#game-version";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { describe, expect, it, vi } from "vitest";
+
+import { CURRENT_GAME_VERSION } from "#game-version";
 
 import {
   SECTIONS,
@@ -22,7 +24,6 @@ import {
   realEnvironment,
   runChecks,
 } from "./machine-doctor.js";
-
 import type { CommandOutput, Environment, ProcessRunner } from "./machine-doctor.js";
 
 const none: CommandOutput = { errorCode: "ENOENT", ok: false, stdout: "" };

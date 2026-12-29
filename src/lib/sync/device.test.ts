@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { detectDevice } from "./device.js";
-
 import type { DeviceSignals } from "./device.js";
 
 const WINDOWS_CHROME =

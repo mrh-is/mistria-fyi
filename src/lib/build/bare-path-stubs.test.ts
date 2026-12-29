@@ -1,13 +1,13 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+import type { Adapter, Builder } from "@sveltejs/kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BARE_PATHS, renderBarePathStub } from "../i18n/bare-path-stub.js";
 import { LOCALE_CODES } from "../types/locale.js";
 import { REDIRECTS_RULE_LIMIT, renderRedirectsFile, withBarePathStubs } from "./bare-path-stubs.js";
-
-import type { Adapter, Builder } from "@sveltejs/kit";
 
 /** The rules in a `_redirects` file, as `[source, target, status]`. */
 function rules(content: string): string[][] {

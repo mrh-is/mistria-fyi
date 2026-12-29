@@ -1,8 +1,8 @@
-import { firefox } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { firefox } from "@playwright/test";
 import type { Browser, LaunchOptions } from "@playwright/test";
 
 /**

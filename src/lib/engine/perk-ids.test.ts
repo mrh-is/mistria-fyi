@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { skillPerkIds, trackedPerkIds } from "./perk-ids.js";
-
 import type { TrackerData } from "#lib/types/tracker-data.js";
+
+import { skillPerkIds, trackedPerkIds } from "./perk-ids.js";
 
 describe("trackedPerkIds", () => {
   it("lists every skill tier's perks, then the Mistmare's", () => {

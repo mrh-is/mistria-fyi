@@ -2,7 +2,6 @@ import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INITIAL_ROW_BUDGET, createRowReveal } from "./row-reveal.svelte.js";
-
 import type { RowReveal } from "./row-reveal.svelte.js";
 
 let queuedFrames: FrameRequestCallback[];

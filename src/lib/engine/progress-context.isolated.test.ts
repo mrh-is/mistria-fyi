@@ -2,11 +2,10 @@ import { expect, test, vi } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
 import { makeCompletedState } from "#lib/test-utils/completed-state.js";
+import type { TrackerData } from "#lib/types/tracker-data.js";
 
 import { createProgressContext } from "./progress.js";
 import { deriveProgressionState } from "./visibility.js";
-
-import type { TrackerData } from "#lib/types/tracker-data.js";
 
 const { readMuseum } = vi.hoisted(() => ({
   readMuseum: vi.fn<() => TrackerData["museum"]>(),

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { afterNavigate } from "$app/navigation";
+  import { page } from "$app/state";
   import IconClock from "@tabler/icons-svelte-runes/icons/clock";
   import IconFilter from "@tabler/icons-svelte-runes/icons/filter";
   import IconMessageReport from "@tabler/icons-svelte-runes/icons/message-report";
@@ -21,6 +23,7 @@
   import { Input } from "#lib/components/ui/input/index.js";
   import { trackingReminders } from "#lib/controllers/tracking-reminders.svelte.js";
   import { getName } from "#lib/data/names.js";
+  import type { PageMetadata } from "#lib/data/page-metadata.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { stripLocale } from "#lib/i18n/locale-path.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
@@ -28,10 +31,6 @@
   import { syncCourier } from "#lib/sync/courier-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
   import { seasonLabel, weatherLabel } from "#lib/utils/format.js";
-  import { afterNavigate } from "$app/navigation";
-  import { page } from "$app/state";
-
-  import type { PageMetadata } from "#lib/data/page-metadata.js";
 
   type ActivePanel = "clock" | "feedback" | "settings" | "sync" | "visibility" | null;
 

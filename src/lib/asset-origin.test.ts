@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";

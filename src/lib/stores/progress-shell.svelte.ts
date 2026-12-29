@@ -3,30 +3,28 @@ import { SvelteSet } from "svelte/reactivity";
 import { trackerData } from "#lib/data/index.js";
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
 import { createProgressContext } from "#lib/engine/progress.js";
-import { progressFacts } from "#lib/engine/provenance.js";
-import { deriveProgressionState } from "#lib/engine/visibility.js";
-import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
-import { recordKeys } from "#lib/utils/record.js";
-
-import { createDefaultPreferences, createProgressRepository } from "./progress-repository.js";
-import {
-  createDefaultWorldState,
-  emptyProgressHistory,
-  emptyRetainedProgress,
-} from "./progress-storage.js";
-
 import type { ProgressContext } from "#lib/engine/progress.js";
+import { progressFacts } from "#lib/engine/provenance.js";
 import type { ProgressHistory } from "#lib/engine/provenance.js";
+import { deriveProgressionState } from "#lib/engine/visibility.js";
 import type { UserProgressionState } from "#lib/engine/visibility.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
+import { recordKeys } from "#lib/utils/record.js";
 
+import { createDefaultPreferences, createProgressRepository } from "./progress-repository.js";
 import type {
   PersistenceStatus,
   ProgressRepository,
   SerializedPreferences,
 } from "./progress-repository.js";
+import {
+  createDefaultWorldState,
+  emptyProgressHistory,
+  emptyRetainedProgress,
+} from "./progress-storage.js";
 import type { LoadedProgress, RetainedProgress, WorldState } from "./progress-storage.js";
 
 export interface UserState extends SerializedPreferences {

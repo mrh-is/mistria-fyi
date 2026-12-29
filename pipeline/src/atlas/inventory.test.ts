@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { createAssetsFixture } from "../test-helpers.js";

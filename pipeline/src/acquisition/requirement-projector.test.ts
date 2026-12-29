@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { projectRequirementExpressionToAvailability } from "./requirement-projector.js";
-
 import type { RequirementContext, RequirementExpression } from "../parse/requirements.js";
+import { projectRequirementExpressionToAvailability } from "./requirement-projector.js";
 
 const context: RequirementContext = {
   cutsceneMap: {

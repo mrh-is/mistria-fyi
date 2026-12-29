@@ -1,13 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { parse } from "smol-toml";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { GAME_LANGUAGE_TO_LOCALE, readGameLanguages } from "./locale-codes.js";
-
 import type { LocaleCode, LocaleManifest, LocaleStatus } from "#lib/types/locale.js";
 
+import { GAME_LANGUAGE_TO_LOCALE, readGameLanguages } from "./locale-codes.js";
 import type { GameLanguageCode } from "./locale-codes.js";
 
 /**

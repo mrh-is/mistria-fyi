@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { TrackerData } from "#lib/types/tracker-data.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { extractEntitySpriteCandidates, renownRewardItemSprites } from "./entity-sprites.js";
-
-import type { TrackerData } from "#lib/types/tracker-data.js";
 
 const fiddle = makeFiddle({
   items: {

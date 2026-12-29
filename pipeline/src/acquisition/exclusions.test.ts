@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type { CosmeticId } from "#lib/types/tracker-data.js";
+
 import { validateCosmeticExclusionSources } from "../overrides/exclusions.js";
 import { makeFiddle } from "../test-helpers.js";
 import { collectNaturalSources } from "./collectors/natural.js";
 import { cosmeticExclusions, getExcludedCosmeticIds } from "./exclusions.js";
 import { SourceAccumulator } from "./source-accumulator.js";
-
-import type { CosmeticId } from "#lib/types/tracker-data.js";
 
 describe("cosmetic exclusions", () => {
   it("rejects an exclusion when the production collector finds its native perk reward", () => {

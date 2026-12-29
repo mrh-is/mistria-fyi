@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { getOverallProgress } from "#lib/engine/categories.js";
-  import { formatNumber, formatPercent, formatPercentParts } from "#lib/utils/format.js";
   import { page } from "$app/state";
 
+  import { getOverallProgress } from "#lib/engine/categories.js";
   import type { AllProgress } from "#lib/engine/categories.js";
+  import { formatNumber, formatPercent, formatPercentParts } from "#lib/utils/format.js";
 
   let { progress }: { progress: AllProgress } = $props();
 

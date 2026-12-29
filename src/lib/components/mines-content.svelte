@@ -21,10 +21,9 @@
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SpellId } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
 
   const sectionGrouping = createSectionGrouping<"floors" | "spells">();
   // Floor seals and spell spoilers share one dialog, which this page owns.

@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
+
 import { describe, expect, it } from "vitest";
 
 import { toPosixPath } from "#scripts/lib/paths";

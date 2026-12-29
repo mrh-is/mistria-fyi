@@ -1,11 +1,10 @@
-import { SITE_ORIGIN } from "#lib/data/page-metadata.js";
-import { localizeUrl } from "#lib/i18n/locale-path.js";
-import { LOCALE_CODES } from "#lib/types/locale.js";
-
+import type { Path } from "$app/types";
 import type { Load } from "@sveltejs/kit";
 
+import { SITE_ORIGIN } from "#lib/data/page-metadata.js";
 import type { RobotsDirective } from "#lib/data/page-metadata.js";
-import type { Path } from "$app/types";
+import { localizeUrl } from "#lib/i18n/locale-path.js";
+import { LOCALE_CODES } from "#lib/types/locale.js";
 
 export const prerender = true;
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { renderAtlas } from "./render.js";
-
 import type { AssetAtlas } from "./inventory.js";
+import { renderAtlas } from "./render.js";
 
 const atlas: AssetAtlas = {
   fiddle: [

@@ -1,15 +1,14 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
+  import type { SyncAnswer } from "#lib/engine/sync-apply.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
+  import type { SyncApplyQuestion } from "#lib/stores/user-state.svelte.js";
   import { syncReceiver } from "#lib/sync/receiver-state.svelte.js";
   import { BACKUP_FILE_PREFIX, downloadJson } from "#lib/utils/download.js";
-  import { page } from "$app/state";
 
   import { factsQuestionBody } from "./sync-question-copy.js";
   import SyncTagDialog from "./sync-tag-dialog.svelte";
-
-  import type { SyncAnswer } from "#lib/engine/sync-apply.js";
-  import type { SyncApplyQuestion } from "#lib/stores/user-state.svelte.js";
-
   import type { SyncDialogAction } from "./sync-tag-dialog.svelte";
 
   let { question }: { question: SyncApplyQuestion } = $props();

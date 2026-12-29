@@ -20,12 +20,14 @@ import {
   union,
   variant,
 } from "valibot";
+import type { GenericSchema, ObjectEntries } from "valibot";
 
 import {
   CUTSCENE_SOURCE_IDS,
   DATE_INSPIRATION_DROP_ACTIVITIES,
   UPGRADE_IDS,
 } from "./acquisition.js";
+import type { AvailabilityCondition, JsonValue } from "./acquisition.js";
 import {
   CRAFTING_STATION_IDS,
   ITEM_VARIANTS,
@@ -33,10 +35,6 @@ import {
   STORE_UPGRADE_ACTIONS,
   WEATHERS,
 } from "./tracker-data.js";
-
-import type { GenericSchema, ObjectEntries } from "valibot";
-
-import type { AvailabilityCondition, JsonValue } from "./acquisition.js";
 import type { VisibilityCondition } from "./visibility.js";
 
 const id = <const Name extends string>(name: Name) => pipe(string(), brand(name));

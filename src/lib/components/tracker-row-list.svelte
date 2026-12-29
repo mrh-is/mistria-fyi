@@ -1,10 +1,10 @@
 <script lang="ts" generics="T">
+  import type { Snippet } from "svelte";
+  import type { Attachment } from "svelte/attachments";
+
   import TrackerEmptyState from "#lib/components/tracker-empty-state.svelte";
   import TrackerRowStack from "#lib/components/tracker-row-stack.svelte";
   import { createRowReveal } from "#lib/controllers/row-reveal.svelte.js";
-
-  import type { Snippet } from "svelte";
-  import type { Attachment } from "svelte/attachments";
 
   /**
    * A stack of tracker rows plus the empty note. The caller owns which rows exist & what a row

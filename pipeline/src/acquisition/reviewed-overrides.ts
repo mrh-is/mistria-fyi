@@ -1,3 +1,5 @@
+import type { Source } from "#lib/types/acquisition.js";
+import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import {
@@ -5,12 +7,8 @@ import {
   ITEM_SOURCE_REPLACEMENTS,
   getItemOverrides,
 } from "../overrides/sources.js";
-import { canonicalSourceJson } from "./source-accumulator.js";
-
-import type { Source } from "#lib/types/acquisition.js";
-import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
-
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { canonicalSourceJson } from "./source-accumulator.js";
 import type { SourceAccumulator } from "./source-accumulator.js";
 
 export interface OverrideDiagnostic {

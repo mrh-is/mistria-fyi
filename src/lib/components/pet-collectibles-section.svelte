@@ -14,11 +14,10 @@
   import { computeSpoileredStoreIds } from "#lib/sources/spoilered-stores.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { matchesName } from "#lib/utils/name-match.js";
-  import { trackerRowDisplay } from "#lib/utils/row-display.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { PetCosmeticSetId, PetSkinId } from "#lib/types/tracker-data.js";
+  import { matchesName } from "#lib/utils/name-match.js";
+  import { trackerRowDisplay } from "#lib/utils/row-display.js";
 
   let {
     collection,

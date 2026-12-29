@@ -4,7 +4,6 @@
  * --parse-only checks parser structure without requiring a particular game version.
  */
 import "../../scripts/lib/require-pinned-node.js";
-
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -12,14 +11,18 @@ import { NO_ART_ENTITIES } from "#lib/sprites/no-art.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import { assembleTrackerData } from "./assemble.js";
+import type { LocaleChunk } from "./assemble.js";
 import { parseCliOptions, pipelineHelp, resolveCallerPath } from "./cli-options.js";
+import type { CliOptions } from "./cli-options.js";
 import { publishFiles } from "./emit/publish.js";
+import type { StagedFile } from "./emit/publish.js";
 import {
   extractEntitySprites,
   extractSprites,
   extractVillagerSprites,
   publishSprites,
 } from "./emit/sprites.js";
+import type { SpriteExtractionResult, StagedSprite } from "./emit/sprites.js";
 import { requireCraftingMenus } from "./extract/recipe-menus.js";
 import { extractVillagerIconSprites } from "./extract/villagers.js";
 import { assertGameLanguageMapExhaustive } from "./localize/locale-codes.js";
@@ -36,13 +39,8 @@ import {
 } from "./parse/assets-zip.js";
 import { evaluateExpressions } from "./parse/evaluate.js";
 import { parseFiddle, parseFiddleFromZip } from "./parse/parse-fiddle.js";
-import { checkParseSmoke } from "./parse/parse-smoke.js";
-
-import type { LocaleChunk } from "./assemble.js";
-import type { CliOptions } from "./cli-options.js";
-import type { StagedFile } from "./emit/publish.js";
-import type { SpriteExtractionResult, StagedSprite } from "./emit/sprites.js";
 import type { ParsedGameData } from "./parse/parse-fiddle.js";
+import { checkParseSmoke } from "./parse/parse-smoke.js";
 
 const PIPELINE_ROOT = resolve(import.meta.dirname, "..");
 const APP_DATA_DIR = resolve(PIPELINE_ROOT, "..", "src", "lib", "data");

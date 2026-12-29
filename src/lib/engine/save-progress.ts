@@ -1,7 +1,9 @@
+import type { MergeCounts, MergeResult, ProgressState } from "#lib/types/user-progress.js";
 import { getOrCreate, hasKey } from "#lib/utils/record.js";
 
 import { emptyMergeCounts } from "./domain-primitives.js";
 import { PROGRESS_FIELD_SPECS, valueOfShape } from "./progress-fields.js";
+import type { FieldSpec, ProgressField } from "./progress-fields.js";
 import {
   changedFacts,
   confirmedBySave,
@@ -10,12 +12,8 @@ import {
   obtainedSourceOf,
   progressFacts,
 } from "./provenance.js";
-import { mergeHousehold } from "./relationships.js";
-
-import type { MergeCounts, MergeResult, ProgressState } from "#lib/types/user-progress.js";
-
-import type { FieldSpec, ProgressField } from "./progress-fields.js";
 import type { FactProvenance, ProgressHistory, ProvenanceSource } from "./provenance.js";
+import { mergeHousehold } from "./relationships.js";
 
 /** A fact value's place in its field's order; `undefined` is the default. */
 export function factRank(field: ProgressField, value: string | undefined): number {

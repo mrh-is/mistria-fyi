@@ -7,7 +7,6 @@ import FilterPanel from "#lib/components/filter-panel.svelte";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-
 import type { ItemId, VillagerId } from "#lib/types/tracker-data.js";
 
 // The current game data gives marriage items alternate sources. Use an exclusive source

@@ -1,11 +1,9 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { compareStrings } from "../ordering.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { TreasureChestTier, TreasureChestTierId } from "#lib/types/tracker-data.js";
 
 import type { Localizer } from "../localize/localize.js";
+import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 /**

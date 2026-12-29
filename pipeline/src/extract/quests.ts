@@ -1,14 +1,4 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import {
-  QUEST_TYPE_BY_GROUP,
-  TRACKED_QUEST_GROUPS,
-  firstRequiredItemId,
-  forEachQuest,
-} from "../extractor-helpers.js";
-import { isPregnancyQuest } from "../overrides/game-facts.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   ItemId,
@@ -19,7 +9,15 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 
+import {
+  QUEST_TYPE_BY_GROUP,
+  TRACKED_QUEST_GROUPS,
+  firstRequiredItemId,
+  forEachQuest,
+} from "../extractor-helpers.js";
 import type { Localizer } from "../localize/localize.js";
+import { isPregnancyQuest } from "../overrides/game-facts.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 export function extractQuests(

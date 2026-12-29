@@ -1,5 +1,4 @@
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { AlmanacEntry, ItemVariant } from "#lib/types/tracker-data.js";
 

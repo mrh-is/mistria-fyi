@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+
 import { expect, test } from "vitest";
 
 test("keeps generated modules out of the dev config's restart dependencies", async () => {

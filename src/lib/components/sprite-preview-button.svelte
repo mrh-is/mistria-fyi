@@ -1,9 +1,8 @@
 <script lang="ts">
   import SpriteSlot from "#lib/components/sprite-slot.svelte";
-  import { SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
-
   import type { SpriteSlotState } from "#lib/components/sprite-slot.svelte";
   import type { SpriteRef } from "#lib/sprites/sprite-url.js";
+  import { SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
 
   let {
     class: className = "",

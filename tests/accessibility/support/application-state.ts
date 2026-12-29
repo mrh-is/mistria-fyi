@@ -1,17 +1,15 @@
 import { expect } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
 
+import type { SerializedState } from "../../../src/lib/stores/progress-storage.js";
 import {
   PREFERENCES_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
 } from "../../../src/lib/stores/storage-keys.js";
-import { THEME_STORAGE_KEY } from "../../../src/lib/theme.js";
-import { CURRENT_SERIALIZATION_VERSION } from "../../../src/lib/types/user-progress.js";
-
-import type { Page, Response } from "@playwright/test";
-
-import type { SerializedState } from "../../../src/lib/stores/progress-storage.js";
 import type { SerializedPreferences } from "../../../src/lib/stores/user-state.svelte.js";
 import type { DeviceLocalState } from "../../../src/lib/sync/lane-state.js";
+import { THEME_STORAGE_KEY } from "../../../src/lib/theme.js";
+import { CURRENT_SERIALIZATION_VERSION } from "../../../src/lib/types/user-progress.js";
 import type { AccessibilityTheme } from "./violations.js";
 
 /**

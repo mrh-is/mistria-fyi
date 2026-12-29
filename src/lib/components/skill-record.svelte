@@ -1,16 +1,16 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import IconCompletion from "#lib/components/icon/icon-completion.svelte";
   import SkillPerks from "#lib/components/skill-perks.svelte";
   import Stepper from "#lib/components/stepper.svelte";
   import { Input } from "#lib/components/ui/input/index.js";
   import { celebrateProgress } from "#lib/controllers/celebration.js";
+  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import { MAX_SKILL_LEVEL } from "#lib/engine/progress.js";
   import { isSkillComplete } from "#lib/engine/projections/skills.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-  import { page } from "$app/state";
-
-  import type { SpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SkillId } from "#lib/types/tracker-data.js";
 

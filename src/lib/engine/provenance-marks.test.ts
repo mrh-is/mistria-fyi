@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { provenanceMark } from "./provenance-marks.js";
-
 import type { MarkInput } from "./provenance-marks.js";
 import type { ProvenanceSource } from "./provenance.js";
 

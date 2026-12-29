@@ -3,7 +3,6 @@
 
   import MineFloorRecord from "#lib/components/mine-floor-record.svelte";
   import { FeedbackContext, setFeedbackContext } from "#lib/feedback/context.svelte.js";
-
   import type { MinesBiome } from "#lib/types/tracker-data.js";
 
   let {

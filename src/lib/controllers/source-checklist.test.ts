@@ -6,11 +6,10 @@ import { CATEGORIES, CATEGORY_KEYS } from "#lib/engine/categories.js";
 import { projectSourceGroups } from "#lib/presentation/source-groups.js";
 import { everythingSpriteRows } from "#lib/sprites/everything-sprites.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
+import type { ItemId, QuestId } from "#lib/types/tracker-data.js";
 import { recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { buildSourceChecklist } from "./source-checklist.js";
-
-import type { ItemId, QuestId } from "#lib/types/tracker-data.js";
 
 beforeEach(() => {
   userState.resetAll();

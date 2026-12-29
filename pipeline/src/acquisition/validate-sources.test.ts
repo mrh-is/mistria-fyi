@@ -1,5 +1,7 @@
 import { assert, describe, expect, it } from "vitest";
 
+import type { Source } from "#lib/types/acquisition.js";
+
 import { makeFiddle } from "../test-helpers.js";
 import { getExcludedCosmeticIds } from "./exclusions.js";
 import { AcquisitionReferenceIndex } from "./reference-index.js";
@@ -8,9 +10,6 @@ import {
   AcquisitionSourceValidationError,
   validateAcquisitionSources,
 } from "./validate-sources.js";
-
-import type { Source } from "#lib/types/acquisition.js";
-
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
 
 describe("validateAcquisitionSources", () => {

@@ -1,18 +1,16 @@
-import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
-import { expectArray, expectNonEmptyString, expectNumber, expectRecord } from "../data-shapes.js";
-import { HORSE_STATUE_ESSENCE_COST, MOUNT_APPEARANCE_UNLOCKS } from "../overrides/game-facts.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-import { parseRequirements } from "../parse/requirements.js";
-
 import type { Source } from "#lib/types/acquisition.js";
+import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { Mount, MountAppearanceId, PerkId, QuestId } from "#lib/types/tracker-data.js";
 
+import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
+import { expectArray, expectNonEmptyString, expectNumber, expectRecord } from "../data-shapes.js";
 import type { Localizer } from "../localize/localize.js";
+import { HORSE_STATUE_ESSENCE_COST, MOUNT_APPEARANCE_UNLOCKS } from "../overrides/game-facts.js";
 import type { MountAppearanceUnlock } from "../overrides/game-facts.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { parseRequirements } from "../parse/requirements.js";
 import type { RequirementContext } from "../parse/requirements.js";
 
 export interface MountExtraction {

@@ -3,7 +3,6 @@
   import { prefersReducedMotion } from "svelte/motion";
 
   import { nameCollator } from "#lib/data/names.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
 
   let {

@@ -3,7 +3,6 @@ import { untrack } from "svelte";
 import { getCompletionScope } from "#lib/controllers/completion-scope.svelte.js";
 import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 
 export function registerSourceFilters(

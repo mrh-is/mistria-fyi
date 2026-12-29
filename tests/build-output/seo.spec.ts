@@ -1,13 +1,13 @@
-import { Window } from "happy-dom";
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
+
+import { Window } from "happy-dom";
 import { preview } from "vite";
+import type { PreviewServer } from "vite";
 
 import { SITE_NAME, SITE_ORIGIN } from "../../src/lib/data/page-metadata.js";
 import { renderBarePathStub } from "../../src/lib/i18n/bare-path-stub.js";
 import { LOCALE_CODES } from "../../src/lib/types/locale.js";
-
-import type { PreviewServer } from "vite";
 
 const HOME_PATH_PATTERN = new RegExp(`^/(?:${LOCALE_CODES.join("|")})$`, "u");
 

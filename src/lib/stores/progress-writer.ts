@@ -1,19 +1,10 @@
 import { progressFacts } from "#lib/engine/provenance.js";
 import { compareFarms } from "#lib/engine/save-identity.js";
 import { applySyncBundle, receiptCovers } from "#lib/engine/sync-apply.js";
-import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
-import { stampedLocal, startLaneLocal } from "#lib/sync/lane-operations.js";
-
-import {
-  createDefaultWorldState,
-  readFarmSwitchBackup,
-  readProgressBlob,
-  serializeFarmSwitch,
-  serializeStoredProgress,
-} from "./progress-storage.js";
-
 import type { SyncResult } from "#lib/engine/sync-apply.js";
+import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
+import { stampedLocal, startLaneLocal } from "#lib/sync/lane-operations.js";
 import type {
   DeviceLocalState,
   SyncApplyOutcome,
@@ -24,6 +15,13 @@ import type {
 import type { FarmIdentity } from "#lib/types/save-identity.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
+import {
+  createDefaultWorldState,
+  readFarmSwitchBackup,
+  readProgressBlob,
+  serializeFarmSwitch,
+  serializeStoredProgress,
+} from "./progress-storage.js";
 import type { LoadedProgress, ProgressReadResult, ProgressSnapshot } from "./progress-storage.js";
 
 type StoredWrite =

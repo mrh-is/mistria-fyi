@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { formatCoverageSummary } from "./coverage-summary.js";
-
 import type { CoverageSummary, FileCoverage } from "./coverage-summary.js";
 
 const root = "/repo";

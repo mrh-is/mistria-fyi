@@ -2,7 +2,6 @@ import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 
 import MineFloorRecordHarness from "#lib/components/mine-floor-record.test-harness.svelte";
-
 import type { MinesBiome, MinesBiomeId } from "#lib/types/tracker-data.js";
 
 const biomes: MinesBiome[] = [

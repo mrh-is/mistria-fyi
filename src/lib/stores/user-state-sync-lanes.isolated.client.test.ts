@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-
 import type { SyncedSave } from "#lib/stores/user-state.svelte.js";
+import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
 
 const PROGRESS_KEY = "mistria-fyi:progress";

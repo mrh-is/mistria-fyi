@@ -1,5 +1,4 @@
 import { CLIENT_VERSION_MESSAGE } from "#lib/pwa/client-versions.js";
-
 import type { ClientVersionMessage } from "#lib/pwa/client-versions.js";
 
 /** Failed installs retry on user/browser events at most this often. */

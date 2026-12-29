@@ -1,11 +1,10 @@
 import { loadNames } from "#lib/data/names.js";
+import type { NameChunk } from "#lib/data/names.js";
 import { pageMetadata } from "#lib/data/page-metadata.js";
+import type { PageMetadata, PageMetadataInput } from "#lib/data/page-metadata.js";
 import { localeFromPath } from "#lib/i18n/locale-path.js";
 import { getLocale, inLocale } from "#lib/i18n/locale-runtime.js";
 import { loadMetadataUi } from "#lib/i18n/metadata-ui.js";
-
-import type { NameChunk } from "#lib/data/names.js";
-import type { PageMetadata, PageMetadataInput } from "#lib/data/page-metadata.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 /** The slice of a SvelteKit page `load` event that {@link localizedPageLoad} reads. */

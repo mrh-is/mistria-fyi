@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { OFFLINE_FONTS_SLOT, escapeHtml, offlinePageHtml } from "./offline-page.js";
-
 import type { OfflinePage } from "./offline-page.js";
 
 const PAGE: OfflinePage = {

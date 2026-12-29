@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
-
 import type { ReportTarget } from "#lib/feedback/types.js";
 
 const metadata: ReportTarget = {

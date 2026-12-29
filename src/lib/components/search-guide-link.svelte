@@ -2,9 +2,8 @@
   import IconArrowRight from "@tabler/icons-svelte-runes/icons/arrow-right";
 
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
-  import { localizedHref } from "#lib/utils/localized-href.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
+  import { localizedHref } from "#lib/utils/localized-href.js";
 
   /** Sits after a page's rows: an extra tool for a search the page didn't answer. */
   let { locale }: { locale: LocaleCode } = $props();

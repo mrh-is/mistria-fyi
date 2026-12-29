@@ -1,6 +1,6 @@
 import path from "node:path";
-import { getKey } from "wuchale";
 
+import { getKey } from "wuchale";
 import type { Item, StorageFactory } from "wuchale";
 
 type Row = { translations: Record<string, string | string[]> } & Omit<Item, "translations">;

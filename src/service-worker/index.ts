@@ -1,3 +1,5 @@
+import { version } from "$app/env";
+import { assets, immutable, prerendered } from "$app/manifest";
 // Bundled rather than precached from `static/`: Cloudflare redirects `/offline.html` to
 // `/offline`, which the locale middleware redirects again to a 404, & one failed precache request
 // aborts the whole install (#226). `offlinePagePlugin` renders it with the app's fonts & theme,
@@ -36,11 +38,8 @@ import {
   rememberOfflineLocales,
   rememberRetainedCaches,
 } from "#lib/pwa/service-worker-cache.js";
-import { LOCALE_CODES } from "#lib/types/locale.js";
-import { version } from "$app/env";
-import { assets, immutable, prerendered } from "$app/manifest";
-
 import type { CacheLocalesReply, LocaleNameChunks } from "#lib/pwa/service-worker-cache.js";
+import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 /** Inlined by `localeNameChunksPlugin` (src/lib/build/locale-name-chunks.ts); absent in dev. */

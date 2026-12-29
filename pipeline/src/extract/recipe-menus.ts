@@ -1,7 +1,3 @@
-import { expectArray, expectRecord, expectStringArray } from "../data-shapes.js";
-import { forEachItem } from "../extractor-helpers.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-
 import type {
   CraftingStationId,
   ItemId,
@@ -10,6 +6,9 @@ import type {
   TrackerData,
 } from "#lib/types/tracker-data.js";
 
+import { expectArray, expectRecord, expectStringArray } from "../data-shapes.js";
+import { forEachItem } from "../extractor-helpers.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 const STATION_MENUS = {

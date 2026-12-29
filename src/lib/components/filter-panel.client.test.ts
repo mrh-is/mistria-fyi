@@ -4,10 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import FilterPanel from "#lib/components/filter-panel.svelte";
 import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
+import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
-
-import type { SourceFilter, SourceFilterId } from "#lib/data/source-filters.js";
 
 function sourceFilter(id: SourceFilterId): SourceFilter {
   const filter = SOURCE_FILTERS.find((candidate) => candidate.id === id);

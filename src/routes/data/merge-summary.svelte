@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from "$app/state";
+
   import { getName } from "#lib/data/names.js";
   import { getAllProgress, getOverallProgress } from "#lib/engine/categories.js";
   import {
@@ -6,14 +8,12 @@
     formatMergeCount,
     totalMergeCounts,
   } from "#lib/presentation/merge-labels.js";
-  import { userState } from "#lib/stores/user-state.svelte.js";
-  import { formatNumber, formatPercent } from "#lib/utils/format.js";
-  import { localizedHref } from "#lib/utils/localized-href.js";
-  import { page } from "$app/state";
-
   import type { MergeCountKey } from "#lib/presentation/merge-labels.js";
+  import { userState } from "#lib/stores/user-state.svelte.js";
   import type { VillagerRelationship } from "#lib/types/tracker-data.js";
   import type { ChildChoice, MergeConflict, MergeCounts } from "#lib/types/user-progress.js";
+  import { formatNumber, formatPercent } from "#lib/utils/format.js";
+  import { localizedHref } from "#lib/utils/localized-href.js";
 
   let {
     conflicts = [],

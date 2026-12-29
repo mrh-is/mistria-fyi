@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { trackerData } from "#lib/data/index.js";
+import type { AnimalVariant, AnimalVariantId } from "#lib/types/tracker-data.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { getVariantSeason, isAnimalVariantSpoilered } from "./animal-availability.js";
-
-import type { AnimalVariant, AnimalVariantId } from "#lib/types/tracker-data.js";
 
 const SUMMER_BREED: AnimalVariant = {
   source: { availability: { seasons: ["summer"], type: "season" }, type: "breed" },

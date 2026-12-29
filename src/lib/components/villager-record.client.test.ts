@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import VillagerRecordHarness from "#lib/components/villager-record.test-harness.svelte";
 import { villagerSpriteUrl } from "#lib/sprites/sprite-url.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
-
 import type { Villager, VillagerId } from "#lib/types/tracker-data.js";
 
 const adelineId = "adeline" as VillagerId;

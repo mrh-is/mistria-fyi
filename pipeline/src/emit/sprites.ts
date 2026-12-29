@@ -1,12 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
+
 import sharp from "sharp";
 import { open } from "yauzl-promise";
 
+import type { EntitySpriteCandidates, EntitySpriteKind } from "../extract/entity-sprites.js";
 import { compareStrings } from "../ordering.js";
 import { resolveAssetsZipPath } from "../parse/assets-zip.js";
-
-import type { EntitySpriteCandidates, EntitySpriteKind } from "../extract/entity-sprites.js";
 
 const ITEM_SPRITE_SEARCH_DIRS = [
   join("animations", "Item Icons"),

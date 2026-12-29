@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FeedbackPicker from "#lib/components/feedback-picker.svelte";
 import { FeedbackContext } from "#lib/feedback/context.svelte.js";
-
 import type { ReportTarget } from "#lib/feedback/types.js";
 
 const metadata: ReportTarget = {

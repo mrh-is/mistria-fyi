@@ -1,11 +1,9 @@
 import { AxeBuilder } from "@axe-core/playwright";
-
-import { waitForRendering } from "./application-state.js";
-import { flattenAxeViolations, formatAxeFailures } from "./violations.js";
-
 import type { Page, TestInfo } from "@playwright/test";
 import type { AxeResults } from "axe-core";
 
+import { waitForRendering } from "./application-state.js";
+import { flattenAxeViolations, formatAxeFailures } from "./violations.js";
 import type { AxeAssessment, AxeException, AxeFinding, AxeRunContext } from "./violations.js";
 
 export { formatAxeFailures } from "./violations.js";

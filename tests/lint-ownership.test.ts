@@ -1,3 +1,9 @@
+import { spawnSync } from "node:child_process";
+import type { SpawnSyncOptionsWithStringEncoding } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { basename, posix } from "node:path";
+
 // Pins which linter owns which surface (docs/development-workflow.md#tool-ownership). Each probe
 // breaks the same rules on purpose: an untyped oxlint rule (`no-debugger`), two type-aware oxlint
 // rules, and, in the template, an ESLint rule.
@@ -6,18 +12,12 @@
 // rules skip their `<script>` blocks. When this test fails because that rule starts firing there,
 // tsgolint has gained Svelte support; revisit the oxlint/ESLint boundary.
 //
-// oxfmt formats `.svelte` files only when `.oxfmtrc.json` enables its `svelte` option; without it,
+// oxfmt formats `.svelte` files only when `oxfmt.config.ts` enables its `svelte` option; without it,
 // `oxfmt --check` skips them silently. The last test catches that.
 import { ESLint } from "eslint";
-import { spawnSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { basename, posix } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { sourceFilenameOffenders } from "./source-filenames.js";
-
-import type { SpawnSyncOptionsWithStringEncoding } from "node:child_process";
 
 const probeScript = [
   "debugger;",

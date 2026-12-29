@@ -1,9 +1,9 @@
 import { createServer } from "node:http";
+
+import type { PreviewServer } from "vite";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { STALL_MARKER, previewWatchdogPlugin } from "./vite-preview-watchdog.js";
-
-import type { PreviewServer } from "vite";
 
 beforeEach(() => {
   vi.useFakeTimers();

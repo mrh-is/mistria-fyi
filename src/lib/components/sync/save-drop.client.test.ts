@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 
+import type { SaveSource } from "#lib/sync/save-source.js";
+
 import FindSaveStep from "../../../routes/sync/find-save-step.svelte";
 import SaveDrop from "./save-drop.svelte";
-
-import type { SaveSource } from "#lib/sync/save-source.js";
 
 const FILE = new File(["save"], "game-1-autosave.sav");
 

@@ -1,10 +1,8 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { forEachItem } from "../extractor-helpers.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { DateId, ItemId, VillagerDate } from "#lib/types/tracker-data.js";
 
+import { forEachItem } from "../extractor-helpers.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 

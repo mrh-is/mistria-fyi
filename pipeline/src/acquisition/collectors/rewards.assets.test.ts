@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { ItemId } from "#lib/types/tracker-data.js";
+
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { buildCutsceneQuestMap } from "../../extract/cutscene-quest-map.js";
 import { evaluateExpressions } from "../../parse/evaluate.js";
@@ -9,8 +11,6 @@ import { requireGameAssetsDir } from "../../test-helpers.js";
 import { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import { SourceAccumulator } from "../source-accumulator.js";
 import { collectRewardSources } from "./rewards.js";
-
-import type { ItemId } from "#lib/types/tracker-data.js";
 
 describe("letter acquisition — real assets", () => {
   it("keeps the birthday and heart gates on Temple Flower Seeds", () => {

@@ -1,3 +1,4 @@
+import type { SyncAnswer } from "#lib/engine/sync-apply.js";
 /**
  * The page's one receiver, & what its status means for the status button, the notes, & the question
  * dialog. See `docs/sync-setup.md` § Living with it.
@@ -5,11 +6,8 @@
 import { abnormalGapDays } from "#lib/engine/sync-freshness.js";
 import { progressSyncing } from "#lib/progress/index.js";
 
-import { createReceiver } from "./receiver.js";
-
-import type { SyncAnswer } from "#lib/engine/sync-apply.js";
-
 import type { SyncApplyQuestion } from "./lane-state.js";
+import { createReceiver } from "./receiver.js";
 import type { ReceiverStatus, SyncTell } from "./receiver.js";
 
 /** The statuses that need the player, which get the dot & a note. */

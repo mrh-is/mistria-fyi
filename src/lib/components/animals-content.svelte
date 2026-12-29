@@ -12,7 +12,6 @@
   import { isConditionVisible } from "#lib/engine/visibility.js";
   import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type {
     AnimalId,

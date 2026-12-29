@@ -5,7 +5,6 @@ import { toPosixPath } from "../../../scripts/lib/paths.js";
 import { compareStrings } from "../ordering.js";
 import { fiddleKeyPath, parseFiddle } from "../parse/parse-fiddle.js";
 import { claimsFor } from "./claims.js";
-
 import type { PipelineClaim, PipelineReference } from "./claims.js";
 
 /** One version's assets root: every file by folder, and every fiddle root's top-level shape. */

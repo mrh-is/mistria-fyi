@@ -1,10 +1,9 @@
 import plural from "#lib/i18n/catalogs/plural.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-import { formatNumber } from "#lib/utils/format.js";
-import { recordKeys } from "#lib/utils/record.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { MergeCounts } from "#lib/types/user-progress.js";
+import { formatNumber } from "#lib/utils/format.js";
+import { recordKeys } from "#lib/utils/record.js";
 
 interface MergeCountLabel {
   /**

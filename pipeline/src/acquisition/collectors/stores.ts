@@ -1,22 +1,20 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
-
-import { expectStringArray } from "../../data-shapes.js";
-import { forEachItem, forEachStockEntry } from "../../extractor-helpers.js";
-import { sourceFileFor } from "../../parse/parse-fiddle.js";
-import { parseRequirements } from "../../parse/requirements.js";
-import { addRecipeScrollSource } from "../recipe-target.js";
-import { projectRequirements } from "../requirement-projector.js";
-
 import type { AvailabilityCondition } from "#lib/types/acquisition.js";
 import type { AnimalId, CosmeticId, ItemId, Season, StoreId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
+import { expectStringArray } from "../../data-shapes.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
+import { forEachItem, forEachStockEntry } from "../../extractor-helpers.js";
+import { sourceFileFor } from "../../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
+import { parseRequirements } from "../../parse/requirements.js";
 import type { RequirementContext } from "../../parse/requirements.js";
 import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
 import type { PipelineSource as Source } from "../pipeline-source.js";
+import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RecipeAcquisitionContext } from "../recipe-target.js";
+import { projectRequirements } from "../requirement-projector.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
 export function collectStoreSources(

@@ -4,7 +4,6 @@
   import SkillRecord from "#lib/components/skill-record.svelte";
   import { createSpoilerGuard } from "#lib/controllers/spoiler-guard.svelte.js";
   import { setFeedbackContext } from "#lib/feedback/context.svelte.js";
-
   import type { FeedbackContext } from "#lib/feedback/context.svelte.js";
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SkillId } from "#lib/types/tracker-data.js";

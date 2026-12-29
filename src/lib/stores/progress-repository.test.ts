@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { createDefaultProgress } from "#lib/engine/progress-fields.js";
+import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import { memoryStorage } from "#lib/test-utils/memory-storage.js";
+import type { ItemId } from "#lib/types/tracker-data.js";
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import {
@@ -9,24 +11,20 @@ import {
   createDefaultPreferences,
   createProgressRepository,
 } from "./progress-repository.js";
+import type { ProgressRepositoryEnvironment } from "./progress-repository.js";
 import {
   createDefaultWorldState,
   emptyProgressHistory,
   emptyRetainedProgress,
   readProgressBlob,
 } from "./progress-storage.js";
+import type { LoadedProgress } from "./progress-storage.js";
 import {
   PREFERENCES_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
   PROGRESS_WRITE_LOCK,
   QUARANTINE_STORAGE_KEY,
 } from "./storage-keys.js";
-
-import type { DeviceLocalState } from "#lib/sync/lane-state.js";
-import type { ItemId } from "#lib/types/tracker-data.js";
-
-import type { ProgressRepositoryEnvironment } from "./progress-repository.js";
-import type { LoadedProgress } from "./progress-storage.js";
 
 function fresh(): Omit<LoadedProgress, "local"> {
   return {

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { assembleTrackerData } from "../assemble.js";
@@ -8,11 +9,10 @@ import { CURRENT_GAME_VERSION } from "../game-version.js";
 import { createAssetsLocalizer } from "../localize/localize.js";
 import { evaluateExpressions } from "../parse/evaluate.js";
 import { parseFiddle } from "../parse/parse-fiddle.js";
+import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { requireGameAssetsDir } from "../test-helpers.js";
 import { HORSE_STATUE_ESSENCE_COST } from "./game-facts.js";
 import { validateReviewedGameFacts } from "./validate.js";
-
-import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 function installedFacts(): ParsedGameData {
   const { data } = parseFiddle(requireGameAssetsDir());

@@ -1,5 +1,4 @@
 import "#scripts/lib/require-pinned-node";
-
 import { relative } from "node:path";
 import { pathToFileURL } from "node:url";
 

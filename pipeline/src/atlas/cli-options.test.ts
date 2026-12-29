@@ -1,4 +1,5 @@
 import { join, resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { CURRENT_GAME_VERSION } from "../game-version.js";

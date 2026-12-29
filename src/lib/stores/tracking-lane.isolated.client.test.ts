@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { memoryStorage } from "#lib/test-utils/memory-storage.js";
-
 import type { SyncedSave } from "#lib/sync/lane-state.js";
+import { memoryStorage } from "#lib/test-utils/memory-storage.js";
 import type { ItemId } from "#lib/types/tracker-data.js";
 
 const key = "mistria-fyi:progress";

@@ -4,10 +4,9 @@ import { overwriteGetLocale } from "#lib/i18n/locale-runtime.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { LocaleCode } from "#lib/types/locale.js";
 
 import PrivacyPage from "./+page.svelte";
-
-import type { LocaleCode } from "#lib/types/locale.js";
 
 function renderPage(locale: LocaleCode = "en") {
   pageStub.data = { locale };

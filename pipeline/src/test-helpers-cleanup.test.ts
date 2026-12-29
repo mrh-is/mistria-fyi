@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createAssetsFixture, removeAssetsFixtures } from "./test-helpers.js";

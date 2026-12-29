@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { trackerData, trackerIndex } from "#lib/data/index.js";
+import type { FarmIdentity } from "#lib/types/save-identity.js";
+import type { ProgressState } from "#lib/types/user-progress.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { PREGNANCY_QUEST_IDS } from "./craving-quest.js";
+import type { ExtractedField, SaveExtraction, SaveFields } from "./import-save.js";
 import { createDefaultProgress } from "./progress-fields.js";
 import { editPlaytime, progressFacts } from "./provenance.js";
+import type { FactProvenance } from "./provenance.js";
 import {
   POLICY_TABLE,
   QUEST_KINDS_LISTED_AS_COMPLETED,
@@ -13,12 +17,6 @@ import {
   applySyncBundle,
   receiptCovers,
 } from "./sync-apply.js";
-
-import type { FarmIdentity } from "#lib/types/save-identity.js";
-import type { ProgressState } from "#lib/types/user-progress.js";
-
-import type { ExtractedField, SaveExtraction, SaveFields } from "./import-save.js";
-import type { FactProvenance } from "./provenance.js";
 import type {
   SyncAnswer,
   SyncBundle,

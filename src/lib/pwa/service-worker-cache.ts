@@ -2,7 +2,6 @@ import { PRODUCTION_ASSET_ORIGIN } from "#lib/asset-origin.js";
 import { UNLOCALIZED_PATH_PREFIXES } from "#lib/i18n/locale-path.js";
 import { IMMUTABLE_DIRECTORY, VERSION_METADATA_PATH } from "#lib/pwa/config.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 
 export const MAX_RUNTIME_ENTRIES = 50;

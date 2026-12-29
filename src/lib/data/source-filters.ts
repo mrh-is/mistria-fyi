@@ -1,6 +1,5 @@
 import { getName } from "#lib/data/names.js";
 import { inLocale } from "#lib/i18n/locale-runtime.js";
-
 import type { Source } from "#lib/types/acquisition.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 

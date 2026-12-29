@@ -1,9 +1,9 @@
+import { resolve } from "$app/paths";
+import type { Path, ResolvedPathname } from "$app/types";
+
 import { localizePath } from "#lib/i18n/locale-path.js";
 import { getLocale } from "#lib/i18n/locale-runtime.js";
-import { resolve } from "$app/paths";
-
 import type { LocaleCode } from "#lib/types/locale.js";
-import type { Path, ResolvedPathname } from "$app/types";
 
 /**
  * `resolve()`s a known route path (accounting for a deployed base path) and localizes it for the

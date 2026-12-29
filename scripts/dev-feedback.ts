@@ -1,12 +1,10 @@
 import "#scripts/lib/require-pinned-node";
-
 import { spawn, spawnSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
 import { rmSync } from "node:fs";
 import path from "node:path";
 
 import { pnpmCommand } from "#scripts/lib/pnpm-command";
-
-import type { ChildProcess } from "node:child_process";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 

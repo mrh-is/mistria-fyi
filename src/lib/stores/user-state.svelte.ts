@@ -1,19 +1,17 @@
+import type { FactProvenance, Resolution } from "#lib/engine/provenance.js";
 import { progressFingerprint } from "#lib/engine/tracking-reminders.js";
 import { applySaveDay, isWeatherInSeason } from "#lib/engine/world-state.js";
 import { createBackupFacade } from "#lib/progress/backup.js";
 import { createImportFacade } from "#lib/progress/import.js";
 import { createSyncFacade } from "#lib/progress/sync.svelte.js";
 import { copyDeviceLocal } from "#lib/sync/lane-state.js";
-
-import { createHandEdits } from "./progress-hand-edits.svelte.js";
-import { createProgressShell } from "./progress-shell.svelte.js";
-
-import type { FactProvenance, Resolution } from "#lib/engine/provenance.js";
 import type { TrackingReminders } from "#lib/sync/lane-state.js";
 import type { JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 
+import { createHandEdits } from "./progress-hand-edits.svelte.js";
 import type { PersistenceFailureKind } from "./progress-repository.js";
+import { createProgressShell } from "./progress-shell.svelte.js";
 import type { UserState } from "./progress-shell.svelte.js";
 import type { LoadedProgress } from "./progress-storage.js";
 

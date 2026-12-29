@@ -5,6 +5,7 @@
 // round-ten.html. Without a data file, it reads the data already in round-ten.html.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
 import sharp from "sharp";
 
 const [dataPath] = process.argv.slice(2);

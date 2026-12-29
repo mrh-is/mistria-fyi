@@ -2,7 +2,6 @@
   import { onMount } from "svelte";
 
   import { formatImportAge } from "#lib/presentation/import-age.js";
-
   import type { LocaleCode } from "#lib/types/locale.js";
   import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 

@@ -2,20 +2,18 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { crc32 } from "node:zlib";
+
 import { onTestFinished, vi } from "vitest";
-
-import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { createLocalizer } from "./localize/localize.js";
-import { defaultAssetsDir } from "./parse/asset-input.js";
-import { attachProvenance } from "./parse/parse-fiddle.js";
-
 import type { Mock } from "vitest";
 
+import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 
 import type { GameLanguageCode } from "./localize/locale-codes.js";
+import { createLocalizer } from "./localize/localize.js";
 import type { LocalizeFieldInput, Localizer, TranslationDirectory } from "./localize/localize.js";
+import { defaultAssetsDir } from "./parse/asset-input.js";
+import { attachProvenance } from "./parse/parse-fiddle.js";
 import type { ParsedGameData } from "./parse/parse-fiddle.js";
 
 type TranslationTable = Readonly<Record<string, string>>;

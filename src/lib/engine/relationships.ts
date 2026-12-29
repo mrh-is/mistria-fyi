@@ -1,7 +1,6 @@
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 import type { ChildChoice, MergeConflict } from "#lib/types/user-progress.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 /** The relationship facts a save merge treats as one unit: who the player is with, and kids. */
 export interface Household {

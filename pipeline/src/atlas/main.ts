@@ -3,7 +3,6 @@
  * the ignored `pipeline/output/asset-atlas/`. See docs/game-asset-format.md.
  */
 import "../../../scripts/lib/require-pinned-node.js";
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,12 +11,11 @@ import { resolveCallerPath } from "../cli-options.js";
 import { INPUT_ROOT, resolveVersionedAssetsDir } from "../parse/asset-input.js";
 import { scanPipelineReferences } from "./claims.js";
 import { assertInsideOutputRoot, parseAtlasCliOptions } from "./cli-options.js";
+import type { AtlasCliOptions } from "./cli-options.js";
 import { diffAtlases } from "./diff.js";
 import { buildAtlas } from "./inventory.js";
-import { renderAtlas, renderDiff } from "./render.js";
-
-import type { AtlasCliOptions } from "./cli-options.js";
 import type { AssetAtlas } from "./inventory.js";
+import { renderAtlas, renderDiff } from "./render.js";
 
 const PIPELINE_SRC = fileURLToPath(new URL("..", import.meta.url));
 const OUTPUT_ROOT = fileURLToPath(new URL("../../output", import.meta.url));

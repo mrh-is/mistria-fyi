@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -13,7 +14,6 @@ import {
   r2UploadTree,
   wranglerEnv,
 } from "#scripts/lib/r2-upload";
-
 import type {
   R2UploadIo,
   R2UploadOptions,

@@ -7,9 +7,8 @@ import { getName } from "#lib/data/names.js";
 import { searchAllCategories } from "#lib/engine/search.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-import { recordEntries } from "#lib/utils/record.js";
-
 import type { ItemId, QuestId, VillagerId } from "#lib/types/tracker-data.js";
+import { recordEntries } from "#lib/utils/record.js";
 
 const showUndoToast = vi.hoisted(() => vi.fn());
 const showQuestToast = vi.hoisted(() => vi.fn());

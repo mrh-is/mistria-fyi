@@ -1,8 +1,7 @@
+import type { AxeResults, Result } from "axe-core";
 import { describe, expect, it } from "vitest";
 
 import { assessAxeResults, formatAxeFailures, validateAxeExceptions } from "./axe.js";
-
-import type { AxeResults, Result } from "axe-core";
 
 const context = { route: "/villagers", state: "initial", theme: "light" } as const;
 

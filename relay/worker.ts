@@ -14,14 +14,13 @@ import {
   rateLimited,
   sameSecret,
 } from "./shared.js";
+import type { Env, FailureKind } from "./shared.js";
 import {
   MAILBOX_ROUTE,
   SYNC_COUNTER_HEADER,
   SYNC_VERSION_HEADER,
   isEnvelopeSuffix,
 } from "./wire.js";
-
-import type { Env, FailureKind } from "./shared.js";
 
 export { Mailbox } from "./mailbox.js";
 export { RelayControl } from "./relay-control.js";

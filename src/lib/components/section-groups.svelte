@@ -1,14 +1,13 @@
 <script lang="ts" generics="Item, Key">
+  import type { Snippet } from "svelte";
+
   import SectionGroupItem from "#lib/components/section-group-item.svelte";
   import ShelfHeading from "#lib/components/shelf-heading.svelte";
   import { getCompletionScope } from "#lib/controllers/completion-scope.svelte.js";
-  import { SHELVES } from "#lib/engine/shelves.js";
-  import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
-
-  import type { Snippet } from "svelte";
-
   import type { SectionGrouping } from "#lib/controllers/section-grouping.svelte.js";
+  import { SHELVES } from "#lib/engine/shelves.js";
   import type { Shelf } from "#lib/engine/shelves.js";
+  import { captureFocusFallback } from "#lib/utils/focus-fallback.js";
 
   let {
     forceOpen = false,

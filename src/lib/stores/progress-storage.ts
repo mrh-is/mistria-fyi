@@ -44,6 +44,7 @@ import {
   transform,
   unknown as unknownValue,
 } from "valibot";
+import type { GenericSchema, InferInput, InferOutput, ObjectEntries } from "valibot";
 
 import { trackerData, trackerIndex } from "#lib/data/index.js";
 import { DAYS_PER_SEASON } from "#lib/engine/game-calendar.js";
@@ -53,6 +54,7 @@ import {
   PROGRESS_FIELD_SPECS,
   PROGRESS_LIST_FIELDS,
 } from "#lib/engine/progress-fields.js";
+import type { ProgressField, ProgressListField } from "#lib/engine/progress-fields.js";
 import {
   MAX_HEART_LEVEL,
   MAX_SKILL_LEVEL,
@@ -67,19 +69,13 @@ import {
   factKey,
   progressFacts,
 } from "#lib/engine/provenance.js";
-import { applyEngagementCascade } from "#lib/engine/relationships.js";
-import { DeviceLocalSchema } from "#lib/sync/lane-state.js";
-import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
-import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
-import { hasKey, recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
-
-import type { GenericSchema, InferInput, InferOutput, ObjectEntries } from "valibot";
-
-import type { ProgressField, ProgressListField } from "#lib/engine/progress-fields.js";
 import type { ProgressHistory, ResolutionRecord } from "#lib/engine/provenance.js";
+import { applyEngagementCascade } from "#lib/engine/relationships.js";
 import type { WorldDay } from "#lib/engine/world-state.js";
+import { DeviceLocalSchema } from "#lib/sync/lane-state.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
+import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import type {
   AnimalId,
   AnimalVariantId,
@@ -88,8 +84,10 @@ import type {
   VillagerId,
   VillagerRelationship,
 } from "#lib/types/tracker-data.js";
+import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 import type { ProgressState, QuestState } from "#lib/types/user-progress.js";
 import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import { hasKey, recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 // ─── Migrations ─────────────────────────────────────────────────────
 

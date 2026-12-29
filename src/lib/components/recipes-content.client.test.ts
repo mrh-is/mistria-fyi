@@ -7,9 +7,8 @@ import { isConditionVisible } from "#lib/engine/visibility.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
-import { recordValues } from "#lib/utils/record.js";
-
 import type { ItemId } from "#lib/types/tracker-data.js";
+import { recordValues } from "#lib/utils/record.js";
 
 describe("<RecipesContent>", () => {
   beforeEach(async () => {

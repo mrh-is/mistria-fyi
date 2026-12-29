@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
+
 import {
   applyEngagementCascade,
   getPartnerId,
@@ -8,8 +10,6 @@ import {
   mergeHousehold,
   relationshipPresentation,
 } from "./relationships.js";
-
-import type { VillagerId, VillagerRelationship } from "#lib/types/tracker-data.js";
 
 function rels(
   obj: Record<string, VillagerRelationship>,

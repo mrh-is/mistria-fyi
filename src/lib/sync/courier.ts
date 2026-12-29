@@ -10,10 +10,14 @@
  * app update reloads the page right after an upload lands & never during one.
  */
 import { minValue, number, object, optional, pipe, safeInteger, safeParse, string } from "valibot";
+import type { InferOutput } from "valibot";
 
 import { pruneSavArchive } from "#lib/engine/parse-sav.js";
+import type { SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
 import { progressSyncing } from "#lib/progress/index.js";
 import { updateHolds } from "#lib/pwa/update-holds.js";
+import type { UpdateHolds } from "#lib/pwa/update-holds.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { tryGetItem, trySetItem } from "#lib/utils/local-storage.js";
 
 import { syncDiagnostics } from "./diagnostics.svelte.js";
@@ -26,16 +30,6 @@ import {
   sealEnvelope,
   toBase64url,
 } from "./follow.js";
-import { readSaveFile } from "./read-save.js";
-import { fileOf, indexedDbHandleStore } from "./save-source.js";
-import { makeNewCode, relayClient } from "./sharing.js";
-
-import type { InferOutput } from "valibot";
-
-import type { SyncLogEvent } from "#lib/feedback/sync-log-schema.js";
-import type { UpdateHolds } from "#lib/pwa/update-holds.js";
-import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
-
 import type {
   MailboxId,
   RelayClient,
@@ -44,8 +38,11 @@ import type {
   SealedEnvelope,
   ShareResult,
 } from "./follow.js";
+import { readSaveFile } from "./read-save.js";
 import type { LocalSaveResult } from "./receiver.js";
+import { fileOf, indexedDbHandleStore } from "./save-source.js";
 import type { SaveFileHandle, SaveHandleStore, SaveSource } from "./save-source.js";
+import { makeNewCode, relayClient } from "./sharing.js";
 
 /** Held for as long as a window is the profile's courier. */
 export const COURIER_LOCK = "mistria-fyi:sync-courier";

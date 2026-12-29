@@ -1,13 +1,4 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
-
-import { ITEM_EXCLUSIONS } from "../acquisition/exclusions.js";
-import { expectArray, expectStringArray } from "../data-shapes.js";
-import { PipelineDiagnostics } from "../diagnostics.js";
-import { forEachItem } from "../extractor-helpers.js";
-import { compareStrings } from "../ordering.js";
-import { sourceFileFor } from "../parse/parse-fiddle.js";
-import { findSameNameRowSets, resolveItemVariants } from "./item-variants.js";
-
 import type { LocaleCode } from "#lib/types/locale.js";
 import type {
   AlmanacCategory,
@@ -18,9 +9,16 @@ import type {
   TrackerData,
 } from "#lib/types/tracker-data.js";
 
+import { ITEM_EXCLUSIONS } from "../acquisition/exclusions.js";
+import { expectArray, expectStringArray } from "../data-shapes.js";
+import { PipelineDiagnostics } from "../diagnostics.js";
+import { forEachItem } from "../extractor-helpers.js";
 import type { Localizer } from "../localize/localize.js";
+import { compareStrings } from "../ordering.js";
 import type { ItemVariantSet } from "../overrides/item-variants.js";
+import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import { findSameNameRowSets, resolveItemVariants } from "./item-variants.js";
 
 /**
  * The game's `icon_sprite` name per item, keyed by item ID. Used only to locate the source PNG

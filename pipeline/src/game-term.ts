@@ -1,5 +1,4 @@
 import "../../scripts/lib/require-pinned-node.js";
-
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 

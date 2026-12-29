@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
+
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { makeFiddle as makeFiddleBase } from "../../test-helpers.js";
 import { SourceAccumulator } from "../source-accumulator.js";
 import { collectExplorationSources as collectExplorationSourcesImpl } from "./exploration.js";
-
-import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
 
 function collectExplorationSources(
   fiddle: Parameters<typeof collectExplorationSourcesImpl>[0],

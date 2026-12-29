@@ -1,11 +1,3 @@
-import {
-  ENVELOPE_CONTENT_TYPE,
-  FOLLOW_PROTOCOL_VERSION,
-  SYNC_COUNTER_HEADER,
-  SYNC_VERSION_HEADER,
-  envelopePath,
-  mailboxPath,
-} from "#relay/wire";
 /**
  * Following a save file through one long-lived code: the follow link, the keys it derives, the
  * sealed envelope, & the relay's mailbox API. See `docs/sync.md` § The follow link, § Mailboxes, &
@@ -34,7 +26,14 @@ import {
 } from "valibot";
 
 import { isRecord } from "#lib/utils/record.js";
-
+import {
+  ENVELOPE_CONTENT_TYPE,
+  FOLLOW_PROTOCOL_VERSION,
+  SYNC_COUNTER_HEADER,
+  SYNC_VERSION_HEADER,
+  envelopePath,
+  mailboxPath,
+} from "#relay/wire";
 import type { RelayState } from "#relay/wire";
 
 export { FOLLOW_PROTOCOL_VERSION } from "#relay/wire";

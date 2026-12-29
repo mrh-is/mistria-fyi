@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 import capturedAudit from "./fixtures/nightly-audit.json";
@@ -14,7 +15,6 @@ import {
   synchronizeNightlyIssue,
   timingFindings,
 } from "./nightly-report.js";
-
 import type { TimingSample } from "./nightly-report.js";
 
 // Captured with pnpm 11.28.2 on October 31, 2026, in a temporary copy of the workspace with

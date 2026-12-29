@@ -5,10 +5,9 @@
   import InfoIcon from "@tabler/icons-svelte-runes/icons/info-circle";
   import Loader2Icon from "@tabler/icons-svelte-runes/icons/loader-2";
   import { Toaster as Sonner } from "svelte-sonner";
+  import type { ToasterProps as SonnerProps } from "svelte-sonner";
 
   import { theme } from "#lib/stores/theme.svelte.js";
-
-  import type { ToasterProps as SonnerProps } from "svelte-sonner";
 
   let { ...restProps }: SonnerProps = $props();
 </script>
