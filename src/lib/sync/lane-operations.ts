@@ -79,23 +79,79 @@ interface SyncLaneOperations {
   switchFollowKey: (key: string, stillWanted?: () => boolean) => Promise<boolean>;
 }
 
+type StoredLocal = DeepReadonly<DeviceLocalState>;
+
+const withoutRetired = (
+  stored: StoredLocal,
+  confirmed: readonly PendingRetire[],
+): DeviceLocalState | undefined => {
+  const pending = stored.syncPendingRetires ?? [];
+  const left = pending.filter(
+    (retire) => !confirmed.some((done) => done.mailboxId === retire.mailboxId),
+  );
+  if (left.length === pending.length) {
+    return undefined;
+  }
+  const { syncPendingRetires: _pending, ...kept } = copyDeviceLocal(stored);
+  return left.length > 0 ? { ...kept, syncPendingRetires: [...left] } : kept;
+};
+
+const withSharedCode = (
+  stored: StoredLocal,
+  code: SharedCode,
+  replaced: RetiredCode | undefined,
+): DeviceLocalState | undefined => {
+  // Only the code this change replaces may be replaced: a code another tab stored meanwhile
+  // would otherwise stay live with nothing left to retire it.
+  const lane = stored.syncLane;
+  if (lane?.kind !== "computer" || lane.code?.key !== replaced?.code.key) {
+    return undefined;
+  }
+  const current = copyDeviceLocal(stored);
+  return {
+    ...current,
+    syncLane: { code: { ...code }, kind: "computer" },
+    syncPendingRetires: withRetire(current.syncPendingRetires, replaced?.retire),
+  };
+};
+
+const withoutLane = (
+  stored: StoredLocal,
+  stopped: RetiredCode | undefined,
+): DeviceLocalState | undefined => {
+  const lane = stored.syncLane;
+  const storedCode = lane?.kind === "computer" ? lane.code?.key : undefined;
+  if (storedCode !== stopped?.code.key) {
+    return undefined;
+  }
+  const {
+    syncFreshness: _freshness,
+    syncLane: _lane,
+    syncReceipt: _receipt,
+    ...kept
+  } = copyDeviceLocal(stored);
+  return {
+    ...kept,
+    syncPendingRetires: withRetire(kept.syncPendingRetires, stopped?.retire),
+    trackingLane: "manual",
+  };
+};
+
+const withFollowKey = (stored: StoredLocal, key: string): DeviceLocalState | undefined => {
+  if (stored.syncLane?.kind !== "following") {
+    return undefined;
+  }
+  const { syncReceipt: _receipt, ...kept } = copyDeviceLocal(stored);
+  return { ...kept, syncLane: { key, kind: "following" } };
+};
+
 /** Applies lane changes through the store's locked local-only write. */
 const syncLaneOperations = (
   writeLocal: (update: LocalPatch) => Promise<boolean>,
 ): SyncLaneOperations => ({
   /** Forgets the retires the relay has confirmed. */
   confirmRetired(confirmed: readonly PendingRetire[]): Promise<boolean> {
-    return writeLocal((stored) => {
-      const pending = stored.syncPendingRetires ?? [];
-      const left = pending.filter(
-        (retire) => !confirmed.some((done) => done.mailboxId === retire.mailboxId),
-      );
-      if (left.length === pending.length) {
-        return;
-      }
-      const { syncPendingRetires: _pending, ...kept } = copyDeviceLocal(stored);
-      return left.length > 0 ? { ...kept, syncPendingRetires: [...left] } : kept;
-    });
+    return writeLocal((stored) => withoutRetired(stored, confirmed));
   },
   /**
    * Records the code the computer lane now shares. A code it replaces joins the pending retires
@@ -103,57 +159,20 @@ const syncLaneOperations = (
    * with whether that write landed.
    */
   setSharedCode(code: SharedCode, replaced?: RetiredCode): Promise<boolean> {
-    return writeLocal((stored) => {
-      // Only the code this change replaces may be replaced: a code another tab stored meanwhile
-      // would otherwise stay live with nothing left to retire it.
-      const lane = stored.syncLane;
-      if (lane?.kind !== "computer" || lane.code?.key !== replaced?.code.key) {
-        return;
-      }
-      const current = copyDeviceLocal(stored);
-      return {
-        ...current,
-        syncLane: { code: { ...code }, kind: "computer" },
-        syncPendingRetires: withRetire(current.syncPendingRetires, replaced?.retire),
-      };
-    });
+    return writeLocal((stored) => withSharedCode(stored, code, replaced));
   },
   /**
    * Returns the device to tracking by hand, keeping progress & history: only the receipt, the
-   * lane, & its key go, and the tracking lane becomes `manual`. A code the computer shared joins the pending retires in the same write,
-   * so it's retired only once leaving has landed. Resolves with whether that write landed.
+   * lane, & its key go, and the tracking lane becomes `manual`. A code the computer shared joins
+   * the pending retires in the same write, so it's retired only once leaving has landed. Resolves
+   * with whether that write landed.
    */
   stopSyncing(stopped?: RetiredCode): Promise<boolean> {
-    return writeLocal((stored) => {
-      const lane = stored.syncLane;
-      const storedCode = lane?.kind === "computer" ? lane.code?.key : undefined;
-      if (storedCode !== stopped?.code.key) {
-        return;
-      }
-      const current = copyDeviceLocal(stored);
-      const {
-        syncFreshness: _freshness,
-        syncLane: _lane,
-        syncReceipt: _receipt,
-        ...kept
-      } = current;
-      return {
-        ...kept,
-        syncPendingRetires: withRetire(kept.syncPendingRetires, stopped?.retire),
-        trackingLane: "manual",
-      };
-    });
+    return writeLocal((stored) => withoutLane(stored, stopped));
   },
   /** Follows another code without leaving the lane; the next save applies with the usual rules. */
   switchFollowKey(key: string, stillWanted: () => boolean = () => true): Promise<boolean> {
-    return writeLocal((stored) => {
-      if (!stillWanted() || stored.syncLane?.kind !== "following") {
-        return;
-      }
-      const current = copyDeviceLocal(stored);
-      const { syncReceipt: _receipt, ...kept } = current;
-      return { ...kept, syncLane: { key, kind: "following" } };
-    });
+    return writeLocal((stored) => (stillWanted() ? withFollowKey(stored, key) : undefined));
   },
 });
 

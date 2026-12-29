@@ -423,6 +423,23 @@ describe("stopping", () => {
     stop();
   });
 
+  it("tries again when a retry comes in just as the relay refuses", async () => {
+    const answer = Promise.withResolvers<RetireResult>();
+    const retire = vi.fn<RelayClient["retire"]>().mockReturnValueOnce(answer.promise);
+    retire.mockResolvedValue({ kind: "retired" });
+    const { sharing, userState } = await load({ syncLane: COMPUTER }, relay({ retire }));
+    void sharing.stopSyncing();
+    await vi.waitFor(() => {
+      expect(retire).toHaveBeenCalledTimes(1);
+    });
+    answer.resolve({ kind: "refused" });
+    await answer.promise;
+    await sharing.retryPendingRetires();
+
+    expect(retire).toHaveBeenCalledTimes(2);
+    expect(userState.syncPendingRetires).toStrictEqual([]);
+  });
+
   it("leaves a wait the relay asked for alone when the player comes back", async () => {
     vi.useFakeTimers();
     const retire = vi.fn<RelayClient["retire"]>();

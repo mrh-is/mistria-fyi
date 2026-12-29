@@ -68,83 +68,146 @@ type ManualImportPlan =
     }
   | ManualFarmQuestion;
 
+interface ImportClocks {
+  captured: WorldState;
+  /** The stored clock with the edits this tab made before the import. */
+  merged: WorldState;
+  stored: WorldState;
+}
+
+/** The confirmed import merged into stored progress, with what later live edits rebase against. */
+interface MergedImport {
+  clocks: ImportClocks;
+  farmChanged: boolean;
+  loaded: LoadedProgress;
+  /** The playtime an edit made right after this import carries. */
+  playtime: number | undefined;
+  result: MergeResult;
+}
+
+const requireSnapshot = (json: string, message: string): LoadedProgress => {
+  const snapshot = readImportSnapshot(json);
+  if (!snapshot) {
+    throw new Error(message);
+  }
+  return snapshot;
+};
+
+const importFarms = (
+  { options }: ManualImport,
+  captured: LoadedProgress,
+  current: LoadedProgress | undefined,
+) => ({
+  captured: captured.lastImport?.identity ?? null,
+  incoming: options.metadata?.identity ?? null,
+  stored: current?.lastImport?.identity ?? null,
+});
+
 /** Compares farms and builds the stored merge, plus any live edits made after confirmation. */
 const planManualImport = (
-  { base, before, fallbackClockBase, imported, options }: ManualImport,
+  request: ManualImport,
   stored: null | string,
   edits?: ManualImportEdits,
 ): ManualImportPlan => {
-  const captured = readImportSnapshot(before);
-  if (!captured) {
-    throw new Error("Invalid captured progress write");
-  }
-  const { confirmedFarm, day, metadata, playtime } = options;
+  const captured = requireSnapshot(request.before, "Invalid captured progress write");
   // The planner owns its decoded values. Merging them never mutates a caller's snapshot.
   const current = readImportSnapshot(stored);
-  const capturedFarm = captured.lastImport?.identity ?? null;
-  const storedFarm = current?.lastImport?.identity ?? null;
-  const incomingFarm = metadata?.identity ?? null;
-  const question = manualFarmQuestion(capturedFarm, storedFarm, incomingFarm);
-  if (question && question.farm !== confirmedFarm) {
+  const farms = importFarms(request, captured, current);
+  const question = manualFarmQuestion(farms.captured, farms.stored, farms.incoming);
+  if (question && question.farm !== request.options.confirmedFarm) {
     return question;
   }
-  const farmChanged =
-    manualFarmsDiffer(capturedFarm, incomingFarm) || manualFarmsDiffer(storedFarm, incomingFarm);
+  const merged = mergeManualImport(request, captured, current);
+  const { loaded } = merged;
+  const json = serializeStoredProgress(loaded, loaded.local);
+  return {
+    json,
+    kind: "write",
+    live: edits ? withLaterEdits(json, { edits, merged, request }) : loaded,
+    local: loaded.local,
+    result: merged.result,
+  };
+};
 
-  const result = applyAdditiveSave(captured.progress, captured.history, imported, playtime);
+const mergeManualImport = (
+  request: ManualImport,
+  captured: LoadedProgress,
+  current: LoadedProgress | undefined,
+): MergedImport => {
+  const { day, metadata, playtime } = request.options;
+  const farms = importFarms(request, captured, current);
+  const farmChanged =
+    manualFarmsDiffer(farms.captured, farms.incoming) ||
+    manualFarmsDiffer(farms.stored, farms.incoming);
+  const result = applyAdditiveSave(captured.progress, captured.history, request.imported, playtime);
   if (metadata) {
-    captured.lastImport = importMetadata(storedFarm ?? capturedFarm, metadata);
+    captured.lastImport = importMetadata(farms.stored ?? farms.captured, metadata);
   }
-  const baseline = current && readImportSnapshot(base);
-  const loaded = current
-    ? mergeCapturedImport(
-        current,
-        captured,
-        baseline?.history ?? emptyProgressHistory(),
-        metadata !== undefined,
-      )
-    : captured;
-  const capturedClock = captured.worldState;
-  const storedClock = loaded.worldState;
-  const clockBase = current
-    ? (baseline?.worldState ??
-      readImportSnapshot(fallbackClockBase)?.worldState ??
-      createDefaultWorldState())
-    : capturedClock;
-  const clock = rebaseWorldDay(storedClock, clockBase, capturedClock);
-  loaded.worldState = resolveImportDay(storedClock, clock, day, farmChanged);
+  const { clocks, loaded } = mergeWithStored(request, captured, current);
+  loaded.worldState = resolveImportDay(clocks.stored, clocks.merged, day, farmChanged);
   // A manual import chooses its lane in the same durable write as its progress.
   loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
-  const json = serializeStoredProgress(loaded, loaded.local);
-  if (!edits) {
-    return { json, kind: "write", live: loaded, local: loaded.local, result };
-  }
+  return { clocks, farmChanged, loaded, playtime: editPlaytime(captured.history), result };
+};
 
-  // Later edits go to memory only. They remain eligible for the next auto-save.
-  const live = readImportSnapshot(json);
-  if (!live) {
-    throw new Error("Invalid merged progress write");
+const mergeWithStored = (
+  { base, fallbackClockBase, options }: ManualImport,
+  captured: LoadedProgress,
+  current: LoadedProgress | undefined,
+): Pick<MergedImport, "clocks" | "loaded"> => {
+  const { worldState } = captured;
+  if (!current) {
+    const merged = rebaseWorldDay(worldState, worldState, worldState);
+    return { clocks: { captured: worldState, merged, stored: worldState }, loaded: captured };
   }
+  const baseline = readImportSnapshot(base);
+  const loaded = mergeCapturedImport(
+    current,
+    captured,
+    baseline?.history ?? emptyProgressHistory(),
+    options.metadata !== undefined,
+  );
+  const clockBase =
+    baseline?.worldState ??
+    readImportSnapshot(fallbackClockBase)?.worldState ??
+    createDefaultWorldState();
+  const merged = rebaseWorldDay(loaded.worldState, clockBase, worldState);
+  return { clocks: { captured: worldState, merged, stored: loaded.worldState }, loaded };
+};
+
+const rebaseLaterProgress = (
+  live: LoadedProgress,
+  original: LoadedProgress,
+  {
+    history,
+    playtime,
+    progress,
+  }: { playtime: number | undefined } & Pick<LoadedProgress, "history" | "progress">,
+): void => {
+  rebaseProgressEdits(live.progress, original.progress, progress);
+  const laterEdits = changedFacts(progressFacts(original.progress), progressFacts(progress));
+  rebaseImportEdits(live.history, original.history, history, laterEdits, playtime);
+};
+
+/** The stored merge plus later edits, which stay in memory & eligible for the next auto-save. */
+const withLaterEdits = (
+  json: string,
+  {
+    edits,
+    merged,
+    request,
+  }: { edits: ManualImportEdits; merged: MergedImport; request: ManualImport },
+): LoadedProgress => {
+  const live = requireSnapshot(json, "Invalid merged progress write");
   if (edits.progress) {
-    const original = readImportSnapshot(before);
-    if (!original) {
-      throw new Error("Invalid captured progress write");
-    }
-    const { history, progress } = edits.progress;
-    rebaseProgressEdits(live.progress, original.progress, progress);
-    const laterEdits = changedFacts(progressFacts(original.progress), progressFacts(progress));
-    rebaseImportEdits(
-      live.history,
-      original.history,
-      history,
-      laterEdits,
-      editPlaytime(captured.history),
-    );
+    const original = requireSnapshot(request.before, "Invalid captured progress write");
+    rebaseLaterProgress(live, original, { ...edits.progress, playtime: merged.playtime });
   }
-  const laterBase = readImportSnapshot(edits.clockBase)?.worldState ?? capturedClock;
-  const liveClock = rebaseWorldDay(clock, laterBase, edits.clock);
-  live.worldState = resolveImportDay(storedClock, liveClock, day, farmChanged);
-  return { json, kind: "write", live, local: loaded.local, result };
+  const { clocks, farmChanged } = merged;
+  const laterBase = readImportSnapshot(edits.clockBase)?.worldState ?? clocks.captured;
+  const liveClock = rebaseWorldDay(clocks.merged, laterBase, edits.clock);
+  live.worldState = resolveImportDay(clocks.stored, liveClock, request.options.day, farmChanged);
+  return live;
 };
 
 /**
@@ -248,6 +311,15 @@ const mergeCapturedImport = (
   return stored;
 };
 
+const raiseLevels = (
+  target: Record<string, number>,
+  imported: Readonly<Record<string, number>>,
+): void => {
+  for (const [id, level] of recordEntries(imported)) {
+    target[id] = Math.max(target[id] ?? 0, level);
+  }
+};
+
 /** Retain unknown IDs from both sides of an additive import; opaque relationship conflicts keep storage. */
 const mergeRetainedProgress = (target: RetainedProgress, imported: RetainedProgress): void => {
   for (const field of ["animalCosmetics", "animals", "lists"] as const) {
@@ -256,11 +328,8 @@ const mergeRetainedProgress = (target: RetainedProgress, imported: RetainedProgr
       entries[id] = [...new Set([...(entries[id] ?? []), ...values])];
     }
   }
-  for (const field of ["heartLevels", "skillLevels"] as const) {
-    for (const [id, value] of recordEntries(imported[field])) {
-      target[field][id] = Math.max(target[field][id] ?? 0, value);
-    }
-  }
+  raiseLevels(target.heartLevels, imported.heartLevels);
+  raiseLevels(target.skillLevels, imported.skillLevels);
   for (const [id, value] of recordEntries(imported.questStates)) {
     if (questStateRank(value) > questStateRank(target.questStates[id] ?? "none")) {
       target.questStates[id] = value;
@@ -272,17 +341,22 @@ const mergeRetainedProgress = (target: RetainedProgress, imported: RetainedProgr
   };
 };
 
+/** Types progress by field, so {@link rebaseFields} can walk it by key. */
+const rebaseProgressFields = (
+  target: Record<ProgressField, unknown>,
+  before: Record<ProgressField, unknown>,
+  after: Record<ProgressField, unknown>,
+): void => {
+  rebaseFields(target, before, after);
+};
+
 /** Rebase only edits made after confirmation; unchanged fields retain concurrent stored progress. */
 const rebaseProgressEdits = (
   target: ProgressState,
   before: ProgressState,
   after: ProgressState,
 ): void => {
-  // The same objects, typed by field so the rebase can walk them by key.
-  const targetFields: Record<ProgressField, unknown> = target;
-  const beforeFields: Record<ProgressField, unknown> = before;
-  const afterFields: Record<ProgressField, unknown> = after;
-  rebaseFields(targetFields, beforeFields, afterFields);
+  rebaseProgressFields(target, before, after);
   const beforeSpouse = getSpouseId(before.villagerRelationships);
   const afterSpouse = getSpouseId(after.villagerRelationships);
   if (
@@ -336,6 +410,19 @@ const rebaseHistory = (
   }
 };
 
+const withPlaytime = <Record extends { playtime?: number }>(
+  record: Record,
+  playtime: number | undefined,
+): Record => {
+  const copy = { ...record };
+  if (playtime === undefined) {
+    delete copy.playtime;
+  } else {
+    copy.playtime = playtime;
+  }
+  return copy;
+};
+
 /** Edits made after import confirmation carry the accepted save's playtime once it lands. */
 const rebaseImportEdits = (
   target: ProgressHistory,
@@ -349,15 +436,8 @@ const rebaseImportEdits = (
   for (const key of changed) {
     const record = Object.hasOwn(after.provenance, key) ? after.provenance[key] : undefined;
     if (record?.source === "manual" || record?.source === "inferred") {
-      const rebased = { ...record };
-      if (record.playtime === previous) {
-        if (playtime === undefined) {
-          delete rebased.playtime;
-        } else {
-          rebased.playtime = playtime;
-        }
-      }
-      target.provenance[key] = rebased;
+      target.provenance[key] =
+        record.playtime === previous ? withPlaytime(record, playtime) : { ...record };
     }
   }
 };
@@ -414,6 +494,23 @@ const resolveImportDay = (
   );
 };
 
+const rebaseSet = (
+  target: Set<unknown>,
+  before: ReadonlySet<unknown>,
+  after: ReadonlySet<unknown>,
+): void => {
+  for (const value of before) {
+    if (!after.has(value)) {
+      target.delete(value);
+    }
+  }
+  for (const value of after) {
+    if (!before.has(value)) {
+      target.add(value);
+    }
+  }
+};
+
 const rebaseFields = (
   target: Record<string, unknown>,
   before: Record<string, unknown>,
@@ -424,16 +521,7 @@ const rebaseFields = (
     const current = after[key];
     const destination = target[key];
     if (previous instanceof Set && current instanceof Set && destination instanceof Set) {
-      for (const value of previous) {
-        if (!current.has(value)) {
-          destination.delete(value);
-        }
-      }
-      for (const value of current) {
-        if (!previous.has(value)) {
-          destination.add(value);
-        }
-      }
+      rebaseSet(destination, previous, current);
     } else if (isRecord(previous) && isRecord(current) && isRecord(destination)) {
       rebaseFields(destination, previous, current);
     } else if (previous !== current) {
