@@ -29,7 +29,8 @@
     // for triage. A rule from those categories may be `off` for one of three reasons, each with its own
     // section. See docs/development-workflow.md#oxlint-rule-decisions.
 
-    // 1. Conflicts: another enabled rule, oxfmt, TypeScript, or SvelteKit requires what it forbids.
+    // 1. Conflicts: another rule that's on or in the backlog, oxfmt, TypeScript, or SvelteKit requires
+    // what it forbids.
     "eslint/init-declarations": "off", // unicorn/no-useless-undefined rejects `let x = undefined`, & no-useless-assignment rejects a placeholder.
     "eslint/no-ternary": "off", // unicorn/prefer-ternary.
     "eslint/no-underscore-dangle": "off", // SvelteKit requires `_` on extra route exports; eslint/no-unused-vars, on unused bindings.

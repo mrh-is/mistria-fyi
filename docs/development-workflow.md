@@ -558,8 +558,9 @@ oxlint enables every category except `nursery` & `restriction`, with the `eslint
 `unicorn`, `oxc`, `import`, `promise`, `node`, & `jsdoc` plugins (plus `vitest` for `*.test.ts`),
 and adds four `nursery` rules (one of them, `no-undef`, only for JavaScript files), eight
 `restriction` rules, and eslint-plugin-perfectionist (as an oxlint JS plugin) for sorting object
-keys, types, unions, & named imports and exports. Because whole categories are on, an oxlint upgrade
-that adds rules fails lint until each new rule is fixed or turned off with a reason.
+keys, types, unions, & named imports and exports. An oxlint upgrade that adds a rule to an enabled
+category fails lint until its findings are fixed or the rule is turned off with a reason. New
+`nursery` & `restriction` rules stay off, so check the release notes for ones worth naming.
 
 Keep each tool's defaults. An override stays only when the default conflicts with another rule,
 breaks a tool, or works against a stated project need, and its reason goes next to it. Don't list a
@@ -641,8 +642,9 @@ a strong case, and then `.oxlintrc.json` lists it by name. These eight are on:
 `.oxlintrc.json` sorts every rule from the enabled categories that's off for all files into one of
 three sections. The Vitest override repeats them for the test rules.
 
-1. **Conflicts:** another enabled rule, oxfmt, TypeScript, or SvelteKit requires what the rule
-   forbids. The comment names the other side. If that side goes away, turn the rule on.
+1. **Conflicts:** another rule that's on or in the backlog, oxfmt, TypeScript, or SvelteKit requires
+   what the rule forbids. The comment names the other side. If that side goes away, turn the rule
+   on.
 2. **Backlog:** the rule is wanted, but today's code breaks it. Fix the findings, then delete the
    line.
 3. **Preferences:** nothing forces the exception; we don't want the rule. Keep this section as close
@@ -659,12 +661,12 @@ The backlog's counts are from December 28, 2026:
 | `typescript/no-unsafe-type-assertion`           | 2,333    | #790                                                                       |
 | `eslint/require-unicode-regexp`                 | 569      | #791                                                                       |
 | `unicorn/no-useless-undefined`                  | 257      | #792                                                                       |
-| `typescript/strict-boolean-expressions`         | 399      | The assertion cleanup; many hits are `string \| undefined` checks          |
+| `typescript/strict-boolean-expressions`         | 405      | The assertion cleanup; many hits are `string \| undefined` checks          |
 | `typescript/strict-void-return`                 | 125      | Callback-typing cleanup is scoped                                          |
-| `typescript/consistent-return`                  | 37       | tsgolint treats exhaustive `switch` statements as returning                |
+| `typescript/consistent-return`                  | 48       | tsgolint treats exhaustive `switch` statements as returning                |
 | `promise/avoid-new`                             | 54       | `Promise.withResolvers` is safe in every supported browser                 |
 | `eslint/prefer-named-capture-group`             | 91       | TypeScript types `match.groups` precisely                                  |
-| `eslint/max-*`, `unicorn/max-nested-calls`      | 11–901   | Thresholds are chosen from the current distribution                        |
+| `eslint/max-*`, `unicorn/max-nested-calls`      | 11–988   | Thresholds are chosen from the current distribution                        |
 | `import/max-dependencies`, `vitest/max-expects` | 80, 566  | Same                                                                       |
 | `eslint/no-inline-comments`                     | 116      | Trailing-comment style (including this config's reasons) is decided        |
 | `eslint/capitalized-comments`                   | 82       | A pass over comments that start with an identifier                         |
@@ -674,9 +676,9 @@ The backlog's counts are from December 28, 2026:
 | `vitest/prefer-lowercase-title`                 | 8        | Same, for `it` titles only                                                 |
 | `vitest/prefer-mock-return-shorthand`           | 2        | Same                                                                       |
 | `vitest/prefer-strict-boolean-matchers`         | 84       | Checks on elements move to jest-dom matchers                               |
-| `vitest/prefer-strict-equal`                    | 1,880    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees  |
-| `vitest/no-conditional-in-test`                 | 598      | Table-driven tests move to `it.each`                                       |
-| `vitest/require-mock-type-parameters`           | 357      | Mocks are typed in a dedicated pass                                        |
+| `vitest/prefer-strict-equal`                    | 1,884    | Fixtures are audited for `undefined` properties that `toStrictEqual` sees  |
+| `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                       |
+| `vitest/require-mock-type-parameters`           | 361      | Mocks are typed in a dedicated pass                                        |
 | `vitest/prefer-import-in-mock`                  | 67       | Partial module mocks are typed (its `import()` form type-checks factories) |
 
 Two rules keep a non-default option because of the size of the change, not a conflict. `curly`'s
