@@ -1,14 +1,17 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { ItemId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
+import { recordEntries, recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import { AnimalCosmeticSourceAccumulator } from "../acquisition/animal-cosmetic-source-accumulator.js";
 import { collectRecipeAcquisitionSources } from "../acquisition/collectors/recipe-acquisition.js";
 import type { RecipeAcquisitionContext } from "../acquisition/recipe-target.js";
 import type { SourceDraft } from "../acquisition/required-sources.js";
 import { SourceAccumulator } from "../acquisition/source-accumulator.js";
+import { optionalString, tableAt } from "../data-shapes.js";
 import { PipelineDiagnostics } from "../diagnostics.js";
 import { appendToMultimap, forEachItem } from "../extractor-helpers.js";
+import { toItemId, toRecipeId } from "../ids.js";
 import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { createRequirementContext } from "../parse/requirements.js";
@@ -31,11 +34,11 @@ export const deriveRecipeLocaleNames = (
   sources: Record<RecipeId, RecipeNameSource>,
   itemLocaleNames: Record<LocaleCode, Record<ItemId, string>>,
 ): Record<LocaleCode, Record<RecipeId, string>> => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<RecipeId, string>
-  >;
-  for (const [recipeId, source] of Object.entries(sources) as [RecipeId, RecipeNameSource][]) {
+  const localeNames = recordFromKeys<LocaleCode, Record<RecipeId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  for (const [recipeId, source] of recordEntries(sources)) {
     localeNames.en[recipeId] = source.englishName;
     for (const locale of LOCALE_CODES) {
       if (locale === "en") {
@@ -87,7 +90,7 @@ export const extractRecipes = (
 
   const recipeIdByItemId = new Map<string, RecipeId>();
   for (const [itemId, recipeId] of itemIdToRecipeId) {
-    recipeIdByItemId.set(itemId, recipeId as RecipeId);
+    recipeIdByItemId.set(itemId, toRecipeId(recipeId));
   }
   const sources = sharedSources ?? new SourceAccumulator("recipes");
   const context: RecipeAcquisitionContext = {
@@ -98,11 +101,11 @@ export const extractRecipes = (
   };
 
   const recipes: Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>> = {};
-  const recipeNameSources = {} as Record<RecipeId, RecipeNameSource>;
+  const recipeNameSources: Record<RecipeId, RecipeNameSource> = {};
   const recipeMemberItems = new Map<RecipeId, ItemId[]>();
   for (const [recipeId, group] of grouped) {
-    const typedRecipeId = recipeId as RecipeId;
-    const memberItemIds = group.map((entry) => entry.itemId as ItemId).toSorted(compareStrings);
+    const typedRecipeId = toRecipeId(recipeId);
+    const memberItemIds = group.map((entry) => toItemId(entry.itemId)).toSorted(compareStrings);
     recipeMemberItems.set(typedRecipeId, memberItemIds);
     const flags = group.map((entry) => entry.isDefault);
     const allDefault = flags.every(Boolean);
@@ -122,17 +125,14 @@ export const extractRecipes = (
   }
 
   if (!sharedSources) {
-    const requirements = createRequirementContext(
-      fiddle.requirements as Record<string, unknown> | undefined,
-      cutsceneMap,
-    );
+    const requirements = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);
     collectRecipeAcquisitionSources(fiddle, context, requirements, {
       animalCosmeticSources: new AnimalCosmeticSourceAccumulator(),
       cosmeticSources: new SourceAccumulator("cosmetics"),
       itemSources: new SourceAccumulator("items"),
       petCosmeticSources: new SourceAccumulator("petCosmetics"),
     });
-    for (const recipeId of Object.keys(recipes) as RecipeId[]) {
+    for (const recipeId of recordKeys(recipes)) {
       recipes[recipeId].sources = sources.get(recipeId);
     }
   }
@@ -165,9 +165,9 @@ const collectRecipeEntries = (fiddle: ParsedGameData): RawRecipeEntry[] => {
       return;
     }
 
-    const recipeKey = item.recipe_key as string | undefined;
+    const recipeKey = optionalString(item, "recipe_key");
     const recipeId = recipeKey ?? itemId;
-    const name = (item.name as string | undefined) ?? itemId;
+    const name = optionalString(item, "name") ?? itemId;
 
     entries.push({ isDefault, itemId, name, recipeId });
   });
@@ -180,7 +180,7 @@ const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): Reci
   if (uniqueNames.length === 1) {
     return {
       englishName: uniqueNames[0],
-      itemId: group.map(({ itemId }) => itemId).toSorted(compareStrings)[0] as ItemId,
+      itemId: toItemId(group.map(({ itemId }) => itemId).toSorted(compareStrings)[0]),
     };
   }
 
@@ -196,7 +196,7 @@ const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): Reci
         .filter(({ name }) => name === plainBed)
         .map(({ itemId }) => itemId)
         .toSorted(compareStrings);
-      return { englishName: `${prefix} Bed`, itemId: representative as ItemId };
+      return { englishName: `${prefix} Bed`, itemId: toItemId(representative) };
     }
   }
 

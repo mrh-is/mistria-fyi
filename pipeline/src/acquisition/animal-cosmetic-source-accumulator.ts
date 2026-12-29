@@ -1,5 +1,6 @@
 import type { AnimalId, CosmeticId } from "#lib/types/tracker-data.js";
 
+import { toAnimalId, toCosmeticId } from "../ids.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
 import { SourceAccumulator } from "./source-accumulator.js";
 import type { SourceProvenance } from "./source-accumulator.js";
@@ -22,10 +23,10 @@ export class AnimalCosmeticSourceAccumulator {
     sources: Source[];
   }[] {
     return this.#inner.entries().map(([key, sources]) => {
-      const [animalId, cosmeticId] = key.split(":") as [AnimalId, CosmeticId];
+      const [animalId, cosmeticId] = key.split(":");
       return {
-        animalId,
-        cosmeticId,
+        animalId: toAnimalId(animalId),
+        cosmeticId: toCosmeticId(cosmeticId),
         sources,
       };
     });

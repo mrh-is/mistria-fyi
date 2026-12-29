@@ -1,11 +1,14 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
 import type { AvailabilityCondition } from "#lib/types/acquisition.js";
-import type { AnimalId, CosmeticId, ItemId, Season, StoreId } from "#lib/types/tracker-data.js";
+import { SEASONS } from "#lib/types/tracker-data.js";
+import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import { isRecord } from "#lib/utils/record.js";
 
-import { expectStringArray } from "../../data-shapes.js";
+import { expectOneOf, expectStringArray, optional } from "../../data-shapes.js";
 import type { SourceFieldLocation } from "../../data-shapes.js";
 import { forEachItem, forEachStockEntry } from "../../extractor-helpers.js";
+import { toAnimalId, toCosmeticId, toItemId, toStoreId } from "../../ids.js";
 import { sourceFileFor } from "../../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import { parseRequirements } from "../../parse/requirements.js";
@@ -57,9 +60,10 @@ export const collectStoreSources = (
   >();
   forEachStockEntry(fiddle, (storeId, entry, season) => {
     const seasonAvailability: AvailabilityCondition | undefined =
-      season === undefined ? undefined : { seasons: [season as Season], type: "season" };
-    const obj =
-      typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>) : undefined;
+      season === undefined
+        ? undefined
+        : { seasons: [expectOneOf(SEASONS, season, `stores.${storeId} season`)], type: "season" };
+    const obj = isRecord(entry) ? entry : undefined;
     let itemId: string | undefined;
     if (typeof entry === "string") {
       itemId = entry;
@@ -75,8 +79,8 @@ export const collectStoreSources = (
       );
       const listing = {
         availability: combineAvailability(seasonAvailability, projected.availability),
-        bundleItemId: itemId as ItemId,
-        storeId: storeId as StoreId,
+        bundleItemId: toItemId(itemId),
+        storeId: toStoreId(storeId),
         ...(projected.visibility.type === "always" ? {} : { stockGate: projected.visibility }),
       };
       const existing = bundleListings.get(bundle.setTag);
@@ -123,7 +127,7 @@ const buildStoreSource = (
   availability: AvailabilityCondition | undefined,
 ): Source => ({
   ...(availability ? { availability } : {}),
-  storeId: storeId as StoreId,
+  storeId: toStoreId(storeId),
   type: "store",
 });
 
@@ -161,24 +165,23 @@ const processStoreEntry = (
 ): void => {
   if (typeof entry === "string") {
     const source = buildStoreSource(storeId, baseAvailability);
-    accumulator.add(entry as ItemId, source);
+    accumulator.add(toItemId(entry), source);
     return;
   }
 
-  if (typeof entry !== "object" || entry === null) {
+  if (!isRecord(entry)) {
     return;
   }
-  const obj = entry as Record<string, unknown>;
 
-  const scrollTarget = obj.recipe_scroll ?? obj.crafting_scroll;
+  const scrollTarget = entry.recipe_scroll ?? entry.crafting_scroll;
   const includedRecipeId =
-    obj.include_recipe === true && typeof obj.item === "string"
-      ? recipes.recipeIdByItemId.get(obj.item)
+    entry.include_recipe === true && typeof entry.item === "string"
+      ? recipes.recipeIdByItemId.get(entry.item)
       : undefined;
   const recipeTarget = typeof scrollTarget === "string" ? scrollTarget : includedRecipeId;
   if (recipeTarget) {
     const projected = projectStockRequirements(
-      obj.requirements,
+      entry.requirements,
       `${storeId}/${recipeTarget}`,
       requirementContext,
     );
@@ -192,16 +195,16 @@ const processStoreEntry = (
     } else if (includedRecipeId) {
       recipes.sources.add(includedRecipeId, source);
     }
-    if (!obj.item) {
+    if (!entry.item) {
       return;
     }
   }
 
-  const animalCosmeticId = obj.animal_cosmetic as CosmeticId | undefined;
-  const animalId = obj.animal as AnimalId | undefined;
+  const animalCosmeticId = optional(entry.animal_cosmetic, toCosmeticId);
+  const animalId = optional(entry.animal, toAnimalId);
   if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
     const requirementAvailability = projectStockRequirements(
-      obj.requirements,
+      entry.requirements,
       `${storeId}/${animalId}:${animalCosmeticId}`,
       requirementContext,
     ).availability;
@@ -211,15 +214,15 @@ const processStoreEntry = (
     return;
   }
 
-  const itemId = obj.item as ItemId | undefined;
-  const cosmeticId = obj.cosmetic as CosmeticId | undefined;
+  const itemId = optional(entry.item, toItemId);
+  const cosmeticId = optional(entry.cosmetic, toCosmeticId);
   const targetId = itemId ?? cosmeticId;
   if (!targetId) {
     return;
   }
 
   const requirementAvailability = projectStockRequirements(
-    obj.requirements,
+    entry.requirements,
     `${storeId}/${targetId}`,
     requirementContext,
   ).availability;
@@ -228,9 +231,9 @@ const processStoreEntry = (
   const source = buildStoreSource(storeId, availability);
 
   if (cosmeticId && cosmeticAccumulator) {
-    cosmeticAccumulator.add(targetId as CosmeticId, source);
+    cosmeticAccumulator.add(toCosmeticId(targetId), source);
   } else {
-    accumulator.add(targetId as ItemId, source);
+    accumulator.add(toItemId(targetId), source);
   }
 };
 

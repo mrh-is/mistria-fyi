@@ -1,18 +1,21 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
-import type {
-  AvailabilityCondition,
-  ItemId,
-  QuestId,
-  Season,
-  TrackerData,
-} from "#lib/types/tracker-data.js";
+import type { AvailabilityCondition, TrackerData } from "#lib/types/tracker-data.js";
+import { isNonEmptyArray } from "#lib/utils/record.js";
 
 import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
-import { expectNumber, expectRecord, expectString, expectStringArray } from "../data-shapes.js";
+import {
+  expectNumber,
+  expectOneOf,
+  expectRecord,
+  expectString,
+  expectStringArray,
+  tableAt,
+  tableEntries,
+} from "../data-shapes.js";
 import type { SourceFieldLocation } from "../data-shapes.js";
 import { QUEST_TYPE_BY_GROUP, TRACKED_QUEST_GROUPS, forEachQuest } from "../extractor-helpers.js";
-import type { TrackedQuestGroup } from "../extractor-helpers.js";
+import { toItemId, toQuestId } from "../ids.js";
 import { getCutsceneRecords, sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { createRequirementContext, parseRequirements } from "../parse/requirements.js";
@@ -56,10 +59,7 @@ export const assignQuestRequirements = (
   quests: TrackerData["quests"],
   cutsceneMap: CutsceneQuestMap,
 ): void => {
-  const context = createRequirementContext(
-    fiddle.requirements as Record<string, unknown> | undefined,
-    cutsceneMap,
-  );
+  const context = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);
   const cutscenes = getCutsceneRecords(fiddle);
   const starts = new Map<string, AvailabilityCondition[]>();
 
@@ -148,7 +148,7 @@ export const assignQuestRequirements = (
       const ids = typeof value === "string" ? [value] : expectStringArray(value, location);
       return combine(
         "all",
-        ids.map((itemId) => ({ itemId: itemId as ItemId, type: "itemAcquired" })),
+        ids.map((itemId) => ({ itemId: toItemId(itemId), type: "itemAcquired" })),
       );
     }
     if (predicate === "completed_quest" && typeof value !== "string") {
@@ -159,15 +159,16 @@ export const assignQuestRequirements = (
         );
       }
       const record = expectRecord(value, location);
-      const id = expectString(record.quest, location) as QuestId;
+      const id = toQuestId(expectString(record.quest, location));
       return combine("all", [{ questId: id, state: "completed", type: "quest" }, projected]);
     }
     if (predicate === "reached_date" && typeof value === "object") {
       const record = expectRecord(value, location);
-      const season = expectString(record.season, location) as Season;
-      if (!SEASONS.includes(season)) {
-        throw new Error(`Unknown quest season ${season} in ${location.sourcePath}`);
-      }
+      const season = expectOneOf(
+        SEASONS,
+        record.season,
+        `${location.sourcePath} reached_date.season`,
+      );
       return combine("all", [
         record.exact === true
           ? { seasons: [season], type: "season" }
@@ -184,7 +185,7 @@ export const assignQuestRequirements = (
     starts.set(id, entries);
   };
 
-  const groups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
+  const groups = tableAt(fiddle, "quests");
   for (const [id, raw] of Object.entries(groups?.request_board ?? {})) {
     if (id === "default") {
       continue;
@@ -197,13 +198,10 @@ export const assignQuestRequirements = (
     addStart(id, expectRecord(raw, location).requirements, location);
   }
   for (const [root, records] of [
-    ["letters", fiddle.letters ?? {}],
+    ["letters", tableAt(fiddle, "letters")],
     ["cutscenes", cutscenes],
   ] as const) {
-    for (const [id, raw] of Object.entries(records)) {
-      if (id === "default") {
-        continue;
-      }
+    for (const [id, raw] of tableEntries(records)) {
       const location = {
         entityId: id,
         fieldPath: "requirements",
@@ -224,7 +222,7 @@ export const assignQuestRequirements = (
   }
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (group, id) => {
-    const quest = quests[QUEST_TYPE_BY_GROUP[group as TrackedQuestGroup]][id as QuestId];
+    const quest = quests[QUEST_TYPE_BY_GROUP[group]][toQuestId(id)];
     if (!quest) {
       throw new Error(`Quest ${id} is absent from extracted ${group}`);
     }
@@ -243,12 +241,12 @@ export const assignQuestRequirements = (
 const combine = (type: "all" | "any", all: AvailabilityCondition[]): AvailabilityCondition => {
   // A "never" alternative can't make an "any" true, so it's dropped rather than stored.
   const conditions = type === "any" ? all.filter((condition) => !isNever(condition)) : all;
-  if (conditions.length === 0) {
+  if (!isNonEmptyArray(conditions)) {
     return type === "all" ? { type: "always" } : { condition: { type: "always" }, type: "not" };
   }
   return (
     simplifyAvailabilityCondition({
-      conditions: conditions as [AvailabilityCondition, ...AvailabilityCondition[]],
+      conditions,
       type,
     }) ?? { type: "always" }
   );

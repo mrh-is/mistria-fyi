@@ -1,7 +1,10 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { TreasureChestTier, TreasureChestTierId } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
+import { tableAt } from "../data-shapes.js";
+import { toTreasureChestTierId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { compareStrings } from "../ordering.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -21,25 +24,23 @@ export const extractTreasureChestTiers = (
   localeNames: Record<LocaleCode, Record<TreasureChestTierId, string>>;
   tiers: Record<TreasureChestTierId, TreasureChestTier>;
 } => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<TreasureChestTierId, string>
-  >;
-  const fishing = fiddle.fishing as Record<string, unknown> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<TreasureChestTierId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const fishing = tableAt(fiddle, "fishing");
   if (!fishing) {
     return { localeNames, tiers: {} };
   }
 
-  const chestTables = fishing.chest_tables as Record<string, unknown> | undefined;
+  const chestTables = tableAt(fishing, "chest_tables");
   if (!chestTables) {
     return { localeNames, tiers: {} };
   }
 
-  const items = fiddle.items as
-    | Record<string, Record<string, Record<string, Record<string, unknown>>>>
-    | undefined;
+  const items = tableAt(fiddle, "items");
 
-  const result = {} as Record<TreasureChestTierId, TreasureChestTier>;
+  const result: Record<TreasureChestTierId, TreasureChestTier> = {};
 
   for (const tier of Object.keys(chestTables).toSorted(compareStrings)) {
     const { category, itemId: itemKey } = REVIEWED_TIER_ITEMS[tier] ?? {
@@ -47,14 +48,14 @@ export const extractTreasureChestTiers = (
       itemId: `treasure_box_${tier}`,
     };
     const [top, sub] = category.split("/");
-    const name = items?.[top]?.[sub]?.[itemKey]?.name;
+    const name = tableAt(items, top, sub, itemKey)?.name;
     if (typeof name !== "string" || name === "") {
       throw new Error(
         `Chest tier "${tier}" has no item "${category}/${itemKey}" — add it to REVIEWED_TIER_ITEMS`,
       );
     }
 
-    const tierId = tier as TreasureChestTierId;
+    const tierId = toTreasureChestTierId(tier);
     result[tierId] = {};
     const { values } = localizer.localizeField({
       category: `items/${category}`,

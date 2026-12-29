@@ -41,10 +41,10 @@ export const mapNonEmpty = <T, U>(
   return [callbackfn(first, 0), ...rest.map((value, index) => callbackfn(value, index + 1))];
 };
 
-export function recordEntries<R extends Record<string, unknown>>(
+export function recordEntries<R extends object>(
   record: R,
 ): { [K in keyof R]-?: [K, Exclude<R[K], undefined>] }[keyof R][];
-export function recordEntries(record: Record<string, unknown>): [string, unknown][] {
+export function recordEntries(record: object): [string, unknown][] {
   return Object.entries(record).filter(([, value]) => value !== undefined);
 }
 

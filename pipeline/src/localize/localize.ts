@@ -5,7 +5,9 @@ import { parse } from "smol-toml";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode, LocaleManifest, LocaleStatus } from "#lib/types/locale.js";
+import { hasKey, recordEntries, recordFromKeys } from "#lib/utils/record.js";
 
+import { expectRecord } from "../data-shapes.js";
 import { GAME_LANGUAGE_TO_LOCALE, readGameLanguages } from "./locale-codes.js";
 import type { GameLanguageCode } from "./locale-codes.js";
 
@@ -139,7 +141,10 @@ export const generateLocaleManifest = (assetsDir: string): LocaleManifest => {
   const languages = readGameLanguages(assetsDir);
 
   return Object.entries(languages).map(([gameLanguage, meta]) => {
-    const tag = GAME_LANGUAGE_TO_LOCALE[gameLanguage as GameLanguageCode];
+    if (!hasKey(GAME_LANGUAGE_TO_LOCALE, gameLanguage)) {
+      throw new Error(`No locale is mapped for game language "${gameLanguage}"`);
+    }
+    const tag = GAME_LANGUAGE_TO_LOCALE[gameLanguage];
     // The game tags every language but English as beta in its settings menu (`key != "eng"` in
     // SettingsMenu.gml). 1.0.9 dropped the `ship` flag that used to say the same thing.
     const status: LocaleStatus = gameLanguage === "eng" ? "stable" : "beta";
@@ -166,13 +171,10 @@ const localizeField = (
   input: LocalizeFieldInput,
   sourceCaches: boolean,
 ): LocalizeFieldResult => {
-  const values = { en: input.englishValue } as Record<LocaleCode, string>;
+  const values = recordFromKeys<LocaleCode, string>(LOCALE_CODES, () => input.englishValue);
   const fallbackLocales: LocaleCode[] = [];
 
   if (input.classification === "structural") {
-    for (const locale of LOCALE_CODES) {
-      values[locale] = input.englishValue;
-    }
     return { fallbackLocales, values };
   }
 
@@ -192,14 +194,14 @@ const localizeField = (
   }
 
   let hasEnglishSource = false;
-  for (const [gameLanguage, locale] of Object.entries(GAME_LANGUAGE_TO_LOCALE)) {
+  for (const [gameLanguage, locale] of recordEntries(GAME_LANGUAGE_TO_LOCALE)) {
     if (locale === "en") {
       continue;
     }
 
-    const table = loadTable(gameLanguage as GameLanguageCode);
+    const table = loadTable(gameLanguage);
     if (sourceCaches && input.expectedEnglishValue !== undefined) {
-      const sourceEnglish = loadTable(gameLanguage as GameLanguageCode, "source_caches").get(key);
+      const sourceEnglish = loadTable(gameLanguage, "source_caches").get(key);
       if (sourceEnglish !== undefined) {
         hasEnglishSource = true;
       }
@@ -223,7 +225,6 @@ const localizeField = (
           `  Localization: missing "${key}" for locale "${locale}", falling back to English`,
         );
       }
-      values[locale] = input.englishValue;
       fallbackLocales.push(locale);
     } else {
       values[locale] = translated;
@@ -246,12 +247,13 @@ export const readTranslationTable = (
   directory: TranslationDirectory,
 ): ReadonlyMap<string, string> => {
   const path = join(assetsDir, "localization", directory, `${gameLanguage}.meta.toml`);
-  const toml = parse(readFileSync(path, "utf8")) as {
-    asset_properties: Record<string, unknown>;
-  };
+  const properties = expectRecord(parse(readFileSync(path, "utf8")).asset_properties, {
+    fieldPath: "asset_properties",
+    sourcePath: path,
+  });
 
   const table = new Map<string, string>();
-  for (const [key, value] of Object.entries(toml.asset_properties)) {
+  for (const [key, value] of Object.entries(properties)) {
     if (typeof value === "string") {
       table.set(key, value);
     }

@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { expectNumber, expectNumberArray, expectRecord, expectString } from "./data-shapes.js";
+import {
+  expectNumber,
+  expectNumberArray,
+  expectOneOf,
+  expectRecord,
+  expectRecordArray,
+  expectString,
+  expectStringArray,
+  optionalNumber,
+  optionalString,
+  stringsIn,
+  tableAt,
+  tableEntries,
+  tablesIn,
+} from "./data-shapes.js";
 
 const context = { entityId: "copper_sword", fieldPath: "value", sourcePath: "items/weapons.toml" };
 
@@ -35,6 +49,66 @@ describe("parsed field guards", () => {
   it("identifies the invalid array element", () => {
     expect(() => expectNumberArray([0, "5"], context)).toThrow(
       "copper_sword.value[1] in items/weapons.toml",
+    );
+  });
+});
+
+describe("optional fields", () => {
+  it("returns undefined only for an absent field", () => {
+    expect(optionalString({}, "name")).toBeUndefined();
+    expect(optionalString(undefined, "name")).toBeUndefined();
+    expect(optionalString({ name: "" }, "name")).toBe("");
+    expect(optionalNumber({ tier: 0 }, "tier")).toBe(0);
+  });
+
+  it("throws for a field of the wrong type", () => {
+    expect(() => optionalString({ name: 5 }, "name")).toThrow("Expected string for name");
+    expect(() => optionalNumber({ tier: "5" }, "tier")).toThrow("Expected finite number for tier");
+  });
+});
+
+describe("tables", () => {
+  const root = { items: { other: { carrot: { stars: 1 }, default: { stars: 0 } } } };
+
+  it("reads a nested table, or undefined when a step is absent", () => {
+    expect(tableAt(root, "items", "other", "carrot")).toEqual({ stars: 1 });
+    expect(tableAt(root, "items", "tools", "axe")).toBeUndefined();
+    expect(tableAt(undefined, "items")).toBeUndefined();
+  });
+
+  it("throws when a step holds something other than a table", () => {
+    expect(() => tableAt({ items: [] }, "items", "other")).toThrow("Expected record for items");
+    expect(() => tableAt({ items: { other: null } }, "items", "other")).toThrow(
+      "Expected record for items.other",
+    );
+  });
+
+  it("lists entries without the default template, and rejects a stray value", () => {
+    expect(tableEntries(root.items.other)).toEqual([["carrot", { stars: 1 }]]);
+    expect(tableEntries(undefined)).toEqual([]);
+    expect(() => tableEntries({ carrot: "orange" })).toThrow("Expected record for carrot");
+  });
+});
+
+describe("arrays", () => {
+  it("keeps only the matching entries when the others are allowed", () => {
+    expect(tablesIn([{ a: 1 }, "b", null])).toEqual([{ a: 1 }]);
+    expect(stringsIn(["a", 1, null])).toEqual(["a"]);
+    expect(tablesIn(undefined)).toEqual([]);
+    expect(stringsIn("a")).toEqual([]);
+  });
+
+  it("throws for a mismatched entry when they must all match", () => {
+    expect(() => expectRecordArray([{}, "b"], context)).toThrow("copper_sword.value[1]");
+    expect(() => expectStringArray(["a", 1], context)).toThrow("Expected string at index 1");
+  });
+});
+
+describe("expectOneOf", () => {
+  it("returns a listed value and rejects any other", () => {
+    expect(expectOneOf(["spring", "fall"], "fall", "season")).toBe("fall");
+    expect(() => expectOneOf(["spring", "fall"], "autumn", "season")).toThrow(
+      'Expected season to be one of spring, fall, got "autumn"',
     );
   });
 });

@@ -2,9 +2,18 @@ import type { Source } from "#lib/types/acquisition.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { Mount, MountAppearanceId, PerkId, QuestId } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
 import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
-import { expectArray, expectNonEmptyString, expectNumber, expectRecord } from "../data-shapes.js";
+import {
+  expectArray,
+  expectNonEmptyString,
+  expectNumber,
+  expectRecord,
+  tableAt,
+  tableEntries,
+} from "../data-shapes.js";
+import { toMountAppearanceId, toPerkId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { HORSE_STATUE_ESSENCE_COST, MOUNT_APPEARANCE_UNLOCKS } from "../overrides/game-facts.js";
 import type { MountAppearanceUnlock } from "../overrides/game-facts.js";
@@ -35,18 +44,18 @@ export const extractMount = (
   requirementContext: RequirementContext,
   skillPerkIds: ReadonlySet<string>,
 ): MountExtraction => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<MountAppearanceId, string>
-  >;
-  const ranching = fiddle.ranching as Record<string, unknown> | undefined;
-  const animals = ranching?.animals as Record<string, Record<string, unknown>> | undefined;
-  const variants = animals?.horse?.variants as Record<string, Record<string, unknown>> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<MountAppearanceId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const ranching = tableAt(fiddle, "ranching");
+  const animals = tableAt(ranching, "animals");
+  const variants = tableAt(animals, "horse", "variants");
   if (!variants) {
     throw new Error("ranching/animals/horse.toml has no variants; the mount needs them");
   }
 
-  const miscLocal = fiddle.misc_local as Record<string, unknown> | undefined;
+  const miscLocal = tableAt(fiddle, "misc_local");
   const sourcePath = sourceFileFor(fiddle, "ranching.animals.horse");
   const horseStatueQuestId = horseStatueQuest(requirementContext);
   const unlockSources: Record<MountAppearanceUnlock, Source> = {
@@ -59,8 +68,8 @@ export const extractMount = (
   };
 
   const appearances: Mount["appearances"] = {};
-  for (const [id, variant] of Object.entries(variants)) {
-    if (id === "default" || variant.acquirable !== false) {
+  for (const [id, variant] of tableEntries(variants)) {
+    if (variant.acquirable !== false) {
       continue;
     }
     const unlock = Object.hasOwn(MOUNT_APPEARANCE_UNLOCKS, id)
@@ -71,7 +80,7 @@ export const extractMount = (
         `Unreviewed mount appearance "${id}" in ${sourcePath}; add its unlock to MOUNT_APPEARANCE_UNLOCK_ENTRIES`,
       );
     }
-    const appearanceId = id as MountAppearanceId;
+    const appearanceId = toMountAppearanceId(id);
     appearances[appearanceId] = { sources: [unlockSources[unlock]] };
 
     const englishValue = expectNonEmptyString(miscLocal?.[id], {
@@ -113,7 +122,7 @@ const MOUNT_PERK_TIER = "tier_1";
 const horseStatueMount = (appearances: Mount["appearances"]): MountAppearanceId => {
   const mounts = Object.entries(appearances)
     .filter(([, { sources }]) => sources.some((source) => source.type === "horse_statue"))
-    .map(([id]) => id as MountAppearanceId);
+    .map(([id]) => toMountAppearanceId(id));
   const [mount] = mounts;
   if (mounts.length !== 1 || !mount) {
     throw new Error(
@@ -136,12 +145,12 @@ const extractMountPerks = (
   mountAppearanceId: MountAppearanceId,
   skillPerkIds: ReadonlySet<string>,
 ): { perks: Mount["perks"] } & Pick<MountExtraction, "perkLocaleNames"> => {
-  const perkLocaleNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<PerkId, string>
-  >;
-  const ui = fiddle.ui as Record<string, unknown> | undefined;
-  const skillMenus = ui?.skill_menu as Record<string, unknown> | undefined;
+  const perkLocaleNames = recordFromKeys<LocaleCode, Record<PerkId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const ui = tableAt(fiddle, "ui");
+  const skillMenus = tableAt(ui, "skill_menu");
   if (!skillMenus?.mount) {
     throw new Error("ui/skill_menu/mount.toml is missing; the Mistmare's perks need it");
   }
@@ -153,19 +162,21 @@ const extractMountPerks = (
     }
   }
 
-  const perksData = fiddle.perks as Record<string, Record<string, unknown> | undefined> | undefined;
+  const perksData = tableAt(fiddle, "perks");
   const perks: Mount["perks"] = {};
-  const entries = expectArray<unknown>(menu[MOUNT_PERK_TIER], {
+  const entries = expectArray(menu[MOUNT_PERK_TIER], {
     fieldPath: MOUNT_PERK_TIER,
     sourcePath,
   });
   for (const [index, entry] of entries.entries()) {
     const fieldPath = `${MOUNT_PERK_TIER}[${index}]`;
     const record = expectRecord(entry, { fieldPath, sourcePath });
-    const perkId = expectNonEmptyString(record.perk, {
-      fieldPath: `${fieldPath}.perk`,
-      sourcePath,
-    }) as PerkId;
+    const perkId = toPerkId(
+      expectNonEmptyString(record.perk, {
+        fieldPath: `${fieldPath}.perk`,
+        sourcePath,
+      }),
+    );
     if (Object.hasOwn(perks, perkId)) {
       throw new Error(`Duplicate mount perk "${perkId}" in ${sourcePath}`);
     }
@@ -179,7 +190,7 @@ const extractMountPerks = (
     });
     perks[perkId] = { sources: [{ cost, mountAppearanceId, type: "horse_statue" }] };
 
-    const englishValue = expectNonEmptyString(perksData?.[perkId]?.name, {
+    const englishValue = expectNonEmptyString(tableAt(perksData, perkId)?.name, {
       entityId: `mount.perks.${perkId}`,
       fieldPath: "name",
       sourcePath: sourceFileFor(fiddle, "perks"),

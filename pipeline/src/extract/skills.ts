@@ -1,8 +1,16 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { PerkId, PerkTier, Skill, SkillId, TrackerData } from "#lib/types/tracker-data.js";
+import { isRecord, recordFromKeys } from "#lib/utils/record.js";
 
-import { expectNonEmptyString, expectNumberArray } from "../data-shapes.js";
+import {
+  expectNonEmptyString,
+  expectNumberArray,
+  optionalString,
+  tableAt,
+  tableEntries,
+} from "../data-shapes.js";
+import { toPerkId, toSkillId } from "../ids.js";
 import type { LocalizeFieldInput, Localizer } from "../localize/localize.js";
 import { SKILL_ENGLISH_NAMES } from "../overrides/ordinal-names.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
@@ -12,8 +20,8 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 // against each locale's English baseline by expectedEnglishValue below.
 
 export const readSkillEntries = (fiddle: ParsedGameData): [string, Record<string, unknown>][] => {
-  const skills = fiddle.skills as Record<string, Record<string, unknown>> | undefined;
-  return Object.entries(skills ?? {}).filter(([id]) => id !== "default");
+  const skills = tableAt(fiddle, "skills");
+  return tableEntries(skills);
 };
 
 export const skillNameInput = (
@@ -51,23 +59,19 @@ export const extractSkills = (
   perkTierLevels: TrackerData["perkTierLevels"];
   skills: TrackerData["skills"];
 } => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<SkillId, string>
-  >;
-  const perkLocaleNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<PerkId, string>
-  >;
+  const localeNames = recordFromKeys<LocaleCode, Record<SkillId, string>>(LOCALE_CODES, () => ({}));
+  const perkLocaleNames = recordFromKeys<LocaleCode, Record<PerkId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
   if (!fiddle.skills) {
     return { localeNames, perkLocaleNames, perkTierLevels: [0, 0, 0, 0, 0], skills: {} };
   }
 
-  const ui = fiddle.ui as Record<string, unknown> | undefined;
-  const skillMenus = ui?.skill_menu as Record<string, Record<string, unknown>> | undefined;
+  const ui = tableAt(fiddle, "ui");
+  const skillMenus = tableAt(ui, "skill_menu");
 
-  const defaults = skillMenus?.defaults;
-  const category = defaults?.category as Record<string, unknown> | undefined;
+  const category = tableAt(skillMenus, "defaults", "category");
   const rawLevels =
     category?.level_requirements === undefined
       ? []
@@ -83,17 +87,17 @@ export const extractSkills = (
     rawLevels[4] ?? 0,
   ] as TrackerData["perkTierLevels"];
 
-  const perksData = fiddle.perks as Record<string, Record<string, unknown>> | undefined;
+  const perksData = tableAt(fiddle, "perks");
 
-  const skills = {} as Record<SkillId, Skill>;
+  const skills: Record<SkillId, Skill> = {};
   for (const [id, skill] of readSkillEntries(fiddle)) {
     const nameInput = skillNameInput(fiddle, id, skill);
     const perkTiers = buildPerkTiers(id, skillMenus, perksData, localizer, perkLocaleNames);
-    skills[id as SkillId] = { perkTiers };
+    skills[toSkillId(id)] = { perkTiers };
 
     const { values } = localizer.localizeField(nameInput);
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][id as SkillId] = values[locale];
+      localeNames[locale][toSkillId(id)] = values[locale];
     }
   }
 
@@ -107,13 +111,13 @@ export const extractSkills = (
 
 const buildPerkTiers = (
   skillId: string,
-  skillMenus: Record<string, Record<string, unknown>> | undefined,
-  perksData: Record<string, Record<string, unknown>> | undefined,
+  skillMenus: Record<string, unknown> | undefined,
+  perksData: Record<string, unknown> | undefined,
   localizer: Localizer,
   perkLocaleNames: Record<LocaleCode, Record<PerkId, string>>,
 ): [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] => {
   const tiers: [PerkTier, PerkTier, PerkTier, PerkTier, PerkTier] = [{}, {}, {}, {}, {}];
-  const menu = skillMenus?.[skillId];
+  const menu = tableAt(skillMenus, skillId);
   if (!menu) {
     return tiers;
   }
@@ -123,21 +127,21 @@ const buildPerkTiers = (
     const entries = Array.isArray(menu[tierKey]) ? (menu[tierKey] as unknown[]) : [];
 
     for (const entry of entries) {
-      if (typeof entry !== "object" || entry === null) {
+      if (!isRecord(entry)) {
         continue;
       }
-      const perkId = (entry as Record<string, unknown>).perk as string | undefined;
+      const perkId = optionalString(entry, "perk");
       if (!perkId) {
         continue;
       }
 
-      const perkData = perksData?.[perkId];
-      const name = perkData?.name as string | undefined;
+      const perkData = tableAt(perksData, perkId);
+      const name = optionalString(perkData, "name");
       if (!name) {
         throw new Error(`Perk "${perkId}" found in skill menu but has no name in perks data`);
       }
 
-      tiers[tierIdx][perkId as PerkId] = {};
+      tiers[tierIdx][toPerkId(perkId)] = {};
       const { values } = localizer.localizeField({
         category: "perks",
         classification: "localizable",
@@ -146,7 +150,7 @@ const buildPerkTiers = (
         id: perkId,
       });
       for (const locale of LOCALE_CODES) {
-        perkLocaleNames[locale][perkId as PerkId] = values[locale];
+        perkLocaleNames[locale][toPerkId(perkId)] = values[locale];
       }
     }
   }

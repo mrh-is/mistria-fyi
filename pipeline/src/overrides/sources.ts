@@ -1,23 +1,21 @@
-import type {
-  ActivityId,
-  AvailabilityCondition,
-  LocationId,
-  MonsterId,
-  Source,
-  StationId,
-} from "#lib/types/acquisition.js";
-import type {
-  CosmeticId,
-  DateId,
-  FestivalId,
-  ItemId,
-  MinesBiomeId,
-  PerkId,
-  QuestId,
-  StoreId,
-  VillagerId,
-} from "#lib/types/tracker-data.js";
+import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
+import type { CosmeticId, DateId, ItemId } from "#lib/types/tracker-data.js";
 
+import {
+  toActivityId,
+  toCosmeticId,
+  toDateId,
+  toFestivalId,
+  toItemId,
+  toLocationId,
+  toMinesBiomeId,
+  toMonsterId,
+  toPerkId,
+  toQuestId,
+  toStationId,
+  toStoreId,
+  toVillagerId,
+} from "../ids.js";
 import type { ReviewedEntry } from "./entry.js";
 
 /** The GML drops a date inspiration item once any date is unlocked, until its own date is. */
@@ -37,24 +35,24 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Big_Egg
   // The Chicken Statue awards one Big Egg after the player has bred at least one Chicken of every
   // tier. The item and its soulbind flag are native, but this one-time unlock is runtime-only.
-  ["big_egg" as ItemId]: [
+  [toItemId("big_egg")]: [
     { type: "chicken_statue" as const, unlockCondition: "breed_all_chicken_tiers" as const },
   ],
-  ["dragon_mosaic_flooring" as ItemId]: [{ cost: wishingWellCost, type: "wishing_well" as const }],
+  [toItemId("dragon_mosaic_flooring")]: [{ cost: wishingWellCost, type: "wishing_well" as const }],
 
   // --- Dragon set furniture: Wishing well (commented out in wishing_well.toml) ---
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Wishing_Well
   // These two dragon set items are tagged dragon_wishing_well_set but are commented out in
   // wishing_well.toml's large_roll. The tag is evidence of intended acquisition path; the
   // items are present in the almanac and have full descriptions.
-  ["dragon_relief_wallpaper" as ItemId]: [{ cost: wishingWellCost, type: "wishing_well" as const }],
+  [toItemId("dragon_relief_wallpaper")]: [{ cost: wishingWellCost, type: "wishing_well" as const }],
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Void_Cake
   // Void Cake is a conditional dialogue reward in "The Dragonsworn Tablet" quest. The player
   // receives it by repeatedly refusing to raise friendship with Eiland when speaking to the
   // Priestess. No native data table encodes this acquisition path.
-  ["void_cake" as ItemId]: [
+  [toItemId("void_cake")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "dialogue_choice" as const,
       type: "quest" as const,
     },
@@ -77,7 +75,7 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
       "pirate_nautical_compass_v1",
       "pirate_nautical_compass_v2",
       "mournful_clown_painting",
-    ].map((id) => [id as ItemId, [{ cost: wishingWellCost, type: "wishing_well" as const }]]),
+    ].map((id) => [toItemId(id), [{ cost: wishingWellCost, type: "wishing_well" as const }]]),
   ),
 
   // --- Dingy set furniture: Lost and Found chest ---
@@ -118,12 +116,12 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
       "dingy_mouse_hole_v1",
       "dingy_mouse_hole_v2",
     ].map((id) => [
-      id as ItemId,
+      toItemId(id),
       [
         {
           type: "lost_and_found" as const,
           visibility: {
-            questId: "lost_and_found" as QuestId,
+            questId: toQuestId("lost_and_found"),
             type: "questCompleted" as const,
           },
         },
@@ -137,8 +135,8 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
   // defines the apiary as a craftable object but does not encode station→product mappings.
   ...Object.fromEntries(
     ["honeycomb", "honey_premium", "honey_deluxe", "honey_legendary"].map((id) => [
-      id as ItemId,
-      [{ stationId: "apiary" as StationId, type: "station" as const }],
+      toItemId(id),
+      [{ stationId: toStationId("apiary"), type: "station" as const }],
     ]),
   ),
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Terrarium
@@ -153,8 +151,8 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
       "fish_bait_uncommon",
       "fish_bait_rare",
     ].map((id) => [
-      id as ItemId,
-      [{ stationId: "terrarium" as StationId, type: "station" as const }],
+      toItemId(id),
+      [{ stationId: toStationId("terrarium"), type: "station" as const }],
     ]),
   ),
 
@@ -183,15 +181,15 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
       "seed_jasmine",
       "seed_snapdragon",
       "seed_mystery_bag",
-    ].map((id) => [id as ItemId, [{ type: "forage" as const }]]),
+    ].map((id) => [toItemId(id), [{ type: "forage" as const }]]),
   ),
 
   // --- Quest rewards not encoded in native reward arrays ---
   // breath_of_spring: Spring Festival quest reward
-  ["breath_of_spring" as ItemId]: [
+  [toItemId("breath_of_spring")]: [
     {
       availability: { seasons: ["spring"], type: "season" as const },
-      festivalId: "spring" as FestivalId,
+      festivalId: toFestivalId("spring"),
       type: "festival" as const,
     },
   ],
@@ -201,57 +199,57 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
   // `cutscenes.toml` gives the Inn Menu in Elsie's dating tutorial, and the GML drops the rest
   // only once some date is unlocked & the item's own date isn't.
   // `Digsite.gml`: a dig site on the Eastern Road drops it (`misc.dollhouse_bench_chance`).
-  ["dollhouse_bench" as ItemId]: [
+  [toItemId("dollhouse_bench")]: [
     {
       activity: "dig_site",
-      availability: dateDropWindow("park" as DateId),
-      dateId: "park" as DateId,
-      locationId: "eastern_road" as LocationId,
+      availability: dateDropWindow(toDateId("park")),
+      dateId: toDateId("park"),
+      locationId: toLocationId("eastern_road"),
       type: "date_inspiration_drop",
     },
   ],
   // `haydens_weathervane`: Quest reward from "Find the Weathervane"
-  ["haydens_weathervane" as ItemId]: [
-    { questId: "find_the_weathervane" as QuestId, trigger: "completion" as const, type: "quest" },
+  [toItemId("haydens_weathervane")]: [
+    { questId: toQuestId("find_the_weathervane"), trigger: "completion" as const, type: "quest" },
   ],
   // `heros_ring`: Given in Adeline's 8-heart cutscene
-  ["heros_ring" as ItemId]: [{ type: "proposal" as const, villagerId: "adeline" as VillagerId }],
-  ["inn_menu" as ItemId]: [{ cutsceneId: "elsie_dating_tutorial", type: "cutscene" }],
+  [toItemId("heros_ring")]: [{ type: "proposal" as const, villagerId: toVillagerId("adeline") }],
+  [toItemId("inn_menu")]: [{ cutsceneId: "elsie_dating_tutorial", type: "cutscene" }],
   // `AriFsm.gml`: catching a fish at the Beach drops it (`misc.lovely_seashell_chance`).
-  ["lovely_seashell" as ItemId]: [
+  [toItemId("lovely_seashell")]: [
     {
       activity: "fish",
-      availability: dateDropWindow("beach" as DateId),
-      dateId: "beach" as DateId,
-      locationId: "beach" as LocationId,
+      availability: dateDropWindow(toDateId("beach")),
+      dateId: toDateId("beach"),
+      locationId: toLocationId("beach"),
       type: "date_inspiration_drop",
     },
   ],
 
   // `mistril_star_trophy`: Given in mistril_rank cutscene
-  ["mistril_star_trophy" as ItemId]: [{ level: 10, type: "renown" as const }],
+  [toItemId("mistril_star_trophy")]: [{ level: 10, type: "renown" as const }],
   // `Breakables.gml`: opening a Mines chest drops it (`misc.rough_gemstone_chance`).
-  ["rough_gemstone" as ItemId]: [
+  [toItemId("rough_gemstone")]: [
     {
       activity: "mines_chest",
-      availability: dateDropWindow("gem_cutting" as DateId),
-      dateId: "gem_cutting" as DateId,
+      availability: dateDropWindow(toDateId("gem_cutting")),
+      dateId: toDateId("gem_cutting"),
       type: "date_inspiration_drop",
     },
   ],
   // `star_brooch`: Given in shooting_star_morning cutscene
-  ["star_brooch" as ItemId]: [
+  [toItemId("star_brooch")]: [
     {
       availability: { seasons: ["summer"], type: "season" as const },
-      festivalId: "shooting_star" as FestivalId,
+      festivalId: toFestivalId("shooting_star"),
       type: "festival" as const,
     },
   ],
   // `star_shaped_cookie`: Given in shooting_star_reina cutscene
-  ["star_shaped_cookie" as ItemId]: [
+  [toItemId("star_shaped_cookie")]: [
     {
       availability: { seasons: ["summer"], type: "season" as const },
-      festivalId: "shooting_star" as FestivalId,
+      festivalId: toFestivalId("shooting_star"),
       type: "festival" as const,
     },
   ],
@@ -279,37 +277,37 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
       "tesserae_cake",
       "soup_of_the_day",
       "soup_of_the_day_gold",
-    ].map((id) => [id as ItemId, [{ storeId: "inn" as StoreId, type: "store" as const }]]),
+    ].map((id) => [toItemId(id), [{ storeId: toStoreId("inn"), type: "store" as const }]]),
   ),
 
   // `dragon_horn_mushroom`: Mine forageable in the Ancient Ruins biome
-  ["dragon_horn_mushroom" as ItemId]: [
-    { biomeId: "ancient_ruins" as MinesBiomeId, type: "mine" as const },
+  [toItemId("dragon_horn_mushroom")]: [
+    { biomeId: toMinesBiomeId("ancient_ruins"), type: "mine" as const },
   ],
   // `void_powder`: Dropped by void monsters in the Ancient Ruins biome. The native monster is
   // `monsters.cat.cat_void`; `void_cat` is its pet skin, not a monster ID.
-  ["void_powder" as ItemId]: [{ monsterId: "cat_void" as MonsterId, type: "monster" as const }],
+  [toItemId("void_powder")]: [{ monsterId: toMonsterId("cat_void"), type: "monster" as const }],
   // `void_stone`: Mine drop from the Ancient Ruins biome, also quest item
-  ["void_stone" as ItemId]: [{ biomeId: "ancient_ruins" as MinesBiomeId, type: "mine" as const }],
+  [toItemId("void_stone")]: [{ biomeId: toMinesBiomeId("ancient_ruins"), type: "mine" as const }],
   // --- Mine & exploration items ---
   // dungeons/dungeons.toml spawns both Voidite breakables in the Ancient Ruins.
   // object_prototypes/breakable.toml gives both objects a Voidite drop.
-  ["voidite" as ItemId]: [{ biomeId: "ancient_ruins" as MinesBiomeId, type: "mine" as const }],
+  [toItemId("voidite")]: [{ biomeId: toMinesBiomeId("ancient_ruins"), type: "mine" as const }],
 
   // --- Monster drops ---
   // mob_coin, medium_mob_coin, large_mob_coin: Currency dropped by mine monsters
   ...Object.fromEntries(
     ["mob_coin", "medium_mob_coin", "large_mob_coin", "tree_coin"].map((id) => [
-      id as ItemId,
-      [{ monsterId: "any" as MonsterId, type: "monster" as const }],
+      toItemId(id),
+      [{ monsterId: toMonsterId("any"), type: "monster" as const }],
     ]),
   ),
-  ["abyssal_chest" as ItemId]: [
-    { biomeId: "ancient_ruins" as MinesBiomeId, type: "mine" as const },
+  [toItemId("abyssal_chest")]: [
+    { biomeId: toMinesBiomeId("ancient_ruins"), type: "mine" as const },
   ],
-  ["adept_kitchen" as ItemId]: [
+  [toItemId("adept_kitchen")]: [
     {
-      storeId: "carpenter" as StoreId,
+      storeId: toStoreId("carpenter"),
       type: "upgrade" as const,
       upgradeId: "adept_kitchen",
     },
@@ -318,78 +316,78 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
   // --- Quest/story items without user-facing acquisition path ---
   // These items exist in the items registry but are obtained through story progression,
   // cutscenes, or special interactions that aren't encoded in reward arrays.
-  ["axe_worn" as ItemId]: [{ type: "default" as const }],
+  [toItemId("axe_worn")]: [{ type: "default" as const }],
   // `bomb`: Dropped by monsters and craftable
-  ["bomb" as ItemId]: [{ monsterId: "any" as MonsterId, type: "monster" as const }],
-  ["clay_key" as ItemId]: [
+  [toItemId("bomb")]: [{ monsterId: toMonsterId("any"), type: "monster" as const }],
+  [toItemId("clay_key")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
   // Game 1.0.7: rings the gold coop & barn construction sites (`blueprints.toml`).
-  ["construction_fence_gold" as ItemId]: [{ type: "default" as const }],
+  [toItemId("construction_fence_gold")]: [{ type: "default" as const }],
 
-  ["construction_fence" as ItemId]: [{ type: "default" as const }],
-  ["cozy_kitchen" as ItemId]: [
+  [toItemId("construction_fence")]: [{ type: "default" as const }],
+  [toItemId("cozy_kitchen")]: [
     {
-      storeId: "carpenter" as StoreId,
+      storeId: toStoreId("carpenter"),
       type: "upgrade" as const,
       upgradeId: "cozy_kitchen",
     },
   ],
-  ["crafting_scroll" as ItemId]: [{ type: "default" as const }],
+  [toItemId("crafting_scroll")]: [{ type: "default" as const }],
   // --- Festival items ---
   // dough_lad_doll: Festival item from the Harvest Festival
-  ["dough_lad_doll" as ItemId]: [
+  [toItemId("dough_lad_doll")]: [
     {
       availability: { seasons: ["fall"], type: "season" as const },
-      festivalId: "harvest" as FestivalId,
+      festivalId: toFestivalId("harvest"),
       type: "festival" as const,
     },
   ],
 
-  ["dragonsworn_chest_and_pants" as ItemId]: [
+  [toItemId("dragonsworn_chest_and_pants")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
-  ["dragonsworn_greaves" as ItemId]: [
+  [toItemId("dragonsworn_greaves")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
 
-  ["dragonsworn_helmet" as ItemId]: [
+  [toItemId("dragonsworn_helmet")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
-  ["dungeon_fountain_health" as ItemId]: [{ type: "default" as const }],
+  [toItemId("dungeon_fountain_health")]: [{ type: "default" as const }],
 
-  ["dungeon_fountain_stamina" as ItemId]: [{ type: "default" as const }],
+  [toItemId("dungeon_fountain_stamina")]: [{ type: "default" as const }],
   // `seals.toml` maps the `break_earth_seal` cutscene, which grants it, to this quest.
-  ["earth_tablet_rubbing" as ItemId]: [
-    { questId: "the_earth_tablet" as QuestId, trigger: "completion" as const, type: "quest" },
+  [toItemId("earth_tablet_rubbing")]: [
+    { questId: toQuestId("the_earth_tablet"), trigger: "completion" as const, type: "quest" },
   ],
-  ["fake_essence" as ItemId]: [
+  [toItemId("fake_essence")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
   // `seals.toml` maps the `break_fire_seal` cutscene, which grants it, to this quest.
-  ["fire_tablet_rubbing" as ItemId]: [
+  [toItemId("fire_tablet_rubbing")]: [
     {
-      questId: "breaking_the_fire_seal" as QuestId,
+      questId: toQuestId("breaking_the_fire_seal"),
       trigger: "completion" as const,
       type: "quest",
     },
@@ -398,73 +396,73 @@ export const getItemOverrides = (wishingWellCost: number): Partial<Record<ItemId
   // These items are given during specific quests or cutscenes. The native data encodes the
   // quest/cutscene but not the item reward in the rewards array.
   // `seals.toml` maps the `break_water_seal` cutscene, which grants it, to this quest.
-  ["heart_crystal" as ItemId]: [
-    { questId: "the_water_tablet" as QuestId, trigger: "completion" as const, type: "quest" },
+  [toItemId("heart_crystal")]: [
+    { questId: toQuestId("the_water_tablet"), trigger: "completion" as const, type: "quest" },
   ],
   // `lopsided_animal`: Festival activity prize (animal contest consolation)
-  ["lopsided_animal" as ItemId]: [
+  [toItemId("lopsided_animal")]: [
     {
-      activityId: "animal_contest" as ActivityId,
-      festivalId: "animal" as FestivalId,
+      activityId: toActivityId("animal_contest"),
+      festivalId: toFestivalId("animal"),
       type: "festival_activity" as const,
     },
   ],
   // `magic_key`: Grown from seed_magic_key
-  ["magic_key" as ItemId]: [{ seedItemId: "seed_magic_key" as ItemId, type: "crop" as const }],
-  ["mist_held_item" as ItemId]: [{ perkId: "mist_sight" as PerkId, type: "perk" as const }],
+  [toItemId("magic_key")]: [{ seedItemId: toItemId("seed_magic_key"), type: "crop" as const }],
+  [toItemId("mist_held_item")]: [{ perkId: toPerkId("mist_sight"), type: "perk" as const }],
   // `cutscenes.toml` `great_bird_0.given_items`; it plays overnight once you have a spouse.
-  ["mystical_feather" as ItemId]: [{ cutsceneId: "great_bird_0", type: "cutscene" }],
+  [toItemId("mystical_feather")]: [{ cutsceneId: "great_bird_0", type: "cutscene" }],
   // `pet_skin_mimic`: Dropped by mimics in the mines
-  ["pet_skin_mimic" as ItemId]: [{ monsterId: "mimic" as MonsterId, type: "monster" as const }],
-  ["purse" as ItemId]: [{ type: "default" as const }],
-  ["recipe_scroll" as ItemId]: [{ type: "default" as const }],
+  [toItemId("pet_skin_mimic")]: [{ monsterId: toMonsterId("mimic"), type: "monster" as const }],
+  [toItemId("purse")]: [{ type: "default" as const }],
+  [toItemId("recipe_scroll")]: [{ type: "default" as const }],
   // `seals.toml` maps the `break_ruins_seal_pt_3` cutscene, which grants it, to this quest.
-  ["ruins_tablet_rubbing" as ItemId]: [
+  [toItemId("ruins_tablet_rubbing")]: [
     {
-      questId: "breaking_the_ruins_seal" as QuestId,
+      questId: toQuestId("breaking_the_ruins_seal"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
-  ["sealing_scroll" as ItemId]: [
+  [toItemId("sealing_scroll")]: [
     {
-      questId: "breaking_the_fire_seal" as QuestId,
+      questId: toQuestId("breaking_the_fire_seal"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
   // --- Miscellaneous items ---
   // seed_magic_key: Quest-specific seed planted in the Priestess Chamber Field
-  ["seed_magic_key" as ItemId]: [
+  [toItemId("seed_magic_key")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
   // `obj_narrows_cave_chest.gml` fills the hidden chest in `rm_bell_tower_f2` with it.
-  ["song_crystal_another_tower" as ItemId]: [
-    { locationId: "bell_tower_f2" as LocationId, type: "secret_chest" as const },
+  [toItemId("song_crystal_another_tower")]: [
+    { locationId: toLocationId("bell_tower_f2"), type: "secret_chest" as const },
   ],
-  ["unknown_item" as ItemId]: [{ type: "default" as const }],
-  ["unusual_seed" as ItemId]: [
+  [toItemId("unknown_item")]: [{ type: "default" as const }],
+  [toItemId("unusual_seed")]: [
     {
-      questId: "the_dragonsworn_tablet" as QuestId,
+      questId: toQuestId("the_dragonsworn_tablet"),
       trigger: "completion" as const,
       type: "quest",
     },
   ],
   // `void_newt`: Material from the Ancient Ruins biome
-  ["void_newt" as ItemId]: [{ biomeId: "ancient_ruins" as MinesBiomeId, type: "mine" as const }],
+  [toItemId("void_newt")]: [{ biomeId: toMinesBiomeId("ancient_ruins"), type: "mine" as const }],
   // `void_set_scroll_bundle`: Obtained from void monsters in Ancient Ruins
-  ["void_set_scroll_bundle" as ItemId]: [
-    { monsterId: "any" as MonsterId, type: "monster" as const },
+  [toItemId("void_set_scroll_bundle")]: [
+    { monsterId: toMonsterId("any"), type: "monster" as const },
   ],
   // `seals.toml` maps the `break_water_seal` cutscene, which grants it, to this quest.
-  ["water_tablet_rubbing" as ItemId]: [
-    { questId: "the_water_tablet" as QuestId, trigger: "completion" as const, type: "quest" },
+  [toItemId("water_tablet_rubbing")]: [
+    { questId: toQuestId("the_water_tablet"), trigger: "completion" as const, type: "quest" },
   ],
-  ["world_fountain" as ItemId]: [{ type: "default" as const }],
+  [toItemId("world_fountain")]: [{ type: "default" as const }],
 });
 
 export const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
@@ -472,9 +470,9 @@ export const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
   // Native evidence: letters.toml adeline_4h_reward_2 grants this when the
   // adeline_4h_cookie world fact is set; heart_quests.toml identifies A Rewarding Choice as
   // Adeline's four-heart choice. The runtime-only link is recorded as a reviewed replacement.
-  ["big_cookie" as ItemId]: [
+  [toItemId("big_cookie")]: [
     {
-      questId: "a_rewarding_choice" as QuestId,
+      questId: toQuestId("a_rewarding_choice"),
       trigger: "dialogue_choice",
       type: "quest",
     },
@@ -483,9 +481,9 @@ export const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
   // Native evidence: the item description ties the drawing to the contest won with Reina, and
   // heart_quests.toml identifies that contest as Reina's eight-heart quest. The reward edge is
   // runtime-only, so this is a reviewed replacement rather than a native extractor rule.
-  ["maples_drawing" as ItemId]: [
+  [toItemId("maples_drawing")]: [
     {
-      questId: "the_aldarian_cooking_contest" as QuestId,
+      questId: toQuestId("the_aldarian_cooking_contest"),
       trigger: "completion",
       type: "quest",
     },
@@ -493,14 +491,14 @@ export const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Void_Herb
   // Foraging in any Mines biome is wiki-supported. Completion of “Find the Magic Key” is an
   // explicit project-owner-reviewed gate because the structured assets do not encode it here.
-  ["void_herb" as ItemId]: [
+  [toItemId("void_herb")]: [
     {
       availability: {
-        questId: "find_the_magic_key" as QuestId,
+        questId: toQuestId("find_the_magic_key"),
         state: "completed",
         type: "quest",
       },
-      locationIds: ["mines" as LocationId],
+      locationIds: [toLocationId("mines")],
       type: "forage",
     },
   ],
@@ -511,26 +509,26 @@ export const ITEM_SOURCE_REPLACEMENTS: Partial<Record<ItemId, Source[]>> = {
 // Chamber in the mines. The Ritual Chamber becomes accessible after unlocking the Lost to History
 // perk. No native acquisition table encodes these rewards.
 export const COSMETIC_OVERRIDES: Partial<Record<CosmeticId, Source[]>> = {
-  ["back_gear_dragon_cleric_cape" as CosmeticId]: [
-    { perkId: "lost_to_history" as PerkId, type: "ritual_chamber" as const },
+  [toCosmeticId("back_gear_dragon_cleric_cape")]: [
+    { perkId: toPerkId("lost_to_history"), type: "ritual_chamber" as const },
   ],
-  ["face_gear_dragon_cleric_earrings" as CosmeticId]: [
-    { perkId: "lost_to_history" as PerkId, type: "ritual_chamber" as const },
+  [toCosmeticId("face_gear_dragon_cleric_earrings")]: [
+    { perkId: toPerkId("lost_to_history"), type: "ritual_chamber" as const },
   ],
-  ["head_dragon_cleric_diadem" as CosmeticId]: [
-    { perkId: "lost_to_history" as PerkId, type: "ritual_chamber" as const },
+  [toCosmeticId("head_dragon_cleric_diadem")]: [
+    { perkId: toPerkId("lost_to_history"), type: "ritual_chamber" as const },
   ],
   // Wiki: https://fieldsofmistria.wiki.gg/wiki/Mimic
   // The Mimic Hat drops from feeding mimics in the mines. The native data has no drops or
   // feed_reward table for mimics; the reward appears to be determined at runtime.
-  ["head_mimic_hat" as CosmeticId]: [
-    { monsterId: "mimic" as MonsterId, type: "monster_feed" as const },
+  [toCosmeticId("head_mimic_hat")]: [
+    { monsterId: toMonsterId("mimic"), type: "monster_feed" as const },
   ],
-  ["robe_dragon_cleric" as CosmeticId]: [
-    { perkId: "lost_to_history" as PerkId, type: "ritual_chamber" as const },
+  [toCosmeticId("robe_dragon_cleric")]: [
+    { perkId: toPerkId("lost_to_history"), type: "ritual_chamber" as const },
   ],
-  ["shoes_boots_dragon_cleric" as CosmeticId]: [
-    { perkId: "lost_to_history" as PerkId, type: "ritual_chamber" as const },
+  [toCosmeticId("shoes_boots_dragon_cleric")]: [
+    { perkId: toPerkId("lost_to_history"), type: "ritual_chamber" as const },
   ],
 };
 

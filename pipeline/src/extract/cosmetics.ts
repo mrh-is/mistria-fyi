@@ -7,10 +7,19 @@ import type {
   CosmeticSlotMeta,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
 import { getExcludedCosmeticIds } from "../acquisition/exclusions.js";
 import type { SourceDraft } from "../acquisition/required-sources.js";
-import { expectArray, expectNonEmptyString, expectRecord } from "../data-shapes.js";
+import {
+  expectArray,
+  expectNonEmptyString,
+  expectRecord,
+  optionalString,
+  tableAt,
+  tableEntries,
+} from "../data-shapes.js";
+import { toCosmeticId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -51,24 +60,21 @@ export const extractCosmetics = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): CosmeticExtraction => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<CosmeticId, string>
-  >;
-  const assets = fiddle.player_assets as Record<string, Record<string, unknown>> | undefined;
+  const localeNames = recordFromKeys<LocaleCode, Record<CosmeticId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const assets = tableAt(fiddle, "player_assets");
   const { cosmeticSlots, subCategoryLocaleNames } = readCustomizationMenu(fiddle, localizer);
   if (!assets) {
     return { cosmeticSlots, cosmetics: {}, localeNames, subCategoryLocaleNames };
   }
 
-  const result = {} as Record<CosmeticId, SourceDraft<Cosmetic>>;
+  const result: Record<CosmeticId, SourceDraft<Cosmetic>> = {};
   const excluded = getExcludedCosmeticIds(fiddle);
 
-  for (const [id, asset] of Object.entries(assets)) {
-    if (id === "default") {
-      continue;
-    }
-    if (excluded.has(id as CosmeticId)) {
+  for (const [id, asset] of tableEntries(assets)) {
+    if (excluded.has(toCosmeticId(id))) {
       continue;
     }
 
@@ -79,21 +85,21 @@ export const extractCosmetics = (
       );
     }
     const slot = rawSlot;
-    const subCategory = asset.ui_sub_category as string | undefined;
+    const subCategory = optionalString(asset, "ui_sub_category");
     if (subCategory === undefined || !cosmeticSlots[slot]?.subCategories.includes(subCategory)) {
       throw new Error(
         `Player cosmetic "${id}" has ui_sub_category ${JSON.stringify(subCategory)} with no entry under "${slot}" in ui/character_customization.toml`,
       );
     }
 
-    const name = asset.name as string | undefined;
+    const name = optionalString(asset, "name");
     if (!name) {
       throw new Error(`Player cosmetic "${id}" has no English name for localization fallback`);
     }
-    const cosmeticId = id as CosmeticId;
+    const cosmeticId = toCosmeticId(id);
     result[cosmeticId] = {
       slot,
-      sources: (asset.default_unlocked as boolean | undefined) ? [{ type: "default" }] : [],
+      sources: asset.default_unlocked === true ? [{ type: "default" }] : [],
       subCategory,
     };
     const { values } = localizer.localizeField({
@@ -123,12 +129,13 @@ const readCustomizationMenu = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): Pick<CosmeticExtraction, "cosmeticSlots" | "subCategoryLocaleNames"> => {
-  const subCategoryLocaleNames = Object.fromEntries(
-    LOCALE_CODES.map((locale) => [locale, {}]),
-  ) as Record<LocaleCode, Record<string, string>>;
-  const cosmeticSlots = {} as Record<CosmeticSlot, CosmeticSlotMeta>;
-  const ui = fiddle.ui as Record<string, unknown> | undefined;
-  const customization = ui?.character_customization as Record<string, unknown> | undefined;
+  const subCategoryLocaleNames = recordFromKeys<LocaleCode, Record<string, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
+  const cosmeticSlots: Partial<Record<CosmeticSlot, CosmeticSlotMeta>> = {};
+  const ui = tableAt(fiddle, "ui");
+  const customization = tableAt(ui, "character_customization");
   if (!customization) {
     throw new Error("ui/character_customization.toml is missing");
   }
@@ -138,7 +145,7 @@ const readCustomizationMenu = (
     if (!isCosmeticSlot(section)) {
       throw new Error(`Unknown wardrobe slot character_customization.${section} in ${sourceFile}`);
     }
-    const entries = expectArray<unknown>(rawEntries, {
+    const entries = expectArray(rawEntries, {
       fieldPath: `character_customization.${section}`,
       sourcePath: sourceFile,
     });

@@ -1,6 +1,7 @@
 import type { RecipeId } from "#lib/types/tracker-data.js";
 
 import type { PipelineDiagnostics } from "../diagnostics.js";
+import { toRecipeId } from "../ids.js";
 import type { PipelineSource as Source } from "./pipeline-source.js";
 import type { SourceAccumulator } from "./source-accumulator.js";
 
@@ -21,7 +22,7 @@ export const resolveRecipeTarget = (
     return recipeId;
   }
   if (context.knownRecipeIds.has(target)) {
-    return target as RecipeId;
+    return toRecipeId(target);
   }
   context.diagnostics.add({
     fieldPath: sourcePath,

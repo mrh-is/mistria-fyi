@@ -1,18 +1,19 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { LocationId } from "#lib/types/tracker-data.js";
+import { recordFromKeys } from "#lib/utils/record.js";
 
+import { tableAt, tableEntries } from "../data-shapes.js";
+import { toLocationId } from "../ids.js";
 import type { Localizer } from "../localize/localize.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 export const readLocationNames = (fiddle: ParsedGameData): [string, unknown][] => {
-  const locations = fiddle.locations as Record<string, Record<string, unknown>> | undefined;
+  const locations = tableAt(fiddle, "locations");
   if (!locations) {
     throw new Error("The fiddle has no locations table");
   }
-  return Object.entries(locations)
-    .filter(([id]) => id !== "default")
-    .map(([id, location]) => [id, location.name]);
+  return tableEntries(locations).map(([id, location]) => [id, location.name]);
 };
 
 /**
@@ -24,10 +25,10 @@ export const extractLocationNames = (
   fiddle: ParsedGameData,
   localizer: Localizer,
 ): Record<LocaleCode, Record<LocationId, string>> => {
-  const localeNames = Object.fromEntries(LOCALE_CODES.map((locale) => [locale, {}])) as Record<
-    LocaleCode,
-    Record<LocationId, string>
-  >;
+  const localeNames = recordFromKeys<LocaleCode, Record<LocationId, string>>(
+    LOCALE_CODES,
+    () => ({}),
+  );
   for (const [id, name] of readLocationNames(fiddle)) {
     if (typeof name !== "string") {
       continue;
@@ -40,7 +41,7 @@ export const extractLocationNames = (
       id,
     });
     for (const locale of LOCALE_CODES) {
-      localeNames[locale][id as LocationId] = values[locale];
+      localeNames[locale][toLocationId(id)] = values[locale];
     }
   }
 

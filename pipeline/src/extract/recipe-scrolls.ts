@@ -2,6 +2,7 @@ import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 
 import { expectNonEmptyString, expectStringArray } from "../data-shapes.js";
 import { forEachItem } from "../extractor-helpers.js";
+import { toItemId } from "../ids.js";
 import { compareStrings } from "../ordering.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
@@ -46,7 +47,7 @@ export const extractRecipeScrollUnlocks = (
         `Recipe scroll "${itemId}" set_unlock "${tag}" has no matching recipe in ${sourcePath}`,
       );
     }
-    unlocks[itemId as ItemId] = [...recipes].toSorted(compareStrings);
+    unlocks[toItemId(itemId)] = [...recipes].toSorted(compareStrings);
   });
   return unlocks;
 };

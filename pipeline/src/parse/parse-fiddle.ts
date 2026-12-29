@@ -4,6 +4,8 @@ import { join, posix, relative } from "node:path";
 import { parse } from "smol-toml";
 import { open } from "yauzl-promise";
 
+import { isRecord } from "#lib/utils/record.js";
+
 import { toPosixPath } from "../../../scripts/lib/paths.js";
 import { expectRecord } from "../data-shapes.js";
 import { compareStrings } from "../ordering.js";
@@ -100,6 +102,7 @@ export const attachProvenance = (
     enumerable: false,
     value: sourceFileByRootPath,
   });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- defineProperty has just added the one property ParsedGameData requires
   return data as ParsedGameData;
 };
 
@@ -183,16 +186,12 @@ const setNestedValue = (
   let current = target;
   for (let i = 0; i < path.length - 1; i++) {
     const key = path[i];
-    if (!(key in current)) {
-      current[key] = {};
-    } else if (
-      typeof current[key] !== "object" ||
-      current[key] === null ||
-      Array.isArray(current[key])
-    ) {
+    const next = key in current ? current[key] : {};
+    if (!isRecord(next)) {
       throw new Error(`Path collision while assigning ${sourceFile} at ${path.join(".")}`);
     }
-    current = current[key] as Record<string, unknown>;
+    current[key] = next;
+    current = next;
   }
   const lastKey = path.at(-1);
   if (lastKey === undefined) {

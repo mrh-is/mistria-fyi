@@ -1,5 +1,6 @@
 import type { ItemId, ItemVariant } from "#lib/types/tracker-data.js";
 
+import { toItemId } from "../ids.js";
 import { compareStrings } from "../ordering.js";
 import type { ItemVariantSet } from "../overrides/item-variants.js";
 
@@ -79,7 +80,7 @@ export const resolveItemVariants = (
         errors.push(`Reviewed set “${set.name}” repeats variant “${variant}”`);
       }
       seen.add(variant);
-      const itemId = id as ItemId;
+      const itemId = toItemId(id);
       const existing = variants.get(itemId);
       if (existing !== undefined && existing !== variant) {
         errors.push(`Reviewed row “${id}” has conflicting variants “${existing}” and “${variant}”`);

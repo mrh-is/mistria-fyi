@@ -26,6 +26,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { inflateSync } from "node:zlib";
 
+import { expectNumber, expectRecord } from "./data-shapes.js";
 import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
 
@@ -103,13 +104,17 @@ export const readSaveGameVersion = (sav: Uint8Array): string | undefined => {
     offset += nameLength;
     const length = readLength();
     if (name === "info") {
-      const info = JSON.parse(data.toString("utf8", offset, offset + length)) as {
-        version?: { major: number; minor: number; patch: number };
-      };
-      const { version } = info;
-      return version
-        ? `${String(version.major)}.${String(version.minor)}.${String(version.patch)}`
-        : undefined;
+      const info = expectRecord(JSON.parse(data.toString("utf8", offset, offset + length)), {
+        fieldPath: "info",
+        sourcePath: "save",
+      });
+      if (info.version === undefined) {
+        return undefined;
+      }
+      const version = expectRecord(info.version, { fieldPath: "version", sourcePath: "save" });
+      return ["major", "minor", "patch"]
+        .map((part) => expectNumber(version[part], { fieldPath: part, sourcePath: "save" }))
+        .join(".");
     }
     offset += length;
   }

@@ -1,8 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
+import { buffer } from "node:stream/consumers";
 
 import sharp from "sharp";
 import { open } from "yauzl-promise";
+
+import { recordKeys } from "#lib/utils/record.js";
 
 import type { EntitySpriteCandidates, EntitySpriteKind } from "../extract/entity-sprites.js";
 import { compareStrings } from "../ordering.js";
@@ -149,7 +152,7 @@ export const extractEntitySprites = async (
   let extracted = 0;
   let skipped = 0;
   let total = 0;
-  for (const kind of Object.keys(candidates).toSorted(compareStrings) as EntitySpriteKind[]) {
+  for (const kind of recordKeys(candidates).toSorted(compareStrings)) {
     const listed = noArt[kind] ?? {};
     for (const id of Object.keys(listed).toSorted(compareStrings)) {
       if (!Object.hasOwn(candidates[kind], id)) {
@@ -381,11 +384,7 @@ const extractSpritesFromZip = async (
       if (entityIdsBySprite.has(spriteName) && preferred) {
         selectedPaths.set(spriteName, { path: entry.filename, priority });
         const stream = await entry.openReadStream();
-        const chunks: Buffer[] = [];
-        for await (const chunk of stream) {
-          chunks.push(chunk as Buffer);
-        }
-        spriteData.set(spriteName, Buffer.concat(chunks));
+        spriteData.set(spriteName, await buffer(stream));
       }
     }
   } finally {
@@ -508,11 +507,7 @@ const readZipSprites = async (
       }
       selected.set(name, { path: entry.filename, priority });
       const stream = await entry.openReadStream();
-      const chunks: Buffer[] = [];
-      for await (const chunk of stream) {
-        chunks.push(chunk as Buffer);
-      }
-      result.set(name, Buffer.concat(chunks));
+      result.set(name, await buffer(stream));
     }
   } finally {
     await zipFile.close();

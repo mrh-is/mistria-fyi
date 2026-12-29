@@ -14,6 +14,7 @@ import { assembleTrackerData } from "./assemble.js";
 import type { LocaleChunk } from "./assemble.js";
 import { parseCliOptions, pipelineHelp, resolveCallerPath } from "./cli-options.js";
 import type { CliOptions } from "./cli-options.js";
+import { optionalString, tableAt } from "./data-shapes.js";
 import { publishFiles } from "./emit/publish.js";
 import type { StagedFile } from "./emit/publish.js";
 import {
@@ -23,6 +24,7 @@ import {
   publishSprites,
 } from "./emit/sprites.js";
 import type { SpriteExtractionResult, StagedSprite } from "./emit/sprites.js";
+import { errorMessage } from "./error-message.js";
 import { requireCraftingMenus } from "./extract/recipe-menus.js";
 import { extractVillagerIconSprites } from "./extract/villagers.js";
 import { assertGameLanguageMapExhaustive } from "./localize/locale-codes.js";
@@ -73,7 +75,7 @@ const main = async (): Promise<void> => {
   try {
     options = parseCliOptions(process.argv.slice(2));
   } catch (error) {
-    fail(`❌ ${(error as Error).message}`);
+    fail(`❌ ${errorMessage(error)}`);
     return;
   }
   if (options.help) {
@@ -106,7 +108,7 @@ const main = async (): Promise<void> => {
   try {
     assetsDir = resolveVersionedAssetsDir(inputDir, options.version);
   } catch (error) {
-    fail(`❌ ${(error as Error).message}`);
+    fail(`❌ ${errorMessage(error)}`);
     return;
   }
 
@@ -157,7 +159,7 @@ const main = async (): Promise<void> => {
     try {
       checkParseSmoke(parsed, options.parseProfile);
     } catch (error) {
-      fail(`  ❌ ${(error as Error).message}`);
+      fail(`  ❌ ${errorMessage(error)}`);
       return;
     }
     console.log(
@@ -171,10 +173,10 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
+  const misc = tableAt(fiddle, "misc");
   const version =
     options.version ??
-    (misc?.version as string | undefined) ??
+    optionalString(misc, "version") ??
     readInstalledGameVersion(resolveAssetsZipPath(assetsDir));
   if (!version) {
     const committedVersion = readCommittedGameVersion();

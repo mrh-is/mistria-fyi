@@ -1,8 +1,9 @@
 import type { Source } from "#lib/types/acquisition.js";
-import type { PerkId, RecipeId } from "#lib/types/tracker-data.js";
+import type { RecipeId } from "#lib/types/tracker-data.js";
 
 import { expectStringArray } from "../../data-shapes.js";
 import { forEachItem } from "../../extractor-helpers.js";
+import { toPerkId } from "../../ids.js";
 import {
   EXCEPTIONS,
   PERK_BY_ITEM_ID,
@@ -41,7 +42,7 @@ export const collectRecipeOnlySources = (
 
     const perkId = PERK_BY_ITEM_ID[itemId] ?? PERK_BY_SUBCATEGORY[subcategory];
     if (perkId) {
-      addReviewed(recipeId, { perkId: perkId as PerkId, type: "perk" });
+      addReviewed(recipeId, { perkId: toPerkId(perkId), type: "perk" });
     }
 
     if (!item.recipe_is_default && isDragonForgedItem(itemId)) {

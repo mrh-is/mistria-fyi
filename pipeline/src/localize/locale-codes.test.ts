@@ -8,7 +8,7 @@ const languageAssets = (codes: string[]): string =>
     "../localization/l10n.meta.toml": codes
       .map(
         (code) =>
-          `[asset_properties.languages."${code}"]\ndisplay_name = "${code}"\nship = false\ninfusion_order = "noun_first"\ninfusion_space = " "`,
+          `[asset_properties.languages."${code}"]\ndisplay_name = "${code}"\nship = false\ninfusion_order = "Noun"\ninfusion_space = " "`,
       )
       .join("\n"),
   });

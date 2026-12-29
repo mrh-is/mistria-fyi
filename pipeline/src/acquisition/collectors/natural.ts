@@ -1,29 +1,35 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
-import type {
-  ActivityId,
-  AvailabilityCondition,
-  LocationId,
-  MonsterId,
-  WaterType,
-} from "#lib/types/acquisition.js";
-import { SEASONS } from "#lib/types/tracker-data.js";
-import type {
-  AnimalId,
-  CosmeticId,
-  FestivalId,
-  ItemId,
-  MinesBiomeId,
-  PerkId,
-  PetCosmeticSetId,
-  QuestId,
-  Season,
-  Weather,
-} from "#lib/types/tracker-data.js";
-import { isNonEmptyArray } from "#lib/utils/record.js";
+import type { AvailabilityCondition, WaterType } from "#lib/types/acquisition.js";
+import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
+import type { ItemId, MinesBiomeId, Season, Weather } from "#lib/types/tracker-data.js";
+import { isNonEmptyArray, isRecord } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
+import { hasMember } from "#lib/utils/set.js";
 
+import {
+  expectNumberArray,
+  expectOneOf,
+  optional,
+  optionalString,
+  stringsIn,
+  tableAt,
+  tableEntries,
+} from "../../data-shapes.js";
 import { PipelineDiagnostics } from "../../diagnostics.js";
 import { forEachItem, minesBiomeId } from "../../extractor-helpers.js";
+import {
+  toActivityId,
+  toAnimalId,
+  toCosmeticId,
+  toFestivalId,
+  toItemId,
+  toLocationId,
+  toMonsterId,
+  toPerkId,
+  toPetCosmeticSetId,
+  toQuestId,
+  toWaterType,
+} from "../../ids.js";
 import { ANIMAL_FEEDING_REWARDS, MINE_SUBCAT_TO_BIOME } from "../../overrides/game-facts.js";
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
@@ -72,16 +78,13 @@ const buildNaturalAvailability = (
     conditions.push({ end: hours[1], start: hours[0], type: "time" });
   }
 
-  if (conditions.length === 0) {
+  if (!isNonEmptyArray(conditions)) {
     return undefined;
   }
   if (conditions.length === 1) {
     return simplifyAvailabilityCondition(conditions[0]);
   }
-  return simplifyAvailabilityCondition({
-    conditions: conditions as NonEmptyArray<AvailabilityCondition>,
-    type: "all",
-  });
+  return simplifyAvailabilityCondition({ conditions, type: "all" });
 };
 
 const collectAnimalProductSources = (
@@ -96,19 +99,15 @@ const collectAnimalProductSources = (
       Array.isArray(item.tags) &&
       item.tags.includes("animal_product")
     ) {
-      accumulator.add(itemId as ItemId, { type: "animal_product" });
+      accumulator.add(toItemId(itemId), { type: "animal_product" });
     }
   });
 
-  const ranching = fiddle.ranching as Record<string, unknown> | undefined;
-  const animals = ranching?.animals as Record<string, Record<string, unknown>> | undefined;
-  for (const [animalId, animal] of Object.entries(animals ?? {})) {
-    if (animalId === "default") {
-      continue;
-    }
-
-    const production = animal.production as Record<string, Record<string, unknown>> | undefined;
-    for (const [group, products] of Object.entries(production ?? {})) {
+  const ranching = tableAt(fiddle, "ranching");
+  const animals = tableAt(ranching, "animals");
+  for (const [animalId, animal] of tableEntries(animals)) {
+    const production = tableAt(animal, "production");
+    for (const [group, products] of tableEntries(production)) {
       for (const field of ["normal_product", "golden_product"]) {
         const itemId = products[field];
         if (itemId === undefined) {
@@ -119,8 +118,8 @@ const collectAnimalProductSources = (
             `ranching.animals.${animalId}.production.${group}.${field} references unknown item ${JSON.stringify(itemId)}`,
           );
         }
-        accumulator.add(itemId as ItemId, {
-          animalId: animalId as AnimalId,
+        accumulator.add(toItemId(itemId), {
+          animalId: toAnimalId(animalId),
           type: "animal_product",
         });
       }
@@ -132,21 +131,21 @@ const collectBugSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
 ): void => {
-  const bugs = fiddle.bugs as Record<string, Record<string, unknown>> | undefined;
+  const bugs = tableAt(fiddle, "bugs");
   if (!bugs) {
     return;
   }
 
   for (const [bugId, data] of Object.entries(bugs)) {
-    if (bugId === "default" || typeof data !== "object" || data === null) {
+    if (bugId === "default" || !isRecord(data)) {
       continue;
     }
 
     const availability = buildNaturalAvailability(data);
     const locations = parseStringArray(data.locations);
-    const locationIds = locations?.map((l) => l as LocationId);
+    const locationIds = locations?.map((l) => toLocationId(l));
 
-    accumulator.add(bugId as ItemId, {
+    accumulator.add(toItemId(bugId), {
       ...(availability ? { availability } : {}),
       ...(locationIds && isNonEmptyArray(locationIds) ? { locationIds } : {}),
       type: "bug_catch",
@@ -158,25 +157,19 @@ const collectCropSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
 ): void => {
-  const items = fiddle.items as
-    | Record<string, Record<string, Record<string, Record<string, unknown>>>>
-    | undefined;
-  if (!items?.other?.crops_and_forage) {
+  const cropsAndForage = tableAt(fiddle, "items", "other", "crops_and_forage");
+  if (!cropsAndForage) {
     return;
   }
 
-  const prototypes = fiddle.object_prototypes as
-    | { crop?: Record<string, Record<string, unknown> | undefined> }
-    | undefined;
+  const cropPrototypes = tableAt(fiddle, "object_prototypes", "crop");
 
-  for (const [itemId, item] of Object.entries(items.other.crops_and_forage)) {
-    if (itemId === "default" || typeof item !== "object" || item === null) {
+  for (const [itemId, item] of Object.entries(cropsAndForage)) {
+    if (itemId === "default" || !isRecord(item)) {
       continue;
     }
 
-    const tags = Array.isArray(item.tags)
-      ? (item.tags as unknown[]).filter((v): v is string => typeof v === "string")
-      : [];
+    const tags = stringsIn(item.tags);
 
     if (!tags.includes("seed") || typeof item.sapling === "string" || tags.includes("sapling")) {
       continue;
@@ -185,27 +178,27 @@ const collectCropSources = (
     if (typeof cropObject !== "string" || cropObject.length === 0) {
       throw new Error(`Seed "${itemId}" has a missing or invalid crop_object`);
     }
-    const prototype = prototypes?.crop?.[cropObject];
-    if (!prototype || typeof prototype !== "object" || Array.isArray(prototype)) {
+    const prototype = cropPrototypes?.[cropObject];
+    if (!isRecord(prototype)) {
       throw new Error(`Seed "${itemId}" crop "${cropObject}" has a missing or invalid prototype`);
     }
     const seasons = parseCropSeasons(prototype.seasons, itemId, cropObject);
-    accumulator.add(cropObject as ItemId, {
+    accumulator.add(toItemId(cropObject), {
       ...(seasons ? { availability: { seasons, type: "season" as const } } : {}),
-      seedItemId: itemId as ItemId,
+      seedItemId: toItemId(itemId),
       type: "crop",
     });
     // Plant.gml & Crops.gml restrict seasons only on the farm. The carpenter upgrade
     // rewards the first greenhouse blueprint (story_quests.toml); construction & seed
     // inventory are not tracked, so this records access to the route, like other sources.
-    accumulator.add(cropObject as ItemId, {
+    accumulator.add(toItemId(cropObject), {
       availability: {
-        questId: "upgrade_the_carpenters_shop" as QuestId,
+        questId: toQuestId("upgrade_the_carpenters_shop"),
         state: "completed",
         type: "quest",
       },
       greenhouse: true,
-      seedItemId: itemId as ItemId,
+      seedItemId: toItemId(itemId),
       type: "crop",
     });
   }
@@ -219,17 +212,18 @@ const parseCropSeasons = (
   // `crop.toml`'s default -1 is a required-field sentinel, not all seasons.
   // Crops.gml passes explicit season names through wrap_in_array & deserialize_array_bool.
   const values = typeof value === "string" ? [value] : value;
+  const seasons = stringsIn(values).filter((season) => hasMember(ALL_SEASONS, season));
   if (
     !Array.isArray(values) ||
-    values.length === 0 ||
-    values.some((season) => !SEASONS.includes(season as Season)) ||
-    new Set(values).size !== values.length
+    !isNonEmptyArray(seasons) ||
+    seasons.length !== values.length ||
+    new Set(seasons).size !== seasons.length
   ) {
     throw new Error(
       `Seed "${seedId}" crop "${cropId}" has missing or invalid seasons: ${JSON.stringify(value)}`,
     );
   }
-  return values.length === SEASONS.length ? undefined : (values as NonEmptyArray<Season>);
+  return seasons.length === SEASONS.length ? undefined : seasons;
 };
 
 const collectEarthlyEssenceCosmeticSources = (
@@ -240,8 +234,8 @@ const collectEarthlyEssenceCosmeticSources = (
     return;
   }
 
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
-  const earthlyEssence = misc?.earthly_essence as Record<string, unknown[]> | undefined;
+  const misc = tableAt(fiddle, "misc");
+  const earthlyEssence = tableAt(misc, "earthly_essence");
   if (!earthlyEssence) {
     return;
   }
@@ -252,21 +246,25 @@ const collectEarthlyEssenceCosmeticSources = (
     }
 
     for (const entry of entries) {
-      if (typeof entry !== "object" || entry === null) {
+      if (!isRecord(entry)) {
         continue;
       }
-      const obj = entry as Record<string, unknown>;
-      if (obj.item_id === "cosmetic" && typeof obj.inner_data === "string") {
-        cosmeticAccumulator.add(obj.inner_data as CosmeticId, {
+      if (entry.item_id === "cosmetic" && typeof entry.inner_data === "string") {
+        cosmeticAccumulator.add(toCosmeticId(entry.inner_data), {
           activity: "crop_harvest" as const,
-          availability: { seasons: [season as Season], type: "season" as const },
-          perkId: "earthly_essence" as PerkId,
+          availability: {
+            seasons: [expectOneOf(SEASONS, season, "misc.earthly_essence season")],
+            type: "season" as const,
+          },
+          perkId: toPerkId("earthly_essence"),
           type: "perk_drop",
         });
       }
     }
   }
 };
+
+const ALL_SEASONS = new Set<Season>(SEASONS);
 
 const RARITY_ORDER = [
   "junk",
@@ -285,30 +283,23 @@ interface BaitRange {
   minIdx: number;
 }
 
-type FishRarity = (typeof RARITY_ORDER)[number];
-
 export const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
-  const items = fiddle.items as
-    | Record<string, Record<string, Record<string, Record<string, unknown>>>>
-    | undefined;
-  const baits = items?.other?.apiaries_and_terrariums;
+  const baits = tableAt(fiddle, "items", "other", "apiaries_and_terrariums");
   if (!baits) {
     return [];
   }
 
   const ranges: BaitRange[] = [];
   for (const [itemId, item] of Object.entries(baits)) {
-    if (typeof item !== "object" || item === null) {
+    if (!isRecord(item)) {
       continue;
     }
-    const tags = Array.isArray(item.tags)
-      ? (item.tags as unknown[]).filter((v): v is string => typeof v === "string")
-      : [];
+    const tags = stringsIn(item.tags);
     if (!tags.includes("fish_bait")) {
       continue;
     }
 
-    const attract = item.attract as Record<string, unknown> | undefined;
+    const attract = tableAt(item, "attract");
     if (!attract) {
       continue;
     }
@@ -319,17 +310,17 @@ export const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
       continue;
     }
 
-    const minIdx = typeof minRarity === "number" ? 0 : rarityIndex(minRarity as string);
+    const minIdx = typeof minRarity === "number" ? 0 : rarityIndex(minRarity);
     const maxIdx = rarityIndex(maxRarity);
 
-    ranges.push({ itemId: itemId as ItemId, maxIdx, minIdx });
+    ranges.push({ itemId: toItemId(itemId), maxIdx, minIdx });
   }
   return ranges;
 };
 
 export const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiomeId> => {
-  const dungeons = fiddle.dungeons as Record<string, unknown> | undefined;
-  const dungeonsInner = dungeons?.dungeons as Record<string, unknown> | undefined;
+  const dungeons = tableAt(fiddle, "dungeons");
+  const dungeonsInner = tableAt(dungeons, "dungeons");
   const rawBiomes = dungeonsInner?.biomes;
   if (!Array.isArray(rawBiomes)) {
     return new Map();
@@ -337,28 +328,26 @@ export const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiom
 
   const map = new Map<string, MinesBiomeId>();
   for (const biome of rawBiomes) {
-    if (typeof biome !== "object" || biome === null) {
+    if (!isRecord(biome)) {
       continue;
     }
-    const b = biome as Record<string, unknown>;
-    const name = b.name as string | undefined;
+    const name = optionalString(biome, "name");
     if (!name) {
       continue;
     }
 
     const biomeId = minesBiomeId(name);
 
-    const votes = b.votes as Record<string, unknown> | undefined;
+    const votes = tableAt(biome, "votes");
     const fishEntries = votes?.fish;
     if (!Array.isArray(fishEntries)) {
       continue;
     }
     for (const entry of fishEntries) {
-      if (typeof entry !== "object" || entry === null) {
+      if (!isRecord(entry)) {
         continue;
       }
-      const obj = entry as Record<string, unknown>;
-      const fishObj = obj.object as string | undefined;
+      const fishObj = optionalString(entry, "object");
       if (fishObj) {
         map.set(fishObj, biomeId);
       }
@@ -371,7 +360,7 @@ const collectFishSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
 ): void => {
-  const fish = fiddle.fish as Record<string, Record<string, unknown>> | undefined;
+  const fish = tableAt(fiddle, "fish");
   if (!fish) {
     return;
   }
@@ -380,23 +369,22 @@ const collectFishSources = (
   const fishBiomeMap = buildFishBiomeMap(fiddle);
 
   for (const [fishId, data] of Object.entries(fish)) {
-    if (fishId === "default" || typeof data !== "object" || data === null) {
+    if (fishId === "default" || !isRecord(data)) {
       continue;
     }
 
-    const isChest = data.is_chest as boolean | undefined;
-    if (isChest) {
+    if (data.is_chest === true) {
       continue;
     }
 
-    const targetId = ((data.item as string | undefined) ?? fishId) as ItemId;
+    const targetId = toItemId(data.item ?? fishId);
 
     const { retrieval } = data;
     const retrievalArr = stringOrStringArray(retrieval);
 
     const methods = new Set(retrievalArr.length > 0 ? retrievalArr : ["fishing"]);
     const isBaitOnly = data.bait_only === true;
-    const rarity = data.rarity as string | undefined;
+    const rarity = optionalString(data, "rarity");
 
     if (isBaitOnly) {
       if (!methods.has("fishing") || !methods.has("mines")) {
@@ -408,11 +396,11 @@ const collectFishSources = (
         throw new Error(`bait_only fish "${fishId}" is missing a rarity`);
       }
       const baitItemIds = matchingBaitItemIds(rarity, baitRanges);
-      if (baitItemIds.length === 0) {
+      if (!isNonEmptyArray(baitItemIds)) {
         throw new Error(`bait_only fish "${fishId}" (rarity "${rarity}") matches no bait items`);
       }
       accumulator.add(targetId, {
-        baitItemIds: baitItemIds as NonEmptyArray<ItemId>,
+        baitItemIds,
         type: "bait_fish",
       });
       continue;
@@ -428,11 +416,11 @@ const collectFishSources = (
         throw new Error(`fish_trap fish "${fishId}" is missing a rarity`);
       }
       const baitItemIds = matchingBaitItemIds(rarity, baitRanges);
-      if (baitItemIds.length === 0) {
+      if (!isNonEmptyArray(baitItemIds)) {
         throw new Error(`fish_trap fish "${fishId}" (rarity "${rarity}") matches no bait items`);
       }
       accumulator.add(targetId, {
-        baitItemIds: baitItemIds as NonEmptyArray<ItemId>,
+        baitItemIds,
         type: "fish_trap",
       });
       continue;
@@ -483,7 +471,7 @@ const collectForageSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
 ): void => {
-  const forageables = fiddle.forageables as Record<string, unknown> | undefined;
+  const forageables = tableAt(fiddle, "forageables");
   if (!forageables) {
     return;
   }
@@ -500,13 +488,13 @@ const collectForageSources = (
     for (const entry of data) {
       const itemId = typeof entry === "string" ? entry : undefined;
       if (itemId) {
-        accumulator.add(itemId as ItemId, { type: "forage" });
+        accumulator.add(toItemId(itemId), { type: "forage" });
       }
     }
   }
 
   for (const season of SEASONS) {
-    const seasonData = forageables[season] as Record<string, unknown> | undefined;
+    const seasonData = tableAt(forageables, season);
     if (!seasonData) {
       continue;
     }
@@ -518,7 +506,7 @@ const collectForageSources = (
       for (const entry of rarityGroup) {
         const itemId = forageEntryItemId(entry);
         if (itemId) {
-          accumulator.add(itemId as ItemId, {
+          accumulator.add(toItemId(itemId), {
             availability: { seasons: [season], type: "season" },
             type: "forage",
           });
@@ -534,9 +522,7 @@ const collectMineForageableSources = (
   diagnostics: PipelineDiagnostics,
 ): void => {
   forEachItem(fiddle, (itemId, item, topCat, subCat) => {
-    const tags = Array.isArray(item.tags)
-      ? (item.tags as unknown[]).filter((v): v is string => typeof v === "string")
-      : [];
+    const tags = stringsIn(item.tags);
 
     if (!tags.includes("mines_forageable")) {
       return;
@@ -553,7 +539,7 @@ const collectMineForageableSources = (
       return;
     }
 
-    accumulator.add(itemId as ItemId, { biomeId, type: "mine" });
+    accumulator.add(toItemId(itemId), { biomeId, type: "mine" });
   });
 };
 
@@ -562,26 +548,25 @@ const collectMistSightSources = (
   accumulator: SourceAccumulator<"items">,
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
 ): void => {
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
+  const misc = tableAt(fiddle, "misc");
   const table = misc?.mist_sight_table;
   if (!Array.isArray(table)) {
     return;
   }
 
   for (const entry of table) {
-    if (typeof entry !== "object" || entry === null) {
+    if (!isRecord(entry)) {
       continue;
     }
-    const obj = entry as Record<string, unknown>;
 
-    if (obj.item_id === "cosmetic" && typeof obj.inner_data === "string") {
-      cosmeticAccumulator?.add(obj.inner_data as CosmeticId, {
-        perkId: "mist_sight" as PerkId,
+    if (entry.item_id === "cosmetic" && typeof entry.inner_data === "string") {
+      cosmeticAccumulator?.add(toCosmeticId(entry.inner_data), {
+        perkId: toPerkId("mist_sight"),
         type: "perk",
       });
-    } else if (typeof obj.item_id === "string" && obj.item_id !== "unidentified_artifact") {
-      accumulator.add(obj.item_id as ItemId, {
-        perkId: "mist_sight" as PerkId,
+    } else if (typeof entry.item_id === "string" && entry.item_id !== "unidentified_artifact") {
+      accumulator.add(toItemId(entry.item_id), {
+        perkId: toPerkId("mist_sight"),
         type: "perk",
       });
     }
@@ -594,7 +579,7 @@ const collectMonsterDropSources = (
   cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
   petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">,
 ): void => {
-  const monsters = fiddle.monsters as Record<string, Record<string, unknown>> | undefined;
+  const monsters = tableAt(fiddle, "monsters");
   if (!monsters || Object.keys(monsters).length === 0) {
     return;
   }
@@ -602,8 +587,8 @@ const collectMonsterDropSources = (
   // Mines vote tables are the source of truth for monster drops; non-Mines monsters are excluded.
   // In 1.0.8, these variants have drops but no Mines spawns:
   // mistrilclod, rockclod_purple, and sapling_orange_mini.
-  const dungeons = fiddle.dungeons as Record<string, unknown> | undefined;
-  const dungeonData = dungeons?.dungeons as Record<string, unknown> | undefined;
+  const dungeons = tableAt(fiddle, "dungeons");
+  const dungeonData = tableAt(dungeons, "dungeons");
   const rawBiomes = dungeonData?.biomes;
   if (!Array.isArray(rawBiomes)) {
     throw new TypeError("Expected dungeons.dungeons.biomes to be an array");
@@ -612,11 +597,11 @@ const collectMonsterDropSources = (
   const spawnedMonsterIds = new Set<string>();
 
   for (const rawBiome of rawBiomes) {
-    if (typeof rawBiome !== "object" || rawBiome === null) {
+    if (!isRecord(rawBiome)) {
       continue;
     }
-    const { votes } = rawBiome as Record<string, unknown>;
-    if (typeof votes !== "object" || votes === null) {
+    const { votes } = rawBiome;
+    if (!isRecord(votes)) {
       continue;
     }
 
@@ -626,10 +611,10 @@ const collectMonsterDropSources = (
       }
 
       for (const candidate of candidates) {
-        if (typeof candidate !== "object" || candidate === null) {
+        if (!isRecord(candidate)) {
           continue;
         }
-        const monsterId = (candidate as Record<string, unknown>).object;
+        const monsterId = candidate.object;
         if (typeof monsterId === "string") {
           spawnedMonsterIds.add(monsterId);
         }
@@ -642,44 +627,42 @@ const collectMonsterDropSources = (
   }
 
   for (const [, monstersOfType] of Object.entries(monsters)) {
-    if (typeof monstersOfType !== "object" || monstersOfType === null) {
+    if (!isRecord(monstersOfType)) {
       continue;
     }
 
     for (const [monsterId, monster] of Object.entries(monstersOfType)) {
-      if (monsterId === "default" || typeof monster !== "object" || monster === null) {
+      if (monsterId === "default" || !isRecord(monster)) {
         continue;
       }
       if (!spawnedMonsterIds.has(monsterId)) {
         continue;
       }
 
-      const monsterData = monster as Record<string, unknown>;
-      const drops = Array.isArray(monsterData.drops) ? monsterData.drops : [];
+      const drops = Array.isArray(monster.drops) ? monster.drops : [];
 
       for (const drop of drops) {
-        if (typeof drop !== "object" || drop === null) {
+        if (!isRecord(drop)) {
           continue;
         }
-        const dropObj = drop as Record<string, unknown>;
-        const itemId = dropObj.item as ItemId | undefined;
+        const itemId = optional(drop.item, toItemId);
         if (itemId) {
           accumulator.add(itemId, {
-            monsterId: monsterId as MonsterId,
+            monsterId: toMonsterId(monsterId),
             type: "monster",
           });
         }
-        const cosmeticId = dropObj.cosmetic as CosmeticId | undefined;
+        const cosmeticId = optional(drop.cosmetic, toCosmeticId);
         if (cosmeticId && cosmeticAccumulator) {
           cosmeticAccumulator.add(cosmeticId, {
-            monsterId: monsterId as MonsterId,
+            monsterId: toMonsterId(monsterId),
             type: "monster",
           });
         }
-        const petCosmeticId = dropObj.pet_cosmetic as PetCosmeticSetId | undefined;
+        const petCosmeticId = optional(drop.pet_cosmetic, toPetCosmeticSetId);
         if (petCosmeticId && petCosmeticAccumulator) {
           petCosmeticAccumulator.add(petCosmeticId, {
-            monsterId: monsterId as MonsterId,
+            monsterId: toMonsterId(monsterId),
             type: "monster",
           });
         }
@@ -692,22 +675,22 @@ const collectPumpkinPatchSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
 ): void => {
-  const misc = fiddle.misc as Record<string, unknown> | undefined;
+  const misc = tableAt(fiddle, "misc");
   const options = misc?.pumpkin_patch_options;
   if (!Array.isArray(options)) {
     return;
   }
 
   for (const entry of options) {
-    if (typeof entry !== "object" || entry === null) {
+    if (!isRecord(entry)) {
       continue;
     }
-    const itemId = (entry as Record<string, unknown>).item as ItemId | undefined;
+    const itemId = optional(entry.item, toItemId);
     if (itemId) {
       accumulator.add(itemId, {
-        activityId: "pumpkin_patch" as ActivityId,
+        activityId: toActivityId("pumpkin_patch"),
         availability: { seasons: ["fall"], type: "season" as const },
-        festivalId: "harvest" as FestivalId,
+        festivalId: toFestivalId("harvest"),
         type: "festival_activity",
       });
     }
@@ -718,27 +701,23 @@ const collectTreeSources = (
   fiddle: ParsedGameData,
   accumulator: SourceAccumulator<"items">,
 ): void => {
-  const items = fiddle.items as
-    | Record<string, Record<string, Record<string, Record<string, unknown>>>>
-    | undefined;
-  if (!items?.other?.crops_and_forage) {
+  const cropsAndForage = tableAt(fiddle, "items", "other", "crops_and_forage");
+  if (!cropsAndForage) {
     return;
   }
 
-  for (const [itemId, item] of Object.entries(items.other.crops_and_forage)) {
-    if (itemId === "default" || typeof item !== "object" || item === null) {
+  for (const [itemId, item] of Object.entries(cropsAndForage)) {
+    if (itemId === "default" || !isRecord(item)) {
       continue;
     }
 
-    const tags = Array.isArray(item.tags)
-      ? (item.tags as unknown[]).filter((v): v is string => typeof v === "string")
-      : [];
+    const tags = stringsIn(item.tags);
 
     if (tags.includes("sapling")) {
-      const treeProduct = item.tree_product as ItemId | undefined;
+      const treeProduct = optional(item.tree_product, toItemId);
       if (treeProduct) {
         accumulator.add(treeProduct, {
-          saplingItemId: itemId as ItemId,
+          saplingItemId: toItemId(itemId),
           type: "tree",
         });
       }
@@ -756,7 +735,8 @@ const parseHours = (hours: unknown): [number, number] | undefined => {
     return undefined;
   }
   if (Array.isArray(hours) && hours.length >= 2) {
-    return [hours[0] as number, hours[1] as number];
+    const [start, end] = expectNumberArray(hours, { fieldPath: "hours", sourcePath: "fiddle" });
+    return [start, end];
   }
   return undefined;
 };
@@ -766,14 +746,8 @@ const parseSeasonsArray = (seasons: unknown): NonEmptyArray<Season> | undefined 
     return undefined;
   }
   if (Array.isArray(seasons)) {
-    const arr = seasons.filter((v): v is string => typeof v === "string") as Season[];
-    if (arr.length === 0) {
-      return undefined;
-    }
-    if (arr.length === 4) {
-      return undefined;
-    }
-    return arr as NonEmptyArray<Season>;
+    const arr = stringsIn(seasons).map((season) => expectOneOf(SEASONS, season, "seasons"));
+    return isNonEmptyArray(arr) && arr.length < SEASONS.length ? arr : undefined;
   }
   return undefined;
 };
@@ -793,8 +767,8 @@ const forageEntryItemId = (entry: unknown): string | undefined => {
   if (typeof entry === "string") {
     return entry;
   }
-  if (typeof entry === "object" && entry !== null) {
-    return (entry as Record<string, unknown>).item as string | undefined;
+  if (isRecord(entry)) {
+    return optionalString(entry, "item");
   }
   return undefined;
 };
@@ -811,14 +785,9 @@ const parseStringArray = (data: unknown): string[] | undefined => {
 };
 
 const parseWaterTypes = (waterType: unknown): NonEmptyArray<WaterType> | undefined => {
-  const arr = stringOrStringArray(waterType);
-  if (arr.length === 0) {
-    return undefined;
-  }
-  if (arr.length === 3) {
-    return undefined;
-  }
-  return arr as NonEmptyArray<WaterType>;
+  const arr = stringOrStringArray(waterType).map((type) => toWaterType(type));
+  // All three water types together mean no restriction.
+  return isNonEmptyArray(arr) && arr.length !== 3 ? arr : undefined;
 };
 
 const parseWeathersArray = (weathers: unknown): undefined | Weather[] => {
@@ -826,16 +795,17 @@ const parseWeathersArray = (weathers: unknown): undefined | Weather[] => {
     return undefined;
   }
   if (Array.isArray(weathers)) {
-    const arr = weathers.filter((v): v is string => typeof v === "string") as Weather[];
+    const arr = stringsIn(weathers).map((weather) => expectOneOf(WEATHERS, weather, "weather"));
     return arr.length > 0 ? arr : undefined;
   }
   return undefined;
 };
 
-const rarityIndex = (rarity: string): number => {
-  const idx = RARITY_ORDER.indexOf(rarity as FishRarity);
+const rarityIndex = (rarity: unknown): number => {
+  const order: readonly unknown[] = RARITY_ORDER;
+  const idx = order.indexOf(rarity);
   if (idx === -1) {
-    throw new Error(`Unknown fish rarity "${rarity}"`);
+    throw new Error(`Unknown fish rarity ${JSON.stringify(rarity)}`);
   }
   return idx;
 };

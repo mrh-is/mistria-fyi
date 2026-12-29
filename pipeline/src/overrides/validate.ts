@@ -1,3 +1,5 @@
+import { isRecord } from "#lib/utils/record.js";
+
 import { extractSealCutsceneQuests } from "../extract/cutscene-quest-map.js";
 import { forEachItem } from "../extractor-helpers.js";
 import { getCutsceneRecords } from "../parse/parse-fiddle.js";
@@ -33,10 +35,7 @@ import {
   reviewedSourceEntries,
 } from "./sources.js";
 
-const record = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+const record = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 const records = (value: unknown): Record<string, Record<string, unknown>> =>
   Object.fromEntries(Object.entries(record(value)).map(([id, entry]) => [id, record(entry)]));
 const nativeGate = (
@@ -62,10 +61,9 @@ export const validateReviewedGameFacts = (fiddle: ParsedGameData): void => {
     items[id] = item;
     subcategories.add(subcategory);
   });
-  const quests = Object.assign({}, ...Object.values(records(fiddle.quests))) as Record<
-    string,
-    unknown
-  >;
+  const quests = Object.fromEntries(
+    Object.values(records(fiddle.quests)).flatMap((group) => Object.entries(group)),
+  );
   const stores = records(fiddle.stores);
   const villagers = records(fiddle.npcs);
   const spells = records(fiddle.spells);

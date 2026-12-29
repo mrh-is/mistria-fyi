@@ -1,5 +1,4 @@
 import type {
-  AlmanacCategoryId,
   MinesBiomeId,
   QuestId,
   SkillId,
@@ -9,12 +8,14 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import { mapNonEmpty } from "#lib/utils/record.js";
+import { isRecord, mapNonEmpty } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
 import { resolveToVisibility } from "../acquisition/requirement-projector.js";
+import { tableAt, tableEntries } from "../data-shapes.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
 import type { QuestChainData } from "../extract/quest-chains.js";
+import { toAlmanacCategoryId, toQuestId, toSkillId, toStoreId, toVillagerId } from "../ids.js";
 import {
   ALMANAC_SECTION_UNLOCK_QUESTS,
   CROWN_QUEST_GATE,
@@ -29,7 +30,7 @@ import { getCutsceneRecords } from "../parse/parse-fiddle.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { RequirementExpression } from "../parse/requirements.js";
 import { availabilityToVisibility, toAvailableVisibility } from "./availability-projection.js";
-import { ALWAYS_VISIBLE, simplifyCondition } from "./visibility-condition.js";
+import { ALWAYS_VISIBLE, simplifyCondition, visibilityOf } from "./visibility-condition.js";
 
 /**
  * Crown requests start once Town Rank reaches Iron Star (renown level 40). The game then waits a
@@ -82,7 +83,7 @@ export const assignEntityVisibility = (
   assignRecipeVisibility(trackerData, ctx);
   assignItemVisibility(trackerData, ctx);
   for (const [id, questId] of Object.entries(ALMANAC_SECTION_UNLOCK_QUESTS)) {
-    const section = trackerData.almanac[id as AlmanacCategoryId];
+    const section = trackerData.almanac[toAlmanacCategoryId(id)];
     if (!section) {
       throw new Error(`Missing Almanac section "${id}" for reviewed visibility gate`);
     }
@@ -98,11 +99,11 @@ export const assignEntityVisibility = (
 
 /** Hardcoded category visibility gates (see pipeline/README.md, reviewed game facts). */
 export const extractCategoryVisibility = (): Record<string, VisibilityCondition> => ({
-  cooking: { type: "villagerKnown", villagerId: "taliferro" as VillagerId },
+  cooking: { type: "villagerKnown", villagerId: toVillagerId("taliferro") },
   crown: { level: CROWN_QUEST_RENOWN_LEVEL, type: "renownLevel" },
   fetch: ALWAYS_VISIBLE,
   heart: ALWAYS_VISIBLE,
-  mission: { type: "villagerKnown", villagerId: "stillwell" as VillagerId },
+  mission: { type: "villagerKnown", villagerId: toVillagerId("stillwell") },
   story: ALWAYS_VISIBLE,
 });
 
@@ -117,7 +118,7 @@ export const extractFetchQuestVisibility = (
 ): Record<QuestId, VisibilityCondition> => {
   const result: Record<QuestId, VisibilityCondition> = {};
   for (const [questId, expression] of Object.entries(fetchRequirements)) {
-    result[questId as QuestId] = simplifyCondition(resolveToVisibility(expression, cutsceneMap));
+    result[toQuestId(questId)] = simplifyCondition(resolveToVisibility(expression, cutsceneMap));
   }
   return result;
 };
@@ -134,10 +135,7 @@ export const extractHeartLevelChanges = (
   const cutscenes = getCutsceneRecords(fiddle);
   const result: Record<QuestId, { level: number; villagerId: VillagerId }[]> = {};
 
-  for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-    if (cutsceneId === "default") {
-      continue;
-    }
+  for (const [cutsceneId, cutscene] of tableEntries(cutscenes)) {
     const changes = cutscene.heart_level_changes;
     if (!Array.isArray(changes) || changes.length === 0) {
       continue;
@@ -150,16 +148,15 @@ export const extractHeartLevelChanges = (
 
     const bumps: { level: number; villagerId: VillagerId }[] = [];
     for (const change of changes) {
-      if (typeof change !== "object" || change === null) {
+      if (!isRecord(change)) {
         continue;
       }
-      const obj = change as Record<string, unknown>;
-      const villagerId = obj.npc_id;
-      const level = obj.heart_level;
+      const villagerId = change.npc_id;
+      const level = change.heart_level;
       if (typeof villagerId !== "string" || typeof level !== "number") {
         continue;
       }
-      bumps.push({ level, villagerId: villagerId as VillagerId });
+      bumps.push({ level, villagerId: toVillagerId(villagerId) });
     }
     if (bumps.length === 0) {
       continue;
@@ -247,7 +244,7 @@ const acquisitionSourceCondition = (
       return ctx.recipes[source.recipeId]?.visibility ?? ALWAYS_VISIBLE;
     }
     case "bait_fish": {
-      return { questId: "apiaries_and_terrariums" as QuestId, type: "questCompleted" };
+      return { questId: toQuestId("apiaries_and_terrariums"), type: "questCompleted" };
     }
     case "horse_statue": {
       // A perk's own gate is the mount it names, which `assignMountVisibility` resolves.
@@ -306,19 +303,15 @@ const andSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => 
   if (conditions.length === 1) {
     return conditions[0];
   }
-  return simplifyCondition({
-    conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
-    type: "and",
-  });
+  return visibilityOf("and", conditions);
 };
 
 const assignAnimalVisibility = (trackerData: TrackerData, fiddle: ParsedGameData): void => {
-  const ranching = fiddle.ranching as Record<string, unknown> | undefined;
-  const animals = ranching?.animals as Record<string, Record<string, unknown>> | undefined;
+  const ranching = tableAt(fiddle, "ranching");
+  const animals = tableAt(ranching, "animals");
 
   for (const [animalId, animal] of Object.entries(trackerData.animals)) {
-    const core = animals?.[animalId]?.core as Record<string, unknown> | undefined;
-    const requirements = core?.requirements as Record<string, unknown> | undefined;
+    const requirements = tableAt(animals, animalId, "core", "requirements");
     const gated = requirements?.repaired_haydens_farm === true;
     animal.visibility = gated
       ? { questId: HAYDENS_BARN_UNLOCK_QUEST, type: "questCompleted" }
@@ -402,7 +395,7 @@ const assignQuestVisibility = (
   const categoryVisibility = extractCategoryVisibility();
 
   for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
-    const prerequisites = chains.story[questId as QuestId]?.prerequisites ?? [];
+    const prerequisites = chains.story[toQuestId(questId)]?.prerequisites ?? [];
     const conditions: VisibilityCondition[] = prerequisites.map((prereq) => ({
       questId: prereq,
       type: "questCompleted",
@@ -428,8 +421,8 @@ const assignQuestVisibility = (
       }
       quest.heartLevel = entry.heartLevel;
       const conditions: VisibilityCondition[] = [
-        { type: "villagerKnown", villagerId: villagerId as VillagerId },
-        { level: entry.heartLevel, type: "heartLevel", villagerId: villagerId as VillagerId },
+        { type: "villagerKnown", villagerId: toVillagerId(villagerId) },
+        { level: entry.heartLevel, type: "heartLevel", villagerId: toVillagerId(villagerId) },
       ];
       if (entry.prerequisiteQuest) {
         conditions.push({ questId: entry.prerequisiteQuest, type: "questCompleted" });
@@ -440,7 +433,7 @@ const assignQuestVisibility = (
 
   const fetchVisibility = extractFetchQuestVisibility(chains.fetch, cutsceneMap);
   for (const [questId, quest] of Object.entries(trackerData.quests.fetch)) {
-    quest.visibility = fetchVisibility[questId as QuestId] ?? ALWAYS_VISIBLE;
+    quest.visibility = fetchVisibility[toQuestId(questId)] ?? ALWAYS_VISIBLE;
   }
 
   assignOrderedChain(trackerData.quests.crown, chains.crown, categoryVisibility.crown);
@@ -605,7 +598,7 @@ const buildFlatPerks = (skills: TrackerData["skills"]): Record<string, FlatPerkI
   for (const [skillId, skill] of Object.entries(skills)) {
     for (const [tierIdx, tier] of skill.perkTiers.entries()) {
       for (const perkId of Object.keys(tier)) {
-        result[perkId] = { skillId: skillId as SkillId, tier: tierIdx + 1 };
+        result[perkId] = { skillId: toSkillId(skillId), tier: tierIdx + 1 };
       }
     }
   }
@@ -618,7 +611,7 @@ const buildStoreVisibilityMap = (
   const result: Record<StoreId, VisibilityCondition> = {};
   for (const [storeId, store] of Object.entries(stores)) {
     if (store.visibility) {
-      result[storeId as StoreId] = store.visibility;
+      result[toStoreId(storeId)] = store.visibility;
     }
   }
   return result;
@@ -650,10 +643,7 @@ const orSimplify = (conditions: VisibilityCondition[]): VisibilityCondition => {
   if (conditions.length === 1) {
     return conditions[0];
   }
-  return simplifyCondition({
-    conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
-    type: "or",
-  });
+  return visibilityOf("or", conditions);
 };
 
 const storeGateCondition = (
