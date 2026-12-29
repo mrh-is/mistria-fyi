@@ -277,7 +277,8 @@ jobs:
   saves:
     name: Real saves
     needs: changes
-    if: needs.changes.outputs.quiet != 'true' && (github.event_name != 'pull_request' ||
+    if:
+      needs.changes.outputs.quiet != 'true' && (github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository && github.actor !=
       'dependabot[bot]'))
     runs-on: ubuntu-latest
@@ -508,7 +509,8 @@ jobs:
           ACCESSIBILITY_RESULT: ${{ needs.accessibility.result }}
           GH_TOKEN: ${{ github.token }}
           QUIET_NIGHT: ${{ needs.changes.outputs.quiet }}
-          WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WORKFLOW_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/nightly-report.ts
 
   # One stable check to require in branch protection, whatever the job list or shard count. A

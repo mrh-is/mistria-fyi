@@ -1,5 +1,8 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  // Wrap Markdown at the same width as code. The default leaves each paragraph as it was written, so
+  // the docs would mix wrapped & unwrapped text.
+  "proseWrap": "always",
   // Off by default: without it, `oxfmt --check` skips `.svelte` files silently.
   "svelte": true,
   // Off by default. Tailwind 4 keeps its theme in CSS, so the sorter needs the stylesheet.
