@@ -18,16 +18,16 @@
   import { trackerData } from "#lib/data/index.js";
   import { getFeedbackContext } from "#lib/feedback/context.svelte.js";
   import { progressAttachment } from "#lib/feedback/progress-attachment.js";
+  import { ReportRequest } from "#lib/feedback/report-request.js";
+  import type { Receipt, ReportFailure, ReportResult } from "#lib/feedback/report-request.js";
+  import { TurnstileWidget } from "#lib/feedback/turnstile-widget.svelte.js";
   import type { ReportTarget } from "#lib/feedback/types.js";
   import type { SerializedState } from "#lib/stores/progress-storage/schemas.js";
   import { userState } from "#lib/stores/user-state.svelte.js";
   import { syncDiagnostics } from "#lib/sync/diagnostics.svelte.js";
-  import { ensureTurnstileScript } from "#lib/turnstile.js";
 
   /** How long the submit button shakes after a rejected form. */
   const SHAKE_MS = 500;
-
-  const TURNSTILE_SITE_KEY = "0x4AAAAAAEjKeNTnEDdgRcXX";
 
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
 
@@ -51,8 +51,6 @@
     pickerEnabled?: boolean;
     restoreFocus?: boolean;
   } = $props();
-
-  const CLIENT_TIMEOUT_MS = 15_000;
 
   let message = $state(untrack(() => initialMessage));
   let email = $state("");
@@ -78,17 +76,11 @@
   let opener: HTMLElement | undefined;
   let pickerActive = $state(false);
   let submitGeneration = 0;
-  let activeController: AbortController | undefined;
-  let submitTimeout: ReturnType<typeof setTimeout> | undefined;
+  const request = new ReportRequest();
   let visible = $derived(open && !pickerActive);
   let pickerAvailable = $derived(pickerEnabled && feedbackContext.registrations.size > 0);
-  let turnstileToken = $state("");
   let turnstileContainer = $state<HTMLDivElement>();
-  let turnstileWidgetId = $state<string | undefined>();
-  let turnstileReady = $state(false);
-  let turnstileError = $state(false);
-  let turnstileGeneration = 0;
-  let turnstileInteractive = $state(false);
+  const turnstile = new TurnstileWidget();
 
   let messageTouched = $state(false);
   let messageInvalid = $derived(messageTouched && !message.trim());
@@ -100,7 +92,7 @@
   let canSubmit = $derived(
     message.trim() &&
       !submitting &&
-      turnstileReady &&
+      turnstile.ready &&
       (!wantsReply || (email.trim() !== "" && EMAIL_PATTERN.test(email.trim()))),
   );
   let submitShake = $state(false);
@@ -132,75 +124,6 @@
     }
   };
 
-  const removeTurnstileWidget = (): void => {
-    if (turnstileWidgetId !== undefined && globalThis.turnstile) {
-      globalThis.turnstile.remove(turnstileWidgetId);
-    }
-    turnstileWidgetId = undefined;
-    turnstileToken = "";
-    turnstileReady = false;
-    turnstileError = false;
-    turnstileInteractive = false;
-  };
-
-  const renderTurnstile = (container: HTMLDivElement): void => {
-    if (!globalThis.turnstile || !container.isConnected) {
-      return;
-    }
-    if (turnstileWidgetId !== undefined) {
-      globalThis.turnstile.remove(turnstileWidgetId);
-    }
-    turnstileToken = "";
-    turnstileReady = false;
-    turnstileError = false;
-    turnstileInteractive = false;
-    turnstileWidgetId = globalThis.turnstile.render(container, {
-      "before-interactive-callback": () => {
-        turnstileInteractive = true;
-      },
-      callback: (token: string) => {
-        turnstileToken = token;
-        turnstileReady = true;
-        turnstileInteractive = false;
-      },
-      "error-callback": () => {
-        turnstileToken = "";
-        turnstileReady = false;
-        turnstileError = true;
-        turnstileInteractive = false;
-      },
-      "expired-callback": () => {
-        turnstileToken = "";
-        turnstileReady = false;
-      },
-      sitekey: TURNSTILE_SITE_KEY,
-      theme: "auto",
-    });
-  };
-
-  const resetTurnstileWidget = (): void => {
-    if (turnstileWidgetId !== undefined && globalThis.turnstile) {
-      globalThis.turnstile.reset(turnstileWidgetId);
-      turnstileToken = "";
-      turnstileReady = false;
-      turnstileInteractive = false;
-    }
-  };
-
-  const loadTurnstileWidget = async (container: HTMLDivElement, gen: number): Promise<void> => {
-    try {
-      await ensureTurnstileScript();
-    } catch {
-      if (gen === turnstileGeneration) {
-        turnstileError = true;
-      }
-      return;
-    }
-    if (gen === turnstileGeneration && container.isConnected) {
-      renderTurnstile(container);
-    }
-  };
-
   const afterTick = async (run: () => void): Promise<void> => {
     await tick();
     run();
@@ -208,16 +131,14 @@
 
   $effect(() => {
     if (visible && turnstileContainer) {
-      const container = turnstileContainer;
-      const gen = ++turnstileGeneration;
-      void loadTurnstileWidget(container, gen);
+      void turnstile.load(turnstileContainer);
     }
     if (!open) {
-      removeTurnstileWidget();
+      turnstile.remove();
     }
 
     return () => {
-      removeTurnstileWidget();
+      turnstile.remove();
     };
   });
 
@@ -261,8 +182,7 @@
   onDestroy(() => {
     ++focusGeneration;
     ++submitGeneration;
-    activeController?.abort();
-    clearTimeout(submitTimeout);
+    request.abort();
     clearTimeout(shakeTimer);
     feedbackContext.reset();
   });
@@ -278,68 +198,27 @@
     }
   };
 
-  type Receipt = { dryRun: true } | { dryRun?: undefined; emailSaved?: boolean; issueUrl: string };
-
-  /** Replaces any earlier request. The new one's signal aborts when it runs out of time. */
-  const beginRequest = (): AbortSignal => {
-    activeController?.abort();
-    clearTimeout(submitTimeout);
-    const controller = new AbortController();
-    activeController = controller;
-    submitTimeout = setTimeout(() => {
-      controller.abort();
-    }, CLIENT_TIMEOUT_MS);
-    return controller.signal;
-  };
-
-  const endRequest = (): void => {
-    clearTimeout(submitTimeout);
-    submitting = false;
-    activeController = undefined;
-  };
-
-  const postReport = (signal: AbortSignal): Promise<Response> =>
-    fetch("/api/feedback", {
-      body: JSON.stringify({
-        appVersion: version,
-        email: wantsReply ? email.trim() || undefined : undefined,
-        gameDataVersion: trackerData.version,
-        message: message.trim(),
-        saveData: includeSaveData ? currentProgressAttachment() : undefined,
-        selectedElement,
-        syncLog,
-        turnstileToken,
-      }),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-      signal,
+  const reportBody = (): string =>
+    JSON.stringify({
+      appVersion: version,
+      email: wantsReply ? email.trim() || undefined : undefined,
+      gameDataVersion: trackerData.version,
+      message: message.trim(),
+      saveData: includeSaveData ? currentProgressAttachment() : undefined,
+      selectedElement,
+      syncLog,
+      turnstileToken: turnstile.token,
     });
 
-  /** Sends the report. Returns the server's receipt, or what to tell the player when it fails. */
-  const sendReport = async (
-    signal: AbortSignal,
-  ): Promise<{ error: string } | { receipt: Receipt }> => {
-    try {
-      const response = await postReport(signal);
-      if (response.ok) {
-        return { receipt: (await response.json()) as Receipt };
-      }
-      const data = (await response.json().catch((): undefined => undefined)) as
-        | { message?: string }
-        | undefined;
-      return {
-        error:
-          data?.message ??
-          "There was a technical error on our end while recording your feedback. Please try again.",
-      };
-    } catch (error) {
-      return {
-        error:
-          error instanceof Error && error.name === /* @wc-ignore */ "AbortError"
-            ? "There was a technical error on our end while recording your feedback. Please try again."
-            : "We couldn’t send your feedback. Check that you’re online, then please try again.",
-      };
+  /** What to tell the player when a report fails. */
+  const failureMessage = (failure: ReportFailure): string => {
+    if (failure.reason === /* @wc-ignore */ "offline") {
+      return "We couldn’t send your feedback. Check that you’re online, then please try again.";
     }
+    return (
+      (failure.reason === /* @wc-ignore */ "refused" ? failure.message : undefined) ??
+      "There was a technical error on our end while recording your feedback. Please try again."
+    );
   };
 
   const clearDraft = (): void => {
@@ -383,18 +262,19 @@
     submitting = true;
     submitError = "";
     const generation = ++submitGeneration;
-    const result = await sendReport(beginRequest());
+    const result = await request.send(reportBody());
     // A newer submission, or the panel unmounting, replaced this one.
     if (generation === submitGeneration) {
-      endRequest();
+      request.finish();
+      submitting = false;
       finishSubmit(result);
     }
   };
 
-  const finishSubmit = (result: { error: string } | { receipt: Receipt }): void => {
-    if ("error" in result) {
-      submitError = result.error;
-      resetTurnstileWidget();
+  const finishSubmit = (result: ReportResult): void => {
+    if ("failure" in result) {
+      submitError = failureMessage(result.failure);
+      turnstile.reset();
       return;
     }
     clearDraft();
@@ -596,12 +476,12 @@
 
         <div
           bind:this={turnstileContainer}
-          class="flex justify-center {turnstileInteractive || turnstileError
+          class="flex justify-center {turnstile.interactive || turnstile.error
             ? ''
             : 'h-0 overflow-hidden'}"
         ></div>
 
-        {#if turnstileError}
+        {#if turnstile.error}
           <p class="text-2xs text-muted-foreground">
             Our bot check isn’t loading right now. You can still
             <a
