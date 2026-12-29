@@ -431,7 +431,7 @@ describe("reported saves", () => {
     expect(facts.adeline_is_dating).toBe(1);
   });
 
-  it("keeps the married save's other relationships & undeclared child choice", async () => {
+  it("imports Ryis as the spouse over the other dating flags & leaves child choice undeclared", async () => {
     const bundle = await readSave("game-1315159680-autosave.sav");
     const { completed } = extractSaveProgress(bundle);
 
