@@ -1,13 +1,14 @@
 import { progressFacts } from "#lib/engine/provenance.js";
 import { compareFarms } from "#lib/engine/save-identity.js";
 import { applySyncBundle, receiptCovers } from "#lib/engine/sync-apply.js";
-import type { SyncResult } from "#lib/engine/sync-apply.js";
+import type { SyncQuestion, SyncResult } from "#lib/engine/sync-apply.js";
 import { applySaveDay, rebaseWorldDay, withoutRecordedDay } from "#lib/engine/world-state.js";
 import type { SaveDay } from "#lib/engine/world-state.js";
 import { stampedLocal, startLaneLocal } from "#lib/sync/lane-operations.js";
 import type {
   DeviceLocalState,
   SyncApplyOutcome,
+  SyncApplyQuestion,
   SyncApplyRequest,
   SyncApplyStamp,
   SyncLane,
@@ -22,7 +23,12 @@ import {
   serializeFarmSwitch,
   serializeStoredProgress,
 } from "./progress-storage.js";
-import type { LoadedProgress, ProgressReadResult, ProgressSnapshot } from "./progress-storage.js";
+import type {
+  LoadedProgress,
+  ProgressReadResult,
+  ProgressSnapshot,
+  RetainedProgress,
+} from "./progress-storage.js";
 
 type StoredWrite =
   | { kind: "adopt"; newer: boolean; value: string }
@@ -56,6 +62,23 @@ const planStoredWrite = (
   return { kind: "ready", read };
 };
 
+const withoutReceipt = ({ syncReceipt: _receipt, ...kept }: DeviceLocalState): DeviceLocalState =>
+  kept;
+
+const readCaptured = (json: string): LoadedProgress => {
+  const captured = readProgressBlob(json, "repair");
+  if (captured.kind !== "ok") {
+    throw new Error("Invalid captured progress write");
+  }
+  return captured.loaded;
+};
+
+/** Restarts the backup reminder's count from the facts this progress holds. */
+const countBackedUpFacts = ({ local, progress }: LoadedProgress): DeviceLocalState =>
+  local.reminders
+    ? { ...local, reminders: { ...local.reminders, backupFacts: progressFacts(progress).size } }
+    : local;
+
 /** A replacement uses the captured progress and can keep the device data found under the lock. */
 const planReplacement = (
   {
@@ -66,26 +89,18 @@ const planReplacement = (
   }: { chooseManual?: boolean; dropReceipt: boolean; json: string; keepLocal: boolean },
   storedLocal: DeviceLocalState | undefined,
 ): { json: string; loaded: LoadedProgress } => {
-  const captured = readProgressBlob(json, "repair");
-  if (captured.kind !== "ok") {
-    throw new Error("Invalid captured progress write");
-  }
-  const { loaded } = captured;
+  const loaded = readCaptured(json);
   if (keepLocal && storedLocal) {
     loaded.local = storedLocal;
   }
   if (chooseManual === true) {
     loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
   }
-  if ((chooseManual === true || dropReceipt) && loaded.local.reminders) {
-    loaded.local = {
-      ...loaded.local,
-      reminders: { ...loaded.local.reminders, backupFacts: progressFacts(loaded.progress).size },
-    };
+  if (chooseManual === true || dropReceipt) {
+    loaded.local = countBackedUpFacts(loaded);
   }
   if (dropReceipt) {
-    const { syncReceipt: _receipt, ...kept } = loaded.local;
-    loaded.local = kept;
+    loaded.local = withoutReceipt(loaded.local);
   }
   return { json: serializeStoredProgress(loaded, loaded.local), loaded };
 };
@@ -150,18 +165,17 @@ type SyncWritePlan =
   | { farmName: null | string; kind: "replace-backup"; savedAt: number; snapshot: string }
   | { kind: "outcome"; outcome: Exclude<SyncApplyOutcome, { kind: "applied" }> };
 
-/** Plans a synced save, its receipt, & any farm-switch backup as one stored value. */
-const planSyncApply = (
+type PlannedRequest = Omit<SyncApplyRequest, "wantsLane">;
+
+const withFarmName = (question: SyncQuestion, farmName: null | string): SyncApplyQuestion =>
+  question.kind === "farm" ? { ...question, farmName } : question;
+
+/** Compares a synced save with the stored progress. Questions about the farm get its name. */
+const compareSyncedSave = (
   base: LoadedProgress,
-  local: DeviceLocalState,
-  request: Omit<SyncApplyRequest, "wantsLane">,
+  request: PlannedRequest,
   fresh: Omit<LoadedProgress, "local">,
-  backupQuestion: BackupReplacementQuestion | undefined,
-  now: number,
-): SyncWritePlan => {
-  if (receiptCovers(local.syncReceipt, request.receipt)) {
-    return { kind: "outcome", outcome: { kind: "skipped" } };
-  }
+): { kind: "applied"; result: SyncResult } | Extract<SyncApplyOutcome, { kind: "ask" }> => {
   const outcome = applySyncBundle(
     { farm: base.lastImport?.identity ?? null, history: base.history, progress: base.progress },
     { extraction: request.extraction, farm: request.metadata.identity },
@@ -170,50 +184,117 @@ const planSyncApply = (
       fresh: { farm: null, history: fresh.history, progress: fresh.progress },
     },
   );
-  if (outcome.kind === "ask") {
-    const { farmName } = request.metadata;
-    const questions = outcome.questions.map((question) =>
-      question.kind === "farm" ? { ...question, farmName } : question,
-    );
-    return { kind: "outcome", outcome: { kind: "ask", questions } };
+  if (outcome.kind !== "ask") {
+    return outcome;
   }
+  const { farmName } = request.metadata;
+  const questions = outcome.questions.map((question) => withFarmName(question, farmName));
+  return { kind: "ask", questions };
+};
 
-  const { result } = outcome;
-  const replaced = result.farmSwitch ? readFarmSwitchBackup(local) : undefined;
-  if (replaced) {
-    const snapshot = JSON.stringify([request.metadata.identity, replaced]);
-    if (backupQuestion?.snapshot !== snapshot || request.answers[backupQuestion.id] !== "accept") {
-      return {
+/** Asks before a farm switch replaces a backup, unless the player accepted this very swap. */
+const askToReplaceBackup = (
+  local: DeviceLocalState,
+  request: PlannedRequest,
+  backupQuestion: BackupReplacementQuestion | undefined,
+): Extract<SyncWritePlan, { kind: "replace-backup" }> | undefined => {
+  const replaced = readFarmSwitchBackup(local);
+  if (!replaced) {
+    return undefined;
+  }
+  const snapshot = JSON.stringify([request.metadata.identity, replaced]);
+  return backupQuestion?.snapshot === snapshot && request.answers[backupQuestion.id] === "accept"
+    ? undefined
+    : {
         farmName: replaced.farmName,
         kind: "replace-backup",
         savedAt: replaced.savedAt,
         snapshot,
       };
-    }
-  }
+};
 
+const syncedProgress = (
+  base: LoadedProgress,
+  { result, retained }: { result: SyncResult; retained: RetainedProgress },
+  request: PlannedRequest,
+): ProgressSnapshot => {
+  const { history, progress } = result.state;
+  // Declining a rollback keeps both the current farm's names and its clock.
+  if (result.rollback === "declined") {
+    return {
+      history,
+      lastImport: base.lastImport,
+      progress,
+      retained,
+      worldState: base.worldState,
+    };
+  }
   const clock = result.farmSwitch ? withoutRecordedDay(base.worldState) : base.worldState;
-  const next: ProgressSnapshot = {
-    history: result.state.history,
-    // Declining a rollback keeps both the current farm's names and its clock.
-    lastImport:
-      result.rollback === "declined"
-        ? base.lastImport
-        : { ...request.metadata, identity: result.state.farm ?? request.metadata.identity },
-    progress: result.state.progress,
-    retained: result.farmSwitch ? fresh.retained : base.retained,
-    worldState: result.rollback === "declined" ? base.worldState : applySaveDay(clock, request.day),
+  return {
+    history,
+    lastImport: { ...request.metadata, identity: result.state.farm ?? request.metadata.identity },
+    progress,
+    retained,
+    worldState: applySaveDay(clock, request.day),
   };
+};
+
+/** Plans a synced save, its receipt, & any farm-switch backup as one stored value. */
+const planSyncApply = (
+  base: LoadedProgress,
+  local: DeviceLocalState,
+  request: PlannedRequest,
+  fresh: Omit<LoadedProgress, "local">,
+  backupQuestion: BackupReplacementQuestion | undefined,
+  now: number,
+): SyncWritePlan => {
+  if (receiptCovers(local.syncReceipt, request.receipt)) {
+    return { kind: "outcome", outcome: { kind: "skipped" } };
+  }
+  const outcome = compareSyncedSave(base, request, fresh);
+  if (outcome.kind === "ask") {
+    return { kind: "outcome", outcome };
+  }
+  const { result } = outcome;
+  const question = result.farmSwitch
+    ? askToReplaceBackup(local, request, backupQuestion)
+    : undefined;
+  if (question) {
+    return question;
+  }
+  return planSyncWrite(result, syncedJson(base, local, { fresh, now, request, result }));
+};
+
+/** The stored value for an applied save, or `null` when a farm switch's backup doesn't fit. */
+const syncedJson = (
+  base: LoadedProgress,
+  local: DeviceLocalState,
+  {
+    fresh,
+    now,
+    request,
+    result,
+  }: {
+    fresh: Omit<LoadedProgress, "local">;
+    now: number;
+    request: PlannedRequest;
+    result: SyncResult;
+  },
+): null | string => {
+  const { retained } = result.farmSwitch ? fresh : base;
+  const next = syncedProgress(base, { result, retained }, request);
   const nextLocal = { ...local, ...stampedLocal(local.syncFreshness, request) };
-  const built = result.farmSwitch
+  return result.farmSwitch
     ? serializeFarmSwitch(next, base, nextLocal, now)
     : serializeStoredProgress(next, nextLocal);
+};
+
+const planSyncWrite = (result: SyncResult, built: null | string): SyncWritePlan => {
   const failure = result.farmSwitch ? "switch-failed" : "write-failed";
   const written = built === null ? undefined : readProgressBlob(built, "repair");
   if (written?.kind !== "ok") {
     return { kind: "outcome", outcome: { kind: failure } };
   }
-
   // Match what the adopted state serializes so the auto-save has nothing left to write.
   const json = serializeStoredProgress(written.loaded, written.loaded.local);
   return { failure, json, kind: "write", loaded: written.loaded, result };
