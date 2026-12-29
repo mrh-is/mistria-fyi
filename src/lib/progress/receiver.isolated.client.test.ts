@@ -264,13 +264,17 @@ function stored(): {
 }
 
 /** No receipt, no freshness, & none of the fixture save's progress. */
-function expectNothingApplied(): void {
+/** What applying a save would have changed. */
+function appliedChanges() {
   const { local, progress } = stored();
-
-  expect(local.syncReceipt).toBeUndefined();
-  expect(local.syncFreshness).toBeUndefined();
-  expect(progress.reachedSeason ?? "spring").toBe("spring");
+  return {
+    freshness: local.syncFreshness,
+    receipt: local.syncReceipt,
+    season: progress.reachedSeason ?? "spring",
+  };
 }
+
+const NOTHING_APPLIED = { freshness: undefined, receipt: undefined, season: "spring" };
 
 function countWrites(): { count: () => number } {
   const storage = localStorage;
@@ -495,7 +499,7 @@ describe("one tab leads", () => {
 
     expect(relay.read).not.toHaveBeenCalled();
 
-    expectNothingApplied();
+    expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
 
   it("does nothing while tracking by hand", async () => {
@@ -758,7 +762,8 @@ describe("a save it can't use", () => {
       const { receiver } = await load(before, relay);
       receiver.start();
       await untilKind(receiver, kind);
-      expectNothingApplied();
+
+      expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
     },
   );
 
@@ -768,7 +773,8 @@ describe("a save it can't use", () => {
     const { receiver } = await load(before, relay);
     receiver.start();
     await untilKind(receiver, "unreadable");
-    expectNothingApplied();
+
+    expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
 
     relay.sockets[0].onpush(await envelope(5, saveBytes(SEASON)));
     await untilKind(receiver, "up-to-date");
@@ -780,7 +786,8 @@ describe("a save it can't use", () => {
     const { receiver } = await load(before, relay);
     receiver.start();
     await untilKind(receiver, "unreadable");
-    expectNothingApplied();
+
+    expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
 
   it("reports a retired code & stops listening", async () => {
@@ -793,7 +800,7 @@ describe("a save it can't use", () => {
 
     expect(relay.sockets).toHaveLength(0);
 
-    expectNothingApplied();
+    expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
 
   it("treats a mailbox that's gone like a retired code", async () => {
@@ -804,7 +811,7 @@ describe("a save it can't use", () => {
 
     expect(relay.sockets).toHaveLength(0);
 
-    expectNothingApplied();
+    expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
 
   it.each(["paused", "unreachable"] as const)("reports %s & changes nothing", async (kind) => {
@@ -812,7 +819,8 @@ describe("a save it can't use", () => {
     const { receiver } = await load(before, relay);
     receiver.start();
     await untilKind(receiver, kind);
-    expectNothingApplied();
+
+    expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
 
   it("retries a socket that closes, reading again", async () => {
@@ -1353,7 +1361,7 @@ describe("the computer's own saves", () => {
 
     await expect(receiver.applyLocalSave(file(garbage))).resolves.toBe("unreadable");
 
-    expectNothingApplied();
+    expect(appliedChanges()).toStrictEqual(NOTHING_APPLIED);
   });
 
   it("refuses a save once the lane has stopped", async () => {
