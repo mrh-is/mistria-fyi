@@ -251,6 +251,10 @@ These rules rest on `AGENTS.md` alone:
 - **Linting:** oxlint covers every script, and ESLint covers only Svelte templates.
   [docs/development-workflow.md](development-workflow.md#linting--formatting) says which tool owns
   which rule & how to suppress each.
+- **Functions:** write arrow functions (`eslint/func-style`). Define one above any code that runs it
+  while the file loads, or the call throws a `ReferenceError`. TypeScript reports a direct call, but
+  not one inside a callback, such as Svelte’s `untrack(() => …)`. Generators & functions that use
+  `this` need `const name = function name() {…}`, and overloads keep a declaration.
 - **Imports:**
   - oxfmt sorts imports with its default groups: Node built-ins, packages (with `$app`), `#` paths,
     then relative paths. Type imports sort with the rest. It never moves a side-effect import.
