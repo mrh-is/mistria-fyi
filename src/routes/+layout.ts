@@ -36,7 +36,9 @@ export const load: LayoutLoad = async ({ route, url }) => {
       .catch((error: unknown) => {
         // Keep the root layout available when a browser cannot fetch a catalog.
         // A broken build still needs to fail during server rendering and prerendering.
-        if (import.meta.env.SSR) throw error;
+        if (import.meta.env.SSR) {
+          throw error;
+        }
         return true;
       }),
   ]);

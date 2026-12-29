@@ -238,13 +238,7 @@ describe("projectRequirementExpressionToAvailability", () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
 
-    for (const value of [
-      undefined,
-      () => undefined,
-      Symbol("gate"),
-      Number.POSITIVE_INFINITY,
-      cyclic,
-    ]) {
+    for (const value of [undefined, () => {}, Symbol("gate"), Number.POSITIVE_INFINITY, cyclic]) {
       expect(() => project({ predicate: "future_gate", value })).toThrow(
         "town_store/copper_sword.requirements.future_gate",
       );

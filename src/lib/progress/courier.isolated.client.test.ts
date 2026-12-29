@@ -150,7 +150,9 @@ function fakeLocks() {
   const queue: { grant: () => void; signal?: AbortSignal }[] = [];
   let holder: { end: () => void; steal: (error: Error) => void } | undefined;
   const pump = (): void => {
-    if (!holder) queue.shift()?.grant();
+    if (!holder) {
+      queue.shift()?.grant();
+    }
   };
   const manager = {
     request(_name: string, options: LockOptions, task: (lock: Lock | null) => unknown) {
@@ -158,7 +160,9 @@ function fakeLocks() {
         const grant = (): void => {
           let ended = false;
           const end = (): void => {
-            if (ended) return;
+            if (ended) {
+              return;
+            }
             ended = true;
             holder = undefined;
             pump();
@@ -252,7 +256,7 @@ async function load({ code = true, options = {}, stored = {} }: Setup = {}) {
       firstRetryMs: 10,
       handles,
       holds: new UpdateHolds(),
-      locks: () => undefined,
+      locks: () => {},
       observer: () => observers.Observer as never,
       onstatus: (status) => statuses.push(status),
       pollMs: POLL_MS,
@@ -285,7 +289,9 @@ async function opened(sealed: SealedEnvelope, key: FollowKey = KEY) {
 }
 
 afterEach(async () => {
-  for (const courier of open.splice(0)) courier.stop();
+  for (const courier of open.splice(0)) {
+    courier.stop();
+  }
   await settle(0);
   vi.unstubAllGlobals();
 });
@@ -1008,7 +1014,7 @@ async function visitBlocked(blocked: string) {
     applyLocal: first.applyLocal,
     handles: first.handles,
     holds: new UpdateHolds(),
-    locks: () => undefined,
+    locks: () => {},
     relay: () => first.relay,
   });
   open.push(again);
@@ -1248,7 +1254,9 @@ describe("races", () => {
     const gate = Promise.withResolvers<undefined>();
     const locks = {
       request: async (name: string, options: LockOptions, task: LockGrantedCallback<unknown>) => {
-        if (options.steal) await gate.promise;
+        if (options.steal) {
+          await gate.promise;
+        }
         return inner.request(name, options, task);
       },
     } as unknown as LockManager;
@@ -1268,7 +1276,9 @@ describe("races", () => {
     await Promise.all([older, newer]);
 
     const sealed = relay.upload.mock.lastCall?.[2];
-    if (!sealed) throw new Error("Expected an upload");
+    if (!sealed) {
+      throw new Error("Expected an upload");
+    }
     const { header } = await opened(sealed);
 
     expect(header.playtime).toBe(300);
@@ -1313,7 +1323,9 @@ describe("upload recovery across leadership & reloads", () => {
       let storedPlaytime: number | undefined;
       const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
       relay.upload.mockImplementation(async (_id, _token, sealed) => {
-        if (sealed.counter <= highWater) return { kind: "conflict" };
+        if (sealed.counter <= highWater) {
+          return { kind: "conflict" };
+        }
         if (now - lastUpload < 60_000) {
           return { kind: "rate-limited", retryAfterSeconds: 60 };
         }
@@ -1329,19 +1341,25 @@ describe("upload recovery across leadership & reloads", () => {
         .mockImplementation(async function readSpy(this: File) {
           const bytes = await new Response(this.stream()).arrayBuffer();
           reads += 1;
-          if (stage === "pruning" && reads === 2) await pause();
+          if (stage === "pruning" && reads === 2) {
+            await pause();
+          }
           return bytes;
         });
       const originalImport = crypto.subtle.importKey.bind(crypto.subtle);
       const importSpy = vi.spyOn(crypto.subtle, "importKey").mockImplementation(async (...args) => {
         const key = await originalImport(...args);
-        if (stage === "keys" && args[2] === "AES-GCM" && !waiting) await pause();
+        if (stage === "keys" && args[2] === "AES-GCM" && !waiting) {
+          await pause();
+        }
         return key;
       });
       const originalEncrypt = crypto.subtle.encrypt.bind(crypto.subtle);
       const encryptSpy = vi.spyOn(crypto.subtle, "encrypt").mockImplementation(async (...args) => {
         const encrypted = await originalEncrypt(...args);
-        if (stage === "encryption" && !waiting) await pause();
+        if (stage === "encryption" && !waiting) {
+          await pause();
+        }
         return encrypted;
       });
       try {

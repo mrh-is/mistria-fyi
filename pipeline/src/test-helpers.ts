@@ -171,8 +171,7 @@ export function requireGameAssetsDir(): string {
  * `vi.fn`, so tests can assert on the inputs an extractor passes.
  */
 export function stubLocalizer(
-  translate: (input: LocalizeFieldInput, locale: LocaleCode) => string | undefined = () =>
-    undefined,
+  translate: (input: LocalizeFieldInput, locale: LocaleCode) => string | undefined = () => {},
 ): StubLocalizer {
   return {
     localizeField: vi.fn<Localizer["localizeField"]>((input) => ({

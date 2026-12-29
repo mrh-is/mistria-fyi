@@ -136,14 +136,20 @@ function addRegistries(
   registries: AcquisitionReferenceRegistries | undefined,
   target: Record<AcquisitionReferenceKind, Set<string>>,
 ): void {
-  if (!registries) return;
+  if (!registries) {
+    return;
+  }
   for (const [registryName, registry] of Object.entries(registries) as [
     keyof AcquisitionReferenceRegistries,
     ReferenceRegistry | undefined,
   ][]) {
-    if (!registry) continue;
+    if (!registry) {
+      continue;
+    }
     const kind = REGISTRY_KIND[registryName];
-    for (const id of registryIds(registryName, registry)) target[kind].add(id);
+    for (const id of registryIds(registryName, registry)) {
+      target[kind].add(id);
+    }
     if (registryName === "quests" && !isIterable(registry)) {
       for (const [groupId, group] of Object.entries(registry)) {
         if (

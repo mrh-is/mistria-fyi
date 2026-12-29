@@ -60,7 +60,9 @@ export function sealsBefore(
         floor >= mineFloor && floor < target && questStates[questId] !== "completed",
     )
     .map(({ questId }): VisibilityCondition => ({ type: "questCompleted", questId }));
-  if (!isNonEmptyArray(conditions)) return undefined;
+  if (!isNonEmptyArray(conditions)) {
+    return undefined;
+  }
   return conditions.length === 1 ? conditions[0] : { type: "and", conditions };
 }
 

@@ -33,7 +33,9 @@ function main(options: AtlasCliOptions): void {
   mkdirSync(outDir, { recursive: true });
 
   const atlas = writeAtlas(root, options.version, references, outDir);
-  if (options.compare === undefined) return;
+  if (options.compare === undefined) {
+    return;
+  }
 
   const compareDir = resolveVersionedAssetsDir(root, options.compare);
   if (compareDir === resolveVersionedAssetsDir(root, options.version)) {

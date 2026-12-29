@@ -208,10 +208,14 @@ function createCollector() {
     /** Records a diagnostic once, against every field it concerns. */
     report(diagnostic: SaveDiagnostic, fields: readonly FieldKey[]): void {
       diagnostics.push(diagnostic);
-      for (const field of fields) recordFor(field).diagnostics.push(diagnostic);
+      for (const field of fields) {
+        recordFor(field).diagnostics.push(diagnostic);
+      }
     },
     untracked(id: string, fields: readonly FieldKey[]): void {
-      for (const field of fields) recordFor(field).untracked.push(id);
+      for (const field of fields) {
+        recordFor(field).untracked.push(id);
+      }
     },
   };
 }
@@ -258,7 +262,9 @@ export function progressOfExtraction(extraction: SaveExtraction): {
 } {
   const completed: Partial<Record<ExtractedProgressKey, unknown>> = {};
   for (const [key, field] of Object.entries(extraction.fields)) {
-    if (field.value !== undefined) completed[key as ExtractedProgressKey] = field.value;
+    if (field.value !== undefined) {
+      completed[key as ExtractedProgressKey] = field.value;
+    }
   }
   return {
     completed: completed as Partial<ProgressState>,
@@ -286,8 +292,11 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
     fields: readonly FieldKey[],
     isKnown: (id: string) => boolean,
   ): void => {
-    if (isKnown(id)) collector.untracked(id, fields);
-    else collector.report({ code: "unknown-id", id, path }, fields);
+    if (isKnown(id)) {
+      collector.untracked(id, fields);
+    } else {
+      collector.report({ code: "unknown-id", id, path }, fields);
+    }
   };
 
   let playerSection = bundle.player;
@@ -329,8 +338,11 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
       const recipeId = trackerData.items[id as ItemId].sources.find(
         (source) => source.type === "recipe",
       )?.recipeId;
-      if (recipeId) almanacRecipes.add(recipeId);
-      else collector.untracked(id, ["almanacRecipes"]);
+      if (recipeId) {
+        almanacRecipes.add(recipeId);
+      } else {
+        collector.untracked(id, ["almanacRecipes"]);
+      }
     } else {
       classify(id, "player.recipe_unlocks", ["almanacRecipes"], isKnownItemId);
     }
@@ -339,7 +351,9 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   // Fixed scrolls can grant recipes absent from recipe_unlocks (notably the Engagement Ring).
   // Their pipeline mapping follows set_unlock tags; generic scrolls have a runtime target instead.
   for (const id of itemsAcquired ?? []) {
-    if (!Object.hasOwn(trackerData.items, id)) continue;
+    if (!Object.hasOwn(trackerData.items, id)) {
+      continue;
+    }
     for (const recipeId of trackerData.items[id as ItemId].recipeUnlocks ?? []) {
       almanacRecipes.add(recipeId);
     }
@@ -517,7 +531,9 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
       return undefined;
     }
     const { issue, value } = normalizeLevel(raw, max);
-    if (!issue) return value;
+    if (!issue) {
+      return value;
+    }
     // Numbers show as written (NaN, Infinity); anything else as JSON, so "12" reads as text.
     const shown = typeof raw === "number" ? String(raw) : JSON.stringify(raw);
     collector.report({ code: "level", issue, key, max, value: shown }, [field]);
@@ -547,7 +563,9 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
       for (const id of ids) {
         const key = `${id}${suffix}`;
         const level = extractLevel(`gamedata.t2_world_facts.${key}`, key, facts[key], max, field);
-        if (level !== undefined && level > 0) levels[id] = level;
+        if (level !== undefined && level > 0) {
+          levels[id] = level;
+        }
       }
       return levels;
     };
@@ -643,7 +661,9 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   // thresholds recover those completions; explicit journal/fact evidence stays additive.
   let readRankCompletion = renown !== undefined;
   for (const [questId, quest] of recordEntries(trackerData.quests.story)) {
-    if (quest.townRankLevel === undefined) continue;
+    if (quest.townRankLevel === undefined) {
+      continue;
+    }
     const key = `quest_${questId}_complete`;
     const completedFact = facts?.[key];
     if (
@@ -681,12 +701,16 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
   if (facts || pregnancyVillagerId) {
     villagerRelationships = {};
     for (const [villagerId, villager] of recordEntries(trackerData.villagers)) {
-      if (villager.dateable !== true || !facts) continue;
+      if (villager.dateable !== true || !facts) {
+        continue;
+      }
       const key = `${villagerId}_status`;
       const raw = facts[key];
       const explicit = RELATIONSHIP_FACTS.find(([suffix]) => suffix === raw);
       if (raw === null || explicit) {
-        if (explicit) villagerRelationships[villagerId] = explicit[1];
+        if (explicit) {
+          villagerRelationships[villagerId] = explicit[1];
+        }
         continue;
       }
       collector.report(
@@ -700,7 +724,9 @@ export function extractSave(bundle: SaveBundle): SaveExtraction {
         const val = facts[`${villagerId}_is_${suffix}`];
         return val === true || val === 1;
       });
-      if (status) villagerRelationships[villagerId] = status[1];
+      if (status) {
+        villagerRelationships[villagerId] = status[1];
+      }
     }
     if (pregnancyVillagerId) {
       const key = `${pregnancyVillagerId}_status`;
@@ -856,7 +882,9 @@ function createSectionReader(
     }
     const strings = raw.filter((entry): entry is string => typeof entry === "string");
     const dropped = raw.length - strings.length;
-    if (dropped > 0) collector.report({ code: "unreadable-entries", count: dropped, path }, fields);
+    if (dropped > 0) {
+      collector.report({ code: "unreadable-entries", count: dropped, path }, fields);
+    }
     return strings;
   };
 
@@ -879,11 +907,15 @@ function createSectionReader(
     stringList: (key, fields) => readStrings(`${name}.${key}`, value(key), fields),
     stringListRecord: (key, fields) => {
       const raw = record(key, fields);
-      if (!raw) return undefined;
+      if (!raw) {
+        return;
+      }
       const result: Record<string, string[]> = {};
       for (const [entryKey, entry] of Object.entries(raw)) {
         const list = readStrings(`${name}.${key}.${entryKey}`, entry, fields);
-        if (list) result[entryKey] = list;
+        if (list) {
+          result[entryKey] = list;
+        }
       }
       return result;
     },
@@ -903,12 +935,18 @@ function knownIdSet<T extends string>(
   collector: Collector,
   isUntracked: (id: string) => boolean = () => false,
 ): Set<T> | undefined {
-  if (!ids) return undefined;
+  if (!ids) {
+    return undefined;
+  }
   const result = new Set<T>();
   for (const id of ids) {
-    if (isTracked(id)) result.add(id as T);
-    else if (isUntracked(id)) collector.untracked(id, [field]);
-    else collector.report({ code: "unknown-id", id, path }, [field]);
+    if (isTracked(id)) {
+      result.add(id as T);
+    } else if (isUntracked(id)) {
+      collector.untracked(id, [field]);
+    } else {
+      collector.report({ code: "unknown-id", id, path }, [field]);
+    }
   }
   return result;
 }
@@ -951,7 +989,9 @@ function isVersionPart(value: unknown): boolean {
 }
 
 function isGameVersion(raw: unknown): raw is GameVersion {
-  if (!isSaveSection(raw)) return false;
+  if (!isSaveSection(raw)) {
+    return false;
+  }
   return (
     isVersionPart(raw.major) &&
     isVersionPart(raw.minor) &&
@@ -1000,7 +1040,9 @@ function readActiveQuestNames(raw: unknown, collector: Collector): string[] | un
   const names: string[] = [];
   for (const entry of raw) {
     const name = isSaveSection(entry) ? entry.quest_name : undefined;
-    if (typeof name === "string") names.push(name);
+    if (typeof name === "string") {
+      names.push(name);
+    }
   }
   const dropped = raw.length - names.length;
   if (dropped > 0) {
@@ -1019,9 +1061,13 @@ export type { SaveBundle, SaveSection } from "./save-bundle.js";
 const GAME_SEASON = DAYS_PER_SEASON * GAME_DAY;
 
 function deriveReachedSeason(date: unknown): Season {
-  if (typeof date !== "number" || date < 0) return "spring";
+  if (typeof date !== "number" || date < 0) {
+    return "spring";
+  }
   const seasonIndex = Math.floor(date / GAME_SEASON) % SEASON_ORDER.length;
-  if (date >= SEASON_ORDER.length * GAME_SEASON) return "winter";
+  if (date >= SEASON_ORDER.length * GAME_SEASON) {
+    return "winter";
+  }
   return seasonFromOrdinal(seasonIndex);
 }
 
@@ -1032,7 +1078,9 @@ function deriveReachedSeason(date: unknown): Season {
  * expected shape. This recognizes the file; {@link extractSaveProgress} validates each field.
  */
 export function isPlayerSaveSection(data: unknown): data is SaveSection {
-  if (!isSaveSection(data)) return false;
+  if (!isSaveSection(data)) {
+    return false;
+  }
   return (
     typeof data.disable_break_ups === "boolean" ||
     Array.isArray(data.items_acquired) ||

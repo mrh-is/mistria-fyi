@@ -158,11 +158,15 @@ async function deleteObsoleteCaches(older: readonly string[]): Promise<void> {
  */
 async function deleteRetainedCaches(): Promise<void> {
   const self: ServiceWorker | undefined = (sw as Partial<ServiceWorkerGlobalScope>).serviceWorker;
-  if (!mayDeleteRetainedCaches(self?.state, sw.registration)) return;
+  if (!mayDeleteRetainedCaches(self?.state, sw.registration)) {
+    return;
+  }
   const retained = await readRetainedCaches(await caches.open(OFFLINE_LOCALES_CACHE));
   const existing = new Set(await caches.keys());
   const older = retained.filter((name) => name !== CACHE && existing.has(name));
-  if (older.length > 0) await deleteObsoleteCaches(older);
+  if (older.length > 0) {
+    await deleteObsoleteCaches(older);
+  }
 }
 
 sw.addEventListener("install", (event) => {
@@ -205,7 +209,9 @@ sw.addEventListener("message", (event) => {
   const clientVersion = parseClientVersionMessage(event.data);
   if (clientVersion !== undefined) {
     const { source } = event;
-    if (!(source instanceof Client)) return;
+    if (!(source instanceof Client)) {
+      return;
+    }
     event.waitUntil(
       (async () => {
         await recordClientVersion(source.id, clientVersion);
@@ -216,7 +222,9 @@ sw.addEventListener("message", (event) => {
     return;
   }
   const locales = parseCacheLocalesMessage(event.data, LOCALE_NAME_CHUNKS);
-  if (!locales) return;
+  if (!locales) {
+    return;
+  }
   // The page's language is the last-used one, including after a client-side switch from the
   // picker, which never loads a page through the worker. Its home page is cached for an offline
   // launch, since the page itself may have loaded before this worker took control.
@@ -284,7 +292,9 @@ sw.addEventListener("fetch", (event) => {
     IMMUTABLE_PREFIX,
   );
   // Without `respondWith`, the browser fetches the request itself.
-  if (!strategy) return;
+  if (!strategy) {
+    return;
+  }
   const url = new URL(event.request.url);
 
   if (strategy === "asset") {
@@ -299,7 +309,9 @@ sw.addEventListener("fetch", (event) => {
         const cached =
           (await current.match(event.request, { ignoreVary: true })) ??
           (await caches.match(event.request, { ignoreVary: true }));
-        if (cached) return cached;
+        if (cached) {
+          return cached;
+        }
         const response = await fetch(event.request);
         if (response.ok && isLazyAsset(url.pathname, LOCALE_NAME_CHUNK_PATHS)) {
           await current.put(event.request, response.clone());

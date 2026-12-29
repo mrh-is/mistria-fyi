@@ -54,12 +54,16 @@ function museumOnlyFixture() {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
       for (const itemId of set.items) {
-        if (canonicalIds.has(itemId)) continue;
+        if (canonicalIds.has(itemId)) {
+          continue;
+        }
         const name = getName("items", itemId, "en");
         const result = search(name).find(
           (candidate) => candidate.category === "museum" && candidate.id === itemId,
         );
-        if (result) return { itemId, name, result };
+        if (result) {
+          return { itemId, name, result };
+        }
       }
     }
   }
@@ -72,7 +76,9 @@ function overlappingFixture() {
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
       for (const itemId of set.items) {
-        if (!canonicalIds.has(itemId)) continue;
+        if (!canonicalIds.has(itemId)) {
+          continue;
+        }
         const name = getName("items", itemId, "en");
         const results = search(name);
         if (results.some((r) => r.category === "almanac" && r.id === itemId)) {
@@ -321,7 +327,9 @@ describe("result ranking", () => {
 
     expect(reina, "Reina should appear in results").toBeDefined();
 
-    if (!reina) return;
+    if (!reina) {
+      return;
+    }
 
     const reinaIdx = results.indexOf(reina);
     const substringBefore = results.slice(0, reinaIdx).filter((r) => {
@@ -399,7 +407,9 @@ describe("cross-category ranking", () => {
 
     expect(manor, "The Manor should appear as a substring match").toBeDefined();
 
-    if (!nora || !manor) return;
+    if (!nora || !manor) {
+      return;
+    }
 
     const noraIdx = results.indexOf(nora);
     const manorIdx = results.indexOf(manor);

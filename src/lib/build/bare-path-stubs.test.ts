@@ -65,7 +65,9 @@ describe("withBarePathStubs", () => {
   let directory: string | undefined;
 
   afterEach(() => {
-    if (directory !== undefined) rmSync(directory, { force: true, recursive: true });
+    if (directory !== undefined) {
+      rmSync(directory, { force: true, recursive: true });
+    }
   });
 
   it("writes _redirects before the adapter copies it", async () => {

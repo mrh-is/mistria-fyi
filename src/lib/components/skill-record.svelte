@@ -68,13 +68,21 @@
   }
 
   function handleEditKeydown(event: KeyboardEvent): void {
-    if (event.key === /* @wc-ignore */ "Enter") commitEdit();
-    if (event.key === /* @wc-ignore */ "Escape") editing = false;
+    if (event.key === /* @wc-ignore */ "Enter") {
+      commitEdit();
+    }
+    if (event.key === /* @wc-ignore */ "Escape") {
+      editing = false;
+    }
   }
 
   function segmentFill(segment: { start: number; end: number }): number {
-    if (level <= segment.start) return 0;
-    if (level >= segment.end) return 100;
+    if (level <= segment.start) {
+      return 0;
+    }
+    if (level >= segment.end) {
+      return 100;
+    }
     return ((level - segment.start) / (segment.end - segment.start)) * 100;
   }
 

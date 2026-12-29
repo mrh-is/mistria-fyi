@@ -75,7 +75,9 @@ function widget(token?: string) {
   return {
     remove: vi.fn(),
     render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
-      if (token !== undefined) options.callback(token);
+      if (token !== undefined) {
+        options.callback(token);
+      }
       return "1";
     },
   };
@@ -173,7 +175,9 @@ describe("writes that don't land", () => {
     const failing = localStorage;
     const setItem = failing.setItem.bind(failing);
     failing.setItem = (name, value) => {
-      if (name === PROGRESS_KEY) throw new Error("quota");
+      if (name === PROGRESS_KEY) {
+        throw new Error("quota");
+      }
       setItem(name, value);
     };
 

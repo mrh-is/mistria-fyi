@@ -68,7 +68,9 @@
   function withShelf(row: QuestRow): ShelvedQuestRow {
     if (row.kind === "quest") {
       const facts = questFacts.get(row.id);
-      if (!facts) throw new Error(`Quest row without a projection: ${row.id}`);
+      if (!facts) {
+        throw new Error(`Quest row without a projection: ${row.id}`);
+      }
       return { ...row, ...facts };
     }
     return { ...row, ...cravingFacts(row, userState.progressContext) };
@@ -92,7 +94,9 @@
       );
       const rows = section.rows.map((row) => withShelf(row));
       let namedRows = rows;
-      if (nameFilter) namedRows = categorySpoilered ? [] : rows.filter((row) => matchesSearch(row));
+      if (nameFilter) {
+        namedRows = categorySpoilered ? [] : rows.filter((row) => matchesSearch(row));
+      }
       return {
         categorySpoilered,
         namedRows,
@@ -115,24 +119,32 @@
   }
 
   function questRowDisplay(questState: QuestState, spoilered: boolean): TrackerRowDisplay {
-    if (!spoilered && questState === "obtained") return { mode: "obtained" };
+    if (!spoilered && questState === "obtained") {
+      return { mode: "obtained" };
+    }
     return trackerRowDisplay({ completed: questState === "completed", spoilered });
   }
 
   function typeLabel(type: QuestType): string {
     switch (type) {
-      case "cooking":
+      case "cooking": {
         return getName("ui", "cooking_challenges", locale);
-      case "crown":
+      }
+      case "crown": {
         return getName("ui", "crown_requests", locale);
-      case "fetch":
+      }
+      case "fetch": {
         return "Fetch quests";
-      case "heart":
+      }
+      case "heart": {
         return getName("ui", "heart_quests", locale);
-      case "mission":
+      }
+      case "mission": {
         return getName("ui", "mission_quests", locale);
-      case "story":
+      }
+      case "story": {
         return getName("ui", "story_quests", locale);
+      }
     }
   }
 

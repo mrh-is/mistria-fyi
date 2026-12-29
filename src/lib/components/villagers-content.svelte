@@ -56,7 +56,9 @@
   let visibleVillagers = $derived(namedVillagers);
 
   function villagerShelf(villager: VillagerRosterEntry): Shelf {
-    if (isVillagerComplete(villager.id, userState.state.progress)) return "completed";
+    if (isVillagerComplete(villager.id, userState.state.progress)) {
+      return "completed";
+    }
     const met = isConditionVisible(villager.visibility, userState.progressContext.progressionState);
     return met ? "todo" : "notNow";
   }

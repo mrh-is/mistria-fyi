@@ -134,7 +134,9 @@ export function buildSourceChecklist(
   const recipeItems = new Map<RecipeId, ItemId>();
   for (const { recipes } of recipePlacements()) {
     for (const { itemId, recipeId } of recipes) {
-      if (!recipeItems.has(recipeId)) recipeItems.set(recipeId, itemId);
+      if (!recipeItems.has(recipeId)) {
+        recipeItems.set(recipeId, itemId);
+      }
     }
   }
   for (const [id, recipe] of recordEntries(trackerData.recipes)) {
@@ -224,7 +226,7 @@ export function buildSourceChecklist(
         );
         break;
       }
-      case "mountAppearance":
+      case "mountAppearance": {
         add(
           "animals",
           row.id,
@@ -237,7 +239,8 @@ export function buildSourceChecklist(
           },
         );
         break;
-      case "mountPerk":
+      }
+      case "mountPerk": {
         add(
           "animals",
           row.id,
@@ -250,7 +253,8 @@ export function buildSourceChecklist(
           },
         );
         break;
-      case "petCosmetic":
+      }
+      case "petCosmetic": {
         add(
           "animals",
           row.id,
@@ -263,7 +267,8 @@ export function buildSourceChecklist(
           },
         );
         break;
-      case "petSkin":
+      }
+      case "petSkin": {
         add(
           "animals",
           row.id,
@@ -276,6 +281,7 @@ export function buildSourceChecklist(
           },
         );
         break;
+      }
     }
   }
   const questAvailability = new Map(
@@ -284,7 +290,9 @@ export function buildSourceChecklist(
   for (const section of buildQuestSections(ctx.progress, locale)) {
     for (const row of section.rows) {
       const questId = row.kind === "craving" ? row.questId : row.id;
-      if (!questId) continue;
+      if (!questId) {
+        continue;
+      }
       const visibility = row.kind === "quest" ? row.visibility : undefined;
       const categoryVisibility = trackerData.categoryVisibility[section.questType];
       const combined = visibility
@@ -315,7 +323,9 @@ export function buildSourceChecklist(
           toggle: () => {
             const completion = userState.completeQuestWithRecipes(questId);
             return () => {
-              if (completion) userState.undoQuestWithRecipes(questId, completion);
+              if (completion) {
+                userState.undoQuestWithRecipes(questId, completion);
+              }
             };
           },
         },

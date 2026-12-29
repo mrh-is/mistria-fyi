@@ -16,11 +16,15 @@
   let spoilerToggleChecked = $state(userState.state.showSpoilers);
 
   $effect(() => {
-    if (!confirmSpoilers) spoilerToggleChecked = userState.state.showSpoilers;
+    if (!confirmSpoilers) {
+      spoilerToggleChecked = userState.state.showSpoilers;
+    }
   });
 
   function setSpoilers(checked: boolean): void {
-    if (checked === userState.state.showSpoilers) return;
+    if (checked === userState.state.showSpoilers) {
+      return;
+    }
     if (checked) {
       confirmSpoilers = true;
     } else {

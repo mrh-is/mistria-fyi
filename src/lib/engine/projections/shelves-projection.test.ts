@@ -56,7 +56,9 @@ describe("shelves across the real tracker data", () => {
     const mimic = recordValues(trackerData.items)
       .flatMap((item) => item.sources)
       .find((source) => source.type === "monster" && source.monsterId === "mimic");
-    if (!mimic) throw new Error("Expected a Mimic drop");
+    if (!mimic) {
+      throw new Error("Expected a Mimic drop");
+    }
     const firstFloor = context("spring", { mineFloor: 1 });
 
     expect(isSourceDoable(mimic, context())).toBe(false);
@@ -67,7 +69,9 @@ describe("shelves across the real tracker data", () => {
     const source = trackerData.items["void_powder" as ItemId].sources.find(
       (candidate) => candidate.type === "monster" && candidate.monsterId === "cat_void",
     );
-    if (!source) throw new Error("Expected a Cat Void drop");
+    if (!source) {
+      throw new Error("Expected a Cat Void drop");
+    }
 
     expect(source).toEqual({ type: "monster", monsterId: "cat_void" });
     expect(isSourceDoable(source, context("fall", { mineFloor: 79 }))).toBe(false);
@@ -99,9 +103,13 @@ describe("shelves across the real tracker data", () => {
     const replica = recordValues(trackerData.items)
       .flatMap(({ sources }) => sources)
       .find((source) => source.type === "artifact_replicator");
-    if (!replica) throw new Error("Expected an artifact replica source");
+    if (!replica) {
+      throw new Error("Expected an artifact replica source");
+    }
     const canonical = trackerIndex.memberToCanonicalAlmanacId.get(replica.originalItemId);
-    if (!canonical) throw new Error("Expected a tracked original artifact");
+    if (!canonical) {
+      throw new Error("Expected a tracked original artifact");
+    }
 
     expect(isSourceDoable(replica, early)).toBe(false);
 
@@ -151,7 +159,9 @@ describe("shelves across the real tracker data", () => {
 
     expect(sum).toBeGreaterThan(0);
 
-    for (const progress of recordValues(all)) expect(progressShelf(progress)).toBeDefined();
+    for (const progress of recordValues(all)) {
+      expect(progressShelf(progress)).toBeDefined();
+    }
   });
 
   it("counts a Ladybug only through the sources the filters show (#501)", () => {

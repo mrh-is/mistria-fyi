@@ -162,7 +162,9 @@ describe("a release without source caches", () => {
   const hairKey = "ui/character_customization/hair/0/name";
   const localizer = createLocalizer(
     (language, directory) => {
-      if (directory === "source_caches") throw new Error("source caches must not be read");
+      if (directory === "source_caches") {
+        throw new Error("source caches must not be read");
+      }
       return new Map(language === "fra" ? [[hairKey, "Cheveux courts"]] : []);
     },
     { sourceCaches: false },

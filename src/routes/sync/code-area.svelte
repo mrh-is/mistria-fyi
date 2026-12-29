@@ -55,7 +55,9 @@
     let current = true;
     void (async () => {
       const generated = await generateFollowQr(link);
-      if (current) qr = generated;
+      if (current) {
+        qr = generated;
+      }
     })();
     return () => {
       current = false;
@@ -64,7 +66,9 @@
 
   // A code shown again might be getting scanned right now, so it's worth checking what it holds.
   onMount(() => {
-    if (revealed && sharedKey) void syncCourier.check();
+    if (revealed && sharedKey) {
+      void syncCourier.check();
+    }
   });
 
   /** Makes the code on first use; reveals it only once its mailbox exists. */
@@ -83,19 +87,29 @@
     }
     failure = shareFailureCopy(result);
     codeState = "covered";
-    if (failure === "paused") onpaused?.();
+    if (failure === "paused") {
+      onpaused?.();
+    }
     return false;
   }
 
   async function show(): Promise<void> {
-    if (await ensureCode()) codeState = "shown";
+    if (await ensureCode()) {
+      codeState = "shown";
+    }
   }
 
   async function copyLink(): Promise<void> {
-    if (!(await ensureCode())) return;
-    if (codeState === "making") codeState = "covered";
+    if (!(await ensureCode())) {
+      return;
+    }
+    if (codeState === "making") {
+      codeState = "covered";
+    }
     const target = sharedKey ? buildFollowLink(sharedKey, linkOrigin) : undefined;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(target);
       copied = true;

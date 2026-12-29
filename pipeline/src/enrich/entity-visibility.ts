@@ -85,7 +85,9 @@ export function assignEntityVisibility(
   assignItemVisibility(trackerData, ctx);
   for (const [id, questId] of Object.entries(ALMANAC_SECTION_UNLOCK_QUESTS)) {
     const section = trackerData.almanac[id as AlmanacCategoryId];
-    if (!section) throw new Error(`Missing Almanac section "${id}" for reviewed visibility gate`);
+    if (!section) {
+      throw new Error(`Missing Almanac section "${id}" for reviewed visibility gate`);
+    }
     section.visibility = { type: "questCompleted", questId };
   }
   assignCosmeticVisibility(trackerData, ctx);
@@ -137,23 +139,35 @@ export function extractHeartLevelChanges(
   const result: Record<QuestId, { level: number; villagerId: VillagerId }[]> = {};
 
   for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-    if (cutsceneId === "default") continue;
+    if (cutsceneId === "default") {
+      continue;
+    }
     const changes = cutscene.heart_level_changes;
-    if (!Array.isArray(changes) || changes.length === 0) continue;
+    if (!Array.isArray(changes) || changes.length === 0) {
+      continue;
+    }
 
     const entry = cutsceneMap[cutsceneId];
-    if (!entry) continue;
+    if (!entry) {
+      continue;
+    }
 
     const bumps: { level: number; villagerId: VillagerId }[] = [];
     for (const change of changes) {
-      if (typeof change !== "object" || change === null) continue;
+      if (typeof change !== "object" || change === null) {
+        continue;
+      }
       const obj = change as Record<string, unknown>;
       const villagerId = obj.npc_id;
       const level = obj.heart_level;
-      if (typeof villagerId !== "string" || typeof level !== "number") continue;
+      if (typeof villagerId !== "string" || typeof level !== "number") {
+        continue;
+      }
       bumps.push({ level, villagerId: villagerId as VillagerId });
     }
-    if (bumps.length === 0) continue;
+    if (bumps.length === 0) {
+      continue;
+    }
 
     const existing = result[entry.questId] ?? [];
     result[entry.questId] = [...existing, ...bumps];
@@ -223,8 +237,9 @@ function acquisitionSourceCondition(
     case "treasure_chest":
     case "tree":
     case "wedding":
-    case "wishing_well":
+    case "wishing_well": {
       return ALWAYS_VISIBLE;
+    }
     case "secret_chest": {
       const questId = SECRET_CHEST_UNLOCK_QUESTS.get(source.locationId);
       if (!questId) {
@@ -232,26 +247,31 @@ function acquisitionSourceCondition(
       }
       return { type: "questCompleted", questId };
     }
-    case "recipe":
+    case "recipe": {
       return ctx.recipes[source.recipeId]?.visibility ?? ALWAYS_VISIBLE;
-    case "bait_fish":
+    }
+    case "bait_fish": {
       return { type: "questCompleted", questId: "apiaries_and_terrariums" as QuestId };
-    case "horse_statue":
+    }
+    case "horse_statue": {
       // A perk's own gate is the mount it names, which `assignMountVisibility` resolves.
       return "questId" in source
         ? { type: "questAvailable", questId: source.questId }
         : ALWAYS_VISIBLE;
-    case "festival":
+    }
+    case "festival": {
       return source.storeId
         ? storeGateCondition(source.storeId, ctx.storeVisibility)
         : ALWAYS_VISIBLE;
+    }
     case "mine":
     case "mine_fish": {
       const floor = source.biomeId ? ctx.biomeFloor(source.biomeId) : undefined;
       return floor === undefined ? ALWAYS_VISIBLE : { type: "mineFloor", floor };
     }
-    case "mine_floor":
+    case "mine_floor": {
       return { type: "mineFloor", floor: source.floor };
+    }
     case "mines_chest":
     case "mines_dig_site": {
       const floor = ctx.biomeFloor(source.biomeId);
@@ -264,23 +284,32 @@ function acquisitionSourceCondition(
     }
     case "perk":
     case "perk_drop":
-    case "ritual_chamber":
+    case "ritual_chamber": {
       return { type: "perkUnlocked", perkId: source.perkId };
-    case "quest":
+    }
+    case "quest": {
       return { type: "questCompleted", questId: source.questId };
-    case "renown":
+    }
+    case "renown": {
       return { type: "renownLevel", level: source.level };
-    case "scroll_bundle":
+    }
+    case "scroll_bundle": {
       return storeGateCondition(source.storeId, ctx.storeVisibility);
+    }
     case "store":
-    case "upgrade":
+    case "upgrade": {
       return storeGateCondition(source.storeId, ctx.storeVisibility);
+    }
   }
 }
 
 function andSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
-  if (conditions.length === 0) return ALWAYS_VISIBLE;
-  if (conditions.length === 1) return conditions[0];
+  if (conditions.length === 0) {
+    return ALWAYS_VISIBLE;
+  }
+  if (conditions.length === 1) {
+    return conditions[0];
+  }
   return simplifyCondition({
     type: "and",
     conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
@@ -333,7 +362,9 @@ function assignMountVisibility(trackerData: TrackerData, ctx: SourceVisibilityCo
       .map((appearance) => appearance.visibility ?? ALWAYS_VISIBLE),
   );
   for (const appearance of appearances) {
-    if (isMount(appearance)) continue;
+    if (isMount(appearance)) {
+      continue;
+    }
     appearance.visibility = andSimplify([appearance.visibility ?? ALWAYS_VISIBLE, mountGate]);
   }
   // The Horse Statue sells a perk only to a player who has the mount its source names.
@@ -353,10 +384,14 @@ function assignOrderedChain(
   order: QuestId[],
   baseCondition: VisibilityCondition,
 ): void {
-  if (!questGroup) return;
+  if (!questGroup) {
+    return;
+  }
   for (let i = 0; i < order.length; i++) {
     const quest = questGroup[order[i]];
-    if (!quest) continue;
+    if (!quest) {
+      continue;
+    }
     quest.visibility =
       i === 0
         ? baseCondition
@@ -393,7 +428,9 @@ function assignQuestVisibility(
   for (const [villagerId, entries] of Object.entries(chains.heart)) {
     for (const entry of entries) {
       const quest = trackerData.quests.heart[entry.questId];
-      if (!quest) continue;
+      if (!quest) {
+        continue;
+      }
       quest.heartLevel = entry.heartLevel;
       const conditions: VisibilityCondition[] = [
         { type: "villagerKnown", villagerId: villagerId as VillagerId },
@@ -476,12 +513,14 @@ function acquisitionSourceConditions(
     case "tree":
     case "upgrade":
     case "wedding":
-    case "wishing_well":
+    case "wishing_well": {
       return { entity, source: ALWAYS_VISIBLE };
+    }
     case "mine_floor":
     case "recipe":
-    case "secret_chest":
+    case "secret_chest": {
       return { entity, source: entity };
+    }
     case "mines_chest":
     case "mines_dig_site": {
       const floor = ctx.biomeFloor(source.biomeId);
@@ -503,7 +542,7 @@ function acquisitionSourceConditions(
             : ALWAYS_VISIBLE,
       };
     }
-    case "horse_statue":
+    case "horse_statue": {
       return {
         entity,
         source:
@@ -511,11 +550,13 @@ function acquisitionSourceConditions(
             ? { type: "questAvailable", questId: source.questId }
             : ALWAYS_VISIBLE,
       };
-    case "quest":
+    }
+    case "quest": {
       return {
         entity,
         source: { type: "questAvailable", questId: source.questId },
       };
+    }
 
     case "scroll_bundle":
     case "store": {
@@ -606,8 +647,12 @@ function isAlwaysVisible(v: undefined | VisibilityCondition): boolean {
 }
 
 function orSimplify(conditions: VisibilityCondition[]): VisibilityCondition {
-  if (conditions.length === 0) return ALWAYS_VISIBLE;
-  if (conditions.length === 1) return conditions[0];
+  if (conditions.length === 0) {
+    return ALWAYS_VISIBLE;
+  }
+  if (conditions.length === 1) {
+    return conditions[0];
+  }
   return simplifyCondition({
     type: "or",
     conditions: conditions as [VisibilityCondition, ...VisibilityCondition[]],
@@ -623,30 +668,46 @@ function storeGateCondition(
 
 function stripAllAlwaysVisibility(trackerData: TrackerData): void {
   for (const item of Object.values(trackerData.items)) {
-    if (isAlwaysVisible(item.visibility)) delete item.visibility;
+    if (isAlwaysVisible(item.visibility)) {
+      delete item.visibility;
+    }
   }
   for (const recipe of Object.values(trackerData.recipes)) {
-    if (isAlwaysVisible(recipe.visibility)) delete recipe.visibility;
+    if (isAlwaysVisible(recipe.visibility)) {
+      delete recipe.visibility;
+    }
   }
   for (const cosmetic of Object.values(trackerData.cosmetics)) {
-    if (isAlwaysVisible(cosmetic.visibility)) delete cosmetic.visibility;
+    if (isAlwaysVisible(cosmetic.visibility)) {
+      delete cosmetic.visibility;
+    }
   }
   for (const animal of Object.values(trackerData.animals)) {
-    if (isAlwaysVisible(animal.visibility)) delete animal.visibility;
+    if (isAlwaysVisible(animal.visibility)) {
+      delete animal.visibility;
+    }
   }
   for (const spell of Object.values(trackerData.mines.spells)) {
-    if (isAlwaysVisible(spell.visibility)) delete spell.visibility;
+    if (isAlwaysVisible(spell.visibility)) {
+      delete spell.visibility;
+    }
   }
   for (const questType of Object.values(trackerData.quests)) {
     for (const quest of Object.values(questType)) {
-      if (isAlwaysVisible(quest.visibility)) delete quest.visibility;
+      if (isAlwaysVisible(quest.visibility)) {
+        delete quest.visibility;
+      }
     }
   }
   for (const villager of Object.values(trackerData.villagers)) {
-    if (isAlwaysVisible(villager.visibility)) delete villager.visibility;
+    if (isAlwaysVisible(villager.visibility)) {
+      delete villager.visibility;
+    }
   }
   for (const store of Object.values(trackerData.stores)) {
-    if (isAlwaysVisible(store.visibility)) delete store.visibility;
+    if (isAlwaysVisible(store.visibility)) {
+      delete store.visibility;
+    }
   }
 
   for (const entity of [
@@ -663,7 +724,9 @@ function stripAllAlwaysVisibility(trackerData: TrackerData): void {
 
   const filtered: Partial<Record<string, VisibilityCondition>> = {};
   for (const [key, vis] of Object.entries(trackerData.categoryVisibility)) {
-    if (!isAlwaysVisible(vis)) filtered[key] = vis;
+    if (!isAlwaysVisible(vis)) {
+      filtered[key] = vis;
+    }
   }
   trackerData.categoryVisibility = filtered;
 }

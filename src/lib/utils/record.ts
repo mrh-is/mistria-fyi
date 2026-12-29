@@ -11,7 +11,9 @@ export function getOrCreate<K extends PropertyKey, V>(
   create: () => V,
 ): V {
   const existing = record[key];
-  if (existing !== undefined) return existing;
+  if (existing !== undefined) {
+    return existing;
+  }
   const created = create();
   record[key] = created;
   return created;

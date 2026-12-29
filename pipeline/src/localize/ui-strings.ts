@@ -87,7 +87,9 @@ export function extractUiStrings(
     Record<string, string>
   >;
   const miscLocal = fiddle.misc_local as Record<string, unknown> | undefined;
-  if (!miscLocal) throw new Error("fiddle/misc_local.toml is missing; UI strings need it");
+  if (!miscLocal) {
+    throw new Error("fiddle/misc_local.toml is missing; UI strings need it");
+  }
 
   const byId = new Map<string, { miscLocalKey: string; stripArticle: boolean }>();
   for (const request of requests) {
@@ -119,7 +121,9 @@ export function extractUiStrings(
     });
     for (const locale of LOCALE_CODES) {
       let value = resolvePlayerGender(values[locale], miscLocalKey, locale);
-      if (stripArticle) value = stripLeadingArticle(value, locale);
+      if (stripArticle) {
+        value = stripLeadingArticle(value, locale);
+      }
       localeNames[locale][id] = value;
     }
   }
@@ -149,7 +153,9 @@ function resolvePlayerGender(value: string, miscLocalKey: string, locale: Locale
 /** Drops a leading definite article and re-capitalizes what follows ("Le musée" → "Musée"). */
 function stripLeadingArticle(value: string, locale: LocaleCode): string {
   const article = LEADING_ARTICLE[locale];
-  if (!article) return value;
+  if (!article) {
+    return value;
+  }
   const stripped = value.replace(article, "");
   return stripped.charAt(0).toLocaleUpperCase(locale) + stripped.slice(1);
 }

@@ -75,7 +75,9 @@ export function renownRewardItemSprites(
   );
   const result: Record<string, string> = {};
   forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
-    if (!wanted.has(itemId as never)) return;
+    if (!wanted.has(itemId as never)) {
+      return;
+    }
     result[itemId] = expectNonEmptyString(item.icon_sprite, {
       entityId: itemId,
       fieldPath: "icon_sprite",
@@ -151,7 +153,9 @@ function mountPerkCandidates(
   const menu = expectRecord(ui.mount, { fieldPath: "mount", sourcePath });
   const icons = new Map<string, string>();
   for (const [key, value] of Object.entries(menu)) {
-    if (!key.startsWith("tier_")) continue;
+    if (!key.startsWith("tier_")) {
+      continue;
+    }
     for (const [index, entry] of expectArray<unknown>(value, {
       fieldPath: key,
       sourcePath,
@@ -162,7 +166,9 @@ function mountPerkCandidates(
         fieldPath: `${fieldPath}.perk`,
         sourcePath,
       });
-      if (icons.has(perk)) throw new Error(`Duplicate mount perk "${perk}" in ${sourcePath}`);
+      if (icons.has(perk)) {
+        throw new Error(`Duplicate mount perk "${perk}" in ${sourcePath}`);
+      }
       icons.set(
         perk,
         expectNonEmptyString(record.icon, { fieldPath: `${fieldPath}.icon`, sourcePath }),
@@ -172,7 +178,9 @@ function mountPerkCandidates(
   return Object.fromEntries(
     Object.keys(trackerData.mount.perks).map((id) => {
       const icon = icons.get(id);
-      if (!icon) throw new Error(`Mount perk "${id}" has no icon in ${sourcePath}`);
+      if (!icon) {
+        throw new Error(`Mount perk "${id}" has no icon in ${sourcePath}`);
+      }
       return [id, [icon]];
     }),
   );
@@ -182,7 +190,9 @@ function petCosmeticCandidates(
   fiddle: ParsedGameData,
   trackerData: TrackerData,
 ): Record<string, readonly string[]> {
-  if (Object.keys(trackerData.pets.cosmetics).length === 0) return {};
+  if (Object.keys(trackerData.pets.cosmetics).length === 0) {
+    return {};
+  }
   const sourcePath = sourceFileFor(fiddle, "pets");
   const pets = expectRecord(fiddle.pets, { fieldPath: "pets", sourcePath });
   const sets = expectRecord(pets.cosmetic_sets, { fieldPath: "cosmetic_sets", sourcePath });
@@ -210,14 +220,18 @@ function petSkinCandidates(
 ): Record<string, readonly string[]> {
   const result: Record<string, readonly string[]> = {};
   forEachItem(fiddle, (itemId, item, topCategory, subCategory) => {
-    if (item.pet_skin_unlock === undefined) return;
+    if (item.pet_skin_unlock === undefined) {
+      return;
+    }
     const sourcePath = `items/${topCategory}/${subCategory}`;
     const skinId = expectNonEmptyString(item.pet_skin_unlock, {
       entityId: itemId,
       fieldPath: "pet_skin_unlock",
       sourcePath,
     });
-    if (!Object.hasOwn(trackerData.pets.skins, skinId)) return;
+    if (!Object.hasOwn(trackerData.pets.skins, skinId)) {
+      return;
+    }
     if (Object.hasOwn(result, skinId)) {
       throw new Error(`Pet skin "${skinId}" has more than one unlock item (${itemId})`);
     }
@@ -230,7 +244,9 @@ function petSkinCandidates(
     ];
   });
   for (const id of Object.keys(trackerData.pets.skins)) {
-    if (!Object.hasOwn(result, id)) throw new Error(`Pet skin "${id}" has no unlock item`);
+    if (!Object.hasOwn(result, id)) {
+      throw new Error(`Pet skin "${id}" has no unlock item`);
+    }
   }
   return result;
 }
@@ -239,7 +255,9 @@ function spellCandidates(
   fiddle: ParsedGameData,
   trackerData: TrackerData,
 ): Record<string, readonly string[]> {
-  if (Object.keys(trackerData.mines.spells).length === 0) return {};
+  if (Object.keys(trackerData.mines.spells).length === 0) {
+    return {};
+  }
   const sourcePath = sourceFileFor(fiddle, "spells");
   const spells = expectRecord(fiddle.spells, { fieldPath: "spells", sourcePath });
   return Object.fromEntries(
@@ -283,13 +301,17 @@ function variantUiKey(
     sourcePath,
   });
   for (const sex of ["female", "male"] as const) {
-    if (variant[sex] === undefined) continue;
+    if (variant[sex] === undefined) {
+      continue;
+    }
     const look = expectRecord(variant[sex], {
       fieldPath: `variants.${variantId}.${sex}`,
       sourcePath,
     });
     // A look that only overrides `lut_index` is still a recolor of the base art.
-    if (look.ui_key === undefined && look.key === undefined) continue;
+    if (look.ui_key === undefined && look.key === undefined) {
+      continue;
+    }
     return expectNonEmptyString(look.ui_key ?? look.key, {
       entityId: `${animalId}/${variantId}`,
       fieldPath: `variants.${variantId}.${sex}.ui_key`,

@@ -71,7 +71,9 @@ function fitsIssueBody(body: string): boolean {
  */
 function buildIssueBody(payload: FeedbackPayload): string {
   const pretty = composeIssueBody(payload, 2);
-  if (fitsIssueBody(pretty)) return pretty;
+  if (fitsIssueBody(pretty)) {
+    return pretty;
+  }
   let body = composeIssueBody(payload);
   const events = payload.syncLog?.events ?? [];
   for (let omitted = 1; omitted <= events.length && !fitsIssueBody(body); omitted++) {
@@ -249,7 +251,9 @@ function sanitizeTitlePart(value: string): string {
 }
 
 function truncateTitle(value: string, maxLength: number): string {
-  if (value.length <= maxLength) return value;
+  if (value.length <= maxLength) {
+    return value;
+  }
   const truncated = value
     .slice(0, maxLength - 1)
     .replace(/\s+\S*$/u, "")
@@ -319,7 +323,9 @@ function validatePayload(body: unknown): FeedbackPayload {
   let syncLog: SyncLog | undefined;
   if (rawSyncLog !== undefined) {
     const parsed = v.safeParse(SyncLogSchema, rawSyncLog);
-    if (!parsed.success) httpError(400, "Invalid sync log");
+    if (!parsed.success) {
+      httpError(400, "Invalid sync log");
+    }
     syncLog = parsed.output;
   }
 
@@ -352,7 +358,9 @@ function validatePayload(body: unknown): FeedbackPayload {
 }
 
 function validateSelectedElement(value: unknown): ReportTarget | undefined {
-  if (value === undefined || value === null) return undefined;
+  if (value === undefined || value === null) {
+    return undefined;
+  }
   if (typeof value !== "object" || Array.isArray(value)) {
     httpError(400, "Invalid selected element");
   }
@@ -506,7 +514,9 @@ export const POST: RequestHandler = async ({ request, url }) => {
 
   const title = deriveTitle(payload);
   const body = buildIssueBody(payload);
-  if (!fitsIssueBody(body)) httpError(400, "Feedback too large");
+  if (!fitsIssueBody(body)) {
+    httpError(400, "Feedback too large");
+  }
 
   let issueUrl: string;
   let issueNumber: number;
@@ -627,7 +637,9 @@ async function readBodyWithLimit(request: Request, maxBytes: number): Promise<st
   while (true) {
     // oxlint-disable-next-line no-await-in-loop -- stream chunks must be read in order to enforce the size limit
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     totalBytes += value.byteLength;
     if (totalBytes > maxBytes) {
       void cancelQuietly(reader);

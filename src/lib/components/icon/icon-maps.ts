@@ -156,18 +156,34 @@ export const SEASON_ICON: Record<Season, Icon> = {
 // ── Weather ─────────────────────────────────────────────────────────────────
 
 export function restrictionWeatherIcon(weather: Weather, seasons: Season[]): Icon {
-  if (weather === "calm") return IconSunLow;
-  if (weather === "special") return IconWind;
-  if (weather === "heavy_inclement") return IconCloudStorm;
-  if (seasons.length === 1 && seasons[0] === "winter") return IconCloudSnow;
+  if (weather === "calm") {
+    return IconSunLow;
+  }
+  if (weather === "special") {
+    return IconWind;
+  }
+  if (weather === "heavy_inclement") {
+    return IconCloudStorm;
+  }
+  if (seasons.length === 1 && seasons[0] === "winter") {
+    return IconCloudSnow;
+  }
   return IconCloudRain;
 }
 
 export function weatherIcon(weather: Weather, season: Season): Icon {
-  if (weather === "calm") return IconSunLow;
-  if (weather === "special") return IconWind;
-  if (weather === "heavy_inclement") return IconCloudStorm;
-  if (season === "winter") return IconCloudSnow;
+  if (weather === "calm") {
+    return IconSunLow;
+  }
+  if (weather === "special") {
+    return IconWind;
+  }
+  if (weather === "heavy_inclement") {
+    return IconCloudStorm;
+  }
+  if (season === "winter") {
+    return IconCloudSnow;
+  }
   return IconCloudRain;
 }
 

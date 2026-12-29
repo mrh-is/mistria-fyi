@@ -28,10 +28,14 @@ export function extractTreasureChestTiers(
     Record<TreasureChestTierId, string>
   >;
   const fishing = fiddle.fishing as Record<string, unknown> | undefined;
-  if (!fishing) return { localeNames, tiers: {} };
+  if (!fishing) {
+    return { localeNames, tiers: {} };
+  }
 
   const chestTables = fishing.chest_tables as Record<string, unknown> | undefined;
-  if (!chestTables) return { localeNames, tiers: {} };
+  if (!chestTables) {
+    return { localeNames, tiers: {} };
+  }
 
   const items = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
@@ -61,7 +65,9 @@ export function extractTreasureChestTiers(
       field: "name",
       id: itemKey,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][tierId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][tierId] = values[locale];
+    }
   }
 
   console.log(`  Treasure chest tiers: ${Object.keys(result).length}`);

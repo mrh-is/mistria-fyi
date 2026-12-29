@@ -73,8 +73,12 @@ export function createBackupFacade(
 ): BackupFacade {
   function restoreBackup(json: string): BackupRestoreResult {
     const result = readProgressBlob(json, "strict");
-    if (result.kind === "newer") return { error: "newer-version", ok: false };
-    if (result.kind === "unreadable") return { error: result.error, ok: false };
+    if (result.kind === "newer") {
+      return { error: "newer-version", ok: false };
+    }
+    if (result.kind === "unreadable") {
+      return { error: result.error, ok: false };
+    }
     shell.replaceProgress(result.loaded);
     repository.enableAfterReplace();
     shell.local = { ...shell.local, trackingLane: shell.local.syncLane ? "sync" : "manual" };
@@ -86,7 +90,9 @@ export function createBackupFacade(
     exportBackup(): string {
       if (repository.newerDataBlocked) {
         const value = repository.readStored();
-        if (value !== null) return withoutDeviceLocal(value);
+        if (value !== null) {
+          return withoutDeviceLocal(value);
+        }
       }
       return serializeProgress(shell.snapshot());
     },
@@ -111,7 +117,9 @@ export function createBackupFacade(
     restoreBackup,
     restoreFarmSwitchBackup(): BackupRestoreResult {
       const kept = readFarmSwitchBackup(shell.local);
-      if (!kept) return { error: "invalid-fields", ok: false };
+      if (!kept) {
+        return { error: "invalid-fields", ok: false };
+      }
       return restoreBackup(JSON.stringify(kept.backup));
     },
     get unreadableData(): null | string {

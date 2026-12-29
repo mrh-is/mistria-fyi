@@ -36,7 +36,9 @@ const KEY_ALL_FF = "__________________________________________8" as FollowKey;
 
 function dequeue<T>(queue: T[]): T {
   const value = queue.shift();
-  if (value === undefined) throw new Error("Queue is empty");
+  if (value === undefined) {
+    throw new Error("Queue is empty");
+  }
   return value;
 }
 
@@ -333,7 +335,9 @@ describe("the relay client", () => {
     ];
     const relay = createRelayClient("https://relay.test", () => {
       const answer = answers.shift();
-      if (!answer) throw new Error("No answer left");
+      if (!answer) {
+        throw new Error("No answer left");
+      }
       return Promise.resolve(answer);
     });
     const sealed = { counter: 1, envelope: new Uint8Array(32), version: 1 };
@@ -362,7 +366,9 @@ describe("sharing a code", () => {
 
     expect(result.kind).toBe("shared");
 
-    if (result.kind !== "shared") return;
+    if (result.kind !== "shared") {
+      return;
+    }
 
     expect(create).toHaveBeenCalledWith(
       await mailboxIdFor(result.code.key),
@@ -556,7 +562,7 @@ describe("subscribeToMailbox", () => {
   it("reports a socket that can't be opened as a close", async () => {
     const onclose = vi.fn();
     // An arrow function can't be constructed, so `new` throws as a blocked socket would.
-    const Refused = (() => undefined) as unknown as typeof WebSocket;
+    const Refused = (() => {}) as unknown as typeof WebSocket;
     subscribeToMailbox("box", { onclose, onpush: vi.fn() }, "https://relay.test", Refused);
     await Promise.resolve();
 

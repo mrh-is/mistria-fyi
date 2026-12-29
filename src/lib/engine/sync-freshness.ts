@@ -30,7 +30,9 @@ export interface SyncFreshness {
 /** The save's calendar date, or `undefined` when it holds no readable one. */
 export function readGameDate(bundle: SaveBundle): GameDate | undefined {
   const raw = bundle.gamedata?.date;
-  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) return undefined;
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) {
+    return undefined;
+  }
   return gameDateAt(raw);
 }
 
@@ -41,7 +43,9 @@ export function nextFreshness(
   gameDate: GameDate | undefined,
 ): SyncFreshness {
   const gaps = previous ? [...previous.gaps] : [];
-  if (previous && modified > previous.modified) gaps.push(modified - previous.modified);
+  if (previous && modified > previous.modified) {
+    gaps.push(modified - previous.modified);
+  }
   return {
     ...(gameDate ? { gameDate } : {}),
     gaps: gaps.slice(-REMEMBERED_GAPS),
@@ -57,7 +61,9 @@ export function abnormalGapDays(
   freshness: DeepReadonly<SyncFreshness> | undefined,
   now: number,
 ): number | undefined {
-  if (!freshness) return undefined;
+  if (!freshness) {
+    return undefined;
+  }
   const gap = now - freshness.modified;
   const threshold = Math.max(
     MIN_ABNORMAL_GAP_DAYS * MS_PER_DAY,

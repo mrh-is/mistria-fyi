@@ -13,8 +13,12 @@ describe("searchGameTerms", () => {
             ["misc_local/cosmetic_key_only", "Unrelated English text"],
           ]);
         }
-        if (language === "fra") return new Map([["misc_local/notice", "New cosmetics available!"]]);
-        if (language === "jpn") return new Map([["misc_local/select", "Select an accessory"]]);
+        if (language === "fra") {
+          return new Map([["misc_local/notice", "New cosmetics available!"]]);
+        }
+        if (language === "jpn") {
+          return new Map([["misc_local/select", "Select an accessory"]]);
+        }
         return new Map();
       }
       return language === "jpn"

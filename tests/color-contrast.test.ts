@@ -28,7 +28,9 @@ function luminance(rgb: Rgb): number {
 
 function parseBlock(selector: string): Record<string, string> {
   const block = new RegExp(`${selector}\\s*\\{([\\s\\S]*?)\\n\\}`, "u").exec(css)?.[1];
-  if (!block) throw new Error(`Theme not found: ${selector}`);
+  if (!block) {
+    throw new Error(`Theme not found: ${selector}`);
+  }
 
   const tokens: Record<string, string> = {};
   for (const [, name, value] of block.matchAll(
@@ -41,15 +43,21 @@ function parseBlock(selector: string): Record<string, string> {
 
 function resolveColor(tokens: Record<string, string>, name: string): Rgb {
   let value = tokens[name];
-  if (!value) throw new Error(`Token not found: ${name}`);
+  if (!value) {
+    throw new Error(`Token not found: ${name}`);
+  }
 
   const seen = new Set<string>();
   while (value.startsWith("var(--")) {
     const ref = value.slice(6, -1);
-    if (seen.has(ref)) throw new Error(`Circular reference: ${name}`);
+    if (seen.has(ref)) {
+      throw new Error(`Circular reference: ${name}`);
+    }
     seen.add(ref);
     value = tokens[ref];
-    if (!value) throw new Error(`Unresolved reference: ${ref} (from ${name})`);
+    if (!value) {
+      throw new Error(`Unresolved reference: ${ref} (from ${name})`);
+    }
   }
 
   return hexToRgb(value);

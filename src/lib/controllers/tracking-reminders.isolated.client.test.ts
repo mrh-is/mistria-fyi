@@ -116,7 +116,9 @@ it("waits to suggest a due backup until installation guidance closes", async () 
 
   expect(ids).toHaveLength(110);
 
-  for (const id of ids) store.toggleAlmanacItem(id as keyof typeof trackerData.items);
+  for (const id of ids) {
+    store.toggleAlmanacItem(id as keyof typeof trackerData.items);
+  }
 
   expect(store.factCount).toBeGreaterThanOrEqual(100);
 

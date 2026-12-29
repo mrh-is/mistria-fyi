@@ -13,7 +13,9 @@ const roots: string[] = [];
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  for (const root of roots.splice(0)) rmSync(root, { force: true, recursive: true });
+  for (const root of roots.splice(0)) {
+    rmSync(root, { force: true, recursive: true });
+  }
 });
 
 function fixture() {

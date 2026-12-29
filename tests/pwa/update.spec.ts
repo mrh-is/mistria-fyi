@@ -39,7 +39,9 @@ function deployNewVersion(version: string): { newVersion: string; restore: () =>
   const originalMetadata = readFileSync(VERSION_PATH, "utf8");
   const newVersion = version.replace(/\w(?=\W*$)/u, (last) => (last === "x" ? "y" : "x"));
   const updated = original.replaceAll(version, newVersion);
-  if (updated === original) throw new Error(`The built worker doesn't contain "${version}"`);
+  if (updated === original) {
+    throw new Error(`The built worker doesn't contain "${version}"`);
+  }
   writeFileSync(WORKER_PATH, updated);
   writeFileSync(VERSION_PATH, originalMetadata.replaceAll(version, newVersion));
   return {
@@ -73,7 +75,9 @@ async function reportVersion(page: Page, version: string): Promise<void> {
 
 function versionCacheOf(names: readonly string[]): string {
   const name = names.find((candidate) => candidate.startsWith("cache-"));
-  if (!name) throw new Error("The service worker has no versioned cache");
+  if (!name) {
+    throw new Error("The service worker has no versioned cache");
+  }
   return name;
 }
 
@@ -226,7 +230,9 @@ async function unloadedNodeChunk(page: Page, cacheName: string): Promise<string>
       .filter((pathname) => pathname.includes("/_app/immutable/nodes/"));
     return chunks.find((pathname) => !loaded.has(pathname));
   }, cacheName);
-  if (!path) throw new Error(`No unloaded route chunk in ${cacheName}`);
+  if (!path) {
+    throw new Error(`No unloaded route chunk in ${cacheName}`);
+  }
   return path;
 }
 
@@ -438,7 +444,9 @@ for (const relaunch of [false, true]) {
         registration.addEventListener("updatefound", () => {
           const worker = registration.installing;
           worker?.addEventListener("statechange", () => {
-            if (worker.state === "installed") void fetch("/robots.txt?mid-takeover");
+            if (worker.state === "installed") {
+              void fetch("/robots.txt?mid-takeover");
+            }
           });
         });
         globalThis.dispatchEvent(new Event("focus"));

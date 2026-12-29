@@ -17,10 +17,14 @@ beforeAll(async () => {
 /** Every `sources` entry anywhere in the generated tracker data. */
 function collectSources(value: unknown, found: Source[] = []): Source[] {
   if (Array.isArray(value)) {
-    for (const entry of value) collectSources(entry, found);
+    for (const entry of value) {
+      collectSources(entry, found);
+    }
   } else if (typeof value === "object" && value !== null) {
     for (const [key, child] of Object.entries(value)) {
-      if (key === "sources" && Array.isArray(child)) found.push(...(child as Source[]));
+      if (key === "sources" && Array.isArray(child)) {
+        found.push(...(child as Source[]));
+      }
       collectSources(child, found);
     }
   }

@@ -29,7 +29,9 @@ it("retains the localized source name behind the spoiler mask for an explicit re
       section.source?.type === "perk" &&
       sourceSectionLabel(section, lookups, userState.progressionState).spoilered,
   );
-  if (!gated) throw new Error("No gated perk fixture");
+  if (!gated) {
+    throw new Error("No gated perk fixture");
+  }
   const hidden = sourceSectionLabel(gated, lookups, userState.progressionState);
 
   expect(hidden.spoilered).toBe(true);
@@ -39,7 +41,9 @@ it("retains the localized source name behind the spoiler mask for an explicit re
     buildSourceChecklist(userState.progressContext, "en"),
     userState.progressContext,
   ).find((section) => section.id === gated.id);
-  if (!updated) throw new Error("Missing revealed source");
+  if (!updated) {
+    throw new Error("Missing revealed source");
+  }
   const revealed = sourceSectionLabel(updated, lookups, userState.progressionState);
 
   expect(hidden.name).toBe(revealed.name);
@@ -68,7 +72,9 @@ it.each(LOCALE_CODES)(
 
     expect(wheedle).toBeDefined();
 
-    if (!wheedle) throw new Error("Missing Wheedle source");
+    if (!wheedle) {
+      throw new Error("Missing Wheedle source");
+    }
 
     expect(sourceSectionLabel(wheedle, lookups, userState.progressionState).spoilered).toBe(true);
   },
@@ -81,7 +87,9 @@ it("orders festivals by calendar, biomes by depth, and completed sources last", 
   );
   const wrap = (id: string) => {
     const section = sections.find((s) => s.id === id);
-    if (!section) throw new Error(`Missing section ${id}`);
+    if (!section) {
+      throw new Error(`Missing section ${id}`);
+    }
     return { name: id, section };
   };
   const biomes = trackerData.mines.biomes.map(({ id }) => wrap(`mine-${id}`));

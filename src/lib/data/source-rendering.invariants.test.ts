@@ -84,11 +84,14 @@ const SOURCE_TYPES: Record<Source["type"], true> = {
 function collectGamePredicates(
   condition: AvailabilityCondition | undefined,
 ): { predicate: string }[] {
-  if (!condition) return [];
+  if (!condition) {
+    return [];
+  }
   switch (condition.type) {
     case "all":
-    case "any":
+    case "any": {
       return condition.conditions.flatMap(collectGamePredicates);
+    }
     case "always":
     case "dateUnlocked":
     case "hasUpperFloor":
@@ -103,12 +106,15 @@ function collectGamePredicates(
     case "season":
     case "skillLevel":
     case "time":
-    case "weather":
+    case "weather": {
       return [];
-    case "gamePredicate":
+    }
+    case "gamePredicate": {
       return [{ predicate: condition.predicate }];
-    case "not":
+    }
+    case "not": {
       return collectGamePredicates(condition.condition);
+    }
   }
 }
 
@@ -118,7 +124,9 @@ function collectSourcedEntities(value: unknown, path = "trackerData"): SourcedEn
       collectSourcedEntities(child, `${path}[${String(index)}]`),
     );
   }
-  if (!isRecord(value)) return [];
+  if (!isRecord(value)) {
+    return [];
+  }
 
   if (Array.isArray(value.sources) && value.sources.length > 0) {
     expect(value.sources.every(isSource), `${path}.sources`).toBe(true);
@@ -156,15 +164,23 @@ function pathIdentity(path: string): { entityId: string; entityKind: string } {
 
 function segmentProblems(segments: SourceSegment[]): string[] {
   const problems: string[] = [];
-  if (segments.length === 0) problems.push("empty segment list");
+  if (segments.length === 0) {
+    problems.push("empty segment list");
+  }
   for (const segment of segments) {
     if (typeof segment === "string") {
-      if (segment.length === 0) problems.push("empty string segment");
+      if (segment.length === 0) {
+        problems.push("empty string segment");
+      }
       continue;
     }
-    if ("spoilered" in segment && segment.spoilered === true) continue;
+    if ("spoilered" in segment && segment.spoilered === true) {
+      continue;
+    }
     problems.push(...segmentProblems(segment.unspoilered));
-    if (segment.spoilered) problems.push(...segmentProblems(segment.spoilered));
+    if (segment.spoilered) {
+      problems.push(...segmentProblems(segment.spoilered));
+    }
   }
   return problems;
 }
@@ -267,7 +283,9 @@ describe("generated source rendering contract", () => {
     const lookups = buildBaseSegmentLookups(new Set(), locale);
     const missing = new Set<string>();
     const check = (table: Partial<Record<string, string>>, kind: string, id: string) => {
-      if (table[id] === undefined) missing.add(`${kind}:${id}`);
+      if (table[id] === undefined) {
+        missing.add(`${kind}:${id}`);
+      }
     };
 
     for (const { entity } of sourcedEntities) {
@@ -280,10 +298,14 @@ describe("generated source rendering contract", () => {
           source.type === "bug_catch" ||
           source.type === "forage"
         ) {
-          for (const id of source.locationIds ?? []) check(lookups.locationNames, "location", id);
+          for (const id of source.locationIds ?? []) {
+            check(lookups.locationNames, "location", id);
+          }
         }
         if (source.type === "dive" || source.type === "fish") {
-          for (const id of source.waterTypes ?? []) check(lookups.waterNames, "water", id);
+          for (const id of source.waterTypes ?? []) {
+            check(lookups.waterNames, "water", id);
+          }
         }
         if (
           (source.type === "monster" || source.type === "monster_feed") &&

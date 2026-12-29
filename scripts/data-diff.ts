@@ -165,14 +165,17 @@ export function diffJson(from: unknown, to: unknown): Change[] {
 
 export function formatChange(change: Change): string {
   switch (change.kind) {
-    case "added":
+    case "added": {
       return `+ ${change.path}: ${JSON.stringify(change.value)}`;
+    }
 
-    case "removed":
+    case "removed": {
       return `- ${change.path}: ${JSON.stringify(change.value)}`;
+    }
 
-    case "changed":
+    case "changed": {
       return `~ ${change.path}: ${JSON.stringify(change.from)} → ${JSON.stringify(change.to)}`;
+    }
   }
 }
 

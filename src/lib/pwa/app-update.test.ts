@@ -14,7 +14,9 @@ const stops: (() => void)[] = [];
 beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => {
-  for (const stop of stops.splice(0)) stop();
+  for (const stop of stops.splice(0)) {
+    stop();
+  }
   vi.useRealTimers();
 });
 
@@ -155,7 +157,9 @@ describe("watchForAppUpdate", () => {
     "retries a %s on browser events, throttles attempts, and stops once a version installs",
     async (failure) => {
       const { clock, events, newVersionDetected, registration, visibility } = await watch();
-      if (failure === "rejection") registration.update.mockRejectedValueOnce(new Error("offline"));
+      if (failure === "rejection") {
+        registration.update.mockRejectedValueOnce(new Error("offline"));
+      }
       const worker = new FakeWorker();
       if (failure === "redundant") {
         registration.update.mockImplementationOnce(() => {
@@ -176,8 +180,11 @@ describe("watchForAppUpdate", () => {
 
       for (const event of ["online", "focus", "visibilitychange"]) {
         clock.now += UPDATE_CHECK_INTERVAL_MS;
-        if (event === "visibilitychange") refocus(visibility);
-        else events.dispatchEvent(new Event(event));
+        if (event === "visibilitychange") {
+          refocus(visibility);
+        } else {
+          events.dispatchEvent(new Event(event));
+        }
         // oxlint-disable-next-line no-await-in-loop -- Each event follows the previous completed attempt to test the throttle.
         await vi.advanceTimersByTimeAsync(0);
       }

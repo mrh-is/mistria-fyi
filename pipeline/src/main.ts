@@ -252,7 +252,9 @@ async function main(): Promise<void> {
       ...villagerSpriteResult.missing,
       ...entitySpriteResult.missing,
     ];
-    if (reportMissingSprites(missing)) return;
+    if (reportMissingSprites(missing)) {
+      return;
+    }
     if (entitySpriteResult.staleNoArt.length > 0) {
       fail(
         `  ❌ ${entitySpriteResult.staleNoArt.length} stale entries in src/lib/sprites/no-art.ts:`,
@@ -285,7 +287,9 @@ async function main(): Promise<void> {
  * the pipeline.
  */
 function reportMissingSprites(missing: readonly string[]): boolean {
-  if (missing.length === 0) return false;
+  if (missing.length === 0) {
+    return false;
+  }
   fail(
     `  ❌ ${missing.length} sprites not found:`,
     ...missing.map((name) => `    - ${name}`),
@@ -311,7 +315,9 @@ async function runVillagerSpritesOnly(fiddle: ParsedGameData, assetsDir: string)
     SPRITES_OUTPUT_ROOT,
   );
   logSpriteExtraction("Villagers", result);
-  if (reportMissingSprites(result.missing)) return;
+  if (reportMissingSprites(result.missing)) {
+    return;
+  }
 
   publishSprites(result.staged);
   console.log(`  Published ${result.staged.length} villager sprites`);

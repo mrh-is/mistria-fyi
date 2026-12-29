@@ -64,7 +64,9 @@ describe("QuestsContent empty sections", () => {
     const storyButton = view.getByRole("button", { name: /^Story Quests,/iu });
     await fireEvent.click(storyButton);
     const story = storyButton.closest("section, .section");
-    if (!story) throw new Error("Expected the Story section");
+    if (!story) {
+      throw new Error("Expected the Story section");
+    }
     await fireEvent.click(within(story as HTMLElement).getByRole("button", { name: "Not now" }));
     await waitFor(() => {
       expect(story.querySelectorAll("[data-tracker-row]")).toHaveLength(9);
@@ -77,7 +79,9 @@ describe("QuestsContent empty sections", () => {
     const crownButton = view.getByRole("button", { name: /^Crown Requests,/iu });
     await fireEvent.click(crownButton);
     const crown = crownButton.closest(".section");
-    if (!crown) throw new Error("Expected the Crown section");
+    if (!crown) {
+      throw new Error("Expected the Crown section");
+    }
     await tick();
     // The Story section above takes the rows rendered at once; Crown's arrive over frames.
     await waitFor(() => {

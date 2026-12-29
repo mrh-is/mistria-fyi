@@ -95,8 +95,11 @@
   }
 
   function toggleCompleted(entry: MountEntry): void {
-    if (entry.kind === "appearance") userState.toggleMountAppearance(entry.id);
-    else userState.togglePerk(entry.id);
+    if (entry.kind === "appearance") {
+      userState.toggleMountAppearance(entry.id);
+    } else {
+      userState.togglePerk(entry.id);
+    }
   }
 
   function isMountComplete(): boolean {

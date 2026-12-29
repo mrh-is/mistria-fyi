@@ -56,7 +56,9 @@ describe("VillagerRecord", () => {
   it("falls back to a stable initial when the sprite image fails to load", async () => {
     const absent = render(VillagerRecordHarness, { id: balorId, name: "Balor", villager: balor });
     const absentImage = absent.container.querySelector("img");
-    if (!absentImage) throw new Error("Expected Villager icon image");
+    if (!absentImage) {
+      throw new Error("Expected Villager icon image");
+    }
     await fireEvent.error(absentImage);
 
     expect(absent.getByTestId("villager-icon-fallback")).toHaveTextContent("B");
@@ -67,7 +69,9 @@ describe("VillagerRecord", () => {
       villager: adeline,
     });
     const image = failed.container.querySelector("img");
-    if (!image) throw new Error("Expected Villager icon image");
+    if (!image) {
+      throw new Error("Expected Villager icon image");
+    }
     await fireEvent.error(image);
 
     expect(

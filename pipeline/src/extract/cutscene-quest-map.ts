@@ -36,7 +36,9 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
 
   if (cutscenes) {
     for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-      if (cutsceneId === "default" || typeof cutscene !== "object" || cutscene === null) continue;
+      if (cutsceneId === "default" || typeof cutscene !== "object" || cutscene === null) {
+        continue;
+      }
 
       const questToStart = questToStartId(fiddle, cutsceneId, cutscene.quest_to_start);
       if (questToStart !== undefined) {
@@ -58,17 +60,29 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
   // Source 2: Quest stage queries[].cutscene references
   if (questGroups) {
     for (const group of Object.values(questGroups)) {
-      if (typeof group !== "object" || group === null) continue;
+      if (typeof group !== "object" || group === null) {
+        continue;
+      }
       for (const [questId, quest] of Object.entries(group)) {
-        if (questId === "default" || typeof quest !== "object" || quest === null) continue;
+        if (questId === "default" || typeof quest !== "object" || quest === null) {
+          continue;
+        }
         const stages = (quest as Record<string, unknown>).stages;
-        if (!Array.isArray(stages)) continue;
+        if (!Array.isArray(stages)) {
+          continue;
+        }
         for (const stage of stages) {
-          if (typeof stage !== "object" || stage === null) continue;
+          if (typeof stage !== "object" || stage === null) {
+            continue;
+          }
           const queries = (stage as Record<string, unknown>).queries;
-          if (!Array.isArray(queries)) continue;
+          if (!Array.isArray(queries)) {
+            continue;
+          }
           for (const query of queries) {
-            if (typeof query !== "object" || query === null) continue;
+            if (typeof query !== "object" || query === null) {
+              continue;
+            }
             const cutsceneRef = (query as Record<string, unknown>).cutscene;
             if (typeof cutsceneRef === "string" && !(cutsceneRef in map)) {
               map[cutsceneRef] = {
@@ -84,15 +98,21 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
 
   // Source 3: seals.toml pairs each seal-breaking cutscene with the quest it completes
   for (const [cutsceneId, entry] of Object.entries(extractSealCutsceneQuests(fiddle))) {
-    if (!(cutsceneId in map)) map[cutsceneId] = entry;
+    if (!(cutsceneId in map)) {
+      map[cutsceneId] = entry;
+    }
   }
 
   // Source 4: Naming convention — strip _pt_N suffix, match against quest IDs
   if (cutscenes) {
     for (const cutsceneId of Object.keys(cutscenes)) {
-      if (cutsceneId === "default" || cutsceneId in map) continue;
+      if (cutsceneId === "default" || cutsceneId in map) {
+        continue;
+      }
       const ptMatch = /^(.+)_pt_(\d+)$/u.exec(cutsceneId);
-      if (!ptMatch) continue;
+      if (!ptMatch) {
+        continue;
+      }
       const baseId = ptMatch[1];
       const partNumber = Math.trunc(Number(ptMatch[2]));
       if (allQuestIds.has(baseId)) {
@@ -113,12 +133,20 @@ export function buildCutsceneQuestMap(fiddle: ParsedGameData): CutsceneQuestMap 
   if (cutscenes) {
     const setupQuests = new Map<string, QuestId>();
     for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-      if (cutsceneId === "default" || typeof cutscene !== "object" || cutscene === null) continue;
-      if (typeof cutscene.quest_to_start !== "string") continue;
+      if (cutsceneId === "default" || typeof cutscene !== "object" || cutscene === null) {
+        continue;
+      }
+      if (typeof cutscene.quest_to_start !== "string") {
+        continue;
+      }
       const requirements = cutscene.requirements as Record<string, unknown> | undefined;
       const setupId = requirements?.seen_cutscene;
-      if (typeof setupId !== "string" || Object.keys(requirements ?? {}).length !== 1) continue;
-      if (setupId in map && !setupQuests.has(setupId)) continue;
+      if (typeof setupId !== "string" || Object.keys(requirements ?? {}).length !== 1) {
+        continue;
+      }
+      if (setupId in map && !setupQuests.has(setupId)) {
+        continue;
+      }
 
       const questId = cutscene.quest_to_start as QuestId;
       if (Object.hasOwn(CUTSCENE_QUESTS, setupId)) {
@@ -155,13 +183,17 @@ function questToStartId(
   cutsceneId: string,
   value: unknown,
 ): QuestId | undefined {
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
   const context = {
     entityId: cutsceneId,
     fieldPath: "quest_to_start",
     sourcePath: sourceFileFor(fiddle, "cutscenes"),
   };
-  if (!Array.isArray(value)) return expectString(value, context) as QuestId;
+  if (!Array.isArray(value)) {
+    return expectString(value, context) as QuestId;
+  }
   const [first] = expectStringArray(value, context);
   if (first === undefined) {
     throw new Error(`Expected at least one quest for ${cutsceneId}.quest_to_start`);
@@ -175,7 +207,9 @@ function questToStartId(
  * else throws. Seals without a cutscene (the priestess quarters) are skipped.
  */
 export function extractSealCutsceneQuests(fiddle: ParsedGameData): CutsceneQuestMap {
-  if (fiddle.seals === undefined) return {};
+  if (fiddle.seals === undefined) {
+    return {};
+  }
   const sourcePath = sourceFileFor(fiddle, "seals");
   const stageCounts = questStageCounts(fiddle);
   const map: CutsceneQuestMap = {};
@@ -183,7 +217,9 @@ export function extractSealCutsceneQuests(fiddle: ParsedGameData): CutsceneQuest
     expectRecord(fiddle.seals, { fieldPath: "seals", sourcePath }),
   )) {
     const seal = expectRecord(raw, { fieldPath: `seals.${sealId}`, sourcePath });
-    if (seal.cutscene === undefined) continue;
+    if (seal.cutscene === undefined) {
+      continue;
+    }
     const cutsceneId = expectString(seal.cutscene, {
       fieldPath: `seals.${sealId}.cutscene`,
       sourcePath,
@@ -212,11 +248,17 @@ function questStageCounts(fiddle: ParsedGameData): Map<string, number> {
   const counts = new Map<string, number>();
   const groups = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
   for (const group of Object.values(groups ?? {})) {
-    if (typeof group !== "object" || group === null) continue;
+    if (typeof group !== "object" || group === null) {
+      continue;
+    }
     for (const [questId, quest] of Object.entries(group)) {
-      if (questId === "default" || typeof quest !== "object" || quest === null) continue;
+      if (questId === "default" || typeof quest !== "object" || quest === null) {
+        continue;
+      }
       const stages = (quest as Record<string, unknown>).stages;
-      if (Array.isArray(stages)) counts.set(questId, stages.length);
+      if (Array.isArray(stages)) {
+        counts.set(questId, stages.length);
+      }
     }
   }
   return counts;

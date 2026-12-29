@@ -103,8 +103,12 @@
   );
 
   function matchesFilter(itemId: ItemId): boolean {
-    if (!nameFilter) return true;
-    if (isItemSpoilered(itemId)) return false;
+    if (!nameFilter) {
+      return true;
+    }
+    if (isItemSpoilered(itemId)) {
+      return false;
+    }
     return matchesName(getName("items", itemId, locale), nameFilter, locale);
   }
 

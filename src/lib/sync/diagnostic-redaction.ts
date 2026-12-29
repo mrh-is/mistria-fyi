@@ -59,7 +59,9 @@ export function createDiagnosticRedaction(): DiagnosticRedaction {
   let redactAll = false;
 
   function rememberPattern(set: Set<string>, value: string): void {
-    if (redactAll || !value || set.has(value)) return;
+    if (redactAll || !value || set.has(value)) {
+      return;
+    }
     const size = new TextEncoder().encode(value).byteLength;
     if (bytes + size > MAX_PRIVATE_PATTERN_BYTES) {
       // Never forget a secret while retaining IDs that might contain it. Exhausting the private
@@ -75,11 +77,17 @@ export function createDiagnosticRedaction(): DiagnosticRedaction {
 
   return {
     id(value: string): string {
-      if (value === REDACTED) return value;
-      if (redactAll || !/^[\w.:[\]-]{1,100}$/u.test(value)) return REDACTED;
+      if (value === REDACTED) {
+        return value;
+      }
+      if (redactAll || !/^[\w.:[\]-]{1,100}$/u.test(value)) {
+        return REDACTED;
+      }
       const lower = value.toLowerCase();
       for (const secret of exact) {
-        if (lower.includes(secret)) return REDACTED;
+        if (lower.includes(secret)) {
+          return REDACTED;
+        }
       }
       const words = nameWords(value);
       const joined = words.join("");
@@ -101,7 +109,9 @@ export function createDiagnosticRedaction(): DiagnosticRedaction {
       }
       for (const value of playerNames.filter((entry) => isString(entry))) {
         const words = nameWords(value);
-        for (const name of [words.join(""), ...words]) rememberPattern(names, name);
+        for (const name of [words.join(""), ...words]) {
+          rememberPattern(names, name);
+        }
       }
       // A farm's name counts as a whole: its individual words are often “rose” or “farm”.
       for (const value of farmNames.filter((entry) => isString(entry))) {

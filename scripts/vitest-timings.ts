@@ -78,7 +78,9 @@ export function parseTouchedFiles(value: string | undefined): Set<string> {
 
 export function timingResults(files: FileTiming[], touched: ReadonlySet<string>): TimingResults {
   const results: TimingResults = { failures: [], warnings: [] };
-  if (files.length === 0) results.failures.push("Vitest reported no test files");
+  if (files.length === 0) {
+    results.failures.push("Vitest reported no test files");
+  }
   for (const { durationMs, file, retries = [] } of files) {
     const { failMs, warnMs } = fileLimits(file);
     const took = `${file} took ${durationMs.toFixed(0)} ms`;
@@ -167,7 +169,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     stdio: "inherit",
   });
   const elapsedMs = performance.now() - started;
-  if (result.error) console.error(result.error);
+  if (result.error) {
+    console.error(result.error);
+  }
   let succeeded = result.status === 0;
   let files: FileTiming[] = [];
   try {

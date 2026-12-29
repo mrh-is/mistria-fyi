@@ -30,11 +30,15 @@ const files = existsSync(directory)
 
 const knownIds = new Set<string>();
 function collectKeys(value: unknown): void {
-  if (!isSaveSection(value)) return;
+  if (!isSaveSection(value)) {
+    return;
+  }
   for (const [key, child] of Object.entries(value)) {
     knownIds.add(key);
     if (Array.isArray(child)) {
-      for (const entry of child) collectKeys(entry);
+      for (const entry of child) {
+        collectKeys(entry);
+      }
     } else {
       collectKeys(child);
     }
@@ -50,7 +54,9 @@ function leakedLabels(value: unknown, privateValues: Record<string, unknown>): s
   const leaves: string[] = [];
   function visit(child: unknown): void {
     if (Array.isArray(child)) {
-      for (const entry of child) visit(entry);
+      for (const entry of child) {
+        visit(entry);
+      }
     } else if (isSaveSection(child)) {
       for (const [key, entry] of Object.entries(child)) {
         leaves.push(key);
@@ -129,8 +135,12 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
           metadata: save.metadata,
           wantsLane: () => true,
         });
-        if (outcome.kind !== "ask") return outcome;
-        if (attempt >= 5) throw new Error("Save questions did not settle");
+        if (outcome.kind !== "ask") {
+          return outcome;
+        }
+        if (attempt >= 5) {
+          throw new Error("Save questions did not settle");
+        }
         for (const question of outcome.questions) {
           answers[question.id] = question.kind === "farm" ? "new-farm" : "accept";
         }
@@ -197,7 +207,9 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
       ).toBe(new TextEncoder().encode(JSON.stringify(raw.progress)).byteLength > 50 * 1024);
 
       const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
-        if (url.includes("turnstile")) return Promise.resolve(Response.json({ success: true }));
+        if (url.includes("turnstile")) {
+          return Promise.resolve(Response.json({ success: true }));
+        }
         return Promise.resolve(
           Response.json({ html_url: "https://example.com/feedback/1", number: 1 }, { status: 201 }),
         );
@@ -228,7 +240,9 @@ describe.skipIf(files.length === 0)("real saves in public feedback (local assets
       expect(response.status).toBe(200);
 
       const call = fetchMock.mock.calls.find(([target]) => target.endsWith("/issues"));
-      if (!call?.[1]) throw new Error("Feedback did not reach mocked GitHub");
+      if (!call?.[1]) {
+        throw new Error("Feedback did not reach mocked GitHub");
+      }
       const body = (JSON.parse(call[1].body as string) as { body: string }).body;
 
       expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(65_536);

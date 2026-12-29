@@ -44,7 +44,9 @@ export function planStoredWrite(
   if (mode === "merge" && (liveLane || (read?.kind === "ok" && read.loaded.local.syncLane))) {
     return { kind: "sync-active" };
   }
-  if (stored === null || stored === known) return { kind: "ready", read };
+  if (stored === null || stored === known) {
+    return { kind: "ready", read };
+  }
   if (read?.kind === "newer" || mode === "auto-save") {
     return { kind: "adopt", newer: read?.kind === "newer", value: stored };
   }
@@ -67,10 +69,16 @@ export function planReplacement(
   storedLocal: DeviceLocalState | undefined,
 ): { json: string; loaded: LoadedProgress } {
   const captured = readProgressBlob(json, "repair");
-  if (captured.kind !== "ok") throw new Error("Invalid captured progress write");
+  if (captured.kind !== "ok") {
+    throw new Error("Invalid captured progress write");
+  }
   const { loaded } = captured;
-  if (keepLocal && storedLocal) loaded.local = storedLocal;
-  if (chooseManual) loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
+  if (keepLocal && storedLocal) {
+    loaded.local = storedLocal;
+  }
+  if (chooseManual) {
+    loaded.local.trackingLane ??= loaded.local.syncLane ? "sync" : "manual";
+  }
   if ((chooseManual || dropReceipt) && loaded.local.reminders) {
     loaded.local = {
       ...loaded.local,
@@ -204,7 +212,9 @@ export function planSyncApply(
     : serializeStoredProgress(next, nextLocal);
   const failure = result.farmSwitch ? "switch-failed" : "write-failed";
   const written = built === null ? undefined : readProgressBlob(built, "repair");
-  if (written?.kind !== "ok") return { kind: "outcome", outcome: { kind: failure } };
+  if (written?.kind !== "ok") {
+    return { kind: "outcome", outcome: { kind: failure } };
+  }
 
   // Match what the adopted state serializes so the auto-save has nothing left to write.
   const json = serializeStoredProgress(written.loaded, written.loaded.local);

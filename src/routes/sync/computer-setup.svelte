@@ -63,7 +63,9 @@
   }
 
   function confirmFarm(): void {
-    if (!save) return;
+    if (!save) {
+      return;
+    }
     // “Yep!” applies the save here, in the write that starts the computer lane.
     const chosen = source;
     void (async () => {
@@ -73,7 +75,9 @@
         undefined,
         stampOf(save),
       );
-      if (started && chosen) await syncCourier.take(chosen);
+      if (started && chosen) {
+        await syncCourier.take(chosen);
+      }
     })();
     step = "share";
     announce("Is this your farm?");

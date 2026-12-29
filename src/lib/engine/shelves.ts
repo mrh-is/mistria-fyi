@@ -62,7 +62,9 @@ export function countShelfRows(rows: readonly ShelfRow[]): CategoryProgress {
     progress.total++;
     if (row.completed) {
       progress.completed++;
-      if (row.shown) progress.completedShown++;
+      if (row.shown) {
+        progress.completedShown++;
+      }
     } else if (row.doable) {
       progress.todo++;
     } else if (row.shown) {
@@ -81,9 +83,13 @@ export function filteredCounts(rows: readonly ShelfRow[]): FilteredCounts {
   const counts: FilteredCounts = { completed: 0, notNow: 0, todo: 0 };
   for (const row of rows) {
     if (row.completed) {
-      if (!row.shown) counts.completed++;
+      if (!row.shown) {
+        counts.completed++;
+      }
     } else if (row.doableAnywhere) {
-      if (!row.doable) counts.todo++;
+      if (!row.doable) {
+        counts.todo++;
+      }
     } else if (!row.shown) {
       counts.notNow++;
     }
@@ -93,16 +99,26 @@ export function filteredCounts(rows: readonly ShelfRow[]): FilteredCounts {
 
 /** The shelf of a group of rows; `undefined` when the group leaves the page. */
 export function progressShelf(progress: CategoryProgress): Shelf | undefined {
-  if (progress.todo > 0) return "todo";
-  if (progress.waiting > 0) return "notNow";
-  if (progress.completed >= progress.total && progress.completedShown > 0) return "completed";
+  if (progress.todo > 0) {
+    return "todo";
+  }
+  if (progress.waiting > 0) {
+    return "notNow";
+  }
+  if (progress.completed >= progress.total && progress.completedShown > 0) {
+    return "completed";
+  }
   return undefined;
 }
 
 /** The shelf of one row; `undefined` when the filters take it off the page. */
 export function rowShelf(row: ShelfRow): Shelf | undefined {
-  if (!row.shown) return undefined;
-  if (row.completed) return "completed";
+  if (!row.shown) {
+    return undefined;
+  }
+  if (row.completed) {
+    return "completed";
+  }
   return row.doable ? "todo" : "notNow";
 }
 

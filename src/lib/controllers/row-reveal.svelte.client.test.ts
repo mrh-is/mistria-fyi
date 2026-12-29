@@ -11,7 +11,9 @@ let queuedFrames: FrameRequestCallback[];
 function runQueuedFrames(): void {
   const frames = queuedFrames;
   queuedFrames = [];
-  for (const onFrame of frames) onFrame(0);
+  for (const onFrame of frames) {
+    onFrame(0);
+  }
 }
 
 /** Lets the current task finish, which refills the shared rows-at-once budget. */
@@ -40,7 +42,9 @@ describe("createRowReveal", () => {
   });
 
   afterEach(async () => {
-    for (const cleanup of cleanups.splice(0)) cleanup();
+    for (const cleanup of cleanups.splice(0)) {
+      cleanup();
+    }
     await nextTask();
   });
 
@@ -184,7 +188,9 @@ describe("createRowReveal", () => {
         createRowReveal(() => grown);
         // A revealed row that mounts or grows another list, as a nested list in a row would.
         $effect(() => {
-          if (first.count > INITIAL_ROW_BUDGET) grown = 300;
+          if (first.count > INITIAL_ROW_BUDGET) {
+            grown = 300;
+          }
         });
       }),
     );

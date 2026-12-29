@@ -26,7 +26,9 @@ describe("uncachedPreviewPlugin", () => {
   ])("adds its middleware only to Playwright previews (%j)", (env, calls) => {
     const use = vi.fn();
     const { configurePreviewServer } = uncachedPreviewPlugin(env);
-    if (typeof configurePreviewServer !== "function") throw new TypeError("Expected a plain hook");
+    if (typeof configurePreviewServer !== "function") {
+      throw new TypeError("Expected a plain hook");
+    }
     void configurePreviewServer.call(
       {} as never,
       { middlewares: { use } } as unknown as PreviewServer,

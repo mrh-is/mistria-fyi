@@ -162,7 +162,9 @@ export function receiptCovers(
   receipt: Readonly<SyncReceipt> | undefined,
   incoming: Readonly<SyncReceipt>,
 ): boolean {
-  if (receipt === undefined) return false;
+  if (receipt === undefined) {
+    return false;
+  }
   if (incoming.mailboxId === undefined || incoming.counter === undefined) {
     return receipt.hash === incoming.hash;
   }
@@ -276,11 +278,15 @@ export function applySync(
     if (answer !== "same-farm" && answer !== "new-farm") {
       return { kind: "ask", questions: [question] };
     }
-    if (answer === "new-farm") farmSwitch = { backup: cloneState(state) };
+    if (answer === "new-farm") {
+      farmSwitch = { backup: cloneState(state) };
+    }
   } else if (match === "different") {
     farmSwitch = { backup: cloneState(state) };
   }
-  if (farmSwitch) base = cloneState(fresh);
+  if (farmSwitch) {
+    base = cloneState(fresh);
+  }
   base.farm = mergeFarmIdentity(farmSwitch ? null : state.farm, bundle.farm);
 
   const playtime = bundle.extraction.identity.playtime.value;
@@ -294,7 +300,9 @@ export function applySync(
       playtime,
     } as const;
     const answer = answers[question.id];
-    if (answer !== "accept" && answer !== "keep") return { kind: "ask", questions: [question] };
+    if (answer !== "accept" && answer !== "keep") {
+      return { kind: "ask", questions: [question] };
+    }
     if (answer === "keep") {
       return {
         kind: "applied",
@@ -310,7 +318,9 @@ export function applySync(
     const answer = answers[id];
     return answer !== "accept" && answer !== "keep";
   });
-  if (unanswered.length > 0) return { kind: "ask", questions: unanswered };
+  if (unanswered.length > 0) {
+    return { kind: "ask", questions: unanswered };
+  }
 
   const accepted = new Set(
     questions.flatMap((question) =>
@@ -318,7 +328,9 @@ export function applySync(
     ),
   );
   const { history, progress } = base;
-  for (const key of settled) history.resolutions = withoutKey(history.resolutions, key);
+  for (const key of settled) {
+    history.resolutions = withoutKey(history.resolutions, key);
+  }
   for (const key of promotions) {
     history.provenance[key] = confirmedBySave(history.provenance[key], playtime);
   }
@@ -384,7 +396,9 @@ function compare(base: SyncState, extraction: SaveExtraction): Comparison {
 
   for (const field of PROGRESS_FIELDS) {
     const extracted = extraction.fields[field];
-    if (extracted.value === undefined) continue;
+    if (extracted.value === undefined) {
+      continue;
+    }
     const kind = fieldFactKind(PROGRESS_FIELD_SPECS[field]);
     const save = progressFacts({ [field]: extracted.value });
     const complete = extracted.completeness === "complete";
@@ -406,7 +420,9 @@ function compare(base: SyncState, extraction: SaveExtraction): Comparison {
       const resolution = ownEntry(history.resolutions, key);
       const provenance = ownEntry(history.provenance, key);
       if (localValue === saveValue) {
-        if (provenance && holdsGuess(provenance)) comparison.promotions.push(key);
+        if (provenance && holdsGuess(provenance)) {
+          comparison.promotions.push(key);
+        }
         if (resolution) {
           comparison.settled.push(key);
           if (isHouseholdFact(field, id) && !resolutionHolds(resolution, saveValue ?? null)) {
@@ -418,17 +434,27 @@ function compare(base: SyncState, extraction: SaveExtraction): Comparison {
       const direction =
         factRank(field, saveValue) > factRank(field, localValue) ? "forward" : "backward";
       // Only a complete field removes or lowers, and only quests the game reliably lists.
-      if (direction === "backward" && (!complete || !questReplaceable(field, id))) continue;
-      if (!isHouseholdFact(field, id) && resolutionHolds(resolution, saveValue ?? null)) continue;
-      if (resolution) comparison.settled.push(key);
+      if (direction === "backward" && (!complete || !questReplaceable(field, id))) {
+        continue;
+      }
+      if (!isHouseholdFact(field, id) && resolutionHolds(resolution, saveValue ?? null)) {
+        continue;
+      }
+      if (resolution) {
+        comparison.settled.push(key);
+      }
 
       const rule = POLICY_TABLE[provenance?.source ?? "none"][kind][direction];
       let policy = settleRule(rule, localValue, provenance?.playtime, playtime, direction);
       // Guardrail: whatever the table says, a level is never lowered without asking.
       const decrease = kind === "level" && direction === "backward";
-      if (decrease && policy !== "keep-local-and-tell") policy = "ask-first";
+      if (decrease && policy !== "keep-local-and-tell") {
+        policy = "ask-first";
+      }
       let reason: AskReason | undefined;
-      if (policy === "ask-first") reason = decrease ? "level-decrease" : "local-disagrees";
+      if (policy === "ask-first") {
+        reason = decrease ? "level-decrease" : "local-disagrees";
+      }
       comparison.differences.push({
         applied: false,
         direction,
@@ -481,9 +507,13 @@ function settleHousehold(base: SyncState, differences: SyncDifference[]): void {
   const household = differences.filter(({ field, key }) =>
     isHouseholdFact(field, key.split("/")[1]),
   );
-  if (household.length === 0) return;
+  if (household.length === 0) {
+    return;
+  }
   const candidate = structuredClone(base.progress);
-  for (const difference of household) writeFact(candidate, difference.key, difference.save);
+  for (const difference of household) {
+    writeFact(candidate, difference.key, difference.save);
+  }
   const relationships = Object.values(candidate.villagerRelationships);
   const partners = relationships.filter((value) => value === "married" || value === "proposed");
   const inconsistent =
@@ -491,7 +521,9 @@ function settleHousehold(base: SyncState, differences: SyncDifference[]): void {
     (!candidate.breakUpsDisabled && partners.length > 0 && relationships.includes("romantic"));
   const keep = inconsistent || household.some(({ policy }) => policy === "keep-local-and-tell");
   const ask = household.some(({ policy }) => policy === "ask-first");
-  if (!keep && !ask) return;
+  if (!keep && !ask) {
+    return;
+  }
   const reason = household.some((difference) => difference.reason === "many-removals")
     ? "many-removals"
     : "local-disagrees";
@@ -512,19 +544,29 @@ function settleRule(
   playtime: number | undefined,
   direction: SyncDirection,
 ): SyncPolicy {
-  if (rule === "add-if-default") return local === undefined ? "apply-silently" : "ask-first";
-  if (rule !== "by-playtime") return rule;
-  if (edited === undefined) return direction === "forward" ? "apply-and-tell" : "ask-first";
+  if (rule === "add-if-default") {
+    return local === undefined ? "apply-silently" : "ask-first";
+  }
+  if (rule !== "by-playtime") {
+    return rule;
+  }
+  if (edited === undefined) {
+    return direction === "forward" ? "apply-and-tell" : "ask-first";
+  }
   return byPlaytime(edited, playtime);
 }
 
 function byPlaytime(edited: number | undefined, playtime: number | undefined): SyncPolicy {
-  if (edited === undefined || playtime === undefined) return "ask-first";
+  if (edited === undefined || playtime === undefined) {
+    return "ask-first";
+  }
   return playtime > edited ? "apply-and-tell" : "keep-local-and-tell";
 }
 
 function questReplaceable(field: SyncField, id: string | undefined): boolean {
-  if (field !== "questStates") return true;
+  if (field !== "questStates") {
+    return true;
+  }
   const kind = id === undefined ? undefined : QUEST_KIND.get(id);
   return kind !== undefined && QUEST_KINDS_LISTED_AS_COMPLETED[kind];
 }
@@ -533,7 +575,9 @@ function questReplaceable(field: SyncField, id: string | undefined): boolean {
 function factQuestions(differences: readonly SyncDifference[]): FactsQuestion[] {
   const groups = new Map<string, SyncDifference[]>();
   for (const difference of differences) {
-    if (difference.policy !== "ask-first" || !difference.reason) continue;
+    if (difference.policy !== "ask-first" || !difference.reason) {
+      continue;
+    }
     const household = isHouseholdFact(difference.field, difference.key.split("/")[1]);
     const group = `${household ? "household" : difference.field}:${difference.reason}`;
     groups.set(group, [...(groups.get(group) ?? []), difference]);
@@ -576,7 +620,9 @@ function unknownSaveIds(extraction: SaveExtraction): SyncResult["unknownIds"] {
     const ids = extracted.diagnostics.flatMap((diagnostic) =>
       diagnostic.code === "unknown-id" ? [diagnostic.id] : [],
     );
-    if (ids.length > 0) unknownIds[field] = [...new Set(ids)];
+    if (ids.length > 0) {
+      unknownIds[field] = [...new Set(ids)];
+    }
   }
   return unknownIds;
 }

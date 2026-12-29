@@ -27,7 +27,9 @@ function perkIdsOf(sources: readonly Source[]): Set<PerkId> {
   const ids = new Set<PerkId>();
   for (const source of sources) {
     const perkId = sourcePerkId(source);
-    if (perkId) ids.add(perkId);
+    if (perkId) {
+      ids.add(perkId);
+    }
   }
   return ids;
 }
@@ -53,22 +55,32 @@ export function buildPerkUnlocks(
   const canonicalByItem = new Map<ItemId, ItemId>();
   for (const category of Object.values(data.almanac)) {
     for (const entry of category.items) {
-      for (const itemId of entry.itemIds) canonicalByItem.set(itemId, entry.itemIds[0]);
+      for (const itemId of entry.itemIds) {
+        canonicalByItem.set(itemId, entry.itemIds[0]);
+      }
     }
   }
 
   for (const [recipeId, recipe] of recordEntries(data.recipes)) {
-    for (const perkId of perkIdsOf(recipe.sources)) entryFor(perkId).recipes.push(recipeId);
+    for (const perkId of perkIdsOf(recipe.sources)) {
+      entryFor(perkId).recipes.push(recipeId);
+    }
   }
   for (const [cosmeticId, cosmetic] of recordEntries(data.cosmetics)) {
-    for (const perkId of perkIdsOf(cosmetic.sources)) entryFor(perkId).cosmetics.push(cosmeticId);
+    for (const perkId of perkIdsOf(cosmetic.sources)) {
+      entryFor(perkId).cosmetics.push(cosmeticId);
+    }
   }
   for (const [itemId, item] of recordEntries(data.items)) {
     const canonicalId = canonicalByItem.get(itemId);
-    if (!canonicalId) continue;
+    if (!canonicalId) {
+      continue;
+    }
     for (const perkId of perkIdsOf(item.sources)) {
       const { almanac } = entryFor(perkId);
-      if (!almanac.includes(canonicalId)) almanac.push(canonicalId);
+      if (!almanac.includes(canonicalId)) {
+        almanac.push(canonicalId);
+      }
     }
   }
   return index;

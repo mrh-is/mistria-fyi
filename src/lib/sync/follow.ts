@@ -58,7 +58,9 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/u;
 
 export function toBase64url(bytes: Uint8Array<ArrayBuffer>): string {
   let binary = "";
-  for (const byte of bytes) binary += String.fromCodePoint(byte);
+  for (const byte of bytes) {
+    binary += String.fromCodePoint(byte);
+  }
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/[=]+$/u, "");
 }
 
@@ -67,7 +69,9 @@ export function toBase64url(bytes: Uint8Array<ArrayBuffer>): string {
  * re-encodes to the same text, so one key has one spelling.
  */
 export function fromBase64url(text: string, length: number): Uint8Array<ArrayBuffer> | undefined {
-  if (!BASE64URL.test(text)) return undefined;
+  if (!BASE64URL.test(text)) {
+    return undefined;
+  }
   let binary: string;
   try {
     binary = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
@@ -75,7 +79,9 @@ export function fromBase64url(text: string, length: number): Uint8Array<ArrayBuf
     return undefined;
   }
   const bytes = Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0);
-  if (bytes.length !== length || toBase64url(bytes) !== text) return undefined;
+  if (bytes.length !== length || toBase64url(bytes) !== text) {
+    return undefined;
+  }
   return bytes;
 }
 
@@ -121,7 +127,9 @@ export function buildFollowLink(key: FollowKey, origin: string = FOLLOW_LINK_ORI
  */
 export function parseFollowLink(text: string): FollowKey | undefined {
   const trimmed = text.trim();
-  if (trimmed === "") return undefined;
+  if (trimmed === "") {
+    return undefined;
+  }
   const withScheme = /^[a-z][a-z0-9+.-]*:\/\//iu.test(trimmed) ? trimmed : `https://${trimmed}`;
   let url: URL;
   try {
@@ -129,9 +137,15 @@ export function parseFollowLink(text: string): FollowKey | undefined {
   } catch {
     return undefined;
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
-  if (url.search !== "") return undefined;
-  if (!/^(?:\/[A-Za-z-]+)?\/sync\/?$/u.test(url.pathname)) return undefined;
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return undefined;
+  }
+  if (url.search !== "") {
+    return undefined;
+  }
+  if (!/^(?:\/[A-Za-z-]+)?\/sync\/?$/u.test(url.pathname)) {
+    return undefined;
+  }
   const key = url.hash.slice(1);
   return isFollowKey(key) ? key : undefined;
 }
@@ -175,7 +189,9 @@ async function hkdf(
 /** HKDF-SHA-256 over the key, with an empty salt: the mailbox ID & the sealing key's bytes. */
 export async function deriveFollowSecrets(key: FollowKey): Promise<FollowSecrets> {
   const raw = fromBase64url(key, KEY_BYTES);
-  if (raw === undefined) throw new Error("Malformed follow key");
+  if (raw === undefined) {
+    throw new Error("Malformed follow key");
+  }
   return {
     mailboxId: await hkdf(raw, MAILBOX_ID_INFO, MAILBOX_ID_BYTES),
     sealKey: await hkdf(raw, SEAL_KEY_INFO, 32),
@@ -218,11 +234,15 @@ export function envelopeAdditionalData(
   mailboxIdBytes: Uint8Array<ArrayBuffer>,
   { counter, version }: EnvelopeContext,
 ): Uint8Array<ArrayBuffer> {
-  if (!Number.isSafeInteger(counter) || counter < 1) throw new Error("Invalid envelope counter");
+  if (!Number.isSafeInteger(counter) || counter < 1) {
+    throw new Error("Invalid envelope counter");
+  }
   if (!Number.isInteger(version) || version < 0 || version > 0xff_ff) {
     throw new Error("Invalid envelope version");
   }
-  if (mailboxIdBytes.length !== MAILBOX_ID_BYTES) throw new Error("Invalid mailbox ID");
+  if (mailboxIdBytes.length !== MAILBOX_ID_BYTES) {
+    throw new Error("Invalid mailbox ID");
+  }
   const data = new Uint8Array(2 + MAILBOX_ID_BYTES + 8);
   const view = new DataView(data.buffer);
   view.setUint16(0, version);
@@ -263,7 +283,9 @@ export async function openEnvelope(
   context: EnvelopeContext,
   envelope: Uint8Array<ArrayBuffer>,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  if (envelope.length < NONCE_BYTES + TAG_BYTES) throw new EnvelopeError("Envelope too short");
+  if (envelope.length < NONCE_BYTES + TAG_BYTES) {
+    throw new EnvelopeError("Envelope too short");
+  }
   try {
     const plaintext = await crypto.subtle.decrypt(
       {
@@ -316,10 +338,14 @@ export function encodeSavePayload({ header, save }: SavePayload): Uint8Array<Arr
 }
 
 export function decodeSavePayload(plaintext: Uint8Array<ArrayBuffer>): SavePayload {
-  if (plaintext.length < 4) throw new EnvelopeError("Payload too short");
+  if (plaintext.length < 4) {
+    throw new EnvelopeError("Payload too short");
+  }
   const view = new DataView(plaintext.buffer, plaintext.byteOffset, plaintext.byteLength);
   const length = view.getUint32(0);
-  if (4 + length > plaintext.length) throw new EnvelopeError("Payload header overruns");
+  if (4 + length > plaintext.length) {
+    throw new EnvelopeError("Payload header overruns");
+  }
   let header: unknown;
   try {
     header = JSON.parse(
@@ -329,7 +355,9 @@ export function decodeSavePayload(plaintext: Uint8Array<ArrayBuffer>): SavePaylo
     throw new EnvelopeError("Payload header unreadable", { cause: error });
   }
   const parsed = v.safeParse(SavePayloadHeaderSchema, header);
-  if (!parsed.success) throw new EnvelopeError("Payload header invalid");
+  if (!parsed.success) {
+    throw new EnvelopeError("Payload header invalid");
+  }
   return { header: parsed.output, save: plaintext.slice(4 + length) };
 }
 
@@ -448,11 +476,21 @@ export function createRelayClient(
         method: "POST",
         signal: AbortSignal.timeout(CREATE_TIMEOUT_MS),
       });
-      if (response === undefined) return { kind: "unreachable" };
-      if (response.status === 200 || response.status === 201) return { kind: "created" };
-      if (response.status === 409) return { kind: "conflict" };
-      if (response.status === 410) return { kind: "retired" };
-      if (isRefusal(response)) return { kind: "refused" };
+      if (response === undefined) {
+        return { kind: "unreachable" };
+      }
+      if (response.status === 200 || response.status === 201) {
+        return { kind: "created" };
+      }
+      if (response.status === 409) {
+        return { kind: "conflict" };
+      }
+      if (response.status === 410) {
+        return { kind: "retired" };
+      }
+      if (isRefusal(response)) {
+        return { kind: "refused" };
+      }
       return failureOf(response);
     },
     async read(mailboxId) {
@@ -460,10 +498,18 @@ export function createRelayClient(
         method: "GET",
         signal: AbortSignal.timeout(READ_TIMEOUT_MS),
       });
-      if (response === undefined) return { kind: "unreachable" };
-      if (response.status === 404) return { kind: "absent" };
-      if (response.status === 410) return { kind: "retired" };
-      if (response.status !== 200) return failureOf(response);
+      if (response === undefined) {
+        return { kind: "unreachable" };
+      }
+      if (response.status === 404) {
+        return { kind: "absent" };
+      }
+      if (response.status === 410) {
+        return { kind: "retired" };
+      }
+      if (response.status !== 200) {
+        return failureOf(response);
+      }
       if (response.headers.get("Content-Type")?.startsWith(ENVELOPE_CONTENT_TYPE)) {
         const counter = Number(response.headers.get(SYNC_COUNTER_HEADER));
         const version = Number(response.headers.get(SYNC_VERSION_HEADER));
@@ -486,10 +532,16 @@ export function createRelayClient(
         method: "DELETE",
         signal: AbortSignal.timeout(RETIRE_TIMEOUT_MS),
       });
-      if (response === undefined) return { kind: "unreachable" };
+      if (response === undefined) {
+        return { kind: "unreachable" };
+      }
       // A `410` is also a terminal acknowledgment: an earlier attempt landed.
-      if (response.status === 200 || response.status === 410) return { kind: "retired" };
-      if (isRefusal(response) || response.status === 404) return { kind: "refused" };
+      if (response.status === 200 || response.status === 410) {
+        return { kind: "retired" };
+      }
+      if (isRefusal(response) || response.status === 404) {
+        return { kind: "refused" };
+      }
       return failureOf(response);
     },
     async upload(mailboxId, token, { counter, envelope, version }) {
@@ -504,15 +556,29 @@ export function createRelayClient(
         method: "PUT",
         signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
       });
-      if (response === undefined) return { kind: "unreachable" };
-      if (response.status === 200) return { kind: "stored" };
-      if (response.status === 404 || response.status === 410) return { kind: "retired" };
-      if (response.status === 409) return { kind: "conflict" };
-      if (response.status === 413) return { kind: "too-large" };
-      if (isRefusal(response)) return { kind: "refused" };
+      if (response === undefined) {
+        return { kind: "unreachable" };
+      }
+      if (response.status === 200) {
+        return { kind: "stored" };
+      }
+      if (response.status === 404 || response.status === 410) {
+        return { kind: "retired" };
+      }
+      if (response.status === 409) {
+        return { kind: "conflict" };
+      }
+      if (response.status === 413) {
+        return { kind: "too-large" };
+      }
+      if (isRefusal(response)) {
+        return { kind: "refused" };
+      }
       if (response.status === 400) {
         const body = await stateOf(response);
-        if (body.state === "unsupported-version") return { kind: "unsupported-version" };
+        if (body.state === "unsupported-version") {
+          return { kind: "unsupported-version" };
+        }
       }
       return failureOf(response);
     },
@@ -524,21 +590,31 @@ export type MailboxPush = Extract<ReadResult, { kind: "empty" | "envelope" | "re
 
 /** A push's JSON, or `undefined` when it isn't one this client understands. */
 export function parseMailboxPush(data: unknown): MailboxPush | undefined {
-  if (typeof data !== "string") return undefined;
+  if (typeof data !== "string") {
+    return undefined;
+  }
   let message: { counter?: unknown; envelope?: unknown; state?: RelayState; version?: unknown };
   try {
     message = JSON.parse(data) as typeof message;
   } catch {
     return undefined;
   }
-  if (message.state === "empty") return { kind: "empty" };
-  if (message.state === "retired") return { kind: "retired" };
-  if (message.state !== "envelope" || typeof message.envelope !== "string") return undefined;
+  if (message.state === "empty") {
+    return { kind: "empty" };
+  }
+  if (message.state === "retired") {
+    return { kind: "retired" };
+  }
+  if (message.state !== "envelope" || typeof message.envelope !== "string") {
+    return undefined;
+  }
   const { counter, version } = message;
   if (typeof counter !== "number" || !Number.isSafeInteger(counter) || counter < 1) {
     return undefined;
   }
-  if (typeof version !== "number" || !Number.isInteger(version)) return undefined;
+  if (typeof version !== "number" || !Number.isInteger(version)) {
+    return undefined;
+  }
   try {
     const envelope = Uint8Array.from(atob(message.envelope), (char) => char.codePointAt(0) ?? 0);
     return { counter, envelope, kind: "envelope", version };
@@ -567,7 +643,9 @@ export function subscribeToMailbox(
   let closed = false;
   let socket: WebSocket;
   const end = (): void => {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     closed = true;
     onclose();
   };
@@ -580,9 +658,13 @@ export function subscribeToMailbox(
     };
   }
   socket.addEventListener("message", (event: MessageEvent<unknown>) => {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     const push = parseMailboxPush(event.data);
-    if (push) onpush(push);
+    if (push) {
+      onpush(push);
+    }
   });
   socket.addEventListener("close", end);
   socket.addEventListener("error", end);
@@ -616,7 +698,9 @@ export async function shareNewCode(
   turnstile: () => Promise<string>,
   attemptsLeft = SHARE_ATTEMPTS,
 ): Promise<ShareResult> {
-  if (attemptsLeft <= 0) return { kind: "unreachable" };
+  if (attemptsLeft <= 0) {
+    return { kind: "unreachable" };
+  }
   const key = generateFollowKey();
   const token = generateWriteToken();
   let challenge: string;
@@ -626,7 +710,9 @@ export async function shareNewCode(
     return { kind: "unreachable" };
   }
   const result = await relay.create(await mailboxIdFor(key), token, challenge);
-  if (result.kind === "created") return { code: { key, token }, kind: "shared" };
+  if (result.kind === "created") {
+    return { code: { key, token }, kind: "shared" };
+  }
   if (result.kind === "conflict" || result.kind === "retired") {
     return shareNewCode(relay, turnstile, attemptsLeft - 1);
   }
@@ -650,16 +736,19 @@ export async function openFollowKey(relay: RelayClient, key: FollowKey): Promise
   const keys = await deriveFollowKeys(key);
   const read = await relay.read(keys.mailboxId);
   switch (read.kind) {
-    case "absent":
+    case "absent": {
       return { kind: "invalid" };
+    }
     case "empty":
     case "paused":
     case "rate-limited":
     case "retired":
-    case "unreachable":
+    case "unreachable": {
       return read;
-    case "envelope":
+    }
+    case "envelope": {
       return openEnvelopeRead(keys, read);
+    }
   }
 }
 
@@ -684,7 +773,9 @@ export async function openEnvelopeRead(
       payload: decodeSavePayload(plaintext),
     };
   } catch (error) {
-    if (error instanceof EnvelopeError) return { kind: "invalid" };
+    if (error instanceof EnvelopeError) {
+      return { kind: "invalid" };
+    }
     throw error;
   }
 }
@@ -700,6 +791,8 @@ export async function pendingRetireFor(code: {
   readonly key: string;
   readonly token: WriteToken;
 }): Promise<PendingRetire> {
-  if (!isFollowKey(code.key)) throw new Error("Malformed follow key");
+  if (!isFollowKey(code.key)) {
+    throw new Error("Malformed follow key");
+  }
   return { mailboxId: await mailboxIdFor(code.key), token: code.token };
 }

@@ -24,8 +24,12 @@
   let nameFilter = $derived(toolbarState.searchQuery);
 
   function matchesSearch(minLevel: number, index: number): boolean {
-    if (!nameFilter) return true;
-    if (!isRankVisible(minLevel)) return false;
+    if (!nameFilter) {
+      return true;
+    }
+    if (!isRankVisible(minLevel)) {
+      return false;
+    }
     return matchesName(getName("town-ranks", index.toString(), locale), nameFilter, locale);
   }
 

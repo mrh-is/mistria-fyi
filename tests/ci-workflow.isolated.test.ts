@@ -656,7 +656,9 @@ describe("CI workflow gate", () => {
 
     expect(command).toBeTypeOf("string");
 
-    if (command === undefined) throw new Error("Missing aggregate gate command");
+    if (command === undefined) {
+      throw new Error("Missing aggregate gate command");
+    }
     const result = spawnSync("bash", ["-e", "-c", command], {
       encoding: "utf8",
       env: { ...process.env, RESULTS: results },

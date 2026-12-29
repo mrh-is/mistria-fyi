@@ -53,11 +53,15 @@ function coveredText(font: fontkit.Font, range: string): string {
   let text = "";
   for (const part of range.split(",")) {
     const match = /^U\+([0-9a-f]+)(?:-([0-9a-f]+))?$/iu.exec(part);
-    if (!match) throw new Error(`Unparseable unicode-range segment: ${part}`);
+    if (!match) {
+      throw new Error(`Unparseable unicode-range segment: ${part}`);
+    }
     const start = Number.parseInt(match[1], 16);
     const end = match[2] ? Number.parseInt(match[2], 16) : start;
     for (let codePoint = start; codePoint <= end; codePoint += 1) {
-      if (font.hasGlyphForCodePoint(codePoint)) text += String.fromCodePoint(codePoint);
+      if (font.hasGlyphForCodePoint(codePoint)) {
+        text += String.fromCodePoint(codePoint);
+      }
     }
   }
   return text;
@@ -159,7 +163,9 @@ async function stageSliced(font: SlicedFont, table: UnicodeRangeTable): Promise<
 
     for (const { id, range } of table.ranges) {
       const text = coveredText(parsed, range);
-      if (text.length === 0) continue;
+      if (text.length === 0) {
+        continue;
+      }
       // oxlint-disable-next-line no-await-in-loop -- Subsetting is memory intensive; run sequentially.
       const woff2 = await subsetFont(buffer, text, { targetFormat: "woff2" });
       const key = `${keyPrefix}/${font.slug}-${id}-${face.weight}-${face.style}.woff2`;

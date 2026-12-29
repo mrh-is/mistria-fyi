@@ -165,7 +165,9 @@ export function stepProcess(
 /** Streams each step’s output immediately, including startup & timeout diagnostics. */
 function runStep(step: VerifyStep): Promise<number> {
   const definition = STEPS.find(({ name }) => name === step.name);
-  if (definition === undefined) return Promise.resolve(2);
+  if (definition === undefined) {
+    return Promise.resolve(2);
+  }
   let spec: ReturnType<typeof stepProcess>;
   try {
     spec = stepProcess(definition, step.args);

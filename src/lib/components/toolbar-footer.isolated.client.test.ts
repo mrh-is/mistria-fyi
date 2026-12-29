@@ -241,7 +241,7 @@ describe("ToolbarFooter panels", () => {
 
     expect(overlayState()).toBe("inactive");
 
-    feedbackContext.startPicking(() => undefined);
+    feedbackContext.startPicking(() => {});
 
     await waitFor(() => {
       expect(overlayState()).toBe("active");

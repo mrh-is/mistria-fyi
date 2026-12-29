@@ -77,7 +77,9 @@ function heldLocks() {
   return {
     locks,
     async release(): Promise<void> {
-      while (tasks.length > 0) tasks.shift()?.();
+      while (tasks.length > 0) {
+        tasks.shift()?.();
+      }
       await Promise.resolve();
     },
     async releaseOne(): Promise<void> {
@@ -144,7 +146,9 @@ function openRepository(storage = memoryStorage(), locked = true) {
     storage,
     stored() {
       const read = readProgressBlob(storage.getItem(PROGRESS_STORAGE_KEY) ?? "", "repair");
-      if (read.kind !== "ok") throw new Error(`Unexpected stored progress: ${read.kind}`);
+      if (read.kind !== "ok") {
+        throw new Error(`Unexpected stored progress: ${read.kind}`);
+      }
       return read.loaded;
     },
     writes,
@@ -206,8 +210,11 @@ describe("progress repository", () => {
         await vi.advanceTimersByTimeAsync(PERSIST_DEBOUNCE_MS);
       }
       const values = { newer, readable: blob(20), unreadable: "broken" };
-      if (row === "cleared") tab.storage.removeItem(PROGRESS_STORAGE_KEY);
-      else if (row !== "unchanged") tab.storage.setItem(PROGRESS_STORAGE_KEY, values[row]);
+      if (row === "cleared") {
+        tab.storage.removeItem(PROGRESS_STORAGE_KEY);
+      } else if (row !== "unchanged") {
+        tab.storage.setItem(PROGRESS_STORAGE_KEY, values[row]);
+      }
       await tab.gate.release();
       await pending;
 
@@ -323,7 +330,9 @@ describe("progress repository", () => {
 
     const setItem = storage.setItem.bind(storage);
     storage.setItem = (key, value) => {
-      if (key === PROGRESS_STORAGE_KEY) throw new Error("Storage full");
+      if (key === PROGRESS_STORAGE_KEY) {
+        throw new Error("Storage full");
+      }
       setItem(key, value);
     };
     tab.repository.enableAfterReplace();

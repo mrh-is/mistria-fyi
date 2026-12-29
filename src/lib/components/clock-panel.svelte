@@ -54,11 +54,17 @@
         next[weather].label !== weatherSlotDisplay[weather].label ||
         next[weather].icon !== weatherSlotDisplay[weather].icon,
     );
-    if (changed.length === 0) return;
-    for (const weather of changed) weatherSlotFading[weather] = true;
+    if (changed.length === 0) {
+      return;
+    }
+    for (const weather of changed) {
+      weatherSlotFading[weather] = true;
+    }
     const timeout = setTimeout(() => {
       weatherSlotDisplay = next;
-      for (const weather of changed) weatherSlotFading[weather] = false;
+      for (const weather of changed) {
+        weatherSlotFading[weather] = false;
+      }
     }, transitionDuration() / 2);
     return () => {
       clearTimeout(timeout);

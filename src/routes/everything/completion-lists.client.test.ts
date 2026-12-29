@@ -20,8 +20,8 @@ import type { ItemId, QuestType, SkillId, SpellId } from "#lib/types/tracker-dat
 
 beforeEach(async () => {
   await userState.startTrackingByHand();
-  vi.spyOn(celebration, "celebrate").mockImplementation(() => undefined);
-  vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => undefined);
+  vi.spyOn(celebration, "celebrate").mockImplementation(() => {});
+  vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => {});
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
 
@@ -56,7 +56,9 @@ it("opens incomplete categories, supports collapse, and resets after a fresh mou
 });
 
 it("gathers complete sections into the completed list and moves a reopened section back", async () => {
-  for (const id of Object.keys(trackerData.mines.spells)) userState.toggleSpell(id as SpellId);
+  for (const id of Object.keys(trackerData.mines.spells)) {
+    userState.toggleSpell(id as SpellId);
+  }
   userState.setRenown(getMaxRenownLevel());
   userState.toggleAlmanacItem("acorn" as ItemId);
   const view = renderWithFeedback(CompletionLists, { categories: ["almanac", "mines", "renown"] });
@@ -108,7 +110,9 @@ it("partitions compact skill records only after both their level and perks are f
 
   expect(within(completed).queryByRole("button", { name: "Skills" })).not.toBeInTheDocument();
 
-  for (const perk of perks) userState.togglePerk(perk);
+  for (const perk of perks) {
+    userState.togglePerk(perk);
+  }
   await finishRowLeaving();
   const finishedSkills = within(completed).getByRole("button", { name: "Skills" });
 
@@ -150,14 +154,18 @@ async function renderWithLastSpellOpen() {
   // Reaching the mines' last floors unmasks every spell, so a toggle needs no spoiler confirmation.
   userState.setMineFloor(getMaxMineFloor() - 1);
   const spells = Object.keys(trackerData.mines.spells) as SpellId[];
-  for (const id of spells.slice(1)) userState.toggleSpell(id);
+  for (const id of spells.slice(1)) {
+    userState.toggleSpell(id);
+  }
   const view = renderWithFeedback(CompletionLists, { categories: ["mines"] });
   await tick();
   const trigger = view.getByRole("button", { name: /^Magic Spells,/u });
   await fireEvent.click(trigger);
   await tick();
   const section = trigger.closest<HTMLElement>("[data-tracker-section]");
-  if (!section) throw new Error("Magic Spells has no section");
+  if (!section) {
+    throw new Error("Magic Spells has no section");
+  }
   const row = within(section).getByRole("button", {
     name: `Check ${getName("spells", spells[0], "en")}`,
   });
@@ -271,7 +279,9 @@ describe("locked quest sections", () => {
     const view = renderWithFeedback(CompletionLists, { categories: ["quests"] });
     await tick();
     const outstanding = view.container.querySelector("#category-quests")?.closest("section");
-    if (!outstanding) throw new Error("Quests has no outstanding group");
+    if (!outstanding) {
+      throw new Error("Quests has no outstanding group");
+    }
     await fireEvent.click(within(outstanding).getByRole("button", { name: "Not now" }));
     await fireEvent.click(within(outstanding).getByRole("button", { name: "Reveal spoiler" }));
     await tick();
@@ -290,7 +300,9 @@ describe("locked quest sections", () => {
   it("leaves a locked section out of the completed list", async () => {
     const { finished } = await renderFinishedQuests();
     const group = finished.closest("section");
-    if (!group) throw new Error("Quests has no group");
+    if (!group) {
+      throw new Error("Quests has no group");
+    }
 
     expect(within(group).queryByRole("button", { name: "Reveal spoiler" })).toBeNull();
     expect(
@@ -304,7 +316,9 @@ describe("locked quest sections", () => {
       .getAllByRole("button", { name: "Quests" })
       .find((button) => !completed.contains(button))
       ?.closest("section");
-    if (!outstanding) throw new Error("Quests has no outstanding group");
+    if (!outstanding) {
+      throw new Error("Quests has no outstanding group");
+    }
     await fireEvent.click(within(outstanding).getByRole("button", { name: "Not now" }));
 
     expect(within(outstanding).getAllByRole("button", { name: "Reveal spoiler" })).toHaveLength(1);

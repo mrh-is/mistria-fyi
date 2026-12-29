@@ -26,7 +26,9 @@ export async function waitForFeedbackDev(
   return new Promise((resolve) => {
     let finished = false;
     const finish = (code: number): void => {
-      if (finished) return;
+      if (finished) {
+        return;
+      }
       finished = true;
       cleanup();
       signals.off("SIGINT", onSigint);

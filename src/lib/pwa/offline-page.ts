@@ -44,10 +44,14 @@ export function offlinePageHtml(
   };
   return page.parts
     .map((part, index) => {
-      if (index === 0) return part;
+      if (index === 0) {
+        return part;
+      }
       const slot = page.slots[index - 1] ?? "";
       const value = values[slot];
-      if (value === undefined) throw new Error(`The offline page has no ${locale} ${slot} value.`);
+      if (value === undefined) {
+        throw new Error(`The offline page has no ${locale} ${slot} value.`);
+      }
       return value + part;
     })
     .join("");

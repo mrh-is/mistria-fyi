@@ -10,7 +10,9 @@ import {
 } from "./client-versions.js";
 
 function keyOf(key: RequestInfo | URL): string {
-  if (typeof key === "string") return key;
+  if (typeof key === "string") {
+    return key;
+  }
   return key instanceof URL ? key.href : key.url;
 }
 

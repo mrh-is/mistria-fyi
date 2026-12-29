@@ -160,7 +160,9 @@ export async function initializeApplication(
     ({ entries, themeKey, themePreference }) => {
       localStorage.clear();
       localStorage.setItem(themeKey, themePreference);
-      for (const [key, value] of entries) localStorage.setItem(key, value);
+      for (const [key, value] of entries) {
+        localStorage.setItem(key, value);
+      }
     },
     {
       entries: state

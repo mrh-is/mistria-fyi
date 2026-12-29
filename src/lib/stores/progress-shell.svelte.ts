@@ -147,10 +147,14 @@ export function createProgressShell(): ProgressShell {
   if ("window" in globalThis) {
     $effect.root(() => {
       $effect(() => {
-        if (persistence.ready) repository.schedule(repository.serialize());
+        if (persistence.ready) {
+          repository.schedule(repository.serialize());
+        }
       });
       $effect(() => {
-        if (persistence.preferencesReady) repository.savePreferences();
+        if (persistence.preferencesReady) {
+          repository.savePreferences();
+        }
       });
     });
   }

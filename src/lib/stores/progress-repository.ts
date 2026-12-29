@@ -195,7 +195,9 @@ export function createProgressRepository(
   let pendingManualProgress: ProgressState | undefined;
   function clearPendingSave(): void {
     saveGeneration++;
-    if (saveTimeout !== undefined) clearTimeout(saveTimeout);
+    if (saveTimeout !== undefined) {
+      clearTimeout(saveTimeout);
+    }
     saveTimeout = undefined;
   }
 
@@ -212,7 +214,9 @@ export function createProgressRepository(
     return serializeStoredProgress(snapshot(), live.local);
   }
   function replaceProgress(loaded: Omit<LoadedProgress, "local">): void {
-    for (const listener of listeners) listener(loaded);
+    for (const listener of listeners) {
+      listener(loaded);
+    }
   }
   /** Blocks persistence and keeps the unreadable value, in storage & memory, for recovery. */
   function quarantine(value: string): void {
@@ -244,9 +248,13 @@ export function createProgressRepository(
    * Returns whether this write's value is now stored.
    */
   function writeProgress(intent: WriteIntent): boolean {
-    if (intent.kind === "auto-save" && intent.generation !== saveGeneration) return false;
+    if (intent.kind === "auto-save" && intent.generation !== saveGeneration) {
+      return false;
+    }
     if (!_persistenceReady && !(intent.kind === "merge" && quarantineAvailable)) {
-      if (intent.kind === "merge" && newerDataBlocked) intent.settle({ kind: "newer-data" });
+      if (intent.kind === "merge" && newerDataBlocked) {
+        intent.settle({ kind: "newer-data" });
+      }
       return false;
     }
     const storedResult = environment.read(PROGRESS_STORAGE_KEY);
@@ -257,17 +265,24 @@ export function createProgressRepository(
     const stored = storedResult.value;
     const plan = planStoredWrite(intent.kind, stored, lastKnownStoredValue, live.local.syncLane);
     switch (plan.kind) {
-      case "sync-active":
-        if (intent.kind === "merge") intent.settle({ kind: "sync-active" });
+      case "sync-active": {
+        if (intent.kind === "merge") {
+          intent.settle({ kind: "sync-active" });
+        }
         return false;
-      case "adopt":
+      }
+      case "adopt": {
         applyStorageValue(plan.value);
-        if (intent.kind === "merge" && plan.newer) intent.settle({ kind: "newer-data" });
+        if (intent.kind === "merge" && plan.newer) {
+          intent.settle({ kind: "newer-data" });
+        }
         return false;
-      case "quarantine":
+      }
+      case "quarantine": {
         quarantine(plan.value);
         return false;
-      case "preserve":
+      }
+      case "preserve": {
         if (!environment.write(QUARANTINE_STORAGE_KEY, plan.value)) {
           quarantine(plan.value);
           return false;
@@ -275,15 +290,25 @@ export function createProgressRepository(
         _unreadableData = plan.value;
         publishStatus();
         break;
-      case "ready":
+      }
+      case "ready": {
         break;
+      }
     }
 
     const { read } = plan;
-    if (intent.kind === "local") return writeLocalPatch(intent.update, stored, read);
-    if (intent.kind === "staged") return writeStaged(intent, stored, read);
-    if (intent.kind === "sync") return writeSyncApply(intent, stored);
-    if (intent.kind === "merge") return writeManualMerge(intent, stored);
+    if (intent.kind === "local") {
+      return writeLocalPatch(intent.update, stored, read);
+    }
+    if (intent.kind === "staged") {
+      return writeStaged(intent, stored, read);
+    }
+    if (intent.kind === "sync") {
+      return writeSyncApply(intent, stored);
+    }
+    if (intent.kind === "merge") {
+      return writeManualMerge(intent, stored);
+    }
 
     let json: string;
     if (intent.kind === "auto-save") {
@@ -304,7 +329,9 @@ export function createProgressRepository(
         live.local = replacement.loaded.local;
       }
     }
-    if (!tryWriteProgress(json, stored)) return false;
+    if (!tryWriteProgress(json, stored)) {
+      return false;
+    }
     if (intent.kind === "replace" && intent.sequence === explicitSequence) {
       pendingExplicitJson = undefined;
     }
@@ -313,7 +340,9 @@ export function createProgressRepository(
   }
 
   function tryWriteProgress(json: string, stored: null | string): boolean {
-    if (json === stored || environment.write(PROGRESS_STORAGE_KEY, json)) return true;
+    if (json === stored || environment.write(PROGRESS_STORAGE_KEY, json)) {
+      return true;
+    }
     reportStorageUnavailable();
     return false;
   }
@@ -351,7 +380,9 @@ export function createProgressRepository(
       intent.settle(plan);
       return false;
     }
-    if (!tryWriteProgress(plan.json, stored)) return false;
+    if (!tryWriteProgress(plan.json, stored)) {
+      return false;
+    }
     if (isCurrent) {
       clearPendingSave();
       replaceProgress(plan.live);
@@ -370,7 +401,9 @@ export function createProgressRepository(
    */
   function requestProgressWrite(intent: WriteIntent): Promise<boolean> {
     const locks = environment.locks?.();
-    if (!locks) return Promise.resolve(writeProgress(intent));
+    if (!locks) {
+      return Promise.resolve(writeProgress(intent));
+    }
     return writeUnderLock(locks, intent);
   }
 
@@ -406,10 +439,14 @@ export function createProgressRepository(
     read: ProgressReadResult | undefined,
   ): boolean {
     // An unreadable stored value has no `local` section to patch.
-    if (stored !== null && read?.kind !== "ok") return false;
+    if (stored !== null && read?.kind !== "ok") {
+      return false;
+    }
     const base = read?.kind === "ok" ? read.loaded : { ...snapshot(), local: live.local };
     const plan = planLocalPatch(base, update);
-    if (!plan || !tryWriteProgress(plan.json, stored)) return false;
+    if (!plan || !tryWriteProgress(plan.json, stored)) {
+      return false;
+    }
     // Adopt another tab's newer progress only once the patch lands.
     if (read?.kind === "ok" && stored !== lastKnownStoredValue) {
       clearPendingSave();
@@ -427,9 +464,13 @@ export function createProgressRepository(
     stored: null | string,
     read: ProgressReadResult | undefined,
   ): boolean {
-    if (!intent.guard()) return false;
+    if (!intent.guard()) {
+      return false;
+    }
     const plan = planLaneStart(intent, read?.kind === "ok" ? read.loaded : undefined, live.local);
-    if (!tryWriteProgress(plan.json, stored)) return false;
+    if (!tryWriteProgress(plan.json, stored)) {
+      return false;
+    }
     clearPendingSave();
     pendingExplicitJson = undefined;
     replaceProgress(plan.loaded);
@@ -444,7 +485,9 @@ export function createProgressRepository(
     stored: null | string,
   ): boolean {
     // Another tab's value is adopted first; otherwise this tab's unsaved edits count.
-    if (stored !== null && stored !== lastKnownStoredValue) applyStorageValue(stored);
+    if (stored !== null && stored !== lastKnownStoredValue) {
+      applyStorageValue(stored);
+    }
     const current = readProgressBlob(serialize(), "repair");
     if (current.kind !== "ok") {
       settle({ kind: "write-failed" });
@@ -521,7 +564,9 @@ export function createProgressRepository(
    * compare-before-write: it adopts another tab's value rather than overwriting it.
    */
   function flushCurrentState(): void {
-    if (!_persistenceReady) return;
+    if (!_persistenceReady) {
+      return;
+    }
     clearPendingSave();
     writeProgress({ generation: saveGeneration, kind: "auto-save" });
   }
@@ -599,7 +644,9 @@ export function createProgressRepository(
   }
 
   function enablePersistenceAfterExplicitReplace(): void {
-    if (!persistenceBlocked || !quarantineAvailable) return;
+    if (!persistenceBlocked || !quarantineAvailable) {
+      return;
+    }
 
     persistenceBlocked = false;
     quarantineAvailable = false;
@@ -610,10 +657,14 @@ export function createProgressRepository(
   listen("pagehide", flushCurrentState);
   // A page restored from the back/forward cache missed any storage events fired while frozen.
   listen("pageshow", (event) => {
-    if (event.persisted) resyncFromStorage();
+    if (event.persisted) {
+      resyncFromStorage();
+    }
   });
   listen("storage", (event) => {
-    if (event.storageArea && !environment.ownsStorage(event.storageArea)) return;
+    if (event.storageArea && !environment.ownsStorage(event.storageArea)) {
+      return;
+    }
     // A null key means another tab called `localStorage.clear()`.
     if (event.key === null) {
       resyncFromStorage();
@@ -623,7 +674,9 @@ export function createProgressRepository(
       // Events can arrive after this tab has written something newer, so adopt what's stored now
       // rather than the event's value; every tab then converges on the last write.
       const preferencesResult = environment.read(PREFERENCES_STORAGE_KEY);
-      if (preferencesResult.ok) applyPreferencesValue(preferencesResult.value);
+      if (preferencesResult.ok) {
+        applyPreferencesValue(preferencesResult.value);
+      }
     }
   });
 
@@ -632,13 +685,18 @@ export function createProgressRepository(
       return pendingExplicitJson ?? lastReadableStoredValue;
     },
     dismissWarning(): void {
-      if (persistenceBlocked) _persistenceFailureGeneration++;
-      else _persistenceFailureGeneration = 0;
+      if (persistenceBlocked) {
+        _persistenceFailureGeneration++;
+      } else {
+        _persistenceFailureGeneration = 0;
+      }
       publishStatus();
     },
     dispose(): void {
       clearPendingSave();
-      for (const remove of removers) remove();
+      for (const remove of removers) {
+        remove();
+      }
       listeners.clear();
     },
     enableAfterReplace: enablePersistenceAfterExplicitReplace,
@@ -646,8 +704,12 @@ export function createProgressRepository(
       imported: Partial<ProgressState>,
       options: ManualImport["options"] = {},
     ): Promise<ManualImportOutcome> {
-      if (live.local.syncLane) return { kind: "sync-active" };
-      if (pendingManualProgress) return { kind: "busy" };
+      if (live.local.syncLane) {
+        return { kind: "sync-active" };
+      }
+      if (pendingManualProgress) {
+        return { kind: "busy" };
+      }
       pendingManualProgress = snapshot().progress;
       try {
         const settled: { outcome: ManualImportOutcome } = { outcome: { kind: "write-failed" } };
@@ -697,7 +759,9 @@ export function createProgressRepository(
 
       // A blob quarantined on an earlier visit stays retrievable after the tracker moves on.
       const quarantined = environment.read(QUARANTINE_STORAGE_KEY);
-      if (quarantined.ok) _unreadableData = quarantined.value;
+      if (quarantined.ok) {
+        _unreadableData = quarantined.value;
+      }
 
       const stored = storedResult.value;
       lastKnownStoredValue = stored;
@@ -713,7 +777,9 @@ export function createProgressRepository(
     },
     replace: writeExplicitProgress,
     savePreferences(): void {
-      if (!_preferencesReady) return;
+      if (!_preferencesReady) {
+        return;
+      }
       const json = serializePreferences(live.preferences);
       if (json !== lastKnownPreferencesValue && environment.write(PREFERENCES_STORAGE_KEY, json)) {
         lastKnownPreferencesValue = json;
@@ -721,7 +787,9 @@ export function createProgressRepository(
     },
     schedule(json: string): void {
       clearPendingSave();
-      if (!_persistenceReady || json === lastKnownStoredValue) return;
+      if (!_persistenceReady || json === lastKnownStoredValue) {
+        return;
+      }
       saveTimeout = setTimeout(() => {
         saveTimeout = undefined;
         void requestProgressWrite({ generation: saveGeneration, kind: "auto-save" });
@@ -737,7 +805,9 @@ export function createProgressRepository(
 /** Reads stored preferences, defaulting each missing or invalid field. */
 function deserializePreferences(json: null | string): SerializedPreferences {
   const defaults = createDefaultPreferences();
-  if (json === null) return defaults;
+  if (json === null) {
+    return defaults;
+  }
 
   let parsed: unknown;
   try {
@@ -745,7 +815,9 @@ function deserializePreferences(json: null | string): SerializedPreferences {
   } catch {
     return defaults;
   }
-  if (!isRecord(parsed)) return defaults;
+  if (!isRecord(parsed)) {
+    return defaults;
+  }
 
   // Older builds also stored `availabilityWindows`; the next write leaves it behind.
   return {

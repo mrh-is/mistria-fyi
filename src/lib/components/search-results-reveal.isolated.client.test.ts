@@ -17,7 +17,9 @@ let frames: FrameRequestCallback[];
 async function finishReveal(): Promise<void> {
   while (frames.length > 0) {
     const queued = frames.splice(0);
-    for (const frame of queued) frame(performance.now());
+    for (const frame of queued) {
+      frame(performance.now());
+    }
     // oxlint-disable-next-line no-await-in-loop -- Flush each frame before running its successor.
     await tick();
   }

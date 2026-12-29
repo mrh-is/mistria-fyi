@@ -62,7 +62,9 @@ function inventoryFolders(assetsDir: string): FolderInventory[] {
   const folders = new Map<string, FolderInventory>();
   const entries = readdirSync(assetsDir, { recursive: true, withFileTypes: true });
   for (const entry of entries) {
-    if (!entry.isFile() || SYSTEM_FILES.has(entry.name)) continue;
+    if (!entry.isFile() || SYSTEM_FILES.has(entry.name)) {
+      continue;
+    }
     const file = toPosixPath(relative(assetsDir, join(entry.parentPath, entry.name)));
     const name = topFolder(file);
     const folder = folders.get(name) ?? { extensions: {}, files: [], name };
@@ -97,7 +99,9 @@ function pathSegments(file: string): string[] {
 
 /** A file's extension for counting, keeping `.meta.toml` distinct from data `.toml`. */
 export function extensionOf(fileName: string): string {
-  if (fileName.endsWith(".meta.toml")) return ".meta.toml";
+  if (fileName.endsWith(".meta.toml")) {
+    return ".meta.toml";
+  }
   return posix.extname(fileName).toLowerCase() || "(none)";
 }
 
@@ -136,26 +140,38 @@ function valueAt(
  */
 export function shapeOf(value: unknown, depth = SHAPE_DEPTH): string {
   if (Array.isArray(value)) {
-    if (value.length === 0) return "array";
-    if (allRecords(value)) return `array<${mergedTableShape(value, depth - 1)}>`;
+    if (value.length === 0) {
+      return "array";
+    }
+    if (allRecords(value)) {
+      return `array<${mergedTableShape(value, depth - 1)}>`;
+    }
     const elements = new Set(value.map((element) => shapeOf(element, depth - 1)));
     return `array<${[...elements].toSorted(compareStrings).join(" | ")}>`;
   }
-  if (value instanceof Date) return "datetime";
+  if (value instanceof Date) {
+    return "datetime";
+  }
   if (isRecord(value)) {
-    if (depth <= 0) return "table";
+    if (depth <= 0) {
+      return "table";
+    }
     const entries = Object.values(value);
     if (entries.length >= ID_MAP_MIN_KEYS && allRecords(entries)) {
       return `map<${mergedTableShape(entries, depth - 1)}>`;
     }
     return mergedTableShape([value], depth);
   }
-  if (typeof value === "bigint") return "number";
+  if (typeof value === "bigint") {
+    return "number";
+  }
   return typeof value;
 }
 
 function mergedTableShape(tables: readonly Record<string, unknown>[], depth: number): string {
-  if (depth <= 0) return "table";
+  if (depth <= 0) {
+    return "table";
+  }
   const shapesByKey = new Map<string, Set<string>>();
   const countsByKey = new Map<string, number>();
   for (const table of tables) {

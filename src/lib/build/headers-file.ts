@@ -69,7 +69,9 @@ function prerenderedCspRules(
   for (const page of pages) {
     const pattern = routePattern(page.path);
     const hashes = hashesByPattern.get(pattern) ?? new Set();
-    for (const hash of inlineScriptHashes(page.html)) hashes.add(hash);
+    for (const hash of inlineScriptHashes(page.html)) {
+      hashes.add(hash);
+    }
     hashesByPattern.set(pattern, hashes);
   }
   return [...hashesByPattern]

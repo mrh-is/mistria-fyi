@@ -12,7 +12,9 @@ const directories: string[] = [];
 function stagedSprites(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "sprite-manifest-"));
   directories.push(root);
-  for (const kind of ["items", "villagers"]) mkdirSync(join(root, kind));
+  for (const kind of ["items", "villagers"]) {
+    mkdirSync(join(root, kind));
+  }
   for (const [key, size] of Object.entries(files)) {
     copyFileSync(join(FIXTURE_DIR, `${size}.webp`), join(root, `${key}.webp`));
   }

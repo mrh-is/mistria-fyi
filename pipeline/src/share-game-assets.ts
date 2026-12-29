@@ -136,7 +136,9 @@ function shareAssets({ archivePath, driveDir, dryRun, force, log, version }: Sha
     return Promise.resolve();
   }
   log(`Assets: ${archivePath} → ${destination}`);
-  if (dryRun) return Promise.resolve();
+  if (dryRun) {
+    return Promise.resolve();
+  }
   return replaceWithExtraction(archivePath, destination, log);
 }
 
@@ -165,7 +167,9 @@ function shareSaves({ driveDir, dryRun, log, savesDir }: ShareOptions) {
     return;
   }
   const autosaves = readdirSync(savesDir).filter((name) => name.endsWith("-autosave.sav"));
-  if (autosaves.length === 0) log(`Saves: no autosaves in ${savesDir}.`);
+  if (autosaves.length === 0) {
+    log(`Saves: no autosaves in ${savesDir}.`);
+  }
   for (const name of autosaves) {
     const source = join(savesDir, name);
     const contents = readFileSync(source);
@@ -186,8 +190,12 @@ function shareSaves({ driveDir, dryRun, log, savesDir }: ShareOptions) {
 
 /** Keeps the newer of two different saves from one game version: later play holds more progress. */
 function saveAction(source: string, contents: Buffer, destination: string) {
-  if (!existsSync(destination)) return "copy";
-  if (readFileSync(destination).equals(contents)) return "unchanged";
+  if (!existsSync(destination)) {
+    return "copy";
+  }
+  if (readFileSync(destination).equals(contents)) {
+    return "unchanged";
+  }
   return statSync(source).mtimeMs > statSync(destination).mtimeMs ? "copy" : "kept newer copy";
 }
 

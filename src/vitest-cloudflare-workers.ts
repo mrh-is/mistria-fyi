@@ -9,7 +9,9 @@ export const env = new Proxy(
   {
     get: (_target, name): unknown => {
       const platform = target.__sveltekit_cloudflare_platform;
-      if (!platform) throw new Error("Set __sveltekit_cloudflare_platform before reading env.");
+      if (!platform) {
+        throw new Error("Set __sveltekit_cloudflare_platform before reading env.");
+      }
       return Reflect.get(platform.env, name);
     },
   },

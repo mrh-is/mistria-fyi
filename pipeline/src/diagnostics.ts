@@ -34,7 +34,9 @@ export class PipelineDiagnostics {
         throw new Error("Reviewed diagnostics require both a reason and evidence");
       }
       const key = diagnosticKey(entry);
-      if (entries.has(key)) throw new Error(`Duplicate reviewed diagnostic: ${key}`);
+      if (entries.has(key)) {
+        throw new Error(`Duplicate reviewed diagnostic: ${key}`);
+      }
       entries.set(key, entry);
     }
     this.#reviewed = entries;

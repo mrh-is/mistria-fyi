@@ -53,7 +53,9 @@ export function getSpouseId(
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
 ): null | VillagerId {
   for (const [villagerId, rel] of Object.entries(villagerRelationships)) {
-    if (rel === "married") return villagerId as VillagerId;
+    if (rel === "married") {
+      return villagerId as VillagerId;
+    }
   }
   return null;
 }
@@ -63,9 +65,13 @@ export function getPartnerId(
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
 ): null | VillagerId {
   const spouse = getSpouseId(villagerRelationships);
-  if (spouse !== null) return spouse;
+  if (spouse !== null) {
+    return spouse;
+  }
   for (const [villagerId, relationship] of Object.entries(villagerRelationships)) {
-    if (relationship === "proposed") return villagerId as VillagerId;
+    if (relationship === "proposed") {
+      return villagerId as VillagerId;
+    }
   }
   return null;
 }
@@ -161,7 +167,9 @@ export function mergeHousehold(
       }
 
       const localRel = villagerRelationships[villagerId] ?? "undecided";
-      if (localRel === importedRel) continue;
+      if (localRel === importedRel) {
+        continue;
+      }
 
       const movesForward =
         localRel === "undecided" ||
@@ -210,9 +218,13 @@ export function applyEngagementCascade(
   villagerRelationships: Partial<Record<VillagerId, VillagerRelationship>>,
   breakUpsDisabled: boolean,
 ): void {
-  if (breakUpsDisabled) return;
+  if (breakUpsDisabled) {
+    return;
+  }
   const partnerVillager = getPartnerId(villagerRelationships);
-  if (!partnerVillager) return;
+  if (!partnerVillager) {
+    return;
+  }
   for (const [villagerId, rel] of Object.entries(villagerRelationships)) {
     if (villagerId !== partnerVillager && (rel === "romantic" || rel === "proposed")) {
       villagerRelationships[villagerId as VillagerId] = "platonic";
@@ -228,8 +240,12 @@ export function applyEngagementCascade(
 export function relationshipBranch(
   rel: VillagerRelationship,
 ): "platonic" | "romantic" | "undecided" {
-  if (rel === "platonic") return "platonic";
-  if (rel === "undecided") return "undecided";
+  if (rel === "platonic") {
+    return "platonic";
+  }
+  if (rel === "undecided") {
+    return "undecided";
+  }
   return "romantic";
 }
 
@@ -244,7 +260,9 @@ export function relationshipPresentation({
   const hasOtherPartner = partnerVillager !== null && partnerVillager !== villagerId;
 
   if (relationship === "undecided") {
-    if (level < 8) return { actions: [] };
+    if (level < 8) {
+      return { actions: [] };
+    }
     return {
       actions: hasOtherPartner && !breakUpsDisabled ? ["platonic"] : ["platonic", "romantic"],
       prompt: "choose_path",
@@ -252,7 +270,9 @@ export function relationshipPresentation({
     };
   }
 
-  if (relationship === "platonic") return { actions: [], status: "best_friends" };
+  if (relationship === "platonic") {
+    return { actions: [], status: "best_friends" };
+  }
 
   if (relationship === "romantic") {
     return {
@@ -288,14 +308,18 @@ export function relationshipPresentation({
 /** Progress within a relationship branch; only meaningful when comparing two values on the same branch. */
 export function relationshipRank(rel: VillagerRelationship): number {
   switch (rel) {
-    case "married":
+    case "married": {
       return 3;
+    }
     case "platonic":
-    case "romantic":
+    case "romantic": {
       return 1;
-    case "proposed":
+    }
+    case "proposed": {
       return 2;
-    case "undecided":
+    }
+    case "undecided": {
       return 0;
+    }
   }
 }

@@ -41,7 +41,9 @@ export function formatSpriteReport(
     ({ category }) => category,
   );
   lines.push("## Rows without a sprite", "");
-  if (byCategory.size === 0) lines.push("None.", "");
+  if (byCategory.size === 0) {
+    lines.push("None.", "");
+  }
   for (const [category, categoryRows] of [...byCategory].toSorted(([a], [b]) =>
     a.localeCompare(b),
   )) {
@@ -68,7 +70,9 @@ export function formatSpriteReport(
 
   if (missingKeys.length > 0) {
     lines.push(`## Missing sprite files (${String(missingKeys.length)})`, "");
-    for (const key of missingKeys) lines.push(`- \`${key}\``);
+    for (const key of missingKeys) {
+      lines.push(`- \`${key}\``);
+    }
     lines.push("");
   }
   return lines.join("\n");
@@ -87,7 +91,9 @@ async function missingRemote(keys: readonly string[]): Promise<string[]> {
       const response = await fetch(`${PRODUCTION_ASSET_ORIGIN}/sprites/${key}.webp`, {
         method: "HEAD",
       });
-      if (!response.ok) missing.push(`${key} (HTTP ${String(response.status)})`);
+      if (!response.ok) {
+        missing.push(`${key} (HTTP ${String(response.status)})`);
+      }
     }
   }
   await Promise.all(Array.from({ length: REMOTE_CONCURRENCY }, worker));
@@ -105,7 +111,9 @@ async function main(): Promise<void> {
     ...(args.has("--remote") ? await missingRemote(keys) : []),
   ];
   console.log(formatSpriteReport(rows, renownRewardSprites(), missing));
-  if (rows.some(({ art }) => !art) || missing.length > 0) process.exitCode = 1;
+  if (rows.some(({ art }) => !art) || missing.length > 0) {
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

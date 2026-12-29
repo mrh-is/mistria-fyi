@@ -71,7 +71,9 @@ export async function parseFiddleFromZip(
   try {
     for await (const entry of zipFile) {
       const tomlEntry = await zipEntryToTomlEntry(entry, paths);
-      if (!tomlEntry) continue;
+      if (!tomlEntry) {
+        continue;
+      }
       entries.push(tomlEntry);
     }
   } finally {
@@ -242,9 +244,15 @@ async function zipEntryToTomlEntry(
   },
   paths?: readonly string[],
 ): Promise<null | TomlEntry> {
-  if (entry.filename.endsWith("/")) return null;
-  if (!entry.filename.startsWith(FIDDLE_ZIP_PREFIX)) return null;
-  if (!entry.filename.endsWith(".toml") || entry.filename.endsWith(".meta.toml")) return null;
+  if (entry.filename.endsWith("/")) {
+    return null;
+  }
+  if (!entry.filename.startsWith(FIDDLE_ZIP_PREFIX)) {
+    return null;
+  }
+  if (!entry.filename.endsWith(".toml") || entry.filename.endsWith(".meta.toml")) {
+    return null;
+  }
 
   const relPath = entry.filename.slice(FIDDLE_ZIP_PREFIX.length);
   const keyPath = fiddleKeyPath(relPath);
@@ -265,7 +273,9 @@ async function zipEntryToTomlEntry(
 
 /** The parser registers cutscenes.toml as one flat cutscene table. */
 export function getCutsceneRecords(data: ParsedGameData): Record<string, Record<string, unknown>> {
-  if (data.cutscenes === undefined) return {};
+  if (data.cutscenes === undefined) {
+    return {};
+  }
   const context = { fieldPath: "cutscenes", sourcePath: sourceFileFor(data, "cutscenes") };
   const raw = expectRecord(data.cutscenes, context);
   if (Object.hasOwn(raw, "cutscenes")) {

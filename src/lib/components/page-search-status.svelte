@@ -17,12 +17,17 @@
   let nothingLeft = $derived(count?.visible === 0);
 
   function showFilteredRows(): void {
-    if (query) toolbarState.searchShowsAll = true;
-    else toolbarState.resetSourceFilters();
+    if (query) {
+      toolbarState.searchShowsAll = true;
+    } else {
+      toolbarState.resetSourceFilters();
+    }
   }
 
   let announcement = $derived.by(() => {
-    if (!count) return "";
+    if (!count) {
+      return "";
+    }
     const found =
       query && count.visible > 0
         ? plural(count.visible, [`${count.visible} result`, `${count.visible} results`])

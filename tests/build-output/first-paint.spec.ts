@@ -22,7 +22,9 @@ function nonBlockingReason(link: {
   if (media !== null && !["", "all", "screen"].includes(media.trim())) {
     return "has a media attribute";
   }
-  if (link.hasAttribute("disabled")) return "is disabled";
+  if (link.hasAttribute("disabled")) {
+    return "is disabled";
+  }
   if (link.hasAttribute("blocking") && link.getAttribute("blocking") !== "render") {
     return "is not render-blocking";
   }
@@ -40,13 +42,19 @@ function firstPaintProblems(html: string): { hrefs: string[]; problems: string[]
     const problems: string[] = [];
     const hrefs: string[] = [];
     const sheets = [...document.querySelectorAll('link[rel~="stylesheet"]')];
-    if (sheets.length === 0) problems.push("no stylesheet link");
+    if (sheets.length === 0) {
+      problems.push("no stylesheet link");
+    }
     for (const sheet of sheets) {
       const href = sheet.getAttribute("href") ?? "(no href)";
       hrefs.push(href);
-      if (!document.head.contains(sheet)) problems.push(`${href} is outside <head>`);
+      if (!document.head.contains(sheet)) {
+        problems.push(`${href} is outside <head>`);
+      }
       const reason = nonBlockingReason(sheet);
-      if (reason !== undefined) problems.push(`${href} ${reason}`);
+      if (reason !== undefined) {
+        problems.push(`${href} ${reason}`);
+      }
     }
     return { hrefs, problems };
   } finally {
@@ -133,7 +141,9 @@ void describe("built first paint", { timeout: 120_000 }, () => {
       assert.ok(response.ok, `${path}: HTTP ${String(response.status)}`);
       const html = await response.text();
       const { hrefs, problems } = firstPaintProblems(html);
-      for (const problem of problems) failures.push(`${path}: ${problem}`);
+      for (const problem of problems) {
+        failures.push(`${path}: ${problem}`);
+      }
       assert.ok(hrefs.length > 0, `${path}: no stylesheet to fetch`);
       // Each href is relative to the page, so a trailing-slash or nesting mistake breaks it here.
       for (const href of hrefs) {

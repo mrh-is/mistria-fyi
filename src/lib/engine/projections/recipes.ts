@@ -63,7 +63,9 @@ export function recipePlacements(): {
     }
     for (const itemId of itemIds) {
       const recipeId = recipeForItem(trackerData.items[itemId]);
-      if (!recipeId || seen.has(recipeId)) continue;
+      if (!recipeId || seen.has(recipeId)) {
+        continue;
+      }
       seen.add(recipeId);
       recipes.push({ itemId, recipeId });
     }

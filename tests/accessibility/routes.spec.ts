@@ -39,7 +39,9 @@ test.describe("route accessibility journeys", () => {
       criticalWhen(coreRoutes.has(route.path)),
       async ({ page }, testInfo) => {
         const provenance = auditRegressionByRoute[route.path];
-        if (provenance) testInfo.annotations.push({ type: "audit", description: provenance });
+        if (provenance) {
+          testInfo.annotations.push({ type: "audit", description: provenance });
+        }
 
         await page.emulateMedia({ colorScheme: "light" });
         await initializeApplication(page, "system");

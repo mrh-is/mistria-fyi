@@ -96,13 +96,19 @@ function redirectedResponse(body: string, location: string): Response {
 /** Fails `/ja` as a dropped connection & redirects `/fr`; answers every other page. */
 function unreliableFetcher(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
-  if (pathname === "/ja") return Promise.reject(new TypeError("offline"));
-  if (pathname === "/fr") return Promise.resolve(redirectedResponse("moved", "/en"));
+  if (pathname === "/ja") {
+    return Promise.reject(new TypeError("offline"));
+  }
+  if (pathname === "/fr") {
+    return Promise.resolve(redirectedResponse("moved", "/en"));
+  }
   return Promise.resolve(new Response(`page ${pathname}`));
 }
 
 function requestUrl(request: RequestInfo | URL): string {
-  if (request instanceof Request) return request.url;
+  if (request instanceof Request) {
+    return request.url;
+  }
   return new URL(request.toString(), ORIGIN).href;
 }
 
@@ -728,7 +734,9 @@ function storage(contents: Record<string, string[]>) {
   const named = new Map<string, MemoryCache>();
   for (const [name, paths] of Object.entries(contents)) {
     const cache = new MemoryCache();
-    for (const path of paths) cache.entries.set(`${ORIGIN}${path}`, new Response(path));
+    for (const path of paths) {
+      cache.entries.set(`${ORIGIN}${path}`, new Response(path));
+    }
     named.set(name, cache);
   }
   return { open: (name: string) => Promise.resolve(named.get(name) ?? new MemoryCache()) };

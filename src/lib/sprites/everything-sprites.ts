@@ -51,7 +51,9 @@ function recipeItem(recipeId: RecipeId): ItemId | undefined {
     recipeItems = new Map();
     for (const { recipes } of recipePlacements()) {
       for (const { itemId, recipeId: id } of recipes) {
-        if (!recipeItems.has(id)) recipeItems.set(id, itemId);
+        if (!recipeItems.has(id)) {
+          recipeItems.set(id, itemId);
+        }
       }
     }
   }
@@ -72,7 +74,9 @@ export function everythingRowArt(kind: EverythingRowKind, id: string): RowArt | 
   }
   const spriteKind = ENTITY_SPRITE_KINDS[kind as keyof typeof ENTITY_SPRITE_KINDS];
   const reason = noArtEntityReason(spriteKind, id);
-  if (reason) return { kind: "none", reason };
+  if (reason) {
+    return { kind: "none", reason };
+  }
   return { kind: "sprite", sprite: { id, kind: spriteKind } };
 }
 
@@ -91,15 +95,23 @@ export interface EverythingSpriteRow {
 export function everythingSpriteRows(): EverythingSpriteRow[] {
   const ids: [EverythingRowKind, string][] = [];
   for (const category of Object.values(trackerData.almanac)) {
-    for (const entry of category.items) ids.push(["almanac-item", entry.itemIds[0]]);
+    for (const entry of category.items) {
+      ids.push(["almanac-item", entry.itemIds[0]]);
+    }
   }
   for (const wing of Object.values(trackerData.museum)) {
     for (const set of Object.values(wing.sets)) {
-      for (const itemId of set.items) ids.push(["museum-item", itemId]);
+      for (const itemId of set.items) {
+        ids.push(["museum-item", itemId]);
+      }
     }
   }
-  for (const id of recordKeys(trackerData.recipes)) ids.push(["recipe", id]);
-  for (const id of recordKeys(trackerData.cosmetics)) ids.push(["cosmetic", id]);
+  for (const id of recordKeys(trackerData.recipes)) {
+    ids.push(["recipe", id]);
+  }
+  for (const id of recordKeys(trackerData.cosmetics)) {
+    ids.push(["cosmetic", id]);
+  }
   for (const [animalId, animal] of recordEntries(trackerData.animals)) {
     for (const tier of animal.variantTiers) {
       for (const variantId of recordKeys(tier)) {
@@ -110,19 +122,33 @@ export function everythingSpriteRows(): EverythingSpriteRow[] {
       ids.push(["animal-cosmetics", `${animalId}/${cosmeticId}`]);
     }
   }
-  for (const id of recordKeys(trackerData.mount.appearances)) ids.push(["mount-appearance", id]);
-  for (const id of recordKeys(trackerData.mount.perks)) ids.push(["mount-perk", id]);
-  for (const id of recordKeys(trackerData.pets.cosmetics)) ids.push(["pet-cosmetic", id]);
-  for (const id of recordKeys(trackerData.pets.skins)) ids.push(["pet-skin", id]);
-  for (const quests of Object.values(trackerData.quests)) {
-    for (const id of Object.keys(quests)) ids.push(["quest", id]);
+  for (const id of recordKeys(trackerData.mount.appearances)) {
+    ids.push(["mount-appearance", id]);
   }
-  for (const id of recordKeys(trackerData.mines.spells)) ids.push(["spell", id]);
+  for (const id of recordKeys(trackerData.mount.perks)) {
+    ids.push(["mount-perk", id]);
+  }
+  for (const id of recordKeys(trackerData.pets.cosmetics)) {
+    ids.push(["pet-cosmetic", id]);
+  }
+  for (const id of recordKeys(trackerData.pets.skins)) {
+    ids.push(["pet-skin", id]);
+  }
+  for (const quests of Object.values(trackerData.quests)) {
+    for (const id of Object.keys(quests)) {
+      ids.push(["quest", id]);
+    }
+  }
+  for (const id of recordKeys(trackerData.mines.spells)) {
+    ids.push(["spell", id]);
+  }
 
   const seen = new Set<string>();
   return ids.flatMap(([kind, id]) => {
     const key = `${kind}:${id}`;
-    if (seen.has(key)) return [];
+    if (seen.has(key)) {
+      return [];
+    }
     seen.add(key);
     return [
       { art: everythingRowArt(kind, id), category: EVERYTHING_ROW_CATEGORIES[kind], id, kind },
@@ -134,10 +160,14 @@ export function everythingSpriteRows(): EverythingSpriteRow[] {
 export function everythingSpriteKeys(): string[] {
   const keys = new Set<string>();
   for (const { art } of everythingSpriteRows()) {
-    if (art?.kind === "sprite") keys.add(`${art.sprite.kind}/${art.sprite.id}`);
+    if (art?.kind === "sprite") {
+      keys.add(`${art.sprite.kind}/${art.sprite.id}`);
+    }
   }
   for (const { sprite } of renownRewardSprites()) {
-    if (sprite) keys.add(`${sprite.kind}/${sprite.id}`);
+    if (sprite) {
+      keys.add(`${sprite.kind}/${sprite.id}`);
+    }
   }
   return [...keys].toSorted();
 }

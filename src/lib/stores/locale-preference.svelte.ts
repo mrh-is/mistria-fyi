@@ -18,7 +18,9 @@ export const localePreference = {
    * offline cache to check, and the switch goes ahead.
    */
   async select(locale: LocaleCode): Promise<boolean> {
-    if ((await ensureLocaleCachedOffline(locale)) === false) return false;
+    if ((await ensureLocaleCachedOffline(locale)) === false) {
+      return false;
+    }
     rememberLocale(locale);
     // The target is the page already being displayed, re-localized from the router's own path.
     void goto(localizePath(page.url.pathname, locale));

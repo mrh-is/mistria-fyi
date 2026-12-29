@@ -20,7 +20,11 @@ export function trackerRowDisplay({
   leaving?: boolean;
   spoilered?: boolean;
 }): TrackerRowDisplay {
-  if (spoilered) return { mode: "spoilered" };
-  if (completed) return { leaving, mode: "completed" };
+  if (spoilered) {
+    return { mode: "spoilered" };
+  }
+  if (completed) {
+    return { leaving, mode: "completed" };
+  }
   return { dimmed, mode: "incomplete" };
 }

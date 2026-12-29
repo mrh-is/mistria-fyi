@@ -109,7 +109,9 @@ function projectLetterAvailability(
   context: SourceFieldLocation,
   requirementContext: RequirementContext,
 ): AvailabilityCondition | undefined {
-  if (Object.keys(requirements).length === 0) return undefined;
+  if (Object.keys(requirements).length === 0) {
+    return undefined;
+  }
   const expression = parseRequirements(
     requirements,
     requirementContext.namedRequirements,
@@ -236,7 +238,9 @@ function collectAnimalFestivalRewardSources(
   animalCosmeticAccumulator?: AnimalCosmeticSourceAccumulator,
 ): void {
   const misc = fiddle.misc as Record<string, unknown> | undefined;
-  if (!misc) return;
+  if (!misc) {
+    return;
+  }
 
   const festivalSource: Source = {
     type: "festival_activity",
@@ -245,13 +249,19 @@ function collectAnimalFestivalRewardSources(
   };
 
   const expandRewards = (rewards: unknown, animalKinds: string[]): void => {
-    if (!Array.isArray(rewards)) return;
+    if (!Array.isArray(rewards)) {
+      return;
+    }
 
     for (const entry of rewards) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       const obj = entry as Record<string, unknown>;
       const template = obj.placeable as string | undefined;
-      if (!template) continue;
+      if (!template) {
+        continue;
+      }
 
       for (const kind of animalKinds) {
         const itemId = template.replace("{AnimalKind}", kind) as ItemId;
@@ -281,7 +291,9 @@ function collectChickenStatueLootSources(
   const chickenStatue = fiddle.chicken_statue as
     | Record<string, Record<string, unknown>>
     | undefined;
-  if (!chickenStatue) return;
+  if (!chickenStatue) {
+    return;
+  }
 
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const chickenMisc = (misc?.chicken_statue as Record<string, unknown>) ?? {};
@@ -299,14 +311,20 @@ function collectChickenStatueLootSources(
   }
 
   for (const [, tier] of Object.entries(chickenStatue)) {
-    if (typeof tier !== "object" || tier === null) continue;
+    if (typeof tier !== "object" || tier === null) {
+      continue;
+    }
     for (const rollKey of ["small_roll", "large_roll"]) {
       const cost = rollKey === "small_roll" ? lowCost : highCost;
       const rolls = tier[rollKey];
-      if (!Array.isArray(rolls)) continue;
+      if (!Array.isArray(rolls)) {
+        continue;
+      }
 
       for (const entry of rolls) {
-        if (typeof entry !== "object" || entry === null) continue;
+        if (typeof entry !== "object" || entry === null) {
+          continue;
+        }
         const obj = entry as Record<string, unknown>;
         const scrollTarget = scrollTargetOf(obj);
         if (scrollTarget) {
@@ -319,7 +337,9 @@ function collectChickenStatueLootSources(
         }
 
         const itemId = obj.item as ItemId | undefined;
-        if (itemId) accumulator.add(itemId, { type: "chicken_statue", cost });
+        if (itemId) {
+          accumulator.add(itemId, { type: "chicken_statue", cost });
+        }
 
         const animalCosmeticId = obj.animal_cosmetic as CosmeticId | undefined;
         const animalId = obj.animal as AnimalId | undefined;
@@ -344,10 +364,14 @@ function collectChickenStatueLootSources(
 
 function collectDateSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
   const dates = fiddle.dates as Record<string, Record<string, unknown>> | undefined;
-  if (!dates) return;
+  if (!dates) {
+    return;
+  }
 
   for (const [dateId, dateData] of Object.entries(dates)) {
-    if (dateId === "default" || typeof dateData !== "object" || dateData === null) continue;
+    if (dateId === "default" || typeof dateData !== "object" || dateData === null) {
+      continue;
+    }
 
     const photoItem = dateData.photo_item as ItemId | undefined;
     if (photoItem && photoItem !== "<n/a>") {
@@ -364,13 +388,17 @@ function collectEngagementSources(
   accumulator: ItemSourceAccumulator,
 ): void {
   const cutscenes = fiddle.cutscenes as Record<string, Record<string, unknown>> | undefined;
-  if (!cutscenes) return;
+  if (!cutscenes) {
+    return;
+  }
 
   const engagement = cutscenes.engagement_tutorial as Record<string, unknown> | undefined;
   if (engagement) {
     const givenItems = Array.isArray(engagement.given_items) ? engagement.given_items : [];
     for (const entry of givenItems) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       const itemId = (entry as Record<string, unknown>).item_id as ItemId | undefined;
       if (itemId) {
         accumulator.add(itemId, { type: "engagement" });
@@ -382,7 +410,9 @@ function collectEngagementSources(
   if (wedding) {
     const givenItems = Array.isArray(wedding.given_items) ? wedding.given_items : [];
     for (const entry of givenItems) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       const itemId = (entry as Record<string, unknown>).item_id as ItemId | undefined;
       if (itemId) {
         accumulator.add(itemId, { type: "wedding" });
@@ -399,21 +429,31 @@ function collectFestivalStockSources(
   recipes: RecipeAcquisitionContext,
 ): void {
   const festivals = fiddle.festivals as Record<string, Record<string, unknown>> | undefined;
-  if (!festivals) return;
+  if (!festivals) {
+    return;
+  }
 
   for (const [festivalId, fest] of Object.entries(festivals)) {
-    if (festivalId === "default" || typeof fest !== "object" || fest === null) continue;
+    if (festivalId === "default" || typeof fest !== "object" || fest === null) {
+      continue;
+    }
 
     const stocks = fest.stocks as Record<string, unknown> | undefined;
-    if (!stocks) continue;
+    if (!stocks) {
+      continue;
+    }
 
     const season = FESTIVAL_SEASON_MAP[festivalId];
 
     for (const [storeId, stockData] of Object.entries(stocks)) {
-      if (storeId === "default" || !Array.isArray(stockData)) continue;
+      if (storeId === "default" || !Array.isArray(stockData)) {
+        continue;
+      }
 
       for (const entry of stockData) {
-        if (typeof entry !== "object" || entry === null) continue;
+        if (typeof entry !== "object" || entry === null) {
+          continue;
+        }
         const obj = entry as Record<string, unknown>;
 
         const source: Source = {
@@ -443,7 +483,9 @@ function collectFestivalStockSources(
         const cosmeticId = obj.cosmetic as CosmeticId | undefined;
         const itemId = obj.item as ItemId | undefined;
         const targetId = cosmeticId ?? itemId;
-        if (!targetId) continue;
+        if (!targetId) {
+          continue;
+        }
 
         if (cosmeticId && cosmeticAccumulator) {
           cosmeticAccumulator.add(cosmeticId, source);
@@ -462,13 +504,19 @@ function collectLetterRewardSources(
   requirementContext: RequirementContext,
 ): void {
   const letters = fiddle.letters as Record<string, Record<string, unknown>> | undefined;
-  if (!letters) return;
+  if (!letters) {
+    return;
+  }
 
   for (const [letterId, letter] of Object.entries(letters)) {
-    if (typeof letter !== "object" || letter === null) continue;
+    if (typeof letter !== "object" || letter === null) {
+      continue;
+    }
 
     const items = Array.isArray(letter.items) ? letter.items : [];
-    if (items.length === 0) continue;
+    if (items.length === 0) {
+      continue;
+    }
 
     const reqs = letter.requirements as Record<string, unknown> | undefined;
     const source = classifyLetterTrigger(
@@ -481,10 +529,14 @@ function collectLetterRewardSources(
       recipes,
       requirementContext,
     );
-    if (!source) continue;
+    if (!source) {
+      continue;
+    }
 
     for (const entry of items) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       const obj = entry as Record<string, unknown>;
 
       const scrollTarget = scrollTargetOf(obj);
@@ -508,23 +560,31 @@ function collectMuseumDonationRewardSources(
   recipes: RecipeAcquisitionContext,
 ): void {
   const wings = fiddle.museum_wings as Record<string, Record<string, unknown>> | undefined;
-  if (!wings) return;
+  if (!wings) {
+    return;
+  }
 
   for (const [wingId, wing] of Object.entries(wings)) {
-    if (typeof wing !== "object" || wing === null) continue;
+    if (typeof wing !== "object" || wing === null) {
+      continue;
+    }
 
     const rewards: unknown[] = Array.isArray(wing.rewards) ? wing.rewards : [];
 
     for (let i = 0; i < rewards.length; i++) {
       const reward = rewards[i];
-      if (typeof reward !== "object" || reward === null) continue;
+      if (typeof reward !== "object" || reward === null) {
+        continue;
+      }
       const rewardObj = reward as Record<string, unknown>;
 
       const entries = Array.isArray(rewardObj.entries) ? rewardObj.entries : [];
       const setCount = i + 1;
 
       for (const entry of entries) {
-        if (typeof entry !== "object" || entry === null) continue;
+        if (typeof entry !== "object" || entry === null) {
+          continue;
+        }
         const obj = entry as Record<string, unknown>;
 
         const scrollTarget = scrollTargetOf(obj);
@@ -545,7 +605,9 @@ function collectMuseumDonationRewardSources(
         const cosmeticId = obj.cosmetic as CosmeticId | undefined;
         const itemId = obj.item as ItemId | undefined;
         const targetId = cosmeticId ?? itemId;
-        if (!targetId) continue;
+        if (!targetId) {
+          continue;
+        }
 
         const source: Source = {
           type: "museum_donation",
@@ -565,17 +627,25 @@ function collectMuseumDonationRewardSources(
 
 function collectProposalSources(fiddle: ParsedGameData, accumulator: ItemSourceAccumulator): void {
   const cutscenes = fiddle.cutscenes as Record<string, Record<string, unknown>> | undefined;
-  if (!cutscenes) return;
+  if (!cutscenes) {
+    return;
+  }
 
   for (const [sceneId, scene] of Object.entries(cutscenes)) {
-    if (!sceneId.endsWith(TEN_HEART_SUFFIX)) continue;
-    if (typeof scene !== "object" || scene === null) continue;
+    if (!sceneId.endsWith(TEN_HEART_SUFFIX)) {
+      continue;
+    }
+    if (typeof scene !== "object" || scene === null) {
+      continue;
+    }
 
     const villagerId = sceneId.slice(0, -TEN_HEART_SUFFIX.length) as VillagerId;
     const givenItems = Array.isArray(scene.given_items) ? scene.given_items : [];
 
     for (const entry of givenItems) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       const itemId = (entry as Record<string, unknown>).item_id as ItemId | undefined;
       if (itemId) {
         accumulator.add(itemId, {
@@ -595,14 +665,20 @@ function collectQuestRewardSources(
   recipes: RecipeAcquisitionContext,
 ): void {
   const quests = fiddle.quests as Record<string, Record<string, unknown>> | undefined;
-  if (!quests) return;
+  if (!quests) {
+    return;
+  }
 
   const questTypeIndex = buildQuestTypeIndex(fiddle);
   for (const [nativeQuestGroup, questGroup] of Object.entries(quests)) {
-    if (typeof questGroup !== "object" || questGroup === null) continue;
+    if (typeof questGroup !== "object" || questGroup === null) {
+      continue;
+    }
 
     for (const [questId, quest] of Object.entries(questGroup)) {
-      if (questId === "default" || typeof quest !== "object" || quest === null) continue;
+      if (questId === "default" || typeof quest !== "object" || quest === null) {
+        continue;
+      }
 
       const questData = quest as Record<string, unknown>;
       const rewards: unknown[] = Array.isArray(questData.rewards) ? questData.rewards : [];
@@ -620,7 +696,9 @@ function collectQuestRewardSources(
 
       const stages = Array.isArray(questData.stages) ? questData.stages : [];
       for (const stage of stages) {
-        if (typeof stage !== "object" || stage === null) continue;
+        if (typeof stage !== "object" || stage === null) {
+          continue;
+        }
         const stageData = stage as Record<string, unknown>;
         const stageRewards = Array.isArray(stageData.rewards) ? stageData.rewards : [];
         processQuestRewards(
@@ -646,22 +724,30 @@ function collectRenownRewardSources(
   recipes: RecipeAcquisitionContext,
 ): void {
   const renown = fiddle.renown as Record<string, unknown> | undefined;
-  if (!renown) return;
+  if (!renown) {
+    return;
+  }
 
   const rewards: unknown[] = Array.isArray(renown.rewards) ? renown.rewards : [];
 
   for (let i = 0; i < rewards.length; i++) {
     const reward = rewards[i];
-    if (typeof reward !== "object" || reward === null) continue;
+    if (typeof reward !== "object" || reward === null) {
+      continue;
+    }
     const obj = reward as Record<string, unknown>;
     if (typeof obj.item === "string") {
       const recipeId = recipes.recipeIdByItemId.get(obj.item);
-      if (recipeId) recipes.sources.add(recipeId, { type: "renown", level: i + 1 });
+      if (recipeId) {
+        recipes.sources.add(recipeId, { type: "renown", level: i + 1 });
+      }
     }
     const cosmeticId = obj.cosmetic as CosmeticId | undefined;
     const itemId = obj.item as ItemId | undefined;
     const targetId = cosmeticId ?? itemId;
-    if (!targetId) continue;
+    if (!targetId) {
+      continue;
+    }
 
     const source: Source = {
       type: "renown",
@@ -680,11 +766,15 @@ function collectWeddingCosmeticSources(
   fiddle: ParsedGameData,
   cosmeticAccumulator?: CosmeticSourceAccumulator,
 ): void {
-  if (!cosmeticAccumulator) return;
+  if (!cosmeticAccumulator) {
+    return;
+  }
 
   const misc = fiddle.misc as Record<string, unknown> | undefined;
   const weddingAssets = misc?.wedding_assets;
-  if (!Array.isArray(weddingAssets)) return;
+  if (!Array.isArray(weddingAssets)) {
+    return;
+  }
 
   for (const cosmeticId of weddingAssets) {
     if (typeof cosmeticId === "string") {
@@ -705,7 +795,9 @@ function processQuestRewards(
   questType: QuestType | undefined,
 ): void {
   for (const reward of rewards) {
-    if (typeof reward !== "object" || reward === null) continue;
+    if (typeof reward !== "object" || reward === null) {
+      continue;
+    }
     const obj = reward as Record<string, unknown>;
     const scrollTarget = scrollTargetOf(obj);
     if (
@@ -714,7 +806,9 @@ function processQuestRewards(
         nativeQuestGroup,
       )
     ) {
-      if (!questType) throw new Error(`Unable to normalize quest type for "${questId}"`);
+      if (!questType) {
+        throw new Error(`Unable to normalize quest type for "${questId}"`);
+      }
       const itemId = firstRequiredItemId(questId, quest);
       const challengeRecipeId = itemId ? recipes.recipeIdByItemId.get(itemId) : undefined;
       addRecipeScrollSource(
@@ -764,7 +858,9 @@ function processQuestRewards(
 
     if (obj.tiers && Array.isArray(obj.tiers)) {
       for (const tier of obj.tiers) {
-        if (typeof tier !== "object" || tier === null) continue;
+        if (typeof tier !== "object" || tier === null) {
+          continue;
+        }
         const tierRewards = Array.isArray((tier as Record<string, unknown>).rewards)
           ? ((tier as Record<string, unknown>).rewards as unknown[])
           : [];

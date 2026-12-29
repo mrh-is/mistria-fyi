@@ -145,7 +145,9 @@ export const NO_ART_ENTITIES: { "animal-variants": Readonly<Record<string, strin
 export type NoArtEntityKind = keyof typeof NO_ART_ENTITIES;
 
 export function noArtEntityReason(kind: string, id: string): string | undefined {
-  if (!Object.hasOwn(NO_ART_ENTITIES, kind)) return undefined;
+  if (!Object.hasOwn(NO_ART_ENTITIES, kind)) {
+    return undefined;
+  }
   const entities = NO_ART_ENTITIES[kind as NoArtEntityKind];
   return Object.hasOwn(entities, id) ? entities[id] : undefined;
 }

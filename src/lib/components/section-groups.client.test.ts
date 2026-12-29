@@ -255,6 +255,8 @@ function renderGroups(sections: Section[]): {
     },
     sections,
   });
-  if (!grouping) throw new Error("Expected the harness to create its grouping");
+  if (!grouping) {
+    throw new Error("Expected the harness to create its grouping");
+  }
   return { grouping, view };
 }

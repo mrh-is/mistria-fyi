@@ -35,7 +35,9 @@
   let headerHeight = $state(0);
 
   $effect(() => {
-    if (!headerEl) return;
+    if (!headerEl) {
+      return;
+    }
     const el = headerEl;
     const ro = new ResizeObserver(() => {
       headerHeight = el.offsetHeight;
@@ -53,7 +55,9 @@
   let overallProgress = $derived(getOverallProgress(progress));
   let grouping = $derived.by(() => {
     const requested = building ? null : page.url.searchParams.get("group");
-    if (requested === "source" || requested === "category") return requested;
+    if (requested === "source" || requested === "category") {
+      return requested;
+    }
     return userState.state.everythingGrouping;
   });
   let anchor = $derived(building ? "" : page.url.hash.slice(1));
@@ -71,7 +75,9 @@
   $effect(() => {
     const target = anchor;
     void grouping;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     let cancelled = false;
     async function scrollToAnchor(): Promise<void> {
       await tick();
@@ -82,7 +88,9 @@
       });
       await Promise.allSettled(animations.map((animation) => animation.finished));
       await tick();
-      if (!cancelled) document.getElementById(target)?.scrollIntoView({ block: "start" });
+      if (!cancelled) {
+        document.getElementById(target)?.scrollIntoView({ block: "start" });
+      }
     }
     void scrollToAnchor();
     return () => {

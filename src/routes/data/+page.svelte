@@ -58,7 +58,9 @@
   $effect(() => {
     const section = page.url.searchParams.get("section");
     const target = section === "transfer" ? transferSection : importSection;
-    if (section !== "transfer" && section !== "import") return;
+    if (section !== "transfer" && section !== "import") {
+      return;
+    }
     void openThenScroll(
       () => {
         if (section === "transfer") {

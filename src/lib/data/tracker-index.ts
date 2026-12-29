@@ -34,7 +34,9 @@ export function buildTrackerIndex(trackerData: TrackerData): TrackerIndex {
   function getAggregatedAlmanacSources(almanacItemId: ItemId): Source[] {
     const resolvedCanonicalId = memberToCanonicalAlmanacId.get(almanacItemId) ?? almanacItemId;
     const cached = aggregatedAlmanacSources.get(resolvedCanonicalId);
-    if (cached) return cached;
+    if (cached) {
+      return cached;
+    }
 
     const entry = almanacEntryByCanonicalId.get(resolvedCanonicalId);
     if (!entry || entry.itemIds.length <= 1) {

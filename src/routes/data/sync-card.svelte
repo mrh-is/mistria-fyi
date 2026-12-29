@@ -34,7 +34,9 @@
   // an old code that still works does, which can outlast the lane.
   $effect(() => {
     const syncing = lane !== undefined || oldCodeActive;
-    if (syncing && !wasSyncing) open = true;
+    if (syncing && !wasSyncing) {
+      open = true;
+    }
     wasSyncing = syncing;
   });
 
@@ -42,15 +44,22 @@
   let oldCodeDone = $state(false);
   let wasOldCodeActive = false;
   $effect(() => {
-    if (oldCodeActive) oldCodeDone = false;
-    else if (wasOldCodeActive) oldCodeDone = true;
+    if (oldCodeActive) {
+      oldCodeDone = false;
+    } else if (wasOldCodeActive) {
+      oldCodeDone = true;
+    }
     wasOldCodeActive = oldCodeActive;
   });
 
   // The stuck note's own alert speaks for itself.
   const oldCodeAnnouncement = $derived.by(() => {
-    if (oldCodeDone) return "Your old code is off.";
-    if (!oldCodeActive || working || oldCodeStuck) return "";
+    if (oldCodeDone) {
+      return "Your old code is off.";
+    }
+    if (!oldCodeActive || working || oldCodeStuck) {
+      return "";
+    }
     return `${"Turning off your old code…"} ${"It still works until this finishes."}`;
   });
 
@@ -80,7 +89,9 @@
   );
   const gameDate = $derived.by(() => {
     const date = userState.syncFreshness?.gameDate;
-    if (!date) return undefined;
+    if (!date) {
+      return;
+    }
     return `${getName("ui", date.season, page.data.locale)} ${String(date.day)}, Year ${String(date.year)}`;
   });
 
@@ -90,7 +101,9 @@
     const result = await makeNewCode();
     working = false;
     newCodeFailed = result.kind !== "shared";
-    if (!newCodeFailed) showCode = true;
+    if (!newCodeFailed) {
+      showCode = true;
+    }
   }
 
   async function confirmStop(): Promise<void> {

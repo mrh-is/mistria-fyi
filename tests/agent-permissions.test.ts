@@ -173,7 +173,9 @@ describe.each([".claude/settings.json", ".codex/hooks.json"])("%s hook parity", 
 
     expect(all.length).toBeGreaterThan(0);
 
-    for (const hook of all) expect(hook.onFailure).toBeUndefined();
+    for (const hook of all) {
+      expect(hook.onFailure).toBeUndefined();
+    }
   });
 
   it("has exactly one formatting handler", () => {

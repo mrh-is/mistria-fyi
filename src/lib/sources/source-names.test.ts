@@ -23,7 +23,9 @@ describe("game-data tables", () => {
 
       expect(Object.keys(monsters).length).toBeGreaterThan(0);
 
-      for (const name of Object.values(monsters)) expect(name).not.toBe("");
+      for (const name of Object.values(monsters)) {
+        expect(name).not.toBe("");
+      }
     }
   });
 });
@@ -39,7 +41,9 @@ describe("buildLocationNames", () => {
   });
 
   it("lowercases English articles, since names only appear mid-sentence", () => {
-    for (const name of Object.values(buildLocationNames("en"))) expect(name).not.toMatch(/^The /u);
+    for (const name of Object.values(buildLocationNames("en"))) {
+      expect(name).not.toMatch(/^The /u);
+    }
   });
 
   it("names the Bell Tower's unnamed upper floor after the building", () => {

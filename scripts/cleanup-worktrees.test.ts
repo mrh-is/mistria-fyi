@@ -103,7 +103,9 @@ exit 0
     gitIn(primary, "worktree", "add", "-q", "-b", branch, path);
     commit(path, branch, commitDate);
     const head = headMatches ? gitIn(path, "rev-parse", "HEAD") : "0".repeat(40);
-    if (state) writeFileSync(join(prs, branch), `${state} ${head}\n`);
+    if (state) {
+      writeFileSync(join(prs, branch), `${state} ${head}\n`);
+    }
     return path;
   };
   const detachedWorktree = (
@@ -111,7 +113,9 @@ exit 0
     { commitChanges = false, path = join(directory, name) } = {},
   ) => {
     gitIn(primary, "worktree", "add", "-q", "--detach", path, "main");
-    if (commitChanges) commit(path, name);
+    if (commitChanges) {
+      commit(path, name);
+    }
     return path;
   };
   const run = (args: string[] = [], idleMinutes = "0", cwd = primary) =>
@@ -224,7 +228,9 @@ describe.skipIf(process.platform === "win32")("worktree cleanup", () => {
     expect(result.stdout).toContain(`keep ${none}: PR not found`);
     expect(result.stdout).toContain(`keep ${dirty}: uncommitted changes`);
 
-    for (const path of [open, none, dirty]) expect(existsSync(path)).toBe(true);
+    for (const path of [open, none, dirty]) {
+      expect(existsSync(path)).toBe(true);
+    }
   });
 
   it("logs locked worktrees", () => {

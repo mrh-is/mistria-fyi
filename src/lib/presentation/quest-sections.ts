@@ -79,9 +79,13 @@ export function buildQuestSections(
       .map(([id]) => questRow(questType, id, locale));
     if (questType === "heart") {
       const craving = inLocale(locale, () => cravingRow(completed, locale));
-      if (craving) sortable.push(craving);
+      if (craving) {
+        sortable.push(craving);
+      }
     }
-    if (sortable.length === 0) continue;
+    if (sortable.length === 0) {
+      continue;
+    }
 
     sortable.sort(comparator(questType, locale));
     const duplicateNames = findDuplicateNames(sortable.map(({ row }) => row.displayName));
@@ -113,19 +117,31 @@ function comparator(
     if (chainOrder) {
       const aIdx = chainOrder.indexOf(a.row.id);
       const bIdx = chainOrder.indexOf(b.row.id);
-      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-      if (aIdx !== -1) return -1;
-      if (bIdx !== -1) return 1;
+      if (aIdx !== -1 && bIdx !== -1) {
+        return aIdx - bIdx;
+      }
+      if (aIdx !== -1) {
+        return -1;
+      }
+      if (bIdx !== -1) {
+        return 1;
+      }
     }
     if (questType === "heart") {
       const aCraving = a.row.kind === "craving";
-      if (aCraving !== (b.row.kind === "craving")) return aCraving ? 1 : -1;
+      if (aCraving !== (b.row.kind === "craving")) {
+        return aCraving ? 1 : -1;
+      }
       const villagerCmp = collator.compare(villagerName(a.villager), villagerName(b.villager));
-      if (villagerCmp !== 0) return villagerCmp;
+      if (villagerCmp !== 0) {
+        return villagerCmp;
+      }
       return (a.heartLevel ?? 0) - (b.heartLevel ?? 0);
     }
     const nameCmp = collator.compare(a.row.displayName, b.row.displayName);
-    if (nameCmp !== 0 || questType !== "fetch") return nameCmp;
+    if (nameCmp !== 0 || questType !== "fetch") {
+      return nameCmp;
+    }
     return collator.compare(villagerName(a.villager), villagerName(b.villager));
   };
 }
@@ -135,7 +151,9 @@ function cravingRow(
   locale: LocaleCode,
 ): SortableRow | undefined {
   const craving = getCravingQuest(completed);
-  if (!craving.applicable) return undefined;
+  if (!craving.applicable) {
+    return undefined;
+  }
   return {
     heartLevel: 99,
     row: {
@@ -156,7 +174,9 @@ function cravingRow(
 
 function findDuplicateNames(names: string[]): Set<string> {
   const counts = new Map<string, number>();
-  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  for (const name of names) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
   return new Set([...counts].filter(([, count]) => count > 1).map(([name]) => name));
 }
 
@@ -197,9 +217,13 @@ function questSubtitle(
   duplicateNames: Set<string>,
   locale: LocaleCode,
 ): string | undefined {
-  if (!villager) return undefined;
+  if (!villager) {
+    return undefined;
+  }
   const duplicated = duplicateNames.has(row.displayName);
-  if (questType !== "fetch" && questType !== "heart" && !duplicated) return undefined;
+  if (questType !== "fetch" && questType !== "heart" && !duplicated) {
+    return undefined;
+  }
   const villagerName = getName("villagers", villager, locale);
   const rewardRecipeName =
     questType === "fetch" ? fetchRewardRecipeName(row.id, locale) : undefined;

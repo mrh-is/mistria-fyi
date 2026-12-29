@@ -20,7 +20,9 @@ export function extractRenownRewards(
   maxLevel: number,
 ): TrackerData["renown"]["rewards"] {
   const renown = fiddle.renown as Record<string, unknown> | undefined;
-  if (!renown) return [];
+  if (!renown) {
+    return [];
+  }
 
   const sourcePath = sourceFileFor(fiddle, "renown");
   const rewards = expectArray<unknown>(renown.rewards, { fieldPath: "renown.rewards", sourcePath });
@@ -57,7 +59,9 @@ export function extractTownRanks(fiddle: ParsedGameData, localizer: Localizer): 
     Record<string, string>
   >;
   const renown = fiddle.renown as Record<string, unknown> | undefined;
-  if (!renown) return { localeNames, townRanks: [] };
+  if (!renown) {
+    return { localeNames, townRanks: [] };
+  }
 
   const levelsPerRank = (renown.levels_per_rank as number | undefined) ?? 10;
 
@@ -71,7 +75,9 @@ export function extractTownRanks(fiddle: ParsedGameData, localizer: Localizer): 
   const maxLevel = (rawRanks.length - 1) * levelsPerRank;
   const townRanks: TrackerData["renown"]["townRanks"] = rawRanks.map((r, i) => {
     const name = r.name as string | undefined;
-    if (!name) throw new Error(`Town rank at ordinal ${i} has no English name`);
+    if (!name) {
+      throw new Error(`Town rank at ordinal ${i} has no English name`);
+    }
     const { values } = localizer.localizeField({
       category: "renown/ranks",
       classification: "localizable",
@@ -80,7 +86,9 @@ export function extractTownRanks(fiddle: ParsedGameData, localizer: Localizer): 
       field: "name",
       id: i.toString(),
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][i.toString()] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][i.toString()] = values[locale];
+    }
     return {
       levels: {
         start: i * levelsPerRank,

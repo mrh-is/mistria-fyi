@@ -32,13 +32,19 @@ export interface MinesExtraction {
 /** Each seal on a mine floor, in floor order. A seal with no known floor throws. */
 function extractSeals(fiddle: ParsedGameData): MineSeal[] {
   const raw = fiddle.seals as Record<string, Record<string, unknown>> | undefined;
-  if (!raw) throw new TypeError("Missing seals table");
+  if (!raw) {
+    throw new TypeError("Missing seals table");
+  }
   const sourcePath = sourceFileFor(fiddle, "seals");
   const seals: MineSeal[] = [];
   for (const [id, seal] of Object.entries(raw)) {
-    if (SEALS_OFF_THE_FLOORS.has(id)) continue;
+    if (SEALS_OFF_THE_FLOORS.has(id)) {
+      continue;
+    }
     const floor = MINE_SEAL_FLOORS[id];
-    if (floor === undefined) throw new TypeError(`No mine floor recorded for seal ${id}`);
+    if (floor === undefined) {
+      throw new TypeError(`No mine floor recorded for seal ${id}`);
+    }
     const { stage } = seal;
     if (typeof stage !== "number" || !Number.isInteger(stage) || stage < 0) {
       throw new TypeError(`Expected numeric stage for seal ${id} in ${sourcePath}`);
@@ -61,22 +67,31 @@ function extractMonsterBiomes(
   const spawns = new Map<MonsterId, { biomes: NonEmptyArray<MinesBiomeId> }>();
   function add(monster: MonsterId, biome: MinesBiomeId): void {
     const existing = spawns.get(monster);
-    if (!existing) spawns.set(monster, { biomes: [biome] });
-    else if (!existing.biomes.includes(biome)) existing.biomes.push(biome);
+    if (!existing) {
+      spawns.set(monster, { biomes: [biome] });
+    } else if (!existing.biomes.includes(biome)) {
+      existing.biomes.push(biome);
+    }
   }
 
   for (const [index, biome] of rawBiomes.entries()) {
     const votes = biome.votes as Record<string, { object: MonsterId }[]> | undefined;
     for (const kind of ["enemy", "mini_boss_enemy"]) {
-      for (const { object } of votes?.[kind] ?? []) add(object, biomes[index].id);
+      for (const { object } of votes?.[kind] ?? []) {
+        add(object, biomes[index].id);
+      }
     }
   }
   const saplings = (
     monsters as { sap?: Record<string, { sap_children_species?: MonsterId }> } | undefined
   )?.sap;
   for (const [parent, { sap_children_species: child }] of Object.entries(saplings ?? {})) {
-    if (!child) continue;
-    for (const biome of spawns.get(parent as MonsterId)?.biomes ?? []) add(child, biome);
+    if (!child) {
+      continue;
+    }
+    for (const biome of spawns.get(parent as MonsterId)?.biomes ?? []) {
+      add(child, biome);
+    }
   }
   return Object.fromEntries(spawns);
 }
@@ -129,7 +144,9 @@ export function extractMines(fiddle: ParsedGameData, localizer: Localizer): Mine
       field: "name",
       id: i.toString(),
     });
-    for (const locale of LOCALE_CODES) biomeLocaleNames[locale][id] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      biomeLocaleNames[locale][id] = values[locale];
+    }
     return {
       floors: { start, end },
       id,
@@ -143,7 +160,9 @@ export function extractMines(fiddle: ParsedGameData, localizer: Localizer): Mine
   >;
   if (spellsData) {
     for (const [id, spell] of Object.entries(spellsData)) {
-      if (id === "default") continue;
+      if (id === "default") {
+        continue;
+      }
       spells[id as SpellId] = {
         sources: [],
       };
@@ -159,7 +178,9 @@ export function extractMines(fiddle: ParsedGameData, localizer: Localizer): Mine
         field: "name",
         id,
       });
-      for (const locale of LOCALE_CODES) spellLocaleNames[locale][id as SpellId] = values[locale];
+      for (const locale of LOCALE_CODES) {
+        spellLocaleNames[locale][id as SpellId] = values[locale];
+      }
     }
   }
 

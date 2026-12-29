@@ -59,7 +59,9 @@ describe("manual import metadata", () => {
       importedAt: metadata.importedAt + 60_000,
     };
     const prompt = await userState.mergeFromSave({ mineFloor: 10 }, { metadata: renamed });
-    if (prompt.kind !== "ask") throw new Error(`Import returned ${prompt.kind}`);
+    if (prompt.kind !== "ask") {
+      throw new Error(`Import returned ${prompt.kind}`);
+    }
     const outcome = await userState.mergeFromSave(
       { mineFloor: 10 },
       { confirmedFarm: prompt.farm, metadata: renamed },
@@ -123,7 +125,9 @@ describe("manual import metadata", () => {
       expect(prompt).toMatchObject({ kind: "ask", reason: "different" });
       expect(userState.exportBackup()).toBe(before);
 
-      if (prompt.kind !== "ask") throw new Error(`Import returned ${prompt.kind}`);
+      if (prompt.kind !== "ask") {
+        throw new Error(`Import returned ${prompt.kind}`);
+      }
 
       await expect(
         userState.mergeFromSave(

@@ -81,7 +81,9 @@ function renderKeys(keys: Record<string, string>): string[] {
     keysByShape.set(shape, [...(keysByShape.get(shape) ?? []), key]);
   }
   const groups = [...keysByShape].toSorted(([, a], [, b]) => compareStrings(a[0], b[0]));
-  if (groups.length === 0) return ["(empty)"];
+  if (groups.length === 0) {
+    return ["(empty)"];
+  }
   return groups.flatMap(([shape, groupKeys]) => {
     const shown = `\`${truncate(shape)}\``;
     if (groupKeys.length < GROUP_MIN_KEYS) {
@@ -116,13 +118,17 @@ export function renderDiff(diff: AtlasDiff): string {
   ];
   if (diff.fiddle.changed.length > 0) {
     lines.push("", "## Changed fiddle roots");
-    for (const file of diff.fiddle.changed) lines.push(...renderFileDiff(file));
+    for (const file of diff.fiddle.changed) {
+      lines.push(...renderFileDiff(file));
+    }
   }
   return `${lines.join("\n")}\n`;
 }
 
 function renderFileList(title: string, files: readonly string[]): string[] {
-  if (files.length === 0) return [];
+  if (files.length === 0) {
+    return [];
+  }
   const filesByFolder = new Map<string, string[]>();
   for (const file of files) {
     const folder = topFolder(file);
@@ -136,7 +142,9 @@ function renderFileList(title: string, files: readonly string[]): string[] {
 }
 
 function renderList(title: string, values: readonly string[]): string[] {
-  if (values.length === 0) return [];
+  if (values.length === 0) {
+    return [];
+  }
   return ["", `## ${title}`, "", ...limitedList(values)];
 }
 
@@ -181,7 +189,9 @@ function overflowNote(count: number): string[] {
  */
 export function shapeDelta(before: string, after: string): [string, string] {
   let start = 0;
-  while (start < before.length && start < after.length && before[start] === after[start]) start++;
+  while (start < before.length && start < after.length && before[start] === after[start]) {
+    start++;
+  }
   let end = 0;
   while (
     end < before.length - start &&

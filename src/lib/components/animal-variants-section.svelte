@@ -79,15 +79,21 @@
 
   function variantFacts(animalId: AnimalId, variantId: AnimalVariantId): ShelfRow {
     const facts = factsByVariant.get(`${animalId}:${variantId}`);
-    if (!facts) throw new Error(`Variant without a projection: ${animalId}:${variantId}`);
+    if (!facts) {
+      throw new Error(`Variant without a projection: ${animalId}:${variantId}`);
+    }
     return facts;
   }
 
   /** A variant matches through its own name or its animal's, so “cow” finds every cow. */
   function matchesSearch(animalId: AnimalId, variantId: AnimalVariantId): boolean {
     const query = toolbarState.searchQuery;
-    if (!query) return true;
-    if (!isSpeciesVisible(animalId) || isVariantSpoilered(animalId, variantId)) return false;
+    if (!query) {
+      return true;
+    }
+    if (!isSpeciesVisible(animalId) || isVariantSpoilered(animalId, variantId)) {
+      return false;
+    }
     return [animalNameId(animalId, "core"), animalNameId(animalId, "variants", variantId)].some(
       (nameId) => matchesName(getName("animals", nameId, locale), query, locale),
     );
@@ -109,9 +115,13 @@
     forEachVariant(animalId, ([vid, variant], tier) => {
       const facts = variantFacts(animalId, vid);
       everyRow.push(facts);
-      if (!matchesSearch(animalId, vid)) return;
+      if (!matchesSearch(animalId, vid)) {
+        return;
+      }
       matchingRows.push(facts);
-      if (!facts.shown) return;
+      if (!facts.shown) {
+        return;
+      }
       const totalTiers = trackerData.animals[animalId].variantTiers.length;
       visibleItems.push({
         ...facts,
@@ -126,11 +136,15 @@
       });
     });
     visibleItems.sort((a, b) => {
-      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.tier !== b.tier) {
+        return a.tier - b.tier;
+      }
 
       const orderA = SEASON_ORDER[a.season ?? "winter"];
       const orderB = SEASON_ORDER[b.season ?? "winter"];
-      if (orderA !== orderB) return orderA - orderB;
+      if (orderA !== orderB) {
+        return orderA - orderB;
+      }
 
       return nameCollator(locale).compare(a.name, b.name);
     });

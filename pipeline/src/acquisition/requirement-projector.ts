@@ -112,11 +112,15 @@ function projectSpoilerPredicate(
   // Predicate leaf
   const { predicate, value } = expression;
 
-  if (NON_SPOILER_PREDICATES.has(predicate)) return ALWAYS_VISIBLE;
+  if (NON_SPOILER_PREDICATES.has(predicate)) {
+    return ALWAYS_VISIBLE;
+  }
 
   if (predicate === "seen_cutscene" && typeof value === "string") {
     const entry = cutsceneMap[value];
-    if (!entry) return ALWAYS_VISIBLE;
+    if (!entry) {
+      return ALWAYS_VISIBLE;
+    }
     return entry.phase === "completed"
       ? { type: "questCompleted", questId: entry.questId }
       : { type: "questAvailable", questId: entry.questId };
@@ -215,7 +219,9 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === null || prototype === Object.prototype;
 }
@@ -236,17 +242,23 @@ function projectLevelRecord(
   value: unknown,
   type: "heart" | "skill",
 ): AvailabilityCondition | undefined {
-  if (!isRecord(value)) return undefined;
+  if (!isRecord(value)) {
+    return undefined;
+  }
 
   const entries = Object.entries(value);
-  if (entries.length === 0 || entries.some(([, level]) => !isFiniteNumber(level))) return undefined;
+  if (entries.length === 0 || entries.some(([, level]) => !isFiniteNumber(level))) {
+    return undefined;
+  }
 
   const conditions = entries.map(([id, level]) =>
     type === "heart"
       ? { type: "heartLevel" as const, level: level as number, villagerId: id as VillagerId }
       : { type: "skillLevel" as const, level: level as number, skillId: id as SkillId },
   );
-  if (!isNonEmptyArray(conditions)) return undefined;
+  if (!isNonEmptyArray(conditions)) {
+    return undefined;
+  }
   return simplifyAvailabilityCondition({ type: "all", conditions });
 }
 
@@ -264,31 +276,37 @@ function projectPredicate(
   );
 
   switch (predicate) {
-    case "completed_quest":
+    case "completed_quest": {
       if (typeof jsonValue === "string") {
         return { type: "quest", questId: jsonValue as QuestId, state: "completed" };
       }
       break;
-    case "has_perk":
+    }
+    case "has_perk": {
       if (typeof jsonValue === "string") {
         return { type: "perkUnlocked", perkId: jsonValue as PerkId };
       }
       break;
-    case "has_upper_floor":
+    }
+    case "has_upper_floor": {
       if (jsonValue === true) {
         return { type: "hasUpperFloor" };
       }
       break;
+    }
     case "in_time_range": {
       const range = numberPair(jsonValue);
-      if (range) return { type: "time", start: range[0], end: range[1] };
+      if (range) {
+        return { type: "time", start: range[0], end: range[1] };
+      }
       break;
     }
-    case "is_dating_someone":
+    case "is_dating_someone": {
       if (jsonValue === true) {
         return { type: "isDating" };
       }
       break;
+    }
     case "is_season": {
       const seasons = closedStringValues(jsonValue, ALL_SEASONS);
       if (seasons) {
@@ -304,33 +322,41 @@ function projectPredicate(
     }
     case "is_weather": {
       const weathers = closedStringValues(jsonValue, ALL_WEATHERS);
-      if (weathers) return { type: "weather", weathers };
+      if (weathers) {
+        return { type: "weather", weathers };
+      }
       break;
     }
-    case "reached_date":
+    case "reached_date": {
       if (typeof jsonValue === "string" && ALL_SEASONS.has(jsonValue as Season)) {
         return { type: "reachedSeason", season: jsonValue as Season };
       }
       // The UI cannot evaluate calendar days yet; preserve the native predicate as an unknown
       // gate so a day-level restriction is never represented as unconditional stock.
       return { type: "gamePredicate", predicate, value: jsonValue };
+    }
 
     case "reached_heart_level": {
       const condition = projectLevelRecord(jsonValue, "heart");
-      if (condition) return condition;
+      if (condition) {
+        return condition;
+      }
       break;
     }
-    case "reached_mines_level":
+    case "reached_mines_level": {
       if (typeof jsonValue === "number" && Number.isFinite(jsonValue)) {
         return { type: "mineFloor", floor: jsonValue };
       }
       break;
+    }
     case "reached_skill_level": {
       const condition = projectLevelRecord(jsonValue, "skill");
-      if (condition) return condition;
+      if (condition) {
+        return condition;
+      }
       break;
     }
-    case "seen_cutscene":
+    case "seen_cutscene": {
       if (typeof jsonValue === "string") {
         if (jsonValue === "elsie_dating_tutorial") {
           return { type: "isDating" };
@@ -341,11 +367,13 @@ function projectPredicate(
         }
       }
       break;
-    case "unlocked_animal":
+    }
+    case "unlocked_animal": {
       if (typeof jsonValue === "string") {
         return { type: "quest", questId: "repair_haydens_barn" as QuestId, state: "completed" };
       }
       break;
+    }
   }
 
   return {
@@ -361,8 +389,12 @@ function sourceFieldPath(sourceLocation: SourceFieldLocation, predicate: string)
 }
 
 function stringValues(value: unknown): string[] | undefined {
-  if (typeof value === "string") return [value];
-  if (!Array.isArray(value) || !value.every((entry) => typeof entry === "string")) return undefined;
+  if (typeof value === "string") {
+    return [value];
+  }
+  if (!Array.isArray(value) || !value.every((entry) => typeof entry === "string")) {
+    return undefined;
+  }
   return value;
 }
 
@@ -372,13 +404,21 @@ function toJsonValue(
   sourcePath: string,
   activeObjects: Set<object>,
 ): JsonValue {
-  if (value === null || typeof value === "boolean" || typeof value === "string") return value;
+  if (value === null || typeof value === "boolean" || typeof value === "string") {
+    return value;
+  }
   if (typeof value === "number") {
-    if (Number.isFinite(value)) return value;
+    if (Number.isFinite(value)) {
+      return value;
+    }
     throw invalidJsonValue(fieldPath, sourcePath, "non-finite number");
   }
-  if (typeof value !== "object") throw invalidJsonValue(fieldPath, sourcePath, typeof value);
-  if (activeObjects.has(value)) throw invalidJsonValue(fieldPath, sourcePath, "cyclic value");
+  if (typeof value !== "object") {
+    throw invalidJsonValue(fieldPath, sourcePath, typeof value);
+  }
+  if (activeObjects.has(value)) {
+    throw invalidJsonValue(fieldPath, sourcePath, "cyclic value");
+  }
 
   activeObjects.add(value);
   try {
@@ -388,7 +428,9 @@ function toJsonValue(
         toJsonValue(entry, `${fieldPath}[${index}]`, sourcePath, activeObjects),
       );
     }
-    if (!isRecord(value)) throw invalidJsonValue(fieldPath, sourcePath, "non-record object");
+    if (!isRecord(value)) {
+      throw invalidJsonValue(fieldPath, sourcePath, "non-record object");
+    }
     validateJsonRecord(value, fieldPath, sourcePath);
 
     const result: Record<string, JsonValue> = {};

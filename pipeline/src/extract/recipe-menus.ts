@@ -32,7 +32,9 @@ export const CRAFTING_STATIONS = {
 
 /** Full extraction requires the shipped station definitions. */
 export function requireCraftingMenus(fiddle: ParsedGameData): void {
-  for (const menu of Object.values(STATION_MENUS)) sourceFileFor(fiddle, `ui.crafting.${menu}`);
+  for (const menu of Object.values(STATION_MENUS)) {
+    sourceFileFor(fiddle, `ui.crafting.${menu}`);
+  }
 }
 
 export function assignRecipeStations(
@@ -62,13 +64,17 @@ export function craftingMenuProducts(
   station?: string,
 ): Set<string> | undefined {
   const ui = fiddle.ui as Record<string, unknown> | undefined;
-  if (ui?.crafting === undefined) return undefined;
+  if (ui?.crafting === undefined) {
+    return undefined;
+  }
 
   const products = new Set<string>();
   const tags = new Set<string>();
   const menus = expectRecord(ui.crafting, { fieldPath: "crafting", sourcePath: "ui/crafting/" });
   for (const [name, menu] of Object.entries(menus)) {
-    if (name === "layout" || (station !== undefined && name !== station)) continue;
+    if (name === "layout" || (station !== undefined && name !== station)) {
+      continue;
+    }
     const sourcePath = sourceFileFor(fiddle, `ui.crafting.${name}`);
     const { categories } = expectRecord(menu, { fieldPath: name, sourcePath });
     for (const category of expectArray<Record<string, unknown>>(categories, {
@@ -96,7 +102,9 @@ export function craftingMenuProducts(
   }
 
   forEachItem(fiddle, (id, item) => {
-    if (!Array.isArray(item.recipe)) return;
+    if (!Array.isArray(item.recipe)) {
+      return;
+    }
     const itemTags = Array.isArray(item.tags) ? item.tags : [];
     // The kitchen adds separate rank and tier lists after loading its TOML menu.
     const inKitchen =
@@ -104,7 +112,9 @@ export function craftingMenuProducts(
       Object.hasOwn(menus, "cooking") &&
       ([1, 2, 3, 4, 5].includes(item.stars as number) ||
         [1, 2, 3].includes(item.kitchen_tier_requirement as number));
-    if (inKitchen || itemTags.some((tag) => tags.has(tag as string))) products.add(id);
+    if (inKitchen || itemTags.some((tag) => tags.has(tag as string))) {
+      products.add(id);
+    }
   });
 
   return products;

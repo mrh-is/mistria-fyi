@@ -19,7 +19,9 @@ describe("MineFloorRecord", () => {
 
     expect(segments).toHaveLength(3);
 
-    for (const segment of segments) expect(segment).toHaveStyle("width: 33.33333333333333%");
+    for (const segment of segments) {
+      expect(segment).toHaveStyle("width: 33.33333333333333%");
+    }
 
     expect([...progress].map((segment) => (segment as HTMLElement).style.width)).toEqual([
       "100%",

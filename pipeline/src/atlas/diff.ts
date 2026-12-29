@@ -41,9 +41,13 @@ export function diffAtlases(before: AssetAtlas, after: AssetAtlas): AtlasDiff {
   const changed: FiddleFileDiff[] = [];
   for (const [rootPath, afterFile] of afterRoots) {
     const beforeFile = beforeRoots.get(rootPath);
-    if (!beforeFile) continue;
+    if (!beforeFile) {
+      continue;
+    }
     const diff = diffFiddleFile(beforeFile, afterFile);
-    if (diff) changed.push(diff);
+    if (diff) {
+      changed.push(diff);
+    }
   }
 
   return {

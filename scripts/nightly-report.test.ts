@@ -244,7 +244,9 @@ function artifactRunner(
     }
     const id = args[2];
     downloaded.push(id);
-    if (unreadable.includes(Number(id))) return Promise.reject(new Error("no artifact"));
+    if (unreadable.includes(Number(id))) {
+      return Promise.reject(new Error("no artifact"));
+    }
     const directory = args.find((arg) => arg.startsWith("--dir="))?.slice("--dir=".length) ?? "";
     writeFileSync(
       join(directory, "timings.json"),
@@ -280,10 +282,16 @@ function nightlyRunner(
     if (command === "pnpm") {
       return audit instanceof Error ? Promise.reject(audit) : Promise.resolve(audit);
     }
-    if (args[0] === "run") return artifacts.run(command, args);
-    if (args[1] === "list") return Promise.resolve(JSON.stringify(issues));
+    if (args[0] === "run") {
+      return artifacts.run(command, args);
+    }
+    if (args[1] === "list") {
+      return Promise.resolve(JSON.stringify(issues));
+    }
     writes.push(args);
-    if (input) bodies.push(input);
+    if (input) {
+      bodies.push(input);
+    }
     return Promise.resolve("");
   };
   return { bodies, run, writes };

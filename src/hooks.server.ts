@@ -28,7 +28,9 @@ setServerLocaleReader(() => requestLocale.getStore());
  */
 function canonicalLocalePath(pathname: string): string | undefined {
   const [, firstSegment = "", ...rest] = pathname.split("/");
-  if (isLocale(firstSegment)) return undefined;
+  if (isLocale(firstSegment)) {
+    return undefined;
+  }
   const locale = LOCALES_BY_LOWERCASE.get(firstSegment.toLowerCase());
   return locale === undefined ? undefined : ["", locale, ...rest].join("/");
 }
@@ -59,7 +61,9 @@ export const barePathStub: Handle = ({ event, resolve }) => {
     });
   }
 
-  if (!BARE_PATH_SET.has(pathname)) return resolve(event);
+  if (!BARE_PATH_SET.has(pathname)) {
+    return resolve(event);
+  }
   return new Response(renderBarePathStub(pathname), {
     headers: { "content-type": "text/html; charset=utf-8" },
   });

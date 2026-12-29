@@ -18,14 +18,20 @@ export function extractStoresMeta(
     Record<StoreId, string>
   >;
   const stores = fiddle.stores as Record<string, Record<string, unknown>> | undefined;
-  if (!stores) return { localeNames, stores: {} };
+  if (!stores) {
+    return { localeNames, stores: {} };
+  }
 
   const result = {} as TrackerData["stores"];
 
   for (const storeId of Object.keys(stores).toSorted(compareStrings)) {
-    if (storeId === "default") continue;
+    if (storeId === "default") {
+      continue;
+    }
     const store = stores[storeId];
-    if (typeof store !== "object" || store === null) continue;
+    if (typeof store !== "object" || store === null) {
+      continue;
+    }
 
     if (!KNOWN_STORES[storeId]) {
       throw new Error(`Unknown store "${storeId}" — add it to KNOWN_STORES in stores-meta.ts`);
@@ -45,7 +51,9 @@ export function extractStoresMeta(
       field: "name",
       id: storeId,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][storeId as StoreId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][storeId as StoreId] = values[locale];
+    }
   }
 
   console.log(`  Stores: ${Object.keys(result).length}`);

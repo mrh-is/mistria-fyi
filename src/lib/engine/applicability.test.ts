@@ -30,11 +30,15 @@ describe("isItemObtainable", () => {
     "suppresses another villager's proposal with a %s partner even when dating continues",
     (relationship) => {
       const proposalItem = findItemWithSource("proposal");
-      if (!proposalItem) throw new Error("Missing proposal source");
+      if (!proposalItem) {
+        throw new Error("Missing proposal source");
+      }
       const other = Object.entries(trackerData.villagers).find(
         ([id, villager]) => villager.dateable && id !== proposalItem.villagerId,
       );
-      if (!other) throw new Error("Missing other partner");
+      if (!other) {
+        throw new Error("Missing other partner");
+      }
       const completed = makeCompletedState({
         breakUpsDisabled: true,
         villagerRelationships: { [other[0]]: relationship, [proposalItem.villagerId]: "romantic" },
@@ -48,7 +52,9 @@ describe("isItemObtainable", () => {
     const nonMarriageItem = Object.entries(trackerData.items).find(
       ([, item]) => !item.sources.some((s) => s.type === "proposal" || s.type === "spouseGift"),
     );
-    if (!nonMarriageItem) return;
+    if (!nonMarriageItem) {
+      return;
+    }
     const [itemId] = nonMarriageItem;
 
     expect(isItemObtainable(itemId as ItemId, makeCompletedState())).toBe(true);
@@ -56,7 +62,9 @@ describe("isItemObtainable", () => {
 
   it("returns true for already-completed items regardless of relationship", () => {
     const proposalItem = findItemWithSource("proposal");
-    if (!proposalItem) return;
+    if (!proposalItem) {
+      return;
+    }
     const completed = makeCompletedState({
       almanac: new Set([proposalItem.itemId]),
       villagerRelationships: { [proposalItem.villagerId]: "platonic" },
@@ -67,7 +75,9 @@ describe("isItemObtainable", () => {
 
   it("suppresses proposal items when the Villager is platonic", () => {
     const proposalItem = findItemWithSource("proposal");
-    if (!proposalItem) return;
+    if (!proposalItem) {
+      return;
+    }
     const completed = makeCompletedState({
       villagerRelationships: { [proposalItem.villagerId]: "platonic" },
     });
@@ -77,18 +87,24 @@ describe("isItemObtainable", () => {
 
   it("shows proposal items when the Villager relationship is undecided", () => {
     const proposalItem = findItemWithSource("proposal");
-    if (!proposalItem) return;
+    if (!proposalItem) {
+      return;
+    }
 
     expect(isItemObtainable(proposalItem.itemId, makeCompletedState())).toBe(true);
   });
 
   it("suppresses spouse gifts when married to a different Villager", () => {
     const spouseItem = findItemWithSource("spouseGift");
-    if (!spouseItem) return;
+    if (!spouseItem) {
+      return;
+    }
     const otherVillager = Object.entries(trackerData.villagers).find(
       ([id, villager]) => villager.dateable && id !== spouseItem.villagerId,
     );
-    if (!otherVillager) return;
+    if (!otherVillager) {
+      return;
+    }
 
     const completed = makeCompletedState({
       villagerRelationships: {
@@ -102,7 +118,9 @@ describe("isItemObtainable", () => {
 
   it("shows spouse gifts when married to the matching Villager", () => {
     const spouseItem = findItemWithSource("spouseGift");
-    if (!spouseItem) return;
+    if (!spouseItem) {
+      return;
+    }
     const completed = makeCompletedState({
       villagerRelationships: { [spouseItem.villagerId]: "married" },
     });
@@ -118,7 +136,9 @@ describe("isAlmanacEntryObtainable", () => {
     const colorwayEntry = recordValues(trackerData.almanac)
       .flatMap(({ items }) => items)
       .find((entry) => entry.itemIds.length > 1);
-    if (!colorwayEntry) return;
+    if (!colorwayEntry) {
+      return;
+    }
 
     const completed = makeCompletedState({ almanac: new Set([colorwayEntry.itemIds[0]]) });
 
@@ -129,7 +149,9 @@ describe("isAlmanacEntryObtainable", () => {
     const nonMarriageItem = Object.entries(trackerData.items).find(
       ([, item]) => !item.sources.some((s) => s.type === "proposal" || s.type === "spouseGift"),
     );
-    if (!nonMarriageItem) return;
+    if (!nonMarriageItem) {
+      return;
+    }
     const [itemId] = nonMarriageItem;
 
     expect(isAlmanacEntryObtainable([itemId as ItemId], makeCompletedState())).toBe(true);

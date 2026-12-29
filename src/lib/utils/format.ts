@@ -62,7 +62,9 @@ export function requireBiome<Biome extends { id: MinesBiomeId }>(
   biomes: readonly Biome[],
 ): Biome {
   const biome = biomes.find((b) => b.id === biomeId);
-  if (!biome) throw new Error(`No biome for id "${biomeId}"`);
+  if (!biome) {
+    throw new Error(`No biome for id "${biomeId}"`);
+  }
   return biome;
 }
 
@@ -77,7 +79,9 @@ export function requireEntry<K extends string, T>(
   tableName: string,
 ): T {
   const entry = table[id];
-  if (entry === undefined) throw new Error(`No "${tableName}" entry for id "${id}"`);
+  if (entry === undefined) {
+    throw new Error(`No "${tableName}" entry for id "${id}"`);
+  }
   return entry;
 }
 

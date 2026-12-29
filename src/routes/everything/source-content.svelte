@@ -169,7 +169,9 @@
   $effect(() => {
     const reports = sections.map(({ id, state }) => [id, stateShelf(state)] as const);
     untrack(() => {
-      for (const [id, shelf] of reports) sectionGrouping.report(id, shelf);
+      for (const [id, shelf] of reports) {
+        sectionGrouping.report(id, shelf);
+      }
     });
   });
 
@@ -185,7 +187,9 @@
     void progressCompletions;
     const restore = restoreFocus;
     restoreFocus = undefined;
-    if (restore) void restore();
+    if (restore) {
+      void restore();
+    }
   });
 
   function isInCompletedList({
@@ -201,7 +205,9 @@
   }
 
   function rowShelfOf({ doable, entry }: { doable: boolean; entry: SourceChecklistRow }): Shelf {
-    if (entry.completed) return "completed";
+    if (entry.completed) {
+      return "completed";
+    }
     return doable && entry.obtainable ? "todo" : "notNow";
   }
 
@@ -210,7 +216,9 @@
     section: SourceSection<SourceChecklistRow>,
   ): CategoryProgress | undefined {
     // Only revealed unobtainable rows: nothing to count, but the section stays for them.
-    if (section.total === 0) return undefined;
+    if (section.total === 0) {
+      return undefined;
+    }
     const remaining = section.rows.filter(({ entry }) => entry.obtainable && !entry.completed);
     const todo = remaining.filter(({ doable }) => doable).length;
     return {
@@ -224,7 +232,9 @@
   }
 
   function stateShelf(state: SourceSection<SourceChecklistRow>["state"]): Shelf {
-    if (state === /* @wc-ignore */ "done") return "completed";
+    if (state === /* @wc-ignore */ "done") {
+      return "completed";
+    }
     return state === "now" ? "todo" : "notNow";
   }
 
@@ -307,7 +317,9 @@
       hold: () => {
         const sectionChecks: (() => boolean)[] = [];
         for (const { id, rows } of sections) {
-          if (!rows.some(({ entry: row }) => row.key === entry.key)) continue;
+          if (!rows.some(({ entry: row }) => row.key === entry.key)) {
+            continue;
+          }
           sectionGrouping.hold(id);
           sectionChecks.push(
             () => sections.find((section) => section.id === id)?.state === /* @wc-ignore */ "done",

@@ -23,17 +23,25 @@ export function extractFestivals(
     Record<FestivalId, string>
   >;
   const festivals = fiddle.festivals as Record<string, unknown> | undefined;
-  if (!festivals) return { festivals: {}, localeNames };
+  if (!festivals) {
+    return { festivals: {}, localeNames };
+  }
 
   const result = {} as TrackerData["festivals"];
   for (const festivalId of Object.keys(festivals).toSorted(compareStrings)) {
-    if (festivalId === "default") continue;
+    if (festivalId === "default") {
+      continue;
+    }
 
     const festival = festivals[festivalId];
-    if (typeof festival !== "object" || festival === null) continue;
+    if (typeof festival !== "object" || festival === null) {
+      continue;
+    }
 
     const name = (festival as Record<string, unknown>).name;
-    if (typeof name !== "string") continue;
+    if (typeof name !== "string") {
+      continue;
+    }
 
     const dateObj = (festival as Record<string, unknown>).date;
     if (typeof dateObj !== "object" || dateObj === null || Array.isArray(dateObj)) {

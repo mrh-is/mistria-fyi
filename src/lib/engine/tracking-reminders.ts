@@ -40,12 +40,22 @@ export function shouldNudgeInstall(
   context: InstallNudgeContext,
 ): boolean {
   const { iosBrowser, lane, reminders } = context;
-  if (!iosBrowser || lane === undefined) return false;
+  if (!iosBrowser || lane === undefined) {
+    return false;
+  }
   const install = reminders?.install;
-  if (install?.dismissed) return false;
-  if (moment === "lane-chosen") return true;
-  if (!context.hasAnyProgress) return false;
-  if (install?.shownAt === undefined) return true;
+  if (install?.dismissed) {
+    return false;
+  }
+  if (moment === "lane-chosen") {
+    return true;
+  }
+  if (!context.hasAnyProgress) {
+    return false;
+  }
+  if (install?.shownAt === undefined) {
+    return true;
+  }
   const elapsed = context.now - install.shownAt;
   // A clock set back past the last showing can't prove the cooldown is still running.
   const cooled = elapsed < 0 || elapsed >= INSTALL_NUDGE_COOLDOWN_MS;
@@ -69,7 +79,9 @@ export function shouldSuggestBackup({
   lane,
   reminders,
 }: BackupSuggestionContext): boolean {
-  if (lane !== "manual") return false;
+  if (lane !== "manual") {
+    return false;
+  }
   return factCount - (reminders?.backupFacts ?? 0) >= BACKUP_SUGGESTION_INTERVAL;
 }
 

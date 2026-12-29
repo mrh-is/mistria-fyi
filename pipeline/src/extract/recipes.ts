@@ -45,7 +45,9 @@ export function deriveRecipeLocaleNames(
   for (const [recipeId, source] of Object.entries(sources) as [RecipeId, RecipeNameSource][]) {
     localeNames.en[recipeId] = source.englishName;
     for (const locale of LOCALE_CODES) {
-      if (locale === "en") continue;
+      if (locale === "en") {
+        continue;
+      }
       const name = itemLocaleNames[locale][source.itemId];
       if (!name) {
         throw new Error(`Recipe "${recipeId}" has no "${locale}" item name for "${source.itemId}"`);
@@ -82,7 +84,9 @@ export function extractRecipes(
   const itemIdToRecipeId = new Map<string, string>();
   const grouped = new Map<string, RawRecipeEntry[]>();
   for (const entry of entries) {
-    if (menuRecipeIds && !menuRecipeIds.has(entry.recipeId)) continue;
+    if (menuRecipeIds && !menuRecipeIds.has(entry.recipeId)) {
+      continue;
+    }
     itemIdToRecipeId.set(entry.itemId, entry.recipeId);
     appendToMultimap(grouped, entry.recipeId, entry);
   }
@@ -117,7 +121,9 @@ export function extractRecipes(
         targetId: recipeId,
       });
     }
-    if (allDefault) sources.add(typedRecipeId, { type: "default" });
+    if (allDefault) {
+      sources.add(typedRecipeId, { type: "default" });
+    }
     recipeNameSources[typedRecipeId] = deriveRecipeNameSource(recipeId, group);
     recipes[typedRecipeId] = { sources: [] };
   }
@@ -138,7 +144,9 @@ export function extractRecipes(
     }
   }
 
-  if (!sharedDiagnostics) diagnostics.validate();
+  if (!sharedDiagnostics) {
+    diagnostics.validate();
+  }
   return { recipeIdByItemId, recipeMemberItems, recipeNameSources, recipes };
 }
 
@@ -146,7 +154,9 @@ function collectRecipeEntries(fiddle: ParsedGameData): RawRecipeEntry[] {
   const entries: RawRecipeEntry[] = [];
 
   forEachItem(fiddle, (itemId, item, _topCat, subCatKey) => {
-    if (subCatKey === "unreviewed_new_items") return;
+    if (subCatKey === "unreviewed_new_items") {
+      return;
+    }
 
     const hasRecipe = Array.isArray(item.recipe) || typeof item.recipe_key === "string";
     const isDefault = item.recipe_is_default === true;
@@ -158,7 +168,9 @@ function collectRecipeEntries(fiddle: ParsedGameData): RawRecipeEntry[] {
       return;
     }
 
-    if (!hasRecipe) return;
+    if (!hasRecipe) {
+      return;
+    }
 
     const recipeKey = item.recipe_key as string | undefined;
     const recipeId = recipeKey ?? itemId;
@@ -206,7 +218,9 @@ function validateRecipeIdCollisions(
   diagnostics: PipelineDiagnostics,
 ): void {
   for (const [itemId, recipeId] of itemIdToRecipeId) {
-    if (itemId === recipeId) continue;
+    if (itemId === recipeId) {
+      continue;
+    }
     if (grouped.has(itemId) && itemId !== recipeId) {
       diagnostics.add({
         fieldPath: `recipes.${itemId}`,

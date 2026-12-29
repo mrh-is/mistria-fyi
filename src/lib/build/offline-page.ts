@@ -76,7 +76,9 @@ function themeElements(appHtml: string): { html: string; tag: string }[] {
 
 function requireRule(css: string, rule: RegExp, selector: string): string {
   const match = rule.exec(css)?.[0];
-  if (match === undefined) throw new Error(`src/app.css has no top-level ${selector} rule.`);
+  if (match === undefined) {
+    throw new Error(`src/app.css has no top-level ${selector} rule.`);
+  }
   return match;
 }
 
@@ -112,8 +114,12 @@ function localeCopy(slots: readonly string[], messages: LocaleMessages): Offline
     const values = slots
       .filter((slot) => slot !== OFFLINE_FONTS_SLOT)
       .map((slot) => {
-        if (slot === "offline.lang") return [slot, locale];
-        if (slot === "offline.dir") return [slot, textDirection(locale)];
+        if (slot === "offline.lang") {
+          return [slot, locale];
+        }
+        if (slot === "offline.dir") {
+          return [slot, textDirection(locale)];
+        }
         return [slot, escapeHtml(messageText(messages, locale, slot.slice("copy.".length)))];
       });
     return [locale, Object.fromEntries(values) as Record<string, string>];
@@ -140,10 +146,14 @@ export function renderOfflinePage(
     throw new Error(`The offline page template has no ${OFFLINE_PAGE_SLOT} slot.`);
   }
   const fontFaces = appCss.match(FONT_FACE_RULE);
-  if (fontFaces === null) throw new Error("src/app.css has no top-level @font-face rules.");
+  if (fontFaces === null) {
+    throw new Error("src/app.css has no top-level @font-face rules.");
+  }
   const tokens = [requireRule(appCss, ROOT_RULE, ":root"), requireRule(appCss, DARK_RULE, ".dark")];
   const fontStacks = appCss.match(LANG_RULE);
-  if (fontStacks === null) throw new Error("src/app.css has no top-level html:lang() rules.");
+  if (fontStacks === null) {
+    throw new Error("src/app.css has no top-level html:lang() rules.");
+  }
 
   const theme = themeElements(appHtml);
   if (!theme.some((element) => element.tag === "script")) {
@@ -178,7 +188,9 @@ export function offlinePagePlugin(): Plugin {
     },
     enforce: "pre",
     load(id) {
-      if (id !== RESOLVED_OFFLINE_PAGE_MODULE) return null;
+      if (id !== RESOLVED_OFFLINE_PAGE_MODULE) {
+        return null;
+      }
       const read = (file: string): string => {
         const source = path.resolve(root, file);
         this.addWatchFile(source);

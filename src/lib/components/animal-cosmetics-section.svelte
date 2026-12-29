@@ -31,8 +31,12 @@
   /** A cosmetic matches through its own name or its animal's, so “cow” finds every cow's. */
   function matchesSearch(animalId: AnimalId, cosmeticId: CosmeticId): boolean {
     const query = toolbarState.searchQuery;
-    if (!query) return true;
-    if (!isSpeciesVisible(animalId)) return false;
+    if (!query) {
+      return true;
+    }
+    if (!isSpeciesVisible(animalId)) {
+      return false;
+    }
     return [animalNameId(animalId, "core"), animalNameId(animalId, "cosmetics", cosmeticId)].some(
       (nameId) => matchesName(getName("animals", nameId, locale), query, locale),
     );

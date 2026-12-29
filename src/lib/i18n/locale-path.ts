@@ -11,7 +11,9 @@ export function localeFromPath(pathname: string): LocaleCode | undefined {
 
 export function stripLocale(pathname: string): string {
   const locale = localeFromPath(pathname);
-  if (!locale) return pathname;
+  if (!locale) {
+    return pathname;
+  }
   const bare = pathname.slice(locale.length + 1);
   return bare.startsWith("//") ? pathname : bare || "/";
 }
@@ -24,7 +26,9 @@ export function isUnlocalizedPath(pathname: string): boolean {
 
 export function localizePath(pathname: string, locale: LocaleCode): string {
   const bare = stripLocale(pathname);
-  if (isUnlocalizedPath(bare)) return bare;
+  if (isUnlocalizedPath(bare)) {
+    return bare;
+  }
   return `/${locale}${bare === "/" ? "" : bare}`;
 }
 

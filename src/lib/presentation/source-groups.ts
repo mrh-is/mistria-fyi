@@ -67,8 +67,12 @@ export function sourceInstances(source: Source): SourceInstance[] {
   if ("storeId" in source && source.type !== "festival") {
     return [instance(`store-${source.storeId}`, "stores")];
   }
-  if ("festivalId" in source) return [instance(`festival-${source.festivalId}`, "festivals")];
-  if ("biomeId" in source && source.biomeId) return [instance(`mine-${source.biomeId}`, "mines")];
+  if ("festivalId" in source) {
+    return [instance(`festival-${source.festivalId}`, "festivals")];
+  }
+  if ("biomeId" in source && source.biomeId) {
+    return [instance(`mine-${source.biomeId}`, "mines")];
+  }
   if ("locationIds" in source && source.locationIds) {
     return source.locationIds.map((id) =>
       instance(`${source.type}-${id}`, "gathering", { ...source, locationIds: [id] }),
@@ -79,13 +83,19 @@ export function sourceInstances(source: Source): SourceInstance[] {
       instance(`${source.type}-${id}`, "fishing", { ...source, waterTypes: [id] }),
     );
   }
-  if ("monsterId" in source) return [instance(`monster-${source.monsterId}`, "monsters")];
-  if (source.type === "quest") return [instance(`quest-${source.questId}`, "quests")];
+  if ("monsterId" in source) {
+    return [instance(`monster-${source.monsterId}`, "monsters")];
+  }
+  if (source.type === "quest") {
+    return [instance(`quest-${source.questId}`, "quests")];
+  }
   if (source.type === "spouseGift" || source.type === "proposal") {
     return [instance(`${source.type}-${source.villagerId}`, "gifts")];
   }
   const filter = SOURCE_FILTERS.find(({ types }) => types.includes(source.type));
-  if (!filter) throw new Error(`No source group for ${source.type}`);
+  if (!filter) {
+    throw new Error(`No source group for ${source.type}`);
+  }
   // Remaining variants retain every identifying payload field, but never their mutable gates.
   const identity = Object.entries(source)
     .filter(
@@ -102,8 +112,12 @@ export function sourceInstances(source: Source): SourceInstance[] {
         ].includes(key),
     )
     .map(([, value]) => {
-      if (Array.isArray(value)) return value.join("-");
-      if (typeof value === "object") return JSON.stringify(value);
+      if (Array.isArray(value)) {
+        return value.join("-");
+      }
+      if (typeof value === "object") {
+        return JSON.stringify(value);
+      }
       return String(value);
     });
   return [instance([source.type, ...identity].join("-"), filter.id)];
@@ -134,7 +148,9 @@ export function projectSourceGroups<Row extends SourceGroupRow>(
       sections.set(instance.id, section);
       const placement = section.placements.get(entry.key) ?? { entry, sources: [] };
       section.placements.set(entry.key, placement);
-      if (instance.source) placement.sources.push(instance.source);
+      if (instance.source) {
+        placement.sources.push(instance.source);
+      }
     }
   }
   return [...sections.values()].flatMap(({ placements, ...instance }) => {
@@ -144,12 +160,17 @@ export function projectSourceGroups<Row extends SourceGroupRow>(
         !placement.entry.locked &&
         isDoableToday({ sources: placement.sources, visibility: placement.entry.visibility }, ctx),
     }));
-    if (!matchesSources(rows.flatMap(({ sources }) => sources))) return [];
+    if (!matchesSources(rows.flatMap(({ sources }) => sources))) {
+      return [];
+    }
     const counted = rows.filter(({ entry }) => entry.obtainable);
     const remaining = counted.filter(({ entry }) => !entry.completed);
     let state: SourceSection<Row>["state"] = "later";
-    if (remaining.length === 0) state = "done";
-    else if (remaining.some(({ doable }) => doable)) state = "now";
+    if (remaining.length === 0) {
+      state = "done";
+    } else if (remaining.some(({ doable }) => doable)) {
+      state = "now";
+    }
     return [
       {
         ...instance,

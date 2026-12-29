@@ -39,13 +39,17 @@ export function createSectionGrouping<Key>(
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Timer handles are resource bookkeeping, not rendered state.
   const timers = new Map<Key, ReturnType<typeof setTimeout>>();
   $effect(() => () => {
-    for (const timer of timers.values()) clearTimeout(timer);
+    for (const timer of timers.values()) {
+      clearTimeout(timer);
+    }
     timers.clear();
   });
 
   function shelfOf(key: Key): Shelf | undefined {
     const shelf = reported.get(key);
-    if (shelf === undefined) return undefined;
+    if (shelf === undefined) {
+      return undefined;
+    }
     return held.get(key) ?? shelf;
   }
 
@@ -53,7 +57,9 @@ export function createSectionGrouping<Key>(
     heldShelf: (key) => held.get(key),
     hold(key): void {
       clearTimeout(timers.get(key));
-      if (!held.has(key)) held.set(key, shelfOf(key));
+      if (!held.has(key)) {
+        held.set(key, shelfOf(key));
+      }
       timers.set(
         key,
         setTimeout(() => {

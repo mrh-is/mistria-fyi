@@ -85,9 +85,13 @@ export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
   // so it's marked `unknown`; nothing has been resolved yet. The facts are read the way hydration
   // reads them, so each key names a fact it stores.
   3: (document) => {
-    if (!isPlainObject(document.progress)) return document;
+    if (!isPlainObject(document.progress)) {
+      return document;
+    }
     const read = v.safeParse(RepairBlobSchema, document);
-    if (!read.success) return document;
+    if (!read.success) {
+      return document;
+    }
     const loaded = normalizeBlob(read.output);
     const provenance = {
       ...Object.fromEntries(storedFactKeys(loaded).map((key) => [key, { source: "unknown" }])),
@@ -99,7 +103,9 @@ export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
   // Dates was a duplicate manual checklist, not evidence of acquiring an inspiration item.
   // Retire it without changing canonical Almanac progress or its history.
   4: (document) => {
-    if (!isPlainObject(document.progress)) return document;
+    if (!isPlainObject(document.progress)) {
+      return document;
+    }
     const progress = Object.fromEntries(
       Object.entries(document.progress).filter(([key]) => key !== "dates" && key !== "legacyDates"),
     );
@@ -128,11 +134,15 @@ export const MIGRATIONS: Readonly<Partial<Record<number, Migration>>> = {
   // progress was tracking by hand. One with nothing stored chooses when it first checks something.
   9: (document) => {
     const local = isPlainObject(document.local) ? document.local : {};
-    if (local.trackingLane !== undefined) return document;
+    if (local.trackingLane !== undefined) {
+      return document;
+    }
     if (isPlainObject(local.syncLane)) {
       return { ...document, local: { ...local, trackingLane: "sync" } };
     }
-    if (!storesAnyFact(document)) return document;
+    if (!storesAnyFact(document)) {
+      return document;
+    }
     return { ...document, local: { ...local, trackingLane: "manual" } };
   },
 };
@@ -145,11 +155,15 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 function storedFactKeys({ progress, retained }: Pick<LoadedProgress, "progress" | "retained">) {
   const keys = [...progressFacts(progress).keys()];
   for (const [field, ids] of recordEntries(retained.lists)) {
-    for (const id of ids) keys.push(factKey(field, id));
+    for (const id of ids) {
+      keys.push(factKey(field, id));
+    }
   }
   for (const field of ["animalCosmetics", "animals"] as const) {
     for (const [animalId, ids] of recordEntries(retained[field])) {
-      for (const id of ids) keys.push(factKey(field, animalId, id));
+      for (const id of ids) {
+        keys.push(factKey(field, animalId, id));
+      }
     }
   }
   for (const field of ["heartLevels", "questStates", "skillLevels", "villagerRelationships"]) {
@@ -162,7 +176,9 @@ function storedFactKeys({ progress, retained }: Pick<LoadedProgress, "progress" 
 
 /** Whether a migrated document holds any progress fact, read the way hydration reads it. */
 function storesAnyFact(document: StoredDocument): boolean {
-  if (!isPlainObject(document.progress)) return false;
+  if (!isPlainObject(document.progress)) {
+    return false;
+  }
   const read = v.safeParse(RepairBlobSchema, document);
   return read.success && storedFactKeys(normalizeBlob(read.output)).length > 0;
 }
@@ -180,7 +196,9 @@ export function migrateDocument(
   let migrated = document;
   for (let version = from + 1; version <= to; version++) {
     const step = migrations[version];
-    if (!step) throw new Error(`No storage migration produces version ${version}`);
+    if (!step) {
+      throw new Error(`No storage migration produces version ${version}`);
+    }
     migrated = { ...step(migrated), version };
   }
   return migrated;
@@ -435,15 +453,23 @@ export function readProgressBlob(json: string, policy: IngressPolicy): ProgressR
   }
 
   const envelope = v.safeParse(EnvelopeSchema, parsed);
-  if (!envelope.success) return { error: "invalid-fields", kind: "unreadable" };
+  if (!envelope.success) {
+    return { error: "invalid-fields", kind: "unreadable" };
+  }
   const { version } = envelope.output;
-  if (version > CURRENT_SERIALIZATION_VERSION) return { kind: "newer", version };
+  if (version > CURRENT_SERIALIZATION_VERSION) {
+    return { kind: "newer", version };
+  }
 
   const migrated = migrateDocument(envelope.output, version);
   const blob = v.safeParse(SCHEMAS[policy], migrated);
-  if (!blob.success) return { error: "invalid-fields", kind: "unreadable" };
+  if (!blob.success) {
+    return { error: "invalid-fields", kind: "unreadable" };
+  }
   const loaded = normalizeBlob(blob.output);
-  if (policy === "repair") loaded.local = keepStoredKeyOrder(migrated.local, loaded.local);
+  if (policy === "repair") {
+    loaded.local = keepStoredKeyOrder(migrated.local, loaded.local);
+  }
   return { kind: "ok", loaded };
 }
 
@@ -452,7 +478,9 @@ function keepStoredKeyOrder(
   stored: unknown,
   validated: Record<string, unknown>,
 ): Record<string, unknown> {
-  if (!isPlainObject(stored)) return validated;
+  if (!isPlainObject(stored)) {
+    return validated;
+  }
   const keys = new Set([...Object.keys(stored), ...Object.keys(validated)]);
   return Object.fromEntries(
     [...keys]
@@ -504,8 +532,11 @@ function splitIds<T extends string>(
   const known = new SvelteSet<T>();
   const unknown: string[] = [];
   for (const id of ids) {
-    if (isKnown(id)) known.add(id as T);
-    else unknown.push(id);
+    if (isKnown(id)) {
+      known.add(id as T);
+    } else {
+      unknown.push(id);
+    }
   }
   return { known, unknown };
 }
@@ -519,9 +550,14 @@ function splitRecord<V>(
   const known: Record<string, V> = {};
   const unknown: Record<string, V> = {};
   for (const [id, value] of recordEntries(record)) {
-    if (!keep(value)) continue;
-    if (hasKnownId(knownIds, id)) known[id] = value;
-    else unknown[id] = value;
+    if (!keep(value)) {
+      continue;
+    }
+    if (hasKnownId(knownIds, id)) {
+      known[id] = value;
+    } else {
+      unknown[id] = value;
+    }
   }
   return { known, unknown };
 }
@@ -560,7 +596,9 @@ function splitAnimalIds<T extends string>(
     const knownIds = knownIdsFor(animalId as AnimalId);
     const split = splitIds<T>(ids, (id) => hasKnownId(knownIds, id));
     known[animalId as AnimalId] = split.known;
-    if (split.unknown.length > 0) unknown[animalId] = split.unknown;
+    if (split.unknown.length > 0) {
+      unknown[animalId] = split.unknown;
+    }
   }
   return { known, unknown };
 }
@@ -581,13 +619,17 @@ function normalizeBlob({
         : (id: string) => hasKnownId(LIST_KNOWN_IDS[field], id);
     const split = splitIds(stored[field] ?? [], isKnown);
     lists[field] = split.known;
-    if (split.unknown.length > 0) retained.lists[field] = split.unknown;
+    if (split.unknown.length > 0) {
+      retained.lists[field] = split.unknown;
+    }
   }
   // A historical almanac ID that belongs to a merged entry is stored under its canonical ID.
   const almanac = new SvelteSet<ItemId>();
   for (const id of lists.almanac) {
     const canonical = trackerIndex.memberToCanonicalAlmanacId.get(id as ItemId);
-    if (canonical) almanac.add(canonical);
+    if (canonical) {
+      almanac.add(canonical);
+    }
   }
 
   const animals = splitAnimalIds<AnimalVariantId>(
@@ -625,13 +667,19 @@ function normalizeBlob({
     // Parsed from JSON, so every saveValue is a JsonValue.
     resolutions: withCanonicalAlmanacKeys((stored.resolutions ?? {}) as ResolutionRecord),
   };
-  if (stored.lastSavePlaytime !== undefined) history.lastSavePlaytime = stored.lastSavePlaytime;
-  if (stored.lastSaveUnordered) history.lastSaveUnordered = true;
+  if (stored.lastSavePlaytime !== undefined) {
+    history.lastSavePlaytime = stored.lastSavePlaytime;
+  }
+  if (stored.lastSaveUnordered) {
+    history.lastSaveUnordered = true;
+  }
   const beforeCascade = { ...villagerRelationships };
   applyEngagementCascade(villagerRelationships, stored.breakUpsDisabled ?? false);
   // A relationship changed by the engagement cascade is inferred.
   for (const [id, relationship] of recordEntries(villagerRelationships)) {
-    if (beforeCascade[id] === relationship) continue;
+    if (beforeCascade[id] === relationship) {
+      continue;
+    }
     const playtime = editPlaytime(history);
     history.provenance[factKey("villagerRelationships", id)] =
       playtime === undefined ? { source: "inferred" } : { playtime, source: "inferred" };
@@ -679,11 +727,16 @@ function withCanonicalAlmanacKeys<V>(record: Readonly<Record<string, V>>): Recor
     const id = key.startsWith("almanac/") ? key.slice("almanac/".length) : undefined;
     const canonical =
       id === undefined ? undefined : trackerIndex.memberToCanonicalAlmanacId.get(id as ItemId);
-    if (canonical === undefined || canonical === id) rekeyed[key] = value;
-    else moved.push([factKey("almanac", canonical), value]);
+    if (canonical === undefined || canonical === id) {
+      rekeyed[key] = value;
+    } else {
+      moved.push([factKey("almanac", canonical), value]);
+    }
   }
   for (const [key, value] of moved) {
-    if (!Object.hasOwn(rekeyed, key)) rekeyed[key] = value;
+    if (!Object.hasOwn(rekeyed, key)) {
+      rekeyed[key] = value;
+    }
   }
   return rekeyed;
 }
@@ -716,7 +769,9 @@ function mergeRecord<V>(
     recordEntries(known).filter(([, value]) => keep(value)),
   );
   for (const [id, value] of Object.entries(retained)) {
-    if (!Object.hasOwn(known, id)) merged[id] = value;
+    if (!Object.hasOwn(known, id)) {
+      merged[id] = value;
+    }
   }
   return merged;
 }
@@ -789,7 +844,9 @@ export function serializeFarmSwitch(
   savedAt: number = Date.now(),
 ): null | string {
   const backup = serializedState(outgoing);
-  if (readProgressBlob(JSON.stringify(backup), "strict").kind !== "ok") return null;
+  if (readProgressBlob(JSON.stringify(backup), "strict").kind !== "ok") {
+    return null;
+  }
   const farmSwitchBackup: FarmSwitchBackup = {
     backup,
     farmName: outgoing.lastImport?.farmName ?? null,
@@ -826,7 +883,9 @@ export function withoutDeviceLocal(json: string): string {
   } catch {
     return json;
   }
-  if (typeof parsed !== "object" || parsed === null || !("local" in parsed)) return json;
+  if (typeof parsed !== "object" || parsed === null || !("local" in parsed)) {
+    return json;
+  }
   const { local: _local, ...backup } = parsed;
   return JSON.stringify(backup);
 }

@@ -21,12 +21,16 @@ test("Home starts its metadata catalog while shared copy is pending", async ({ p
   let sharedRequested = false;
   let metadataRequested = false;
   page.on("request", (request) => {
-    if (new URL(request.url()).pathname === `/${metadata}`) metadataRequested = true;
+    if (new URL(request.url()).pathname === `/${metadata}`) {
+      metadataRequested = true;
+    }
   });
   await page.route(`**/${shared}`, async (route) => {
     sharedRequested = true;
     // Hold shared copy to demonstrate that it does not gate the metadata request.
-    if (!metadataRequested) await page.waitForRequest(`**/${metadata}`, { timeout: 5000 });
+    if (!metadataRequested) {
+      await page.waitForRequest(`**/${metadata}`, { timeout: 5000 });
+    }
     await route.continue();
   });
 
@@ -170,7 +174,9 @@ test("blocks unknown internet origins and detects page-route overrides", async (
   baseURL,
   browser,
 }) => {
-  if (baseURL === undefined) throw new Error("A baseURL is required");
+  if (baseURL === undefined) {
+    throw new Error("A baseURL is required");
+  }
   const context = await browser.newContext();
   try {
     const unexpectedRequests = await isolateNetwork(context, baseURL);

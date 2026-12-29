@@ -27,7 +27,9 @@ export function extractPetCosmetics(
   >;
   const pets = fiddle.pets as Record<string, unknown> | undefined;
   const sets = pets?.cosmetic_sets as Record<string, Record<string, unknown>> | undefined;
-  if (!sets) return { cosmetics: {}, localeNames };
+  if (!sets) {
+    return { cosmetics: {}, localeNames };
+  }
 
   const result = {} as Record<PetCosmeticSetId, SourceDraft<PetCosmeticSet>>;
   for (const [id, set] of Object.entries(sets)) {
@@ -40,7 +42,9 @@ export function extractPetCosmetics(
       field: "name",
       id,
     });
-    for (const locale of LOCALE_CODES) localeNames[locale][id as PetCosmeticSetId] = values[locale];
+    for (const locale of LOCALE_CODES) {
+      localeNames[locale][id as PetCosmeticSetId] = values[locale];
+    }
   }
 
   console.log(`  Pet cosmetic sets: ${Object.keys(result).length}`);
@@ -68,13 +72,17 @@ export function extractPetSkins(
 
   forEachItem(fiddle, (itemId, item) => {
     const skinUnlock = item.pet_skin_unlock as string | undefined;
-    if (!skinUnlock) return;
+    if (!skinUnlock) {
+      return;
+    }
 
     const skinId = skinUnlock as PetSkinId;
     result[skinId] = { sources: [] };
     for (const locale of LOCALE_CODES) {
       const name = itemLocaleNames[locale][itemId];
-      if (!name) throw new Error(`Pet skin "${skinUnlock}" has no "${locale}" item name`);
+      if (!name) {
+        throw new Error(`Pet skin "${skinUnlock}" has no "${locale}" item name`);
+      }
       const skinName = name.replace(PET_SKIN_ITEM_PREFIX, "");
       if (skinName === name || !skinName) {
         throw new Error(`Pet skin item "${itemId}" has no "Pet Skin:" prefix in "${locale}"`);

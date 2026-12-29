@@ -39,7 +39,9 @@
 
   // Everything's two copies drop the page-level headings, except Not now in the outstanding copy.
   function hasHeading(shelf: Shelf): boolean {
-    if (!completionScope) return true;
+    if (!completionScope) {
+      return true;
+    }
     return !completionScope.completed && shelf === "notNow";
   }
 
@@ -58,7 +60,9 @@
     }
     const shelfEntries = SHELVES.flatMap((shelf): Entry[] => {
       const members = shelved.get(shelf) ?? [];
-      if (members.length === 0) return [];
+      if (members.length === 0) {
+        return [];
+      }
       const heading = hasHeading(shelf);
       const closed = heading && !openShelves[shelf];
       return [
@@ -88,7 +92,9 @@
     void entries;
     const restore = restoreFocus;
     restoreFocus = undefined;
-    if (restore) void restore();
+    if (restore) {
+      void restore();
+    }
   });
 </script>
 

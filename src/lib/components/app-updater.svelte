@@ -19,12 +19,16 @@
   let safeReload: SafeReload | undefined;
 
   $effect(() => {
-    if (updated.current) watcher?.newVersionDetected();
+    if (updated.current) {
+      watcher?.newVersionDetected();
+    }
   });
 
   // Links, history, & programmatic navigations all use the same guarded reload at the destination.
   afterNavigate(({ type, shallow }) => {
-    if (type === "enter" || shallow) return;
+    if (type === "enter" || shallow) {
+      return;
+    }
     safeReload?.navigationCompleted();
   });
 

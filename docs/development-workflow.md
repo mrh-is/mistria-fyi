@@ -659,7 +659,6 @@ The backlog's counts are from December 28, 2026:
 | Rule                                            | Findings | What it's waiting for                                                      |
 | ----------------------------------------------- | -------- | -------------------------------------------------------------------------- |
 | `typescript/no-unsafe-type-assertion`           | 2,333    | #790                                                                       |
-| `unicorn/no-useless-undefined`                  | 257      | #792                                                                       |
 | `typescript/strict-boolean-expressions`         | 405      | The assertion cleanup; many hits are `string \| undefined` checks          |
 | `typescript/strict-void-return`                 | 125      | Callback-typing cleanup is scoped                                          |
 | `typescript/consistent-return`                  | 48       | tsgolint treats exhaustive `switch` statements as returning                |
@@ -679,10 +678,6 @@ The backlog's counts are from December 28, 2026:
 | `vitest/no-conditional-in-test`                 | 599      | Table-driven tests move to `it.each`                                       |
 | `vitest/require-mock-type-parameters`           | 361      | Mocks are typed in a dedicated pass                                        |
 | `vitest/prefer-import-in-mock`                  | 67       | Partial module mocks are typed (its `import()` form type-checks factories) |
-
-Two rules keep a non-default option because of the size of the change, not a conflict. `curly`'s
-default would put braces around 2,065 one-line guards, and `unicorn/switch-case-braces`'s default
-would add braces to 345 `case` clauses.
 
 `eslint/require-unicode-regexp` accepts the `u` or `v` flag. Write `u`, which every supported
 browser has; use `v` only for a pattern that needs its set operations, as

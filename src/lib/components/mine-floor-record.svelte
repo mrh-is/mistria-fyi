@@ -54,13 +54,17 @@
 
   function segmentProgress(biome: MinesBiome): number {
     const span = biome.floors.end - biome.floors.start + 1;
-    if (span <= 0) return 0;
+    if (span <= 0) {
+      return 0;
+    }
     const completed = Math.min(Math.max(floor - biome.floors.start + 1, 0), span);
     return (completed / span) * 100;
   }
 
   function segmentWidth(biome: MinesBiome): number {
-    if (maxFloor <= 0) return 0;
+    if (maxFloor <= 0) {
+      return 0;
+    }
     return ((biome.floors.end - biome.floors.start + 1) / maxFloor) * 100;
   }
 

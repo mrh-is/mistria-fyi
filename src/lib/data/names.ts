@@ -127,7 +127,9 @@ export function getName<Category extends NameChunk>(
   locale: LocaleCode,
 ): string {
   const name = readChunk(locale, category)[id];
-  if (name !== undefined) return name;
+  if (name !== undefined) {
+    return name;
+  }
 
   throw new Error(`No "${category}" name for id "${id}" in locale "${locale}"`);
 }
@@ -160,10 +162,11 @@ export function hasNames(locale: LocaleCode, categories: readonly NameChunk[]): 
  * for already-loaded chunks resolve immediately without a second fetch. Only `locale` is fetched:
  * search, which matches English terms too, loads `"en"` explicitly.
  */
-export function loadNames(locale: LocaleCode, categories: readonly NameChunk[]): Promise<void> {
-  return Promise.all(categories.map((category) => loadChunk(locale, category))).then(
-    () => undefined,
-  );
+export async function loadNames(
+  locale: LocaleCode,
+  categories: readonly NameChunk[],
+): Promise<void> {
+  await Promise.all(categories.map((category) => loadChunk(locale, category)));
 }
 
 /**
@@ -173,7 +176,9 @@ export function loadNames(locale: LocaleCode, categories: readonly NameChunk[]):
  */
 export function nameCollator(locale: LocaleCode): Intl.Collator {
   const cached = collators.get(locale);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const collator = new Intl.Collator(locale, { sensitivity: "base", usage: "sort" });
   collators.set(locale, collator);
@@ -224,7 +229,9 @@ function loadChunk(locale: LocaleCode, category: NameChunk): Promise<void> {
 function readChunk(locale: LocaleCode, category: NameChunk): NameChunkContents {
   const key = chunkKey(locale, category);
   const chunk = chunks.get(key);
-  if (chunk) return chunk;
+  if (chunk) {
+    return chunk;
+  }
   if (!(chunkPath(locale, category) in chunkLoaders)) {
     throw new Error(`The pipeline generated no name chunk "${key}"`);
   }

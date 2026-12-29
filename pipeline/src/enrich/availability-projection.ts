@@ -4,11 +4,13 @@ import type { AvailabilityCondition } from "#lib/types/acquisition.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
 
 export function availabilityToVisibility(condition?: AvailabilityCondition): VisibilityCondition {
-  if (!condition) return ALWAYS_VISIBLE;
+  if (!condition) {
+    return ALWAYS_VISIBLE;
+  }
 
   switch (condition.type) {
     case "all":
-    case "any":
+    case "any": {
       return simplifyCondition({
         type: condition.type === "all" ? "and" : "or",
         conditions: condition.conditions.map(availabilityToVisibility) as [
@@ -16,6 +18,7 @@ export function availabilityToVisibility(condition?: AvailabilityCondition): Vis
           ...VisibilityCondition[],
         ],
       });
+    }
     case "always":
     case "hasUpperFloor":
     case "heartLevel":
@@ -24,20 +27,23 @@ export function availabilityToVisibility(condition?: AvailabilityCondition): Vis
     case "perkUnlocked":
     case "reachedSeason":
     case "renownLevel":
-    case "skillLevel":
+    case "skillLevel": {
       return condition;
+    }
     case "dateUnlocked":
     case "gamePredicate":
     case "itemAcquired":
     case "not":
     case "season":
     case "time":
-    case "weather":
+    case "weather": {
       return ALWAYS_VISIBLE;
-    case "quest":
+    }
+    case "quest": {
       return condition.state === "completed"
         ? { type: "questCompleted", questId: condition.questId }
         : { type: "questAvailable", questId: condition.questId };
+    }
   }
 }
 
@@ -55,10 +61,11 @@ export function toAvailableVisibility(condition: VisibilityCondition): Visibilit
     case "renownLevel":
     case "skillLevel":
     case "villagerKnown":
-    case "station":
+    case "station": {
       return condition;
+    }
     case "and":
-    case "or":
+    case "or": {
       return simplifyCondition({
         type: condition.type,
         conditions: condition.conditions.map(toAvailableVisibility) as [
@@ -66,7 +73,9 @@ export function toAvailableVisibility(condition: VisibilityCondition): Visibilit
           ...VisibilityCondition[],
         ],
       });
-    case "questCompleted":
+    }
+    case "questCompleted": {
       return { type: "questAvailable", questId: condition.questId };
+    }
   }
 }

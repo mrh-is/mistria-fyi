@@ -21,7 +21,9 @@ const courier = createCourier({
 });
 
 function resumeWhenVisible(): void {
-  if (document.visibilityState === "visible") courier.resume();
+  if (document.visibilityState === "visible") {
+    courier.resume();
+  }
 }
 
 function resume(): void {
@@ -41,7 +43,9 @@ export const syncCourier = {
       courier.stop();
     };
     const returned = (event: PageTransitionEvent): void => {
-      if (event.persisted) courier.start();
+      if (event.persisted) {
+        courier.start();
+      }
     };
     document.addEventListener("visibilitychange", resumeWhenVisible);
     globalThis.addEventListener("online", resume);

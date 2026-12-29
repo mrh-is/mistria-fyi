@@ -87,13 +87,17 @@ export function clampRenownLevel(level: number): number {
 
 export function getMaxMineFloor(): number {
   const lastBiome = trackerData.mines.biomes.at(-1);
-  if (!lastBiome) throw new Error("Tracker data has no mine biomes");
+  if (!lastBiome) {
+    throw new Error("Tracker data has no mine biomes");
+  }
   return lastBiome.floors.end;
 }
 
 export function getMaxRenownLevel(): number {
   const lastRank = trackerData.renown.townRanks.at(-1);
-  if (!lastRank) throw new Error("Tracker data has no town ranks");
+  if (!lastRank) {
+    throw new Error("Tracker data has no town ranks");
+  }
   return lastRank.levels.end;
 }
 
@@ -121,8 +125,12 @@ export function normalizeLevel(level: unknown, max: number): NormalizedLevel {
     return { issue: "not-a-number", value: 0 };
   }
   const floored = Math.floor(level);
-  if (floored < 0) return { issue: "negative", value: 0 };
-  if (floored > max) return { issue: "above-max", value: max };
+  if (floored < 0) {
+    return { issue: "negative", value: 0 };
+  }
+  if (floored > max) {
+    return { issue: "above-max", value: max };
+  }
   return { value: floored };
 }
 
@@ -134,11 +142,19 @@ export function isRelationshipSettled(
   villagerId: VillagerId,
   completed: DeepReadonly<ProgressState>,
 ): boolean {
-  if (!trackerData.villagers[villagerId].dateable) return true;
+  if (!trackerData.villagers[villagerId].dateable) {
+    return true;
+  }
   const relationship = completed.villagerRelationships[villagerId] ?? "undecided";
-  if (relationship === "platonic") return true;
+  if (relationship === "platonic") {
+    return true;
+  }
   const partner = getPartnerId(completed.villagerRelationships);
-  if (relationship === "romantic" && partner !== null && partner !== villagerId) return true;
-  if (relationship === "married") return completed.childChoice !== "undeclared";
+  if (relationship === "romantic" && partner !== null && partner !== villagerId) {
+    return true;
+  }
+  if (relationship === "married") {
+    return completed.childChoice !== "undeclared";
+  }
   return false;
 }

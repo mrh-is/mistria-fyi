@@ -24,7 +24,9 @@ export function evaluateExpressions(fiddle: ParsedGameData): void {
   const itemsRoot = fiddle.items as
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
-  if (!itemsRoot) return;
+  if (!itemsRoot) {
+    return;
+  }
 
   const itemsById = new Map<string, Record<string, unknown>>();
   const itemRootPathById = new Map<string, string>();
@@ -71,7 +73,9 @@ export function evaluateExpressions(fiddle: ParsedGameData): void {
   // Enforce complete resolution: no string expressions should remain
   for (const [itemId, item] of itemsById) {
     const value = item.value as Record<string, unknown> | undefined;
-    if (!value) continue;
+    if (!value) {
+      continue;
+    }
     for (const field of ["bin", "store"] as const) {
       if (typeof value[field] === "string") {
         throw itemError(
@@ -150,7 +154,9 @@ function calculateRecipeCost(
 
 function itemError(context: ValueEvaluationContext, itemId: string, message: string): Error {
   const itemRoot = context.itemRootPathById.get(itemId);
-  if (!itemRoot) return new Error(message);
+  if (!itemRoot) {
+    return new Error(message);
+  }
   return new Error(`${message} in ${sourceFileFor(context.fiddle, itemRoot)}`);
 }
 
@@ -210,10 +216,16 @@ function resolveValueField(
     throw itemError(context, requesterId, `Value dependency references missing item "${itemId}"`);
   }
   const value = item.value as Record<string, unknown> | undefined;
-  if (!value) return undefined;
+  if (!value) {
+    return undefined;
+  }
   const raw = value[field];
-  if (raw === undefined) return undefined;
-  if (typeof raw === "number") return raw;
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (typeof raw === "number") {
+    return raw;
+  }
   if (typeof raw !== "string") {
     throw itemError(
       context,

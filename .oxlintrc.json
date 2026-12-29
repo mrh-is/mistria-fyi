@@ -59,7 +59,6 @@
     "typescript/strict-boolean-expressions": "off",
     "typescript/strict-void-return": "off",
     "unicorn/max-nested-calls": "off",
-    "unicorn/no-useless-undefined": "off",
     "unicorn/prefer-query-selector": "off",
 
     // 3. Preferences: nothing forces these; we don't want the rule. Keep this section as close to
@@ -119,8 +118,7 @@
       "error",
       { "allowDefaultCaseForExhaustiveSwitch": false }
     ],
-    "unicorn/switch-case-braces": ["error", "avoid"], // The default adds braces to 345 cases that declare nothing.
-    "curly": ["error", "multi-line", "consistent"], // One-line guards (`if (!x) return;`) stay on one line; the default rewrites 2,065.
+    "unicorn/no-useless-undefined": ["error", { "checkArguments": false }], // TypeScript rejects a call that omits a required `T | undefined` parameter.
     // A suppression has to say why; the default accepts three characters.
     "typescript/ban-ts-comment": ["error", { "minimumDescriptionLength": 10 }],
     // The defaults let `string | undefined` be added to a string, which puts "undefined" in the text.

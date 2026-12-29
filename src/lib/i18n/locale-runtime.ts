@@ -50,8 +50,12 @@ export function inLocale<T>(
 
 export function getLocale(): LocaleCode {
   const scoped = localeOverride ?? testLocale?.() ?? readServerLocale?.();
-  if (scoped) return scoped;
-  if (typeof location === "undefined") return BASE_LOCALE;
+  if (scoped) {
+    return scoped;
+  }
+  if (typeof location === "undefined") {
+    return BASE_LOCALE;
+  }
   return localeFromPath(location.pathname) ?? readLocaleCookie() ?? BASE_LOCALE;
 }
 

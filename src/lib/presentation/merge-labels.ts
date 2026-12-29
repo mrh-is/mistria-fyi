@@ -81,7 +81,9 @@ export function formatMergeCount(
   count: number,
   locale: LocaleCode,
 ): null | string {
-  if (count === 0) return null;
+  if (count === 0) {
+    return null;
+  }
   return inLocale(locale, () => MERGE_COUNT_LABELS[key].format(count, formatNumber(count, locale)));
 }
 

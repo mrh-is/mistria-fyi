@@ -722,7 +722,9 @@ describe("POST /api/feedback", () => {
       if (typeof url === "string" && url.includes("turnstile")) {
         return Promise.resolve(turnstileSuccessResponse());
       }
-      if (isExchange(url)) return Promise.resolve(installationTokenResponse());
+      if (isExchange(url)) {
+        return Promise.resolve(installationTokenResponse());
+      }
       return Promise.reject(new TypeError("fetch failed"));
     });
 
@@ -940,8 +942,12 @@ describe("POST /api/feedback GitHub credentials", () => {
 
   it("reuses the cached installation token across requests", async () => {
     const fetchMock = vi.fn((url: string) => {
-      if (url.includes("turnstile")) return Promise.resolve(turnstileSuccessResponse());
-      if (isExchange(url)) return Promise.resolve(installationTokenResponse());
+      if (url.includes("turnstile")) {
+        return Promise.resolve(turnstileSuccessResponse());
+      }
+      if (isExchange(url)) {
+        return Promise.resolve(installationTokenResponse());
+      }
       return Promise.resolve(githubSuccessResponse());
     });
 
@@ -956,8 +962,12 @@ describe("POST /api/feedback GitHub credentials", () => {
     vi.spyOn(console, "error").mockReturnValue(undefined);
     let issueStatus = 401;
     const fetchMock = vi.fn((url: string) => {
-      if (url.includes("turnstile")) return Promise.resolve(turnstileSuccessResponse());
-      if (isExchange(url)) return Promise.resolve(installationTokenResponse());
+      if (url.includes("turnstile")) {
+        return Promise.resolve(turnstileSuccessResponse());
+      }
+      if (isExchange(url)) {
+        return Promise.resolve(installationTokenResponse());
+      }
       return Promise.resolve(
         issueStatus === 401
           ? Response.json({ message: "Bad credentials" }, { status: 401 })
@@ -1086,7 +1096,9 @@ describe("POST /api/feedback GitHub credentials", () => {
   it("returns 503 without logging the error when the token exchange request throws", async () => {
     const consoleError = vi.spyOn(console, "error").mockReturnValue(undefined);
     const fetchMock = vi.fn((url: string) => {
-      if (url.includes("turnstile")) return Promise.resolve(turnstileSuccessResponse());
+      if (url.includes("turnstile")) {
+        return Promise.resolve(turnstileSuccessResponse());
+      }
       return Promise.reject(new TypeError("fetch failed"));
     });
 

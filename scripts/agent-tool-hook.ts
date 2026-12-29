@@ -22,14 +22,18 @@ export function agentToolHook(
   const event = input.hook_event_name;
   // Claude & Codex always name the event. Copilot CLI runs these hooks with its own schema, which
   // names none, so it gets no upkeep rather than a denied tool call.
-  if (event === undefined) return undefined;
+  if (event === undefined) {
+    return undefined;
+  }
   if (event !== "PostToolUse") {
     throw new Error("Unsupported agent tool hook event.");
   }
   if (!input.cwd) {
     throw new Error("Missing hook cwd; report the unsupported agent payload before continuing.");
   }
-  if (!existsSync(input.cwd) || !sameRepository(origin, input.cwd)) return undefined;
+  if (!existsSync(input.cwd) || !sameRepository(origin, input.cwd)) {
+    return undefined;
+  }
   return formatEdit(input, run);
 }
 

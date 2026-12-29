@@ -60,7 +60,9 @@ describe("AlmanacContent", () => {
       .filter(([, { items }]) => items.length > INITIAL_ROW_BUDGET * 3)
       .toSorted(([, a], [, b]) => a.items.length - b.items.length)
       .at(0);
-    if (!category) throw new Error("Expected an Almanac category that needs several frames");
+    if (!category) {
+      throw new Error("Expected an Almanac category that needs several frames");
+    }
     const [categoryId, { items }] = category;
     const categoryName = getName("ui", categoryId, "en");
     userState.toggleShowSpoilers();
@@ -80,7 +82,9 @@ describe("AlmanacContent", () => {
     await fireEvent.click(trigger);
 
     const section = trigger.closest("[data-tracker-section]");
-    if (!section) throw new Error("Expected the trigger inside its section");
+    if (!section) {
+      throw new Error("Expected the trigger inside its section");
+    }
 
     expect(section.querySelectorAll("[data-tracker-row]").length).toBeGreaterThan(0);
 
@@ -138,7 +142,9 @@ describe("AlmanacContent", () => {
       ]),
     );
 
-    for (const subtitle of subtitles) expect(subtitle).toHaveClass("tracker-row__subtitle");
+    for (const subtitle of subtitles) {
+      expect(subtitle).toHaveClass("tracker-row__subtitle");
+    }
 
     expect(
       view.getByRole("button", { name: "Check Animated Clouds Window, Oak" }),

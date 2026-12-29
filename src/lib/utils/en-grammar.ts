@@ -12,7 +12,9 @@ import type { BaseSegmentLookups } from "#lib/utils/format.js";
 
 /** Shortens repetitive English quest name prefixes; other locales' names are shown as-is. */
 export function displayQuestName(name: string, questType: QuestType, locale: LocaleCode): string {
-  if (locale !== "en") return name;
+  if (locale !== "en") {
+    return name;
+  }
   if (questType === "fetch") {
     // "Request for a {item}" / "Request for {item}" → "{item}"
     // "Important Request for a Moon Fruit" → "Moon Fruit (Important)"
@@ -35,8 +37,12 @@ export function formatBiomeName(
   locale: LocaleCode,
 ): string {
   const biome = requireBiome(biomeId, biomes);
-  if (locale !== "en") return biome.name;
-  if (biome.name.startsWith("The ")) return `the ${biome.name.slice(4)}`;
+  if (locale !== "en") {
+    return biome.name;
+  }
+  if (biome.name.startsWith("The ")) {
+    return `the ${biome.name.slice(4)}`;
+  }
   return `the ${biome.name}`;
 }
 
@@ -65,7 +71,9 @@ export function formatStoreName(
 
 /** English prefixes "a"/"an"; other locales' messages handle articles themselves. */
 export function withIndefiniteArticle(name: string, locale: LocaleCode): string {
-  if (locale !== "en") return name;
+  if (locale !== "en") {
+    return name;
+  }
   const firstChar = name.charAt(0).toLowerCase();
   const article = "aeiou".includes(firstChar) ? "an" : "a";
   return `${article} ${name}`;

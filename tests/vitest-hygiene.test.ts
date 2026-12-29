@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
-const reporter = { error: () => undefined };
+const reporter = { error: () => {} };
 const originalError = reporter.error;
 const originalGlobal = Object.getOwnPropertyDescriptor(globalThis, "__vitestHygieneProbe");
 

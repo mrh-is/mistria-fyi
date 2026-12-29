@@ -96,7 +96,9 @@ it("hides the Completed divider when a search leaves only an empty Progress grou
 
   // A finished skill still matches, so the divider stays for it.
   userState.setSkillLevel(firstSkill, MAX_SKILL_LEVEL);
-  for (const perk of perksOfSkill(firstSkill)) userState.togglePerk(perk);
+  for (const perk of perksOfSkill(firstSkill)) {
+    userState.togglePerk(perk);
+  }
   toolbarState.setSearchQuery(getName("skills", firstSkill, "en"));
   await tick();
   await tick();

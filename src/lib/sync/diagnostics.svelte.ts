@@ -98,7 +98,9 @@ export function createSyncDiagnostics(): SyncDiagnostics {
         let remainingIds = 100;
         const fields = { ...save.extraction.fields, ...save.extraction.identity };
         for (const [field, extracted] of Object.entries(fields)) {
-          if (extracted.completeness !== "unknown") continue;
+          if (extracted.completeness !== "unknown") {
+            continue;
+          }
           const ids = extracted.diagnostics
             .flatMap((diagnostic) =>
               diagnostic.code === "unknown-id"
@@ -130,8 +132,11 @@ export function createSyncDiagnostics(): SyncDiagnostics {
           const existing = policies.find(
             (entry) => entry.field === field && entry.policy === policy,
           );
-          if (existing) existing.count++;
-          else policies.push({ count: 1, field, policy });
+          if (existing) {
+            existing.count++;
+          } else {
+            policies.push({ count: 1, field, policy });
+          }
         }
         let farmHash: null | string = null;
         if (saveNumber !== null) {

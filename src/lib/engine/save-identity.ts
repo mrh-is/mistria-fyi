@@ -39,8 +39,12 @@ export function readSaveIdentity(bundle: SaveBundle): Omit<SaveImportMetadata, "
 export type FarmMatch = "different" | "same" | "unidentified";
 
 export function compareFarms(tracked: FarmIdentity | null, incoming: FarmIdentity): FarmMatch {
-  if (!tracked?.saveNumber || !incoming.saveNumber) return "unidentified";
-  if (tracked.saveNumber !== incoming.saveNumber) return "different";
+  if (!tracked?.saveNumber || !incoming.saveNumber) {
+    return "unidentified";
+  }
+  if (tracked.saveNumber !== incoming.saveNumber) {
+    return "different";
+  }
   return creationVersionsDiffer(tracked.creationVersion, incoming.creationVersion)
     ? "different"
     : "same";

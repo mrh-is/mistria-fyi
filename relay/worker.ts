@@ -125,8 +125,12 @@ function isFailureKind(value: null | string): value is FailureKind {
 function failureKind(error: unknown): FailureKind {
   if (typeof error === "object" && error !== null) {
     const flags = error as { overloaded?: unknown; retryable?: unknown };
-    if (flags.overloaded === true) return "object-overloaded";
-    if (flags.retryable === true) return "object-transient";
+    if (flags.overloaded === true) {
+      return "object-overloaded";
+    }
+    if (flags.retryable === true) {
+      return "object-transient";
+    }
   }
   if (
     error instanceof TypeError ||
@@ -151,7 +155,9 @@ function recordFailure(env: Env, ctx: ExecutionContext, kind: FailureKind): void
   pendingFailures.set(kind, (pendingFailures.get(kind) ?? 0) + 1);
   const now = Date.now();
   // If a request's timer was canceled, a later failure can take over once it was due.
-  if (scheduledFailureFlush && now < scheduledFailureFlush.due) return;
+  if (scheduledFailureFlush && now < scheduledFailureFlush.due) {
+    return;
+  }
   const elapsed = Math.max(0, now - lastFailureFlush);
   const flush = { due: now + Math.max(0, FAILURE_FLUSH_INTERVAL - elapsed) };
   scheduledFailureFlush = flush;
@@ -160,8 +166,12 @@ function recordFailure(env: Env, ctx: ExecutionContext, kind: FailureKind): void
 
 async function flushFailures(env: Env, flush: { due: number }): Promise<void> {
   const delay = flush.due - Date.now();
-  if (delay > 0) await scheduler.wait(delay);
-  if (scheduledFailureFlush !== flush) return;
+  if (delay > 0) {
+    await scheduler.wait(delay);
+  }
+  if (scheduledFailureFlush !== flush) {
+    return;
+  }
   lastFailureFlush = Date.now();
   scheduledFailureFlush = undefined;
   const batch = JSON.stringify(Object.fromEntries(pendingFailures));
@@ -204,16 +214,22 @@ async function sameSecret(left: string, right: string): Promise<boolean> {
 
 /** Bound actual streamed bytes; Content-Length is neither required nor trusted. */
 async function bodyBytes(request: Request, maximum: number): Promise<ArrayBuffer | null> {
-  if (Number(request.headers.get("Content-Length")) > maximum) return null;
+  if (Number(request.headers.get("Content-Length")) > maximum) {
+    return null;
+  }
   const stream: null | ReadableStream<Uint8Array> = request.body;
   const reader = stream?.getReader();
-  if (!reader) return new ArrayBuffer(0);
+  if (!reader) {
+    return new ArrayBuffer(0);
+  }
   const chunks: Uint8Array[] = [];
   let length = 0;
   for (;;) {
     // oxlint-disable-next-line no-await-in-loop -- A bounded stream must be consumed sequentially.
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) {
+      break;
+    }
     length += value.byteLength;
     if (length > maximum) {
       // oxlint-disable-next-line no-await-in-loop -- Cancel this reader before rejecting its body.
@@ -233,7 +249,9 @@ async function bodyBytes(request: Request, maximum: number): Promise<ArrayBuffer
 
 async function smallJson(request: Request): Promise<null | Record<string, unknown>> {
   const bytes = await bodyBytes(request, 4096);
-  if (!bytes) return null;
+  if (!bytes) {
+    return null;
+  }
   try {
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
     return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -262,10 +280,14 @@ async function pauseEnd(env: Env): Promise<number> {
     return pauseCheck.until;
   }
   const gate = await control(env).fetch("https://control/gate");
-  if (!gate.ok) throw new Error("Relay control gate failed");
+  if (!gate.ok) {
+    throw new Error("Relay control gate failed");
+  }
   const { until } = await gate.json<{ until: number }>();
   // An admin pause this isolate handled meanwhile is newer than this answer; keep it.
-  if (!pauseCheck || pauseCheck.checkedAt <= now) pauseCheck = { checkedAt: now, until };
+  if (!pauseCheck || pauseCheck.checkedAt <= now) {
+    pauseCheck = { checkedAt: now, until };
+  }
   return until;
 }
 
@@ -278,7 +300,9 @@ function clientPrefix(ip: string): null | string {
       ? parts.map(Number).join(".")
       : null;
   }
-  if (!/^[\da-f:.]+$/iu.test(ip)) return null;
+  if (!/^[\da-f:.]+$/iu.test(ip)) {
+    return null;
+  }
   let canonical: string;
   try {
     canonical = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
@@ -324,16 +348,26 @@ async function clientBucket(prefix: string, secret: string): Promise<string> {
 
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  if (url.search) return json("bad-request", 400);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+  if (url.search) {
+    return json("bad-request", 400);
+  }
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204 });
+  }
   if (url.pathname === "/v1/admin/failures" && request.method === "GET") {
-    if (!(await isAdmin(request, env))) return json("forbidden", 403);
+    if (!(await isAdmin(request, env))) {
+      return json("forbidden", 403);
+    }
     return control(env).fetch("https://control/failures");
   }
   if (url.pathname === "/v1/admin/pause" && request.method === "PUT") {
-    if (!(await isAdmin(request, env))) return json("forbidden", 403);
+    if (!(await isAdmin(request, env))) {
+      return json("forbidden", 403);
+    }
     const body = await bodyBytes(request, 4096);
-    if (!body) return json("too-large", 413);
+    if (!body) {
+      return json("too-large", 413);
+    }
     const response = await control(env).fetch(
       new Request("https://control/pause", { body, method: "PUT" }),
     );
@@ -345,26 +379,38 @@ async function route(request: Request, env: Env): Promise<Response> {
     return response;
   }
   const match = MAILBOX_ROUTE.exec(url.pathname);
-  if (!match) return json("not-found", 404);
+  if (!match) {
+    return json("not-found", 404);
+  }
   const create = request.method === "POST" && !match[2];
   const upload = request.method === "PUT" && isEnvelopeSuffix(match[2]);
   const read = request.method === "GET" && !match[2];
   const retire = request.method === "DELETE" && !match[2];
-  if (!create && !upload && !read && !retire) return json("method-not-allowed", 405);
-  if (!read && !bearer(request)) return json("unauthorized", 401);
+  if (!create && !upload && !read && !retire) {
+    return json("method-not-allowed", 405);
+  }
+  if (!read && !bearer(request)) {
+    return json("unauthorized", 401);
+  }
   const prefix =
     create || read ? clientPrefix(request.headers.get("CF-Connecting-IP") ?? "") : null;
-  if ((create || read) && !prefix) return json("bad-request", 400);
+  if ((create || read) && !prefix) {
+    return json("bad-request", 400);
+  }
   if (read && prefix) {
     const limit = await env.READ_RATE.limit({ key: prefix });
-    if (!limit.success) return rateLimited(Date.now() + MINUTE);
+    if (!limit.success) {
+      return rateLimited(Date.now() + MINUTE);
+    }
   }
   if (create && prefix) {
     if (!env.IP_RATE_SECRET || !env.TURNSTILE_SECRET || !env.TURNSTILE_HOSTNAME) {
       return failed("secret-missing");
     }
     const limit = await env.CREATE_RATE.limit({ key: prefix });
-    if (!limit.success) return rateLimited(Date.now() + MINUTE);
+    if (!limit.success) {
+      return rateLimited(Date.now() + MINUTE);
+    }
   }
   const headers = new Headers();
   for (const name of [
@@ -376,11 +422,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     "Upgrade",
   ]) {
     const value = request.headers.get(name);
-    if (value !== null) headers.set(name, value);
+    if (value !== null) {
+      headers.set(name, value);
+    }
   }
   if (create || upload || read) {
     const until = await pauseEnd(env);
-    if (until > Date.now()) return paused(until);
+    if (until > Date.now()) {
+      return paused(until);
+    }
   }
   if (create && prefix) {
     headers.set("X-Relay-Client", await clientBucket(prefix, env.IP_RATE_SECRET));
@@ -388,13 +438,21 @@ async function route(request: Request, env: Env): Promise<Response> {
   // Buffer bounded network input before any mailbox lock; a slow uplink cannot block followers.
   const body =
     create || upload ? await bodyBytes(request, upload ? MAX_ENVELOPE : 4096) : undefined;
-  if (body === null) return json("too-large", 413);
+  if (body === null) {
+    return json("too-large", 413);
+  }
   const stub = env.MAILBOXES.get(env.MAILBOXES.idFromName(match[1]));
   // Never forward the client address, cookies, URLs with query strings, or incidental headers.
   let action = "read";
-  if (create) action = "create";
-  if (upload) action = "upload";
-  if (retire) action = "retire";
+  if (create) {
+    action = "create";
+  }
+  if (upload) {
+    action = "upload";
+  }
+  if (retire) {
+    action = "retire";
+  }
   return stub.fetch(
     new Request(`https://mailbox/${action}`, {
       body,
@@ -419,7 +477,9 @@ export default {
     const reported = headers.get(FAILURE_HEADER);
     headers.delete(FAILURE_HEADER);
     failure ??= isFailureKind(reported) ? reported : undefined;
-    if (failure) recordFailure(env, ctx, failure);
+    if (failure) {
+      recordFailure(env, ctx, failure);
+    }
     headers.set("Cache-Control", "no-store");
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Access-Control-Allow-Origin", "*");
@@ -461,10 +521,18 @@ export class Mailbox implements DurableObject {
       const retired =
         meta?.retired === true ||
         (meta?.retired === false && now >= Math.max(meta.lastUpload, meta.createdAt) + MAILBOX_TTL);
-      if (retired) return json("retired", 410);
-      if (path === "/create") return this.create(request, meta);
-      if (!meta) return json("not-found", 404);
-      if (path === "/read") return this.read(request, meta);
+      if (retired) {
+        return json("retired", 410);
+      }
+      if (path === "/create") {
+        return this.create(request, meta);
+      }
+      if (!meta) {
+        return json("not-found", 404);
+      }
+      if (path === "/read") {
+        return this.read(request, meta);
+      }
       const token = bearer(request);
       if (!token || !(await sameSecret(await hash(token), meta.tokenHash))) {
         return json("forbidden", 403);
@@ -473,14 +541,18 @@ export class Mailbox implements DurableObject {
         await this.tombstone();
         return json("retired");
       }
-      if (path === "/upload") return this.upload(request, meta);
+      if (path === "/upload") {
+        return this.upload(request, meta);
+      }
       return json("not-found", 404);
     });
   }
 
   private async create(request: Request, existing: LiveMailbox | undefined): Promise<Response> {
     const token = bearer(request);
-    if (!token) return json("unauthorized", 401);
+    if (!token) {
+      return json("unauthorized", 401);
+    }
     const tokenHash = await hash(token);
     if (existing) {
       return (await sameSecret(tokenHash, existing.tokenHash))
@@ -507,7 +579,9 @@ export class Mailbox implements DurableObject {
         method: "POST",
         signal: AbortSignal.timeout(5000),
       });
-      if (!verified.ok) return failed("siteverify-unreachable");
+      if (!verified.ok) {
+        return failed("siteverify-unreachable");
+      }
       result = await verified.json();
     } catch {
       // A timeout, network error, or unreadable answer all mean Siteverify didn't answer usefully.
@@ -531,7 +605,9 @@ export class Mailbox implements DurableObject {
       body: request.headers.get("X-Relay-Client"),
       method: "POST",
     });
-    if (!admitted.ok) return admitted;
+    if (!admitted.ok) {
+      return admitted;
+    }
     const now = Date.now();
     await this.ctx.storage.transaction(async (storage) => {
       await storage.put("meta", {
@@ -561,18 +637,26 @@ export class Mailbox implements DurableObject {
     if (request.headers.get("Content-Type") !== ENVELOPE_CONTENT_TYPE) {
       return json("bad-request", 400);
     }
-    if (counter < meta.counter) return json("stale-counter", 409);
+    if (counter < meta.counter) {
+      return json("stale-counter", 409);
+    }
     const now = Date.now();
     const day = Math.floor(now / DAY);
     const count = day === meta.uploadDay ? meta.uploadCount : 0;
     if (counter > meta.counter) {
       const retryAt = Math.max(meta.lastUpload + MINUTE, count >= 60 ? (day + 1) * DAY : 0);
-      if (now < retryAt) return rateLimited(retryAt);
+      if (now < retryAt) {
+        return rateLimited(retryAt);
+      }
     }
     const bytes = await bodyBytes(request, MAX_ENVELOPE);
-    if (!bytes) return json("too-large", 413);
+    if (!bytes) {
+      return json("too-large", 413);
+    }
     // AES-GCM's 96-bit nonce & 128-bit tag are part of the opaque body.
-    if (bytes.byteLength < 28) return json("bad-request", 400);
+    if (bytes.byteLength < 28) {
+      return json("bad-request", 400);
+    }
     const digest = await hash(bytes);
     if (counter === meta.counter) {
       return digest === meta.digest ? json("stored") : json("counter-conflict", 409);
@@ -603,17 +687,23 @@ export class Mailbox implements DurableObject {
         : undefined;
     if (request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
       const now = Date.now();
-      if (this.sweepSockets(now, true).open >= MAX_FOLLOWERS) return rateLimited(now + MINUTE);
+      if (this.sweepSockets(now, true).open >= MAX_FOLLOWERS) {
+        return rateLimited(now + MINUTE);
+      }
       const pair = new WebSocketPair();
       this.ctx.acceptWebSocket(pair[1]);
       pair[1].serializeAttachment({ openedAt: now } satisfies SocketAttachment);
       const deadline = now + SOCKET_LIFETIME;
       const alarm = await this.ctx.storage.getAlarm();
-      if (alarm === null || alarm > deadline) await this.ctx.storage.setAlarm(deadline);
+      if (alarm === null || alarm > deadline) {
+        await this.ctx.storage.setAlarm(deadline);
+      }
       pair[1].send(bytes ? Mailbox.envelopeMessage(meta, bytes) : Mailbox.push({ state: "empty" }));
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
-    if (!bytes) return json("empty");
+    if (!bytes) {
+      return json("empty");
+    }
     const headers = {
       "Content-Type": ENVELOPE_CONTENT_TYPE,
       ETag: `"${meta.counter}-${meta.digest}"`,
@@ -633,7 +723,9 @@ export class Mailbox implements DurableObject {
   private static envelopeMessage(meta: LiveMailbox, bytes: ArrayBuffer): string {
     // A loop avoids spreading a 256 KiB array onto the JavaScript call stack.
     let binary = "";
-    for (const byte of new Uint8Array(bytes)) binary += String.fromCodePoint(byte);
+    for (const byte of new Uint8Array(bytes)) {
+      binary += String.fromCodePoint(byte);
+    }
     return Mailbox.push({
       counter: meta.counter,
       envelope: btoa(binary),
@@ -646,7 +738,9 @@ export class Mailbox implements DurableObject {
     for (const socket of this.ctx.getWebSockets()) {
       try {
         socket.send(message);
-        if (close) socket.close(1000, "retired");
+        if (close) {
+          socket.close(1000, "retired");
+        }
       } catch {
         // A disconnected follower does not block persistence or other followers.
         socket.close(1011, "reconnect");
@@ -663,7 +757,9 @@ export class Mailbox implements DurableObject {
     let open = 0;
     for (const socket of this.ctx.getWebSockets()) {
       // A socket already closing, such as after a failed send, no longer holds a place.
-      if (socket.readyState !== WebSocket.READY_STATE_OPEN) continue;
+      if (socket.readyState !== WebSocket.READY_STATE_OPEN) {
+        continue;
+      }
       const attachment = socket.deserializeAttachment() as null | SocketAttachment;
       const deadline = (attachment?.openedAt ?? 0) + SOCKET_LIFETIME;
       if (close && now >= deadline) {
@@ -694,7 +790,9 @@ export class Mailbox implements DurableObject {
       const now = Date.now();
       const sockets = this.sweepSockets(now, true);
       const meta = await this.ctx.storage.get<MailboxMeta>("meta");
-      if (!meta || meta.retired) return;
+      if (!meta || meta.retired) {
+        return;
+      }
       const retireAt = Math.max(meta.lastUpload, meta.createdAt) + MAILBOX_TTL;
       if (now >= retireAt) {
         await this.tombstone();
@@ -738,11 +836,17 @@ export class RelayControl implements DurableObject {
     }
     return this.ctx.blockConcurrencyWhile(async () => {
       const now = Date.now();
-      if (path === "/failure") return this.countFailures(await smallJson(request), now);
-      if (path === "/failures") return Response.json({ failures: await this.failures(now) });
+      if (path === "/failure") {
+        return this.countFailures(await smallJson(request), now);
+      }
+      if (path === "/failures") {
+        return Response.json({ failures: await this.failures(now) });
+      }
       if (path === "/pause") {
         const body = await smallJson(request);
-        if (!body) return json("bad-request", 400);
+        if (!body) {
+          return json("bad-request", 400);
+        }
         const until = body.until ?? now + DAY;
         if (
           typeof until !== "number" ||
@@ -756,10 +860,16 @@ export class RelayControl implements DurableObject {
         return Response.json({ until });
       }
       const pausedUntil = await this.ctx.storage.get<number>("pausedUntil");
-      if (pausedUntil && pausedUntil > now) return paused(pausedUntil);
-      if (path !== "/admit") return json("not-found", 404);
+      if (pausedUntil && pausedUntil > now) {
+        return paused(pausedUntil);
+      }
+      if (path !== "/admit") {
+        return json("not-found", 404);
+      }
       const client = await request.text();
-      if (!/^[\da-f]{4}$/u.test(client)) return json("bad-request", 400);
+      if (!/^[\da-f]{4}$/u.test(client)) {
+        return json("bad-request", 400);
+      }
       const day = Math.floor(now / DAY);
       const hour = Math.floor(now / HOUR);
       const previous = await this.ctx.storage.get<Usage>("usage");
@@ -814,7 +924,9 @@ export class RelayControl implements DurableObject {
     await this.ctx.storage.transaction(async (storage) => {
       await storage.put("failures", failures);
       const alarm = await storage.getAlarm();
-      if (alarm === null || alarm > pruneAt) await storage.setAlarm(pruneAt);
+      if (alarm === null || alarm > pruneAt) {
+        await storage.setAlarm(pruneAt);
+      }
     });
     return new Response(null, { status: 204 });
   }

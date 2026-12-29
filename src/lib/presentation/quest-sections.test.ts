@@ -23,7 +23,9 @@ function married(villager: string): Partial<Record<VillagerId, VillagerRelations
 
 function section(sections: QuestSection[], questType: QuestType): QuestSection {
   const found = sections.find((s) => s.questType === questType);
-  if (!found) throw new Error(`No ${questType} section`);
+  if (!found) {
+    throw new Error(`No ${questType} section`);
+  }
   return found;
 }
 
@@ -49,14 +51,18 @@ describe("buildQuestSections", () => {
       ),
     );
 
-    for (const s of sections) expect(s.rows.length).toBeGreaterThan(0);
+    for (const s of sections) {
+      expect(s.rows.length).toBeGreaterThan(0);
+    }
   });
 
   it("never lists a pregnancy quest as its own row", () => {
     const questIds = sections.flatMap((s) =>
       s.rows.filter((row) => row.kind === "quest").map((row) => row.id),
     );
-    for (const id of questIds) expect(PREGNANCY_QUEST_IDS.has(id)).toBe(false);
+    for (const id of questIds) {
+      expect(PREGNANCY_QUEST_IDS.has(id)).toBe(false);
+    }
   });
 
   it("lists every other quest exactly once", () => {
@@ -73,7 +79,9 @@ describe("buildQuestSections", () => {
   it("follows the game's chain order where one exists", () => {
     for (const s of sections) {
       const chain = trackerData.questOrder[s.questType];
-      if (!chain) continue;
+      if (!chain) {
+        continue;
+      }
       const chained = s.rows.map((row) => row.id).filter((id) => chain.includes(id));
 
       expect(chained).toEqual(chain.filter((id) => chained.includes(id)));
@@ -88,7 +96,9 @@ describe("buildQuestSections", () => {
     expect(names).toEqual(names.toSorted((a, b) => nameCollator("en").compare(a, b)));
 
     for (const row of fetch) {
-      if (row.kind !== "quest") continue;
+      if (row.kind !== "quest") {
+        continue;
+      }
       const quest = trackerData.quests.fetch[row.id];
 
       expect(row.displayName).toBe(getName("items", quest.itemId, "en"));

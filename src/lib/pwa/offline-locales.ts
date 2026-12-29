@@ -23,7 +23,9 @@ export function keepLocaleOffline(
 ): void {
   // The DOM types promise a container, but browsers omit it outside secure contexts.
   const target = container ?? ("serviceWorker" in navigator ? navigator.serviceWorker : undefined);
-  if (!target) return;
+  if (!target) {
+    return;
+  }
   const message: CacheLocalesMessage = {
     type: CACHE_LOCALES_MESSAGE,
     current: locale,
@@ -57,7 +59,9 @@ export function ensureLocaleCachedOffline(
 ): Promise<boolean | undefined> {
   const target = container ?? ("serviceWorker" in navigator ? navigator.serviceWorker : undefined);
   const worker = target?.controller;
-  if (!worker) return Promise.resolve(undefined);
+  if (!worker) {
+    return Promise.resolve(undefined);
+  }
 
   const channel = new MessageChannel();
   const message: CacheLocalesMessage = { type: CACHE_LOCALES_MESSAGE, locales: [locale] };

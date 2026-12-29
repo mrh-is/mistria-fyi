@@ -115,7 +115,9 @@ describe("VillagersContent alphabet index", () => {
     const view = renderWithFeedback(VillagersContent, { indexed: true, locale: "en" });
     const letters = view.getAllByRole("button").map((button) => button.textContent.trim());
 
-    for (const initial of knownInitials) expect(letters).toContain(initial);
+    for (const initial of knownInitials) {
+      expect(letters).toContain(initial);
+    }
 
     expect(letters).not.toContain(hiddenOnly);
   });
@@ -145,12 +147,16 @@ describe("VillagersContent with completed villagers hidden", () => {
     const dateable = recordKeys(trackerData.villagers).find(
       (id) => trackerData.villagers[id].dateable,
     );
-    if (!dateable) throw new Error("fixture has no dateable villager");
+    if (!dateable) {
+      throw new Error("fixture has no dateable villager");
+    }
     userState.setHeartLevel(dateable, MAX_HEART_LEVEL);
     const view = renderWithFeedback(VillagersContent, { locale: "en" });
     const record = view.container.querySelector<HTMLElement>(`#villager-${dateable}`);
     const bestFriend = record?.querySelector<HTMLButtonElement>("[data-relationship-action]");
-    if (!bestFriend) throw new Error("Best Friend action missing");
+    if (!bestFriend) {
+      throw new Error("Best Friend action missing");
+    }
 
     expect(bestFriend).toHaveTextContent("Best Friend");
 

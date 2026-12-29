@@ -14,7 +14,9 @@ import type { UserProgressionState } from "./visibility.js";
 
 const questTypeById = new Map<QuestId, QuestType>();
 for (const [type, quests] of recordEntries(trackerData.quests)) {
-  for (const questId of recordKeys(quests)) questTypeById.set(questId, type);
+  for (const questId of recordKeys(quests)) {
+    questTypeById.set(questId, type);
+  }
 }
 
 /** What decides whether a row is doable: today's season & weather, & the player's recorded progress. */
@@ -97,8 +99,12 @@ export function isDoableToday(
   ctx: DayContext,
   showsSource: ShowsSource = () => true,
 ): boolean {
-  if (!isConditionVisible(row.visibility, ctx.progressionState)) return false;
-  if (row.sources.length === 0) return true;
+  if (!isConditionVisible(row.visibility, ctx.progressionState)) {
+    return false;
+  }
+  if (row.sources.length === 0) {
+    return true;
+  }
   return row.sources.some((source) => showsSource(source) && isSourceDoable(source, ctx));
 }
 
@@ -116,9 +122,13 @@ export function isRowShown(
  * predicates, date unlocks) count as met, & time of day never counts against it.
  */
 export function isSourceDoable(source: Source, ctx: DayContext): boolean {
-  if (!isSourceVisible(source, ctx.progressionState)) return false;
+  if (!isSourceVisible(source, ctx.progressionState)) {
+    return false;
+  }
   const mineFloor = sourceMineFloor(source, ctx.mines);
-  if (mineFloor !== undefined && ctx.progressionState.mineFloor < mineFloor) return false;
+  if (mineFloor !== undefined && ctx.progressionState.mineFloor < mineFloor) {
+    return false;
+  }
   if (source.type === "festival" || source.type === "festival_activity") {
     const date = ctx.festivals?.[source.festivalId]?.date;
     if (
@@ -130,23 +140,31 @@ export function isSourceDoable(source: Source, ctx: DayContext): boolean {
     }
   }
   if (source.type === "artifact_replicator") {
-    if (ctx.replicatorUnlocked === false) return false;
+    if (ctx.replicatorUnlocked === false) {
+      return false;
+    }
     const acquired = isAvailabilityDoable(
       { type: "itemAcquired", itemId: source.originalItemId },
       ctx,
       { acquiredItems: ctx.acquiredItems },
     );
-    if (!acquired) return false;
+    if (!acquired) {
+      return false;
+    }
   }
   return isAvailabilityDoable(getAvailabilityCondition(source), ctx);
 }
 
 function sourceMineFloor(source: Source, mines: DayContext["mines"]): number | undefined {
-  if (!mines) return undefined;
+  if (!mines) {
+    return undefined;
+  }
   const { biomes, monsters } = mines;
   if (source.type === "monster") {
     const spawnBiomes = monsters[source.monsterId]?.biomes;
-    if (spawnBiomes) return biomes.find(({ id }) => spawnBiomes.includes(id))?.floors.start;
+    if (spawnBiomes) {
+      return biomes.find(({ id }) => spawnBiomes.includes(id))?.floors.start;
+    }
     // These two Clods have drop records but no confirmed spawn biome (#622).
     if (
       source.monsterId === "any" ||
@@ -171,7 +189,9 @@ export function isAvailabilityDoable(
   ctx: DayContext,
   facts: Pick<AvailabilityContext, "acquiredItems"> = {},
 ): boolean {
-  if (!condition) return true;
+  if (!condition) {
+    return true;
+  }
   const availability = assumeIgnoredLeavesMet(condition, false);
   const day = { ...progressContext(ctx.progressionState), ...ctx.worldState, ...facts };
   return evaluateAvailabilityCondition(availability, day) !== false;
@@ -186,11 +206,19 @@ export function getDisplayBadges(sources: Source[]): DisplayBadges {
   const merged: DisplayBadges = {};
   for (const source of sources) {
     const availability = getAvailabilityCondition(source);
-    if (!availability) continue;
+    if (!availability) {
+      continue;
+    }
     const badges = extractDisplayBadges(availability);
-    if (badges.seasons && !merged.seasons) merged.seasons = badges.seasons;
-    if (badges.weathers && !merged.weathers) merged.weathers = badges.weathers;
-    if (badges.timeRange && !merged.timeRange) merged.timeRange = badges.timeRange;
+    if (badges.seasons && !merged.seasons) {
+      merged.seasons = badges.seasons;
+    }
+    if (badges.weathers && !merged.weathers) {
+      merged.weathers = badges.weathers;
+    }
+    if (badges.timeRange && !merged.timeRange) {
+      merged.timeRange = badges.timeRange;
+    }
   }
   return merged;
 }
@@ -205,7 +233,7 @@ function assumeIgnoredLeavesMet(
 ): AvailabilityCondition {
   switch (condition.type) {
     case "all":
-    case "any":
+    case "any": {
       return {
         type: condition.type,
         conditions: condition.conditions.map((child) => assumeIgnoredLeavesMet(child, negated)) as [
@@ -213,10 +241,12 @@ function assumeIgnoredLeavesMet(
           ...AvailabilityCondition[],
         ],
       };
+    }
     case "dateUnlocked":
     case "gamePredicate":
-    case "time":
+    case "time": {
       return negated ? { type: "not", condition: { type: "always" } } : { type: "always" };
+    }
     case "always":
     case "hasUpperFloor":
     case "heartLevel":
@@ -229,10 +259,12 @@ function assumeIgnoredLeavesMet(
     case "renownLevel":
     case "season":
     case "skillLevel":
-    case "weather":
+    case "weather": {
       return condition;
-    case "not":
+    }
+    case "not": {
       return { type: "not", condition: assumeIgnoredLeavesMet(condition.condition, !negated) };
+    }
   }
 }
 

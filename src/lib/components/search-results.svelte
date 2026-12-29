@@ -85,10 +85,14 @@
           loadAcquisitionUi("en"),
         ]);
       } catch {
-        if (!cancelled) searchLoadError = true;
+        if (!cancelled) {
+          searchLoadError = true;
+        }
         return;
       }
-      if (!cancelled) readyLocale = targetLocale;
+      if (!cancelled) {
+        readyLocale = targetLocale;
+      }
     })();
     return () => {
       cancelled = true;
@@ -147,7 +151,9 @@
   function handleQuestToggle(result: SearchResult): void {
     const questId = result.id as QuestId;
     const completion = userState.completeQuestWithRecipes(questId);
-    if (!completion) return;
+    if (!completion) {
+      return;
+    }
     const newState = userState.state.progress.questStates[questId] ?? "none";
     showQuestToast(result.name, newState, completion.newlyAdded, locale, () => {
       userState.undoQuestWithRecipes(questId, completion);
@@ -157,26 +163,40 @@
   /** The `factKey` a result toggles, mirroring {@link toggleResult}. */
   function resultFact(result: SearchResult): string {
     switch (result.category) {
-      case "almanac":
+      case "almanac": {
         return factKey("almanac", result.id);
+      }
       case "animals": {
         const [kind, id] = result.id.split(":");
-        if (kind === "pet-cosmetic") return factKey("petCosmetics", id);
-        if (kind === "mount-appearance") return factKey("mountAppearances", id);
-        if (kind === "mount-perk") return factKey("unlockedPerks", id);
-        if (kind === "pet-skin") return factKey("petSkins", id);
+        if (kind === "pet-cosmetic") {
+          return factKey("petCosmetics", id);
+        }
+        if (kind === "mount-appearance") {
+          return factKey("mountAppearances", id);
+        }
+        if (kind === "mount-perk") {
+          return factKey("unlockedPerks", id);
+        }
+        if (kind === "pet-skin") {
+          return factKey("petSkins", id);
+        }
         return factKey(result.fullName ? "animalCosmetics" : "animals", kind, id);
       }
-      case "cosmetics":
+      case "cosmetics": {
         return factKey("cosmetics", result.id);
-      case "museum":
+      }
+      case "museum": {
         return factKey("museum", result.id);
-      case "quests":
+      }
+      case "quests": {
         return factKey("questStates", result.id);
-      case "recipes":
+      }
+      case "recipes": {
         return factKey("almanacRecipes", result.id);
-      case "villagers":
+      }
+      case "villagers": {
         return factKey("villagerRelationships", result.id);
+      }
     }
   }
 
@@ -216,12 +236,12 @@
       userState.toggleMuseumItem(result.id as ItemId);
     },
     // Quest results route through handleQuestToggle before reaching this table.
-    quests: () => undefined,
+    quests: () => {},
     recipes: (result) => {
       userState.toggleAlmanacRecipe(result.id as RecipeId);
     },
     // Villager results render as links to their records, never as toggles.
-    villagers: () => undefined,
+    villagers: () => {},
   };
 
   function toggleResult(result: SearchResult): void {

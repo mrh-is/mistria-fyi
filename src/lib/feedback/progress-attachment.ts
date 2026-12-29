@@ -28,14 +28,18 @@ function isCount(value: unknown): value is number {
 
 /** Re-project summaries sent by this build; never echo arbitrary summary metadata. */
 function projectSummary(value: unknown, field: string): Record<string, unknown> | undefined {
-  if (!isRecord(value) || value.summarized !== true || !isCount(value.count)) return undefined;
+  if (!isRecord(value) || value.summarized !== true || !isCount(value.count)) {
+    return undefined;
+  }
   const summary: Record<string, unknown> = { count: value.count, summarized: true };
   if (field === "provenance" && isRecord(value.byField)) {
     const byField = value.byField;
     summary.byField = Object.fromEntries(
       [...PUBLIC_PROGRESS_KEYS].flatMap((key) => {
         const counts = byField[key];
-        if (!isRecord(counts)) return [];
+        if (!isRecord(counts)) {
+          return [];
+        }
         return [
           [
             key,
@@ -57,9 +61,13 @@ function summarizeProvenance(provenance: Record<string, unknown>): Record<string
   const byField: Record<string, Partial<Record<(typeof PROVENANCE_SOURCES)[number], number>>> = {};
   for (const [key, fact] of Object.entries(provenance)) {
     const field = key.split("/")[0];
-    if (!PUBLIC_PROGRESS_KEYS.has(field) || !isRecord(fact)) continue;
+    if (!PUBLIC_PROGRESS_KEYS.has(field) || !isRecord(fact)) {
+      continue;
+    }
     const source = PROVENANCE_SOURCES.find((candidate) => candidate === fact.source);
-    if (!source) continue;
+    if (!source) {
+      continue;
+    }
     const counts = byField[field] ?? {};
     byField[field] = counts;
     counts[source] = (counts[source] ?? 0) + 1;
@@ -68,7 +76,9 @@ function summarizeProvenance(provenance: Record<string, unknown>): Record<string
 }
 
 function fitAttachment(attachment: Record<string, unknown>): Record<string, unknown> {
-  if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) return attachment;
+  if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) {
+    return attachment;
+  }
   if (isRecord(attachment.provenance) && attachment.provenance.summarized !== true) {
     attachment.provenance = summarizeProvenance(attachment.provenance);
   }
@@ -76,7 +86,9 @@ function fitAttachment(attachment: Record<string, unknown>): Record<string, unkn
     .filter(([, value]) => Array.isArray(value) || (isRecord(value) && value.summarized !== true))
     .toSorted((a, b) => byteSize(b[1]) - byteSize(a[1]));
   for (const [field, value] of collections) {
-    if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) break;
+    if (byteSize(attachment) <= MAX_PROGRESS_ATTACHMENT_BYTES) {
+      break;
+    }
     attachment[field] = { count: Object.keys(value as object).length, summarized: true };
   }
   return attachment;
@@ -93,14 +105,18 @@ export function progressAttachment(progress: Record<string, unknown>): Record<st
       .filter((key) => Object.hasOwn(progress, key))
       .map((key) => [key, progress[key]]),
   );
-  if (Object.hasOwn(progress, "lastSavePlaytime")) redacted.lastSavePlaytime = "[redacted]";
+  if (Object.hasOwn(progress, "lastSavePlaytime")) {
+    redacted.lastSavePlaytime = "[redacted]";
+  }
   const provenanceSummary = projectSummary(provenance, "provenance");
   if (provenanceSummary) {
     redacted.provenance = provenanceSummary;
   } else if (isRecord(provenance)) {
     redacted.provenance = Object.fromEntries(
       Object.entries(provenance).map(([key, fact]) => {
-        if (!isRecord(fact)) return [key, {}];
+        if (!isRecord(fact)) {
+          return [key, {}];
+        }
         return [
           key,
           Object.fromEntries(
@@ -129,7 +145,9 @@ export function progressAttachment(progress: Record<string, unknown>): Record<st
   }
   for (const [field, value] of Object.entries(redacted)) {
     const summary = projectSummary(value, field);
-    if (summary) redacted[field] = summary;
+    if (summary) {
+      redacted[field] = summary;
+    }
   }
   return fitAttachment(redacted);
 }

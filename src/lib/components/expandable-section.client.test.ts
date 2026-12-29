@@ -15,7 +15,9 @@ describe("ExpandableSection", () => {
 
     const trigger = view.getByRole("button", { name: "Spells" });
     const contentId = trigger.getAttribute("aria-controls");
-    if (!contentId) throw new Error("Expected disclosure trigger to control section content");
+    if (!contentId) {
+      throw new Error("Expected disclosure trigger to control section content");
+    }
 
     expect(contentId).toMatch(/^expandable-.+-spells$/u);
 

@@ -30,10 +30,14 @@ function collectArtifactDigSources(
   accumulator: ItemSourceAccumulator,
 ): void {
   const artifacts = fiddle.artifacts as Record<string, unknown> | undefined;
-  if (!artifacts) return;
+  if (!artifacts) {
+    return;
+  }
 
   const loot = artifacts.loot as Record<string, string> | undefined;
-  if (!loot) return;
+  if (!loot) {
+    return;
+  }
 
   const locations = artifacts.locations as Record<string, string> | undefined;
 
@@ -62,10 +66,14 @@ function collectArtifactReplicaSources(
     | Record<string, Record<string, Record<string, Record<string, unknown>>>>
     | undefined;
   const replicaSet = items?.furniture?.artifact_replica_set;
-  if (!replicaSet || typeof replicaSet !== "object") return;
+  if (!replicaSet || typeof replicaSet !== "object") {
+    return;
+  }
 
   for (const replicaId of Object.keys(replicaSet)) {
-    if (replicaId === "default") continue;
+    if (replicaId === "default") {
+      continue;
+    }
     const originalId = replicaId.replace("artifact_replica_", "");
     accumulator.add(replicaId as ItemId, {
       type: "artifact_replicator",
@@ -96,16 +104,22 @@ function collectFishingChestSources(
   recipes: RecipeAcquisitionContext,
 ): void {
   const fishing = fiddle.fishing as Record<string, unknown> | undefined;
-  if (!fishing) return;
+  if (!fishing) {
+    return;
+  }
 
   const chestTables = fishing.chest_tables as Record<string, Record<string, unknown>> | undefined;
-  if (!chestTables) return;
+  if (!chestTables) {
+    return;
+  }
 
   for (const [tier, table] of Object.entries(chestTables)) {
     const items = Array.isArray(table.items) ? table.items : [];
 
     for (const entry of items) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       const obj = entry as Record<string, unknown>;
       const kind = obj.kind as string | undefined;
 
@@ -150,15 +164,21 @@ function collectMineBiomeSources(
   recipes: RecipeAcquisitionContext,
 ): void {
   const dungeons = fiddle.dungeons as Record<string, Record<string, unknown>> | undefined;
-  if (!dungeons) return;
+  if (!dungeons) {
+    return;
+  }
 
   const inner = dungeons.dungeons as Record<string, unknown> | undefined;
   const biomes = (inner?.biomes ?? dungeons.biomes) as Record<string, unknown>[] | undefined;
-  if (!Array.isArray(biomes)) return;
+  if (!Array.isArray(biomes)) {
+    return;
+  }
 
   for (let i = 0; i < biomes.length; i++) {
     const biome = biomes[i];
-    if (typeof biome !== "object" || biome === null) continue;
+    if (typeof biome !== "object" || biome === null) {
+      continue;
+    }
 
     const name = (biome.name as string | undefined) ?? `Biome ${i + 1}`;
     const biomeId = minesBiomeId(name);
@@ -168,9 +188,13 @@ function collectMineBiomeSources(
     ] as const) {
       const products = Array.isArray(biome[arrayKey]) ? biome[arrayKey] : [];
       for (const product of products) {
-        if (typeof product !== "string") continue;
+        if (typeof product !== "string") {
+          continue;
+        }
         const recipeId = recipes.recipeIdByItemId.get(product);
-        if (recipeId) recipes.sources.add(recipeId, source);
+        if (recipeId) {
+          recipes.sources.add(recipeId, source);
+        }
       }
     }
 
@@ -216,11 +240,15 @@ function collectPerfectOreSources(
   accumulator: ItemSourceAccumulator,
 ): void {
   const dungeons = fiddle.dungeons as Record<string, Record<string, unknown>> | undefined;
-  if (!dungeons) return;
+  if (!dungeons) {
+    return;
+  }
 
   const inner = dungeons.dungeons as Record<string, unknown> | undefined;
   const biomes = (inner?.biomes ?? dungeons.biomes) as Record<string, unknown>[] | undefined;
-  if (!Array.isArray(biomes)) return;
+  if (!Array.isArray(biomes)) {
+    return;
+  }
 
   const perfectItems = new Set<string>();
   forEachItem(fiddle, (itemId, item) => {
@@ -234,13 +262,17 @@ function collectPerfectOreSources(
 
   for (let i = 0; i < biomes.length; i++) {
     const biome = biomes[i];
-    if (typeof biome !== "object" || biome === null) continue;
+    if (typeof biome !== "object" || biome === null) {
+      continue;
+    }
 
     const name = (biome.name as string | undefined) ?? `Biome ${i + 1}`;
     const biomeId = minesBiomeId(name);
 
     for (const mineralKey of [biome.ore, biome.gem] as (string | undefined)[]) {
-      if (!mineralKey) continue;
+      if (!mineralKey) {
+        continue;
+      }
       const base = mineralKey.replace("ore_", "");
       const candidates = [`perfect_${base}_ore`, `perfect_${base}`];
       for (const candidate of candidates) {
@@ -261,7 +293,9 @@ function collectWishingWellSources(
   recipes: RecipeAcquisitionContext,
 ): void {
   const wishingWell = fiddle.wishing_well as Record<string, Record<string, unknown>> | undefined;
-  if (!wishingWell) return;
+  if (!wishingWell) {
+    return;
+  }
 
   const misc = fiddle.misc as Record<string, Record<string, unknown>> | undefined;
   const wellMisc = misc?.wishing_well;
@@ -271,14 +305,20 @@ function collectWishingWellSources(
   ];
 
   for (const [, tierData] of Object.entries(wishingWell)) {
-    if (typeof tierData !== "object" || tierData === null) continue;
+    if (typeof tierData !== "object" || tierData === null) {
+      continue;
+    }
 
     for (const [rollKey, cost] of rollCosts) {
       const roll = tierData[rollKey];
-      if (!Array.isArray(roll)) continue;
+      if (!Array.isArray(roll)) {
+        continue;
+      }
 
       for (const entry of roll) {
-        if (typeof entry !== "object" || entry === null) continue;
+        if (typeof entry !== "object" || entry === null) {
+          continue;
+        }
         const obj = entry as Record<string, unknown>;
         const scrollTarget = scrollTargetOf(obj);
         if (scrollTarget) {
@@ -306,12 +346,18 @@ function collectWishingWellSources(
 
 function getArtifactSetItems(fiddle: ParsedGameData, setName: string): string[] {
   const wings = fiddle.museum_wings as Record<string, Record<string, unknown>> | undefined;
-  if (!wings) return [];
+  if (!wings) {
+    return [];
+  }
 
   for (const wing of Object.values(wings)) {
-    if (typeof wing !== "object" || wing === null) continue;
+    if (typeof wing !== "object" || wing === null) {
+      continue;
+    }
     const sets = wing.sets as Record<string, Record<string, unknown>> | undefined;
-    if (!sets) continue;
+    if (!sets) {
+      continue;
+    }
 
     const set = sets[setName] as Record<string, unknown> | undefined;
     if (set && Array.isArray(set.items)) {

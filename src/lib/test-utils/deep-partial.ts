@@ -1,7 +1,9 @@
 export type DeepPartial<T> = T extends object ? { [P in keyof T]?: DeepPartial<T[P]> } : T;
 
 export function deepMerge<T extends object>(target: T, source?: DeepPartial<T>): T {
-  if (!source) return target;
+  if (!source) {
+    return target;
+  }
 
   const output = { ...target };
 

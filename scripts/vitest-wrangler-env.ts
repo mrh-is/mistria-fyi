@@ -20,7 +20,9 @@ export function configureLocalWranglerEnv(
   checkout: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  if (env.VITEST === "true") return;
+  if (env.VITEST === "true") {
+    return;
+  }
   env.WRANGLER_REGISTRY_PATH ??= join(checkout, ".wrangler", "registry");
   env.WRANGLER_LOG_PATH ??= join(checkout, ".wrangler", "logs");
 }

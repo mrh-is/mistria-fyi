@@ -7,7 +7,9 @@ import { pathToFileURL } from "node:url";
 
 /** Why this environment can't build a production deploy, or `undefined` when it can. */
 export function productionBuildProblem(env: NodeJS.ProcessEnv): string | undefined {
-  if (env.CLOUDFLARE_PREVIEW_BUILD === "true") return "CLOUDFLARE_PREVIEW_BUILD is set";
+  if (env.CLOUDFLARE_PREVIEW_BUILD === "true") {
+    return "CLOUDFLARE_PREVIEW_BUILD is set";
+  }
   if (env.WORKERS_CI_BRANCH !== "main") {
     return `WORKERS_CI_BRANCH is ${JSON.stringify(env.WORKERS_CI_BRANCH)}, not "main"`;
   }

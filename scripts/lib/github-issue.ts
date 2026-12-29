@@ -25,8 +25,11 @@ export async function defaultCommandRunner(
     child.stdout.on("data", (chunk: string) => (output += chunk));
     child.on("error", reject);
     child.on("close", (code) => {
-      if (code !== null && acceptedExitCodes.includes(code)) resolve(output);
-      else reject(new Error(`${command} exited with status ${code}`));
+      if (code !== null && acceptedExitCodes.includes(code)) {
+        resolve(output);
+      } else {
+        reject(new Error(`${command} exited with status ${code}`));
+      }
     });
     child.stdin.end(input);
   });

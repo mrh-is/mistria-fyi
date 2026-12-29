@@ -25,9 +25,13 @@ type ClientVersionsCache = Pick<Cache, "match" | "put">;
 
 /** The version a client-version message reports, or `undefined` for any other message. */
 export function parseClientVersionMessage(data: unknown): string | undefined {
-  if (typeof data !== "object" || data === null) return undefined;
+  if (typeof data !== "object" || data === null) {
+    return undefined;
+  }
   const { type, version } = data as Partial<ClientVersionMessage>;
-  if (type !== CLIENT_VERSION_MESSAGE || typeof version !== "string") return undefined;
+  if (type !== CLIENT_VERSION_MESSAGE || typeof version !== "string") {
+    return undefined;
+  }
   return version !== "" && version.length <= MAX_VERSION_LENGTH ? version : undefined;
 }
 
@@ -38,7 +42,9 @@ export async function readClientVersions(
   try {
     const response = await cache.match(CLIENT_VERSIONS_KEY);
     const record: unknown = await response?.json();
-    if (typeof record !== "object" || record === null || Array.isArray(record)) return {};
+    if (typeof record !== "object" || record === null || Array.isArray(record)) {
+      return {};
+    }
     return Object.fromEntries(
       Object.entries(record).filter(
         (entry): entry is [string, string] => typeof entry[1] === "string",
@@ -82,8 +88,11 @@ export function versionsInUse(
   const versions = new Set<string>();
   let unknown = false;
   for (const id of openClientIds) {
-    if (Object.hasOwn(record, id)) versions.add(record[id]);
-    else unknown = true;
+    if (Object.hasOwn(record, id)) {
+      versions.add(record[id]);
+    } else {
+      unknown = true;
+    }
   }
   return { unknown, versions };
 }
@@ -98,7 +107,9 @@ export function cachesNoPageNeeds(
   inUse: VersionsInUse,
   cacheName: (version: string) => string,
 ): string[] {
-  if (inUse.unknown) return [];
+  if (inUse.unknown) {
+    return [];
+  }
   const needed = new Set([...inUse.versions].map((version) => cacheName(version)));
   return older.filter((name) => !needed.has(name));
 }

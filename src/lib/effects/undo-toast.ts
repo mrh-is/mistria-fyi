@@ -35,8 +35,12 @@ function formatQuestToast(
   newlyAdded: readonly RecipeId[],
   locale: LocaleCode,
 ): string {
-  if (state === "obtained") return `Started “${name}”`;
-  if (state === "none") return `Reset “${name}”`;
+  if (state === "obtained") {
+    return `Started “${name}”`;
+  }
+  if (state === "none") {
+    return `Reset “${name}”`;
+  }
   if (newlyAdded.length === 1) {
     const [recipe] = recipeDisplayNames([...newlyAdded], locale);
     return `Checked off “${name}” and unlocked “${recipe}”`;
@@ -96,13 +100,17 @@ export function showStarterItemsToast(
 
 /** Dismiss every undo toast and forget them, as a fresh page would. */
 export function clearUndoToasts(): void {
-  for (const id of undoToasts.values()) toast.dismiss(id);
+  for (const id of undoToasts.values()) {
+    toast.dismiss(id);
+  }
   undoToasts.clear();
 }
 
 function showStackedUndoToast(key: string, message: string, onUndo: () => void): void {
   // An edit waiting for a tracking lane hasn't happened, so there's nothing to undo yet.
-  if (userState.trackingLaneNeeded) return;
+  if (userState.trackingLaneNeeded) {
+    return;
+  }
   const previous = undoToasts.get(key);
   if (previous !== undefined) {
     toast.dismiss(previous);
@@ -114,12 +122,16 @@ function showStackedUndoToast(key: string, message: string, onUndo: () => void):
   const others = toast.getActiveToasts().filter((active) => !undoIds.has(active.id)).length;
   const room = Math.max(1, VISIBLE_TOASTS - others);
   for (const [oldestKey, oldestId] of undoToasts) {
-    if (undoToasts.size < room) break;
+    if (undoToasts.size < room) {
+      break;
+    }
     toast.dismiss(oldestId);
     undoToasts.delete(oldestKey);
   }
   const forget = (): void => {
-    if (undoToasts.get(key) === id) undoToasts.delete(key);
+    if (undoToasts.get(key) === id) {
+      undoToasts.delete(key);
+    }
   };
   const id = toast(message, {
     cancel: {

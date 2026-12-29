@@ -66,7 +66,9 @@ export function searchAllCategories(
 ): SearchResult[] {
   const q = matchKey(query, locale);
   const englishQ = matchKey(query, "en");
-  if (!q) return [];
+  if (!q) {
+    return [];
+  }
 
   // Search's own context, independent of page filters, with spoilers flagged from the player's
   // progression. Registry order is the stable order for equally ranked results.
@@ -78,7 +80,9 @@ export function searchAllCategories(
   const results: SearchResult[] = [];
   const termMatches = new Set<SearchResult>();
   for (const { search } of CATEGORY_DEFINITIONS) {
-    if (!search) continue;
+    if (!search) {
+      continue;
+    }
     for (const candidate of search(context)) {
       const localizedNames = [candidate.localizedName, ...(candidate.otherLocalizedNames ?? [])];
       const englishNames = [candidate.englishName, ...(candidate.otherEnglishNames ?? [])];
@@ -124,9 +128,15 @@ function rankResults(
   });
   return ranked
     .toSorted((a, b) => {
-      if (a.term !== b.term) return a.term ? 1 : -1;
-      if (a.prefix !== b.prefix) return a.prefix ? -1 : 1;
-      if (a.result.available !== b.result.available) return a.result.available ? -1 : 1;
+      if (a.term !== b.term) {
+        return a.term ? 1 : -1;
+      }
+      if (a.prefix !== b.prefix) {
+        return a.prefix ? -1 : 1;
+      }
+      if (a.result.available !== b.result.available) {
+        return a.result.available ? -1 : 1;
+      }
       return collator.compare(a.name, b.name);
     })
     .map(({ result }) => result);

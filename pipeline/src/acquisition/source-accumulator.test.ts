@@ -104,8 +104,12 @@ describe("source accumulators", () => {
     ];
     const first = new RecipeSourceAccumulator();
     const reversed = new RecipeSourceAccumulator();
-    for (const source of paths) first.add(target, source);
-    for (const source of paths.toReversed()) reversed.add(target, source);
+    for (const source of paths) {
+      first.add(target, source);
+    }
+    for (const source of paths.toReversed()) {
+      reversed.add(target, source);
+    }
 
     expect(first.get(target)).toEqual(reversed.get(target));
     expect(first.get(target)).toHaveLength(3);

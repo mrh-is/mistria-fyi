@@ -61,7 +61,7 @@ async function openStore(initial?: string) {
   storage = memoryStorage(initial === undefined ? {} : { [PROGRESS_KEY]: initial });
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("navigator", {});
-  vi.stubGlobal("window", { addEventListener: () => undefined });
+  vi.stubGlobal("window", { addEventListener: () => {} });
   vi.resetModules();
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.loadFromStorage();
@@ -90,7 +90,9 @@ describe("starting a syncing lane", () => {
     let writes = 0;
     const setItem = storage.setItem.bind(storage);
     storage.setItem = (key, value) => {
-      if (key === PROGRESS_KEY) writes++;
+      if (key === PROGRESS_KEY) {
+        writes++;
+      }
       setItem(key, value);
     };
 

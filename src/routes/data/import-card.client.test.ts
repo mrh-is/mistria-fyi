@@ -306,7 +306,9 @@ describe("save import atomicity", () => {
       });
       const quarantine = localStorage.getItem(QUARANTINE_STORAGE_KEY);
       localStorage.setItem(PROGRESS_STORAGE_KEY, newer);
-      if (loaded) userState.loadFromStorage();
+      if (loaded) {
+        userState.loadFromStorage();
+      }
 
       await importFiles([buildSavFile({ player: { items_acquired: ["turnip"] } })]);
 

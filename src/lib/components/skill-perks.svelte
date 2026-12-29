@@ -66,15 +66,21 @@
   let available = $derived(perks.filter((perk) => perk.tier.reached || perk.unlocked).length);
   let locked = $derived(perks.length - available);
   let toggleLabel = $derived.by(() => {
-    if (available === 0) return `${name} perks, ${locked} locked`;
-    if (locked === 0) return `${name} perks, ${unlocked} of ${available} unlocked`;
+    if (available === 0) {
+      return `${name} perks, ${locked} locked`;
+    }
+    if (locked === 0) {
+      return `${name} perks, ${unlocked} of ${available} unlocked`;
+    }
     return `${name} perks, ${unlocked} of ${available} unlocked, ${locked} more locked`;
   });
 
   /** What a perk unlocks, one note per kind. Plain text until rows can be linked directly. */
   function unlocksOf(perkId: PerkId): { count: number; id: string; label: string }[] {
     const unlocks = perkUnlocksFor(perkId);
-    if (!unlocks) return [];
+    if (!unlocks) {
+      return [];
+    }
     const { almanac, cosmetics, recipes } = unlocks;
     return [
       {

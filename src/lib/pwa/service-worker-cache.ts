@@ -104,7 +104,9 @@ export async function cacheLocaleChunks(
   const paths = [...new Set(locales.flatMap((locale) => chunks[locale] ?? []))];
   const results = await Promise.allSettled(
     paths.map(async (path) => {
-      if (await cache.match(path)) return;
+      if (await cache.match(path)) {
+        return;
+      }
       await cache.add(path);
     }),
   );
@@ -119,17 +121,25 @@ export function parseCacheLocalesMessage(
   data: unknown,
   chunks: LocaleNameChunks,
 ): string[] | undefined {
-  if (typeof data !== "object" || data === null) return undefined;
+  if (typeof data !== "object" || data === null) {
+    return undefined;
+  }
   const { type, locales } = data as Partial<CacheLocalesMessage>;
-  if (type !== CACHE_LOCALES_MESSAGE || !Array.isArray(locales)) return undefined;
+  if (type !== CACHE_LOCALES_MESSAGE || !Array.isArray(locales)) {
+    return undefined;
+  }
   return [...new Set(locales)].filter((locale) => Object.hasOwn(chunks, locale));
 }
 
 /** The known locale a cache-locales message says the page is showing, if it names one. */
 export function parseCurrentLocale(data: unknown): LocaleCode | undefined {
-  if (typeof data !== "object" || data === null) return undefined;
+  if (typeof data !== "object" || data === null) {
+    return undefined;
+  }
   const { type, current } = data as Partial<CacheLocalesMessage>;
-  if (type !== CACHE_LOCALES_MESSAGE) return undefined;
+  if (type !== CACHE_LOCALES_MESSAGE) {
+    return undefined;
+  }
   return LOCALE_CODES.find((locale) => locale === current);
 }
 
@@ -147,9 +157,13 @@ async function cachePage(
   fetcher: (request: Request) => Promise<Response>,
 ): Promise<boolean> {
   const request = new Request(new URL(path, base));
-  if (await cache.match(request)) return true;
+  if (await cache.match(request)) {
+    return true;
+  }
   const response = await fetcher(request);
-  if (!response.ok || response.redirected) return false;
+  if (!response.ok || response.redirected) {
+    return false;
+  }
   await cache.put(request, response);
   return true;
 }
@@ -228,13 +242,17 @@ export async function obsoleteCaches(
   lastLocale: LocaleCode | undefined,
   base: string,
 ): Promise<string[]> {
-  if (!lastLocale) return [...older];
+  if (!lastLocale) {
+    return [...older];
+  }
   const home = new URL(`/${lastLocale}`, base).href;
   async function holdsHome(name: string): Promise<boolean> {
     const cache = await storage.open(name);
     return (await cache.match(home)) !== undefined;
   }
-  if (await holdsHome(current)) return [...older];
+  if (await holdsHome(current)) {
+    return [...older];
+  }
   const held = await Promise.all(older.map(async (name) => holdsHome(name)));
   // `older` is in creation order, so one cache at most stays: the newest that holds the page.
   const kept = held.lastIndexOf(true);
@@ -351,14 +369,20 @@ export async function fetchRuntimeRequest(
     // nothing cached; a cached locale page is the surer landing.
     const redirect =
       request.mode === "navigate" ? await offlineLocaleRedirect(request, dependencies) : undefined;
-    if (redirect) return redirect;
+    if (redirect) {
+      return redirect;
+    }
     const cached =
       (await dependencies.matchCache(request)) ??
       (request.mode === "navigate"
         ? await cachedPageWithoutQuery(request, dependencies)
         : undefined);
-    if (cached) return cached;
-    if (request.mode !== "navigate") return Response.error();
+    if (cached) {
+      return cached;
+    }
+    if (request.mode !== "navigate") {
+      return Response.error();
+    }
     return dependencies.offlinePage(await offlinePageLocale(request, dependencies.lastLocale));
   }
   const isNavigation = request.mode === "navigate";
@@ -369,7 +393,9 @@ export async function fetchRuntimeRequest(
   if (isNavigation && response.redirected && response.url !== "") {
     return Response.redirect(response.url, 302);
   }
-  if (!response.ok) return response;
+  if (!response.ok) {
+    return response;
+  }
   // Started now, so concurrent page loads record their locales in the order they arrived. Only a
   // full page load counts, not a preload of another locale's data; the page reports the rest.
   const locale = isNavigation ? localeOfPath(new URL(request.url).pathname) : undefined;
@@ -407,7 +433,9 @@ async function offlineLocaleRedirect(
   dependencies: RuntimeRequestDependencies,
 ): Promise<Response | undefined> {
   const url = new URL(request.url);
-  if (localeOfPath(url.pathname) || isUnlocalizedPath(url.pathname)) return undefined;
+  if (localeOfPath(url.pathname) || isUnlocalizedPath(url.pathname)) {
+    return undefined;
+  }
   const lastLocale = await dependencies.lastLocale.read();
   const locales = new Set([...(lastLocale ? [lastLocale] : []), ...LOCALE_CODES]);
   const rest = url.pathname === "/" ? "" : url.pathname;
@@ -417,7 +445,9 @@ async function offlineLocaleRedirect(
   ]);
   for (const target of new Set(targets)) {
     // oxlint-disable-next-line no-await-in-loop -- Targets are tried in preference order.
-    if (await dependencies.matchCache(target)) return Response.redirect(target, 302);
+    if (await dependencies.matchCache(target)) {
+      return Response.redirect(target, 302);
+    }
   }
   return undefined;
 }
@@ -432,7 +462,9 @@ async function cachedPageWithoutQuery(
   dependencies: RuntimeRequestDependencies,
 ): Promise<Response | undefined> {
   const url = new URL(request.url);
-  if (url.search === "" || !dependencies.pagePaths.has(url.pathname)) return undefined;
+  if (url.search === "" || !dependencies.pagePaths.has(url.pathname)) {
+    return undefined;
+  }
   url.search = "";
   return dependencies.matchCache(url.href);
 }
@@ -496,7 +528,7 @@ export function lastLocaleStore(openCache: () => Promise<OfflineLocalesCache>): 
     }
   }
   return {
-    async read() {
+    async read(): Promise<LocaleCode | undefined> {
       // After the writes this store started, so a read never misses its own latest locale.
       await writes;
       try {
@@ -606,7 +638,9 @@ function isSpriteStale(cached: Response): boolean {
  */
 async function touchSprite(request: Request, cache: SpriteCache): Promise<void> {
   const current = await cache.match(request);
-  if (current) await cache.put(request, current);
+  if (current) {
+    await cache.put(request, current);
+  }
 }
 
 async function refreshSprite(
@@ -622,7 +656,9 @@ async function refreshSprite(
   }
   if (response?.ok) {
     // Only refresh an entry that is still cached; put replaces it without a delete-first gap.
-    if (await cache.match(request)) await cacheSpriteResponse(cache, request, response, maxEntries);
+    if (await cache.match(request)) {
+      await cacheSpriteResponse(cache, request, response, maxEntries);
+    }
   } else if (response && WITHDRAWN_SPRITE_STATUSES.has(response.status)) {
     await cache.delete(request);
   } else {
@@ -636,7 +672,9 @@ function revalidateSprite(
   dependencies: SpriteRequestDependencies,
 ): Promise<void> {
   const existing = spriteRevalidations.get(request.url);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
   const run = (async () => {
     try {
       await refreshSprite(request, dependencies);
@@ -666,16 +704,28 @@ export function fetchStrategy(
   versionPath = `/${VERSION_METADATA_PATH}`,
   immutablePrefix = `/${IMMUTABLE_DIRECTORY}/`,
 ): FetchStrategy | undefined {
-  if (request.method !== "GET") return undefined;
+  if (request.method !== "GET") {
+    return undefined;
+  }
   const url = new URL(request.url);
   // Version checks must reach the network, including when an older cache holds this path.
-  if (url.origin === origin && url.pathname === versionPath) return undefined;
-  if (assetPaths.has(url.pathname)) return "asset";
+  if (url.origin === origin && url.pathname === versionPath) {
+    return undefined;
+  }
+  if (assetPaths.has(url.pathname)) {
+    return "asset";
+  }
   // Another version's build asset: a page still running that version imports it after this one
   // took over, and the server no longer has it. Content-addressed, so any cache's copy is right.
-  if (url.origin === origin && url.pathname.startsWith(immutablePrefix)) return "asset";
-  if (isExternalSpriteAsset(url)) return "sprite";
-  if (isEligibleForRuntimeCaching(url, origin)) return "runtime";
+  if (url.origin === origin && url.pathname.startsWith(immutablePrefix)) {
+    return "asset";
+  }
+  if (isExternalSpriteAsset(url)) {
+    return "sprite";
+  }
+  if (isEligibleForRuntimeCaching(url, origin)) {
+    return "runtime";
+  }
   return undefined;
 }
 
@@ -726,7 +776,9 @@ export function isSkipWaitingRequest(data: unknown): boolean {
 /** The locales the player has asked to keep offline, across every version so far. */
 export async function readOfflineLocales(cache: OfflineLocalesCache): Promise<string[]> {
   const response = await cache.match(OFFLINE_LOCALES_KEY);
-  if (!response) return [];
+  if (!response) {
+    return [];
+  }
   try {
     const locales: unknown = await response.json();
     return Array.isArray(locales)
@@ -744,7 +796,9 @@ export async function rememberOfflineLocales(
 ): Promise<void> {
   const remembered = await readOfflineLocales(cache);
   const next = [...new Set([...remembered, ...locales])].toSorted();
-  if (next.length === remembered.length) return;
+  if (next.length === remembered.length) {
+    return;
+  }
   await cache.put(OFFLINE_LOCALES_KEY, Response.json(next));
 }
 

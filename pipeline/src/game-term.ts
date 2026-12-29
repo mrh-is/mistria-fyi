@@ -23,14 +23,18 @@ function newestVersionWithSourceCaches(): string {
     .filter(({ parts }) => compareParts(parts, CURRENT_GAME_VERSION.split(".").map(Number)) <= 0)
     .toSorted((a, b) => compareParts(b.parts, a.parts));
   const newest = candidates[0];
-  if (!newest) throw new Error(`No release in ${INPUT_ROOT} has localization/source_caches/.`);
+  if (!newest) {
+    throw new Error(`No release in ${INPUT_ROOT} has localization/source_caches/.`);
+  }
   return newest.version;
 }
 
 function compareParts(a: readonly number[], b: readonly number[]): number {
   for (let index = 0; index < 3; index++) {
     const difference = (a[index] ?? 0) - (b[index] ?? 0);
-    if (difference !== 0) return difference;
+    if (difference !== 0) {
+      return difference;
+    }
   }
   return 0;
 }
@@ -58,7 +62,9 @@ try {
     for (const [locale, value] of Object.entries(text)) {
       console.log(`  ${locale}: ${value === null ? "(missing)" : JSON.stringify(value)}`);
       const source = sourceDifferences[locale as keyof typeof sourceDifferences];
-      if (source !== undefined) console.log(`    English source: ${JSON.stringify(source)}`);
+      if (source !== undefined) {
+        console.log(`    English source: ${JSON.stringify(source)}`);
+      }
     }
   }
 } catch (error) {

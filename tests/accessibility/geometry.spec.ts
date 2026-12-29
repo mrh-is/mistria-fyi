@@ -303,10 +303,14 @@ test.describe("tracker paper geometry", () => {
         const next = element.nextElementSibling?.querySelector<HTMLElement>(
           '[data-testid="tracker-paper-surface"]',
         );
-        if (!source || !next) return null;
+        if (!source || !next) {
+          return null;
+        }
         return next.getBoundingClientRect().top - source.getBoundingClientRect().bottom;
       });
-      if (gap === null) throw new Error("Expected the open source paper and a following row");
+      if (gap === null) {
+        throw new Error("Expected the open source paper and a following row");
+      }
       expect(Math.abs(gap - 6)).toBeLessThanOrEqual(0.5);
 
       await stationaryControl.click({ position: { x: 2, y: 2 } });

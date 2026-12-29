@@ -28,7 +28,9 @@ export async function analyzeAccessibility(
 ): Promise<AxeAssessment> {
   await waitForRendering(page);
   let builder = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]);
-  if (rules) builder = builder.withRules(rules);
+  if (rules) {
+    builder = builder.withRules(rules);
+  }
   const results = await builder.analyze();
   const assessment = assessAxeResults(results, context);
 
@@ -66,7 +68,9 @@ export function assessAxeResults(
   );
   const usedExceptions = new Set<AxeException>();
   const failures = reported.filter((finding) => {
-    if (finding.impact === null || !failingImpacts.has(finding.impact)) return false;
+    if (finding.impact === null || !failingImpacts.has(finding.impact)) {
+      return false;
+    }
     const exception = applicableExceptions.find((candidate) =>
       matchesException(finding, candidate),
     );

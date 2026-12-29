@@ -96,7 +96,9 @@ export function createHandEdits(
   }
 
   function track<T>(run: () => T, primary?: string): T {
-    if (tracking) return run();
+    if (tracking) {
+      return run();
+    }
     const before = shell.facts;
     const playtime = editPlaytime(shell.history);
     tracking = true;
@@ -130,16 +132,22 @@ export function createHandEdits(
       commit(added.progress);
       return added.keys;
     });
-    if (keys.length === 0) return;
+    if (keys.length === 0) {
+      return;
+    }
 
     const batch = keys.map((key) => ({ key, provenance: shell.history.provenance[key] }));
     const notice: StarterItemsNotice = {
       count: keys.length,
       dismiss() {
-        if (starterItems === notice) starterItems = undefined;
+        if (starterItems === notice) {
+          starterItems = undefined;
+        }
       },
       undo() {
-        if (starterItems !== notice) return;
+        if (starterItems !== notice) {
+          return;
+        }
         const unchanged = batch.filter(
           ({ key, provenance }) => shell.history.provenance[key] === provenance,
         );
@@ -162,7 +170,9 @@ export function createHandEdits(
     function apply(): T {
       const starting = addDefaults && !tracking && canStartTrackingByHand;
       const result = track(run, primary);
-      if (starting && shell.facts.size > 0) applyStarterItems();
+      if (starting && shell.facts.size > 0) {
+        applyStarterItems();
+      }
       return result;
     }
 
@@ -214,7 +224,9 @@ export function createHandEdits(
         );
       },
       markDefaultUnlocksComplete() {
-        if (canStartTrackingByHand) applyStarterItems();
+        if (canStartTrackingByHand) {
+          applyStarterItems();
+        }
       },
       /** Record the net change of a prerequisite batch as inferred. */
       recordInferred(mutations: () => void) {

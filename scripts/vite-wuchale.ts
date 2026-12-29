@@ -22,7 +22,9 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
       config = await getConfig(configPath);
       generated = path.resolve(root, config.localesDir, generatedDir);
       for (const locale of config.locales) {
-        if (!/^[A-Za-z0-9-]+$/u.test(locale)) throw new Error(`Invalid locale for Vite: ${locale}`);
+        if (!/^[A-Za-z0-9-]+$/u.test(locale)) {
+          throw new Error(`Invalid locale for Vite: ${locale}`);
+        }
       }
       // Wuchale starts the configured group IDs at 1. Group zero duplicates every route message.
       const groups = config.adapters.route?.loading.group ?? [];
@@ -33,7 +35,9 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
       );
     },
     load(id) {
-      if (id !== `\0${routeCatalogsModule}`) return;
+      if (id !== `\0${routeCatalogsModule}`) {
+        return;
+      }
       // Only fixed strings, numeric IDs, and validated locale tags enter the generated source.
       const imports = [...routeFiles].map(
         (file) => `"${file}": () => import("${routeCatalogPrefix}${file}")`,
@@ -42,8 +46,12 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
     },
     name: "mistria:route-catalogs",
     resolveId(id) {
-      if (id === routeCatalogsModule) return `\0${routeCatalogsModule}`;
-      if (!id.startsWith(routeCatalogPrefix)) return;
+      if (id === routeCatalogsModule) {
+        return `\0${routeCatalogsModule}`;
+      }
+      if (!id.startsWith(routeCatalogPrefix)) {
+        return;
+      }
       const file = id.slice(routeCatalogPrefix.length);
       return routeFiles.has(file) ? normalizePath(path.join(generated, file)) : undefined;
     },
@@ -65,16 +73,22 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
   let compilation: Promise<Hub>;
   const fs: FS = {
     exists: async (file) => (await fs.read(file)) !== null,
-    mkdir: () => undefined,
+    mkdir: () => {},
     async read(file) {
       // Mark this hub as its own owner without registering disk PID cleanup.
-      if (file === path.join(generated, "dev.pid")) return String(process.pid);
+      if (file === path.join(generated, "dev.pid")) {
+        return String(process.pid);
+      }
       const staged = modules.get(file);
-      if (staged !== undefined || file.startsWith(generated + path.sep)) return staged ?? null;
+      if (staged !== undefined || file.startsWith(generated + path.sep)) {
+        return staged ?? null;
+      }
       try {
         return await readFile(file, "utf8");
       } catch (error) {
-        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+          throw error;
+        }
         return null;
       }
     },
@@ -113,7 +127,9 @@ export function wuchaleForVite(configPath: string, snapshot: boolean): Plugin[] 
     },
     name: "mistria:wuchale-snapshot",
     resolveId(source, importer) {
-      if (!path.isAbsolute(source) && (!importer || !source.startsWith("."))) return;
+      if (!path.isAbsolute(source) && (!importer || !source.startsWith("."))) {
+        return;
+      }
       const file = importer ? path.resolve(path.dirname(importer), source) : path.normalize(source);
       return modules.has(file) ? normalizePath(file) : undefined;
     },

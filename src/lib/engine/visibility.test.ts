@@ -658,7 +658,9 @@ describe("deriveProgressionState", () => {
               .questVisibility,
         ),
       );
-      for (const result of results) expect(result).toEqual(results[0]);
+      for (const result of results) {
+        expect(result).toEqual(results[0]);
+      }
 
       expect(results[0][signScroll]).toBe("available");
     });
@@ -690,33 +692,42 @@ function planConditionMutations(
 ): void {
   for (const mutation of planCondition(condition, completed, data)) {
     switch (mutation.type) {
-      case "hasUpperFloor":
+      case "hasUpperFloor": {
         completed.hasUpperFloor = true;
         break;
-      case "heartLevel":
+      }
+      case "heartLevel": {
         completed.heartLevels[mutation.villagerId] = mutation.level;
         break;
-      case "married":
+      }
+      case "married": {
         completed.villagerRelationships[mutation.villagerId] = "married";
         break;
-      case "mineFloor":
+      }
+      case "mineFloor": {
         completed.mineFloor = mutation.floor;
         break;
-      case "perkUnlocked":
+      }
+      case "perkUnlocked": {
         completed.unlockedPerks.add(mutation.perkId);
         break;
-      case "questCompleted":
+      }
+      case "questCompleted": {
         completed.questStates[mutation.questId] = "completed";
         break;
-      case "reachedSeason":
+      }
+      case "reachedSeason": {
         completed.reachedSeason = mutation.season;
         break;
-      case "renownLevel":
+      }
+      case "renownLevel": {
         completed.renown = mutation.level;
         break;
-      case "skillLevel":
+      }
+      case "skillLevel": {
         completed.skillLevels[mutation.skillId] = mutation.level;
         break;
+      }
     }
   }
 }

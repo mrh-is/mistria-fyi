@@ -15,7 +15,9 @@ export async function collectRenderedCopy(page: Page): Promise<RenderedCopy[]> {
 
     function add(source: string, value: string): void {
       const text = value.replaceAll(/\s+/gu, " ").trim();
-      if (text) copy.push({ source, text });
+      if (text) {
+        copy.push({ source, text });
+      }
     }
 
     function flush(block: Element): void {
@@ -37,7 +39,9 @@ export async function collectRenderedCopy(page: Page): Promise<RenderedCopy[]> {
         clipped || style.getPropertyValue("clip") === "rect(0px, 0px, 0px, 0px)";
       const visible = style.visibility === "visible" && !visuallyClipped;
       if (element.matches(verbatim)) {
-        if (visible) paintedText += " ";
+        if (visible) {
+          paintedText += " ";
+        }
         return;
       }
       if (
@@ -51,14 +55,18 @@ export async function collectRenderedCopy(page: Page): Promise<RenderedCopy[]> {
       // Inline markup can split one painted word across several DOM text nodes.
       const inline = style.display === "inline" || style.display === "contents";
       const textBlock = inline ? block : element;
-      if (visible && (!inline || element.matches("br, img, input, svg, textarea"))) flush(block);
+      if (visible && (!inline || element.matches("br, img, input, svg, textarea"))) {
+        flush(block);
+      }
       // In Chromium, descendants of closed details can still report nonempty layout rectangles.
       const closed = element instanceof HTMLDetailsElement && !element.open;
       const summary = closed
         ? [...element.children].find((child) => child.localName === "summary")
         : undefined;
       for (const child of element.childNodes) {
-        if (closed && child !== summary) continue;
+        if (closed && child !== summary) {
+          continue;
+        }
         if (child instanceof Element) {
           visit(child, textBlock, visuallyClipped);
         } else if (child instanceof Text && visible) {
@@ -68,7 +76,9 @@ export async function collectRenderedCopy(page: Page): Promise<RenderedCopy[]> {
           }
         }
       }
-      if (!inline && !visuallyClipped) flush(textBlock);
+      if (!inline && !visuallyClipped) {
+        flush(textBlock);
+      }
     }
 
     visit(document.body, document.body);

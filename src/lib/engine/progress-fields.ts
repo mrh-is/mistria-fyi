@@ -143,7 +143,9 @@ export const FEEDBACK_PROGRESS_FIELDS = PROGRESS_FIELDS.filter(
 );
 
 export function fieldFactKind(spec: FieldSpec): FactKind {
-  if (spec.shape === "level" || spec.shape === "levels") return "level";
+  if (spec.shape === "level" || spec.shape === "levels") {
+    return "level";
+  }
   return "factKind" in spec ? spec.factKind : "tick";
 }
 
@@ -153,19 +155,25 @@ function fieldDefault(
   animalIds: readonly string[],
 ): boolean | number | object | string {
   switch (spec.shape) {
-    case "animal-lists":
+    case "animal-lists": {
       return Object.fromEntries(animalIds.map((id) => [id, new SetType()]));
-    case "choice":
+    }
+    case "choice": {
       return spec.default;
+    }
     case "choices":
-    case "levels":
+    case "levels": {
       return {};
-    case "flag":
+    }
+    case "flag": {
       return false;
-    case "level":
+    }
+    case "level": {
       return 0;
-    case "list":
+    }
+    case "list": {
       return new SetType();
+    }
   }
 }
 

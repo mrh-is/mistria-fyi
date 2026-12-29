@@ -20,7 +20,9 @@ export function previewWatchdogPlugin(env: NodeJS.ProcessEnv = process.env): Plu
   let timer: NodeJS.Timeout | undefined;
   return {
     config(_config, { isPreview }) {
-      if (!isPreview || !(stallMs > 0) || timer) return;
+      if (!isPreview || !(stallMs > 0) || timer) {
+        return;
+      }
       timer = setTimeout(() => {
         process.stderr.write(`${STALL_MARKER} after ${String(stallMs)} ms: ${activeHandles()}\n`);
         // The hung startup never returns control, so setting `process.exitCode` would not end it.

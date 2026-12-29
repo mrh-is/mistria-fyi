@@ -22,8 +22,12 @@ import type { PreviewOwner } from "./playwright-preview-owner.js";
  * output that a concurrent `check:built` run is reading (#420).
  */
 export function parseSkipBuild(value: string | undefined): boolean {
-  if (value === undefined || value === "" || value === "false" || value === "0") return false;
-  if (value === "true" || value === "1") return true;
+  if (value === undefined || value === "" || value === "false" || value === "0") {
+    return false;
+  }
+  if (value === "true" || value === "1") {
+    return true;
+  }
   throw new Error(`PLAYWRIGHT_SKIP_BUILD must be "true", "1", "false", or "0", not "${value}".`);
 }
 
@@ -49,7 +53,9 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   const started = Date.now();
   const logFile = logPath(checkout, port);
   mkdirSync(path.dirname(logFile), { recursive: true });
-  if (!options.keepLog) writeFileSync(logFile, "");
+  if (!options.keepLog) {
+    writeFileSync(logFile, "");
+  }
   function log(event: string, details: object = {}): void {
     const line = `${JSON.stringify({ elapsedMs: Date.now() - started, event, ...details })}\n`;
     appendFileSync(logFile, line);
@@ -117,7 +123,9 @@ export function runPreview(options: PreviewOptions): ChildProcess | undefined {
   let probing = false;
   const url = `http://127.0.0.1:${port}/en`;
   async function probe(): Promise<void> {
-    if (stopped || probing) return;
+    if (stopped || probing) {
+      return;
+    }
     probing = true;
     let result: string;
     try {
@@ -187,14 +195,18 @@ function main(options: PreviewOptions, restarted = false): void {
       main({ checkout, keepLog: true, port, skipBuild: true }, true);
       return;
     }
-    if (signal !== null) process.kill(process.pid, signal);
+    if (signal !== null) {
+      process.kill(process.pid, signal);
+    }
     process.exitCode = code ?? 1;
   });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = process.env.PLAYWRIGHT_PREVIEW_PORT;
-  if (port === undefined) throw new Error("PLAYWRIGHT_PREVIEW_PORT is required.");
+  if (port === undefined) {
+    throw new Error("PLAYWRIGHT_PREVIEW_PORT is required.");
+  }
   main({
     checkout: process.cwd(),
     port,

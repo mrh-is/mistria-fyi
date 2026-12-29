@@ -94,7 +94,9 @@ describe("progress write decisions", () => {
 
       expect(imported.kind).toBe("write");
 
-      if (imported.kind !== "write") throw new Error("Expected an additive write");
+      if (imported.kind !== "write") {
+        throw new Error("Expected an additive write");
+      }
 
       expect(readProgressBlob(imported.json, "strict")).toMatchObject({
         kind: "ok",

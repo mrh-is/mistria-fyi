@@ -82,7 +82,9 @@ function queuedLocks() {
   const queues = new Map<string, (() => void)[]>();
   const held = new Set<string>();
   const pump = (name: string): void => {
-    if (held.has(name)) return;
+    if (held.has(name)) {
+      return;
+    }
     queues.get(name)?.shift()?.();
   };
   const request = (
@@ -191,11 +193,15 @@ function linkedChannels(defer = false): () => BroadcastChannel {
         listeners.add(listener);
       },
       close: () => {
-        for (const listener of own) listeners.delete(listener);
+        for (const listener of own) {
+          listeners.delete(listener);
+        }
       },
       postMessage: (data: unknown) => {
         for (const listener of listeners) {
-          if (own.has(listener)) continue;
+          if (own.has(listener)) {
+            continue;
+          }
           if (defer) {
             queueMicrotask(() => {
               listener({ data });
@@ -230,7 +236,7 @@ async function load(
   const tells: SyncTell[] = [];
   const make = (overrides: ReceiverOptions = {}): Receiver => {
     const receiver = createReceiver({
-      channel: () => undefined,
+      channel: () => {},
       locks: () => locks,
       onstatus: (status) => {
         statuses.push(status);
@@ -271,7 +277,9 @@ function countWrites(): { count: () => number } {
   const setItem = storage.setItem.bind(storage);
   let writes = 0;
   storage.setItem = (name, value) => {
-    if (name === PROGRESS_KEY) writes++;
+    if (name === PROGRESS_KEY) {
+      writes++;
+    }
     setItem(name, value);
   };
   return { count: () => writes };
@@ -282,7 +290,9 @@ function askedKinds(status: ReceiverStatus): string[] {
 }
 
 function questionId(status: ReceiverStatus): string {
-  if (status.kind !== "asking") throw new Error(`Not asking: ${status.kind}`);
+  if (status.kind !== "asking") {
+    throw new Error(`Not asking: ${status.kind}`);
+  }
   return status.questions[0].id;
 }
 
@@ -292,7 +302,9 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  for (const receiver of open) receiver.stop();
+  for (const receiver of open) {
+    receiver.stop();
+  }
   const { userState } = await import("#lib/stores/user-state.svelte.js");
   userState.resetAll();
   // Each test's store ends as a page does. A pending auto-save would otherwise run against the next
@@ -476,7 +488,7 @@ describe("one tab leads", () => {
     const relay = fakeRelay(await envelope(1, saveBytes(SEASON)));
     const before = blob({ syncLane: FOLLOWING });
     const { make } = await load(before, relay);
-    const lockless = make({ locks: () => undefined });
+    const lockless = make({ locks: () => {} });
     lockless.start();
     lockless.update();
     await settle();
@@ -1256,7 +1268,9 @@ describe("switching farms", () => {
     const before = localStorage.getItem(PROGRESS_KEY);
     const setItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = (name, value) => {
-      if (name === PROGRESS_KEY) throw new Error("quota");
+      if (name === PROGRESS_KEY) {
+        throw new Error("quota");
+      }
       setItem(name, value);
     };
     receiver.start();

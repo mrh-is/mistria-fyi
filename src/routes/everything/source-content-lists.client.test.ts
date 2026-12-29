@@ -16,8 +16,8 @@ import type { ItemId, StoreId } from "#lib/types/tracker-data.js";
 
 beforeEach(async () => {
   await userState.startTrackingByHand();
-  vi.spyOn(celebration, "celebrate").mockImplementation(() => undefined);
-  vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => undefined);
+  vi.spyOn(celebration, "celebrate").mockImplementation(() => {});
+  vi.spyOn(celebration, "celebrateCategory").mockImplementation(() => {});
 });
 
 it("splits source types around a single Completed divider and opens an anchored finished source", async () => {
@@ -94,7 +94,7 @@ function checklistRow(id: string, completed: boolean, sources: Source[]) {
       entry.completed = !entry.completed;
       // Any progress change makes the page rebuild its checklist.
       userState.toggleAlmanacItem("acorn" as ItemId);
-      return () => undefined;
+      return () => {};
     },
   };
   return entry;

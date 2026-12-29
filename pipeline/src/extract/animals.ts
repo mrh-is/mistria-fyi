@@ -40,13 +40,17 @@ export function extractAnimals(fiddle: ParsedGameData, localizer: Localizer): An
   >;
   const ranching = fiddle.ranching as Record<string, unknown> | undefined;
   const animals = ranching?.animals as Record<string, Record<string, unknown>> | undefined;
-  if (!animals) return { animals: {}, localeNames };
+  if (!animals) {
+    return { animals: {}, localeNames };
+  }
 
   const result = {} as Record<AnimalId, AnimalDraft>;
   let skippedVariants = 0;
 
   for (const [id, animal] of Object.entries(animals)) {
-    if (id === "default") continue;
+    if (id === "default") {
+      continue;
+    }
 
     const sourcePath = sourceFileFor(fiddle, `ranching.animals.${id}`);
 
@@ -72,7 +76,9 @@ export function extractAnimals(fiddle: ParsedGameData, localizer: Localizer): An
           : { type: "breed" };
 
         const bucket = tierBuckets.get(tier) ?? {};
-        if (!tierBuckets.has(tier)) tierBuckets.set(tier, bucket);
+        if (!tierBuckets.has(tier)) {
+          tierBuckets.set(tier, bucket);
+        }
         const name = expectNonEmptyString(v.name, {
           entityId: `ranching.animals.${id}.variants.${vid}`,
           fieldPath: "name",
@@ -95,7 +101,9 @@ export function extractAnimals(fiddle: ParsedGameData, localizer: Localizer): An
     const breedCosmetics = new Set<string>();
     if (rawVariants) {
       for (const [vid, v] of Object.entries(rawVariants)) {
-        if (vid === "default") continue;
+        if (vid === "default") {
+          continue;
+        }
         const defaultCosmetic = v.default_cosmetic as string | undefined;
         if (defaultCosmetic) {
           breedCosmetics.add(defaultCosmetic);
@@ -106,7 +114,9 @@ export function extractAnimals(fiddle: ParsedGameData, localizer: Localizer): An
     const cosmetics = {} as Record<CosmeticId, SourceDraft<AnimalCosmetic>>;
     if (rawCosmetics) {
       for (const [cid, c] of Object.entries(rawCosmetics)) {
-        if (cid === "default") continue;
+        if (cid === "default") {
+          continue;
+        }
         const rawName = expectNonEmptyString(c.name, {
           entityId: `ranching.animals.${id}.cosmetics.${cid}`,
           fieldPath: "name",
@@ -154,5 +164,7 @@ function localizeAnimalName(
     id: id ? `${section}/${id}` : section,
   });
   const key = id ? `${animalId}/${section}/${id}` : `${animalId}/${section}`;
-  for (const locale of LOCALE_CODES) localeNames[locale][key] = values[locale];
+  for (const locale of LOCALE_CODES) {
+    localeNames[locale][key] = values[locale];
+  }
 }

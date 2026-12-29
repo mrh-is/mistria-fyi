@@ -5,8 +5,12 @@ import type { TownRank } from "#lib/types/tracker-data.js";
 export type RankState = "completed" | "current" | "upcoming";
 
 export function getRankState(level: number, rank: TownRank): RankState {
-  if (level < rank.levels.start) return "upcoming";
-  if (level > rank.levels.end) return "completed";
+  if (level < rank.levels.start) {
+    return "upcoming";
+  }
+  if (level > rank.levels.end) {
+    return "completed";
+  }
   return "current";
 }
 

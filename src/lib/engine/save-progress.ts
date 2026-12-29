@@ -20,7 +20,9 @@ import type { FactProvenance, ProgressHistory, ProvenanceSource } from "./proven
 /** A fact value's place in its field's order; `undefined` is the default. */
 export function factRank(field: ProgressField, value: string | undefined): number {
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
-  if (spec.shape === "level" || spec.shape === "levels") return Number(value ?? 0);
+  if (spec.shape === "level" || spec.shape === "levels") {
+    return Number(value ?? 0);
+  }
   if ((spec.shape === "choice" || spec.shape === "choices") && spec.rank) {
     return spec.rank(value ?? spec.default);
   }
@@ -30,7 +32,9 @@ export function factRank(field: ProgressField, value: string | undefined): numbe
 /** Sets one fact to a `progressFacts` value, or to its default for `undefined`. */
 export function writeFact(progress: ProgressState, key: string, value: string | undefined): void {
   const [field, id = "", member = ""] = key.split("/") as [ProgressField, string?, string?];
-  if (!Object.hasOwn(PROGRESS_FIELD_SPECS, field)) return;
+  if (!Object.hasOwn(PROGRESS_FIELD_SPECS, field)) {
+    return;
+  }
   const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
   // The field spec describes the matching value's shape for this dynamic key.
   const fields: Record<ProgressField, unknown> = progress;
@@ -38,16 +42,21 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
     case "animal-lists": {
       const byAnimal = fields[field] as Record<string, Set<string>>;
       const ids = getOrCreate(byAnimal, id, () => new Set<string>());
-      if (value === undefined) ids.delete(member);
-      else ids.add(member);
+      if (value === undefined) {
+        ids.delete(member);
+      } else {
+        ids.add(member);
+      }
       return;
     }
-    case "flag":
+    case "flag": {
       fields[field] = value !== undefined;
       return;
-    case "choice":
+    }
+    case "choice": {
       fields[field] = value ?? spec.default;
       return;
+    }
     case "choices": {
       const choices = fields[field] as Record<string, string>;
       if (value === undefined && spec.removeDefault) {
@@ -59,16 +68,21 @@ export function writeFact(progress: ProgressState, key: string, value: string | 
       }
       return;
     }
-    case "levels":
+    case "levels": {
       (fields[field] as Record<string, number>)[id] = Number(value ?? 0);
       return;
-    case "level":
+    }
+    case "level": {
       fields[field] = Number(value ?? 0);
       return;
+    }
     case "list": {
       const ids = fields[field] as Set<string>;
-      if (value === undefined) ids.delete(id);
-      else ids.add(id);
+      if (value === undefined) {
+        ids.delete(id);
+      } else {
+        ids.add(id);
+      }
     }
   }
 }
@@ -107,10 +121,14 @@ export function mergeProgress(
   for (const [key, raw] of progressFacts(imported)) {
     const field = factFieldOf(key) as ProgressField;
     const spec: FieldSpec = PROGRESS_FIELD_SPECS[field];
-    if (spec.household) continue;
+    if (spec.household) {
+      continue;
+    }
     const value = "clamp" in spec ? String(spec.clamp(Number(raw))) : raw;
     const increase = factRank(field, value) - factRank(field, before.get(key));
-    if (!(increase > 0)) continue;
+    if (!(increase > 0)) {
+      continue;
+    }
     writeFact(progress, key, value);
     const count = spec.mergeCount ?? (field as keyof MergeCounts);
     counts[count] += spec.shape === "level" ? increase : 1;

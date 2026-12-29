@@ -44,7 +44,9 @@
   // Once revealed, the section's own header reports its shelf.
   const sectionGroupItem = getSectionGroupItem();
   $effect(() => {
-    if (!topLevel || !isSpoilered || !sectionGroupItem) return;
+    if (!topLevel || !isSpoilered || !sectionGroupItem) {
+      return;
+    }
     const { report } = sectionGroupItem;
     const shelf = maskedShelf;
     untrack(() => {

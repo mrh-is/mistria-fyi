@@ -37,7 +37,9 @@
   }
 
   $effect(() => {
-    if (!canPreview) stopPreview();
+    if (!canPreview) {
+      stopPreview();
+    }
   });
 
   $effect(() => stopPreview);

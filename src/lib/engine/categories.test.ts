@@ -72,12 +72,16 @@ describe("search capability", () => {
     const progress = makeCompletedState();
     const context = searchContext(progress, true);
     for (const [key, definition] of recordEntries<Record<string, CategoryDefinition>>(CATEGORIES)) {
-      if (!definition.search) continue;
+      if (!definition.search) {
+        continue;
+      }
       const candidates = [...definition.search(context)];
 
       expect(candidates.length, key).toBeGreaterThan(0);
 
-      for (const candidate of candidates) expect(candidate.result().category, key).toBe(key);
+      for (const candidate of candidates) {
+        expect(candidate.result().category, key).toBe(key);
+      }
     }
   });
 
@@ -93,7 +97,9 @@ describe("search capability", () => {
 
     expect(results.length).toBeGreaterThan(0);
 
-    for (const { category } of results) expect(CATEGORIES[category]).toHaveProperty("search");
+    for (const { category } of results) {
+      expect(CATEGORIES[category]).toHaveProperty("search");
+    }
   });
 
   it("drops rows its projection flags as spoilered", () => {
@@ -111,6 +117,8 @@ describe("search capability", () => {
 
     expect(offered.size).toBe(rows.length - spoilered.length);
 
-    for (const row of spoilered) expect(offered.has(row.id)).toBe(false);
+    for (const row of spoilered) {
+      expect(offered.has(row.id)).toBe(false);
+    }
   });
 });

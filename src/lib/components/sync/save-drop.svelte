@@ -53,7 +53,9 @@
   });
 
   async function take(source: SaveSource | undefined): Promise<void> {
-    if (!source) return;
+    if (!source) {
+      return;
+    }
     reading = true;
     error = null;
     try {
@@ -62,7 +64,9 @@
       error = "Hmm, we couldn’t read that one. Pick the newest file that ends in “autosave”.";
     } finally {
       reading = false;
-      if (fileInput) fileInput.value = "";
+      if (fileInput) {
+        fileInput.value = "";
+      }
     }
   }
 
@@ -74,11 +78,17 @@
 
   /** A paste anywhere outside a text field counts, as “Can't drag?” promises. */
   async function handlePaste(event: ClipboardEvent): Promise<void> {
-    if (event.defaultPrevented || isEditing(document.activeElement)) return;
+    if (event.defaultPrevented || isEditing(document.activeElement)) {
+      return;
+    }
     const { clipboardData } = event;
-    if (![...(clipboardData?.items ?? [])].some(({ kind }) => kind === "file")) return;
+    if (![...(clipboardData?.items ?? [])].some(({ kind }) => kind === "file")) {
+      return;
+    }
     // Behind an open panel this box can't take focus or be seen, so the panel's own one takes it.
-    if (box?.closest("[inert]")) return;
+    if (box?.closest("[inert]")) {
+      return;
+    }
     event.preventDefault();
     box?.focus();
     await take(await sourceFromTransfer(clipboardData));
@@ -86,7 +96,9 @@
 
   async function toggleCantDrag(): Promise<void> {
     showCantDrag = !showCantDrag;
-    if (!showCantDrag || !givesHandles) return;
+    if (!showCantDrag || !givesHandles) {
+      return;
+    }
     // A keyboard player has somewhere to paste, & hears how.
     await tick();
     box?.focus();

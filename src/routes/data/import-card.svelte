@@ -128,7 +128,9 @@
   }
 
   async function importFiles(files: File[] | null) {
-    if (!files || files.length === 0 || importing || farmPrompt) return;
+    if (!files || files.length === 0 || importing || farmPrompt) {
+      return;
+    }
 
     importing = true;
     importResult = null;
@@ -156,7 +158,9 @@
           ? formatSavArchiveError(error.detail)
           : `We couldn’t read that save file. ${"Try the newest file that ends in “autosave”."} If that one doesn’t work either, ${"send us feedback"} and we’ll look into it.`;
         importErrorOffersFeedback = !known;
-        if (!known) importErrorReportDetails = describeErrorForReport(error);
+        if (!known) {
+          importErrorReportDetails = describeErrorForReport(error);
+        }
         return;
       }
 
@@ -199,36 +203,44 @@
       playtime,
     });
     switch (outcome.kind) {
-      case "ask":
+      case "ask": {
         unnumberedFarmPrompt = outcome.reason === "unnumbered";
         farmPrompt = { farm: outcome.farm, save, warnings };
         break;
-      case "applied":
+      }
+      case "applied": {
         // The import sets the day, so the clock no longer needs a nudge.
         trackingReminders.clearClockHint();
         importResult = { ...outcome.result, warnings };
         break;
-      case "busy":
+      }
+      case "busy": {
         importError =
           "We’re still working on your last import! Give it one second, then try that file again.";
         break;
-      case "newer-data":
+      }
+      case "newer-data": {
         importError =
           "Your progress is safe! A newer version of the field guide saved it, so reload this page to get the latest update.";
         break;
-      case "sync-active":
+      }
+      case "sync-active": {
         importError =
           "This device already syncs your save file, so there’s nothing to import! To import by hand instead, stop syncing first.";
         break;
-      case "write-failed":
+      }
+      case "write-failed": {
         importError =
           "We couldn’t store this import. Check your settings to make sure your browser’s storage isn’t full or turned off, then try again.";
         break;
+      }
     }
   }
 
   async function confirmFarm() {
-    if (!farmPrompt || importing) return;
+    if (!farmPrompt || importing) {
+      return;
+    }
     const { farm, save, warnings } = farmPrompt;
     importing = true;
     farmPrompt = null;

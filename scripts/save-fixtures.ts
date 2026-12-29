@@ -70,7 +70,9 @@ export async function uploadSaves(): Promise<number> {
     return 1;
   }
   return forEachFixture(async ({ key, localPath, sha256 }) => {
-    if (!existsSync(localPath)) return `missing locally at ${localPath}`;
+    if (!existsSync(localPath)) {
+      return `missing locally at ${localPath}`;
+    }
     if ((await digest(localPath)) !== sha256) {
       return "local file does not match its recorded digest";
     }
@@ -98,7 +100,9 @@ export async function fetchSaves(): Promise<number> {
   const { CLOUDFLARE_API_TOKEN: _inherited, ...rest } = process.env;
   const env = { ...rest, CLOUDFLARE_API_TOKEN: token };
   return forEachFixture(async ({ key, localPath, sha256 }) => {
-    if (existsSync(localPath) && (await digest(localPath)) === sha256) return undefined;
+    if (existsSync(localPath) && (await digest(localPath)) === sha256) {
+      return;
+    }
     await mkdir(path.dirname(localPath), { recursive: true });
     // A stale file with the wrong digest must not make Wrangler refuse to write.
     await rm(localPath, { force: true });
@@ -106,7 +110,9 @@ export async function fetchSaves(): Promise<number> {
       ["r2", "object", "get", `${SAVES_BUCKET}/${key}`, "--file", localPath, "--remote"],
       env,
     );
-    if (!ok) return output.trim();
+    if (!ok) {
+      return output.trim();
+    }
     return (await digest(localPath)) === sha256
       ? undefined
       : "downloaded file does not match its recorded digest";

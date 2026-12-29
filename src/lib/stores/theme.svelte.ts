@@ -10,7 +10,9 @@ function isTheme(value: null | string): value is Theme {
 }
 
 function applyTheme(resolved: "dark" | "light") {
-  if (typeof document === "undefined") return;
+  if (typeof document === "undefined") {
+    return;
+  }
   document.documentElement.classList.toggle("dark", resolved === "dark");
   // Update mobile browser chrome color
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -20,7 +22,9 @@ function applyTheme(resolved: "dark" | "light") {
 }
 
 function resolveTheme(preference: Theme, prefersDark: boolean): "dark" | "light" {
-  if (preference !== "system") return preference;
+  if (preference !== "system") {
+    return preference;
+  }
   return prefersDark ? "dark" : "light";
 }
 

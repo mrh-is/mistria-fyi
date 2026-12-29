@@ -16,7 +16,9 @@
   let key = $derived.by(() => {
     const pathname = stripLocale(page.url.pathname);
     const categoryKey = categoryKeyForPathname(pathname);
-    if (!categoryKey) throw new Error(`Unknown category route: ${pathname}`);
+    if (!categoryKey) {
+      throw new Error(`Unknown category route: ${pathname}`);
+    }
     return categoryKey;
   });
   const { color, name } = $derived(categoryForKey(key, data.locale));

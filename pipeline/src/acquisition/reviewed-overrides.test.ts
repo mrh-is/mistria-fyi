@@ -247,12 +247,12 @@ describe("reviewed overrides", () => {
 
     it("reports diagnostics for override targets missing from registries", () => {
       const itemAccumulator = {
-        add: () => undefined,
+        add: () => {},
         get: () => [],
       } as unknown as ItemSourceAccumulator;
 
       const cosmeticAccumulator = {
-        add: () => undefined,
+        add: () => {},
         get: () => [],
       } as unknown as CosmeticSourceAccumulator;
 
@@ -286,7 +286,7 @@ describe("reviewed overrides", () => {
       } as unknown as ItemSourceAccumulator;
 
       const cosmeticAccumulator = {
-        add: () => undefined,
+        add: () => {},
         get: () => [],
       } as unknown as CosmeticSourceAccumulator;
 
@@ -320,7 +320,7 @@ describe("reviewed overrides", () => {
       } as unknown as ItemSourceAccumulator;
 
       const cosmeticAccumulator = {
-        add: () => undefined,
+        add: () => {},
         get: () => [],
       } as unknown as CosmeticSourceAccumulator;
 

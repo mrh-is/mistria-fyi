@@ -13,8 +13,12 @@
   let { category, useCategoryColor, ...rest }: Props = $props();
 
   const color = $derived.by(() => {
-    if (category === "all") return "var(--muted-foreground)";
-    if (category === "complete") return "var(--color-progress-complete)";
+    if (category === "all") {
+      return "var(--muted-foreground)";
+    }
+    if (category === "complete") {
+      return "var(--color-progress-complete)";
+    }
     return categoryColor(category);
   });
 

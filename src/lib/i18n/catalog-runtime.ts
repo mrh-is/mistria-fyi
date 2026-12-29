@@ -18,13 +18,19 @@ export function createCatalogRuntime(
   return {
     has: (locale) => runtimes.has(locale),
     async load(locale: LocaleCode): Promise<void> {
-      if (runtimes.has(locale)) return;
+      if (runtimes.has(locale)) {
+        return;
+      }
       const catalog = await loadCatalog(locale);
-      if (!runtimes.has(locale)) runtimes.set(locale, toRuntime(catalog, locale));
+      if (!runtimes.has(locale)) {
+        runtimes.set(locale, toRuntime(catalog, locale));
+      }
     },
     read(locale: LocaleCode): Runtime {
       const runtime = runtimes.get(locale);
-      if (!runtime) throw new Error(`The ${name} catalog was not loaded for ${locale}`);
+      if (!runtime) {
+        throw new Error(`The ${name} catalog was not loaded for ${locale}`);
+      }
       return runtime;
     },
   };
