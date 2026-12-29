@@ -4,6 +4,12 @@ import { describe, expect, it } from "vitest";
 import QuickSettingsPanel from "#lib/components/quick-settings-panel.svelte";
 import { userState } from "#lib/stores/user-state.svelte.js";
 
+const openLanguageMenu = async () => {
+  render(QuickSettingsPanel);
+
+  await fireEvent.click(screen.getByRole("button", { name: "Choose language" }));
+};
+
 describe("<QuickSettingsPanel>", () => {
   it("groups compact links to the data and About pages", () => {
     const { container } = render(QuickSettingsPanel);
@@ -13,10 +19,8 @@ describe("<QuickSettingsPanel>", () => {
     expect(container.querySelector(".quick-settings__links")?.children).toHaveLength(2);
   });
 
-  it("lists every shipped language by its native name, with beta translations marked", async () => {
-    render(QuickSettingsPanel);
-
-    await fireEvent.click(screen.getByRole("button", { name: "Choose language" }));
+  it("opens the language menu with English marked current", async () => {
+    await openLanguageMenu();
 
     expect(screen.getByRole("button", { name: "Choose language" })).toHaveAttribute(
       "aria-expanded",
@@ -24,14 +28,16 @@ describe("<QuickSettingsPanel>", () => {
     );
 
     expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("button", { name: "日本語 Beta translation" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "简体中文 Beta translation" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "繁體中文 Beta translation" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Español Beta translation" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Français Beta translation" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "한국어 Beta translation" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Русский Beta translation" })).toBeVisible();
   });
+
+  it.each(["日本語", "简体中文", "繁體中文", "Español", "Français", "한국어", "Русский"])(
+    "lists %s by its native name as a beta translation",
+    async (name) => {
+      await openLanguageMenu();
+
+      expect(screen.getByRole("button", { name: `${name} Beta translation` })).toBeVisible();
+    },
+  );
 
   it("returns the spoiler toggle to off when confirmation is canceled", async () => {
     render(QuickSettingsPanel);

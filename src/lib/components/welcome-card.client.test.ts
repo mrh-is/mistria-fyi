@@ -9,6 +9,9 @@ import type { ItemId, RecipeId } from "#lib/types/tracker-data.js";
 const STARTER_RECIPE = "basic_wood_chest" as RecipeId;
 const STARTER_COUNT = 266;
 
+const hasNoVariants = (variants: ReadonlySet<unknown> | undefined) =>
+  variants === undefined || variants.size === 0;
+
 describe("<WelcomeCard>", () => {
   it("asks how to work, with sync or by hand", async () => {
     render(WelcomeCard);
@@ -50,9 +53,7 @@ describe("<WelcomeCard>", () => {
     expect([...userState.state.progress.almanacRecipes]).toStrictEqual([STARTER_RECIPE]);
     expect(userState.state.progress.cosmetics.size).toBe(0);
     expect(
-      Object.values(userState.state.progress.animals).every(
-        (variants) => variants === undefined || variants.size === 0,
-      ),
+      Object.values(userState.state.progress.animals).every((variants) => hasNoVariants(variants)),
     ).toBe(true);
   });
 

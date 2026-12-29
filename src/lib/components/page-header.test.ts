@@ -5,25 +5,40 @@ import { describe, expect, it } from "vitest";
 import PageHeader from "#lib/components/page-header.svelte";
 import { renderToFragment } from "#lib/test-utils/render-to-fragment.js";
 
-describe("<PageHeader>", () => {
-  it("renders category identity in an edge ribbon with linear progress", () => {
-    const { container, queries } = renderToFragment(PageHeader, {
-      props: {
-        category: "almanac",
-        progress: { completed: 7, completedShown: 7, todo: 3, total: 20, waiting: 10 },
-        title: "Almanac",
-      },
-    });
+const renderAlmanacHeader = () => {
+  const { container, queries } = renderToFragment(PageHeader, {
+    props: {
+      category: "almanac",
+      progress: { completed: 7, completedShown: 7, todo: 3, total: 20, waiting: 10 },
+      title: "Almanac",
+    },
+  });
 
-    const header = container.querySelector("header");
+  const header = container.querySelector("header");
+  return { header, queries };
+};
+
+describe("<PageHeader>", () => {
+  it("identifies the almanac category in its header ribbon", () => {
+    const { header, queries } = renderAlmanacHeader();
 
     expect(header?.dataset.pageHeader).toBe("category");
-    expect(header?.getAttribute("style")).toContain("--category-progress-percent: 35%");
+
     expect(queries.getByRole("heading", { level: 1, name: "Almanac" })).not.toBeNull();
-    expect(queries.getByText("7 / 20")).not.toBeNull();
-    expect(queries.getByText("7 of 20 completed")).not.toBeNull();
-    expect(header?.getAttribute("style")).toContain("--category-todo-percent: 15%");
+
     expect(header?.querySelector("[data-page-header-ribbon]")).not.toBeNull();
+  });
+
+  it("shows completed & remaining progress on the almanac header", () => {
+    const { header, queries } = renderAlmanacHeader();
+
+    expect(header?.getAttribute("style")).toContain("--category-progress-percent: 35%");
+
+    expect(queries.getByText("7 / 20")).not.toBeNull();
+
+    expect(queries.getByText("7 of 20 completed")).not.toBeNull();
+
+    expect(header?.getAttribute("style")).toContain("--category-todo-percent: 15%");
   });
 
   it("keeps generic pages free of category-only decoration", () => {

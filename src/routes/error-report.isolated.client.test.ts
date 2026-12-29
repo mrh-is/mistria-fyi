@@ -30,23 +30,95 @@ const openReport = async () => {
   return screen.findByRole("textbox", { name: "Message" });
 };
 
-describe("error reports", () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-    pageStub.reset();
-    pageStub.status = 500;
-    pageStub.navigate("/en/private-path?private-query=secret");
-    navigation.afterNavigate.mockClear();
-    vi.stubGlobal("turnstile", {
-      remove: vi.fn<() => void>(),
-      render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
-        options.callback("test-token");
-        return "test-widget";
-      },
-      reset: vi.fn<() => void>(),
-    });
+const leaveExtrasOn = () => {};
+
+const toggleReportExtras = async () => {
+  await fireEvent.click(screen.getByRole("checkbox", { name: "Attach progress" }));
+  await fireEvent.click(screen.getByRole("checkbox", { name: "Email me back" }));
+};
+
+const serverFailure = () =>
+  vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(Response.json({ message: "Please try again later." }, { status: 503 }));
+
+const networkFailure = () =>
+  vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"));
+
+const openUnsubmittedReport = async () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetchMock);
+  renderError();
+  const message = await openReport();
+  return { fetchMock, message };
+};
+
+const editAndDismissReport = async (message: HTMLElement) => {
+  await fireEvent.input(message, { target: { value: "I was checking my museum progress." } });
+  await fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
+};
+
+const openReportWithExtrasOff = async () => {
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
+  vi.stubGlobal("fetch", fetchMock);
+  renderError();
+  const message = await openReport();
+
+  expect(screen.getByRole("checkbox", { name: "Attach progress" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Email me back" })).not.toBeChecked();
+  expect(screen.queryByRole("checkbox", { name: "Attach sync log" })).toBeNull();
+
+  return { fetchMock, message };
+};
+
+const submitReviewedReport = async (
+  fetchMock: Awaited<ReturnType<typeof openReportWithExtrasOff>>["fetchMock"],
+  message: HTMLElement,
+) => {
+  await fireEvent.input(message, { target: { value: "My reviewed report" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => {
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+  return { options, url };
+};
+
+const openReportAndOptIntoExtras = async () => {
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
+  vi.stubGlobal("fetch", fetchMock);
+  vi.spyOn(userState, "exportBackup").mockReturnValue(JSON.stringify({ progress: { renown: 7 } }));
+  renderError();
+  await openReport();
+  await toggleReportExtras();
+  await fireEvent.input(screen.getByRole("textbox", { name: "Your email" }), {
+    target: { value: "reporter@example.com" },
+  });
+  return fetchMock;
+};
+
+const setUpReport = () => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  pageStub.reset();
+  pageStub.status = 500;
+  pageStub.navigate("/en/private-path?private-query=secret");
+  navigation.afterNavigate.mockClear();
+  vi.stubGlobal("turnstile", {
+    remove: vi.fn<() => void>(),
+    render: (_container: HTMLElement, options: { callback: (token: string) => void }) => {
+      options.callback("test-token");
+      return "test-widget";
+    },
+    reset: vi.fn<() => void>(),
+  });
+};
+
+describe("error report drafts", () => {
+  beforeEach(setUpReport);
 
   it("offers reports for errors, without offering one for missing pages", () => {
     pageStub.status = 404;
@@ -56,20 +128,13 @@ describe("error reports", () => {
   });
 
   it("opens an editable draft without submitting, and cancels without sending", async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    vi.stubGlobal("fetch", fetchMock);
-    renderError();
-    const message = await openReport();
+    const { fetchMock, message } = await openUnsubmittedReport();
 
     expect(message).toHaveValue("Something went wrong on our end, but your progress is safe.");
     expect(screen.getByText(/public GitHub issue/u)).toBeInTheDocument();
     expect(screen.getByTestId("overlay-state")).toHaveTextContent("active");
 
-    await fireEvent.input(message, { target: { value: "I was checking my museum progress." } });
-    await fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).toBeNull();
-    });
+    await editAndDismissReport(message);
 
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -79,21 +144,8 @@ describe("error reports", () => {
   });
 
   it("submits only reviewed text and existing versions by default", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
-    vi.stubGlobal("fetch", fetchMock);
-    renderError();
-    const message = await openReport();
-
-    expect(screen.getByRole("checkbox", { name: "Attach progress" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Email me back" })).not.toBeChecked();
-    expect(screen.queryByRole("checkbox", { name: "Attach sync log" })).toBeNull();
-
-    await fireEvent.input(message, { target: { value: "My reviewed report" } });
-    await fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-    });
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const { fetchMock, message } = await openReportWithExtrasOff();
+    const { options, url } = await submitReviewedReport(fetchMock, message);
 
     expect(url).toBe("/api/feedback");
     expect(JSON.parse(options.body as string)).toStrictEqual({
@@ -107,6 +159,10 @@ describe("error reports", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
   });
+});
+
+describe("error report navigation", () => {
+  beforeEach(setUpReport);
 
   it("returns to ordinary feedback after navigation, without reopening the report", async () => {
     renderError();
@@ -121,28 +177,29 @@ describe("error reports", () => {
 
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
   });
+});
 
-  it.each([true, false])(
-    "keeps progress and contact opt-in, including reversal (%s)",
-    async (include) => {
-      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ dryRun: true }));
-      vi.stubGlobal("fetch", fetchMock);
-      vi.spyOn(userState, "exportBackup").mockReturnValue(
-        JSON.stringify({ progress: { renown: 7 } }),
-      );
-      renderError();
-      await openReport();
-      const progress = screen.getByRole("checkbox", { name: "Attach progress" });
-      const contact = screen.getByRole("checkbox", { name: "Email me back" });
-      await fireEvent.click(progress);
-      await fireEvent.click(contact);
-      await fireEvent.input(screen.getByRole("textbox", { name: "Your email" }), {
-        target: { value: "reporter@example.com" },
-      });
-      if (!include) {
-        await fireEvent.click(progress);
-        await fireEvent.click(contact);
-      }
+describe("error report extras & failures", () => {
+  beforeEach(setUpReport);
+
+  it.each([
+    {
+      apply: leaveExtrasOn,
+      choice: "left on",
+      email: "reporter@example.com",
+      saveData: { renown: 7 },
+    },
+    {
+      apply: toggleReportExtras,
+      choice: "turned off again",
+      email: undefined,
+      saveData: undefined,
+    },
+  ])(
+    "sends progress & contact according to the opt-in choice ($choice)",
+    async ({ apply, saveData, email }) => {
+      const fetchMock = await openReportAndOptIntoExtras();
+      await apply();
       await fireEvent.click(screen.getByRole("button", { name: "Send" }));
       await waitFor(() => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -151,20 +208,16 @@ describe("error reports", () => {
         (fetchMock.mock.calls[0][1] as RequestInit).body as string,
       ) as Record<string, unknown>;
 
-      expect(payload.saveData).toStrictEqual(include ? { renown: 7 } : undefined);
-      expect(payload.email).toBe(include ? "reporter@example.com" : undefined);
+      expect(payload.saveData).toStrictEqual(saveData);
+      expect(payload.email).toBe(email);
     },
   );
 
-  it.each(["server", "network"])("keeps the edited report after a %s failure", async (failure) => {
-    const fetchMock =
-      failure === "server"
-        ? vi
-            .fn<typeof fetch>()
-            .mockResolvedValue(
-              Response.json({ message: "Please try again later." }, { status: 503 }),
-            )
-        : vi.fn<() => Promise<never>>().mockRejectedValue(new TypeError("Failed to fetch"));
+  it.each([
+    { failure: "server", makeFetch: serverFailure },
+    { failure: "network", makeFetch: networkFailure },
+  ])("keeps the edited report after a $failure failure", async ({ makeFetch }) => {
+    const fetchMock = makeFetch();
     vi.stubGlobal("fetch", fetchMock);
     renderError();
     const message = await openReport();

@@ -49,6 +49,43 @@ const storedProgress = (): string =>
     worldState: { season: "spring", weather: "calm" },
   });
 
+const openPendingCodeSwitch = async () => {
+  mocks.switchCode.mockResolvedValueOnce({ kind: "empty" }).mockResolvedValueOnce({
+    kind: "applied",
+    save: { modified: 1_700_000_000_000 } as ReadSave,
+  });
+  vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
+
+  const [{ userState }, { default: SyncPage }] = await Promise.all([
+    import("#lib/stores/user-state.svelte.js"),
+    import("./+page.svelte"),
+  ]);
+  userState.loadFromStorage();
+  render(SyncPage);
+  await tick();
+  await tick();
+
+  expect(navigation.goto).toHaveBeenNthCalledWith(1, "/en/sync", {
+    replace: true,
+    shallow: true,
+    state: { from: "setup" },
+  });
+
+  return userState;
+};
+
+const acceptCodeSwitchBeforeSaveArrives = async (
+  userState: Awaited<ReturnType<typeof openPendingCodeSwitch>>,
+) => {
+  await fireEvent.click(screen.getByRole("button", { name: "Switch it" }));
+  await tick();
+
+  await expect(screen.findByRole("heading", { name: "Almost there" })).resolves.toBeVisible();
+  expect(userState.syncLane).toStrictEqual({ key: CURRENT_KEY, kind: "following" });
+  expect(userState.state.progress.renown).toBe(3);
+  expect(mocks.switchCode).toHaveBeenCalledTimes(1);
+};
+
 describe("switching to a code without a save", () => {
   beforeEach(() => {
     pageStub.reset();
@@ -69,34 +106,8 @@ describe("switching to a code without a save", () => {
   });
 
   it("retries the same code until a save applies without changing the current lane", async () => {
-    mocks.switchCode.mockResolvedValueOnce({ kind: "empty" }).mockResolvedValueOnce({
-      kind: "applied",
-      save: { modified: 1_700_000_000_000 } as ReadSave,
-    });
-    vi.stubGlobal("localStorage", memoryStorage({ [PROGRESS_KEY]: storedProgress() }));
-
-    const [{ userState }, { default: SyncPage }] = await Promise.all([
-      import("#lib/stores/user-state.svelte.js"),
-      import("./+page.svelte"),
-    ]);
-    userState.loadFromStorage();
-    render(SyncPage);
-    await tick();
-    await tick();
-
-    expect(navigation.goto).toHaveBeenNthCalledWith(1, "/en/sync", {
-      replace: true,
-      shallow: true,
-      state: { from: "setup" },
-    });
-
-    await fireEvent.click(screen.getByRole("button", { name: "Switch it" }));
-    await tick();
-
-    await expect(screen.findByRole("heading", { name: "Almost there" })).resolves.toBeVisible();
-    expect(userState.syncLane).toStrictEqual({ key: CURRENT_KEY, kind: "following" });
-    expect(userState.state.progress.renown).toBe(3);
-    expect(mocks.switchCode).toHaveBeenCalledTimes(1);
+    const userState = await openPendingCodeSwitch();
+    await acceptCodeSwitchBeforeSaveArrives(userState);
 
     await vi.advanceTimersByTimeAsync(30_000);
     await tick();

@@ -40,19 +40,50 @@ const runFrames = async (): Promise<void> => {
   }
 };
 
-describe("<TrackerRowList>", () => {
-  beforeEach(() => {
-    queuedFrames = [];
-    vi.stubGlobal("requestAnimationFrame", (onFrame: FrameRequestCallback) => {
-      queuedFrames.push(onFrame);
-      return queuedFrames.length;
-    });
-    vi.stubGlobal("cancelAnimationFrame", vi.fn());
-  });
+const expectFirstScreenfulOfRows = async () => {
+  const total = INITIAL_ROW_BUDGET * 6;
+  const view = renderList({ items: names(total) });
+  await tick();
 
-  afterEach(async () => {
-    await nextTask();
+  expect(rowCount(view.container)).toBe(INITIAL_ROW_BUDGET);
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(queuedFrames.length).toBeGreaterThan(0);
+
+  return { total, view };
+};
+
+const expectShrunkListRestoredImmediately = async () => {
+  const total = INITIAL_ROW_BUDGET * 4;
+  const view = renderList({ items: names(total) });
+  await runFrames();
+
+  expect(rowCount(view.container)).toBe(total);
+
+  await view.rerender({ items: names(total - 1) });
+  await view.rerender({ items: names(total) });
+
+  expect(rowCount(view.container)).toBe(total);
+
+  return { total, view };
+};
+
+const setUpFrames = () => {
+  queuedFrames = [];
+  vi.stubGlobal("requestAnimationFrame", (onFrame: FrameRequestCallback) => {
+    queuedFrames.push(onFrame);
+    return queuedFrames.length;
   });
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+};
+
+const finishFrameTask = async () => {
+  await nextTask();
+};
+
+describe("<TrackerRowList>", () => {
+  beforeEach(setUpFrames);
+
+  afterEach(finishFrameTask);
 
   it("renders every row inside one stack", () => {
     const view = renderList({ items: names(3) });
@@ -75,13 +106,7 @@ describe("<TrackerRowList>", () => {
   });
 
   it("renders a long list's first screenful at once & the rest over frames, with no button", async () => {
-    const total = INITIAL_ROW_BUDGET * 6;
-    const view = renderList({ items: names(total) });
-    await tick();
-
-    expect(rowCount(view.container)).toBe(INITIAL_ROW_BUDGET);
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(queuedFrames.length).toBeGreaterThan(0);
+    const { total, view } = await expectFirstScreenfulOfRows();
 
     await runFrames();
 
@@ -133,18 +158,15 @@ describe("<TrackerRowList>", () => {
 
     expect(rowCount(second.container)).toBe(INITIAL_ROW_BUDGET);
   });
+});
+
+describe("<TrackerRowList> resizing & widened lists", () => {
+  beforeEach(setUpFrames);
+
+  afterEach(finishFrameTask);
 
   it("brings back a row at once, but reveals a widened list over frames again", async () => {
-    const total = INITIAL_ROW_BUDGET * 4;
-    const view = renderList({ items: names(total) });
-    await runFrames();
-
-    expect(rowCount(view.container)).toBe(total);
-
-    await view.rerender({ items: names(total - 1) });
-    await view.rerender({ items: names(total) });
-
-    expect(rowCount(view.container)).toBe(total);
+    const { total, view } = await expectShrunkListRestoredImmediately();
 
     await view.rerender({ items: names(5) });
     await nextTask();

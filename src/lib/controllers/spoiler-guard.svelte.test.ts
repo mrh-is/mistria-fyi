@@ -8,10 +8,12 @@ import { createSpoilerGuard } from "./spoiler-guard.svelte.js";
 
 const FLOOR_CONDITION: VisibilityCondition = { floor: 12, type: "mineFloor" };
 
+const resetProgress = () => {
+  userState.resetAll();
+};
+
 describe(createSpoilerGuard, () => {
-  afterEach(() => {
-    userState.resetAll();
-  });
+  afterEach(resetProgress);
 
   it("starts closed with no condition", () => {
     const guard = createSpoilerGuard();
@@ -70,6 +72,10 @@ describe(createSpoilerGuard, () => {
     expect(guard.condition).toBeNull();
     expect(userState.state.progress.mineFloor).toBe(0);
   });
+});
+
+describe("spoiler guard prerequisite recording", () => {
+  afterEach(resetProgress);
 
   it("proceedAndRecordPrerequisites satisfies the condition, then runs the action", () => {
     const guard = createSpoilerGuard();

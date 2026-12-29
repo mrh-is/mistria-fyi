@@ -5,7 +5,7 @@ import { itemSprite } from "#lib/sprites/sprite-url.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
 
-describe("<TrackerRow>", () => {
+describe("<TrackerRow> spoilers & names", () => {
   beforeEach(() => {
     userState.resetAll();
   });
@@ -71,6 +71,18 @@ describe("<TrackerRow>", () => {
       "ready",
     );
   });
+});
+
+describe("<TrackerRow> art & completion", () => {
+  beforeEach(() => {
+    userState.resetAll();
+  });
+
+  const reportProps = {
+    fact: "almanacRecipes/cherry_cobbler",
+    reportCategory: "recipe" as const,
+    reportEntityId: "cherry_cobbler",
+  };
 
   it("draws the category placeholder for a row the game has no art for", () => {
     const { container } = renderToFragmentWithFeedback(TrackerRow, {
@@ -123,8 +135,20 @@ describe("<TrackerRow>", () => {
     expect(queries.getByText("Cherry Cobbler")).not.toBeNull();
     expect(queries.getByRole("button", { name: "Uncheck Cherry Cobbler" })).not.toBeNull();
   });
+});
 
-  it("renders a clipped tracker paper and persistent source paper when sourced", () => {
+describe("<TrackerRow> source papers", () => {
+  beforeEach(() => {
+    userState.resetAll();
+  });
+
+  const reportProps = {
+    fact: "almanacRecipes/cherry_cobbler",
+    reportCategory: "recipe" as const,
+    reportEntityId: "cherry_cobbler",
+  };
+
+  const renderSourcedCherryCobbler = () => {
     const { container, queries } = renderToFragmentWithFeedback(TrackerRow, {
       props: {
         display: { mode: "incomplete" },
@@ -134,13 +158,25 @@ describe("<TrackerRow>", () => {
         sources: [{ type: "default" }],
       },
     });
+    return { container, queries };
+  };
+
+  it("renders a closed source disclosure with persistent source paper", () => {
+    const { container, queries } = renderSourcedCherryCobbler();
 
     const control = queries.getByRole("button", { name: "Cherry Cobbler sources" });
 
     expect(control.getAttribute("aria-controls")).toMatch(/^sources-cherry-cobbler-/u);
+
     expect(container.querySelector<HTMLElement>("[data-tracker-row]")?.dataset.sourceState).toBe(
       "closed",
     );
+
+    expect(container.querySelector("[data-source-paper]")).not.toBeNull();
+  });
+
+  it("renders the tracker paper cutout & exact diagonal geometry", () => {
+    const { container } = renderSourcedCherryCobbler();
 
     const paper = container.querySelector("[data-tracker-paper]");
 
@@ -149,10 +185,12 @@ describe("<TrackerRow>", () => {
     const diagonal = paper?.querySelector("[data-tracker-paper-diagonal] path");
 
     expect(diagonal?.getAttribute("d")).toBe("M 26.5 0.5 L 0.5 26.5");
+
     expect(diagonal?.getAttribute("stroke-width")).toBe("1");
+
     expect(diagonal?.getAttribute("vector-effect")).toBe("non-scaling-stroke");
+
     expect(diagonal?.getAttribute("shape-rendering")).toBe("geometricPrecision");
-    expect(container.querySelector("[data-source-paper]")).not.toBeNull();
   });
 
   it("renders no source paper or diagonal when there are no sources", () => {

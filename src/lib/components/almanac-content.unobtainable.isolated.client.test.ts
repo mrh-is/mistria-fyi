@@ -21,6 +21,17 @@ vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
   return { trackerData: fixtureData, trackerIndex: buildTrackerIndex(fixtureData) };
 });
 
+const renderTurnipSearchWithFilter = async () => {
+  userState.resetAll();
+  userState.setVillagerRelationship("adeline" as VillagerId, "platonic");
+  toolbarState.setSearchQuery("Turnip");
+  const view = renderWithFeedback(AlmanacContent, { locale: "en" });
+  await tick();
+  const filters = renderWithFeedback(FilterPanel, {});
+  const toggle = filters.getByRole("switch", { name: "Unobtainable" });
+  return { toggle, view };
+};
+
 describe("<AlmanacContent> unobtainable rows", () => {
   afterEach(() => {
     toolbarState.showUnobtainable = false;
@@ -29,13 +40,7 @@ describe("<AlmanacContent> unobtainable rows", () => {
   });
 
   it("reveals an unobtainable row with the filter and hides it again", async () => {
-    userState.resetAll();
-    userState.setVillagerRelationship("adeline" as VillagerId, "platonic");
-    toolbarState.setSearchQuery("Turnip");
-    const view = renderWithFeedback(AlmanacContent, { locale: "en" });
-    await tick();
-    const filters = renderWithFeedback(FilterPanel, {});
-    const toggle = filters.getByRole("switch", { name: "Unobtainable" });
+    const { toggle, view } = await renderTurnipSearchWithFilter();
 
     expect(toggle).not.toBeChecked();
     expect(view.queryByText("Turnip", { exact: true })).toBeNull();

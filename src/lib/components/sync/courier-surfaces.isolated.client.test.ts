@@ -183,7 +183,7 @@ const tearDown = async () => {
   vi.unstubAllGlobals();
 };
 
-describe("the notes", () => {
+describe("the notes: read & access", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
@@ -274,6 +274,12 @@ describe("the notes", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent(text);
   });
+});
+
+describe("the notes: relay & upload", () => {
+  beforeEach(setUp);
+
+  afterEach(tearDown);
 
   it("offers “Try again” when the relay can't be reached", async () => {
     await renderNote();

@@ -83,18 +83,24 @@ const tearDown = async () => {
   vi.unstubAllGlobals();
 };
 
+const expectLongSyncGapNotice = async () => {
+  await loadStore();
+  await renderToolbar();
+  const button = screen.getByRole("button", { name: /^Save file sync:/u });
+
+  expect(button).toHaveAccessibleName("Save file sync: no new saves in a while");
+  expect(screen.getByText("Haven’t heard from your game in 5 days")).toBeVisible();
+
+  return button;
+};
+
 describe("the status button", () => {
   beforeEach(setUp);
 
   afterEach(tearDown);
 
   it("appears on a syncing device, with its dot & slip after a long gap", async () => {
-    await loadStore();
-    await renderToolbar();
-    const button = screen.getByRole("button", { name: /^Save file sync:/u });
-
-    expect(button).toHaveAccessibleName("Save file sync: no new saves in a while");
-    expect(screen.getByText("Haven’t heard from your game in 5 days")).toBeVisible();
+    const button = await expectLongSyncGapNotice();
 
     await fireEvent.click(button);
     await tick();

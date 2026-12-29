@@ -10,10 +10,27 @@ const biomes: MinesBiome[] = [
   { floors: { end: 60, start: 41 }, id: "deep_earth" as MinesBiomeId },
 ];
 
+const enterFloorAboveLimit = async (input: HTMLElement) => {
+  await fireEvent.input(input, { target: { value: "100" } });
+  await fireEvent.change(input);
+};
+
+const clearFloorInput = async (input: HTMLElement) => {
+  await fireEvent.input(input, { target: { value: "" } });
+  await fireEvent.change(input);
+};
+
+const renderFloorInTideCaverns = () => {
+  const view = render(MineFloorRecordHarness, { biomes, initialFloor: 21 });
+  return view;
+};
+
 describe("<MineFloorRecord>", () => {
-  it("segments progress by biome without presenting a slider handle", () => {
-    const view = render(MineFloorRecordHarness, { biomes, initialFloor: 21 });
+  it("segments mine progress by biome & hides it from assistive technology", () => {
+    const view = renderFloorInTideCaverns();
+
     const segments = view.container.querySelectorAll("[data-mine-biome-segment]");
+
     const progress = view.container.querySelectorAll("[data-mine-biome-progress]");
 
     expect(segments).toHaveLength(3);
@@ -27,13 +44,22 @@ describe("<MineFloorRecord>", () => {
       "5%",
       "0%",
     ]);
+
     expect(view.getByTestId("mine-survey")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("shows the current biome & exposes floor controls without a slider", () => {
+    const view = renderFloorInTideCaverns();
+
     expect(view.queryByTestId("mine-marker")).not.toBeInTheDocument();
+
     expect(view.getByText("The Tide Caverns")).toBeInTheDocument();
+
     expect(
       view.getByText("The Tide Caverns").compareDocumentPosition(view.getByTestId("mine-survey")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
+
     expect(view.queryByRole("slider")).not.toBeInTheDocument();
   });
 
@@ -55,14 +81,12 @@ describe("<MineFloorRecord>", () => {
     expect(input).toHaveAttribute("min", "0");
     expect(input).toHaveAttribute("max", "60");
 
-    await fireEvent.input(input, { target: { value: "100" } });
-    await fireEvent.change(input);
+    await enterFloorAboveLimit(input);
 
     expect(input).toHaveValue(60);
     expect(view.getByRole("button", { name: "Go down one floor" })).toBeDisabled();
 
-    await fireEvent.input(input, { target: { value: "" } });
-    await fireEvent.change(input);
+    await clearFloorInput(input);
 
     expect(input).toHaveValue(60);
   });

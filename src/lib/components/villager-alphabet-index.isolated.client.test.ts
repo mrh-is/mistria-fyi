@@ -16,6 +16,56 @@ const entries = [
   { id: "villager-zara", name: "Zara" },
 ];
 
+const renderIndexWithPointerHitTesting = () => {
+  const scrollIntoView = vi.fn<() => void>();
+  Element.prototype.scrollIntoView = scrollIntoView;
+  const view = render(VillagerAlphabetIndexHarness, { entries });
+  const index = view.getByRole("navigation", { name: "Villager alphabet" });
+  const letterA = view.getByRole("button", { name: "Jump to A, first villager record" });
+  const letterZ = view.getByRole("button", { name: "Jump to Z, first villager record" });
+  const elementFromPoint = vi.fn<() => HTMLElement>(() => letterZ);
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: elementFromPoint,
+  });
+  return { elementFromPoint, index, letterA, letterZ, scrollIntoView, view };
+};
+
+const expectScrubbingStartsOnPointerDown = async ({
+  scrollIntoView,
+  view,
+  index,
+  letterA,
+}: Pick<
+  ReturnType<typeof renderIndexWithPointerHitTesting>,
+  "index" | "letterA" | "scrollIntoView" | "view"
+>) => {
+  await fireEvent.pointerMove(index, { clientX: 10, clientY: 10, pointerId: 1 });
+
+  expect(scrollIntoView).not.toHaveBeenCalled();
+
+  await fireEvent.pointerDown(letterA, { pointerId: 1 });
+
+  expect(document.activeElement).toBe(view.container.querySelector("#villager-adeline"));
+  expect(letterA).toHaveAttribute("data-scrub-target", "true");
+};
+
+const expectScrubbingMovesToZ = async ({
+  view,
+  index,
+  letterA,
+  letterZ,
+}: Pick<
+  ReturnType<typeof renderIndexWithPointerHitTesting>,
+  "index" | "letterA" | "letterZ" | "view"
+>) => {
+  await fireEvent.pointerMove(index, { clientX: 10, clientY: 10, pointerId: 1 });
+
+  expect(document.activeElement).toBe(view.container.querySelector("#villager-zara"));
+  expect(letterA).toHaveAttribute("data-scrub-target", "false");
+  expect(letterZ).toHaveAttribute("data-scrub-target", "true");
+};
+
 describe("<VillagerAlphabetIndex>", () => {
   afterEach(() => {
     reducedMotion.current = false;
@@ -70,32 +120,10 @@ describe("<VillagerAlphabetIndex>", () => {
   });
 
   it("scrubs only after a pointer starts on the index", async () => {
-    const scrollIntoView = vi.fn<() => void>();
-    Element.prototype.scrollIntoView = scrollIntoView;
-    const view = render(VillagerAlphabetIndexHarness, { entries });
-    const index = view.getByRole("navigation", { name: "Villager alphabet" });
-    const letterA = view.getByRole("button", { name: "Jump to A, first villager record" });
-    const letterZ = view.getByRole("button", { name: "Jump to Z, first villager record" });
-    const elementFromPoint = vi.fn<() => HTMLElement>(() => letterZ);
-    Object.defineProperty(document, "elementFromPoint", {
-      configurable: true,
-      value: elementFromPoint,
-    });
-
-    await fireEvent.pointerMove(index, { clientX: 10, clientY: 10, pointerId: 1 });
-
-    expect(scrollIntoView).not.toHaveBeenCalled();
-
-    await fireEvent.pointerDown(letterA, { pointerId: 1 });
-
-    expect(document.activeElement).toBe(view.container.querySelector("#villager-adeline"));
-    expect(letterA).toHaveAttribute("data-scrub-target", "true");
-
-    await fireEvent.pointerMove(index, { clientX: 10, clientY: 10, pointerId: 1 });
-
-    expect(document.activeElement).toBe(view.container.querySelector("#villager-zara"));
-    expect(letterA).toHaveAttribute("data-scrub-target", "false");
-    expect(letterZ).toHaveAttribute("data-scrub-target", "true");
+    const { elementFromPoint, index, letterA, letterZ, scrollIntoView, view } =
+      renderIndexWithPointerHitTesting();
+    await expectScrubbingStartsOnPointerDown({ index, letterA, scrollIntoView, view });
+    await expectScrubbingMovesToZ({ index, letterA, letterZ, view });
 
     await fireEvent.pointerUp(index, { pointerId: 1 });
     await fireEvent.click(letterA, { detail: 1 });

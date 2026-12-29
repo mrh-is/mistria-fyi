@@ -26,6 +26,18 @@ const finishReveal = async (): Promise<void> => {
   }
 };
 
+const expectFirstSearchRowsAndReservedSpace = async () => {
+  const view = renderWithFeedback(SearchResults, { locale: "en", query: "Animal" });
+  await tick();
+
+  expect(view.container.querySelector(".search-results__count")).toHaveTextContent("120");
+  expect(view.container.querySelectorAll(".search-result")).toHaveLength(INITIAL_ROW_BUDGET);
+  expect(view.container.querySelector("[aria-busy=true]")).not.toBeNull();
+  expect(view.container.querySelector("[data-search-result-reserve]")).not.toBeNull();
+
+  return view;
+};
+
 describe("<SearchResults> progressive reveal", () => {
   beforeEach(() => {
     frames = [];
@@ -49,13 +61,7 @@ describe("<SearchResults> progressive reveal", () => {
   });
 
   it("shows the total immediately and reveals every match over frames", async () => {
-    const view = renderWithFeedback(SearchResults, { locale: "en", query: "Animal" });
-    await tick();
-
-    expect(view.container.querySelector(".search-results__count")).toHaveTextContent("120");
-    expect(view.container.querySelectorAll(".search-result")).toHaveLength(INITIAL_ROW_BUDGET);
-    expect(view.container.querySelector("[aria-busy=true]")).not.toBeNull();
-    expect(view.container.querySelector("[data-search-result-reserve]")).not.toBeNull();
+    const view = await expectFirstSearchRowsAndReservedSpace();
 
     await finishReveal();
 

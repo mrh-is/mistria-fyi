@@ -6,30 +6,46 @@ import { getName } from "#lib/data/names.js";
 import { getMaxRenownLevel } from "#lib/engine/progress.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 
+const renderCurrentRank = () => {
+  const view = render(RenownCurrentRecordHarness);
+
+  const maxLevel = getMaxRenownLevel();
+  return { maxLevel, view };
+};
+
 describe("<RenownCurrentRecord>", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
 
-  it("shows one current-rank impression and a raw overall progress value", () => {
-    const view = render(RenownCurrentRecordHarness);
-    const maxLevel = getMaxRenownLevel();
+  it("shows the current renown rank & progress within it", () => {
+    const { view } = renderCurrentRank();
 
     expect(view.getByText(getName("town-ranks", "0", "en"))).toBeInTheDocument();
+
     expect(view.getByText("0 / 10 in rank")).toBeInTheDocument();
+  });
+
+  it("exposes raw overall progress & its level controls", () => {
+    const { maxLevel, view } = renderCurrentRank();
+
     expect(view.getByRole("progressbar", { name: "Renown progress" })).toHaveAttribute(
       "aria-valuemin",
       "0",
     );
+
     expect(view.getByRole("progressbar", { name: "Renown progress" })).toHaveAttribute(
       "aria-valuemax",
       String(maxLevel),
     );
+
     expect(view.getByRole("progressbar", { name: "Renown progress" })).toHaveAttribute(
       "aria-valuenow",
       "0",
     );
+
     expect(view.getByRole("group", { name: `Renown level, 0 of ${maxLevel}` })).toBeInTheDocument();
+
     expect(view.getByRole("spinbutton", { name: "Renown level" })).toHaveValue(0);
   });
 

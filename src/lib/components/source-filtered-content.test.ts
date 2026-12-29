@@ -6,7 +6,15 @@ import { SOURCE_FILTERS } from "#lib/data/source-filters.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { hasText } from "#lib/utils/has-text.js";
+
+const requireText = (value: null | string | undefined, message: string): string => {
+  if (!hasText(value)) {
+    throw new Error(message);
+  }
+  return value;
+};
 
 describe("source-filtered content", () => {
   afterEach(() => {
@@ -20,16 +28,16 @@ describe("source-filtered content", () => {
       Object.values(trackerData.cosmetics),
       ({ slot }) => slot,
     );
-    const coveredSlot = Object.entries(cosmeticsBySlot).find(([, cosmetics]) =>
-      cosmetics.every(({ sources }) => sources.every(({ type }) => coveredTypes.has(type))),
+    const coveredSlot = requireFixture(
+      Object.entries(cosmeticsBySlot).find(([, cosmetics]) =>
+        cosmetics.every(({ sources }) => sources.every(({ type }) => coveredTypes.has(type))),
+      ),
+      "Expected a cosmetic slot with covered source types",
     );
-    if (!coveredSlot) {
-      throw new Error("Expected a cosmetic slot with covered source types");
-    }
-    const slotLabel = { back: "Back", eyes: "Eyes", facial_hair: "Facial Hair" }[coveredSlot[0]];
-    if (!hasText(slotLabel)) {
-      throw new Error(`Add a heading for slot "${coveredSlot[0]}" to this test`);
-    }
+    const slotLabel = requireText(
+      { back: "Back", eyes: "Eyes", facial_hair: "Facial Hair" }[coveredSlot[0]],
+      `Add a heading for slot "${coveredSlot[0]}" to this test`,
+    );
 
     expect(
       renderToFragmentWithFeedback(CosmeticsContent, { props: { locale: "en" } }).text,

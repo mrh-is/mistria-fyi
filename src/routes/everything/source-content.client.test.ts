@@ -17,6 +17,27 @@ const sourceChecklist = await import("#lib/controllers/source-checklist.js");
 
 const [firstSkill] = recordKeys(trackerData.skills);
 
+const expectCompletedHiddenDuringAcornSearch = async (
+  view: ReturnType<typeof renderWithFeedback>,
+) => {
+  toolbarState.setSearchQuery("acorn");
+  await tick();
+  await tick();
+
+  expect(view.getByTestId("everything-completed").hidden).toBe(true);
+};
+
+const finishSkillAndSearchForIt = async () => {
+  // A finished skill still matches, so the divider stays for it.
+  userState.setSkillLevel(firstSkill, MAX_SKILL_LEVEL);
+  for (const perk of perksOfSkill(firstSkill)) {
+    userState.togglePerk(perk);
+  }
+  toolbarState.setSearchQuery(getName("skills", firstSkill, "en"));
+  await tick();
+  await tick();
+};
+
 describe("the source view", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
@@ -89,20 +110,8 @@ describe("the source view", () => {
 
     expect(view.getByTestId("everything-completed").hidden).toBe(false);
 
-    toolbarState.setSearchQuery("acorn");
-    await tick();
-    await tick();
-
-    expect(view.getByTestId("everything-completed").hidden).toBe(true);
-
-    // A finished skill still matches, so the divider stays for it.
-    userState.setSkillLevel(firstSkill, MAX_SKILL_LEVEL);
-    for (const perk of perksOfSkill(firstSkill)) {
-      userState.togglePerk(perk);
-    }
-    toolbarState.setSearchQuery(getName("skills", firstSkill, "en"));
-    await tick();
-    await tick();
+    await expectCompletedHiddenDuringAcornSearch(view);
+    await finishSkillAndSearchForIt();
 
     expect(view.getByTestId("everything-completed").hidden).toBe(false);
   });

@@ -28,7 +28,7 @@ const search = async (query: string) => {
   return view;
 };
 
-describe("<PageSearchStatus>", () => {
+describe("<PageSearchStatus> search & filter status", () => {
   beforeEach(async () => {
     await userState.startTrackingByHand();
   });
@@ -108,6 +108,12 @@ describe("<PageSearchStatus>", () => {
 
     expect(view.getByRole("status")).toHaveTextContent("1 result");
   });
+});
+
+describe("<PageSearchStatus> filter pause", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
+  });
 
   it("pauses filters for the search without changing them, & can undo that", async () => {
     report(0, { todo: 3 });
@@ -140,6 +146,12 @@ describe("<PageSearchStatus>", () => {
 
     expect(toolbarState.searchQuery).toBe("");
     expect(toolbarState.searchShowsAll).toBe(false);
+  });
+});
+
+describe("<PageSearchStatus> whole-guide search", () => {
+  beforeEach(async () => {
+    await userState.startTrackingByHand();
   });
 
   it("offers the whole guide below the page, as a link that keeps the query", async () => {

@@ -13,16 +13,22 @@ const disclosureState = (container: HTMLElement, title: string): null | string |
     ?.getAttribute("aria-expanded");
 };
 
+const renderDataTools = () => {
+  const { container, text } = renderToFragmentWithFeedback(DataPage, { props: {} });
+  return { container, text };
+};
+
 describe("data management page", () => {
   beforeEach(() => {
     pageStub.reset();
     pageStub.navigate("/en/data");
   });
 
-  it("collects transfer, backup, and reset tools in the Field kit", () => {
-    const { container, text } = renderToFragmentWithFeedback(DataPage, { props: {} });
+  it("collects transfer, backup, & reset tools in the field kit", () => {
+    const { container, text } = renderDataTools();
 
     expect(text).toContain("Data management");
+
     expect(text).toContain("Field kit");
 
     for (const title of [
@@ -35,9 +41,17 @@ describe("data management page", () => {
     }
 
     expect(text).toContain(`Fields of Mistria v${trackerData.version}`);
+  });
+
+  it("leaves site-wide links & actions outside the Data page", () => {
+    const { container, text } = renderDataTools();
+
     expect(container.querySelector("a[href='/about']")).toBeNull();
+
     expect(container.querySelector("a[href='/privacy']")).toBeNull();
+
     expect(text).not.toContain("Send feedback");
+
     expect(text).not.toContain("AI disclosure");
   });
 

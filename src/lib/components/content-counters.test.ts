@@ -12,9 +12,24 @@ import { isConditionVisible } from "#lib/engine/visibility.js";
 import { toolbarState } from "#lib/stores/toolbar-state.svelte.js";
 import { userState } from "#lib/stores/user-state.svelte.js";
 import { renderToFragmentWithFeedback } from "#lib/test-utils/render-to-fragment-with-feedback.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type { ItemId, SpellId } from "#lib/types/tracker-data.js";
 
-describe("subsection counters", () => {
+const almanacEntryWithCoveredSources = () => {
+  const coveredTypes = new Set(SOURCE_FILTERS.flatMap(({ types }) => types));
+  const entries = Object.values(trackerData.almanac).flatMap(({ items }) => items);
+  const candidate = entries.find((entry) => {
+    const entryName = getName("items", entry.itemIds[0], "en");
+    const nameIsUnique =
+      entries.filter((other) => getName("items", other.itemIds[0], "en") === entryName).length ===
+      1;
+    const sources = entry.itemIds.flatMap((itemId) => trackerData.items[itemId].sources);
+    return nameIsUnique && sources.every(({ type }) => coveredTypes.has(type));
+  });
+  return requireFixture(candidate, "Expected an almanac row with covered source types");
+};
+
+describe("subsection counters: completed rows, search, & spoilers", () => {
   afterEach(() => {
     userState.resetAll();
     toolbarState.closeSearch();
@@ -53,30 +68,54 @@ describe("subsection counters", () => {
   });
 
   it("does not return spoilered almanac rows from search", () => {
-    const hiddenEntry = Object.values(trackerData.almanac)
-      .flatMap(({ items }) => items)
-      .find(({ itemIds }) => {
-        const item = trackerData.items[itemIds[0]];
-        return !isConditionVisible(item.visibility, userState.progressionState);
-      });
-    if (!hiddenEntry) {
-      throw new Error("Expected a spoilered almanac entry");
-    }
+    const hiddenEntry = requireFixture(
+      Object.values(trackerData.almanac)
+        .flatMap(({ items }) => items)
+        .find(({ itemIds }) => {
+          const item = trackerData.items[itemIds[0]];
+          return !isConditionVisible(item.visibility, userState.progressionState);
+        }),
+      "Expected a spoilered almanac entry",
+    );
 
     toolbarState.setSearchQuery(getName("items", hiddenEntry.itemIds[0], "en"));
     const { queries } = renderToFragmentWithFeedback(AlmanacContent, { props: { locale: "en" } });
 
     expect(queries.queryByRole("button", { name: "Reveal spoiler" })).toBeNull();
   });
+});
+
+const findMuseumItemWithCoveredSources = () => {
+  const coveredTypes = new Set(SOURCE_FILTERS.flatMap(({ types }) => types));
+  const museumItems = Object.values(trackerData.museum).flatMap(({ sets }) =>
+    Object.values(sets).flatMap(({ items }) => items),
+  );
+  const hiddenItem = requireFixture(
+    museumItems.find((itemId) => {
+      const item = trackerData.items[itemId];
+      return item.sources.every(({ type }) => coveredTypes.has(type));
+    }),
+    "Expected a museum item with covered source types",
+  );
+  const itemName = getName("items", hiddenItem, "en");
+  return itemName;
+};
+
+describe("subsection counters: source filters", () => {
+  afterEach(() => {
+    userState.resetAll();
+    toolbarState.closeSearch();
+    toolbarState.unregisterSourceFilters("test");
+  });
 
   it("hides recipes whose covered sources all belong to hidden groups", () => {
     const coveredTypes = new Set(SOURCE_FILTERS.flatMap(({ types }) => types));
-    const hiddenRecipe = Object.entries(trackerData.recipes).find(([, { sources }]) =>
-      sources.every(({ type }) => coveredTypes.has(type)),
+    const hiddenRecipe = requireFixture(
+      Object.entries(trackerData.recipes).find(([, { sources }]) =>
+        sources.every(({ type }) => coveredTypes.has(type)),
+      ),
+      "Expected a recipe with covered source types",
     );
-    if (!hiddenRecipe) {
-      throw new Error("Expected a recipe with covered source types");
-    }
     const hiddenRecipeName = getName("recipes", hiddenRecipe[0] as never, "en");
 
     toolbarState.registerSourceFilters("test", SOURCE_FILTERS);
@@ -88,18 +127,7 @@ describe("subsection counters", () => {
   });
 
   it("hides museum items whose covered sources all belong to hidden groups", () => {
-    const coveredTypes = new Set(SOURCE_FILTERS.flatMap(({ types }) => types));
-    const museumItems = Object.values(trackerData.museum).flatMap(({ sets }) =>
-      Object.values(sets).flatMap(({ items }) => items),
-    );
-    const hiddenItem = museumItems.find((itemId) => {
-      const item = trackerData.items[itemId];
-      return item.sources.every(({ type }) => coveredTypes.has(type));
-    });
-    if (hiddenItem === undefined) {
-      throw new Error("Expected a museum item with covered source types");
-    }
-    const itemName = getName("items", hiddenItem, "en");
+    const itemName = findMuseumItemWithCoveredSources();
     toolbarState.setSearchQuery(itemName);
     const unfiltered = renderToFragmentWithFeedback(MuseumContent, { props: { locale: "en" } });
 
@@ -146,19 +174,7 @@ describe("subsection counters", () => {
   });
 
   it("hides almanac rows whose covered sources all belong to hidden groups", () => {
-    const coveredTypes = new Set(SOURCE_FILTERS.flatMap(({ types }) => types));
-    const entries = Object.values(trackerData.almanac).flatMap(({ items }) => items);
-    const hiddenEntry = entries.find((entry) => {
-      const entryName = getName("items", entry.itemIds[0], "en");
-      const nameIsUnique =
-        entries.filter((candidate) => getName("items", candidate.itemIds[0], "en") === entryName)
-          .length === 1;
-      const sources = entry.itemIds.flatMap((itemId) => trackerData.items[itemId].sources);
-      return nameIsUnique && sources.every(({ type }) => coveredTypes.has(type));
-    });
-    if (!hiddenEntry) {
-      throw new Error("Expected an almanac row with covered source types");
-    }
+    const hiddenEntry = almanacEntryWithCoveredSources();
     const hiddenEntryName = getName("items", hiddenEntry.itemIds[0], "en");
     toolbarState.setSearchQuery(hiddenEntryName);
     const unfiltered = renderToFragmentWithFeedback(AlmanacContent, { props: { locale: "en" } });

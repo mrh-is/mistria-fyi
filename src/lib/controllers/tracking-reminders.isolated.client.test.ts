@@ -31,19 +31,61 @@ const open = async (ios = true) => {
   return { controller: trackingReminders, store: userState };
 };
 
-describe("tracking reminders", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.resetModules();
-    vi.clearAllMocks();
-    vi.stubGlobal("localStorage", memoryStorage({}));
-  });
+type OpenTracking = Awaited<ReturnType<typeof open>>;
+type Reminders = NonNullable<OpenTracking["store"]["reminders"]>;
 
-  afterEach(async () => {
-    await vi.runAllTimersAsync();
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
+const expectInstallReminderShown = (
+  controller: OpenTracking["controller"],
+  store: OpenTracking["store"],
+) => {
+  expect(controller.installOpen).toBe(true);
+  expect(store.reminders?.install).toMatchObject({
+    fingerprint: store.progressFingerprint,
   });
+  expect(store.reminders?.install?.shownAt).toBeTypeOf("number");
+};
+
+const reopenProgressWithSavedReminders = async (reminders: Reminders) => {
+  const { store: previous } = await open(false);
+  await previous.mergeFromSave({ mineFloor: 7 });
+
+  await expect(previous.updateReminders(() => reminders)).resolves.toBe(true);
+
+  await vi.runAllTimersAsync();
+  const before = localStorage.getItem(PROGRESS_STORAGE_KEY);
+
+  vi.resetModules();
+  const write = vi.spyOn(localStorage, "setItem");
+  const { controller, store } = await open(false);
+  return { before, controller, store, write };
+};
+
+const expectSavedProgressAndReminders = (
+  store: Awaited<ReturnType<typeof reopenProgressWithSavedReminders>>["store"],
+  reminders: Reminders,
+) => {
+  expect(store.state.progress.mineFloor).toBe(7);
+  expect(store.trackingLane).toBe("manual");
+  expect(store.reminders).toStrictEqual(reminders);
+};
+
+const setUpReminders = () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  vi.clearAllMocks();
+  vi.stubGlobal("localStorage", memoryStorage({}));
+};
+
+const tearDownReminders = async () => {
+  await vi.runAllTimersAsync();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+};
+
+describe("tracking reminders after choosing a tracking lane", () => {
+  beforeEach(setUpReminders);
+
+  afterEach(tearDownReminders);
 
   it("requests persistence and shows the install transfer steps when choosing by hand on iOS", async () => {
     const { controller, store } = await open();
@@ -51,11 +93,8 @@ describe("tracking reminders", () => {
     await expect(controller.chooseHandTracking()).resolves.toBe(true);
     expect(store.trackingLane).toBe("manual");
     expect(persist).toHaveBeenCalledTimes(1);
-    expect(controller.installOpen).toBe(true);
-    expect(store.reminders?.install).toMatchObject({
-      fingerprint: store.progressFingerprint,
-    });
-    expect(store.reminders?.install?.shownAt).toBeTypeOf("number");
+
+    expectInstallReminderShown(controller, store);
 
     controller.closeInstall(true);
     await controller.opened();
@@ -72,29 +111,21 @@ describe("tracking reminders", () => {
     expect(controller.installOpen).toBe(false);
   });
 
-  it.each([false, true])(
-    "opens unchanged progress without writing when no reminder is due (old timestamp: %s)",
-    async (hasTimestamp) => {
-      const { store: previous } = await open(false);
-      await previous.mergeFromSave({ mineFloor: 7 });
-      const reminders = {
-        backupFacts: 1,
-        install: { dismissed: true as const },
-        ...(hasTimestamp ? { lastOpenedAt: 1000 } : {}),
-      };
-
-      await expect(previous.updateReminders(() => reminders)).resolves.toBe(true);
-
-      await vi.runAllTimersAsync();
-      const before = localStorage.getItem(PROGRESS_STORAGE_KEY);
-
-      vi.resetModules();
-      const write = vi.spyOn(localStorage, "setItem");
-      const { controller, store } = await open(false);
-
-      expect(store.state.progress.mineFloor).toBe(7);
-      expect(store.trackingLane).toBe("manual");
-      expect(store.reminders).toStrictEqual(reminders);
+  it.each([
+    {
+      reminders: { backupFacts: 1, install: { dismissed: true as const } },
+      timing: "without a timestamp",
+    },
+    {
+      reminders: { backupFacts: 1, install: { dismissed: true as const }, lastOpenedAt: 1000 },
+      timing: "with an old timestamp",
+    },
+  ])(
+    "opens unchanged progress saved $timing without writing when no reminder is due",
+    async ({ reminders }) => {
+      const { before, controller, store, write } =
+        await reopenProgressWithSavedReminders(reminders);
+      expectSavedProgressAndReminders(store, reminders);
 
       await controller.opened();
       await vi.runAllTimersAsync();
@@ -114,21 +145,76 @@ describe("tracking reminders", () => {
     await expect(controller.chooseHandTracking()).resolves.toBe(true);
     expect(store.trackingLane).toBe("manual");
   });
+});
+
+const earnBackupReminderWhileInstallIsOpen = async () => {
+  const { controller, store } = await open();
+  await controller.chooseHandTracking();
+  const { trackerData } = await import("#lib/data/index.js");
+  const ids = Object.keys(trackerData.items).slice(0, 110);
+
+  expect(ids).toHaveLength(110);
+
+  for (const id of ids) {
+    store.toggleAlmanacItem(id as keyof typeof trackerData.items);
+  }
+
+  expect(store.factCount).toBeGreaterThanOrEqual(100);
+
+  return { controller, store };
+};
+
+const earnBackupReminderBeforeInstallCheck = async () => {
+  const { controller, store } = await open();
+  await store.startTrackingByHand();
+  const { trackerData } = await import("#lib/data/index.js");
+  for (const id of Object.keys(trackerData.items).slice(0, 110)) {
+    store.toggleAlmanacItem(id as keyof typeof trackerData.items);
+  }
+
+  expect(store.factCount).toBeGreaterThanOrEqual(100);
+
+  return controller;
+};
+
+const holdBackupWrite = async (
+  controller: Awaited<ReturnType<typeof earnBackupReminderBeforeInstallCheck>>,
+) => {
+  const gate = Promise.withResolvers<undefined>();
+  const request = vi.fn<(_name: string, action: () => unknown) => Promise<unknown>>(
+    async (_name: string, action: () => unknown) => {
+      await gate.promise;
+      return action();
+    },
+  );
+  vi.stubGlobal("navigator", {
+    locks: { request },
+    maxTouchPoints: 5,
+    platform: "iPhone",
+    userAgent: "iPhone Safari",
+  });
+  const backup = controller.checkBackup();
+  await vi.waitFor(() => {
+    expect(request).toHaveBeenCalledWith("mistria-fyi:progress-write", expect.any(Function));
+  });
+  return { backup, gate };
+};
+
+const resetAfterLargeBackupReminder = async () => {
+  const { controller, store } = await open(false);
+  await store.startTrackingByHand();
+  await store.updateReminders(() => ({ backupFacts: 1000, install: { dismissed: true } }));
+  store.resetProgress();
+  return { controller, store };
+};
+
+describe("tracking reminders backup & installation", () => {
+  beforeEach(setUpReminders);
+
+  afterEach(tearDownReminders);
 
   it("waits to suggest a due backup until installation guidance closes", async () => {
-    const { controller, store } = await open();
-    await controller.chooseHandTracking();
-    const { trackerData } = await import("#lib/data/index.js");
-    const ids = Object.keys(trackerData.items).slice(0, 110);
-
-    expect(ids).toHaveLength(110);
-
-    for (const id of ids) {
-      store.toggleAlmanacItem(id as keyof typeof trackerData.items);
-    }
-
-    expect(store.factCount).toBeGreaterThanOrEqual(100);
-
+    const { controller, store } = await earnBackupReminderWhileInstallIsOpen();
     await controller.checkBackup();
 
     expect(notifications.show).not.toHaveBeenCalled();
@@ -145,32 +231,8 @@ describe("tracking reminders", () => {
   });
 
   it("queues an install check while a backup write waits for another tab", async () => {
-    const { controller, store } = await open();
-    await store.startTrackingByHand();
-    const { trackerData } = await import("#lib/data/index.js");
-    for (const id of Object.keys(trackerData.items).slice(0, 110)) {
-      store.toggleAlmanacItem(id as keyof typeof trackerData.items);
-    }
-
-    expect(store.factCount).toBeGreaterThanOrEqual(100);
-
-    const gate = Promise.withResolvers<undefined>();
-    const request = vi.fn<(_name: string, action: () => unknown) => Promise<unknown>>(
-      async (_name: string, action: () => unknown) => {
-        await gate.promise;
-        return action();
-      },
-    );
-    vi.stubGlobal("navigator", {
-      locks: { request },
-      maxTouchPoints: 5,
-      platform: "iPhone",
-      userAgent: "iPhone Safari",
-    });
-    const backup = controller.checkBackup();
-    await vi.waitFor(() => {
-      expect(request).toHaveBeenCalledWith("mistria-fyi:progress-write", expect.any(Function));
-    });
+    const controller = await earnBackupReminderBeforeInstallCheck();
+    const { backup, gate } = await holdBackupWrite(controller);
     const install = controller.checkInstall("milestone");
     gate.resolve(undefined);
     await Promise.all([backup, install]);
@@ -180,10 +242,7 @@ describe("tracking reminders", () => {
   });
 
   it("suggests another backup after resetting a large previous collection", async () => {
-    const { controller, store } = await open(false);
-    await store.startTrackingByHand();
-    await store.updateReminders(() => ({ backupFacts: 1000, install: { dismissed: true } }));
-    store.resetProgress();
+    const { controller, store } = await resetAfterLargeBackupReminder();
     const { trackerData } = await import("#lib/data/index.js");
     for (const id of Object.keys(trackerData.items).slice(0, 100)) {
       store.toggleAlmanacItem(id as keyof typeof trackerData.items);
@@ -198,6 +257,12 @@ describe("tracking reminders", () => {
     expect(notifications.show).toHaveBeenCalledTimes(1);
     expect(store.reminders?.install?.dismissed).toBe(true);
   });
+});
+
+describe("tracking reminders clock guidance", () => {
+  beforeEach(setUpReminders);
+
+  afterEach(tearDownReminders);
 
   it("raises the clock hint after choosing by hand on an empty farm, until it is cleared", async () => {
     const { controller } = await open(false);

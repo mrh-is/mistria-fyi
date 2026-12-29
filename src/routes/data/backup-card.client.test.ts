@@ -7,6 +7,13 @@ import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
 
 import BackupCard from "./backup-card.svelte";
 
+const requireBlob = (value: unknown, message: string): Blob => {
+  if (!(value instanceof Blob)) {
+    throw new TypeError(message);
+  }
+  return value;
+};
+
 const restoreFromFile = async (file: File) => {
   await fireEvent.click(screen.getByRole("button", { name: "Restore from backup" }));
   const input = screen.getByLabelText("Choose a backup file to restore");
@@ -17,34 +24,42 @@ const setUp = async () => {
   await userState.startTrackingByHand();
 };
 
+const downloadTrackerBackup = async () => {
+  enableSpoilers();
+  const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mistria/backup");
+  const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
+  render(BackupCard, { open: true });
+
+  await fireEvent.click(screen.getByRole("button", { name: "Export backup" }));
+
+  expect(createObjectURL).toHaveBeenCalledTimes(1);
+
+  const [[blob]] = createObjectURL.mock.calls;
+  const download = requireBlob(blob, "Expected the backup download to use a Blob");
+  return { click, download, revokeObjectURL };
+};
+
+const expectDatedBackupDownload = (click: ReturnType<typeof vi.fn<() => void>>) => {
+  expect(click).toHaveBeenCalledTimes(1);
+
+  const anchor = click.mock.instances[0] as HTMLAnchorElement;
+
+  expect(anchor.download).toMatch(/^mistria-field-guide-backup-\d{4}-\d{2}-\d{2}\.json$/u);
+  expect(anchor.href).toBe("blob:mistria/backup");
+};
+
 describe("<BackupCard> export", () => {
   beforeEach(setUp);
 
   it("downloads the serialized state as a dated JSON file", async () => {
-    enableSpoilers();
-    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mistria/backup");
-    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
-    render(BackupCard, { open: true });
+    const { click, download, revokeObjectURL } = await downloadTrackerBackup();
 
-    await fireEvent.click(screen.getByRole("button", { name: "Export backup" }));
+    expect(download.type).toBe("application/json");
+    await expect(download.text()).resolves.toBe(userState.exportBackup());
 
-    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expectDatedBackupDownload(click);
 
-    const [[blob]] = createObjectURL.mock.calls;
-    if (!(blob instanceof Blob)) {
-      throw new TypeError("Expected the backup download to use a Blob");
-    }
-
-    expect(blob.type).toBe("application/json");
-    await expect(blob.text()).resolves.toBe(userState.exportBackup());
-
-    expect(click).toHaveBeenCalledTimes(1);
-
-    const anchor = click.mock.instances[0] as HTMLAnchorElement;
-
-    expect(anchor.download).toMatch(/^mistria-field-guide-backup-\d{4}-\d{2}-\d{2}\.json$/u);
-    expect(anchor.href).toBe("blob:mistria/backup");
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:mistria/backup");
   });
 });
@@ -135,6 +150,21 @@ describe("<BackupCard> restore", () => {
   });
 });
 
+const downloadUnreadableProgress = async () => {
+  const invalid = "{not json";
+  localStorage.setItem("mistria-fyi:progress", invalid);
+  userState.loadFromStorage();
+  const createObjectURL = vi
+    .spyOn(URL, "createObjectURL")
+    .mockReturnValue("blob:mistria/unreadable");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
+  render(BackupCard, { open: true });
+
+  await fireEvent.click(screen.getByRole("button", { name: "Download unreadable data" }));
+  return { click, createObjectURL, invalid };
+};
+
 describe("<BackupCard> unreadable data", () => {
   beforeEach(setUp);
 
@@ -145,24 +175,12 @@ describe("<BackupCard> unreadable data", () => {
   });
 
   it("downloads stored progress that couldn't be read", async () => {
-    const invalid = "{not json";
-    localStorage.setItem("mistria-fyi:progress", invalid);
-    userState.loadFromStorage();
-    const createObjectURL = vi
-      .spyOn(URL, "createObjectURL")
-      .mockReturnValue("blob:mistria/unreadable");
-    vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
-    render(BackupCard, { open: true });
-
-    await fireEvent.click(screen.getByRole("button", { name: "Download unreadable data" }));
+    const { click, createObjectURL, invalid } = await downloadUnreadableProgress();
 
     const [[blob]] = createObjectURL.mock.calls;
-    if (!(blob instanceof Blob)) {
-      throw new TypeError("Expected the unreadable download to use a Blob");
-    }
+    const download = requireBlob(blob, "Expected the unreadable download to use a Blob");
 
-    await expect(blob.text()).resolves.toBe(invalid);
+    await expect(download.text()).resolves.toBe(invalid);
 
     const anchor = click.mock.instances[0] as HTMLAnchorElement;
 

@@ -6,8 +6,11 @@ import { FeedbackContext } from "#lib/feedback/context.svelte.js";
 import { itemSprite } from "#lib/sprites/sprite-url.js";
 import { pageStub } from "#lib/test-utils/page-stub.svelte.js";
 import { renderWithFeedback } from "#lib/test-utils/render-with-feedback.js";
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { SPRITE_PREVIEW_FADE_MS, SPRITE_PREVIEW_HOLD_MS } from "#lib/utils/row-timing.js";
+
+const sourcePanel = (id: null | string) => document.querySelector(`#${CSS.escape(id ?? "")}`);
 
 describe("<TrackerRow> localized checkbox labels", () => {
   it.each<{
@@ -44,7 +47,7 @@ describe("<TrackerRow> localized checkbox labels", () => {
   });
 });
 
-describe("<TrackerRow> reportable metadata", () => {
+describe("<TrackerRow> reportable metadata: reporting, spoilers, & labels", () => {
   it("names the variant when checking & unchecking a row", async () => {
     const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(TrackerRow, {
@@ -171,66 +174,125 @@ describe("<TrackerRow> reportable metadata", () => {
 
     expect(feedbackContext.registrations.size).toBe(0);
   });
+});
 
+const renderAmberjackSourcePaper = () => {
+  const view = renderWithFeedback(TrackerRow, {
+    display: { mode: "incomplete" },
+    fact: "almanac/turnip",
+    name: "Amberjack",
+    onToggle: vi.fn<() => void>(),
+    reportCategory: "almanac-item",
+    reportEntityId: "amberjack",
+    sources: [{ type: "default" }],
+  });
+  const sourceButton = screen.getByRole("button", { name: "Amberjack sources" });
+  const sourcePaper = view.container.querySelector("[data-source-paper]");
+  const row = view.container.querySelector<HTMLElement>("[data-tracker-row]");
+  const contentId = sourceButton.getAttribute("aria-controls");
+  return { contentId, row, sourceButton, sourcePaper, view };
+};
+
+const expectInitiallyClosedSourcePaper = ({
+  view,
+  sourceButton,
+  sourcePaper,
+  row,
+  contentId,
+}: ReturnType<typeof renderAmberjackSourcePaper>) => {
+  expect(sourcePaper).not.toBeNull();
+  expect(view.container.querySelector(".source-card")).toBeNull();
+  expect({
+    expanded: sourceButton.getAttribute("aria-expanded"),
+    panelHidden: view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden"),
+    rowState: row?.dataset.sourceState,
+  }).toStrictEqual({ expanded: "false", panelHidden: "true", rowState: "closed" });
+  expect(contentId).toMatch(/\S/u);
+  expect(sourcePanel(contentId)).not.toBeNull();
+};
+
+const openAndCheckSourcePaper = async ({
+  view,
+  sourceButton,
+  sourcePaper,
+  row,
+}: ReturnType<typeof renderAmberjackSourcePaper>) => {
+  await fireEvent.click(sourceButton);
+
+  expect({
+    expanded: sourceButton.getAttribute("aria-expanded"),
+    panelHidden: view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden"),
+    rowState: row?.dataset.sourceState,
+  }).toStrictEqual({ expanded: "true", panelHidden: "false", rowState: "open" });
+
+  const sourceCard = view.container.querySelector(".source-card");
+
+  expect(sourceCard).not.toBeNull();
+  expect(view.container.querySelector("[data-source-paper]")).toBe(sourcePaper);
+  expect(screen.getByRole("button", { name: "Amberjack sources" })).toBe(sourceButton);
+  expect(sourcePaper?.contains(sourceButton)).toBe(true);
+
+  return sourceCard;
+};
+
+const closeAndCheckSourcePaper = async (
+  { view, sourceButton, sourcePaper, row }: ReturnType<typeof renderAmberjackSourcePaper>,
+  sourceCard: Element | null,
+) => {
+  const stationaryControl = view.container.querySelector("[data-source-paper-stationary-control]");
+
+  expect(stationaryControl).not.toBeNull();
+
+  const requiredStationaryControl = requireFixture(
+    stationaryControl,
+    "Expected stationary source control",
+  );
+  await fireEvent.click(requiredStationaryControl);
+
+  expect({
+    expanded: sourceButton.getAttribute("aria-expanded"),
+    panelHidden: view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden"),
+    rowState: row?.dataset.sourceState,
+  }).toStrictEqual({ expanded: "false", panelHidden: "true", rowState: "closed" });
+  expect(view.container.querySelector("[data-source-paper]")).toBe(sourcePaper);
+  expect(view.container.querySelector("[data-source-paper-stationary-control]")).toBeNull();
+  expect(view.container.querySelector(".source-card")).toBe(sourceCard);
+};
+
+const expandTwoSourcePapers = async () => {
+  const first = renderWithFeedback(TrackerRow, {
+    display: { mode: "incomplete" },
+    fact: "almanac/turnip",
+    name: "Amberjack",
+    onToggle: vi.fn<() => void>(),
+    reportCategory: "almanac-item",
+    reportEntityId: "amberjack",
+    sources: [{ type: "default" }],
+  });
+  const second = renderWithFeedback(TrackerRow, {
+    display: { mode: "incomplete" },
+    fact: "almanac/turnip",
+    name: "Cod",
+    onToggle: vi.fn<() => void>(),
+    reportCategory: "almanac-item",
+    reportEntityId: "cod",
+    sources: [{ type: "default" }],
+  });
+  const firstButton = screen.getByRole("button", { name: "Amberjack sources" });
+  const secondButton = screen.getByRole("button", { name: "Cod sources" });
+
+  await fireEvent.click(firstButton);
+  await fireEvent.click(secondButton);
+  return { first, firstButton, second, secondButton };
+};
+
+describe("<TrackerRow> reportable metadata: source papers", () => {
   it("keeps one source paper and control while toggling its content", async () => {
-    const view = renderWithFeedback(TrackerRow, {
-      display: { mode: "incomplete" },
-      fact: "almanac/turnip",
-      name: "Amberjack",
-      onToggle: vi.fn<() => void>(),
-      reportCategory: "almanac-item",
-      reportEntityId: "amberjack",
-      sources: [{ type: "default" }],
-    });
-    const sourceButton = screen.getByRole("button", { name: "Amberjack sources" });
-    const sourcePaper = view.container.querySelector("[data-source-paper]");
-    const row = view.container.querySelector<HTMLElement>("[data-tracker-row]");
-    const contentId = sourceButton.getAttribute("aria-controls");
-
-    expect(sourcePaper).not.toBeNull();
-    expect(view.container.querySelector(".source-card")).toBeNull();
-    expect(row?.dataset.sourceState).toBe("closed");
-    expect(sourceButton.getAttribute("aria-expanded")).toBe("false");
-    expect(contentId).toMatch(/\S/u);
-    expect(document.querySelector(`#${CSS.escape(contentId ?? "")}`)).not.toBeNull();
-    expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
-      "true",
-    );
-
-    await fireEvent.click(sourceButton);
-
-    expect(sourceButton.getAttribute("aria-expanded")).toBe("true");
-    expect(row?.dataset.sourceState).toBe("open");
-
-    const sourceCard = view.container.querySelector(".source-card");
-
-    expect(sourceCard).not.toBeNull();
-    expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
-      "false",
-    );
-    expect(view.container.querySelector("[data-source-paper]")).toBe(sourcePaper);
-    expect(screen.getByRole("button", { name: "Amberjack sources" })).toBe(sourceButton);
-    expect(sourcePaper?.contains(sourceButton)).toBe(true);
-
-    const stationaryControl = view.container.querySelector(
-      "[data-source-paper-stationary-control]",
-    );
-
-    expect(stationaryControl).not.toBeNull();
-
-    if (!stationaryControl) {
-      throw new Error("Expected stationary source control");
-    }
-    await fireEvent.click(stationaryControl);
-
-    expect(sourceButton.getAttribute("aria-expanded")).toBe("false");
-    expect(row?.dataset.sourceState).toBe("closed");
-    expect(view.container.querySelector(".source-paper__panel")?.getAttribute("aria-hidden")).toBe(
-      "true",
-    );
-    expect(view.container.querySelector("[data-source-paper]")).toBe(sourcePaper);
-    expect(view.container.querySelector("[data-source-paper-stationary-control]")).toBeNull();
-    expect(view.container.querySelector(".source-card")).toBe(sourceCard);
+    const paper = renderAmberjackSourcePaper();
+    const { sourceButton, view } = paper;
+    expectInitiallyClosedSourcePaper(paper);
+    const sourceCard = await openAndCheckSourcePaper(paper);
+    await closeAndCheckSourcePaper(paper, sourceCard);
 
     await fireEvent.click(sourceButton);
 
@@ -239,29 +301,7 @@ describe("<TrackerRow> reportable metadata", () => {
   });
 
   it("keeps multiple source papers expanded independently", async () => {
-    const first = renderWithFeedback(TrackerRow, {
-      display: { mode: "incomplete" },
-      fact: "almanac/turnip",
-      name: "Amberjack",
-      onToggle: vi.fn<() => void>(),
-      reportCategory: "almanac-item",
-      reportEntityId: "amberjack",
-      sources: [{ type: "default" }],
-    });
-    const second = renderWithFeedback(TrackerRow, {
-      display: { mode: "incomplete" },
-      fact: "almanac/turnip",
-      name: "Cod",
-      onToggle: vi.fn<() => void>(),
-      reportCategory: "almanac-item",
-      reportEntityId: "cod",
-      sources: [{ type: "default" }],
-    });
-    const firstButton = screen.getByRole("button", { name: "Amberjack sources" });
-    const secondButton = screen.getByRole("button", { name: "Cod sources" });
-
-    await fireEvent.click(firstButton);
-    await fireEvent.click(secondButton);
+    const { first, firstButton, second, secondButton } = await expandTwoSourcePapers();
 
     expect(firstButton.getAttribute("aria-expanded")).toBe("true");
     expect(secondButton.getAttribute("aria-expanded")).toBe("true");
@@ -274,52 +314,67 @@ describe("<TrackerRow> reportable metadata", () => {
     first.unmount();
     second.unmount();
   });
+});
 
+const renderRowsForFocusTransfer = () => {
+  vi.stubGlobal("requestAnimationFrame", (onFrame: FrameRequestCallback) => {
+    onFrame(0);
+    return 0;
+  });
+
+  const list = document.createElement("div");
+  document.body.append(list);
+  const first = renderWithFeedback(TrackerRow, {
+    display: { mode: "incomplete" },
+    fact: "almanac/turnip",
+    name: "First item",
+    onToggle: () => {
+      void first.rerender({
+        display: { leaving: true, mode: "completed" },
+        fact: "almanac/turnip",
+        name: "First item",
+        onToggle: vi.fn<() => void>(),
+        reportCategory: "almanac-item",
+        reportEntityId: "first",
+      });
+    },
+    reportCategory: "almanac-item",
+    reportEntityId: "first",
+  });
+  const second = renderWithFeedback(TrackerRow, {
+    display: { mode: "incomplete" },
+    fact: "almanac/turnip",
+    name: "Second item",
+    onToggle: vi.fn<() => void>(),
+    reportCategory: "almanac-item",
+    reportEntityId: "second",
+  });
+  const firstRow = first.container.firstElementChild;
+  const secondRow = second.container.firstElementChild;
+  return { firstRow, list, secondRow };
+};
+
+const assembleRowList = (
+  list: HTMLDivElement,
+  firstRow: Element | null,
+  secondRow: Element | null,
+) => {
+  list.dataset.trackerList = "";
+  const firstStack = document.createElement("div");
+  const secondStack = document.createElement("div");
+  firstStack.append(firstRow as HTMLElement);
+  secondStack.append(secondRow as HTMLElement);
+  list.append(firstStack, secondStack);
+};
+
+describe("<TrackerRow> reportable metadata: focus after completion", () => {
   it("moves focus to the next row after toggling a visible item", async () => {
-    vi.stubGlobal("requestAnimationFrame", (onFrame: FrameRequestCallback) => {
-      onFrame(0);
-      return 0;
-    });
-
-    const list = document.createElement("div");
-    document.body.append(list);
-    const first = renderWithFeedback(TrackerRow, {
-      display: { mode: "incomplete" },
-      fact: "almanac/turnip",
-      name: "First item",
-      onToggle: () => {
-        void first.rerender({
-          display: { leaving: true, mode: "completed" },
-          fact: "almanac/turnip",
-          name: "First item",
-          onToggle: vi.fn<() => void>(),
-          reportCategory: "almanac-item",
-          reportEntityId: "first",
-        });
-      },
-      reportCategory: "almanac-item",
-      reportEntityId: "first",
-    });
-    const second = renderWithFeedback(TrackerRow, {
-      display: { mode: "incomplete" },
-      fact: "almanac/turnip",
-      name: "Second item",
-      onToggle: vi.fn<() => void>(),
-      reportCategory: "almanac-item",
-      reportEntityId: "second",
-    });
-    const firstRow = first.container.firstElementChild;
-    const secondRow = second.container.firstElementChild;
+    const { firstRow, list, secondRow } = renderRowsForFocusTransfer();
 
     expect(firstRow).not.toBeNull();
     expect(secondRow).not.toBeNull();
 
-    list.dataset.trackerList = "";
-    const firstStack = document.createElement("div");
-    const secondStack = document.createElement("div");
-    firstStack.append(firstRow as HTMLElement);
-    secondStack.append(secondRow as HTMLElement);
-    list.append(firstStack, secondStack);
+    assembleRowList(list, firstRow, secondRow);
 
     screen.getByRole("button", { name: "Check First item" }).focus();
     await fireEvent.click(screen.getByRole("button", { name: "Check First item" }));
@@ -341,11 +396,16 @@ describe("<TrackerRow> sprite preview", () => {
     sprite: itemSprite("animated_clouds_window_blue"),
   } as const;
 
-  it("reveals the full sprite for a few seconds without toggling the row", async () => {
+  const renderSpritePreviewControl = () => {
     vi.useFakeTimers();
     const onToggle = vi.fn<() => void>();
     const view = renderWithFeedback(TrackerRow, { ...props, onToggle });
     const button = screen.getByRole("button", { name: "Show Animated Clouds Window in color" });
+    return { button, onToggle, view };
+  };
+
+  it("reveals the full sprite for a few seconds without toggling the row", async () => {
+    const { button, onToggle, view } = renderSpritePreviewControl();
 
     expect(previewLayer(view.container)).toBeNull();
 
