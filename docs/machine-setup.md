@@ -81,8 +81,8 @@ Each item names the doctor section that checks it.
    macOS, Firefox otherwise reads `~/Library/Application Support/Firefox`, which macOS denies to
    processes without Full Disk Access, and it exits with “Could not find profile folder” (#287).
 2. **Game assets** (`pipeline`) for pipeline work: place or link them at `pipeline/input/` (see
-   [game-version-update-protocol.md](game-version-update-protocol.md)). `pnpm run game-assets:share`
-   copies them to the maintainer's shared drive.
+   [Local game files](game-version-update-protocol.md#local-game-files)). Where the game is
+   installed, `pnpm run game-assets:share` extracts them.
 3. **1Password agent** (`release`) for maintainer-only upload, feedback, & wiki credentials. Install
    the dotfiles `op-agent` wrapper & store repo credentials in the `Agent secrets` vault.
    `.dev.vars.op` is a checked-in reference template; it contains `op://` paths, not secret values.

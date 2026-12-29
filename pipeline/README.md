@@ -41,10 +41,10 @@ and fails naming the expected path when that folder is missing. A directory that
 `fiddle/` or `assets.zip` is used as is.
 
 On a machine with the game installed (the Windows gaming PC or a Mac), `pnpm run game-assets:share`
-extracts the installed release’s structured assets and copies the current autosaves to the shared
-Google Drive `vX.Y.Z/` folders. Other machines symlink `pipeline/input` to that synced Drive folder
-(see
-[Share the extracted assets](../docs/game-version-update-protocol.md#share-the-extracted-assets)).
+extracts the installed release’s structured assets and copies the current autosaves into a `vX.Y.Z/`
+folder. Windows writes to Google Drive, and a Mac writes to `pipeline/input`, which links to a local
+folder outside the repository. Copy a release shared from Windows into that folder yourself; nothing
+syncs it (see [Local game files](../docs/game-version-update-protocol.md#local-game-files)).
 
 A relative assets path (argument or `MISTRIA_ASSETS`) resolves against the directory you ran `pnpm`
 from, even though the script itself runs inside `pipeline/`.

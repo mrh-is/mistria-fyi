@@ -32,7 +32,7 @@ import { expectNumber, expectRecord } from "./data-shapes.js";
 import { INPUT_ROOT, extractArchiveSubtrees } from "./parse/asset-input.js";
 import { defaultSteamAssetsDir, readInstalledGameVersion } from "./parse/assets-zip.js";
 
-/** The gaming PC's Google Drive for desktop folder that every development machine reads. */
+/** The gaming PC's Google Drive for desktop folder. Development Macs copy each release from it. */
 export const DEFAULT_WINDOWS_DRIVE_DIR = String.raw`G:\My Drive\Mistria`;
 
 export interface ShareDefaults {
@@ -42,8 +42,8 @@ export interface ShareDefaults {
 }
 
 /**
- * Where the installed game, its saves, & the shared Drive folder live by default. A Mac shares into
- * `pipeline/input`, which development Macs link to the synced Drive folder.
+ * Where the installed game, its saves, & the folder to share into live by default. A Mac shares into
+ * `pipeline/input`, which links to its local game files.
  */
 export const defaultShareLocations = (
   platform: NodeJS.Platform = process.platform,

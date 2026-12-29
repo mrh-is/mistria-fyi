@@ -25,7 +25,7 @@ import { deriveProgressionState } from "./visibility.js";
 import { applySaveDay } from "./world-state.js";
 
 // Real saves for the committed tracker data’s game version, never committed. Locally they come from
-// the shared Drive folder; CI fetches them from private storage (`pnpm run saves:fetch`).
+// the local game files; CI fetches them from private storage (`pnpm run saves:fetch`).
 const INPUT_DIR = fileURLToPath(new URL("../../../pipeline/input", import.meta.url));
 const SAVE_DIR = path.join(INPUT_DIR, `v${trackerData.version}`, "save");
 const SAVE_FILES = readdirSync(SAVE_DIR).filter((name) => name.endsWith(".sav"));
