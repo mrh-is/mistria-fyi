@@ -4,7 +4,7 @@
 // without type information. See docs/development-workflow.md#linting--formatting.
 import { loadConfig } from "@sveltejs/load-config";
 import svelte from "eslint-plugin-svelte";
-import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
 import globals from "globals";
 import { fileURLToPath } from "node:url";
 import ts from "typescript-eslint";
@@ -41,8 +41,6 @@ const lintSvelteConfig = {
 
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
-  // Lint-ownership probes violate rules on purpose; tests/lint-ownership.test.ts lints them.
-  globalIgnores(["tests/lint-probes/"]),
   ...svelte.configs.recommended,
   // Formatting belongs to oxfmt.
   ...svelte.configs.prettier,

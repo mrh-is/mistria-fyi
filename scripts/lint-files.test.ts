@@ -84,7 +84,7 @@ describe("changed-file lint", () => {
   });
 
   it("lets oxlint select nothing when every changed script is one it ignores", () => {
-    const commands = lintCommands(["tests/lint-probes/probe.ts"], false);
+    const commands = lintCommands(["docs/design/field-guide/generator/build.ts"], false);
 
     expect(commands.find((command) => command.includes("oxlint"))).toContain(
       "--no-error-on-unmatched-pattern",

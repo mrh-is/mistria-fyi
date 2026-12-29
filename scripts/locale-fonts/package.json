@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsx build-locale-fonts.ts",
-    "check": "tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint --config oxlint.config.ts --type-aware --deny-warnings ."
+    "check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@fontsource/biz-udpmincho": "^6.0.0",
@@ -27,11 +26,7 @@
     "subset-font": "2.10.0"
   },
   "devDependencies": {
-    "@types/fontkit": "^2.0.9",
     "@types/node": "^24.19.5",
-    "eslint-plugin-perfectionist": "5.14.0",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   },

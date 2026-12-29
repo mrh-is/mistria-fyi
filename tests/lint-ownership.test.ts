@@ -1,6 +1,6 @@
-// Pins which linter owns which surface (docs/development-workflow.md#tool-ownership). Each probe in
-// tests/lint-probes/ breaks the same rules on purpose: an untyped oxlint rule (`no-debugger`),
-// two type-aware oxlint rules, and, in the template, two ESLint rules.
+// Pins which linter owns which surface (docs/development-workflow.md#tool-ownership). Each probe
+// breaks the same rules on purpose: an untyped oxlint rule (`no-debugger`), two type-aware oxlint
+// rules, and, in the template, an ESLint rule.
 //
 // The `.svelte` expectation records a known gap: tsgolint doesn't read `.svelte` files, so typed
 // rules skip their `<script>` blocks. When this test fails because that rule starts firing there,
@@ -12,14 +12,29 @@ import { ESLint } from "eslint";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { basename, join, posix } from "node:path";
+import { basename, posix } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { sourceFilenameOffenders } from "./source-filenames.js";
 
 import type { SpawnSyncOptionsWithStringEncoding } from "node:child_process";
 
-const probeDirectory = "tests/lint-probes";
+const probeScript = [
+  "debugger;",
+  "Promise.resolve(1);",
+  'function selectSide(side: "left" | "right"): void {',
+  "  switch (side) {",
+  '    case "left":',
+  "      return;",
+  "  }",
+  "}",
+  'selectSide("right");',
+].join("\n");
+const probes = {
+  "probe.svelte": `<script lang="ts">\n${probeScript}\n</script>\n\n<a href="/about">About</a>\n`,
+  "probe.svelte.ts": probeScript,
+  "probe.ts": probeScript,
+};
 
 /**
  * Runs an oxc CLI through Node. `node_modules/.bin` holds shell shims (`.CMD` on Windows) that
@@ -37,18 +52,10 @@ interface OxlintReport {
   diagnostics: { code: string; filename: string }[];
 }
 
-function oxlintRules(): Map<string, Set<string>> {
+function oxlintRules(directory: string): Map<string, Set<string>> {
   const { stdout } = oxc(
     "oxlint",
-    [
-      "--type-aware",
-      "--disable-nested-config",
-      "--config",
-      join(probeDirectory, "oxlint.probe.config.ts"),
-      "--format",
-      "json",
-      probeDirectory,
-    ],
+    ["--type-aware", "--disable-nested-config", "--format", "json", directory],
     // Oxlint exits nonzero because the probes have errors; the report is still on stdout.
     { encoding: "utf8" },
   );
@@ -61,17 +68,38 @@ function oxlintRules(): Map<string, Set<string>> {
   return rules;
 }
 
-async function eslintRules(file: string): Promise<string[]> {
-  const eslint = new ESLint({ ignore: false });
-  const results = await eslint.lintFiles([join(probeDirectory, file)]);
+async function eslintRules(directory: string, file: string): Promise<string[]> {
+  const results = await new ESLint().lintFiles([posix.join(directory, file)]);
   return results
     .flatMap((result) => result.messages)
     .map((message) => message.ruleId ?? "")
     .toSorted();
 }
 
-describe("lint tool ownership", () => {
-  const oxlint = oxlintRules();
+/** Lints the probes with the real configs. They exist only meanwhile, so `pnpm run lint` can pass. */
+async function lintProbes() {
+  const directory = `tests/lint-probe-${randomUUID()}`;
+  await mkdir(directory);
+  try {
+    await Promise.all(
+      Object.entries(probes).map(([file, source]) =>
+        writeFile(posix.join(directory, file), source),
+      ),
+    );
+    return {
+      eslint: {
+        svelte: await eslintRules(directory, "probe.svelte"),
+        svelteTs: await eslintRules(directory, "probe.svelte.ts"),
+      },
+      oxlint: oxlintRules(directory),
+    };
+  } finally {
+    await rm(directory, { force: true, recursive: true });
+  }
+}
+
+describe("lint tool ownership", async () => {
+  const { eslint, oxlint } = await lintProbes();
   const untyped = "eslint(no-debugger)";
   const typed = ["typescript(no-floating-promises)", "typescript(switch-exhaustiveness-check)"];
 
@@ -91,10 +119,8 @@ describe("lint tool ownership", () => {
     }
   });
 
-  it("gives Svelte template rules to ESLint", async () => {
-    await expect(eslintRules("probe.svelte")).resolves.toStrictEqual([
-      "local/no-raw-internal-href",
-    ]);
+  it("gives Svelte template rules to ESLint", () => {
+    expect(eslint.svelte).toStrictEqual(["local/no-raw-internal-href"]);
   });
 
   it("oxfmt formats .svelte files", () => {
@@ -106,8 +132,8 @@ describe("lint tool ownership", () => {
     expect(stdout).toContain('import x from "./x.js";');
   });
 
-  it("leaves script rules to oxlint, not ESLint", async () => {
-    await expect(eslintRules("probe.svelte.ts")).resolves.toStrictEqual([]);
+  it("leaves script rules to oxlint, not ESLint", () => {
+    expect(eslint.svelteTs).toStrictEqual([]);
   });
 });
 

@@ -1,10 +1,14 @@
 import "#scripts/lib/require-pinned-node";
 
+import { relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { runPnpm } from "#scripts/lib/agent-hook";
 
-/** The same tools & scopes as the full lint scripts, with an explicit changed-file mode. */
+/**
+ * Decides which files go to which lint tool, for `pnpm run lint`, the pre-commit hook, & a named set
+ * of changed files. Paths are relative to the repository root.
+ */
 export function lintCommands(files: string[] | undefined, fix: boolean): string[][] {
   const format = ["exec", "oxfmt", ...(fix ? [] : ["--check"])];
   const oxlint = [
@@ -42,7 +46,7 @@ export function lintCommands(files: string[] | undefined, fix: boolean): string[
   const styleFiles = files.filter((file) => /^src[/\\].*\.(?:css|svelte)$/u.test(file));
   return [
     [...format, "--no-error-on-unmatched-pattern", "--", ...files],
-    // A changed file that oxlint ignores (a lint probe, a design generator) selects nothing.
+    // A changed file that oxlint ignores (a design generator) selects nothing.
     ...(scriptFiles.length > 0
       ? [[...oxlint, "--no-error-on-unmatched-pattern", "--", ...scriptFiles]]
       : []),
@@ -63,7 +67,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (args.length > 0 && args[0] !== "--files") {
     throw new Error("Usage: lint-files.ts [--fix] [--files <paths...>]");
   }
-  for (const command of lintCommands(args[0] === "--files" ? args.slice(1) : undefined, fix)) {
+  // The pre-commit hook's lint-staged passes absolute paths.
+  const files =
+    args[0] === "--files" ? args.slice(1).map((file) => relative(process.cwd(), file)) : undefined;
+  for (const command of lintCommands(files, fix)) {
     const result = runPnpm(command, process.cwd());
     process.stdout.write(result.output);
     if (result.status !== 0) {
