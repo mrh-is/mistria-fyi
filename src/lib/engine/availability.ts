@@ -3,7 +3,7 @@ import type { WorldDay } from "#lib/engine/world-state.js";
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type { QuestId, QuestType, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import type { Mutable } from "#lib/utils/mutable.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { lookup, mapNonEmpty, recordEntries, recordKeys } from "#lib/utils/record.js";
 
 import { evaluateAvailabilityCondition, extractDisplayBadges } from "./availability-condition.js";
@@ -205,7 +205,7 @@ const isAvailabilityDoable = (
  * Get a merged, deduplicated set of display badges from a list of sources.
  */
 const getDisplayBadges = (sources: readonly Source[]): DisplayBadges => {
-  const merged: Mutable<DisplayBadges> = {};
+  const merged: Stateful<DisplayBadges> = {};
   const mergeBadges = (source: Source): void => {
     const availability = getAvailabilityCondition(source);
     if (!availability) {

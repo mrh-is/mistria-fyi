@@ -1,4 +1,5 @@
 import { SEASONS } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import { expectOneOf, tableAt, tablesIn } from "../../data-shapes.js";
 import { PipelineDiagnostics } from "../../diagnostics.js";
@@ -21,8 +22,8 @@ import {
 
 const collectEnvironmentSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  diagnostics: PipelineDiagnostics,
+  accumulator: Stateful<SourceAccumulator<"items">>,
+  diagnostics: Stateful<PipelineDiagnostics>,
 ): void => {
   collectFishSources(fiddle, accumulator);
   collectBugSources(fiddle, accumulator);
@@ -33,14 +34,14 @@ const collectEnvironmentSources = (
 };
 
 interface NaturalSourceContext {
-  cosmeticAccumulator?: SourceAccumulator<"cosmetics">;
-  petCosmeticAccumulator?: SourceAccumulator<"petCosmetics">;
-  sharedDiagnostics?: PipelineDiagnostics;
+  readonly cosmeticAccumulator?: Stateful<SourceAccumulator<"cosmetics">>;
+  readonly petCosmeticAccumulator?: Stateful<SourceAccumulator<"petCosmetics">>;
+  readonly sharedDiagnostics?: Stateful<PipelineDiagnostics>;
 }
 
 const collectNaturalSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
   { cosmeticAccumulator, petCosmeticAccumulator, sharedDiagnostics }: NaturalSourceContext = {},
 ): void => {
   const diagnostics = sharedDiagnostics ?? new PipelineDiagnostics();
@@ -57,7 +58,7 @@ const collectNaturalSources = (
 
 const collectEarthlyEssenceCosmeticSources = (
   fiddle: ParsedGameData,
-  cosmeticAccumulator?: SourceAccumulator<"cosmetics">,
+  cosmeticAccumulator?: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   if (!cosmeticAccumulator) {
     return;

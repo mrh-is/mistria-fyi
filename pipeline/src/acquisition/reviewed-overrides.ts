@@ -1,5 +1,6 @@
 import type { Source } from "#lib/types/acquisition.js";
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { tableAt } from "../data-shapes.js";
@@ -14,17 +15,17 @@ import { canonicalSourceJson } from "./source-accumulator.js";
 import type { SourceAccumulator } from "./source-accumulator.js";
 
 interface OverrideDiagnostic {
-  kind: "missing-target" | "obsolete-override";
-  message: string;
-  namespace: "cosmetics" | "items";
-  targetId: string;
+  readonly kind: "missing-target" | "obsolete-override";
+  readonly message: string;
+  readonly namespace: "cosmetics" | "items";
+  readonly targetId: string;
 }
 
 /** Hand-reviewed sources for acquisition paths the native data doesn't encode. */
 interface ReviewedOverrides {
-  cosmetics: Partial<Record<CosmeticId, Source[]>>;
-  itemReplacements: Partial<Record<ItemId, Source[]>>;
-  items: Partial<Record<ItemId, Source[]>>;
+  readonly cosmetics: Readonly<Partial<Record<CosmeticId, readonly Source[]>>>;
+  readonly itemReplacements: Readonly<Partial<Record<ItemId, readonly Source[]>>>;
+  readonly items: Readonly<Partial<Record<ItemId, readonly Source[]>>>;
 }
 
 /** The reviewed overrides for the installed game version. */
@@ -44,16 +45,16 @@ const getReviewedOverrides = (fiddle: ParsedGameData): ReviewedOverrides => {
 
 const applyItemOverride = (
   targetId: ItemId,
-  sources: Source[],
+  sources: readonly Source[],
   {
     items,
     itemAccumulator,
     diagnostics,
-  }: {
-    diagnostics: OverrideDiagnostic[];
-    itemAccumulator: SourceAccumulator<"items">;
+  }: Readonly<{
+    diagnostics: Mutable<OverrideDiagnostic[]>;
+    itemAccumulator: Stateful<SourceAccumulator<"items">>;
     items: Readonly<Record<string, unknown>>;
-  },
+  }>,
 ): void => {
   if (!(targetId in items)) {
     diagnostics.push({
@@ -87,7 +88,7 @@ const applyItemOverride = (
   }
 };
 
-const matchesNativeSources = (sources: Source[], native: Source[]): boolean =>
+const matchesNativeSources = (sources: readonly Source[], native: readonly Source[]): boolean =>
   sources.length === native.length &&
   sources.every((source) =>
     native.some((existing) => canonicalSourceJson(existing) === canonicalSourceJson(source)),
@@ -95,16 +96,16 @@ const matchesNativeSources = (sources: Source[], native: Source[]): boolean =>
 
 const applyItemReplacement = (
   targetId: ItemId,
-  sources: Source[],
+  sources: readonly Source[],
   {
     items,
     itemAccumulator,
     diagnostics,
-  }: {
-    diagnostics: OverrideDiagnostic[];
-    itemAccumulator: SourceAccumulator<"items">;
+  }: Readonly<{
+    diagnostics: Mutable<OverrideDiagnostic[]>;
+    itemAccumulator: Stateful<SourceAccumulator<"items">>;
     items: Readonly<Record<string, unknown>>;
-  },
+  }>,
 ): void => {
   if (!(targetId in items)) {
     diagnostics.push({
@@ -133,16 +134,16 @@ const applyItemReplacement = (
 
 const applyCosmeticOverride = (
   targetId: CosmeticId,
-  sources: Source[],
+  sources: readonly Source[],
   {
     cosmetics,
     cosmeticAccumulator,
     diagnostics,
-  }: {
-    cosmeticAccumulator: SourceAccumulator<"cosmetics">;
+  }: Readonly<{
+    cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>;
     cosmetics: Readonly<Record<string, unknown>>;
-    diagnostics: OverrideDiagnostic[];
-  },
+    diagnostics: Mutable<OverrideDiagnostic[]>;
+  }>,
 ): void => {
   if (!(targetId in cosmetics)) {
     diagnostics.push({
@@ -177,13 +178,13 @@ const applyCosmeticOverride = (
 };
 
 interface ReviewedItemSources {
-  itemAccumulator: SourceAccumulator<"items">;
-  items: Readonly<Record<string, unknown>>;
+  readonly itemAccumulator: Stateful<SourceAccumulator<"items">>;
+  readonly items: Readonly<Record<string, unknown>>;
 }
 
 interface ReviewedCosmeticSources {
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">;
-  cosmetics: Readonly<Record<string, unknown>>;
+  readonly cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>;
+  readonly cosmetics: Readonly<Record<string, unknown>>;
 }
 
 const applyReviewedOverrides = (
@@ -212,7 +213,7 @@ const DEFAULT_SOURCE: Source = { type: "default" };
 
 const collectDefaultCosmeticSources = (
   cosmetics: Readonly<Record<CosmeticId, { readonly sources: readonly Source[] }>>,
-  accumulator: SourceAccumulator<"cosmetics">,
+  accumulator: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   for (const [id, cosmetic] of recordEntries(cosmetics)) {
     if (cosmetic.sources.some((src) => src.type === "default")) {
@@ -226,7 +227,7 @@ const collectDefaultCosmeticSources = (
 
 const collectStartingInventory = (
   startingInventory: unknown,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
   items: Readonly<Record<string, unknown>>,
 ): void => {
   if (Array.isArray(startingInventory)) {
@@ -245,7 +246,7 @@ const collectStartingInventory = (
 // these items are available from the start of the game.
 const collectDefaultItemSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
   items: Readonly<Record<string, unknown>>,
 ): void => {
   const misc = tableAt(fiddle, "misc");

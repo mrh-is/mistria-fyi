@@ -15,7 +15,7 @@ import type {
   SyncLane,
 } from "#lib/sync/lane-state.js";
 import type { FarmIdentity } from "#lib/types/save-identity.js";
-import type { Mutable } from "#lib/utils/mutable.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 
 import { readProgressBlob } from "./progress-storage.js";
 import type { ProgressReadResult } from "./progress-storage.js";
@@ -165,7 +165,7 @@ type SyncWritePlan =
       readonly failure: SyncWriteFailure;
       readonly json: string;
       readonly kind: "write";
-      readonly loaded: AdoptedProgress;
+      readonly loaded: Stateful<AdoptedProgress>;
       readonly result: SyncResult;
     }
   | {

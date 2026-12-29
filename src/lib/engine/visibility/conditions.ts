@@ -16,7 +16,7 @@ interface UserProgressionState {
   readonly knownVillagers: ReadonlySet<VillagerId>;
   readonly marriedVillager: undefined | VillagerId;
   readonly mineFloor: number;
-  readonly questVisibility: Record<QuestId, QuestVisibility>;
+  readonly questVisibility: Readonly<Record<QuestId, QuestVisibility>>;
   readonly reachedSeason: Season;
   readonly renown: number;
   readonly showSpoilers: boolean;

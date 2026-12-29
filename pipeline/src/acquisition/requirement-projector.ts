@@ -11,8 +11,8 @@ import { projectPredicate } from "./availability-projectors.js";
 import { projectSpoilerPredicate } from "./spoiler-projectors.js";
 
 interface RequirementProjection {
-  availability: AvailabilityCondition;
-  spoilerVisibility: VisibilityCondition;
+  readonly availability: AvailabilityCondition;
+  readonly spoilerVisibility: VisibilityCondition;
 }
 
 const projectRequirementGroup = (

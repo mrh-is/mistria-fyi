@@ -55,7 +55,7 @@ const resolvePipelineAssets = (options: CliOptions): string | undefined => {
   }
 };
 
-type FiddleSource = { kind: "disk" } | { kind: "zip"; zipPath: string };
+type FiddleSource = { readonly kind: "disk" } | { readonly kind: "zip"; readonly zipPath: string };
 
 const resolveFiddleSource = (assetsDir: string): FiddleSource | undefined => {
   // Prefer an already-extracted fiddle/ on disk; otherwise read straight out of assets.zip

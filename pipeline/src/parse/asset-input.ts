@@ -17,6 +17,7 @@ import { open } from "yauzl-promise";
 import type { Entry } from "yauzl-promise";
 
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { DEFAULT_WINDOWS_STEAM_ASSETS_DIR } from "./assets-zip.js";
@@ -86,8 +87,8 @@ const resolveVersionedAssetsDir = (dir: string, version: string | undefined): st
 const REQUIRED_PREFIXES = ["fiddle/", "localization/"];
 
 interface GameAssetsInput {
-  archivePath?: string;
-  assetsDir: string;
+  readonly archivePath?: string;
+  readonly assetsDir: string;
 }
 
 const requireExtractedAssets = (selected: string): GameAssetsInput => {
@@ -140,7 +141,7 @@ const extractArchiveSubtrees = async (
   let count = 0;
   const zip = await open(archivePath);
   try {
-    const extractEntry = async (entry: Entry): Promise<void> => {
+    const extractEntry = async (entry: Stateful<Entry>): Promise<void> => {
       if (
         entry.filename.endsWith("/") ||
         !prefixes.some((prefix) => entry.filename.startsWith(prefix))

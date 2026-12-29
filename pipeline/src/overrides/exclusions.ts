@@ -1,4 +1,5 @@
 import type { CosmeticId, ItemId } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import { stringsIn, tableAt } from "../data-shapes.js";
@@ -56,7 +57,7 @@ const getExcludedCosmeticIds = (fiddle: ParsedGameData): ReadonlySet<CosmeticId>
 /** Native acquisition collectors define the encodings; validate before excluded drafts are skipped. */
 const validateCosmeticExclusionSources = (
   fiddle: ParsedGameData,
-  nativeSources: SourceAccumulator<"cosmetics">,
+  nativeSources: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   for (const entry of cosmeticExclusions(fiddle)) {
     if (nativeSources.get(toCosmeticId(entry.id)).length > 0) {
@@ -98,7 +99,9 @@ const ITEM_EXCLUSIONS: ReadonlySet<ItemId> = new Set(
  * Assembly keeps sources only for extracted items, so a source collected for an excluded item would
  * vanish silently. Fail instead, so the exclusion is re-reviewed once the game gives it a path.
  */
-const validateItemExclusionSources = (nativeSources: SourceAccumulator<"items">): void => {
+const validateItemExclusionSources = (
+  nativeSources: Stateful<SourceAccumulator<"items">>,
+): void => {
   for (const { id } of ITEM_EXCLUSION_ENTRIES) {
     if (nativeSources.get(toItemId(id)).length > 0) {
       throw new Error(

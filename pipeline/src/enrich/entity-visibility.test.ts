@@ -16,6 +16,7 @@ import type {
   TrackerData,
   VillagerId,
 } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-entry.js";
 import type { QuestChainData } from "../extract/quest-chains.js";
@@ -69,7 +70,7 @@ const makeQuestChains = (overrides: Partial<QuestChainData>): QuestChainData => 
 
 const DEFAULT_QUESTS = { cooking: {}, crown: {}, fetch: {}, heart: {}, mission: {}, story: {} };
 
-const makeTrackerData = (overrides: Record<string, unknown>): TrackerData => {
+const makeTrackerData = (overrides: Record<string, unknown>): Stateful<TrackerData> => {
   const { quests: questOverrides, ...rest } = overrides;
   return {
     almanac: { ["song_crystal" as AlmanacCategoryId]: { items: [] } },

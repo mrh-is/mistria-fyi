@@ -1,5 +1,6 @@
 import type { QuestType } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import {
@@ -22,7 +23,7 @@ import { addRecipeScrollSource } from "../recipe-target.js";
 import type { RewardTargets } from "./reward-targets.js";
 
 const collectQuestGroupRewards = (
-  quests: Record<string, unknown>,
+  quests: Readonly<Record<string, unknown>>,
   questTypeIndex: ReturnType<typeof buildQuestTypeIndex>,
   targets: RewardTargets,
 ): void => {
@@ -67,14 +68,14 @@ const collectQuestRewardSources = (fiddle: ParsedGameData, targets: RewardTarget
 };
 
 interface QuestRewardContext {
-  nativeQuestGroup: string;
-  quest: Record<string, unknown>;
-  questId: string;
-  questType: QuestType | undefined;
+  readonly nativeQuestGroup: string;
+  readonly quest: Readonly<Record<string, unknown>>;
+  readonly questId: string;
+  readonly questType: QuestType | undefined;
 }
 
 const addQuestRewardScroll = (
-  reward: Record<string, unknown>,
+  reward: Readonly<Record<string, unknown>>,
   { questId, nativeQuestGroup, quest, questType }: QuestRewardContext,
   recipes: RecipeAcquisitionContext,
 ): void => {
@@ -110,7 +111,7 @@ const addQuestRewardScroll = (
 };
 
 const addQuestRewardItemAndCosmetic = (
-  reward: Record<string, unknown>,
+  reward: Readonly<Record<string, unknown>>,
   questId: string,
   { accumulator, cosmeticAccumulator }: Pick<RewardTargets, "accumulator" | "cosmeticAccumulator">,
 ): void => {
@@ -134,9 +135,9 @@ const addQuestRewardItemAndCosmetic = (
 };
 
 const addQuestRewardAnimalCosmetic = (
-  reward: Record<string, unknown>,
+  reward: Readonly<Record<string, unknown>>,
   questId: string,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
+  animalCosmeticAccumulator: Stateful<AnimalCosmeticSourceAccumulator>,
 ): void => {
   const animalCosmeticId = optionalField(reward, "animal_cosmetic", toCosmeticId);
   const animalId = optionalField(reward, "animal", toAnimalId);
@@ -150,7 +151,7 @@ const addQuestRewardAnimalCosmetic = (
 };
 
 const collectNestedQuestRewards = (
-  reward: Record<string, unknown>,
+  reward: Readonly<Record<string, unknown>>,
   questContext: QuestRewardContext,
   targets: RewardTargets,
 ): void => {
@@ -164,7 +165,7 @@ const collectNestedQuestRewards = (
 };
 
 const processQuestRewards = (
-  rewards: unknown[],
+  rewards: readonly unknown[],
   questContext: QuestRewardContext,
   targets: RewardTargets,
 ): void => {

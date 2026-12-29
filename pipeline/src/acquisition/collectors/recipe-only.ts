@@ -22,7 +22,12 @@ const isDefaultDragonForgedRecipe = (
     item,
     category,
     subcategory,
-  }: { category: string; item: Record<string, unknown>; itemId: string; subcategory: string },
+  }: Readonly<{
+    category: string;
+    item: Readonly<Record<string, unknown>>;
+    itemId: string;
+    subcategory: string;
+  }>,
   fiddle: ParsedGameData,
 ): boolean => {
   if (optionalBoolean(item, "recipe_is_default") !== true && isDragonForgedItem(itemId)) {

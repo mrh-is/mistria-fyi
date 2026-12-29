@@ -20,6 +20,7 @@
 import { safeParse } from "valibot";
 
 import { CURRENT_SERIALIZATION_VERSION } from "#lib/types/user-progress.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { AdoptedProgress } from "./progress-storage/loaded-progress.js";
 import { isPlainObject, migrateDocument } from "./progress-storage/migrations.js";
@@ -34,7 +35,7 @@ type UnreadableKind = "invalid-fields" | "malformed-json";
 type ProgressReadResult =
   | { readonly error: UnreadableKind; readonly kind: "unreadable" }
   | { readonly kind: "newer"; readonly version: number }
-  | { readonly kind: "ok"; readonly loaded: AdoptedProgress };
+  | { readonly kind: "ok"; readonly loaded: Stateful<AdoptedProgress> };
 
 /**
  * Reads a stored blob or backup: parse, dispatch on its version, migrate it to this build's, then

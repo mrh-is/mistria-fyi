@@ -2,6 +2,8 @@ import { parse, safeParse } from "valibot";
 import type { InferOutput } from "valibot";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+
 import trackerDataJson from "../data/tracker-data.json";
 import { ItemSchema, TrackerDataSchema } from "./tracker-data-schema.js";
 import type { ItemId, Source, TrackerData } from "./tracker-data.js";
@@ -36,7 +38,9 @@ describe("tracker data schema", () => {
   it("accepts the committed output without stripping or transforming fields", () => {
     expect(parse(TrackerDataSchema, trackerDataJson)).toStrictEqual(trackerDataJson);
 
-    expectTypeOf<InferOutput<typeof TrackerDataSchema>>().toEqualTypeOf<TrackerData>();
+    expectTypeOf<
+      DeepReadonly<InferOutput<typeof TrackerDataSchema>>
+    >().toEqualTypeOf<TrackerData>();
     expectTypeOf<TrackerData["items"][ItemId]["sources"][0]>().toEqualTypeOf<Source>();
   });
 

@@ -6,6 +6,7 @@ import { withChosenLane } from "#lib/sync/lane-state.js";
 import type { DeviceLocalState } from "#lib/sync/lane-state.js";
 import type { SaveImportMetadata } from "#lib/types/save-identity.js";
 import type { MergeResult, ProgressState } from "#lib/types/user-progress.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { ManualFarmQuestion } from "./progress-import-write/farms.js";
 import {
@@ -58,7 +59,7 @@ type ManualImportPlan =
   | {
       readonly json: string;
       readonly kind: "write";
-      readonly live: AdoptedProgress;
+      readonly live: Stateful<AdoptedProgress>;
       readonly local: DeviceLocalState;
       readonly result: MergeResult;
     }
@@ -75,7 +76,7 @@ interface ImportClocks {
 interface MergedImport {
   readonly clocks: ImportClocks;
   readonly farmChanged: boolean;
-  readonly loaded: AdoptedProgress;
+  readonly loaded: Stateful<AdoptedProgress>;
   /** The playtime an edit made right after this import carries. */
   readonly playtime: number | undefined;
   readonly result: MergeResult;
@@ -127,8 +128,8 @@ const planManualImport = (
 
 const mergeManualImport = (
   request: ManualImport,
-  captured: AdoptedProgress,
-  current: AdoptedProgress | undefined,
+  captured: Stateful<AdoptedProgress>,
+  current: Stateful<AdoptedProgress> | undefined,
 ): MergedImport => {
   const { day, metadata, playtime } = request.options;
   const farms = importFarms(request, captured, current);
@@ -152,8 +153,8 @@ const mergeManualImport = (
 
 const mergeWithStored = (
   { base, fallbackClockBase, options }: ManualImport,
-  captured: AdoptedProgress,
-  current: AdoptedProgress | undefined,
+  captured: Stateful<AdoptedProgress>,
+  current: Stateful<AdoptedProgress> | undefined,
 ): Pick<MergedImport, "clocks" | "loaded"> => {
   const { worldState } = captured;
   if (!current) {
@@ -174,7 +175,7 @@ const mergeWithStored = (
 };
 
 const rebaseLaterProgress = (
-  live: AdoptedProgress,
+  live: Stateful<AdoptedProgress>,
   original: LoadedProgress,
   {
     history,

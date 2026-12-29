@@ -1,5 +1,6 @@
 import type { ItemId, MinesBiomeId } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
@@ -30,12 +31,12 @@ const RARITY_ORDER = [
 ] as const;
 
 interface BaitRange {
-  itemId: ItemId;
-  maxIdx: number;
-  minIdx: number;
+  readonly itemId: ItemId;
+  readonly maxIdx: number;
+  readonly minIdx: number;
 }
 
-const readBaitRarityBounds = (attract: Record<string, unknown>) => {
+const readBaitRarityBounds = (attract: Readonly<Record<string, unknown>>) => {
   const minRarity = attract.min_rarity;
   const maxRarity = attract.max_rarity;
   if (typeof maxRarity !== "string") {
@@ -54,7 +55,7 @@ const buildBaitRanges = (fiddle: ParsedGameData): BaitRange[] => {
   }
 
   const ranges: BaitRange[] = [];
-  const addBaitRange = (itemId: string, item: Record<string, unknown>): void => {
+  const addBaitRange = (itemId: string, item: Readonly<Record<string, unknown>>): void => {
     const tags = stringsIn(item.tags);
     if (!tags.includes("fish_bait")) {
       return;
@@ -86,7 +87,7 @@ const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiomeId> =>
   }
 
   const map = new Map<string, MinesBiomeId>();
-  const addBiomeFish = (biome: Record<string, unknown>): void => {
+  const addBiomeFish = (biome: Readonly<Record<string, unknown>>): void => {
     const name = optionalString(biome, "name");
     if (!hasText(name)) {
       return;
@@ -110,10 +111,10 @@ const buildFishBiomeMap = (fiddle: ParsedGameData): Map<string, MinesBiomeId> =>
 };
 
 interface FishAcquisition {
-  fishId: string;
-  methods: Set<string>;
-  rarity: string | undefined;
-  targetId: ItemId;
+  readonly fishId: string;
+  readonly methods: ReadonlySet<string>;
+  readonly rarity: string | undefined;
+  readonly targetId: ItemId;
 }
 
 const requireFishBait = (
@@ -121,8 +122,8 @@ const requireFishBait = (
     fishId,
     kind,
     rarity,
-  }: { fishId: string; kind: "bait_only" | "fish_trap"; rarity: string | undefined },
-  baitRanges: BaitRange[],
+  }: Readonly<{ fishId: string; kind: "bait_only" | "fish_trap"; rarity: string | undefined }>,
+  baitRanges: readonly BaitRange[],
 ): NonEmptyArray<ItemId> => {
   if (!hasText(rarity)) {
     throw new Error(`${kind} fish "${fishId}" is missing a rarity`);
@@ -137,8 +138,8 @@ const requireFishBait = (
 
 const addBaitOnlyFish = (
   { fishId, targetId, methods, rarity }: FishAcquisition,
-  baitRanges: BaitRange[],
-  accumulator: SourceAccumulator<"items">,
+  baitRanges: readonly BaitRange[],
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   if (!methods.has("fishing") || !methods.has("mines")) {
     throw new Error(
@@ -154,8 +155,8 @@ const addBaitOnlyFish = (
 
 const addFishTrapFish = (
   { fishId, targetId, methods, rarity }: FishAcquisition,
-  baitRanges: BaitRange[],
-  accumulator: SourceAccumulator<"items">,
+  baitRanges: readonly BaitRange[],
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   if (methods.size !== 1) {
     throw new Error(
@@ -171,8 +172,8 @@ const addFishTrapFish = (
 
 const addMineFish = (
   { fishId, targetId, methods }: Pick<FishAcquisition, "fishId" | "methods" | "targetId">,
-  fishBiomeMap: Map<string, MinesBiomeId>,
-  accumulator: SourceAccumulator<"items">,
+  fishBiomeMap: ReadonlyMap<string, MinesBiomeId>,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   if (methods.size !== 1) {
     throw new Error(
@@ -198,9 +199,9 @@ const assertOpenWaterRetrieval = (fishId: string, methods: ReadonlySet<string>):
 };
 
 const addOpenWaterFish = (
-  data: Record<string, unknown>,
+  data: Readonly<Record<string, unknown>>,
   { fishId, targetId, methods }: Pick<FishAcquisition, "fishId" | "methods" | "targetId">,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const waterTypes = parseWaterTypes(data);
   const availability = buildNaturalAvailability(data);
@@ -224,12 +225,21 @@ const addOpenWaterFish = (
 };
 
 const addRestrictedFish = (
-  { fishId, isBaitOnly, methods, rarity, targetId }: { isBaitOnly: boolean } & FishAcquisition,
+  {
+    fishId,
+    isBaitOnly,
+    methods,
+    rarity,
+    targetId,
+  }: FishAcquisition & Readonly<{ isBaitOnly: boolean }>,
   {
     baitRanges,
     fishBiomeMap,
-  }: { baitRanges: BaitRange[]; fishBiomeMap: Map<string, MinesBiomeId> },
-  accumulator: SourceAccumulator<"items">,
+  }: Readonly<{
+    baitRanges: readonly BaitRange[];
+    fishBiomeMap: ReadonlyMap<string, MinesBiomeId>;
+  }>,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): boolean => {
   if (isBaitOnly) {
     addBaitOnlyFish({ fishId, methods, rarity, targetId }, baitRanges, accumulator);
@@ -251,7 +261,7 @@ const addRestrictedFish = (
 
 const collectFishSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const fish = tableAt(fiddle, "fish");
   if (!fish) {
@@ -261,7 +271,7 @@ const collectFishSources = (
   const baitRanges = buildBaitRanges(fiddle);
   const fishBiomeMap = buildFishBiomeMap(fiddle);
 
-  const addFish = (fishId: string, data: Record<string, unknown>): void => {
+  const addFish = (fishId: string, data: Readonly<Record<string, unknown>>): void => {
     const targetId = optionalField(data, "item", toItemId) ?? toItemId(fishId);
 
     const methods = new Set(parseLimit(data, "retrieval") ?? ["fishing"]);
@@ -287,7 +297,7 @@ const collectFishSources = (
   }
 };
 
-const matchingBaitItemIds = (rarity: string, baitRanges: BaitRange[]): ItemId[] => {
+const matchingBaitItemIds = (rarity: string, baitRanges: readonly BaitRange[]): ItemId[] => {
   const idx = rarityIndex(rarity);
   return baitRanges
     .filter((range) => idx >= range.minIdx && idx <= range.maxIdx)

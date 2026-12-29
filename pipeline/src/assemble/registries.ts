@@ -1,6 +1,9 @@
 import type { QuestId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { lookup, recordEntries } from "#lib/utils/record.js";
 
+import type { EditableTrackerData } from "../enrich/editable-tracker-data.js";
 import {
   assignEntityVisibility,
   stampStoreVisibility,
@@ -17,8 +20,8 @@ import type { AssemblyData } from "./extract.js";
 import type { FinalizedAcquisition } from "./sources.js";
 
 const stampQuestHeartLevelChanges = (
-  quests: TrackerData["quests"],
-  heartLevelChangesData: ReturnType<typeof extractHeartLevelChanges>,
+  quests: EditableTrackerData["quests"],
+  heartLevelChangesData: DeepReadonly<ReturnType<typeof extractHeartLevelChanges>>,
 ): void => {
   for (const [questId, changes] of recordEntries(heartLevelChangesData)) {
     const quest = lookup(quests.story, questId);
@@ -30,7 +33,7 @@ const stampQuestHeartLevelChanges = (
 
 const extractVisibilityData = (
   fiddle: ParsedGameData,
-  { cutsceneQuestMap, quests }: AssemblyData,
+  { cutsceneQuestMap, quests }: Stateful<AssemblyData>,
 ) => {
   console.log("Step 3b: Extracting visibility data...");
   const questChainsRaw = extractQuestChains(fiddle);
@@ -56,11 +59,11 @@ const assembleTrackerRegistries = (
     extracted,
     finalized,
     visibility,
-  }: {
-    extracted: AssemblyData;
+  }: Readonly<{
+    extracted: Stateful<AssemblyData>;
     finalized: FinalizedAcquisition;
-    visibility: ReturnType<typeof extractVisibilityData>;
-  },
+    visibility: DeepReadonly<ReturnType<typeof extractVisibilityData>>;
+  }>,
   version: string,
 ): TrackerData => {
   console.log("Step 4: Assembling tracker-data.json...");
@@ -109,15 +112,15 @@ const validateStationUnlockQuests = (trackerData: TrackerData): void => {
 };
 
 const enrichTrackerData = (
-  trackerData: TrackerData,
+  trackerData: EditableTrackerData,
   fiddle: ParsedGameData,
   {
     cutsceneQuestMap,
     questChainsRaw,
-  }: {
+  }: Readonly<{
     cutsceneQuestMap: AssemblyData["cutsceneQuestMap"];
     questChainsRaw: ReturnType<typeof extractQuestChains>;
-  },
+  }>,
 ): void => {
   stampVillagerVisibility(trackerData);
   stampStoreVisibility(trackerData);

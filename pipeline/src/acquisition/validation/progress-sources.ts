@@ -12,7 +12,7 @@ import {
 import { isRecord } from "./json-values.js";
 
 const validateReachedDay = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { targetId, fieldPath, diagnostics }: DiagnosticTarget,
 ): void => {
   if (isRecord(source.triggerDate)) {
@@ -44,7 +44,10 @@ const validateReachedDay = (
   }
 };
 
-const validateTriggeredItem = (source: Record<string, unknown>, target: ReferenceTarget): void => {
+const validateTriggeredItem = (
+  source: Readonly<Record<string, unknown>>,
+  target: ReferenceTarget,
+): void => {
   const { fieldPath } = target;
   if (requireString(source, "triggerItemId", { ...target, source })) {
     reference("item", source.triggerItemId, {
@@ -56,14 +59,14 @@ const validateTriggeredItem = (source: Record<string, unknown>, target: Referenc
 };
 
 const validateSourceDate = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["dateId", "date"]);
 };
 
 const validateSourceCutscene = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
 ): void => {
   stringReferences.push(["cutsceneId", "cutscene"]);
@@ -78,14 +81,14 @@ const validateSourceCutscene = (
 };
 
 const validateSourceDateInspiration = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["itemId", "item"]);
 };
 
 const validateSourceDateInspirationDrop = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
 ): void => {
   stringReferences.push(["dateId", "date"]);
@@ -111,14 +114,14 @@ const validateSourceDateInspirationDrop = (
 };
 
 const validateSourceDonateItem = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
   validateTriggeredItem(source, target);
 };
 
 const validateSourceFestival = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
   const { stringReferences } = target;
@@ -127,14 +130,14 @@ const validateSourceFestival = (
 };
 
 const validateSourceFestivalActivity = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["activityId", "activity"], ["festivalId", "festival"]);
 };
 
 const validateSourceMuseumDonation = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { requiredNumbers, stringReferences }: VariantValidationContext,
 ): void => {
   requiredNumbers.push("setCount");
@@ -142,14 +145,14 @@ const validateSourceMuseumDonation = (
 };
 
 const validateSourcePerk = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["perkId", "perk"]);
 };
 
 const validateSourcePerkDrop = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
 ): void => {
   stringReferences.push(["perkId", "perk"]);
@@ -164,14 +167,14 @@ const validateSourcePerkDrop = (
 };
 
 const validateSourceProposal = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["villagerId", "villager"]);
 };
 
 const validateSourceQuest = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
   const { diagnostics, fieldPath, stringReferences, targetId } = target;
@@ -191,14 +194,14 @@ const validateSourceQuest = (
 };
 
 const validateSourceReachDay = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
   validateReachedDay(source, target);
 };
 
 const validateSourceLetter = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { diagnostics, fieldPath, stringReferences, targetId }: VariantValidationContext,
 ): void => {
   stringReferences.push(["letterId", "letter"]);
@@ -213,14 +216,14 @@ const validateSourceLetter = (
 };
 
 const validateSourceRenown = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { requiredNumbers }: VariantValidationContext,
 ): void => {
   requiredNumbers.push("level");
 };
 
 const validateSourceSpouseGift = (
-  _source: Record<string, unknown>,
+  _source: Readonly<Record<string, unknown>>,
   { stringReferences }: VariantValidationContext,
 ): void => {
   stringReferences.push(["villagerId", "villager"]);

@@ -1,11 +1,13 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { compareStrings } from "../../ordering.js";
 import type { AcquisitionSourceDiagnostic } from "./diagnostics.js";
 import { isRecord } from "./json-values.js";
 
 const reportRecipeCycle = (
   recipeId: string,
-  stack: string[],
-  diagnostics: AcquisitionSourceDiagnostic[],
+  stack: readonly string[],
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const cycleStart = stack.indexOf(recipeId);
   const cycle = [...stack.slice(cycleStart), recipeId];
@@ -18,10 +20,10 @@ const reportRecipeCycle = (
 };
 
 interface RecipeCycleTraversal {
-  diagnostics: AcquisitionSourceDiagnostic[];
-  resolved: Set<string>;
-  stack: string[];
-  visiting: Set<string>;
+  readonly diagnostics: Mutable<AcquisitionSourceDiagnostic[]>;
+  readonly resolved: Mutable<Set<string>>;
+  readonly stack: Mutable<string[]>;
+  readonly visiting: Mutable<Set<string>>;
 }
 
 const visitRecipeDependencies = (
@@ -57,7 +59,9 @@ const findRecipeCycle = (
   visitRecipeDependencies(recipeId, graph, traversal);
 };
 
-const buildRecipeDependencyGraph = (recipes: Record<string, unknown>): Map<string, string[]> => {
+const buildRecipeDependencyGraph = (
+  recipes: Readonly<Record<string, unknown>>,
+): Map<string, string[]> => {
   const graph = new Map<string, string[]>();
   for (const [recipeId, recipe] of Object.entries(recipes)) {
     const recipeSources = isRecord(recipe) ? recipe.sources : undefined;
@@ -75,7 +79,7 @@ const buildRecipeDependencyGraph = (recipes: Record<string, unknown>): Map<strin
 
 const validateRecipeCycles = (
   recipes: unknown,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   // Shape problems are reported by validateEntities; cycle detection only follows valid edges.
   if (!isRecord(recipes)) {

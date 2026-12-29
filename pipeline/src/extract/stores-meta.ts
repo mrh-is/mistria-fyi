@@ -1,6 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { StoreId, TrackerData } from "#lib/types/tracker-data.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { lookup, recordFromKeys } from "#lib/utils/record.js";
 
 import { childTables, tableAt } from "../data-shapes.js";
@@ -16,7 +17,10 @@ const addStoreMeta = (
   {
     result,
     localeNames,
-  }: { localeNames: Record<LocaleCode, Record<StoreId, string>>; result: TrackerData["stores"] },
+  }: Readonly<{
+    localeNames: Mutable<Record<LocaleCode, Record<StoreId, string>>>;
+    result: Stateful<TrackerData["stores"]>;
+  }>,
 ): void => {
   if (!lookup(KNOWN_STORES, storeId)) {
     throw new Error(`Unknown store "${storeId}" — add it to KNOWN_STORES in stores-meta.ts`);

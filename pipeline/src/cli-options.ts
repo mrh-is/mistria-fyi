@@ -1,21 +1,22 @@
 import { resolve } from "node:path";
 
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { CURRENT_GAME_VERSION } from "./game-version.js";
 
 interface CliOptions {
-  assetsDir?: string;
+  readonly assetsDir?: string;
   /** Print {@link pipelineHelp} & stop. The other options aren't checked against each other. */
-  help?: true;
-  parseOnly: boolean;
-  parseProfile?: "canonical";
-  sprites: boolean;
-  version?: string;
-  villagerSpritesOnly: boolean;
+  readonly help?: true;
+  readonly parseOnly: boolean;
+  readonly parseProfile?: "canonical";
+  readonly sprites: boolean;
+  readonly version?: string;
+  readonly villagerSpritesOnly: boolean;
 }
 
-const readAssetsDirectory = (options: CliOptions, arg: string): void => {
+const readAssetsDirectory = (options: Mutable<CliOptions>, arg: string): void => {
   if (options.assetsDir !== undefined) {
     throw new Error("Pass at most one assets directory.");
   }
@@ -24,7 +25,7 @@ const readAssetsDirectory = (options: CliOptions, arg: string): void => {
 
 const readBooleanFlag =
   (key: "help" | "parseOnly" | "sprites" | "villagerSpritesOnly") =>
-  (options: CliOptions, value: string | undefined, arg: string): void => {
+  (options: Mutable<CliOptions>, value: string | undefined, arg: string): void => {
     if (value !== undefined) {
       throw new Error(`Unknown option: ${arg}`);
     }
@@ -33,7 +34,7 @@ const readBooleanFlag =
 
 const CLI_FLAGS = new Map<
   string,
-  (options: CliOptions, value: string | undefined, arg: string) => void
+  (options: Mutable<CliOptions>, value: string | undefined, arg: string) => void
 >([
   ["--help", readBooleanFlag("help")],
   ["--parse-only", readBooleanFlag("parseOnly")],
@@ -59,7 +60,11 @@ const CLI_FLAGS = new Map<
   ],
 ]);
 
-const applyCliFlag = (arg: string, [name, value]: string[], options: CliOptions): void => {
+const applyCliFlag = (
+  arg: string,
+  [name, value]: readonly string[],
+  options: Mutable<CliOptions>,
+): void => {
   const flag = CLI_FLAGS.get(name);
   if (!flag) {
     throw new Error(`Unknown option: ${arg}`);
@@ -67,7 +72,7 @@ const applyCliFlag = (arg: string, [name, value]: string[], options: CliOptions)
   flag(options, value, arg);
 };
 
-const readArgument = (arg: string, options: CliOptions, seen: Set<string>): void => {
+const readArgument = (arg: string, options: CliOptions, seen: Mutable<Set<string>>): void => {
   if (!arg.startsWith("-")) {
     readAssetsDirectory(options, arg);
     return;
@@ -113,12 +118,14 @@ const parseCliOptions = (args: readonly string[]): CliOptions => {
 };
 
 /** The pipeline's flags & this machine's default paths, for `--help`. */
-const pipelineHelp = (defaults: {
-  dataDir: string;
-  /** `undefined` where the game has no default install, such as Linux. */
-  installDir: string | undefined;
-  spritesDir: string;
-}): string =>
+const pipelineHelp = (
+  defaults: Readonly<{
+    dataDir: string;
+    /** `undefined` where the game has no default install, such as Linux. */
+    installDir: string | undefined;
+    spritesDir: string;
+  }>,
+): string =>
   `Usage: pnpm run pipeline -- [<assets-dir | game-files-root>] [options]
 
 Options:
@@ -145,7 +152,7 @@ Default paths on this machine:
  */
 const resolveCallerPath = (
   path: string,
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<NodeJS.ProcessEnv> = process.env,
   cwd: string = process.cwd(),
 ): string => resolve(env.INIT_CWD ?? cwd, path);
 

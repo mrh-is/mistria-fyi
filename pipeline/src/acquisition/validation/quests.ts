@@ -1,4 +1,5 @@
 import type { QuestType } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { hasKey } from "#lib/utils/record.js";
 
 import type { AcquisitionReferenceIndex, AcquisitionReferenceKind } from "../reference-index.js";
@@ -14,14 +15,19 @@ import { reference, requireNumber, requireRecord } from "./fields.js";
 import { getDenseJsonArrayValues, isRecord, sortedEntries } from "./json-values.js";
 
 interface QuestValidationTarget extends ValidationScope {
-  questId: string;
-  questPath: string;
+  readonly questId: string;
+  readonly questPath: string;
 }
 
 type QuestFieldRule =
-  | { field: string; kind: AcquisitionReferenceKind; required: boolean; type: "reference" }
-  | { field: string; required: boolean; type: "heartLevelChanges" }
-  | { field: string; required: boolean; type: "number" };
+  | {
+      readonly field: string;
+      readonly kind: AcquisitionReferenceKind;
+      readonly required: boolean;
+      readonly type: "reference";
+    }
+  | { readonly field: string; readonly required: boolean; readonly type: "heartLevelChanges" }
+  | { readonly field: string; readonly required: boolean; readonly type: "number" };
 
 /** Per-quest-type fields beyond `sources` & `visibility`, mirroring `QuestTypeMap`. */
 const QUEST_FIELDS = {
@@ -42,7 +48,7 @@ const QUEST_FIELDS = {
 
 const validateHeartLevelChanges = (
   value: unknown,
-  { questId, fieldPath }: { fieldPath: string; questId: string },
+  { questId, fieldPath }: Readonly<{ fieldPath: string; questId: string }>,
   {
     references,
     diagnostics,
@@ -77,13 +83,17 @@ const validateHeartLevelChanges = (
 };
 
 const hasQuestField = (
-  quest: Record<string, unknown>,
+  quest: Readonly<Record<string, unknown>>,
   rule: QuestFieldRule,
   {
     questId,
     fieldPath,
     diagnostics,
-  }: { diagnostics: AcquisitionSourceDiagnostic[]; fieldPath: string; questId: string },
+  }: Readonly<{
+    diagnostics: Mutable<AcquisitionSourceDiagnostic[]>;
+    fieldPath: string;
+    questId: string;
+  }>,
 ): boolean => {
   if (!(rule.field in quest)) {
     if (rule.required) {
@@ -95,21 +105,21 @@ const hasQuestField = (
 };
 
 const validateRuleValue = (
-  quest: Record<string, unknown>,
-  { rule, value }: { rule: QuestFieldRule; value: unknown },
+  quest: Readonly<Record<string, unknown>>,
+  { rule, value }: Readonly<{ rule: QuestFieldRule; value: unknown }>,
   {
     diagnostics,
     fieldPath,
     questId,
     questPath,
     references,
-  }: {
-    diagnostics: AcquisitionSourceDiagnostic[];
+  }: Readonly<{
+    diagnostics: Mutable<AcquisitionSourceDiagnostic[]>;
     fieldPath: string;
     questId: string;
     questPath: string;
-    references: AcquisitionReferenceIndex;
-  },
+    references: Readonly<AcquisitionReferenceIndex>;
+  }>,
 ): void => {
   switch (rule.type) {
     case "heartLevelChanges": {
@@ -127,7 +137,7 @@ const validateRuleValue = (
 };
 
 const validateQuestFields = (
-  quest: Record<string, unknown>,
+  quest: Readonly<Record<string, unknown>>,
   rules: readonly QuestFieldRule[],
   target: QuestValidationTarget,
 ): void => {
@@ -147,8 +157,8 @@ const validateQuestFields = (
 
 const validateQuests = (
   quests: unknown,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   const groups = requireRecord(quests, { diagnostics, fieldPath: "quests", targetId: "quests" });
   if (!groups) {

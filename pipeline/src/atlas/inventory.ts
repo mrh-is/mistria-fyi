@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { toPosixPath } from "../../../scripts/lib/paths.js";
 import { expectRecord } from "../data-shapes.js";
 import { compareStrings } from "../ordering.js";
@@ -10,24 +12,24 @@ import type { PipelineClaim, PipelineReference } from "./claims.js";
 
 /** One version's assets root: every file by folder, and every fiddle root's top-level shape. */
 interface AssetAtlas {
-  fiddle: FiddleFileInventory[];
-  folders: FolderInventory[];
-  version: string;
+  readonly fiddle: readonly FiddleFileInventory[];
+  readonly folders: readonly FolderInventory[];
+  readonly version: string;
 }
 
 /** A top-level folder of the assets root. Files are assets-relative POSIX paths, sorted. */
 interface FolderInventory {
-  extensions: Record<string, number>;
-  files: string[];
-  name: string;
+  readonly extensions: Mutable<Record<string, number>>;
+  readonly files: Mutable<string[]>;
+  readonly name: string;
 }
 
 /** One fiddle TOML file, mapped to its dotted root, with each top-level key's shape. */
 interface FiddleFileInventory {
-  claims: PipelineClaim[];
-  keys: Record<string, string>;
-  rootPath: string;
-  sourceFile: string;
+  readonly claims: readonly PipelineClaim[];
+  readonly keys: Readonly<Record<string, string>>;
+  readonly rootPath: string;
+  readonly sourceFile: string;
 }
 
 /** Files directly in the assets root, outside any folder. */
@@ -59,9 +61,9 @@ const buildAtlas = (
 };
 
 const addFolderFile = (
-  entry: { name: string; parentPath: string },
+  entry: Readonly<{ name: string; parentPath: string }>,
   assetsDir: string,
-  folders: Map<string, FolderInventory>,
+  folders: Mutable<Map<string, FolderInventory>>,
 ): void => {
   const file = toPosixPath(relative(assetsDir, join(entry.parentPath, entry.name)));
   const name = topFolder(file);
@@ -129,7 +131,7 @@ const inventoryFiddle = (
 };
 
 const valueAt = (
-  data: Record<string, unknown>,
+  data: Readonly<Record<string, unknown>>,
   keyPath: readonly string[],
 ): Record<string, unknown> => {
   let current = data;
@@ -139,7 +141,7 @@ const valueAt = (
   return current;
 };
 
-const arrayShape = (value: unknown[], depth: number): string => {
+const arrayShape = (value: readonly unknown[], depth: number): string => {
   if (value.length === 0) {
     return "array";
   }
@@ -150,7 +152,7 @@ const arrayShape = (value: unknown[], depth: number): string => {
   return `array<${[...elements].toSorted(compareStrings).join(" | ")}>`;
 };
 
-const recordShape = (value: Record<string, unknown>, depth: number): string => {
+const recordShape = (value: Readonly<Record<string, unknown>>, depth: number): string => {
   if (depth <= 0) {
     return "table";
   }
@@ -183,12 +185,15 @@ const shapeOf = (value: unknown, depth = SHAPE_DEPTH): string => {
 };
 
 const collectTableShapes = (
-  tables: readonly Record<string, unknown>[],
+  tables: readonly Readonly<Record<string, unknown>>[],
   depth: number,
   {
     countsByKey,
     shapesByKey,
-  }: { countsByKey: Map<string, number>; shapesByKey: Map<string, Set<string>> },
+  }: Readonly<{
+    countsByKey: Mutable<Map<string, number>>;
+    shapesByKey: Mutable<Map<string, Set<string>>>;
+  }>,
 ): void => {
   for (const table of tables) {
     for (const [key, value] of Object.entries(table)) {
@@ -200,7 +205,10 @@ const collectTableShapes = (
   }
 };
 
-const mergedTableShape = (tables: readonly Record<string, unknown>[], depth: number): string => {
+const mergedTableShape = (
+  tables: readonly Readonly<Record<string, unknown>>[],
+  depth: number,
+): string => {
   if (depth <= 0) {
     return "table";
   }
@@ -221,7 +229,7 @@ const allRecords = (values: readonly unknown[]): values is Record<string, unknow
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date);
 
-const sortedRecord = (record: Record<string, number>): Record<string, number> =>
+const sortedRecord = (record: Readonly<Record<string, number>>): Record<string, number> =>
   Object.fromEntries(
     Object.entries(record).toSorted(([left], [right]) => compareStrings(left, right)),
   );

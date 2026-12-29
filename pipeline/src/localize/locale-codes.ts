@@ -40,8 +40,8 @@ const GAME_LANGUAGE_TO_LOCALE: Readonly<Record<GameLanguageCode, LocaleCode>> = 
 const INFUSION_ORDERS = ["Adjective", "Noun"] as const satisfies readonly InfusionFormat["order"][];
 
 interface GameLanguageMeta {
-  displayName: string;
-  infusion: InfusionFormat;
+  readonly displayName: string;
+  readonly infusion: InfusionFormat;
 }
 
 /**

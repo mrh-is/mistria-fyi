@@ -1,4 +1,5 @@
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { optionalString, tableAt } from "../data-shapes.js";
@@ -9,16 +10,16 @@ import { sourceFileFor } from "./parse-fiddle.js";
 type ResolvableValueField = "bin" | "store";
 
 interface ValueEvaluationContext {
-  dependencyPathStack: string[];
-  fiddle: ParsedGameData;
-  itemRootPathById: Map<string, string>;
-  itemsById: Map<string, Record<string, unknown>>;
-  resolutionStateByValuePath: Map<string, ResolutionState>;
+  readonly dependencyPathStack: Mutable<string[]>;
+  readonly fiddle: ParsedGameData;
+  readonly itemRootPathById: Mutable<Map<string, string>>;
+  readonly itemsById: Mutable<Map<string, Readonly<Record<string, unknown>>>>;
+  readonly resolutionStateByValuePath: Mutable<Map<string, ResolutionState>>;
 }
 
 const ingredientCount = (
-  ingredient: Record<string, unknown>,
-  { itemId, ingredientItemId }: { ingredientItemId: string; itemId: string },
+  ingredient: Readonly<Record<string, unknown>>,
+  { itemId, ingredientItemId }: Readonly<{ ingredientItemId: string; itemId: string }>,
   context: ValueEvaluationContext,
 ): number => {
   if (
@@ -69,7 +70,7 @@ const resolveIngredientValue = (
 };
 
 const readIngredientItemId = (
-  ingredient: Record<string, unknown>,
+  ingredient: Readonly<Record<string, unknown>>,
   itemId: string,
   context: ValueEvaluationContext,
 ): string | undefined => {
@@ -86,7 +87,7 @@ const readIngredientItemId = (
 
 const calculateRecipeCost = (
   itemId: string,
-  item: Record<string, unknown>,
+  item: Readonly<Record<string, unknown>>,
   context: ValueEvaluationContext,
 ): number => {
   const { recipe } = item;
@@ -127,14 +128,14 @@ const itemError = (context: ValueEvaluationContext, itemId: string, message: str
 };
 
 interface ItemValueExpression {
-  expression: string;
-  item: Record<string, unknown>;
-  itemId: string;
+  readonly expression: string;
+  readonly item: Readonly<Record<string, unknown>>;
+  readonly itemId: string;
 }
 
 const resolveRecipeExpression = (
   { expression, item, itemId }: ItemValueExpression,
-  selfRecipeMatch: RegExpExecArray,
+  selfRecipeMatch: readonly string[],
   context: ValueEvaluationContext,
 ): number => {
   const multiplier = Number(selfRecipeMatch[1]);
@@ -150,8 +151,8 @@ const resolveRecipeExpression = (
 };
 
 const resolveStoreExpression = (
-  { expression, itemId }: { expression: string; itemId: string },
-  refStoreMatch: RegExpExecArray,
+  { expression, itemId }: Readonly<{ expression: string; itemId: string }>,
+  refStoreMatch: readonly string[],
   context: ValueEvaluationContext,
 ): number => {
   const [, referencedItemId] = refStoreMatch;
@@ -219,12 +220,12 @@ const resolveItemExpression = (
     field,
     item,
     value,
-  }: {
+  }: Readonly<{
     field: ResolvableValueField;
-    item: Record<string, unknown>;
+    item: Readonly<Record<string, unknown>>;
     itemId: string;
-    value: Record<string, unknown>;
-  },
+    value: Mutable<Record<string, unknown>>;
+  }>,
   context: ValueEvaluationContext,
 ): number => {
   if (typeof raw !== "string") {
@@ -245,8 +246,8 @@ const resolveItemExpression = (
 };
 
 interface ValueFieldRequest {
-  field: ResolvableValueField;
-  requesterId?: string;
+  readonly field: ResolvableValueField;
+  readonly requesterId?: string;
 }
 
 const resolveValueField = (

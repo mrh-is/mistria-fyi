@@ -9,7 +9,7 @@ import { lookup, recordEntries, recordKeys, recordValues } from "#lib/utils/reco
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
-const allSources = (entity: { sources: [Source, ...Source[]] }): Source[] => entity.sources;
+const allSources = (entity: { sources: readonly Source[] }): readonly Source[] => entity.sources;
 
 // ─── Structural presence ───────────────────────────────────────────
 

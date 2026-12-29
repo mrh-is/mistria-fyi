@@ -1,6 +1,7 @@
 import type { LocaleCode } from "#lib/types/locale.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { Mount, MountAppearanceId, PerkId } from "#lib/types/tracker-data.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import {
@@ -17,8 +18,8 @@ import { sourceFileFor } from "../parse/parse-fiddle.js";
 
 interface MountPerkExtraction {
   /** Mistmare perk names, merged into the perks locale chunk beside the skill perks. */
-  perkLocaleNames: Record<LocaleCode, Record<PerkId, string>>;
-  perks: Mount["perks"];
+  readonly perkLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<PerkId, string>>>>;
+  readonly perks: Mount["perks"];
 }
 
 /** The mount menu's only tier: the Horse Statue sells every Mistmare perk from the start. */
@@ -39,12 +40,12 @@ const requireMountPerkMenu = (fiddle: ParsedGameData) => {
 };
 
 const readMountPerk = (
-  [index, entry]: [number, unknown],
+  [index, entry]: readonly [number, unknown],
   {
     sourcePath,
     perks,
     skillPerkIds,
-  }: { perks: Mount["perks"]; skillPerkIds: ReadonlySet<string>; sourcePath: string },
+  }: Readonly<{ perks: Mount["perks"]; skillPerkIds: ReadonlySet<string>; sourcePath: string }>,
 ) => {
   const fieldPath = `${MOUNT_PERK_TIER}[${index}]`;
   const record = expectRecord(entry, { fieldPath, sourcePath });
@@ -69,8 +70,12 @@ const localizeMountPerk = (
     perksData,
     fiddle,
     localizer,
-  }: { fiddle: ParsedGameData; localizer: Localizer; perksData: ReturnType<typeof tableAt> },
-  perkLocaleNames: MountPerkExtraction["perkLocaleNames"],
+  }: Readonly<{
+    fiddle: ParsedGameData;
+    localizer: Localizer;
+    perksData: ReturnType<typeof tableAt>;
+  }>,
+  perkLocaleNames: Mutable<MountPerkExtraction["perkLocaleNames"]>,
 ): void => {
   const englishValue = expectNonEmptyString(tableAt(perksData, perkId)?.name, {
     entityId: `mount.perks.${perkId}`,
@@ -90,22 +95,22 @@ const localizeMountPerk = (
 };
 
 const collectMountPerks = (
-  { menu, sourcePath }: ReturnType<typeof requireMountPerkMenu>,
+  { menu, sourcePath }: Readonly<ReturnType<typeof requireMountPerkMenu>>,
   {
     fiddle,
     localizer,
     mountAppearanceId,
     skillPerkIds,
-  }: {
+  }: Readonly<{
     fiddle: ParsedGameData;
     localizer: Localizer;
     mountAppearanceId: MountAppearanceId;
     skillPerkIds: ReadonlySet<string>;
-  },
+  }>,
   perkLocaleNames: MountPerkExtraction["perkLocaleNames"],
 ): Mount["perks"] => {
   const perksData = tableAt(fiddle, "perks");
-  const perks: Mount["perks"] = {};
+  const perks: Stateful<Mount["perks"]> = {};
   const entries = expectArray(menu[MOUNT_PERK_TIER], {
     fieldPath: MOUNT_PERK_TIER,
     sourcePath,
@@ -125,8 +130,8 @@ const collectMountPerks = (
 };
 
 interface MountPerkContext {
-  mountAppearanceId: MountAppearanceId;
-  skillPerkIds: ReadonlySet<string>;
+  readonly mountAppearanceId: MountAppearanceId;
+  readonly skillPerkIds: ReadonlySet<string>;
 }
 
 /**

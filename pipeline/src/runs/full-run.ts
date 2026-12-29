@@ -25,8 +25,8 @@ const prepareTrackerData = (fiddle: ParsedGameData, assetsDir: string, version: 
 };
 
 const publishPipelineOutputs = (
-  staged: StagedFile[],
-  stagedSprites: StagedSprite[],
+  staged: readonly StagedFile[],
+  stagedSprites: readonly StagedSprite[],
   sprites: boolean,
 ): void => {
   console.log(`\nStep ${sprites ? "7" : "6"}: Publishing outputs...`);

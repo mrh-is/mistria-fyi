@@ -1,4 +1,5 @@
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 import { expectString, optionalString, stringsIn, tableAt, tablesIn } from "../../data-shapes.js";
@@ -23,7 +24,7 @@ const collectExplorationSources = (fiddle: ParsedGameData, targets: ExplorationT
 
 const collectArtifactDigSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const artifacts = tableAt(fiddle, "artifacts");
   if (!artifacts) {
@@ -59,7 +60,7 @@ const collectArtifactDigSources = (
 
 const collectArtifactReplicaSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const replicaSet = tableAt(fiddle, "items", "furniture", "artifact_replica_set");
   if (!replicaSet) {
@@ -78,7 +79,7 @@ const collectArtifactReplicaSources = (
 
 const collectEquipmentCosmeticSources = (
   fiddle: ParsedGameData,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
+  cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   forEachItem(fiddle, (itemId, item) => {
     const cosmeticToUnlock = optionalString(item, "cosmetic_to_unlock");

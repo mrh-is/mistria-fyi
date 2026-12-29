@@ -2,6 +2,7 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { QuestId, RecipeId, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys, recordKeys } from "#lib/utils/record.js";
 
 import { expectRecordArray, optionalString, tableAt, tablesIn } from "../data-shapes.js";
@@ -25,9 +26,9 @@ const localizeQuestName = (
     tomlType,
     questId,
     quest,
-  }: { quest: Record<string, unknown>; questId: string; tomlType: string },
+  }: Readonly<{ quest: Readonly<Record<string, unknown>>; questId: string; tomlType: string }>,
   localizer: Localizer,
-  localeNames: Record<LocaleCode, Record<QuestId, string>>,
+  localeNames: Mutable<Record<LocaleCode, Record<QuestId, string>>>,
 ): void => {
   const name = optionalString(quest, "name") ?? questId;
   const { values } = localizer.localizeField({
@@ -47,9 +48,9 @@ const readFetchQuest = (
     tomlType,
     questId,
     quest,
-  }: { quest: Record<string, unknown>; questId: string; tomlType: string },
+  }: Readonly<{ quest: Readonly<Record<string, unknown>>; questId: string; tomlType: string }>,
   fiddle: ParsedGameData,
-  recipeIdByItemId: Map<string, RecipeId> | undefined,
+  recipeIdByItemId: ReadonlyMap<string, RecipeId> | undefined,
 ): TrackerData["quests"]["fetch"][QuestId] => {
   const villager = extractQuestVillager(
     questId,
@@ -74,7 +75,7 @@ const readHeartQuest = (
     tomlType,
     questId,
     quest,
-  }: { quest: Record<string, unknown>; questId: string; tomlType: string },
+  }: Readonly<{ quest: Readonly<Record<string, unknown>>; questId: string; tomlType: string }>,
   fiddle: ParsedGameData,
 ): TrackerData["quests"]["heart"][QuestId] => {
   const villager = extractQuestVillager(
@@ -101,10 +102,14 @@ const logQuestCounts = (result: TrackerData["quests"]): void => {
   console.log(`  Quests: ${total} (${breakdown})`);
 };
 
+type QuestDrafts = {
+  readonly [Type in keyof TrackerData["quests"]]: Stateful<TrackerData["quests"][Type]>;
+};
+
 const extractQuests = (
   fiddle: ParsedGameData,
   localizer: Localizer,
-  recipeIdByItemId?: Map<string, RecipeId>,
+  recipeIdByItemId?: ReadonlyMap<string, RecipeId>,
 ): { localeNames: Record<LocaleCode, Record<QuestId, string>>; quests: TrackerData["quests"] } => {
   const localeNames = recordFromKeys<LocaleCode, Record<QuestId, string>>(LOCALE_CODES, () => ({}));
   const quests = tableAt(fiddle, "quests");
@@ -115,7 +120,7 @@ const extractQuests = (
     };
   }
 
-  const result: TrackerData["quests"] = {
+  const result: QuestDrafts = {
     cooking: {},
     crown: {},
     fetch: {},
@@ -153,8 +158,8 @@ const extractQuests = (
 
 const extractCookingQuestRecipeId = (
   questId: string,
-  quest: Record<string, unknown>,
-  recipeIdByItemId: Map<string, RecipeId> | undefined,
+  quest: Readonly<Record<string, unknown>>,
+  recipeIdByItemId: ReadonlyMap<string, RecipeId> | undefined,
 ): RecipeId => {
   const itemId = firstRequiredItemId(questId, quest);
   if (!hasText(itemId)) {
@@ -169,7 +174,10 @@ const extractCookingQuestRecipeId = (
   );
 };
 
-const extractFetchQuestItemId = (questId: string, quest: Record<string, unknown>): string => {
+const extractFetchQuestItemId = (
+  questId: string,
+  quest: Readonly<Record<string, unknown>>,
+): string => {
   const itemId = firstRequiredItemId(questId, quest);
   if (hasText(itemId)) {
     return itemId;
@@ -178,9 +186,9 @@ const extractFetchQuestItemId = (questId: string, quest: Record<string, unknown>
 };
 
 const requireScrollRewardRecipe = (
-  scrollReward: Record<string, unknown>,
-  { questId, sourceFile }: { questId: string; sourceFile: string },
-  recipeIdByItemId: Map<string, RecipeId> | undefined,
+  scrollReward: Readonly<Record<string, unknown>>,
+  { questId, sourceFile }: Readonly<{ questId: string; sourceFile: string }>,
+  recipeIdByItemId: ReadonlyMap<string, RecipeId> | undefined,
 ): RecipeId => {
   const field = "recipe_scroll" in scrollReward ? "recipe_scroll" : "crafting_scroll";
   const itemId = scrollReward[field];
@@ -197,13 +205,13 @@ const requireScrollRewardRecipe = (
 };
 
 interface RewardRecipeLookup {
-  recipeIdByItemId: Map<string, RecipeId> | undefined;
-  sourceFile: string;
+  readonly recipeIdByItemId: ReadonlyMap<string, RecipeId> | undefined;
+  readonly sourceFile: string;
 }
 
 const extractRewardRecipeId = (
   questId: string,
-  quest: Record<string, unknown>,
+  quest: Readonly<Record<string, unknown>>,
   { recipeIdByItemId, sourceFile }: RewardRecipeLookup,
 ): RecipeId | undefined => {
   const { rewards } = quest;
@@ -223,7 +231,7 @@ const extractRewardRecipeId = (
 
 const extractQuestVillager = (
   questId: string,
-  quest: Record<string, unknown>,
+  quest: Readonly<Record<string, unknown>>,
   sourceFile: string,
 ): VillagerId => {
   const villager = quest.npc_for_icon ?? extractStageQueryVillager(quest);
@@ -233,7 +241,9 @@ const extractQuestVillager = (
   return toVillagerId(villager);
 };
 
-const extractStageQueryVillager = (quest: Record<string, unknown>): string | undefined => {
+const extractStageQueryVillager = (
+  quest: Readonly<Record<string, unknown>>,
+): string | undefined => {
   for (const stage of tablesIn(quest.stages)) {
     for (const query of tablesIn(stage.queries)) {
       if (typeof query.npc === "string") {

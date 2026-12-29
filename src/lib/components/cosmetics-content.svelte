@@ -34,7 +34,7 @@
   interface CosmeticEntry {
     id: CosmeticId;
     name: string;
-    sources: Source[];
+    sources: readonly Source[];
     visibility?: VisibilityCondition;
   }
 

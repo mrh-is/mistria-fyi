@@ -24,7 +24,7 @@ const writeAtlasComparison = (
     outDir,
     version,
     compare,
-  }: { compare: string; outDir: string; root: string; version: string },
+  }: Readonly<{ compare: string; outDir: string; root: string; version: string }>,
   references: Parameters<typeof buildAtlas>[2],
   atlas: AssetAtlas,
 ): void => {
@@ -38,8 +38,8 @@ const writeAtlasComparison = (
 };
 
 interface AtlasDestination {
-  outDir: string;
-  references: Parameters<typeof buildAtlas>[2];
+  readonly outDir: string;
+  readonly references: Parameters<typeof buildAtlas>[2];
 }
 
 const writeAtlas = (

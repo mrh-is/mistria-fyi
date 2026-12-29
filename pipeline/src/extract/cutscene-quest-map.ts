@@ -1,4 +1,5 @@
 import type { QuestId } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { childTables, expectString, expectStringArray, tableAt, tablesIn } from "../data-shapes.js";
@@ -28,8 +29,11 @@ const collectQuestIds = (questGroups: ReturnType<typeof tableAt>): Set<string> =
 
 const mapCutsceneProgress = (
   fiddle: ParsedGameData,
-  { cutsceneId, cutscene }: { cutscene: Record<string, unknown>; cutsceneId: string },
-  map: CutsceneQuestMap,
+  {
+    cutsceneId,
+    cutscene,
+  }: Readonly<{ cutscene: Readonly<Record<string, unknown>>; cutsceneId: string }>,
+  map: Mutable<CutsceneQuestMap>,
 ): void => {
   if (cutscene.quest_to_progress !== undefined) {
     map[cutsceneId] = {
@@ -48,7 +52,7 @@ const mapCutsceneProgress = (
 const mapExplicitCutsceneQuests = (
   fiddle: ParsedGameData,
   cutscenes: ReturnType<typeof getCutsceneRecords>,
-  map: CutsceneQuestMap,
+  map: Mutable<CutsceneQuestMap>,
 ): void => {
   const realCutscenes = childTables(cutscenes).filter(([cutsceneId]) => cutsceneId !== "default");
   for (const [cutsceneId, cutscene] of realCutscenes) {
@@ -61,9 +65,9 @@ const mapExplicitCutsceneQuests = (
 };
 
 const mapStageQueries = (
-  quest: Record<string, unknown>,
+  quest: Readonly<Record<string, unknown>>,
   questId: string,
-  map: CutsceneQuestMap,
+  map: Mutable<CutsceneQuestMap>,
 ): void => {
   const { stages } = quest;
   for (const stage of tablesIn(stages)) {
@@ -102,8 +106,8 @@ const mapQuestStageCutscenes = (
 
 const mapNumberedParts = (
   cutscenes: ReturnType<typeof getCutsceneRecords>,
-  allQuestIds: Set<string>,
-  map: CutsceneQuestMap,
+  allQuestIds: ReadonlySet<string>,
+  map: Mutable<CutsceneQuestMap>,
 ): void => {
   const mapPartCutscene = (cutsceneId: string): void => {
     if (cutsceneId === "default" || cutsceneId in map) {
@@ -131,7 +135,10 @@ const mapNumberedParts = (
 const claimSetupQuest = (
   setupId: string,
   questId: QuestId,
-  { setupQuests, map }: { map: CutsceneQuestMap; setupQuests: Map<string, QuestId> },
+  {
+    setupQuests,
+    map,
+  }: Readonly<{ map: Mutable<CutsceneQuestMap>; setupQuests: Mutable<Map<string, QuestId>> }>,
 ): void => {
   if (Object.hasOwn(CUTSCENE_QUESTS, setupId)) {
     throw new Error(
@@ -153,7 +160,10 @@ const mapSetupCutscenes = (
   map: CutsceneQuestMap,
 ): void => {
   const setupQuests = new Map<string, QuestId>();
-  const mapSetupCutscene = (cutsceneId: string, cutscene: Record<string, unknown>): void => {
+  const mapSetupCutscene = (
+    cutsceneId: string,
+    cutscene: Readonly<Record<string, unknown>>,
+  ): void => {
     if (cutsceneId === "default" || typeof cutscene.quest_to_start !== "string") {
       return;
     }
@@ -175,7 +185,7 @@ const mapSetupCutscenes = (
 
 const finalizeCutsceneMap = (
   cutscenes: ReturnType<typeof getCutsceneRecords>,
-  map: CutsceneQuestMap,
+  map: Mutable<CutsceneQuestMap>,
 ): CutsceneQuestMap => {
   // Source 5: Setup cutscenes. When a quest-starting scene's only requirement is having seen
   // another scene, that setup scene marks the quest as about to become available, e.g.
@@ -198,7 +208,10 @@ const mapNativeQuestCutscenes = (
   {
     questGroups,
     cutscenes,
-  }: { cutscenes: ReturnType<typeof getCutsceneRecords>; questGroups: ReturnType<typeof tableAt> },
+  }: Readonly<{
+    cutscenes: ReturnType<typeof getCutsceneRecords>;
+    questGroups: ReturnType<typeof tableAt>;
+  }>,
   map: CutsceneQuestMap,
 ): void => {
   // Source 1: Explicit quest_to_start / quest_to_progress on cutscene entries

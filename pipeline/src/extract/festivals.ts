@@ -3,6 +3,7 @@ import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { FestivalId, Season, TrackerData } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isRecord, recordFromKeys } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
@@ -48,8 +49,8 @@ export const extractFestivals = (
     return { festivals: {}, localeNames };
   }
 
-  const result = {} as TrackerData["festivals"];
-  const addFestival = (festivalId: string, festival: Record<string, unknown>): void => {
+  const result: Stateful<TrackerData["festivals"]> = {};
+  const addFestival = (festivalId: string, festival: Readonly<Record<string, unknown>>): void => {
     const { name } = festival;
     if (festivalId === "default" || typeof name !== "string") {
       return;

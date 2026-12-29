@@ -6,12 +6,17 @@ import type { Entry } from "yauzl-promise";
 import { open } from "yauzl-promise";
 
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 
 import { compareStrings } from "../ordering.js";
 import type { SpriteKind } from "./sprite-kinds.js";
 import { PNG_EXTENSION, zipSearchPrefixes } from "./sprite-kinds.js";
 
-const buildSpriteIndex = (kind: SpriteKind, rootDir: string, index: Map<string, string>): void => {
+const buildSpriteIndex = (
+  kind: SpriteKind,
+  rootDir: string,
+  index: Mutable<Map<string, string>>,
+): void => {
   const candidates: { path: string; spriteName: string }[] = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).toSorted((left, right) =>
@@ -73,7 +78,7 @@ const readFilesystemSprites = (
   return result;
 };
 
-const matchZipSprite = (filename: string, kind: SpriteKind, zipPrefixes: string[]) => {
+const matchZipSprite = (filename: string, kind: SpriteKind, zipPrefixes: readonly string[]) => {
   if (filename.endsWith("/") || !filename.endsWith(PNG_EXTENSION)) {
     return;
   }
@@ -91,12 +96,15 @@ const matchZipSprite = (filename: string, kind: SpriteKind, zipPrefixes: string[
 };
 
 const readPreferredZipSprite = async (
-  entry: Entry,
-  { name, priority }: { name: string; priority: number },
+  entry: Stateful<Entry>,
+  { name, priority }: Readonly<{ name: string; priority: number }>,
   {
     selected,
     result,
-  }: { result: Map<string, Buffer>; selected: Map<string, { path: string; priority: number }> },
+  }: Readonly<{
+    result: Mutable<Map<string, Buffer>>;
+    selected: Mutable<Map<string, Readonly<{ path: string; priority: number }>>>;
+  }>,
 ): Promise<void> => {
   const current = selected.get(name);
   // Match disk lookup: search-directory priority, then sorted relative filename.
@@ -113,14 +121,14 @@ const readPreferredZipSprite = async (
 };
 
 const readWantedZipSprites = async (
-  zipFile: Awaited<ReturnType<typeof open>>,
-  { kind, zipPrefixes }: { kind: SpriteKind; zipPrefixes: string[] },
+  zipFile: Stateful<Awaited<ReturnType<typeof open>>>,
+  { kind, zipPrefixes }: Readonly<{ kind: SpriteKind; zipPrefixes: readonly string[] }>,
   wanted: ReadonlySet<string>,
 ): Promise<Map<string, Buffer>> => {
   const selected = new Map<string, { path: string; priority: number }>();
   const result = new Map<string, Buffer>();
   try {
-    const readSprite = async (entry: Entry): Promise<void> => {
+    const readSprite = async (entry: Stateful<Entry>): Promise<void> => {
       const match = matchZipSprite(entry.filename, kind, zipPrefixes);
       if (!match || !wanted.has(match.name)) {
         return;

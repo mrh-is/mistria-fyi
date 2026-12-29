@@ -1,6 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { TreasureChestTier, TreasureChestTierId } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { tableAt } from "../data-shapes.js";
@@ -34,14 +35,14 @@ const readTierItem = (items: ReturnType<typeof tableAt>, tier: string) => {
 
 const addTier = (
   tier: string,
-  { items, localizer }: { items: ReturnType<typeof tableAt>; localizer: Localizer },
+  { items, localizer }: Readonly<{ items: ReturnType<typeof tableAt>; localizer: Localizer }>,
   {
     result,
     localeNames,
-  }: {
-    localeNames: Record<LocaleCode, Record<TreasureChestTierId, string>>;
-    result: Record<TreasureChestTierId, TreasureChestTier>;
-  },
+  }: Readonly<{
+    localeNames: Mutable<Record<LocaleCode, Record<TreasureChestTierId, string>>>;
+    result: Mutable<Record<TreasureChestTierId, TreasureChestTier>>;
+  }>,
 ): void => {
   const { category, itemKey, name } = readTierItem(items, tier);
 

@@ -3,6 +3,7 @@ import type { LocaleCode } from "#lib/types/locale.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { Season, TrackerData, VillagerId } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import {
@@ -18,11 +19,11 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 
 interface VillagerExtraction {
   /** The game's `icon_sprite` name per villager, keyed by villager ID. See {@link VillagerIconSpriteIndex}. */
-  iconSpritesByVillagerId: VillagerIconSpriteIndex;
+  readonly iconSpritesByVillagerId: VillagerIconSpriteIndex;
   /** Per-locale `villagers` name chunks, written to `src/lib/data/locales/<tag>/villagers.json`. */
-  localeNames: Record<LocaleCode, Record<VillagerId, string>>;
+  readonly localeNames: Readonly<Record<LocaleCode, Readonly<Record<VillagerId, string>>>>;
   /** The structural villager records. Player-facing names live in {@link localeNames}, not here. */
-  villagers: TrackerData["villagers"];
+  readonly villagers: TrackerData["villagers"];
 }
 
 /**
@@ -30,14 +31,14 @@ interface VillagerExtraction {
  * PNG during sprite extraction; the final `Villager` in `tracker-data.json` has no icon field, since
  * sprite URLs are resolved from the villager ID itself (see `src/lib/sprites/sprite-url.ts`).
  */
-type VillagerIconSpriteIndex = Record<string, string>;
+type VillagerIconSpriteIndex = Readonly<Record<string, string>>;
 
 interface RawVillagerRecord {
-  birthday: { day: number; season: Season };
-  dateable: boolean;
-  iconSprite?: string;
-  id: string;
-  name: string;
+  readonly birthday: { readonly day: number; readonly season: Season };
+  readonly dateable: boolean;
+  readonly iconSprite?: string;
+  readonly id: string;
+  readonly name: string;
 }
 
 /**
@@ -47,7 +48,7 @@ interface RawVillagerRecord {
  * files aren't available without a full on-disk asset extraction.
  */
 const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIconSpriteIndex => {
-  const iconSpritesByVillagerId: VillagerIconSpriteIndex = {};
+  const iconSpritesByVillagerId: Mutable<VillagerIconSpriteIndex> = {};
   for (const record of collectVillagerRecords(fiddle)) {
     if (!hasText(record.iconSprite)) {
       throw new Error(`Missing icon_sprite for villager "${record.id}"`);
@@ -59,8 +60,8 @@ const extractVillagerIconSprites = (fiddle: ParsedGameData): VillagerIconSpriteI
 
 const addVillagerData = (
   record: RawVillagerRecord,
-  result: VillagerExtraction["villagers"],
-  iconSpritesByVillagerId: VillagerIconSpriteIndex,
+  result: Stateful<VillagerExtraction["villagers"]>,
+  iconSpritesByVillagerId: Mutable<VillagerIconSpriteIndex>,
 ): void => {
   result[toVillagerId(record.id)] = {
     birthday: record.birthday,
@@ -74,7 +75,7 @@ const addVillagerData = (
 const setVillagerLocaleNames = (
   record: RawVillagerRecord,
   localizer: Localizer,
-  localeNames: VillagerExtraction["localeNames"],
+  localeNames: Mutable<VillagerExtraction["localeNames"]>,
 ): void => {
   const { values } = localizer.localizeField({
     category: "npcs",
@@ -116,8 +117,8 @@ const extractVillagers = (fiddle: ParsedGameData, localizer: Localizer): Village
 };
 
 const readVillagerRecord = (
-  { id, name, day, season }: { day: number; id: string; name: string; season: string },
-  rawVillager: Record<string, unknown>,
+  { id, name, day, season }: Readonly<{ day: number; id: string; name: string; season: string }>,
+  rawVillager: Readonly<Record<string, unknown>>,
   requireIconSprite: boolean,
 ): RawVillagerRecord => {
   const iconSprite = optionalString(rawVillager, "icon_sprite");
@@ -153,7 +154,7 @@ const collectVillagerRecords = (
   }
 
   const records: RawVillagerRecord[] = [];
-  const addVillager = (id: string, rawVillager: Record<string, unknown>): void => {
+  const addVillager = (id: string, rawVillager: Readonly<Record<string, unknown>>): void => {
     const name = optionalString(rawVillager, "name");
     if (!hasText(name)) {
       return;

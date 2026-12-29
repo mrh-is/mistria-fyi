@@ -1,6 +1,8 @@
+import type { Mutable } from "#lib/utils/mutable.js";
+
 import { compareStrings } from "../../ordering.js";
 
-const readDenseArrayElements = (value: unknown[]): undefined | unknown[] => {
+const readDenseArrayElements = (value: readonly unknown[]): undefined | unknown[] => {
   const values: unknown[] = [];
   for (let index = 0; index < value.length; index++) {
     const descriptor = Object.getOwnPropertyDescriptor(value, index);
@@ -45,7 +47,7 @@ const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
-const isJsonArray = (value: unknown[], active: Set<object>): boolean => {
+const isJsonArray = (value: readonly unknown[], active: Mutable<Set<object>>): boolean => {
   const entries = getDenseJsonArrayValues(value);
   if (!entries) {
     return false;
@@ -58,7 +60,7 @@ const isJsonArray = (value: unknown[], active: Set<object>): boolean => {
   return true;
 };
 
-const isJsonRecord = (value: object, active: Set<object>): boolean => {
+const isJsonRecord = (value: object, active: Mutable<Set<object>>): boolean => {
   if (Object.getOwnPropertySymbols(value).length > 0) {
     return false;
   }
@@ -73,7 +75,7 @@ const isJsonRecord = (value: object, active: Set<object>): boolean => {
   );
 };
 
-const isJsonValue = (value: unknown, active: Set<object>): boolean => {
+const isJsonValue = (value: unknown, active: Mutable<Set<object>>): boolean => {
   if (
     value === null ||
     typeof value === "boolean" ||
@@ -104,7 +106,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
   return prototype === Object.prototype || prototype === null;
 };
 
-const sortedEntries = (record: Record<string, unknown>): [string, unknown][] =>
+const sortedEntries = (record: Readonly<Record<string, unknown>>): [string, unknown][] =>
   Object.entries(record).toSorted(([left], [right]) => compareStrings(left, right));
 
 export { getDenseJsonArrayValues, isFiniteNumber, isJsonValue, isRecord, sortedEntries };

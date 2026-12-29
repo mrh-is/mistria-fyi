@@ -9,24 +9,24 @@ import { validateSource } from "./sources.js";
 import { validateEntityVisibility } from "./visibility.js";
 
 interface EntityValidationContext extends ValidationScope {
-  options?: EntityCollectionOptions;
+  readonly options?: EntityCollectionOptions;
 }
 
 /** Options for one collection of entities that carry `sources` and an optional `visibility`. */
 interface EntityCollectionOptions {
   /** Emits `missing-source` when an entity has an empty `sources` array. */
-  missingSourceLabel?: string;
+  readonly missingSourceLabel?: string;
   /** The registry each entity's own ID must resolve in. */
-  selfKind?: AcquisitionReferenceKind;
+  readonly selfKind?: AcquisitionReferenceKind;
 }
 
 const validateEntitySources = (
-  entity: Record<string, unknown>,
+  entity: Readonly<Record<string, unknown>>,
   {
     targetId,
     entityPath,
     options,
-  }: { entityPath: string; options: EntityCollectionOptions; targetId: string },
+  }: Readonly<{ entityPath: string; options: EntityCollectionOptions; targetId: string }>,
   {
     references,
     diagnostics,

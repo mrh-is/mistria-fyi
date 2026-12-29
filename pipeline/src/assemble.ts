@@ -4,6 +4,7 @@
  * argument parsing, staging, & publishing.
  */
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { AssembleOptions, AssembledTrackerData, AssemblyContext } from "./assemble/context.js";
 import type { AssemblyData } from "./assemble/extract.js";
@@ -27,7 +28,7 @@ import { REVIEWED_PIPELINE_DIAGNOSTICS } from "./reviewed-diagnostics.js";
 
 const assembleOutputs = (
   trackerData: TrackerData,
-  extracted: AssemblyData,
+  extracted: Stateful<AssemblyData>,
   { fiddle, localizer }: AssemblyContext,
 ): AssembledTrackerData => ({
   entitySpriteCandidates: extractEntitySpriteCandidates(fiddle, trackerData),

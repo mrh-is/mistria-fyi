@@ -1,5 +1,6 @@
 import type { Brand, InferOutput } from "valibot";
 
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
 import type { AvailabilityLeafSchema } from "./tracker-data-schema/conditions.js";
@@ -9,10 +10,10 @@ import type { SourcedEntity } from "./tracker-data.js";
 type ActivityId = Brand<"ActivityId"> & string;
 /** Recursive edges require an explicit annotation; the schema owns all leaf payloads. */
 type AvailabilityCondition =
-  | { condition: AvailabilityCondition; type: "not" }
-  | { conditions: NonEmptyArray<AvailabilityCondition>; type: "all" }
-  | { conditions: NonEmptyArray<AvailabilityCondition>; type: "any" }
-  | InferOutput<typeof AvailabilityLeafSchema>;
+  | { readonly condition: AvailabilityCondition; readonly type: "not" }
+  | { readonly conditions: NonEmptyArray<AvailabilityCondition>; readonly type: "all" }
+  | { readonly conditions: NonEmptyArray<AvailabilityCondition>; readonly type: "any" }
+  | DeepReadonly<InferOutput<typeof AvailabilityLeafSchema>>;
 /** Reviewed cutscenes with no native player-facing name. */
 const CUTSCENE_SOURCE_IDS = ["elsie_dating_tutorial", "great_bird_0"] as const;
 type CutsceneSourceId = (typeof CUTSCENE_SOURCE_IDS)[number];
@@ -26,7 +27,7 @@ type JsonValue =
   | string;
 type LocationId = Brand<"LocationId"> & string;
 type MonsterId = Brand<"MonsterId"> & string;
-type Source = InferOutput<typeof SourceSchema>;
+type Source = DeepReadonly<InferOutput<typeof SourceSchema>>;
 type SourceTuple = SourcedEntity["sources"];
 type StationId = Brand<"StationId"> & string;
 /** Purchasable home & farm upgrades; each id is also the upgraded item's id. */

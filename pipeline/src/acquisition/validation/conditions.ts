@@ -3,8 +3,12 @@ import { malformed } from "./diagnostics.js";
 import { isRecord } from "./json-values.js";
 
 const validateConditionFields = (
-  value: Record<string, unknown>,
-  { label, allowedFields, type }: { allowedFields: readonly string[]; label: string; type: string },
+  value: Readonly<Record<string, unknown>>,
+  {
+    label,
+    allowedFields,
+    type,
+  }: Readonly<{ allowedFields: readonly string[]; label: string; type: string }>,
   target: Pick<
     ConditionValidationContext<object | undefined>,
     "diagnostics" | "fieldPath" | "source" | "targetId"
@@ -45,7 +49,7 @@ const isValidConditionObject = (
 };
 
 const validateConditionProperty = (
-  [key, descriptor]: [string, PropertyDescriptor],
+  [key, descriptor]: readonly [string, Readonly<PropertyDescriptor>],
   target: DiagnosticTarget,
 ): boolean => {
   const { fieldPath } = target;
@@ -64,7 +68,7 @@ const validateConditionProperty = (
 };
 
 const validateAvailabilityPropertyShape = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   target: DiagnosticTarget,
 ): boolean => {
   let valid = true;

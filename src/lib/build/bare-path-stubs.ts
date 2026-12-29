@@ -3,6 +3,8 @@ import path from "node:path";
 
 import type { Adapter, Builder } from "@sveltejs/kit";
 
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import { BARE_PATHS, barePathStubFile, renderBarePathStub } from "../i18n/bare-path-stub.js";
 import { LOCALE_CODES } from "../types/locale.js";
 
@@ -50,7 +52,7 @@ const NOT_FOUND_TEXT = "Not Found";
  * beside the prerendered pages. The stubs are listed among the prerendered pages too, so `withHeadersFile` gives their inline
  * script a CSP hash the way it does for every prerendered page's start script.
  */
-const withStubPages = (builder: Builder): Builder => {
+const withStubPages = (builder: Stateful<Builder>): Builder => {
   const stubFiles = BARE_PATHS.map((barePath) => barePathStubFile(barePath));
   return {
     ...builder,
@@ -78,7 +80,7 @@ const withStubPages = (builder: Builder): Builder => {
  * prefix. `@sveltejs/adapter-cloudflare` copies `_redirects` from the working directory as it
  * adapts the build; the file is gitignored so a hand edit can't drift from this source.
  */
-const withBarePathStubs = (adapter: Adapter, directory = process.cwd()): Adapter => ({
+const withBarePathStubs = (adapter: Stateful<Adapter>, directory = process.cwd()): Adapter => ({
   ...adapter,
   async adapt(builder) {
     writeFileSync(path.join(directory, "_redirects"), renderRedirectsFile());

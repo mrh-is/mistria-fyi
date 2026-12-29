@@ -1,10 +1,10 @@
 import type { QuestId } from "#lib/types/tracker-data.js";
 
 interface CutsceneQuestEntry {
-  phase: "available" | "completed";
-  questId: QuestId;
+  readonly phase: "available" | "completed";
+  readonly questId: QuestId;
 }
 
-type CutsceneQuestMap = Record<string, CutsceneQuestEntry>;
+type CutsceneQuestMap = Readonly<Record<string, CutsceneQuestEntry>>;
 
 export type { CutsceneQuestEntry, CutsceneQuestMap };

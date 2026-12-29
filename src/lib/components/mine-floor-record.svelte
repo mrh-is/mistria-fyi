@@ -16,7 +16,7 @@
     locale,
     onChange,
   }: {
-    biomes: MinesBiome[];
+    biomes: readonly MinesBiome[];
     compact?: boolean;
     floor: number;
     /** Whether the record attaches a feedback report target (off when a parent already does). */

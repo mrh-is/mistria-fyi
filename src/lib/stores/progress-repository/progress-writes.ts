@@ -195,7 +195,7 @@ class ProgressWrites {
     return true;
   }
 
-  #showReplacement(intent: IntentOf<"replace">, loaded: AdoptedProgress): void {
+  #showReplacement(intent: IntentOf<"replace">, loaded: Stateful<AdoptedProgress>): void {
     if (this.#hasLeftProgress(intent)) {
       this.#store.replaceLive(loaded);
     }

@@ -1,6 +1,7 @@
 import type { Source } from "#lib/types/acquisition.js";
 import type { Season } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { lookup } from "#lib/utils/record.js";
 
 import {
@@ -32,8 +33,8 @@ const LARGE_ANIMAL_KINDS = ["alpaca", "cow", "horse", "sheep"];
 
 const collectAnimalFestivalRewardSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  animalCosmeticAccumulator?: AnimalCosmeticSourceAccumulator,
+  accumulator: Stateful<SourceAccumulator<"items">>,
+  animalCosmeticAccumulator?: Stateful<AnimalCosmeticSourceAccumulator>,
 ): void => {
   const misc = tableAt(fiddle, "misc");
   if (!misc) {
@@ -46,12 +47,12 @@ const collectAnimalFestivalRewardSources = (
     type: "festival_activity",
   };
 
-  const expandRewards = (rewards: unknown, animalKinds: string[]): void => {
+  const expandRewards = (rewards: unknown, animalKinds: readonly string[]): void => {
     if (!Array.isArray(rewards)) {
       return;
     }
 
-    const addAnimalFurniture = (entry: Record<string, unknown>): void => {
+    const addAnimalFurniture = (entry: Readonly<Record<string, unknown>>): void => {
       const template = optionalString(entry, "placeable");
       if (!hasText(template)) {
         return;
@@ -79,7 +80,7 @@ const collectAnimalFestivalRewardSources = (
 };
 
 const addFestivalItemOrCosmetic = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   source: Source,
   { accumulator, cosmeticAccumulator }: Pick<RewardTargets, "accumulator" | "cosmeticAccumulator">,
 ): void => {
@@ -98,9 +99,9 @@ const addFestivalItemOrCosmetic = (
 };
 
 const addFestivalAnimalCosmetic = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   source: Source,
-  animalCosmeticAccumulator: AnimalCosmeticSourceAccumulator,
+  animalCosmeticAccumulator: Stateful<AnimalCosmeticSourceAccumulator>,
 ): boolean => {
   const animalCosmeticId = optionalField(entry, "animal_cosmetic", toCosmeticId);
   const animalId = optionalField(entry, "animal", toAnimalId);
@@ -112,12 +113,12 @@ const addFestivalAnimalCosmetic = (
 };
 
 const addFestivalStockEntry = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   {
     season,
     festivalId,
     storeId,
-  }: { festivalId: string; season: Season | undefined; storeId: string },
+  }: Readonly<{ festivalId: string; season: Season | undefined; storeId: string }>,
   targets: RewardTargets,
 ): void => {
   const { animalCosmeticAccumulator, recipes } = targets;
@@ -144,7 +145,7 @@ const addFestivalStockEntry = (
 };
 
 const addFestivalStock = (
-  [festivalId, fest]: [string, Record<string, unknown>],
+  [festivalId, fest]: readonly [string, Readonly<Record<string, unknown>>],
   targets: RewardTargets,
 ): void => {
   const stocks = tableAt(fest, "stocks");

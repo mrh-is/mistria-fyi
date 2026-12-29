@@ -1,3 +1,5 @@
+import type { Stateful } from "#lib/utils/mutable.js";
+
 import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { RequirementContext } from "../../parse/requirements.js";
 import type { AnimalCosmeticSourceAccumulator } from "../animal-cosmetic-source-accumulator.js";
@@ -9,15 +11,15 @@ import { collectRewardSources } from "./rewards.js";
 import { collectStoreSources } from "./stores.js";
 
 interface OtherSourceAccumulators {
-  animalCosmeticSources: AnimalCosmeticSourceAccumulator;
-  cosmeticSources: SourceAccumulator<"cosmetics">;
-  itemSources: SourceAccumulator<"items">;
-  petCosmeticSources: SourceAccumulator<"petCosmetics">;
+  readonly animalCosmeticSources: Stateful<AnimalCosmeticSourceAccumulator>;
+  readonly cosmeticSources: Stateful<SourceAccumulator<"cosmetics">>;
+  readonly itemSources: Stateful<SourceAccumulator<"items">>;
+  readonly petCosmeticSources: Stateful<SourceAccumulator<"petCosmetics">>;
 }
 
 interface RecipeCollectionContext {
-  recipes: RecipeAcquisitionContext;
-  requirements: RequirementContext;
+  readonly recipes: RecipeAcquisitionContext;
+  readonly requirements: RequirementContext;
 }
 
 /** Collects recipe acquisition alongside the item & cosmetic sources from the same data. */

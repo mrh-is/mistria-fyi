@@ -1,4 +1,5 @@
 import type { CraftingStationId, ItemId, RecipeId, TrackerData } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import {
@@ -44,7 +45,7 @@ const requireCraftingMenus = (fiddle: ParsedGameData): void => {
 
 const assignRecipeStations = (
   fiddle: ParsedGameData,
-  recipeMemberItems: Map<RecipeId, ItemId[]>,
+  recipeMemberItems: ReadonlyMap<RecipeId, readonly ItemId[]>,
 ): Map<RecipeId, CraftingStationId> => {
   const menus = recordKeys(STATION_MENUS).map((stationId) => ({
     products: craftingMenuProducts(fiddle, STATION_MENUS[stationId]),
@@ -67,8 +68,8 @@ const assignRecipeStations = (
 
 const collectCraftingMenuEntries = (
   fiddle: ParsedGameData,
-  stationMenus: [string, unknown][],
-  { products, tags }: { products: Set<string>; tags: Set<string> },
+  stationMenus: readonly (readonly [string, unknown])[],
+  { products, tags }: Readonly<{ products: Mutable<Set<string>>; tags: Mutable<Set<string>> }>,
 ): void => {
   for (const [name, menu] of stationMenus) {
     const sourcePath = sourceFileFor(fiddle, `ui.crafting.${name}`);

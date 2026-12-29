@@ -9,13 +9,13 @@ import { compareStrings } from "../ordering.js";
 import type { RawRecipeEntry } from "./recipe-entries.js";
 
 interface RecipeNameSource {
-  englishName: string;
-  itemId: ItemId;
+  readonly englishName: string;
+  readonly itemId: ItemId;
 }
 
 const deriveRecipeLocaleNames = (
-  sources: Record<RecipeId, RecipeNameSource>,
-  itemLocaleNames: Record<LocaleCode, Record<ItemId, string>>,
+  sources: Readonly<Record<RecipeId, RecipeNameSource>>,
+  itemLocaleNames: Readonly<Record<LocaleCode, Readonly<Record<ItemId, string>>>>,
 ): Record<LocaleCode, Record<RecipeId, string>> => {
   const localeNames = recordFromKeys<LocaleCode, Record<RecipeId, string>>(
     LOCALE_CODES,
@@ -36,8 +36,8 @@ const deriveRecipeLocaleNames = (
 };
 
 const deriveBedRecipeName = (
-  uniqueNames: string[],
-  group: RawRecipeEntry[],
+  uniqueNames: readonly string[],
+  group: readonly RawRecipeEntry[],
 ): RecipeNameSource | undefined => {
   const plainBed = uniqueNames.find(
     (name) =>
@@ -55,7 +55,10 @@ const deriveBedRecipeName = (
   return undefined;
 };
 
-const deriveRecipeNameSource = (recipeId: string, group: RawRecipeEntry[]): RecipeNameSource => {
+const deriveRecipeNameSource = (
+  recipeId: string,
+  group: readonly RawRecipeEntry[],
+): RecipeNameSource => {
   const uniqueNames = [...new Set(group.map((entry) => entry.name))].toSorted(compareStrings);
   if (uniqueNames.length === 1) {
     return {

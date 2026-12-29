@@ -130,7 +130,7 @@
 
   let baseLookups = $derived(buildBaseSegmentLookups(spoileredStoreIds, locale));
 
-  const getSources = (result: SearchResult): Source[] => {
+  const getSources = (result: SearchResult): readonly Source[] => {
     if (result.category === "almanac" || result.category === "museum") {
       return trackerData.items[result.id as ItemId].sources;
     }

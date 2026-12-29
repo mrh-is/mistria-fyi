@@ -1,14 +1,15 @@
 import type { TrackerData } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { expectArray, expectNonEmptyString, expectRecord, tableAt } from "../data-shapes.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { sourceFileFor } from "../parse/parse-fiddle.js";
 
 const addMountPerkIcons = (
-  menu: Record<string, unknown>,
+  menu: Readonly<Record<string, unknown>>,
   sourcePath: string,
-  icons: Map<string, string>,
+  icons: Mutable<Map<string, string>>,
 ): void => {
   const tierEntries = Object.entries(menu).filter(([key]) => key.startsWith("tier_"));
   for (const [key, value] of tierEntries) {
@@ -33,7 +34,7 @@ const addMountPerkIcons = (
   }
 };
 
-const readMountPerkIcons = (menu: Record<string, unknown>, sourcePath: string) => {
+const readMountPerkIcons = (menu: Readonly<Record<string, unknown>>, sourcePath: string) => {
   const icons = new Map<string, string>();
   addMountPerkIcons(menu, sourcePath, icons);
   return icons;

@@ -8,7 +8,7 @@ interface TrackerIndex {
   readonly almanacEntries: readonly AlmanacEntry[];
   readonly almanacEntryByCanonicalId: ReadonlyMap<ItemId, AlmanacEntry>;
   readonly categorySourceTypes: Readonly<Record<"all" | SourcedCategoryKey, readonly SourceType[]>>;
-  readonly getAggregatedAlmanacSources: (almanacItemId: ItemId) => Source[];
+  readonly getAggregatedAlmanacSources: (almanacItemId: ItemId) => readonly Source[];
   readonly memberToCanonicalAlmanacId: ReadonlyMap<ItemId, ItemId>;
   readonly uniqueAlmanacCanonicalIds: readonly ItemId[];
 }
@@ -97,7 +97,7 @@ const buildTrackerIndex = (trackerData: TrackerData): TrackerIndex => {
     almanacEntries.flatMap(({ itemIds }) => itemIds.map((itemId) => [itemId, itemIds[0]])),
   );
   const almanacCanonicalIds = almanacEntries.map((entry) => entry.itemIds[0]);
-  const aggregatedSources = new Map<ItemId, Source[]>();
+  const aggregatedSources = new Map<ItemId, readonly Source[]>();
 
   return {
     almanacCanonicalIds,

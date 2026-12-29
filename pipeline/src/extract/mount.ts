@@ -2,6 +2,7 @@ import type { Source } from "#lib/types/acquisition.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { Mount, MountAppearanceId, QuestId } from "#lib/types/tracker-data.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
@@ -18,8 +19,8 @@ import type { MountPerkExtraction } from "./mount-perks.js";
 import { extractMountPerks } from "./mount-perks.js";
 
 interface MountExtraction extends Pick<MountPerkExtraction, "perkLocaleNames"> {
-  localeNames: Record<LocaleCode, Record<MountAppearanceId, string>>;
-  mount: Mount;
+  readonly localeNames: Readonly<Record<LocaleCode, Readonly<Record<MountAppearanceId, string>>>>;
+  readonly mount: Mount;
 }
 
 /** The named requirement `obj_horse_statue.gml` checks before the statue appears. */
@@ -67,14 +68,14 @@ const localizeAppearance = (
     appearanceId,
     miscLocal,
     fiddle,
-  }: {
+  }: Readonly<{
     appearanceId: MountAppearanceId;
     fiddle: ParsedGameData;
     id: string;
     miscLocal: ReturnType<typeof tableAt>;
-  },
+  }>,
   localizer: Localizer,
-  localeNames: MountExtraction["localeNames"],
+  localeNames: Mutable<MountExtraction["localeNames"]>,
 ): void => {
   const englishValue = expectNonEmptyString(miscLocal?.[id], {
     entityId: `mount.appearances.${id}`,
@@ -97,20 +98,27 @@ const collectMountAppearances = (
     variants,
     sourcePath,
     unlockSources,
-  }: {
+  }: Readonly<{
     sourcePath: string;
-    unlockSources: Record<MountAppearanceUnlock, Source>;
-    variants: Record<string, unknown>;
-  },
+    unlockSources: Readonly<Record<MountAppearanceUnlock, Source>>;
+    variants: Readonly<Record<string, unknown>>;
+  }>,
   {
     localizer,
     miscLocal,
     fiddle,
-  }: { fiddle: ParsedGameData; localizer: Localizer; miscLocal: ReturnType<typeof tableAt> },
+  }: Readonly<{
+    fiddle: ParsedGameData;
+    localizer: Localizer;
+    miscLocal: ReturnType<typeof tableAt>;
+  }>,
   {
     appearances,
     localeNames,
-  }: { appearances: Mount["appearances"]; localeNames: MountExtraction["localeNames"] },
+  }: Readonly<{
+    appearances: Stateful<Mount["appearances"]>;
+    localeNames: MountExtraction["localeNames"];
+  }>,
 ): void => {
   const unacquirableVariants = tableEntries(variants).filter(
     ([, variant]) => variant.acquirable === false,
@@ -128,7 +136,7 @@ const extractMountAppearances = (
   {
     fiddle,
     requirementContext,
-  }: { fiddle: ParsedGameData; requirementContext: RequirementContext },
+  }: Readonly<{ fiddle: ParsedGameData; requirementContext: RequirementContext }>,
   localizer: Localizer,
   localeNames: MountExtraction["localeNames"],
 ): Mount["appearances"] => {
@@ -148,8 +156,8 @@ const extractMountAppearances = (
 };
 
 interface MountRequirements {
-  requirementContext: RequirementContext;
-  skillPerkIds: ReadonlySet<string>;
+  readonly requirementContext: RequirementContext;
+  readonly skillPerkIds: ReadonlySet<string>;
 }
 
 /**

@@ -8,7 +8,7 @@ import type { RecipeAcquisitionContext } from "../recipe-target.js";
 import type { RecipeRewardTargets, RewardTargets } from "./reward-targets.js";
 
 const addRenownRecipeSource = (
-  reward: Record<string, unknown>,
+  reward: Readonly<Record<string, unknown>>,
   index: number,
   recipes: RecipeAcquisitionContext,
 ): void => {
@@ -21,7 +21,7 @@ const addRenownRecipeSource = (
 };
 
 const addRenownItemOrCosmetic = (
-  reward: Record<string, unknown>,
+  reward: Readonly<Record<string, unknown>>,
   index: number,
   { accumulator, cosmeticAccumulator }: Pick<RewardTargets, "accumulator" | "cosmeticAccumulator">,
 ): void => {

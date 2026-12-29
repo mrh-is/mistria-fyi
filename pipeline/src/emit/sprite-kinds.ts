@@ -11,16 +11,16 @@ const ITEM_SPRITE_SEARCH_DIRS = [
 const VILLAGER_SPRITE_SEARCH_DIRS = [join("animations", "UI NEW", "Generic", "Icons", "NPC")];
 
 /** Archive prefixes for a kind's search directories. Since 1.0.9, entries sit at the archive root. */
-const zipSearchPrefixes = (kind: { searchDirs: readonly string[] }): string[] =>
+const zipSearchPrefixes = (kind: Readonly<{ searchDirs: readonly string[] }>): string[] =>
   kind.searchDirs.map((dir) => `${dir.replaceAll("\\", "/")}/`);
 
 /** Recognizes the game's on-disk sprite filenames for one entity kind and how to file its output. */
 interface SpriteKind {
   /** Returns the sprite name (filename minus `.png`) if `basename` is a sprite this kind owns. */
-  matchesFilename: (basename: string) => boolean;
+  readonly matchesFilename: (basename: string) => boolean;
   /** Subdirectory of the sprites output root this kind's converted files are staged under. */
-  outputSubdir: string;
-  searchDirs: string[];
+  readonly outputSubdir: string;
+  readonly searchDirs: readonly string[];
 }
 
 const ITEM_SPRITE_KIND: SpriteKind = {

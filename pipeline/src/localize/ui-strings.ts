@@ -1,5 +1,6 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordFromKeys } from "#lib/utils/record.js";
 
 import { tableAt } from "../data-shapes.js";
@@ -8,7 +9,7 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import type { Localizer } from "./localize.js";
 
 interface UiStringExtraction {
-  localeNames: Record<LocaleCode, Record<string, string>>;
+  readonly localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>;
 }
 
 /**
@@ -16,7 +17,9 @@ interface UiStringExtraction {
  * `misc_local` key (an almanac category's `local_key`, or a menu title whose leading article the
  * app drops when it lists the category among others).
  */
-type UiStringRequest = { id: string; miscLocalKey: string; stripArticle?: true } | string;
+type UiStringRequest =
+  | { readonly id: string; readonly miscLocalKey: string; readonly stripArticle?: true }
+  | string;
 
 /**
  * The game vocabulary MFG's own chrome displays (category names, seasons, quest types,
@@ -88,7 +91,7 @@ const indexUiStringRequests = (requests: readonly UiStringRequest[]) => {
 
 const localizeUiString = (
   miscLocalKey: string,
-  miscLocal: Record<string, unknown>,
+  miscLocal: Readonly<Record<string, unknown>>,
   localizer: Localizer,
 ) => {
   const english = miscLocal[miscLocalKey];
@@ -104,9 +107,15 @@ const localizeUiString = (
 };
 
 const addUiString = (
-  [id, { miscLocalKey, stripArticle }]: [string, { miscLocalKey: string; stripArticle: boolean }],
-  { miscLocal, localizer }: { localizer: Localizer; miscLocal: Record<string, unknown> },
-  localeNames: UiStringExtraction["localeNames"],
+  [id, { miscLocalKey, stripArticle }]: readonly [
+    string,
+    Readonly<{ miscLocalKey: string; stripArticle: boolean }>,
+  ],
+  {
+    miscLocal,
+    localizer,
+  }: Readonly<{ localizer: Localizer; miscLocal: Readonly<Record<string, unknown>> }>,
+  localeNames: Mutable<UiStringExtraction["localeNames"]>,
 ): void => {
   const values = localizeUiString(miscLocalKey, miscLocal, localizer);
   for (const locale of LOCALE_CODES) {

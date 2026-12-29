@@ -1,5 +1,6 @@
 import type { SourcedEntity, SpellId, StoreId, TrackerData } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { lookup, mapNonEmpty } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
@@ -14,6 +15,7 @@ import {
   VILLAGER_GATES,
 } from "../overrides/game-facts.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
+import type { EditableTrackerData } from "./editable-tracker-data.js";
 import type { QuestVisibilityInputs } from "./quest-visibility.js";
 import { assignQuestVisibility } from "./quest-visibility.js";
 import { computeSourceConditions } from "./source-gates.js";
@@ -35,7 +37,7 @@ import { ALWAYS_VISIBLE } from "./visibility-condition.js";
  */
 const HAYDENS_BARN_UNLOCK_QUEST = HAYDENS_BARN_GATE.value;
 
-const assignAlmanacVisibility = (trackerData: TrackerData): void => {
+const assignAlmanacVisibility = (trackerData: EditableTrackerData): void => {
   for (const [id, questId] of Object.entries(ALMANAC_SECTION_UNLOCK_QUESTS)) {
     const section = lookup(trackerData.almanac, toAlmanacCategoryId(id));
     if (!section) {
@@ -46,7 +48,7 @@ const assignAlmanacVisibility = (trackerData: TrackerData): void => {
 };
 
 const assignEntityVisibility = (
-  trackerData: TrackerData,
+  trackerData: EditableTrackerData,
   fiddle: ParsedGameData,
   { cutsceneMap, questChains }: QuestVisibilityInputs,
 ): void => {
@@ -75,7 +77,7 @@ const assignEntityVisibility = (
  * Stamps hardcoded store visibility (see pipeline/README.md, reviewed game facts) directly onto trackerData.stores.
  * Taliferro and Stillwell have no store entry; their gates are handled by `stampVillagerVisibility`.
  */
-const stampStoreVisibility = (trackerData: TrackerData): void => {
+const stampStoreVisibility = (trackerData: EditableTrackerData): void => {
   for (const [storeId, store] of Object.entries(trackerData.stores)) {
     const questId = STORE_UNLOCK_QUESTS[storeId];
     if (questId) {
@@ -85,7 +87,7 @@ const stampStoreVisibility = (trackerData: TrackerData): void => {
 };
 
 /** Stamps hardcoded villager visibility (see pipeline/README.md, reviewed game facts) directly onto trackerData.villagers. */
-const stampVillagerVisibility = (trackerData: TrackerData): void => {
+const stampVillagerVisibility = (trackerData: EditableTrackerData): void => {
   for (const [villagerId, villager] of Object.entries(trackerData.villagers)) {
     const gate = lookup(VILLAGER_GATES, villagerId);
     if (gate) {
@@ -94,7 +96,7 @@ const stampVillagerVisibility = (trackerData: TrackerData): void => {
   }
 };
 
-const assignAnimalVisibility = (trackerData: TrackerData, fiddle: ParsedGameData): void => {
+const assignAnimalVisibility = (trackerData: EditableTrackerData, fiddle: ParsedGameData): void => {
   const ranching = tableAt(fiddle, "ranching");
   const animals = tableAt(ranching, "animals");
 
@@ -107,13 +109,19 @@ const assignAnimalVisibility = (trackerData: TrackerData, fiddle: ParsedGameData
   }
 };
 
-const assignCosmeticVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
+const assignCosmeticVisibility = (
+  trackerData: EditableTrackerData,
+  ctx: SourceVisibilityContext,
+): void => {
   for (const [, cosmetic] of Object.entries(trackerData.cosmetics)) {
     assignSourcedEntityVisibility(cosmetic, ctx);
   }
 };
 
-const assignItemVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
+const assignItemVisibility = (
+  trackerData: EditableTrackerData,
+  ctx: SourceVisibilityContext,
+): void => {
   for (const [, item] of Object.entries(trackerData.items)) {
     assignSourcedEntityVisibility(item, ctx);
   }
@@ -124,7 +132,7 @@ const isMount = (appearance: SourcedEntity): boolean =>
   appearance.sources.some((source) => source.type === "horse_statue" && "questId" in source);
 
 const assignMountPerkVisibility = (
-  trackerData: TrackerData,
+  trackerData: EditableTrackerData,
   ctx: SourceVisibilityContext,
 ): void => {
   // The Horse Statue sells a perk only to a player who has the mount its source names.
@@ -143,7 +151,7 @@ const assignMountPerkVisibility = (
 };
 
 const assignMountAppearanceVisibility = (
-  appearances: TrackerData["mount"]["appearances"][keyof TrackerData["mount"]["appearances"]][],
+  appearances: readonly Stateful<SourcedEntity>[],
   ctx: SourceVisibilityContext,
 ): void => {
   for (const appearance of appearances) {
@@ -164,13 +172,19 @@ const assignMountAppearanceVisibility = (
  * Every other appearance is a skin for the Mistmare, so it stays hidden until the Mistmare itself
  * (the appearance the Horse Statue grants) is revealed, whatever its own source says.
  */
-const assignMountVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
+const assignMountVisibility = (
+  trackerData: EditableTrackerData,
+  ctx: SourceVisibilityContext,
+): void => {
   const appearances = Object.values(trackerData.mount.appearances);
   assignMountAppearanceVisibility(appearances, ctx);
   assignMountPerkVisibility(trackerData, ctx);
 };
 
-const assignRecipeVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
+const assignRecipeVisibility = (
+  trackerData: EditableTrackerData,
+  ctx: SourceVisibilityContext,
+): void => {
   for (const recipe of Object.values(trackerData.recipes)) {
     assignSourcedEntityVisibility(recipe, ctx);
     if (ctx.stations[recipe.stationId]?.unlockQuestId !== undefined) {
@@ -183,7 +197,7 @@ const assignRecipeVisibility = (trackerData: TrackerData, ctx: SourceVisibilityC
 };
 
 const assignSourcedEntityVisibility = (
-  entity: SourcedEntity,
+  entity: Stateful<SourcedEntity>,
   ctx: SourceVisibilityContext,
 ): void => {
   const computed = mapNonEmpty(entity.sources, (source) => ({
@@ -200,7 +214,7 @@ const assignSourcedEntityVisibility = (
 
 const applyMineFloorSpellGate = (
   spellId: string,
-  spell: TrackerData["mines"]["spells"][SpellId],
+  spell: Stateful<TrackerData["mines"]["spells"][SpellId]>,
   ctx: SourceVisibilityContext,
 ): boolean => {
   const floor = lookup(SPELL_MINE_FLOORS, spellId);
@@ -214,10 +228,13 @@ const applyMineFloorSpellGate = (
   return false;
 };
 
-const assignSpellVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
+const assignSpellVisibility = (
+  trackerData: EditableTrackerData,
+  ctx: SourceVisibilityContext,
+): void => {
   const setSpellSource = (
     spellId: string,
-    spell: TrackerData["mines"]["spells"][SpellId],
+    spell: Stateful<TrackerData["mines"]["spells"][SpellId]>,
   ): void => {
     if (applyMineFloorSpellGate(spellId, spell, ctx)) {
       return;

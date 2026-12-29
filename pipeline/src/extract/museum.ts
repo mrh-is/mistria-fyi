@@ -7,6 +7,7 @@ import type {
   MuseumWingSetId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { lookup, recordFromKeys } from "#lib/utils/record.js";
 
 import {
@@ -26,9 +27,14 @@ const localizeMuseumSet = (
     setId,
     set,
     sourceFile,
-  }: { set: Record<string, unknown>; setId: string; sourceFile: string; wingId: string },
+  }: Readonly<{
+    set: Readonly<Record<string, unknown>>;
+    setId: string;
+    sourceFile: string;
+    wingId: string;
+  }>,
   localizer: Localizer,
-  localeNames: Record<LocaleCode, Record<string, string>>,
+  localeNames: Mutable<Record<LocaleCode, Record<string, string>>>,
 ): void => {
   const name = expectNonEmptyString(set.name, {
     entityId: `museum_wings.${wingId}.sets.${setId}`,
@@ -54,14 +60,14 @@ const readMuseumSets = (
     rawSets,
     setOrders,
     fiddle,
-  }: {
+  }: Readonly<{
     fiddle: ParsedGameData;
-    rawSets: Record<string, unknown>;
-    setOrders: Record<string, string[]>;
+    rawSets: Readonly<Record<string, unknown>>;
+    setOrders: Readonly<Record<string, readonly string[]>>;
     wingId: string;
-  },
+  }>,
   localizer: Localizer,
-  localeNames: Record<LocaleCode, Record<string, string>>,
+  localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>,
 ) => {
   const setOrder = lookup(setOrders, wingId);
   const orderedSetIds = setOrder && setOrder.length > 0 ? setOrder : Object.keys(rawSets);
@@ -95,9 +101,9 @@ const localizeMuseumWing = (
     wingId,
     wing,
     sourceFile,
-  }: { sourceFile: string; wing: Record<string, unknown>; wingId: string },
+  }: Readonly<{ sourceFile: string; wing: Readonly<Record<string, unknown>>; wingId: string }>,
   localizer: Localizer,
-  localeNames: Record<LocaleCode, Record<string, string>>,
+  localeNames: Mutable<Record<LocaleCode, Record<string, string>>>,
 ): void => {
   const name = expectNonEmptyString(wing.name, {
     entityId: `museum_wings.${wingId}`,
@@ -116,7 +122,7 @@ const localizeMuseumWing = (
   }
 };
 
-const logMuseumCounts = (result: Record<MuseumWingId, MuseumWing>): void => {
+const logMuseumCounts = (result: Readonly<Record<MuseumWingId, MuseumWing>>): void => {
   const totalSets = Object.values(result).reduce(
     (total, wing) => total + Object.keys(wing.sets).length,
     0,
@@ -132,9 +138,9 @@ const logMuseumCounts = (result: Record<MuseumWingId, MuseumWing>): void => {
 };
 
 const collectMuseumWings = (
-  { fiddle, wings }: { fiddle: ParsedGameData; wings: Record<string, unknown> },
+  { fiddle, wings }: Readonly<{ fiddle: ParsedGameData; wings: Readonly<Record<string, unknown>> }>,
   localizer: Localizer,
-  localeNames: Record<LocaleCode, Record<string, string>>,
+  localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>,
 ): TrackerData["museum"] => {
   const { setOrders, wingOrder } = readMuseumOrdering(fiddle);
   const orderedWingIds = wingOrder.length > 0 ? wingOrder : Object.keys(wings);
@@ -187,7 +193,10 @@ const extractMuseum = (
   return { localeNames, museum: result };
 };
 
-const readMuseumWingOrder = (museum: Record<string, unknown>, sourceFile: string): string[] => {
+const readMuseumWingOrder = (
+  museum: Readonly<Record<string, unknown>>,
+  sourceFile: string,
+): string[] => {
   const rawWings = expectRecordArray(museum.wings, {
     fieldPath: "museum.wings",
     sourcePath: sourceFile,
@@ -204,9 +213,9 @@ const readMuseumWingOrder = (museum: Record<string, unknown>, sourceFile: string
 };
 
 const readMuseumSetOrders = (
-  museum: Record<string, unknown>,
+  museum: Readonly<Record<string, unknown>>,
   sourceFile: string,
-  wingOrder: string[],
+  wingOrder: readonly string[],
 ): Record<string, string[]> => {
   const setOrders: Record<string, string[]> = {};
   for (const wingId of wingOrder) {

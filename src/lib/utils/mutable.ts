@@ -5,15 +5,17 @@ import type { Primitive } from "./deep-readonly.js";
 /**
  * Undoes read-only types through objects. The items in an array, set, or map keep their types, and so
  * does a whole JSON value, which code replaces instead of editing.
+ *
+ * Maps come before sets, because a map also matches `ReadonlySet` in the pipeline’s ES2023 library.
  */
 type Writable<Value> = [JsonValue] extends [Value] ? Value : WritableMember<Value>;
 
 type WritableMember<Value> = Value extends ((...args: never) => unknown) | Primitive
   ? Value
-  : Value extends ReadonlySet<infer Item>
-    ? Set<Item>
-    : Value extends ReadonlyMap<infer MapKey, infer MapValue>
-      ? Map<MapKey, MapValue>
+  : Value extends ReadonlyMap<infer MapKey, infer MapValue>
+    ? Map<MapKey, MapValue>
+    : Value extends ReadonlySet<infer Item>
+      ? Set<Item>
       : Value extends readonly unknown[]
         ? { -readonly [Key in keyof Value]: Value[Key] }
         : Value extends object

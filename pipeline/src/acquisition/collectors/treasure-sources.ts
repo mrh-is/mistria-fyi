@@ -1,4 +1,5 @@
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import {
   childTables,
@@ -17,9 +18,9 @@ import type { SourceAccumulator } from "../source-accumulator.js";
 import type { ExplorationTargets } from "./exploration-targets.js";
 
 const addChestCosmetic = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   tier: string,
-  cosmeticAccumulator: SourceAccumulator<"cosmetics">,
+  cosmeticAccumulator: Stateful<SourceAccumulator<"cosmetics">>,
 ): void => {
   const cosmeticId = optionalField(entry, "cosmetic", toCosmeticId);
   if (cosmeticId !== undefined) {
@@ -31,7 +32,7 @@ const addChestCosmetic = (
 };
 
 const addChestRecipe = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   tier: string,
   recipes: RecipeAcquisitionContext,
 ): void => {
@@ -46,12 +47,12 @@ const addChestRecipe = (
 
 const collectFishingChestTier = (
   tier: string,
-  table: Record<string, unknown>,
+  table: Readonly<Record<string, unknown>>,
   { accumulator, cosmeticAccumulator, recipes }: ExplorationTargets,
 ): void => {
   const items = Array.isArray(table.items) ? table.items : [];
 
-  const addChestEntry = (entry: Record<string, unknown>): void => {
+  const addChestEntry = (entry: Readonly<Record<string, unknown>>): void => {
     const kind = optionalString(entry, "kind");
 
     if (kind === "cosmetic") {
@@ -92,7 +93,7 @@ const collectFishingChestSources = (
 };
 
 const collectWishingWellEntry = (
-  entry: Record<string, unknown>,
+  entry: Readonly<Record<string, unknown>>,
   cost: number,
   { accumulator, cosmeticAccumulator, recipes }: ExplorationTargets,
 ): void => {
@@ -117,8 +118,8 @@ const collectWishingWellEntry = (
 };
 
 const collectWishingWellRolls = (
-  wishingWell: Record<string, unknown>,
-  rollCosts: [string, number][],
+  wishingWell: Readonly<Record<string, unknown>>,
+  rollCosts: readonly (readonly [string, number])[],
   targets: ExplorationTargets,
 ): void => {
   for (const [, tierData] of childTables(wishingWell)) {

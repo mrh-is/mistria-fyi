@@ -1,4 +1,5 @@
 import type { ItemId, Recipe, RecipeId } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import { AnimalCosmeticSourceAccumulator } from "../acquisition/animal-cosmetic-source-accumulator.js";
@@ -8,6 +9,7 @@ import type { SourceDraft } from "../acquisition/required-sources.js";
 import { SourceAccumulator } from "../acquisition/source-accumulator.js";
 import { tableAt } from "../data-shapes.js";
 import { PipelineDiagnostics } from "../diagnostics.js";
+import type { EditableRegistry } from "../enrich/editable-tracker-data.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { createRequirementContext } from "../parse/requirements.js";
 import type { CutsceneQuestMap } from "./cutscene-quest-entry.js";
@@ -16,9 +18,9 @@ import { groupRecipes } from "./recipe-entries.js";
 import type { RecipeNameSource } from "./recipe-names.js";
 
 const collectStandaloneRecipeSources = (
-  { fiddle, cutsceneMap }: { cutsceneMap: CutsceneQuestMap; fiddle: ParsedGameData },
+  { fiddle, cutsceneMap }: Readonly<{ cutsceneMap: CutsceneQuestMap; fiddle: ParsedGameData }>,
   context: RecipeAcquisitionContext,
-  recipes: ReturnType<typeof buildRecipeDrafts>["recipes"],
+  recipes: EditableRegistry<ReturnType<typeof buildRecipeDrafts>["recipes"]>,
 ): void => {
   const requirements = createRequirementContext(tableAt(fiddle, "requirements"), cutsceneMap);
   collectRecipeAcquisitionSources(
@@ -37,8 +39,8 @@ const collectStandaloneRecipeSources = (
 };
 
 interface RecipeExtractionContext {
-  sharedDiagnostics?: PipelineDiagnostics;
-  sharedSources?: SourceAccumulator<"recipes">;
+  readonly sharedDiagnostics?: Stateful<PipelineDiagnostics>;
+  readonly sharedSources?: Stateful<SourceAccumulator<"recipes">>;
 }
 
 /**
@@ -50,7 +52,7 @@ const extractRecipes = (
   cutsceneMap: CutsceneQuestMap = {},
   { sharedDiagnostics, sharedSources }: RecipeExtractionContext = {},
 ): {
-  recipeIdByItemId: Map<string, RecipeId>;
+  recipeIdByItemId: ReadonlyMap<string, RecipeId>;
   recipeMemberItems: Map<RecipeId, ItemId[]>;
   recipeNameSources: Record<RecipeId, RecipeNameSource>;
   recipes: Record<RecipeId, SourceDraft<Omit<Recipe, "stationId">>>;

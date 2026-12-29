@@ -7,18 +7,18 @@ import { malformed } from "./diagnostics.js";
 import { getDenseJsonArrayValues, isFiniteNumber, isRecord } from "./json-values.js";
 
 interface ReferenceField {
-  field: string;
-  kind: AcquisitionReferenceKind;
+  readonly field: string;
+  readonly kind: AcquisitionReferenceKind;
 }
 
 interface IdArrayValidationContext extends ReferenceTarget {
-  nonEmpty: boolean;
+  readonly nonEmpty: boolean;
 }
 
 const SEASON_VALUES = new Set<string>(SEASONS);
 
 const optionalNumber = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   field: string,
   target: DiagnosticTarget,
 ): void => {
@@ -28,7 +28,7 @@ const optionalNumber = (
 };
 
 const optionalReference = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { field, kind }: ReferenceField,
   target: ReferenceTarget,
 ): void => {
@@ -42,7 +42,7 @@ const optionalReference = (
 };
 
 const optionalReferenceArray = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   referenceField: ReferenceField,
   target: ReferenceTarget,
 ): void => {
@@ -85,7 +85,7 @@ const referenceLabel = (kind: AcquisitionReferenceKind): string =>
   kind.replaceAll(/[A-Z]/gu, (character) => ` ${character.toLowerCase()}`);
 
 const requiredReferenceArray = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   { field, kind }: ReferenceField,
   target: ReferenceTarget,
 ): void => {
@@ -99,7 +99,7 @@ const requiredReferenceArray = (
 };
 
 const requireNumber = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   field: string,
   target: DiagnosticTarget,
 ): boolean => {
@@ -112,7 +112,7 @@ const requireNumber = (
 };
 
 const requireString = <Field extends string>(
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   field: Field,
   target: DiagnosticTarget,
 ): value is Record<Field, string> & Record<string, unknown> => {
@@ -125,7 +125,7 @@ const requireString = <Field extends string>(
 };
 
 const requireStringArray = (
-  value: Record<string, unknown>,
+  value: Readonly<Record<string, unknown>>,
   field: string,
   target: DiagnosticTarget,
 ): string[] | undefined => {

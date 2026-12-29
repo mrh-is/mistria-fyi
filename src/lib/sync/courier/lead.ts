@@ -126,7 +126,7 @@ class CourierLead {
    * Runs one lock request, holding the lock until this window stops leading. Resolves `true` if the
    * lock was taken.
    */
-  async #request(locks: LockManager, options: LockOptions): Promise<boolean> {
+  async #request(locks: LockManager, options: Readonly<LockOptions>): Promise<boolean> {
     const attempt = this.#attempts;
     let denied = false;
     await locks.request(COURIER_LOCK, options, (lock) => {

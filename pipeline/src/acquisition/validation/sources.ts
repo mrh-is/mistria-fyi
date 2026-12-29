@@ -117,7 +117,7 @@ const SOURCE_FIELDS = {
 const SOURCE_DETAIL_FIELDS = ["availability", "cost", "visibility", "weight"];
 
 const validateCommonSourceFields = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: ReferenceTarget,
 ): void => {
   const { diagnostics, fieldPath, targetId } = target;
@@ -157,7 +157,7 @@ const validateCost = (value: unknown, target: DiagnosticTarget): void => {
 };
 
 const validateSourceFields = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   type: keyof typeof SOURCE_FIELDS,
   {
     targetId,
@@ -207,7 +207,7 @@ const validateSource = (source: unknown, target: ReferenceTarget): void => {
 
 const SOURCE_VALIDATORS = new Map<
   string,
-  (source: Record<string, unknown>, context: VariantValidationContext) => void
+  (source: Readonly<Record<string, unknown>>, context: VariantValidationContext) => void
 >([
   ["animal_product", validateSourceAnimalProduct],
   ["artifact_dig", validateSourceArtifactDig],
@@ -258,7 +258,7 @@ const SOURCE_VALIDATORS = new Map<
 ]);
 
 const validateCollectedSourceFields = (
-  source: Record<string, unknown>,
+  source: Readonly<Record<string, unknown>>,
   target: VariantValidationContext,
 ): void => {
   const { fieldPath, requiredNumbers, requiredStrings, stringReferences } = target;
@@ -275,7 +275,10 @@ const validateCollectedSourceFields = (
   }
 };
 
-const validateVariantFields = (source: Record<string, unknown>, target: ReferenceTarget): void => {
+const validateVariantFields = (
+  source: Readonly<Record<string, unknown>>,
+  target: ReferenceTarget,
+): void => {
   const { diagnostics, fieldPath, references, targetId } = target;
   const stringReferences: [string, AcquisitionReferenceKind][] = [];
   const requiredNumbers: string[] = [];

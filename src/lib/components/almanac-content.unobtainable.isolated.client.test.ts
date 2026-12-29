@@ -14,7 +14,8 @@ import type { ItemId, VillagerId } from "#lib/types/tracker-data.js";
 vi.mock(import("#lib/data/index.js"), async (importOriginal) => {
   const original = await importOriginal();
   const { buildTrackerIndex } = await import("#lib/data/tracker-index.js");
-  const fixtureData = structuredClone(original.trackerData);
+  const { mutableCopy } = await import("#lib/utils/mutable.js");
+  const fixtureData = mutableCopy(original.trackerData);
   fixtureData.items["turnip" as ItemId].sources = [
     { type: "proposal", villagerId: "adeline" as VillagerId },
   ];

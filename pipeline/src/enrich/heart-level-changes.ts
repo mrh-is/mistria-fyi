@@ -1,4 +1,6 @@
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { lookup } from "#lib/utils/record.js";
 
 import { tableEntries, tablesIn } from "../data-shapes.js";
@@ -7,9 +9,9 @@ import { toVillagerId } from "../ids.js";
 import type { ParsedGameData } from "../parse/parse-fiddle.js";
 import { getCutsceneRecords } from "../parse/parse-fiddle.js";
 
-const readHeartBumps = (changes: unknown[]) => {
+const readHeartBumps = (changes: readonly unknown[]) => {
   const bumps: { level: number; villagerId: VillagerId }[] = [];
-  const addBump = (change: Record<string, unknown>): void => {
+  const addBump = (change: Readonly<Record<string, unknown>>): void => {
     const villagerId = change.npc_id;
     const level = change.heart_level;
     if (typeof villagerId !== "string" || typeof level !== "number") {
@@ -25,8 +27,8 @@ const readHeartBumps = (changes: unknown[]) => {
 
 const appendHeartBumps = (
   questId: QuestId,
-  bumps: ReturnType<typeof readHeartBumps>,
-  result: Record<QuestId, ReturnType<typeof readHeartBumps>>,
+  bumps: DeepReadonly<ReturnType<typeof readHeartBumps>>,
+  result: Mutable<Record<QuestId, DeepReadonly<ReturnType<typeof readHeartBumps>>>>,
 ): void => {
   const existing = result[questId] ?? [];
   result[questId] = [...existing, ...bumps];
@@ -44,7 +46,7 @@ const extractHeartLevelChanges = (
   const cutscenes = getCutsceneRecords(fiddle);
   const result: Record<QuestId, { level: number; villagerId: VillagerId }[]> = {};
 
-  const addHeartBumps = (cutsceneId: string, cutscene: Record<string, unknown>): void => {
+  const addHeartBumps = (cutsceneId: string, cutscene: Readonly<Record<string, unknown>>): void => {
     const changes = cutscene.heart_level_changes;
     if (!Array.isArray(changes) || changes.length === 0) {
       return;

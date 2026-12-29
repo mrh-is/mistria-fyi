@@ -1,6 +1,7 @@
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { Season } from "#lib/types/tracker-data.js";
 import { hasText } from "#lib/utils/has-text.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { optionalString, stringsIn, tableAt } from "../../data-shapes.js";
@@ -12,8 +13,8 @@ import type { ParsedGameData } from "../../parse/parse-fiddle.js";
 import type { SourceAccumulator } from "../source-accumulator.js";
 
 const collectUnseasonedForage = (
-  forageables: Record<string, unknown>,
-  accumulator: SourceAccumulator<"items">,
+  forageables: Readonly<Record<string, unknown>>,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const seasons = new Set<string>(SEASONS);
 
@@ -37,8 +38,8 @@ const collectUnseasonedForage = (
 };
 
 const collectSeasonalForage = (
-  forageables: Record<string, unknown>,
-  accumulator: SourceAccumulator<"items">,
+  forageables: Readonly<Record<string, unknown>>,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const addSeasonForage = (season: Season): void => {
     const seasonData = tableAt(forageables, season);
@@ -68,7 +69,7 @@ const collectSeasonalForage = (
 
 const collectForageSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const forageables = tableAt(fiddle, "forageables");
   if (!forageables) {
@@ -82,8 +83,8 @@ const collectForageSources = (
 
 const collectMineForageableSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
-  diagnostics: PipelineDiagnostics,
+  accumulator: Stateful<SourceAccumulator<"items">>,
+  diagnostics: Stateful<PipelineDiagnostics>,
 ): void => {
   forEachItem(fiddle, (itemId, item, { subCategory: subCat, topCategory: topCat }) => {
     const tags = stringsIn(item.tags);

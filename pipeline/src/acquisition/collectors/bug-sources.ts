@@ -1,3 +1,4 @@
+import type { Stateful } from "#lib/utils/mutable.js";
 import { isNonEmptyArray } from "#lib/utils/record.js";
 
 import { childTables, tableAt } from "../../data-shapes.js";
@@ -8,7 +9,7 @@ import { buildNaturalAvailability, parseLimit } from "./natural-availability.js"
 
 const collectBugSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const bugs = tableAt(fiddle, "bugs");
   if (!bugs) {

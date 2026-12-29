@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 
 import { LOCALE_CODES } from "#lib/types/locale.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { BYTES_PER_KB } from "#lib/utils/units.js";
 
 import type { assembleTrackerData } from "./assemble.js";
@@ -13,7 +14,7 @@ const APP_DATA_DIR = resolve(PIPELINE_ROOT, "..", "src", "lib", "data");
 
 const OUTPUT_FILE = "tracker-data.json";
 
-const stageLocaleManifest = (assetsDir: string, staged: StagedFile[]): void => {
+const stageLocaleManifest = (assetsDir: string, staged: Mutable<StagedFile[]>): void => {
   const localeManifest = generateLocaleManifest(assetsDir);
   const localeManifestJson = `${JSON.stringify(localeManifest, undefined, 2)}\n`;
   staged.push({ content: localeManifestJson, path: resolve(APP_DATA_DIR, "locales.json") });
@@ -50,7 +51,7 @@ const stageTrackerFiles = (
  * emitted for every locale including `en`, which is both a locale in its own right and the
  * fallback every other locale resolves through. Nothing is written until {@link publishFiles}.
  */
-const stageLocaleChunks = (staged: StagedFile[], { byLocale, category }: LocaleChunk) => {
+const stageLocaleChunks = (staged: Mutable<StagedFile[]>, { byLocale, category }: LocaleChunk) => {
   let totalBytes = 0;
   for (const locale of LOCALE_CODES) {
     const directory = resolve(APP_DATA_DIR, "locales", locale);

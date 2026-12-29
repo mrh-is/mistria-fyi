@@ -1,4 +1,5 @@
 import type { ItemId, ItemVariant } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import { toItemId } from "../ids.js";
 import { compareStrings } from "../ordering.js";
@@ -6,28 +7,30 @@ import type { ItemVariantSet } from "../overrides/item-variants.js";
 
 /** Rows of one almanac category that show the same English name, by canonical item ID. */
 interface SameNameRowSet {
-  ids: string[];
-  name: string;
+  readonly ids: readonly string[];
+  readonly name: string;
 }
 
 /** What {@link proposeItemVariants} suggests for a set the reviewed table doesn’t cover yet. */
 type ItemVariantProposal =
   | {
-      from: "description" | "id";
-      kind: "named";
+      readonly from: "description" | "id";
+      readonly kind: "named";
       /** Each row’s differentiator, in the game’s English wording. */
-      phrases: Record<string, string>;
+      readonly phrases: Readonly<Record<string, string>>;
       /** Why a human should look before this is committed; empty when it’s clear-cut. */
-      review: string[];
+      readonly review: readonly string[];
     }
-  | { kind: "unnamed"; reason: string };
+  | { readonly kind: "unnamed"; readonly reason: string };
 
 /**
  * Groups `rows` (canonical ID & English name, one per almanac entry) by name, keeping only names
  * that more than one row shares. Sets & their IDs come back sorted, so errors read the same on
  * every run.
  */
-const findSameNameRowSets = (rows: readonly { id: string; name: string }[]): SameNameRowSet[] => {
+const findSameNameRowSets = (
+  rows: readonly Readonly<{ id: string; name: string }>[],
+): SameNameRowSet[] => {
   const byName = new Map<string, string[]>();
   for (const { id, name } of rows) {
     byName.set(name, [...(byName.get(name) ?? []), id]);
@@ -40,8 +43,8 @@ const findSameNameRowSets = (rows: readonly { id: string; name: string }[]): Sam
 
 const checkReviewedDescription = (
   id: string,
-  { actual, expected }: { actual: string | undefined; expected: string },
-  errors: string[],
+  { actual, expected }: Readonly<{ actual: string | undefined; expected: string }>,
+  errors: Mutable<string[]>,
 ): void => {
   if (actual !== expected) {
     errors.push(
@@ -53,7 +56,7 @@ const checkReviewedDescription = (
 const recordSeenVariant = (
   variant: ItemVariant,
   setName: string,
-  { errors, seen }: { errors: string[]; seen: Set<ItemVariant> },
+  { errors, seen }: Readonly<{ errors: Mutable<string[]>; seen: Mutable<Set<ItemVariant>> }>,
 ): void => {
   if (seen.has(variant)) {
     errors.push(`Reviewed set “${setName}” repeats variant “${variant}”`);
@@ -62,9 +65,12 @@ const recordSeenVariant = (
 };
 
 const recordReviewedVariants = (
-  { review, set }: { review: ItemVariantSet; set: SameNameRowSet },
+  { review, set }: Readonly<{ review: ItemVariantSet; set: SameNameRowSet }>,
   descriptions: Readonly<Record<string, string | undefined>>,
-  { errors, variants }: { errors: string[]; variants: Map<ItemId, ItemVariant> },
+  {
+    errors,
+    variants,
+  }: Readonly<{ errors: Mutable<string[]>; variants: Mutable<Map<ItemId, ItemVariant>> }>,
 ): void => {
   const seen = new Set<ItemVariant>();
   for (const [id, { description, variant }] of Object.entries(review.named)) {
@@ -80,9 +86,9 @@ const recordReviewedVariants = (
 };
 
 const recordStaleReviews = (
-  unmatched: Set<string>,
-  reviewByKey: Map<string, ItemVariantSet>,
-  errors: string[],
+  unmatched: ReadonlySet<string>,
+  reviewByKey: ReadonlyMap<string, ItemVariantSet>,
+  errors: Mutable<string[]>,
 ): void => {
   for (const key of unmatched) {
     const review = reviewByKey.get(key);
@@ -92,7 +98,7 @@ const recordStaleReviews = (
   }
 };
 
-const assertValidVariantReviews = (errors: string[]): void => {
+const assertValidVariantReviews = (errors: readonly string[]): void => {
   if (errors.length > 0) {
     throw new Error(`Item variant review is out of date:\n  - ${errors.join("\n  - ")}`);
   }
@@ -138,7 +144,10 @@ const resolveItemVariants = (
   return variants;
 };
 
-const proposeFromDescriptions = (ids: string[], texts: string[]): ItemVariantProposal => {
+const proposeFromDescriptions = (
+  ids: readonly string[],
+  texts: readonly string[],
+): ItemVariantProposal => {
   const diffs = differingTokens(texts.map((text) => text.match(/[\w'-]+|[^\w\s]/gu) ?? []));
   const phrases = diffs.map((tokens) => toPhrase(tokens));
   if (phrases.every(Boolean)) {
@@ -186,9 +195,9 @@ const proposeItemVariants = (
 const setKey = (ids: readonly string[]): string => ids.toSorted(compareStrings).join(", ");
 
 /** Strips the tokens every sequence shares at its start & end, leaving each one’s difference. */
-const differingTokens = (sequences: readonly string[][]): string[][] => {
+const differingTokens = (sequences: readonly (readonly string[])[]): string[][] => {
   const shortest = Math.min(...sequences.map((tokens) => tokens.length));
-  const sharedAt = (index: (tokens: string[]) => string): boolean =>
+  const sharedAt = (index: (tokens: readonly string[]) => string): boolean =>
     new Set(sequences.map((tokens) => index(tokens).toLowerCase())).size === 1;
   let start = 0;
   while (start < shortest && sharedAt((tokens) => tokens[start])) {
@@ -202,7 +211,7 @@ const differingTokens = (sequences: readonly string[][]): string[][] => {
 };
 
 /** Whether a token occurs inside every difference, splitting each into more than one phrase. */
-const sharesInnerToken = (diffs: readonly string[][]): boolean => {
+const sharesInnerToken = (diffs: readonly (readonly string[])[]): boolean => {
   const [first, ...rest] = diffs.map(
     (tokens) => new Set(tokens.map((token) => token.toLowerCase())),
   );

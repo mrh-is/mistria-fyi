@@ -1,4 +1,5 @@
 import type { MinesBiomeId, QuestId, QuestType } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import {
@@ -38,7 +39,7 @@ const QUEST_TYPE_BY_GROUP: Record<TrackedQuestGroup, QuestType> = {
   tali_challenges: "cooking",
 };
 
-const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestType> => {
+const buildQuestTypeIndex = (fiddle: ParsedGameData): ReadonlyMap<QuestId, QuestType> => {
   const entries = new Map<QuestId, QuestType>();
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (nativeGroup, questId) => {
@@ -55,8 +56,8 @@ const buildQuestTypeIndex = (fiddle: ParsedGameData): Map<QuestId, QuestType> =>
 };
 
 interface ItemCategoryPath {
-  subCategory: string;
-  topCategory: string;
+  readonly subCategory: string;
+  readonly topCategory: string;
 }
 
 /**
@@ -71,7 +72,11 @@ interface ItemCategoryPath {
  */
 const forEachItem = (
   fiddle: ParsedGameData,
-  onItem: (itemId: string, item: Record<string, unknown>, categoryPath: ItemCategoryPath) => void,
+  onItem: (
+    itemId: string,
+    item: Readonly<Record<string, unknown>>,
+    categoryPath: ItemCategoryPath,
+  ) => void,
 ): void => {
   const items = tableAt(fiddle, "items");
   if (!items) {
@@ -102,7 +107,7 @@ const forEachItem = (
 const forEachQuest = <Group extends string>(
   fiddle: ParsedGameData,
   questGroups: readonly Group[],
-  onQuest: (questType: Group, questId: string, quest: Record<string, unknown>) => void,
+  onQuest: (questType: Group, questId: string, quest: Readonly<Record<string, unknown>>) => void,
 ): void => {
   const quests = tableAt(fiddle, "quests");
   if (!quests) {
@@ -126,7 +131,11 @@ const forEachQuest = <Group extends string>(
 type ResolutionState = "resolved" | "visiting";
 
 /** Appends `value` to the list under `key`, creating the list on first use. */
-const appendToMultimap = <Key, Value>(map: Map<Key, Value[]>, key: Key, value: Value): void => {
+const appendToMultimap = <Key, Value>(
+  map: Mutable<Map<Key, Value[]>>,
+  key: Key,
+  value: Value,
+): void => {
   const values = map.get(key);
   if (values) {
     values.push(value);
@@ -142,7 +151,7 @@ const appendToMultimap = <Key, Value>(map: Map<Key, Value[]>, key: Key, value: V
  */
 const firstRequiredItemId = (
   questId: string,
-  quest: Record<string, unknown>,
+  quest: Readonly<Record<string, unknown>>,
 ): string | undefined => {
   const stages = Array.isArray(quest.stages) ? (quest.stages as unknown[]) : [];
   const itemRequirements = stages.map((stage) =>
@@ -156,7 +165,7 @@ const firstRequiredItemId = (
 
 const forEachCategoryStockEntry = (
   storeId: string,
-  category: Record<string, unknown>,
+  category: Readonly<Record<string, unknown>>,
   onEntry: (storeId: string, entry: unknown, season: string | undefined) => void,
 ): void => {
   for (const entry of optionalField(category, "constant_stock", expectArray) ?? []) {
@@ -211,7 +220,7 @@ const minesBiomeId = (name: string): MinesBiomeId =>
  * The recipe a scroll entry teaches: `recipe_scroll`, falling back to `crafting_scroll`. An empty or
  * non-text value throws.
  */
-const scrollTargetOf = (entry: Record<string, unknown>): string | undefined =>
+const scrollTargetOf = (entry: Readonly<Record<string, unknown>>): string | undefined =>
   optionalField(entry, "recipe_scroll", expectNonEmptyString) ??
   optionalField(entry, "crafting_scroll", expectNonEmptyString);
 
@@ -247,7 +256,7 @@ const firstItemIdIn = (hasItem: unknown, context: string): string => {
   throw new TypeError(`Expected ${context} to be an item ID, a table, or an array of tables`);
 };
 
-const firstTableKey = (table: Record<string, unknown>, context: string): string => {
+const firstTableKey = (table: Readonly<Record<string, unknown>>, context: string): string => {
   const first = Object.keys(table).at(0);
   if (first === undefined) {
     throw new TypeError(`Expected ${context} to name an item`);

@@ -22,8 +22,8 @@ import type { ParsedGameData } from "../parse/parse-fiddle.js";
 const DEFAULT_LEVELS_PER_RANK = 10;
 
 interface TownRankExtraction {
-  localeNames: Record<LocaleCode, Record<string, string>>;
-  townRanks: TrackerData["renown"]["townRanks"];
+  readonly localeNames: Readonly<Record<LocaleCode, Readonly<Record<string, string>>>>;
+  readonly townRanks: TrackerData["renown"]["townRanks"];
 }
 
 type RenownReward = TrackerData["renown"]["rewards"][number];

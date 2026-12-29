@@ -92,7 +92,11 @@ class StoredProgress {
   }
 
   /** Writes `json`, then makes `loaded`, which it holds, the live progress. */
-  writeAndTakeOver(json: string, loaded: AdoptedProgress, stored: null | string): boolean {
+  writeAndTakeOver(
+    json: string,
+    loaded: Stateful<AdoptedProgress>,
+    stored: null | string,
+  ): boolean {
     if (!this.tryWrite(json, stored)) {
       return false;
     }

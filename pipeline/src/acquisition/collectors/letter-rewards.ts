@@ -1,6 +1,7 @@
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import type { Season } from "#lib/types/tracker-data.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { SourceFieldLocation } from "../../data-shapes.js";
 import {
@@ -44,7 +45,7 @@ const SUPPORTED_CONDITIONAL_LETTER_KEYS = new Set([
 ]);
 
 const projectLetterAvailability = (
-  requirements: Record<string, unknown>,
+  requirements: Readonly<Record<string, unknown>>,
   context: SourceFieldLocation,
   requirementContext: RequirementContext,
 ): AvailabilityCondition | undefined => {
@@ -61,8 +62,8 @@ const projectLetterAvailability = (
 };
 
 const projectBirthdayLetterSource = (
-  reqs: Record<string, unknown>,
-  { letterId, context }: { context: SourceFieldLocation; letterId: string },
+  reqs: Readonly<Record<string, unknown>>,
+  { letterId, context }: Readonly<{ context: SourceFieldLocation; letterId: string }>,
   requirementContext: RequirementContext,
 ): LetterRewardSource => {
   const availability = projectLetterAvailability(reqs, context, requirementContext);
@@ -125,7 +126,7 @@ const reachedDateLetterSource = (
 };
 
 const classifyRelationshipAndItemLetter = (
-  reqs: Record<string, unknown> | undefined,
+  reqs: Readonly<Record<string, unknown>> | undefined,
   sourceWithRemainder: (source: LetterRewardSource, key: string) => LetterRewardSource,
 ): LetterRewardSource | undefined => {
   if (typeof reqs?.is_spouse === "string") {
@@ -150,12 +151,12 @@ const classifyRelationshipAndItemLetter = (
 };
 
 const classifyConditionalLetter = (
-  reqs: Record<string, unknown> | undefined,
-  { letterId, context }: { context: SourceFieldLocation; letterId: string },
+  reqs: Readonly<Record<string, unknown>> | undefined,
+  { letterId, context }: Readonly<{ context: SourceFieldLocation; letterId: string }>,
   {
     recipes,
     requirementContext,
-  }: { recipes: RecipeAcquisitionContext; requirementContext: RequirementContext },
+  }: Readonly<{ recipes: RecipeAcquisitionContext; requirementContext: RequirementContext }>,
 ): LetterRewardSource | undefined => {
   if (
     reqs &&
@@ -181,12 +182,12 @@ const classifyConditionalLetter = (
 };
 
 interface LetterRewardContext {
-  recipes: RecipeAcquisitionContext;
-  requirementContext: RequirementContext;
+  readonly recipes: RecipeAcquisitionContext;
+  readonly requirementContext: RequirementContext;
 }
 
 const classifyLetterTrigger = (
-  reqs: Record<string, unknown> | undefined,
+  reqs: Readonly<Record<string, unknown>> | undefined,
   context: SourceFieldLocation,
   letterContext: LetterRewardContext,
 ): LetterRewardSource | undefined => {
@@ -221,12 +222,12 @@ const classifyLetterTrigger = (
 };
 
 const readLetterRewardSource = (
-  [letterId, letter]: [string, Record<string, unknown>],
+  [letterId, letter]: readonly [string, Readonly<Record<string, unknown>>],
   fiddle: ParsedGameData,
   {
     recipes,
     requirementContext,
-  }: { recipes: RecipeAcquisitionContext; requirementContext: RequirementContext },
+  }: Readonly<{ recipes: RecipeAcquisitionContext; requirementContext: RequirementContext }>,
 ): LetterRewardSource | undefined => {
   const reqs = tableAt(letter, "requirements");
   return classifyLetterTrigger(
@@ -241,11 +242,11 @@ const readLetterRewardSource = (
 };
 
 const addLetterRewardEntries = (
-  items: unknown[],
-  { letterId, source }: { letterId: string; source: LetterRewardSource },
+  items: readonly unknown[],
+  { letterId, source }: Readonly<{ letterId: string; source: LetterRewardSource }>,
   { accumulator, recipes }: Pick<RewardTargets, "accumulator" | "recipes">,
 ): void => {
-  const addLetterEntry = (entry: Record<string, unknown>): void => {
+  const addLetterEntry = (entry: Readonly<Record<string, unknown>>): void => {
     const scrollTarget = scrollTargetOf(entry);
     if (scrollTarget !== undefined) {
       addRecipeScrollSource(scrollTarget, source, {
@@ -267,7 +268,7 @@ const addLetterRewardEntries = (
 
 const collectLetterRewardSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
   letterContext: LetterRewardContext,
 ): void => {
   const { recipes } = letterContext;
@@ -276,7 +277,7 @@ const collectLetterRewardSources = (
     return;
   }
 
-  const addLetterItems = (letterId: string, letter: Record<string, unknown>): void => {
+  const addLetterItems = (letterId: string, letter: Readonly<Record<string, unknown>>): void => {
     const items = Array.isArray(letter.items) ? letter.items : [];
     if (items.length === 0) {
       return;

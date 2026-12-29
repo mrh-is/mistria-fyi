@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 import { recordKeys } from "#lib/utils/record.js";
 
 import type { EntitySpriteCandidates, EntitySpriteKind } from "../extract/entity-sprites.js";
@@ -13,7 +14,7 @@ import { convertToWebp, stageEntitiesForSprite } from "./sprite-staging.js";
 
 interface EntitySpriteExtractionResult extends SpriteExtractionResult {
   /** No-art entries naming an entity that has art, or one the tracker data doesn't have. */
-  staleNoArt: string[];
+  readonly staleNoArt: Mutable<string[]>;
 }
 
 const entityHasArtToStage = (
@@ -22,7 +23,12 @@ const entityHasArtToStage = (
     id,
     names,
     name,
-  }: { id: string; kind: EntitySpriteKind; name: string | undefined; names: readonly string[] },
+  }: Readonly<{
+    id: string;
+    kind: EntitySpriteKind;
+    name: string | undefined;
+    names: readonly string[];
+  }>,
   noArt: SpriteNoArt,
   { missing, staleNoArt }: Pick<EntitySpriteExtractionResult, "missing" | "staleNoArt">,
 ): boolean => {
@@ -43,8 +49,8 @@ type SpriteNoArt = Readonly<Partial<Record<EntitySpriteKind, Readonly<Record<str
 
 const findStaleNoArt = (
   kind: EntitySpriteKind,
-  { noArt, candidates }: { candidates: EntitySpriteCandidates; noArt: SpriteNoArt },
-  staleNoArt: string[],
+  { noArt, candidates }: Readonly<{ candidates: EntitySpriteCandidates; noArt: SpriteNoArt }>,
+  staleNoArt: Mutable<string[]>,
 ): void => {
   const listed = noArt[kind] ?? {};
   for (const id of Object.keys(listed).toSorted(compareStrings)) {
@@ -55,8 +61,8 @@ const findStaleNoArt = (
 };
 
 const visitSortedSpriteCandidates = async (
-  { candidates, noArt }: { candidates: EntitySpriteCandidates; noArt: SpriteNoArt },
-  staleNoArt: string[],
+  { candidates, noArt }: Readonly<{ candidates: EntitySpriteCandidates; noArt: SpriteNoArt }>,
+  staleNoArt: Mutable<string[]>,
   stageEntity: (kind: EntitySpriteKind, id: string, names: readonly string[]) => Promise<void>,
 ): Promise<void> => {
   for (const kind of recordKeys(candidates).toSorted(compareStrings)) {
@@ -71,7 +77,7 @@ const visitSortedSpriteCandidates = async (
 };
 
 const stageEntitySprites = async (
-  { candidates, noArt }: { candidates: EntitySpriteCandidates; noArt: SpriteNoArt },
+  { candidates, noArt }: Readonly<{ candidates: EntitySpriteCandidates; noArt: SpriteNoArt }>,
   pngs: ReadonlyMap<string, Buffer>,
   outputDir: string,
 ): Promise<Omit<EntitySpriteExtractionResult, "overridden" | "source">> => {
@@ -110,8 +116,8 @@ const stageEntitySprites = async (
 };
 
 interface EntitySpriteSelection {
-  candidates: EntitySpriteCandidates;
-  noArt: SpriteNoArt;
+  readonly candidates: EntitySpriteCandidates;
+  readonly noArt: SpriteNoArt;
 }
 
 /**

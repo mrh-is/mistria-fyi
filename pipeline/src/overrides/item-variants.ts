@@ -9,12 +9,14 @@ import type { ItemVariant } from "#lib/types/tracker-data.js";
  */
 export interface ItemVariantSet {
   /** The rows’ shared English name, for readers; the extractor checks it. */
-  name: string;
+  readonly name: string;
   /**
    * Each row’s canonical item ID, with its variant & the English description at review time. The
    * extractor throws when a description changes, so a reworded game update gets reviewed again.
    */
-  named: Readonly<Record<string, { description: string; variant: ItemVariant }>>;
+  readonly named: Readonly<
+    Record<string, { readonly description: string; readonly variant: ItemVariant }>
+  >;
 }
 
 /** Every same-named row set in v1.0.8, sorted by name. */

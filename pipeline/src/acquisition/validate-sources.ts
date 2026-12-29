@@ -1,4 +1,5 @@
 import type { TrackerData } from "#lib/types/tracker-data.js";
+import type { Mutable } from "#lib/utils/mutable.js";
 
 import type { AcquisitionReferenceIndex } from "./reference-index.js";
 import type { AcquisitionSourceDiagnostic } from "./validation/diagnostics.js";
@@ -39,8 +40,8 @@ type AcquisitionSourceAssembly = Pick<
 
 const validateItemAndRecipeRegistries = (
   data: Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   validateEntities("cosmetics", data.cosmetics, {
     diagnostics,
@@ -70,8 +71,8 @@ const validateItemAndRecipeRegistries = (
 
 const validateSourcedRegistries = (
   data: Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   validateAnimals(data.animals, references, diagnostics);
   validatePets(data.pets, references, diagnostics);
@@ -82,8 +83,8 @@ const validateSourcedRegistries = (
 
 const validateVisibilityRegistries = (
   data: Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>,
-  references: AcquisitionReferenceIndex,
-  diagnostics: AcquisitionSourceDiagnostic[],
+  references: Readonly<AcquisitionReferenceIndex>,
+  diagnostics: Mutable<AcquisitionSourceDiagnostic[]>,
 ): void => {
   validateVisibilityOnly("stores", data.stores, { diagnostics, references });
   validateVisibilityOnly("villagers", data.villagers, { diagnostics, references });
@@ -94,7 +95,7 @@ const validateVisibilityRegistries = (
 
 const validateAcquisitionSources = (
   trackerData: AcquisitionSourceAssembly,
-  references: AcquisitionReferenceIndex,
+  references: Readonly<AcquisitionReferenceIndex>,
 ): void => {
   const diagnostics: AcquisitionSourceDiagnostic[] = [];
   const data = trackerData as Readonly<Record<keyof AcquisitionSourceAssembly, unknown>>;

@@ -1,4 +1,5 @@
 import type { RecipeId } from "#lib/types/tracker-data.js";
+import type { Stateful } from "#lib/utils/mutable.js";
 
 import type { PipelineDiagnostics } from "../diagnostics.js";
 import { toRecipeId } from "../ids.js";
@@ -6,10 +7,10 @@ import type { PipelineSource as Source } from "./pipeline-source.js";
 import type { SourceAccumulator } from "./source-accumulator.js";
 
 interface RecipeAcquisitionContext {
-  diagnostics: PipelineDiagnostics;
-  knownRecipeIds: Set<string>;
-  recipeIdByItemId: Map<string, RecipeId>;
-  sources: SourceAccumulator<"recipes">;
+  readonly diagnostics: Stateful<PipelineDiagnostics>;
+  readonly knownRecipeIds: ReadonlySet<string>;
+  readonly recipeIdByItemId: ReadonlyMap<string, RecipeId>;
+  readonly sources: Stateful<SourceAccumulator<"recipes">>;
 }
 
 const resolveRecipeTarget = (
@@ -34,8 +35,8 @@ const resolveRecipeTarget = (
 };
 
 interface RecipeScrollLocation {
-  context: RecipeAcquisitionContext;
-  sourcePath: string;
+  readonly context: RecipeAcquisitionContext;
+  readonly sourcePath: string;
 }
 
 const addRecipeScrollSource = (

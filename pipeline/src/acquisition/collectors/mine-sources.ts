@@ -1,4 +1,5 @@
 import { hasText } from "#lib/utils/has-text.js";
+import type { Mutable, Stateful } from "#lib/utils/mutable.js";
 import { isRecord } from "#lib/utils/record.js";
 
 import { optionalString, stringsIn, tableAt } from "../../data-shapes.js";
@@ -10,7 +11,7 @@ import type { SourceAccumulator } from "../source-accumulator.js";
 import type { ExplorationTargets } from "./exploration-targets.js";
 
 const collectBiomeRecipes = (
-  biome: Record<string, unknown>,
+  biome: Readonly<Record<string, unknown>>,
   biomeId: ReturnType<typeof minesBiomeId>,
   recipes: RecipeAcquisitionContext,
 ): void => {
@@ -30,9 +31,9 @@ const collectBiomeRecipes = (
 };
 
 const collectBiomeItems = (
-  biome: Record<string, unknown>,
+  biome: Readonly<Record<string, unknown>>,
   biomeId: ReturnType<typeof minesBiomeId>,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   for (const key of ["armor", "furniture", "dungeon_delicacies", "taste_maker"]) {
     const raw = biome[key];
@@ -94,7 +95,10 @@ const addPerfectOreMatch = (
   {
     accumulator,
     perfectItems,
-  }: { accumulator: SourceAccumulator<"items">; perfectItems: Set<string> },
+  }: Readonly<{
+    accumulator: Stateful<SourceAccumulator<"items">>;
+    perfectItems: Mutable<Set<string>>;
+  }>,
 ): void => {
   const base = mineralKey.replace("ore_", "");
   const candidates = [`perfect_${base}_ore`, `perfect_${base}`];
@@ -109,7 +113,7 @@ const addPerfectOreMatch = (
 
 const collectPerfectOreSources = (
   fiddle: ParsedGameData,
-  accumulator: SourceAccumulator<"items">,
+  accumulator: Stateful<SourceAccumulator<"items">>,
 ): void => {
   const biomes = readExplorationBiomes(fiddle);
   if (!biomes) {
