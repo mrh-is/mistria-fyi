@@ -1,5 +1,6 @@
 import type { SaveDay } from "#lib/engine/world-state.js";
 import type { ProgressState } from "#lib/types/user-progress.js";
+import type { DeepReadonly } from "#lib/utils/deep-readonly.js";
 import { recordEntries } from "#lib/utils/record.js";
 
 import { readAnimalCosmetics, readAnimals, readMistmare } from "./import-save/animal-readers.js";
@@ -109,9 +110,9 @@ const finishSaveExtraction = (
     world,
     household,
   }: Readonly<{
-    collections: ReturnType<typeof readCollections>["values"];
-    household: ReturnType<typeof readHousehold>;
-    world: ReturnType<typeof readWorldProgress>;
+    collections: DeepReadonly<ReturnType<typeof readCollections>["values"]>;
+    household: DeepReadonly<ReturnType<typeof readHousehold>>;
+    world: DeepReadonly<ReturnType<typeof readWorldProgress>>;
   }>,
   collector: Collector,
 ): SaveExtraction => {
