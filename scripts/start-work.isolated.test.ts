@@ -68,7 +68,7 @@ const mockIssueClaim = (readBack: unknown): void => {
     .mockReturnValueOnce(JSON.stringify(readBack));
 };
 
-describe("start work", () => {
+describe("start work: preflight", () => {
   beforeEach(() => {
     exec.mockReset();
     vi.mocked(checkAssignments).mockReset();
@@ -137,6 +137,15 @@ describe("start work", () => {
       startWork(["issue", "123", "fix-navigation", "kilo"]);
     }).toThrow("Unknown Agent");
     expect(exec).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("start work: issue setup", () => {
+  beforeEach(() => {
+    exec.mockReset();
+    vi.mocked(checkAssignments).mockReset();
+    vi.mocked(readIssue).mockReset().mockReturnValue(todo);
+    vi.mocked(updateIssue).mockReset();
   });
 
   it("accepts an issue already assigned to the current user", () => {
@@ -235,6 +244,47 @@ describe("start work", () => {
     );
     expect(exec.mock.calls.every(([command]) => command !== "gh")).toBe(true);
   });
+});
+
+const mockStandaloneRefsTakeover = (): void => {
+  const root = realpathSync(process.cwd());
+  const previous = { ...unclaimed, assignees: [{ login: "mrh-is" }] };
+  const next = { ...previous, assignees: [{ login: "billyleet" }] };
+  vi.mocked(readIssue).mockReturnValue(claimedByCodex);
+  const outputs = [
+    "billyleet",
+    "https://github.com/mrh-is/mistria-fyi",
+    root,
+    join(root, "scripts"),
+    join(root, "docs"),
+    "",
+    JSON.stringify({
+      assignees: previous.assignees,
+      body: "Refs #123\n",
+      closingIssuesReferences: [],
+      state: "OPEN",
+    }),
+    JSON.stringify(previous),
+    "",
+    "",
+    JSON.stringify(previous),
+    "",
+    JSON.stringify(next),
+    "",
+    JSON.stringify({ assignees: next.assignees }),
+  ];
+  for (const output of outputs) {
+    exec.mockReturnValueOnce(output);
+  }
+};
+
+describe("start work: claims & takeovers", () => {
+  beforeEach(() => {
+    exec.mockReset();
+    vi.mocked(checkAssignments).mockReset();
+    vi.mocked(readIssue).mockReset().mockReturnValue(todo);
+    vi.mocked(updateIssue).mockReset();
+  });
 
   it("claims in the current worktree without an Agent value for human work", () => {
     mockLogin();
@@ -265,35 +315,7 @@ describe("start work", () => {
   });
 
   it("updates both owners on an explicit takeover with a standalone Refs line", () => {
-    const root = realpathSync(process.cwd());
-    const previous = { ...unclaimed, assignees: [{ login: "mrh-is" }] };
-    const next = { ...previous, assignees: [{ login: "billyleet" }] };
-    vi.mocked(readIssue).mockReturnValue(claimedByCodex);
-    const outputs = [
-      "billyleet",
-      "https://github.com/mrh-is/mistria-fyi",
-      root,
-      join(root, "scripts"),
-      join(root, "docs"),
-      "",
-      JSON.stringify({
-        assignees: previous.assignees,
-        body: "Refs #123\n",
-        closingIssuesReferences: [],
-        state: "OPEN",
-      }),
-      JSON.stringify(previous),
-      "",
-      "",
-      JSON.stringify(previous),
-      "",
-      JSON.stringify(next),
-      "",
-      JSON.stringify({ assignees: next.assignees }),
-    ];
-    for (const output of outputs) {
-      exec.mockReturnValueOnce(output);
-    }
+    mockStandaloneRefsTakeover();
     startWork(["takeover", "456", "--current", "codex"]);
 
     expect(exec).toHaveBeenCalledWith("gh", ["pr", "checkout", "456"], { stdio: "inherit" });
@@ -309,6 +331,26 @@ describe("start work", () => {
       ["pr", "edit", "456", "--add-assignee", "billyleet", "--remove-assignee", "mrh-is"],
       { stdio: "inherit" },
     );
+  });
+});
+
+const mockTakeoverWithOptionalClosedIssue = (body: string, closedIssue: boolean) => {
+  const warn = vi.spyOn(console, "warn").mockReturnValue(undefined);
+  mockLogin();
+  mockWorktree();
+  mockPr(body);
+  if (closedIssue) {
+    exec.mockReturnValueOnce(JSON.stringify({ ...unclaimed, state: "CLOSED" }));
+  }
+  return warn;
+};
+
+describe("start work: takeover edge cases & invalid invocations", () => {
+  beforeEach(() => {
+    exec.mockReset();
+    vi.mocked(checkAssignments).mockReset();
+    vi.mocked(readIssue).mockReset().mockReturnValue(todo);
+    vi.mocked(updateIssue).mockReset();
   });
 
   it.each([
@@ -327,29 +369,26 @@ describe("start work", () => {
   });
 
   it.each([
-    ["Refs #123", true],
-    ["Refs #123.", false],
-  ])("skips a closed linked issue or warns when it cannot find one (%s)", (body, closedIssue) => {
-    const warn = vi.spyOn(console, "warn").mockReturnValue(undefined);
-    mockLogin();
-    mockWorktree();
-    mockPr(body);
-    if (closedIssue) {
-      exec.mockReturnValueOnce(JSON.stringify({ ...unclaimed, state: "CLOSED" }));
-    }
-    exec
-      .mockReturnValueOnce("")
-      .mockReturnValueOnce("")
-      .mockReturnValueOnce("")
-      .mockReturnValueOnce(JSON.stringify({ assignees: [{ login: "mrh-is" }] }));
-    try {
-      expect(() => {
-        startWork(["takeover", "456", "--current", "codex"]);
-      }).toThrow("handoff could not be verified");
-      expect(issueEdits()).toStrictEqual([]);
-      expect(warn).toHaveBeenCalledTimes(closedIssue ? 0 : 1);
-    } finally {
-      warn.mockRestore();
-    }
-  });
+    ["Refs #123", true, 0],
+    ["Refs #123.", false, 1],
+  ])(
+    "skips a closed linked issue or warns when it cannot find one (%s)",
+    (body, closedIssue, warnings) => {
+      const warn = mockTakeoverWithOptionalClosedIssue(body, closedIssue);
+      exec
+        .mockReturnValueOnce("")
+        .mockReturnValueOnce("")
+        .mockReturnValueOnce("")
+        .mockReturnValueOnce(JSON.stringify({ assignees: [{ login: "mrh-is" }] }));
+      try {
+        expect(() => {
+          startWork(["takeover", "456", "--current", "codex"]);
+        }).toThrow("handoff could not be verified");
+        expect(issueEdits()).toStrictEqual([]);
+        expect(warn).toHaveBeenCalledTimes(warnings);
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
 });

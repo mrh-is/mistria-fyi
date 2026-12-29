@@ -366,13 +366,16 @@ describe(checkPlaywright, () => {
   });
 });
 
+const installedAssetFolders = (current: "v1.0.9", path: string) =>
+  path === join("/repo", "pipeline", "input") ? [current, "v0.0.1"] : [];
+
 describe(checkGameAssets, () => {
   it("finds structured assets in versioned release folders", () => {
     const current = `v${CURRENT_GAME_VERSION}`;
     const result = checkGameAssets(
       machine({
         exists: (path) => path === join("/repo", "pipeline", "input", current, "assets", "fiddle"),
-        list: (path) => (path === join("/repo", "pipeline", "input") ? [current, "v0.0.1"] : []),
+        list: (path) => installedAssetFolders(current, path),
       }),
     );
 
@@ -644,19 +647,30 @@ describe("report", () => {
       coreOnly.filter((result) => result.skipped).map((result) => result.section),
     ).toStrictEqual(["browser", "pipeline", "release"]);
     expect(coreOnly.find((result) => result.skipped)?.results).toStrictEqual([]);
-    expect(exitCode(coreOnly)).toBe(0);
-    expect(exitCode(runChecks(ready, ["core", "release"]))).toBe(0);
-    expect(exitCode(runChecks(ready, ["core", "pipeline"]))).toBe(1);
+    expect({
+      core: exitCode(coreOnly),
+      coreAndPipeline: exitCode(runChecks(ready, ["core", "pipeline"])),
+      coreAndRelease: exitCode(runChecks(ready, ["core", "release"])),
+    }).toStrictEqual({
+      core: 0,
+      coreAndPipeline: 1,
+      coreAndRelease: 0,
+    });
   });
 
   it("prints fixes for failures only, under section headings", () => {
     const report = formatReport(runChecks(machine()));
 
-    expect(report).toContain("Core (every contributor):\n[ok]      Node.js");
-    expect(report).toContain("[missing] pnpm");
-    expect(report).toContain("Release (R2 uploads):");
-    expect(report).toContain("[todo]    R2 upload token");
-    expect(report).toContain("fix: Install op-agent");
+    for (const line of [
+      "Core (every contributor):\n[ok]      Node.js",
+      "[missing] pnpm",
+      "Release (R2 uploads):",
+      "[todo]    R2 upload token",
+      "fix: Install op-agent",
+    ]) {
+      expect(report).toContain(line);
+    }
+
     expect(report).not.toContain("Skipped");
   });
 

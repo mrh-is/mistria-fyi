@@ -14,6 +14,19 @@ const runPipeline = (args: readonly string[], env: NodeJS.ProcessEnv = {}) =>
     encoding: "utf8",
     env: { ...process.env, ...env },
   });
+const expectedInstallPath = (home: string) =>
+  defaultSteamAssetsDir(process.platform, home) ?? "none on this platform";
+const expectPipelineHelpFlags = (result: ReturnType<typeof runPipeline>) => {
+  for (const flag of [
+    "--version",
+    "--sprites",
+    "--villager-sprites-only",
+    "--parse-only",
+    "--parse-profile",
+  ]) {
+    expect(result.stdout).toContain(`  ${flag}`);
+  }
+};
 
 describe("pipeline CLI", () => {
   it("prints its flags & default paths for --help without the game installed", () => {
@@ -23,19 +36,13 @@ describe("pipeline CLI", () => {
     });
     const result = runPipeline(["--", "--help"], { HOME: home, MISTRIA_ASSETS: undefined });
 
-    expect(result.status).toBe(0);
-    expect(result.stderr).toBe("");
+    expect({ status: result.status, stderr: result.stderr }).toStrictEqual({
+      status: 0,
+      stderr: "",
+    });
 
-    for (const flag of [
-      "--version",
-      "--sprites",
-      "--villager-sprites-only",
-      "--parse-only",
-      "--parse-profile",
-    ]) {
-      expect(result.stdout).toContain(`  ${flag}`);
-    }
-    const installDir = defaultSteamAssetsDir(process.platform, home) ?? "none on this platform";
+    expectPipelineHelpFlags(result);
+    const installDir = expectedInstallPath(home);
 
     expect(result.stdout).toContain(`  Assets        MISTRIA_ASSETS, or else ${installDir}\n`);
 

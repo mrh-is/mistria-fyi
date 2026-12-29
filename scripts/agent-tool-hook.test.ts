@@ -50,7 +50,7 @@ const edit = (cwd: string, file_path: string, tool_name = "Edit"): HookInput => 
 });
 const hookScript = fileURLToPath(new URL("agent-tool-hook.ts", import.meta.url));
 
-describe("shared agent tool upkeep", () => {
+describe("shared agent tool upkeep: file edits", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     for (const root of roots.splice(0)) {
@@ -109,6 +109,15 @@ describe("shared agent tool upkeep", () => {
       agentToolHook(input, undefined, root);
     }).not.toThrow();
   });
+});
+
+describe("shared agent tool upkeep: ignored events & Copilot edits", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const root of roots.splice(0)) {
+      rmSync(root, { force: true, recursive: true });
+    }
+  });
 
   it("formats nothing for a shell command", () => {
     const { root, worktree } = fixture();
@@ -165,6 +174,15 @@ describe("shared agent tool upkeep", () => {
     });
 
     expect(result).toMatchObject({ status: 0, stderr: "", stdout: "" });
+  });
+});
+
+describe("shared agent tool upkeep: diagnostics & invalid payloads", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const root of roots.splice(0)) {
+      rmSync(root, { force: true, recursive: true });
+    }
   });
 
   it("exits 2 with the formatter’s instructions when pnpm reports stale dependencies", () => {

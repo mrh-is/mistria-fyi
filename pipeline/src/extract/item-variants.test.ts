@@ -23,6 +23,9 @@ describe(findSameNameRowSets, () => {
   });
 });
 
+const reviewForNamedVariant = (proposal: ReturnType<typeof proposeItemVariants>) =>
+  proposal.kind === "named" && proposal.review;
+
 describe(proposeItemVariants, () => {
   it("names rows from their descriptions before their IDs", () => {
     // The ID says “dark”, but the game’s own wording says “purple”; the shared “left version”
@@ -67,7 +70,7 @@ describe(proposeItemVariants, () => {
       kind: "named",
       phrases: { cabinet_v1: "walnut cabinet with green", cabinet_v2: "oak cabinet with white" },
     });
-    expect(proposal.kind === "named" && proposal.review).toHaveLength(1);
+    expect(reviewForNamedVariant(proposal)).toHaveLength(1);
   });
 
   it("leaves bare version IDs with identical descriptions unnamed", () => {

@@ -1,13 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { GameLanguageCode } from "../localize/locale-codes.js";
+import type { TranslationDirectory } from "../localize/localize.js";
 import { createLocalizer } from "../localize/localize.js";
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractSkills } from "./skills.js";
 
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ perks: {}, skills: {}, ui: {}, ...overrides });
+const readFrenchSkillCache = (
+  key: "ui/skill_menu/archaeology/name",
+  language: GameLanguageCode,
+  directory: TranslationDirectory,
+) =>
+  directory === "source_caches" && language === "fra" ? new Map([[key, "Archaeology"]]) : new Map();
 
-describe(extractSkills, () => {
+const readDriftedSkillName = (
+  key: "ui/skill_menu/archaeology/name",
+  _language: GameLanguageCode,
+  directory: TranslationDirectory,
+) => new Map([[key, directory === "source_caches" ? "Archeology" : "考古学"]]);
+
+describe("extractSkills: tables & localized names", () => {
   const localizer = stubLocalizer((input, locale) =>
     locale === "ja" && input.id === "farming" ? "農業" : undefined,
   );
@@ -83,6 +97,16 @@ describe(extractSkills, () => {
       "Expected nonempty string for skills.bug_catching.name in skills.toml",
     );
   });
+});
+
+describe("extractSkills: reviewed names", () => {
+  const localizer = stubLocalizer((input, locale) =>
+    locale === "ja" && input.id === "farming" ? "農業" : undefined,
+  );
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+  });
 
   it("uses the reviewed English name for a shipped skill whose data has no name", () => {
     const fiddle = makeFiddle({ skills: { archaeology: {} } });
@@ -112,9 +136,7 @@ describe(extractSkills, () => {
     const fiddle = makeFiddle({ skills: { archaeology: {} } });
     const key = "ui/skill_menu/archaeology/name";
     const sparseLocalizer = createLocalizer((language, directory) =>
-      directory === "source_caches" && language === "fra"
-        ? new Map([[key, "Archaeology"]])
-        : new Map(),
+      readFrenchSkillCache(key, language, directory),
     );
 
     expect(extractSkills(fiddle, sparseLocalizer).localeNames.ja).toMatchObject({
@@ -125,14 +147,23 @@ describe(extractSkills, () => {
   it("rejects a reviewed skill name that drifts from the game's English source cache", () => {
     const fiddle = makeFiddle({ skills: { archaeology: {} } });
     const key = "ui/skill_menu/archaeology/name";
-    const localizerWithDrift = createLocalizer(
-      (_language, directory) =>
-        new Map([[key, directory === "source_caches" ? "Archeology" : "考古学"]]),
+    const localizerWithDrift = createLocalizer((entry1, directory) =>
+      readDriftedSkillName(key, entry1, directory),
     );
 
     expect(() => extractSkills(fiddle, localizerWithDrift)).toThrow(
       `English localization mismatch for ordinal key "${key}"`,
     );
+  });
+});
+
+describe("extractSkills: perk tier thresholds", () => {
+  const localizer = stubLocalizer((input, locale) =>
+    locale === "ja" && input.id === "farming" ? "農業" : undefined,
+  );
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("extracts perkTierLevels from UI config", () => {
@@ -195,6 +226,16 @@ describe(extractSkills, () => {
         perkTiers: [{ green_thumb: {} }, { harvest_moon: {} }, {}, {}, {}],
       },
     });
+  });
+});
+
+describe("extractSkills: perk records", () => {
+  const localizer = stubLocalizer((input, locale) =>
+    locale === "ja" && input.id === "farming" ? "農業" : undefined,
+  );
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("throws when a perk referenced in skill menu has no name", () => {

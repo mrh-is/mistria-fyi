@@ -1,3 +1,4 @@
+import type { SpawnSyncReturns } from "node:child_process";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,6 +16,13 @@ const temporaryFolder = (prefix: string): string => {
   const path = join(tmpdir(), prefix);
   return realpathSync(mkdtempSync(path));
 };
+const initializeFormattingRepository = (git: (...args: string[]) => void) => {
+  git("init");
+  git("config", "user.name", "Test");
+  git("config", "user.email", "test@example.com");
+  git("config", "commit.gpgsign", "false");
+  git("commit", "--allow-empty", "-m", "base");
+};
 
 const fixture = () => {
   const cwd = temporaryFolder("agent-format-");
@@ -24,17 +32,13 @@ const fixture = () => {
 
     expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
   };
-  git("init");
-  git("config", "user.name", "Test");
-  git("config", "user.email", "test@example.com");
-  git("config", "commit.gpgsign", "false");
-  git("commit", "--allow-empty", "-m", "base");
+  initializeFormattingRepository(git);
   writeFileSync(join(cwd, "a file.ts"), "const a=1");
   writeFileSync(join(cwd, "other.md"), "text");
   return cwd;
 };
 
-describe("format after agent edit", () => {
+describe("format after agent edit: repository discovery", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     for (const root of roots.splice(0)) {
@@ -104,6 +108,15 @@ describe("format after agent edit", () => {
       expect.any(String),
     );
   });
+});
+
+describe("format after agent edit: formatter invocation", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const root of roots.splice(0)) {
+      rmSync(root, { force: true, recursive: true });
+    }
+  });
 
   it("passes paths as separate arguments & formats each surviving patch target", () => {
     const cwd = fixture();
@@ -149,20 +162,45 @@ describe("format after agent edit", () => {
     expect(message).toContain("pnpm install --frozen-lockfile");
     expect(message).not.toContain("Report the failure");
   });
+});
+
+const createConflictingListBranches = (
+  cwd: string,
+  git: (...args: string[]) => SpawnSyncReturns<string>,
+) => {
+  writeFileSync(join(cwd, "list.md"), "- a\n- b\n");
+  git("add", ".");
+  git("commit", "-m", "list");
+  git("checkout", "-b", "other");
+  writeFileSync(join(cwd, "list.md"), "- a\n- c\n");
+  git("commit", "-am", "other");
+  git("checkout", "-");
+  writeFileSync(join(cwd, "list.md"), "- a\n- d\n");
+  git("commit", "-am", "main");
+};
+const stageResolvedListAndFormat = (
+  cwd: string,
+  git: (...args: string[]) => SpawnSyncReturns<string>,
+  run: RunCommand,
+) => {
+  writeFileSync(join(cwd, "list.md"), "- a\n- c\n- d\n");
+  git("add", "list.md");
+  formatEdit({ cwd, tool_input: { file_path: "list.md" } }, run);
+};
+
+describe("format after agent edit: unsafe paths", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const root of roots.splice(0)) {
+      rmSync(root, { force: true, recursive: true });
+    }
+  });
 
   it("leaves files with unresolved merge conflicts untouched until they are staged", () => {
     const cwd = fixture();
     const git = (...args: string[]) =>
       spawnSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
-    writeFileSync(join(cwd, "list.md"), "- a\n- b\n");
-    git("add", ".");
-    git("commit", "-m", "list");
-    git("checkout", "-b", "other");
-    writeFileSync(join(cwd, "list.md"), "- a\n- c\n");
-    git("commit", "-am", "other");
-    git("checkout", "-");
-    writeFileSync(join(cwd, "list.md"), "- a\n- d\n");
-    git("commit", "-am", "main");
+    createConflictingListBranches(cwd, git);
 
     expect(git("merge", "other").status).not.toBe(0);
 
@@ -171,9 +209,7 @@ describe("format after agent edit", () => {
     expect(formatEdit({ cwd, tool_input: { file_path: "list.md" } }, run)).toBeUndefined();
     expect(run).not.toHaveBeenCalled();
 
-    writeFileSync(join(cwd, "list.md"), "- a\n- c\n- d\n");
-    git("add", "list.md");
-    formatEdit({ cwd, tool_input: { file_path: "list.md" } }, run);
+    stageResolvedListAndFormat(cwd, git, run);
 
     expect(run).toHaveBeenCalledWith(
       ["exec", "oxfmt", "--no-error-on-unmatched-pattern", "--", "list.md"],

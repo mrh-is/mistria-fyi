@@ -6,6 +6,29 @@ import { describe, expect, it } from "vitest";
 
 import { lintCommands } from "./lint-files.js";
 
+const runLintOnOneOfTwoFiles = (root: string) => {
+  const target = join(root, "a file.ts");
+  const untouched = join(root, "untouched.ts");
+  writeFileSync(target, "debugger\n");
+  writeFileSync(untouched, "const untouched=1\n");
+  const result = spawnSync(
+    process.execPath,
+    ["scripts/lint-files.ts", "--fix", "--files", target],
+    { encoding: "utf8" },
+  );
+  return { result, target, untouched };
+};
+
+const lintRoutingFiles = [
+  "README.md",
+  "scripts/a.ts",
+  "src/a.svelte",
+  "src/store.svelte.ts",
+  "outside.css",
+  "src/theme.css",
+  "script.sh",
+];
+
 describe("changed-file lint", () => {
   it("preserves the full script scopes & zero-warning checks", () => {
     const commands = lintCommands(undefined, false);
@@ -18,6 +41,11 @@ describe("changed-file lint", () => {
       "node",
       "scripts/check-lint-directives.ts",
     ]);
+  });
+
+  it("keeps the Svelte scope & zero-warning checks in the full lint", () => {
+    const commands = lintCommands(undefined, false);
+
     expect(commands.find((command) => command.includes("eslint"))).toContain("**/*.svelte");
     expect(commands.find((command) => command.includes("oxlint"))).toContain("--deny-warnings");
     expect(commands.find((command) => command.includes("stylelint"))).toContain(
@@ -26,15 +54,7 @@ describe("changed-file lint", () => {
   });
 
   it("only routes applicable files to their lint owners, with paths after --", () => {
-    const files = [
-      "README.md",
-      "scripts/a.ts",
-      "src/a.svelte",
-      "src/store.svelte.ts",
-      "outside.css",
-      "src/theme.css",
-      "script.sh",
-    ];
+    const files = lintRoutingFiles;
     const commands = lintCommands(files, false);
 
     expect(
@@ -55,6 +75,12 @@ describe("changed-file lint", () => {
       "src/a.svelte",
       "src/theme.css",
     ]);
+  });
+
+  it("routes changed files to the lint guard scripts & shell lint", () => {
+    const files = lintRoutingFiles;
+    const commands = lintCommands(files, false);
+
     expect(
       commands.find((command) => command.includes("scripts/check-lint-directives.ts")),
     ).toStrictEqual([
@@ -94,15 +120,7 @@ describe("changed-file lint", () => {
   it("formats only the named file, and returns real unfixable lint errors", () => {
     const root = mkdtempSync(join(process.cwd(), "agent-lint-probe-"));
     try {
-      const target = join(root, "a file.ts");
-      const untouched = join(root, "untouched.ts");
-      writeFileSync(target, "debugger\n");
-      writeFileSync(untouched, "const untouched=1\n");
-      const result = spawnSync(
-        process.execPath,
-        ["scripts/lint-files.ts", "--fix", "--files", target],
-        { encoding: "utf8" },
-      );
+      const { target, untouched, result } = runLintOnOneOfTwoFiles(root);
 
       expect(result.status).toBe(1);
       expect(result.stdout).toContain("no-debugger");

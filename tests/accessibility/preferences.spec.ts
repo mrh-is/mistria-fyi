@@ -1,3 +1,5 @@
+import type { Locator, Page } from "@playwright/test";
+
 import { expect, test } from "../browser/test.js";
 import {
   createStoredState,
@@ -5,9 +7,141 @@ import {
   initializeApplication,
   waitForRendering,
 } from "./support/application-state.js";
+import type { Box } from "./support/boxes.js";
 import { pixels, requireBox } from "./support/boxes.js";
 import { openFeedbackValidation, openVisibilityPanel } from "./support/scenarios.js";
 import { critical } from "./support/tags.js";
+
+const verifyInactiveThemeHoverStyle = async (themeOption: Locator, before: Box) => {
+  await themeOption.hover();
+  await expect(themeOption).toHaveCSS("outline-style", "solid");
+  await expect(themeOption).toHaveCSS("outline-width", "2px");
+  await expect(themeOption).toHaveCSS("outline-offset", "-2px");
+  await expect(themeOption).toHaveAttribute("aria-checked", "false");
+  expect(await requireBox(themeOption)).toEqual(before);
+};
+
+const hoverInactiveTheme = async (page: Page) => {
+  await page.getByRole("button", { name: "Quick settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Quick settings" });
+  const themeOption = settings.getByRole("radio", { name: "Auto" });
+  await waitForRendering(page);
+  const before = await requireBox(themeOption);
+  await verifyInactiveThemeHoverStyle(themeOption, before);
+  return { settings, themeOption };
+};
+const verifyEndMovesThemeFocus = async (
+  settings: Locator,
+  theme: "dark" | "light",
+  themeOption: Locator,
+) => {
+  const selectedTheme = settings.getByRole("radio", {
+    name: theme === "light" ? "Light" : "Dark",
+  });
+  await selectedTheme.focus();
+  await selectedTheme.press("End");
+  await expect(themeOption).toBeFocused();
+  await expect(themeOption).toHaveCSS("outline-offset", "-2px");
+  await expect(selectedTheme).toHaveAttribute("aria-checked", "true");
+};
+
+const verifyThemeKeyboardFocus = async ({
+  themeOption,
+  page,
+  settings,
+  theme,
+}: {
+  page: Page;
+  settings: Locator;
+  theme: "dark" | "light";
+  themeOption: Locator;
+}) => {
+  const color = await themeOption.evaluate((option) => getComputedStyle(option).outlineColor);
+  await page.mouse.move(0, 0);
+  await expect(themeOption).toHaveCSS("outline-style", "none");
+  await verifyEndMovesThemeFocus(settings, theme, themeOption);
+
+  await settings.getByRole("button", { name: "Close Quick settings" }).click();
+  return color;
+};
+const verifyClockOptionHover = async (clock: Locator, color: string) => {
+  for (const name of ["Summer", "Rain"]) {
+    const option = clock.getByRole("radio", { name });
+    await option.hover();
+    await expect(option).toHaveCSS("outline-style", "solid");
+    await expect(option).toHaveCSS("outline-offset", "-2px");
+    await expect(option).toHaveCSS("outline-color", color);
+    await expect(option).toHaveAttribute("aria-checked", "false");
+  }
+};
+
+const verifyClockHover = async (page: Page, color: string) => {
+  await page.getByRole("button", { name: /^Season & weather/u }).click();
+  const clock = page.getByRole("dialog", { name: "Season & weather" });
+  await verifyClockOptionHover(clock, color);
+  await page.mouse.move(0, 0);
+  return clock;
+};
+
+const verifyClockKeyboardSelection = async (clock: Locator, color: string) => {
+  const spring = clock.getByRole("radio", { name: "Spring" });
+  await spring.focus();
+  await spring.press("ArrowRight");
+  const summer = clock.getByRole("radio", { name: "Summer" });
+  await expect(summer).toBeFocused();
+  await expect(summer).toHaveAttribute("aria-checked", "true");
+  await expect(summer).toHaveCSS("outline-color", color);
+  await expect(clock.getByRole("radiogroup", { name: "Weather" }).getByRole("radio")).toHaveCount(
+    3,
+  );
+  await summer.press("Home");
+  await expect(spring).toHaveAttribute("aria-checked", "true");
+};
+
+const verifyReducedMotionAnimations = async (page: Page) => {
+  // Inspect durations before settling: waiting first would conceal a full-duration regression.
+  const finiteDurations = await page.evaluate(() =>
+    document.getAnimations().flatMap((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return timing?.iterations === Infinity ? [] : [timing?.activeDuration];
+    }),
+  );
+  // The reduced-motion stylesheet uses a 0.01 ms duration, rather than zero, to retain events.
+  expect(
+    finiteDurations.every((duration) => typeof duration === "number" && duration <= 0.01),
+  ).toBe(true);
+  await waitForRendering(page);
+
+  const activeFiniteAnimations = await page.evaluate(() =>
+    document.getAnimations().flatMap((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      if (timing?.iterations === Infinity || timing?.activeDuration === 0) {
+        return [];
+      }
+      const target =
+        animation.effect instanceof KeyframeEffect ? animation.effect.target : undefined;
+      return [
+        {
+          activeDuration: timing?.activeDuration,
+          target: target instanceof Element ? target.outerHTML.slice(0, 200) : undefined,
+        },
+      ];
+    }),
+  );
+  expect(activeFiniteAnimations).toEqual([]);
+};
+
+const focusArtifactCompletionControl = async (page: Page) => {
+  const artifacts = page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u });
+  await artifacts.focus();
+  await artifacts.press("Enter");
+  await expect(artifacts).toHaveAttribute("aria-expanded", "true");
+  await waitForRendering(page);
+  await page.keyboard.press("Tab");
+  const completion = page.getByRole("button", { name: /^Check /u }).first();
+  await expect(completion).toBeFocused();
+  return completion;
+};
 
 test.describe("browser accessibility preferences", () => {
   test("a locale switch updates the mounted toolbar", async ({ page }) => {
@@ -32,55 +166,10 @@ test.describe("browser accessibility preferences", () => {
     }) => {
       await initializeApplication(page, theme);
       await gotoApplication(page, "/");
-
-      await page.getByRole("button", { name: "Quick settings" }).click();
-      const settings = page.getByRole("dialog", { name: "Quick settings" });
-      const themeOption = settings.getByRole("radio", { name: "Auto" });
-      await waitForRendering(page);
-      const before = await requireBox(themeOption);
-      await themeOption.hover();
-      await expect(themeOption).toHaveCSS("outline-style", "solid");
-      await expect(themeOption).toHaveCSS("outline-width", "2px");
-      await expect(themeOption).toHaveCSS("outline-offset", "-2px");
-      await expect(themeOption).toHaveAttribute("aria-checked", "false");
-      expect(await requireBox(themeOption)).toEqual(before);
-      const color = await themeOption.evaluate((option) => getComputedStyle(option).outlineColor);
-      await page.mouse.move(0, 0);
-      await expect(themeOption).toHaveCSS("outline-style", "none");
-      const selectedTheme = settings.getByRole("radio", {
-        name: theme === "light" ? "Light" : "Dark",
-      });
-      await selectedTheme.focus();
-      await selectedTheme.press("End");
-      await expect(themeOption).toBeFocused();
-      await expect(themeOption).toHaveCSS("outline-offset", "-2px");
-      await expect(selectedTheme).toHaveAttribute("aria-checked", "true");
-
-      await settings.getByRole("button", { name: "Close Quick settings" }).click();
-
-      await page.getByRole("button", { name: /^Season & weather/u }).click();
-      const clock = page.getByRole("dialog", { name: "Season & weather" });
-      for (const name of ["Summer", "Rain"]) {
-        const option = clock.getByRole("radio", { name });
-        await option.hover();
-        await expect(option).toHaveCSS("outline-style", "solid");
-        await expect(option).toHaveCSS("outline-offset", "-2px");
-        await expect(option).toHaveCSS("outline-color", color);
-        await expect(option).toHaveAttribute("aria-checked", "false");
-      }
-      await page.mouse.move(0, 0);
-      const spring = clock.getByRole("radio", { name: "Spring" });
-      await spring.focus();
-      await spring.press("ArrowRight");
-      const summer = clock.getByRole("radio", { name: "Summer" });
-      await expect(summer).toBeFocused();
-      await expect(summer).toHaveAttribute("aria-checked", "true");
-      await expect(summer).toHaveCSS("outline-color", color);
-      await expect(
-        clock.getByRole("radiogroup", { name: "Weather" }).getByRole("radio"),
-      ).toHaveCount(3);
-      await summer.press("Home");
-      await expect(spring).toHaveAttribute("aria-checked", "true");
+      const { settings, themeOption } = await hoverInactiveTheme(page);
+      const color = await verifyThemeKeyboardFocus({ page, settings, theme, themeOption });
+      const clock = await verifyClockHover(page, color);
+      await verifyClockKeyboardSelection(clock, color);
     });
   }
 
@@ -92,36 +181,7 @@ test.describe("browser accessibility preferences", () => {
       await initializeApplication(page, "light");
       await gotoApplication(page, "/almanac");
       await openVisibilityPanel(page);
-      // Inspect durations before settling: waiting first would conceal a full-duration regression.
-      const finiteDurations = await page.evaluate(() =>
-        document.getAnimations().flatMap((animation) => {
-          const timing = animation.effect?.getComputedTiming();
-          return timing?.iterations === Infinity ? [] : [timing?.activeDuration];
-        }),
-      );
-      // The reduced-motion stylesheet uses a 0.01 ms duration, rather than zero, to retain events.
-      expect(
-        finiteDurations.every((duration) => typeof duration === "number" && duration <= 0.01),
-      ).toBe(true);
-      await waitForRendering(page);
-
-      const activeFiniteAnimations = await page.evaluate(() =>
-        document.getAnimations().flatMap((animation) => {
-          const timing = animation.effect?.getComputedTiming();
-          if (timing?.iterations === Infinity || timing?.activeDuration === 0) {
-            return [];
-          }
-          const target =
-            animation.effect instanceof KeyframeEffect ? animation.effect.target : undefined;
-          return [
-            {
-              activeDuration: timing?.activeDuration,
-              target: target instanceof Element ? target.outerHTML.slice(0, 200) : undefined,
-            },
-          ];
-        }),
-      );
-      expect(activeFiniteAnimations).toEqual([]);
+      await verifyReducedMotionAnimations(page);
 
       await gotoApplication(page, "/");
       await openFeedbackValidation(page);
@@ -133,14 +193,7 @@ test.describe("browser accessibility preferences", () => {
     await page.emulateMedia({ forcedColors: "active" });
     await initializeApplication(page, "light", createStoredState());
     await gotoApplication(page, "/almanac");
-    const artifacts = page.getByRole("button", { name: /^Artifacts, 0 of \d+ completed/u });
-    await artifacts.focus();
-    await artifacts.press("Enter");
-    await expect(artifacts).toHaveAttribute("aria-expanded", "true");
-    await waitForRendering(page);
-    await page.keyboard.press("Tab");
-    const completion = page.getByRole("button", { name: /^Check /u }).first();
-    await expect(completion).toBeFocused();
+    const completion = await focusArtifactCompletionControl(page);
 
     expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
     const focusStyle = await completion.evaluate((element) => {

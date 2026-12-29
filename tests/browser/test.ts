@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
+import type { BrowserContext, Request, Route } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
-import type { BrowserContext, Request } from "@playwright/test";
 
 import { SATOSHI_PATH, SATOSHI_URL } from "../../scripts/playwright-satoshi.js";
 import { PRODUCTION_ASSET_ORIGIN } from "../../src/lib/asset-origin.js";
@@ -31,6 +31,68 @@ for (const size of new Set(Object.values(spriteDimensions))) {
     sprites.set(size, readFileSync(new URL(`fixtures/${size}.webp`, import.meta.url)));
   }
 }
+
+const serveFixtureSprite = async (route: Route, url: URL): Promise<boolean> => {
+  // `<kind>/<id>`, where an ID may nest (`animal-variants/alpaca/gold`).
+  const key = /^\/sprites\/(?<key>[a-z-]+\/.+)\.webp$/u.exec(url.pathname);
+  const size = key ? spriteDimensions[key[1]] : undefined;
+  if (size !== undefined) {
+    await route.fulfill({
+      body: size === null ? "" : sprites.get(size),
+      contentType: "image/webp",
+      headers: { "access-control-allow-origin": "*" },
+      status: size === null ? 404 : 200,
+    });
+    return true;
+  }
+  return false;
+};
+
+const serveFixtureFont = async (route: Route, url: URL): Promise<boolean> => {
+  if (url.href === SATOSHI_URL && satoshi !== undefined) {
+    await route.fulfill({
+      body: satoshi,
+      contentType: "font/woff2",
+      headers: { "access-control-allow-origin": "*" },
+    });
+    return true;
+  }
+  // Without a local Satoshi, and for the large locale fonts, exercise system-font fallback.
+  if (fallbackFonts.has(url.href)) {
+    await route.abort();
+    return true;
+  }
+  return false;
+};
+
+const serveTurnstileFixture = async (
+  route: Route,
+  url: URL,
+  allowTurnstile: boolean,
+): Promise<boolean> => {
+  if (allowTurnstile && url.href === turnstileUrl) {
+    await route.fulfill({
+      body: readFileSync(new URL("fixtures/turnstile.js", import.meta.url)),
+      contentType: "text/javascript",
+    });
+    return true;
+  }
+  return false;
+};
+
+const serveExternalFixture = async (
+  route: Route,
+  url: URL,
+  allowTurnstile: boolean,
+): Promise<boolean> => {
+  if (
+    url.origin === PRODUCTION_ASSET_ORIGIN &&
+    ((await serveFixtureSprite(route, url)) || (await serveFixtureFont(route, url)))
+  ) {
+    return true;
+  }
+  return serveTurnstileFixture(route, url, allowTurnstile);
+};
 
 /** Installs before any page opens, including pages created by the service-worker tests. */
 const isolateNetwork = async (
@@ -69,41 +131,7 @@ const isolateNetwork = async (
       await route.continue();
       return;
     }
-    if (url.origin === PRODUCTION_ASSET_ORIGIN) {
-      // `<kind>/<id>`, where an ID may nest (`animal-variants/alpaca/gold`).
-      const key = /^\/sprites\/(?<key>[a-z-]+\/.+)\.webp$/u.exec(url.pathname);
-      const size = key ? spriteDimensions[key[1]] : undefined;
-      if (size !== undefined) {
-        await route.fulfill({
-          body: size === null ? "" : sprites.get(size),
-          contentType: "image/webp",
-          headers: { "access-control-allow-origin": "*" },
-          status: size === null ? 404 : 200,
-        });
-        external.delete(request);
-        return;
-      }
-      if (url.href === SATOSHI_URL && satoshi !== undefined) {
-        await route.fulfill({
-          body: satoshi,
-          contentType: "font/woff2",
-          headers: { "access-control-allow-origin": "*" },
-        });
-        external.delete(request);
-        return;
-      }
-      // Without a local Satoshi, and for the large locale fonts, exercise system-font fallback.
-      if (fallbackFonts.has(url.href)) {
-        await route.abort();
-        external.delete(request);
-        return;
-      }
-    }
-    if (allowTurnstile && url.href === turnstileUrl) {
-      await route.fulfill({
-        body: readFileSync(new URL("fixtures/turnstile.js", import.meta.url)),
-        contentType: "text/javascript",
-      });
+    if (await serveExternalFixture(route, url, allowTurnstile)) {
       external.delete(request);
       return;
     }

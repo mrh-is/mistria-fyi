@@ -139,55 +139,69 @@ describe("lint tool ownership", async () => {
   });
 });
 
+const prepareEngineProbePaths = async () => {
+  // Use real engine paths so the production override, not a copied rule, selects the probes.
+  const probeStem = `lint-probe-${randomUUID()}`;
+  const nestedDirectory = posix.join("src/lib/engine", probeStem);
+  const rootProbe = posix.join("src/lib/engine", `${probeStem}.ts`);
+  // `/` separators, matching how oxlint reports the paths it was given.
+  const nestedProbe = posix.join(nestedDirectory, "probe.ts");
+  await mkdir(nestedDirectory);
+  return { nestedDirectory, nestedProbe, rootProbe };
+};
+
+const writeEngineImportProbes = async (rootProbe: string, nestedProbe: string) => {
+  await writeFile(
+    rootProbe,
+    [
+      'import type { AliasStore } from "#lib/stores/probe.js";',
+      'import type { AliasComponent } from "#lib/components/probe.js";',
+      'import type { AliasProgress } from "#lib/progress/probe.js";',
+      'import type { RelativeStore } from "../stores/probe.js";',
+      'import type { RelativeComponent } from "../components/probe.js";',
+      'import type { RelativeProgress } from "../progress/probe.js";',
+      'import type { Domain } from "../types/probe.js";',
+      "export type Probe = AliasStore | AliasComponent | AliasProgress | RelativeStore | RelativeComponent | RelativeProgress | Domain;",
+    ].join("\n"),
+  );
+  await writeFile(
+    nestedProbe,
+    [
+      'import type { Store } from "../../stores/probe.js";',
+      'import type { Component } from "../../components/probe.js";',
+      'import type { Progress } from "../../progress/probe.js";',
+      'import type { Domain } from "../../types/probe.js";',
+      "export type Probe = Store | Component | Progress | Domain;",
+    ].join("\n"),
+  );
+};
+
+const lintEngineImportProbes = (rootProbe: string, nestedProbe: string) => {
+  const result = oxc(
+    "oxlint",
+    ["--config", "oxlint.config.ts", "--format", "json", rootProbe, nestedProbe],
+    { encoding: "utf8" },
+  );
+
+  expect(result.error).toBeUndefined();
+
+  const report = JSON.parse(result.stdout) as OxlintReport;
+  const restricted = report.diagnostics.filter(
+    ({ code }) => code === "eslint(no-restricted-imports)",
+  );
+  return { restricted, result };
+};
+
 describe("engine import boundary", () => {
   it("rejects store & component type imports through aliases and repeated parent segments", async () => {
-    // Use real engine paths so the production override, not a copied rule, selects the probes.
-    const probeStem = `lint-probe-${randomUUID()}`;
-    const nestedDirectory = posix.join("src/lib/engine", probeStem);
-    const rootProbe = posix.join("src/lib/engine", `${probeStem}.ts`);
-    // `/` separators, matching how oxlint reports the paths it was given.
-    const nestedProbe = posix.join(nestedDirectory, "probe.ts");
-    await mkdir(nestedDirectory);
+    const { nestedDirectory, rootProbe, nestedProbe } = await prepareEngineProbePaths();
     try {
-      await writeFile(
-        rootProbe,
-        [
-          'import type { AliasStore } from "#lib/stores/probe.js";',
-          'import type { AliasComponent } from "#lib/components/probe.js";',
-          'import type { AliasProgress } from "#lib/progress/probe.js";',
-          'import type { RelativeStore } from "../stores/probe.js";',
-          'import type { RelativeComponent } from "../components/probe.js";',
-          'import type { RelativeProgress } from "../progress/probe.js";',
-          'import type { Domain } from "../types/probe.js";',
-          "export type Probe = AliasStore | AliasComponent | AliasProgress | RelativeStore | RelativeComponent | RelativeProgress | Domain;",
-        ].join("\n"),
-      );
-      await writeFile(
-        nestedProbe,
-        [
-          'import type { Store } from "../../stores/probe.js";',
-          'import type { Component } from "../../components/probe.js";',
-          'import type { Progress } from "../../progress/probe.js";',
-          'import type { Domain } from "../../types/probe.js";',
-          "export type Probe = Store | Component | Progress | Domain;",
-        ].join("\n"),
-      );
+      await writeEngineImportProbes(rootProbe, nestedProbe);
 
       // Run the filename scan before cleanup, forcing the overlap from concurrent test runs.
       expect(sourceFilenameOffenders("src/lib/engine")).toStrictEqual([]);
 
-      const result = oxc(
-        "oxlint",
-        ["--config", "oxlint.config.ts", "--format", "json", rootProbe, nestedProbe],
-        { encoding: "utf8" },
-      );
-
-      expect(result.error).toBeUndefined();
-
-      const report = JSON.parse(result.stdout) as OxlintReport;
-      const restricted = report.diagnostics.filter(
-        ({ code }) => code === "eslint(no-restricted-imports)",
-      );
+      const { result, restricted } = lintEngineImportProbes(rootProbe, nestedProbe);
 
       expect(restricted.filter(({ filename }) => filename === rootProbe)).toHaveLength(6);
       expect(restricted.filter(({ filename }) => filename === nestedProbe)).toHaveLength(3);
@@ -199,42 +213,56 @@ describe("engine import boundary", () => {
   });
 });
 
+const prepareSyncProbePaths = async () => {
+  const probeStem = `lint-probe-${randomUUID()}`;
+  const directory = posix.join("src/lib/sync", probeStem);
+  const blocked = posix.join(directory, "blocked.ts");
+  const allowed = posix.join(directory, "allowed.ts");
+  const blockedTest = posix.join(directory, "blocked.test.ts");
+  await mkdir(directory);
+  return { allowed, blocked, blockedTest, directory };
+};
+
+const writeSyncImportProbes = async (blocked: string, blockedTest: string, allowed: string) => {
+  const storeImports = [
+    'import type { AliasStore } from "#lib/stores/probe.js";',
+    'import type { RelativeStore } from "../../stores/probe.js";',
+    "",
+    "export type Probe = AliasStore | RelativeStore;",
+  ].join("\n");
+  await writeFile(blocked, storeImports);
+  await writeFile(blockedTest, storeImports);
+  await writeFile(
+    allowed,
+    [
+      'import type { Feature } from "#lib/progress/probe.js";',
+      "",
+      "export type Probe = Feature;",
+    ].join("\n"),
+  );
+};
+
+const lintSyncImportProbes = (allowed: string, blocked: string, blockedTest: string) => {
+  const result = oxc(
+    "oxlint",
+    ["--config", "oxlint.config.ts", "--format", "json", allowed, blocked, blockedTest],
+    { encoding: "utf8" },
+  );
+
+  expect(result.error).toBeUndefined();
+
+  const restricted = (JSON.parse(result.stdout) as OxlintReport).diagnostics.filter(
+    ({ code }) => code === "eslint(no-restricted-imports)",
+  );
+  return { restricted, result };
+};
+
 describe("sync import boundary", () => {
   it("rejects direct stores in sync code & tests while accepting progress facades", async () => {
-    const probeStem = `lint-probe-${randomUUID()}`;
-    const directory = posix.join("src/lib/sync", probeStem);
-    const blocked = posix.join(directory, "blocked.ts");
-    const allowed = posix.join(directory, "allowed.ts");
-    const blockedTest = posix.join(directory, "blocked.test.ts");
-    await mkdir(directory);
+    const { directory, blocked, allowed, blockedTest } = await prepareSyncProbePaths();
     try {
-      const storeImports = [
-        'import type { AliasStore } from "#lib/stores/probe.js";',
-        'import type { RelativeStore } from "../../stores/probe.js";',
-        "",
-        "export type Probe = AliasStore | RelativeStore;",
-      ].join("\n");
-      await writeFile(blocked, storeImports);
-      await writeFile(blockedTest, storeImports);
-      await writeFile(
-        allowed,
-        [
-          'import type { Feature } from "#lib/progress/probe.js";',
-          "",
-          "export type Probe = Feature;",
-        ].join("\n"),
-      );
-      const result = oxc(
-        "oxlint",
-        ["--config", "oxlint.config.ts", "--format", "json", allowed, blocked, blockedTest],
-        { encoding: "utf8" },
-      );
-
-      expect(result.error).toBeUndefined();
-
-      const restricted = (JSON.parse(result.stdout) as OxlintReport).diagnostics.filter(
-        ({ code }) => code === "eslint(no-restricted-imports)",
-      );
+      await writeSyncImportProbes(blocked, blockedTest, allowed);
+      const { result, restricted } = lintSyncImportProbes(allowed, blocked, blockedTest);
 
       expect(restricted.filter(({ filename }) => filename === blocked)).toHaveLength(2);
       expect(restricted.filter(({ filename }) => filename === blockedTest)).toHaveLength(2);
@@ -245,6 +273,20 @@ describe("sync import boundary", () => {
     }
   });
 });
+
+const lintUtilsImportProbe = (probe: string) => {
+  const result = oxc("oxlint", ["--config", "oxlint.config.ts", "--format", "json", probe], {
+    encoding: "utf8",
+  });
+
+  expect(result.error).toBeUndefined();
+
+  const report = JSON.parse(result.stdout) as OxlintReport;
+  const restricted = report.diagnostics.filter(
+    ({ code }) => code === "eslint(no-restricted-imports)",
+  );
+  return { restricted, result };
+};
 
 describe("utils import boundary", () => {
   it("rejects imports from the layers built on utils", async () => {
@@ -273,16 +315,7 @@ describe("utils import boundary", () => {
           `export type Probe = ${layers.map((_value, index) => `T${index}`).join(" | ")} | Relative | Sibling | Data;`,
         ].join("\n"),
       );
-      const result = oxc("oxlint", ["--config", "oxlint.config.ts", "--format", "json", probe], {
-        encoding: "utf8",
-      });
-
-      expect(result.error).toBeUndefined();
-
-      const report = JSON.parse(result.stdout) as OxlintReport;
-      const restricted = report.diagnostics.filter(
-        ({ code }) => code === "eslint(no-restricted-imports)",
-      );
+      const { result, restricted } = lintUtilsImportProbe(probe);
 
       expect(restricted).toHaveLength(layers.length + 1);
       expect(result.status).toBe(1);

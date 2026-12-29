@@ -15,7 +15,7 @@ const questRegistry = (): TrackerData["quests"] =>
     story: { example: { sources: [] } },
   }) as TrackerData["quests"];
 
-describe("quest requirements", () => {
+describe("quest requirements: start routes", () => {
   it("projects acquired-item history & every member of a completed-quest array", () => {
     const quests = questRegistry();
     assignQuestRequirements(
@@ -121,7 +121,9 @@ describe("quest requirements", () => {
       type: "all",
     });
   });
+});
 
+describe("quest requirements: setup scenes & named gates", () => {
   it("follows a setup scene's gates instead of making the quest require itself", () => {
     const quests = questRegistry();
     assignQuestRequirements(
@@ -192,18 +194,26 @@ describe("quest requirements", () => {
 
     expect(quests.story["example" as QuestId]).toStrictEqual({ sources: [] });
   });
+});
 
+const startGateForLocation = (where: string, requirements: { future_predicate: boolean }) =>
+  where === "named" ? { future_gate: true } : requirements;
+
+const namedGateDefinitions = (where: string, requirements: { future_predicate: boolean }) =>
+  where === "named" ? { future_gate: requirements, future_predicate: {} } : {};
+
+describe("quest requirements: unsupported & impossible gates", () => {
   it.each(["start", "named"])("rejects an unreviewed %s predicate with its source", (where) => {
     const quests = questRegistry();
     const requirements = { future_predicate: true };
     const fiddle = makeFiddle({
       quests: {
         request_board: {
-          example: { requirements: where === "named" ? { future_gate: true } : requirements },
+          example: { requirements: startGateForLocation(where, requirements) },
         },
         story_quests: { example: {} },
       },
-      requirements: where === "named" ? { future_gate: requirements, future_predicate: {} } : {},
+      requirements: namedGateDefinitions(where, requirements),
     });
 
     expect(() => {

@@ -147,8 +147,16 @@ const options: AssembleOptions = {
   reviewedOverrides: { cosmetics: {}, itemReplacements: {}, items: {} },
   version: "1.0.0",
 };
+const assembleSyntheticFiddle = () => {
+  const { iconSpritesByItemId, iconSpritesByVillagerId, trackerData } = assembleTrackerData(
+    syntheticFiddle(),
+    localizer,
+    options,
+  );
+  return { iconSpritesByItemId, iconSpritesByVillagerId, trackerData };
+};
 
-describe(assembleTrackerData, () => {
+describe("assembleTrackerData: validation & assembly", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     return () => {
@@ -164,12 +172,8 @@ describe(assembleTrackerData, () => {
     expect(() => assembleTrackerData(fiddle, localizer, options)).toThrow(/season/u);
   });
 
-  it("assembles a synthetic fiddle into validated tracker data", () => {
-    const { iconSpritesByItemId, iconSpritesByVillagerId, trackerData } = assembleTrackerData(
-      syntheticFiddle(),
-      localizer,
-      options,
-    );
+  it("assembles items, the Almanac, & pregnancy quests into validated tracker data", () => {
+    const { trackerData } = assembleSyntheticFiddle();
 
     expect(trackerData.version).toBe("1.0.0");
     expect(trackerData.items[turnip]).toStrictEqual({
@@ -191,6 +195,11 @@ describe(assembleTrackerData, () => {
       sources: [],
       villager: "adeline",
     });
+  });
+
+  it("assigns Villager, cooking, & mount visibility", () => {
+    const { trackerData } = assembleSyntheticFiddle();
+
     expect(trackerData.villagers["taliferro" as VillagerId].visibility).toStrictEqual({
       questId: "upgrade_the_saturday_market",
       type: "questCompleted",
@@ -211,6 +220,11 @@ describe(assembleTrackerData, () => {
       // The perk needs the Mistmare, so it shares the Mistmare's gate.
       visibility: { questId: "find_the_weathervane", type: "questAvailable" },
     });
+  });
+
+  it("emits item & Villager sprite IDs alongside tracker data", () => {
+    const { iconSpritesByItemId, iconSpritesByVillagerId } = assembleSyntheticFiddle();
+
     expect(iconSpritesByItemId).toStrictEqual({
       song_crystal_farm_boy: "spr_ui_item_song_crystal_farm_boy",
       turnip: "spr_ui_item_turnip",
@@ -220,6 +234,15 @@ describe(assembleTrackerData, () => {
       "stillwell",
       "taliferro",
     ]);
+  });
+});
+
+describe("assembleTrackerData: localization & reviewed overrides", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
+    return () => {
+      vi.restoreAllMocks();
+    };
   });
 
   it("localizes chunks through the injected localizer, in staging order", () => {

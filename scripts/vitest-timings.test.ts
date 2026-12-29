@@ -141,11 +141,16 @@ describe(parseTouchedFiles, () => {
 });
 
 describe("vitest workers", () => {
-  it("leaves CPU headroom for CLI subprocesses without selecting zero workers", () => {
-    expect(vitestArguments(false, 1)).toContain("--maxWorkers=1");
-    expect(vitestArguments(false, 2)).toContain("--maxWorkers=1");
-    expect(vitestArguments(false, 4)).toContain("--maxWorkers=2");
-    expect(vitestArguments(true, 14)).toContain("--maxWorkers=4");
+  it.each([
+    [false, 1, "--maxWorkers=1"],
+    [false, 2, "--maxWorkers=1"],
+    [false, 4, "--maxWorkers=2"],
+    [true, 14, "--maxWorkers=4"],
+  ])("limits workers with coverage %s & %i CPUs", (coverage, cpus, workers) => {
+    expect(vitestArguments(coverage, cpus)).toContain(workers);
+  });
+
+  it("adds coverage & forwards a focused test path", () => {
     expect(vitestArguments(true, 14)).toContain("--coverage");
     expect(vitestArguments(false, 4, ["scripts/example.test.ts"])).toContain(
       "scripts/example.test.ts",

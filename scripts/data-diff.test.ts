@@ -13,7 +13,7 @@ import {
   runDataDiff,
 } from "./data-diff.js";
 
-describe(diffJson, () => {
+describe("diffJson: object paths & keyed arrays", () => {
   it("reports nothing for equal data, regardless of key order", () => {
     expect(
       diffJson({ stock: 1, tiers: { floors: [1, 2] } }, { stock: 1, tiers: { floors: [1, 2] } }),
@@ -72,7 +72,9 @@ describe(diffJson, () => {
       diffJson({ items: [{ count: 1, id: "x].y" }] }, { items: [{ count: 2, id: "x].y" }] }),
     ).toStrictEqual([{ from: 1, kind: "changed", path: 'items[id="x].y"].count', to: 2 }]);
   });
+});
 
+describe("diffJson: array order & summaries", () => {
   it("labels a root reorder", () => {
     expect(diffJson([1, 2], [2, 1])).toStrictEqual([
       { from: [1, 2], kind: "changed", path: "(root) (order)", to: [2, 1] },

@@ -2,6 +2,8 @@ import { existsSync } from "node:fs";
 
 import { describe, expect, it, onTestFinished } from "vitest";
 
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
+
 import { createAssetsFixture, removeAssetsFixtures } from "./test-helpers.js";
 
 let assetsDir: string | undefined;
@@ -20,6 +22,8 @@ describe("automatic asset-fixture cleanup", () => {
     onTestFinished(removeAssetsFixtures);
 
     expect(assetsDir, "run together with the previous test").toBeDefined();
-    expect(existsSync(assetsDir ?? "")).toBe(false);
+    expect(existsSync(requireFixture(assetsDir, "run together with the previous test"))).toBe(
+      false,
+    );
   });
 });

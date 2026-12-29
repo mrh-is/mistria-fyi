@@ -7,10 +7,11 @@ test("registers, activates, and precaches static & build assets", async ({ page 
   await page.goto("/");
 
   const serviceWorker = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
+    const workerContainer = navigator.serviceWorker;
+    const registration = await workerContainer.ready;
+    const waitForController = async (): Promise<void> => {
       const { promise, resolve } = Promise.withResolvers<void>();
-      navigator.serviceWorker.addEventListener(
+      workerContainer.addEventListener(
         "controllerchange",
         () => {
           resolve();
@@ -20,19 +21,25 @@ test("registers, activates, and precaches static & build assets", async ({ page 
         },
       );
       await promise;
+    };
+    if (!workerContainer.controller) {
+      await waitForController();
     }
     const activeWorker = registration.active;
     if (activeWorker && activeWorker.state !== "activated") {
-      const { promise, resolve } = Promise.withResolvers<void>();
-      const handleStateChange = () => {
-        if (activeWorker.state === "activated") {
-          activeWorker.removeEventListener("statechange", handleStateChange);
-          resolve();
-        }
+      const waitForActivation = async (): Promise<void> => {
+        const { promise, resolve } = Promise.withResolvers<void>();
+        const handleStateChange = () => {
+          if (activeWorker.state === "activated") {
+            activeWorker.removeEventListener("statechange", handleStateChange);
+            resolve();
+          }
+        };
+        activeWorker.addEventListener("statechange", handleStateChange);
+        handleStateChange();
+        await promise;
       };
-      activeWorker.addEventListener("statechange", handleStateChange);
-      handleStateChange();
-      await promise;
+      await waitForActivation();
     }
     return {
       activeState: registration.active?.state,
@@ -60,11 +67,7 @@ test("registers, activates, and precaches static & build assets", async ({ page 
   expect(cachedPaths).toContain("/favicon.png");
   expect(cachedPaths.some((path) => path.startsWith("/_app/immutable/"))).toBe(true);
 });
-
-test("serves cached routes and assets offline, then falls back for an uncached navigation", async ({
-  context,
-  page,
-}) => {
+const cacheAnimalRoute = async (page: Page) => {
   await page.goto("/");
   await page.evaluate(async () => navigator.serviceWorker.ready);
   await page.goto("/animals");
@@ -84,7 +87,9 @@ test("serves cached routes and assets offline, then falls back for an uncached n
       ),
     )
     .toEqual({ asset: true, route: true });
+};
 
+const verifyCachedAnimalPageAndIcon = async (context: BrowserContext, page: Page) => {
   await context.setOffline(true);
   await page.reload();
   await expect(page).toHaveURL(/\/animals$/u);
@@ -94,7 +99,9 @@ test("serves cached routes and assets offline, then falls back for an uncached n
     return response.ok;
   });
   expect(faviconOk).toBe(true);
+};
 
+const openOfflineFallbackAndFindRetry = async (page: Page) => {
   await page.goto("/pwa-uncached-offline-probe");
   await expect(page.getByRole("heading", { name: /offline/iu })).toBeVisible();
 
@@ -108,6 +115,16 @@ test("serves cached routes and assets offline, then falls back for an uncached n
       ),
     ),
   ).toBe(false);
+  return retry;
+};
+
+test("serves cached routes and assets offline, then falls back for an uncached navigation", async ({
+  context,
+  page,
+}) => {
+  await cacheAnimalRoute(page);
+  await verifyCachedAnimalPageAndIcon(context, page);
+  const retry = await openOfflineFallbackAndFindRetry(page);
 
   await context.setOffline(false);
   await retry.click();
@@ -151,6 +168,27 @@ test("styles the offline page with the app's fonts & the player's saved theme", 
 
 const isCached = (page: Page, path: string): Promise<boolean> =>
   page.evaluate(async (key) => (await caches.match(key)) !== undefined, path);
+const openMuseumFromHome = async (page: Page) => {
+  await page
+    .getByRole("link", { name: /^Museum/u })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/en\/museum$/u);
+};
+
+const returnHomeWhileOffline = async (page: Page) => {
+  // Back to the entry the first document's client-side navigation left behind.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en$/u);
+  await expect(page.getByRole("main")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
+};
+const verifyQueryRouteRemainsAvailableOffline = async (page: Page) => {
+  // The welcome card links the data page with a query, which a reload keeps.
+  await page.goto("/en/data?section=import");
+  await expect(page).toHaveURL(/\/en\/data\?section=import$/u);
+  await expect(page.getByRole("heading", { level: 1, name: "Data management" })).toBeVisible();
+};
 
 // Browsing is client-side, so no page reached by tapping loads through the worker. It caches every
 // page of the player's languages instead, so an offline reload finds each one (#204).
@@ -161,27 +199,14 @@ test("reloads a page reached only by tapping while offline, then goes back", asy
   await page.goto("/en");
   await waitForControl(page);
   await expect.poll(() => isCached(page, "/en/museum")).toBe(true);
-  await page
-    .getByRole("link", { name: /^Museum/u })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/en\/museum$/u);
+  await openMuseumFromHome(page);
 
   await goOffline(context);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Museum" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
-
-  // Back to the entry the first document's client-side navigation left behind.
-  await page.goBack();
-  await expect(page).toHaveURL(/\/en$/u);
-  await expect(page.getByRole("main")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /offline/iu })).toBeHidden();
-
-  // The welcome card links the data page with a query, which a reload keeps.
-  await page.goto("/en/data?section=import");
-  await expect(page).toHaveURL(/\/en\/data\?section=import$/u);
-  await expect(page.getByRole("heading", { level: 1, name: "Data management" })).toBeVisible();
+  await returnHomeWhileOffline(page);
+  await verifyQueryRouteRemainsAvailableOffline(page);
 });
 
 test("speaks the uncached URL's locale on the offline page", async ({ context, page }) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { LocaleCode } from "#lib/types/locale.js";
 import { LOCALE_CODES } from "#lib/types/locale.js";
 
 import { makeFiddle, stubLocalizer } from "../test-helpers.js";
@@ -39,6 +40,11 @@ describe(extractPetCosmetics, () => {
     expect(extractPetCosmetics(fiddle, localizer).cosmetics).toStrictEqual({});
   });
 });
+
+const mimicSkinName = (locale: LocaleCode) => [
+  locale,
+  { pet_skin_mimic: locale === "ko" ? "미믹" : "Pet Skin: Mimic" },
+];
 
 describe(extractPetSkins, () => {
   it("extracts structural skins and strips each locale's pet skin prefix", () => {
@@ -94,10 +100,7 @@ describe(extractPetSkins, () => {
       items: { other: { monster_drops: { pet_skin_mimic: { pet_skin_unlock: "mimic" } } } },
     });
     const itemLocaleNames = Object.fromEntries(
-      LOCALE_CODES.map((locale) => [
-        locale,
-        { pet_skin_mimic: locale === "ko" ? "미믹" : "Pet Skin: Mimic" },
-      ]),
+      LOCALE_CODES.map((entry) => mimicSkinName(entry)),
     ) as never;
 
     expect(() => extractPetSkins(fiddle, itemLocaleNames)).toThrow(/"pet_skin_mimic".*"ko"/u);

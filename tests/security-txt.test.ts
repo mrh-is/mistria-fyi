@@ -7,6 +7,7 @@ const securityPolicy = readFileSync(new URL("../SECURITY.md", import.meta.url), 
 
 const field = (name: string): string | undefined =>
   new RegExp(`^${name}: (.+)$`, "mu").exec(file)?.[1];
+const expiryField = () => field("Expires") ?? "";
 
 describe("security.txt (RFC 9116)", () => {
   it("has the required Contact, Expires, & Canonical fields", () => {
@@ -16,7 +17,7 @@ describe("security.txt (RFC 9116)", () => {
   });
 
   it("expires more than 30 days from now, so it gets refreshed before it lapses", () => {
-    const expires = new Date(field("Expires") ?? "");
+    const expires = new Date(expiryField());
 
     expect(Number.isNaN(expires.getTime())).toBe(false);
 

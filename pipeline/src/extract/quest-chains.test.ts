@@ -18,7 +18,7 @@ const makeFiddle = (overrides: {
   requirements: overrides.requirements ?? {},
 });
 
-describe("extractQuestChains — story chain", () => {
+describe("extractQuestChains: story chain: letter & cutscene gates", () => {
   it("extracts a story quest prerequisite from a letter's completed_quest requirement", () => {
     const fiddle = makeFiddle({
       letters: {
@@ -129,46 +129,41 @@ describe("extractQuestChains — story chain", () => {
     expect(result.story["quest_a" as QuestId]).toStrictEqual({ prerequisites: ["prereq_quest"] });
     expect(result.story["quest_b" as QuestId]).toStrictEqual({ prerequisites: ["prereq_quest"] });
   });
+});
 
-  it("applies hardcoded prerequisite overrides for cutscene-started quests", () => {
-    const fiddle = makeFiddle({
-      quests: {
-        story_quests: {
-          breaking_the_final_seal: { stages: [] },
-          breaking_the_fire_seal: { stages: [] },
-          breaking_the_ruins_seal: { stages: [] },
-          creating_the_void_mass: { stages: [] },
-          delivering_the_sealing_scroll: { stages: [] },
-          find_the_magic_key: { stages: [] },
-          procuring_the_sealing_scroll: { stages: [] },
-          the_dragonsworn_tablet: { stages: [] },
-          the_fire_tablet: { stages: [] },
-        },
+const extractReviewedCutscenePrerequisites = () => {
+  const fiddle = makeFiddle({
+    quests: {
+      story_quests: {
+        breaking_the_final_seal: { stages: [] },
+        breaking_the_fire_seal: { stages: [] },
+        breaking_the_ruins_seal: { stages: [] },
+        creating_the_void_mass: { stages: [] },
+        delivering_the_sealing_scroll: { stages: [] },
+        find_the_magic_key: { stages: [] },
+        procuring_the_sealing_scroll: { stages: [] },
+        the_dragonsworn_tablet: { stages: [] },
+        the_fire_tablet: { stages: [] },
       },
-    });
-    const result = extractQuestChains(fiddle as never);
+    },
+  });
+  const result = extractQuestChains(fiddle as never);
+  return result;
+};
 
-    expect(result.story["breaking_the_fire_seal" as QuestId].prerequisites).toStrictEqual([
-      "the_fire_tablet",
-    ]);
-    expect(result.story["delivering_the_sealing_scroll" as QuestId].prerequisites).toStrictEqual([
-      "procuring_the_sealing_scroll",
-    ]);
-    expect(result.story["find_the_magic_key" as QuestId].prerequisites).toStrictEqual([
-      "breaking_the_fire_seal",
-    ]);
-    expect(result.story["creating_the_void_mass" as QuestId].prerequisites).toStrictEqual([
-      "find_the_magic_key",
-    ]);
-    expect(result.story["breaking_the_ruins_seal" as QuestId].prerequisites).toStrictEqual([
-      "creating_the_void_mass",
-    ]);
-    expect(result.story["the_dragonsworn_tablet" as QuestId].prerequisites).toStrictEqual([
-      "breaking_the_ruins_seal",
-    ]);
-    expect(result.story["breaking_the_final_seal" as QuestId].prerequisites).toStrictEqual([
-      "the_dragonsworn_tablet",
-    ]);
+describe("extractQuestChains: story chain: reviewed prerequisites", () => {
+  it.each([
+    ["breaking_the_fire_seal", "the_fire_tablet"],
+    ["delivering_the_sealing_scroll", "procuring_the_sealing_scroll"],
+    ["find_the_magic_key", "breaking_the_fire_seal"],
+    ["creating_the_void_mass", "find_the_magic_key"],
+    ["breaking_the_ruins_seal", "creating_the_void_mass"],
+    ["the_dragonsworn_tablet", "breaking_the_ruins_seal"],
+    ["breaking_the_final_seal", "the_dragonsworn_tablet"],
+  ])("applies the reviewed cutscene prerequisite for %s", (questId, prerequisite) => {
+    const result = extractReviewedCutscenePrerequisites();
+
+    expect(result.story[questId as QuestId].prerequisites).toStrictEqual([prerequisite]);
   });
 
   it("does not duplicate prerequisites when both a cutscene and an override supply the same one", () => {

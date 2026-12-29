@@ -112,11 +112,7 @@ const retryAfterNavigation = async <Value>(operation: () => Promise<Value>): Pro
     .toBe(true);
   return result.promise;
 };
-
-test("keeps offline navigation to an unopened category working while an update waits", async ({
-  context,
-  page,
-}) => {
+const cacheEnglishBeforeUpdate = async (page: Page) => {
   await page.goto("/en");
   await waitForControl(page);
   const oldCache = versionCacheOf(await cacheNames(page));
@@ -130,49 +126,73 @@ test("keeps offline navigation to an unopened category working while an update w
       }, englishChunks),
     )
     .toBe(true);
+  return oldCache;
+};
+
+const holdUpdateWithSettingsDialog = async (page: Page) => {
   await page.getByRole("button", { name: "Quick settings" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await markDocument(page);
+};
+const installUpdateWithoutReload = async (
+  page: Page,
+  context: BrowserContext,
+  newVersion: string,
+) => {
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  await waitForTakeover(context, `cache-${newVersion}`);
+  expect(await stillSameDocument(page)).toBe(true);
+};
+
+const openUnvisitedRecipesWhileOffline = async (context: BrowserContext, page: Page) => {
+  await goOffline(context);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page
+    .getByRole("link", { name: /^Recipes/u })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/en\/recipes$/u);
+  await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
+  expect(await stillSameDocument(page)).toBe(true);
+};
+
+const traverseOfflineRecipeHistory = async (page: Page) => {
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en$/u);
+  expect(await stillSameDocument(page)).toBe(true);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/en\/recipes$/u);
+  await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
+  expect(await stillSameDocument(page)).toBe(true);
+};
+
+const reconnectAndWaitForRecipeReload = async (page: Page, context: BrowserContext) => {
+  const reloaded = page.waitForEvent("load");
+  await goOnline(context);
+  await reloaded;
+  await waitForControl(page);
+  expect(await stillSameDocument(page)).toBe(false);
+  await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
+};
+
+test("keeps offline navigation to an unopened category working while an update waits", async ({
+  context,
+  page,
+}) => {
+  const oldCache = await cacheEnglishBeforeUpdate(page);
+  await holdUpdateWithSettingsDialog(page);
   const { newVersion, restore } = deployNewVersion(oldCache.slice("cache-".length));
   try {
-    await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
-    await waitForTakeover(context, `cache-${newVersion}`);
-    expect(await stillSameDocument(page)).toBe(true);
-
-    await goOffline(context);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toBeHidden();
-    await page
-      .getByRole("link", { name: /^Recipes/u })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/en\/recipes$/u);
-    await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
-    expect(await stillSameDocument(page)).toBe(true);
-
-    await page.goBack();
-    await expect(page).toHaveURL(/\/en$/u);
-    expect(await stillSameDocument(page)).toBe(true);
-    await page.goForward();
-    await expect(page).toHaveURL(/\/en\/recipes$/u);
-    await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
-    expect(await stillSameDocument(page)).toBe(true);
-
-    const reloaded = page.waitForEvent("load");
-    await goOnline(context);
-    await reloaded;
-    await waitForControl(page);
-    expect(await stillSameDocument(page)).toBe(false);
-    await expect(page.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
+    await installUpdateWithoutReload(page, context, newVersion);
+    await openUnvisitedRecipesWhileOffline(context, page);
+    await traverseOfflineRecipeHistory(page);
+    await reconnectAndWaitForRecipeReload(page, context);
   } finally {
     restore();
   }
 });
-
-test("activates a new version on its own, reloading idle tabs at once & a busy one when it's free", async ({
-  context,
-  page,
-}) => {
+const openIdleAndBusyTabs = async (page: Page, context: BrowserContext) => {
   await page.clock.install();
   await page.goto("/en");
   await waitForControl(page);
@@ -181,57 +201,108 @@ test("activates a new version on its own, reloading idle tabs at once & a busy o
   await waitForControl(busyTab);
   // Each open page reports its version; the worker keeps that version's cache while one runs it.
   await expect.poll(() => reportedVersions(page).then((versions) => versions.length)).toBe(2);
+  return busyTab;
+};
 
+const waitForIdleTabUpdate = async ({
+  page,
+  context,
+  newCache,
+  busyTab,
+  oldCache,
+}: {
+  busyTab: Page;
+  context: BrowserContext;
+  newCache: string;
+  oldCache: string;
+  page: Page;
+}) => {
+  // No focus or visibility event, and nobody accepts anything: the production poll detects the
+  // deploy, the new version installs & takes over, and the idle tab reloads onto it.
+  const idleReload = page.waitForEvent("load");
+  await page.clock.runFor(600_001);
+  await idleReload;
+  await waitForTakeover(context, newCache);
+  await retryAfterNavigation(() => waitForControl(page));
+  // The busy tab still runs the old version, so its cache stays.
+  const names = await cacheNames(busyTab);
+  expect(names).toEqual(expect.arrayContaining([oldCache, newCache]));
+  expect(await cacheHolds(busyTab, newCache, "/en")).toBe(true);
+};
+
+const verifyBusyTabDoesNotReload = async (busyTab: Page) => {
+  // The busy tab stays put, dialog and all, past several of its safe-moment checks.
+  await busyTab.waitForTimeout(2500);
+  expect(await stillSameDocument(busyTab)).toBe(true);
+  await expect(busyTab.getByRole("dialog")).toBeVisible();
+};
+
+const closeBusyDialogAndWaitForReload = async (busyTab: Page) => {
+  // Closing the dialog is its safe moment.
+  const busyReload = busyTab.waitForEvent("load");
+  await busyTab.keyboard.press("Escape");
+  await busyReload;
+  await retryAfterNavigation(() => waitForControl(busyTab));
+  expect(await retryAfterNavigation(() => stillSameDocument(busyTab))).toBe(false);
+};
+
+const verifyOldCacheCleanup = async ({
+  page,
+  oldCache,
+  newVersion,
+  busyTab,
+  newCache,
+}: {
+  busyTab: Page;
+  newCache: string;
+  newVersion: string;
+  oldCache: string;
+  page: Page;
+}) => {
+  // Once no open page runs the old version, its cache goes.
+  expect(await retryAfterNavigation(() => cacheNames(page))).toContain(oldCache);
+  await expect
+    .poll(() =>
+      retryAfterNavigation(() => reportedVersions(page)).then((versions) => versions.length),
+    )
+    .toBe(2);
+  await expect
+    .poll(async () => {
+      // A reload can replace a client after its report, so repeat both reports until cleanup.
+      await retryAfterNavigation(() => reportVersion(page, newVersion));
+      await retryAfterNavigation(() => reportVersion(busyTab, newVersion));
+      return retryAfterNavigation(() => cacheNames(page));
+    })
+    .not.toContain(oldCache);
+  expect(await retryAfterNavigation(() => cacheNames(page))).toContain(newCache);
+};
+const deployFromControlledPage = async (page: Page) => {
   const oldCache = versionCacheOf(await cacheNames(page));
   const { newVersion, restore } = deployNewVersion(oldCache.slice("cache-".length));
-  const newCache = `cache-${newVersion}`;
+  return { newCache: `cache-${newVersion}`, newVersion, oldCache, restore };
+};
+
+const holdUpdateWithDisclosureInBusyTab = async (busyTab: Page) => {
+  // The busy tab has a dialog open, which an update must never interrupt.
+  await busyTab.getByRole("button", { name: "AI disclosure" }).click();
+  await expect(busyTab.getByRole("dialog")).toBeVisible();
+  await markDocument(busyTab);
+};
+
+test("activates a new version on its own, reloading idle tabs at once & a busy one when it's free", async ({
+  context,
+  page,
+}) => {
+  const busyTab = await openIdleAndBusyTabs(page, context);
+
+  const { newCache, newVersion, oldCache, restore } = await deployFromControlledPage(page);
 
   try {
-    // The busy tab has a dialog open, which an update must never interrupt.
-    await busyTab.getByRole("button", { name: "AI disclosure" }).click();
-    await expect(busyTab.getByRole("dialog")).toBeVisible();
-    await markDocument(busyTab);
-
-    // No focus or visibility event, and nobody accepts anything: the production poll detects the
-    // deploy, the new version installs & takes over, and the idle tab reloads onto it.
-    const idleReload = page.waitForEvent("load");
-    await page.clock.runFor(600_001);
-    await idleReload;
-    await waitForTakeover(context, newCache);
-    await retryAfterNavigation(() => waitForControl(page));
-    // The busy tab still runs the old version, so its cache stays.
-    const names = await cacheNames(busyTab);
-    expect(names).toEqual(expect.arrayContaining([oldCache, newCache]));
-    expect(await cacheHolds(busyTab, newCache, "/en")).toBe(true);
-
-    // The busy tab stays put, dialog and all, past several of its safe-moment checks.
-    await busyTab.waitForTimeout(2500);
-    expect(await stillSameDocument(busyTab)).toBe(true);
-    await expect(busyTab.getByRole("dialog")).toBeVisible();
-
-    // Closing the dialog is its safe moment.
-    const busyReload = busyTab.waitForEvent("load");
-    await busyTab.keyboard.press("Escape");
-    await busyReload;
-    await retryAfterNavigation(() => waitForControl(busyTab));
-    expect(await retryAfterNavigation(() => stillSameDocument(busyTab))).toBe(false);
-
-    // Once no open page runs the old version, its cache goes.
-    expect(await retryAfterNavigation(() => cacheNames(page))).toContain(oldCache);
-    await expect
-      .poll(() =>
-        retryAfterNavigation(() => reportedVersions(page)).then((versions) => versions.length),
-      )
-      .toBe(2);
-    await expect
-      .poll(async () => {
-        // A reload can replace a client after its report, so repeat both reports until cleanup.
-        await retryAfterNavigation(() => reportVersion(page, newVersion));
-        await retryAfterNavigation(() => reportVersion(busyTab, newVersion));
-        return retryAfterNavigation(() => cacheNames(page));
-      })
-      .not.toContain(oldCache);
-    expect(await retryAfterNavigation(() => cacheNames(page))).toContain(newCache);
+    await holdUpdateWithDisclosureInBusyTab(busyTab);
+    await waitForIdleTabUpdate({ busyTab, context, newCache, oldCache, page });
+    await verifyBusyTabDoesNotReload(busyTab);
+    await closeBusyDialogAndWaitForReload(busyTab);
+    await verifyOldCacheCleanup({ busyTab, newCache, newVersion, oldCache, page });
   } finally {
     restore();
   }
@@ -255,75 +326,93 @@ const unloadedNodeChunk = async (page: Page, cacheName: string): Promise<string>
   }
   return path;
 };
-
-test("keeps serving an old page's lazy chunks from its version's cache after the update", async ({
-  context,
-  page,
-}) => {
+const findOldVersionLazyChunk = async (page: Page) => {
   await page.goto("/en/about");
   await waitForControl(page);
   await expect.poll(() => reportedVersions(page).then((versions) => versions.length)).toBe(1);
   const oldCache = versionCacheOf(await cacheNames(page));
   const chunk = await unloadedNodeChunk(page, oldCache);
+  return { chunk, oldCache };
+};
 
+const holdUpdateWithDisclosureDialog = async (page: Page) => {
   // Busy, so it stays on the old version after the new one takes over.
   await page.getByRole("button", { name: "AI disclosure" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await markDocument(page);
+};
+
+const activateVersionWithOldPageOpen = async (page: Page, newCache: string) => {
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        return registration.active?.state === "activated" && registration.waiting === null;
+      }),
+    )
+    .toBe(true);
+  await expect.poll(() => cacheNames(page)).toContain(newCache);
+};
+
+const removeNewVersionCopyOfChunk = async ({
+  page,
+  newCache,
+  chunk,
+  context,
+}: {
+  chunk: string;
+  context: BrowserContext;
+  newCache: string;
+  page: Page;
+}) => {
+  // Make the old version's cache the only copy of the chunk, as after a real deploy: the new
+  // build doesn't have it, and the server no longer serves it.
+  await page.evaluate(
+    async ([name, path]) => {
+      const cache = await caches.open(name);
+      await cache.delete(path);
+    },
+    [newCache, chunk],
+  );
+  await context.route(
+    (url) => url.pathname === chunk,
+    (route) => route.fulfill({ body: "Not Found", status: 404 }),
+  );
+};
+const verifyLazyChunkLoadsFromOldCache = async (page: Page, chunk: string) => {
+  const imported = await page.evaluate(async (path) => {
+    try {
+      await import(/* @vite-ignore */ path);
+      return true;
+    } catch {
+      return false;
+    }
+  }, chunk);
+  expect(imported).toBe(true);
+  expect(await stillSameDocument(page)).toBe(true);
+};
+
+test("keeps serving an old page's lazy chunks from its version's cache after the update", async ({
+  context,
+  page,
+}) => {
+  const { oldCache, chunk } = await findOldVersionLazyChunk(page);
+  await holdUpdateWithDisclosureDialog(page);
 
   const { newVersion, restore } = deployNewVersion(oldCache.slice("cache-".length));
   const newCache = `cache-${newVersion}`;
   try {
-    await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const registration = await navigator.serviceWorker.ready;
-          return registration.active?.state === "activated" && registration.waiting === null;
-        }),
-      )
-      .toBe(true);
-    await expect.poll(() => cacheNames(page)).toContain(newCache);
-
-    // Make the old version's cache the only copy of the chunk, as after a real deploy: the new
-    // build doesn't have it, and the server no longer serves it.
-    await page.evaluate(
-      async ([name, path]) => {
-        const cache = await caches.open(name);
-        await cache.delete(path);
-      },
-      [newCache, chunk],
-    );
-    await context.route(
-      (url) => url.pathname === chunk,
-      (route) => route.fulfill({ body: "Not Found", status: 404 }),
-    );
-
-    const imported = await page.evaluate(async (path) => {
-      try {
-        await import(/* @vite-ignore */ path);
-        return true;
-      } catch {
-        return false;
-      }
-    }, chunk);
-    expect(imported).toBe(true);
-    expect(await stillSameDocument(page)).toBe(true);
+    await activateVersionWithOldPageOpen(page, newCache);
+    await removeNewVersionCopyOfChunk({ chunk, context, newCache, page });
+    await verifyLazyChunkLoadsFromOldCache(page, chunk);
   } finally {
     restore();
   }
 });
 
 const isEnglishHome = (url: URL): boolean => url.pathname === "/en";
-
-test("reloads an uncontrolled page from the network even with an old active worker", async ({
-  context,
-  page,
-}) => {
-  await page.goto("/en");
-  await waitForControl(page);
-  const oldCache = versionCacheOf(await cacheNames(page));
-
+const reloadWithoutServiceWorkerControl = async (context: BrowserContext, page: Page) => {
   // Hydration can finish after `load`. Slowing its entry chunk keeps that order on every run, so
   // the wait for hydration below stays necessary.
   const hydrationEntry = /\/_app\/immutable\/entry\/start\./u;
@@ -347,7 +436,14 @@ test("reloads an uncontrolled page from the network even with an old active work
       return registration?.active?.state;
     }),
   ).toBe("activated");
+  return session;
+};
 
+const makeReloadProbeReturnNetworkPage = async (
+  page: Page,
+  oldCache: string,
+  context: BrowserContext,
+) => {
   await page.evaluate(async (name) => {
     const cache = await caches.open(name);
     await cache.put(
@@ -363,18 +459,37 @@ test("reloads an uncontrolled page from the network even with an old active work
       response,
     });
   });
+};
+const openAndReadInitialWorkerCache = async (page: Page) => {
+  await page.goto("/en");
+  await waitForControl(page);
+  const oldCache = versionCacheOf(await cacheNames(page));
+  return oldCache;
+};
+
+const verifyUncontrolledPageReloadsFromNetwork = async (page: Page) => {
+  // An idle page reloads on detection, with no prompt to accept.
+  const reload = page.waitForEvent("load");
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  await reload;
+  expect(
+    await page.evaluate(() =>
+      document.head.querySelector('meta[name="pwa-build-source"]')?.getAttribute("content"),
+    ),
+  ).toBe("network");
+  await expect(page.getByRole("main")).toBeVisible();
+};
+
+test("reloads an uncontrolled page from the network even with an old active worker", async ({
+  context,
+  page,
+}) => {
+  const oldCache = await openAndReadInitialWorkerCache(page);
+  const session = await reloadWithoutServiceWorkerControl(context, page);
+  await makeReloadProbeReturnNetworkPage(page, oldCache, context);
   const { restore } = deployNewVersion(oldCache.slice("cache-".length));
   try {
-    // An idle page reloads on detection, with no prompt to accept.
-    const reload = page.waitForEvent("load");
-    await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
-    await reload;
-    expect(
-      await page.evaluate(() =>
-        document.head.querySelector('meta[name="pwa-build-source"]')?.getAttribute("content"),
-      ),
-    ).toBe("network");
-    await expect(page.getByRole("main")).toBeVisible();
+    await verifyUncontrolledPageReloadsFromNetwork(page);
   } finally {
     restore();
     await session.detach();
@@ -430,65 +545,138 @@ const lastLocale = (page: Page): Promise<unknown> =>
     return record?.json() as Promise<unknown>;
   });
 
-// Timed for the instant Chromium stops the old worker, which restarts it to answer. The window is
-// narrow, so a late request misses it and the takeover simply proceeds; nothing asserts the restart.
-// An undebugged browser waits about 30 s here, and `stopRestartedWorkers` stands in for that. The
-// relaunch case makes the request from a page opened after the first closed.
+// The request is timed for the instant Chromium stops the old worker, which restarts it to answer.
+// The window is narrow, so a late request misses it and the takeover simply proceeds; nothing asserts
+// the restart. An undebugged browser waits about 30 s here, and `stopRestartedWorkers` stands in for
+// that.
+const fetchWhileInstalledWorkerTakesOver = async (
+  page: Page,
+  context: BrowserContext,
+  newVersion: string,
+) => {
+  const reloaded = page.waitForEvent("load");
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    registration.addEventListener("updatefound", () => {
+      const worker = registration.installing;
+      worker?.addEventListener("statechange", () => {
+        if (worker.state === "installed") {
+          void fetch("/robots.txt?mid-takeover");
+        }
+      });
+    });
+    globalThis.dispatchEvent(new Event("focus"));
+  });
+  await waitForTakeover(context, `cache-${newVersion}`);
+  await reloaded;
+  await waitForControl(page);
+};
+
+/** With `relaunch`, the page returned is one opened after the first closed. */
+const openControlledClient = async (
+  firstPage: Page,
+  context: BrowserContext,
+  relaunch: boolean,
+): Promise<Page> => {
+  let page = firstPage;
+  await page.goto("/en");
+  await waitForControl(page);
+  if (relaunch) {
+    await page.close();
+    page = await context.newPage();
+    await page.goto("/en");
+    await waitForControl(page);
+  }
+  return page;
+};
+
 for (const relaunch of [false, true]) {
   test(`takes over after a page request restarts the old worker mid-takeover${relaunch ? ", after a relaunch" : ""}`, async ({
     context,
     page: firstPage,
   }) => {
-    let page = firstPage;
-    await page.goto("/en");
-    await waitForControl(page);
-    if (relaunch) {
-      await page.close();
-      page = await context.newPage();
-      await page.goto("/en");
-      await waitForControl(page);
-    }
+    const page = await openControlledClient(firstPage, context, relaunch);
     const oldCache = versionCacheOf(await cacheNames(page));
     const { newVersion, restore } = deployNewVersion(oldCache.slice("cache-".length));
 
     try {
-      const reloaded = page.waitForEvent("load");
-      await page.evaluate(async () => {
-        const registration = await navigator.serviceWorker.ready;
-        registration.addEventListener("updatefound", () => {
-          const worker = registration.installing;
-          worker?.addEventListener("statechange", () => {
-            if (worker.state === "installed") {
-              void fetch("/robots.txt?mid-takeover");
-            }
-          });
-        });
-        globalThis.dispatchEvent(new Event("focus"));
-      });
-      await waitForTakeover(context, `cache-${newVersion}`);
-      await reloaded;
-      await waitForControl(page);
+      await fetchWhileInstalledWorkerTakesOver(page, context, newVersion);
     } finally {
       restore();
     }
   });
 }
 
-// A new version reads the last-used locale partway through its install. A language switch after
-// that read, but before the install finishes, must still reach it: the next launch may be offline
-// (#18).
-test("relaunches offline in a language chosen while a new version was installing", async ({
-  context,
-  page,
-}) => {
+const cacheInitialEnglishLocale = async (page: Page) => {
   await page.goto("/");
   await waitForControl(page);
   await expect.poll(() => lastLocale(page)).toBe("en");
+};
 
-  const oldCache = versionCacheOf(await cacheNames(page));
-  const { newVersion, restore } = deployNewVersion(oldCache.slice("cache-".length));
-  const newCache = `cache-${newVersion}`;
+const startUpdateAndWaitForLocaleRead = async (page: Page, localeRead: Promise<boolean>) => {
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  await localeRead;
+};
 
+const switchToJapaneseWhileInstalling = async (page: Page, oldCache: string) => {
+  await page.getByRole("button", { name: "Quick settings" }).click();
+  await page.getByRole("button", { name: "Choose language" }).click();
+  await page.getByRole("button", { name: /^日本語/u }).click();
+  await expect(page).toHaveURL(/\/ja$/u);
+  await expect.poll(() => lastLocale(page)).toBe("ja");
+  // Let the active version finish caching Japanese's pages first. Chromium stops it for the
+  // takeover once idle, and a request restarting it then holds the takeover off: under
+  // Playwright, the restarted worker never reads as idle.
+  const japanesePages = PRERENDERED_ROUTES.map((route) => `/ja${route}`);
+  await expect
+    .poll(async () => {
+      const cached = await Promise.all(
+        japanesePages.map(async (path) => cacheHolds(page, oldCache, path)),
+      );
+      return cached.every(Boolean);
+    })
+    .toBe(true);
+};
+
+const finishUpdateWithJapaneseCached = async ({
+  page,
+  releaseHome,
+  context,
+  newCache,
+}: {
+  context: BrowserContext;
+  newCache: string;
+  page: Page;
+  releaseHome: (value: boolean | PromiseLike<boolean>) => void;
+}) => {
+  // The idle page reloads onto the new version once it takes over.
+  const reloaded = page.waitForEvent("load");
+  releaseHome(true);
+  await waitForTakeover(context, newCache);
+  await reloaded;
+  await waitForControl(page);
+  await context.unroute(isEnglishHome);
+  // The switch reached the installing version itself, not only the active one. Waited for before
+  // going offline: the new version's own fetch may still be in flight.
+  await expect.poll(() => cacheHolds(page, newCache, "/ja")).toBe(true);
+};
+
+const relaunchJapaneseOffline = async (context: BrowserContext, page: Page) => {
+  // Force-quit and go offline: the next launch can't fetch what it's missing.
+  await goOffline(context);
+  await page.close();
+  const relaunched = await context.newPage();
+  await relaunched.goto("/");
+  await expect(relaunched).toHaveURL(/\/ja$/u);
+  await expect(relaunched.getByRole("main")).toBeVisible();
+  await waitForHydration(relaunched);
+  // The Japanese CSS includes M PLUS 1p's Greek subset for shared characters such as spaces.
+  // Let the offline font requests fail before the network fixture checks for unhandled requests.
+  await relaunched.evaluate(async () => {
+    await document.fonts.ready;
+  });
+};
+const holdInstalledVersionHomeRequest = async (context: BrowserContext) => {
   // The new version precaches the English home page right after reading the offline locales. Hold
   // that fetch until the switch below has happened.
   const { promise: homeHeld, resolve: releaseHome } = Promise.withResolvers<boolean>();
@@ -498,57 +686,100 @@ test("relaunches offline in a language chosen while a new version was installing
     await homeHeld;
     await route.continue();
   });
+  return { localeRead, releaseHome };
+};
+
+// A new version reads the last-used locale partway through its install. A language switch after
+// that read, but before the install finishes, must still reach it: the next launch may be offline
+// (#18).
+test("relaunches offline in a language chosen while a new version was installing", async ({
+  context,
+  page,
+}) => {
+  await cacheInitialEnglishLocale(page);
+
+  const { newCache, oldCache, restore } = await deployFromControlledPage(page);
+  const { releaseHome, localeRead } = await holdInstalledVersionHomeRequest(context);
 
   try {
-    await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
-    await localeRead;
-
-    await page.getByRole("button", { name: "Quick settings" }).click();
-    await page.getByRole("button", { name: "Choose language" }).click();
-    await page.getByRole("button", { name: /^日本語/u }).click();
-    await expect(page).toHaveURL(/\/ja$/u);
-    await expect.poll(() => lastLocale(page)).toBe("ja");
-    // Let the active version finish caching Japanese's pages first. Chromium stops it for the
-    // takeover once idle, and a request restarting it then holds the takeover off: under
-    // Playwright, the restarted worker never reads as idle.
-    const japanesePages = PRERENDERED_ROUTES.map((route) => `/ja${route}`);
-    await expect
-      .poll(async () => {
-        const cached = await Promise.all(
-          japanesePages.map(async (path) => cacheHolds(page, oldCache, path)),
-        );
-        return cached.every(Boolean);
-      })
-      .toBe(true);
-
-    // The idle page reloads onto the new version once it takes over.
-    const reloaded = page.waitForEvent("load");
-    releaseHome(true);
-    await waitForTakeover(context, newCache);
-    await reloaded;
-    await waitForControl(page);
-    await context.unroute(isEnglishHome);
-    // The switch reached the installing version itself, not only the active one. Waited for before
-    // going offline: the new version's own fetch may still be in flight.
-    await expect.poll(() => cacheHolds(page, newCache, "/ja")).toBe(true);
-
-    // Force-quit and go offline: the next launch can't fetch what it's missing.
-    await goOffline(context);
-    await page.close();
-    const relaunched = await context.newPage();
-    await relaunched.goto("/");
-    await expect(relaunched).toHaveURL(/\/ja$/u);
-    await expect(relaunched.getByRole("main")).toBeVisible();
-    await waitForHydration(relaunched);
-    // The Japanese CSS includes M PLUS 1p's Greek subset for shared characters such as spaces.
-    // Let the offline font requests fail before the network fixture checks for unhandled requests.
-    await relaunched.evaluate(async () => {
-      await document.fonts.ready;
-    });
+    await startUpdateAndWaitForLocaleRead(page, localeRead);
+    await switchToJapaneseWhileInstalling(page, oldCache);
+    await finishUpdateWithJapaneseCached({ context, newCache, page, releaseHome });
+    await relaunchJapaneseOffline(context, page);
   } finally {
     restore();
   }
 });
+const cacheEnglishAndMarkDocument = async (page: Page) => {
+  await page.goto("/");
+  await waitForControl(page);
+  await expect.poll(() => lastLocale(page)).toBe("en");
+  const oldCache = versionCacheOf(await cacheNames(page));
+  await expect.poll(() => cacheHolds(page, oldCache, "/en")).toBe(true);
+  await markDocument(page);
+  return oldCache;
+};
+
+const verifyFailedUpdateProbeKeepsPage = async (
+  page: Page,
+  context: BrowserContext,
+  newCache: string,
+) => {
+  // Before reloading onto the new version, the idle page probes its own URL.
+  const probed = page.waitForResponse(
+    (response) =>
+      isEnglishHome(new URL(response.url())) && response.request().resourceType() === "fetch",
+  );
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  await waitForTakeover(context, newCache);
+  // It answers 503, so the page stays: an unprompted reload never swaps a working page for an
+  // error.
+  const probe = await probed;
+  expect(probe.status()).toBe(503);
+  expect(await stillSameDocument(page)).toBe(true);
+  expect(await cacheHolds(page, newCache, "/en")).toBe(false);
+};
+
+const relaunchEnglishFromOldCache = async (
+  context: BrowserContext,
+  page: Page,
+  oldCache: string,
+) => {
+  await goOffline(context);
+  await page.close();
+  const relaunched = await context.newPage();
+  await relaunched.goto("/");
+  await expect(relaunched).toHaveURL(/\/en$/u);
+  await expect(relaunched.getByRole("main")).toBeVisible();
+  await expect(relaunched.getByRole("heading", { name: /offline/iu })).toBeHidden();
+  expect(await cacheNames(relaunched)).toContain(oldCache);
+  return relaunched;
+};
+
+const updateEnglishCacheAfterReconnecting = async ({
+  context,
+  relaunched,
+  newCache,
+  newVersion,
+  oldCache,
+}: {
+  context: BrowserContext;
+  newCache: string;
+  newVersion: string;
+  oldCache: string;
+  relaunched: Page;
+}) => {
+  // Back online, the next load's message caches the home page in the new version, and the old
+  // version's cache goes once no page runs that version.
+  await context.unroute(isEnglishHome);
+  await goOnline(context);
+  await relaunched.reload();
+  await waitForControl(relaunched);
+  await expect.poll(() => cacheHolds(relaunched, newCache, "/en")).toBe(true);
+  await expect.poll(() => reportedVersions(relaunched).then((versions) => versions.length)).toBe(1);
+  await reportVersion(relaunched, newVersion);
+  await expect.poll(() => cacheNames(relaunched)).not.toContain(oldCache);
+};
 
 // The new version's own fetch of the last-used home page can fail (a dropped connection or a 5xx
 // mid-deploy) without failing its install. Activating must not then delete the old version's cache,
@@ -557,12 +788,7 @@ test("relaunches offline after a new version failed to fetch the last-used home 
   context,
   page,
 }) => {
-  await page.goto("/");
-  await waitForControl(page);
-  await expect.poll(() => lastLocale(page)).toBe("en");
-  const oldCache = versionCacheOf(await cacheNames(page));
-  await expect.poll(() => cacheHolds(page, oldCache, "/en")).toBe(true);
-  await markDocument(page);
+  const oldCache = await cacheEnglishAndMarkDocument(page);
 
   const { newVersion, restore } = deployNewVersion(oldCache.slice("cache-".length));
   const newCache = `cache-${newVersion}`;
@@ -571,45 +797,54 @@ test("relaunches offline after a new version failed to fetch the last-used home 
   );
 
   try {
-    // Before reloading onto the new version, the idle page probes its own URL.
-    const probed = page.waitForResponse(
-      (response) =>
-        isEnglishHome(new URL(response.url())) && response.request().resourceType() === "fetch",
-    );
-    await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
-    await waitForTakeover(context, newCache);
-    // It answers 503, so the page stays: an unprompted reload never swaps a working page for an
-    // error.
-    const probe = await probed;
-    expect(probe.status()).toBe(503);
-    expect(await stillSameDocument(page)).toBe(true);
-    expect(await cacheHolds(page, newCache, "/en")).toBe(false);
-
-    await goOffline(context);
-    await page.close();
-    const relaunched = await context.newPage();
-    await relaunched.goto("/");
-    await expect(relaunched).toHaveURL(/\/en$/u);
-    await expect(relaunched.getByRole("main")).toBeVisible();
-    await expect(relaunched.getByRole("heading", { name: /offline/iu })).toBeHidden();
-    expect(await cacheNames(relaunched)).toContain(oldCache);
-
-    // Back online, the next load's message caches the home page in the new version, and the old
-    // version's cache goes once no page runs that version.
-    await context.unroute(isEnglishHome);
-    await goOnline(context);
-    await relaunched.reload();
-    await waitForControl(relaunched);
-    await expect.poll(() => cacheHolds(relaunched, newCache, "/en")).toBe(true);
-    await expect
-      .poll(() => reportedVersions(relaunched).then((versions) => versions.length))
-      .toBe(1);
-    await reportVersion(relaunched, newVersion);
-    await expect.poll(() => cacheNames(relaunched)).not.toContain(oldCache);
+    await verifyFailedUpdateProbeKeepsPage(page, context, newCache);
+    const relaunched = await relaunchEnglishFromOldCache(context, page, oldCache);
+    await updateEnglishCacheAfterReconnecting({
+      context,
+      newCache,
+      newVersion,
+      oldCache,
+      relaunched,
+    });
   } finally {
     restore();
   }
 });
+const cacheJapaneseAndFrench = async (page: Page) => {
+  await page.goto("/ja");
+  await waitForControl(page);
+  await expect.poll(() => lastLocale(page)).toBe("ja");
+  await page.goto("/fr");
+  await waitForControl(page);
+  await expect.poll(() => lastLocale(page)).toBe("fr");
+};
+
+const verifyUpdatePrecachedOfflineLocales = async (
+  page: Page,
+  context: BrowserContext,
+  newCache: string,
+) => {
+  // The idle page reloads onto the new version once it takes over, destroying any read in flight.
+  const reloaded = page.waitForEvent("load");
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
+  await waitForTakeover(context, newCache);
+  await reloaded;
+  for (const path of ["/", "/en", "/fr", "/fr/museum", "/ja", "/ja/museum", "/ja/everything"]) {
+    // One assertion per page, for its message.
+    expect(await cacheHolds(page, newCache, path), path).toBe(true);
+  }
+  expect(await cacheHolds(page, newCache, "/ko")).toBe(false);
+  expect(await cacheHolds(page, newCache, "/ko/museum")).toBe(false);
+};
+
+const relaunchFrenchOffline = async (context: BrowserContext, page: Page) => {
+  await goOffline(context);
+  await page.close();
+  const relaunched = await context.newPage();
+  await relaunched.goto("/");
+  await expect(relaunched).toHaveURL(/\/fr$/u);
+  await expect(relaunched.getByRole("main")).toBeVisible();
+};
 
 // The reloaded page asks for its own locale & English, so their pages may come from its message.
 // Japanese, used earlier, is an offline locale no page asks for, so its pages prove the install's
@@ -618,36 +853,15 @@ test("precaches `/` & each offline locale's pages when a new version installs", 
   context,
   page,
 }) => {
-  await page.goto("/ja");
-  await waitForControl(page);
-  await expect.poll(() => lastLocale(page)).toBe("ja");
-  await page.goto("/fr");
-  await waitForControl(page);
-  await expect.poll(() => lastLocale(page)).toBe("fr");
+  await cacheJapaneseAndFrench(page);
 
   const oldCache = versionCacheOf(await cacheNames(page));
   const { newVersion, restore } = deployNewVersion(oldCache.slice("cache-".length));
   const newCache = `cache-${newVersion}`;
 
   try {
-    // The idle page reloads onto the new version once it takes over, destroying any read in flight.
-    const reloaded = page.waitForEvent("load");
-    await page.evaluate(() => globalThis.dispatchEvent(new Event("focus")));
-    await waitForTakeover(context, newCache);
-    await reloaded;
-    for (const path of ["/", "/en", "/fr", "/fr/museum", "/ja", "/ja/museum", "/ja/everything"]) {
-      // One assertion per page, for its message.
-      expect(await cacheHolds(page, newCache, path), path).toBe(true);
-    }
-    expect(await cacheHolds(page, newCache, "/ko")).toBe(false);
-    expect(await cacheHolds(page, newCache, "/ko/museum")).toBe(false);
-
-    await goOffline(context);
-    await page.close();
-    const relaunched = await context.newPage();
-    await relaunched.goto("/");
-    await expect(relaunched).toHaveURL(/\/fr$/u);
-    await expect(relaunched.getByRole("main")).toBeVisible();
+    await verifyUpdatePrecachedOfflineLocales(page, context, newCache);
+    await relaunchFrenchOffline(context, page);
   } finally {
     restore();
   }

@@ -33,7 +33,7 @@ const extractAnimals = (fiddle: ReturnType<typeof makeFiddleBase>) => {
 const makeFiddle = (overrides: Record<string, unknown> = {}) =>
   makeFiddleBase({ ranching: { animals: {} }, ...overrides });
 
-describe("extractAnimals", () => {
+describe("extractAnimals: animal records", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
   });
@@ -123,6 +123,12 @@ describe("extractAnimals", () => {
         ],
       },
     });
+  });
+});
+
+describe("extractAnimals: variant tiers & cosmetic filtering", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("groups variants by tier and sorts tiers numerically", () => {
@@ -234,6 +240,12 @@ describe("extractAnimals", () => {
         variantTiers: [],
       },
     });
+  });
+});
+
+describe("extractAnimals: breeding sources & missing fields", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockReturnValue(undefined);
   });
 
   it("assigns breed source to non-default-unlocked variants", () => {

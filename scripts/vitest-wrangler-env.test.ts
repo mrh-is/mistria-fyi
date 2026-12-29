@@ -3,6 +3,7 @@ import { isAbsolute, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { requireFixture } from "#lib/test-utils/require-fixture.js";
 import { hasText } from "#lib/utils/has-text.ts";
 
 import {
@@ -43,14 +44,14 @@ describe("the Vitest Wrangler environment", () => {
 
     expect(directory).toBeDefined();
 
-    if (directory === undefined) {
-      throw new Error("Expected a temporary Wrangler directory");
-    }
+    const sandbox = requireFixture(directory, "Expected isolated Wrangler directory");
 
-    expect(isAbsolute(directory)).toBe(true);
-    expect(existsSync(directory)).toBe(true);
-    expect(env.XDG_CONFIG_HOME).toBe(join(directory, "config"));
-    expect(env.WRANGLER_LOG_PATH).toBe(join(directory, "logs"));
+    expect({ absolute: isAbsolute(sandbox), exists: existsSync(sandbox) }).toStrictEqual({
+      absolute: true,
+      exists: true,
+    });
+    expect(env.XDG_CONFIG_HOME).toBe(join(sandbox, "config"));
+    expect(env.WRANGLER_LOG_PATH).toBe(join(sandbox, "logs"));
     expect(configure({ VITEST: "true" })).not.toBe(directory);
   });
 

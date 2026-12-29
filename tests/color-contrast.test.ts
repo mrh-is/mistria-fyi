@@ -46,11 +46,15 @@ const parseBlock = (selector: string): Record<string, string> => {
   return tokens;
 };
 
-const resolveColor = (tokens: Record<string, string>, name: string): Rgb => {
-  let value = tokens[name];
-  if (!value) {
-    throw new Error(`Token not found: ${name}`);
+const requireColorToken = (value: string | undefined, message: string): string => {
+  if (value === undefined || value === "") {
+    throw new Error(message);
   }
+  return value;
+};
+
+const resolveColor = (tokens: Record<string, string>, name: string): Rgb => {
+  let value = requireColorToken(tokens[name], `Token not found: ${name}`);
 
   const seen = new Set<string>();
   while (value.startsWith("var(--")) {
@@ -59,10 +63,7 @@ const resolveColor = (tokens: Record<string, string>, name: string): Rgb => {
       throw new Error(`Circular reference: ${name}`);
     }
     seen.add(ref);
-    value = tokens[ref];
-    if (!value) {
-      throw new Error(`Unresolved reference: ${ref} (from ${name})`);
-    }
+    value = requireColorToken(tokens[ref], `Unresolved reference: ${ref} (from ${name})`);
   }
 
   return hexToRgb(value);

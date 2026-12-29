@@ -9,12 +9,26 @@ import { assignQuestRequirements } from "./quest-requirements.js";
 import { extractQuests } from "./quests.js";
 import { extractRecipes } from "./recipes.js";
 
+const requireAllConditions = (
+  condition: ReturnType<typeof extractInstalledQuestGates>["story"][QuestId]["startCondition"],
+) => {
+  if (condition?.type !== "all") {
+    throw new Error("Missing mill start gates");
+  }
+  return condition;
+};
+
+const extractInstalledQuestGates = () => {
+  const fiddle = parseFiddle(requireGameAssetsDir()).data;
+  const { recipeIdByItemId } = extractRecipes(fiddle, undefined);
+  const { quests } = extractQuests(fiddle, stubLocalizer(), recipeIdByItemId);
+  assignQuestRequirements(fiddle, quests, buildCutsceneQuestMap(fiddle));
+  return quests;
+};
+
 describe("quest requirements — real assets", () => {
   it("records every quest's start gates separately from its stages", () => {
-    const fiddle = parseFiddle(requireGameAssetsDir()).data;
-    const { recipeIdByItemId } = extractRecipes(fiddle, undefined);
-    const { quests } = extractQuests(fiddle, stubLocalizer(), recipeIdByItemId);
-    assignQuestRequirements(fiddle, quests, buildCutsceneQuestMap(fiddle));
+    const quests = extractInstalledQuestGates();
     const all = Object.values(quests).flatMap((group) => Object.values(group));
 
     expect(all.length).toBeGreaterThan(200);
@@ -35,16 +49,15 @@ describe("quest requirements — real assets", () => {
       ],
       type: "all",
     });
+  });
 
+  it("records the Mill prerequisite & the Weathervane start gate", () => {
+    const quests = extractInstalledQuestGates();
     const mill = quests.story["repair_the_mill" as QuestId].startCondition;
 
     expect(mill?.type).toBe("all");
 
-    if (mill?.type !== "all") {
-      throw new Error("Missing mill start gates");
-    }
-
-    expect(mill.conditions).toContainEqual({
+    expect(requireAllConditions(mill).conditions).toContainEqual({
       questId: "replenishing_mistrias_food_reserves_1",
       state: "completed",
       type: "quest",

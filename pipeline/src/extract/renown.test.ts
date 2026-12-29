@@ -3,17 +3,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeFiddle as makeFiddleBase, stubLocalizer } from "../test-helpers.js";
 import { extractTownRanks as extractLocalizedTownRanks, extractRenownRewards } from "./renown.js";
 
+const rankRequiresPoints = (_value: unknown, index: number) => {
+  if (index === 1) {
+    return { cosmetic: "head_adventurer_hood" };
+  }
+  if (index === 99) {
+    return { item: "essence_stone_large" };
+  }
+  return { purse: 100 };
+};
+
+const crownsWithReward = (
+  reward:
+    | { cosmetic: number; item?: undefined; purse?: undefined }
+    | { cosmetic?: undefined; item: string; purse: number }
+    | { cosmetic?: undefined; item: string; purse?: undefined }
+    | { cosmetic?: undefined; item?: undefined; purse: string }
+    | { cosmetic?: undefined; item?: undefined; purse?: undefined }
+    | undefined,
+) => (reward === undefined ? [{ purse: 100 }] : [{ purse: 100 }, reward]);
+
 describe(extractRenownRewards, () => {
   it("extracts each level from 1 through the cap, preserving every reward type", () => {
-    const rewards = Array.from({ length: 100 }, (_value, index) => {
-      if (index === 1) {
-        return { cosmetic: "head_adventurer_hood" };
-      }
-      if (index === 99) {
-        return { item: "essence_stone_large" };
-      }
-      return { purse: 100 };
-    });
+    const rewards = Array.from({ length: 100 }, rankRequiresPoints);
     const result = extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 100);
 
     expect(result).toHaveLength(100);
@@ -33,7 +45,7 @@ describe(extractRenownRewards, () => {
       purse: 100,
     },
   ])("rejects an unreadable reward at its level (%j)", (reward) => {
-    const rewards = reward === undefined ? [{ purse: 100 }] : [{ purse: 100 }, reward];
+    const rewards = crownsWithReward(reward);
 
     expect(() => extractRenownRewards(makeFiddleBase({ renown: { rewards } }), 2)).toThrow(
       /renown reward at level 2/iu,

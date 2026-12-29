@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { builtLocaleChunks } from "../../scripts/built-locale-chunks.js";
 import { expect, test } from "../browser/test.js";
@@ -11,11 +11,7 @@ const cachedPaths = (page: Page, paths: readonly string[]): Promise<string[]> =>
     );
     return cached.filter((path): path is string => path !== undefined);
   }, paths);
-
-test("keeps the visited locale offline and leaves other locales to download on demand", async ({
-  context,
-  page,
-}) => {
+const cacheOnlyVisitedLocale = async (page: Page) => {
   const { en: enChunks = [], ja: jaChunks = [] } = builtLocaleChunks();
   expect(enChunks.length).toBeGreaterThan(0);
   expect(jaChunks.length).toBeGreaterThan(0);
@@ -26,7 +22,14 @@ test("keeps the visited locale offline and leaves other locales to download on d
   // Every English chunk arrives without being requested by a page; no Japanese chunk does.
   await expect.poll(() => cachedPaths(page, enChunks), { timeout: 15_000 }).toEqual(enChunks);
   expect(await cachedPaths(page, jaChunks)).toEqual([]);
+  return jaChunks;
+};
 
+const seedPartialJapaneseCacheAndGoOffline = async (
+  jaChunks: string[],
+  page: Page,
+  context: BrowserContext,
+) => {
   // Leave Japanese one chunk short of complete, as a download the network cut off would.
   const [, ...partialJaChunks] = jaChunks;
   await page.evaluate(async (paths) => {
@@ -40,7 +43,9 @@ test("keeps the visited locale offline and leaves other locales to download on d
   }, partialJaChunks);
 
   await context.setOffline(true);
+};
 
+const openCachedRecipePage = async (page: Page) => {
   // A category this session never opened still renders its names offline.
   await page
     .getByRole("link", { name: /^Recipes/u })
@@ -48,7 +53,9 @@ test("keeps the visited locale offline and leaves other locales to download on d
     .click();
   await expect(page).toHaveURL(/\/en\/recipes$/u);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+};
 
+const searchCachedEnglishCopy = async (page: Page) => {
   // Sitewide search, on the home page, loads every category's names on first open.
   await page.goBack();
   await expect(page).toHaveURL(/\/en$/u);
@@ -56,7 +63,9 @@ test("keeps the visited locale offline and leaves other locales to download on d
   await page.getByRole("textbox", { name: "Search items" }).fill("turnip");
   await expect(page.getByRole("status").filter({ hasText: /\d+ results?/u })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
+};
 
+const verifyOfflineJapaneseSwitchIsRefused = async (page: Page) => {
   // An incomplete locale explains itself instead of navigating to a broken page.
   await page.getByRole("button", { name: "Quick settings" }).click();
   await page.getByRole("button", { name: "Choose language" }).click();
@@ -67,9 +76,19 @@ test("keeps the visited locale offline and leaves other locales to download on d
     }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/en$/u);
-});
+};
 
-test("runs bilingual search and hydrates an unopened route offline", async ({ context, page }) => {
+test("keeps the visited locale offline and leaves other locales to download on demand", async ({
+  context,
+  page,
+}) => {
+  const jaChunks = await cacheOnlyVisitedLocale(page);
+  await seedPartialJapaneseCacheAndGoOffline(jaChunks, page, context);
+  await openCachedRecipePage(page);
+  await searchCachedEnglishCopy(page);
+  await verifyOfflineJapaneseSwitchIsRefused(page);
+});
+const goOfflineWithSpanishSearchCached = async (page: Page, context: BrowserContext) => {
   await page.goto("/es");
   await waitForControl(page);
   await expect
@@ -77,6 +96,10 @@ test("runs bilingual search and hydrates an unopened route offline", async ({ co
     .toEqual(["/es/about"]);
 
   await goOffline(context);
+};
+
+test("runs bilingual search and hydrates an unopened route offline", async ({ context, page }) => {
+  await goOfflineWithSpanishSearchCached(page, context);
   await page.getByRole("button", { exact: true, name: "Buscar" }).click();
   await page.getByRole("textbox", { name: "Buscar elementos" }).fill("Request for a Turnip");
   await expect(page.getByRole("button", { name: "Marcar Encargo de nabo" })).toBeVisible();

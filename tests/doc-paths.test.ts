@@ -95,14 +95,21 @@ const exists = (doc: string, target: string): boolean => {
     existsSync(candidate),
   );
 };
+const linkWithoutFragment = ([, link = ""]: RegExpExecArray) => link.split("#")[0] ?? "";
+
+const isRelativeDocLink = (link: string) =>
+  link !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(link);
+
+const isMissingDocPath = (doc: string, token: string) =>
+  !allowedMissing.has(token) && !exists(doc, token) && !isIgnored(token);
 
 describe.each(docs)("%s", (doc) => {
   const text = stripCode(readFileSync(join(root, doc), "utf8"));
 
   it("has relative links that resolve", () => {
     const broken = [...text.matchAll(/\]\((?<link>[^)\s]+)\)/gu)]
-      .map(([, link = ""]) => link.split("#")[0] ?? "")
-      .filter((link) => link !== "" && !/^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(link))
+      .map((entry) => linkWithoutFragment(entry))
+      .filter((entry) => isRelativeDocLink(entry))
       .filter((link) => !allowedMissing.has(link))
       .filter((link) => !existsSync(resolve(root, dirname(doc), decodeURI(link))));
 
@@ -113,7 +120,7 @@ describe.each(docs)("%s", (doc) => {
     const missing = [...text.matchAll(/`(?<token>[^`\n]+)`/gu)]
       .map(([, token = ""]) => token.replace(/(?::\d+(?:-\d+)?)?(?:#.*)?$/u, ""))
       .filter((token) => looksLikePath(token))
-      .filter((token) => !allowedMissing.has(token) && !exists(doc, token) && !isIgnored(token));
+      .filter((token) => isMissingDocPath(doc, token));
 
     expect([...new Set(missing)]).toStrictEqual([]);
   });

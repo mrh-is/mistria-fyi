@@ -19,6 +19,19 @@ const runner = (pr = jobs("Test"), main = jobs("Test"), runs = mainRuns) =>
     .mockResolvedValueOnce(JSON.stringify(main));
 
 const options = { repository: "mrh-is/mistria-fyi", runId: "200" };
+const mockFailureContext = (
+  index: number,
+  failureIndex: number,
+  outputs: (
+    | { conclusion: string; databaseId: number }[]
+    | { jobs: { conclusion: string; name: string }[] }
+  )[],
+) => {
+  if (index === failureIndex) {
+    return Promise.reject(new Error("gh unavailable"));
+  }
+  return Promise.resolve(JSON.stringify(outputs[index]));
+};
 
 describe("failure context from CI", () => {
   it("names shared failures, including exact matrix names, & links the latest non-cancelled main push", async () => {
@@ -30,12 +43,19 @@ describe("failure context from CI", () => {
     });
     const summary = await summarizeFailureContext({ ...options, run });
 
-    expect(summary).toContain("also failing on `main`");
-    expect(summary).toContain("- Test\n");
-    expect(summary).toContain("- Accessibility (1/4)\n");
+    for (const sharedFailure of ["also failing on `main`", "- Test\n", "- Accessibility (1/4)\n"]) {
+      expect(summary).toContain(sharedFailure);
+    }
+
     expect(summary).not.toMatch(/CI passed|Lint|Accessibility \(2\/4\)/u);
-    expect(summary).toContain("https://github.com/mrh-is/mistria-fyi/actions/runs/100");
-    expect(summary).toContain("doesn’t establish a shared cause");
+
+    for (const context of [
+      "https://github.com/mrh-is/mistria-fyi/actions/runs/100",
+      "doesn’t establish a shared cause",
+    ]) {
+      expect(summary).toContain(context);
+    }
+
     expect(run.mock.calls).toStrictEqual([
       ["gh", ["run", "view", "200", "--repo", options.repository, "--json", "jobs"]],
       [
@@ -99,12 +119,9 @@ describe("failure context from CI", () => {
   it.each([0, 1, 2])("keeps API failure %i informational", async (failureIndex) => {
     const outputs = [jobs("Test"), mainRuns, jobs("Test")];
     let index = 0;
-    const run = vi.fn<() => Promise<string>>(() => {
-      if (index++ === failureIndex) {
-        return Promise.reject(new Error("gh unavailable"));
-      }
-      return Promise.resolve(JSON.stringify(outputs[index - 1]));
-    });
+    const run = vi.fn<() => Promise<string>>(() =>
+      mockFailureContext(index++, failureIndex, outputs),
+    );
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       await expect(summarizeFailureContext({ ...options, run })).resolves.toBe("");

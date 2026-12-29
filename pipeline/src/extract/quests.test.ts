@@ -8,12 +8,12 @@ import { extractQuests } from "./quests.js";
 
 const localizer = stubLocalizer();
 
-describe(extractQuests, () => {
+const emptyQuests = { cooking: {}, crown: {}, fetch: {}, heart: {}, mission: {}, story: {} };
+
+describe("extractQuests: tracked groups", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
-
-  const emptyQuests = { cooking: {}, crown: {}, fetch: {}, heart: {}, mission: {}, story: {} };
 
   it("preserves a present tracked quest group with no accepted quests", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -62,6 +62,12 @@ describe(extractQuests, () => {
 
     expect(extractQuests({} as ParsedGameData, localizer).quests).toStrictEqual(emptyQuests);
     expect(logSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("extractQuests: heart & cooking quests", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("maps a heart quest with villager and heartLevel 0 (stamped later by visibility)", () => {
@@ -142,6 +148,12 @@ describe(extractQuests, () => {
       },
     });
   });
+});
+
+describe("extractQuests: cooking requirements", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it("throws when a cooking quest has no has_item requirement", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -199,6 +211,12 @@ describe(extractQuests, () => {
     expect(result.quests.cooking["qty_challenge" as QuestId]).toMatchObject({
       recipeId: "some_dish",
     });
+  });
+});
+
+describe("extractQuests: scroll rewards & native group shapes", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it.each(["recipe_scroll", "crafting_scroll"])(

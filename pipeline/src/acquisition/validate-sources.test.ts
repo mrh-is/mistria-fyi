@@ -10,7 +10,7 @@ import { validateAcquisitionSources } from "./validate-sources.js";
 import type { AcquisitionSourceAssembly } from "./validate-sources.js";
 import { AcquisitionSourceValidationError } from "./validation/diagnostics.js";
 
-describe(validateAcquisitionSources, () => {
+describe("validateAcquisitionSources: quest gates & source types", () => {
   it("validates item references in quest start conditions", () => {
     const trackerData = {
       quests: {
@@ -138,7 +138,9 @@ describe(validateAcquisitionSources, () => {
       validateAcquisitionSources(assembly(trackerData), references);
     }).not.toThrow();
   });
+});
 
+describe("validateAcquisitionSources: references by source type", () => {
   it.each([
     {
       name: "an unknown mount appearance",
@@ -265,7 +267,9 @@ describe(validateAcquisitionSources, () => {
       validateAcquisitionSources(assembly(trackerData), references);
     }).not.toThrow();
   });
+});
 
+describe("validateAcquisitionSources: availability fields: typed fields", () => {
   it("rejects a raw native quest group as questType", () => {
     const trackerData = {
       cosmetics: {},
@@ -369,7 +373,9 @@ describe(validateAcquisitionSources, () => {
       })),
     );
   });
+});
 
+describe("validateAcquisitionSources: availability fields: non-JSON properties", () => {
   it("rejects non-enumerable availability fields that disappear from JSON", () => {
     const availability: Record<string, unknown> = {};
     Object.defineProperty(availability, "type", { value: "always" });
@@ -424,7 +430,63 @@ describe(validateAcquisitionSources, () => {
     ]);
     expect(getterCalls).toBe(0);
   });
+});
 
+const createArraysWithObservablePrototype = (inheritedCalls: {
+  every: number;
+  forEach: number;
+}) => {
+  const customArrayPrototype = {};
+  Object.setPrototypeOf(customArrayPrototype, Array.prototype);
+  Object.defineProperties(customArrayPrototype, {
+    every: {
+      get() {
+        inheritedCalls.every += 1;
+        return Array.prototype.every;
+      },
+    },
+    forEach: {
+      get() {
+        inheritedCalls.forEach += 1;
+        return Array.prototype.forEach;
+      },
+    },
+  });
+  const conditions: unknown[] = [{ type: "always" }];
+  const predicateValue: unknown[] = [true];
+  Object.setPrototypeOf(conditions, customArrayPrototype);
+  Object.setPrototypeOf(predicateValue, customArrayPrototype);
+  return { conditions, predicateValue };
+};
+const captureArrayValidationError = (
+  items: {
+    custom_conditions: {
+      sources: {
+        availability: { conditions: unknown[]; type: string };
+        storeId: string;
+        type: string;
+      }[];
+    };
+    custom_predicate: {
+      sources: {
+        availability: { predicate: string; type: string; value: unknown[] };
+        storeId: string;
+        type: string;
+      }[];
+    };
+  },
+  references: AcquisitionReferenceIndex,
+) => {
+  let validationError: unknown;
+  try {
+    validateAcquisitionSources(assembly({ items }), references);
+  } catch (error) {
+    validationError = error;
+  }
+  return validationError;
+};
+
+describe("validateAcquisitionSources: availability arrays: array prototypes", () => {
   it("rejects null-prototype nested arrays with deterministic diagnostics", () => {
     const conditions: unknown[] = [{ type: "always" }];
     const predicateValue: unknown[] = [true];
@@ -476,26 +538,7 @@ describe(validateAcquisitionSources, () => {
 
   it("rejects custom-prototype nested arrays without executing inherited methods", () => {
     const inheritedCalls = { every: 0, forEach: 0 };
-    const customArrayPrototype = {};
-    Object.setPrototypeOf(customArrayPrototype, Array.prototype);
-    Object.defineProperties(customArrayPrototype, {
-      every: {
-        get() {
-          inheritedCalls.every += 1;
-          return Array.prototype.every;
-        },
-      },
-      forEach: {
-        get() {
-          inheritedCalls.forEach += 1;
-          return Array.prototype.forEach;
-        },
-      },
-    });
-    const conditions: unknown[] = [{ type: "always" }];
-    const predicateValue: unknown[] = [true];
-    Object.setPrototypeOf(conditions, customArrayPrototype);
-    Object.setPrototypeOf(predicateValue, customArrayPrototype);
+    const { conditions, predicateValue } = createArraysWithObservablePrototype(inheritedCalls);
     const items = {
       custom_conditions: {
         sources: [
@@ -523,12 +566,7 @@ describe(validateAcquisitionSources, () => {
     const references = AcquisitionReferenceIndex.from({
       emitted: { items, stores: { general: {} } },
     });
-    let validationError: unknown;
-    try {
-      validateAcquisitionSources(assembly({ items }), references);
-    } catch (error) {
-      validationError = error;
-    }
+    const validationError = captureArrayValidationError(items, references);
 
     expect(inheritedCalls).toStrictEqual({ every: 0, forEach: 0 });
 
@@ -549,7 +587,9 @@ describe(validateAcquisitionSources, () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: availability arrays: invalid season & weather members", () => {
   it("rejects invalid season and weather members and non-JSON condition arrays", () => {
     const sparseConditions: unknown[] = [];
     sparseConditions.length = 1;
@@ -607,7 +647,9 @@ describe(validateAcquisitionSources, () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: recipe sources & diagnostic provenance", () => {
   it("aggregates malformed recipe source collections without throwing a native error", () => {
     const recipes = { malformed_recipe: { sources: null } };
     const references = AcquisitionReferenceIndex.from({ emitted: { recipes } });
@@ -698,7 +740,9 @@ describe(validateAcquisitionSources, () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: aggregate diagnostics", () => {
   it("aggregates deterministic diagnostics with field paths and source provenance", () => {
     const malformedSource = {
       availability: { predicate: "native_flag", type: "gamePredicate", value: undefined },
@@ -785,7 +829,9 @@ describe(validateAcquisitionSources, () => {
       },
     ]);
   });
+});
 
+describe("validateAcquisitionSources: fetch quest references", () => {
   it("validates fetch quest itemId references against emitted items", () => {
     const trackerData = {
       cosmetics: {},
@@ -911,6 +957,250 @@ const captureDiagnostics = (
   }
 };
 
+const assembledReferenceCases = [
+  {
+    expected: {
+      fieldPath: "almanac.cooking.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "missing_quest"',
+    },
+    name: "an unknown almanac section unlock quest",
+    path: ["almanac", "cooking", "visibility"],
+    value: { questId: "missing_quest", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0].itemIds[0]",
+      kind: "unresolved-reference",
+      message: 'Unknown item ID "missing_item"',
+    },
+    name: "an unknown almanac item",
+    path: ["almanac", "cooking", "items"],
+    value: [{ itemIds: ["missing_item"], recipeId: "berry_tart" }],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0].recipeId",
+      kind: "unresolved-reference",
+      message: 'Unknown recipe ID "missing_recipe"',
+    },
+    name: "an unknown almanac recipe",
+    path: ["almanac", "cooking", "items"],
+    value: [{ itemIds: ["wild_berries"], recipeId: "missing_recipe" }],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0].itemIds[0]",
+      kind: "malformed-payload",
+      message: "Expected a string item ID",
+    },
+    name: "a non-string almanac item ID",
+    path: ["almanac", "cooking", "items"],
+    value: [{ itemIds: [7] }],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.cooking.items[0]",
+      kind: "malformed-payload",
+      message: "Expected an object",
+    },
+    name: "the old string-array almanac shape",
+    path: ["almanac", "cooking", "items"],
+    value: ["wild_berries"],
+  },
+  {
+    expected: {
+      fieldPath: "almanac.forage.items[0].itemIds",
+      kind: "malformed-payload",
+      message: "Expected at least one ID",
+    },
+    name: "an almanac entry without members",
+    path: ["almanac", "forage", "items"],
+    value: [{ itemIds: [] }],
+  },
+  {
+    expected: {
+      fieldPath: "museum.flora.sets.berries.items[0]",
+      kind: "unresolved-reference",
+      message: 'Unknown item ID "missing_item"',
+    },
+    name: "an unknown museum item",
+    path: ["museum", "flora", "sets", "berries", "items"],
+    value: ["missing_item"],
+  },
+  {
+    expected: {
+      fieldPath: "quests.cooking.tart_quest.recipeId",
+      kind: "malformed-payload",
+      message: "Expected a value",
+    },
+    name: "a cooking quest without its recipe",
+    path: ["quests", "cooking", "tart_quest"],
+    value: { sources: [] },
+  },
+  {
+    expected: {
+      fieldPath: "quests.fetch.berry_quest.rewardRecipeId",
+      kind: "unresolved-reference",
+      message: 'Unknown recipe ID "missing_recipe"',
+    },
+    name: "an unknown fetch reward recipe",
+    path: ["quests", "fetch", "berry_quest", "rewardRecipeId"],
+    value: "missing_recipe",
+  },
+  {
+    expected: {
+      fieldPath: "quests.heart.date_quest.heartLevel",
+      kind: "malformed-payload",
+      message: "Expected a finite number",
+    },
+    name: "a heart quest without a numeric level",
+    path: ["quests", "heart", "date_quest", "heartLevel"],
+    value: "2",
+  },
+  {
+    expected: {
+      fieldPath: "quests.story.repair_the_bridge.heartLevelChanges[0].villagerId",
+      kind: "unresolved-reference",
+      message: 'Unknown villager ID "missing_villager"',
+    },
+    name: "an unknown heart-level-change villager",
+    path: ["quests", "story", "repair_the_bridge", "heartLevelChanges"],
+    value: [{ level: 1, villagerId: "missing_villager" }],
+  },
+  {
+    expected: {
+      fieldPath: "quests.side",
+      kind: "malformed-payload",
+      message: "Expected a known quest type",
+    },
+    name: "an unknown quest type",
+    path: ["quests", "side"],
+    value: {},
+  },
+  {
+    expected: {
+      fieldPath: "quests.story.made_up_quest",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "made_up_quest"',
+    },
+    name: "an emitted quest the game does not define",
+    path: ["quests", "story", "made_up_quest"],
+    value: { sources: [] },
+  },
+  {
+    expected: {
+      fieldPath: "stores.darcy.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "repair_the_brigde"',
+    },
+    name: "a misspelled store unlock quest",
+    path: ["stores", "darcy", "visibility"],
+    value: { questId: "repair_the_brigde", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "villagers.darcy.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "breaking_the_last_seal"',
+    },
+    name: "a misspelled villager gate",
+    path: ["villagers", "darcy", "visibility"],
+    value: { questId: "breaking_the_last_seal", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "mines.spells.summon_rain.sources[0].questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "the_watter_tablet"',
+    },
+    name: "an injected spell source with an unknown quest",
+    path: ["mines", "spells", "summon_rain", "sources"],
+    value: [
+      { questId: "the_watter_tablet", questType: "story", trigger: "completion", type: "quest" },
+    ],
+  },
+  {
+    expected: {
+      fieldPath: "animals.chicken.visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "repair_haydens_barn"',
+    },
+    name: "an animal gate quest the game does not define",
+    path: ["animals", "chicken", "visibility"],
+    value: { questId: "repair_haydens_barn", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "items.honey.sources[0].visibility.questId",
+      kind: "unresolved-reference",
+      message: 'Unknown quest ID "missing_quest"',
+    },
+    name: "an unknown quest in a source visibility",
+    path: ["items", "honey", "sources"],
+    value: [
+      {
+        storeId: "darcy",
+        type: "store",
+        visibility: { questId: "missing_quest", type: "questAvailable" },
+      },
+    ],
+  },
+  {
+    expected: {
+      fieldPath: "categoryVisibility.dates.conditions[0].villagerId",
+      kind: "unresolved-reference",
+      message: 'Unknown villager ID "missing_villager"',
+    },
+    name: "an unknown villager in category visibility",
+    path: ["categoryVisibility", "dates"],
+    value: {
+      conditions: [{ level: 8, type: "heartLevel", villagerId: "missing_villager" }],
+      type: "or",
+    },
+  },
+  {
+    expected: {
+      fieldPath: "categoryVisibility.dates.conditions",
+      kind: "malformed-payload",
+      message: "Expected a non-empty array of visibility conditions",
+    },
+    name: "an empty visibility conjunction",
+    path: ["categoryVisibility", "dates"],
+    value: { conditions: [], type: "or" },
+  },
+  {
+    expected: {
+      fieldPath: "villagers.balor.visibility.type",
+      kind: "malformed-payload",
+      message: "Expected a known visibility type",
+    },
+    name: "an unknown visibility type",
+    path: ["villagers", "balor", "visibility"],
+    value: { questId: "repair_the_bridge", type: "quest" },
+  },
+  {
+    expected: {
+      fieldPath: "villagers.balor.visibility.state",
+      kind: "malformed-payload",
+      message: "Unexpected field for questCompleted visibility",
+    },
+    name: "an unexpected visibility field",
+    path: ["villagers", "balor", "visibility"],
+    value: { questId: "repair_the_bridge", state: "completed", type: "questCompleted" },
+  },
+  {
+    expected: {
+      fieldPath: "pets.skins.sapling.sources[0].monsterId",
+      kind: "unresolved-reference",
+      message: 'Unknown monster ID "sapling"',
+    },
+    name: "an unknown pet skin monster",
+    path: ["pets", "skins", "sapling", "sources"],
+    value: [{ monsterId: "sapling", type: "monster" }],
+  },
+];
+
 describe("validateAcquisitionSources on assembled tracker data", () => {
   const references = AcquisitionReferenceIndex.from({
     emitted: {
@@ -935,249 +1225,7 @@ describe("validateAcquisitionSources on assembled tracker data", () => {
     }).not.toThrow();
   });
 
-  it.each([
-    {
-      expected: {
-        fieldPath: "almanac.cooking.visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "missing_quest"',
-      },
-      name: "an unknown almanac section unlock quest",
-      path: ["almanac", "cooking", "visibility"],
-      value: { questId: "missing_quest", type: "questCompleted" },
-    },
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0].itemIds[0]",
-        kind: "unresolved-reference",
-        message: 'Unknown item ID "missing_item"',
-      },
-      name: "an unknown almanac item",
-      path: ["almanac", "cooking", "items"],
-      value: [{ itemIds: ["missing_item"], recipeId: "berry_tart" }],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0].recipeId",
-        kind: "unresolved-reference",
-        message: 'Unknown recipe ID "missing_recipe"',
-      },
-      name: "an unknown almanac recipe",
-      path: ["almanac", "cooking", "items"],
-      value: [{ itemIds: ["wild_berries"], recipeId: "missing_recipe" }],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0].itemIds[0]",
-        kind: "malformed-payload",
-        message: "Expected a string item ID",
-      },
-      name: "a non-string almanac item ID",
-      path: ["almanac", "cooking", "items"],
-      value: [{ itemIds: [7] }],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.cooking.items[0]",
-        kind: "malformed-payload",
-        message: "Expected an object",
-      },
-      name: "the old string-array almanac shape",
-      path: ["almanac", "cooking", "items"],
-      value: ["wild_berries"],
-    },
-    {
-      expected: {
-        fieldPath: "almanac.forage.items[0].itemIds",
-        kind: "malformed-payload",
-        message: "Expected at least one ID",
-      },
-      name: "an almanac entry without members",
-      path: ["almanac", "forage", "items"],
-      value: [{ itemIds: [] }],
-    },
-    {
-      expected: {
-        fieldPath: "museum.flora.sets.berries.items[0]",
-        kind: "unresolved-reference",
-        message: 'Unknown item ID "missing_item"',
-      },
-      name: "an unknown museum item",
-      path: ["museum", "flora", "sets", "berries", "items"],
-      value: ["missing_item"],
-    },
-    {
-      expected: {
-        fieldPath: "quests.cooking.tart_quest.recipeId",
-        kind: "malformed-payload",
-        message: "Expected a value",
-      },
-      name: "a cooking quest without its recipe",
-      path: ["quests", "cooking", "tart_quest"],
-      value: { sources: [] },
-    },
-    {
-      expected: {
-        fieldPath: "quests.fetch.berry_quest.rewardRecipeId",
-        kind: "unresolved-reference",
-        message: 'Unknown recipe ID "missing_recipe"',
-      },
-      name: "an unknown fetch reward recipe",
-      path: ["quests", "fetch", "berry_quest", "rewardRecipeId"],
-      value: "missing_recipe",
-    },
-    {
-      expected: {
-        fieldPath: "quests.heart.date_quest.heartLevel",
-        kind: "malformed-payload",
-        message: "Expected a finite number",
-      },
-      name: "a heart quest without a numeric level",
-      path: ["quests", "heart", "date_quest", "heartLevel"],
-      value: "2",
-    },
-    {
-      expected: {
-        fieldPath: "quests.story.repair_the_bridge.heartLevelChanges[0].villagerId",
-        kind: "unresolved-reference",
-        message: 'Unknown villager ID "missing_villager"',
-      },
-      name: "an unknown heart-level-change villager",
-      path: ["quests", "story", "repair_the_bridge", "heartLevelChanges"],
-      value: [{ level: 1, villagerId: "missing_villager" }],
-    },
-    {
-      expected: {
-        fieldPath: "quests.side",
-        kind: "malformed-payload",
-        message: "Expected a known quest type",
-      },
-      name: "an unknown quest type",
-      path: ["quests", "side"],
-      value: {},
-    },
-    {
-      expected: {
-        fieldPath: "quests.story.made_up_quest",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "made_up_quest"',
-      },
-      name: "an emitted quest the game does not define",
-      path: ["quests", "story", "made_up_quest"],
-      value: { sources: [] },
-    },
-    {
-      expected: {
-        fieldPath: "stores.darcy.visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "repair_the_brigde"',
-      },
-      name: "a misspelled store unlock quest",
-      path: ["stores", "darcy", "visibility"],
-      value: { questId: "repair_the_brigde", type: "questCompleted" },
-    },
-    {
-      expected: {
-        fieldPath: "villagers.darcy.visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "breaking_the_last_seal"',
-      },
-      name: "a misspelled villager gate",
-      path: ["villagers", "darcy", "visibility"],
-      value: { questId: "breaking_the_last_seal", type: "questCompleted" },
-    },
-    {
-      expected: {
-        fieldPath: "mines.spells.summon_rain.sources[0].questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "the_watter_tablet"',
-      },
-      name: "an injected spell source with an unknown quest",
-      path: ["mines", "spells", "summon_rain", "sources"],
-      value: [
-        { questId: "the_watter_tablet", questType: "story", trigger: "completion", type: "quest" },
-      ],
-    },
-    {
-      expected: {
-        fieldPath: "animals.chicken.visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "repair_haydens_barn"',
-      },
-      name: "an animal gate quest the game does not define",
-      path: ["animals", "chicken", "visibility"],
-      value: { questId: "repair_haydens_barn", type: "questCompleted" },
-    },
-    {
-      expected: {
-        fieldPath: "items.honey.sources[0].visibility.questId",
-        kind: "unresolved-reference",
-        message: 'Unknown quest ID "missing_quest"',
-      },
-      name: "an unknown quest in a source visibility",
-      path: ["items", "honey", "sources"],
-      value: [
-        {
-          storeId: "darcy",
-          type: "store",
-          visibility: { questId: "missing_quest", type: "questAvailable" },
-        },
-      ],
-    },
-    {
-      expected: {
-        fieldPath: "categoryVisibility.dates.conditions[0].villagerId",
-        kind: "unresolved-reference",
-        message: 'Unknown villager ID "missing_villager"',
-      },
-      name: "an unknown villager in category visibility",
-      path: ["categoryVisibility", "dates"],
-      value: {
-        conditions: [{ level: 8, type: "heartLevel", villagerId: "missing_villager" }],
-        type: "or",
-      },
-    },
-    {
-      expected: {
-        fieldPath: "categoryVisibility.dates.conditions",
-        kind: "malformed-payload",
-        message: "Expected a non-empty array of visibility conditions",
-      },
-      name: "an empty visibility conjunction",
-      path: ["categoryVisibility", "dates"],
-      value: { conditions: [], type: "or" },
-    },
-    {
-      expected: {
-        fieldPath: "villagers.balor.visibility.type",
-        kind: "malformed-payload",
-        message: "Expected a known visibility type",
-      },
-      name: "an unknown visibility type",
-      path: ["villagers", "balor", "visibility"],
-      value: { questId: "repair_the_bridge", type: "quest" },
-    },
-    {
-      expected: {
-        fieldPath: "villagers.balor.visibility.state",
-        kind: "malformed-payload",
-        message: "Unexpected field for questCompleted visibility",
-      },
-      name: "an unexpected visibility field",
-      path: ["villagers", "balor", "visibility"],
-      value: { questId: "repair_the_bridge", state: "completed", type: "questCompleted" },
-    },
-    {
-      expected: {
-        fieldPath: "pets.skins.sapling.sources[0].monsterId",
-        kind: "unresolved-reference",
-        message: 'Unknown monster ID "sapling"',
-      },
-      name: "an unknown pet skin monster",
-      path: ["pets", "skins", "sapling", "sources"],
-      value: [{ monsterId: "sapling", type: "monster" }],
-    },
-  ])("reports $name", ({ expected, path, value }) => {
+  it.each(assembledReferenceCases)("reports $name", ({ expected, path, value }) => {
     expect(captureDiagnostics(withPatch(path, value), references)).toStrictEqual([
       { ...expected, targetId: expect.any(String) as unknown },
     ]);

@@ -31,21 +31,43 @@ const TINY_PNG = Buffer.from(
   "base64",
 );
 
-describe(extractSprites, () => {
+const seedConflictingTurnipSprites = (assetsDir: string): void => {
+  const preferredDir = join(assetsDir, "animations", "Item Icons", "Crops");
+  const fallbackDir = join(assetsDir, "animations", "Placeables");
+  mkdirSync(preferredDir, { recursive: true });
+  mkdirSync(fallbackDir, { recursive: true });
+  writeFileSync(join(preferredDir, "spr_ui_item_turnip.png"), TINY_PNG);
+  const nestedDir = join(preferredDir, "spr_ui_item_turnip");
+  mkdirSync(nestedDir);
+  writeFileSync(join(nestedDir, "spr_ui_item_turnip.png"), "not a PNG");
+  // The fallback is deliberately invalid: selecting it must fail conversion.
+  writeFileSync(join(fallbackDir, "spr_ui_item_turnip.png"), "not a PNG");
+};
+
+const seedPng = (directory: string, filename: string): void => {
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, filename), TINY_PNG);
+};
+
+const expectPublishedWebp = (
+  webpPath: string,
+  staged: Parameters<typeof publishSprites>[0],
+): void => {
+  publishSprites(staged);
+
+  expect(existsSync(webpPath)).toBe(true);
+
+  const webpData = readFileSync(webpPath);
+
+  expect(webpData.subarray(0, 4).toString("ascii")).toBe("RIFF");
+};
+
+describe("extractSprites: source discovery & conversion", () => {
   afterEach(tearDown);
 
   it("matches disk priority when duplicate zip filenames arrive in either order", async () => {
     const assetsDir = makeTempDir();
-    const preferredDir = join(assetsDir, "animations", "Item Icons", "Crops");
-    const fallbackDir = join(assetsDir, "animations", "Placeables");
-    mkdirSync(preferredDir, { recursive: true });
-    mkdirSync(fallbackDir, { recursive: true });
-    writeFileSync(join(preferredDir, "spr_ui_item_turnip.png"), TINY_PNG);
-    const nestedDir = join(preferredDir, "spr_ui_item_turnip");
-    mkdirSync(nestedDir);
-    writeFileSync(join(nestedDir, "spr_ui_item_turnip.png"), "not a PNG");
-    // The fallback is deliberately invalid: selecting it must fail conversion.
-    writeFileSync(join(fallbackDir, "spr_ui_item_turnip.png"), "not a PNG");
+    seedConflictingTurnipSprites(assetsDir);
     const disk = await extractSprites(
       assetsDir,
       { turnip: "spr_ui_item_turnip" },
@@ -75,28 +97,22 @@ describe(extractSprites, () => {
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "Item Icons", "Crops");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_item_turnip.png"), TINY_PNG);
+    seedPng(join(assetsDir, "animations", "Item Icons", "Crops"), "spr_ui_item_turnip.png");
 
     const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, { outputDir });
 
-    expect(result.extracted).toBe(1);
-    expect(result.missing).toStrictEqual([]);
-    expect(result.total).toBe(1);
-    expect(result.source).toBe("filesystem");
+    expect({
+      extracted: result.extracted,
+      missing: result.missing,
+      source: result.source,
+      total: result.total,
+    }).toStrictEqual({ extracted: 1, missing: [], source: "filesystem", total: 1 });
 
     const webpPath = join(outputDir, "items", "turnip.webp");
 
     expect(existsSync(webpPath)).toBe(false);
 
-    publishSprites(result.staged);
-
-    expect(existsSync(webpPath)).toBe(true);
-
-    const webpData = readFileSync(webpPath);
-
-    expect(webpData.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expectPublishedWebp(webpPath, result.staged);
   });
 
   it("stages one output file per item sharing a sprite, converting the source once", async () => {
@@ -104,9 +120,10 @@ describe(extractSprites, () => {
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "Item Icons", "Special");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_item_aldarian_artifact.png"), TINY_PNG);
+    seedPng(
+      join(assetsDir, "animations", "Item Icons", "Special"),
+      "spr_ui_item_aldarian_artifact.png",
+    );
 
     const result = await extractSprites(
       assetsDir,
@@ -114,9 +131,11 @@ describe(extractSprites, () => {
       { outputDir },
     );
 
-    expect(result.extracted).toBe(2);
-    expect(result.total).toBe(2);
-    expect(result.staged).toHaveLength(2);
+    expect({
+      extracted: result.extracted,
+      staged: result.staged.length,
+      total: result.total,
+    }).toStrictEqual({ extracted: 2, staged: 2, total: 2 });
 
     publishSprites(result.staged);
 
@@ -142,15 +161,28 @@ describe(extractSprites, () => {
     expect(result.extracted).toBe(1);
     expect(result.missing).toStrictEqual([]);
   });
+});
+
+const seedStaleTurnipSprite = () => {
+  const assetsDir = makeTempDir();
+  const outputDir = makeTempDir();
+  const iconsDir = join(assetsDir, "animations", "Item Icons", "Crops");
+  seedPng(iconsDir, "spr_ui_item_turnip.png");
+  mkdirSync(join(outputDir, "items"), { recursive: true });
+  const path = join(outputDir, "items", "turnip.webp");
+  writeFileSync(path, "stale sprite");
+  return { assetsDir, outputDir, path };
+};
+
+describe("extractSprites: missing & stale sprites", () => {
+  afterEach(tearDown);
 
   it("reports missing sprites", async () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "Item Icons", "Crops");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_item_turnip.png"), TINY_PNG);
+    seedPng(join(assetsDir, "animations", "Item Icons", "Crops"), "spr_ui_item_turnip.png");
 
     const result = await extractSprites(
       assetsDir,
@@ -158,9 +190,11 @@ describe(extractSprites, () => {
       { outputDir },
     );
 
-    expect(result.extracted).toBe(1);
-    expect(result.missing).toStrictEqual(["spr_ui_item_ghost"]);
-    expect(result.total).toBe(2);
+    expect({
+      extracted: result.extracted,
+      missing: result.missing,
+      total: result.total,
+    }).toStrictEqual({ extracted: 1, missing: ["spr_ui_item_ghost"], total: 2 });
 
     // Conversions are staged in memory, not written — the caller must not publish on failure.
     expect(existsSync(join(outputDir, "items", "turnip.webp"))).toBe(false);
@@ -168,18 +202,13 @@ describe(extractSprites, () => {
   });
 
   it("refreshes stale output and leaves it untouched until publishing", async () => {
-    const assetsDir = makeTempDir();
-    const outputDir = makeTempDir();
-    const iconsDir = join(assetsDir, "animations", "Item Icons", "Crops");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_item_turnip.png"), TINY_PNG);
-    mkdirSync(join(outputDir, "items"), { recursive: true });
-    const path = join(outputDir, "items", "turnip.webp");
-    writeFileSync(path, "stale sprite");
+    const { assetsDir, outputDir, path } = seedStaleTurnipSprite();
     const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, { outputDir });
 
-    expect(result.extracted).toBe(1);
-    expect(result.skipped).toBe(0);
+    expect({ extracted: result.extracted, skipped: result.skipped }).toStrictEqual({
+      extracted: 1,
+      skipped: 0,
+    });
     expect(readFileSync(path, "utf8")).toBe("stale sprite");
 
     publishSprites(result.staged);
@@ -192,8 +221,10 @@ describe(extractSprites, () => {
       { outputDir },
     );
 
-    expect(repeated.staged).toStrictEqual([]);
-    expect(repeated.skipped).toBe(1);
+    expect({ skipped: repeated.skipped, staged: repeated.staged }).toStrictEqual({
+      skipped: 1,
+      staged: [],
+    });
   });
 
   it("skips sprites that already exist as webp", async () => {
@@ -201,24 +232,30 @@ describe(extractSprites, () => {
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "Item Icons", "Crops");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_item_turnip.png"), TINY_PNG);
+    seedPng(join(assetsDir, "animations", "Item Icons", "Crops"), "spr_ui_item_turnip.png");
 
     const items = { turnip: "spr_ui_item_turnip" };
 
     const first = await extractSprites(assetsDir, items, { outputDir });
 
-    expect(first.extracted).toBe(1);
-    expect(first.skipped).toBe(0);
+    expect({ extracted: first.extracted, skipped: first.skipped }).toStrictEqual({
+      extracted: 1,
+      skipped: 0,
+    });
 
     publishSprites(first.staged);
 
     const second = await extractSprites(assetsDir, items, { outputDir });
 
-    expect(second.extracted).toBe(0);
-    expect(second.skipped).toBe(1);
+    expect({ extracted: second.extracted, skipped: second.skipped }).toStrictEqual({
+      extracted: 0,
+      skipped: 1,
+    });
   });
+});
+
+describe("extractSprites: source exclusions", () => {
+  afterEach(tearDown);
 
   it("skips outline PNGs and non-item-icon PNGs", async () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
@@ -226,15 +263,16 @@ describe(extractSprites, () => {
     const outputDir = join(makeTempDir(), "sprites");
 
     const iconsDir = join(assetsDir, "animations", "Item Icons", "Crops");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_item_turnip.png"), TINY_PNG);
+    seedPng(iconsDir, "spr_ui_item_turnip.png");
     writeFileSync(join(iconsDir, "spr_ui_item_turnip_outline.png"), TINY_PNG);
     writeFileSync(join(iconsDir, "some_other_sprite.png"), TINY_PNG);
 
     const result = await extractSprites(assetsDir, { turnip: "spr_ui_item_turnip" }, { outputDir });
 
-    expect(result.extracted).toBe(1);
-    expect(result.total).toBe(1);
+    expect({ extracted: result.extracted, total: result.total }).toStrictEqual({
+      extracted: 1,
+      total: 1,
+    });
   });
 
   it("throws when no sprite source is available", async () => {
@@ -251,9 +289,7 @@ describe(extractSprites, () => {
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "Item Icons", "Crops");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_item_turnip.png"), TINY_PNG);
+    seedPng(join(assetsDir, "animations", "Item Icons", "Crops"), "spr_ui_item_turnip.png");
 
     const result = await extractSprites(
       assetsDir,
@@ -261,10 +297,12 @@ describe(extractSprites, () => {
       { outputDir },
     );
 
-    expect(result.extracted).toBe(1);
-    expect(result.missing).toStrictEqual([]);
-    expect(result.overridden).toBe(1);
-    expect(result.total).toBe(1);
+    expect({
+      extracted: result.extracted,
+      missing: result.missing,
+      overridden: result.overridden,
+      total: result.total,
+    }).toStrictEqual({ extracted: 1, missing: [], overridden: 1, total: 1 });
   });
 });
 
@@ -276,9 +314,10 @@ describe(extractVillagerSprites, () => {
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "UI NEW", "Generic", "Icons", "NPC");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_generic_icon_npc_adeline.png"), TINY_PNG);
+    seedPng(
+      join(assetsDir, "animations", "UI NEW", "Generic", "Icons", "NPC"),
+      "spr_ui_generic_icon_npc_adeline.png",
+    );
 
     const result = await extractVillagerSprites(
       assetsDir,
@@ -286,22 +325,18 @@ describe(extractVillagerSprites, () => {
       { outputDir },
     );
 
-    expect(result.extracted).toBe(1);
-    expect(result.missing).toStrictEqual([]);
-    expect(result.total).toBe(1);
-    expect(result.source).toBe("filesystem");
+    expect({
+      extracted: result.extracted,
+      missing: result.missing,
+      source: result.source,
+      total: result.total,
+    }).toStrictEqual({ extracted: 1, missing: [], source: "filesystem", total: 1 });
 
     const webpPath = join(outputDir, "villagers", "adeline.webp");
 
     expect(existsSync(webpPath)).toBe(false);
 
-    publishSprites(result.staged);
-
-    expect(existsSync(webpPath)).toBe(true);
-
-    const webpData = readFileSync(webpPath);
-
-    expect(webpData.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expectPublishedWebp(webpPath, result.staged);
   });
 
   it("reports missing villager sprites", async () => {
@@ -309,9 +344,10 @@ describe(extractVillagerSprites, () => {
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "UI NEW", "Generic", "Icons", "NPC");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_generic_icon_npc_adeline.png"), TINY_PNG);
+    seedPng(
+      join(assetsDir, "animations", "UI NEW", "Generic", "Icons", "NPC"),
+      "spr_ui_generic_icon_npc_adeline.png",
+    );
 
     const result = await extractVillagerSprites(
       assetsDir,
@@ -329,10 +365,12 @@ describe(extractVillagerSprites, () => {
     const assetsDir = makeTempDir();
     const outputDir = join(makeTempDir(), "sprites");
 
-    const iconsDir = join(assetsDir, "animations", "UI NEW", "Generic", "Icons", "NPC");
-    mkdirSync(iconsDir, { recursive: true });
-    writeFileSync(join(iconsDir, "spr_ui_generic_icon_npc_adeline.png"), TINY_PNG);
-    writeFileSync(join(iconsDir, "spr_ui_generic_icon_npc_adeline_outline.png"), TINY_PNG);
+    seedPng(
+      join(assetsDir, "animations", "UI NEW", "Generic", "Icons", "NPC"),
+      "spr_ui_generic_icon_npc_adeline.png",
+    );
+    const outlineDir = join(assetsDir, "animations", "UI NEW", "Generic", "Icons", "NPC");
+    writeFileSync(join(outlineDir, "spr_ui_generic_icon_npc_adeline_outline.png"), TINY_PNG);
 
     const result = await extractVillagerSprites(
       assetsDir,
@@ -340,8 +378,10 @@ describe(extractVillagerSprites, () => {
       { outputDir },
     );
 
-    expect(result.extracted).toBe(1);
-    expect(result.total).toBe(1);
+    expect({ extracted: result.extracted, total: result.total }).toStrictEqual({
+      extracted: 1,
+      total: 1,
+    });
   });
 
   it("does not extract villager sprites from the item icon search directories", async () => {

@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "../browser/test.js";
 import { gotoApplication, initializeApplication } from "./support/application-state.js";
@@ -15,29 +15,35 @@ const expectHoverOutline = async (control: Locator): Promise<void> => {
   await control.page().mouse.move(0, 0);
   await expect(control).toHaveCSS("outline-style", "none");
 };
+const verifySettingsLinkHover = async (panel: Locator) => {
+  for (const name of ["Data", "About"]) {
+    const link = panel.getByRole("link", { exact: true, name });
+    const restingColor = await link.evaluate((element) => getComputedStyle(element).color);
+    await link.hover();
+    await expect(link).not.toHaveCSS("color", restingColor);
+    const hoverColor = await link.evaluate((element) => getComputedStyle(element).color);
+    // oxlint-disable-next-line playwright/no-raw-locators -- decorative icons have no accessible role
+    await expect(link.locator("svg").first()).toHaveCSS("color", hoverColor);
+  }
+};
+
+const verifySettingsControlHover = async (page: Page) => {
+  const settings = page.getByRole("button", { name: "Quick settings" });
+  await settings.click();
+  const panel = page.getByRole("dialog", { name: "Quick settings" });
+  await verifySettingsLinkHover(panel);
+
+  await expectHoverOutline(panel.getByRole("button", { name: "Choose language" }));
+  await expectHoverOutline(panel.getByRole("switch", { name: "Show spoilers?" }));
+  await panel.getByRole("button", { name: "Close Quick settings" }).click();
+  await expect(panel).toBeHidden();
+};
 
 for (const theme of ["light", "dark"] as const) {
   test(`settings links and form controls respond to hover in ${theme} mode`, async ({ page }) => {
     await initializeApplication(page, theme);
     await gotoApplication(page, "/");
-
-    const settings = page.getByRole("button", { name: "Quick settings" });
-    await settings.click();
-    const panel = page.getByRole("dialog", { name: "Quick settings" });
-    for (const name of ["Data", "About"]) {
-      const link = panel.getByRole("link", { exact: true, name });
-      const restingColor = await link.evaluate((element) => getComputedStyle(element).color);
-      await link.hover();
-      await expect(link).not.toHaveCSS("color", restingColor);
-      const hoverColor = await link.evaluate((element) => getComputedStyle(element).color);
-      // oxlint-disable-next-line playwright/no-raw-locators -- decorative icons have no accessible role
-      await expect(link.locator("svg").first()).toHaveCSS("color", hoverColor);
-    }
-
-    await expectHoverOutline(panel.getByRole("button", { name: "Choose language" }));
-    await expectHoverOutline(panel.getByRole("switch", { name: "Show spoilers?" }));
-    await panel.getByRole("button", { name: "Close Quick settings" }).click();
-    await expect(panel).toBeHidden();
+    await verifySettingsControlHover(page);
 
     await page.getByRole("button", { name: "Send feedback" }).click();
     const feedback = page.getByRole("dialog", { name: "Send feedback" });

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 
+import type { BrowserContext, Page } from "@playwright/test";
+
 import { patterns as routePatterns } from "../../src/lib/i18n/catalogs/.wuchale/route.proxy.js";
 import { ROUTE_UI_GROUPS, SYNC_CODE_SOURCE } from "../../src/lib/i18n/route-ui-groups.js";
 import { expect, isolateNetwork, test } from "../browser/test.js";
@@ -70,6 +72,22 @@ test("Only Data requests save-import diagnostics", async ({ page }) => {
   await gotoApplication(page, "/es/data");
   expect(requests).toBe(1);
 });
+const requestBilingualSearchCopy = async ({
+  page,
+  requested,
+  spanish,
+  english,
+}: {
+  english: string;
+  page: Page;
+  requested: Set<string>;
+  spanish: string;
+}) => {
+  await page.getByRole("button", { exact: true, name: "Buscar" }).click();
+  await page.getByRole("textbox", { name: "Buscar elementos" }).fill("turnip");
+  await expect.poll(() => requested).toEqual(new Set([spanish, english]));
+  await expect(page.getByRole("status").filter({ hasText: /^\d+ resultados?$/u })).toBeVisible();
+};
 
 test("Home defers acquisition copy until bilingual search needs it", async ({ page }) => {
   const spanish = catalogAsset("acquisition.0");
@@ -85,10 +103,7 @@ test("Home defers acquisition copy until bilingual search needs it", async ({ pa
 
   await gotoApplication(page, "/es");
   expect(requested.size).toBe(0);
-  await page.getByRole("button", { exact: true, name: "Buscar" }).click();
-  await page.getByRole("textbox", { name: "Buscar elementos" }).fill("turnip");
-  await expect.poll(() => requested).toEqual(new Set([spanish, english]));
-  await expect(page.getByRole("status").filter({ hasText: /^\d+ resultados?$/u })).toBeVisible();
+  await requestBilingualSearchCopy({ english, page, requested, spanish });
 
   requested.clear();
   await gotoApplication(page, "/es/almanac");
@@ -98,6 +113,32 @@ test("Home defers acquisition copy until bilingual search needs it", async ({ pa
 const dataGroup = routePatterns.indexOf(
   ROUTE_UI_GROUPS.find(({ shard }) => shard === "data")?.pattern ?? "",
 );
+const returnHomeAfterCatalogFailure = async (page: Page, file: string) => {
+  // Let the font fixture finish before the recovery link unloads the document.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+
+  await page.unroute(`**/${file}`);
+  const home = page.getByRole("link", { name: "Volver al inicio" });
+  await expect(home).toHaveAttribute("href", "/es");
+  await home.click();
+  await expect(page).toHaveURL(/\/es$/u);
+  await expect(page.getByRole("button", { exact: true, name: "Ajustes rápidos" })).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+};
+const openRouteWithMissingCatalog = async (warmShared: boolean, page: Page, path: string) => {
+  if (warmShared) {
+    await gotoApplication(page, "/es");
+    await page.getByRole("button", { exact: true, name: "Ajustes rápidos" }).click();
+    await page.getByRole("link", { exact: true, name: "Datos" }).click();
+  } else {
+    await page.goto(path);
+  }
+};
+
 for (const { catalog, path = "/es/data", warmShared } of [
   { catalog: "shared.0", warmShared: false },
   { catalog: `route.${dataGroup}`, warmShared: false },
@@ -114,32 +155,12 @@ for (const { catalog, path = "/es/data", warmShared } of [
       blocked = true;
       return route.abort();
     });
-
-    if (warmShared) {
-      await gotoApplication(page, "/es");
-      await page.getByRole("button", { exact: true, name: "Ajustes rápidos" }).click();
-      await page.getByRole("link", { exact: true, name: "Datos" }).click();
-    } else {
-      await page.goto(path);
-    }
+    await openRouteWithMissingCatalog(warmShared, page, path);
     await expect(
       page.getByText("Algo ha fallado por nuestra parte, pero tu progreso está a salvo."),
     ).toBeVisible();
     expect(blocked).toBe(true);
-    // Let the font fixture finish before the recovery link unloads the document.
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-    });
-
-    await page.unroute(`**/${file}`);
-    const home = page.getByRole("link", { name: "Volver al inicio" });
-    await expect(home).toHaveAttribute("href", "/es");
-    await home.click();
-    await expect(page).toHaveURL(/\/es$/u);
-    await expect(page.getByRole("button", { exact: true, name: "Ajustes rápidos" })).toBeVisible();
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-    });
+    await returnHomeAfterCatalogFailure(page, file);
   });
 }
 
@@ -169,6 +190,40 @@ test("serves sprites with their native dimensions without the CDN", async ({ pag
       [24, 20],
     ]);
 });
+const verifyUnknownOriginIsBlocked = async (page: Page) => {
+  const blockedUrl = "https://example.invalid/blocked";
+  expect(
+    await page.evaluate(async (url) => {
+      try {
+        await fetch(url);
+        return false;
+      } catch {
+        return true;
+      }
+    }, blockedUrl),
+  ).toBe(true);
+  return blockedUrl;
+};
+
+const makePageRouteOverride = async (page: Page) => {
+  // Page routes take precedence over context routes. The request observer still catches them.
+  const overrideUrl = "https://example.invalid/override";
+  await page.route(overrideUrl, (route) =>
+    route.fulfill({
+      body: "local override",
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await page.evaluate(async (url) => {
+    await fetch(url);
+  }, overrideUrl);
+  return overrideUrl;
+};
+const openNetworkIsolationProbe = async (context: BrowserContext) => {
+  const page = await context.newPage();
+  await page.setContent("<p>Network guard probe</p>");
+  return page;
+};
 
 test("blocks unknown internet origins and detects page-route overrides", async ({
   baseURL,
@@ -180,30 +235,9 @@ test("blocks unknown internet origins and detects page-route overrides", async (
   const context = await browser.newContext();
   try {
     const unexpectedRequests = await isolateNetwork(context, baseURL);
-    const page = await context.newPage();
-    await page.setContent("<p>Network guard probe</p>");
-    const blockedUrl = "https://example.invalid/blocked";
-    expect(
-      await page.evaluate(async (url) => {
-        try {
-          await fetch(url);
-          return false;
-        } catch {
-          return true;
-        }
-      }, blockedUrl),
-    ).toBe(true);
-    // Page routes take precedence over context routes. The request observer still catches them.
-    const overrideUrl = "https://example.invalid/override";
-    await page.route(overrideUrl, (route) =>
-      route.fulfill({
-        body: "local override",
-        headers: { "access-control-allow-origin": "*" },
-      }),
-    );
-    await page.evaluate(async (url) => {
-      await fetch(url);
-    }, overrideUrl);
+    const page = await openNetworkIsolationProbe(context);
+    const blockedUrl = await verifyUnknownOriginIsBlocked(page);
+    const overrideUrl = await makePageRouteOverride(page);
     expect(unexpectedRequests()).toEqual([blockedUrl, overrideUrl]);
   } finally {
     await context.close();

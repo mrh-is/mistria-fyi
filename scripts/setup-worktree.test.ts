@@ -104,20 +104,29 @@ describe(planInstall, () => {
   });
 });
 
+const seedEnvironmentLinkCandidates = (main: string, worktree: string) => {
+  writeFileSync(join(main, ".env.example"), "");
+  writeFileSync(join(main, ".env.local"), "");
+  writeFileSync(join(main, ".env.r2-upload"), "");
+  writeFileSync(join(worktree, ".env.example"), "");
+};
+
+const seedLinkPlanningEntries = () => {
+  const root = temporaryDirectory();
+  const main = join(root, "main");
+  const worktree = join(root, "worktree");
+  mkdirSync(join(main, "pipeline/input"), { recursive: true });
+  mkdirSync(join(main, "tests/browser/fixtures/local"), { recursive: true });
+  mkdirSync(join(worktree, "tests/browser/fixtures/local"), { recursive: true });
+  seedEnvironmentLinkCandidates(main, worktree);
+  return { main, worktree };
+};
+
 describe(planLinks, () => {
   afterEach(tearDown);
 
   it("links existing entries & skips missing, tracked, excluded, or already-present ones", () => {
-    const root = temporaryDirectory();
-    const main = join(root, "main");
-    const worktree = join(root, "worktree");
-    mkdirSync(join(main, "pipeline/input"), { recursive: true });
-    mkdirSync(join(main, "tests/browser/fixtures/local"), { recursive: true });
-    mkdirSync(join(worktree, "tests/browser/fixtures/local"), { recursive: true });
-    writeFileSync(join(main, ".env.example"), "");
-    writeFileSync(join(main, ".env.local"), "");
-    writeFileSync(join(main, ".env.r2-upload"), "");
-    writeFileSync(join(worktree, ".env.example"), "");
+    const { main, worktree } = seedLinkPlanningEntries();
 
     const plans = planLinks(main, worktree, [
       "pipeline/input/",
@@ -139,20 +148,33 @@ describe(planLinks, () => {
   });
 });
 
-/** A main checkout with shared game assets, a CRLF `.worktreeinclude`, a linked worktree, & a fake pnpm. */
-const fixture = () => {
+const writeWorktreeSetupInputs = (main: string) => {
+  mkdirSync(join(main, "pipeline/input/assets"), { recursive: true });
+  writeFileSync(join(main, "pipeline/input/assets/misc.toml"), "version = 1\n");
+  writeFileSync(join(main, ".env"), "SECRET=1\n");
+};
+
+const commitSharedInputsConfig = (main: string): void => {
+  writeFileSync(join(main, ".gitignore"), "pipeline/input/\n.env\n");
+  writeFileSync(join(main, ".worktreeinclude"), ".env\r\n.dev.vars\r\n");
+  commit(main, "Fixture");
+};
+
+const createWorktreeSetupCheckout = () => {
   const root = temporaryDirectory();
   const main = join(root, "main");
   const worktree = join(root, "worktree");
   mkdirSync(main);
   git(main, "init", "-b", "main");
-  writeFileSync(join(main, ".gitignore"), "pipeline/input/\n.env\n");
-  writeFileSync(join(main, ".worktreeinclude"), ".env\r\n.dev.vars\r\n");
-  commit(main, "Fixture");
-  mkdirSync(join(main, "pipeline/input/assets"), { recursive: true });
-  writeFileSync(join(main, "pipeline/input/assets/misc.toml"), "version = 1\n");
-  writeFileSync(join(main, ".env"), "SECRET=1\n");
+  commitSharedInputsConfig(main);
+  writeWorktreeSetupInputs(main);
   git(main, "worktree", "add", "--detach", worktree);
+  return { main, root, worktree };
+};
+
+/** A main checkout with shared game assets, a CRLF `.worktreeinclude`, a linked worktree, & a fake pnpm. */
+const fixture = () => {
+  const { root, main, worktree } = createWorktreeSetupCheckout();
 
   const log = join(root, "pnpm-calls");
   const pnpm = join(root, "fake-pnpm.mjs");
@@ -172,6 +194,17 @@ process.exitCode = fails && process.argv.slice(2).join(" ").startsWith(fails) ? 
     });
   return { log, main, run, worktree };
 };
+const publishAgentConfigChanges = (worktree: string, main: string) => {
+  for (const directory of [".claude", ".codex", "scripts"]) {
+    mkdirSync(join(worktree, directory));
+  }
+  writeFileSync(join(worktree, ".claude/settings.json"), "{}\n");
+  writeFileSync(join(worktree, ".codex/hooks.json"), "{}\n");
+  writeFileSync(join(worktree, "scripts/agent-tool-hook.ts"), "export {};\n");
+  writeFileSync(join(worktree, "README.md"), "Unrelated change\n");
+  commit(worktree, "Update agent configuration");
+  git(main, "update-ref", "refs/remotes/origin/main", git(worktree, "rev-parse", "HEAD"));
+};
 
 describe("setup-worktree", () => {
   afterEach(tearDown);
@@ -186,8 +219,10 @@ describe("setup-worktree", () => {
       expect(result.stderr).toMatch(/^error: pnpm_config_store_dir is unset\./u);
       expect(result.stderr.trim().split("\n")).toHaveLength(1);
       expect(result.stderr).toContain("docs/machine-setup.md");
-      expect(existsSync(log)).toBe(false);
-      expect(existsSync(join(worktree, "pipeline/input"))).toBe(false);
+      expect({
+        assetLink: existsSync(join(worktree, "pipeline/input")),
+        installLog: existsSync(log),
+      }).toStrictEqual({ assetLink: false, installLog: false });
     },
   );
 
@@ -199,32 +234,36 @@ describe("setup-worktree", () => {
     expect(readFileSync(join(worktree, "pipeline/input/assets/misc.toml"), "utf8")).toBe(
       "version = 1\n",
     );
-    expect(existsSync(join(worktree, ".env"))).toBe(false);
-    expect(existsSync(join(worktree, ".dev.vars"))).toBe(false);
-    expect(readFileSync(log, "utf8")).toBe("install --frozen-lockfile\nrun prepare\n");
+    expect({
+      hasDevVars: existsSync(join(worktree, ".dev.vars")),
+      hasEnv: existsSync(join(worktree, ".env")),
+      pnpmCommands: readFileSync(log, "utf8"),
+    }).toStrictEqual({
+      hasDevVars: false,
+      hasEnv: false,
+      pnpmCommands: "install --frozen-lockfile\nrun prepare\n",
+    });
     expect(git(main, "worktree", "list", "--porcelain")).not.toContain("prunable");
   });
 
   it("warns about agent config and hook changes on origin/main without blocking setup", () => {
     const { log, main, run, worktree } = fixture();
-    for (const directory of [".claude", ".codex", "scripts"]) {
-      mkdirSync(join(worktree, directory));
-    }
-    writeFileSync(join(worktree, ".claude/settings.json"), "{}\n");
-    writeFileSync(join(worktree, ".codex/hooks.json"), "{}\n");
-    writeFileSync(join(worktree, "scripts/agent-tool-hook.ts"), "export {};\n");
-    writeFileSync(join(worktree, "README.md"), "Unrelated change\n");
-    commit(worktree, "Update agent configuration");
-    git(main, "update-ref", "refs/remotes/origin/main", git(worktree, "rev-parse", "HEAD"));
+    publishAgentConfigChanges(worktree, main);
     const localMain = git(main, "rev-parse", "HEAD");
 
     const result = run();
 
     expect([result.status, result.stderr]).toStrictEqual([0, expect.any(String)]);
-    expect(result.stderr).toContain("warning:");
-    expect(result.stderr).toContain(".claude/settings.json");
-    expect(result.stderr).toContain(".codex/hooks.json");
-    expect(result.stderr).toContain("scripts/agent-tool-hook.ts");
+
+    for (const warning of [
+      "warning:",
+      ".claude/settings.json",
+      ".codex/hooks.json",
+      "scripts/agent-tool-hook.ts",
+    ]) {
+      expect(result.stderr).toContain(warning);
+    }
+
     expect(result.stderr).not.toContain("README.md");
     expect(readFileSync(log, "utf8")).toBe("install --frozen-lockfile\nrun prepare\n");
     expect(git(main, "rev-parse", "HEAD")).toBe(localMain);
