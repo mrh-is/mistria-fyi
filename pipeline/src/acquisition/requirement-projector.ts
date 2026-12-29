@@ -2,7 +2,7 @@ import { simplifyAvailabilityCondition } from "#lib/engine/availability-conditio
 import { SEASONS, WEATHERS } from "#lib/types/tracker-data.js";
 import type { AvailabilityCondition, JsonValue, Season, Weather } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import { isNonEmptyArray } from "#lib/utils/record.js";
+import { isNonEmptyArray, lookup } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 import { hasMember } from "#lib/utils/set.js";
 
@@ -103,7 +103,7 @@ const projectSpoilerPredicate = (
   }
 
   if (predicate === "seen_cutscene" && typeof value === "string") {
-    const entry = cutsceneMap[value];
+    const entry = lookup(cutsceneMap, value);
     if (!entry) {
       return ALWAYS_VISIBLE;
     }
@@ -345,7 +345,8 @@ const projectPredicate = (
         if (jsonValue === "elsie_dating_tutorial") {
           return { type: "isDating" };
         }
-        const cutscene = context.cutsceneMap[jsonValue] ?? CUTSCENE_QUESTS[jsonValue];
+        const cutscene =
+          lookup(context.cutsceneMap, jsonValue) ?? lookup(CUTSCENE_QUESTS, jsonValue);
         if (cutscene) {
           return { questId: cutscene.questId, state: cutscene.phase, type: "quest" };
         }

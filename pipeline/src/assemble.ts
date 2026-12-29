@@ -9,7 +9,13 @@ import type { Item, ItemId, QuestId, TrackerData, VillagerId } from "#lib/types/
  * writes none: localization arrives through an injected {@link Localizer}, and `main.ts` owns
  * argument parsing, staging, & publishing.
  */
-import { isNonEmptyArray, recordEntries, recordKeys, recordMap } from "#lib/utils/record.js";
+import {
+  isNonEmptyArray,
+  lookup,
+  recordEntries,
+  recordKeys,
+  recordMap,
+} from "#lib/utils/record.js";
 
 import { AnimalCosmeticSourceAccumulator } from "./acquisition/animal-cosmetic-source-accumulator.js";
 import { collectNaturalSources } from "./acquisition/collectors/natural.js";
@@ -185,7 +191,7 @@ export const assembleTrackerData = (
     recipeIdByItemId,
   );
   for (const [questId, level] of extractTownRankQuestLevels(fiddle, townRanks)) {
-    const quest = quests.story[questId];
+    const quest = lookup(quests.story, questId);
     if (!quest) {
       throw new Error(`Town rank quest "${questId}" is absent from the story registry`);
     }
@@ -271,7 +277,7 @@ export const assembleTrackerData = (
 
   // Attach inline acquisition sources to cosmetics
   for (const [cosmeticId, sources] of cosmeticSources.entries()) {
-    const cosmetic = cosmeticDrafts[cosmeticId];
+    const cosmetic = lookup(cosmeticDrafts, cosmeticId);
     if (cosmetic && isNonEmptyArray(sources)) {
       cosmetic.sources = sources;
     }
@@ -279,7 +285,7 @@ export const assembleTrackerData = (
 
   // Attach sources to animal cosmetics
   for (const { animalId, cosmeticId, sources } of animalCosmeticSources.animalCosmeticEntries()) {
-    const cosmetic = animalDrafts[animalId]?.cosmetics[cosmeticId];
+    const cosmetic = lookup(lookup(animalDrafts, animalId)?.cosmetics ?? {}, cosmeticId);
     if (!cosmetic) {
       continue;
     }
@@ -288,7 +294,7 @@ export const assembleTrackerData = (
 
   // Attach sources to pet cosmetic sets
   for (const [setId, sources] of petCosmeticSources.entries()) {
-    const set = petCosmeticDrafts[setId];
+    const set = lookup(petCosmeticDrafts, setId);
     if (set && isNonEmptyArray(sources)) {
       set.sources = sources;
     }
@@ -360,7 +366,7 @@ export const assembleTrackerData = (
   const categoryVisibilityData = extractCategoryVisibility();
 
   for (const [questId, changes] of recordEntries(heartLevelChangesData)) {
-    const quest = quests.story[questId];
+    const quest = lookup(quests.story, questId);
     if (quest) {
       quest.heartLevelChanges = changes;
     }

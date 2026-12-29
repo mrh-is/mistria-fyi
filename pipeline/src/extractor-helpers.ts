@@ -261,7 +261,7 @@ const firstItemIdIn = (hasItem: unknown, context: string): string => {
 };
 
 const firstTableKey = (table: Record<string, unknown>, context: string): string => {
-  const [first] = Object.keys(table);
+  const first = Object.keys(table).at(0);
   if (first === undefined) {
     throw new TypeError(`Expected ${context} to name an item`);
   }

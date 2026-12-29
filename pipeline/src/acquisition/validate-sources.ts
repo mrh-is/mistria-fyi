@@ -301,7 +301,7 @@ const getDenseJsonArrayValues = (value: unknown): undefined | unknown[] => {
   const descriptors = Object.getOwnPropertyDescriptors(value);
   const values: unknown[] = [];
   for (let index = 0; index < value.length; index++) {
-    const descriptor = descriptors[index];
+    const descriptor = Object.getOwnPropertyDescriptor(value, index);
     if (!descriptor?.enumerable || !("value" in descriptor)) {
       return undefined;
     }

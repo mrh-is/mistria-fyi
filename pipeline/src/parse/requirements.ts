@@ -1,4 +1,4 @@
-import { isRecord } from "#lib/utils/record.js";
+import { isRecord, lookup } from "#lib/utils/record.js";
 
 import type { SourceFieldLocation } from "../data-shapes.js";
 import type { CutsceneQuestMap } from "../extract/cutscene-quest-map.js";
@@ -206,7 +206,7 @@ const resolveNamed = (
     throw new Error(`Requirement cycle: ${cycle} in ${context.sourcePath}`);
   }
 
-  const body = requirementResolutionContext.namedRequirements[name];
+  const body = lookup(requirementResolutionContext.namedRequirements, name);
   if (!body) {
     throw new Error(
       `Unknown requirement "${name}" referenced by ${context.entityId ?? context.fieldPath} in ${context.sourcePath}`,

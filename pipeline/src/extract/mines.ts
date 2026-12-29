@@ -9,7 +9,7 @@ import type {
   SpellId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
-import { recordFromKeys } from "#lib/utils/record.js";
+import { lookup, recordFromKeys } from "#lib/utils/record.js";
 import type { NonEmptyArray } from "#lib/utils/record.js";
 
 import {
@@ -46,7 +46,7 @@ const extractSeals = (fiddle: ParsedGameData): MineSeal[] => {
     if (SEALS_OFF_THE_FLOORS.has(id)) {
       continue;
     }
-    const floor = MINE_SEAL_FLOORS[id];
+    const floor = lookup(MINE_SEAL_FLOORS, id);
     if (floor === undefined) {
       throw new TypeError(`No mine floor recorded for seal ${id}`);
     }

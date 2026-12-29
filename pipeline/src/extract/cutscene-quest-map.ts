@@ -41,28 +41,26 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   // Source 1: Explicit quest_to_start / quest_to_progress on cutscene entries
   const cutscenes = getCutsceneRecords(fiddle);
 
-  if (cutscenes) {
-    for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-      if (cutsceneId === "default" || !isRecord(cutscene)) {
-        continue;
-      }
+  for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
+    if (cutsceneId === "default" || !isRecord(cutscene)) {
+      continue;
+    }
 
-      const questToStart = questToStartId(fiddle, cutsceneId, cutscene.quest_to_start);
-      if (questToStart !== undefined) {
-        map[cutsceneId] = { phase: "available", questId: questToStart };
-      }
-      if (cutscene.quest_to_progress !== undefined) {
-        map[cutsceneId] = {
-          phase: "completed",
-          questId: toQuestId(
-            expectString(cutscene.quest_to_progress, {
-              entityId: cutsceneId,
-              fieldPath: "quest_to_progress",
-              sourcePath: sourceFileFor(fiddle, "cutscenes"),
-            }),
-          ),
-        };
-      }
+    const questToStart = questToStartId(fiddle, cutsceneId, cutscene.quest_to_start);
+    if (questToStart !== undefined) {
+      map[cutsceneId] = { phase: "available", questId: questToStart };
+    }
+    if (cutscene.quest_to_progress !== undefined) {
+      map[cutsceneId] = {
+        phase: "completed",
+        questId: toQuestId(
+          expectString(cutscene.quest_to_progress, {
+            entityId: cutsceneId,
+            fieldPath: "quest_to_progress",
+            sourcePath: sourceFileFor(fiddle, "cutscenes"),
+          }),
+        ),
+      };
     }
   }
 
@@ -113,23 +111,21 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   }
 
   // Source 4: Naming convention — strip _pt_N suffix, match against quest IDs
-  if (cutscenes) {
-    for (const cutsceneId of Object.keys(cutscenes)) {
-      if (cutsceneId === "default" || cutsceneId in map) {
-        continue;
-      }
-      const ptMatch = /^(.+)_pt_(\d+)$/u.exec(cutsceneId);
-      if (!ptMatch) {
-        continue;
-      }
-      const [, baseId] = ptMatch;
-      const partNumber = Math.trunc(Number(ptMatch[2]));
-      if (allQuestIds.has(baseId)) {
-        map[cutsceneId] = {
-          phase: partNumber >= 2 ? "completed" : "available",
-          questId: toQuestId(baseId),
-        };
-      }
+  for (const cutsceneId of Object.keys(cutscenes)) {
+    if (cutsceneId === "default" || cutsceneId in map) {
+      continue;
+    }
+    const ptMatch = /^(.+)_pt_(\d+)$/u.exec(cutsceneId);
+    if (!ptMatch) {
+      continue;
+    }
+    const [, baseId] = ptMatch;
+    const partNumber = Math.trunc(Number(ptMatch[2]));
+    if (allQuestIds.has(baseId)) {
+      map[cutsceneId] = {
+        phase: partNumber >= 2 ? "completed" : "available",
+        questId: toQuestId(baseId),
+      };
     }
   }
 
@@ -139,39 +135,37 @@ export const buildCutsceneQuestMap = (fiddle: ParsedGameData): CutsceneQuestMap 
   // A follow-up with other gates (a day, a season) is skipped: seeing the setup scene wouldn't
   // imply the quest. Native links from sources 1–4 win; a reviewed entry or two quests claiming
   // one setup scene throw, so a game update can't silently remap either.
-  if (cutscenes) {
-    const setupQuests = new Map<string, QuestId>();
-    for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
-      if (cutsceneId === "default" || !isRecord(cutscene)) {
-        continue;
-      }
-      if (typeof cutscene.quest_to_start !== "string") {
-        continue;
-      }
-      const requirements = tableAt(cutscene, "requirements");
-      const setupId = requirements?.seen_cutscene;
-      if (typeof setupId !== "string" || Object.keys(requirements ?? {}).length !== 1) {
-        continue;
-      }
-      if (setupId in map && !setupQuests.has(setupId)) {
-        continue;
-      }
-
-      const questId = toQuestId(cutscene.quest_to_start);
-      if (Object.hasOwn(CUTSCENE_QUESTS, setupId)) {
-        throw new Error(
-          `Setup cutscene "${setupId}" starts "${questId}" but has a reviewed CUTSCENE_QUEST_ENTRIES mapping; reconcile them`,
-        );
-      }
-      const claimed = setupQuests.get(setupId);
-      if (claimed !== undefined && claimed !== questId) {
-        throw new Error(
-          `Setup cutscene "${setupId}" gates both "${claimed}" and "${questId}"; add a reviewed CUTSCENE_QUEST_ENTRIES mapping`,
-        );
-      }
-      setupQuests.set(setupId, questId);
-      map[setupId] = { phase: "available", questId };
+  const setupQuests = new Map<string, QuestId>();
+  for (const [cutsceneId, cutscene] of Object.entries(cutscenes)) {
+    if (cutsceneId === "default" || !isRecord(cutscene)) {
+      continue;
     }
+    if (typeof cutscene.quest_to_start !== "string") {
+      continue;
+    }
+    const requirements = tableAt(cutscene, "requirements");
+    const setupId = requirements?.seen_cutscene;
+    if (typeof setupId !== "string" || Object.keys(requirements ?? {}).length !== 1) {
+      continue;
+    }
+    if (setupId in map && !setupQuests.has(setupId)) {
+      continue;
+    }
+
+    const questId = toQuestId(cutscene.quest_to_start);
+    if (Object.hasOwn(CUTSCENE_QUESTS, setupId)) {
+      throw new Error(
+        `Setup cutscene "${setupId}" starts "${questId}" but has a reviewed CUTSCENE_QUEST_ENTRIES mapping; reconcile them`,
+      );
+    }
+    const claimed = setupQuests.get(setupId);
+    if (claimed !== undefined && claimed !== questId) {
+      throw new Error(
+        `Setup cutscene "${setupId}" gates both "${claimed}" and "${questId}"; add a reviewed CUTSCENE_QUEST_ENTRIES mapping`,
+      );
+    }
+    setupQuests.set(setupId, questId);
+    map[setupId] = { phase: "available", questId };
   }
 
   // Explicit overrides for cutscenes that cannot be derived from quest data
@@ -203,7 +197,7 @@ const questToStartId = (
   if (!Array.isArray(value)) {
     return toQuestId(expectString(value, context));
   }
-  const [first] = expectStringArray(value, context);
+  const first = expectStringArray(value, context).at(0);
   if (first === undefined) {
     throw new Error(`Expected at least one quest for ${cutsceneId}.quest_to_start`);
   }

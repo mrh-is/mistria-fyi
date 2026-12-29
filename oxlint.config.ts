@@ -264,12 +264,6 @@ export default defineConfig({
       rules: { "no-undef": "error" },
     },
     {
-      // The pipeline asserts types that game data can break, so a check that TypeScript calls
-      // unnecessary is what makes it throw. #797 replaces those assertions; turn this on after it.
-      files: ["pipeline/**/*.ts"],
-      rules: { "typescript/no-unnecessary-condition": "off" },
-    },
-    {
       // Command-line tools print to the console.
       files: ["pipeline/**/*.ts", "scripts/**/*.ts"],
       rules: { "no-console": "off" },

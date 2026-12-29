@@ -529,7 +529,7 @@ describe("assignEntityVisibility — items", () => {
       ],
       type: "and",
     });
-    expect(item.sources?.[0]).toMatchObject({
+    expect(item.sources[0]).toMatchObject({
       visibility: {
         conditions: [
           { questId: "upgrade_the_carpenters_shop", type: "questAvailable" },
@@ -594,8 +594,8 @@ describe("assignEntityVisibility — items", () => {
     assignEntityVisibility(second, emptyCutsceneMap, makeFiddle({}), makeQuestChains({}));
 
     expect(shared).not.toHaveProperty("visibility");
-    expect(first.items["first" as ItemId].sources?.[0]).not.toBe(shared);
-    expect(second.items["second" as ItemId].sources?.[0]).not.toBe(shared);
+    expect(first.items["first" as ItemId].sources[0]).not.toBe(shared);
+    expect(second.items["second" as ItemId].sources[0]).not.toBe(shared);
   });
 
   it("projects the reviewed Void Herb quest gate into entity visibility", () => {
@@ -674,8 +674,7 @@ describe("assignEntityVisibility — recipes", () => {
 
     expect(recipe.visibility).toEqual({ perkId: "taste_maker", type: "perkUnlocked" });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -709,8 +708,7 @@ describe("assignEntityVisibility — recipes", () => {
       type: "questCompleted",
     });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -733,7 +731,7 @@ describe("assignEntityVisibility — recipes", () => {
     const recipe = trackerData.recipes["basic_dish" as RecipeId];
 
     expect(recipe.visibility).toBeUndefined();
-    expect(recipe.sources?.[0]).toEqual({ type: "default" });
+    expect(recipe.sources[0]).toEqual({ type: "default" });
   });
 
   it("gives a quest-sourced recipe entity questCompleted and source questAvailable", () => {
@@ -756,8 +754,7 @@ describe("assignEntityVisibility — recipes", () => {
 
     expect(recipe.visibility).toEqual({ questId: "the_final_showdown", type: "questCompleted" });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -800,8 +797,7 @@ describe("assignEntityVisibility — recipes", () => {
       type: "and",
     });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -822,8 +818,7 @@ describe("assignEntityVisibility — recipes", () => {
 
     expect(recipe.visibility).toBeUndefined();
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source.visibility).toBeUndefined();
@@ -862,8 +857,7 @@ describe("assignEntityVisibility — recipes", () => {
       type: "questCompleted",
     });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -903,8 +897,7 @@ describe("assignEntityVisibility — recipes", () => {
       type: "questCompleted",
     });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -950,8 +943,7 @@ describe("assignEntityVisibility — recipes", () => {
       type: "and",
     });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -1000,8 +992,7 @@ describe("assignEntityVisibility — recipes", () => {
       type: "and",
     });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -1050,8 +1041,7 @@ describe("assignEntityVisibility — recipes", () => {
       type: "or",
     });
 
-    const source = recipe.sources?.[0];
-    assert(source);
+    const [source] = recipe.sources;
     assertSourceWithDetails(source);
 
     expect(source).not.toHaveProperty("stockGate");
@@ -1167,7 +1157,7 @@ describe("assignEntityVisibility — cosmetics", () => {
     const cosmetic = trackerData.cosmetics["veteran_hat" as CosmeticId];
 
     expect(cosmetic.visibility).toEqual({ level: 30, skillId: "combat", type: "skillLevel" });
-    expect(cosmetic.sources?.[0]).toMatchObject({
+    expect(cosmetic.sources[0]).toMatchObject({
       visibility: { level: 30, skillId: "combat", type: "skillLevel" },
     });
   });
@@ -1333,7 +1323,7 @@ describe("assignEntityVisibility — quests", () => {
       renown: {
         rewards: [],
         townRanks: starts.map((start, index) => ({
-          levels: { end: starts[index + 1] === undefined ? start : starts[index + 1] - 1, start },
+          levels: { end: (starts.at(index + 1) ?? start + 1) - 1, start },
         })),
       },
     });

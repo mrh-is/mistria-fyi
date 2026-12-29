@@ -7,7 +7,7 @@ import type {
   MuseumWingSetId,
   TrackerData,
 } from "#lib/types/tracker-data.js";
-import { recordFromKeys } from "#lib/utils/record.js";
+import { lookup, recordFromKeys } from "#lib/utils/record.js";
 
 import {
   expectNonEmptyString,
@@ -50,7 +50,7 @@ export const extractMuseum = (
       continue;
     }
 
-    const setOrder = setOrders[wingId];
+    const setOrder = lookup(setOrders, wingId);
     const orderedSetIds = setOrder && setOrder.length > 0 ? setOrder : Object.keys(rawSets);
 
     const sourceFile = sourceFileFor(fiddle, `museum_wings.${wingId}`);

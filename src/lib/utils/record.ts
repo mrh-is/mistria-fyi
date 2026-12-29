@@ -7,6 +7,15 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const hasKey = <R extends object>(record: R, key: PropertyKey): key is keyof R =>
   Object.hasOwn(record, key);
 
+/**
+ * `record[key]`, typed as possibly missing. TypeScript types an index into a record as always
+ * found, so use this for an ID that the record may not hold.
+ */
+export const lookup = <K extends string, V>(
+  record: Readonly<Partial<Record<K, V>>>,
+  key: NoInfer<K>,
+): undefined | V => (Object.hasOwn(record, key) ? record[key] : undefined);
+
 /** A record with one entry per key, each from `create`. */
 export const recordFromKeys = <K extends string, V>(
   keys: readonly K[],

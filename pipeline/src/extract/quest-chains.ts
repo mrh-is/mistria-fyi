@@ -1,5 +1,5 @@
 import type { QuestId, VillagerId } from "#lib/types/tracker-data.js";
-import { isRecord } from "#lib/utils/record.js";
+import { isRecord, lookup } from "#lib/utils/record.js";
 
 import { stringsIn, tableAt } from "../data-shapes.js";
 import { toQuestId, toVillagerId } from "../ids.js";
@@ -141,7 +141,7 @@ const extractHeartChain = (
         continue;
       }
 
-      const [villagerId, level] = Object.entries(reachedHeartLevel)[0] ?? [];
+      const [villagerId, level] = Object.entries(reachedHeartLevel).at(0) ?? [];
       if (villagerId === undefined || typeof level !== "number") {
         continue;
       }
@@ -172,7 +172,7 @@ const extractHeartChain = (
         continue;
       }
 
-      const [villagerId, level] = Object.entries(reachedHeartLevel)[0] ?? [];
+      const [villagerId, level] = Object.entries(reachedHeartLevel).at(0) ?? [];
       if (villagerId === undefined || typeof level !== "number") {
         continue;
       }
@@ -307,8 +307,8 @@ const extractStoryChain = (
   }
 
   for (const [questId, prerequisites] of Object.entries(STORY_PREREQUISITE_OVERRIDES)) {
-    const chainEntry = story[toQuestId(questId)];
-    if (!chainEntry || !prerequisites) {
+    const chainEntry = lookup(story, toQuestId(questId));
+    if (!chainEntry) {
       continue;
     }
     for (const prereq of prerequisites) {

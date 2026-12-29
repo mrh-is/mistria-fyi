@@ -1,7 +1,7 @@
 import type { AvailabilityCondition, Source } from "#lib/types/acquisition.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { QuestType, Season } from "#lib/types/tracker-data.js";
-import { isRecord } from "#lib/utils/record.js";
+import { isRecord, lookup } from "#lib/utils/record.js";
 
 import {
   expectNumber,
@@ -341,7 +341,7 @@ const collectChickenStatueLootSources = (
 
         const animalCosmeticId = optional(entry.animal_cosmetic, toCosmeticId);
         const animalId = optional(entry.animal, toAnimalId);
-        if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
+        if (animalCosmeticId && animalId) {
           animalCosmeticAccumulator.add(animalId, animalCosmeticId, {
             cost,
             type: "chicken_statue",
@@ -349,7 +349,7 @@ const collectChickenStatueLootSources = (
         }
 
         const petCosmeticId = optional(entry.pet_cosmetic, toPetCosmeticSetId);
-        if (petCosmeticId && petCosmeticAccumulator) {
+        if (petCosmeticId) {
           petCosmeticAccumulator.add(petCosmeticId, {
             cost,
             type: "chicken_statue",
@@ -444,7 +444,7 @@ const collectFestivalStockSources = (
       continue;
     }
 
-    const season = FESTIVAL_SEASON_MAP[festivalId];
+    const season = lookup(FESTIVAL_SEASON_MAP, festivalId);
 
     for (const [storeId, stockData] of Object.entries(stocks)) {
       if (storeId === "default" || !Array.isArray(stockData)) {
@@ -475,7 +475,7 @@ const collectFestivalStockSources = (
 
         const animalCosmeticId = optional(entry.animal_cosmetic, toCosmeticId);
         const animalId = optional(entry.animal, toAnimalId);
-        if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
+        if (animalCosmeticId && animalId) {
           animalCosmeticAccumulator.add(animalId, animalCosmeticId, source);
           continue;
         }
@@ -487,7 +487,7 @@ const collectFestivalStockSources = (
           continue;
         }
 
-        if (cosmeticId && cosmeticAccumulator) {
+        if (cosmeticId) {
           cosmeticAccumulator.add(cosmeticId, source);
         } else {
           accumulator.add(toItemId(targetId), source);
@@ -612,7 +612,7 @@ const collectMuseumDonationRewardSources = (
           wingId: toMuseumWingId(wingId),
         };
 
-        if (cosmeticId && cosmeticAccumulator) {
+        if (cosmeticId) {
           cosmeticAccumulator.add(cosmeticId, source);
         } else {
           accumulator.add(toItemId(targetId), source);
@@ -751,7 +751,7 @@ const collectRenownRewardSources = (
       type: "renown",
     };
 
-    if (cosmeticId && cosmeticAccumulator) {
+    if (cosmeticId) {
       cosmeticAccumulator.add(cosmeticId, source);
     } else {
       accumulator.add(toItemId(targetId), source);
@@ -834,7 +834,7 @@ const processQuestRewards = (
       });
     }
 
-    if (reward.player_cosmetic && cosmeticAccumulator) {
+    if (reward.player_cosmetic) {
       cosmeticAccumulator.add(toCosmeticId(reward.player_cosmetic), {
         questId: toQuestId(questId),
         trigger: "completion",
@@ -844,7 +844,7 @@ const processQuestRewards = (
 
     const animalCosmeticId = optional(reward.animal_cosmetic, toCosmeticId);
     const animalId = optional(reward.animal, toAnimalId);
-    if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
+    if (animalCosmeticId && animalId) {
       animalCosmeticAccumulator.add(animalId, animalCosmeticId, {
         questId: toQuestId(questId),
         trigger: "completion",

@@ -130,5 +130,5 @@ const stableJson = (value: unknown): string => {
       .map((key) => `${JSON.stringify(key)}:${stableJson(record[key])}`);
     return `{${entries.join(",")}}`;
   }
-  return JSON.stringify(value) ?? "null";
+  return value === undefined ? "null" : JSON.stringify(value);
 };

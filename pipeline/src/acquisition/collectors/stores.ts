@@ -202,7 +202,7 @@ const processStoreEntry = (
 
   const animalCosmeticId = optional(entry.animal_cosmetic, toCosmeticId);
   const animalId = optional(entry.animal, toAnimalId);
-  if (animalCosmeticId && animalId && animalCosmeticAccumulator) {
+  if (animalCosmeticId && animalId) {
     const requirementAvailability = projectStockRequirements(
       entry.requirements,
       `${storeId}/${animalId}:${animalCosmeticId}`,
@@ -230,7 +230,7 @@ const processStoreEntry = (
   const availability = combineAvailability(baseAvailability, requirementAvailability);
   const source = buildStoreSource(storeId, availability);
 
-  if (cosmeticId && cosmeticAccumulator) {
+  if (cosmeticId) {
     cosmeticAccumulator.add(toCosmeticId(targetId), source);
   } else {
     accumulator.add(toItemId(targetId), source);

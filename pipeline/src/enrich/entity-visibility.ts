@@ -8,7 +8,7 @@ import type {
   VillagerId,
 } from "#lib/types/tracker-data.js";
 import type { VisibilityCondition } from "#lib/types/visibility.js";
-import { isRecord, mapNonEmpty } from "#lib/utils/record.js";
+import { isRecord, lookup, mapNonEmpty } from "#lib/utils/record.js";
 
 import type { PipelineSource as AcquisitionSource } from "../acquisition/pipeline-source.js";
 import { resolveToVisibility } from "../acquisition/requirement-projector.js";
@@ -83,7 +83,7 @@ export const assignEntityVisibility = (
   assignRecipeVisibility(trackerData, ctx);
   assignItemVisibility(trackerData, ctx);
   for (const [id, questId] of Object.entries(ALMANAC_SECTION_UNLOCK_QUESTS)) {
-    const section = trackerData.almanac[toAlmanacCategoryId(id)];
+    const section = lookup(trackerData.almanac, toAlmanacCategoryId(id));
     if (!section) {
       throw new Error(`Missing Almanac section "${id}" for reviewed visibility gate`);
     }
@@ -141,7 +141,7 @@ export const extractHeartLevelChanges = (
       continue;
     }
 
-    const entry = cutsceneMap[cutsceneId];
+    const entry = lookup(cutsceneMap, cutsceneId);
     if (!entry) {
       continue;
     }
@@ -185,7 +185,7 @@ export const stampStoreVisibility = (trackerData: TrackerData): void => {
 /** Stamps hardcoded villager visibility (see pipeline/README.md, reviewed game facts) directly onto trackerData.villagers. */
 export const stampVillagerVisibility = (trackerData: TrackerData): void => {
   for (const [villagerId, villager] of Object.entries(trackerData.villagers)) {
-    const gate = VILLAGER_GATES[villagerId];
+    const gate = lookup(VILLAGER_GATES, villagerId);
     if (gate) {
       villager.visibility = gate;
     }
@@ -241,7 +241,7 @@ const acquisitionSourceCondition = (
       return { questId, type: "questCompleted" };
     }
     case "recipe": {
-      return ctx.recipes[source.recipeId]?.visibility ?? ALWAYS_VISIBLE;
+      return lookup(ctx.recipes, source.recipeId)?.visibility ?? ALWAYS_VISIBLE;
     }
     case "bait_fish": {
       return { questId: toQuestId("apiaries_and_terrariums"), type: "questCompleted" };
@@ -360,7 +360,10 @@ const assignMountVisibility = (trackerData: TrackerData, ctx: SourceVisibilityCo
     assignSourcedEntityVisibility(perk, ctx);
     const mountGates = perk.sources.flatMap((source) =>
       source.type === "horse_statue" && "mountAppearanceId" in source
-        ? [trackerData.mount.appearances[source.mountAppearanceId]?.visibility ?? ALWAYS_VISIBLE]
+        ? [
+            lookup(trackerData.mount.appearances, source.mountAppearanceId)?.visibility ??
+              ALWAYS_VISIBLE,
+          ]
         : [],
     );
     perk.visibility = andSimplify([perk.visibility ?? ALWAYS_VISIBLE, ...mountGates]);
@@ -376,7 +379,7 @@ const assignOrderedChain = (
     return;
   }
   for (let i = 0; i < order.length; i++) {
-    const quest = questGroup[order[i]];
+    const quest = lookup(questGroup, order[i]);
     if (!quest) {
       continue;
     }
@@ -395,7 +398,7 @@ const assignQuestVisibility = (
   const categoryVisibility = extractCategoryVisibility();
 
   for (const [questId, quest] of Object.entries(trackerData.quests.story)) {
-    const prerequisites = chains.story[toQuestId(questId)]?.prerequisites ?? [];
+    const prerequisites = lookup(chains.story, toQuestId(questId))?.prerequisites ?? [];
     const conditions: VisibilityCondition[] = prerequisites.map((prereq) => ({
       questId: prereq,
       type: "questCompleted",
@@ -404,7 +407,8 @@ const assignQuestVisibility = (
       const targetIndex = trackerData.renown.townRanks.findIndex(
         (rank) => rank.levels.start === quest.townRankLevel,
       );
-      const previousRank = trackerData.renown.townRanks[targetIndex - 1];
+      const previousRank =
+        targetIndex > 0 ? trackerData.renown.townRanks[targetIndex - 1] : undefined;
       if (!previousRank) {
         throw new Error(`Town rank quest "${questId}" has no preceding town rank`);
       }
@@ -415,7 +419,7 @@ const assignQuestVisibility = (
 
   for (const [villagerId, entries] of Object.entries(chains.heart)) {
     for (const entry of entries) {
-      const quest = trackerData.quests.heart[entry.questId];
+      const quest = lookup(trackerData.quests.heart, entry.questId);
       if (!quest) {
         continue;
       }
@@ -520,7 +524,7 @@ const acquisitionSourceConditions = (
       };
     }
     case "perk": {
-      const perk = ctx.perks[source.perkId];
+      const perk = lookup(ctx.perks, source.perkId);
       const level = perk ? ctx.perkTierLevels[perk.tier - 1] : undefined;
       return {
         entity,
@@ -576,7 +580,7 @@ const assignSourcedEntityVisibility = (
 
 const assignSpellVisibility = (trackerData: TrackerData, ctx: SourceVisibilityContext): void => {
   for (const [spellId, spell] of Object.entries(trackerData.mines.spells)) {
-    const floor = SPELL_MINE_FLOORS[spellId];
+    const floor = lookup(SPELL_MINE_FLOORS, spellId);
     if (floor !== undefined) {
       const source: AcquisitionSource = { floor, type: "mine_floor" };
       const conditions = computeSourceConditions(source, ctx);
@@ -700,7 +704,7 @@ const stripAllAlwaysVisibility = (trackerData: TrackerData): void => {
     ...Object.values(trackerData.recipes),
     ...Object.values(trackerData.cosmetics),
   ]) {
-    for (const source of entity.sources ?? []) {
+    for (const source of entity.sources) {
       if ("visibility" in source && isAlwaysVisible(source.visibility)) {
         delete source.visibility;
       }

@@ -1,7 +1,7 @@
 import { simplifyAvailabilityCondition } from "#lib/engine/availability-condition.js";
 import { SEASONS } from "#lib/types/tracker-data.js";
 import type { AvailabilityCondition, TrackerData } from "#lib/types/tracker-data.js";
-import { isNonEmptyArray } from "#lib/utils/record.js";
+import { isNonEmptyArray, lookup } from "#lib/utils/record.js";
 
 import { projectRequirementExpressionToAvailability } from "../acquisition/requirement-projector.js";
 import {
@@ -118,9 +118,9 @@ export const assignQuestRequirements = (
         ids.map((id) => {
           if (
             questId !== undefined &&
-            cutsceneMap[id]?.questId === questId &&
+            lookup(cutsceneMap, id)?.questId === questId &&
             cutsceneMap[id].phase === "available" &&
-            cutscenes[id]
+            Object.hasOwn(cutscenes, id)
           ) {
             if (scenes.includes(id)) {
               throw new Error(`Cyclic quest setup cutscene ${id} in ${location.sourcePath}`);
@@ -222,7 +222,7 @@ export const assignQuestRequirements = (
   }
 
   forEachQuest(fiddle, TRACKED_QUEST_GROUPS, (group, id) => {
-    const quest = quests[QUEST_TYPE_BY_GROUP[group]][toQuestId(id)];
+    const quest = lookup(quests[QUEST_TYPE_BY_GROUP[group]], toQuestId(id));
     if (!quest) {
       throw new Error(`Quest ${id} is absent from extracted ${group}`);
     }

@@ -1,5 +1,6 @@
 import type { Source } from "#lib/types/acquisition.js";
 import type { RecipeId } from "#lib/types/tracker-data.js";
+import { lookup } from "#lib/utils/record.js";
 
 import { expectStringArray } from "../../data-shapes.js";
 import { forEachItem } from "../../extractor-helpers.js";
@@ -59,7 +60,7 @@ export const collectRecipeOnlySources = (
       }
     }
 
-    const exception = EXCEPTIONS[itemId];
+    const exception = lookup(EXCEPTIONS, itemId);
     if (exception) {
       addReviewed(recipeId, exception);
     }

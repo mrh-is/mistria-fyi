@@ -1,7 +1,7 @@
 import { LOCALE_CODES } from "#lib/types/locale.js";
 import type { LocaleCode } from "#lib/types/locale.js";
 import type { StoreId, TrackerData } from "#lib/types/tracker-data.js";
-import { isRecord, recordFromKeys } from "#lib/utils/record.js";
+import { isRecord, lookup, recordFromKeys } from "#lib/utils/record.js";
 
 import { tableAt } from "../data-shapes.js";
 import { toStoreId } from "../ids.js";
@@ -31,7 +31,7 @@ export const extractStoresMeta = (
       continue;
     }
 
-    if (!KNOWN_STORES[storeId]) {
+    if (!lookup(KNOWN_STORES, storeId)) {
       throw new Error(`Unknown store "${storeId}" — add it to KNOWN_STORES in stores-meta.ts`);
     }
 
@@ -40,7 +40,7 @@ export const extractStoresMeta = (
       throw new TypeError(`Store "${storeId}" has no name in stores.toml — check data assembly`);
     }
 
-    const upgradeAction = UPGRADE_ACTIONS[storeId];
+    const upgradeAction = lookup(UPGRADE_ACTIONS, storeId);
     result[toStoreId(storeId)] = upgradeAction ? { upgradeAction } : {};
     const { values } = localizer.localizeField({
       category: "stores",

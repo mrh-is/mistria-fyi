@@ -139,9 +139,6 @@ const addRegistries = (
     return;
   }
   for (const [registryName, registry] of recordEntries(registries)) {
-    if (!registry) {
-      continue;
-    }
     const kind = REGISTRY_KIND[registryName];
     for (const id of registryIds(registryName, registry)) {
       target[kind].add(id);
@@ -190,7 +187,7 @@ const emptyReferenceSets = (): Record<AcquisitionReferenceKind, Set<string>> => 
 });
 
 const isIterable = (value: ReferenceRegistry): value is Iterable<{ id: string } | string> =>
-  typeof value === "object" && value !== null && Symbol.iterator in value;
+  Symbol.iterator in value;
 
 const registryIds = (
   registryName: keyof AcquisitionReferenceRegistries,
